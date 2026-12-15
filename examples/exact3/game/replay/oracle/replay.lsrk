@@ -874,3 +874,11 @@ fn gr_check_timeline() -> bool:
 	if t.found or t.len!=1: return false
 	t=gr_timeline_change(tree: t, edit nodes: nodes.as_mut_slice(), tick: 3, op: 4)
 	return t.found and t.old==0 and t.len==0
+
+fn gr_check_fingerprint(row: Slice[u8]) -> bool:
+	if gr_fingerprint(id: 12636697160415451601, tag: 7, contacts: true)!=12236532558014769719: return false
+	if gr_fingerprint(id: 17533732182600729999, tag: 0, contacts: false)!=0: return false
+	if gr_fingerprint(id: 17533732182600729999, tag: 0, contacts: true)!=12751754024871349483: return false
+	if gr_fingerprint(id: 17533732182600729999, tag: 1, contacts: true)!=8748860979263443959: return false
+	if gr_fingerprint(id: 17533732182600729999, tag: 2, contacts: true)!=0: return false
+	return gr_fingerprint(id: row.read_u64_le(0), tag: row.read_u32_le(8), contacts: false)==row.read_u64_le(12)

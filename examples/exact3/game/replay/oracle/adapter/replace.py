@@ -557,11 +557,11 @@ def apply(src):
         { grbindings::ffi::gr_fault(false,0,0).unwrap() }
 ''')
     region('events','    fn walk(shape:', '    write(shape, &enums)', shim('metadata'))
-    region('events','    let prints = PRINTS.iter()', '\n}', '''    let mut prints=Vec::new();
-    for &(key,rows) in PRINTS {
-        for &(t,p) in rows { prints.extend([key,u64::from(t),p]); }
+    region('events','/// Each enum an input event holds', '/// One declared variant', '''pub(crate) fn print(id:u64, tag:u32)->u64 {
+        grbindings::ffi::gr_fingerprint(id,tag,cfg!(exact_game_two_contacts)).unwrap()
     }
-    grbindings::ffi::gr_print(&prints,id,tag).unwrap()''')
+''')
+    swap('events','InputEvent, InputKind, PointerPhase','InputEvent, InputKind')
     region('events','    let at = names.binary_search_by_key','\n}', '''    let keys:Vec<u64>=names.iter().flat_map(|&((id,t),_)| [id,u64::from(t)]).collect();
     let at=grbindings::ffi::gr_named(&keys,key.0,key.1).unwrap();
     names.get(at as usize).map(|row| &row.1)''')
@@ -570,7 +570,7 @@ def apply(src):
     let mut work=vec![0;names.len()];
     assert!(grbindings::ffi::gr_name_order(&keys,&mut order,&mut work).unwrap());
     let mut names:Names=order.into_iter().map(|i| std::mem::take(&mut names[i as usize])).collect();''')
-    swap('events','fnv1a, shared_sort_by, Named','fnv1a, Named')
+    swap('events','fnv1a, shared_sort_by, Named, Printed, Reader','Reader')
     swap('rollback','use exact_game_data::KeyMap;',shim('timeline'))
     for typ in ('Checkpoint','Vec<Frame>'):
         swap('rollback',f'KeyMap<u64, {typ}>',f'Timeline<{typ}>')
