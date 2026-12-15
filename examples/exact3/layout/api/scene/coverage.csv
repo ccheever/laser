@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/api/src/canonical.rs,92,src,untouched,0,,
 layout/api/src/canonical_bytes.rs,352,src,untouched,0,,
-layout/api/src/interim.rs,195,src,untouched,0,,
+layout/api/src/interim.rs,195,src,partial,1,interim.lsrk,Root offers and percentage basis
 layout/api/src/receipt.rs,838,src,untouched,0,,
 layout/api/tests/fields.rs,212,test,untouched,0,,
 layout/api/tests/interim.rs,119,test,untouched,0,,

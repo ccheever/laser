@@ -1,0 +1,17 @@
+fn la_constraint_space_root(available: LaOffer, env: u64) -> LaConstraintSpace:
+	var zeros: FixedArray[u64, 37]=fixed_new()
+	var space=la_space_read(zeros.as_slice())
+	space.available=available
+	let a=available.first
+	let b=available.second
+	space.percent_basis=LaBasis(first: LaOptionalUnit(present: a.tag==LA_AVAILABLE_DEFINITE, raw: a.raw), second: LaOptionalUnit(present: b.tag==LA_AVAILABLE_DEFINITE, raw: b.raw))
+	space.env=env
+	return space
+
+@export_abi
+fn la_scene_root(edit words: Slice[u64]) -> bool:
+	if words.len<37: return false
+	let input=la_space_read(words)
+	let space=la_constraint_space_root(available: input.available, env: input.env)
+	let _=la_space_write(edit a: words, v: space)
+	return true
