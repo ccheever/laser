@@ -10,4 +10,4 @@ mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 if [[ "${1:-}" == stock ]]; then exec python3 -B oracle/stock.py; fi
 if [[ "${1:-}" == audit ]]; then shift; exec python3 -B oracle/audit.py "$@"; fi
-python3 -B oracle/check.py "$@"
+exec python3 -B oracle/check.py "$@"
