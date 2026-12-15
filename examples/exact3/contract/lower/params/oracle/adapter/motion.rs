@@ -1,0 +1,40 @@
+fn row(name: &str) -> bool {
+    cl_ffi::cl_motion_is_row(name.as_bytes()).unwrap()
+}
+fn text(
+    text: &str,
+    tokens: &[(String, String)],
+    glued: (bool, bool),
+    quote: &mut Option<char>,
+) -> Option<(String, Vec<String>)> {
+    let data = cl_ffi::pairs(tokens.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+    let mut dst = vec![0; text.len()];
+    let mut site = vec![0; tokens.len() + 1];
+    loop {
+        let code = cl_ffi::cl_motion_text(
+            text.as_bytes(),
+            &data,
+            cl_ffi::flags(glued, *quote),
+            &mut dst,
+            &mut site,
+        )
+        .unwrap();
+        if code == u64::MAX {
+            dst.resize(dst.len() * 2 + 1, 0);
+            continue;
+        }
+        *quote = cl_ffi::quote(site[0]);
+        if code == 0 {
+            return None;
+        }
+        let names = site[1..1 + (code >> 32) as usize]
+            .iter()
+            .map(|&offset| {
+                let pair = &data[offset as usize..];
+                let n = u32::from_le_bytes(pair[..4].try_into().unwrap()) as usize;
+                String::from_utf8(pair[8..8 + n].to_vec()).unwrap()
+            })
+            .collect();
+        return Some((cl_ffi::string(dst, code as u32), names));
+    }
+}

@@ -1,0 +1,26 @@
+
+fn md_literal(edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let _=md_txt(a: MD_TEXT, b: w.read_u32_le(4*MD_END), edit w:)
+	let _=md_lit(s: b"0:0:", edit w:)
+	return w.read_u32_le(4*MD_ERR)
+
+fn md_reply(edit w: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.read_u32_le(4*MD_NB)!=1 or w.read_u32_le(4*(w.read_u32_le(4*MD_BLOCK)+2))!=0 or w.read_u32_le(4*(w.read_u32_le(4*MD_BLOCK)+5))!=0 or w.read_u32_le(4*MD_NN)!=0: return md_literal(edit w:)
+	let count=w.read_u32_le(4*MD_NC)
+	for j in 0..<count:
+		if (w.read_u32_le(4*(w.read_u32_le(4*MD_CON)+j*MD_CS+4))&250)!=0: return md_literal(edit w:)
+	let end=w.read_u32_le(4*MD_END)
+	for i in MD_TEXT..<end:
+		if w.read_u32_le(4*(w.read_u32_le(4*MD_COL_R)+i))!=0 or (w.read_u32_le(4*(w.read_u32_le(4*MD_COL_F)+i))&250)!=0 or w.read_u32_le(4*(w.read_u32_le(4*MD_COL_TARGET)+i))!=0: return md_literal(edit w:)
+	if md_flatten(edit w:)!=0: return 1
+	let _=md_store(i: MD_RESULT, x: w.read_u32_le(4*MD_TOP), edit w:)
+	if w.read_u32_le(4*MD_NP)==0 or w.read_u32_le(4*MD_NP)>32: return md_literal(edit w:)
+	let n=w.read_u32_le(4*MD_NP)
+	for j in 0..<n:
+		let p=w.read_u32_le(4*MD_PIECE)+j*MD_PS
+		let _=md_txt(a: w.read_u32_le(4*p), b: w.read_u32_le(4*(p+1)), edit w:)
+		let _=md_val(n: w.read_u32_le(4*(p+3))&1, edit w:)
+		let _=md_val(n: (w.read_u32_le(4*(p+3))>>2)&1, edit w:)
+	return w.read_u32_le(4*MD_ERR)

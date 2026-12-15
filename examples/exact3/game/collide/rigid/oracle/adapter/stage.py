@@ -43,5 +43,6 @@ out+='\n'.join(p.read_text() for p in sorted(here.glob('*.rs')))
 let s=std::env::var("S").unwrap();
 println!("cargo:rustc-link-search=native={s}");
 println!("cargo:rustc-link-lib=static=rigid");
+println!("cargo:rustc-link-lib=m");
 println!("cargo:rerun-if-changed={s}/librigid.a");
 }''')

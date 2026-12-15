@@ -108,6 +108,7 @@ impl Context {
         if !cp_fits(source.len() as u64).unwrap() {
             return Err(error(90, &self.h, ""));
         }
+        let handle = u32::try_from(self.images.len()).map_err(|_| error(90, &self.h, ""))?;
         loop {
             let status = cp_add_image(
                 &mut self.h,
@@ -115,7 +116,7 @@ impl Context {
                 image.width,
                 image.height,
                 image.pixels.len() as u64,
-                u32::try_from(self.images.len()).map_err(|_| error(90, &self.h, ""))?,
+                handle,
             )
             .unwrap();
             match status {

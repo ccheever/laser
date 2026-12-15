@@ -62,3 +62,50 @@ pub fn gr_report(now, frontier, steps, pages_before, pages_after, bytes_before, 
 	var behind: u64=0
 	if now<frontier: behind=frontier
 	return GrRollbackReport(code: 0, resimulated: steps, paused: behind, pages: pages_after-pages_before, bytes: bytes_after-bytes_before)
+
+// The test adapter passes the original fault hooks as bits. Production
+// callers pass zero. No checkpoint is published until admission succeeds.
+fn gr_attempt_finish(state: GrAttempt, refused: u32) -> GrAttempt:
+	var a=state
+	a.code=refused
+	a.failed_tick=a.clock
+	a.failed_end=a.frontier
+	if a.code==0 and (a.flags&4)==0:
+		a.code=gr_slot(slots: a.slots, window: a.window, now: a.clock, frontier: a.frontier, adds: false, advance: a.advance!=0)
+	if a.code!=0 and (a.flags&8)==0:
+		a.request=3
+		a.frontier=a.old_frontier
+		a.clock=a.original
+		if (a.flags&16)==0: a.undo_frame=1
+	else:
+		a.request=4
+		if a.clock>=a.begin: a.steps=a.clock-a.begin
+	return a
+
+@export_abi
+pub fn gr_attempt(now, frontier, tick, slots, window: u64, advance: bool, flags: u32) -> GrAttempt:
+	var a=GrAttempt(request: 2, code: 0, rewind: 0, undo_frame: 0, advance: 0, stalls: 0, flags:, original: now, old_frontier: frontier, frontier:, clock: now, begin: now, slots:, window:, steps: 0, failed_tick: 0, failed_end: 0)
+	if advance:
+		a.advance=1
+		a.frontier=tick+1
+	if tick<now and (flags&1)==0:
+		a.rewind=1
+		a.begin=tick
+		a.request=1
+	else if now>=a.frontier:
+		return gr_attempt_finish(state: a, refused: 0)
+	return a
+
+@export_abi
+pub fn gr_attempt_result(state: GrAttempt, now: u64, refused: u32) -> GrAttempt:
+	var a=state
+	if a.request!=1 and a.request!=2: return a
+	if refused!=0: return gr_attempt_finish(state: a, refused:)
+	if a.request==2 and now==a.clock:
+		a.stalls+=1
+		if a.stalls>1: return gr_attempt_finish(state: a, refused: 993)
+		if (a.flags&2)==0: return gr_attempt_finish(state: a, refused: 0)
+	a.clock=now
+	if now>=a.frontier: return gr_attempt_finish(state: a, refused: 0)
+	a.request=2
+	return a

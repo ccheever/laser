@@ -48,7 +48,11 @@ Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
 serialization, backing cells and the registered typed page callback.
 K selects the resource digest source, reuse policy, publication and
-byte charge in [the hash plan](world/hash_plan.lsrk). The K resource owner
+byte charge in [the hash plan](world/hash_plan.lsrk). The
+[checkpoint planner](world/restore.lsrk) selects captured digests,
+writes, revisions and deferred release order. Rust pins both sets of
+references until planning ends and runs their destructors after
+installing a history. The K resource owner
 in [World](world/README.md) is a separate specialization. Rust still owns the generic
 registry. The adapter takes the chance constant from the K declaration
 during overlay generation. No Rust compressor, decoder or chance fold remains
@@ -890,9 +894,9 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,179 lines of oracle/base code and 334 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 246
-lines are Rust forwarding code and 88 prepare and run the overlay.
+The 1,179 lines of oracle/base code and 379 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 277
+lines are Rust forwarding code and 102 prepare and run the overlay.
 Another 154 lines in oracle/build.sh, oracle/imports.py and oracle/join.py
 probe record support and assemble the crate. The 104 lines in oracle/ledger.py
 validate group coverage against the receipts after a combined run

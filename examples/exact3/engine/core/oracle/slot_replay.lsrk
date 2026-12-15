@@ -46,6 +46,9 @@ fn core_replay_slots(data, images: Slice[u8]) -> bool:
 			if got.status!=0 or core_slot_id_bits(got.id)!=core_slot_id_bits(id): return false
 			if not core_slots_contains(rows:, id:): return false
 			if op==5:
+				let saved=undo.len
+				let step=core_slots_rewind_step(edit state:, edit rows:, edit undo:, mark: 0, limit: 1)
+				if step.status!=0 or step.completed!=1 or step.remaining!=saved-1 or undo.len!=step.remaining: return false
 				if not core_slots_rewind(edit state:, edit rows:, edit undo:, mark: 0): return false
 				if rows.len!=before or core_slots_contains(rows:, id:): return false
 			else:

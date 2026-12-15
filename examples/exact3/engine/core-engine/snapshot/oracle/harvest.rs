@@ -61,7 +61,16 @@ fn children(plan: &Plan) {
     );
 }
 
+include!("extra.rs");
+include!("traversal.rs");
+include!("events.rs");
+include!("scope.rs");
 fn main() {
+    scope_vectors();
+    dispatch_vectors();
+    key_vectors();
+    viewport_vectors();
+    synthetic_codes();
     let src = include_str!("mod.rs");
     let row = src
         .split("fn views_in_one_row_share_a_frame()")
@@ -85,7 +94,16 @@ fn main() {
         assert!(view.journal().next().is_none());
         assert!(!view.roots().is_empty());
         children(p);
+        code_vectors(p);
+        traversal(p,url);
     }
+    traversal(&blog,"/");
+    traversal(&blog,"/articles/absent");
+    let words=(0..35).map(|i|format!("\"k{i}\"")).collect::<Vec<_>>().join(",");
+    let many=row.replace("[\"a\", \"b\"]",&format!("[{words}]"));
+    let mut list=contract::compile(&many).unwrap();
+    list.nodes.to_mut()[0].node_type=exact_kernel_style::NodeType::List as u8;
+    traversal(&list,"/");
     let mut seed = 73u32;
     for _ in 0..5 {
         let mut p = blog.clone();

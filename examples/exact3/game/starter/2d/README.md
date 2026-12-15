@@ -20,6 +20,14 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR
 
 ## Reproduction and scaffolding
 
-Point RUST_TREE at the pinned Exact3 root and use a dedicated CARGO_TARGET_DIR. The driver replaces its scratch copy in CARGO_TARGET_DIR/ports/game. It reads the game lockfile and needs the offline registry, Rust 1.100.1, Python 3, Node, clang and llvm-ar. The release shell check also needs the wasm32-unknown-unknown Rust target and a Wasm-capable clang beside llvm-ar. The benchmark uses macOS /usr/bin/time -l. The compiler pin comes from KPORT/compiler-pin or LASER_PIN and defaults to the compiler used for this run.
+Point RUST_TREE at the pinned Exact3 root and use a dedicated CARGO_TARGET_DIR. The driver replaces its scratch copy in CARGO_TARGET_DIR/ports/game. It reads the game lockfile and needs the offline registry, Rust 1.100.1, Python 3, Node, clang and llvm-ar. The release shell check also needs the wasm32-unknown-unknown Rust target and a Wasm-capable clang beside llvm-ar. The native reload test uses Bun 1.4.5. A scratch Cargo launcher adds --offline --locked to the consumer build. The benchmark uses macOS /usr/bin/time -l. The compiler pin comes from KPORT/compiler-pin, LASER_PIN or the Git revision of the compiler checkout. The Rust pin comes from EXACT3_PIN or the reference checkout. Evidence also records the actual rustc version and compiler binary SHA-256.
 
-The Rust oracle has 203 lines and the Rust adapter has 255 lines including declarations and comments. The benchmark adds 22 Rust lines. The shell, Python and Node drivers use 244 lines. Handwritten K test helpers use 10 lines. Generated vectors, bindings, unchanged vendor files and all scaffolding are excluded from coverage.
+The Rust oracle has 203 lines and the Rust adapter has 255 lines including declarations and comments. The benchmark adds 22 Rust lines. The shell, Python and Node drivers use 319 lines. Handwritten K test helpers use 10 lines. Generated vectors, bindings, unchanged vendor files and all scaffolding are excluded from coverage.
+
+## Mutation audit
+
+Run from the crate directory with the same environment and an existing Cargo target directory. The driver reads the join manifest and committed vectors in each copy. It checks duplicate declarations before testing the joined suite. Raw results are in `oracle/kmutate-*.tsv`.
+
+```sh
+kmutate game.lsrk --root . --seed 1 --max 40 --timeout 45 --run 'python3 -B oracle/replay.py'
+```

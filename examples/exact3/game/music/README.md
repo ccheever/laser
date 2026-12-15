@@ -31,7 +31,7 @@ insufficient space before writing.
 The adapter is 312 lines. It translates types and errors, invokes supplied
 callbacks and materializes Rust Vec results and persistent queue buffers.
 K chooses the next action, layer, slot and frame count. The harness has
-655 lines including drivers, scripts, mutation data and the compiler launcher.
+770 lines including drivers, scripts, mutation data and the compiler launcher.
 Neither count includes generated bindings. Portable track IDs and slice
 lengths must fit in u32. The native Arena test is excluded from Wasm.
 
@@ -46,3 +46,11 @@ game. Set LASER_COMPILER_PIN when running with a separate toolchain.
 any Rust source. The launcher locates clang before adding the shim to
 PATH and drops the lld option because of the SDK's arm64e.x1 TAPI files.
 It retains sanitizer and optimization flags. The new compiler accepts the system archiver.
+
+
+After a successful check, run `python3 oracle/sweep.py` from this directory
+for the separate kmutate sample. It tests up to three mutations per
+top-level implementation file with seed 1. To select files, pass their
+stems as arguments. Captures, logs and compiler output stay in the target
+directory. See research.md for the sample size and interpretation.
+The two unchanged behaviors in mutation-survivors.tsv still appear in kmutate output.

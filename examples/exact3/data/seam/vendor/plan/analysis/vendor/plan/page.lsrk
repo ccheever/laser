@@ -17,3 +17,125 @@ fn plan_page_in_background(page: PlanPage) -> bool:
 pub fn plan_values_background(bits: u32) -> bool:
 	facets no_gc
 	return plan_page_in_background(plan_page_from_bits(bits))
+
+const PLAN_PAGE_SOURCE: Slice[u8]=b"exactPage"
+const PLAN_PAGE_FIELDS: Slice[u8]=b"platform\x00visibilityState\x00frozen\x00onLine\x00canShare\x00canShareFiles\x00canSharePictures\x00canOpenFiles\x00hasFocus\x00navigationType\x00persisted\x00restores\x00iframePartition\x00name\x00"
+const PLAN_PAGE_NAVIGATION_TYPES: Slice[u8]=b"\x00navigate\x00reload\x00back_forward\x00"
+const PLAN_PAGE_GPU_TIERS: Slice[u8]=b"high\x00mid\x00low\x00low\x00"
+
+fn plan_values_word(words: Slice[u8], index: u32) -> PlanValue:
+	facets no_gc
+	var first: u32=0
+	var n: u32=0
+	for i in 0..<words.len:
+		if words[i]==0:
+			if n==index:
+				let tail=words.tail(first)
+				return plan_values_inline(tail.take(i-first))
+			first=i+1
+			n+=1
+	return plan_values_bad()
+
+fn plan_page_gpu_tier(page: PlanPage) -> PlanValue:
+	facets no_gc
+	return plan_values_word(words: PLAN_PAGE_GPU_TIERS, index: (page.bits>>11)&3)
+
+fn plan_page_navigation_type(page: PlanPage) -> PlanValue:
+	facets no_gc
+	return plan_values_word(words: PLAN_PAGE_NAVIGATION_TYPES, index: (page.bits>>5)&3)
+
+fn plan_page_visibility_state(page: PlanPage) -> PlanValue:
+	facets no_gc
+	if (page.bits&1)!=0: return plan_values_inline(b"hidden")
+	return plan_values_inline(b"visible")
+
+fn plan_values_equal_at(words, name: Slice[u8], start: u32) -> bool:
+	facets no_gc
+	for j in 0..<name.len:
+		if words[start+j]!=name[j]: return false
+	return true
+
+fn plan_values_field_index(words, name: Slice[u8]) -> u32:
+	facets no_gc
+	var start: u32=0
+	var n: u32=0
+	for i in 0..<words.len:
+		if words[i]==0:
+			if i-start==name.len:
+				if plan_values_equal_at(words:, name:, start:): return n
+			start=i+1
+			n+=1
+	return PLAN_NONE
+
+fn plan_page_field(page: PlanPage, name: Slice[u8]) -> PlanValue:
+	facets no_gc
+	let i=plan_values_field_index(words: PLAN_PAGE_FIELDS, name:)
+	let b=page.bits
+	if i==0: return plan_values_inline(b"web")
+	if i==1: return plan_page_visibility_state(page)
+	if i==2: return plan_value_bool((b&128)!=0)
+	if i==3: return plan_value_bool((b&2)==0)
+	if i==4: return plan_value_bool((b&4)!=0)
+	if i==5: return plan_value_bool((b&256)!=0)
+	if i==6: return plan_value_bool((b&512)!=0)
+	if i==7: return plan_value_bool((b&8)!=0)
+	if i==8: return plan_value_bool((b&16)==0)
+	if i==9: return plan_page_navigation_type(page)
+	if i==10: return plan_value_bool((b&1024)!=0)
+	if i==11: return plan_value_number(f64_to_bits(u32_to_f64(b>>16)))
+	if i==12: return plan_value_bool((b&8192)!=0)
+	// The launch name is declared but supplied separately by the host.
+	return plan_values_bad()
+
+// ABI uses declaration order. Background is absent, false or true.
+@export_abi
+pub fn plan_values_unpack(bits: u32, edit fields: Slice[u32]) -> bool:
+	facets no_gc
+	if fields.len!=14: return false
+	let page=plan_page_from_bits(bits)
+	let b=page.bits
+	fields[0]=b&1
+	fields[1]=0
+	if (b&16384)!=0: fields[1]=1+((b>>15)&1)
+	fields[2]=1-((b>>1)&1)
+	fields[3]=(b>>2)&1
+	fields[4]=(b>>8)&1
+	fields[5]=(b>>9)&1
+	fields[6]=(b>>3)&1
+	fields[7]=(b>>13)&1
+	fields[8]=1-((b>>4)&1)
+	fields[9]=(b>>5)&3
+	fields[10]=(b>>7)&1
+	fields[11]=(b>>10)&1
+	fields[12]=b>>16
+	fields[13]=(b>>11)&3
+	return true
+
+@export_abi
+pub fn plan_values_pack(fields: Slice[u32]) -> u32:
+	facets no_gc
+	if fields.len!=14: return PLAN_NONE
+	var b=fields[0]|((1-fields[2])<<1)|(fields[3]<<2)|(fields[6]<<3)|((1-fields[8])<<4)
+	b=b|((fields[9]&3)<<5)|(fields[10]<<7)|(fields[4]<<8)|(fields[5]<<9)|(fields[11]<<10)
+	b=b|((fields[13]&3)<<11)|(fields[7]<<13)|(fields[12]<<16)
+	if fields[1]!=0: b=b|16384|((fields[1]-1)<<15)
+	return b
+
+@export_abi
+pub fn plan_values_answer(bits, query: u32, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc
+	let page=plan_page_from_bits(bits)
+	var v=plan_values_bad()
+	if query==0: v=plan_page_field(page:, name:)
+	if query==1: v=plan_page_gpu_tier(page)
+	if query==2: v=plan_page_navigation_type(page)
+	if query==3: v=plan_page_visibility_state(page)
+	let tag=plan_value_tag(v)
+	if tag==255 or dst.len<14: return PLAN_NONE
+	if tag==3:
+		let n=plan_values_len(v)
+		for i in 0..<n:
+			dst[i]=plan_values_byte(v:, i:)
+		return n
+	if tag==1: return 16+as_u32(v.payload)
+	return 32+as_u32(f64_to_i32_sat(plan_value_as_number(v)))

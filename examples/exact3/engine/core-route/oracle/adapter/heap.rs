@@ -5,6 +5,7 @@ impl Heap {
     pub fn work(&self, mut f: impl FnMut(&mut [u32]) -> u32) -> (Heap, u32) {
         let mut size = self.0.len() + 4096;
         loop {
+            wire::width(size).expect(wire::LIMIT);
             let mut h = Vec::with_capacity(size);
             h.extend_from_slice(&self.0);
             h.resize(size, 0);
@@ -17,11 +18,12 @@ impl Heap {
         }
     }
     pub fn node(&mut self, tag: u32, data: &[u32]) -> u32 {
-        let a = self.0.len() as u32;
-        let n = data.len() as u32;
+        let end = wire::width(self.0.len() + 4 + data.len()).expect(wire::LIMIT);
+        let a = wire::width(self.0.len()).expect(wire::LIMIT);
+        let n = wire::width(data.len()).expect(wire::LIMIT);
         self.0.extend([tag, n, a + 4, n]);
         self.0.extend(data);
-        self.0[4] = self.0.len() as u32;
+        self.0[4] = end;
         a
     }
     fn number(&mut self, n: u64) -> u32 {

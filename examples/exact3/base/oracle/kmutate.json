@@ -1,0 +1,194 @@
+{
+  "ascii.lsrk": {
+    "source_sha256": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "checksum.lsrk": {
+    "source_sha256": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "seeded": 14,
+    "refused": 14,
+    "equivalent": 0
+  },
+  "codec.lsrk": {
+    "source_sha256": "6ee1dfc4ef0bfb280d0450f7986aea5e3e9d4f16520041bb215b471e0755e96f",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "cursor.lsrk": {
+    "source_sha256": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "digest.lsrk": {
+    "source_sha256": "cd918dac09720eb44aa3b1908ff9f7ed2fc095d8a64ea2445b3819802812bfb8",
+    "seeded": 40,
+    "refused": 37,
+    "equivalent": 3
+  },
+  "fields.lsrk": {
+    "source_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "seeded": 0,
+    "refused": 0,
+    "equivalent": 0
+  },
+  "ignore.lsrk": {
+    "source_sha256": "15e84762643dbc569e186334d8a90a72925142ae123790d683b381355207e74b",
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": 2
+  },
+  "json.lsrk": {
+    "source_sha256": "1cdad7801f96e7e20d440570ff66ab8e7babac65ee701c3767fb6f7d66044730",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1
+  },
+  "merge.lsrk": {
+    "source_sha256": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1
+  },
+  "narrow.lsrk": {
+    "source_sha256": "ef9734a3d85998339fccadb703b2180d11afe41fc3d14d740fb9cf411f90cb82",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "number.lsrk": {
+    "source_sha256": "bfacc7314b44df7abadb27c72813257475839c8fba36696371712da2c1560074",
+    "seeded": 40,
+    "refused": 37,
+    "equivalent": 3
+  },
+  "order.lsrk": {
+    "source_sha256": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1
+  },
+  "pull.lsrk": {
+    "source_sha256": "6d08792197af6500f63fb64651ecef451917f33e2292b40236879c1ee4d7c049",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1
+  },
+  "radix.lsrk": {
+    "source_sha256": "d1193e86af5c48dc55f7fa4576c3ce52613eba2e3ed18fd2210115e3f79273d4",
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": 2
+  },
+  "sizes.lsrk": {
+    "source_sha256": "108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92",
+    "seeded": 10,
+    "refused": 10,
+    "equivalent": 0
+  },
+  "table.lsrk": {
+    "source_sha256": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "text.lsrk": {
+    "source_sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1
+  },
+  "vector.lsrk": {
+    "source_sha256": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523",
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": 2
+  },
+  "libm/binary.lsrk": {
+    "source_sha256": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "libm/cube.lsrk": {
+    "source_sha256": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "libm/elementary.lsrk": {
+    "source_sha256": "aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "libm/fused.lsrk": {
+    "source_sha256": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "libm/integral.lsrk": {
+    "source_sha256": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": 2
+  },
+  "libm/logarithm.lsrk": {
+    "source_sha256": "e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0",
+    "seeded": 40,
+    "refused": 37,
+    "equivalent": 3
+  },
+  "libm/power.lsrk": {
+    "source_sha256": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
+    "seeded": 40,
+    "refused": 37,
+    "equivalent": 3
+  },
+  "libm/remainder.lsrk": {
+    "source_sha256": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1
+  },
+  "libm/roots.lsrk": {
+    "source_sha256": "33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876",
+    "seeded": 40,
+    "refused": 37,
+    "equivalent": 3
+  },
+  "libm/selection.lsrk": {
+    "source_sha256": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1
+  },
+  "libm/single.lsrk": {
+    "source_sha256": "0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a",
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": 2
+  },
+  "libm/trig.lsrk": {
+    "source_sha256": "0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283",
+    "seeded": 40,
+    "refused": 38,
+    "equivalent": 2
+  },
+  "toml/position.lsrk": {
+    "source_sha256": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "toml/reader.lsrk": {
+    "source_sha256": "533e89b662c8fc75953a3f01047ef223a86f55cb9bf6021d76ea62870ec74702",
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  }
+}

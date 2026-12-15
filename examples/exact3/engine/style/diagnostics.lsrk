@@ -19,7 +19,9 @@ fn es_bad_type(b: Slice[u8], t: Slice[u32], a,kind,pos: u32, edit dst: Slice[u8]
 		else if x==102 or x==116: p=style_write(edit dst:, p:, s: b"boolean `")
 		else:
 			var real=false
-			for i in t[a]..<t[a+1]:
+			let lo=t[a]
+			let hi=t[a+1]
+			for i in lo..<hi:
 				if b[i]==46 or b[i]==101 or b[i]==69: real=true
 			if real: p=style_write(edit dst:, p:, s: b"floating point `")
 			else:

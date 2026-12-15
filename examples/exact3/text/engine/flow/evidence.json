@@ -13,6 +13,9 @@
         "$LASER build flow.lsrk --target=wasm32 --lean --release -o flow.wasm",
         "$LASER build whitespace.lsrk --lean --release --emit-abi siblings",
         "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
+        "$LASER build store.lsrk --owner TeItemsOwner --release --lean --emit-abi store --static-lib libstore.a --json",
+        "rustc --edition=2021 -O -L native=. -l static=store $ENGINE/flow/oracle/store.rs -o store_test",
+        "./store_test",
         "rustc --edition=2021 -O -L native=. -l static=paragraph $ENGINE/flow/oracle/owner.rs -o flow_owner",
         "./flow_owner",
         "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
@@ -35,6 +38,11 @@
           "approved": 144,
           "residual": 74
         },
+        "store": {
+          "approved": 188,
+          "residual": 84,
+          "retirement_traces": 5
+        },
         "cancellations": 11
       },
       "wasm": 25
@@ -47,6 +55,7 @@
         "./record",
         "$LASER test flow_tests.lsrk --target=native64 --json",
         "$LASER test paragraph_tests.lsrk --target=native64 --json",
+        "$LASER test store_cases.lsrk --target=native64 --json",
         "$LASER test normal_lead.lsrk --target=native64 --json",
         "$LASER test normal_tail.lsrk --target=native64 --json",
         "$LASER test normal_adj.lsrk --target=native64 --json",
@@ -72,6 +81,13 @@
         "$LASER test cell_tag.lsrk --target=native64 --json",
         "$LASER test cell_char.lsrk --target=native64 --json",
         "$LASER test cell_mark.lsrk --target=native64 --json",
+        "$LASER test store_byte.lsrk --target=native64 --json",
+        "$LASER test store_span.lsrk --target=native64 --json",
+        "$LASER test store_offset.lsrk --target=native64 --json",
+        "$LASER test store_match.lsrk --target=native64 --json",
+        "$LASER test store_empty.lsrk --target=native64 --json",
+        "$LASER test store_room.lsrk --target=native64 --json",
+        "$LASER test store_fail.lsrk --target=native64 --json",
         "$LASER test flow_yield.lsrk --target=native64 --json",
         "$LASER test flow_look.lsrk --target=native64 --json",
         "$LASER test flow_crlf.lsrk --target=native64 --json",
@@ -93,7 +109,7 @@
         "pushes": 6,
         "paragraph": 406
       },
-      "passed_per_arm": 182,
+      "passed_per_arm": 200,
       "mutations_refused": {
         "normal_lead": 2,
         "normal_tail": 3,
@@ -120,6 +136,13 @@
         "cell_tag": 1,
         "cell_char": 1,
         "cell_mark": 14,
+        "store_byte": 18,
+        "store_span": 17,
+        "store_offset": 17,
+        "store_match": 1,
+        "store_empty": 1,
+        "store_room": 17,
+        "store_fail": 1,
         "flow_yield": 17,
         "flow_look": 17,
         "flow_crlf": 17,

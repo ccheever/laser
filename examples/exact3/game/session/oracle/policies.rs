@@ -26,8 +26,67 @@ struct ViewIndex {
     dirty_at: Vec<Option<usize>>,
     dirty_visits: usize,
 }
+struct ShaderHost(u32);
+type ShaderKeys = u32;
+type PreparedKeys = u32;
+impl ShaderHost {
+    fn shader_origin(&self, source: &str) -> Option<(&'static str, usize)> {
+        assert_eq!(source, "source");
+        Some(("row", 37))
+    }
+    fn prepare_shader_keys(&self, keys: u32) -> Result<u32, String> {
+        assert_eq!(keys, 27);
+        Ok(31)
+    }
+    fn commit_shader_keys(&mut self, prepared: u32) {
+        self.0 = prepared;
+    }
+}
+fn key_rows(w: &mut impl Write) {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    for made in [false, true] {
+        for recording in [false, true] {
+            for op in 0..4 {
+                let mut k = Keys {
+                    renderer: made.then_some(ShaderHost(0)),
+                    record_selections: recording,
+                };
+                let (tag, error) = match op {
+                    0 => match k.shader_origin("source") {
+                        None => (0, String::new()),
+                        Some(("row", 37)) => (1, String::new()),
+                        _ => unreachable!(),
+                    },
+                    1 => match k.record_shader_selections() {
+                        Ok(()) => (2, String::new()),
+                        Err(e) => (5, e),
+                    },
+                    2 => match k.prepare_shader_keys(27) {
+                        Ok(31) => (3, String::new()),
+                        Err(e) => (6, e),
+                        _ => unreachable!(),
+                    },
+                    _ => match catch_unwind(AssertUnwindSafe(|| k.commit_shader_keys(31))) {
+                        Ok(()) => {
+                            assert_eq!(k.renderer.unwrap().0, 31);
+                            (4, String::new())
+                        }
+                        Err(e) => (7, e.downcast_ref::<String>().unwrap().clone()),
+                    },
+                };
+                let value = tag + 256 * u32::from(k.record_selections);
+                writeln!(
+                    w,
+                    "key_request {op} {made} {recording} {value} {}",
+                    hex(error.as_bytes())
+                )
+                .unwrap();
+            }
+        }
+    }
+}
 struct Keys {
-    renderer: Option<()>,
+    renderer: Option<ShaderHost>,
     record_selections: bool,
 }
 struct Gate {
@@ -109,6 +168,7 @@ fn hex(b: &[u8]) -> String {
     )
 }
 pub fn record(w: &mut impl Write) {
+    key_rows(w);
     for (hz, cap) in [(0, 0), (0, 2), (1, 0), (1, 1), (u32::MAX, u64::MAX)] {
         let valid = std::panic::catch_unwind(|| exact_game_session::Clock::live(hz, cap)).is_ok();
         writeln!(w, "check clock_can_live {valid} {hz} {cap}").unwrap();
@@ -216,7 +276,7 @@ pub fn record(w: &mut impl Write) {
     }
     for a in [false, true] {
         let mut keys = Keys {
-            renderer: a.then_some(()),
+            renderer: a.then_some(ShaderHost(0)),
             record_selections: false,
         };
         writeln!(
