@@ -39,3 +39,10 @@ scale	let adjusted=gcx_divide(n: gcx_product(a: rest, b: den), den: previous)	le
 place	let high=product.hi+%hi*%end	let high=product.hi
 reflect	span.back=true	span.back=false
 mode	let stopped=mode==0 and crossed	let stopped=mode==0 or crossed
+register	b"clips.Playing"	b"clips.PlayinG"
+hexline	i%32==31	i%32==30
+prefix	dst[1]=120	dst[1]=88
+sampled	return gd_digest(words)	return gd_fnv1a(words)
+position	s.frame%120)<<10	s.frame%120)<<9
+rotations	s.digest+%as_u64(bits[i])	s.digest+%as_u64(bits[0])
+snapshot	lo: to-from, hi: 0	lo: 0, hi: 0

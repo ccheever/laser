@@ -38,3 +38,34 @@ let op=crate::laser_lane::gb_capture(self.cadence as u32,self.held.len() as u32)
 if op&1!=0 {self.held.clear();}
 if op&2!=0 {self.held.push_back(self.sim.checkpoint());}
 if op&4!=0 {self.held.pop_front();}""")
+replace_body("joins","pub fn read(w:","""
+let mut sum=0.;
+for (_, (a,b,c)) in w.query::<(&A,&B,&C)>().iter(){
+    sum=crate::laser_lane::gb_accumulate(sum,a.x,b.y,c.z).unwrap();
+}
+sum""")
+replace_body("joins","pub fn read_each(","""
+let mut sum=0.;
+w.query::<(&A,&B,&C)>().for_each(|(a,b,c)|{
+    sum=crate::laser_lane::gb_accumulate(sum,a.x,b.y,c.z).unwrap();
+});
+sum""")
+replace_body("joins","pub fn read_packed(","""
+let x:Vec<_>=a.iter().map(|v|v.x).collect();
+let y:Vec<_>=b.iter().map(|v|v.y).collect();
+let z:Vec<_>=c.iter().map(|v|v.z).collect();
+crate::laser_lane::gb_read_packed(&x,&y,&z).unwrap()""")
+replace_body("joins","pub fn write(w:","""
+for (_, (a,b,mut c)) in w.query::<(&A,&B,&mut C)>().iter(){
+    c.z=crate::laser_lane::gb_join_value(a.x,b.y).unwrap();
+}""")
+replace_body("joins","pub fn write_each(","""
+w.query::<(&A,&B,&mut C)>().for_each(|(a,b,mut c)|{
+    c.z=crate::laser_lane::gb_join_value(a.x,b.y).unwrap();
+});""")
+replace_body("joins","pub fn write_packed(","""
+let x:Vec<_>=a.iter().map(|v|v.x).collect();
+let y:Vec<_>=b.iter().map(|v|v.y).collect();
+let mut z=vec![0.;a.len()];
+assert!(crate::laser_lane::gb_write_packed(&x,&y,&mut z).unwrap());
+for (slot,value) in c.iter_mut().zip(z){slot.z=value;}""")

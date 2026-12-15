@@ -14,3 +14,5 @@ vendor/game/data/codec.lsrk
 vendor/game/data/refusal.lsrk
 refusal.lsrk
 digest.lsrk
+vendor/base/002/number.lsrk
+sentences.lsrk

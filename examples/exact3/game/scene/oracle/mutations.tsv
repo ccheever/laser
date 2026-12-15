@@ -20,3 +20,7 @@ identity	checked and data.read_u64_le(0)!=digest	checked and data.read_u64_le(0)
 once	if installed: return 3	if installed: return 0
 splice	src: fill.tail(right).take(ends[i]-right)	src: fill.tail(right).take(0)
 resolved	rows.tail(at).take(end-at)	rows.tail(0).take(end-at)
+used	if e.found: return GsConflict	if not e.found: return GsConflict
+callback	hole: holes[lo*3+2]	hole: holes[lo*3+2]+1
+sentence_hex	digits[17-j]=87+digit	digits[17-j]=86+digit
+sentence_order	writes column #1	writes column #0

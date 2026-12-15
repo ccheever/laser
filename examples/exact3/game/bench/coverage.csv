@@ -4,4 +4,4 @@ game/bench/src/hier.rs,133,src,partial,2,hier.lsrk,Propagation law. Parent and m
 game/bench/src/joins.rs,299,src,partial,2,joins.lsrk,"Membership, row fields, sparse mask queries, packed accumulations and writes. Rust still builds engine worlds and invokes core query APIs."
 game/bench/src/lib.rs,35,src,partial,2,lib.lsrk,"Sizes, scramble and minimum timer state. Rust owns clock and callback invocation and still declares the table constant."
 game/bench/src/main.rs,221,src,partial,2,main.lsrk,Verdict comparison tested against the original function. Bar and ratio arithmetic verified only. Formatting and the driver remain Rust.
-game/bench/tests/laws.rs,184,test,untouched,0,,Rust reference
+game/bench/tests/laws.rs,184,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.

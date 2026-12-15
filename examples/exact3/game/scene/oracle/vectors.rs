@@ -141,6 +141,12 @@ fn index_cases(){
                 };
                 id=u64::from(e.index)|(u64::from(e.generation)<<32);
             }
+            let conflict=if step>0{
+                let path=paths[step as usize-1];
+                let err=w.spawn_scene(SceneId::named(path)).unwrap_err();
+                err.0.data.code[1..].parse::<u32>().unwrap()
+            }else{0};
+            d.extend(conflict.to_le_bytes());
             let keys=of(w);
             d.push(if step>0{1}else if step<0{2}else if n==0{0}else{3});
             d.extend(id.to_le_bytes());d.extend(key.to_le_bytes());

@@ -1,4 +1,4 @@
-dependents=["exact-game-asset-bake"]
+dependents=["exact-game-asset-bake","exact-game-belfry","exact-game-guide"]
 replace_body("library","fn hash(","crate::laser_lane::gcx_id(name.as_bytes()).unwrap()")
 replace_body("play","pub(crate) fn fraction(","crate::laser_lane::gcx_fraction(phase).unwrap()")
 replace_body("play","pub fn done(self,","crate::laser_lane::gcx_done(self.pos,end,mode as u32,ahead,self.crossed).unwrap()")
@@ -112,3 +112,12 @@ p.write_text(s)
 replace_body("blend","pub(crate) fn span(","""
 let r=self.clock(mix,part,seeded);
 ((u128::from(r.start_hi)<<64)|u128::from(r.start_lo),(u128::from(r.end_hi)<<64)|u128::from(r.end_lo))""")
+p=src/"frame.rs"
+s=p.read_text()
+a=s.index("            let end = u64::from(e.length)")
+b=s.index("            if let Some(f) = self.fade",a)
+p.write_text(s[:a]+"""
+            let (start,step,den)=self.blend.unwrap_or_default();
+            e.position=crate::laser_lane::gcx_snapshot(e.length,c.run.pos as u32,c.mode as u32,c.run.back,
+                c.run.crossed,c.rate,phase,start as u64,(start>>64) as u64,step as u64,(step>>64) as u64,den).unwrap();
+"""+s[b:])
