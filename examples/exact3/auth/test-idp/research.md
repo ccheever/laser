@@ -1,5 +1,10 @@
 # Port study
 
+The pre-audit rerun and pinned benchmark below give the current results.
+Earlier checkpoints record how the implementation changed.
+
+## Earlier checkpoints
+
 The first differential runs Rust-generated tests on Pilot and both native
 builds, then checks each export on Wasm. A single mutation checks the
 initial slice. See evidence.json for counts. The oracle builds in scratch
@@ -25,7 +30,7 @@ checkpoint covers protocol behavior before the loopback adapter.
 
 ## HTTP and loopback integration
 
-The final oracle compares 161 provider requests in 21 traces, nine PKCE
+The initial integrated oracle compared 161 provider requests in 21 traces, nine PKCE
 cases, 12 request reads, four response writes and eight command-line cases.
 The expanded callback set covers encoded dot segments, opaque paths,
 embedded IPv4, IPv6 compression, empty authorities, Unicode and ports.
@@ -66,7 +71,7 @@ The backward UTF-8 search now visits at most three continuation bytes.
 A smaller reproducer and the exact compiler errors are in the lane's
 BLOCKERS.md. The stack change above is needed on Wasm only.
 
-The final [run](evidence.json) passed 58 cases on the three arms and
+The first integrated run passed 58 cases on the three arms and
 on Wasm, with all 16 mutations rejected. Lean approved 1,041 sites and
 left 903 checks in place. All 15 original provider tests passed, including
 three private unit tests and 12 loopback cases. The OAuth dev-dependent
@@ -74,7 +79,7 @@ passed 109 tests. No tests were ignored in those two packages.
 
 ## Baseline
 
-[Raw pairs](oracle/bench.csv) cover 20,000 challenges per side with
+The first timing run covered 20,000 challenges per side with
 output allocation and equality included. Rust took 1.41–1.59 ms and K
 3.90–4.00 ms. K lost all eight pairs. Peak RSS was 2,272 KiB for the
 joint process. This isolates one algorithm. It gives no estimate of
@@ -107,6 +112,23 @@ forcing the break condition to false. For a truncated multibyte suffix,
 base_scalar returns a replacement with zero consumed bytes. Without
 that break the loop never advances. The malformed suffix in
 test_id_field_bounds reproduces this. This timeout is counted separately.
+
+The [sample](oracle/kmutate.tsv) contains 360 changes in nine files.
+Of those, 339 failed immediately and 11 failed on individual replay
+after adding tests. Nine preserve behavior for the reasons in
+[the equivalence table](mutation-survivors.tsv). The remaining change
+timed out as described above. The final comparison in each trace now
+reads the whole served journal and compares it with the Rust bytes.
+Forcing the second grant removal in protocol.lsrk line 207 can discard
+a different row after a code has already been spent. The previous
+response and count checks missed this. The journal caught it in case 38.
+
+The [archived run](evidence.json) passed 69 generated and 30 private
+cases on native O3, native ASan/UBSan, Pilot and Wasm. All 16 fixed
+seeds failed. Lean approved 1,048 sites and left 908 residual checks.
+The K-backed executable passed six CLI checks. The provider passed
+all three private tests and 12 integration tests. OAuth passed 109
+tests. Neither Rust package ignored a test.
 
 ## Pinned benchmark
 
