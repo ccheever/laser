@@ -47,3 +47,11 @@ destructible elements, arbitrary comparator or panic unwinding. The
 host supplies physical capacity. A slot write and rotations cost K moves,
 so absolute Vec reallocation counters are not comparable. Merge publishes
 a fresh header only on success, with bounds into the original source.
+
+[observed] After the rule change, merged origin/port/exact3 at ede7efbc,
+read the updated PORTING and compiler pin. No numbered base snapshot
+or compiler update was published then. Moved shared declarations into
+types.lsrk. The vector writer links debug Rust and the actual core derives.
+Cargo uses debug/build/*/*/out here, so -L debug/deps alone failed with
+E0463 for exact_game_core. The harness includes both search paths.
+Case extraction works on scratch copies and the stock crate is unchanged.
