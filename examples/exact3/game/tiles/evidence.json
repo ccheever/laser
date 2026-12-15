@@ -7,9 +7,9 @@
       "laser verify tiles.lsrk --lean --json",
       "laser build tiles.lsrk --release --lean --emit-abi abi --static-lib libtiles.a"
     ],
-    "functions": 122,
-    "approved": 777,
-    "residual": 344
+    "functions": 158,
+    "approved": 907,
+    "residual": 412
   },
   "rung2": {
     "commands": [
@@ -25,6 +25,10 @@
       "test_refusals",
       "test_slot_transaction",
       "test_kept_policy",
+      "test_example_errors",
+      "test_refused_query",
+      "test_retry",
+      "test_region",
       "test_text_0",
       "test_text_1",
       "test_text_2",
@@ -42,6 +46,8 @@
       "test_text_14",
       "test_text_15",
       "test_edits",
+      "test_changes",
+      "test_rectangle",
       "test_query_0",
       "test_query_1",
       "test_query_2",
@@ -97,6 +103,8 @@
       "test_picture_3",
       "test_picture_4",
       "test_picture_5",
+      "test_asset_bytes",
+      "test_fixture_pin",
       "test_crossings"
     ],
     "refused": [
@@ -130,8 +138,236 @@
       "scope",
       "cutout",
       "wait",
-      "unchecked"
+      "unchecked",
+      "picture tint",
+      "texture identity",
+      "fixture pin",
+      "fixture output",
+      "arrival skip",
+      "tint refusal",
+      "bad direction",
+      "bad max",
+      "bad origin",
+      "bad size",
+      "bad motion",
+      "rectangle bounds",
+      "column cache",
+      "missing spelling",
+      "equality",
+      "merge order",
+      "missing chunk",
+      "depth",
+      "retain"
     ],
-    "wasm": 76
+    "wasm": 84
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --no-fail-fast -p exact-game-tiles -p exact-game-rigid-source -p exact-game-physics-sources (stock)",
+      "python3 oracle/overlay.py",
+      "cargo test --offline --locked --no-fail-fast -p exact-game-tiles -p exact-game-rigid-source -p exact-game-physics-sources (adapter)",
+      "nm <suite, allocations, rigid tiles>",
+      "debug/examples/fixture",
+      "debug/examples/arrival"
+    ],
+    "stock": {
+      "exit": 101,
+      "passed": 161,
+      "failed": 19,
+      "ignored": 0,
+      "counts_pass_fail_ignore": {
+        "physics-sources/Running unittests src/lib.rs": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Running unittests src/lib.rs": [
+          9,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/digest.rs": [
+          2,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/heights.rs": [
+          39,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/motion.rs": [
+          14,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tile_faces.rs": [
+          18,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tiles.rs": [
+          34,
+          0,
+          0
+        ],
+        "tiles/Running unittests src/lib.rs": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Running tests/allocations.rs": [
+          4,
+          0,
+          0
+        ],
+        "tiles/Running tests/suite.rs": [
+          39,
+          19,
+          0
+        ],
+        "physics-sources/Doc-tests exact_game_physics_sources": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Doc-tests exact_game_rigid_source": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Doc-tests exact_game_tiles": [
+          0,
+          0,
+          0
+        ]
+      },
+      "failures": [
+        "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change",
+        "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused",
+        "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers",
+        "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range",
+        "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::z_decides_before_layer",
+        "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z",
+        "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused",
+        "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused",
+        "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline",
+        "tiles/Running tests/suite.rs/every_test_file_is_registered",
+        "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports",
+        "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks",
+        "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them"
+      ],
+      "linked": []
+    },
+    "adapter": {
+      "exit": 101,
+      "passed": 161,
+      "failed": 19,
+      "ignored": 0,
+      "counts_pass_fail_ignore": {
+        "physics-sources/Running unittests src/lib.rs": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Running unittests src/lib.rs": [
+          9,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/digest.rs": [
+          2,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/heights.rs": [
+          39,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/motion.rs": [
+          14,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tile_faces.rs": [
+          18,
+          0,
+          0
+        ],
+        "rigid-source/Running tests/tiles.rs": [
+          34,
+          0,
+          0
+        ],
+        "tiles/Running unittests src/lib.rs": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Running tests/allocations.rs": [
+          4,
+          0,
+          0
+        ],
+        "tiles/Running tests/suite.rs": [
+          39,
+          19,
+          0
+        ],
+        "physics-sources/Doc-tests exact_game_physics_sources": [
+          1,
+          0,
+          0
+        ],
+        "rigid-source/Doc-tests exact_game_rigid_source": [
+          0,
+          0,
+          0
+        ],
+        "tiles/Doc-tests exact_game_tiles": [
+          0,
+          0,
+          0
+        ]
+      },
+      "failures": [
+        "tiles/Running tests/suite.rs/cutout::cutout_threshold_depth_blends_and_live_change",
+        "tiles/Running tests/suite.rs/cutout::seeded_cutout_failures_are_refused",
+        "tiles/Running tests/suite.rs/depth::a_pixel_art_view_orders_layers_across_producers",
+        "tiles/Running tests/suite.rs/depth::adjacent_layers_are_distinct_at_both_ends_of_a_range",
+        "tiles/Running tests/suite.rs/depth::five_looks_draw_by_layer_across_producers",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_left_out_of_a_pixel_art_producer_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_layer_past_the_near_plane_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_reversed_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_too_fine_a_layer_step_is_refused",
+        "tiles/Running tests/suite.rs/depth::seeded_unclamped_layers_are_refused",
+        "tiles/Running tests/suite.rs/depth::z_decides_before_layer",
+        "tiles/Running tests/suite.rs/drawing::a_backdrop_on_a_lower_layer_is_behind_the_tiles_at_their_z",
+        "tiles/Running tests/suite.rs/drawing::seeded_layer_left_out_of_the_backdrops_depth_is_refused",
+        "tiles/Running tests/suite.rs/drawing::seeded_number_offsets_are_refused",
+        "tiles/Running tests/suite.rs/drawing::text_and_numbers_share_a_baseline",
+        "tiles/Running tests/suite.rs/every_test_file_is_registered",
+        "tiles/Running tests/suite.rs/gpu::level_pixels_match_the_tile_and_chunk_reports",
+        "tiles/Running tests/suite.rs/render_lens::identical_tile_overlays_draw_in_both_views_and_beside_world_looks",
+        "tiles/Running tests/suite.rs/render_lens::retired_chunks_reuse_parts_before_new_chunks_take_them"
+      ],
+      "linked": [
+        "Running tests/tiles.rs",
+        "Running tests/allocations.rs",
+        "Running tests/suite.rs"
+      ]
+    },
+    "same_results": true,
+    "invocation_count": 180,
+    "fixture": "0x6db0ca6627821aa9",
+    "arrival_modes": 2,
+    "passed": false
   }
 }
