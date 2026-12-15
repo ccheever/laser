@@ -702,3 +702,26 @@ seeds += [
     ('state_press','f64_from_bits(wanted[0])/factor','f64_from_bits(wanted[0])*factor'),
     ('state_press','the press scales the node','the press Scales the node'),
 ]
+
+seeds += [
+    ('state_choose','CL_STATE_NAME: Slice[u8]=b"$state-base"', 'CL_STATE_NAME: Slice[u8]=b"$other-base"'),
+    ('state_choose','if kind==1: unset=1','if kind==1: unset=0'),
+    ('state_choose','unset=work[4*end+1]|work[4*right+1]', 'unset=work[4*end+1]&work[4*right+1]'),
+    ('state_choose','plan[at]=(node<<4)|op','plan[at]=(node<<3)|op'),
+    ('state_choose','if binding==0: return cl_state_emit(at:, op: 3', 'if binding==0: return cl_state_emit(at:, op: 2'),
+    ('state_choose','op: 6, node: binding-1', 'op: 6, node: binding'),
+    ('state_choose','capture=found!=0','capture=found==0'),
+    ('state_choose','var capture=cl_same(a: key, b: CL_STATE_NAME)','var capture=false'),
+    ('state_choose','op: 7, node: i, edit plan:', 'op: 5, node: i, edit plan:'),
+    ('state_choose','op: kind+2, node: i, edit plan:', 'op: kind+1, node: i, edit plan:'),
+    ('state_choose','work[4*(i+1)+2]=binding', 'work[4*(i+1)+2]=0'),
+    ('state_choose','work[4*right+2]=binding', 'work[4*right+2]=0'),
+    ('state_choose','if i<work[4*parent]: break','if i<=work[4*parent]: break'),
+    ('state_choose','if work[4*i+1]!=0:', 'if work[4*i+1]==0:'),
+    ('state_choose',"a state's row chooses no value in a","a state's row chooses a value in a"),
+    ('state_choose','op: 9, node: 0, edit plan:', 'op: 8, node: 0, edit plan:'),
+    ('state_choose','if i>=work[4*(parent+1)]:','if i>work[4*(parent+1)]:'),
+    ('state_choose','op: 10, node: 0, edit plan:', 'op: 9, node: 0, edit plan:'),
+    ('state_choose','op: 11, node: parent, edit plan:', 'op: 11, node: i, edit plan:'),
+    ('state_choose','if empty and work[1]!=0:', 'if empty or work[1]!=0:'),
+]

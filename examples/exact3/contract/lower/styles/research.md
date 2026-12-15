@@ -955,3 +955,21 @@ render and bind calls. The two files are partial at rung 3 because
 the adapter still requests syntax, expression and style services.
 The declaration maps and all matching and publication decisions here
 are in K. See the parent evidence.json join_dr suites and traces.
+
+## State expression plan
+
+K reads the result arms of matches and ternaries in preorder, keeping
+other expressions opaque. A reverse pass annotates subtree ends and
+missing values. With a base K substitutes it for each missing value.
+If a match would bind one of its free names, K orders a let beside
+the match and substitutes the bound reference in both arms. Without a
+base, a missing arm selects a conditional chain. K builds conjunctions
+in the original order, negates predicates on right branches and
+rejects a match with an unset arm. Rust provides the free-read service
+and materializes the requested syntax nodes with the specified spans.
+
+The 750 answers check shape, order, subject, binder and occurrence.
+A first generated tree carried an extra subtree, fixed by adding its
+parent. The first verification could not prove the nested condition
+loops. Extracting a helper with the depth as a parameter passed. The
+focused replay passed 91 native tests on a 27,758-answer checkpoint.

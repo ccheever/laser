@@ -769,3 +769,8 @@ and upstream tree unchanged. During the multi-group run, debug
 artifacts from repeated adapter builds occupied tens of gigabytes.
 The combined driver now defaults Cargo's test debuginfo to zero.
 It leaves debug assertions and checked arithmetic unchanged.
+
+State choices add 750 expression trees and 91 focused tests. K plans
+base substitution, capture avoidance and the missing-base chain.
+The adapter supplies free names and materializes syntax nodes. A
+helper for the condition loops resolved a failed cutpoint proof.

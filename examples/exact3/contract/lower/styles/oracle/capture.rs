@@ -117,6 +117,8 @@ fn field(tag: &str, entries: &[(&str, Expr)]) {
 mod side_cases { include!("sides.rs"); }
 mod states;
 mod state_parts_cases;
+mod state_choose_cases;
+mod disabled_look { use super::*; include!("state_reads.rs"); }
 mod state_press_cases;
 mod cx {
     pub type LowerCx = std::collections::BTreeMap<String, (exact_forma::Kind, Vec<String>)>;
@@ -160,6 +162,7 @@ fn main() {
     binding_cases::run();
     states::run();
     state_parts_cases::run();
+    state_choose_cases::run();
     state_press_cases::run();
     budget_cases::run();
     let at = Span::default();

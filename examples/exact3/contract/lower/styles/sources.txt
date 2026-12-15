@@ -54,3 +54,4 @@ atom_scope.lsrk
 decor_registry.lsrk
 state_parts.lsrk
 state_press.lsrk
+state_choose.lsrk

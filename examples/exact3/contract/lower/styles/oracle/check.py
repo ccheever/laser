@@ -51,6 +51,8 @@ def tests(raw):
             test=f'cl_styles_test_state_parts(key: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='state_press':
             test=f'cl_styles_test_state_press(key: {lit(key)}, input: {lit(data)}, expected: {lit(expected)}, status: {code})'
+        elif tag=='state_choose':
+            test=f'cl_styles_test_state_choose(input: {lit(data)}, expected: {lit(expected)}, status: {code})'
         elif tag=='state_choices':
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
         elif tag=='vertical':

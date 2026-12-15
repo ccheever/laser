@@ -125,3 +125,61 @@ pub fn test_cl_styles_state_press_bad_input() -> bool:
   let base=b"\x05\x00\x00\x00scale\x01\x00\x00\x00\x00"
   if cl_styles_state_press(name: b"scale", target: b"", base:, edit quotient: bits.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_styles_state_press(name: b"scale", target: b"", base: base.take(13), edit quotient: bits.as_mut_slice(), edit message: msg.as_mut_slice())==CL_TAGS_BAD
+
+// An entire preserved match may be a single copy command. Expand
+// just that subtree to compare with the Rust tree's structural bytes.
+fn cl_styles_test_state_tree(nodes, work, plan: Slice[u32], expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p: u32=0
+  for i in 0..<plan.len:
+    let action=plan[i]
+    let source=action>>4
+    if source>=nodes.len/3: return false
+    if (action&15)==1 and nodes[3*source]>=2:
+      let end=work[4*source]
+      var j=source
+      while j<end:
+        var op: u32=1
+        if nodes[3*j]>=2: op=nodes[3*j]+2
+        if expected.len-p<4 or expected.read_u32_le(p)!=((j<<4)|op): return false
+        p+=4
+        j+=1
+    else:
+      if expected.len-p<4 or expected.read_u32_le(p)!=action: return false
+      p+=4
+  return p==expected.len
+
+fn cl_styles_test_state_choose(input, expected: Slice[u8], status: u64) -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,96]=fixed_new()
+  var work: FixedArray[u32,128]=fixed_new()
+  var plan: FixedArray[u32,256]=fixed_new()
+  var message: FixedArray[u8,256]=fixed_new()
+  let words=input.read_u32_le(1)
+  let length=input.read_u32_le(5)
+  if words>96: return false
+  for i in 0..<words:
+    nodes[i]=input.read_u32_le(9+4*i)
+  let tail=input.tail(9+4*words)
+  let action=cl_styles_state_choose(nodes: nodes.as_slice().take(words), text: tail.take(length), reads: tail.tail(length), empty: input[0]==1, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: message.as_mut_slice())
+  if (action>>32)!=status: return false
+  if status==2: return as_u32(action)==expected.len and message.as_slice().eq_at(0,expected)
+  if not (input[0]==1 and work[1]!=0) and not message.as_slice().eq_at(0,b"$state-base\x00"): return false
+  return cl_styles_test_state_tree(nodes: nodes.as_slice().take(words), work: work.as_slice(), plan: plan.as_slice().take(as_u32(action)), expected:)
+
+pub fn test_cl_styles_state_choose_capacity() -> bool:
+  facets no_gc, fuel
+  var nodes: FixedArray[u32,9]=fixed_new()
+  var work: FixedArray[u32,12]=fixed_new()
+  var plan: FixedArray[u32,8]=fixed_new()
+  var msg: FixedArray[u8,32]=fixed_new()
+  nodes[0]=2
+  nodes[3]=1
+  if cl_styles_state_choose(nodes: nodes.as_slice().take(6), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice().take_mut(11), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(6), edit message: msg.as_mut_slice())!=as_u64(CL_NONE): return false
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: true, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice().take_mut(7), edit message: msg.as_mut_slice())!=cl_tags_failure(p: 1, size: 7): return false
+  nodes[0]=3
+  nodes[2]=1
+  if cl_styles_state_choose(nodes: nodes.as_slice(), text: b"", reads: b"", empty: false, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())!=CL_TAGS_BAD: return false
+  return cl_styles_state_choose(nodes: nodes.as_slice(), text: b"x", reads: b"bad", empty: false, edit work: work.as_mut_slice(), edit plan: plan.as_mut_slice(), edit message: msg.as_mut_slice())==CL_TAGS_BAD
