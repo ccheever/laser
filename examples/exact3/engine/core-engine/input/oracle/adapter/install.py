@@ -169,12 +169,15 @@ def reorder(text):
             let slot=row.id;
             let list=self.view.sites.site(session.core(),slot).is_some_and(|(_,s)|s.node_type==NodeType::List as u8);
             let name=row.properties.owned(StringProperty::Id).ok().flatten().unwrap_or_default();
-            let matches=carried_str(&row.properties,PropId::ReorderGroup).as_deref()==Some(group);
+            let candidate=carried_str(&row.properties,PropId::ReorderGroup).unwrap_or_default();
             ids.push(slot);
-            flags.push(u32::from(list)|(u32::from(name==list_id)<<1)|(u32::from(matches)<<2)|(u32::from(slot_live(reader,slot))<<3));
+            flags.push(input_k::ce_input_group_candidate(list,slot_live(reader,slot),name.as_bytes(),
+                candidate.as_bytes(),list_id.as_bytes(),group.as_bytes()).unwrap());
         }
         let index=input_k::ce_input_unique_list(&flags).unwrap().checked_sub(1)?;
         Some(ids[index as usize])''')
+    text=text.replace('format!("s:{}", p.item_key)','Self::ce_named(true,&p.item_key)').replace('format!("s:{b}")','Self::ce_named(true,b)')
+    text=span(text,'        let mut did_route_change = false;', '\n    }','        self.ce_publish_action(true,target_id,changed,writes)','fn dispatch_native_reorder_drop(')
     return text.replace('exact_scene::parse_reorder_drop_payload(value)','crate::input::ce_reorder_parse(value)')
 
 def scroll(text):

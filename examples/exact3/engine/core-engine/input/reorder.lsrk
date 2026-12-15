@@ -1,3 +1,5 @@
+from "input_records.lsrk" import CeInputIndex
+
 // Inputs are facts from the same reader epoch. Validate the complete
 // logical index, including rows not present in the mounted window.
 // 32 remembers one anchor and 33 remembers destination then source.
@@ -56,6 +58,10 @@ fn ce_input_reorder_write(edit dst:Slice[u32],pos,node,role,list,row,disabled,in
 
 @export_abi
 pub fn ce_input_publish_reorder(rows:Slice[u64],edit work:Slice[u32],edit dst:Slice[u32]) -> u32:
+	var empty:FixedArray[u32,1]=fixed_new()
+	return ce_input_emit(rows:,names:b"",ends:empty.as_slice().take(0),edit work:,edit dst:)
+
+fn ce_input_emit(rows:Slice[u64],names:Slice[u8],ends:Slice[u32],edit work:Slice[u32],edit dst:Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let n=rows.len/12
 	if rows.len%12!=0 or work.len/4<n or dst.len/30<n: return 4294967295
@@ -78,7 +84,7 @@ pub fn ce_input_publish_reorder(rows:Slice[u64],edit work:Slice[u32],edit dst:Sl
 			let flags=as_u32(rows[r+1])
 			if (flags&12)!=0: disabled=1
 			if item==0 and rows[r+6]!=0 and (flags&2)!=0: item=as_u32(rows[r+2])
-			if j!=i and (flags&1)!=0 and rows[r+3]==name:
+			if j!=i and (flags&1)!=0 and ce_input_name_match(names:,ends:,a:as_u32(rows[r+3]),b:as_u32(name)):
 				if item!=0 and (flags&2)!=0:
 					work[j*4]=1
 					work[i*4+1]=p
@@ -113,3 +119,92 @@ pub fn ce_input_publish_reorder(rows:Slice[u64],edit work:Slice[u32],edit dst:Sl
 		let at=i*12
 		pos=ce_input_reorder_write(edit dst:,pos:,node:as_u32(rows[at+2]),role:2,list:as_u32(rows[(p-1)*12+2]),row:work[i*4+2],disabled:work[i*4+3],index:0,length:0,top:0,a:as_u32(rows[at+5]),b:0)
 	return pos/10
+
+// Scene slots have a 16-bit numeric range. Keep the generation in the
+// key and never resolve an old parent through a reused slot.
+fn ce_input_build_index(ids:Slice[u64],edit index:Arena[CeInputIndex]) -> bool:
+	for i in 0..<ids.len:
+		let key=ids[i]
+		let slot=as_u32(key)
+		if slot>=65536: return false
+		while index.len<=slot:
+			if not index.push(CeInputIndex(key:0,row:0)): return false
+		index[slot]=CeInputIndex(key:,row:i+1)
+	return true
+
+fn ce_input_find_slot(index:Arena[CeInputIndex],key:u64) -> u32:
+	let slot=as_u32(key)
+	if slot>=index.len: return 0
+	let entry=index.at(slot)
+	if entry.key!=key: return 0
+	return entry.row
+
+fn ce_input_names_valid(names:Slice[u8],ends:Slice[u32]) -> bool:
+	var start:u32=0
+	for i in 0..<ends.len:
+		if ends[i]<start or ends[i]>names.len: return false
+		start=ends[i]
+	return start==names.len
+
+fn ce_input_name_start(ends:Slice[u32],handle:u32) -> u32:
+	if handle<2: return 0
+	return ends[handle-2]
+
+// The replay uses interned handles. Real projection uses raw byte ranges
+// so equal strings in distinct properties compare by content.
+fn ce_input_name_match(names:Slice[u8],ends:Slice[u32],a,b:u32) -> bool:
+	if a==b: return true
+	if a==0 or b==0 or a>ends.len or b>ends.len: return false
+	let left=ce_input_name_start(ends:,handle:a)
+	let right=ce_input_name_start(ends:,handle:b)
+	let n=ends[a-1]-left
+	return n==ends[b-1]-right and names.eq_at(left,names.tail(right).take(n))
+
+@export_abi
+pub fn ce_input_project_reorder(ids:Slice[u64],names:Slice[u8],ends:Slice[u32],edit rows:Slice[u64],edit work:Slice[u32],edit dst:Slice[u32]) -> u32:
+	if rows.len%12!=0 or rows.len/12!=ids.len or ends.len!=ids.len*4: return 4294967295
+	if not ce_input_names_valid(names:,ends:): return 4294967295
+	var index:Arena[CeInputIndex]=arena_new(0)
+	if not ce_input_build_index(ids:,edit index:): return 4294967295
+	for i in 0..<ids.len:
+		let at=i*12
+		rows[at]=as_u64(ce_input_find_slot(index:,key:rows[at]))
+		for j in 0..<4:
+			let h=i*4+j+1
+			let start=ce_input_name_start(ends:,handle:h)
+			let n=ends[h-1]-start
+			if j==0: rows[at+11]=as_u64(n)
+			rows[at+3+j]=0
+			if n==0: continue
+			if j==3 and (n<2 or not names.eq_at(start,b"s:")): continue
+			rows[at+3+j]=as_u64(h)
+	return ce_input_emit(rows:,names:,ends:,edit work:,edit dst:)
+
+@export_abi
+pub fn ce_input_render_reorder(names:Slice[u8],ends:Slice[u32],role,a,b:u32,edit dst:Slice[u8]) -> u32:
+	if a==0 or a>ends.len or b>ends.len: return 4294967295
+	var pos:u32=0
+	for part in 0..<2:
+		var h=a
+		if part==1: h=b
+		if h==0: break
+		var start=ce_input_name_start(ends:,handle:h)
+		let end=ends[h-1]
+		if start>end or end>names.len: return 4294967295
+		if part==0 and role==1:
+			if end-start<2 or not names.eq_at(start,b"s:"): return 4294967295
+			start+=2
+		if end-start>dst.len-pos: return 4294967295
+		for i in start..<end:
+			dst[pos]=names[i]
+			pos+=1
+	return pos
+
+@export_abi
+pub fn ce_input_group_candidate(list,live:bool,name,group,want,expected:Slice[u8]) -> u32:
+	var flags:u32=0
+	if list: flags=1
+	if live: flags=flags|8
+	if name.len==want.len and name.eq_at(0,want): flags=flags|2
+	if group.len==expected.len and group.eq_at(0,expected): flags=flags|4
+	return flags

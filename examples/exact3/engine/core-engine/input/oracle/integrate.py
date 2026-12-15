@@ -73,7 +73,7 @@ pub(super) fn ce_trace(text:String){
     write(path,text)
     path=src/'reorder.rs'
     text=path.read_text().replace('crate::publication::insert(', 'emit(')
-    loan=part('reorder').split('    let mut work')[0]
+    loan=P('oracle/stock_reorder.rs').read_text()
     a=text.index('    use exact_scene::Reorder;')
     b=text.index('    let mut lists_with_handles',a)
     end=text.index('\n}',b)
@@ -168,7 +168,7 @@ def bypass(work,flags,stage):
         ('ce_input_admit','4','local_card_drop'),
         ('ce_input_drag','4','local_preview_reaims'),
         ('ce_native_local_drop','5','local_card_drop'),
-        ('ce_input_publish_reorder','0','reorder_drop_validates'),
+        ('ce_input_project_reorder','0','reorder_drop_validates'),
         ('ce_dispatch_native_reorder_drop','4','reorder_drop_validates'),
         ('ce_report_scroll','0','native_scroll_range_keeps_adjusted_end'),
         ('ce_input_scroll_call','0','native_scroll_range_keeps_adjusted_end'),

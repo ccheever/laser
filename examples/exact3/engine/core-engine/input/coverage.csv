@@ -3,6 +3,6 @@ engine/core-engine/src/gesture_commit.rs,263,src,complete,2,gesture_commit.lsrk,
 engine/core-engine/src/host_commands.rs,326,src,partial,2,host_commands.lsrk,Scheme and command kernels. Rust owns projected reader walk and command storage
 engine/core-engine/src/input.rs,1496,src,partial,2,input.lsrk,Admission and complete K effect queue. Rust still dispatches Session and applies window effects
 engine/core-engine/src/input_scroll.rs,563,src,partial,2,input_scroll.lsrk holds.lsrk,K coalesces repeated edge writes by slot and owns action shape and settlement. Session measures windows and journal::write converts Value
-engine/core-engine/src/reorder.rs,563,src,partial,2,reorder.lsrk,Publication and membership. Reader extraction and session effects remain Rust
+engine/core-engine/src/reorder.rs,563,src,partial,2,reorder.lsrk input.lsrk,K indexes generation-qualified slots and projects raw strings and effect batches. Rust supplies ReaderProjection and Session dispatch
 engine/core-engine/src/routing_tests/local_drag.rs,182,test,replayed,2,input.lsrk,Two unmodified tests. Trace replay plus integrated local drop payload and dispatch
 engine/core-engine/src/submit.rs,880,src,partial,2,submit.lsrk holds.lsrk,Native K owner retains sorted compositions and UTF-8 bytes. K owns literal traversal and capture paths. Rust retains ReplyEpoch and publishes tables

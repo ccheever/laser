@@ -8,3 +8,7 @@ pub record CeInputHold:
 	interaction:u32
 	start:u32
 	size:u32
+
+pub record CeInputIndex:
+	key:u64
+	row:u32

@@ -9,6 +9,9 @@ fn ce_input_hold_lower(rows:Arena[CeInputHold],node:u32) -> u32:
 		else: high=mid
 	return low
 
+fn ce_input_hold_fits(width,used:u32) -> bool:
+	return width!=4294967295 and width<=4294967295-used
+
 fn ce_input_shrink(edit pool:Arena[u8],used:u32) -> unit:
 	while pool.len>used: pool.pop()
 
@@ -56,7 +59,7 @@ owner CeInputHolds:
 		var width:u32=0
 		var size:u32=0
 		if present:
-			if text.len==4294967295 or text.len>4294967295-bytes.len: return 0
+			if not ce_input_hold_fits(width:text.len,used:bytes.len): return 0
 			width=text.len
 			size=width+1
 		let n=rows.len
