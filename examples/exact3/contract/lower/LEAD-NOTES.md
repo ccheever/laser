@@ -802,3 +802,11 @@ found 116 common failures. Two timing checks differed.
 The isolated stock retries passed growth and failed the Forma budget
 at 12.243499ms. Keep these timing results separate from the shared
 failures. See params_cli_b6a in the parent evidence.
+
+### collections on 335a4d45
+
+The 9feb704a47 root run passed the corrected writes selector at
+index 44 and all 50 mutations. Both 421-test replays passed. The
+isolated target passed 205 lower tests, 12 additional probes and
+177 origin tests including the doctest. It detected 56 bypasses.
+This closes the earlier mutation selector and doctest requests.
