@@ -1,0 +1,140 @@
+import {readFileSync} from "node:fs"
+import assert from "node:assert/strict"
+
+const open=async path=>(await WebAssembly.instantiate(readFileSync(path),{})).instance.exports
+const ref=await open(process.argv[2]), k=await open(process.argv[3])
+let seen=new Set(), calls=0, words=0
+const values=(w,ptr,n)=>Array.from(new BigUint64Array(w.memory.buffer,ptr,n),x=>x.toString(16))
+function apply(w,op,a){
+  if(op==="m_in"){
+    const bytes=new TextEncoder().encode(a[0])
+    const p=w.m_in(bytes.length)
+    const b=new Uint8Array(w.memory.buffer,p,bytes.length)
+    assert(b.every(v=>v===0))
+    b.set(bytes)
+    return bytes.length
+  }
+  if(op==="m_in_f64"){
+    const p=w.m_in_f64(a.length)
+    if(!p) return false
+    const b=new Float64Array(w.memory.buffer,p,a.length)
+    assert(b.every(v=>v===0))
+    b.set(a)
+    return true
+  }
+  const r=w[op](...a)
+  if(op==="m_lower") return values(w,w.m_out(),r)
+  if(op==="m_out") return values(w,r,a[0])
+  if(op==="m_gp_events_out") return values(w,r,w.m_gp_events())
+  return r
+}
+function call(op,...a){
+  const exp=apply(ref,op,a),result=apply(k,op,a)
+  seen.add(op)
+  calls++
+  if(Array.isArray(exp)){
+    words+=exp.length
+    assert.equal(result.length,exp.length,op+" "+a)
+    exp.forEach((v,i)=>assert.equal(result[i],v,op+" "+a+" word "+i))
+  }else assert.equal(result,exp,op+" "+a)
+  return exp
+}
+function scratch(){
+  for(let i=0;i<5;i++)call("m_scratch",i)
+}
+function events(){
+  call("m_gp_events")
+  call("m_gp_events_out")
+}
+const obs=(n,t,x=0)=>call("m_observe",n,x,0,0,0,1,0,1,0,0,0,t)
+const transitions=(n,t)=>call("m_transitions",n,call("m_in",t))
+const dsl=(n,t)=>call("m_gp_register_dsl",n,call("m_in",t))
+const pointer=(id,p,x,y,t,n=0)=>{call("m_gp_pointer",id,p,x,y,t,x,Infinity,n);events()}
+for(let i=0;i<6;i++)call("m_gesture",i)
+call("m_settle")
+call("m_lower",0)
+call("m_in_f64",...Array(65).fill(1))
+call("m_in_f64",...Array(64).fill(1))
+call("m_gp_register_detents",9,0,65,.2)
+call("m_gp_register_detents",9,0,0,.2)
+call("m_gp_register_detents",9,5,1,.2)
+call("m_gp_register_swipe",9,3,64,.2,0,0)
+call("m_gp_register_swipe",9,2,64,.0009,0,0)
+call("m_gp_register_dsl",9,80)
+call("m_gp_register_photo_transform",9,0,0,0,3)
+for(const n of [NaN,Infinity,-1,1.5,2**53]){
+  call("m_gp_touch_action",n);call("m_gp_cancel_node",n);call("m_gp_register_photo_drag",n)
+}
+for(const t of ["","unset","none","all 0s","translate bogus","translate -exact-spring(0, 0, 1)","translate -exact-spring() 1s","scale -exact-spring() 0s -1ms","translate -exact-spring(180, 12, 1)"])transitions(9,t)
+obs(9,0);obs(9,.1,100)
+call("m_lower",.1)
+call("m_out",7)
+call("m_lower",.11)
+call("m_settle")
+call("m_set_visible",9,0);call("m_set_still",1);call("m_set_still",0)
+call("m_observe_cause",9,20,0,0,0,1,0,1,1,4,0,1,.12)
+call("m_lower",.12)
+call("m_begin",9,5,0,0,.12)
+call("m_begin",9,1,1,1,.12)
+let serial=call("m_begin",9,0,3,4,.13)
+scratch()
+call("m_held",serial);scratch()
+call("m_track",serial,6,8,.14)
+call("m_update",serial,20,40,.15)
+call("m_measured",serial,.15);scratch()
+call("m_end",serial,NaN,0,0,.15)
+call("m_end",serial,0,0,2,.15)
+call("m_end",serial,0,0,1,.15)
+call("m_held",serial)
+call("m_lower",.15)
+serial=call("m_pair_begin",9,11,22,1.2,.17)
+scratch()
+call("m_pair_update",serial,70,20,2,.19)
+call("m_end",serial,0,0,1,.2)
+call("m_pair_update",serial,0,0,1,.21)
+call("m_end",serial+1,0,0,1,.22)
+call("m_height",7,80,.22)
+call("m_unheight",7);call("m_unheight",7)
+call("m_remove",9)
+for(let i=0;i<21;i++)call("m_pan_sample",42,+(i===0),i,50-i,i*5)
+call("m_pan_release",42,100);scratch()
+call("m_pan_release",42,100);scratch()
+call("m_pan_sample",3,1,6,3,0);call("m_pan_release",4,15);scratch()
+obs(7,.25)
+transitions(7,"translate -exact-spring(180, 12, 1)")
+const pid=dsl(7,"detents(translate, 0, 300, 600, resistance=0.2)")
+call("m_gp_touch_action",7)
+call("m_in_f64",NaN)
+pointer(1,0,50,0,.26,1)
+call("m_in_f64",7)
+pointer(1,0,50,0,.26,2)
+pointer(1,0,50,0,.26,1)
+pointer(1,1,50,16,.27)
+pointer(1,1,50,330,.3)
+pointer(1,2,50,330,.32)
+call("m_lower",.32);events()
+call("m_gp_remove",0);events()
+pointer(1,6,50,0,.33)
+call("m_gp_advance",.34);call("m_gp_advance",.01);call("m_gp_next_deadline")
+call("m_gp_remove",pid)
+call("m_in_f64",0,300)
+call("m_gp_register_detents",7,0,2,.2)
+call("m_in_f64",7)
+pointer(2,0,25,80,.35,1)
+pointer(2,1,25,100,.37)
+call("m_gp_cancel_pointer",2);events()
+call("m_gp_cancel_node",7);events()
+obs(8,.4)
+call("m_gp_register_swipe",8,0,64,.2,0,0)
+call("m_in_f64",8)
+pointer(3,0,40,50,.41,1)
+pointer(3,1,55,50,.42)
+pointer(3,1,170,50,.43)
+pointer(3,2,170,50,.44)
+call("m_gp_register_photo_transform",10,0,0,1,4)
+call("m_gp_register_photo_drag",11)
+call("m_gp_touch_action",10)
+call("m_gp_touch_action",11)
+const names=Object.keys(ref).filter(x=>x.startsWith('m_'))
+assert.deepEqual(names.sort(),[...seen].sort())
+console.log(JSON.stringify({exports:names.length,calls,words}))

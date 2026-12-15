@@ -6,7 +6,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 	let op=as_u32(a[0])
 	var required=WM_HEADER
 	if s.len>=WM_HEADER and op!=0: required+=as_u32(s[0])*WM_ROW
-	var space=128
+	var space=256
 	if op==18 and s.len>=required:
 		let n=as_u32(s[0])
 		for i in 0..<n:
@@ -53,6 +53,7 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 				if i<31 or i>35: s[q+i]=0
 	else if op==5:
 		if node!=0:
+			let detached=wm_gesture(edit s:,node:,a:,text:,edit b:)
 			let erased=wm_erase(edit s:,node:)
 	else if op==6: s[node+1]=wm_flag(a[3]==0)
 	else if op==7: b[0]=wm_flag(node==0 or s[node+1]==0)
@@ -79,5 +80,6 @@ fn wm_call(edit s: Slice[u64], a: Slice[u64], text: Slice[u8], edit b: Slice[u64
 		for i in 0..<3:
 			b[14+i]=s[q+14+i]
 		return 17
+	else if op>=30 and op<=37: return wm_gesture(edit s:,node:,a:,text:,edit b:)
 	else: b[0]=0
 	return 1

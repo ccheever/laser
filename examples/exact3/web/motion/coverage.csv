@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/motion/src/abi.rs,534,src,untouched,0,,Wasm exports
+web/motion/src/abi.rs,534,src,partial,1,abi.lsrk,All exports built and exercised against stock wasm
 web/motion/src/codec.rs,233,src,complete,2,codec.lsrk,142 node and 92 codec vectors
-web/motion/src/lib.rs,501,src,partial,1,session.lsrk spring.lsrk transitions.lsrk engine.lsrk holds.lsrk lib.lsrk,Gesture path open
+web/motion/src/lib.rs,501,src,partial,1,session.lsrk spring.lsrk transitions.lsrk engine.lsrk holds.lsrk lib.lsrk,Stand-in motion dependency under comparison
 web/motion/src/tests.rs,563,test,untouched,0,,13 cases

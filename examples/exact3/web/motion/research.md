@@ -29,3 +29,9 @@ word comparison isolated row 275, is_still, got 1 expected 0. Replay had
 aliased two live sessions in a single buffer. Harvest now groups traces
 by creation order, keeping the process serial cursor between sessions.
 The concurrent instance check also runs live through the adapter.
+
+The aggregate trace now passes on all three builds. A separate native
+reader compares each response word for diagnostics. A 39-export Wasm
+comparison includes the stock cdylib, raw frames, scratch wrap, bad
+indices and clearing/preserving events on error. The real consumer
+web/tests/motion-gesture-e2e.test.mjs passes with 22 expectations.
