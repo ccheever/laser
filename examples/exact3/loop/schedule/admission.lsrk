@@ -1,0 +1,27 @@
+from "types.lsrk" import LoJob
+
+fn lo_schedule_job(jobs: Slice[u64], index: u32) -> LoJob:
+	let j=index*9
+	return LoJob(seconds_bits: jobs[j], quiet: as_u32(jobs[j+1]), publishes: as_u32(jobs[j+2]), simulator_slots: jobs[j+3], simulator: jobs[j+4], browser: jobs[j+5], early_target: jobs[j+6], exclusive: jobs[j+7], reads: jobs[j+8])
+
+fn lo_schedule_alone(job: LoJob, names: Slice[u64], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if job.quiet!=0: return true
+	let start=as_u32(job.exclusive>>32)
+	for i in 0..<as_u32(job.exclusive):
+		let span=names[start+i]
+		if as_u32(span)==8 and text.eq_at(as_u32(span>>32), b"checkout"): return true
+	return false
+
+// Both callers count probes and can stop on the first denied visit.
+// No callback is requested while a quiet job owns the checkout.
+@export_abi
+pub fn lo_schedule_probes(jobs, names: Slice[u64], text: Slice[u8], count: u32, active: Slice[u32], extra: bool) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	for i in 0..<active.len:
+		let job=lo_schedule_job(jobs:, index: active[i])
+		if lo_schedule_alone(job:, names:, text:): return 0
+	var cost: u64=1
+	if extra: cost+=as_u64(jobs.len/9)*100
+	return as_u64(count)*cost
