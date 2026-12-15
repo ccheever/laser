@@ -3,7 +3,7 @@ from "types.lsrk" import LoInterrupts, LoBlockingEnvironment, LoSpan
 // The host keeps only opaque signal_hook tokens. The private row pair
 // projects handle, generation and stopped for each registration.
 // 0 asks for the next registration, 1 confirms it, 2 drains live slots.
-// State 3 means a request has been issued but no token was acquired.
+// An assigned handle with generation zero is awaiting registration.
 @export_abi
 pub fn lo_process_subscription(action: u32, edit slots: Slice[u32]) -> u32:
 	facets no_gc, fuel
@@ -17,15 +17,13 @@ pub fn lo_process_subscription(action: u32, edit slots: Slice[u32]) -> u32:
 				slots[j+2]=1
 				return row.handle
 			continue
-		if row.generation==0:
-			slots[j]=i+1
-			slots[j+1]=1
-			slots[j+2]=3
-			return i+1
 		if row.stopped==1: return 0
-		if row.stopped==3:
+		if row.handle==0:
+			slots[j]=i+1
+			return i+1
+		if row.generation==0:
 			if action==0: return row.handle
-			slots[j+2]=0
+			slots[j+1]=1
 	return 0
 
 // Rust's Command receives this NUL-delimited list of assignments and
@@ -83,4 +81,18 @@ pub fn lo_process_tool(kind: u32, data: Slice[u8], edit dst: Slice[u8]) -> u64:
 		let at=lo_process_put(edit dst:, at: 0, src: data)
 		return as_u64(lo_process_put(edit dst:, at:, src: suffix))
 	if kind==5: return lo_process_trim(data)
+	return 0
+
+// Only absence permits a fallback. An existing invalid TOML file
+// must fail even when the legacy rust-toolchain file is valid.
+// The driver executes the requested read or parser without retrying.
+@export_abi
+pub fn lo_process_pin_file(request: u32, found: bool) -> u32:
+	facets no_gc, fuel
+	if request==0:
+		if found: return 3
+		return 1
+	if request==1:
+		if found: return 4
+		return 2
 	return 0

@@ -129,8 +129,10 @@ fn lo_entry_witness() {
         guard.0.store(true,std::sync::atomic::Ordering::Relaxed);
         assert_eq!(guard.check().unwrap_err(),"interrupted: retry the command");
     }
-    if enabled("channel") || enabled("resolve") || enabled("tool") || enabled("environment") {
+    if enabled("channel") || enabled("resolve") || enabled("tool") || enabled("environment") || enabled("pin_file") {
         let tool=dir.join("rust-toolchain.toml");
+        std::fs::write(dir.join("rust-toolchain"),env!("RUSTUP_TOOLCHAIN")).unwrap();
+        assert!(BlockingEnvironment::resolve(dir,None).is_ok());
         std::fs::write(&tool,"toolchain.channel=7").unwrap();
         let e=BlockingEnvironment::resolve(dir,None).err().unwrap();
         assert_eq!(e,"rust-toolchain.toml: declare toolchain.channel");

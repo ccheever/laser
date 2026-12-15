@@ -13,9 +13,9 @@ pub fn test_lo_process_subscription() -> u32:
 	var slots: FixedArray[u32,6]=fixed_new()
 	let s=slots.as_mut_slice()
 	if lo_process_subscription(action: 3, edit slots: s)!=0 or s[1]!=0: return 1
-	if lo_process_subscription(action: 0, edit slots: s)!=1: return 2
+	if lo_process_subscription(action: 0, edit slots: s)!=1 or s[1]!=0 or s[2]!=0: return 2
 	if lo_process_subscription(action: 0, edit slots: s)!=1: return 3
-	if lo_process_subscription(action: 1, edit slots: s)!=2: return 4
+	if lo_process_subscription(action: 1, edit slots: s)!=2 or s[1]!=1 or s[4]!=0 or s[5]!=0: return 4
 	if lo_process_subscription(action: 1, edit slots: s)!=0: return 5
 	if lo_process_subscription(action: 2, edit slots: s)!=1: return 6
 	if lo_process_subscription(action: 0, edit slots: s)!=0: return 7
@@ -153,3 +153,11 @@ pub fn test_lo_process_frame_growth() -> u32:
 	if lo_process_config_reply(edit s:, edit b: buf.as_mut_slice(), r: reply.as_slice())!=1: return 1
 	if s[6]!=512 or s[29]!=83 or s[30]!=8 or s[4]!=86: return 2
 	return 0
+
+pub fn test_lo_process_select_pin() -> bool:
+	facets no_gc, fuel
+	if lo_process_pin_file(request: 0, found: false)!=1: return false
+	if lo_process_pin_file(request: 0, found: true)!=3: return false
+	if lo_process_pin_file(request: 1, found: false)!=2: return false
+	if lo_process_pin_file(request: 1, found: true)!=4: return false
+	return lo_process_pin_file(request: 2, found: true)==0

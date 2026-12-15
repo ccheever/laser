@@ -9,11 +9,18 @@ impl BlockingEnvironment {
             dst.truncate(n as usize);
             String::from_utf8(dst).unwrap()
         }
-        let file=tool(0,"");
-        let toml=crate::units::read(root,&file)?;
-        let is_toml=toml.is_some();
-        let raw=if is_toml {toml} else {crate::units::read(root,&tool(1,""))?};
-        let wire=if let Some(raw)=raw {
+        let mut request=0;
+        let wire=loop {
+            let file=tool(request,"");
+            let raw=crate::units::read(root,&file)?;
+            let is_toml=match k::ffi::lo_process_pin_file(request,raw.is_some()).unwrap() {
+                1=>{request=1;continue;}
+                2=>break tool(2,""),
+                3=>true,
+                4=>false,
+                _=>unreachable!(),
+            };
+            let raw=raw.unwrap();
             let mut text=vec![0;raw.len()];
             let mut events=vec![0;(raw.len()+2)*16];
             let mut result=vec![0;raw.len()];
@@ -24,8 +31,8 @@ impl BlockingEnvironment {
                 dst.truncate(len as usize);
                 return Err(String::from_utf8(dst).unwrap());
             }
-            tool(3,std::str::from_utf8(&result[..n as usize]).unwrap())
-        } else {tool(2,"")};
+            break tool(3,std::str::from_utf8(&result[..n as usize]).unwrap());
+        };
         let args=wire.splitn(5,'\0').collect::<Vec<_>>();
         let cargo=capture(root,&args,&[],deadline).map_err(|e|tool(4,&e))?;
         let span=k::ffi::lo_process_tool(5,cargo.as_bytes(),&mut []).unwrap();
