@@ -1,0 +1,15 @@
+// FontInstance retains the caller's size bits. Generic and plan stacks
+// occupy disjoint ranges in layout/api/src/shaper.rs.
+@export_abi
+pub fn cl_face_font_id(family, slant: u32) -> u32:
+	if family>=8:
+		var index=4294705152|family
+		if slant!=0: index=index|65536
+		return index
+	var generic: u32=0
+	if family==3 or family==4: generic=1
+	if family==5 or family==6: generic=2
+	if family==7: generic=3
+	if slant!=0: generic=generic|8
+	if generic==0: return 0
+	return 4294967040|generic

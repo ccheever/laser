@@ -1,0 +1,11 @@
+// LayoutKind tags are repr(u32), in CoreLayoutKind declaration order.
+@export_abi
+pub fn cl_measured(kind: u32) -> bool:
+	if kind>=1 and kind<=5: return true
+	if kind==8 or kind==9 or kind==12 or kind==14 or kind==23: return true
+	return kind>=25 and kind<=34
+
+@export_abi
+pub fn cl_natural_final(kind: u32, custom: bool) -> bool:
+	if custom: return false
+	return kind!=12 and kind!=14 and kind!=23 and kind!=25 and kind!=26

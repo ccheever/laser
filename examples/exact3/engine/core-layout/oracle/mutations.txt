@@ -1,17 +1,108 @@
+# 1
 rem | f32_from_bits(raw)*rem | f32_from_bits(raw)+rem
 fit | tag>=7 | tag>=8
 percent | tag==5 or tag==9 | tag==5
-fraction | tag==6 | tag==11
+fraction | if tag==6: return ClBreadth | if tag==11: return ClBreadth
 minmax | if track.pair | if not track.pair
 first repeat | else if mode==0 | else if mode!=4
 position | first=fixed | first=0
 fixed order | plain+=7 | plain+=0
 repeat order | repeat+=7 | repeat+=0
 short record | if src.len%5!=0 | if src.len%5==3
-short header | if dst.len<3 | if dst.len<2
+short header | if dst.len<3: | if dst.len<2:
 short output | if n>(dst.len-3)/7 | if n>(dst.len-3)/6
 bad form | form>3 | form>4
 low tag | src[p+1]>=10 | src[p+1]>10
 high tag | high>10 | high>11
 size | form==0 and high!=10 | form==4 and high!=10
 missing max | form==1 and high==10 | form==4 and high==10
+# 2 3
+overflow | return 4294967295 | return 0
+skip | if at>x | if at>=x
+expiry | +dst[id*2]<=row | +dst[id*2]<row
+whole group | covers==0 or covers>rows-row | covers>rows-row
+height | covers>rows-row | covers>rows
+downward | if covers>1 | if covers>2
+width cap | columns=4096 | columns=4095
+group shape | src.len%3!=1 | src.len%3==0
+group output | dst.len<1+n*2 | dst.len<n*2
+link capacity | links.len<=n | links.len<n
+row bound | row>=rows | row>rows
+row order | row<last | row>last
+line | if row<2147483647 | if row<=2147483647
+hide | dst[4]=1 | dst[4]=0
+end line | grid_cols!=0 | grid_cols==0
+start cap | start=4095 | start=4094
+span cap | dst[3]=4096-start | dst[3]=4095-start
+placement capacity | dst.len<5 | dst.len<4
+# 4 5 6 7
+controls | kind<=34): return 0 | kind<=33): return 0
+measured | kind==8 or kind==9 | kind==8 or kind==10
+natural height | kind!=26 | kind!=27
+custom | if custom: return false | if custom: return true
+generic | generic=3 | generic=2
+custom font | family>=8 | family>8
+italic stack | index=index|65536 | index=index|32768
+italic generic | generic=generic|8 | generic=generic|4
+scroll saturation | bottom=2147483647 | bottom=2147483646
+scroll negative | bottom= -2147483648 | bottom= -2147483647
+padding order | dst[7+i]=src[8+i] | dst[7+i]=src[7+i]
+scroll shape | src.len!=12 | src.len<11
+scroll destination | dst.len<11 | dst.len<10
+point ties | ratio-whole>=0.5 | ratio-whole>0.5
+zero sign | (bits&2147483648) | (bits&0)
+nonfinite | mag>=2139095040 | mag>2147483647
+length ties | mag+cell/2 | mag+cell/3
+length clamp | rounded>2147483647 | rounded>2147483648
+side | (side&1)==0: cell | (side&1)==1: cell
+box | style[29]=1 | style[29]=0
+uniform | if uniform or painted | if painted
+paint | code>=2 | code>=3
+clear border | style[0]=0 | style[0]=1
+border code | if code==0 | if code==1
+style shape | style.len!=30 | style.len<29
+# 8
+font root | value=root*v | value=parent*v
+font parent percent | value=parent*v/100.0 | value=root*v/100.0
+font calc | if tag==5: value | if tag==4: value
+font maximum | return 1275068416 | return 0
+font nan | if a!=a: return a | if a!=a: return b
+font negative | v<=0.0 | v==0.0
+font viewport | if tag!=12: reads | if tag==12: reads
+font axis | if axis==2: | if axis==3:
+font auto | tag==0 or tag==19 | tag==1 or tag==19
+font inset | and a>=4: return 0 | and a>4: return 0
+font region | and b>=4: return 0 | and b>4: return 0
+font local | tag==15 and a>=5 | tag==15 and a>5
+font env plus | tag==6 or tag==18 | tag==6 or tag==17
+font sum | total=total+value | total=total-value
+font times | total=total*value | total=total+value
+font invert | total=1.0/value | total=value
+font negate | total= -value | total=value
+font min max | greater: tag==26 | greater: tag==25
+font floor | a: value, b: total, greater: true | a: value, b: total, greater: false
+font ceiling | a: total, b: value, greater: false | a: total, b: value, greater: true
+font empty | tag>=25 and end==0 | tag==24 and end==0
+font range | a+b<=65535 | a+b<=65536
+font output | if dst.len<3 or stack | if dst.len<2 or stack
+font stack | stack.len/4<n | stack.len/3<n
+# 9 10
+compare width | if n>4096: n=4096 | if n>4096: n=4095
+different | if value[offset+i]!=previous[offset+i] | if value[offset+i]==previous[offset+i]
+equal | if end==value.len: return 4294967296 | if end!=value.len: return 4294967296
+comparison position | if offset>value.len | if offset>=value.len+1+1
+comparison shape | if previous.len!=value.len | if previous.len==value.len
+character boundary | while n>0 and (as_u32(value[start+n])&192)==128 | while n>0 and (as_u32(value[start+n])&192)==127
+utf8 | if as_u32(step)==4294967295: return 3 | if as_u32(step)==4294967295: return 2
+summary size | (lo+1)*2 | lo*2
+copy capacity | if part.len<n | if part.len+1<n
+copy bytes | part[i]=byte | part[i]=0
+line end | if byte==10: | if byte==13:
+sorted counts | if key<length | if key>length
+count | hist[at+1]=hist[at+1]+1 | hist[at+1]=hist[at+1]+2
+line length | else: length+=1 | else: length+=2
+line scalar | if (as_u32(byte)&192)==128 | if (as_u32(byte)&192)==127
+word gaps | if inside==0 and collapsed!=0 | if inside==0
+spaces | byte==13 or byte==32 | byte==13 or byte==33
+last line | if end==value.len: count | if end!=value.len: count
+compaction | state[5]=state[5]+128 | state[5]=state[5]+127
