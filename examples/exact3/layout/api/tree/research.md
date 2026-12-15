@@ -241,3 +241,14 @@ source assertions. The transaction group added a fourth tree test
 requiring an observation record to stay live when a tree-only restore
 is refused. The second suite counts all the transaction tests it joins
 and explicitly requires the new guard.
+
+## Final run at 9a723f226
+
+The new gate completed with the same compiler digest at both ends.
+Lean approved 2,600 sites on each target, with 1,742 residual. The
+combined build approved 6,668 on each target with 4,969 residual.
+The 149 main checks and seven journal and boundary checks passed in
+all three modes. One test repeats. The hand-seeded suite rejected all
+23 changes. The new kmutate run reproduced every row in oracle/audit.tsv
+with no timeouts. The release suites passed all 112 and 67 tests,
+including ignored cases. See REPORT.md for what each run establishes.
