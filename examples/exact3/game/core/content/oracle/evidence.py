@@ -11,6 +11,8 @@ receipt=json.loads(Path("differential.json").read_text())
 assert Path('vectors').read_bytes()==Path('adapter-vectors').read_bytes()
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
+receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
+receipt["rung2"]["isolated_bounds_mutations"]=2
 totals={}
 for package in ['exact-game-core','exact-game-scene']:
     log=Path(package+'.log').read_text()

@@ -1,0 +1,43 @@
+run	file	line	was	became	result	source
+samples	content.lsrk	139	codec==9	true	SURVIVED	if codec==9:
+samples	content.lsrk	152	r.actual!=digest	false	SURVIVED	if r.actual!=digest: return r
+samples	content.lsrk	219	not found	false	SURVIVED	if not found: return GC_CONTENT_NONE
+samples	content.lsrk	274	size>GC_CONTENT_LIMIT-used	true	refused	if size>GC_CONTENT_LIMIT-used: return 121
+samples	content.lsrk	337	>	>=	refused	if count>table.len/5 or events>table.len/5-count: return r
+samples	content.lsrk	399	not	(removed)	refused	if not gc_world_new(edit store:): return 8
+samples2	authoring.lsrk	53	or	and	refused	if lo-lo!=0.0 or hi-hi!=0.0 or lo>hi or gc_authoring_description_numeric_kind(nodes:, members:, node: a)==0:
+samples2	authoring.lsrk	147	not raw and not gd_utf8(bytes)	false	SURVIVED	if not raw and not gd_utf8(bytes):
+samples2	authoring.lsrk	169	not	(removed)	refused	if not gc_content_string(edit w:, edit dst:, text:, span: names[first+i], raw: false, name: false): return false
+samples2	authoring.lsrk	206	not gc_content_word(edit w:, edit dst:, x: node[1], n: 8)	true	refused	if not gc_content_word(edit w:, edit dst:, x: node[1], n: 8): return false
+samples2	authoring.lsrk	291	!=	==	refused	if listing.len%4!=0: return GcContentListingResult(code: 8, first: 0, second: 0)
+samples2	authoring.lsrk	338	<	<=	SURVIVED	if a.len<10 or a.read_u32_le(0)!=b.read_u32_le(0) or a.read_u32_le(4)!=b.read_u32_le(4): return false
+samples2	command_value.lsrk	26	raw==lower and lo<9223372036854775808.0 and i64_to_f64(as_i64(lower))<lo	true	refused	if raw==lower and lo<9223372036854775808.0 and i64_to_f64(as_i64(lower))<lo: return false
+samples2	command_value.lsrk	42	kind==0 or kind==1 or kind==5	true	refused	if kind==0 or kind==1 or kind==5: return 1
+samples2	command_value.lsrk	67	true	false	refused	while true:
+samples2	command_value.lsrk	105	not gd_utf8(data.tail(4).take(n))	false	refused	if not gd_utf8(data.tail(4).take(n)):
+samples2	command_value.lsrk	110	==	!=	refused	if tag==3 or tag==5: limit=b
+samples2	command_value.lsrk	114	>	>=	SURVIVED	if a>members.len/2 or b>(members.len/2)-a: return r
+samples2	content.lsrk	139	codec==9	true	refused	if codec==9:
+samples2	content.lsrk	152	r.actual!=digest	false	refused	if r.actual!=digest: return r
+samples2	content.lsrk	219	not found	false	refused	if not found: return GC_CONTENT_NONE
+samples2	content.lsrk	274	size>GC_CONTENT_LIMIT-used	true	refused	if size>GC_CONTENT_LIMIT-used: return 121
+samples2	content.lsrk	337	>	>=	refused	if count>table.len/5 or events>table.len/5-count: return r
+samples2	content.lsrk	399	not	(removed)	refused	if not gc_world_new(edit store:): return 8
+samples2	display.lsrk	21	n>=32	false	refused	while n>=32:
+samples2	display.lsrk	94	exponent>1077	false	refused	if exponent>1077:
+samples2	display.lsrk	97	not	(removed)	refused	if not gc_content_big_scale(edit a: low.as_mut_slice(), bits: shift): return GC_CONTENT_NONE
+samples2	display.lsrk	105	not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10)	false	refused	if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+samples2	display.lsrk	120	not	(removed)	refused	if not gc_content_big_sub(edit a: rem.as_mut_slice(), b: scale.as_slice()): return GC_CONTENT_NONE
+samples2	display.lsrk	142	<=	<	refused	if point<=400:
+samples2	look_read.lsrk	15	present and not delivery and found!=expected	true	refused	if present and not delivery and found!=expected: return 752
+samples2	look_read.lsrk	15	and	or	refused	if present and not delivery and found!=expected: return 752
+samples2	look_read.lsrk	51	or	and	refused	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+samples2	look_read.lsrk	51	not gd_utf8(name) or not gc_content_declared(keys:, key:)	true	refused	if not gd_utf8(name) or not gc_content_declared(keys:, key:): return r
+samples2	look_read.lsrk	102	!=	==	refused	if code!=0 or not decoded: return 751
+samples2	look_read.lsrk	110	read.first>bytes.len or read.count>bytes.len-read.first	false	SURVIVED	if read.first>bytes.len or read.count>bytes.len-read.first: return 751
+samples2	look_rows.lsrk	128	n>src.len or n>dst.len	false	SURVIVED	if n>src.len or n>dst.len: return false
+samples2	look_rows.lsrk	231	not gd_utf8(spelling) or gd_fnv1a(spelling)!=key	false	refused	if not gd_utf8(spelling) or gd_fnv1a(spelling)!=key: return GC_CONTENT_NONE
+samples2	look_rows.lsrk	233	<	<=	refused	for i in 0..<ids.len:
+samples2	look_rows.lsrk	251	==	!=	refused	if kind==0 and bytes[0]>1: return 493
+samples2	look_rows.lsrk	252	kind==9	false	refused	if kind==9:
+samples2	look_rows.lsrk	299	r.code!=0	true	refused	if r.code!=0: return r

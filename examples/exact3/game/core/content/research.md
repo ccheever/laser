@@ -125,3 +125,34 @@ registration errors and tests that call a different group may have no
 observed call. Generic callbacks, the value lifecycle, reflected metadata,
 scope handling and actual histories remain Rust. Full details and minimal
 language probes are in BLOCKERS.md.
+
+## Supplemental mutation sampling
+
+The initial content sample let three of six edits through. New cases cover
+noncanonical low-bit and floating payloads, rejection before the second
+encoding when a digest mismatches, and an invalid second queued slot.
+That file's next sample refused six of six. In the six-file sweep, five
+of 36 edits survived. The sampled source snippets and outcomes are in
+oracle/sample.tsv. The K files changed after sampling, so line numbers
+there refer to the versions sampled.
+
+* The enum member test now exercises an exact-fit last tag and a maximum
+  first offset. One widened addition checks the endpoint. Previously the
+  left comparison could be changed at an empty range without changing the
+  enum refusal, and the right comparison lacked an exact-fit case.
+* Malformed UTF-8 passed through an untested branch of the description
+  writer. The new span test checks failure code 5 and no advance. It also
+  uses the exact ten-byte header accepted by the hint equality helper.
+* Two bounds guards could be removed without detection. Short buffers on
+  either side of row comparison, a bake offset beyond the store, a short
+  suffix, an exact fit and a width mismatch now exercise these branches.
+  The two guard mutations run separately because a bounds trap is a
+  possible outcome. The compiler cannot be credited for a test failure
+  unless the original passes.
+
+The sample is bounded and non-exhaustive. It complements the targeted
+seeds. It does not show that every difference a future auditor seeds will
+be caught. The first adapter compile after adding tracing failed with
+E0425 for observe_content_call and E0308 for the command result. Calling
+through the generated module's parent and borrowing the result correct
+these. The traced bindings are a separate scratch file.

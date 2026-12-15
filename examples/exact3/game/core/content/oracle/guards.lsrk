@@ -1,0 +1,7 @@
+pub fn test_gc_content_private_bake_bounds() -> bool:
+	var read=GcContentRead(row: 0, key: 0, code: 0, dependency: 0, index: 0, slot: 0, first: 2, count: 1, probes: 0)
+	if gc_content_baked(read:, bytes: b"k", codec: 1)!=751: return false
+	read.first=1
+	if gc_content_baked(read:, bytes: b"k", codec: 1)!=751: return false
+	if gc_content_baked(read:, bytes: b"ka", codec: 1)!=0: return false
+	return gc_content_baked(read:, bytes: b"ka", codec: 2)==751

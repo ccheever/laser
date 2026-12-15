@@ -24,7 +24,7 @@ impl Description {
         let p = Packed::from_description(self);
         let mut text = vec![0; 2048];
         loop {
-            let n = k::gc_content_command_text(r, &p.nodes, &p.spans, &p.names, stack, &mut text)
+            let n = k::gc_content_command_text(&r, &p.nodes, &p.spans, &p.names, stack, &mut text)
                 .unwrap();
             if n != u32::MAX {
                 text.truncate(n as usize);

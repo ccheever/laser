@@ -223,10 +223,10 @@ for name in (group/'join').read_text().splitlines():
 def observe(match):
     if match[2] not in functions:
         return match[1]
-    return match[1]+'\n    observe_content_call("'+match[2]+'");'
+    return match[1]+'\n    super::observe_content_call("'+match[2]+'");'
 bindings=re.sub(r'^(pub fn (gc_\w+)\(.*\{)$', observe, abi.read_text(), flags=re.M)
 assert 'observe_content_call("gc_content_hash")' in bindings
-abi.write_text(bindings+r'''
+(abi.parent/"traced.rs").write_text(bindings+r'''
 fn observe_content_call(name: &'static str) {
     use std::io::Write;
     thread_local! { static SEEN: std::cell::Cell<bool> = const {std::cell::Cell::new(false)}; }
