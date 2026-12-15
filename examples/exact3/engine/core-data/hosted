@@ -19,3 +19,15 @@ surface.lsrk
 modules.lsrk
 tickets.lsrk
 image.lsrk
+vendor/plan/code/bytecode.lsrk
+vendor/plan/code/decode.lsrk
+vendor/plan/code/unsettled.lsrk
+vendor/plan/code/page.lsrk
+vendor/plan/code/asm.lsrk
+vendor/plan/code/layout.lsrk
+charges.lsrk
+views.lsrk
+vendor/plan/code/patch.lsrk
+queue.lsrk
+family.lsrk
+store.lsrk

@@ -53,10 +53,13 @@ fn main() {
     clocks();
     values();
     samples();
+    folds();
     kept_cases();
     facts();
     questions();
     surfaces();
+    selectors();
     activities();
     images();
+    sorted_store();
 }

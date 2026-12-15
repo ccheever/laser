@@ -317,3 +317,42 @@ pub fn cd_project_activities(text: Slice[u8], types, fields: Slice[u32], names: 
 	if absent:
 		return cd_activity_object(text: b"{\"activities\":[],\"frequentPushesEnabled\":false}", types:, fields:, names:, root:, linked:, edit dst:)
 	return cd_activity_object(text:, types:, fields:, names:, root:, linked:, edit dst:)
+
+// Each surface selector is source offset, each length, argc, expression
+// offset, expression length and output type. The source points into
+// counted names. Literal operands address the string-offset table.
+fn cd_matches_surface(selectors, strings: Slice[u32], names, code, name: Slice[u8], i: u32) -> bool:
+	let p=i*6
+	if selectors[p+1]!=0: return false
+	let source=selectors[p]
+	if names.read_u32_le(source)!=12 or not names.eq_at(source+4, b"exactSurface"): return false
+	let start=selectors[p+3]
+	let size=selectors[p+4]
+	if start>code.len or size>code.len-start: return false
+	let r=code.tail(start)
+	let id=cd_host_surface_name(argc: selectors[p+2], code: r.take(size))
+	if id>=strings.len: return false
+	let at=strings[id]
+	let t=names.tail(at+4)
+	return cd_eq(a: t.take(names.read_u32_le(at)), b: name)
+
+@export_abi
+pub fn cd_plan_reads_surface(selectors, strings: Slice[u32], names, code, name: Slice[u8]) -> bool:
+	if not ce_valid(name): return false
+	let n=selectors.len/6
+	for i in 0..<n:
+		if cd_matches_surface(selectors:, strings:, names:, code:, name:, i:): return true
+	return false
+
+@export_abi
+pub fn cd_validate_surface_record(selectors, strings, types, fields: Slice[u32], names, code, name, text: Slice[u8], edit scratch: Slice[u8]) -> bool:
+	if not ce_valid(name): return false
+	var tree: Arena[CdJson]=arena_new(0)
+	if not cd_json_tree(s: text, edit tree:): return false
+	let n=selectors.len/6
+	for i in 0..<n:
+		if not cd_matches_surface(selectors:, strings:, names:, code:, name:, i:): continue
+		let root=selectors[i*6+5]
+		if root>=types.len/6 or types[root*6]!=6: return false
+		if cd_decode_tree(s: text, tree:, types:, fields:, names:, root:, absent: false, strict: false, overlay: CD_NONE, offset: 0, edit dst: scratch)==0: return false
+	return true

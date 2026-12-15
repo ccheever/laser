@@ -1,4 +1,5 @@
 owner CdBook:
+	keys: Arena[CdCharge]=arena_new(0)
 	tickets: Arena[CdTicket]=arena_new(0)
 	refused: Arena[CdRefused]=arena_new(0)
 	published: u32=0
@@ -59,3 +60,20 @@ owner CdBook:
 	fn settled() -> bool:
 		refused.clear()
 		return true
+
+	fn key_count() -> u32:
+		return keys.len
+
+	fn find_key(region: u32) -> u32:
+		return cd_charge_get(keys:, region:)
+
+	fn record_key(region: u32, bytes: u64) -> bool:
+		return cd_charge_record(edit keys:, region:, bytes:)
+
+	fn region(index: u32) -> u32:
+		let key=keys.at(index)
+		return key.region
+
+	fn bytes(index: u32) -> u64:
+		let key=keys.at(index)
+		return key.bytes

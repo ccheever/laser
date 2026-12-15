@@ -31,3 +31,15 @@ b"embeddedSeq"	b"embeddedSeqX"
 if linked: bits=1	if not linked: bits=1
 if not cd_conforms(s:	if cd_conforms(s:
 0.0-cd_unsigned(as_u64(place))	0.0+cd_unsigned(as_u64(place))
+derive: true, index:, rows:	derive: true, index: index+1, rows:
+keys[at]=value	keys[at]=old
+if previous!=0 and i+1<prefix.len	if previous==0 and i+1<prefix.len
+waiting>=64	waiting>64
+as_u64(staged)>=64	as_u64(staged)>64
+if action==3: return 2	if action==3: return 1
+row.occupied and row.key==key	row.occupied and row.key!=key
+if count>4: count=4	if count>1: count=1
+if not changed: return false	if not changed: return true
+if selectors[p+1]!=0:	if selectors[p+1]==0:
+if bytes.len==mark: return false	if bytes.len==mark: return true
+if cd_name_order(names:, a: row.name, b: name)<0:	if cd_name_order(names:, a: row.name, b: name)>0:

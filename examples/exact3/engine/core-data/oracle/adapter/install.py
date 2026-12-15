@@ -79,6 +79,37 @@ def install(src):
         self.changed|=bits&32!=0;
         ''')
 
+
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/project.rs").read_text())
+    module="pages/projection.rs"
+    section(module,"#[derive(Clone, Default)]\npub struct KeyCharges","pub struct Landing",Path("oracle/adapter/charges.rs").read_text()+"\n")
+    replace(module,"let mut views = BTreeMap::new();",'''let mut views = BTreeMap::new();
+        let (rows,code,pages,resources,types,fields)=crate::cd_projection(p);''')
+    section(module,"let Some(flat) = page_derive(p, i)", "views.insert(",'''let mut v=[0u32;4];
+            if !crate::k::cd_derive(&rows,&code,i.try_into().unwrap(),&pages,&resources,&types,&fields,&mut v).unwrap() || v[0] as usize!=resource {continue;}
+            let flat=PageProjection{resource,field:v[1] as usize,item:exact_plan::TypesId(v[2]),pc:v[3] as usize};
+            ''')
+    section(module,"let prefix = self.costs.as_ref().filter", "Ok(Costs {",'''let counts:Vec<u32>=if let Value::Record(fields)=page {
+            fields.iter().map(|v|match v {Value::List(xs)=>xs.len().try_into().unwrap(),_=>u32::MAX}).collect()
+        } else {Vec::new()};
+        let prefix:Vec<u32>=self.costs.as_ref().map(|costs|costs.lengths.iter().map(|x|x.as_number().unwrap() as u32).collect()).unwrap_or_default();
+        let mut views=Vec::new();
+        for view in self.views.values() {
+            views.extend([u32::try_from(view.flat.field).unwrap(),u32::try_from(view.maximum.unwrap_or(0)).unwrap(),u32::try_from(view.flat.pc).unwrap()]);
+        }
+        let mut draft=vec![0u32;counts.len()+1];
+        let status=crate::k::cd_cache_project(previous.try_into().unwrap(),&prefix,&counts,&views,&mut draft).unwrap();
+        let pc=status as u32 as usize;
+        match status>>32 {0=>(),1=>return Err(Trap::Malformed{pc}),2=>return Err(Trap::IterationLimit{pc}),_=>return Err(Trap::ValueTooLarge{pc})}
+        let lengths:Vec<_>=draft.into_iter().map(|n|Value::Number(f64::from(n))).collect();
+        ''')
+    section(module,"let mut code = instructions(body);", "let change = questions.get",'''let (rows,pool,pages,resources,types,fields)=crate::cd_projection(p);
+    let packed=crate::k::cd_landing(body,&rows,&pool,&pages,&resources,&types,&fields).unwrap();
+    if packed==u64::MAX{return None;}
+    let resource=(packed>>32) as usize;
+    let field=(packed as u32!=u32::MAX).then_some(packed as u32 as usize);
+    ''')
 def integrated(run,work,crate,reference,scratch):
     os.environ["CD_OWNER"]=str(scratch/"ownerabi/owner.rs")
     # Trace binding entry in a temporary build product. Test files stay untouched.
