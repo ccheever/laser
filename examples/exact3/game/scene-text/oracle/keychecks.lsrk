@@ -93,7 +93,7 @@ fn st_check_slots(pool, record, answer: Slice[u8]) -> bool:
 		if errors[i]!=answer[8+i] or slots[i]!=answer.read_u32_le(13+i*4): return false
 	return true
 
-pub fn test_st_field_limits() -> u32:
+pub fn test_st_binding_limits() -> u32:
 	facets no_gc, fuel
 	var f: FixedArray[StKey,1]=fixed_new()
 	var w: FixedArray[StKey,1]=fixed_new()

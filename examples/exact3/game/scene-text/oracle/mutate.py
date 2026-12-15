@@ -14,7 +14,10 @@ unit=joined()
 tests='\n'.join(Path('oracle',f).read_text() for f in ('replay.lsrk','transport.lsrk','keychecks.lsrk'))
 pattern=r'^(?:@export_abi\n)?(?:pub )?(?:record|fn|const) (\w+).*?(?=^(?:@export_abi|(?:pub )?(?:record|fn|const) )|\Z)'
 def declarations(text):
-    return {m[1]:m[0] for m in re.finditer(pattern,text,re.M|re.S)}
+    matches=list(re.finditer(pattern,text,re.M|re.S))
+    bodies={m[1]:m[0] for m in matches}
+    assert len(bodies)==len(matches), 'duplicate declaration in mutation input'
+    return bodies
 defs=declarations(unit+'\n'+tests)
 local=set(declarations(Path(target).read_text()))
 names=set(defs)
