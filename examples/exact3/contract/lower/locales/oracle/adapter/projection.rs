@@ -52,3 +52,11 @@ pub fn result(r:u64,dst:&[u8],span:impl FnOnce(usize)->Span)->Result<(),LowerErr
     let id=IDS.iter().find(|id| id.as_bytes()==&bytes[..end]).unwrap();
     err(id,std::str::from_utf8(&bytes[end+1..]).unwrap(),span((r>>32) as usize))
 }
+
+pub fn trace<T>(name:&str,value:T)->T{
+    if let Some(dir)=std::env::var_os("CL_LOCALES_TRACE"){
+        let path=std::path::Path::new(&dir).join(name);
+        if !path.exists(){std::fs::write(path,[]).unwrap();}
+    }
+    value
+}

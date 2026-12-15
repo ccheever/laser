@@ -43,3 +43,17 @@ K performs scalar decoding, escape decisions, rendering and capacity
 checks. The 119 frame cases include duplicate IDs, computed IDs,
 partition priority, escaped strings, path components and command arity.
 All 33 batches passed, including Wasm. Base is now the shared 005 copy.
+
+## Media
+
+The literal map, ranges, Unicode tokenization, session policy and audio
+rewrite are K-owned. Metadata returns ordered field selection requests
+and kernel prop IDs. The expression compiler still infers the type and
+emits code, as in the original call graph. The private oracle records
+the arguments to typed_code using an observation fixture and a supplied
+type. It does not measure the compiler. K needs three header words plus
+one per input and three possible additions for audio. No heap is
+required in the policy functions. The 280 media cases passed on all
+arms and Wasm. A first mutation run stopped at an ambiguous source
+anchor shared by two infinity checks. The qualified anchor and all 12
+mutations passed on rerun.

@@ -3,3 +3,4 @@ projection.lsrk
 live_time.lsrk
 unicode.lsrk
 frames.lsrk
+media.lsrk

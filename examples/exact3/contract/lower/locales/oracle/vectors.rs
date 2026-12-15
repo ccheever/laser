@@ -18,6 +18,7 @@ fn lit(b: impl AsRef<[u8]>) -> String {
 }
 fn main() {
     times();
+    media_cases::run();
     frame_cases();
     assert!(!contract_lower::formats::FIELDS.is_empty());
     let mut seed = 0x4598_23a1u32;
@@ -141,4 +142,31 @@ fn frame_cases(){
         cmd(&view,"navigate",&["a"]);
         cmd(&view,"navigate",&["b"]);
     }
+}
+
+mod media;
+mod media_cases;
+use contract_lower::tags;
+use contract_types::{Scope,Ty};
+use exact_plan::{Code,BindingsRow,asm::Asm};
+use exact_kernel_style::PropId;
+const IMPLIED: bool=false;
+struct Lowerer<'a>{
+    inferred:&'a Ty,
+    observed:Vec<Expr>,
+}
+impl Lowerer<'_>{
+    fn typed_code(&mut self,e:&Expr,_:&Scope,_:u16)->Result<(Code,Ty),LowerError>{
+        self.observed.push(e.clone());
+        Ok((Code::default(),Ty::String))
+    }
+}
+mod expr {
+    use super::*;
+    pub fn compile(l:&mut Lowerer,_:&mut Asm,_:&Expr,_:&Scope,_:&mut u16)->Result<Ty,LowerError>{
+        Ok(l.inferred.clone())
+    }
+}
+fn prop_row(prop:PropId,expr:Code,written:bool)->BindingsRow{
+    BindingsRow{kind:exact_plan::BindingKind::Prop,id:prop as u16,expr,written}
 }

@@ -3,22 +3,11 @@ import os, re, subprocess, sys, tempfile
 from pathlib import Path
 from join import library,src
 group=sys.argv[1]
-spec={'frames':['web','frame','cmd'],'live_time':['time'],'projection':['time'],'intersect':['css','margin']}
-def subset(source):
-    chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn|record|const) )',source,flags=re.M)
-    defs={}
-    for chunk in chunks:
-        match=re.search(r'^(?:pub )?(?:fn|record|const) (\w+)',chunk,re.M)
-        if match: defs[match[1]]=chunk.replace('@export_abi\n','')
-    wanted={name for name in defs if name.startswith('test_cl_')}
-    pending=list(wanted)
-    while pending:
-        for dep in set(re.findall(r'\b\w+\b',defs[pending.pop()])) & defs.keys() - wanted:
-            pending.append(dep)
-            wanted.add(dep)
-    return '\n'.join(('@export_abi\n' if k.startswith('test_cl_') else '')+v for k,v in defs.items() if k in wanted)
-
+spec={'media':['literal','audio','session','metadata'],'frames':['web','frame','cmd'],'live_time':['time'],'projection':['time'],'intersect':['css','margin']}
+from subset import subset
 body=library()+'\n'+(src/'oracle/replay.lsrk').read_text()
+for key,owner in [('frame_misuse','frames'),('bad_projection','projection'),('margin_refusal','intersect')]:
+    if group!=owner: body=body.replace('pub fn test_cl_locales_'+key,'fn cl_unused_'+key)
 cases=[]
 for line in (src/'oracle/vectors.tsv').read_text().splitlines():
     tag,expr=line.split('\t')

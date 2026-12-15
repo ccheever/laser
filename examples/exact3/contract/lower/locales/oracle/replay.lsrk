@@ -50,3 +50,62 @@ fn cl_locales_test_command(view, name, args: Slice[u8], argc: u32, command: bool
   var dst: FixedArray[u8,512]=fixed_new()
   let r=cl_frames_check_command(view:, name:, args:, edit dst: dst.as_mut_slice())
   return cl_locales_test_result(r:, dst: dst.as_slice(), site:, expected:)
+
+pub fn test_cl_locales_frame_misuse() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,1]=fixed_new()
+  if cl_locales_prefix(s: b"h", prefix: b"http"): return false
+  if cl_frames_check(tag: b"div", positional: b"", attrs: b"x", edit dst: d.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_locales_source(data: b"x", pos: 0, site: 0, edit dst: d.as_mut_slice())!=CL_LOCALES_BAD: return false
+  if cl_locales_frame_id(view: b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00", id: b"")!=CL_NONE: return false
+  if cl_locales_frame_id(view: b"\x00\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00", id: b"")!=CL_NONE: return false
+  return cl_frames_check_command(view: b"", name: b"\xff", args: b"", edit dst: d.as_mut_slice())==CL_LOCALES_BAD
+
+fn cl_locales_test_literal(name: Slice[u8], kind: u64, data: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_media_literal(name)!=kind: return false
+  var dst: FixedArray[u8,256]=fixed_new()
+  let r=cl_media_check(kind:, data:, edit dst: dst.as_mut_slice())
+  return cl_locales_test_result(r:, dst: dst.as_slice(), site:, expected:)
+
+fn cl_locales_test_session(tag, data: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let r=cl_media_check_session(tag:, attrs: data, edit dst: dst.as_mut_slice())
+  return cl_locales_test_result(r:, dst: dst.as_slice(), site:, expected:)
+
+fn cl_locales_test_audio(tag, data, words: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var rows: FixedArray[u32,16]=fixed_new()
+  let r=cl_media_audio_rows(tag:, attrs: data, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if not cl_locales_test_result(r:, dst: dst.as_slice(), site:, expected:): return false
+  if r!=0: return true
+  let size=rows[0]
+  var p: u32=0
+  for i in 0..<size:
+    var op=rows[3+i]
+    if op==0xfffffffe: op=CL_LOCALES_AUDIO_WIDTH
+    if op==0xfffffffd: op=CL_LOCALES_AUDIO_HEIGHT
+    if words.read_u32_le(p)!=op: return false
+    p+=4
+    if op==0xfffffffb:
+      if words.read_u32_le(p)!=rows[1] or words.read_u32_le(p+4)!=rows[2]: return false
+      p+=8
+  return p==words.len
+
+fn cl_locales_test_metadata(record_type, ty, call, args, words: Slice[u8], site: u32, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  var rows: FixedArray[u32,8]=fixed_new()
+  let r=cl_media_metadata(record_type:, ty:, call:, args:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if not cl_locales_test_result(r:, dst: dst.as_slice(), site:, expected:): return false
+  if r!=0: return true
+  for i in 0..<8:
+    if rows[i]!=words.read_u32_le(i*4): return false
+  return true
+
+pub fn test_cl_locales_projection_edges() -> bool:
+  facets no_gc, fuel
+  if cl_locales_row(data: b"\x00\x00\x00\x00\x00\x00\x00\x00\x04", pos: 0).kind!=4: return false
+  return cl_locales_row(data: b"\x00\x00\x00\x00\x08\x00\x00\x00\x02", pos: 0).kind==CL_NONE
