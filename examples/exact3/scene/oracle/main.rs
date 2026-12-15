@@ -8,7 +8,9 @@ fn random(state: &mut u32) -> u32 {
     *state
 }
 
+mod reorder;
 fn main() {
+    reorder::run();
     let mut seed = 41;
     for table in (0..129).chain([u32::MAX]).chain((0..10000).map(|_| random(&mut seed))) {
         assert_eq!(ffi::scene_table_bit(table).unwrap(), Header::table_bit(table));

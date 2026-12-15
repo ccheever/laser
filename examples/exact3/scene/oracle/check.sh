@@ -7,11 +7,11 @@ cd "$LANE_ROOT/rust"
 cargo build --offline --locked --release -p exact-scene
 compiler=$(rustup which rustc)
 cd "$TMPDIR"
-cat "$src"/revision.lsrk > scene.lsrk
+cat "$src"/{revision,reorder_payload}.lsrk > scene.lsrk
 "$LASER" test scene.lsrk --target=native64
 for target in native64 wasm32; do
     "$LASER" verify scene.lsrk --lean --target="$target" > "$target.log" || { cat "$target.log"; exit 1; }
-    tail -1 "$target.log"
+    grep "LEAN CHECKED" "$target.log"
 done
 "$LASER" build scene.lsrk --release --lean --target=native64 --emit-abi abi --static-lib "$TMPDIR/libscene.a" >native.log
 deps=()

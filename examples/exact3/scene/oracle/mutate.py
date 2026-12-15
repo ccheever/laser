@@ -4,6 +4,11 @@ import subprocess
 
 source = Path('scene.lsrk').read_text()
 seeds = [
+    ("c==237: hi=159", "c==237: hi=191"),
+    ("if same: return 0","if not same: return 0"),
+    ("field>=2 and","field>2 and"),
+    ("1024\n", "2048\n"),
+    ("dst.len<state.used", "dst.len+1<state.used"),
     ('table>=63', 'table>=62'),
     ('as_u64(generation)<<32', 'as_u64(generation)<<31'),
     ('n>=2147483648', 'n>2147483648'),

@@ -26,3 +26,16 @@ and Wasm and Lean approved 12/12 sites. Four mutations failed the tests.
 The first driver link found rustc E0514, then E0463 and incompatible
 panic strategies. Resolving rustc in the oracle checkout, including
 Cargo's nested output directories and using panic=abort fixed the link.
+
+## Reorder drop
+
+The four strings fit a 1024-byte fixed array because no escape expands
+beyond its source. K validates UTF-8, surrogate pairs and decoded
+self-before, then publishes bytes with four exclusive ends and a
+presence flag. Status 0 rejects, 1 succeeds and 2 requests more output
+space. No allocation or string decoding in the host is needed by K.
+The Rust driver checks results, unused capacity and sentinels. 20022
+matched cases, four joined tests, nine rejected mutations, Lean
+100/122 on both targets. The 22 residuals retain dynamic checks.
+Differential testing takes valid Rust str inputs, so invalid UTF-8 has
+a direct K test. No evidence yet on integrated event delivery.
