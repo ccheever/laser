@@ -59,29 +59,6 @@ impl Sample {
         *self = Self::unpack(v);
         Some(Self::unpack(old))
     }
-    pub fn from_points(points: [f32; 2]) -> Self {
-        let mut v = [0; 34];
-        assert!(crate::k::cd_viewport_from_points(
-            points[0].to_bits(),
-            points[1].to_bits(),
-            &mut v
-        )
-        .unwrap());
-        Self::unpack(v)
-    }
-    pub fn from_env(env: &LayoutEnv) -> Self {
-        let input = Self {
-            points: env.viewport,
-            safe_area: env.safe_area,
-            keyboard_height: env.keyboard_height,
-            fold: env.fold,
-            preferences: 0,
-            ios_accessibility_text_size: None,
-        };
-        let mut v = [0; 34];
-        assert!(crate::k::cd_viewport_from_env(&input.pack(), &mut v).unwrap());
-        Self::unpack(v)
-    }
 }
 
 pub fn project(plan: &Plan, ty: TypesId, sample: &Sample) -> Option<Value> {
@@ -121,4 +98,20 @@ pub fn project(plan: &Plan, ty: TypesId, sample: &Sample) -> Option<Value> {
     )
     .unwrap();
     Value::from_bytes(&dst[..n as usize]).ok()
+}
+
+#[test]
+fn cd_trace_const_viewport() {
+    const P: Sample=Sample::from_points([12.,-0.]);
+    const MAKE: fn(&LayoutEnv)->Sample=Sample::from_env;
+    let env=LayoutEnv::default();
+    let mut v=[0;34];
+    assert!(crate::k::cd_viewport_from_points(12f32.to_bits(),(-0f32).to_bits(),&mut v).unwrap());
+    assert_eq!(v,P.pack());
+    let sample=MAKE(&env);
+    let mut input=sample.pack();
+    input[7]=42;
+    input[11]=1;
+    assert!(crate::k::cd_viewport_from_env(&input,&mut v).unwrap());
+    assert_eq!(v,sample.pack());
 }

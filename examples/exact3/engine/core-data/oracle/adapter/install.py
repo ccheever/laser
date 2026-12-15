@@ -32,7 +32,7 @@ def install(src):
     p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub fn project")]+Path("oracle/adapter/terminal.rs").read_text())
     p=src/"viewport.rs"
     s=p.read_text()
-    p.write_text(s[:s.index("impl Sample")]+s[s.index("pub type Project"):s.index("fn project_segment")]+Path("oracle/adapter/viewport.rs").read_text())
+    p.write_text(s[:s.index("pub fn with_host_body")]+s[s.index("pub const fn from_points"):s.index("fn project_segment")]+Path("oracle/adapter/viewport.rs").read_text())
     p=src/"terminal_reload.rs"
     s=p.read_text()
     p.write_text(s[:s.index("/// Extract settled")]+Path("oracle/adapter/reload.rs").read_text())
@@ -204,7 +204,7 @@ def integrated(run,work,crate,reference,scratch):
         try:
             log=run("cargo","run","--quiet","--offline","--locked","-p","exact-core-data","--example","core_vectors",cwd=work)
             calls["public_examples"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-            assert {"cd_request_key","cd_host_default_text","cd_host_route","cd_surface_slot","cd_project_activities","cd_project_delivery","cd_project_time","cd_project_page","cd_project_surface","cd_validate_surface_record","cd_plan_reads_surface","cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_viewport_from_points","cd_viewport_with_host_body"}<=set(calls["public_examples"])
+            assert {"cd_request_key","cd_host_default_text","cd_host_route","cd_surface_slot","cd_project_activities","cd_project_delivery","cd_project_time","cd_project_page","cd_project_surface","cd_validate_surface_status","cd_plan_reads_surface","cd_terminal_default","cd_terminal_dispatch","cd_viewport_dispatch","cd_viewport_resize","cd_host_shape","cd_viewport_with_host_body"}<=set(calls["public_examples"])
             actual=re.sub(r'CD_ENTER \w+\n','',log)
             actual=actual[actual.index("pub fn test_cd_clock_0"):]
             expected=Path("oracle/vectors.lsrk").read_text()+Path("oracle/schemas.lsrk").read_text()

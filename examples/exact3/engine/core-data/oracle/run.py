@@ -74,7 +74,7 @@ def coverage(calls):
       "terminal_reload.rs":"cd_reload_flags cd_reload_snapshot cd_extract_settled_resources cd_drain_live_tickets cd_set_initial_terminal_surface cd_queued_work_count",
       "terminal_surface.rs":"cd_terminal_dispatch cd_terminal_default",
       "viewport.rs":"cd_viewport_dispatch cd_viewport_from_points cd_viewport_from_env cd_viewport_resize cd_viewport_with_host_body",
-      "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_record",
+      "host_facts.rs":"cd_host_default_text cd_host_route cd_host_is_host_resource cd_host_surface_name cd_host_reads_window cd_project_time cd_project_delivery cd_project_activities cd_project_surface cd_project_page cd_surface_slot cd_plan_reads_surface cd_validate_surface_status cd_host_shape",
     }
     seen=set().union(*calls.values())
     assert all(set(v.split())<=seen for v in required.values()), required

@@ -11,10 +11,10 @@ fn code<'a>(plan: &'a Plan, row: &ResourcesRow) -> &'a [u8] {
         .map_or(&[], |i| plan.code(plan.arg(i).expr))
 }
 
-fn selectors(plan: &Plan, names: &mut Vec<u8>) -> (Vec<u32>, Vec<u32>, Vec<u8>) {
+fn selectors(plan: &Plan, names: &mut Vec<u8>) -> Option<(Vec<u32>, Vec<u32>, Vec<u8>)> {
     let mut strings = vec![];
     for s in plan.strings.iter() {
-        strings.push(u32::try_from(names.len()).unwrap());
+        strings.push(u32::try_from(names.len()).ok()?);
         crate::cd_text(names, s);
     }
     let mut rows = vec![];
@@ -25,24 +25,23 @@ fn selectors(plan: &Plan, names: &mut Vec<u8>) -> (Vec<u32>, Vec<u32>, Vec<u8>) 
             strings[r.source.0 as usize],
             r.each.len,
             r.args.len,
-            pool.len().try_into().unwrap(),
-            c.len().try_into().unwrap(),
+            pool.len().try_into().ok()?,
+            c.len().try_into().ok()?,
             r.ty.0,
         ]);
         pool.extend(c);
     }
-    (rows, strings, pool)
+    Some((rows, strings, pool))
 }
 pub fn plan_reads_surface(plan: &Plan, name: &str) -> bool {
     let mut names = vec![];
-    let (rows, strings, pool) = selectors(plan, &mut names);
+    let Some((rows, strings, pool)) = selectors(plan, &mut names) else {return false};
     crate::k::cd_plan_reads_surface(&rows, &strings, &names, &pool, name.as_bytes()).unwrap()
 }
 pub fn validate_surface_record(plan: &Plan, name: &str, text: &str) -> bool {
     let (types, fields, mut names) = crate::cd_tables(plan);
-    let (rows, strings, pool) = selectors(plan, &mut names);
-    let mut dst = vec![0; exact_plan::bytecode::MAX_VALUE_BYTES as usize];
-    crate::k::cd_validate_surface_record(
+    let Some((rows, strings, pool)) = selectors(plan, &mut names) else {return false};
+    crate::cd_output(|dst| Some(crate::k::cd_validate_surface_status(
         &rows,
         &strings,
         &types,
@@ -51,9 +50,8 @@ pub fn validate_surface_record(plan: &Plan, name: &str, text: &str) -> bool {
         &pool,
         name.as_bytes(),
         text.as_bytes(),
-        &mut dst,
-    )
-    .unwrap()
+        dst,
+    ).unwrap())).is_some()
 }
 pub fn surface_name<'a>(plan: &'a Plan, row: &ResourcesRow) -> Option<&'a str> {
     let id = crate::k::cd_host_surface_name(row.args.len, code(plan, row)).unwrap();
@@ -62,11 +60,31 @@ pub fn surface_name<'a>(plan: &'a Plan, row: &ResourcesRow) -> Option<&'a str> {
 pub fn is_host_resource(source: &str) -> bool {
     crate::k::cd_host_is_host_resource(source.as_bytes()).unwrap()
 }
+fn host_shape(plan:&Plan,ty:TypesId)->Option<(Vec<u8>,u32)> {
+    let (types,fields,names)=crate::cd_tables(plan);
+    let mut maximum=0;
+    let schema=crate::cd_output(|dst|{
+        let packed=crate::k::cd_host_shape(&types,&fields,&names,ty.0,dst).unwrap();
+        maximum=(packed>>32) as u32;
+        Some((packed & u64::from(u32::MAX)) as u32)
+    })?;
+    Some((schema,maximum))
+}
+
+fn platform_name()->&'static str {
+    if cfg!(target_os="ios"){return "ios";}
+    if cfg!(target_os="macos"){return "macos";}
+    if cfg!(target_os="android"){return "android";}
+    #[cfg(all(not(target_arch="wasm32"),not(exact_core_no_std)))]
+    {std::env::consts::OS}
+    #[cfg(any(target_arch="wasm32",exact_core_no_std))]
+    {""}
+}
 pub fn reads_window(plan: &Plan, row: &ResourcesRow, change: Option<(Page, Page)>) -> bool {
     let (old, next) = change.unwrap_or_default();
     crate::k::cd_host_reads_window(
         plan.str(row.source).as_bytes(),
-        &crate::cd_shape(plan, row.ty),
+        &host_shape(plan,row.ty).unwrap_or_default().0,
         change.is_some(),
         old.bits(),
         next.bits(),
@@ -90,9 +108,8 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
         plan.str(row.source).as_bytes(),
     )
     .unwrap();
-    let schema = crate::cd_shape(plan, row.ty);
-    let mut dst = vec![0; exact_plan::bytecode::MAX_VALUE_BYTES as usize];
-    let n = match route {
+    let (schema,maximum)=if matches!(route,1|2|5) {host_shape(plan,row.ty)?} else {Default::default()};
+    let dst=crate::cd_output(|dst| Some(match route {
         1 => crate::k::cd_project_time(
             &schema,
             f.locale.as_bytes(),
@@ -102,7 +119,7 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
             f.epoch_at_zero.to_bits(),
             f.utc_offset.to_bits(),
             f.seed.to_bits(),
-            &mut dst,
+            dst,
         ),
         2 => {
             let d = &f.delivery;
@@ -113,14 +130,6 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
             for text in &d.interpreted {
                 crate::cd_text(&mut interpreted, text)
             }
-            let maximum = plan
-                .type_(row.ty)
-                .fields
-                .iter()
-                .map(|i| plan.field(i))
-                .find(|f| plan.str(f.name) == "interpreted")
-                .and_then(|f| plan.list_maximum(f.ty))
-                .map_or(0, |n| n.get());
             crate::k::cd_project_delivery(
                 &schema,
                 d.stream.as_bytes(),
@@ -133,7 +142,7 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
                 d.embedded_seq,
                 d.staged,
                 maximum,
-                &mut dst,
+                dst,
             )
         }
         3 => {
@@ -147,7 +156,7 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
                 row.ty.0,
                 text.is_none(),
                 f.activities_linked,
-                &mut dst,
+                dst,
             )
         }
         4 => {
@@ -166,7 +175,7 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
                 row.ty.0,
                 text.is_none(),
                 false,
-                &mut dst,
+                dst,
             )
         }
         5 => {
@@ -176,14 +185,14 @@ fn dispatch(tag: u32, plan: &Plan, row: &ResourcesRow, f: &HostFacts) -> Option<
             let window = "";
             crate::k::cd_project_page(
                 &schema,
-                std::env::consts::OS.as_bytes(),
+                platform_name().as_bytes(),
                 window.as_bytes(),
                 f.window_page.unwrap_or_default().bits(),
-                &mut dst,
+                dst,
             )
         }
         _ => return None,
     }
-    .unwrap();
-    Value::from_bytes(&dst[..n as usize]).ok()
+    .unwrap()))?;
+    Value::from_bytes(&dst).ok()
 }
