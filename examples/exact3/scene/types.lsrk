@@ -1,0 +1,35 @@
+record SceneMode:
+	tabbed: bool
+	pending: bool
+	modal: u64
+
+record ScenePixelGrid:
+	scale: f64
+	integral: bool
+
+record ScenePresentedStack:
+	route: u32
+	visits: u32
+	roots: u32
+
+record SceneProducer:
+	session: u64
+	generation: u32
+	revision: u64
+	base: u64
+	held: u64
+	offered: u64
+	taken: bool
+	pending: u64
+
+record SceneReorderDropPayload:
+	pos: u32
+	used: u32
+	before: bool
+
+record SceneFacts:
+	tracked: bool
+	first: u64
+	second: u64
+	input: u64
+
