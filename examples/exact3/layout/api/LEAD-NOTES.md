@@ -856,3 +856,12 @@ the tree pin in the group. No shared layout change is needed.
 
 Both lists views still call crate::debug_sink. The graph installer
 still appends only list_wire to lib.rs. Keep the helper request above.
+
+## Compiler change at 19:45 UTC
+
+The installed compiler changed to 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+while the lead was rerunning text. At text/oracle/gate.py:159 the
+final assertion failed on compiler().items() <= e.items(). The pin
+guard correctly rejected a mixed run. Refresh evidence on the new
+compiler. Lists and tree also need the pin in their own oracle directories.
+The root pin now follows K_PIN. Keep record names and layouts unchanged.
