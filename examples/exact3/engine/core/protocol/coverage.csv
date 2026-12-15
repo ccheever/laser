@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core/src/journal.rs,875,src,partial,1,../types.lsrk reserve.lsrk oracle/reserve_tests.lsrk,Admission clocks and outcomes. Journal undo and watermark reset outstanding.
-engine/core/src/door.rs,474,src,partial,1,../types.lsrk,F Identity and verdict types. Ticket state and admission remain in Rust.
+engine/core/src/door.rs,474,src,partial,1,../types.lsrk tickets.lsrk identity.lsrk oracle/ticket_tests.lsrk,Issue retirement validation sequence status cells and free list. In-turn rollback outstanding.
 engine/core/tests/door_schedules.rs,342,test,untouched,0,,F protocol
 engine/core/tests/door_schedules/subject.rs,392,test,untouched,0,,F protocol

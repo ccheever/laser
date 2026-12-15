@@ -1,0 +1,177 @@
+record CoreCompletionDoor:
+	session: u64
+	ui: u64
+	lifecycle: CoreSessionLifecycle
+	writer: bool
+	next: u32
+	free: u32
+	timers: u32
+	reads: u64
+	refuse_page: bool
+
+record CoreTicket:
+	generation: u32
+	live: bool
+	cap: CoreCapabilityRecord
+	free_next: u32
+	status: CoreHandle
+
+record CoreIssuedTicket:
+	error: u32
+	cap: CoreCapabilityRecord
+
+fn core_door_new(session: u64) -> CoreCompletionDoor:
+	return CoreCompletionDoor(session:, ui: 0, lifecycle: CoreSessionLifecycle.Active, writer: false, next: 0, free: CORE_NO_SLOT, timers: 0, reads: 0, refuse_page: false)
+
+fn core_door_empty() -> CoreTicket:
+	return CoreTicket(generation: 0, live: false, cap: core_empty_capability(), free_next: CORE_NO_SLOT, status: CoreHandle(pool: 0, slot: CORE_NO_SLOT))
+
+fn core_door_slot(d: CoreCompletionDoor) -> u32:
+	if d.free!=CORE_NO_SLOT: return d.free
+	return d.next
+
+fn core_door_search(retired: Arena[u64], op: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=retired.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if retired.at(mid)<op: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn core_door_owns(d: CoreCompletionDoor, scope: CoreScopeId) -> bool:
+	return core_door_scope(session: d.session, generation: d.ui, durable: core_door_durable(scope.kind), root: core_scope_root(scope))
+
+fn core_door_page(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], slot: u32) -> bool:
+	facets no_gc, fuel
+	if slot>=CORE_SLOT_LIMIT: return false
+	if slot<tickets.len: return true
+	if d.refuse_page:
+		d.refuse_page=false
+		return false
+	let start=tickets.len
+	let blank=core_door_empty()
+	for i in 0..<64:
+		if not tickets.push(blank):
+			while tickets.len>start:
+				tickets.pop()
+			return false
+	return true
+
+fn core_door_issue(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], retired: Arena[u64], scope: CoreScopeId, class: CoreCapabilityClass) -> CoreIssuedTicket:
+	facets no_gc, fuel
+	let stale=CoreIssuedTicket(error: CORE_STALE_SCOPE, cap: core_empty_capability())
+	if not core_door_owns(d:, scope:): return stale
+	var owner=CoreOwnerKind.Ui
+	if core_door_durable(scope.kind):
+		let at=core_door_search(retired:, op: scope.op_id)
+		if at<retired.len and retired.at(at)==scope.op_id: return stale
+		owner=CoreOwnerKind.Durable
+	let slot=core_door_slot(d)
+	let refused=CoreIssuedTicket(error: CORE_ALLOCATION_REFUSED, cap: core_empty_capability())
+	if not core_door_page(edit d:, edit tickets:, slot:): return refused
+	let old=tickets.at(slot)
+	let status=core_pool_put(edit pool:, edit cells:, value: 0)
+	if status.slot==CORE_NO_SLOT: return refused
+	if d.free!=CORE_NO_SLOT: d.free=old.free_next
+	else: d.next+=1
+	let kind=core_door_class(class)
+	let seq=CoreOptionalSequence(present: kind==2, value: 0)
+	let cap=CoreCapabilityRecord(session_id: d.session, ticket_slot: slot, ticket_gen: old.generation, owner_kind: owner, scope_id: scope, class:, expected_seq: seq)
+	if kind==0: d.timers+=1
+	tickets[slot]=CoreTicket(generation: old.generation, live: true, cap:, free_next: CORE_NO_SLOT, status:)
+	return CoreIssuedTicket(error: 0, cap:)
+
+fn core_door_current(d: CoreCompletionDoor, tickets: Arena[CoreTicket], cap: CoreCapabilityRecord) -> bool:
+	if cap.ticket_slot>=tickets.len: return false
+	let t=tickets.at(cap.ticket_slot)
+	if not t.live: return false
+	let c=t.cap
+	if not core_door_identity(session: cap.session_id, issuing: c.session_id, slot: cap.ticket_slot, live_slot: c.ticket_slot, generation: cap.ticket_gen, live_gen: c.ticket_gen, ticket_gen: t.generation, kind: core_door_class(cap.class), live_kind: core_door_class(c.class), owner: core_door_owner(cap.owner_kind), live_owner: core_door_owner(c.owner_kind), durable: core_door_durable(cap.scope_id.kind)): return false
+	return core_scope_equal(a: cap.scope_id, b: c.scope_id) and core_door_owns(d:, scope: cap.scope_id)
+
+fn core_door_validate(edit d: CoreCompletionDoor, tickets: Arena[CoreTicket], cap: CoreCapabilityRecord, reply: CoreCompletion, admission: bool) -> u32:
+	if admission and d.writer: return CORE_DOOR_BUSY
+	if core_door_suspended(d.lifecycle): return CORE_DOOR_SUSPENDED
+	if admission and d.reads<18446744073709551615: d.reads+=1
+	if not core_door_current(d:, tickets:, cap:): return CORE_DOOR_IDENTITY
+	let t=tickets.at(cap.ticket_slot)
+	let seq=t.cap.expected_seq
+	return core_door_reply(kind: core_door_class(t.cap.class), received: core_door_class(reply.class), ordered: seq.present, supplied: cap.expected_seq.present, sequenced: reply.seq.present, expected: seq.value, submitted: cap.expected_seq.value, sequence: reply.seq.value)
+
+fn core_door_status(d: CoreCompletionDoor, tickets: Arena[CoreTicket], pool: CorePool, edit cells: Arena[CorePoolCell], cap: CoreCapabilityRecord) -> CoreHandle:
+	let invalid=CoreHandle(pool: pool.id, slot: CORE_NO_SLOT)
+	if not core_door_current(d:, tickets:, cap:): return invalid
+	let t=tickets.at(cap.ticket_slot)
+	if not core_handle_retain(pool:, edit cells:, h: t.status): return invalid
+	return t.status
+
+fn core_door_release(edit pool: CorePool, edit cells: Arena[CorePoolCell], status: CoreHandle) -> unit:
+	facets no_gc, fuel
+	let removed=core_handle_take_sole(edit pool:, edit cells:, h: status)
+	if removed.present:
+		let dropped=core_pool_give_back(edit pool:, edit cells:)
+
+fn core_door_close(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], slot: u32) -> unit:
+	facets no_gc, fuel
+	var t=tickets.at(slot)
+	if not t.live: return
+	if core_door_class(t.cap.class)==0: d.timers-=1
+	let dropped=core_door_release(edit pool:, edit cells:, status: t.status)
+	t.live=false
+	t.status=CoreHandle(pool: pool.id, slot: CORE_NO_SLOT)
+	if t.generation<4294967295:
+		t.generation+=1
+		t.free_next=d.free
+		d.free=slot
+	tickets[slot]=t
+
+fn core_door_cancel(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], cap: CoreCapabilityRecord) -> u32:
+	facets no_gc, fuel
+	if not core_door_current(d:, tickets:, cap:): return CORE_DOOR_IDENTITY
+	let dropped=core_door_close(edit d:, edit tickets:, edit pool:, edit cells:, slot: cap.ticket_slot)
+	return CORE_OK
+
+fn core_door_finish(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], cap: CoreCapabilityRecord, cause: u32) -> u32:
+	facets no_gc, fuel
+	let seq=cap.expected_seq
+	let reply=CoreCompletion(class: cap.class, seq:)
+	let verdict=core_door_validate(edit d:, tickets:, cap:, reply:, admission: false)
+	if verdict!=0: return verdict
+	var t=tickets.at(cap.ticket_slot)
+	if not core_handle_valid(pool:, cells:, h: t.status): return CORE_DOOR_IDENTITY
+	// Status is a shared Cell. Only the issuing door writes it.
+	var cell=cells.at(t.status.slot)
+	cell.value=as_u64(cause)
+	cells[t.status.slot]=cell
+	if core_door_advance(refused: cause!=0, ordered: seq.present, seq: seq.value):
+		var next=cap
+		next.expected_seq=CoreOptionalSequence(present: true, value: seq.value+1)
+		t.cap=next
+		tickets[cap.ticket_slot]=t
+	else:
+		let dropped=core_door_close(edit d:, edit tickets:, edit pool:, edit cells:, slot: cap.ticket_slot)
+	return CORE_OK
+
+fn core_door_retire(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket], edit pool: CorePool, edit cells: Arena[CorePoolCell], edit retired: Arena[u64], scope: CoreScopeId) -> u32:
+	facets no_gc, fuel
+	if not core_door_owns(d:, scope:): return CORE_STALE_SCOPE
+	if core_door_durable(scope.kind):
+		let at=core_door_search(retired:, op: scope.op_id)
+		if at==retired.len or retired.at(at)!=scope.op_id:
+			var i=retired.len
+			if not retired.push(scope.op_id): return CORE_ALLOCATION_REFUSED
+			while i>at:
+				retired[i]=retired.at(i-1)
+				i-=1
+			retired[at]=scope.op_id
+	else:
+		if d.ui==18446744073709551615: return CORE_ALLOCATION_REFUSED
+		d.ui+=1
+	let count=d.next
+	for slot in 0..<count:
+		let t=tickets.at(slot)
+		if t.live and core_scope_equal(a: t.cap.scope_id, b: scope):
+			let dropped=core_door_close(edit d:, edit tickets:, edit pool:, edit cells:, slot:)
+	return CORE_OK

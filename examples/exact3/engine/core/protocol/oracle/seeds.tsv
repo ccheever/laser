@@ -11,3 +11,23 @@ outcomes	if keep<forgotten: records[forgotten]=records.at(keep)	if false: record
 outcomes	if finalized!=0: return finalized	if false: return finalized
 outcomes	row.revision=CoreRevision(value: r.revision)	row.revision=CoreRevision(value: 0)
 outcomes	records.at(i+forgotten)	records.at(i)
+admission	if admission and d.writer	if false
+admission	if core_door_suspended(d.lifecycle)	if false
+admission	d.reads+=1	d.reads+=2
+admission	session==issuing	true
+admission	generation==live_gen and generation==ticket_gen	true
+admission	kind==live_kind	true
+admission	owner==live_owner and owner==durable	true
+admission	not durable or op==other_op	true
+admission	if kind!=received: return CORE_DOOR_CLASS	if false: return CORE_DOOR_CLASS
+admission	ordered!=supplied or ordered!=sequenced	ordered!=supplied
+admission	expected!=submitted or expected!=sequence	expected!=sequence
+traffic	if kind==0: d.timers+=1	if kind==1: d.timers+=1
+traffic	d.timers-=1	d.timers+=1
+traffic	d.free=old.free_next	d.free=CORE_NO_SLOT
+traffic	t.generation+=1	t.generation+=2
+traffic	cell.value=as_u64(cause)	cell.value=0
+traffic	seq.value+1	seq.value+2
+traffic	if retired.at(mid)<op	if retired.at(mid)<=op
+traffic	retired.at(at)==scope.op_id	false
+traffic	d.ui+=1	d.ui+=2
