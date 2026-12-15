@@ -304,3 +304,23 @@ pub fn test_web_controls_origin_requests() -> bool:
 		if web_control_origin(tag:, missing: 0)!=tag: return false
 		if (web_control_origin(tag:, missing: 1)==1)!=(i==2 or i==3): return false
 	return web_control_origin(tag: 7, missing: 0)==0
+
+pub fn test_web_controls_code_origin() -> bool:
+	if web_control_code(bindings: 0, args: 1, position: 0)!=0: return false
+	if web_control_code(bindings: 2, args: 1, position: 1)!=2: return false
+	if web_control_code(bindings: 2, args: 1, position: 2)!=4294967297: return false
+	if web_control_code(bindings: 2, args: 1, position: 3)!=0: return false
+	if web_control_code(bindings: 4294967295, args: 2, position: 4294967296)!=8589934593: return false
+	if web_control_verdict(current: 0, completed: 0)!=0: return false
+	if web_control_verdict(current: 8, completed: 0)!=8: return false
+	if web_control_verdict(current: 0, completed: 9)!=9: return false
+	return web_control_verdict(current: 8, completed: 9)==-1
+
+pub fn test_web_controls_frame_requests() -> bool:
+	if web_control_request(0)!=1 or web_control_request(1)!=0: return false
+	if web_control_request(102)!=2 or web_control_request(106)!=3 or web_control_request(107)!=4: return false
+	if web_control_request(4294967288)!=5 or web_control_request(4294967293)!=6: return false
+	if web_control_request(4294967295)!=0: return false
+	if web_control_value(tag: 1, bit: 0)!=1 or web_control_value(tag: 1, bit: 1)!=2: return false
+	if web_control_value(tag: 1, bit: 2)!=0 or web_control_value(tag: 2, bit: 0)!=0: return false
+	return web_control_value(tag: 3, bit: 0)==3 and web_control_value(tag: 5, bit: 0)==4

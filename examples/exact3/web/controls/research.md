@@ -264,3 +264,34 @@ per selected site plus 20 header bytes. Token transfer requires a
 Decoding K's own output to feed the Rust API is an integration cost.
 A consumer accepting JSON bytes could remove this pass. No K language
 change is needed for that handoff.
+
+## Cold evaluation service
+
+[observed] The previous dependency assessment was too broad. The
+core-eval installer exposes private redirect fields to cover every kind
+of scope. A cold control scope has no routes, no geometry and no clock.
+Its full set of providers is plan strings, initial slots and eligible
+derives. The independent K service therefore works without that
+installer. The adapter projects the first six plan lengths and the type
+widths, then supplies the unmodified instruction bytes. All 41 modules
+in the evaluator roster are unchanged. The base copies match 006.
+The service passed Lean on native and wasm with 3,073 approvals and
+1,561 residual checks per target.
+
+[observed] K controls the ancestry cursor, eligibility, source fallback,
+cache, wrapper handoff and verdict publication. A suspended ancestor walk
+uses 20 bytes, a node eight bytes and an arm 24. The slot and derive
+tables use four bytes per entry plus the evaluator bytes. The native
+bridge starts a frame with a 17-word state, a live and saved operand
+area and temporary buffers. It grows and rebases them on request.
+In the first service run the ten private admission cases passed. Their
+trace included 34 lowerings and 61 calls to ce_drive. A second pass
+moves the provenance of drawing arguments and the verdict cell decision
+into K. The original rule deserializer is now confined to the inline
+Rust test that reads admission.json. Only the test fixture needs it.
+
+[inferred] The per-instruction crossings, copying of borrowed wires
+and allocating buffers for each cold slot are likely expensive. A
+reusable frame store would need generation and nesting checks before
+reuse. The current ABI already supports the implementation. No
+language change or new sub-RFC is proposed.

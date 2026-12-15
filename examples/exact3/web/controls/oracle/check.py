@@ -166,7 +166,8 @@ def linked():
         info=stage[label]=results.analyze(work,label)
         if label=='private' and not code:
             assert info['passed']==ev['rung2']['admission']['passed']
-            results.require(info['entries'],['web_control_cache','web_control_guard','web_control_origin'])
+            stage['plans']=audit.plans(work)
+            results.require(info['entries'],['web_control_cache','web_control_guard','web_control_origin','web_control_request','web_control_value','ce_lower','ce_drive'])
         if label=='assigned' and not code:
             stage['indirect']=indirect(info,(work/'assigned.log').read_text())
         print(label,info.get('passed'),info.get('failed'),info['calls'],flush=True)
@@ -213,6 +214,9 @@ if __name__=='__main__':
     k=build()
     stage=ev['rung2']=dict(commands=[])
     if mode=='bench':reader()
+    if mode!='k':
+        import engine
+        stage['evaluator']=engine.build(work,run)
     if mode!='k':
         baseline()
         regenerate()

@@ -125,7 +125,7 @@ def bypass(work,run):
     source=(work/'observed.rs').read_text()
     invocations=[]
     names=[]
-    for name,args in re.findall(r'pub fn (web_control_\w+)\((.*?)\) -> Result',source):
+    for name,args in re.findall(r'pub fn (web_control_\w+|ce_drive|ce_lower|ce_rebase)\((.*?)\) -> Result',source):
         def value(item):
             kind=item.partition(': ')[2]
             if kind.startswith('&mut ['):return '&mut []'
@@ -133,7 +133,8 @@ def bypass(work,run):
             if kind.startswith('&'):return '&Default::default()'
             return 'Default::default()'
         values=','.join(map(value,filter(None,args.split(', '))))
-        invocations.append('let _=ffi::'+name+'('+values+');')
+        prefix='evaluator::' if name.startswith('ce_') else ''
+        invocations.append('let _='+prefix+'ffi::'+name+'('+values+');')
         needle='let st = unsafe { laser_'+name+'('
         assert source.count(needle)==1
         source=source.replace(needle,'if std::env::var("SKIP").as_deref()==Ok("'+name+'"){return Ok(Default::default());}\n    '+needle)
@@ -142,7 +143,7 @@ def bypass(work,run):
     src=work/'skipped.rs'
     src.write_text(source+'\nfn main(){\n'+'\n'.join(invocations)+'\n}\n')
     binary=work/'skipped'
-    run('rustc','-O','--edition=2021',src,'-L',work,'-lstatic=controls','-o',binary)
+    run('rustc','-O','--edition=2021',src,'-L',work,'-lstatic=controls','-lstatic=ce','-o',binary)
     path=work/'skipped.calls'
     rejected=0
     for name in ['',*names]:
