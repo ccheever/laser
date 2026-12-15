@@ -1,0 +1,104 @@
+include!("capture.rs");
+use exact_piece_table as rust;
+fn is_counted(path: &str) -> bool {
+    let value = rust::is_counted(path);
+    vector(format!("pt_counted({})=={value}", blob(path.as_bytes())));
+    value
+}
+fn source_lines(file: &str, text: &str) -> usize {
+    let n = rust::source_lines(file, text);
+    vector(format!(
+        "pt_lines(file: {}, text: {})=={n}",
+        blob(file.as_bytes()),
+        blob(text.as_bytes())
+    ));
+    n
+}
+fn emit(
+    op: u32,
+    old: &str,
+    new: &str,
+    msg: &str,
+    ret: &str,
+    paths: &str,
+    result: Result<String, String>,
+) {
+    let failed = result.is_err();
+    let bytes = result.unwrap_or_else(|err| err);
+    let status = bytes.len() as u64 + ((failed as u64) << 32);
+    let [a, z, m, r, f, want] = [old, new, msg, ret, paths, &bytes].map(|s| blob(s.as_bytes()));
+    vector(format!("pt_replay(op: {op}, a: {a}, z: {z}, msg: {m}, ret: {r}, files: {f}, status: {status}, want: {want})"));
+}
+fn validate(s: &str) -> Result<(), String> {
+    let r = rust::validate(s);
+    emit(1, "", s, "", "", "", r.clone().map(|_| String::new()));
+    r
+}
+fn ceilings(s: &str) -> Result<std::collections::BTreeMap<String, usize>, String> {
+    let r = rust::ceilings(s);
+    emit(
+        2,
+        "",
+        s,
+        "",
+        "",
+        "",
+        r.clone()
+            .map(|m| m.into_iter().map(|(k, v)| format!("{k}\0{v}\0")).collect()),
+    );
+    r
+}
+fn transition(a: &str, z: &str) -> Result<(), String> {
+    let r = rust::transition(a, z);
+    emit(3, a, z, "", "", "", r.clone().map(|_| String::new()));
+    r
+}
+fn extra() {
+    let mut x = 314159u32;
+    for path in [
+        ".rs",
+        "f.test.ts",
+        "a/x_tests.rs",
+        "f.mjs",
+        "f.h",
+        "a/b/c.swift",
+        "tests.rs",
+        "a.rs",
+    ] {
+        is_counted(path);
+    }
+    let files = "a\0a/b/f\0a/c/x\0ab";
+    for i in 0..16 {
+        x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+        let a = format!(
+            "[[piece]]\npath='a'\nceiling={}\n[[piece]]\npath='a/b'\nceiling=12\n",
+            x % 25
+        );
+        let z = format!(
+            "[[piece]]\npath='a'\nceiling={}\n[[piece]]\npath='a/c'\nceiling=10\n",
+            x % 32
+        );
+        let msg = if i % 2 == 0 { "Ceiling-Reason: ok" } else { "" };
+        let ret = if i % 3 == 0 { "a/b" } else { "" };
+        let r =
+            rust::revision_transition_retiring(&a, &z, msg, &ret.split_terminator('\0').collect())
+                .unwrap();
+        let mut out = String::new();
+        for f in &r.failures {
+            out += f;
+            out.push('\0');
+        }
+        out.push('\x01');
+        for (k, v) in &r.checked_ceilings {
+            out += &format!("{k}\0{v}\0");
+        }
+        out.push('\x01');
+        for path in files.split('\0') {
+            out += r.source_owner(path).unwrap_or("\x01");
+            out.push('\0');
+        }
+        emit(4, &a, &z, msg, ret, files, Ok(out));
+        source_lines("a.rs", &format!("/*{}*/\n\"a\n//x\n\"\n'😀'", x));
+    }
+    let _=ceilings("[[piece]]\npath='p'\nceiling=9223372036854775807\ngrow=[[9223372036854775807,'a'],[1,'b']]\n");
+}
