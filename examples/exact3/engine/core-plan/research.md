@@ -1301,3 +1301,16 @@ Phase ordering and layout publication remain in Rust. Both targets
 passed all 258 cases. The native overlay matched all 5,103 operations.
 See session/research.md for generated checks and both setup errors.
 The eleven-group build passed 10/10 and certified 5,910/11,603 sites.
+
+## Display, paint and sites at 513a16a27
+
+Display reports 122 tests and 1,356 packets on both targets, with
+535 observed calls and 40 entry bypasses. Its 499/503 sample has
+four explained survivors. The mode switch regression and both
+guard probes support restoring the two downgraded rows. Paint
+reports 76 tests on both targets, 670 Rust vectors, 30 private
+observations, 91 named mutations detected and two equivalent changes
+among 60 sampled. It exercised 57 exports and ten additional callers.
+Sites updated four descriptions and the standalone fault tests.
+These are group results. The eleven-group combined run that started
+before this merge uses the frozen sources through settings.
