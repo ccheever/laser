@@ -248,3 +248,22 @@ The ignored origin model tests passed in 65.79 seconds with
 `ORIGIN_MODEL_SEED=1162 RUST_TEST_THREADS=1 cargo test --offline --locked -p exact-engine-origin --test origin_model -- --ignored`.
 The first replayed one session and the second exercised 200 seeds and
 validated the case floors. See REPORT.md for the current audit run.
+
+## Archive reruns
+
+The first archived audit used 741 vectors. The final rerun included
+30 additional request cases. Both runs compared manifests of 30,221
+files, including their SHA-256 digests and nanosecond modification
+times. Neither changed its archive. The native K source hash matched
+across runs. The extra request cases changed the two affected focused
+suites, so I repeated both campaigns. Both rejected 40 of 40 changes.
+See evidence.json for the final 771-vector run and REPORT.md for the
+seven audit results.
+
+I also copied the two ignored-test binaries from the first archive
+with its integration tree and ran them with --ignored and one test
+thread. The two origin cases passed in 57.40 seconds with seed 1162.
+The three full-width operand cases passed in 160.53 seconds. This
+brings the respective totals to 179 origin and 208 lower tests when
+including those separate invocations. The two archived runs used
+identical adapter and production sources.
