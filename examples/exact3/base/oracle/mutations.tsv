@@ -23,3 +23,7 @@ codec	BASE_HEX[v>>4]	BASE_HEX[v>>5]
 codec	return y-87	return y-88
 codec	dst[at+3]=61	dst[at+3]=60
 codec	(b&15)!=0	(b&14)!=0
+json	if depth==127	if depth==1
+json	if x==10: code=110	if x==10: code=114
+json	tape[prev]=key	tape[prev]=old
+json	if bits>=0x7ff0000000000000	if bits>0x7ff0000000000000
