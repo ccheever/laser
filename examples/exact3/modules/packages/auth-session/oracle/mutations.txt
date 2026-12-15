@@ -34,3 +34,4 @@ if error!=0: return error => if error!=0: return 42
 s[2]=1 => s[2]=0
 return 45 => return 46
 op==2 and not dead => op==2 and dead
+if n<0: return 0 => if n<0: return 1

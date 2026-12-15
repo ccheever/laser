@@ -286,8 +286,10 @@ impl AuthSessionCore {
 }
 #[derive(Clone, Default)]
 pub struct AuthSessionReducer;
-fn result(cb: &str, eph: bool) -> serde_json::Value {
-    json!({(text(41)):cb,(text(40)):eph})
+fn result(input: &str, flag: bool) -> serde_json::Value {
+    let mut wire = vec![0; input.len() * 6 + 64];
+    let n = k::au_reply(input.as_bytes(), flag, &mut wire).unwrap();
+    serde_json::from_slice(&wire[..n as usize]).unwrap()
 }
 impl L1Reducer for AuthSessionReducer {
     fn initial_state(&self) -> ReducerState {

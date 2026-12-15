@@ -316,7 +316,7 @@ fn lifecycle() {
         println!("au_reduce(kind: 1,name: b\"openAuthSession\",busy: {busy})=={t}");
         if let Ok(value) = result {
             println!(
-                "au_reply(expected: {})",
+                "au_expected_reply(expected: {})",
                 bytes(value["callbackUrl"].as_str().unwrap())
             );
         }

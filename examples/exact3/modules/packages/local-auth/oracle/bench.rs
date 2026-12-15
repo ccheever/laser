@@ -19,5 +19,13 @@ fn main() {
         let result = LocalAuthCapabilities::evaluate(bio, black_box(i % 4 < 2), env);
         checksum += black_box(result).can_protect_secrets as u64;
     }
-    println!("{} {checksum}", start.elapsed().as_nanos());
+    let elapsed = start.elapsed().as_nanos();
+    // wait4 would include the launcher's pre-exec maximum.
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let peak = status
+        .lines()
+        .find(|l| l.starts_with("VmHWM:"))
+        .and_then(|l| l.split_whitespace().nth(1))
+        .unwrap_or("0");
+    println!("{elapsed} {checksum} {peak}");
 }

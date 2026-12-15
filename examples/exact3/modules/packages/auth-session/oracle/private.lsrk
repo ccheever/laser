@@ -41,7 +41,7 @@ fn au_life(ephemeral, active, busy, wrong, other, cancel, twice, missing, dead: 
 	let close=au_core(edit s: s.as_mut_slice(),op: 6,id: 1,loopback: false,ephemeral:,outcome: 0)
 	return (au_core(edit s: s.as_mut_slice(),op: 0,id: 1,loopback: false,ephemeral:,outcome: 0)==1)==dead
 
-fn au_reply(expected: Slice[u8]) -> bool:
+fn au_expected_reply(expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,100]=fixed_new()
 	let n=au_double(callback: b"exactapp://auth/callback",state: b"csrf-state-canonical-01",edit dst: dst.as_mut_slice())
@@ -80,3 +80,12 @@ pub fn test_au_sheet() -> bool:
 	if au_native(edit s: s.as_mut_slice(),phase: 3,id: 1,queued: false,error: 0)!=44 or s[2]!=1: return false
 	if au_reduce(kind: 2,name: b"",busy: true)!=3: return false
 	return au_edge(dead: false,op: 2)==9 and au_edge(dead: true,op: 2)==1
+
+pub fn test_au_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let n=au_reply(input: b"\x22\x0a",flag: false,edit dst: dst.as_mut_slice())
+	if n==0: return false
+	let clipped=au_reply(input: b"abcdefghijklmnopqrstuvwxyz",flag: true,edit dst: dst.as_mut_slice().take_mut(48))
+	if clipped!=0: return false
+	return au_reply(input: b"\xff",flag: true,edit dst: dst.as_mut_slice())==0

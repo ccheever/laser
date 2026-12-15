@@ -93,7 +93,7 @@ au_validate(st: b"s",active: true,gesture: true,cb: b"evil://steal")==16
 au_life(ephemeral: true,active: true,busy: true,wrong: true,other: false,cancel: true,twice: false,missing: true,dead: true)
 au_life(ephemeral: false,active: false,busy: true,wrong: true,other: false,cancel: true,twice: false,missing: true,dead: true)
 au_reduce(kind: 1,name: b"openAuthSession",busy: false)==1
-au_reply(expected: b"exactapp://auth/callback?code=double-auth-code&state=csrf-state-canonical-01")
+au_expected_reply(expected: b"exactapp://auth/callback?code=double-auth-code&state=csrf-state-canonical-01")
 au_reduce(kind: 1,name: b"openAuthSession",busy: true)==2
 au_grant(callback: b"http://127.0.0.1:0/auth/cb",grant: b"http://127.0.0.1/auth/cb")==true
 au_grant(callback: b"http://127.0.0.1:54321/auth/cb",grant: b"http://127.0.0.1/auth/cb")==true
