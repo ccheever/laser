@@ -1,0 +1,62 @@
+fn game_space_vec_key(src: Slice[u8], p: u32) -> SpaceGridKey:
+	facets no_gc
+	return SpaceGridKey(x: as_i32(src.read_u32_le(p)), y: as_i32(src.read_u32_le(p+4)), z: as_i32(src.read_u32_le(p+8)))
+
+fn game_space_check_rounds(data: Slice[u8], rays: bool, count: u32) -> u32:
+	facets no_gc
+	let bounds=SpaceCellSpan(lo: SpaceGridKey(x: -3, y: -2, z: -1), hi: SpaceGridKey(x: 3, y: 2, z: 1), ok: 1)
+	var p: u32=0
+	for i in 0..<count:
+		let c=game_space_vec_key(src: data, p:)
+		if not rays:
+			let radius=as_i64(data.read_u32_le(p+12))
+			let n=data.read_u32_le(p+16)
+			p+=20
+			var r=game_space_ring(bounds:, c:, radius:)
+			if game_space_ring_size(cursor: r)!=as_u64(n): return 100+i
+			for j in 0..<n:
+				r=game_space_advance(cursor: r)
+				if not r.ready or not game_space_same_key(a: r.key, b: game_space_vec_key(src: data, p:)): return 200+i
+				p+=12
+			r=game_space_advance(cursor: r)
+			if r.ready: return 300+i
+		else:
+			let d=game_space_vec_key(src: data, p: p+12)
+			let n=data.read_u32_le(p+24)
+			p+=28
+			var w=game_space_walk_start(bounds:, size: 2.0, o: game_space_walk_corner(key: c, add: 0, size: 1.0), d: game_space_walk_corner(key: d, add: 0, size: 1.0), limit: 40.0)
+			if w.count!=as_u64(n): return 400+i
+			for j in 0..<n:
+				let step=game_space_walk_step(w:, size: 2.0, held: 105, short: false, unbudgeted: false)
+				if step.action!=1 or not game_space_same_key(a: step.span.lo, b: game_space_vec_key(src: data, p:)) or not game_space_same_key(a: step.span.hi, b: game_space_vec_key(src: data, p: p+12)): return 500+i
+				w=step.state
+				p+=24
+			let end=game_space_walk_step(w:, size: 2.0, held: 105, short: false, unbudgeted: false)
+			if end.action!=0: return 600+i
+	return data.len-p
+
+pub fn test_space_job_bounds() -> u32:
+	facets no_gc
+	let a=SpaceGridKey(x: 0, y: 0, z: 0)
+	let b=SpaceGridKey(x: 1, y: 1, z: 1)
+	let box=SpaceCellSpan(lo: a, hi: b, ok: 1)
+	let short=game_space_ranges(bounds: box, request: box, budget: 7, unbudgeted: false, dense: false)
+	let exact=game_space_ranges(bounds: box, request: box, budget: 8, unbudgeted: false, dense: true)
+	if short.action!=3 or short.remaining!=7 or exact.action!=2 or exact.remaining!=0: return 1
+	let o=SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	let d=SpaceWide3(x: 1.0, y: 0.0, z: 0.0)
+	let w=game_space_walk_start(bounds: box, size: 1.0, o:, d:, limit: 99.0)
+	let stop=game_space_walk_step(w:, size: 1.0, held: 1, short: false, unbudgeted: false)
+	if stop.action!=2 or stop.state.next!=w.count: return 2
+	var jobs: FixedArray[u32, 16]=fixed_new()
+	jobs[0]=1
+	jobs[3]=9
+	jobs[7]=7
+	jobs[8]=0xffffffff
+	jobs[11]=3
+	jobs[15]=2
+	if not game_space_job_order(edit jobs: jobs.as_mut_slice()): return 3
+	if jobs[3]!=3 or jobs[7]!=2 or jobs[11]!=7 or jobs[15]!=9: return 4
+	let same=game_space_dispatch(fresh: false, apart: false, first: false, r: 2, prior: 2, owner: 1)
+	if same.read or same.visit: return 5
+	return 0

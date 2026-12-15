@@ -1,0 +1,94 @@
+from "shared.lsrk" import CtSurfaceArguments
+from "text.lsrk" import base_compare
+
+// Two header words: sorted key count and bytes committed. Eight words per
+// key: instance, line, column, end column, source, payload, byte start,
+// byte length. Type-vector encodings are structural, including arities.
+// The absent payload is sticky disagreement for this expanded site.
+const CT_SURFACE_NONE: u32=4294967295
+const CT_SURFACE_INVALID: u32=4294967294
+
+fn ct_surface_valid(w: Slice[u32]) -> bool:
+	return w.len>=2 and w[0]<=(w.len-2)/8
+
+fn ct_surface_compare(w: Slice[u32], at: u32, key: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	for i in 0..<5:
+		if w[at+i]<key[i]: return -1
+		if w[at+i]>key[i]: return 1
+	return 0
+
+fn ct_surface_position(w, key: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=w[0]
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		if ct_surface_compare(w:, at: 2+8*m, key:)<0:
+			lo=m+1
+		else:
+			hi=m
+	return 2+8*lo
+
+@export_abi
+pub fn ct_component_types_surface_arguments(w, key: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not ct_surface_valid(w) or key.len!=5: return CT_SURFACE_INVALID
+	let pos=ct_surface_position(w:, key:)
+	if pos==2+8*w[0] or ct_surface_compare(w:, at: pos, key:)!=0: return CT_SURFACE_NONE
+	return w[pos+5]
+
+@export_abi
+pub fn ct_sink_surface_arguments(edit w: Slice[u32], edit data: Slice[u8], enabled: u32, key: Slice[u32], args: Slice[u8], id: u32) -> u32:
+	facets no_gc, fuel
+	if enabled==0: return 0
+	if enabled!=1 or not ct_surface_valid(w) or key.len!=5 or id>=CT_SURFACE_INVALID: return 3
+	let used=w[1]
+	if used>data.len: return 3
+	let pos=ct_surface_position(w:, key:)
+	let end=2+8*w[0]
+	if pos<end and ct_surface_compare(w:, at: pos, key:)==0:
+		if w[pos+5]==CT_SURFACE_NONE: return 0
+		let start=w[pos+6]
+		let n=w[pos+7]
+		if start>used or n>used-start: return 3
+		if base_compare(a: data.tail(start).take(n), b: args)!=0:
+			w[pos+5]=CT_SURFACE_NONE
+		return 0
+	if w.len-end<8 or args.len>data.len-used: return 2
+	let site=CtSurfaceArguments(instance: key[0], span: pos+1, args: id)
+	var at=end
+	while at>pos:
+		at-=1
+		w[at+8]=w[at]
+	w[pos]=site.instance
+	for i in 1..<5:
+		w[pos+i]=key[i]
+	w[pos+5]=site.args
+	w[pos+6]=used
+	w[pos+7]=args.len
+	for i in 0..<args.len:
+		data[used+i]=args[i]
+	w[1]=used+args.len
+	w[0]+=1
+	return 0
+
+@export_abi
+pub fn ct_surface_equal(left: Slice[u32], a: Slice[u8], right: Slice[u32], b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not ct_surface_valid(left) or not ct_surface_valid(right): return false
+	if left[0]!=right[0] or left[1]>a.len or right[1]>b.len: return false
+	let count=left[0]
+	for i in 0..<count:
+		let at=2+8*i
+		if ct_surface_compare(w: left, at:, key: right.tail(at))!=0: return false
+		if left[at+5]==CT_SURFACE_NONE:
+			if right[at+5]!=CT_SURFACE_NONE: return false
+			continue
+		if right[at+5]==CT_SURFACE_NONE: return false
+		let x=left[at+6]
+		let y=right[at+6]
+		let n=left[at+7]
+		if n!=right[at+7] or x>left[1] or n>left[1]-x or y>right[1] or n>right[1]-y: return false
+		if base_compare(a: a.tail(x).take(n), b: b.tail(y).take(n))!=0: return false
+	return true

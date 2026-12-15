@@ -171,7 +171,7 @@
       "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host --lib service_tests:: -- --ignored"
     ],
     "passed": 1064,
-    "scope": "A only, bypass src/debt.rs and src/pool.rs in scratch",
+    "scope": "core pacing only, bypass src/debt.rs and src/pool.rs in scratch",
     "whole_crate": false,
     "exact-store-file-host": {
       "passed": 1007,
@@ -185,6 +185,43 @@
       "passed": 1,
       "ignored": 0
     }
+  },
+  "joined": {
+    "commands": [
+      "cd $CARGO_TARGET_DIR/fh/joined && $LASER test records.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh/joined && $LASER verify joined.lsrk --lean --json",
+      "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a",
+      "cd $CRATE/core && ./check.sh"
+    ],
+    "groups": {
+      "core": "passed",
+      "identity": "pending",
+      "disk": "pending",
+      "handles": "pending",
+      "log": "pending",
+      "segments": "pending",
+      "recovery": "pending",
+      "fill": "pending",
+      "volume": "pending",
+      "native": "pending",
+      "store": "pending",
+      "probes": "pending"
+    },
+    "imported": 36,
+    "fields": 273,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sources": [
+      "core/pool.lsrk",
+      "core/request.lsrk",
+      "core/service.lsrk"
+    ],
+    "sha256": "9f81c17dce8737d8f54b720862e457c26b1450ddbcdc99a612eaf114431fe471",
+    "approved": 62,
+    "residual": 46
   },
   "sources": [
     "types.lsrk",

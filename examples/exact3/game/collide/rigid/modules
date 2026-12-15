@@ -8,3 +8,12 @@ tally.lsrk
 round.lsrk
 exact.lsrk
 patch.lsrk
+vendor/collide/types.lsrk
+vendor/collide/wide.lsrk
+motion.lsrk
+tiles.lsrk
+part.lsrk
+heights.lsrk
+window.lsrk
+journal.lsrk
+revision.lsrk

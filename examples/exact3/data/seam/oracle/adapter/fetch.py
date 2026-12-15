@@ -23,7 +23,10 @@ def install(replace):
         let (s,_count)=crate::wire::write_tape(&tape,0).unwrap();
         out.push_str(&s);
         #[cfg(test)]{*visits+=_count;}''')
-    for mode,name,arg in [(1,'value_json','value'),(2,'untyped_json','v')]:
+    replace('encoding','untyped_json','''let mut wire=vec![];
+        crate::wire::plan_value(&mut wire,v);
+        out.push_str(&crate::wire::text(64*wire.len()+400,|dst|seam_k::seam_lib_untyped(&wire,dst)))''')
+    for mode,name,arg in [(1,'value_json','value')]:
         replace('encoding',name,f'''let mut tape=vec![];
         crate::wire::wire_value(&mut tape,{arg},false);
         out.push_str(&crate::wire::write_tape(&tape,{mode}).unwrap().0)''')
@@ -90,3 +93,49 @@ def install(replace):
             if flags&2==0{q.headers.push(("Content-Type".into(),"application/json".into()))}
         }
         Ok(q)''')
+    replace("request_preload","fill",'''let mut secrets=BTreeMap::new();
+        let mut state=[0;2];
+        let mut ok=true;
+        let mut safe=String::new();
+        let mut first=None;
+        for part in self.url {
+            match part {
+                PreloadPart::Literal(s)=>safe.push_str(s),
+                PreloadPart::Secret(_)=>{first.get_or_insert(safe.len());safe.push_str("secret");},
+                PreloadPart::Env(k,d)=>safe.push_str(crate::launch_env::value(k).as_deref().unwrap_or(d))
+            }
+        }
+        loop{
+            let action=seam_k::seam_request_preload_step(&mut state,self.secrets.len() as u32,first.is_some(),ok).unwrap();
+            match action {
+                0=>break,
+                1=>ok=parse_url(&safe).is_some(),
+                2=>ok=!secret_in_origin(&safe,&safe[..first.unwrap()],&parse_url),
+                3=>{
+                    let key=self.secrets[state[1] as usize];
+                    let reply=lookup(key);
+                    ok=reply.is_some();
+                    if let Some(v)=reply{secrets.insert(key,v);}
+                }
+                4=>return Err(PreloadFillError::InvalidUrl),
+                5=>return Err(PreloadFillError::MissingSecret(self.secrets[state[1] as usize])),
+                _=>unreachable!()
+            }
+        }
+        let fill=|parts:&[PreloadPart]|->Result<String,PreloadFillError>{
+            let mut text=String::new();
+            for part in parts{
+                match part{
+                    PreloadPart::Literal(s)=>text.push_str(s),
+                    PreloadPart::Secret(k)=>text.push_str(secrets.get(k).ok_or(PreloadFillError::MissingSecret(k))?),
+                    PreloadPart::Env(k,d)=>text.push_str(crate::launch_env::value(k).as_deref().unwrap_or(d))
+                }
+            }
+            Ok(text)
+        };
+        let mut request=Request::get(&fill(self.url)?);
+        request.method=self.method.into();
+        for (k,v) in self.headers{request.headers.push(((*k).into(),fill(v)?));}
+        request.body=self.body.map(fill).transpose()?.unwrap_or_default().into_bytes();
+        request.timeout_ms=self.timeout_ms;
+        Ok(request)''')

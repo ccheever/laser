@@ -6,7 +6,7 @@
             let result=k::gc_world_set_parent(c,p,old,bits(up),live,other,keep,
                 self.hier.fault(HierFault::NoCycleCheck)).unwrap();
             match result.code {
-                1=>return Err(ParentRefused::Dead(entity(result.child).unwrap())),
+                1=>return Err(ParentRefused::Dead(super::unpack(result.child))),
                 2=>return Err(ParentRefused::ItsOwnParent(child)),
                 3=>return Err(ParentRefused::Cycle{child,parent:parent.unwrap()}),
                 6=>{up=links(self,up.unwrap()).parent;continue;}
@@ -29,6 +29,7 @@
             break;
         }
         splice(self,child,parent);
-        if !self.hier.fault(HierFault::ReparentUnmarked) {self.hier.reparented.push(child);}
-        self.hier.breaks.get_mut().push(child);
+        let effect=k::gc_tree_changed(super::flags(&self.hier)).unwrap();
+        if effect.moved!=0 {self.hier.reparented.push(child);}
+        if effect.breaks!=0 {self.hier.breaks.get_mut().push(child);}
         Ok(())
