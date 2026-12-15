@@ -252,4 +252,5 @@ else:
     assert info["compiler_pin"]==compiler_commit()
     assert info["compiler_sha256"]==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     Path("evidence.json").write_text(json.dumps(info,indent=2)+"\n")
-    sys.exit(int("error" in info["stock"] or any("error" in v for v in info["rungs"].get(3,{}).values())))
+    checks=[info["stock"],info["stock_dependent"],*info["rungs"][3].values()]
+    sys.exit(int(any("error" in v for v in checks)))
