@@ -1,0 +1,11 @@
+pub fn test_web_data_query() -> bool:
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 1, string_arg: true, length: 16777216)!=0: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 1, string_arg: true, length: 16777217)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 0, string_arg: true, length: 0)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 2, string_arg: true, length: 0)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"x", argc: 1, string_arg: false, length: 0)!=3: return false
+	if web_data_query_status(expected: b"x", actual: b"y", argc: 0, string_arg: false, length: 0)!=1: return false
+	if web_data_query_status(expected: b"x", actual: b"xy", argc: 1, string_arg: true, length: 1)!=1: return false
+	if web_data_query_status(expected: b"x", actual: b"\xff", argc: 1, string_arg: true, length: 1)!=2: return false
+	if web_data_count_read(name: b"\xff", src: b"")!=-2: return false
+	return web_data_query_status(expected: b"\xff", actual: b"x", argc: 1, string_arg: true, length: 1)==2

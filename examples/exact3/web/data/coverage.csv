@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/app_data.rs,402,src,untouched,0,,Interface only
+web/src/app_data.rs,402,src,partial,1,count.lsrk,Count recognition and UTF-16 query. Rust owns plan specialization and folding
 web/src/app_data_esm.rs,1330,src,untouched,0,,Interface only
 web/src/app_data_publication_tests.rs,522,test,untouched,0,,Interface only
 web/src/app_data_rust.rs,153,src,untouched,0,,Interface only
