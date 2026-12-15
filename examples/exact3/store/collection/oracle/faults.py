@@ -21,6 +21,9 @@ if file.name=='buffers.lsrk':
 elif file.name in ['bytes.lsrk','spans.lsrk','point.lsrk']:
     if file.name!='point.lsrk':compare(spans+span_test)
     if file.name!='spans.lsrk':compare(writes+wtest)
+    if file.name!='bytes.lsrk':
+        import owners
+        owners.fault(laser,spans,writes,run)
 else:
     # Retain each test that transitively uses any item in this file,
     # then close over all definitions used by each such test.

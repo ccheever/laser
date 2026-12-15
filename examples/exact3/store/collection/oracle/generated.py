@@ -27,9 +27,17 @@ def compare(s,stock,laser,run,src,test):
             records=(ex.parent/'src/origin/records.rs').read_text()
             (ex/'catalog.inc').write_text(records[records.index('pub(super) fn catalog('):records.index('/// What a point')])
             code+='\nmod installed {\n'+Path('oracle/generate_catalog.rs').read_text()+'\n}\n'
+            space=(ex.parent/'src/served_page/space.rs').read_text()
+            decoding=space[space.index('let space = key\n'):space.index('let mut deletes = Vec::new();')]
+            generated=Path('oracle/generate_space.rs').read_text().replace('/*decode*/',decoding)
+            code=code.replace('mod space;', 'mod space;\nmod retired {\n'+space[space.index('use crate::'):]+generated+'\n}')
+            private=(ex/'private.inc').read_text()
+            private=private.replace('mod decisions {','mod decisions {\n'+Path('oracle/generate_reclaim.rs').read_text())
+            (ex/'generated_private.inc').write_text(private)
             for part in ['job','primary','private','positions']:
                 code=code.replace('include!("'+part+'.inc");','include!("'+part+'.inc");\n'+
                                   Path('oracle/generate_'+part+'.rs').read_text())
+            code=code.replace('include!("private.inc");','include!("generated_private.inc");')
         else:
             code=code.replace('include!("drive_case.inc");','include!("drive_case.inc");\npub fn check(args: Vec<String>){ cli(args) }')
         code+='\n'+Path('oracle/generate.rs').read_text()+'\n'+Path('oracle/generate_'+title+'.rs').read_text()

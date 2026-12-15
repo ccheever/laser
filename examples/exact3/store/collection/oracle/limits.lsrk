@@ -436,3 +436,72 @@ pub fn test_col_counter_limits() -> bool:
 			if col_probe_times(edit v: a.as_mut_slice(),kind: i-3,elapsed: 0): return false
 		if a[i]!=top: return false
 	return true
+
+@export_abi
+pub fn test_col_checkpoint_fields() -> bool:
+	var state: FixedArray[u64,8]=fixed_new()
+	var rows: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,50]=fixed_new()
+	if col_checkpoint_new(id: 1,page: 1,more: false,edit state: state.as_mut_slice().take_mut(7)): return false
+	if not col_checkpoint_new(id: 1,page: 1,more: false,edit state: state.as_mut_slice()): return false
+	if col_checkpoint_write(state: state.as_slice().take(5),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if col_checkpoint_write(state: state.as_slice(),rows: rows.as_slice().take(31),edit dst: dst.as_mut_slice())!=0: return false
+	if col_checkpoint_write(state: state.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(49))!=0: return false
+	if col_checkpoint_write(state: state.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=50: return false
+	dst[12]=0
+	if col_checkpoint_read(src: dst.as_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice()): return false
+	dst[12]=1
+	dst[8]=0
+	if col_checkpoint_read(src: dst.as_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice()): return false
+	dst[8]=1
+	dst[17]=2
+	if col_checkpoint_read(src: dst.as_slice(),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice()): return false
+	var fields: FixedArray[u32,4]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	order[1]=1
+	fields[1]=5
+	if not col_declaration(shape: 1,version: 1,holding: 2,fields: fields.as_slice(),primary: fields.as_slice().take(1),order: order.as_slice(),edit dst: rows.as_mut_slice()): return false
+	fields[1]=6
+	if col_declaration(shape: 1,version: 1,holding: 2,fields: fields.as_slice(),primary: fields.as_slice().take(1),order: order.as_slice(),edit dst: rows.as_mut_slice()): return false
+	fields[1]=5
+	order[1]=2
+	return not col_declaration(shape: 1,version: 1,holding: 2,fields: fields.as_slice(),primary: fields.as_slice().take(1),order: order.as_slice(),edit dst: rows.as_mut_slice())
+
+@export_abi
+pub fn test_col_drive_edges() -> bool:
+	var versions: FixedArray[u64,7]=fixed_new()
+	var value: FixedArray[u64,3]=fixed_new()
+	versions[1]=21
+	if col_probe_version(edit versions: versions.as_mut_slice(),index: 0,width: 1,i: 0,kind: 4,edit value: value.as_mut_slice())!=0: return false
+	if versions[0]!=0 or value[0]!=21: return false
+	if col_probe_check(kind: 2,expected: 4,edited: 4,identical: 1,seq: 3,actual: 3): return false
+	if col_probe_check(kind: 2,expected: 4,edited: 3,identical: 0,seq: 3,actual: 3): return false
+	if col_probe_prepare(step: 6,more: true)!=0: return false
+	if col_probe_wait(index: 4294967296,period: 3,now: 0,more: true,edit ns: value.as_mut_slice())!=2 or value[0]!=12884901888: return false
+	var keys: FixedArray[u32,3]=fixed_new()
+	let tokens=b"\x00\x00\x00\x00\x00\x00\x00\x05"
+	if col_probe_reopen(head: 1,pages: 2,rows: 5,tokens:,edit keys: keys.as_mut_slice()): return false
+	if col_probe_reopen(head: 1,pages: 1,rows: 5,tokens:,edit keys: keys.as_mut_slice().take_mut(2)): return false
+	if not col_probe_reopen(head: 1,pages: 1,rows: 5,tokens:,edit keys: keys.as_mut_slice()): return false
+	if keys[0]!=0 or keys[1]!=2 or keys[2]!=4: return false
+	value[0]=0
+	value[1]=7
+	if not col_probe_drain(edit h: value.as_mut_slice(),elapsed: 18446744073709551608): return false
+	return value[0]==1 and value[1]==18446744073709551615
+
+@export_abi
+pub fn test_col_probe_fragments() -> bool:
+	var v: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	v[0]=7
+	v[1]=3
+	let parts=b"\x00\x00\x00\x01a\x00\x00\x00\x01b\x00\x00\x00\x01c"
+	let n=col_probe_format(kind: 25,numbers: v.as_slice().take(2),parts:,edit dst: dst.as_mut_slice())
+	if not col_eq(a: dst.as_slice().take(n),b: b"\"ns\":7,\"rows_hidden\":3,\"given\":a,\"io\":b,\"asked\":c"): return false
+	let m=col_probe_format(kind: 30,numbers: v.as_slice().take(0),parts: parts.take(10),edit dst: dst.as_mut_slice())
+	if not col_eq(a: dst.as_slice().take(m),b: b"a-b"): return false
+	if col_probe_format(kind: 31,numbers: v.as_slice().take(0),parts: parts.take(10),edit dst: dst.as_mut_slice())!=0: return false
+	if not col_probe_times(edit v: v.as_mut_slice(),kind: 4,elapsed: 0) or v[2]!=0: return false
+	var ends: FixedArray[u64,1]=fixed_new()
+	if col_probe_window(edit state: v.as_mut_slice(),ends: ends.as_slice().take(0),arrival: 1): return false
+	return v[0]==7 and v[1]==3

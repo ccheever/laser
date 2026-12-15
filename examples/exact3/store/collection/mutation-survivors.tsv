@@ -1,2 +1,5 @@
 file	line	class	was	became	reason
 coverage.lsrk	123	1	>	>=	The extra iteration copies h[p-1] to h[p+7]. The slot starts at p >= 2 and ends below h.len. Before any read the initialization loop assigns zero to h[p+7]. The loop counter is dead after the copy.
+checkpoint.lsrk	115	1	>	>=	At equality the assignment copies high's existing value into high. Both branches use the same maximum.
+checkpoint.lsrk	132	1	false	true	The output of SHA-256 always fits the local 32-byte digest array. An insufficient destination cannot be passed by this caller.
+probe_output.lsrk	43	1	<	<=	Decimal base_padded emits at least one digit even for zero. The end offset is strictly positive on success and negative on failure.

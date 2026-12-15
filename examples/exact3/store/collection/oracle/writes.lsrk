@@ -61,3 +61,24 @@ pub fn test_col_writes() -> bool:
 		if pos!=n: return false
 		at+=1+n
 	return at==trace.len
+
+pub fn test_col_write_rollback() -> bool:
+	var data: Arena[u8]=arena_new(7)
+	var entries: Arena[ColEntry]=arena_new(0)
+	var price=col_price(limited: false,limit: 0)
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"abc",deleted: false,collapse: false)!=3: return false
+	if data.len!=0 or entries.len!=0 or price.packet!=4: return false
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"ab",deleted: false,collapse: false)!=0: return false
+	if col_write(edit price:,edit data:,edit entries:,key: b"k",value: b"a",deleted: false,collapse: false)!=3: return false
+	if data.len!=7 or entries.len!=1 or price.packet!=15: return false
+	if col_forget(edit price:,data:,edit entries:,key: b"a"): return false
+	if col_forget(edit price:,data:,edit entries:,key: b"z"): return false
+	if not col_forget(edit price:,data:,edit entries:,key: b"k"): return false
+	if price.packet!=4 or price.submitted!=0 or price.kept!=0: return false
+	var limit: Arena[ColEntry]=arena_new(1)
+	var log: Arena[u8]=arena_new(0)
+	if col_write(edit price:,edit data: log,edit entries: limit,key: b"z",value: b"",deleted: true,collapse: false)!=3: return false
+	if log.len!=0 or limit.len!=0: return false
+	price.submitted=SAPI_MAX_BATCH_BYTES
+	if col_write(edit price:,edit data: log,edit entries:,key: b"z",value: b"",deleted: true,collapse: false)!=2: return false
+	return price.bound==SAPI_MAX_BATCH_BYTES and price.actual==SAPI_MAX_BATCH_BYTES+SAPI_ENTRY_HEADER_BYTES+1

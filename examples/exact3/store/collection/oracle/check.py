@@ -120,6 +120,8 @@ if build_only:
     sys.exit()
 r1=commands[:]
 commands.clear()
+import owners
+owners.replay(s/'native',run)
 shutil.copyfile('oracle/harvest.rs',ex/'harvest.rs')
 shutil.copyfile("oracle/engine_cases.rs",ex/"engine_cases.inc")
 from private import generate
@@ -643,7 +645,7 @@ seeds.extend([
     ('if rank==2: pct=99', 'if rank==2: pct=98'),
     ('pct*%as_u64(times.len)-1', 'pct*%as_u64(times.len)-0'),
     ('times[j]==times[i] and j<i', 'times[j]==times[i] and j>i'),
-    ('return batch+1==next', 'return batch==next'),
+    ('and batch+1==next', 'and batch==next'),
     ('pair[1]=offset+pair[0]', 'pair[1]=offset+1'),
     ('v[3]+=elapsed', 'v[3]+=1'),
     ('v[5]+=1\n\telse if kind==3', 'v[5]+=2\n\telse if kind==3'),
