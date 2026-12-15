@@ -132,6 +132,14 @@ pub fn test_ch_direct_reads() -> bool:
         tests+=f"\t\tif ch_reason(code: cmd, edit dst: dst.as_mut_slice())!={len(msg)}: return false\n"
         tests+=f"\t\tif not dst.as_slice().eq_at(0, {literal(msg.encode())}): return false\n"
     tests+="\treturn port[0]==77 and port[1]==99\n"
+    tests+="""
+pub fn test_ch_pages() -> bool:
+	var h: FixedArray[u64, 896]=fixed_new()
+"""
+    for valid,data in map(json.loads,Path("oracle/pages.jsonl").read_text().splitlines()):
+        cmd=2 if valid else 13
+        tests+=f"\tif ch_source(op: 2, data: {literal(data)}, text: false, light: false, edit h: h.as_mut_slice())!={cmd}: return false\n"
+    tests+="\treturn true\n"
     return tests
 
 
@@ -148,6 +156,7 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     run(laser,"build",src,"--lean","--release","--emit-abi",d/"so","--static-lib",d/"libsource.a")
     tests=packet_test(raw)+Path("oracle/directives.lsrk").read_text()
     seeds=[
+        ("a: prev, b: as_u32(h[base]))==0","a: prev, b: as_u32(h[base]))<0"),
         ("encode the view size refusal","encode the view receipt"),
         ("op!=CH_RESUME and op!=CH_LOOKUP","op!=CH_RESUME and op==CH_LOOKUP"),
         ("if h[1]!=0: return 42","if h[1]!=0: return 47"),

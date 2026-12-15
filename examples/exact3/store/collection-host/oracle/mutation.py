@@ -65,7 +65,7 @@ pub fn test_ch_bad() -> bool:
 	let n=ch_invalid_catalog(target: b"native", edit dst: dst.as_mut_slice())
 	return n=={(len(msg)<<32)+110} and dst.as_slice().eq_at(0, {literal(msg)})
 """)
-elif unit in ("build","schema","reason","view","source"):
+elif unit in ("build","schema","reason","view","source","page"):
     test(source_code()+packet_test(Path("oracle/packets.jsonl").read_text())+Path("oracle/directives.lsrk").read_text())
 elif unit in ("lib","link","canonical","slab"):
     name="slab" if unit=="slab" else "canonical"

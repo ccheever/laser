@@ -410,9 +410,107 @@ fn probe(stock: bool) {
     }
 }
 
+fn replacement(keys: impl IntoIterator<Item = u64>, case: u32) -> Batch {
+    let rows = keys
+        .into_iter()
+        .map(|n| Row {
+            shape: if case == 5 { 2 } else { 1 },
+            version: 1,
+            fields: vec![Value::Unsigned(n), Value::Bytes(vec![])],
+        })
+        .collect();
+    let at = || Position {
+        order: vec![Value::Unsigned(3)],
+        key: vec![Value::Unsigned(3)],
+    };
+    let span = Span {
+        prefix: vec![],
+        lo: if case == 1 {
+            Cut::Before(at())
+        } else {
+            Cut::Low
+        },
+        hi: if case == 2 {
+            Cut::Before(at())
+        } else {
+            Cut::High
+        },
+    };
+    let ticket = Ticket {
+        grant: 17,
+        source: if case == 3 { 2 } else { 1 },
+        collection: if case == 4 { 2 } else { 1 },
+        span,
+        captured_seq: 0,
+        nonce: 1,
+    };
+    Batch {
+        source: 1,
+        seq: 1,
+        state: SourceState::Keep,
+        durability: Durability::Strict,
+        deltas: vec![Delta {
+            collection: 1,
+            edit: DeltaEdit::Replace(Page {
+                ticket,
+                served_position: None,
+                rows,
+            }),
+        }],
+    }
+}
+
+fn page_vectors() {
+    for (keys, case) in [
+        (vec![], 0),
+        (vec![3, 1, 6, 2, 4, 5], 0),
+        (vec![5, 4, 7, 3, 5], 0),
+        (vec![1, 1], 0),
+        (vec![1, 3, 1], 0),
+        (vec![3, 4], 1),
+        (vec![2, 3], 1),
+        (vec![1, 2], 2),
+        (vec![2, 3], 2),
+        (vec![1], 3),
+        (vec![1], 4),
+        (vec![1], 5),
+    ] {
+        let batch = replacement(keys, case);
+        let valid = batch.validate(&schema::SCHEMA).is_ok();
+        let mut data = Vec::new();
+        frame(batch, &mut data);
+        println!("[{valid},{data:?}]");
+    }
+}
+
+fn large_inputs() {
+    let rust = original::Source::open(store()).unwrap();
+    let port = source::Source::open(store()).unwrap();
+    let mut lookup = 1u32.to_be_bytes().to_vec();
+    vec![Value::Bytes(vec![42; 32768])]
+        .write(&mut lookup)
+        .unwrap();
+    assert_eq!(rust.read(1, &lookup), port.read(1, &lookup));
+    for n in [250u64, 500, 1000, 2000, 4000] {
+        let mut bytes = Vec::new();
+        frame(replacement((1..=n).rev(), 0), &mut bytes);
+        let start = std::time::Instant::now();
+        let r = applied(original::custom(&schema::SCHEMA, &bytes));
+        let rt = start.elapsed();
+        let start = std::time::Instant::now();
+        let p = applied(source::custom(&schema::SCHEMA, &bytes));
+        let pt = start.elapsed();
+        assert_eq!(r, p);
+        assert!(matches!(p.1, Some(Ok(_))));
+        println!("rows {n} rust {rt:?} adapter {pt:?}");
+    }
+}
+
 fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("--read-vectors") => return direct_reads(false),
+        Some("--pages") => return page_vectors(),
+        Some("--large") => return large_inputs(),
         Some("--probe") => return probe(false),
         Some("--stock-probe") => return probe(true),
         Some("--direct") => return direct_reads(true),

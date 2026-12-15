@@ -13,10 +13,13 @@ def compare(d,run,rustc,env,root,libs,rounds):
     vectors=Path("oracle/direct.jsonl").read_text()
     assert run(d/"generated","--read-vectors")==vectors
     assert run(d/"generated","--direct")==vectors
+    pages=Path("oracle/pages.jsonl").read_text()
+    assert run(d/"generated","--pages")==pages
+    print(run(d/"generated","--large"),flush=True)
     counts=json.loads(run(d/"generated",rounds))
     assert len(counts)==15 and all(n==rounds for op,n in enumerate(counts) if op!=3)
     print("source and view",counts,flush=True)
-    return dict(seed="5ca1ab1e519d1ff0",by_opcode=counts[:13],unknown_source=counts[13],unknown_view=counts[14],direct=len(vectors.splitlines()))
+    return dict(seed="5ca1ab1e519d1ff0",by_opcode=counts[:13],unknown_source=counts[13],unknown_view=counts[14],direct=len(vectors.splitlines()),pages=len(pages.splitlines()),max_rows=4000,lookup_bytes=32768)
 
 
 def differential(d,run,rustc,env,root,libs):

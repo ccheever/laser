@@ -43,7 +43,10 @@ fn ch_request(op: u32, data: Slice[u8], d: u32, light: bool, edit h: Slice[u64])
 		h[5]=h[p]
 		h[6]=h[p+1]
 		h[7]=as_u64(p)
-		if not ca_valid_record(edit h:, d:, tag: 1, p:): return ch_malformed(h:, code: CH_REPEAT)
+		let mark=h[0]
+		let valid=ch_validate_batch(edit h:, d:, p:)
+		h[0]=mark
+		if valid==0: return ch_malformed(h:, code: CH_REPEAT)
 		if light: return CH_PROBE
 		return CH_APPLY_BATCH
 	if op==CH_CANCEL:
