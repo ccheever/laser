@@ -278,3 +278,17 @@ The old and captured references both stay live while it assigns
 integer tokens. No address enters the trace. Each record has all slot
 marks and digest options before and after restore, followed by the
 ordered references held for later release. No new coverage yet.
+
+[observed] On 378c10b8 the automatic kmutate pass over hash_plan.lsrk
+tried all 54 edits and returned exit 1. It reported 53 refused, zero
+timeouts and one survivor. In gc_resource_hash_finish the preceding
+branch returns for source 4, so admitting 4 again in the subsequent
+comparison changes no execution. See [the survivor](mutation-survivors.tsv).
+The automatic count includes possible compiler rejections. The
+separate 16 handpicked edits must fail by a test assertion.
+
+[observed] The five Rust fixture tests in scratch, paged, content and
+content_initialisers all passed. Together with the seed they supplied
+33 captured digest options and 35 restores over 66 slots. The two
+SkipRestore calls preserve the debug fault. The Rust return lists
+retain 42 values, including absent values, in slot order.
