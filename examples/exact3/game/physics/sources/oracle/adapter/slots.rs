@@ -168,33 +168,20 @@ impl Slots {
 }
 fn update<K: Name>(map: &mut PagedMap<K, Slot>, key: K, index: Option<u32>) {
     let s = map.get(&key).copied();
-    let users = k::ps_refs(s.map_or(0, |s| s.users), index.is_some()).unwrap();
-    if users == 0 {
-        map.remove(&key);
-    } else {
-        map.insert(
-            key,
-            Slot {
-                index: index.unwrap_or_else(|| s.unwrap().index),
-                users,
-            },
-        );
+    let mut slot=[0;2];
+    match k::ps_update(s.map_or(0,|s|s.users),s.map_or(0,|s|s.index),index.unwrap_or(0),index.is_some(),&mut slot).unwrap(){
+        0=>{map.remove(&key);}
+        1=>{map.insert(key,Slot{index:slot[0] as u32,users:slot[1]});}
+        _=>unreachable!()
     }
 }
 struct Numbers {
-    added: Vec<u64>,
-    next: u64,
-    high: u64,
-    occupied: bool,
+    added:Vec<u64>,
+    state:[u64;5],
 }
 impl Numbers {
-    fn new(first: u32) -> Self {
-        Self {
-            added: Vec::new(),
-            next: first.into(),
-            high: first.into(),
-            occupied: false,
-        }
+    fn new(first:u32)->Self{
+        Self{added:Vec::new(),state:[first.into(),first.into(),0,0,0]}
     }
     fn assign<K: Name>(
         &mut self,
@@ -203,21 +190,8 @@ impl Numbers {
         last: u32,
         owner: Entity,
     ) -> Result<u32, Refusal> {
-        let mut state = [self.next, self.high, 0];
-        let id = k::ps_assign(
-            &rows(live),
-            &self.added,
-            &key.key(),
-            last.into(),
-            &mut state,
-        )
-        .unwrap();
-        [self.next, self.high, _] = state;
-        self.occupied |= state[2] != 0 || id == 1u64 << 32;
-        if state[2] != 0 {
-            self.added.extend(key.key());
-            self.added.extend([id, 0]);
-        }
+        self.added.resize(self.state[4] as usize+5,0);
+        let id=k::ps_intern(&rows(live),&key.key(),last.into(),&mut self.added,&mut self.state).unwrap();
         id.try_into().map_err(|_| Refusal::local(4,owner,None,""))
     }
 }
@@ -237,11 +211,7 @@ impl Default for Names {
 }
 impl Names {
     pub fn after_patches(&self, slots: &Slots) -> u32 {
-        if self.patches.occupied {
-            self.patches.high as u32
-        } else {
-            k::ps_after(&rows(&slots.assigned), 0).unwrap() as u32
-        }
+        k::ps_high(&rows(&slots.assigned),&self.patches.state).unwrap() as u32
     }
     pub fn patch(&mut self, slots: &Slots, owner: Entity, p: Patch) -> Result<u32, Refusal> {
         self.patches.assign(&slots.assigned, p, u32::MAX - 2, owner)
