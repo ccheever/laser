@@ -48,3 +48,16 @@ pub(super) fn capture(file:&File)->(Vec<u8>,[Vec<u32>;6],Vec<Span>) {
     (s.data.0,[s.resources,s.statements,s.shapes,s.fields,s.modules,s.lines],s.spans)
 }
 """)
+
+# Retain the original branch expressions. Replace directory, stat and
+# append effects with the corresponding one-entry responses.
+skip=ref[ref.index('const SKIP:'):ref.index(';',ref.index('const SKIP:'))+1]
+fragment=ref[ref.index('        let name = name.to_string_lossy();'):ref.index('\n    }\n}',ref.index('fn sources('))]
+for original,reply in [('continue;', 'return 9;'), ('path.is_dir()', 'directory'),
+                       ('sources(&path, depth + 1, out);', 'return 8;'), ('out.push(path);','return 11;')]:
+    assert fragment.count(original)==1
+    fragment=fragment.replace(original,reply)
+Path('entries.rs').write_text(skip+"""
+fn classify(name:&std::ffi::OsStr, depth:usize, directory:bool)->i32 {
+"""+fragment+'\n    9\n}\n')
+shutil.copyfile(here/'entries_cases.rs','entries_cases.rs')

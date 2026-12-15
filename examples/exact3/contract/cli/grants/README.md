@@ -48,3 +48,9 @@ application driver compares original and adapted results on real temporary
 directories. Its second generator covers package metadata, module overrides,
 imports and static grant initializers. The full integration runs account_cli,
 midi and the inline grant tests, plus the rest of the CLI and exact-agent-mcp.
+
+The directory sweep takes the branch expressions from Rust sources(),
+substitutes a single entry and stat response, then compares the K request
+and the host's Path ordering on one million generated lists. It includes
+Unix names that cannot be represented as UTF-8. Diagnostic rendering is
+checked on the public warning text and the full CompileError values.

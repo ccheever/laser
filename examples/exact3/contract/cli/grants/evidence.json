@@ -58,7 +58,7 @@
         "command": "$LASER verify keys.lsrk --lean",
         "exit": 0,
         "approved": 22,
-        "residual": 30
+        "residual": 31
       },
       {
         "name": "build_keys",
@@ -66,7 +66,7 @@
         "command": "$LASER build keys.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkeys.a",
         "exit": 0,
         "approved": 84,
-        "residual": 72
+        "residual": 73
       },
       {
         "name": "verify_escape",
@@ -109,7 +109,7 @@
         "cwd": "$WORK",
         "command": "./reader_vectors",
         "exit": 0,
-        "cases": 880
+        "cases": 914
       },
       {
         "name": "generate_readers",
@@ -122,24 +122,24 @@
         "cwd": "$WORK",
         "command": "$LASER test literals_test.lsrk",
         "exit": 0,
-        "passed": 238,
-        "tests": 238
+        "passed": 252,
+        "tests": 252
       },
       {
         "name": "replay_keys",
         "cwd": "$WORK",
         "command": "$LASER test keys_test.lsrk",
         "exit": 0,
-        "passed": 353,
-        "tests": 353
+        "passed": 371,
+        "tests": 371
       },
       {
         "name": "replay_escape",
         "cwd": "$WORK",
         "command": "$LASER test escape_test.lsrk",
         "exit": 0,
-        "passed": 292,
-        "tests": 292
+        "passed": 294,
+        "tests": 294
       },
       {
         "name": "compile_reader_sweep",
@@ -193,18 +193,8 @@
         "exit": 1,
         "possible": 451,
         "seeded": 40,
-        "refused": 36,
+        "refused": 39,
         "survivors": [
-          {
-            "file": "tokens.lsrk",
-            "line": "80",
-            "class": "1",
-            "was": "cli_lit_line(c)",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "5",
-            "source": "if cli_lit_line(c): break"
-          },
           {
             "file": "tokens.lsrk",
             "line": "95",
@@ -212,28 +202,8 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "5",
-            "source": "if c<128: return as_u8(c)"
-          },
-          {
-            "file": "tokens.lsrk",
-            "line": "106",
-            "class": "1",
-            "was": "p>=s.len",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "5",
-            "source": "if p>=s.len: return 0"
-          },
-          {
-            "file": "tokens.lsrk",
-            "line": "128",
-            "class": "1",
-            "was": "end==CLI_NO_TOKEN",
-            "became": "false",
-            "result": "SURVIVED",
             "seconds": "4",
-            "source": "if end==CLI_NO_TOKEN: return -2"
+            "source": "if c<128: return as_u8(c)"
           }
         ],
         "timeouts": []
@@ -245,7 +215,7 @@
         "exit": 1,
         "possible": 214,
         "seeded": 40,
-        "refused": 36,
+        "refused": 39,
         "survivors": [
           {
             "file": "keywords.lsrk",
@@ -254,38 +224,8 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "4",
+            "seconds": "3",
             "source": "if start>s.len or s.len-start<word.len: return CLI_NO_WORD"
-          },
-          {
-            "file": "keywords.lsrk",
-            "line": "18",
-            "class": "1",
-            "was": "true",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "4",
-            "source": "let t=as_u32(cli_lit_tail(s:, start: p+1, ts: true, attr: false))"
-          },
-          {
-            "file": "keywords.lsrk",
-            "line": "20",
-            "class": "1",
-            "was": ">=",
-            "became": ">",
-            "result": "SURVIVED",
-            "seconds": "4",
-            "source": "if p>=s.len or s[p]!=61: return CLI_NO_WORD"
-          },
-          {
-            "file": "keywords.lsrk",
-            "line": "21",
-            "class": "1",
-            "was": "true",
-            "became": "false",
-            "result": "SURVIVED",
-            "seconds": "4",
-            "source": "return as_u32(cli_lit_tail(s:, start: p+1, ts: true, attr: false))"
           }
         ],
         "timeouts": []
@@ -317,73 +257,52 @@
         "cwd": "$WORK/audit",
         "command": "kmutate keys.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/keys-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test keys_test.lsrk'",
         "exit": 1,
-        "possible": 220,
+        "possible": 226,
         "seeded": 40,
-        "refused": 34,
+        "refused": 36,
         "survivors": [
           {
             "file": "keys.lsrk",
-            "line": "16",
+            "line": "18",
             "class": "1",
-            "was": ">=",
-            "became": ">",
+            "was": ">",
+            "became": ">=",
             "result": "SURVIVED",
-            "seconds": "6",
-            "source": "if at>=2 and s[at-2]==92 and (s[at-1]==110 or s[at-1]==116): return true"
+            "seconds": "7",
+            "source": "while i>0 and s[i]>=128 and s[i]<192:"
           },
           {
             "file": "keys.lsrk",
-            "line": "52",
+            "line": "49",
+            "class": "1",
+            "was": "not more",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if not more: break"
+          },
+          {
+            "file": "keys.lsrk",
+            "line": "55",
             "class": "1",
             "was": "prefix==0",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "8",
             "source": "if prefix==0:"
+          },
+          {
+            "file": "keys.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "more=false"
           }
         ],
-        "timeouts": [
-          {
-            "file": "keys.lsrk",
-            "line": "52",
-            "class": "1",
-            "was": "==",
-            "became": "!=",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if prefix==0:"
-          },
-          {
-            "file": "keys.lsrk",
-            "line": "52",
-            "class": "1",
-            "was": "prefix==0",
-            "became": "false",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if prefix==0:"
-          },
-          {
-            "file": "keys.lsrk",
-            "line": "53",
-            "class": "1",
-            "was": "at==s.len",
-            "became": "false",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if at==s.len:"
-          },
-          {
-            "file": "keys.lsrk",
-            "line": "53",
-            "class": "1",
-            "was": "==",
-            "became": "!=",
-            "result": "timeout",
-            "seconds": "180",
-            "source": "if at==s.len:"
-          }
-        ]
+        "timeouts": []
       },
       {
         "name": "audit_escape",
@@ -405,9 +324,6 @@
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "failed_steps": [
-    "audit_tokens",
-    "audit_keywords",
-    "audit_literals",
     "audit_keys"
   ]
 }

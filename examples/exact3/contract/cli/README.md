@@ -93,7 +93,7 @@ The table counts harness source lines separately from ported code.
 | Root and render | 1,481 | 231 |
 | Paths | 4,304 | 1,622 |
 | Agent | 1,767 | 792 |
-| Grants | 1,949 | 501 |
+| Grants | 2,061 | 501 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

@@ -75,6 +75,12 @@ def check_app():
     assert m and int(m[2])>=1_000_000 and all(0<int(n)<int(m[2]) for n in m.groups()[2:])
     evidence['rungs']['2'][-1].update(seed=m[1],per_reader=int(m[2]),dependencies=int(m[3]),
         lists=int(m[4]),invalid_utf8=int(m[5]),imports=int(m[6]),kept=int(m[7]))
+    text=run(2,'generated_entries',['./app_cases','entries'])
+    m=re.search(r'seed (\w+) entries (\d+) skipped (\d+) directories (\d+) sources (\d+) invalid (\d+)',text)
+    assert m and int(m[2])>=1_000_000 and all(int(n)>0 for n in m.groups()[2:])
+    assert sum(map(int,m.groups()[2:5]))==int(m[2])
+    evidence['rungs']['2'][-1].update(seed=m[1],per_entry=int(m[2]),skipped=int(m[3]),
+        directories=int(m[4]),sources=int(m[5]),invalid_utf8=int(m[6]))
 
 
 def main():
