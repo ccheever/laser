@@ -1003,3 +1003,15 @@ pub fn test_ast_classify_link_words() -> bool:
 	facets fuel
 	if ast_key(scope: 0,key: b"link",value: b"[[\"sqlite\"],{\"x\":\"sqlite\"}]",ibex: false,rust_off: false,deploy: false)!=7: return false
 	return ast_key(scope: 0,key: b"link",value: b"[\"\\\"[\",{},\"sqli\\u0074e\"]",ibex: false,rust_off: false,deploy: false)==6
+
+@export_abi
+pub fn test_ast_lib_diagnostic_fields() -> bool:
+	facets fuel
+	if not ast_diagnostic(code: 5,s: b"g",extra: b"",expected: b"invalid admitted_tables_mask \"g\""): return false
+	if not ast_diagnostic(code: 6,s: b"14",extra: b"15",expected: b"host.ios.minimumOS \"14\" < host minimum 15"): return false
+	return not ast_value_has(s: b"{\"grants\": ",manifest: true)
+
+@export_abi
+pub fn test_ast_lib_deep_missing() -> bool:
+	facets fuel
+	return ast_clip_match(required: true,manifest: b"{\"extra\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"grants\":[[\"clipboard.write\"]]}",code: 3)
