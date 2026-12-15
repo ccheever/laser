@@ -9,6 +9,7 @@ use std::{
     time::Instant,
 };
 include!("private.inc");
+include!("files.inc");
 mod k {
     include!(env!("DEVICE_ABI"));
     #[link(name = "devices", kind = "static")]
@@ -16,6 +17,10 @@ mod k {
 }
 
 use k as device_ffi;
+mod adapter {
+    use super::{k as device_ffi, *};
+    include!("rows.inc");
+}
 include!("value.inc");
 fn check(raw: &str, actual: u64, out: &[u8], tag: u64, text: &str) {
     assert_eq!(
@@ -122,6 +127,40 @@ fn main() {
         let id = (i % 3 != 0).then_some(x);
         let n = k::at_log_predicate(id.is_some(), x, &mut out).unwrap();
         check(&value, n.into(), &out, 0, &log_predicate(id));
+        let other = HumanSimulator {
+            udid: format!("B{x}"),
+            name: "iPhone 17 Pro".into(),
+            runtime: "SimRuntime.iOS-17-1".into(),
+            state: "Booted".into(),
+            device_type: "device-Pro".into(),
+        };
+        let choices = [other.clone(), h.clone(), other];
+        let sims = &choices[..i % 4];
+        let remembered = (x & 4 != 0).then_some(h.udid.as_str());
+        let query = match i % 9 {
+            0 => Some(h.udid.as_str()),
+            1 => Some("  ipHONE "),
+            2 => Some(""),
+            3 => Some(h.name.as_str()),
+            4 => Some("B"),
+            5 => Some("impossible"),
+            _ => None,
+        };
+        let installed = if x & 1 != 0 {
+            BTreeSet::from([h.udid.clone()])
+        } else {
+            BTreeSet::new()
+        };
+        assert_eq!(
+            adapter::sort_candidates(sims, remembered),
+            sort_candidates(sims, remembered),
+            "{sims:?} {remembered:?}"
+        );
+        assert_eq!(
+            adapter::select_simulator(sims, query, &installed, remembered),
+            select_simulator(sims, query, &installed, remembered),
+            "{sims:?} {query:?} {installed:?} {remembered:?}"
+        );
         let raw = match i % 17 {
             0 => format!(
                 "{{\"devices\":{{\"SimRuntime.iOS-{}\":[{{\"udid\":\"{x}\",\"name\":\"iPhone\",\"state\":\"Booted\"}}]}}}}",
@@ -157,7 +196,54 @@ fn main() {
             15 if i < 4200 => format!("\"{}\"", "a".repeat(65536)),
             _ => format!("{{\"devices\":{{}},\"runtimes\":[],\"x\":{x}}}"),
         };
-        assert_eq!(native_value(raw.as_bytes()),serde_json::from_str::<Value>(&raw).map_err(|e|e.to_string()),"{raw:?}");
+        assert_eq!(
+            native_value(raw.as_bytes()),
+            serde_json::from_str::<Value>(&raw).map_err(|e| e.to_string()),
+            "{raw:?}"
+        );
+        let second = json!([{"id":value},{"id":value},{"id":h.name},{"id":""}]).to_string();
+        let path = std::path::Path::new(match i % 5 {
+            0 => ".json",
+            1 => "file.JSON",
+            2 => "x.json",
+            3 => "empty",
+            _ => "..json",
+        });
+        let files = [
+            (path, raw.as_str()),
+            (std::path::Path::new("a.json"), second.as_str()),
+        ];
+        let mut frames = Vec::new();
+        for (filename, data) in files {
+            let n = k::at_read_pool_udids(
+                filename.as_os_str().as_encoded_bytes(),
+                data.as_bytes(),
+                &mut out,
+            )
+            .unwrap();
+            frames.extend_from_slice(&out[..n as usize]);
+        }
+        let n = k::at_pool_merge(&frames, &mut out).unwrap();
+        let mut bytes = &out[..n as usize];
+        let mut sorted = Vec::new();
+        while !bytes.is_empty() {
+            let n = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
+            sorted.push(std::str::from_utf8(&bytes[4..4 + n]).unwrap());
+            bytes = &bytes[4 + n..];
+        }
+        assert_eq!(
+            sorted,
+            ids_for(&files).into_iter().collect::<Vec<_>>(),
+            "{files:?}"
+        );
+        let mut memory = format!("\\n {value}\\t").into_bytes();
+        memory.push(byte);
+        let n = k::at_read_remembered(&memory, &mut out).unwrap();
+        assert_eq!(
+            (n != 0).then(|| std::str::from_utf8(&out[..n as usize]).unwrap()),
+            self::remembered(&memory).as_deref(),
+            "{memory:?}"
+        );
         let actual = k::at_simulator_pin_validate(raw.as_bytes(), b"R", b"D", &mut out).unwrap();
         let (tag, text) = match pin.validate(&raw) {
             Ok(s) => (0, s),
@@ -167,7 +253,16 @@ fn main() {
         counts[tag as usize] += 1;
         check(&raw, actual, &out, tag, &text);
         let actual = k::at_parse_available_simulators(raw.as_bytes(), &[], &mut out).unwrap();
-        let (tag, text) = match parse_available_simulators(&raw, &pool) {
+        let reference = parse_available_simulators(&raw, &pool);
+        assert_eq!(
+            adapter::parse_available_simulators(&raw, &pool).map_err(|e| e.to_string()),
+            reference
+                .as_ref()
+                .map(Clone::clone)
+                .map_err(|e| e.to_string()),
+            "{raw:?}"
+        );
+        let (tag, text) = match reference {
             Ok(v) => (0, serde_json::to_string(&v).unwrap()),
             Err(e) => (2, e.to_string()),
         };
@@ -228,6 +323,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value"]})
+        json!({"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered"]})
     );
 }

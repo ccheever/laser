@@ -100,7 +100,11 @@ def selection(kind, row, lit):
     import json
     if kind == "inventory":
         s, pool, status, expected = row
-        return output(f"at_parse_available_simulators(s: {lit(s)}, pool: {ids_literal(pool)}",expected,lit,status)
+        framed=expected.encode() if status else fields(json.loads(expected))
+        n=len(framed)
+        body=f"var native: FixedArray[u8,{max(1,n)}]=fixed_new()\n"
+        body+=f"if at_available_rows(s: {lit(s)}, pool: {ids_literal(pool)}, edit d: native.as_mut_slice())!={(status<<32)+n} or not native.as_slice().eq_at(0,{binary(framed)}): return false\n"
+        return body+output(f"at_parse_available_simulators(s: {lit(s)}, pool: {ids_literal(pool)}",expected,lit,status)
     if kind == "sort":
         s,last,indices = row
         tag, message = 0, ""
@@ -109,11 +113,23 @@ def selection(kind, row, lit):
         s,query,installed,last,tag,indices,message = row
         call = f"at_select_simulator(s: {lit(s)}, query: {lit(query or '')}, ids: {ids_literal(installed)}, last: {lit(last or '')}, present: {flag(last is not None)}, edit indices: ids.as_mut_slice(), edit d: d.as_mut_slice())"
     body = f"var ids: FixedArray[u32,{max(1,len(json.loads(s)))}]=fixed_new()\n"
-    if kind != "sort":
-        body += f"var d: FixedArray[u8,{max(1,len(message.encode()))}]=fixed_new()\n"
+    if kind=="sort": query,installed=None,[]
+    body += f"var d: FixedArray[u8,{max(1,len(message.encode()))}]=fixed_new()\n"
     body += f"let result_code={call}\n"
     checks = [f"result_code=={(tag<<32)+(len(message.encode()) if message else len(indices))}"]
     checks.extend(f"ids[{i}]=={idx}" for i,idx in enumerate(indices))
     if message:
         checks.append(f"d.as_slice().eq_at(0,{lit(message)})")
-    return body + "return " + " and ".join(checks)
+    body += "if not ("+" and ".join(checks)+"): return false\n"
+    body += f"var native_ids: FixedArray[u32,{max(1,len(json.loads(s)))}]=fixed_new()\nvar native_d: FixedArray[u8,{max(1,len(message.encode()))}]=fixed_new()\n"
+    body += f"let frame_code=at_rank_rows(s: {binary(fields(json.loads(s)))}, query: {lit(query or '')}, ids: {ids_literal(installed)}, last: {lit(last or '')}, present: {flag(last is not None)}, sort_only: {flag(kind=='sort')}, edit indices: native_ids.as_mut_slice(), edit d: native_d.as_mut_slice())\n"
+    return body+"return "+" and ".join(checks).replace("result_code","frame_code").replace("ids[","native_ids[").replace("d.as_slice()","native_d.as_slice()")
+
+
+def fields(rows):
+    return b"".join(len(s).to_bytes(4,"little")+s for row in rows for s in
+                    [row[key].encode() for key in ("udid","name","runtime","state","device_type")])
+
+
+def binary(b):
+    return 'b"'+''.join(f'\\x{c:02x}' for c in b)+'"'

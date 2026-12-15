@@ -1,11 +1,13 @@
 {
   "discover": [
+    "at_available_rows",
     "at_boot_and_raise",
+    "at_human_args",
     "at_installed_on",
     "at_is_booted",
     "at_list_available",
-    "at_parse_available_simulators",
     "at_pool_filename",
+    "at_pool_merge",
     "at_read_pool_udids",
     "at_simctl",
     "at_simctl_wait"
@@ -220,20 +222,19 @@
     "at_simulator_stored"
   ],
   "pure": [
+    "at_human_launch",
     "at_is_booted",
     "at_is_iphone",
-    "at_launch_interactive",
     "at_log_predicate",
     "at_os_label",
     "at_parse_ios_version",
     "at_parse_launch_pid",
+    "at_rank_rows",
     "at_read_remembered",
     "at_remembered_path",
     "at_remembered_step",
-    "at_select_simulator",
     "at_simctl",
     "at_simctl_wait",
-    "at_sort_candidates",
     "at_spawn_log_stream",
     "at_write_remembered"
   ],

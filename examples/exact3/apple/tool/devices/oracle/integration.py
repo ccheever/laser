@@ -21,6 +21,7 @@ def install(rust, tree):
     s = s[:s.index("impl HumanSimulator")] + enum + (adapter/"interactive.rs").read_text() + (adapter/"memory.rs").read_text() + (adapter/"human.rs").read_text() + original
     assert s.endswith(original)
     s = s.replace("const MIN_IOS_MAJOR: u32 = 16;", "").replace("use serde_json::Value;", "")
+    s=s.replace("use serde::{Deserialize, Serialize};","").replace(", Serialize, Deserialize","")
     (tool/"src/interactive.rs").write_text(s)
     s = (source/"simulator.rs").read_text()
     s = s[:s.index("pub fn pin()")] + (adapter/"pin.rs").read_text() + s[s.index("#[cfg(test)]"):]

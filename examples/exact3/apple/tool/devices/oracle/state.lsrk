@@ -195,3 +195,31 @@ pub fn test_at_devices_operations() -> bool:
 	if not at_devices_operation_test(op: 7, expected: b"delete\x00X\x00"): return false
 	if not at_devices_operation_test(op: 10, expected: b"shutdown\x00X\x00"): return false
 	return at_devices_operation_test(op: 11, expected: b"exact3-A")
+
+pub fn test_at_devices_frames() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	if at_pool_merge(b: b"\x01\x00\x00\x00z\x01\x00\x00\x00a\x01\x00\x00\x00z", edit d: d.as_mut_slice())!=10: return false
+	if not d.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00z"): return false
+	if at_pool_merge(b: b"x", edit d: d.as_mut_slice())!=at_devices_bad: return false
+	if at_pool_merge(b: b"\xff\xff\xff\xff", edit d: d.as_mut_slice())!=at_devices_bad: return false
+	if at_rank_rows(s: b"\xff\xff\xff\xff", query: b"", ids: b"", last: b"", present: false, sort_only: false, edit indices: ids.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if at_rank_rows(s: b"x", query: b"", ids: b"", last: b"", present: false, sort_only: true, edit indices: ids.as_mut_slice(), edit d: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if at_human_args(op: 4, id: b"id", bundle: b"", edit d: d.as_mut_slice())!=42 or not d.as_slice().eq_at(0,b"-a\x00Simulator\x00--args\x00-CurrentDeviceUDID\x00id\x00"): return false
+	if at_human_args(op: 5, id: b"id", bundle: b"", edit d: d.as_mut_slice())!=28 or not d.as_slice().eq_at(0,b"devices://device/open?id=id\x00"): return false
+	for phase in 0..<4:
+		let n=at_human_launch(phase:, id: b"X", bundle: b"B", identifier: b"org", url: b"/", response: b"a: 43", edit d: d.as_mut_slice())
+		if phase<2 and (n>>32)!=as_u64(phase+1): return false
+		if phase==2 and n!=43: return false
+		if phase==3 and n!=0xffffffffffffffff: return false
+	return true
+
+pub fn test_at_devices_set_boundaries() -> bool:
+	facets fuel
+	var d: FixedArray[u8,4]=fixed_new()
+	if at_devices_set(ids: b"x", value: b"")!=2: return false
+	if at_devices_set(ids: b"\x01\x00\x00\x00", value: b"")!=2: return false
+	if at_devices_set(ids: b"\x01\x00\x00\x00\xff", value: b"")!=2: return false
+	if at_devices_set(ids: b"\x00\x00\x00\x00", value: b"")!=1: return false
+	return at_pool_merge(b: b"\x00\x00\x00\x00", edit d: d.as_mut_slice())==4
