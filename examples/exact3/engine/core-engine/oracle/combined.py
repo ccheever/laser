@@ -134,6 +134,11 @@ def assemble(groups, order):
     for path in production:
         add(path)
     if 'engine' in selected:
+        predicate = ce_providers.kept_declaration()
+        if 'cd_kept_declared' in symbols:
+            assert predicate.strip() in '\n'.join(chunks)
+        else:
+            append('vendor/engine/core-data/kept.lsrk (cd_kept_declared)', predicate.splitlines())
         append('vendor/engine/core-route/declarations.lsrk (with location)',
                ce_providers.canonical('\n'.join(chunks)).splitlines())
     for path, name in imports:

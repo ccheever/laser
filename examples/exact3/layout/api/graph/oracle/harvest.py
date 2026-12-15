@@ -14,9 +14,10 @@ def observe(work,flags):
     text=path.read_text()
     if flags:
         text=text.replace("[u64; 132]","[u64; 142]").replace("[0; 132]","[0; 142]")
-        text=method(text,"update",before="self.data[132]=0;",after="""
-            for j in 0..self.data[132] as usize {
-                graph_log(format_args!("release {}",self.data[133+j]));
+        text=method(text,"update",before="if let Some(d)=self.data.as_mut(){d[132]=0;}",after="""
+            let data=self.data.as_ref().unwrap();
+            for j in 0..data[132] as usize {
+                graph_log(format_args!("release {}",data[133+j]));
                 graph_log(format_args!("release ()"));
             }
         """,start=text.index("impl NodeCache {"))

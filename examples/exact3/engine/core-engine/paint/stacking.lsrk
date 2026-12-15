@@ -5,15 +5,29 @@ fn ce_material(s: Slice[u8]) -> bool:
 
 // The plan owns instruction widths and literal classification. A list
 // view has no declaration in the plan.
-@export_abi
-fn ce_can_change(declaration: u32, style: bool, id: u32, code: Slice[u8]) -> bool:
-	if declaration==4294967295: return false
+fn ce_affects(style: bool, id: u32) -> bool:
 	if style:
 		if id!=23 and id!=31 and id!=35 and id!=48 and id!=86 and id!=60 and id!=61: return false
 	else:
 		if id!=33 and id!=1 and id!=15 and id!=217 and id!=54 and id!=5 and id!=45: return false
+	return true
+
+fn ce_nonliteral(code: Slice[u8]) -> bool:
 	var literal: FixedArray[u64,3]=fixed_new()
 	return cp_literal(code:,edit dst:literal.as_mut_slice())!=0
+
+@export_abi
+fn ce_can_change(declaration: u32, style: bool, id: u32, code: Slice[u8]) -> bool:
+	if declaration==4294967295: return false
+	return ce_affects(style:,id:) and ce_nonliteral(code:)
+
+// In a live plan, only an affecting property can request an expression.
+fn ce_binding_value(field, start, size: u32, code: Slice[u8]) -> u32:
+	if field>131071: return SC_NONE
+	if not ce_affects(style:field>=65536,id:field&65535): return 0
+	if start>code.len or size>code.len-start: return SC_NONE
+	if ce_nonliteral(code:code.tail(start).take(size)): return 1
+	return 0
 
 // Flags in order: relative, sticky, z, opacity, translate, scale, tint,
 // button policy, present popover. Display is the core's discriminant.
@@ -117,6 +131,26 @@ fn ce_stack_bindings(declaration: u32, bindings, code: Slice[u8]) -> u32:
 		let field=bindings.read_u32_le(at)
 		let start=bindings.read_u32_le(at+4)
 		let size=bindings.read_u32_le(at+8)
-		if field>131071 or start>code.len or size>code.len-start: return SC_NONE
-		if ce_can_change(declaration:,style:field>=65536,id:field&65535,code:code.tail(start).take(size)): return 1
+		let value=ce_binding_value(field:,start:,size:,code:)
+		if value!=0: return value
 	return 0
+
+// A live lookup needs no descriptor table. Start at zero. Request the
+// declaration range on 2 and a binding at the returned index minus 4
+// on 4 or above. Answers 0 and 1 stop the walk. Reject bad spans on 3.
+@export_abi
+fn ce_stack_query(declaration: u32, prior: u64, first, count, field, start, size: u32, code: Slice[u8]) -> u64:
+	if not ce_declaration(declaration): return 0
+	if prior==0: return 2
+	let begin=as_u64(first)+4
+	let end=begin+as_u64(count)
+	if end>4294967299: return 3
+	if prior==2:
+		if count==0: return 0
+		return begin
+	if prior<begin or prior>=end: return 3
+	let value=ce_binding_value(field:,start:,size:,code:)
+	if value==SC_NONE: return 3
+	if value==1: return 1
+	if prior+1==end: return 0
+	return prior+1

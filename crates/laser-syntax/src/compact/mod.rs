@@ -5,7 +5,10 @@ mod assembly;
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
 mod expressions;
 mod imports;
-pub use imports::{ImportRow, ScriptHeader, script_header, NativeModule, has_native_import, lower_native_module, module_name};
+pub use imports::{
+    BUNDLED_FMT, ImportRow, NativeModule, ScriptHeader, has_native_import, lower_native_module,
+    module_name, script_header,
+};
 mod fixed;
 mod owners;
 mod origins;
@@ -82,6 +85,7 @@ fn lines(src: &str) -> Result<Vec<Line<'_>>> {
                         return Err(fail("mismatched delimiter"));
                     }
                 }
+                TokenKind::InvalidNumber => return Err(fail(crate::lexer::NUMBER_SUFFIX)),
                 TokenKind::Error | TokenKind::LBrace | TokenKind::RBrace | TokenKind::FatArrow => {
                     return Err(fail("unexpected token in K"));
                 }
@@ -299,7 +303,8 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
         if n == 0 {
             if let ["from", file, "import", names @ ..] = t {
                 // The project reader validated every name before expansion.
-                let stem = imports::sibling(file).ok_or_else(|| fail("expected a sibling .lsrk file"))?;
+                let stem = imports::dependency(file)
+                    .ok_or_else(|| fail("expected a sibling .lsrk file"))?;
                 out.push_str(&format!("use {stem}.{{{}}}\n", names.concat()));
                 continue;
             }
@@ -363,13 +368,20 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
             continue;
         }
         if sum {
-            let [variant] = t else {
-                return Err(fail("expected one fieldless variant per line"));
+            // @ref LLP 0043.012#value-and-match — keep a single typed payload.
+            let (variant, fields) = match t {
+                [variant] => (variant, String::new()),
+                [variant, "(", field, ":", "i32", ")"]
+                    if expressions::name(field) && *field != "_" =>
+                {
+                    (variant, format!("({field}: i32)"))
+                }
+                _ => return Err(fail("expected a variant name or Variant(field: i32)")),
             };
             if !expressions::name(variant) || *variant == "_" {
                 return Err(fail("expected a variant name"));
             }
-            out.push_str(&format!("{variant}\n"));
+            out.push_str(&format!("{variant}{fields}\n"));
             continue;
         }
         if record {
@@ -380,8 +392,10 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 return Err(fail("expected one typed field per line"));
             }
             if let Some(fields) = &mut public_fields {
-                if !matches!(ty, ["u8" | "u32" | "u64" | "i32" | "i64"]) {
-                    return Err(fail("public record fields require a fixed-width integer"));
+                if !matches!(ty, ["u8" | "u32" | "u64" | "i32" | "i64" | "f32" | "f64"]) {
+                    return Err(fail(
+                        "public record fields require a fixed-width integer, f32 or f64",
+                    ));
                 }
                 if !fields.insert(*field) {
                     return Err(fail("duplicate public record field"));

@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -f ${LANE_ROOT:-.}/lane-env.sh ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 cd "$(dirname "$0")"
-if [[ -z ${RUST_TREE:-} ]]; then
-    if [[ -n ${LANE_ROOT:-} ]]; then RUST_TREE="$LANE_ROOT/rust"; else RUST_TREE=${EXACT3_BASE:?}; fi
-fi
-export RUST_TREE
+export RUST_TREE=${RUST_TREE:-${EXACT3_BASE:?}}
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$(mktemp -d)}
 export LASER_CACHE_DIR=${LASER_CACHE_DIR:-"$CARGO_TARGET_DIR/k-cache"}
 export CC_WORK="$CARGO_TARGET_DIR/cc-audit"
@@ -13,6 +9,15 @@ if [[ ${1:-} == bench ]]; then export CC_WORK="$CARGO_TARGET_DIR/cc-baseline"; f
 mkdir -p "$CC_WORK/abi"
 export TMPDIR="$CC_WORK"
 w=$CC_WORK
+python3 oracle/vendor.py | tee "$w/vendor"
+if [[ $(uname -s) == Darwin ]]; then
+    # Some lld versions cannot read Apple's current SDK stubs.
+    export CC_REAL_CLANG=$(command -v clang)
+    mkdir -p "$w/linker"
+    cp oracle/darwin.sh "$w/linker/clang"
+    chmod +x "$w/linker/clang"
+    export PATH="$w/linker:$PATH"
+fi
 grep -hv '^from ' $(cat modules) > "$w/library.lsrk"
 duplicates=$(awk '/^(pub )?(fn|const|record|sum|owner) /{print}' "$w/library.lsrk" |
     sed -E 's/^(pub )?[[:alpha:]]+ ([[:alnum:]_]+).*/\2/' | sort | uniq -d)
@@ -50,7 +55,15 @@ pub fn test_cc_/' "$w/replay.lsrk" > "$w/wtests.lsrk"
 "$LASER" build "$w/wtests.lsrk" --lean --release --target=wasm32 -o "$w/tests.wasm"
 node oracle/wasm.js "$w/tests.wasm" | tee "$w/wasm-tests"
 bash oracle/generated.sh | tee "$w/gen"
-bash oracle/km.sh $(grep -v vendor modules)
-python3 oracle/validate.py
-bash oracle/integrate.sh
+python3 oracle/audit.py | tee "$w/audit"
+# Independent work after the ABI and replay have been verified. Cargo
+# uses the pinned job count and kmutate runs at most two tests at once.
+bash oracle/integrate.sh > "$w/integration" 2>&1 &
+cargo_pid=$!
+failed=0
+bash oracle/km.sh $(grep -v vendor modules) || failed=1
+python3 oracle/validate.py || failed=1
+wait "$cargo_pid" || failed=1
+cat "$w/integration"
+if [[ $failed != 0 ]]; then exit 1; fi
 python3 oracle/evidence.py

@@ -34,6 +34,7 @@ fn main() {
     look_rows::harvest();
     look_bake::harvest();
     look_bake::listing();
+    look_bake::mismatch();
     std::panic::take_hook();
     parts::harvest();
     let source = Content::default();
@@ -261,6 +262,21 @@ fn commands() {
             1
         };
         println!("extent {node} {} {code}", d.numeric_kind(node).unwrap_or(0));
+    }
+    let mut numeric = Vec::new();
+    for count in 0..=2 {
+        d.nodes = vec![
+            Node::Leaf(3),
+            Node::Record(1, vec![], Form::Positional, vec![field(0); count]),
+        ];
+        numeric.push(d.numeric_kind(1).unwrap_or(0).to_string());
+    }
+    println!("numeric_record {}", numeric.join(" "));
+    for ticks in [vec![], vec![5], vec![0, 5, 5, 6, u64::MAX]] {
+        let answers = [0, 4, 5, 6, u64::MAX].map(|tick| {
+            ticks.partition_point(|&due| due <= tick).to_string()
+        });
+        println!("due {} {}", words(&ticks), answers.join(" "));
     }
 }
 

@@ -13,3 +13,5 @@ lib.lsrk	12	>	>=	The clamp assigns 8192 to 8192.
 lib.lsrk	55	<	<=	At the end base_scalar returns a non-whitespace sentinel and the loop immediately breaks without advancing.
 scene.lsrk	80	>	>=	The prior rank already equals the parsed rank when the conditions differ.
 rendered.lsrk	21	>=	>	At queue capacity the remaining credit is zero. Draining with zero credit returns zero for every input.
+host.lsrk	28	<	<=	When deadline equals target either choice gives exactly the same due time.
+hosted.lsrk	42	>	>=	At equality the lower bound and the ordinary rounded conversion are both one.

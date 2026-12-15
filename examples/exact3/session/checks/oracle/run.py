@@ -1,5 +1,7 @@
 """Generate replay from a stock Cargo example, or use the frozen vectors alone."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -28,8 +30,8 @@ report = dict(host=platform.platform(), rust_pin=os.environ["EXACT3_PIN"],
 phase = "rung1"
 
 
-def run(*args, cwd=root, expect=True):
-    section=report.setdefault(phase, {})
+def run(*args, cwd=root, expect=True, section_key=None):
+    section=report.setdefault(section_key or phase, {})
     line=shlex.join([str(x) for x in args]).replace(laser,"$LASER")
     line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
     section.setdefault("commands",[]).append(line)
@@ -77,6 +79,20 @@ def check(source, tests):
     return suite,stats
 
 
+def mutations(source,tests):
+    rejected=[]
+    for i,mutation in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+        old,new=mutation.split("\t")
+        assert old in source,old
+        path=dest/f"mutant_{i}.lsrk"
+        path.write_text(source.replace(old,new,1)+"\n"+tests)
+        p=run(laser,"test",path,"--json",expect=False,section_key="rung2")
+        assert p.returncode!=0 and json.loads(p.stdout)["failed"]>0, (mutation,p.stdout[:300])
+        rejected.append(mutation)
+        print("refused",i+1,old,flush=True)
+    report["rung2"]["rejected"]=rejected
+
+
 def main():
     global phase
     for f in sorted(Path("vendor/base").glob("*.lsrk")):
@@ -96,7 +112,7 @@ def main():
         contract+=f.read_text()+"\n"
     (dest/"cs.lsrk").write_text(contract+Path("debug.lsrk").read_text())
     source='from "number.lsrk" import base_digits, base_integer\nfrom "text.lsrk" import base_compare, base_validate\nfrom "cs.lsrk" import cs_failure_line, ses_debug_word, ses_debug_byte\nfrom "json.lsrk" import base_unquote\nfrom "pull.lsrk" import base_pull\n'
-    source+="\n".join(Path(f).read_text() for f in ("failure.lsrk","faults.lsrk","body.lsrk","wire.lsrk"))
+    source+="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().splitlines())
     impl=dest/"session.lsrk"
     impl.write_text(source)
     if mode=="replay":
@@ -155,33 +171,26 @@ def main():
     if mode=="k-only":
         print(json.dumps(report,indent=2))
         return
-    rejected=[]
-    for i,mutation in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
-        old,new=mutation.split("\t")
-        assert old in source,old
-        path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
-        p=run(laser,"test",path,"--json",expect=False)
-        assert p.returncode!=0 and json.loads(p.stdout)["failed"]>0, (mutation,p.stdout[:300])
-        rejected.append(mutation)
-        print("refused",i+1,old,flush=True)
-    report[phase]["rejected"]=rejected
     from adapter import integrated
     # The reference adds a digest, pid and timestamp to the socket basename.
-    with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short:
+    with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short, ThreadPoolExecutor(1) as pool:
         os.environ["TMPDIR"]=short
+        checking=pool.submit(mutations,source,tests)
         phase="stock"
         stock_ok=integrated(run,tree,dest,report.setdefault(phase,{}),stock=True)
         phase="rung3"
         ok=integrated(run,tree,dest,report.setdefault(phase,{}))
+        from counts import normalize
+        normalize(report)
         for package in ("exact-session","exact-session-verify"):
             if package in report[phase] and package in report["stock"]:
-                a=set(report["stock"][package]["cases_failed"])
-                b=set(report[phase][package]["cases_failed"])
-                report[phase][package]["only_with_k"]=sorted(b-a)
-                report[phase][package]["only_in_stock"]=sorted(a-b)
+                a=Counter(report["stock"][package]["cases_failed"])
+                b=Counter(report[phase][package]["cases_failed"])
+                report[phase][package]["only_with_k"]=sorted((b-a).elements())
+                report[phase][package]["only_in_stock"]=sorted((a-b).elements())
         report[phase]["ok"]=ok
         report["stock"]["ok"]=stock_ok
+        checking.result()
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not ok or not stock_ok:
         raise SystemExit(1)

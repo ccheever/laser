@@ -16,6 +16,7 @@ pub fn visit_loop_writes(stmts: &[IrStmt], write: &mut impl FnMut(LocalId)) {
             | SliceTail { dst, .. }
             | SliceTake { dst, .. }
             | FixedAsSlice { dst, .. }
+            | ArenaAsSlice { dst, .. }
             | SliceReadLe { dst, .. }
             | V128LoadU { dst, .. }
             | V128Or { dst, .. }

@@ -110,3 +110,62 @@ pub fn test_core_geometry_limits() -> bool:
 	if state[1]!=2 or state[0]!=0: return false
 	if core_vm_continue(code:, nodes: 1, constants: constants.as_slice(), arithmetic: false, stack_limit: 1, depth_limit: 0, edit state: state.as_mut_slice(), edit stack: stack.as_mut_slice(), edit calls: calls.as_mut_slice())!=CORE_VM_EMIT: return false
 	return state[0]==2 and state[1]==0 and state[2]==0 and state[4]==0
+
+fn core_geometry_direct(code: Slice[u8], arithmetic: bool, top, depth, constants: u32) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 5]=fixed_new()
+	var pool: FixedArray[u32, 3]=fixed_new()
+	var stack: FixedArray[u64, 2]=fixed_new()
+	var calls: FixedArray[u32, 1]=fixed_new()
+	state[1]=1
+	state[2]=top
+	state[3]=depth
+	calls[0]=1
+	pool[0]=1
+	return core_vm_continue(code:, nodes: 1, constants: pool.as_slice().take(constants), arithmetic:, stack_limit: 2, depth_limit: 2, edit state: state.as_mut_slice(), edit stack: stack.as_mut_slice(), edit calls: calls.as_mut_slice())
+
+@export_abi
+pub fn test_core_geometry_direct() -> bool:
+	facets no_gc, fuel
+	if core_geometry_direct(code: b"", arithmetic: true, top: 0, depth: 0, constants: 1)!=CORE_INVALID_PLAN: return false
+	if core_geometry_direct(code: b"x", arithmetic: true, top: 0, depth: 0, constants: 3)!=CORE_INVALID_PLAN: return false
+	if core_geometry_direct(code: b"", arithmetic: true, top: 2, depth: 0, constants: 3)!=CORE_INVALID_PLAN: return false
+	if core_geometry_direct(code: b"", arithmetic: true, top: 0, depth: 2, constants: 3)!=CORE_INVALID_PLAN: return false
+	if core_geometry_direct(code: b"\x02\x00\x00\x00\x00", arithmetic: false, top: 0, depth: 0, constants: 3)!=CORE_UNSUPPORTED_OPCODE: return false
+	if core_geometry_direct(code: b"\x00\x01\x00\x00\x00", arithmetic: true, top: 1, depth: 0, constants: 3)!=CORE_OUT_OF_BOUNDS: return false
+	if core_geometry_direct(code: b"\x03\x00\x00\x00\x00", arithmetic: true, top: 0, depth: 1, constants: 3)!=CORE_VM_CALLS: return false
+	if core_geometry_direct(code: b"\x01\x01\x00\x00\x00", arithmetic: true, top: 0, depth: 0, constants: 3)!=CORE_OUT_OF_BOUNDS: return false
+	if core_geometry_direct(code: b"\x01\x00\x00\x00\x00", arithmetic: true, top: 0, depth: 0, constants: 3)!=CORE_STACK_UNDERFLOW: return false
+	return core_geometry_direct(code: b"\x04\x00\x00\x00\x00", arithmetic: true, top: 0, depth: 1, constants: 3)==CORE_OK
+
+@export_abi
+pub fn test_core_geometry_loader_edges() -> bool:
+	facets no_gc, fuel
+	if core_vm_mount_limit(7)!=3: return false
+	if core_vm_operand(op: 3, arg: 1, constants: 1, nodes: 1, count: 1, arithmetic: true)!=CORE_OUT_OF_BOUNDS: return false
+	if core_vm_operand(op: 2, arg: 1, constants: 1, nodes: 1, count: 1, arithmetic: true)!=CORE_OUT_OF_BOUNDS: return false
+	if core_vm_operand(op: 4, arg: 1, constants: 1, nodes: 1, count: 1, arithmetic: true)!=CORE_OUT_OF_BOUNDS: return false
+	var bytes: FixedArray[u8, 29]=fixed_new()
+	var exact: FixedArray[u32, 4]=fixed_new()
+	var wide: FixedArray[u32, 7]=fixed_new()
+	bytes[0]=88
+	bytes[1]=51
+	bytes[2]=77
+	bytes[3]=80
+	bytes[4]=1
+	if core_vm_sections(bytes: bytes.as_slice().take(20), arithmetic: true, edit words: exact.as_mut_slice())!=0: return false
+	bytes[4]=3
+	if core_vm_sections(bytes: bytes.as_slice().take(20), arithmetic: true, edit words: exact.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	bytes[4]=1
+	bytes[16]=1
+	if core_vm_sections(bytes: bytes.as_slice().take(21), arithmetic: true, edit words: exact.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	bytes[16]=0
+	bytes[8]=9
+	bytes[20]=2
+	if core_vm_sections(bytes: bytes.as_slice(), arithmetic: true, edit words: exact.as_mut_slice())!=CORE_ALLOCATION_REFUSED: return false
+	if core_vm_sections(bytes: bytes.as_slice(), arithmetic: true, edit words: wide.as_mut_slice())!=0: return false
+	bytes[20]=3
+	if core_vm_sections(bytes: bytes.as_slice(), arithmetic: true, edit words: wide.as_mut_slice())!=CORE_INVALID_PLAN: return false
+	bytes[8]=8
+	bytes[20]=2
+	return core_vm_sections(bytes: bytes.as_slice().take(28), arithmetic: true, edit words: wide.as_mut_slice())==CORE_INVALID_PLAN

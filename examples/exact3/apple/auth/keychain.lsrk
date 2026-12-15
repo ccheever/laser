@@ -1,0 +1,117 @@
+const AA_MISSING: i32=-25300
+const AA_DUP: i32=-25299
+const AA_LOCKED: i32=-25308
+const AA_ENTITLEMENT: i32=-34018
+
+// Result codes are shared by record reads and mutation completions.
+// A failed call can carry *any* i32, including zero.
+@export_abi
+pub fn aa_refusal(status: i32) -> u32:
+	if status==AA_LOCKED: return 23
+	if status==AA_ENTITLEMENT: return 24
+	return 25
+
+@export_abi
+pub fn aa_read(ok: bool, status: i32, data: Slice[u8]) -> u32:
+	if ok:
+		if gr_utf8(data): return 20
+		return 28
+	if status==AA_MISSING: return 22
+	return aa_refusal(status)
+
+@export_abi
+pub fn aa_namespace(app, service: Slice[u8], home: bool) -> u32:
+	if not home: return 24
+	if sec_name(name: service,app: false)!=0: return 26
+	if app.len==0 or app[0]==46 or not gr_utf8(app): return 30
+	for i in 0..<app.len:
+		if app[i]==47 or app[i]==0: return 30
+	return 20
+
+// Mode 0..2 typed read/set/delete, 3..5 leased, 6..7 conditional
+// set/delete, 8 durability. Requests 1 and 8..11 recheck identity.
+// The retry is a final update even if it too reports a duplicate.
+@export_abi
+pub fn aa_record_step(mode, phase: u32, ok: bool, status: i32, name: Slice[u8]) -> u32:
+	if phase==0:
+		if mode==8: return 20
+		if sec_name(name:,app: false)!=0: return 26
+		if mode==0: return 3
+		if mode==1: return 5
+		if mode==2: return 4
+		return 1
+	if phase==1:
+		if not ok: return 27
+		if mode==3: return 3
+		if mode>=6: return 2
+		if mode==5: return 8
+		return 9
+	if phase==2:
+		if not ok: return 21
+		if mode==7: return 8
+		return 9
+	if phase>=8:
+		if not ok: return 27
+		return phase-4
+	if ok: return 20
+	if phase==4 and status==AA_MISSING: return 20
+	if phase==5 and status==AA_MISSING:
+		if mode==1: return 6
+		return 10
+	if (phase==5 or phase==6) and status==AA_DUP:
+		if mode==1: return 7
+		return 11
+	return aa_refusal(status)
+
+@export_abi
+pub fn aa_same(valid: bool, dev,ino,expected_dev,expected_ino: u64) -> bool:
+	return valid and dev==expected_dev and ino==expected_ino
+
+@export_abi
+pub fn aa_protection(field: u32, rc,err,unsupported,invalid,tty: i32) -> i32:
+	if field==1: return 64
+	if field==2: return 4
+	if rc==0 or err==unsupported or err==invalid or err==tty: return 0
+	return 1
+
+@export_abi
+pub fn aa_deadline(wait: bool) -> u64:
+	if wait: return 2000000000
+	return 0
+
+// The host supplies initialized unpublished storage. No diagnostic accepts
+// the secret as an input. a/b/c are borrowed names or an OS error message.
+@export_abi
+pub fn aa_text(kind: u32, a,b,c: Slice[u8], status: i32, edit dst: Slice[u8]) -> u32:
+	if kind==1: return gr_format(edit dst:,p: 0,fmt: b".$.%.lease",a:,b:)
+	if kind==2:
+		let p=gr_format(edit dst:,p: 0,fmt: b".$.%.flight-",a:,b:)
+		return gr_format(edit dst:,p:,fmt: b"$~",a: c,b: b"")
+	if kind==3: return gr_format(edit dst:,p: 0,fmt: b"$/%",a:,b:)
+	if kind==4: return gr_format(edit dst:,p: 0,fmt: b"$/%/credentials",a:,b:)
+	if kind==5: return gr_format(edit dst:,p: 0,fmt: b"Library/Application Support/$",a:,b:)
+	if kind==6: return gr_format(edit dst:,p: 0,fmt: b"`$` is not a valid secret name ([a-z0-9._-]{1,64})",a:,b:)
+	if kind==7:
+		var p=gr_format(edit dst:,p: 0,fmt: b"keychain $ %: OSStatus ",a:,b:)
+		var mag=as_i64(status)
+		if mag<0:
+			p=gr_put(edit dst:,p:,s: b"-")
+			mag=0-mag
+		return gr_number(edit dst:,p:,v: as_u64(mag),radix: 10)
+	if kind==8: return gr_format(edit dst:,p: 0,fmt: b"keychain read $: not UTF-8",a:,b:)
+	if kind==9: return gr_put(edit dst:,p: 0,s: b"no home directory to lease in")
+	if kind==10: return gr_put(edit dst:,p: 0,s: b"name the app by its bundle identifier")
+	if kind==11: return gr_put(edit dst:,p: 0,s: b"the credential lease directory was replaced while held; take the lease again")
+	if kind==12: return gr_put(edit dst:,p: 0,s: b"the credential lease directory keeps being replaced; leave the app's support directory to the app")
+	if kind==13: return gr_put(edit dst:,p: 0,s: b"the credential flight file keeps being replaced; leave the app's support directory to the app")
+	if kind==14: return gr_format(edit dst:,p: 0,fmt: b"open the credential lease: $",a:,b:)
+	if kind==15: return gr_format(edit dst:,p: 0,fmt: b"keep the credential lease file: $",a:,b:)
+	if kind==16: return gr_format(edit dst:,p: 0,fmt: b"open the credential flight directory: $",a:,b:)
+	if kind==17: return gr_format(edit dst:,p: 0,fmt: b"open the credential flight: $",a:,b:)
+	if kind==18: return gr_format(edit dst:,p: 0,fmt: b"lock the credential lease: $",a:,b:)
+	if kind==19: return gr_format(edit dst:,p: 0,fmt: b"lock the credential flight: $",a:,b:)
+	if kind==20: return gr_put(edit dst:,p: 0,s: b"lease")
+	if kind==21: return gr_put(edit dst:,p: 0,s: b"lease.mark")
+	if kind==22: return gr_put(edit dst:,p: 0,s: b"auth.session")
+	if kind==23: return gr_put(edit dst:,p: 0,s: b"1")
+	return gr_NONE

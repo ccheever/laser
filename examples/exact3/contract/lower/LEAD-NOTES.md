@@ -412,3 +412,17 @@ report. Types match. Please rerun the full check and commit the
 report on the 616-vector revision with any fixes. The 601-vector
 checkpoint is useful historical evidence. Keeping the group open
 until the updated build and integration are confirmed.
+
+## Class projection and declarations on f871cbfb9
+
+### Groups, design, anatomy and attributes
+
+Use the current styles/sources.txt order. Class declarations now check
+valued targets, property flags and state rows against the shared tags
+and kernel schema. cl_styles_class_index and cl_styles_class_publish
+supply selection, replacement and duplicate decisions. Keep inherited
+partitioning in the theme producer. The class resolver requests grouped
+choice only for a list and side defaults only for the selected cases.
+See [styles](styles/README.md) for the name and attribute streams,
+the three hint services and the paired span indices. No change to
+the frozen records or to borrowing across calls.
