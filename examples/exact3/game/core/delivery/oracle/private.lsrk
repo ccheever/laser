@@ -273,3 +273,13 @@ pub fn test_gc_delivery_record_walk() -> bool:
 	var r=gd_reader()
 	if gc_delivery_fields(edit r:, src: b"\x03\x00\x00\x00", edit nodes: nodes.as_mut_slice()): return false
 	return r.code==5 and r.tag==3
+
+pub fn test_gc_delivery_variant_walk() -> bool:
+	var nodes: FixedArray[u64, 40]=fixed_new()
+	let shape=b"\x10abcdefgh\x02\x00\x00\x00\x09\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x02\x00\x00\x00\x00\x07\x00\x00\x00\x00\x00\x00\x00"
+	let a=gc_message_value(shape:, payload: b"\x09\x00\x00\x00x\x01", caps: b"", edit nodes: nodes.as_mut_slice())
+	if a.code!=0 or a.written!=6: return false
+	let b=gc_cue_value(shape:, payload: b"\x09\x00\x00\x00x\x02", caps: b"", edit nodes: nodes.as_mut_slice())
+	if b.code!=2 or b.why!=1 or b.at!=5: return false
+	let c=gc_message_value(shape:, payload: b"\x07\x00\x00\x00", caps: b"", edit nodes: nodes.as_mut_slice())
+	return c.code==0 and c.written==4

@@ -22,7 +22,7 @@ survivors = []
 totals = {}
 folder = Path(sys.argv[1])
 for name in ('kinds', 'state', 'counts', 'drain', 'values', 'policy', 'loan',
-             'chance', 'lz', 'lz_decode', 'sections', 'roll_at'):
+             'chance', 'world_chance', 'lz', 'lz_decode', 'sections', 'roll_at'):
     trials = rows(folder / (name + '.tsv'))
     assert trials and all(t['result'] in ('refused', 'SURVIVED') for t in trials), name
     source = trials[0]['file']

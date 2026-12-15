@@ -8,9 +8,18 @@ include!("probe/deep.rs");
 
 fn compare<T: Data + Debug + PartialEq>(payload: &[u8]) {
     let want = data::decode::<T>(payload);
-    let msg = Message { tick: Tick(5), topic: "t".into(), payload: payload.into() };
+    let msg = Message {
+        tick: Tick(5),
+        topic: "t".into(),
+        payload: payload.into(),
+    };
     let cue = Cue {
-        key: CueKey { tick: msg.tick, kind: 7, source: None, n: 1 },
+        key: CueKey {
+            tick: msg.tick,
+            kind: 7,
+            source: None,
+            n: 1,
+        },
         payload: payload.into(),
     };
     assert_eq!(msg.value::<T>(), want);
@@ -36,8 +45,8 @@ fn main() {
     compare::<data::Seq<(), 2>>(&[2, 0, 0, 0]);
     compare::<data::Str<1>>(&[2, 0, 0, 0, 65, 66]);
     compare::<Vec<data::Str<0>>>(&[1, 0, 0, 0, 1, 0, 0, 0, 65]);
-    compare::<Vec<()>>(&[0,0,0,0]);
-    compare::<Vec<()>>(&[1,0,0,0,4]);
+    compare::<Vec<()>>(&[0, 0, 0, 0]);
+    compare::<Vec<()>>(&[1, 0, 0, 0, 4]);
     compare::<O64<u8>>(&[0]);
     compare::<O65<u8>>(&[0]);
     compare::<O65<u8>>(&[&[1u8; 65][..], &[42]].concat());
