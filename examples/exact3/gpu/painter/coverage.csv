@@ -5,7 +5,7 @@ gpu/painter/src/blur.rs,250,src,complete,2,blur.lsrk types.lsrk path.lsrk raster
 gpu/painter/src/clip.rs,204,src,complete,2,clip.lsrk types.lsrk,Scissors and masks plus save and restore by value
 gpu/painter/src/destination.rs,328,src,complete,2,destination.lsrk copies.lsrk encode.lsrk,Tile splitting and copy planner. Fragment names from shaders.lsrk. Errors by status
 gpu/painter/src/encode.rs,649,src,partial,2,encode.lsrk passes.lsrk driver.lsrk producer.lsrk,K requests spans and glyphs and tiles and plans uniforms and passes. Rust retains upload and step buffers
-gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk positions.lsrk driver.lsrk uploads.lsrk vendor/base/004/text.lsrk,Codec and banks and raster requests and clipped samples and upload queue. Rust retains Arc pixels and callback dispatch
+gpu/painter/src/glyph.rs,1145,src,partial,2,glyph.lsrk atlas.lsrk color.lsrk positions.lsrk driver.lsrk uploads.lsrk vendor/base/004/text.lsrk,Codec and banks and raster requests and clipped samples and upload queue. K owns callback completion and negative caching. Host retains Arc pixel loans and native cache facade
 gpu/painter/src/gpu.rs,1308,src,partial,2,gpu.lsrk list.lsrk driver.lsrk color.lsrk,Flight and replies and turn requests and command admission. Rust builds replay batches and retains dynamic objects
 gpu/painter/src/gpu_blur.rs,827,src,complete,2,color.lsrk gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner tint and uniforms
 gpu/painter/src/gpu_tests.rs,1495,test,replayed,2,gpu.lsrk list.lsrk passes.lsrk oracle/adapter,All 25 incl hourly cases on native adapter. Embedded seeded controls retained

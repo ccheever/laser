@@ -335,3 +335,10 @@ also initialize that field directly. Replay imports it once, then gp_visit
 advances both the word cursor and opaque loan index, refusing inconsistent
 final counts without publishing either. A Rust iterator no longer selects
 the command alongside it.
+
+### Glyph loans
+
+The K index points to a parallel completion array. The bitmap belongs to
+the open rasterizer. K commits negative, empty and drawable outcomes and
+refuses double completions. A second lookup of a missing glyph stays
+negative. The adapter only converts keys and performs requested calls.
