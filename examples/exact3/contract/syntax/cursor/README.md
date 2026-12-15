@@ -551,3 +551,21 @@ State remains unchanged for malformed events and short loans.
 K checks the first and last direct children of each delimiter
 group. A covering sibling takes precedence over all later siblings,
 even when offsets overlap or range order has changed.
+
+## Indented body requests
+
+Use a fresh seven-word state and eight event words per body.
+Start cs_p_body_step with child set to CS_NONE. Pass the original
+token loan and current position on every step. Status one requests
+an ordinary item. Status two requests a disabled item with isolated
+side tables. After a successful child resume with its handle and
+next position. Propagate a child's error without resuming.
+
+On status zero publish the first state[1] handles. State[5] holds
+the next position and state[6] the number of new events, including
+a final disabled item and its enclosing block when both finish at
+once. Pass the current event sequence or CS_NONE without a sink.
+Statuses 11, 12 and 13 carry the diagnostic length for a missing
+newline, a retired brace opener and an empty required body. Retain
+any events on grammar errors. CS_NONE means the step could not
+commit. Retry short loans from the previous cursor and state.

@@ -120,3 +120,5 @@ replace("parser/migration.rs", "        let lines: Vec<_> = src.lines().collect(
         (adapter / "margins.rs").read_text())
 replace("cst.rs", "impl CstNode {", "/// Tokenize `src` into a byte-exact stream",
         (adapter / "public_tree.rs").read_text() + "\n")
+replace("parser/blocks.rs", "    /// Parse an indented Slate block", "    // Keep an immutable row loan per parser",
+        (adapter / "body.rs").read_text() + "\n")

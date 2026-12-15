@@ -265,5 +265,18 @@ seeds=[
     ('query_prefix', 'if depth==0 and i!=0: return bad', 'if depth==0 and i==0: return bad', 'edited'),
     ('query_stack', 'if depth>=stack.len: return CsResult(status: CS_STACK_FULL, value: 0)\n      let lo=as_u64', 'if depth>=stack.len: return CsResult(status: CS_NONE, value: 0)\n      let lo=as_u64', 'edited'),
     ('query_short', 'if size==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)\n      leaves+=1', 'if size==CS_NONE: return CsResult(status: CS_NONE, value: 0)\n      leaves+=1', 'edited'),
+    ('body_status', 'state[2]!=CS_P_ITEM and state[2]!=CS_P_DISCARD', 'state[2]!=CS_P_ITEM or state[2]!=CS_P_DISCARD', 'blocks'),
+    ('body_open', 'if child==CS_NONE:\n    code=cs_p_block_open', 'if child!=CS_NONE:\n    code=cs_p_block_open', 'blocks'),
+    ('body_emit', 'state[6]=emitted', 'state[6]=0', 'blocks'),
+    ('body_pos', 'state[5]=p.pos\n  state[6]=emitted', 'state[5]=start\n  state[6]=emitted', 'blocks'),
+    ('body_order', 'events[i*4+3]=seq+i', 'events[i*4+3]=i', 'cursor_body_retry'),
+    ('body_brace', 'let why=CsResult(status: CS_IF_BODY_BRACE', 'let why=CsResult(status: CS_IF_BRACE', 'blocks'),
+    ('body_newline', 'value=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst:)', 'value=cs_p_newline_message(tokens:, text:, id: 0, edit dst:)', 'blocks'),
+    ('body_empty', 'pos: n, src: construct)', 'pos: n, src: b"bad")', 'blocks'),
+    ('body_disabled', 'code=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())', 'code=CS_P_DONE', 'blocks'),
+    ('body_child', 'let item=CsResult(status: CS_OK, value: child)', 'let item=CsResult(status: CS_OK, value: 1)', 'blocks'),
+    ('body_required', 'required: required!=0, edit events:)', 'required: required==0, edit events:)', 'blocks'),
+    ('body_capacity', 'state.len<7 or events.len<8', 'state.len<7 or events.len<7', 'cursor_body_retry'),
+    ('body_short', 'if value==CS_NONE: return invalid\n  var emitted:', 'if value==CS_NONE: return CsResult(status: code, value: 0)\n  var emitted:', 'cursor_body_retry'),
 ]
 run(tests,seeds)

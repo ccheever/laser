@@ -622,3 +622,67 @@ const edited=repairCases("edited",(u32,bytes,span)=>{
   assert(mem.subarray(addr,addr+payload.length).equals(payload))
 })
 console.log(edited,"Wasm public CST queries matched")
+
+let shortBodies=0, disabledItems=0
+const bodies=repairCases("blocks",(u32,bytes)=>{
+  const src=bytes(), required=u32(), want=u32(), cursor=u32(), binders=u32()
+  const count=u32(), recorded=u32()
+  const handles=Array.from({length:count},u32)
+  const expectedEvents=Array.from({length:recorded*4},u32)
+  const expectedMessage=bytes()
+  mem.set(src,source)
+  assert.equal(api.laser_cs_lex(pair(0,source,src.length),1,1,0,0,
+    pair(1,raw,8192),pair(2,leaves,8192),pair(3,nodes,140),
+    pair(4,order,65536),pair(5,stack,8192),out),0)
+  assert.equal(words[24],0)
+  assert.equal(words[28],0)
+  const rows=pair(0,leaves,11*words[27]), text=pair(1,order,words[29])
+  const state=new Uint32Array(mem.buffer,events,7)
+  const kept=new Uint32Array(mem.buffer,stack,32)
+  const intervals=new Uint32Array(mem.buffer,nodes,8)
+  state.fill(0)
+  const seen=[]
+  let position=1, child=0xffffffff, status, seq=0, attempts=0
+  const body=n=>api.laser_cs_p_body_step(position,child,seen.length/4,required,rows,text,
+    argName(2,"body"),pair(3,events,7),pair(4,stack,32),pair(5,nodes,8),pair(6,addr,n),out)
+  while(true) {
+    assert(attempts++<64)
+    const old=[...state]
+    assert.equal(body(0),0)
+    if(words[24]===0xffffffff) {
+      assert.deepEqual([...state],old)
+      assert(expectedMessage.length>0)
+      assert.equal(body(expectedMessage.length-1),0)
+      assert.equal(words[24],0xffffffff)
+      assert.deepEqual([...state],old)
+      assert.equal(body(expectedMessage.length),0)
+      shortBodies++
+    }
+    status=words[24]
+    position=state[5]
+    seen.push(...intervals.slice(0,4*state[6]))
+    if(status===0) {
+      assert.equal(words[25],position)
+      assert.deepEqual([...kept.slice(0,state[1])],handles)
+      break
+    }
+    if(status!==1 && status!==2) {
+      assert(mem.subarray(addr,addr+words[25]).equals(expectedMessage))
+      break
+    }
+    if(status===1) seq++
+    else disabledItems++
+    child=position
+    assert.equal(api.laser_cs_p_consume(3,position,rows,text,pair(2,events+96,0),pair(3,addr,512),out),0)
+    status=words[24]
+    if(status) break
+    position=words[25]
+    assert.equal(api.laser_cs_p_line(3,position,rows,text,pair(2,addr,512),out),0)
+    status=words[24]
+    if(status) break
+    position=words[25]
+  }
+  assert.deepEqual([status,position,seq],[want,cursor,binders],src.toString())
+  assert.deepEqual(seen,expectedEvents,src.toString())
+})
+console.log(bodies,"Wasm block requests,",shortBodies,"short loans,",disabledItems,"discarded items matched")

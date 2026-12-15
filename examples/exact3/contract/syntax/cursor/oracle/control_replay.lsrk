@@ -27,6 +27,7 @@ fn cs_verify_blocks(data: Slice[u8]) -> bool:
     var p=cs_p_init(r.count)
     let tokens=toks.as_slice()
     let bytes=text.as_slice()
+    if not cs_verify_body_step(data:, pos: pos-24, tokens: tokens.take(11*r.count), text: bytes): return false
     let header=cs_p_next(edit p:, tokens:)
     p.cst=0
     var status=cs_p_block_open(edit p:, tokens:, text: bytes, edit frame: frame.as_mut_slice())
@@ -54,6 +55,7 @@ fn cs_verify_blocks(data: Slice[u8]) -> bool:
     for i in 0..<words:
       if events[i]!=data.read_u32_le(pos): return false
       pos+=4
+    pos+=4+data.read_u32_le(pos)
   return pos==data.len
 
 fn cs_verify_errors(data: Slice[u8]) -> bool:
@@ -1135,3 +1137,51 @@ fn cs_verify_policy_input(mode: u32, tokens: Slice[u32], text: Slice[u8], cursor
   if code!=r.status: return false
   let short=cs_p_name_policy(mode: request, start:, tokens:, text:, w:, name: b"count", form:, edit dst: dst.take_mut(expected.len-1))
   return short.status==CS_NONE
+
+fn cs_verify_body_step(data: Slice[u8], pos: u32, tokens: Slice[u32], text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let required=data.read_u32_le(pos)
+  let want=data.read_u32_le(pos+4)
+  let cursor=data.read_u32_le(pos+8)
+  let count=data.read_u32_le(pos+16)
+  let recorded=data.read_u32_le(pos+20)
+  let handles=pos+24
+  let intervals=handles+count*4
+  let message=intervals+recorded*16
+  let length=data.read_u32_le(message)
+  var state: FixedArray[u32, 7]=fixed_new()
+  var items: FixedArray[u32, 16]=fixed_new()
+  var events: FixedArray[u32, 8]=fixed_new()
+  var dst: FixedArray[u8, 320]=fixed_new()
+  var p=cs_p_init(tokens.len/11)
+  let header=cs_p_next(edit p:, tokens:)
+  var child=CS_NONE
+  var emitted: u32=0
+  var seq: u32=0
+  var status: u32=0
+  while p.pos<p.tokens:
+    let step=cs_p_body_step(start: p.pos, child:, seq: emitted, required:, tokens:, text:, construct: b"body", edit state: state.as_mut_slice(), edit items: items.as_mut_slice(), edit events: events.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(length))
+    if step.status==CS_NONE or emitted+state[6]>recorded: return false
+    let words=4*state[6]
+    for i in 0..<words:
+      if events[i]!=data.read_u32_le(intervals+emitted*16+i*4): return false
+    emitted+=state[6]
+    p.pos=state[5]
+    status=step.status
+    if status==CS_OK:
+      if step.value!=p.pos or state[1]!=count: return false
+      for i in 0..<count:
+        if items[i]!=data.read_u32_le(handles+i*4): return false
+      break
+    if status!=CS_P_ITEM and status!=CS_P_DISCARD:
+      if step.value!=length or not cs_matches(data:, pos: message+4, word: dst.as_slice().take(length)): return false
+      break
+    if status==CS_P_ITEM: seq+=1
+    child=p.pos
+    let result=cs_p_ident(edit p:, tokens:, text:)
+    status=result.status
+    if status!=0: break
+    let end=cs_p_item_end(edit p:, tokens:, text:)
+    status=end.status
+    if status!=0: break
+  return status==want and p.pos==cursor and emitted==recorded and seq==data.read_u32_le(pos+12)

@@ -1060,3 +1060,16 @@ reports. A path test accepted the three new report locations
 and rejected all three source-tree paths. The preceding view
 run passed 15 and 3,891 parity checks, 224 Wasm extents and
 3,886 Wasm requests, plus 168 integrated tests.
+
+## Indented block callbacks
+
+K chooses ordinary and disabled children, emits completed intervals
+and publishes only the retained handle list. The Rust host still
+invokes the grammar closure and isolates Rust side tables. The ABI
+now receives raw token indices in the same rows as the cursor.
+Captured the original block refusal messages with the 78 cursor
+traces. The 71-test replay passed on all three builds. Wasm matched
+all 78 cases with 11 short diagnostic loans and 56 discarded items.
+All 16 focused mutations were rejected. Both targets approved
+1,635 of 2,730 sites, with 1,095 residual. The native run passed 168
+integrations before combining with the latest public operations.
