@@ -399,3 +399,17 @@ signed limits, narrow overflow, NaN, negative zero and subnormals. Walks
 use real event types and nested sequence / option / array values. Twenty
 one metadata rows cover both generations of fingerprints. Rust still
 collects the named declarations and maintains the sorted name index.
+
+### Root and updated toolchain
+
+Test builds send the actual selected and requested Fault discriminants
+through gr_fault. Production requests the disabled branch. The oracle
+runs the two cfg expansions of the original macro for all 71 tags,
+including mismatches. A first call lacked named arguments (LSR0108).
+The module list joins the exports, including partial providers.
+
+After the provider refresh all 62 prior batches passed on all three
+arms and Wasm. The mutation runner then stopped on a nonunique target
+(q.comparisons increment in both search and checkpoint validation).
+Commuting the search increment distinguishes the sites. The new check
+queries the compiler checkout at the executable and records rustc output.

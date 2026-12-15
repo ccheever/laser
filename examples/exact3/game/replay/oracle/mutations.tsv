@@ -6,7 +6,7 @@ pins	return at-1	return 0
 chain	word: frame_hash	word: previous
 event	if kind==4: return 21	if kind==4: return 22
 search	q.low=mid+1	q.low=mid
-search	q.comparisons=q.comparisons+1	q.comparisons=q.comparisons+2
+search	q.comparisons=1+q.comparisons	q.comparisons=q.comparisons+2
 structure	if unordered: return 917	if unordered: return 918
 structure	if as_u64(count)>left/least: return 929	if as_u64(count)>left/least: return 901
 encode	pos: end, tag: 255	pos: end, tag: 254
@@ -84,3 +84,4 @@ request	s.steps=state.steps+1	s.steps=state.steps+2
 walk	if nodes[parent+7]>1	if nodes[parent+7]>2
 atom	if word>=limit/2: word=word|(0-%limit)	if word>=limit/2: word=word
 variant	if printed: return 16	if printed: return 8
+fault	testing and selected==requested	testing or selected==requested

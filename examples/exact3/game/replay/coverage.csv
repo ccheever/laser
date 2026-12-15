@@ -6,7 +6,7 @@ game/replay/src/codec.rs,390,src,complete,2,types.lsrk codec.lsrk,Part reader an
 game/replay/src/events.rs,463,src,partial,2,types.lsrk events.lsrk,K node walker and atom codec and variants. Rust still indexes names and collects declarations
 game/replay/src/history.rs,372,src,complete,2,types.lsrk history.lsrk,K chunk directory and record walk and spill and history play. Host supplies sink and Sim
 game/replay/src/keeper.rs,61,src,complete,2,types.lsrk keeper.lsrk,K owns pins and storage requests. Host lends words and opaque objects
-game/replay/src/lib.rs,88,src,untouched,0,,Root reexports and fault-enabled Rust facade still required
+game/replay/src/lib.rs,88,src,partial,2,lib.lsrk modules,Fault dispatch in K. Root reexports depend on remaining owners
 game/replay/src/recorder.rs,546,src,partial,2,types.lsrk recorder.lsrk,K cursor and publication and log and charge decisions. Rust still retains recording lifetime and graph
 game/replay/src/refusal.rs,142,src,complete,2,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,621,src,partial,2,types.lsrk replay.lsrk,K drives ticks and seek and shape checks. Rust owns game construction and panic recovery

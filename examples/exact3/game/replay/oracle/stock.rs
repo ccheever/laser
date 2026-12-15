@@ -1,3 +1,4 @@
+include!("fault.rs");
 include!("attempt.rs");
 include!("pause.rs");
 include!("example.rs");
@@ -42,6 +43,7 @@ fn main() {
     let old = cases::unhex(include_str!("legacy-input.capsule.hex"));
     #[cfg(bench)]
     return bench(&old);
+    faults();
     envelope(&data);
     envelope(&old);
     envelope(&cases::cases()[0].bytes);

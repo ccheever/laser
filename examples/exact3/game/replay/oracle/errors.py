@@ -41,3 +41,17 @@ def prepare(r,s):
     helpers=replay[replay.index('    type At<'):replay.index('    let saved = Inputs::read')]
     mutate=replay[replay.index('    fn mutate(shape:'):replay.index("    /// A fixture's bytes.")]
     (s/'original_same.rs').write_text(helpers+'\n'+mutate)
+    # Evaluate the original macro under both cfg selections without
+    # enabling cfg(test) for unrelated modules in the harvest driver.
+    lib=(r/'src/lib.rs').read_text()
+    enum=(r/'tests/faults.rs').read_text()
+    names=re.findall(r'^    (\w+),$',enum,re.M)
+    body=lib[lib.index('macro_rules! fault'):lib.index('pub(crate) use fault;')]
+    test=body.replace('#[cfg(test)]','').replace('#[cfg(not(test))]','#[cfg(any())]')
+    lines=[enum,'struct Choice { fault: Fault }','fn faults(){', test]
+    for a,b in zip(names,names[1:]+names[:1]):
+        lines.append(f'let c=Choice{{fault:Fault::{a}}};')
+        for want in (a,b):
+            lines.append(f'vector("fault",&[1,c.fault as u8,Fault::{want} as u8,fault!(c,{want}) as u8]);')
+    lines+=[body,'vector("fault",&[0,0,0,fault!(c,None) as u8]);','}']
+    (s/'fault.rs').write_text('\n'.join(lines))

@@ -549,3 +549,8 @@ def apply(src):
     let (at,player)=(&stamp[1..separator as usize],&stamp[separator as usize+1..]);
 ''')
     swap('events','p[0].0 == p[1].0 && p[0].1 != p[1].1','grbindings::ffi::gr_name_pair(p[0].1.as_bytes(),p[1].1.as_bytes(),p[0].0==p[1].0).unwrap()==932')
+    swap('lib','$value.fault == crate::Fault::$variant',
+         'grbindings::ffi::gr_fault(true,$value.fault as u32,crate::Fault::$variant as u32).unwrap()')
+    region('lib','        #[cfg(not(test))]','    }};', '''        #[cfg(not(test))]
+        { grbindings::ffi::gr_fault(false,0,0).unwrap() }
+''')
