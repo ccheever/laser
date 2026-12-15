@@ -138,3 +138,26 @@ call("m_gp_touch_action",11)
 const names=Object.keys(ref).filter(x=>x.startsWith('m_'))
 assert.deepEqual(names.sort(),[...seen].sort())
 console.log(JSON.stringify({exports:names.length,calls,words}))
+// Use a fresh instance so growing the trace scratch cannot overlap any
+// host buffer from the preceding JS calls. Wasm passes slice pairs by address.
+const w=await open(process.argv[3])
+const base=w.memory.grow(6)*65536
+const U=new Uint32Array(w.memory.buffer,base)
+const S=new BigUint64Array(w.memory.buffer,base+64,4096)
+const A=new BigUint64Array(w.memory.buffer,base+33000,96)
+const B=new BigUint64Array(w.memory.buffer,base+40000,32768)
+const T=new Uint8Array(w.memory.buffer,base+34000,4096)
+let serialCursor=1n
+for(const [i,line] of readFileSync("oracle/trace.txt","utf8").trimEnd().split("\n").entries()){
+  const [meta,words]=line.split("|")
+  const [n,m,text]=meta.split(" ")
+  const values=words.trim().split(" ").map(x=>BigInt("0x"+x))
+  A.set(values.slice(0,+n))
+  T.set(Buffer.from(text,"hex"))
+  U.set([S.byteOffset,S.length,A.byteOffset,+n,T.byteOffset,text.length/2,B.byteOffset,B.length])
+  assert.equal(w.laser_wm_call(base,base+8,base+16,base+24,base+32),0)
+  if(A[0]===0n) S[1]=serialCursor
+  serialCursor=S[1]
+  assert.equal(U[8],+m,'length at row '+i)
+  for(let j=0;j<+m;j++)assert.equal(B[j],values[+n+j],'row '+i+' word '+j)
+}

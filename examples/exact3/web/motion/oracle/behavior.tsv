@@ -13,8 +13,8 @@ engine.lsrk	cancellation	b[pos]=wm_number(2)	b[pos]=wm_number(1)
 spring.lsrk	settle threshold	color_magnitude(pair.x)<0.001	color_magnitude(pair.x)<0.00001
 holds.lsrk	paired serial	s[q+10]=b[2]	s[q+10]=0
 holds.lsrk	stale token	if serial==0: return 0	if serial!=0: return 0
-gesture.lsrk	detent projection	current+speed*0.15	current+speed*0.0
-gesture.lsrk	reject unordered	dummy	dummy
+gesture.lsrk	detent projection	v+speed*0.15	v+speed*0.0
+gesture.lsrk	reject unordered	v<=f64_from_bits(a[6+i])	v>=f64_from_bits(a[6+i])
 gesture.lsrk	touch action	bits=bits&19	bits=bits&28
 gesture.lsrk	gesture begin	kind=0	kind=1
 abi.lsrk	hit capacity	id>64	id>=64
@@ -22,4 +22,4 @@ abi.lsrk	scratch wrap	id&3	id&1
 abi.lsrk	gesture threshold	f64_to_bits(64.0)	f64_to_bits(65.0)
 abi.lsrk	error status	b[0]>1: return 2	b[0]>1: return 1
 abi.lsrk	events clear	m[5]=as_u64(size)	m[5]=0
-abi.lsrk	release mode	a[1]=wm_cast(id)	a[1]=wm_cast(id)+1
+abi.lsrk	node cast	a[1]=wm_cast(id)	a[1]=wm_cast(id)+1
