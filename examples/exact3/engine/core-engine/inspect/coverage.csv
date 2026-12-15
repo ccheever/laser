@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/canonical.rs,120,src,partial,1,canonical.lsrk,Outer EXC1 image and diagnostic order. Synthetic dependency inputs pending linked comparison
-engine/core-engine/src/development/mod.rs,1266,src,partial,1,place.lsrk,Display only. Standalone replay of unchanged Rust fmt
-engine/core-engine/src/development/tests.rs,162,test,untouched,0,,Three cases
+engine/core-engine/src/canonical.rs,120,src,partial,1,canonical.lsrk,Engine EXC1 writer and events. Plan contributes its session image
+engine/core-engine/src/development/mod.rs,1266,src,partial,1,place.lsrk development.lsrk runtime.lsrk,Declaration and key parsing plus history and mount operations. Rust still owns typed values and orchestration
+engine/core-engine/src/development/tests.rs,162,test,partial,0,oracle/capture.tsv,All three cases captured. Integrated replay pending

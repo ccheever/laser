@@ -1,4 +1,4 @@
-use exact_core_engine::{CanonicalCoreOptions, Compiled, CoreEngine, Declaration, Place};
+use exact_core_engine::{CanonicalCoreOptions, Compiled, CoreEngine, Declaration};
 use exact_engine_api::{Answered, Engine, Event, Question, Verdict};
 use std::io::Write;
 

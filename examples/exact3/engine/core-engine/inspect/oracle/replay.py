@@ -20,7 +20,7 @@ def tests():
         elif kind=="image": text+=image(args,i)
         else:
             raise ValueError(kind)
-    return text
+    return text+parse_tests()+Path('oracle/runtime.lsrk').read_text()
 
 def image(args,i):
     data,plan,hexdata,items,size,violations,opaque=args
@@ -49,5 +49,59 @@ def image(args,i):
                            ('work:17','work:18446744073709551615',2)]:
             assert a in op
             text+=f'\tif {op.replace(a,b)}!={status}: return false\n'
+        closed=op.replace("opened:true","opened:false")
+        text+=f'\tif {closed.replace("work:17","work:0")}!=2: return false\n'
+        raw=op.replace('seeds:0','seeds:1')
+        text+=f'\tif {raw}!=1: return false\n'
         text+='\treturn dst[0]==99 and r[0]==0\n'
+    return text
+
+def parse_tests():
+    text=''
+    for i,line in enumerate(Path('oracle/parser.tsv').read_text().splitlines()):
+        kind,data,*vals=line.split('\t')
+        text+=f'\n@export_abi\npub fn test_ce_inspect_{kind}_{i}() -> bool:\n'
+        src=literal(bytes.fromhex(data))
+        if kind=='decl':
+            tag,file,row,col=vals
+            expected=bytes.fromhex(file) if file!='-' else b''
+            n=len(expected) if file!='-' else -2
+            text+=f"""	var dst: FixedArray[u8,128]=fixed_new()
+	var loc: FixedArray[u32,2]=fixed_new()
+	if ce_declared(json:{src},kind:{tag},name:b"x",edit file:dst.as_mut_slice(),edit place:loc.as_mut_slice())!={n}: return false
+	return loc[0]=={row} and loc[1]=={col} and dst.as_slice().eq_at(0,{literal(expected)})
+"""
+        elif kind=='keys':
+            caller,count,files=vals
+            text+=f"""	var dst: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,16]=fixed_new()
+	var id: FixedArray[u64,1]=fixed_new()
+	if ce_inspect_keys(address:{src},edit keys:dst.as_mut_slice(),edit ends:ends.as_mut_slice(),edit instance:id.as_mut_slice())!={count}: return false
+"""
+            pos=0
+            if int(count)>0:
+                assert len(files.split(','))==int(count)
+                for j,f in enumerate(files.split(',')):
+                    word=bytes.fromhex(f)
+                    text+=f'\tif ends[{j}]!={pos+len(word)} or not dst.as_slice().eq_at({pos},{literal(word)}): return false\n'
+                    pos+=len(word)
+            text+=f'\treturn id[0]=={caller}\n'
+        else:
+            raise ValueError(kind)
+    return text
+
+def captured():
+    import json
+    text=''
+    rows=[line.split('\t') for line in Path('oracle/capture.tsv').read_text().splitlines() if line.split('\t')[0] not in ('decl','detail')]
+    inputs=Path('oracle/inputs.tsv').read_text().splitlines()
+    assert len(rows)==len(inputs)
+    for i,(r,data) in enumerate(zip(rows,inputs)):
+        case,phase,seeds,hexdata,opaque,events,items,size=r
+        args=data.split(' ')
+        assert args[0]==seeds
+        plan=(32|(int(seeds)&1)|((int(seeds)&60)>>1)) if args[13]=='true' else 0
+        assert json.loads(opaque)==(['Core.seed_opaque'] if plan&8 else [])
+        text+=f'\n@export_abi\npub fn test_ce_inspect_live_{phase}_{i}() -> bool:\n'
+        text+=image((data,plan,hexdata,items,size,','.join(json.loads(events)),''),-1)
     return text

@@ -1,6 +1,6 @@
 import os, sys, json, shutil, subprocess, re, platform, hashlib
 from pathlib import Path as P
-import replay
+import replay, integration
 
 work=P(os.environ['TMPDIR'])
 rust=P(os.environ['RUST_TREE'])
@@ -12,6 +12,8 @@ stage={}
 def run(*cmd,cwd=None,fail=False):
     cmd=list(map(str,cmd))
     name=' '.join(cmd).replace(laser,'laser').replace(str(work),'$TMPDIR').replace(str(rust),'$RUST_TREE')
+    if cmd[:2]==['rustc','--edition=2021'] and 'parser.rs' in cmd:
+        name='rustc --edition=2021 -O parser.rs -L abi -lstatic=inspect '+str(cmd.count('-L')-1)+' Cargo dependency directories --extern serde_json --extern exact_num'
     print(name,flush=True)
     env=os.environ.copy()
     if cmd[:2]==[laser,'test']:
@@ -26,7 +28,7 @@ def run(*cmd,cwd=None,fail=False):
 
 def sources():
     files=P("join.list").read_text().splitlines()
-    return '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files)+'\n'
+    return re.sub(r'^from .*$', '', '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files),flags=re.M)+'\n'
 
 def harvest():
     source=(rust/package/'src/development/mod.rs').read_text()
@@ -61,6 +63,12 @@ def main():
     for file in P('vendor/base').rglob('*.lsrk'):
         assert file.read_bytes()==(latest/file.name).read_bytes()
         print(file,'matches',latest)
+    for file in P('vendor/num').glob('*.lsrk'):
+        assert file.read_bytes()==(P('../../../num')/file.name).read_bytes()
+    base=(latest/'json.lsrk').read_text()
+    assert P('support/unquote.lsrk').read_text()==base[base.index('fn base_unit'):base.index('fn base_escape')]+base[base.rindex('@export_abi'):]
+    assert P('support/key_quote.lsrk').read_bytes()==P('../snapshot/support/key_quote.lsrk').read_bytes()
+    stage['base']=latest.name
     src=work/'inspect.lsrk'
     body=sources()
     src.write_text(body)
@@ -78,8 +86,10 @@ def main():
     stage=evidence['rungs'][2]={}
     if mode!='k': harvest()
     if mode=='bench': return
+    if mode!='k':
+        integration.harvest(rust,work,run,stage,mode=='record')
     probe=work/'replay.lsrk'
-    probe.write_text(body+replay.tests())
+    probe.write_text(body+replay.tests()+replay.captured())
     log=run(laser,'test',probe)
     n,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
     assert n==total and n
@@ -89,13 +99,35 @@ def main():
     stage['wasm']=int(run('node','../oracle/wasm_test.js',wasm))
     assert n==stage['wasm']
     stage['refused']=[]
-    for old,new in [('tail[mid]=58','tail[mid]=59'),('cols>=2','cols>2'),('seeds&60','seeds&28'),('events=513','events=2')]:
+    for old,new in [
+        ('tail[mid]=58','tail[mid]=59'),('cols>=2','cols>2'),
+        ('seeds&60','seeds&28'),('events=513','events=2'),
+        ('line=st[5]','line=st[6]'),('if tag==115:', 'if tag==117:'),
+        ('if turns[mid]<index:', 'if turns[mid]<=index:'),
+        ('if kind==2: return 4','if kind==2: return 5'),
+        ('if test and not native:', 'if test and native:')]:
         assert body.count(old)==1
-        probe.write_text(body.replace(old,new)+replay.tests())
-        run(laser,'test',probe,fail=True)
+        test=replay.tests()
+        suite='lifecycle'
+        if old.startswith('tail'): suite='place'
+        if old in ('cols>=2','seeds&60','events=513'): suite='image'
+        if old.startswith('line'): suite='decl'
+        if old.startswith('if tag'): suite='keys'
+        if old.startswith('if turns'): suite='history'
+        if old.startswith('if kind'): suite='arms'
+        selected=[c for c in re.split(r'(?=@export_abi\npub fn test_ce_)',test) if 'fn test_ce_inspect_'+suite in c]
+        assert selected
+        mutant=work/'mutant.lsrk'
+        mutant.write_text(body.replace(old,new)+'\n'.join(selected))
+        run(laser,'test',mutant,fail=True)
         stage['refused'].append([old,new])
     print(n,'passed per arm')
-    evidence['passed']=True
+    evidence['verified_rung']=2
+    if mode=='k': return
+    stage=evidence['rungs'][3]={}
+    integration.integrated(rust,work,stage)
+    evidence['passed']=stage['passed']
+    if not stage['passed']: sys.exit(1)
 
 try:
     main()

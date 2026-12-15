@@ -1,3 +1,4 @@
+from .runtime import runtime
 from pathlib import Path as P
 import os
 from workspace import pkg, write
@@ -32,4 +33,43 @@ def install(rust,tree,abi):
     code=(rust/path).read_text().replace('use std::collections::BTreeMap;','')
     write(tree/path,replace(code,'canonical',P('oracle/adapter/canonical.rs').read_text()))
     path=pkg/'src/development/mod.rs'
-    write(tree/path,patch((rust/path).read_text()))
+    write(tree/path,runtime(development(patch((rust/path).read_text())),replace))
+
+def development(src):
+    src=src.replace('type Declarations = BTreeMap<(Declaration, String), Place>;','type Declarations = String;')
+    src=src.replace('declarations: BTreeMap::new()', 'declarations: String::new()')
+    src=src.replace('parse_declarations(&map.declarations_json()?)','map.declarations_json()?')
+    src=src[:src.index('fn parse_declarations')]+src[src.index('/// Monospace platform'):]
+    src=src.replace('use serde_json::Value as Json;','use inspect_k as k;')
+    src=replace(src,'declared','''
+        let s=&self.inspect.dev.as_ref()?.declarations;
+        let mut file=vec![0;s.len()];
+        let mut loc=[0;2];
+        let n=k::ce_declared(s.as_bytes(),kind as u8,name.as_bytes(),&mut file,&mut loc).unwrap();
+        if n == -2 {return None}
+        file.truncate(n.try_into().unwrap());
+        Some(Place{file:String::from_utf8(file).unwrap(),line:loc[0],col:loc[1]})''')
+    a=src.index('        let before = text.get')
+    b=src.index('        let file = file',a)
+    src=src[:a]+'''        let bits=k::ce_source_place(text.as_bytes(),source.start).unwrap();
+        if bits==0{return None}
+        let (line,col)=((bits>>32) as u32,bits as u32);
+'''+src[b:]
+    src=src.replace('if current == Some(revision)', 'if k::ce_check_contract_revision(current.is_some(),current.unwrap_or("").as_bytes(),revision.as_bytes()).unwrap()')
+    a=src.index('    let (mut rest, mut keys')
+    b=src.index('impl<const DATA',a)
+    return src[:a]+'''    let mut keys=vec![0;address.len()*6+350];
+    let mut ends=vec![0;address.len()];
+    let mut id=[0];
+    let n=k::ce_inspect_keys(address.as_bytes(),&mut keys,&mut ends,&mut id).unwrap();
+    if n == -2 {return None}
+    let mut at=0;
+    let rows=ends[..usize::try_from(n).unwrap()].iter().map(|&end|{
+        let text=std::str::from_utf8(&keys[at..end as usize]).unwrap().to_string();
+        at=end as usize;
+        text
+    }).collect();
+    Some((rows,id[0].checked_sub(1).map(|v|v as u32)))
+}
+
+'''+src[b:]

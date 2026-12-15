@@ -7,9 +7,12 @@ src=P('mutant.lsrk')
 cases=re.split(r'(?=@export_abi\npub fn test_ce_)',replay.tests())
 files=['vendor/base/007/text.lsrk',group+'.lsrk']
 if group=='place': files.insert(1,'vendor/base/007/radix.lsrk')
-keys={'place':['place'], 'canonical':['image','canonical']}[group]
+if group=='development': files=P('join.list').read_text().splitlines()
+keys={'runtime':['history','release','mask','tree','arms','lifecycle'],'development':['decl','keys','source'],'place':['place'], 'canonical':['image','canonical']}[group]
 tests=[x for x in cases if any('fn test_ce_inspect_'+n in x for n in keys)]
 assert tests
-src.write_text(P(os.environ['CE_TYPES']).read_text()+'\n'+'\n'.join(P(p).read_text() for p in files)+'\n'+'\n'.join(tests))
+src.write_text(P(os.environ['CE_TYPES']).read_text()+'\n'+'\n'.join(re.sub(r'^from .*$','',P(p).read_text(),flags=re.M) for p in files)+'\n'+'\n'.join(tests))
+if group=='runtime':
+    src.write_text(src.read_text()+'\n'+P('development.lsrk').read_text().split('@export_abi')[0])
 subprocess.run([os.environ['LASER'],'build',src,'--lean','--target=wasm32','--dev','-o','test.wasm'],check=True)
 subprocess.run(['node',os.environ['CE_WASM'],'test.wasm'],check=True)
