@@ -17,8 +17,9 @@ Shipping Rust remains in place. A name in this index alone earns no coverage.
 **Current scope.** The bands group implements the entire private exclusion
 index. K allocates and drops the small list and sparse tree. The generated
 native session bridges Rust lifetimes. The handwritten adapter forwards
-operations and converts units, options and the one-segment Vec. Block frame
-scheduling, external style and graph services, and the remaining open groups still run in Rust.
+operations and converts units, options and the one-segment Vec. The [frame group](frame/README.md) schedules block phases,
+requests children and accounts for each poll. Rust still holds the
+borrowed style, tree, graph and callback objects.
 The native bridge also drives the K margin-trim resolver. The [geometry group](geometry/README.md)
 now also owns 21 pure operations across geometry.rs and logical.rs,
 including the child constraint transform, margin and style predicates,
@@ -45,23 +46,23 @@ with its diagnostic or name. No host callback implements a layout decision.
 | Rust item from the crate root | K counterpart | Owner and result |
 |---|---|---|
 | register_block | lb_register_block | Session installs the registry slot |
-| block_factory | lb_block_factory | Job acquires a full block slot |
-| block_factory_without_places | lb_block_factory_without_places | Job acquires a slot without lookahead |
-| block_factory_without_inline | lb_block_factory_without_inline | Job acquires a flow-only slot |
-| block_factory_with_measured_leaves | lb_block_factory_with_measured_leaves | Job acquires a measured slot |
-| block_factory_with_measured_leaves_and_alignment | lb_block_factory_with_measured_leaves_and_alignment | Job enables alignment |
-| block_factory_with_measured_leaves_and_alignment_exporting_oof | lb_block_factory_with_measured_leaves_and_alignment_exporting_oof | Job enables alignment and forwards all out-of-flow children |
+| block_factory | lb_block_factory, choice 1 | Job acquires a full block slot |
+| block_factory_without_places | lb_block_factory, choice 2 | Job acquires a slot without lookahead |
+| block_factory_without_inline | lb_block_factory, choice 3 | Job acquires a flow-only slot |
+| block_factory_with_measured_leaves | lb_block_factory, choice 4 | Job acquires a measured slot |
+| block_factory_with_measured_leaves_and_alignment | lb_block_factory, choice 5 | Job enables alignment |
+| block_factory_with_measured_leaves_and_alignment_exporting_oof | lb_block_factory, choice 6 | Job enables alignment and forwards all out-of-flow children |
 | BandResolver | LbBandRequest, lb_resolve_bands | Plan selects the exclusion service, caller owns segment output |
 | BlockFrame | LbBlockFrame | Job checks generation and lends the flow slot |
 | BlockFrame::new | lb_block_frame_new | Frame owns measured flow and text cursor |
-| BlockFrame::without_places | lb_block_frame_without_places | Frame refuses an unlinked place |
-| BlockFrame::without_inline | lb_block_frame_without_inline | Frame refuses an unlinked paragraph |
-| BlockFrame::with_paragraph_clamping | lb_block_frame_with_paragraph_clamping | Frame selects clamped entry |
-| BlockFrame::with_font_services | lb_block_frame_with_font_services | Frame retains the service slot |
-| BlockFrame::omitting | lb_block_frame_omitting | Development frame stores one rule |
-| BlockFrame::with_block_alignment | lb_block_frame_with_block_alignment | Frame sets policy |
-| BlockFrame::with_inline_policies | lb_block_frame_with_inline_policies | Frame holds band and balance policies |
-| BlockFrame as SolverFrame | lb_block_frame_prepare_for_pool, lb_block_frame_recycle, lb_block_frame_allows_cold_inline_dispatch, lb_block_frame_finished_children, lb_block_frame_resume, lb_block_frame_try_answer_inline, lb_block_frame_try_answer_cold_inline, lb_block_frame_step | Job lends one frame and budget, receives an action or a retained answer |
+| BlockFrame::without_places | lb_block_factory, choice 2 | Frame refuses an unlinked place |
+| BlockFrame::without_inline | lb_block_factory, choice 3 | Frame refuses an unlinked paragraph |
+| BlockFrame::with_paragraph_clamping | lb_block_frame_recycle, configuration 4 | Frame selects clamped entry |
+| BlockFrame::with_font_services | lb_block_frame_recycle, configuration 4 | Frame retains the service slot |
+| BlockFrame::omitting | lb_block_frame_recycle, configuration 4 | Development frame stores one rule |
+| BlockFrame::with_block_alignment | lb_block_factory, choice 5 | Frame sets policy |
+| BlockFrame::with_inline_policies | lb_block_frame_recycle, configuration 4 | Frame holds band and balance policies |
+| BlockFrame as SolverFrame | lb_block_frame_recycle, lb_measured_step, lb_block_frame_step, lb_fr_reply, lb_fr_account, lb_fr_drop | Job lends one frame and budget, receives an action or a retained answer |
 | BlockRule (Clone, Copy, Debug, PartialEq, Eq) | LbBlockRule(tag, place) | Copy active fields by value, compare and display by variant |
 | sides | lb_sides | Caller receives resolved TRBL sides or a unit diagnostic |
 | positioned, is_inline, solver, requests_alignment | lb_positioned, lb_is_inline, lb_solver, lb_requests_alignment | Read-only style queries |

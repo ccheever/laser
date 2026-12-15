@@ -134,3 +134,39 @@ fn frame_start_and_child_walk(){
         if mode.is_vertical(){ftrace(&row,&[])}else{ftrace(&row,&[action,d])}
     }
 }
+
+#[test]
+fn different_column_rules_and_unused_question_fields(){
+    for tag in [0,1]{
+        let mut p=ConstraintSpace::default();
+        p.percent_basis[1]=Some(U::from_raw(71));
+        for rules in [BreakRules(0),BreakRules::COLUMN_CONTENT,BreakRules(2)]{
+            p.fragmentainer=Some(Fragmentainer{break_rules:rules,available_block:U::MAX});
+            let k=if tag==0{QuestionKind::Layout(p)}else{QuestionKind::Measure(p)};
+            let f=MeasuredBlockFrame::new(&k);
+            f.child_percent_basis();
+            // Inactive intrinsic slots must not escape a reused input buffer.
+            ftrace(&[1,tag,1,71,1,1],&[qtag(&f.kind),f.measured as u32]);
+        }
+    }
+    for size in [i32::MIN,-1,0,1,i32::MAX]{
+        let v=U::from_raw(size);
+        ftrace(&[26,4,fw(v),fw(v)],&[1]);
+    }
+}
+
+#[test]
+fn fixed_answer_and_keyword_preflight(){
+    for x in [i32::MIN,-1,0,1,1024,i32::MAX]{
+        for y in [i32::MIN,-1,0,1,448,i32::MAX]{
+            let _=LeafMetrics::fixed([U::from_raw(x),U::from_raw(y)]);
+        }
+    }
+    for display in [Display::Contents,Display::Block,Display::Grid,Display::InlineFlex]{
+        for k in [SizeKeyword::MinContent,SizeKeyword::MaxContent,SizeKeyword::FitContent,SizeKeyword::Stretch,SizeKeyword::Content]{
+            let mut s=BoxStyle{display,..Default::default()};
+            s.size[0]=LengthValue::Keyword(k);
+            let _=s.layout_refusal("",&TextStyle::default());
+        }
+    }
+}

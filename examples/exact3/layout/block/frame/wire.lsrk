@@ -50,6 +50,20 @@ fn lb_fr_action(r: Slice[u32],edit d: Slice[u32]) -> bool:
 		d[1]=3
 		if d[0]!=0 and r[3]!=0: d[1]=1
 		d[2]=lb_ru_bit(v: r[3]!=0 and d[0]==0)
+	else if op==34:
+		let m=la_leaf_metrics_fixed(LaUnitPair(first: as_i32(r[1]),second: as_i32(r[2])))
+		d[0]=as_u32(m.size.first)
+		d[1]=as_u32(m.size.second)
+		d[2]=lb_ru_bit(v: m.has_natural_size)
+		d[3]=as_u32(m.inline_sizes.min_content)
+		d[4]=as_u32(m.inline_sizes.max_content)
+		d[5]=as_u32(m.block_sizes.min_content)
+		d[6]=as_u32(m.block_sizes.max_content)
+		d[7]=lb_ru_bit(v: m.has_ratio)
+		d[8]=lb_ru_bit(v: m.baseline.present)
+	else if op==35:
+		let v=la_host_length(tag: LA_LENGTH_VALUE_KEYWORD,word: r[2])
+		d[0]=lb_ru_bit(v: la_tree_keyword_refusal(v:,all: r[1]==LA_DISPLAY_CONTENTS)==0)
 	else: return false
 	return true
 

@@ -9,6 +9,9 @@ def wrap(s,name,before,after,anchor="",indent=4):
     j=s.index("\n"+" "*indent+"}",i)
     return s[:i]+before+"let result=(||{"+s[i:j]+"})();"+after+"result"+s[j:]
 def install(work,record,extra=False):
+    import os,runpy
+    if record or os.environ.get("LB_FRAME_DEPS")=="1":
+        runpy.run_path(str(here/"dependency.py"))["install_dependency"](work,record)
     p=work/"layout/block/src/lib.rs"
     s=p.read_text()
     if record:
@@ -59,6 +62,47 @@ def install(work,record,extra=False):
             let budget_row=[28,steps-1,before,budget.remaining,matches!(result,FrameStep::Continue) as u32];""")
         s=one(s,"if !matches!(result, FrameStep::Continue) {","""ftrace(&budget_row,&[steps,(budget_row[3]==before) as u32,budget.remaining,(matches!(result,FrameStep::Continue)&&steps<64&&budget.remaining>0) as u32]);
             if !matches!(result, FrameStep::Continue) {""")
+        # Observe the actual callbacks and their branches. Do not fetch
+        # a second copy of a child span or its parent's key for the trace.
+        s=one(s,"let result = self.advance(ctx, budget, scan);","""let w=&budget.layout_work;
+            let mut counters=[29,w.scroll_rectangles,scroll_before,0,self.unused_overflow_folds,w.aligned_block_records,aligned_before,0,
+                w.exclusion_visits,0,self.exclusion_reported,w.positioned_place_reads,0];
+            let result = self.advance(ctx, budget, scan);
+            counters[3]=self.scroll_content().map_or(0,|s|s.visits());
+            counters[4]=self.unused_overflow_folds;counters[7]=self.aligned_records;counters[9]=self.exclusion_visits;counters[12]=self.place_reads;""")
+        s=one(s,"if before == budget.remaining {","""let w=&budget.layout_work;
+            if counters[2]!=counters[3] || counters[4]!=0 || counters[6]!=counters[7] || counters[9]!=counters[10] || counters[12]!=0{
+                ftrace(&counters,&[w.scroll_rectangles,w.aligned_block_records,w.exclusion_visits,self.exclusion_reported,w.positioned_place_reads]);
+            }
+            if before == budget.remaining {""")
+        s=one(s,"if logical::logical_size(writing, natural.size)[0] <= self.metrics.used(0, Z) {","""let size=logical::logical_size(writing,natural.size)[0];let used=self.metrics.used(0,Z);
+                let probe=[26,4,fw(size),fw(used)];
+                if size<=used{ftrace(&probe,&[1]);""")
+        s=one(s,"                self.phase = Phase::Children;\n            }\n            Phase::Children =>","""                ftrace(&probe,&[3]);self.phase = Phase::Children;
+            }
+            Phase::Children =>""")
+        s=one(s,"InlineStep::Done => self.phase = Phase::Children,","InlineStep::Done => {ftrace(&[26,6],&[3]);self.phase = Phase::Children},")
+        s=one(s,"InlineStep::Work(step) => {","InlineStep::Work(step) => {ftrace(&[26,6,0,0,1],&[2]);")
+        s=one(s,"if alignment.step(self) {\n                    self.after_flow(ctx);\n                }","""if alignment.step(self) {
+                    ftrace(&[26,9,0,0,0,1],&[4]);self.after_flow(ctx);
+                }else{ftrace(&[26,9],&[5])}""")
+        s=wrap(s,"after_flow","", """let n=self.extras.as_deref().map_or(0,|e|e.pending_oof.len());
+            let w=ctx.tree.style(ctx.node).writing.mode;ftrace(&[16,w as u32,n as u32],&[w.is_vertical() as u32,phase_code(self)]);""")
+        s=one(s,"if can_independent {\n                self.independent = true;","""if can_independent {
+                ftrace(&[33,1,1,1],&[1,1]);self.independent = true;""")
+        s=one(s,"self.independent = can_independent;","""self.independent = can_independent;
+        ftrace(&[33,1,can_independent as u32,init_row[16]],&[self.independent as u32,3,init_row[16]]);""")
+        s=wrap(s,"prepare_for_pool","let held=self.held.is_some();","ftrace(&[27,0,held as u32],&[result as u32]);","impl SolverFrame for MeasuredBlockFrame")
+        s=wrap(s,"recycle","let mut before=pool_row(self);before[0]=27;","let mut out=pool_row(self);out[1]=result as u32;ftrace(&before,&out[1..]);","impl SolverFrame for MeasuredBlockFrame")
+        s=wrap(s,"allows_cold_inline_dispatch","","ftrace(&[27,2,omitted_code(self)],&[result as u32]);","impl SolverFrame for MeasuredBlockFrame")
+        s=one(s,"if self.independent {\n            run.keep();\n        }","""if self.independent {
+            run.keep();ftrace(&[27,3,1],&[1]);
+        }else{ftrace(&[27,3],&[])}""")
+        s=one(s,"let metrics = if column_content {","let admit=admission(&self.space,s);let metrics = if column_content {")
+        s=one(s,"let Available::Definite(width) = self.space.available[0] else {","let Available::Definite(width) = self.space.available[0] else {ftrace(&admit,&[3]);")
+        s=one(s,"Ok(Metrics::column_content(width))","ftrace(&admit,&[4]);Ok(Metrics::column_content(width))")
+        s=one(s,"Metrics::new(s, &self.space, ctx.tree.calc_table())","ftrace(&admit,&[2]);Metrics::new(s, &self.space, ctx.tree.calc_table())")
+        s=one(s,"// CSS Display 3 §2.6:", "ftrace(&admission(&self.space,s),&[1]); // CSS Display 3 §2.6:")
         s+=read("record")
         if extra:s+=read("extra")
     else:

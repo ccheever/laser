@@ -24,3 +24,8 @@ fn trace_advance(r:&[u32],f:&MeasuredBlockFrame){
         ftrace(r,&[13,rest as u32,(rest==0) as u32])
     }
 }
+fn pool_row(f:&MeasuredBlockFrame)->[u32;10]{
+    [27,1,f.justify.is_some() as u32,f.export_all_oof as u32,f.shape_bands.is_some() as u32,
+        f.inline.is_some() as u32,f.follows.is_some() as u32,f.font_services.is_some() as u32,
+        f.child.is_some() as u32,omitted_code(f)]
+}
