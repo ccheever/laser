@@ -1,2 +1,2 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-store/memory/src/lib.rs,307,untouched,,,Interface mapped
+store/memory/src/lib.rs,307,partial,registry.lsrk reads.lsrk writes.lsrk,Lean,Registry implemented pending oracle
