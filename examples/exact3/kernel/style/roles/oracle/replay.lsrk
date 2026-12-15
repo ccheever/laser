@@ -123,3 +123,16 @@ fn test_ks_roles_buffers() -> bool:
 @export_abi
 fn test_ks_literal_rejects_invalid_prefix() -> bool:
 	return ks_platform_literal(text: b"\xff-exact-platform-color(red)",start: 0)==0
+
+@export_abi
+fn test_ks_report_short_output() -> bool:
+	var old: FixedArray[u64,1]=fixed_new()
+	var entry: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	old[0]=0xffffffffffffffff
+	entry[0]=123
+	dst[0]=456
+	let short=ks_reports(old: old.as_slice(),changes: entry.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))
+	if short!=0x100000001 or dst[0]!=456: return false
+	let exact=ks_reports(old: old.as_slice(),changes: entry.as_slice(),edit dst: dst.as_mut_slice())
+	return exact==short and dst[0]==entry[0]

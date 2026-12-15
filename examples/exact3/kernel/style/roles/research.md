@@ -43,3 +43,33 @@ the literal scanner. The extra focused replay now has 27 passing
 tests on native O3, ASan with UBSan, Pilot and Node Wasm. The
 standalone run started with 26 and the combined root run gets
 the new guard. See mutation-survivors.tsv for equivalent cases.
+
+[observed] A report output probe passes a missing old key and
+supplies an empty destination, then retries with exactly one word.
+It catches the removed guard on old keys and the two writes past
+the end. All 28 focused tests passed on all four builds. This is
+the second additional probe since the standalone run began.
+
+The source-only build with neither Exact3 tree variable set
+gave identical joined K, native archive (846,864 bytes) and
+production Wasm (892,245 bytes). The base validator rejected a
+one-byte change to ascii.lsrk in a disposable copy. Repository
+checks passed 22 tests, issue format and 1,668 references in
+271 LLP documents.
+
+[observed] The last sweep per unit seeded 160 faults. The unchanged
+controls passed and the replays rejected 149 immediately. Seven
+more failed after the added tests. Four were equivalent. The earlier
+role pass before the input guards is recorded separately above.
+Its absent-row case is also in mutation-survivors.tsv. No sweep
+timed out. The report delta test now distinguishes deletion of the
+only key. All 37 seeded group mutations failed in the full check.
+
+[observed] The roles group check on 2f0700f0 compared
+14,504 fixed records and 41,000,000 generated inputs across entries.
+All 573 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 37 seeded changes
+and distinguished all 113 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 3,439 approved and 1,397 residual
+sites. Wasm had 3,439 approved and 1,397 residual sites.
