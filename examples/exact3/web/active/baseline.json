@@ -1,0 +1,139 @@
+{
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-name=exact_markdown --crate-type=rlib $RUST_TREE/markdown/src/lib.rs -o $TMPDIR/libexact_markdown.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O $TMPDIR/reader.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -o $TMPDIR/reader",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reader",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/reader parse",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/webactive.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $TMPDIR/webactive.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebactive.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 --wasm-shim oracle/adapter/reader.c --wasm-opt-size -o $TMPDIR/webactive.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/reader.mjs $TMPDIR/webactive.wasm oracle/parse.tsv",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/bench.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -L $TMPDIR -l static=webactive -o $TMPDIR/bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/bench",
+      "exit": 0
+    }
+  ],
+  "failures": [],
+  "mode": "bench",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": "006",
+  "webactive_native64": {
+    "approved": 1349,
+    "residual": 1896
+  },
+  "webactive_wasm32": {
+    "approved": 1349,
+    "residual": 1896
+  },
+  "wasm_vectors": 91,
+  "workload": "reader prepare 14000 resizes",
+  "columns": "rust_ns k_ns rust_control_ns checksum",
+  "samples": [
+    [
+      552792,
+      328667,
+      387375,
+      0
+    ],
+    [
+      469334,
+      445833,
+      323958,
+      0
+    ],
+    [
+      323875,
+      348708,
+      474625,
+      0
+    ],
+    [
+      492375,
+      326541,
+      362459,
+      0
+    ],
+    [
+      378916,
+      402750,
+      433666,
+      0
+    ],
+    [
+      397625,
+      341625,
+      501458,
+      0
+    ],
+    [
+      528875,
+      320541,
+      467000,
+      0
+    ],
+    [
+      361917,
+      403333,
+      388875,
+      0
+    ],
+    [
+      336792,
+      410625,
+      412083,
+      0
+    ],
+    [
+      338833,
+      616958,
+      316833,
+      0
+    ],
+    [
+      340667,
+      758250,
+      343083,
+      0
+    ]
+  ],
+  "bytes_per_buffer": 16384
+}

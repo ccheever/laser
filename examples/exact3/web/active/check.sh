@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# ASan redzones around the maximum Markdown replay need a larger test stack.
+ulimit -S -s 32768
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 export TMPDIR="$CARGO_TARGET_DIR/web_active"

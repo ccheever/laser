@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
@@ -19,6 +19,10 @@
       "exit": 0
     },
     {
+      "command": "$TMPDIR/reader parse",
+      "exit": 0
+    },
+    {
       "command": "$LASER verify $TMPDIR/webactive.lsrk --target=native64 --lean --json",
       "exit": 0
     },
@@ -31,15 +35,31 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 -o $TMPDIR/active.wasm",
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 --wasm-shim oracle/adapter/reader.c --wasm-opt-size -o $TMPDIR/webactive.wasm",
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/replay.lsrk --json",
+      "command": "node oracle/reader.mjs $TMPDIR/webactive.wasm oracle/parse.tsv",
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/replay.lsrk --json",
+      "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/fuzz.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -L $TMPDIR -l static=webactive -o $TMPDIR/fuzz",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/fuzz",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/readertest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/readertest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/readertest.lsrk --pilot-fuel 200000000 --json",
       "exit": 1
     }
   ],
@@ -47,19 +67,25 @@
   "mode": "check",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "native64": {
-    "approved": 3,
-    "residual": 0
+  "base": "006",
+  "webactive_native64": {
+    "approved": 1349,
+    "residual": 1896
   },
-  "wasm32": {
-    "approved": 3,
-    "residual": 0
+  "webactive_wasm32": {
+    "approved": 1349,
+    "residual": 1896
   },
-  "three_arm": {
+  "wasm_vectors": 91,
+  "generated_accepted_refused": [
+    550073,
+    449927
+  ],
+  "reader_three_arm": {
     "ok": true,
-    "passed": 20,
+    "passed": 112,
     "failed": 0,
-    "pilot_fuel": 5000000,
+    "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
     "arms": [
       "native-o3",
@@ -67,9 +93,18 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 55452.649
+    "elapsed_ms": 15519.102
   },
-  "tests": 20,
-  "mutations": 1,
+  "reader_tests": 112,
+  "mutations": [
+    [
+      "size>16384",
+      "size>=16384"
+    ],
+    [
+      "let weight=(flags&1)*700",
+      "let weight=(flags&1)*701"
+    ]
+  ],
   "complete": true
 }

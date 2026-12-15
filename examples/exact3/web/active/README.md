@@ -34,3 +34,9 @@ Run `./check.sh` with RUST_TREE set to the pinned workspace and the tools,
 cache and target directories from the lane environment. Use `./check.sh bench`
 for the paired baseline. Scaffolding at interface freeze is zero lines.
 Reader harness at first replay is 21 lines of Rust and 91 lines of Python. No adapter yet.
+
+The reader joins the files in order through live_reader.lsrk. The adapter
+provides pinned instance buffers. Its three exported pointers and lengths
+are valid until the next call that mutates that buffer. A refused prepare
+keeps the old input. A refused parse resets size to zero. The word workspace
+is a disposable borrow even on success. The standalone reader has no imports.

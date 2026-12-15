@@ -38,7 +38,9 @@ fn main(){
         let k_first=i%2==0;
         let (a,b)=(sample(k_first),sample(!k_first));
         assert_eq!(a.1,b.1);
+        let control=sample(false);
+        assert_eq!(a.1, control.1);
         let (r,k)=if k_first {(b,a)} else {(a,b)};
-        println!("{} {} {}",r.0,k.0,r.1);
+        println!("{} {} {} {}",r.0,k.0,control.0,r.1);
     }
 }

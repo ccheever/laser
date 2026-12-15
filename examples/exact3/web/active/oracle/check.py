@@ -52,34 +52,97 @@ pub fn test_web_active_prepare_{i}() -> bool:
 		if data[j]!=expected: return false
 	return true
 '''
+    tests+='''
+pub fn test_web_active_reader_edges() -> bool:
+	var dst: FixedArray[u8,12]=fixed_new()
+	var w: FixedArray[u32,8192]=fixed_new()
+	if web_active_reader_prepare(old: 13, size: 1, edit data: dst.as_mut_slice())!=-3: return false
+	if web_active_reader_prepare(old: 0, size: 13, edit data: dst.as_mut_slice())!=-1: return false
+	if web_active_reader_prepare(old: 12, size: 12, edit data: dst.as_mut_slice())!=12: return false
+	if web_active_reader_parse(text: b"x", edit w: w.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_active_reader_parse(text: b"x", edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(10))!=-1: return false
+	if web_active_reader_parse(text: b"x", edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(11))!=-1: return false
+	if web_active_reader_parse(text: b"x", edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	return web_active_reader_size(0)==0
+'''
+    for i,row in enumerate(Path('oracle/parse.tsv').read_text().splitlines()):
+        x,y=row.split(':')
+        n=-1 if y=='-' else len(y)//2
+        words=min(1048576,8192+len(x)*50)
+        tests+=f'''
+pub fn test_web_active_parse_{i}() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,{max(1,n,1024)}]=fixed_new()
+	var w: FixedArray[u32,{words}]=fixed_new()
+	let n=web_active_reader_parse(text: {lit(x)}, edit w: w.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if web_active_reader_size(n)!={max(0,n)}: return false
+'''
+        if n<0: tests+='\treturn n==-2 or n==-3\n'
+        else: tests+=f'\treturn n=={n} and dst.as_slice().eq_at(0,{lit(y)})\n'
     return tests
 
-def main():
-    if mode in ('record','check'): harvest()
-    shutil.copy('../types.lsrk',D)
-    src='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
-    unit=D/'webactive.lsrk'
+def lit(h):
+    return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
+
+def native(name):
+    shutil.copy('oracle/'+name+'.rs',D)
+    run('rustc','--edition=2021','-Awarnings','-O',D/(name+'.rs'),'--extern',
+        'exact_markdown='+str(D/'libexact_markdown.rlib'),'-L',D,'-l','static=webactive','-o',D/name)
+    return run(D/name)
+
+def build(src, name):
+    unit=D/(name+'.lsrk')
     unit.write_text(src)
-    if mode!='test':
-        for target in ['native64','wasm32']:
-            result=json.loads(run(L,'verify',unit,'--target='+target,'--lean','--json'))
-            assert result['ok'] and result['lean_certify_ok'] and result['verification_mode']=='lean4'
-            n=result['lean_approved_sites']
-            report[target]=dict(approved=n,residual=result['lean_total_sites']-n)
-        run(L,'build',unit,'--release','--lean','--emit-abi',D,'--static-lib',D/'libwebactive.a')
-        run(L,'build',unit,'--release','--lean','--target=wasm32','-o',D/'active.wasm')
-    tests=replay()
-    path=D/'replay.lsrk'
+    for target in ['native64','wasm32']:
+        result=json.loads(run(L,'verify',unit,'--target='+target,'--lean','--json'))
+        assert result['ok'] and result['lean_certify_ok'] and result['verification_mode']=='lean4'
+        n=result['lean_approved_sites']
+        report[name+'_'+target]=dict(approved=n,residual=result['lean_total_sites']-n)
+    run(L,'build',unit,'--release','--lean','--emit-abi',D,'--static-lib',D/('lib'+name+'.a'))
+    flags=['--wasm-shim','oracle/adapter/reader.c','--wasm-opt-size'] if name=='webactive' else []
+    run(L,'build',unit,'--release','--lean','--target=wasm32',*flags,'-o',D/(name+'.wasm'))
+
+def test(src, tests, name, faults):
+    path=D/(name+'test.lsrk')
     path.write_text(src+tests)
-    result=json.loads(run(L,'test',path,'--json'))
-    print(result)
-    report['three_arm']=result
-    report['tests']=tests.count('pub fn test_web_')
+    args=[L,'test',path,'--pilot-fuel','200000000','--json']
+    result=json.loads(run(*args))
+    print(str(result)[:300])
+    report[name+'_three_arm']=result
+    report[name+'_tests']=tests.count('pub fn test_web_')
+    if mode=='test': return
+    for old,new,case in faults:
+        assert src.count(old)==1,old
+        path.write_text(src.replace(old,new)+tests)
+        refused=run(*args,fail=True)
+        assert 'test_web_active_'+case in refused,refused[-1000:]
+        report.setdefault('mutations',[]).append([old,new])
+
+def main():
     if mode!='test':
-        path.write_text(src.replace('size>16384','size>=16384')+tests)
-        refused=run(L,'test',path,'--json',fail=True)
-        assert 'test_web_active_prepare_3' in refused
-        report['mutations']=1
+        harvest()
+        answers=run(D/'reader','parse')
+        assert answers==Path('oracle/parse.tsv').read_text()
+    snapshot=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
+    if mode!='test':
+        for f in Path('vendor/base').glob('*.lsrk'):
+            print(f,snapshot)
+            assert f.read_bytes()==(snapshot/f.name).read_bytes()
+        report['base']=snapshot.name
+    src='\n'.join(Path(p).read_text() for p in Path('order').read_text().splitlines() if p.startswith('vendor/') or p=='live_reader.lsrk')
+    if mode!='test':
+        build(src,'webactive')
+        report['wasm_vectors']=int(run('node','oracle/reader.mjs',D/'webactive.wasm','oracle/parse.tsv'))
+    if mode=='bench':
+        samples=native('bench')
+        print(samples)
+        report.update(workload='reader prepare 14000 resizes',columns='rust_ns k_ns rust_control_ns checksum',samples=[list(map(int,r.split())) for r in samples.splitlines()],bytes_per_buffer=16384)
+        Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
+    if mode!='test':
+        report['generated_accepted_refused']=list(map(int,native('fuzz').split()))
+    test(src,replay(),'reader',[('size>16384','size>=16384','prepare_3'),
+         ('let weight=(flags&1)*700','let weight=(flags&1)*701','parse_7')])
     report['complete']=True
 try:
     main()
