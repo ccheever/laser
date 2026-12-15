@@ -341,3 +341,23 @@ build passed 978 scheduler calls, 4,897 unit queries, 836 budget events,
 71 ranking calls, 185 dependency traversals, 20 trigger runs, 274
 resource checks and 1,065 argument lists. The standalone probe skips
 the Rust overlays. The root check also builds and runs those overlays.
+
+## Joined replay of package ownership and registry selection
+
+The 15:54 UTC merge on December 15 retained 49a000de2. For overlapping
+runs use an isolated copy of the input tree for the new check. The copy
+here included the lookup and registry changes through efceb2ede. All
+163 input files matched the committed tree before collecting evidence.
+The three-group graph had 444 approvals and 412 residual sites on each
+target. Its Wasm replay added 486 directory and file queries. The process
+check reproduced all 265 answers on Linux and detected all three named
+changes. Its 12 replay batches passed in each mode. The scheduler ran
+78 batches per arm on 776 distinct inputs, with 1,955 Wasm observations
+including repetitions. Interleavings vary between runs.
+
+The native graph passed 16 original cases plus two contracts, with 506
+admission and 45 dependency calls. Both bypasses failed their intended
+tests. The group run passed 1,127 batches per mode and the separate
+registry selection test. Disabling price events failed the latter case.
+No dependent exists at the pin. The two stock failures recorded in
+units/oracle/stock-failures.log still prevent any clean suite claim.
