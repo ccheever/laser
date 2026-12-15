@@ -1,0 +1,44 @@
+# Game host port study
+
+[observed] Placement guarded by the last valid numerator needs no u128.
+The early exits also handle maximum elapsed time and future input. The first
+two tests agreed on three native arms and Wasm, Lean approved 7 of 14 sites
+including tests. Returning offset one on future input failed both.
+
+The placement baseline uses oracle/measure.py with a shared release binary
+and a seeded two-million-call loop including input generation, folding and
+the generated ABI on the K path. Rust uses the unmodified optimized crate.
+The third run per round repeats Rust. RSS is process high water from GNU
+time. Neither kernel allocates. The first slice returned 5048506876636301777
+on every run. Paired median K time was 15.12% slower, ordered changes
+3 through 9 span −2.77% to +21.63%. Rust control median −3.77%.
+These shared-host samples cannot establish parity.
+
+```
+round,Rust ns,K ns,control ns,Rust KiB,K KiB,control KiB
+0,16149091,19771136,15539819,1920,1920,1920
+1,20085040,18132164,15684322,1920,1920,1920
+2,15228520,18522964,17656825,2048,2048,2048
+3,15103162,18267340,15502288,2048,1920,2048
+4,18467690,17955430,15402960,1920,2048,2048
+5,15263195,18905107,15613248,1920,1920,1920
+6,16930881,17879126,15068447,2048,2048,2048
+7,15678070,18138356,15681116,1920,2048,2048
+8,16029615,18306945,15338607,2048,1920,1920
+9,15462653,17800667,15361622,2048,2048,2048
+10,19138800,17783415,15616324,1920,2048,1920
+```
+
+## Rendering
+
+[observed] The first differential run failed at seed 456, case 0.
+Screen x returned bits 1063217661 instead of 1063217662. The emitted
+C multiplied the normalized coordinate by a double literal. Binding
+half, bias and thresholds to f32 fixed the mismatch. The same 10000
+cases passed. Lean initially reported "function 15 failed Lean cutpoint
+check, function 19 failed Lean cutpoint check" for gh_get and its caller.
+Binding the table count before the loop fixed it. The 10-test build
+approved 116/164 sites and retained 48 checks. The K table uses five
+words per row in fixed storage. An undersized destination refuses
+before writing. The open plan preserves the two attempts without
+requiring a callable value. Platform opening remains external.
