@@ -269,3 +269,16 @@ The [second anchor series](oracle/anchors.json) passed 20/20 in each
 configuration. These repeats used the binaries from the final default
 test run. The full-suite failures remain in evidence.json and the
 combined command returns nonzero.
+
+## Steer audit
+
+A fresh merge brought the compiler sources and additional game/core
+and Metal modules. The joined program passed laser check on 9d7587d8.
+There were no undeclared or duplicate names, signed 64-bit slices,
+exported arenas, large local frames or f32 literal arithmetic chains.
+The one ten-byte implementation array holds decimal digits. The
+game/host equality routine checks lengths before using a slice needle.
+The dynamic-needle regression changes the middle byte of a local
+array after checking a match and a length mismatch. This distinguishes
+the pre-Update-2 empty-needle compiler behavior. The EXAW comparison
+uses a literal with an explicit short-input guard.

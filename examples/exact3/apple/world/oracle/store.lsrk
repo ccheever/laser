@@ -90,3 +90,14 @@ pub fn test_aw_store_finished() -> bool:
 	var short: FixedArray[u8, 24]=fixed_new()
 	if aw_suffix(slot: 0, lock_file: true, partial: false, edit dst: short.as_mut_slice())!=0: return false
 	return aw_failure_case(code: 14, expected: b"the world's save directory dir is already locked by another session for world; fix: close the existing session before mounting world again")
+
+pub fn test_aw_dynamic_needle() -> bool:
+	facets fuel
+	var probe: FixedArray[u8, 3]=fixed_new()
+	probe[0]=97
+	probe[1]=98
+	probe[2]=99
+	if not aw_equal(a: b"abc", b: probe.as_slice()): return false
+	if aw_equal(a: b"ab", b: probe.as_slice()): return false
+	probe[1]=0
+	return not aw_equal(a: b"abc", b: probe.as_slice())

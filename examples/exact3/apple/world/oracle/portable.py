@@ -3,14 +3,20 @@ import re,shutil,hashlib,os
 
 def vendored():
     recorded={}
+    snapshots=sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+    latest=snapshots[-1].name
     for f in sorted(Path('vendor').rglob('*.lsrk')):
         relative=f.relative_to('vendor')
         if relative.parts[0]=='base':
-            relative=Path('base/snapshot/006')/relative.relative_to('base')
+            name=relative.relative_to('base')
+            matches=[p.name for p in snapshots if (p/name).is_file() and (p/name).read_bytes()==f.read_bytes()]
+            print(f,'matches base snapshots',matches,flush=True)
+            assert latest in matches, (f,'refresh from snapshot',latest)
+            relative=Path('base/snapshot')/latest/name
         src=Path('../..')/relative
         assert f.read_bytes()==src.read_bytes(),f
         recorded[str(f)]=hashlib.sha256(f.read_bytes()).hexdigest()
-    return dict(files=len(recorded),base='006',sha256=hashlib.sha256(str(recorded).encode()).hexdigest())
+    return dict(files=len(recorded),base=latest,sha256=hashlib.sha256(str(recorded).encode()).hexdigest())
 
 def wasm(work,run,laser):
     tests=re.findall(r'^pub fn (test_aw_\w+)\(', (work/'suite.lsrk').read_text(),re.M)
