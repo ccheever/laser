@@ -102,3 +102,16 @@ pub fn test_cp_paint_anim_guards() -> bool:
 	if ids[4]!=4 or ids[5]!=CP_PAINT_MISSING: return false
 	if not cp_paint_read_anim(edit inputs: ids.as_mut_slice(), id: 5, exit: true, owned: true): return false
 	return ids[4]==CP_PAINT_MISSING and ids[5]==5
+
+@export_abi
+pub fn test_cp_paint_anim_short_stop() -> bool:
+	var data: FixedArray[u8,25]=fixed_new()
+	data[4]=2
+	if cp_paint_stop(data: data.as_slice().take(8), start: 0)!=0: return false
+	if cp_paint_stop(data: data.as_slice().take(9), start: 0)!=9: return false
+	data[4]=0
+	data[17]=2
+	// A refused first stop must not resume at the start of the entry.
+	if cp_paint_anim_entry(data: data.as_slice(), start: 0)!=0: return false
+	if cp_anim_list_is_exit(b"\x01\x00"): return false
+	return not cp_anim_list_equal(a: b"\x01\x00", b: b"\x01\x00")

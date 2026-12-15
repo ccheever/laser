@@ -61,8 +61,8 @@ def probe(root, work, rust, log, paths, flags, vectors, run, evidence):
     evidence.append(dict(command="./adapter_vectors",exit=0,vectors=len(normal.stdout.splitlines()),calls=calls))
     for name in sorted(calls):
         proc,trace=harvest(name)
-        if trace[name] or (not proc.returncode and proc.stdout==vectors and trace==calls):
+        if trace[name] or (not proc.returncode and proc.stdout==vectors):
             raise ValueError("undetected bypass "+name)
-        reason="abort" if proc.returncode else "vectors" if proc.stdout!=vectors else "trace"
+        reason="abort" if proc.returncode else "vectors"
         evidence.append(dict(command=f"CP_SKIP={name} ./adapter_vectors",exit=proc.returncode,
                              refused=True,detected_by=reason))
