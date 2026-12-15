@@ -242,7 +242,7 @@ pub fn test_gs_import() -> bool:
 
 `"$LASER" test app.lsrk` passes all three arms. Both `"$LASER" build app.lsrk --target=wasm32 --release --lean -o x.wasm` and `"$LASER" verify app.lsrk --target=native64 --lean` give `--target requires a standalone K or Beam source file`. Keep the standalone target checks and Wasm suite. A module graph taking the same explicit targets would remove the second build form.
 
-## Wasm checked products
+### Wasm checked products
 
 In src/column_stats.rs, written bytes use saturating_mul. Reproduced on dc92ac9b using `"$LASER" build mul.lsrk --target=wasm32 --release --lean -o mul.wasm`.
 
@@ -261,6 +261,8 @@ clang: error: linker command failed with exit code 1 (use -v to see invocation)
 ```
 
 A wrapping product after the overflow guard gave the same link failure in the store. I wanted a direct saturating multiply. K now multiplies two pairs of 32-bit limbs after checking the high halves. The first seeded high-product mutation survived because half the test widths never exceeded 64 and the rest were also small. Seven more inputs now include 2^32 times 2^32, a saturating subpage count and a binary32 midpoint plus or minus one. The mutation fails with them.
+
+On 2f0700f0 the same command with just `return a*b` in the body builds a 1,061-byte Wasm module. The guard above still gives `wasm-ld: error: … undefined symbol: __multi3` followed by `clang: error: linker command failed with exit code 1`. Replacing only the last line with `return a*%b` also fails. A second probe using the guarded product in gs_stats_product passed the four statistics entries on optimized native, ASan/UBSan and Pilot and failed the Wasm link with the same symbol. The store keeps its limb implementation for saturation and checked occupancy. The wanted operation is a product and an overflow bit, including a distinct success at u64::MAX.
 
 ## Dynamic page pool on Wasm
 
