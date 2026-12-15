@@ -191,8 +191,8 @@ and unique anchor fixtures. It replays the original inputs and mutated
 CSS through the HTML and CSS writers. The verdict itself remains Rust.
 
 The seven paired samples in baseline.json have median elapsed times
-of 105.95 ms for Rust and 44.60 ms for K. Both median peak RSS values
-were 19,200 KiB. These are process measurements on a busy machine.
+of 110.97 ms for Rust and 59.00 ms for K. Both median peak RSS values
+were 20,736 KiB. These are process measurements on a busy machine.
 They apply only to the 80,000-call escape workload.
 
 The dial tests themselves only call Contract. Their seven input plans
