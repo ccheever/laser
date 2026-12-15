@@ -222,6 +222,11 @@ def replay(rows):
             if int(value)>>32==7 and (int.from_bytes(bytes.fromhex(expected),'little')&0x7fffffffffffffff)>0x7ff0000000000000:
                 pre+='if (dst.as_slice().read_u64_le(0)&0x7fffffffffffffff)<=0x7ff0000000000000: return false\n\t'
             elif expected: pre+=f'if not gr_eq(a:dst.as_slice().take({len(expected)//2}),b:{literal(expected)}): return false\n\t'
+            if int(value)>>32==4:
+                # Text output fits exactly in its own length and not in one less.
+                n=int(value)&0xffffffff
+                pre+=f'if kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice().take_mut({n}))!=r: return false\n\t'
+                if n>0: pre+=f'if kh_prop_value(id:p.read_u32_le(0),p:p.tail(4),edit dst:dst.as_mut_slice().take_mut({n-1}))==r: return false\n\t'
             call="r"
         elif tag=="members":
             pre=f'let s={literal(data)}\n\tlet exp={literal(expected)}\n\tvar dst: FixedArray[u32,192]=fixed_new()\n\t'+"""let n=kh_runtime_family_members(s:,edit dst:dst.as_mut_slice())
@@ -292,6 +297,8 @@ def replay(rows):
         elif tag in ("head","inactive","tabs","covered"):
             mode=("head","inactive","tabs","covered").index(tag)
             pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
+            # The same transcript one reply at a time resumes from saved steps.
+            pre+=f'var q2: FixedArray[u32,320]=fixed_new()\n\tvar again: FixedArray[u32,32]=fixed_new()\n\tif kh_resubmit(mode:{mode},p:,edit q:q2.as_mut_slice(),edit dst:again.as_mut_slice())!=result: return false\n\tfor i in 0..<16:\n\t\tif again[i]!=slots[i]: return false\n\t'
             exp=bytes.fromhex(expected)
             def word():
                 nonlocal exp
@@ -431,6 +438,9 @@ def replay(rows):
             n=len(expected)//8
             ids=[int.from_bytes(bytes.fromhex(expected[j:j+8]),"little") for j in range(0,len(expected),8)]
             pre=f'let p={literal(data)}\n\tvar dst: FixedArray[u32,64]=fixed_new()\n\tif kh_panel_sites(p:,edit dst:dst.as_mut_slice())!={n}: return false\n\t'
+            # Exactly n slots hold the sites; one fewer is refused.
+            pre+=f'if kh_panel_sites(p:,edit dst:dst.as_mut_slice().take_mut({n}))!={n}: return false\n\t'
+            if n>0: pre+=f'if kh_panel_sites(p:,edit dst:dst.as_mut_slice().take_mut({n-1}))!=KH_NO: return false\n\t'
             for j,x in enumerate(ids):
                 pre+=f'if dst[{j}]!={x}: return false\n\t'
             pre+=f'if kh_bound_prop(p:,prop:21)!={str(int(value)>1).lower()}: return false\n\t'

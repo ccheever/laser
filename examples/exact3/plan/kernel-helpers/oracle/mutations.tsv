@@ -159,3 +159,8 @@ pins:31	if next>4294967295:	if false:
 mode_limit	or as_u32(result)==KH_NO:	or false:
 scan:10	s.len>d.len or s.len+2>j.len/12	s.len>=d.len or s.len+2>j.len/12
 structure:8	var arg=at+1	var arg=at+5
+shape	num[0]>65535: break	num[0]>65534: break
+color,role	if accent and not web: continue	if false: continue
+inactive,covered	path=ck[20]	path=ck[19]
+tabs	used0=ck[25]	used0=0
+head	top=dst[19]	top=dst[20]

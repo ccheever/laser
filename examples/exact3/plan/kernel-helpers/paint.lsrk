@@ -115,7 +115,7 @@ pub fn kh_atom_face_paint(p,key,saved,s,reply: Slice[u8], tuple, column, mode: u
 	if not resumed:
 		if not base_accept(s): return as_u64(gr_put(edit dst:,p:0,s:))
 		var doc=gr_doc()
-		let root=gr_json(s:,edit j:,edit d:,edit doc:)
+		let root=kh_json(s:,edit j:,edit d:,edit doc:)
 		if root==0 or j[root]!=2: return as_u64(gr_put(edit dst:,p:0,s:))
 		j[1]=root
 		j[2]=j[root+2]
@@ -167,7 +167,7 @@ pub fn kh_atom_face_paint(p,key,saved,s,reply: Slice[u8], tuple, column, mode: u
 pub fn kh_syntax(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var doc=gr_doc()
-	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	let root=kh_json(s:,edit j:,edit d:,edit doc:)
 	if root!=0 or doc.syntax==0: return 0
 	var tmp: FixedArray[u8,256]=fixed_new()
 	let n=gr_syntax_error(doc:,edit dst:tmp.as_mut_slice())

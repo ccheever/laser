@@ -246,6 +246,22 @@ pub fn run() {
             stock::bridge::icon_of(typed, icon).map(|v| (v.path, v.even_odd)),
             bridge::icon_of(typed, icon).map(|v| (v.path, v.even_odd))
         );
+        // A type token's shape: optional style and weight, a size word and
+        // the Debug spelling of the family.
+        let weight = r.pick(&["", "italic ", "400 ", "65535 ", "65536 ", "+400 ", "italic 700 ", "700 italic "]);
+        let size = r.pick(&["12px", "1.5rem", "2em", "-exact-body", "-EXACT-x/2", "-apple-system-body", "12px/1.5", "px", "12pt"]);
+        let family = format!("{word}{space}{}", r.pick(&["A", "\"B\"", "C\\D", "\u{7f}\u{a0}", "\u{ad}x", ""]));
+        let token = format!("{weight}{size} {family}");
+        let mut builder = PlanBuilder::new(SCHEMA_DIGEST, 1);
+        builder.theme_token("t", "", &token, 5, &[]);
+        builder.node(0, None, None, 0, &[], &[], None);
+        let themed = builder.plan();
+        compare!(
+            shape,
+            &token,
+            stock::design::shape(themed),
+            design::shape(themed)
+        );
         let col = format!("#{:06x}", r.next() % 0x1000000);
         let rgb = format!("rgb({}, {}, {})", x % 257, x / 257 % 256, x / 65536);
         let c = r.pick(&[
@@ -263,6 +279,10 @@ pub fn run() {
             "color(--rec709 0.1 0.2 0.3)",
             "color(--missing 0 0 1)",
             "var(--exact-separator)",
+            "var(--exact-accent, Canvas)",
+            "var(--exact-accent, -exact-label)",
+            "var(--exact-accent, var(--exact-linktext))",
+            "var(--exact-accent, AccentColor)",
         ]);
         let color = match i % 4 {
             0 => format!("light-dark({c},{space}{col})"),

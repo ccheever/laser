@@ -107,6 +107,10 @@ pub fn all() {
         "transparent",
         "red",
         "bad",
+        "var(--exact-accent, Canvas)",
+        "var(--exact-accent, -exact-label)",
+        "var(--exact-accent, var(--exact-linktext))",
+        "-exact-label",
     ] {
         let (tag, a, b) = match role_colour(s) {
             Some(C::Fixed(c)) => (1, c.0, 0),

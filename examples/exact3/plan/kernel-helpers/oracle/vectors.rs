@@ -633,17 +633,30 @@ fn decoration_cases() {
         "var(--exact-separator)",
         "VAR(--exact-separator, inherit)",
         "var(--exact-accent, var(--exact-linktext))",
+        // The accent fallback admits only web roles (audit m8).
+        "var(--exact-accent, Canvas)",
+        "var(--exact-accent, -exact-label)",
+        "var(--exact-accent, var(--exact-label))",
+        "var(--exact-accent, AccentColor)",
         "red",
         "rgb(1,2,3)",
         "light-dark(rgb(2, 3, 5),#fff)",
         "#f008",
         "CanvasText",
         "-apple-system-red",
+        // Platform colours whose legacy fallback K refuses before any handle
+        // request (a valid fallback is the host interner's, compared in
+        // the generated cases).
+        "-exact-platform-color()",
+        "-exact-platform-color(ios x, light-dark(red))",
+        "-exact-platform-color(ios x, light-dark(red,))",
     ] {
         let (tag, a, b) = match face_color(s) {
             Some(Fixed(c)) => (1, c.0, 0),
             Some(LightDark(c, d)) => (2, c.0, d.0),
             Some(Role(r)) => (3, u32::from(r), 0),
+            Some(Wide(_)) => (4, 0, 0),
+            Some(Platform(_)) => (5, 0, 0),
             None => (0, 0, 0),
             _ => unreachable!(),
         };

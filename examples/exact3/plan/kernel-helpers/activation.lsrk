@@ -30,7 +30,7 @@ pub fn kh_offers_tools(p: Slice[u8], edit j: Slice[u32], edit d: Slice[u8]) -> u
 		if s.len>d.len or s.len+2>j.len/12: return KH_NO
 		if not base_accept(s): continue
 		var doc=gr_doc()
-		let root=gr_json(s:,edit j:,edit d:,edit doc:)
+		let root=kh_json(s:,edit j:,edit d:,edit doc:)
 		if root==0 or j[root]!=1: continue
 		let doors=gr_field(j:,d:,i:root,key:b"doors")
 		if j[doors]!=2: return 1

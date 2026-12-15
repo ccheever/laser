@@ -100,3 +100,50 @@ pub fn test_kh_private_9() -> bool:
 	if kh_debug(s:b"a\xffb",edit dst:dst.as_mut_slice(),pos:0)!=KH_NO: return false
 	if kh_debug(s:b"a\x7f",edit dst:dst.as_mut_slice(),pos:0)!=9: return false
 	return gr_eq(a:dst.as_slice().take(9),b:b"\"a\\u{7f}\"")
+
+// A hex colour needs nine bytes after its position.
+pub fn test_kh_private_10() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	if kh_hex_color(c:0x11223344,edit dst:dst.as_mut_slice(),pos:3)!=12: return false
+	if not gr_eq(a:dst.as_slice().tail(3),b:b"#11223344"): return false
+	if kh_hex_color(c:0,edit dst:dst.as_mut_slice(),pos:4)!=KH_NO: return false
+	return kh_hex_color(c:0,edit dst:dst.as_mut_slice(),pos:13)==KH_NO
+
+// A resolved keyframes request names a pending slot and a parse result
+// of 1 or 2; a rule name must be UTF-8. Each violation is refused.
+pub fn test_kh_private_11() -> bool:
+	facets no_gc, fuel
+	let rules=b"\x01\x00\x00\x00a\x01\x00\x00\x00x"
+	var state: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let no: u64=0xffffffffffffffff
+	if kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:1,parsed:1,edit dst:dst.as_mut_slice())!=no: return false
+	if kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:0,parsed:3,edit dst:dst.as_mut_slice())!=no: return false
+	if kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:0,parsed:0,edit dst:dst.as_mut_slice())!=no: return false
+	if state[0]!=0: return false
+	if kh_resolve(rules:,name:b"\xff",edit state:state.as_mut_slice(),done:KH_NO,parsed:0,edit dst:dst.as_mut_slice())!=no: return false
+	if kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:0,parsed:2,edit dst:dst.as_mut_slice())==no: return false
+	if state[0]!=2: return false
+	return kh_resolve(rules:,name:b"a",edit state:state.as_mut_slice(),done:0,parsed:1,edit dst:dst.as_mut_slice())==no
+
+// The linear JSON reader agrees with gr_json on sorted keys, repeated
+// keys (the last wins), long arrays, nesting and every syntax refusal.
+pub fn test_kh_private_12() -> bool:
+	facets no_gc, fuel
+	if not kh_same_json(s:b"{\"b\":1,\"a\":2}"): return false
+	if not kh_same_json(s:b"{\"a\":1,\"a\":2,\"b\":[3,2,1],\"a\":{\"z\":0,\"y\":[]}}"): return false
+	if not kh_same_json(s:b"[1,2,3,4,5,6,7,8,9,10,11,12,13]"): return false
+	if not kh_same_json(s:b"{\"e\":1,\"d\":2,\"c\":3,\"b\":4,\"a\":5,\"c\":6,\"f\":7,\"a\":8,\"g\":9}"): return false
+	if not kh_same_json(s:b"{\"\":1,\"a\":2,\"\":3}"): return false
+	if not kh_same_json(s:b"{\"ab\":1,\"a\":2,\"abc\":3,\"b\":{}}"): return false
+	if not kh_same_json(s:b"[{\"y\":1,\"x\":2},[{\"b\":[],\"a\":null}],\"s\",true,false,-0.5e3]"): return false
+	if not kh_same_json(s:b" {\"x\" : [ ] , \"w\" : { } } "): return false
+	if not kh_same_json(s:b"{\"a\":1,}"): return false
+	if not kh_same_json(s:b"[1,2"): return false
+	if not kh_same_json(s:b"{\"a\" 1}"): return false
+	if not kh_same_json(s:b"{\"b\":1,\"a\":2"): return false
+	if not kh_same_json(s:b"\"x\""): return false
+	if not kh_same_json(s:b"1e500"): return false
+	if not kh_same_json(s:b"[1] x"): return false
+	return kh_same_json(s:b"{\"a\":\"\\ud800\"}")
