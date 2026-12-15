@@ -34,3 +34,27 @@ own [ordered sources](order), [private tests](oracle/replay.lsrk) and
 [directed edits](oracle/mutations.txt), [equivalences](mutation-survivors.tsv)
 and [evidence](evidence.json). The integration build uses the pinned Rust
 tree. The independent K build needs only the checkout and the tools.
+
+## Second pass, 2026-12-15
+
+A later session reviewed the work above, kept it, and continued the
+STEER items. It ran under compiler 335a4d45 (Update 6) after merging
+origin/port/exact3 twice. The biggest finding of this pass was a new
+class of wrong answers in `patches()` that neither audit reported.
+
+| Item | Change | Check |
+| --- | --- | --- |
+| patches() text (new, wrong answers) | At session start, K wrote keys raw, every string as a basic string, and joined paths by concatenation. It refused any patch entry holding a nested table, an array of tables, an inline array, a number or a datetime as an invalid manifest. Rust accepted all of these. The first writer also rescanned its own output. manifest.lsrk now ports toml_writer 1.2.0's string and key choice. ec_patch_rows walks the sorted TOML event tree through its links, with no depth limit. It writes the whole crates.io table as toml 1.2.3's document serializer does: sections, [[...]] arrays of tables, inline arrays and tables, integers, toml_writer's f64 (one nan, signed zero, ".0" on whole numbers) and toml_datetime's Display. Path::join semantics are kept. | 25 test_ec_patch_text_* and 7 test_ec_patch_root_* vectors recorded from Rust `patches()`. The session-start writer fails 24 of these 32 on all three arms. The intermediate writer (strings fixed, shapes refused) fails 14. The current K passes all 32. The generator compares 1,000,000 patch strings and keys, and 1,000,000 written random patch documents (1,020,402 generated, the rest refused identically). |
+| Reply envelopes | ec_unpack refuses a reply that is not an object. Reply has no unit variants, so serde refuses such a reply too. K now answers 0 instead of deferring with 6. | test_ec_reply_kind_0 to 7, recorded from serde. |
+| Vendored copies (R13) | carrier/vendor/logic_abi, its seam and grants vendors, kernel_style/words and num/records were refreshed from their live sources. run.py checks every vendored base and TOML file against the published snapshots, as in the style crate. | All base and TOML copies equal snapshot 006, their newest publication. The live TOML reader has moved to a 16-word stride with no snapshot, so the carrier keeps the 006 reader. |
+| R11 generated inputs | The call and answer stream now composes envelopes. It covers Called Ok and Err, maps, tuples, reordered and extra fields, nesting depths of 126 to 130, duplicates, unknown variants, trailing and leading bytes, NUL and invalid UTF-8. The tag K returns must match Rust's decision. | 1,000,000 each for listing, call, answer, manifest_name, paths and patches, and 1,000,000 written patch documents. No differences. |
+| kmutate sweep (STEER 2) | Ran with seed 2 and up to 60 edits on each of the nine implementation files. manifest, cargo, process and table were swept again after each rewrite, and manifest also with seed 3 and 120 edits. Reports are in [oracle/km/second-audit](oracle/km/second-audit). | 49 survivors in the first sweep. Each one got a vector or test, or a line in [mutation-survivors.tsv](mutation-survivors.tsv). New tests: test_ec_args_short_meta, test_ec_listing_overflow, test_ec_serve_order, test_ec_unpack_text_loan, test_ec_process_edges, test_ec_path_walk_loans, test_ec_path_full_bytes, test_ec_command_sequence, test_ec_env_bytes, test_ec_hash_loans_raw and test_ec_io_texts. New vectors recorded from Rust: decode errors, stderr tails, artifact filters, generated main sources and reply kinds. |
+| Directed edits | 29 edits aimed at the removed scanner were dropped. 42 edits for the new writer and the guards above were added. | mutations.txt has 140 edits. Each must fail native replay and development Wasm. |
+| Compiler 335a4d45 | The whole check was rerun and evidence.json regenerated. | See [evidence](evidence.json). |
+
+Remaining Rust work is named in [coverage.csv](coverage.csv). The worker
+thread, channel, CAS loop and unwinding stay in the drawing adapter. The
+child process and pipes stay in the process adapter. Staging, the lock
+and the Cargo run stay in the build adapter. serde still decodes non-Called
+Reply variants. A manifest that K refuses reports "invalid Cargo manifest",
+not toml's parse error text.

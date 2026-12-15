@@ -26,6 +26,52 @@ The local value reader keeps bad inputs distinct from short loans.
 The data seam entry seam_lib_untyped maps both to SEAM_NONE. Internal
 arenas now work in Wasm, so that previous limitation has been removed.
 
+## Second audit pass (2026-12-15)
+
+[observed] The patch writer was the largest miss. Neither audit found it.
+The writer this session started from (f18bbc720) fails 24 of the 32
+patch vectors now recorded from Rust `patches()`, on all three arms.
+Keys were written raw, every string went into basic quotes, paths were
+concatenated, and nested shapes were refused as an invalid manifest.
+The vectors and the million-input generator only used plain names and
+paths, so nothing compared the toml_writer choices. The current K follows
+toml 1.2.3's document serializer, toml_writer 1.2.0 and toml_datetime's
+Display, read from the pinned registry sources. It agrees on the 32
+vectors and on 1,000,000 written random patch documents. Two of its
+rules were found only by Rust output: `-nan` serializes as `nan`, and
+`07:32:00.5+05:30` is a parse error while `23:59:60` is accepted.
+
+[observed] kmutate found more than the audits sampled: 49 survivors
+across nine carrier files in the first sweep. Most were untested
+boundaries of loans (meta, words, stack, hash state), the full cargo
+argument sequence, I/O error texts, and branches only the generated
+stream reached. kmutate's command replays only the committed vectors.
+Each survivor now has a vector or test, or an equivalence line.
+
+[observed] Authoring friction under 335a4d45. A slice variable cannot
+be rebound (LSR1013), methods cannot be called on a byte literal
+(LSR0107), and `*=` is not an assignment operator. Each needed a small
+rewrite; see BLOCKERS.md. Without recursion, the TOML writer walks the
+tree through parent and sibling links and rebuilds dotted headers by
+walking upward, which costs O(depth^2) per header. That is fine for
+manifests, but it is a cost Rust's recursive serializer does not pay.
+
+[observed] Host. On macOS 27.0.1 the Homebrew LLVM 21 ASan runtime
+deadlocks at startup, and since 335a4d45 links with -fuse-ld=lld,
+Homebrew lld 21 cannot read the SDK's TBD stubs. The lane ran with
+Apple clang and an `ld64.lld` link to the Xcode toolchain's ld.
+
+[inferred] Update 6 (shared records and borrowed arenas) does not by
+itself move the named remainders into K. Those are the worker thread,
+the channel, the CAS loop, catch_unwind, child processes, Cargo staging
+and serde's non-Called Reply variants. They are OS or foreign-crate work.
+[inferred] It could move the recorder vector and surface tables into a
+K arena. That is the next step for drawing.rs.
+
+Weak evidence: timing was not remeasured after the writer rewrite. Linux
+x86-64 is untested. The patch writer's datetime and float rules are
+compared only on the shapes the vectors and generator draw.
+
 ## Earlier experiments
 
 The remaining sections are the historical measurements and failures

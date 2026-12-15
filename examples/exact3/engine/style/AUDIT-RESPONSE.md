@@ -34,3 +34,21 @@ own [ordered sources](order), [private tests](oracle/replay.lsrk) and
 [directed edits](oracle/mutations.txt), [equivalences](mutation-survivors.tsv)
 and [evidence](evidence.json). The integration build uses the pinned Rust
 tree. The independent K build needs only the checkout and the tools.
+
+## Second pass, 2026-12-15
+
+A later session reviewed the work above, kept it, and continued the
+STEER items. It ran under compiler 335a4d45 (Update 6) after merging
+origin/port/exact3 twice. The table lists what changed and what checks it.
+
+| Item | Change | Check |
+| --- | --- | --- |
+| Stale vendored copy (R13) | vendor/style_api/json.lsrk was an older copy of engine/style/api. It is now byte-equal to the live file. The unused style.lsrk copy was removed. The refreshed reader has no depth cap and marks a lone surrogate with byte 255. es_parse now applies serde_json Value's rules itself: finite numbers, no lone surrogate and at most 127 nested containers. | test_es_number_* add depth 125 to 127 arrays and objects (126 and 127 levels pass, the 128th container is refused, matching Rust), lone and paired surrogates in values and keys, 9e999, 0.5e400 and -0.1e309. The session-start K passes the same 259 tests, so the refresh preserved results. |
+| Vendored base snapshot (R13) | run.py prints, for each vendored base and TOML file, every published snapshot it equals. It fails when a file equals none or is not the newest snapshot that publishes it. evidence.json records the snapshot per file. | Every file equals snapshot 006, its newest publication. |
+| Value rules as mutations | Directed edits for the container test, the depth bound, the surrogate byte, the exact token loan and numbers led by 9. | mutations.txt has 122 edits. Each must fail native replay and development Wasm. |
+| kmutate sweep (STEER 2) | `kmutate FILE.lsrk --root . --run 'python3 oracle/mutate.py --wasm' --seed 2 --max 60` ran once on each of the seven implementation files, and again on table.lsrk after each change. Reports are in [oracle/km/second-audit](oracle/km/second-audit). | 21 survivors in the first sweep. New tests: test_es_table_guards, test_es_node_digits, test_es_program_error_absent, test_es_trace_css_default and test_es_parse_exact_loan. New vectors cover the competing missing-field messages, u32 bounds and the depth and number cases above. Equivalent survivors are listed in [mutation-survivors.tsv](mutation-survivors.tsv) with their reasons. The last table.lsrk sweep refused 60 of 60. |
+| R11 generated inputs | The generator draws from 32 atoms, including out-of-range numbers, surrogates, 30-digit integers and nesting depths of 125 to 130. Refusal texts get invalid bytes. | 1,700,000 installs and property comparisons. At least 1,059,139 each for mixed chains, program errors, row tokens and omissions, and 1,112,064 range Debug texts. No differences. |
+| Compiler 335a4d45 | The whole check was rerun and evidence.json regenerated. | See [evidence](evidence.json). |
+
+The macOS 27 host needs Apple clang and Xcode's linker for the ASan
+arm. See README.md and research.md.
