@@ -159,6 +159,13 @@ def main():
     print(run(2,'./native'))
     run(2,env['PLAN_RUSTC'],'--edition=2021',oracle/'native.rs','-L.','-lstatic=imported','-o','shared')
     print(run(2,'./shared'))
+    from capacity import prepare
+    run(2,*prepare(work,work/'textsabi','texts'))
+    coverage=run(2,'./capacity','vectors.bin')
+    print(coverage)
+    measured=re.fullmatch(r'(\d+) cases, (\d+) append refusals, (\d+) functions\s*',coverage)
+    report['capacity_cases'],report['forced_refusals'],report['functions_exercised']=map(int,measured.groups())
+    assert report['capacity_cases']==sum(report['vectors'].values())
     from mutations import changes
     for label,old,new in changes:
         path=work/(label+'.lsrk')
