@@ -16,6 +16,8 @@ laser = os.environ["LASER"]
 commands = []
 flags = ["--offline", "--locked"]
 units = ["vendor/layout/unit/types.lsrk", "vendor/layout/unit/lib.lsrk"]
+length_math = [p for p in Path("vendor/layout/api/lengths/SOURCES").read_text().splitlines()
+               if p.startswith("vendor/base/")]
 production = units + ["shared.lsrk", "bands/edges.lsrk", "bands/project.lsrk",
                       "bands/tree.lsrk", "bands/index.lsrk"]
 

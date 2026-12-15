@@ -1,56 +1,101 @@
-fn sf_host(req: SfRequest, hide: bool, edit msg: Slice[u8]) -> SfReply:
+fn sfl_host(req: SflRequest, hide: bool, edit msg: Slice[u8]) -> SflReply:
 	facets no_gc, fuel
-	if req.op==1: return sf_reply(status: SF_NOT_FOUND, length: 0, reason: b"")
-	if req.op==2: return sf_reply(status: SF_SHORT_READ, length: 0, reason: b"")
-	if req.op==3: return sf_reply(status: SF_NO_SPACE, length: 0, reason: b"")
-	if req.op==5 and hide: return sf_reply(status: 0, length: 0, reason: b"")
+	if req.op==1: return sfl_reply(status: SFL_NOT_FOUND, length: 0, reason: b"")
+	if req.op==2: return sfl_reply(status: SFL_SHORT_READ, length: 0, reason: b"")
+	if req.op==3: return sfl_reply(status: SFL_NO_SPACE, length: 0, reason: b"")
+	if req.op==5 and hide: return sfl_reply(status: 0, length: 0, reason: b"")
 	if req.op==4:
 		let resize=b"resize refused"
 		for i in 0..<resize.len:
 			msg[i]=resize[i]
-		return sf_reply(status: SF_HOST, length: 0, reason: resize)
+		return sfl_reply(status: SFL_HOST, length: 0, reason: resize)
 	let flush=b"flush refused"
 	for i in 0..<flush.len:
 		msg[i]=flush[i]
-	return sf_reply(status: SF_HOST, length: 0, reason: flush)
+	return sfl_reply(status: SFL_HOST, length: 0, reason: flush)
 
-fn sf_handshake(hide: bool) -> bool:
+fn sfl_handshake(hide: bool) -> bool:
 	facets no_gc, fuel
 	var needed: FixedArray[u32, 1]=fixed_new()
 	var finished: FixedArray[u32, 1]=fixed_new()
 	needed[0]=2
 	finished[0]=3
-	if sf_needed(files: needed.as_slice(), index: 0)!=2: return false
-	if sf_finished(files: finished.as_slice(), index: 0)!=3: return false
+	if sfl_needed(files: needed.as_slice(), index: 0)!=2: return false
+	if sfl_finished(files: finished.as_slice(), index: 0)!=3: return false
 	var msg: FixedArray[u8, 16]=fixed_new()
 	var buf: FixedArray[u8, 1]=fixed_new()
-	let a=sf_host(req: sf_len(2), hide:, edit msg: msg.as_mut_slice())
-	let read=sf_read(file: 2, at: 1, edit dst: buf.as_mut_slice())
-	let b=sf_host(req: read, hide:, edit msg: msg.as_mut_slice())
-	let c=sf_host(req: sf_write(file: 2, at: 1, src: b"\x00"), hide:, edit msg: msg.as_mut_slice())
+	let a=sfl_host(req: sfl_len(2), hide:, edit msg: msg.as_mut_slice())
+	let read=sfl_read(file: 2, at: 1, edit dst: buf.as_mut_slice())
+	let b=sfl_host(req: read, hide:, edit msg: msg.as_mut_slice())
+	let c=sfl_host(req: sfl_write(file: 2, at: 1, src: b"\x00"), hide:, edit msg: msg.as_mut_slice())
 	if a.status!=1 or b.status!=2 or c.status!=3: return false
-	let d=sf_host(req: sf_truncate(file: 2, len: 1), hide:, edit msg: msg.as_mut_slice())
+	let d=sfl_host(req: sfl_truncate(file: 2, len: 1), hide:, edit msg: msg.as_mut_slice())
 	if d.status!=4 or d.reason!=14 or not msg.as_slice().eq_at(0,b"resize refused"): return false
-	let e=sf_host(req: sf_flush(2), hide:, edit msg: msg.as_mut_slice())
+	let e=sfl_host(req: sfl_flush(2), hide:, edit msg: msg.as_mut_slice())
 	return e.status==4 and e.reason==13 and msg.as_slice().eq_at(0,b"flush refused")
 
-pub fn test_sf_hidden_refusal() -> bool:
+pub fn test_sfl_hidden_refusal() -> bool:
 	facets no_gc, fuel
-	return sf_handshake(false) and not sf_handshake(true)
+	return sfl_handshake(false) and not sfl_handshake(true)
 
-pub fn test_sf_inventory_and_text() -> bool:
+pub fn test_sfl_inventory_and_text() -> bool:
 	facets no_gc, fuel
 	var files: FixedArray[u32, 2]=fixed_new()
 	files[0]=4294967295
 	var copy: FixedArray[u32, 2]=fixed_new()
-	if not sf_present(files: files.as_slice(), edit dst: copy.as_mut_slice()): return false
-	if sf_kept(0) or copy.at(0)!=4294967295 or copy.at(1)!=0: return false
-	let good=sf_reply(status: 5, length: 0, reason: b"\xf0\x90\x80\x80")
-	let bad=sf_reply(status: 5, length: 0, reason: b"\xed\xa0\x80")
+	if not sfl_present(files: files.as_slice(), edit dst: copy.as_mut_slice()): return false
+	if sfl_kept(0) or copy.at(0)!=4294967295 or copy.at(1)!=0: return false
+	let good=sfl_reply(status: 5, length: 0, reason: b"\xf0\x90\x80\x80")
+	let bad=sfl_reply(status: 5, length: 0, reason: b"\xed\xa0\x80")
 	return good.status==5 and bad.status==6
 
-pub fn test_sf_equal_reason() -> bool:
+pub fn test_sfl_equal_reason() -> bool:
 	facets no_gc, fuel
-	if sf_equal(a: 4, b: 5, x: b"same", y: b"same"): return false
-	if sf_equal(a: 4, b: 4, x: b"X", y: b"Y"): return false
-	return sf_equal(a: 4, b: 4, x: b"\xc3\xa9", y: b"\xc3\xa9")
+	if sfl_equal(a: 4, b: 5, x: b"same", y: b"same"): return false
+	if sfl_equal(a: 4, b: 4, x: b"X", y: b"Y"): return false
+	return sfl_equal(a: 4, b: 4, x: b"\xc3\xa9", y: b"\xc3\xa9")
+
+pub fn test_sfl_provider_fields() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 3]=fixed_new()
+	let r=sfl_read(file: 7, at: 18446744073709551615, edit dst: buf.as_mut_slice())
+	let w=sfl_write(file: 8, at: 4294967296, src: b"ab")
+	let t=sfl_truncate(file: 9, len: 4294967297)
+	if r.file!=7 or r.at!=18446744073709551615 or r.bytes!=3: return false
+	if w.file!=8 or w.at!=4294967296 or w.bytes!=2: return false
+	if t.file!=9 or t.at!=4294967297 or t.bytes!=0: return false
+	if sfl_equal(a: 4, b: 4, x: b"ab", y: b"abc"): return false
+	let bad=sfl_reply(status: 3, length: 0, reason: b"bad")
+	if bad.status!=6 or sfl_utf8(b"\xe0\x9f\xbf") or sfl_utf8(b"\xf4\x90\x80\x80"): return false
+	if sfl_utf8(b"\xf0\x8f\xbf\xbf") or sfl_utf8(b"\xe0\xa0"): return false
+	return sfl_utf8(b"\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")
+
+pub fn test_sfl_protocol_bounds() -> bool:
+	facets no_gc, fuel
+	let bad=sfl_reply(status: 6, length: 88, reason: b"")
+	let denied=sfl_reply(status: SFL_ACCESS_DENIED, length: 3, reason: b"ok")
+	if bad.status!=6 or bad.length!=0 or denied.status!=5 or denied.length!=3: return false
+	if sfl_equal(a: 4, b: 4, x: b"\x80", y: b"\x80"): return false
+	var src: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	if sfl_present(files: src.as_slice(), edit dst: dst.as_mut_slice()): return false
+	let end=sfl_resume(action: sfl_retire_name(7), failed: true, error: 32)
+	let again=sfl_resume(action: end, failed: false, error: 0)
+	if not again.failed or again.op!=0 or again.error!=32: return false
+	if sfl_utf8(b"\x80") or sfl_utf8(b"\xc1\x80") or sfl_utf8(b"\xf5\x80\x80\x80"): return false
+	if sfl_utf8(b"\xe1\x80\xc0") or sfl_utf8(b"\xc2\x7f") or sfl_utf8(b"\xff"): return false
+	return sfl_utf8(b"\x7f\xc2\x80\xdf\xbf\xe0\xa0\x80\xed\x9f\xbf\xf0\x90\x80\x80\xf4\x8f\xbf\xbf")
+
+pub fn test_sfl_name_driver() -> bool:
+	for i in 0..<2:
+		let retire=i==1
+		var first: u32=1
+		if retire: first=4
+		if sfl_step(retire:, previous: 0, failed: false)!=256+first: return false
+		if sfl_step(retire:, previous: first, failed: true)!=255: return false
+		if sfl_step(retire:, previous: 3, failed: true)!=255: return false
+		if sfl_step(retire:, previous: 3, failed: false)%256!=0: return false
+	if sfl_step(retire: true, previous: 4, failed: false)!=259: return false
+	if sfl_step(retire: false, previous: 1, failed: false)!=258: return false
+	if sfl_step(retire: false, previous: 2, failed: true)!=255: return false
+	return sfl_step(retire: false, previous: 2, failed: false)==515

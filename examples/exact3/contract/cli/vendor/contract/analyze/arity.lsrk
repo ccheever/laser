@@ -255,6 +255,7 @@ fn ca_arity(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u3
 					// Explicit arguments follow the callee declaration order.
 					// Ambient channels follow the provider map's byte order.
 					let target=ca_find(x:, root: 1, tag: CA_COMPONENT, key: i)
+					if target==0: return CA_FULL-3
 					var j: u32=3
 					while j<w[0]:
 						if w[j]==target and ca_tag(x:, i: w[j+1])==CA_PROP:

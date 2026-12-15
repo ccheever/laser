@@ -75,7 +75,11 @@ impl Tape<'_> {
                 radix: 10,
             }),
             8 => DeValue::Float(DeFloat {
-                inner: f64::from_bits(bits).to_string().into(),
+                inner: match f64::from_bits(bits) {
+                    x if x.is_nan() && x.is_sign_negative() => "-nan".to_owned(),
+                    x => x.to_string(),
+                }
+                .into(),
             }),
             9 => DeValue::Boolean(bits != 0),
             10..=13 => DeValue::Datetime(calendar(r)),
@@ -89,7 +93,7 @@ impl Tape<'_> {
 pub fn parse(input: &str) -> Result<Spanned<DeTable<'_>>, Error> {
     let mut words = vec![0; 13 * (input.len() + 2)];
     let mut text = vec![0; input.len()];
-    let used = kffi::base_toml(input.as_bytes(), &mut words, &mut text).unwrap();
+    let used = kffi::base_toml_sorted(input.as_bytes(), &mut words, &mut text).unwrap();
     if used < 0 {
         let pos = (-1 - used) as usize;
         let mut err = Error::custom("invalid TOML", (pos <= input.len()).then_some(pos..pos));
@@ -104,4 +108,17 @@ pub fn parse(input: &str) -> Result<Spanned<DeTable<'_>>, Error> {
         unreachable!()
     };
     Ok(Spanned::new(0..0, root))
+}
+
+#[test]
+fn sorted_conversion_start() {
+    for (input, start) in [
+        ("b=0x\na=0x", 7),
+        ("b=1e999\na=1e999", 10),
+        ("[b]\nx=1e999\n[a]\nx=1e999", 18),
+        ("b=1e999\na=", 10),
+    ] {
+        let error = crate::from_str::<crate::Value>(input).unwrap_err();
+        assert_eq!(error.span().unwrap().start, start);
+    }
 }

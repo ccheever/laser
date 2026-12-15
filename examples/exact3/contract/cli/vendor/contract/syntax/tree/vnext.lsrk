@@ -1,0 +1,116 @@
+const CS_STYLE_LIST_ATTR: Slice[u8]=b"@style-list"
+const CS_TREE_OUTCOMES: Slice[u8]=b"Ok\x00Pending\x00Failed\x00Idle\x00"
+
+@export_abi
+pub fn cs_outcome_variant_from_name(name: Slice[u8]) -> u32:
+  return cs_table_index(table: CS_TREE_OUTCOMES, word: name)
+
+@export_abi
+pub fn cs_outcome_variant_as_str(tag: u32, edit dst: Slice[u8]) -> u32:
+  return cs_tree_entry(table: CS_TREE_OUTCOMES, tag:, edit dst:)
+
+@export_abi
+pub fn cs_match_pattern_bindings(tag, bindings: u32) -> u32:
+  if tag==0: return bindings
+  return CS_NONE
+
+@export_abi
+pub fn cs_match_pattern_variant_name(tag, variant: u32) -> u32:
+  if tag==0: return variant
+  return CS_NONE
+
+@export_abi
+pub fn cs_refinement_target_describe(tag: u32, a, b, c: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if tag>6 or cs_invalid_utf8(a)!=CS_NONE or cs_invalid_utf8(b)!=CS_NONE or cs_invalid_utf8(c)!=CS_NONE: return CS_NONE
+  var pos: u32=0
+  if tag==3 or tag==4: pos=cs_bytes(edit dst:, pos:, src: b"fn ")
+  if tag==6: pos=cs_bytes(edit dst:, pos:, src: b"data ")
+  pos=cs_bytes(edit dst:, pos:, src: a)
+  if tag==6: return pos
+  if tag==4: return cs_bytes(edit dst:, pos:, src: b"() return")
+  if tag==3:
+    pos=cs_bytes(edit dst:, pos:, src: b"(")
+  else:
+    pos=cs_bytes(edit dst:, pos:, src: b".")
+  pos=cs_bytes(edit dst:, pos:, src: b)
+  if tag<3: return pos
+  if tag==5:
+    pos=cs_bytes(edit dst:, pos:, src: b"(")
+    pos=cs_bytes(edit dst:, pos:, src: c)
+  return cs_bytes(edit dst:, pos:, src: b")")
+
+@export_abi
+pub fn cs_name_spans_vnext(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  return cs_tree_cell(id:, field: 6, rows:, cells:)
+
+@export_abi
+pub fn cs_file_vnext(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let names=cs_tree_cell(id:, field: 0, rows:, cells:)
+  return cs_name_spans_vnext(id: names, rows:, cells:)
+
+@export_abi
+pub fn cs_file_asserts(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let meta=cs_file_vnext(id:, rows:, cells:)
+  return cs_tree_cell(id: meta, field: 6, rows:, cells:)
+
+@export_abi
+pub fn cs_file_assert_scenarios(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let meta=cs_file_vnext(id:, rows:, cells:)
+  return cs_tree_cell(id: meta, field: 7, rows:, cells:)
+
+@export_abi
+pub fn cs_file_previews(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let meta=cs_file_vnext(id:, rows:, cells:)
+  return cs_tree_cell(id: meta, field: 8, rows:, cells:)
+
+@export_abi
+pub fn cs_file_app_decl(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let meta=cs_file_vnext(id:, rows:, cells:)
+  return cs_tree_cell(id: meta, field: 9, rows:, cells:)
+
+@export_abi
+pub fn cs_file_typed_holes(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let meta=cs_file_vnext(id:, rows:, cells:)
+  return cs_tree_cell(id: meta, field: 10, rows:, cells:)
+
+@export_abi
+pub fn cs_file_data_decls(id: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  let meta=cs_file_vnext(id:, rows:, cells:)
+  return cs_tree_cell(id: meta, field: 13, rows:, cells:)
+
+// Search projected key pairs in Rust iteration order. Each pair has two
+// byte ranges. A route uses an empty second word. The result is an ordinal.
+fn cs_tree_find_pair(keys: Slice[u8], ends: Slice[u32], a, b: Slice[u8]) -> u32:
+  if cs_invalid_utf8(a)!=CS_NONE or cs_invalid_utf8(b)!=CS_NONE: return CS_NONE
+  if ends.len%2!=0: return CS_NONE
+  let count=ends.len/2
+  var start: u32=0
+  for i in 0..<count:
+    let mid=ends[i*2]
+    let end=ends[i*2+1]
+    if mid<start or end<mid or end>keys.len: return CS_NONE
+    if mid-start==a.len and end-mid==b.len and keys.eq_at(start,a) and keys.eq_at(mid,b): return i
+    start=end
+  return CS_NONE
+
+@export_abi
+pub fn cs_file_prop_default(keys: Slice[u8], ends: Slice[u32], component, prop: Slice[u8]) -> u32:
+  return cs_tree_find_pair(keys:, ends:, a: component, b: prop)
+
+@export_abi
+pub fn cs_file_route_static_pages(keys: Slice[u8], ends: Slice[u32], route: Slice[u8]) -> u32:
+  return cs_tree_find_pair(keys:, ends:, a: route, b: b"")
+
+// Nonexistent vNext data is materialized only for a mutable request.
+// The document supplies one empty list range for all empty collections.
+@export_abi
+pub fn cs_name_spans_vnext_mut(current, fresh, empty: u32, edit fields: Slice[u64]) -> u32:
+  if current!=CS_NONE: return current
+  if fields.len<15 or fresh==CS_NONE or empty==CS_NONE: return CS_NONE
+  for i in 0..<15: fields[i]=as_u64(empty)
+  fields[9]=4294967295
+  return fresh
+
+@export_abi
+pub fn cs_tree_clear_vnext() -> u32:
+  return CS_NONE

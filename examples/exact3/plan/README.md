@@ -1,7 +1,9 @@
 # exact-plan in Laser K
 
 This is an experimental interface for the pinned Format-7 implementation.
-[Coverage](coverage.csv) records executable behavior. A name in this map
+The [aggregate](aggregate.csv) lists every assignment using the line
+counts in the brief. The [lead ledger](coverage.csv) and each group's
+coverage.csv list disjoint paths using the audit's LF counts. A name in this map
 reserves an interface for a writer. Only implemented groups have runnable
 entry points. The pinned Rust crate remains the reference for every row.
 See [PLAN.md](PLAN.md) for writers, build order and the publication rules.
@@ -12,7 +14,8 @@ instruction assembly and decoding, values and page state, strings, messages
 and surface arguments, plus semantic validation and component traversal.
 The shared file has ID, span, error and row layouts. Schema supplies
 the generated constants and 60 typed accessors. The digest suite has
-a replay. Plan edits, redecode, codec, builders, launches, collections
+a replay. The [codec](codec/README.md) admits borrowed plans and re-encodes them.
+Persistent ownership, redecode, builders, launches, collections
 and their test files still need work. Run [check.sh](check.sh) for [evidence](evidence.json)
 and see [research.md](research.md) for limits and residual checks.
 
@@ -620,7 +623,7 @@ as format.json. A schema writer validates this projection against the pin.
 | Plan.strings, code, data, each table field | PlanStrings with text stores, two byte stores, PlanTable directory and cells | plan |
 | TId, TRange with start and len, iter, is_empty, TRow | checked u32 scoped to T, PlanRange and plan_range_iter / plan_range_is_empty, PlanTRow projection | plan |
 | Rows, RowsIter, Row::WIDTH and read, len, is_empty, get, iter, to_mut, is_lent, next, next_back, size_hint | PlanTable, PlanRowsIter, plan_rows_* for each operation. Use wire width for lent tables | plan |
-| table_id::COUNT, each upper-case table name, BASE_MASK, PAGINATED_MASK, COMPONENT_MASK, FRAMES_MASK, CORE_MASK, OPTIONAL_MASK, ALL_MASK, name, table_digest | PLAN_TABLE_ followed by constant name, plan_table_name, plan_table_digest | schema |
+| table_id::COUNT, each upper-case table name, BASE_MASK, PAGINATED_MASK, COMPONENT_MASK, FRAMES_MASK, CORE_MASK, OPTIONAL_MASK, ALL_MASK, name, table_digest | PLAN_TABLE_ followed by constant name, plan_table_name, plan_codec_table_digest, plan_schema_*_mask | schema and [codec](codec/README.md) |
 | FORMAT_DIGEST, FORMAT_VERSION, MAX_TABLE_ROWS, HEADER_EXT_FEATURES, HEADER_COMPILER_IDENTITY, MAGIC | PLAN_ followed by constant name | schema |
 | StdlibDefault (Number, Str), Operand (U8, U16, U32, F64, Str, Enum, Idx) | PlanStdlibDefault, PlanOperand | schema |
 | Stdlib arity, localized, params, min_arity, defaults, omitted, returns and Opcode operands | plan_stdlib_ followed by method, plan_opcode_operands | schema |

@@ -1,0 +1,156 @@
+// A change that touches a shared ancestor copies each descendant
+// on that path. Transferring an unshared edge needs no retain.
+fn gc_pages_own(edit p: Slice[u64], node: u32) -> u32:
+	facets fuel
+	if p[node]==1:
+		p[node+3]=0
+		return node
+	let level=as_u32(p[node+1])
+	let n=as_u32(p[node+2])
+	let fresh=gc_pages_alloc(edit p:, height: level)
+	p[fresh+2]=as_u64(n)
+	for i in 0..<n:
+		let at=6+2*i
+		p[fresh+at]=p[node+at]
+		p[fresh+at+1]=p[node+at+1]
+		if level>0:
+			let child=as_u32(p[node+at+1])
+			p[child]=p[child]+1
+	p[node]=p[node]-1
+	return fresh
+
+fn gc_pages_insert_pair(edit p: Slice[u64], node, at: u32, key, value: u64) -> bool:
+	facets fuel
+	let n=as_u32(p[node+2])
+	var i=n
+	while i>at:
+		let dest=node+6+2*i
+		p[dest]=p[dest-2]
+		p[dest+1]=p[dest-1]
+		i=i-1
+	p[node+6+2*at]=key
+	p[node+7+2*at]=value
+	p[node+2]=as_u64(n+1)
+	return true
+
+fn gc_pages_erase_pair(edit p: Slice[u64], node, at: u32) -> bool:
+	facets fuel
+	let end=as_u32(p[node+2])-1
+	for i in at..<end:
+		let dest=node+6+2*i
+		p[dest]=p[dest+2]
+		p[dest+1]=p[dest+3]
+	p[node+2]=as_u64(end)
+	return true
+
+fn gc_pages_split(edit p: Slice[u64], node: u32) -> u32:
+	facets fuel
+	if p[node+2]<=32: return 0
+	let height=as_u32(p[node+1])
+	let right=gc_pages_alloc(edit p:, height:)
+	for i in 0..<34:
+		p[right+6+i]=p[node+38+i]
+	p[node+2]=16
+	p[right+2]=17
+	return right
+
+fn gc_pages_change(status, need: u32) -> GcPagesEdit:
+	return GcPagesEdit(key: 0, slot: 0, status:, copies: 0, written: 0, need:)
+
+// op 0 insert if absent, 1 remove, 2 redirect moved row.
+// Status 0 absent, 1 present, 2 more storage, 3 invalid root or path.
+// A path is an exclusive loan between seek and commit.
+@export_abi
+pub fn gc_pages_commit(edit p: Slice[u64], h: u64, path: Slice[u32], op: u32, key: u64, slot: u32) -> GcPagesEdit:
+	facets fuel
+	let a=gc_pages_root(p:, h:)
+	let bad=gc_pages_change(status: 3, need: 0)
+	if a==0 or path.len<40 or op>2: return bad
+	let depth=path[0]
+	if depth==0 or depth>17 or p[a+4]!=0: return bad
+	if p[a+3]!=as_u64(path[39]): return bad
+	var parent=as_u32(p[a+3])
+	var copies: u32=0
+	var splits: u32=0
+	for i in 0..<depth:
+		let node=path[2*i+1]
+		let at=path[2*i+2]
+		if node!=parent or p[node+1]!=as_u64(depth-i-1): return bad
+		if copies>0 or p[node]>1: copies=copies+1
+		if p[node+2]==32: splits=splits+1
+		else: splits=0
+		if i+1<depth:
+			if as_u64(at)>=p[node+2]: return bad
+			parent=as_u32(p[node+7+2*at])
+	let pos=path[2*depth]
+	let n=as_u32(p[parent+2])
+	if pos>n or (path[38]!=0 and pos==n): return bad
+	var result=gc_pages_change(status: path[38], need: 0)
+	if path[38]!=0:
+		result.key=p[parent+6+2*pos]
+		result.slot=as_u32(p[parent+7+2*pos])
+		if op==0: return result
+	else:
+		if op!=0: return result
+		if p[a+2]==4294967295: return bad
+	var need=copies
+	if op==0:
+		need=need+splits
+		if splits==depth:
+			if depth==17: return bad
+			need=need+1
+	if need>gc_pages_room(p): return gc_pages_change(status: 2, need:)
+	// No more comparisons or allocation refusals after this point.
+	var nodes: FixedArray[u32, 17]=fixed_new()
+	for i in 0..<depth:
+		let owned=gc_pages_own(edit p:, node: path[2*i+1])
+		nodes[i]=owned
+		if i==0: p[a+3]=as_u64(owned)
+		else: p[nodes[i-1]+7+2*path[2*i]]=as_u64(owned)
+	let leaf=nodes[depth-1]
+	if op==0:
+		let _=gc_pages_insert_pair(edit p:, node: leaf, at: pos, key:, value: as_u64(slot))
+		p[a+2]=p[a+2]+1
+	else if op==1:
+		let _=gc_pages_erase_pair(edit p:, node: leaf, at: pos)
+		p[a+2]=p[a+2]-1
+	else:
+		p[leaf+7+2*pos]=as_u64(slot)
+	var d=depth
+	while d>0:
+		let child=nodes[d-1]
+		let right=gc_pages_split(edit p:, node: child)
+		if d==1:
+			if right!=0:
+				let root=gc_pages_alloc(edit p:, height: depth)
+				p[root+2]=2
+				p[root+6]=p[child+6]
+				p[root+7]=as_u64(child)
+				p[root+8]=p[right+6]
+				p[root+9]=as_u64(right)
+				p[a+3]=as_u64(root)
+			else if p[a+2]==0:
+				p[child+1]=0
+		else:
+			let up=nodes[d-2]
+			let at=path[2*(d-1)]
+			if p[child+2]==0:
+				let _=gc_pages_erase_pair(edit p:, node: up, at:)
+				let _=gc_pages_free(edit p:, a: child)
+			else:
+				p[up+6+2*at]=p[child+6]
+				if right!=0:
+					let first=p[right+6]
+					let _=gc_pages_insert_pair(edit p:, node: up, at: at+1, key: first, value: as_u64(right))
+		d=d-1
+	result.written=1
+	result.copies=copies
+	return result
+
+@export_abi
+pub fn gc_pages_edit(edit p: Slice[u64], h: u64, op: u32, key: u64, slot: u32) -> GcPagesEdit:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	let r=gc_pages_find(p:, h:, key:, edit path: path.as_mut_slice(), mode: 1)
+	if r.kind==3: return gc_pages_change(status: 3, need: 0)
+	return gc_pages_commit(edit p:, h:, path: path.as_slice(), op:, key:, slot:)

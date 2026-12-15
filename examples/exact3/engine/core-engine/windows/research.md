@@ -185,3 +185,18 @@ directed faults require an actual failing value test. A short buffer
 with a declared ten million parameter pairs catches loss of the
 early refusal in the encoder. Pilot exhausts fuel on that mutant.
 The unchanged implementation returns at the missing first key.
+
+## Final counts
+
+[observed] One full check.sh invocation rebuilt both targets, reran the
+stock reference, applied every directed fault and sampled mutation,
+replaced app.rs in scratch and ran the unchanged tests. It wrote
+evidence.json and exited 1. All 117 tests passed on each native arm
+and Wasm, including 46 protocol tests. The worker passed 41 tests.
+Stock and the K-backed engine each passed all eight assigned cases.
+The contract target could not compile. The library plus all 19 other
+integration targets reported 244 passes including the eight, four
+missing-Lake failures and six ignored cases. The doc target ran zero
+tests. The four failing test names and diagnostics match the separate
+stock oracle run. The 742 source lines are complete in this group and
+the 1,181 test lines replayed. Both rows remain at rung 2.
