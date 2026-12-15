@@ -1,0 +1,58 @@
+// One 74-word observation value per saved directory token. The producer
+// reserves the graph requests before publishing either row. The caller
+// dispatches ops[3..3+ops[2]] in order, including repeated references.
+fn la_txn_save_observation(edit t: LaTxnState, edit log: Slice[u64], key: LaNodeKey, present: bool, row: Slice[u64], edit saved: Slice[u64], edit used: u32, edit ops: Slice[u64]) -> u32:
+	facets fuel
+	if ops.len<19: return 2
+	ops[2]=0
+	if not la_txn_should_save(t:, log:, tag: LA_TXN_OBS, key:): return 0
+	if t.undo>=log.len/16: return 2
+	var token: u64=0
+	if present:
+		if not la_obs_valid(row:, ops:) or used>=saved.len/LA_OBS_WORDS: return 2
+		var copy: FixedArray[u64, 74]=fixed_new()
+		for i in 0..<74:
+			copy[i]=row[i]
+		let _=la_observed_node_clone_retaining(edit row: copy.as_mut_slice(), edit ops:)
+		let base=used*LA_OBS_WORDS
+		for j in 0..<74:
+			saved[base+j]=copy[j]
+		token=LA_OBS_SOME|as_u64(used)
+		used=used+1
+	let at=la_txn_push(edit t:, edit log:, tag: LA_TXN_OBS, key:, parent: la_tree_none(), epoch: 0)
+	log[at+4]=token
+	return 1
+
+fn la_txn_finish_observation(edit t: LaTxnState, log: Slice[u64], edit present: bool, edit row: Slice[u64], saved: Slice[u64], edit used: u32, edit ops: Slice[u64], commit: bool) -> bool:
+	facets fuel
+	if t.undo==0 or ops.len<19 or row.len<74: return false
+	let at=(t.undo-1)*16
+	ops[2]=0
+	if log[at]==LA_TXN_HEADER:
+		if not commit and present:
+			row[2]=log[at+3]
+			row[3]=log[at+4]
+			row[7]=0
+		t.undo=t.undo-1
+		return true
+	if log[at]!=LA_TXN_OBS: return false
+	let token=la_graph_id(log[at+4])
+	var before: FixedArray[u64, 74]=fixed_new()
+	if token.present:
+		if used==0 or token.id!=used-1 or used>saved.len/LA_OBS_WORDS: return false
+		let base=token.id*LA_OBS_WORDS
+		for i in 0..<74:
+			before[i]=saved[base+i]
+	if commit:
+		if token.present:
+			let _=la_observed_node_release_all(edit row: before.as_mut_slice(), edit ops:)
+	else:
+		if present:
+			if not la_obs_valid(row:, ops:): return false
+			let _=la_observed_node_release_all(edit row:, edit ops:)
+		present=token.present
+		for j in 0..<74:
+			row[j]=before[j]
+	if token.present: used=used-1
+	t.undo=t.undo-1
+	return true

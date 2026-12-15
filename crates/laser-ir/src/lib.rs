@@ -22,6 +22,8 @@ mod laws_ctrl;
 mod k_program;
 pub use k_program::{k_interface, load_k_kernel_graph, load_k_program};
 pub mod module_graph;
+mod loop_writes;
+pub use loop_writes::visit_loop_writes;
 mod moves;
 pub mod site_ids;
 pub mod types;

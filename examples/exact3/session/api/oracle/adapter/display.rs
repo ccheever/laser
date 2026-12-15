@@ -1,8 +1,16 @@
 fn render<T: Serialize>(v: &T, f: &mut Formatter<'_>, kind: u32) -> fmt::Result {
-    let s = serde_json::to_vec(v).map_err(|_| fmt::Error)?;
+    let src = serde_json::to_vec(v).map_err(|_| fmt::Error)?;
+    let s = crate::wire::<T>(&src).map_err(|_| fmt::Error)?;
+    let mut row = vec![
+        0;
+        s.len()
+            .checked_mul(3)
+            .and_then(|n| n.checked_add(64))
+            .ok_or(fmt::Error)?
+    ];
     let mut dst = vec![0; s.len() + 128];
     loop {
-        let n = crate::k::sa_display(kind, &s, &mut dst).map_err(|_| fmt::Error)?;
+        let n = crate::k::sa_render(kind, &s, &mut row, &mut dst).map_err(|_| fmt::Error)?;
         if n == -1 {
             dst.resize(dst.len().checked_mul(2).ok_or(fmt::Error)?, 0);
             continue;

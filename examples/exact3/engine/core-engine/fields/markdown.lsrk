@@ -8,6 +8,12 @@ pub fn ce_markdown_text(text: Slice[u8], edit w: Slice[u8], edit dst: Slice[u8])
 	let _=md_blocks(edit w:)
 	let _=md_figures(edit w:)
 	let _=md_style(a:MD_TEXT,b:MD_TEXT,reveal:false,scope:false,edit w:)
+	return ce_fields_markdown_finish(edit w:,edit dst:)
+
+// Stop before mutating a failed candidate. Flatten also needs room for
+// its piece index before any output bytes can be committed.
+fn ce_fields_markdown_finish(edit w: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
 	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
 	let count=w.read_u32_le(4*MD_NP)
 	var used: u32=0

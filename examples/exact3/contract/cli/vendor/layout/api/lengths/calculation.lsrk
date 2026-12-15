@@ -23,6 +23,12 @@ record LaCalcRange:
 const LA_CALC_BAD: u32=1
 const LA_CALC_TYPE: u32=2
 const LA_CALC_FULL: u32=3
+// The adapter restores Rust's index panic at the call boundary.
+const LA_LENGTHS_BAD_ID: u32=8
+
+record LaCalcBound:
+	diagnostic: u32
+	value: f64
 const LA_CALC_NODES: u32=64
 
 fn la_lengths_float(data: Slice[u32], at: u32) -> f64:
@@ -136,12 +142,10 @@ fn la_lengths_linear_at(expr: LaCalcExpression, basis: i32) -> f64:
 	return raw/64.0
 
 fn la_lengths_min(a,b: f64) -> f64:
-	if b<a or a!=a: return b
-	return a
+	return f64_from_bits(base_fmin(x: f64_to_bits(a), y: f64_to_bits(b)))
 
 fn la_lengths_max(a,b: f64) -> f64:
-	if b>a or a!=a: return b
-	return a
+	return f64_from_bits(base_fmax(x: f64_to_bits(a), y: f64_to_bits(b)))
 
 fn la_calc_scalar(tag: u32, a,b: f64) -> f64:
 	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
@@ -245,9 +249,11 @@ fn la_calc_result(px: f64) -> f64:
 	if px!=px: return 0.0
 	return la_lengths_min(a: lu_pixels(LU_MAX), b: la_lengths_max(a: lu_pixels(LU_MIN), b: px))
 
-fn la_calc_table_upper_bound(rows: Slice[u32], id: u32, largest: f64) -> f64:
+fn la_calc_table_upper_bound(rows: Slice[u32], id: u32, largest: f64) -> LaCalcBound:
+	if id>=rows.len/7: return LaCalcBound(diagnostic: LA_LENGTHS_BAD_ID, value: 0.0)
 	var visits: u32=0
-	return la_calc_walk(rows:, id:, mode: 2, basis: 0, largest:, edit visits:).high
+	let value=la_calc_walk(rows:, id:, mode: 2, basis: 0, largest:, edit visits:).high
+	return LaCalcBound(diagnostic: 0, value:)
 
 fn la_resolve_comparison(rows: Slice[u32], id: u32, basis: i32) -> f64:
 	let entry=la_lengths_read_expr(data: rows, at: id*7)

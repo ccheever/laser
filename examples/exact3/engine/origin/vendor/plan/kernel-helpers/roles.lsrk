@@ -1,0 +1,90 @@
+// Fixed schema role order. Column tags are system, accent and tint.
+const KH_ROLES: Slice[u8]=b"Canvas,CanvasText,LinkText,GrayText,Highlight,HighlightText,AccentColor,AccentColorText,Field,FieldText,ButtonFace,ButtonText,label,secondary-label,tertiary-label,quaternary-label,placeholder,separator,opaque-separator,link,background,secondary-background,tertiary-background,grouped-background,secondary-grouped-background,tertiary-grouped-background,fill,secondary-fill,tertiary-fill,quaternary-fill,system-red,system-orange,system-yellow,system-green,system-mint,system-teal,system-cyan,system-blue,system-indigo,system-purple,system-pink,system-brown,system-gray,symbol"
+const KH_ALIASES: Slice[u8]=b",,,,,,,,,,,,-apple-system-label,-apple-system-secondary-label,-apple-system-tertiary-label,-apple-system-quaternary-label,-apple-system-placeholder-text,-apple-system-separator,-apple-system-opaque-separator,,-apple-system-background,-apple-system-secondary-background,-apple-system-tertiary-background,-apple-system-grouped-background,-apple-system-secondary-grouped-background,-apple-system-tertiary-grouped-background,,,-apple-system-tertiary-fill,-apple-system-quaternary-fill,-apple-system-red,-apple-system-orange,-apple-system-yellow,-apple-system-green,,-apple-system-teal,,-apple-system-blue,-apple-system-indigo,-apple-system-purple,-apple-system-pink,-apple-system-brown,-apple-system-gray,"
+const KH_FLAGS: Slice[u8]=b"11715171111500000006000000000000000000000006"
+
+fn kh_word(s: Slice[u8], id: u32) -> u64:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<id:
+		pos+=gr_find(s:s.tail(pos),c:44)+1
+	return (as_u64(gr_find(s:s.tail(pos),c:44))<<32)|as_u64(pos)
+
+fn kh_role_flat(raw: Slice[u8], accent: bool) -> u32:
+	facets no_gc, fuel
+	let t=sc_trim(raw)
+	let s=raw.tail(t.a).take(t.b-t.a)
+	let css=s.len>=12 and gr_ci(a:s.take(12),b:b"var(--exact-")
+	let exact=s.len>=7 and gr_ci(a:s.take(7),b:b"-exact-")
+	var lo: u32=0
+	var hi=s.len
+	if exact: lo=7
+	if css:
+		lo=12
+		while lo<hi and s[lo]!=44 and s[lo]!=41: lo+=1
+		if lo==hi: return KH_NO
+		hi=lo
+		lo=12
+	let name=s.tail(lo).take(hi-lo)
+	var pos: u32=0
+	var alias: u32=0
+	for i in 0..<KH_FLAGS.len:
+		let flags=as_u32(KH_FLAGS[i])-48
+		let system=(flags&1)!=0
+		let web=(flags&2)!=0
+		let r=KH_ROLES.tail(pos)
+		let a=KH_ALIASES.tail(alias)
+		let n=gr_find(s:r,c:44)
+		let m=gr_find(s:a,c:44)
+		pos+=n+1
+		alias+=m+1
+		if accent and not web: continue
+		if css or exact:
+			if (not system or (css and web)) and gr_ci(a:r.take(n),b:name): return i
+		else:
+			if system and gr_ci(a:r.take(n),b:s): return i
+			if m!=0 and gr_ci(a:a.take(m),b:s): return i
+	return KH_NO
+
+fn kh_role(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len>=20 and gr_ci(a:s.take(19),b:b"var(--exact-accent,") and s[s.len-1]==41:
+		return kh_role_flat(raw:s.tail(19).take(s.len-20),accent:true)
+	let target=b"var(--exact-accent-text,accentcolortext)"
+	var pos: u32=0
+	var i: u32=0
+	while i<s.len:
+		i=gr_skip(s:,i:)
+		if i==s.len: break
+		if pos==target.len or gr_lower(s[i])!=target[pos]: return kh_role_flat(raw:s,accent:false)
+		pos+=1
+		i+=1
+	if pos==target.len: return kh_role_flat(raw:b"AccentColorText",accent:false)
+	return kh_role_flat(raw:s,accent:false)
+
+@export_abi
+pub fn kh_face_color(raw: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(raw) or dst.len<2: return KH_NO
+	let t=sc_trim(raw)
+	let s=raw.tail(t.a).take(t.b-t.a)
+	if s.len==0: return 0
+	if s[0]!=35:
+		let role=kh_role(s)
+		if role!=KH_NO:
+			dst[0]=role
+			return 3
+		if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+			let body=s.tail(11).take(s.len-12)
+			let comma=svg_top_level_comma(body)
+			if comma>=body.len: return 0
+			let a=svg_parse_srgb(body.take(comma))
+			let b=svg_parse_srgb(body.tail(comma+1))
+			if a==0 or b==0: return 0
+			dst[0]=as_u32(a)
+			dst[1]=as_u32(b)
+			return 2
+	let fixed=svg_parse_srgb(s)
+	if fixed==0: return 0
+	dst[0]=as_u32(fixed)
+	return 1

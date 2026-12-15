@@ -37,6 +37,11 @@ fn main() {
     for (a, b) in [
         (12 * 64, 7 * 64),
         (30 * 64, 15 * 64),
+        // 1 / (1 / 93) rounds just below 93 without exact components.
+        (1, 93),
+        (93, 1),
+        (0, 1),
+        (1, 0),
         (0, 0),
         (i32::MAX, 1),
         (-1, 4),

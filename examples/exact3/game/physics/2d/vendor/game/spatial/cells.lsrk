@@ -1,0 +1,109 @@
+fn game_space_same_key(a, b: SpaceGridKey) -> bool:
+	facets no_gc
+	return a.x==b.x and a.y==b.y and a.z==b.z
+
+fn game_space_bucket(key: SpaceGridKey, count: u32) -> u32:
+	facets no_gc
+	return as_u32(game_space_home(key:, mask: as_u64(count-1)))
+
+fn game_space_find(key: SpaceGridKey, buckets: Arena[u32], cells: Arena[SpaceCell]) -> u32:
+	facets no_gc, fuel
+	let bucket=game_space_bucket(key:, count: buckets.len)
+	var i=buckets.at(bucket)
+	while i!=0:
+		let cell=cells.at(i)
+		if game_space_same_key(a: key, b: cell.key): return i
+		i=cell.next
+	return 0
+
+fn game_space_cell_for(key: SpaceGridKey, edit buckets: Arena[u32], edit cells: Arena[SpaceCell]) -> u32:
+	facets no_gc, fuel
+	let found=game_space_find(key:, buckets:, cells:)
+	if found!=0: return found
+	let bucket=game_space_bucket(key:, count: buckets.len)
+	let slot=cells.len
+	if not cells.push(SpaceCell(key:, first: 0, count: 0, mask: 0, next: buckets.at(bucket))): return 0
+	buckets[bucket]=slot
+	return slot
+
+fn game_space_prepare(edit buckets: Arena[u32], edit cells: Arena[SpaceCell], expected: u32) -> bool:
+	facets no_gc
+	var capacity: u32=16
+	for i in 0..<26:
+		if capacity>=expected: break
+		capacity=capacity*2
+	if not buckets.fill(capacity, 0): return false
+	let key=SpaceGridKey(x: 0, y: 0, z: 0)
+	return cells.push(SpaceCell(key:, first: 0, count: 0, mask: 0, next: 0))
+
+@export_abi
+pub fn game_space_dense_limit(volume, held: u64) -> bool:
+	facets no_gc
+	return volume<=4*held+4096
+
+fn game_space_volume(span: SpaceCellSpan) -> u64:
+	facets no_gc
+	if span.ok==0: return 0
+	let x=game_space_extent(low: span.lo.x, high: span.hi.x)
+	let y=game_space_extent(low: span.lo.y, high: span.hi.y)
+	let z=game_space_extent(low: span.lo.z, high: span.hi.z)
+	return game_space_saturating(a: game_space_saturating(a: x, b: y), b: z)
+
+@export_abi
+pub fn game_space_earlier(a, b: SpaceGridKey) -> bool:
+	facets no_gc
+	if a.x!=b.x: return a.x<b.x
+	if a.y!=b.y: return a.y<b.y
+	return a.z<b.z
+
+fn game_space_settle(edit index: SpaceIndex, cells: Arena[SpaceCell], edit dense: Arena[u32]) -> bool:
+	facets no_gc
+	if not index.dirty: return true
+	index.dirty=false
+	index.crowded=0
+	let count=cells.len
+	var box=index.bounds
+	box.ok=0
+	for i in 1..<count:
+		let cell=cells.at(i)
+		if cell.count==0: continue
+		let key=cell.key
+		if cell.count>index.crowded or (cell.count==index.crowded and game_space_earlier(a: key, b: index.crowded_cell)):
+			index.crowded=cell.count
+			index.crowded_cell=key
+		if box.ok==0:
+			box=SpaceCellSpan(lo: key, hi: key, ok: 1)
+		else:
+			let lo=box.lo
+			let hi=box.hi
+			box.lo=SpaceGridKey(x: game_space_lower(a: key.x, b: lo.x), y: game_space_lower(a: key.y, b: lo.y), z: game_space_lower(a: key.z, b: lo.z))
+			box.hi=SpaceGridKey(x: game_space_upper(a: key.x, b: hi.x), y: game_space_upper(a: key.y, b: hi.y), z: game_space_upper(a: key.z, b: hi.z))
+	index.bounds=box
+	dense.clear()
+	let held=as_u64(index.held)
+	if box.ok==0 or not game_space_dense_limit(volume: game_space_volume(span: box), held:): return true
+	let lo=box.lo
+	let hi=box.hi
+	let x=(hi.x-lo.x)/8
+	let y=(hi.y-lo.y)/8
+	let z=(hi.z-lo.z)/8
+	let wide=SpaceCellSpan(lo: SpaceGridKey(x: lo.x-x, y: lo.y-y, z: lo.z-z), hi: SpaceGridKey(x: hi.x+x, y: hi.y+y, z: hi.z+z), ok: 1)
+	if game_space_dense_limit(volume: game_space_volume(span: wide), held:): box=wide
+	let volume=game_space_volume(span: box)
+	if volume>0xffffffff: return true
+	if not dense.fill(as_u32(volume), 0): return false
+	for i in 1..<count:
+		let cell=cells.at(i)
+		if cell.count!=0: dense[as_u32(game_space_ordinal(key: cell.key, lo: box.lo, hi: box.hi))]=i
+	index.laid+=volume
+	index.window=box
+	return true
+
+fn game_space_slot(edit index: SpaceIndex, key: SpaceGridKey, dense, buckets: Arena[u32], cells: Arena[SpaceCell]) -> u32:
+	facets no_gc, fuel
+	if dense.len!=0:
+		let at=game_space_dense(key:, lo: index.window.lo, hi: index.window.hi)
+		if at>=as_u64(dense.len): return 0
+		return dense.at(as_u32(at))
+	index.probes+=1
+	return game_space_find(key:, buckets:, cells:)
