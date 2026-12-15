@@ -183,5 +183,8 @@
  ["if tag==4: return xtc_wire_add(edit dst:,p:,s: b\" changed","if false: return xtc_wire_add(edit dst:,p:,s: b\" changed"],
  ["if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)","if op==0 and op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)"],
  ["if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)","if op==0 or op>6 and job[5]!=as_u64(parts) or job[6]!=as_u64(usage)"],
- ["if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)","if op==0 or op>6 or job[5]!=as_u64(parts) and job[6]!=as_u64(usage)"]
+ ["if op==0 or op>6 or job[5]!=as_u64(parts) or job[6]!=as_u64(usage)","if op==0 or op>6 or job[5]!=as_u64(parts) and job[6]!=as_u64(usage)"],
+ ["seconds:,nanos: fraction,before:)","seconds:,nanos: fraction,before: false)"],
+ ["xtc_deadline_remaining(end:,now:,sub:,edit left:)","xtc_deadline_remaining(end:,now:,sub: 0,edit left:)"],
+ ["if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return false","if fraction>=1000000000 or sub>=1000000000 or left.len!=2: return true"]
 ]

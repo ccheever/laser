@@ -6,7 +6,7 @@ PreparedOriginTrust	object	toolchain/src/publish.rs,toolchain/src/trust_publish.
 signer::keypair	object	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/trust_ledger.rs,toolchain/src/trust_publish.rs	4115	open
 CommitRecord	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/release.rs,toolchain/src/update.rs	3294	adopted
 origin::sync_fn	callback	toolchain/src/trust_publish_floor.rs,toolchain/src/trust_publish_install.rs,toolchain/src/trust_publish_origin.rs	3225	adopted
-Deadline	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/http.rs,toolchain/src/lib.rs,toolchain/src/update.rs	3133	open
+Deadline	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/http.rs,toolchain/src/lib.rs,toolchain/src/update.rs	3133	adopted
 Origin	object	toolchain/src/catalog.rs,toolchain/src/fetch.rs,toolchain/src/lib.rs,toolchain/src/trust_bridge.rs,toolchain/src/update.rs	3082	open
 Archive	payload	toolchain/src/catalog.rs,toolchain/src/publish.rs,toolchain/src/release.rs	2871	open
 parts_by_name	map	toolchain/src/catalog.rs,toolchain/src/lib.rs,toolchain/src/main.rs,toolchain/src/parts.rs,toolchain/src/release.rs	2742	open

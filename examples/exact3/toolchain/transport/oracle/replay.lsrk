@@ -67,6 +67,15 @@ fn xtc_http_fault(kind: u64) -> bool:
 
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
+	var left: FixedArray[u64,3]=fixed_new()
+	left[2]=99
+	if not xtc_transport_remaining(seconds: 0x100000001,fraction: 4,before: false,now: 0x100000000,sub: 999999999,edit left: left.as_mut_slice().take_mut(2)): return false
+	if left[0]!=0 or left[1]!=5 or left[2]!=99: return false
+	if xtc_transport_remaining(seconds: 7,fraction: 1000000000,before: false,now: 0,sub: 0,edit left: left.as_mut_slice().take_mut(2)): return false
+	if xtc_transport_remaining(seconds: 7,fraction: 0,before: false,now: 0,sub: 1000000000,edit left: left.as_mut_slice().take_mut(2)): return false
+	if xtc_transport_remaining(seconds: 7,fraction: 0,before: false,now: 0,sub: 0,edit left: left.as_mut_slice()): return false
+	if xtc_transport_remaining(seconds: 7,fraction: 0,before: true,now: 0,sub: 0,edit left: left.as_mut_slice().take_mut(2)): return false
+	if left[0]!=0 or left[1]!=5 or left[2]!=99: return false
 	if not xtc_archive_pinned_request(): return false
 	for i in 1..<7:
 		if not xtc_bundle_cancel(target: i): return false

@@ -330,11 +330,30 @@ pub(crate) fn deadline_failure(tag: u64, object: &str, os: &str) -> Refusal {
         _ => panic!("bad deadline result {tag}"),
     }
 }
+pub(crate) fn clock_left(
+    end: Option<std::time::Duration>,
+    now: std::time::Duration,
+) -> Option<std::time::Duration> {
+    let cutoff = end.unwrap_or_default();
+    let mut left = [0; 2];
+    xtc::xtc_transport_remaining(
+        cutoff.as_secs(), cutoff.subsec_nanos(), end.is_none(),
+        now.as_secs(), now.subsec_nanos(), &mut left,
+    )
+    .unwrap()
+    .then(|| std::time::Duration::new(left[0], u32::try_from(left[1]).unwrap()))
+}
+fn clock_sample(end: std::time::Instant) -> Option<std::time::Duration> {
+    use std::{sync::OnceLock, time::Instant};
+    static ORIGIN: OnceLock<Instant> = OnceLock::new();
+    let epoch = *ORIGIN.get_or_init(Instant::now);
+    clock_left(end.checked_duration_since(epoch), Instant::now().duration_since(epoch))
+}
 pub(crate) fn remaining(end: std::time::Instant, object: &str) -> Result<std::time::Duration> {
     let mut left = None;
     let tag = deadline(3, |op| {
         assert_eq!(op, 1);
-        left = end.checked_duration_since(std::time::Instant::now());
+        left = clock_sample(end);
         left.is_none() as u64
     });
     if tag != 0 {
@@ -347,7 +366,7 @@ pub(crate) fn worker<T: Send + 'static>(
     object: &str,
     read: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
-    use std::{sync::mpsc, thread, time::Instant};
+    use std::{sync::mpsc, thread};
     let mut call = Some(read);
     let mut receiver = None;
     let mut left = None;
@@ -355,7 +374,7 @@ pub(crate) fn worker<T: Send + 'static>(
     let mut os = String::new();
     let tag = deadline(0, |op| match op {
         1 => {
-            left = end.checked_duration_since(Instant::now());
+            left = clock_sample(end);
             left.is_none() as u64
         }
         2 => {
@@ -401,7 +420,7 @@ pub(crate) fn download(
     let mut value = None;
     let tag = deadline(if optional { 2 } else { 1 }, |op| match op {
         1 => {
-            left = end.checked_duration_since(std::time::Instant::now());
+            left = clock_sample(end);
             left.is_none() as u64
         }
         4 => {

@@ -1851,3 +1851,23 @@ separate controls raise the origin manifest to 220 entries.
 
 The rerun passed all 220 targeted edits, 1,528 fixed comparisons
 and 10 million generated comparisons with the updated sync handler.
+
+### Deadline
+
+Clock samples use a single process-local monotonic epoch. Rust
+translates an Instant to seconds and a normalized fraction relative
+to that epoch. A deadline before it has a separate flag. K checks
+the order against the current sample, borrows a second where needed,
+and preserves success at exact equality. Both timeout words are
+unchanged on expiry. The worker, direct download and remaining-time
+adapters now consume that K result.
+
+A separate random stream left all prior generated inputs unchanged.
+It added one million comparisons against Rust Duration::checked_sub.
+All 11 million transport comparisons passed. Harvest reproduced the
+850 committed cases byte for byte. The three-arm replay, Wasm replay
+and the standalone test passed. Seven invalid calls preserved the
+sentinel. The six edits to each deadline file were rejected, as were
+the three new targeted edits to the ABI. The joined native build
+reported 6,261 approved and 3,001 residual checks. The joined Wasm
+replay also passed with the Rust source unset.

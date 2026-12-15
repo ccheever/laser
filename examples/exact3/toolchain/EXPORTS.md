@@ -120,3 +120,17 @@ Zero ends the step and 8 starts stale cleanup. Other success results
 are observer requests. Witness and root routes are available for use
 when the corresponding installation drivers move to K. Exercise all
 routes with `./shared/sync/check.sh`.
+
+## shared/deadline/xtc_deadline.lsrk
+
+XtcDeadline holds u64 seconds, normalized u32 nanoseconds and a flag
+for an instant before the clock origin. Use the same monotonic origin
+for both instants. The current sample must be at or after that origin.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_deadline_new(seconds, nanos, before)` | Construct a cutoff. Nanoseconds must be below one billion. |
+| `xtc_deadline_set(edit end, seconds, nanos, before)` | Replace the cutoff under the same normalization rule. |
+| `xtc_deadline_remaining(end, now, sub, edit left)` | Require normalized fractions and two result words. Return seconds and nanoseconds. Equality succeeds with zero time left. Expiration returns false and preserves both words. |
+
+Run `./shared/deadline/check.sh` for native and Wasm.

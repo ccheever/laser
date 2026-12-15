@@ -437,3 +437,31 @@ setting the witness replacement bit. Use site 4 in
 src/trust_publish_origin.rs after the immutable root has been exposed
 or the existing file synced. A failed sync never reverses either
 publication. Preserve the original failure for forward recovery.
+
+## Shared monotonic deadline
+
+Import XtcDeadline, xtc_deadline_new, xtc_deadline_set and
+xtc_deadline_remaining from shared/deadline/xtc_deadline.lsrk.
+
+### transport
+
+The remaining-time calculation in src/fetch.rs now uses the K row
+for every local worker and remote download sample. src/http.rs can
+borrow the same cutoff for CA reads and HTTP attempts. Reuse the
+same epoch and preserve a zero-duration success.
+
+### catalog
+
+In src/catalog.rs carry the original deadline through each page
+fetch. Do not reset the budget when expanding the history.
+
+### archive
+
+Use the same cutoff in src/lib.rs when a fetch crosses a local read
+and unpack. The system clock remains a host input.
+
+### client
+
+In src/update.rs lend the same deadline through all release requests.
+Use the remaining pair for the next host timeout and check again
+after delivery, before publishing the result.

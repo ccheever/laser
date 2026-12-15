@@ -113,11 +113,21 @@ for (const [op,site] of [[0,5],[0,6],[1,5],[1,6]]) {
 }
 console.log(refused)
 """
+        if suite=='deadline':
+            js += """let refused = 0
+for (const [op,n] of [[0,1e9],[1,1e9],[2,1e9],[3,1e9],[4,0],[4,1],[4,3]]) {
+  v.setUint32(p,0xdeadbeef,true)
+  const status=m.laser_xtc_deadline_contract(op,n,p)
+  if (!status || v.getUint32(p,true)!==0xdeadbeef) throw Error('contract '+[op,n,status])
+  refused++
+}
+console.log(refused)
+"""
         (work/'probe.js').write_text(js)
         output=run('node','probe.js')
-        if suite in ('lease','checkpoint','prepared','commit','sync'):
+        if suite in ('lease','checkpoint','prepared','commit','sync','deadline'):
             meta['contract_refusals'] = int(output)
-            assert meta['contract_refusals'] == {'lease':7,'checkpoint':8,'prepared':8,'commit':10,'sync':4}[suite]
+            assert meta['contract_refusals'] == {'lease':7,'checkpoint':8,'prepared':8,'commit':10,'sync':4,'deadline':7}[suite]
         meta.update(wasm32=True, passed=True)
         print('Shared records:', tests, 'three-arm tests and Wasm passed')
     finally:
