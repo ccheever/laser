@@ -1,0 +1,6 @@
+// The full harvest runs through this export in the release build, which
+// enforces the Lean certify gate. drive.rs calls it once per record.
+@export_abi
+pub fn plan_ctest_probe(record: Slice[u8], edit normalized: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return plan_ctest_case(record:, edit normalized:, edit body:, edit scratch:, edit map:)

@@ -948,8 +948,16 @@ computations as Rust's development-only `classifications()` does.
   classification. Each failure compares the refusal (and an
   AccountFetch source) or the format error. The release build replays
   all 1,041 through an exported probe. 52 records, one per op and
-  outcome, replay on the three arms. A native trial refused all 50
-  seeded edits.
+  outcome, replay on the three arms. 56 seeded edits are refused,
+  including six early returns that skip K's work entirely (R9).
+- Generated inputs (fuzz.rs, R11). One million iterations with seed
+  20261215. Each iteration edits the bytes of an account or paged
+  frame, draws a random paging, a random query name and a random URL
+  against it, then replays every resulting record in K. That gave
+  4,667,159 records with no mismatch. The query-name check agreed on
+  all one million names, and the URL collision check agreed on all one
+  million URLs. Every Unicode scalar went through the refused-character
+  rule (1,112,064) and K agreed with Rust on each.
 
 [observed] Weak evidence:
 - No stock exact-plan test calls any of these functions. The inputs
