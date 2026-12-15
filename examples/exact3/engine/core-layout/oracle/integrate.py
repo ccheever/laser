@@ -79,6 +79,9 @@ for name in ["engine/core-layout","engine/core-plan","engine/core-http","engine/
             assert (tree/path.relative_to(rust)).read_bytes()==path.read_bytes()
 (work/"linked").mkdir(exist_ok=True)
 shutil.copyfile(work/"abi/libcl_abi.rlib",work/"linked/libcl_abi.rlib")
+if not tracing:
+    (work/"stock.json").unlink(missing_ok=True)
+    subprocess.run([sys.executable,"oracle/stock.py"],check=True)
 os.environ["RUSTC_WORKSPACE_WRAPPER"]=str(adapter/"rustc")
 if tracing:
     from bridge import probe
@@ -89,22 +92,7 @@ cmd=["cargo","rustc","--offline","--locked","-p","exact-core-layout","--lib","--
 with (work/"select-feature.log").open("w") as log:
     feature=subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
 results["select_build"]=dict(command=" ".join(cmd),exit=feature.returncode)
-for package in ["exact-core-layout","exact-core-http","exact-core-plan","exact-core-cost"]:
-    if package=="exact-core-cost":
-        os.environ["RUSTDOCFLAGS"]="-Ldependency="+str(work/"linked")
-    cmd=["cargo","test","--offline","--locked","--no-fail-fast","-p",package]
-    print(" ".join(cmd),file=sys.stderr,flush=True)
-    path=work/(package+".log")
-    with path.open("w") as log:
-        p=subprocess.run(cmd,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
-    text=path.read_text()
-    totals=[list(map(int,m)) for m in re.findall(r"test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored",text)]
-    fails=re.findall(r"^test (\S+) \.\.\. FAILED$",text,re.M)
-    results[package]=dict(command=" ".join(cmd),exit=p.returncode,passed=sum(a for a,b,c in totals),
-                         failed=sum(b for a,b,c in totals),ignored=sum(c for a,b,c in totals),
-                         failures=fails,targets=len(totals))
-    print(results[package],file=sys.stderr,flush=True)
-    if p.returncode:
-        print(text[-1800:],file=sys.stderr)
+from stock import packages
+results.update(packages(tree,work))
 (work/"integration.json").write_text(json.dumps(dict(digest=digest,results=results),indent=2))
 sys.exit(int(any(v["exit"] for v in results.values())))

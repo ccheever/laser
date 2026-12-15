@@ -264,3 +264,5 @@ indexed generation | tree[3*id+2]!=generation | tree[3*id+2]==generation
 # 8
 unknown font tag | if tag>27 or a>65535 or b>65535 | if tag>27 and a>65535 or b>65535
 oversized unary operand | if tag>27 or a>65535 or b>65535 | if tag>27 or a>65535 and b>65535
+# 25
+F8 deepest index | for i in 0..<65: | for i in 0..<64:

@@ -14,11 +14,11 @@ core/slots.lsrk
 core/retire.lsrk
 core/loans.lsrk
 core/map.lsrk
-lengths/vendor/base/005/libm/selection.lsrk
-lengths/vendor/base/005/libm/integral.lsrk
-lengths/vendor/base/005/libm/fused.lsrk
-lengths/vendor/base/005/libm/cube.lsrk
-lengths/vendor/base/005/libm/power.lsrk
+lengths/vendor/base/libm/selection.lsrk
+lengths/vendor/base/libm/integral.lsrk
+lengths/vendor/base/libm/fused.lsrk
+lengths/vendor/base/libm/cube.lsrk
+lengths/vendor/base/libm/power.lsrk
 lengths/percentage.lsrk
 lengths/calculation.lsrk
 lengths/resolve.lsrk

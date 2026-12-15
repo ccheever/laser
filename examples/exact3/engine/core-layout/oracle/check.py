@@ -45,7 +45,7 @@ def join(paths):
     return "\n".join((root/p).read_text() for p in paths)
 
 
-production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/003/text.lsrk","text_edit.lsrk",
+production = join(["vendor/layout/api/shared.lsrk", "types.lsrk", "templates.lsrk", "table.lsrk","leaf.lsrk","modal.lsrk","inline.lsrk","terminal.lsrk","math.lsrk","vendor/base/text.lsrk","text_edit.lsrk",
     "vendor/layout/api/core/budget.lsrk","lib.lsrk","undo.lsrk","unmount.lsrk","state.lsrk",
     "convert.lsrk","leaf/reservation.lsrk","leaf/select.lsrk","observations.lsrk","flush.lsrk"])
 def unique_names(k):
@@ -55,6 +55,17 @@ def unique_names(k):
         raise ValueError(f"duplicate joined names {duplicates}")
 
 unique_names(production)
+base_versions={}
+for directory in sorted(Path("vendor").rglob("base")):
+    if not directory.is_dir() or directory.parent.name!="vendor":
+        continue
+    audit_log=run("python3","../../base/refresh.py",directory,cwd=root)
+    for line in audit_log.replace(str(root)+"/","").splitlines():
+        print(line,flush=True)
+        if "\t" in line:
+            name,versions=line.split("\t")
+            base_versions[name]=versions.split(",")
+assert base_versions
 (work/"cl.lsrk").write_text(production)
 # The lane environment can lag the deployed binary. Check Update 2
 # independently and retain both the supplied pin and executable hash.
@@ -190,7 +201,7 @@ for line in (root/"oracle/mutations.txt").read_text().splitlines():
 del tests["elapsed_ms"]
 result=dict(rust=env["EXACT3_PIN"],laser=env["K_PIN"],compiler=compiler,rustc=rustc,host=platform.platform(),
             k_sha256=hashlib.sha256(production.encode()).hexdigest(),
-            rungs={"1":dict(commands=commands["1"],lean=proof,dependencies=dependency_check.splitlines()),
+            rungs={"1":dict(commands=commands["1"],lean=proof,base=base_versions,dependencies=dependency_check.splitlines()),
                    "2":dict(commands=dict(collections.Counter(commands["2"])),vectors=counts,native_rows=native_rows,tests=tests,
                             wasm=wasm,generated=generated,adapter=bridge,replay_sha256=hashlib.sha256(suite.encode()).hexdigest(),
                             rejected_mutations=list(mutations)),
@@ -200,8 +211,13 @@ sweep_run.result().check_returncode()
 result["rungs"]["2"]["kmutate"]=json.loads((work/"sweep.json").read_text())
 integration=json.loads((work/"integration.json").read_text())
 assert integration["digest"]==result["k_sha256"]
-result["rungs"]["3"]=dict(command="python3 oracle/integrate.py",
+stock=json.loads((work/"stock.json").read_text())
+assert stock["rust"]==result["rust"] and stock["host"]==result["host"] and stock["rustc"]==rustc
+matches={pkg: (integration["results"][pkg]==control) for pkg,control in stock["results"].items()}
+(root/"oracle/stock.json").write_text(json.dumps(stock,indent=2)+"\n")
+result["rungs"]["3"]=dict(command="python3 oracle/integrate.py",stock=stock,matched=matches,
                           packages=integration["results"], complete=False)
 (root/"evidence.json").write_text(json.dumps(result,indent=2)+"\n")
 print(tests,proof,counts,wasm,len(mutations))
+assert all(matches.values()),matches
 sys.exit(integration_run.result().returncode)

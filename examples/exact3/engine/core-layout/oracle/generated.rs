@@ -187,6 +187,28 @@ mod generated {
         assert_eq!(cl_res_change(1, 168, 2, false, b"", raw).unwrap(), 5);
         assert_eq!(out, [99; 128]);
     }
+    fn deepest_index() -> usize {
+        let mut tree = vec![0; 390];
+        let mut keys = vec![(0u32, 0u32)];
+        for b in 0..32 {
+            keys.extend([(1 << b, 0), (0, 1 << b)])
+        }
+        let mut map = std::collections::BTreeMap::new();
+        for &(slot, generation) in &keys {
+            let id = cl_res_index(&mut tree, slot, generation, false).unwrap();
+            assert!((1..130).contains(&id));
+            assert!(!map.values().any(|&n| n == id));
+            map.insert((slot, generation), id);
+            for &(s, g) in keys.iter().chain(&[(0, 3), (3, 0)]) {
+                assert_eq!(
+                    cl_res_find(&tree, s, g).unwrap(),
+                    map.get(&(s, g)).copied().unwrap_or(0),
+                    "deep {s} {g} after {slot} {generation}"
+                );
+            }
+        }
+        map.len()
+    }
     fn index() -> (usize, usize) {
         let mut tree = vec![];
         let mut copied = 0;
@@ -267,6 +289,7 @@ mod generated {
     }
     pub fn run() {
         let groups = tables();
+        let deep = deepest_index();
         for tag in 2..=255 {
             assert_eq!(
                 cl_option_labels(29, true, true, b"", &[tag, 0, 0], b"", &mut []).unwrap(),
@@ -356,6 +379,6 @@ mod generated {
             invalids += usize::from(std::str::from_utf8(&raw).is_err());
         }
         let (ops, bytes) = index();
-        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups}}}");
+        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
     }
 }
