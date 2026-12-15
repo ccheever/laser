@@ -1,0 +1,44 @@
+fn cp_paint_check_list(data, other: Slice[u8], equal: bool, count: u32, exit, anim: bool) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	dst[0]=77
+	let n=data.len
+	if anim:
+		if cp_anim_list_new(data:, edit dst: dst.as_mut_slice(), at: 1)!=0: return false
+		if cp_anim_list_entries(data)!=count or cp_anim_list_is_exit(data)!=exit: return false
+		if cp_anim_list_equal(a: data, b: other)!=equal: return false
+		if not cp_anim_list_equal(a: data, b: data): return false
+	else:
+		if cp_shadow_list_new(data:, edit dst: dst.as_mut_slice(), at: 1)!=0: return false
+		if cp_shadow_list_layers(data)!=count: return false
+		if cp_shadow_list_equal(a: data, b: other)!=equal: return false
+		if not cp_shadow_list_equal(a: data, b: data): return false
+	if dst[0]!=77: return false
+	for i in 0..<n:
+		if dst[1+i]!=data[i]: return false
+		if anim:
+			if cp_anim_list_entries(data.take(i))!=CP_PAINT_MISSING: return false
+		else:
+			if cp_shadow_list_layers(data.take(i))!=CP_PAINT_MISSING: return false
+	return true
+
+@export_abi
+pub fn test_cp_paint_lists() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 6]=fixed_new()
+	if not cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: 8, owned: true): return false
+	if not cp_paint_shadow_layers(edit inputs: ids.as_mut_slice(), id: 3, owned: false): return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: 7, exit: true, owned: true): return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: 2, exit: false, owned: true): return false
+	if ids[3]!=2 or ids[5]!=7: return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: 9, exit: false, owned: false): return false
+	if ids[0]!=3 or ids[1]!=8 or ids[2]!=9 or ids[3]!=CP_PAINT_MISSING or ids[4]!=CP_PAINT_MISSING or ids[5]!=7: return false
+	if not cp_paint_anims(edit inputs: ids.as_mut_slice(), id: CP_PAINT_MISSING, exit: true, owned: false): return false
+	if ids[2]!=9 or ids[4]!=CP_PAINT_MISSING or ids[5]!=CP_PAINT_MISSING: return false
+	var tiny: FixedArray[u8, 5]=fixed_new()
+	tiny[0]=42
+	if cp_anim_list_new(data: b"\x00\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 1)!=2: return false
+	if cp_shadow_list_new(data: b"\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 2)!=2: return false
+	if cp_anim_list_new(data: b"\x02\x00\x00\x00\x00", edit dst: tiny.as_mut_slice(), at: 0)!=1: return false
+	if cp_shadow_list_new(data: b"\x00\x00\x00\x00!", edit dst: tiny.as_mut_slice(), at: 0)!=1: return false
+	return tiny[0]==42

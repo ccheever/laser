@@ -1,0 +1,46 @@
+// Canonical storage is little endian. Each layer has four geometry words,
+// a colour tag, one or two colours and one inset flag. Count precedes data.
+@export_abi
+pub fn cp_shadow_list_layers(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if data.len<4: return CP_PAINT_MISSING
+	let count=data.read_u32_le(0)
+	var pos: u32=4
+	for i in 0..<count:
+		if data.len-pos<22: return CP_PAINT_MISSING
+		let tag=data[pos+16]
+		if tag>1: return CP_PAINT_MISSING
+		pos+=21
+		if tag==1:
+			if data.len-pos<5: return CP_PAINT_MISSING
+			pos+=4
+		if data[pos]>1: return CP_PAINT_MISSING
+		pos+=1
+	if pos!=data.len: return CP_PAINT_MISSING
+	return count
+
+fn cp_paint_copy(src: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len: return 2
+	if src.len>dst.len-at: return 2
+	for i in 0..<src.len: dst[at+i]=src[i]
+	return 0
+
+@export_abi
+pub fn cp_shadow_list_new(data: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if cp_shadow_list_layers(data)==CP_PAINT_MISSING: return 1
+	return cp_paint_copy(src: data, edit dst:, at:)
+
+@export_abi
+pub fn cp_shadow_list_equal(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if cp_shadow_list_layers(a)==CP_PAINT_MISSING: return false
+	return base_compare(a:, b:)==0
+
+// Borrowed and dynamic shadows are independent slots, even on replacement.
+fn cp_paint_shadow_layers(edit inputs: Slice[u32], id: u32, owned: bool) -> bool:
+	if inputs.len<6 or id==CP_PAINT_MISSING: return false
+	if owned: inputs[1]=id
+	else: inputs[0]=id
+	return true

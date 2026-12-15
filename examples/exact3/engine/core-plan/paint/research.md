@@ -15,3 +15,17 @@ tag and side through a checksum. The K arm includes generated Rust FFI
 and the Rust arm includes enum packing. Memory is process peak RSS from
 GNU time. Scheduling noise on the shared machine and FFI cost make the
 numbers unsuitable for a performance claim. Keep shipping Rust.
+
+## Motion and shadows
+
+The reserved spans here use the same reserve-before-write discipline
+as directory and layout_graph. Canonical variable-length lists preserve
+raw bits and UTF-8. List equality is byte equality after validation.
+The session provides bounded backing storage and retires it with the
+plan. K owns validation, placement, copy and selection. Base snapshot
+004 supplies byte comparison and UTF-8 checks. The unmodified oracle
+produced 77 press decisions and nine list comparisons. K additionally
+rejects every proper prefix and checks reader replacement. Native and
+Wasm both passed. The differential does not establish integration
+lifetime or runtime memory parity. Press arithmetic uses typed f32
+locals per compiler note 03.

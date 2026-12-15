@@ -8,7 +8,7 @@ target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix="cp_paint_", dir=target))
 os.environ["TMPDIR"] = str(work)
 laser = os.environ["LASER"]
-files = ["paint_field"]
+files = ["../types","vendor/base/004/text","paint_field","shadows","motion"]
 mode = sys.argv[1] if len(sys.argv)>1 else "all"
 vectors = (root/"oracle/vectors.tsv").read_text()
 pin = Path(os.getenv("KPORT","."))/"compiler-pin"
@@ -78,7 +78,15 @@ def suite():
     lines=[]
     for row in vectors.splitlines():
         kind,*a=row.split("\t")
-        if kind=="field":
+        if kind=="press":
+            bits,alpha,scale=a
+            lines.append(f'cp_press_opacity_active({bits})=={alpha} and cp_press_scale_active({bits})=={scale}')
+        elif kind in ("shadow","anim"):
+            data,other,equal,count,is_exit=a
+            left,right=["".join(f"\\x{b:02x}" for b in bytes.fromhex(h)) for h in (data,other)]
+            anim=str(kind=="anim").lower()
+            lines.append(f'cp_paint_check_list(data: b"{left}", other: b"{right}", equal: {equal}, count: {count}, exit: {is_exit}, anim: {anim})')
+        elif kind=="field":
             name,code,ok=a
             text="".join(f"\\x{b:02x}" for b in name.encode())
             lines.append(f'cp_field(b"{text}")=={code}')
@@ -86,18 +94,23 @@ def suite():
                 lines.append(f'cp_paint_field_supports_open_scalar({int(code)&255})=={ok}')
         else:
             raise ValueError(row)
-    body=""
+    body=Path("oracle/lists.lsrk").read_text()
     for i in range(0,len(lines),20):
         body+=f"\n@export_abi\npub fn test_cp_paint_{i}() -> bool:\n\tfacets no_gc, fuel\n"
         body+="".join("\tif not ("+s+"): return false\n" for s in lines[i:i+20])
         body+="\treturn true\n"
     return body
 
-edits={"alias":('b"layout_transition"','b"Layout_transition"'),
+edits={"opacity":("one-f32_from_bits(bits)>eps","one-f32_from_bits(bits)<eps"),
+       "scale":("diff< -eps","diff> -eps"),
+       "shadow":("inputs[1]=id","inputs[0]=id"),
+       "stop":("mask>63","mask>=63"),
+       "exit":("if exit: slot=4","if exit: slot=2"),
+       "alias":('b"layout_transition"','b"Layout_transition"'),
        "open":("tag<=16","tag<16"), "side":("31|(1<<8)","31|(0<<8)")}
 
 def check():
-    source="\n".join(Path(f+".lsrk").read_text() for f in files)
+    source="\n".join(Path(os.getenv("PAINT_TYPES","../types.lsrk") if f=="../types" else f+".lsrk").read_text() for f in files)
     tests=suite()
     (work/"paint.lsrk").write_text(source)
     (work/"replay.lsrk").write_text(source+tests)
