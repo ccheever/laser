@@ -27,3 +27,5 @@ support.lsrk
 containment.lsrk
 release.lsrk
 preflight.lsrk
+closure.lsrk
+closure_json.lsrk

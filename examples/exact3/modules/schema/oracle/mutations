@@ -51,3 +51,18 @@ release_check	if ms_ord(s:, p: old+5)==4:	if ms_ord(s:, p: old+5)==3:
 release_check	let i=5-k	let i=4+k
 release_check	new grant	added grant
 release_check	implementation requires a new binary	implementation changed
+embed_mode_swift_module_alias	ExactModules	OtherModules
+embed_mode_xcframework_name	ms_variant(s:, p: 0)<2	ms_variant(s:, p: 0)<3
+symbol_ref_kind_tag	operation stream view published-value	operation stream view published
+symbol_ref_package_id	index: 1, edit dst:)	index: 2, edit dst:)
+symbol_ref_symbol_name	index: 2, edit dst:)	index: 1, edit dst:)
+artifact_kind_as_str	embed-framework extension main-executable	embed-framework extension main
+closure_error_display	(fix: $3)	(fix: $2)
+solve_closure	exact-release-compat-v1	exact-release-compat-v2
+solve_closure	module.closure.unknown-symbol	module.closure.unknown-sym
+solve_closure	module.closure.profile-refused	module.closure.profile-ignored
+solve_closure	if ios and ms_ord	if not ios and ms_ord
+solve_closure	requires non-empty config key	requires config key
+solve_closure	module.closure.unacknowledged-privilege	module.closure.privilege
+solve_closure	operation published-value stream view	operation published-value stream panel
+solve_closure	if dst[slice]==3:	if dst[slice]==2:

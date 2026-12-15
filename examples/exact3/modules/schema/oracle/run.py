@@ -74,7 +74,7 @@ def replay(i,v):
     return f'''@export_abi
 pub fn test_ms_{name}_{i}() -> bool:
   facets no_gc, fuel
-  var buf: FixedArray[u8, {max(1,len(b),len(src)*2+len(b) if name in ("target_schema_digest","host_support_table_generate","release_check") else 0)}]=fixed_new()
+  var buf: FixedArray[u8, {max(1,len(b),len(src)*3+len(b) if name in ("solve_closure","target_schema_digest","host_support_table_generate","release_check") else 0)}]=fixed_new()
   let result=ms_{name}(s: {literal(src)}, edit dst: buf.as_mut_slice())
   if result!={n}: return false
   return buf.as_slice().eq_at(0, {literal(b)})

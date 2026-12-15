@@ -149,3 +149,21 @@ The local integration merge at 00:39 still offered snapshot 002. Plan
 package_extensions and the contract parser are still absent. The compiler
 update for flat record imports does not replace the joined ABI. The loans
 carry nested collections and strings, with no duplicated record declarations.
+
+## Closure resolution
+
+One byte at each source offset in an unpublished arena marks selected
+declarations. Reached slices have a per-artifact bit and a union bit.
+The other marks retain actual operation grants, slice grants and bundle
+contributions. K sorts and deduplicates with stable scans, computes the
+target projections, hashes the emitted surface entry bytes, then feeds the
+compatibility preimage to the base compressor as it emits each artifact.
+The adapter decodes K's finished JSON as ABI transport only. All decisions
+and serialized bytes are compared independently against the unmodified
+crate. The Rust oracle includes the original three closure tests, multiple
+artifacts, duplicate requests, profile refusal, missing declarations and
+config, ordering of vector keys, and embedded alias escaping. A reached
+symbol referencing a nonexistent slice is an invalid input to this solver
+(the Rust implementation unwraps). 322 vectors and 68 mutations passed,
+plus partial linkage. Production time on large plans may be dominated by
+repeated projection work. The portable algorithm favors bounded state.

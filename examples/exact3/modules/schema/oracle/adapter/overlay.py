@@ -194,3 +194,40 @@ fn schema_errors(v:&str)->Vec<SchemaError> {
         use crate::k::{self,Loan};
         k::call(k::ms_release_check,&(self,candidate).ms_bytes()).map(|_|())
     }'''))
+    body=cl.read_text().replace('use crate::digest::{sha256_hex, target_schema_digest};','')
+    codes=sorted(set(re.findall(r'code: "(module\.closure\.[^"]+)"',body)))
+    body=replace(body,'solve_closure','''pub fn solve_closure(schemas:&[&ModuleSchema],plan:&AppModulePlan)->Result<ResolvedClosure,Vec<ClosureError>> {
+    match k::call(k::ms_solve_closure,&(schemas,plan).ms_bytes()) {
+        Ok(v)=>Ok(serde_json::from_str(&v).expect("K result ABI")),
+        Err(v)=>Err(k::fields(&v).chunks_exact(4).map(|r|ClosureError{
+            code:match r[0].as_str(){
+''' + ''.join(f'        "{code}"=>"{code}",\n' for code in codes)+'''
+            _=>unreachable!()},subject:r[1].clone(),message:r[2].clone(),fix:r[3].clone()
+        }).collect())
+    }
+}''')
+    body=replace(body,'swift_module_alias','''    pub fn swift_module_alias(&self)->String {
+        k::call(k::ms_embed_mode_swift_module_alias,&self.ms_bytes()).unwrap()
+    }''')
+    body=replace(body,'xcframework_name','''    pub fn xcframework_name(&self)->Option<String> {
+        k::call(k::ms_embed_mode_xcframework_name,&self.ms_bytes()).ok()
+    }''')
+    body=replace(body,'fmt','''    fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result {
+        f.write_str(&k::call(k::ms_closure_error_display,&(self.code,&self.subject,&self.message,&self.fix).ms_bytes()).unwrap())
+    }''')
+    for name,field in [('package_id','package_id'),('symbol_name','name')]:
+        body=replace(body,name,f'''    pub fn {name}(&self)->&str {{
+        let v=k::call(k::ms_symbol_ref_{name},&self.ms_bytes()).unwrap();
+        let (a,b)=match self {{
+            Self::Operation{{package_id,name}} | Self::Stream{{package_id,name}} |
+            Self::View{{package_id,name}} | Self::PublishedValue{{package_id,name}} =>(package_id,name)
+        }};
+        if &v==a {{a}} else {{assert_eq!(&v,b);b}}
+    }}''')
+    for name,job,opts in [('as_str','artifact_kind_as_str','embed-framework extension main-executable'),
+                          ('kind_tag','symbol_ref_kind_tag','operation stream view published-value')]:
+        body=replace(body,name,f'''    pub fn {name}(&self)->&'static str {{
+        match k::call(k::ms_{job},&self.ms_bytes()).unwrap().as_str() {{
+''' + ''.join(f'        "{v}"=>"{v}",\n' for v in opts.split())+'''        _=>unreachable!()}
+    }''')
+    cl.write_text(body)

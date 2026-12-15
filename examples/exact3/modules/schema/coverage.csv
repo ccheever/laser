@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 modules/schema/src/android.rs,161,src,complete,2,android.lsrk wire.lsrk,All manifest paths and errors. Reversed base range returns malformed status for adapter panic
-modules/schema/src/closure.rs,820,src,partial,2,containment.lsrk preflight.lsrk,OTA containment and offline preflight. Closure solving remains Rust
+modules/schema/src/closure.rs,820,src,complete,2,closure.lsrk closure_json.lsrk containment.lsrk preflight.lsrk,Resolution and both hashes plus comparisons and checks. Adapter decodes the final K JSON
 modules/schema/src/codegen.rs,1096,src,partial,2,codegen.lsrk type_name.lsrk reach.lsrk,Pascal slug and Swift type spelling and transitive reachability. Other generators remain Rust
 modules/schema/src/digest.rs,185,src,complete,2,digest.lsrk projection.lsrk reach.lsrk json.lsrk fields.lsrk,Typed loans. K owns both projections and SHA-256 hex
 modules/schema/src/export.rs,341,src,partial,2,export.lsrk type_name.lsrk,Short name and type string. Declaration JSON remains Rust

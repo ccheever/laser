@@ -24,6 +24,8 @@ fn main() {
     support_cases();
     harvested_closure_cases();
     release_cases();
+    closure_cases();
+    closure_names();
     let media = sample_media_schema();
     let pair = two_slice_schema();
     let mut names = vec!["", "alreadyCamel", "123-abc", "__", "a.b/é😄go", "a1", "a-1"];
@@ -356,7 +358,11 @@ use closure::{AppModulePlan,ArtifactKind,ArtifactPlan,ArtifactSurfaceSet,EmbedMo
               SymbolRef,ResolvedClosure,MAX_SIGNED_HEAD_BYTES};
 
 fn solve_closure(schemas:&[&ModuleSchema],plan:&AppModulePlan)->Result<ResolvedClosure,Vec<closure::ClosureError>> {
-    closure::solve_closure(schemas,plan)
+    let result=closure::solve_closure(schemas,plan);
+    let expected=result.as_ref().map(|v|serde_json::to_string(v).unwrap()).map_err(|es|fields(es.iter().flat_map(|e|
+          [e.code.into(),e.subject.clone(),e.message.clone(),e.fix.clone()])));
+    vector("solve_closure",(schemas,plan).ms_bytes(),expected);
+    result
 }
 
 fn check_ota_containment(base:&[ArtifactSurfaceSet],candidate:&[ArtifactSurfaceSet])->Result<(),Vec<closure::ContainmentViolation>> {
@@ -427,4 +433,62 @@ fn release_cases() {
         m.grants=BTreeSet::from([g]);
         check(&base,&m);
     }
+}
+
+fn closure_cases() {
+    for mode in [EmbedMode::Standalone,EmbedMode::SharedFramework,EmbedMode::EmbedSingleAbi,EmbedMode::EmbedMultiAbi{toolchain_abi:"abi\"2026".into()}] {
+        vector("embed_mode_swift_module_alias",mode.ms_bytes(),Ok(mode.swift_module_alias()));
+        vector("embed_mode_xcframework_name",mode.ms_bytes(),mode.xcframework_name().ok_or(String::new()));
+    }
+    let mut media=sample_media_schema();
+    let maps=sample_maps_schema();
+    let pkg=media.package_id.clone();
+    let audio=(pkg.clone(),"audio".to_owned());
+    let mut art=ArtifactPlan{kind:ArtifactKind::MainExecutable,id:"z".into(),reached_symbols:vec![],
+        link_ahead_slices:vec![audio.clone(),audio.clone()],opted_in_activation_roots:vec![]};
+    let mut plan=AppModulePlan{app_id:"app".into(),target:Target::Ios,profile:DistributionProfile::Direct,
+        embed_mode:EmbedMode::EmbedMultiAbi{toolchain_abi:"a\"1".into()},selected_providers:Default::default(),
+        config_values:Default::default(),acknowledged_privileged:Default::default(),artifacts:vec![art.clone()]};
+    art.id="a".into();
+    art.kind=ArtifactKind::Extension;
+    art.opted_in_activation_roots.push((pkg.clone(),"audio-boot".into()));
+    plan.artifacts.push(art.clone());
+    media.slices[0].link_unit.clear();
+    media.slices[0].contributions.extend([BundleContribution::AppIntentsMetadata{module_name:"M".into()},
+        BundleContribution::OsExtension{extension_kind:"K".into(),target_name:"T".into()},
+        BundleContribution::PrivacyManifest{category:"test".into(),reasons:vec!["z".into()]},
+        BundleContribution::PrivacyManifest{category:"test".into(),reasons:vec!["aa".into()]}]);
+    solve_closure(&[&media],&plan).unwrap();
+    media.slices[0].contributions.push(BundleContribution::Entitlement{key:"power".into(),value:"yes".into(),privileged:true});
+    media.slices[0].required_config_keys.push("name".into());
+    art.link_ahead_slices.extend([("missing".into(),"unit".into()),(pkg.clone(),"missing".into()),("@exact/maps".into(),"core".into())]);
+    art.reached_symbols.extend([SymbolRef::Stream{package_id:pkg.clone(),name:"???".into()},
+                               SymbolRef::PublishedValue{package_id:"miss".into(),name:"???".into()}]);
+    art.opted_in_activation_roots.extend([("missing".into(),"root".into()),(pkg.clone(),"???".into())]);
+    plan.artifacts.push(art);
+    solve_closure(&[&media,&maps],&plan).unwrap_err();
+    plan.artifacts.truncate(1);
+    plan.selected_providers.insert(pkg.clone(),"lost".into());
+    solve_closure(&[&media],&plan).unwrap_err();
+    plan.selected_providers.clear();
+    plan.target=Target::Linux;
+    solve_closure(&[&media],&plan).unwrap_err();
+    media.providers[0].targets.clear();
+    solve_closure(&[&media],&plan).unwrap_err();
+    media.providers.clear();
+    solve_closure(&[&media],&plan).unwrap_err();
+}
+
+fn closure_names() {
+    for s in [SymbolRef::Operation{package_id:"p".into(),name:"op".into()},SymbolRef::PublishedValue{package_id:"local/m".into(),name:"value".into()},
+              SymbolRef::View{package_id:"pkg".into(),name:"".into()},SymbolRef::Stream{package_id:"é".into(),name:"流".into()}] {
+        vector("symbol_ref_package_id",s.ms_bytes(),Ok(s.package_id().into()));
+        vector("symbol_ref_symbol_name",s.ms_bytes(),Ok(s.symbol_name().into()));
+        vector("symbol_ref_kind_tag",s.ms_bytes(),Ok(s.kind_tag().into()));
+    }
+    for k in [ArtifactKind::Extension,ArtifactKind::MainExecutable,ArtifactKind::EmbedFramework] {
+        vector("artifact_kind_as_str",k.ms_bytes(),Ok(k.as_str().into()));
+    }
+    let e=closure::ClosureError{code:"code",subject:"x".into(),message:"bad".into(),fix:"restore".into()};
+    vector("closure_error_display",(e.code,&e.subject,&e.message,&e.fix).ms_bytes(),Ok(e.to_string()));
 }
