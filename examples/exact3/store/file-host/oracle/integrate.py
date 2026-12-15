@@ -44,6 +44,15 @@ def suite(work, root, dependent, run, info, hourly=False):
     assert results and all(failed=="0" for _,failed,_ in results)
     if not dependent and not hourly:
         assert text.count("test service_tests::") == 5
+        for prefix,count in [
+            ("fault::",4), ("native::names_tests::",2),
+            ("native::opens_tests::stopped_tests::",5),
+            ("native::explore_tests::errors_tests::",7),
+            ("native::explore_tests::medium_tests::",1),
+        ]:
+            lines=[line for line in text.splitlines() if line.startswith("test "+prefix) and " ... " in line]
+            assert len(lines)==count,lines
+            assert sum(" ... ok" in line for line in lines)==count-int("errors_tests" in prefix),lines
         assert text.count("test held_tests::a_light_request_is_32_entries_and_65_536_request_bytes ... ok") == 1
     if dependent:
         assert "seeded_interrupted_open_discards_staging_file ... ok" in text

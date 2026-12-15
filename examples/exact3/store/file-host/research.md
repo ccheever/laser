@@ -233,3 +233,10 @@ consumers of the shared schema. An injected `identity/check.sh exited 9`
 was preserved while the later consumer still ran. No group files were
 written through to the source checkout. This was a runner test only.
 The scratch lines.json maps joined compiler diagnostics back to paths.
+
+The focused hourly error explorer passed all 5,415 injected failed
+operations with zero findings on the K-backed methods. The combined
+fixture replay also passed 35,235 rows in 361 tests on the three arms.
+The main gate now includes this hourly schedule in addition to the
+service case. These are intermediate results until the complete root
+check finishes on the current merge.
