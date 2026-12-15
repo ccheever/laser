@@ -1,0 +1,46 @@
+record CaRange:
+	lowest: u32
+	written: u32
+
+record CaDurability:
+	local: bool
+	source: u32
+
+record CaEvolution:
+	collection: u32
+	durability: CaDurability
+	digest: u64
+	shape: CaRange
+	has_outbox: bool
+	outbox: CaRange
+
+record CaEvolutionError:
+	code: u32
+	previous_max_reader: u32
+	next_written: u32
+	collection: u32
+
+record CaDecimal:
+	bits: u64
+	status: u32
+
+record CaWidth:
+	p: u32
+	min_e: i64
+	max_e: i64
+	min_k: i64
+	max_k: i64
+	sign: u64
+	inf: u64
+	nan: u64
+	limit: u64
+	power: i64
+
+record CaReader:
+	pos: u32
+	end: u32
+
+record CaWriter:
+	pos: u32
+	error: u32
+

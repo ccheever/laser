@@ -19,3 +19,10 @@ fixtures("ports.rs","ports",edits=[
     ("let bytes = encode(&SCHEMA, value).unwrap();",
      "let bytes = encode(&SCHEMA, value).unwrap();\n    sweep::<T>(&SCHEMA, &bytes);"),
 ])
+fixtures("source.rs","source",edits=[("Kind, Plan, PlanRefusal","Kind, Plan as RustPlan, PlanRefusal")])
+for name in ["edges","seeds"]:
+    fixtures("origin/"+name+".rs",name)
+fixtures("origin.rs","origin",edits=[
+    ("OriginHead, OriginInterim,","OriginHead, OriginInterim as RawOrigin,"),
+    *[(f'#[path = "origin/{n}.rs"]\nmod {n};',f'mod {n} {{ include!(concat!(env!("S"),"/{n}.rs")); }}') for n in ["edges","seeds"]]
+])

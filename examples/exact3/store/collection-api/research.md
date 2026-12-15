@@ -48,3 +48,14 @@ has decoded, at a cost of two extra words per item. Byte strings use a
 packed length and eight bytes per word. Refusal tags 24 and 25 remain
 retired. The oracle fixtures also run Rust's seeded failures, whose
 messages such as "decoder accepted a trailing byte" are expected.
+
+## Revised evidence rules
+
+[observed] After merging ede7efbc the lane compiler pin remained
+af0e038d40604495d1dd9d5f1d0fccee0baa4487. The merged base directory
+has no numbered release yet. The vector harvester compiles copies of the
+Rust test drivers with observation points, linking unmodified libraries.
+Source allocation metering excludes the observer. The origin observer
+records calls either side of the Rust tests' mutations, with the original
+port's response as the reference. The 1,440-case run observed 237 commits,
+124 committed sets and 126 missing-key refusals.
