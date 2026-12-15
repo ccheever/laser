@@ -33,3 +33,28 @@ and K about 15 ms per run. Both processes peaked at 9,984 KiB including
 the harness and input. Both kernels use scalar temporaries. Process RSS
 includes launcher costs and cannot isolate small changes. No shipping
 speed claim follows.
+
+## Deadline index
+
+[observed] The two ordered maps in Rust require exact owner keys and
+latest-first traversal. K uses two treaps on one dense table, with
+backlinks to repair a moved tail and inline links for arbitrary-length
+binary keys. This takes the dense deletion approach of the directory
+example and reserves the publication prefix before editing either tree.
+The priorities depend only on insertion order. A degenerate tree
+remains possible. No bound on worst-case traversal time is claimed.
+
+K controls the storage requests, key packing, edits, replay policy, copy,
+contraction and counters. Rust supplies backing words, the outer shared
+reference, and traversal of user look values. The private Rust running
+iterator materializes owned Owner values from the K cursor so no reference
+into K storage escapes. A caller must hold the exclusive root through
+publication and discard its job on a trap. Staging decisions precede
+the corresponding host callbacks. The original frame driver owns late
+publication injection, just as at the reference pin.
+
+[observed] The initial adapter run failed one check with
+`error: Bun 1.3.14 is older than the pinned Bun 1.4.5` and
+`test result: FAILED. 558 passed; 1 failed; 17 ignored`. The unmodified
+registration test passed when the existing pinned executable was put
+first on PATH. The adapter now resolves it from package.json.

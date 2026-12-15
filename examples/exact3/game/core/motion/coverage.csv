@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/deadlines.rs,368,src,untouched,0,,motion
+game/core/src/deadlines.rs,368,src,partial,1,motion/index.lsrk motion/deadlines.lsrk,keeper built pending differential and integrated checks
 game/core/src/sampling.rs,130,src,complete,2,motion/sampling.lsrk,typed definition expanded and checked against WGSL
-game/core/tests/deadlines.rs,157,test,untouched,0,,motion
+game/core/tests/deadlines.rs,157,test,partial,0,motion/oracle/bells.lsrk,large replay in progress
 game/core/tests/sampling.rs,701,test,partial,2,motion/oracle/replay.lsrk,word and value cases plus mix and shader expansion pending adapter
-game/core/tests/track_deadline.rs,73,test,untouched,0,,motion
-game/core/tests/track_phase.rs,635,test,untouched,0,,motion
+game/core/tests/track_deadline.rs,73,test,partial,0,motion/oracle/phase.lsrk,fraction projection only
+game/core/tests/track_phase.rs,635,test,partial,0,motion/oracle/phase.lsrk,exhaustive replay in progress
