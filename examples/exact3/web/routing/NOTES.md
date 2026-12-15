@@ -32,9 +32,14 @@ history. No extra copy is needed in the integrated source.
 
 The two unresolved imports in repro/ are isolated provider probes, outside
 the production join. Routing needs web_mutation_request for each first
-selected fetch and web_route_codec_emit for each missing URL prelude.
-These names come from the groups' published interfaces. The probe argument
-lists are proposals. For mutation the caller needs the selected fetch index,
-a draft plan that records demanded helpers, and a byte writer with refusal.
-For the codec the caller needs a plan generation, an optional retained
-route list, and the same writer contract. No shared record edit requested.
+selected fetch and web_kept_session between scroll and arrival. The names
+come from the groups' published interfaces. The probe argument lists are
+proposals. Mutation needs the selected fetch index, a draft plan that
+records demanded helpers, and a byte writer with refusal. Retention needs
+the draft session text, generation and development facts and a writer that
+returns scope key and kept-script bytes in the original order. No shared
+record edit requested.
+
+The routespec group added web_route_codec_emit at the integration update
+to 0b618a2e6. The extended provider probe uses the declared order and the
+existing CodecSpec projection. Production group assembly remains lexical.

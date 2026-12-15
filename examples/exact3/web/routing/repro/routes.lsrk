@@ -1,8 +1,8 @@
-from "routingproviders.lsrk" import web_route_codec_emit
+from "routingproviders.lsrk" import web_kept_session
 
-// Even the full-table cache miss must ask the routespec owner for JS.
-// The parameter names here are provisional until the export lands.
+// The kept session transform must consume the in-progress draft between
+// the scroll and arrival passes. The packet shape here is provisional.
 @export_abi
-pub fn web_routing_probe_codec(plan: u32, edit dst: Slice[u8]) -> i64:
+pub fn web_routing_probe_retention(plan: u32, source: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	return web_route_codec_emit(plan: plan, edit dst: dst)
+	return web_kept_session(plan: plan, source: source, edit dst: dst)

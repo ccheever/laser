@@ -40,7 +40,10 @@ def substitute(tree):
     bridge='''    let input=history_scroll_input(plan,kinds,retained,task,carry,private,(keep_rows,document_window));
     crate::routing_abi::write("history_scroll",22000,|dst|
         crate::routing_abi::web_route_scroll_emit(&input.m,&input.data,dst)).map_err(|_|"history scroll".into())'''
-    scroll.write_text(body[:start]+bridge+body[end:]+'\n'+(history/'scroll.rs').read_text())
+    projector=(history/'scroll.rs').read_text().split('\n}',1)[0]+'\n}\n'
+    svg=body[body.index('    let svg = plan.nodes'):body.index('    let runtime = select_template(&runtime, "split-decl"')]
+    projector=projector.replace('    let svg = history_svg(plan);',svg)
+    scroll.write_text(body[:start]+bridge+body[end:]+'\n'+projector)
     # Restrict the expression substitution to the routing caller.
     routes=src/'routing_linked.rs'
     text=routes.read_text()
