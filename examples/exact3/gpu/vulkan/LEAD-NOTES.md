@@ -136,6 +136,8 @@ Import [shared/pass_bindings.lsrk](shared/pass_bindings.lsrk) for `src/encode.rs
 
 Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/encode.rs`, `src/render.rs`. Replace the pass and framebuffer cache entries. Select the oldest completed serial and break ties by canonical key order. Use `GvPassCacheRow`, `gv_pass_cache_find`, `gv_pass_cache_store`, `gv_pass_cache_older`, `gv_pass_cache_victim`.
 
+Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/encode.rs`, `src/ffi/borrowed.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
+
 ### windows
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -148,6 +150,8 @@ Import [shared/encoder.lsrk](shared/encoder.lsrk) for `src/ffi/present_draw.rs`.
 
 Import [shared/format_properties.lsrk](shared/format_properties.lsrk) for `src/ffi/swapchain/surface.rs`. Replace Formats.images and Formats.features with per-usage query rows. A failed query grants no sample counts. Use `GvFormatSnapshot`, `gv_format_properties_find`, `gv_format_properties_store`, `gv_format_properties_allows`.
 
+Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/ffi/present_draw.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
+
 ### present
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/present.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
@@ -157,6 +161,8 @@ Import [shared/context.lsrk](shared/context.lsrk) for `src/present.rs`. Replace 
 Import [shared/surface.lsrk](shared/surface.lsrk) for `src/present.rs`. Replace the per-view Surface table and keep a retired chain until its release is acknowledged. Use `GvSurfaceEntry`, `gv_surface_find`, `gv_surface_store`, `gv_surface_install`.
 
 Import [shared/flight.lsrk](shared/flight.lsrk) for `src/present.rs`. Replace Flight payloads and advance the ordered completed prefix without dropping unaccepted resources. Use `GvFlightEntry`, `gv_flight_find`, `gv_flight_store`, `gv_flight_prefix`.
+
+Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/present.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
 
 ### queue
 
@@ -175,6 +181,8 @@ Import [shared/flight.lsrk](shared/flight.lsrk) for `src/generation.rs`, `src/li
 Import [shared/pass_cache.lsrk](shared/pass_cache.lsrk) for `src/lib.rs`. Replace the pass and framebuffer cache entries. Select the oldest completed serial and break ties by canonical key order. Use `GvPassCacheRow`, `gv_pass_cache_find`, `gv_pass_cache_store`, `gv_pass_cache_older`, `gv_pass_cache_victim`.
 
 Import [shared/shader.lsrk](shared/shader.lsrk) for `src/host.rs`, `src/lib.rs`. Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once. Use `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`.
+
+Import [shared/presentation.lsrk](shared/presentation.lsrk) for `src/lib.rs`. Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view. Use `GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`.
 
 ### admission
 

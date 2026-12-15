@@ -41,6 +41,10 @@
     "shader": {
       "source": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
       "test": "533ce0812f60576b76fc60e7ab7c67bc0dd6393b2c51d0c06411909e731b967e"
+    },
+    "presentation": {
+      "source": "1656fff4641ab0fd916901d9eeb68ed726aa94bb5dadf2659ebcbee930c21457",
+      "test": "d5743d80b678a7a3120cff44d98f4f4bda75d95306b0e9fc9738fa46970ab29f"
     }
   },
   "commands": [
@@ -57,17 +61,17 @@
       "exit": 0
     }
   ],
-  "tests": 11,
+  "tests": 12,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 11,
-  "contracts": 14,
+  "wasm": 12,
+  "contracts": 15,
   "wasm_lean": [
-    52,
-    67
+    56,
+    72
   ],
-  "sweeps_sha256": "f558e19033ae95377767b13560709c72fa80cf76911718fa42647ea80f6d6bca"
+  "sweeps_sha256": "e110196c9b469ba96df247ad0784be31570ff9401f3077bd3110c09422519d1a"
 }

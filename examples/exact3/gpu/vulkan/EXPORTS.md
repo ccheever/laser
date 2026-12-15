@@ -72,3 +72,9 @@ Replace Formats.images and Formats.features with per-usage query rows. A failed 
 Replace the ShaderKey registry with interned owner keys and immutable word and reflection spans. Publish a staged module once.
 
 `GvShaderEntry`, `gv_shader_find`, `gv_shader_store`, `gv_shader_commit`
+
+## [presentation](shared/presentation.lsrk)
+
+Replace the Presentation picture map. Retain acquisition order and record the first unconsumed draw for each view.
+
+`GvPictureEntry`, `gv_presentation_find`, `gv_presentation_store`, `gv_presentation_take`
