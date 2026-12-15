@@ -1952,3 +1952,24 @@ older 006 marker untouched. All four files are identical in both
 releases. Updated the marker and moved the members check ahead
 of the first compiler invocation as well. The combined check now
 also runs the separate recovery and projection replays.
+
+## Compiler 3214567e and steps
+
+The pin changed during the tree part of the dfbe50b326 run. Its
+previously checked siblings and all 73 assembly faults are historical
+observations only. Merged e8e8008207 and joined 128 sources in
+2e2891d0f3. The steps group added six parser files. All host results
+still use the same schema. The linked graph approved 9,011 of 13,626
+sites, the standalone input 9,023 of 13,648. The same 22 caller
+preconditions and 10 residuals explain the difference. All five
+executable shared modules retained their individual approval counts.
+The record module contains no executable sites.
+
+The checks invoke laser test once per entry. Positive replays require
+success, mutation probes check for the specific failure, and no
+imported module is counted as a test entry. The 293 statement traces
+and 120 live projections match the previous compiler byte for byte.
+The public records and slices have numeric fields. The new private
+unsigned payload option cannot cross the module boundary. Fixed
+arrays of nested records cannot replace the dynamically sized tree.
+The published lease layout stays unchanged.
