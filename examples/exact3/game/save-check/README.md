@@ -27,14 +27,14 @@ Excluded scaffolding comprises 190 Rust adapter lines, 373 Rust harness and benc
 
 ## Current limit
 
-The fixture check runs on typed game operations in the supplied environment. The original suite passes with 46 successes and one ignored test. Only harness.rs and part of migrations.rs call this package. The other ten test files call core or data directly. An additional [combined run](oracle/core_cases.py) exercises the sibling providers, including schema layout checks and the data default cursor. It covers 46 of 47 original cases with a K return and a failed skip control per case. The remaining registration case intentionally panics in a Rust-only closure. Belfry fails its report assertion before invoking the checker in both stock and K runs. The script preserves that exit status. See [research.md](research.md) and [evidence.json](evidence.json).
+The fixture check runs on typed game operations in the supplied environment. The original suite passes with 46 successes and one ignored test. Only harness.rs and part of migrations.rs call this package. The other ten test files call core or data directly. An additional [combined run](oracle/core_cases.py) exercises the sibling providers, including schema layout checks and the data default cursor. It covers 46 of 47 original cases with a K return and a failed skip control per case. The remaining case intentionally panics in a Rust-only closure. A separate [helper replay](oracle/registration.py) compares that caught panic and the actual typed errors from the other refusal tests with the original Rust predicate. K checks the outcome tag, exact code, argument count and message contents. Belfry fails its report assertion before invoking the checker in both stock and K runs. The script preserves that exit status. See [research.md](research.md) and [evidence.json](evidence.json).
 
 ## Mutation audit
 
 Run from this directory with the compiler and target directories set.
 
 ```bash
-for file in check.lsrk; do
+for file in check.lsrk oracle/registration.lsrk; do
     kmutate "$file" --root . --seed 1 --max 40 --run 'python3 -B oracle/mutate.py'
 done
 ```

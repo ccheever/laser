@@ -36,3 +36,9 @@ The workload is 1,000 full runs of one plain fixture, counting successful checks
 ## Generated comparisons
 
 The seeded run compared 2,000,000 results across 2 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
+
+## Registration outcomes
+
+The unchanged test binaries still show zero game calls for the seeded panic. The test-specific replay in oracle/registration.rs catches each closure once and lends the same outcome to the original refusal helper and gsc_registration. It resumes the unwind for that helper if the callback panicked. The game dependency exposes the Fragment’s stored text through Display. K decides whether the result is an initial-content error, checks E0138 and the six arguments, and searches the message for both required words. No exception handler or test predicate is included in the shipped K module list.
+
+The replay covers the five refusal test functions, including both calls in the chain test. A separate original case tests direct migrations through the save provider. The checker requires the seeded panic to produce a panic tag and false, records stock answers for fixed examples and compares one million generated typed errors. Skipping the K predicate must fail every participating test. The additional replay leaves the original Rust suite and the independent zero-call assertion intact.
