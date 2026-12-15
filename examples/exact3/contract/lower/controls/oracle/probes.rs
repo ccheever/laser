@@ -102,3 +102,37 @@ fn control_cases(){
     let _=check_link_interactions("link",NodeType::Pressable,&[a("href","x",1),a("draggable","?",2),a("dataTransfer","?",3)]);
     let _=control("button",&[a("role","search",2),a("aria-controls","x",3)],false);
 }
+fn elem(tag:&str,attrs:Vec<Attr>,children:Vec<Node>,n:u32)->Node{
+    Node::Element{tag:tag.into(),attrs,children,span:sp(n),positional:vec![Expr::Str("title".into(),sp(n+10))],instance:0}
+}
+#[test]
+fn notes_fields(){
+    for name in ["placeholderColor","placeholder-color","-exact-placeholder-color","placeholderTextColor","::placeholder color","::placeholder font","::placeholder ","hint"]{
+        let _=fields::placeholder_hint(name);
+        for (t,c) in [("input",None),("input",Some("radio")),("input",Some("field")),("text",None),("textarea",None)]{
+            let _=fields::placeholder_refusal(name,t,c);
+        }
+    }
+    for value in ["textfield","none","?"]{let _=fields::textfield_elsewhere(&[a("appearance",value,3)]);}
+    for id in (0..256).filter_map(exact_kernel_style::StyleId::from_bit){let _=fields::disables(id);}
+    for tag in ["canvas","button","column"]{
+        for native in [true,false]{for menu in [true,false]{
+            let _=controls::button_context(tag,native.then_some("button"),menu);
+            for parent in [None,Some(menu_rows::Parent::Section),Some(menu_rows::Parent::Popover)]{
+                for attr in [a("role","group",1),a("popover","auto",2),a("role","menu",3)]{
+                    let _=menu_rows::Parent::step(parent,tag,native.then_some("button"),menu,&[attr]);
+                }
+            }
+        }}
+    }
+    for role in ["menu","alertdialog","?","group"]{
+        let target=elem("box",vec![a("popover","auto",2),a("id","a",3),a("role",role,4)],vec![],1);
+        for cmd in ["show-popover","toggle-Popover","close","hide","?","toggle"]{
+            for key in ["commandfor","popovertarget"]{
+                let b=elem("button",vec![a(key,"a",7),a("command",cmd,8),a("popovertargetaction",cmd,9)],vec![],6);
+                let m=elem("box",vec![a("role","menu",11),a("popover","auto",12)],vec![b],10);
+                menu_rows::notes(&[m,target.clone()],&mut vec![]);
+            }
+        }
+    }
+}

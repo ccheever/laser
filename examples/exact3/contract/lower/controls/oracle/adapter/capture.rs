@@ -22,3 +22,16 @@ impl Packet {
         std::fs::OpenOptions::new().append(true).create(true).open(std::env::var("CL_TRACE").unwrap()).unwrap().write_all(row.as_bytes()).unwrap();
     }
 }
+pub fn expression(b:&mut Vec<u8>,e:&Expr){
+    match e{
+        Expr::Str(s,_)=>b.push([1u8,2,3,8,10,11].into_iter().find(|&c|font_word(c)==s).unwrap()),
+        Expr::Bool(x,_)=>b.push(if *x{12}else{0}),
+        Expr::None(_)=>b.push(6),
+        Expr::Ternary(c,a,d,_)=>{
+            b.push(4);expression(b,a);expression(b,d)
+        }
+        Expr::Match{some,none,..}=>{b.push(7);expression(b,some);expression(b,none)}
+        Expr::Let{body,..}=>{b.push(5);expression(b,body)}
+        _=>unreachable!()
+    }
+}

@@ -103,3 +103,8 @@ impl Packet{
     }
 }
 pub const KINDS:[Option<&str>;10]=[None,Some("button"),Some("select"),Some("checkbox"),Some("radio"),Some("file"),Some("range"),Some("date"),Some("time"),Some("datetime-local")];
+pub const CONTEXT:[Option<&str>;5]=[None,Some("a `canvas`"),Some("a native button"),Some("a custom `button`"),Some("a menu row (put the button directly in the popover or its section)")];
+pub fn context(s:Option<&str>)->u8{CONTEXT.iter().position(|v|*v==s).unwrap() as u8}
+impl Packet{
+    pub fn span(&self,i:usize)->Span{self.spans.iter().find(|(p,_)|*p==i).unwrap().1}
+}

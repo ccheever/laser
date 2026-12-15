@@ -21,3 +21,13 @@ observer's first Rust compile confused Expr::Some and Option::Some.
 Qualifying the latter fixed the match. The combined media benchmark
 peaked at 1,536 KiB in the first sample process. See the bench command
 for the current paired data.
+
+Field checks consume the binding view in wire ID order and retain
+the first authored source of each disabling longhand. 589 further
+batches passed for fields and menu ancestry. Tagged row generation
+uses cl_tags_attr_valued with a single triple after reducing outline's
+reset predicate. This avoids an unsupported non-byte arena loan.
+The first instrumentation split the operation and newline into separate
+writes. Two concurrent writers could produce an empty line, causing
+ValueError in the trace reader after 205 passes. A single binary byte
+per operation fixed that failure. No tests were removed.

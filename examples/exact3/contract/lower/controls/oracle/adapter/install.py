@@ -63,6 +63,94 @@ def install(lower,capture,probes=True):
         let roles=crate::symbols::roles(cx,&image.value);
         crate::symbols::check(cx,roles.as_ref().unwrap_or(&image.value),image.span)''')
     # MORE
+    import ast,json
+    font=ast.literal_eval(re.search(r'^const CL_CONTROLS_FONT: Slice\[u8\]=(.*)',(here.parents[1]/'headings.lsrk').read_text(),re.M)[1]).decode().split(chr(0))
+    wire+='\npub fn font_word(code:u8)->&\'static str{match code{'+''.join(str(c)+'=>'+json.dumps(w)+',' for c,w in zip([1,2,3,8,10,11],font))+'_=>unreachable!()}}'
+    if capture:
+        file=lower/'headings.rs'
+        s=file.read_text().replace('let expr = self.expr_code(&size,','''tape.push(64);crate::controls_wire::expression(&mut tape,&size);
+        let expr = self.expr_code(&size,''').replace('if level.is_none() {','if level.is_none() {tape.push(30);').replace('let marked =','tape.push(250);let marked =').replace('let expr = self.expr_code(&weight,','''tape.push(65);
+        if attrs.iter().any(|a|a.name=="font"){
+            let Expr::Ternary(c,a,b,_)=&weight else{unreachable!()};tape.push(9);
+            for e in [c,a,b]{crate::controls_wire::expression(&mut tape,e);}
+        }else{crate::controls_wire::expression(&mut tape,&weight);}
+        let expr = self.expr_code(&weight,''')
+        file.write_text(s)
+        replace('headings','heading_style','''let mut tape=vec![];
+          let mut p=crate::controls_wire::Packet::new(tag,0,"",attrs,Default::default());
+          let answer=(||{ORIGINAL_BODY})();
+          if answer.is_ok(){p.record(27,Ok(tape));}answer''')
+        wrap('menus','check_menu_shapes',28,packet('tag',span='span')+'''
+        if tag=="hr" || tag=="dialog" || attrs.iter().any(|a|a.name=="popover"){p.nodes(children,Some(self),false);}''','vec![*value as u8]')
+        replace('alert_parts','alert_parts','''
+        let answer=(||{ORIGINAL_BODY})();
+        let mut p=crate::controls_wire::Packet::new(tag,alert as u8,"",attrs,span);
+        if let Some((_,rows))=self.class_rows(attrs).ok().flatten(){
+          p.data.truncate(18+tag.len());p.spans.truncate(2);p.attrs(attrs,&rows);
+        }
+        if alert && tag=="dialog"{p.nodes(children,Some(self),false);}
+        let mut b=vec![];
+        if let Some(result)=&answer{
+          let title=!attrs.iter().any(|a|a.name=="aria-label");
+          b.push(title as u8);
+          let at=if title{match &children[0]{Node::Element{positional,..}=>positional[0].span(),_=>unreachable!()}}
+             else{attrs.iter().rev().find(|a|a.name=="aria-label").unwrap().span};
+          let ptr=p.spans.iter().find(|(i,s)|*s==at && p.data[*i+4]==1 && crate::controls_wire::u(&p.data[*i..])==i+9+crate::controls_wire::u(&p.data[*i+5..])).unwrap().0;
+          b.extend((ptr as u32).to_le_bytes());
+          let m=match &result[title as usize]{Node::Element{tag,children,..}if tag=="column"=>children.len(),_=>0};
+          let f=result.len()-title as usize-(m>0) as usize-1;
+          b.extend((m as u32).to_le_bytes());b.extend((f as u32).to_le_bytes());
+        }
+        p.record(10,Ok(b));answer''')
+    else:
+        replace('headings','heading_style',(here/'heading.rs').read_text())
+        replace('alert_parts','alert_parts',(here/'parts.rs').read_text())
+        replace('menus','check_menu_shapes','''
+        let mut p=crate::controls_wire::Packet::new(tag,0,"",attrs,span);
+        let mut b=p.call(28)?;
+        if b[0]==2{p.nodes(children,Some(self),false);b=p.call(28)?;}
+        Ok(b[0]==1)''')
+    wrap('menu_rows','step',18,packet('tag','(match parent{None=>0,Some(Self::Popover)=>1,Some(Self::Section)=>2})+4*(button as u8)','control.unwrap_or("")'),
+        'vec![(match answer.0{None=>0,Some(Self::Popover)=>1,Some(Self::Section)=>2})+4*crate::controls_wire::context(answer.1)]',
+        '''let v=p.call(OP).unwrap()[0];(match v&3{0=>None,1=>Some(Self::Popover),2=>Some(Self::Section),_=>unreachable!()},crate::controls_wire::CONTEXT[(v>>2) as usize])''',True)
+    wrap('controls','button_context',20,packet('tag','menu_row as u8','control.unwrap_or("")','&[]'),'vec![crate::controls_wire::context(answer)]','crate::controls_wire::CONTEXT[p.call(OP).unwrap()[0] as usize]',True)
+    wrap('menu_rows','notes',19,packet(attrs='&[]')+'p.nodes(nodes,None,false);let mark=out.len();',
+        '''{let mut b=vec![];for e in &out[mark..]{
+         let pos=p.spans.iter().find(|(i,s)|*s==e.span && p.data[*i+4]==1).unwrap().0;
+         b.extend((pos as u32).to_le_bytes());b.extend((e.message.len() as u32).to_le_bytes());b.extend(e.message.as_bytes());}b}''',
+        '''let b=p.call(OP).unwrap();let mut i=0;
+        while i<b.len(){let pos=u(&b[i..]);let n=u(&b[i+4..]);i+=8;
+        out.push(LowerError{id:"lower-menu-row-popover",span:p.span(pos),message:text(&b[i..i+n])});i+=n;}''',True)
+    for op,fn in enumerate(['placeholder_hint','placeholder_refusal'],21):
+        setup=packet('name',attrs='&[]') if op==21 else packet('tag','control.is_some() as u8','control.unwrap_or("")','&[]')+'p.atom(0,name,Default::default());'
+        wrap('fields',fn,op,setup,'answer.as_deref().unwrap_or("").as_bytes().to_vec()','let b=p.call(OP).unwrap();(!b.is_empty()).then(||text(&b))',True)
+    wrap('fields','textfield_elsewhere',23,packet(),
+        '''answer.map(|a|(p.spans.iter().find(|(_,s)|*s==a.span).unwrap().0 as u32).to_le_bytes().to_vec()).unwrap_or_default()''',
+        '''let b=p.call(OP).unwrap();if b.is_empty(){None}else{Some(&attrs[p.attr_index(u(&b))])}''',True)
+    for module,fn,op in [('fields','disables',24),('controls','native_row',25)]:
+        if op==25: continue
+        wrap(module,fn,op,packet(flags='id as u8',attrs='&[]'),'vec![answer as u8]','p.call(OP).unwrap()[0]!=0',True)
+    wrap('fields','field_appearance',26,packet('tag',span='span')+'''
+        let i=p.open(0,"",span);
+        for b in bindings.iter().filter(|b|b.kind==BindingKind::Style){
+          if let Some(id)=StyleId::from_bit(b.id.into()){p.atom(id as u8,"",span)}
+        }
+        p.close(i);
+        let before=bindings.len();let errors=self.errors.len();''',
+        '''{let mut b=vec![*value as u8+2*(bindings.len()>before) as u8];
+        for e in &self.errors[errors..]{
+          let id=(0..=255).filter_map(StyleId::from_bit).find(|id|crate::vocab::style_longhand(*id).is_some_and(|s|e.message.starts_with(&format!("~{s}~")))).unwrap();
+          b.push(id as u8);
+          b.extend((p.spans.iter().find(|(_,s)|*s==e.span).unwrap().0 as u32).to_le_bytes());
+        }b}'''.replace('~',chr(96)),
+        '''let b=p.call(OP)?;
+        for row in b[1..].chunks_exact(5){
+           let name=crate::vocab::style_longhand(StyleId::from_bit(row[0].into()).unwrap()).unwrap();
+           self.errors.push(LowerError{id:"lower-appearance",span:p.span(u(&row[1..])),
+            message:format!(r#"~{}~: a native field draws its own background, border and corners; to draw your own, write ~appearance="none"~"#,name)});
+        }
+        if b[0]&2!=0{let none=self.fixed(true,"none");bindings.push(crate::style_row(StyleId::Appearance,none,crate::IMPLIED));}
+        Ok(b[0]&1!=0)'''.replace('~',chr(96)))
     wrap('controls','control',11,packet('tag','native_button as u8'),
         'vec![crate::controls_wire::KINDS.iter().position(|v|v==value).unwrap() as u8]',
         'p.call(OP).map(|b|crate::controls_wire::KINDS[b[0] as usize])')
@@ -86,3 +174,6 @@ def install(lower,capture,probes=True):
         if probes:
             f.write('#[cfg(test)] mod controls_probes;\n')
             shutil.copy(here.parent/'probes.rs',lower/'controls_probes.rs')
+            ref=(lower/'asserts.rs').read_text()
+            setup=ref[ref.index('    let file = checked.file;'):ref.index('    if let Err(e) = l.declare_shapes')]
+            with (lower/'controls_probes.rs').open('a') as extra: extra.write((here.parent/'trees.rs').read_text().replace('// CONSTRUCT',setup))

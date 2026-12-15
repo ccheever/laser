@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/alert_parts.rs,222,src,partial,1,alert_parts.lsrk view.lsrk dispatch.lsrk,Authored guard. Grouping pending replay
 contract/lower/src/buttons.rs,300,src,untouched,0,,Rust owns this module
 contract/lower/src/controls.rs,1433,src,partial,1,controls.lsrk view.lsrk dispatch.lsrk picker.lsrk interactions.lsrk menu_rows.lsrk,Admission and placement. Native faces and bindings pending
-contract/lower/src/fields.rs,196,src,untouched,0,,Rust owns this module
-contract/lower/src/headings.rs,123,src,untouched,0,,Rust owns this module
-contract/lower/src/menu_rows.rs,156,src,partial,0,menu_rows.lsrk view.lsrk dispatch.lsrk,Parent step and notes in verification
-contract/lower/src/menus.rs,715,src,partial,1,menus.lsrk view.lsrk dispatch.lsrk,Grammar and closedby. Shape pending
+contract/lower/src/fields.rs,196,src,partial,1,fields.lsrk view.lsrk dispatch.lsrk,Appearance policy and diagnostic row selection. ABI renders disabling longhands.
+contract/lower/src/headings.rs,123,src,partial,0,headings.lsrk dispatch.lsrk,Awaiting expression replay
+contract/lower/src/menu_rows.rs,156,src,partial,1,menu_rows.lsrk view.lsrk dispatch.lsrk,Parent step and notes in verification
+contract/lower/src/menus.rs,715,src,partial,1,menus.lsrk shapes.lsrk view.lsrk dispatch.lsrk,Grammar and closedby. Shape pending replay
 contract/lower/src/popover_surface.rs,83,src,partial,1,popover_surface.lsrk view.lsrk dispatch.lsrk,Checked class projections
 contract/lower/src/tips.rs,51,src,partial,1,tips.lsrk view.lsrk dispatch.lsrk,Image service belongs to graphics

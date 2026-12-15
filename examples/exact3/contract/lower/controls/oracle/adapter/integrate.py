@@ -16,7 +16,7 @@ def integrate(tree,work,run,probes=False):
     bindings=bindings[:i]+'''
     if let Ok(path)=std::env::var("CL_TRACE"){
         use std::io::Write;
-        writeln!(std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap(),"{op}").unwrap();
+         std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap().write_all(&[op as u8]).unwrap();
     }
     '''+bindings[i:]
     (work/'bindings.rs').write_text(bindings)
@@ -32,7 +32,7 @@ def integrate(tree,work,run,probes=False):
         os.environ['CL_TRACE']=str(trace)
         log=run(package,'cargo','test','--offline','--locked','-p',package,cwd=path,rung=3)
         info=counts(log)
-        info['ops']=sorted(set(int(op) for op in trace.read_text().splitlines()))
+        info['ops']=sorted(set(trace.read_bytes()))
         assert info['passed'] and info['ops']
         results[package]=info
         print(package,info,flush=True)
