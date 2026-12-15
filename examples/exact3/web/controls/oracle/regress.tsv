@@ -18,3 +18,11 @@ decisions.lsrk	91	1	err!=0	false
 decisions.lsrk	92	1	rows[a+3]!=0	false
 report.lsrk	4	1	<	<=
 facts.lsrk	9	1	text	false
+fragments.lsrk	12	1	true	false
+fragments.lsrk	17	1	true	false
+fragments.lsrk	29	1	>=	>
+fragments.lsrk	48	1	base_validate(pending)!=as_u64(pending.len)	true
+fragments.lsrk	50	1	!=	==
+fragments.lsrk	50	1	only!=0 and not h.removable	true
+fragments.lsrk	50	1	not	(removed)
+fragments.lsrk	50	1	and	or
