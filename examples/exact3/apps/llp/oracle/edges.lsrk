@@ -59,3 +59,14 @@ pub fn test_llp_page_bounds() -> bool:
 	if llp_probe(href: b"a.md",hit: false,checked: true,file: false)!=1: return false
 	if llp_reference(index: 1,block: 1,text: b"a",href: b"p",path: b"",number: b"",title: b"",edit b: b.as_mut_slice())!=0: return false
 	return llp_blocks(tag: 84,label: b"",s: b"**bare",edit widths: widths.as_mut_slice(),edit b: b.as_mut_slice())==0
+
+pub fn test_llp_reference_fields() -> bool:
+	var b: FixedArray[u8,128]=fixed_new()
+	if llp_link(href: b"http://example")!=0: return false
+	if llp_link(href: b"https://example")!=0: return false
+	if llp_link(href: b"mailto:x")!=0: return false
+	let n=llp_reference(index: 1,block: 1,text: b"a",href: b"href",path: b"p",number: b"",title: b"title",edit b: b.as_mut_slice())
+	if n!=39 or b[14]!=6 or b[20]!=112: return false
+	if not llp_eq(s: b.as_slice().tail(33).take(5),t: b"title"): return false
+	let m=llp_page_row(i: 1,kind: b"heading",level: 2,label: b"",body: b"Heading",find: b"head",edit b: b.as_mut_slice())
+	return m>0 and b[m-1]==0
