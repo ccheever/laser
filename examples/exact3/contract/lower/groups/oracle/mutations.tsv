@@ -33,5 +33,5 @@ shadow.lsrk	38	1	base_whitespace(as_u32(cp))	true	refused	37	if base_whitespace(
 shadow.lsrk	158	1	!=	==	refused	29	if status!=0: return status!=MOTION_PARSE_SHORT	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 title.lsrk	17	1	<	<=	refused	12	while i<end:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 title.lsrk	41	1	"not cl_grouped_hidden(x:, node: i) and (cl_g_tag(x:, p: i, s: b""button"") or cl_g_tag(x:, p: i, s: b""link""))"	true	refused	13	"if not cl_grouped_hidden(x:, node: i) and (cl_g_tag(x:, p: i, s: b""button"") or cl_g_tag(x:, p: i, s: b""link"")):"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-value.lsrk	26	1	not base_whitespace(as_u32(pair))	true	refused	15	if not base_whitespace(as_u32(pair)):	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-value.lsrk	65	1	>	>=	SURVIVED	13	if v>429496729 or (v==429496729 and digit>5): return false	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+value.lsrk	47	1	<	<=	refused	28	while j<cl_g_end(x:, p: children):	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+value.lsrk	93	1	and	or	refused	5	let button=after==end and cl_g_worded(x:, node: value)	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039

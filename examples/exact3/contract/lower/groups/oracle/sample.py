@@ -23,3 +23,10 @@ for cmd in [[os.environ['LASER'],'build','groups.lsrk','--release','--lean','--s
             ['rustc','--edition=2024','sample.rs','-L.','-lstatic=groups','-o','sample'],
             ['./sample','sample.tsv']]:
     subprocess.run(cmd,cwd=work,check=True)
+
+# A legal projected count is bounded by the input tree. Test the private
+# decimal decoder at its wider u32 boundary too.
+if os.environ.get('CG_MUTANT')=='value.lsrk':
+    replay=(here/'replay.lsrk').read_text()
+    (work/'boundary.lsrk').write_text((work/'groups.lsrk').read_text()+'\n'+replay)
+    subprocess.run([os.environ['LASER'],'test','boundary.lsrk'],cwd=work,check=True)

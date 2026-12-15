@@ -46,9 +46,11 @@ if mode==['probe']:
     work.mkdir(exist_ok=True,parents=True)
 vectors=here/'vectors.txt'
 if mode==['harvest']:
-    vectors.write_text(harvest())
+    (work/'vectors.txt').write_text(harvest())
     sys.exit()
 data=vectors.read_text()
+from provenance import sources,coverage
+if mode!=['probe']: provenance=sources(src,lead)
 source=assemble()
 tests,counts=replay(data)
 import vectors as v
@@ -62,8 +64,10 @@ if mode==['refresh']:
     import runtime
     control,live=runtime.harvest(run)
     semantic,live_plans=runtime.differential(run)
-    (here/'cases.tsv').write_text(live)
-    (here/'plans.tsv').write_text(live_plans)
+    (work/'cases.tsv').write_text(live)
+    (work/'plans.tsv').write_text(live_plans)
+    print('Candidate vectors written under CARGO_TARGET_DIR/lower_groups')
+    sys.exit()
 plans=(here/'plans.tsv').read_text()
 reference=(here/'cases.tsv').read_text()
 rows=reference+plans
@@ -78,12 +82,23 @@ passed,total=map(int,re.search(r'(\d+)/(\d+) passed',parity).groups())
 assert passed==total>0 and '3-arm parity' in parity
 if mode==['probe']:sys.exit()
 if mode==['bench']:
-    import resource,statistics
+    import statistics
     harvest()
     rust=(work/'accessory.rs').read_text().split('fn main()')[0]
     (work/'bench.rs').write_text(rust+(here/'bench.rs').read_text())
     run('opt','rustc','--edition=2024','-O','bench.rs','-L.','-lstatic=groups','-o','bench')
-    raw=run('timings','./bench')
+    # Measure the benchmark child only, excluding compiler and linker peaks.
+    commands.append('./bench')
+    child=subprocess.Popen(['./bench'],cwd=work,stdout=subprocess.PIPE,text=True)
+    raw=child.stdout.read()
+    _,status,usage=os.wait4(child.pid,0)
+    child.returncode=os.waitstatus_to_exitcode(status)
+    assert child.returncode==0
+    (work/'timings.log').write_text(raw)
+    rss=usage.ru_maxrss*(1 if sys.platform=='darwin' else 1024)
+    print(run('laser_version',laser,'--version').strip())
+    print(run('version','rustc','--version').strip())
+    print('benchmark peak RSS (bytes)',rss)
     pairs=[list(map(int,line.split())) for line in raw.splitlines()]
     ratio=[k/r for r,k,n in pairs]
     print("accessory 700000 calls, ns: Rust K Rust",raw,sep='\n')
@@ -96,6 +111,9 @@ names=re.findall(r'^pub fn (test_\w+)\(',suite,re.M)
 assert len(names)==passed
 run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*[a for n in names for a in ('--wasm-export','laser_'+n)])
 print(run('wasm_test','node',here/'wasm.js',str(total)),flush=True)
+if mode==['k']:
+    print('K-only source',digest(source.encode()),'Lean',approved,'of',sites,flush=True)
+    sys.exit()
 assert harvest()==data,'Rust answers changed'
 shutil.copyfile(here/'abi.rs',work/'abi.rs')
 (work/'all.tsv').write_text(rows)
@@ -117,15 +135,22 @@ if mode not in (['slice'],['refresh']):
         (work/'updated_plans.tsv').write_text(live_plans)
         sys.exit("K edits changed, compare updated_plans.tsv")
 if mode!=["slice"]:
+    from generated import compare
+    generated=compare(run)
     integrated=runtime.integrate(run)
     assert integrated['exact-core-eval']['hits']
 else:
     sys.exit()
 version=run('laser_version',laser,'--version').strip()
-assert env['K_PIN'] in version
-report=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],compiler_version=version,host=platform.platform(),rustc=run('version','rustc','--version').strip(),
+pin=re.search(r'git=([a-f0-9]{40})',version).group(1)
+assert pin==env['K_PIN']
+rust_version=run('version','rustc','--version').strip()
+assert rust_version.split()[1]==env['RUSTUP_TOOLCHAIN'].split('-')[0]
+report=dict(exact3=env['EXACT3_PIN'],compiler=pin,compiler_version=version,host=platform.platform(),rustc=rust_version,
             source=digest(source.encode()),vectors=digest((data+rows).encode()),commands=commands,
-            compiler_sha256=digest(Path(laser).read_bytes()),control=control,rung3=integrated,
-            rung1=dict(approved=approved,residual=sites-approved),rung2=dict(parity=passed,wasm=passed,vectors=counts,mutations=mutations,abi=abi,semantic=semantic))
-(src/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+            provenance=provenance,coverage=coverage(src,root),
+            types_sha256=digest((work/'types.lsrk').read_bytes()),
+            compiler_sha256=digest(Path(shutil.which(laser)).read_bytes()),control=control,rung3=integrated,
+            rung1=dict(approved=approved,residual=sites-approved),rung2=dict(generated=generated,parity=passed,wasm=passed,vectors=counts,mutations=mutations,abi=abi,semantic=semantic))
+(work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report['rung1'],report['rung2'],report['rung3'])

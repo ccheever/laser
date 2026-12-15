@@ -1,9 +1,10 @@
 import os,shutil,sys
 from pathlib import Path
-root=Path(os.environ["RUST_TREE"]).resolve()
+root=Path(os.environ["RUST_TREE"]).resolve() if os.environ.get("RUST_TREE") else None
 work=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"lower_groups"
 overlay=work/"tree"
 def stage():
+    if root is None: raise ValueError("Set RUST_TREE before staging the Rust oracle")
     for sub in ["","contract"]:
         target=overlay/sub
         target.mkdir(parents=True,exist_ok=True)

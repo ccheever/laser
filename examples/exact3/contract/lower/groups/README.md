@@ -61,33 +61,54 @@ Rust answers. Callback errors end the walk at the failing call.
 
 ## Reproduction
 
-Run ./check.sh with the environment specified by PORTING.md. Cargo uses
-the supplied Rust checkout, locked dependencies and offline mode. The
-driver stages a private lower crate and lockfile under CARGO_TARGET_DIR.
-The reference harvest instruments method boundaries. The integrated
-build replaces the production bodies and omits the extra fixture modules.
+Set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN
+and RUST_TREE as specified by PORTING.md. Supply CARGO_TARGET_DIR and
+LASER_CACHE_DIR to reuse build outputs. The defaults use a temporary
+directory when the caller supplies only the shared environment.
+Run ./check.sh. The report is CARGO_TARGET_DIR/lower_groups/evidence.json.
+The group check preserves existing checkout files. The lead stages a
+private copy without evidence.json and receives a new file there too.
 
-* oracle/cases.tsv holds inputs and Rust answers for direct projections.
-  The last field is a dash for an empty output.
-* oracle/vectors.txt holds the separate accessory classifications.
+The driver stages a private lower crate and lockfile. Cargo uses the
+pinned Rust checkout with --locked --offline. The reference harvest
+instruments method boundaries. The integrated build replaces production
+bodies and omits the extra fixture modules. The generated bindings record
+successful calls. The check requires hits in both unmodified suites
+and every dispatch operation across those suites and the fixtures.
+Operation zero in binding_traces denotes the separate accessory export.
+
+* oracle/cases.tsv holds direct projections with Rust answers. The last
+  field is a dash for an empty output. oracle/vectors.txt holds the
+  independent accessory answers.
 * oracle/plans.tsv holds K edit programs from the comparison fixtures.
-  These are regression snapshots. The independent oracle for those edits
-  compares hashes of the complete materialized syntax or diagnostic
-  against Rust, in fixture order, before accepting the plans.
-* ./check.sh refresh rebuilds those two TSV files from the live comparison.
-  ./check.sh bench reports paired accessory timings. ./check.sh mutate
-  runs the seeded kmutate sample. Specific implementation filenames can
-  follow mutate. ./check.sh regressions retests both original survivors.
-  ./check.sh bypass skips the generated bindings individually.
+  These are regression snapshots. The independent oracle compares
+  ordered hashes of the complete materialized syntax or diagnostic
+  against Rust before accepting those programs.
+* oracle/generated.rs uses the pinned crate directly. It compares
+  generated accessory names, nested wire inputs, symbol aliases, both
+  transition projections and animation refusals with K. A separate
+  recursive reader validates byte boundaries and UTF-8. The syntax
+  producer remains responsible for the shape of each typed operation.
+  These comparisons have no floating-point result. The adapter passes
+  bit payloads unchanged. No comparison relies on a NaN payload.
+* Unset RUST_TREE and run ./check.sh k for a K-only build, Lean,
+  three-arm replay and Wasm. ./check.sh bench measures paired accessory
+  calls and combined process peak RSS.
+* ./check.sh refresh produces candidate cases.tsv and plans.tsv in the
+  build directory. ./check.sh harvest produces candidate vectors.txt.
+  Compare candidate files before replacing any saved answers.
+* ./check.sh mutate runs the seeded kmutate sample. Specific filenames
+  can follow mutate. ./check.sh regressions retests the original misses.
+  ./check.sh bypass skips each generated binding and then checks the
+  corpus comparator with a missing reply for every operation.
   ./check.sh live replays the extra fixtures with the built library.
-  Run the Cargo phases serially. Both overlays share one target.
-* The default run checks the saved mutation ledger against source,
+  Run the Cargo phases serially within a target.
+* The default check validates the saved mutation sample against source,
   reruns both regression mutations and seeds 86 fresh result faults.
-  ./check.sh all also regenerates the per-file kmutate reports under
-  CARGO_TARGET_DIR. The checked-in sample remains the audit record.
+  ./check.sh all additionally repeats the per-file sample in scratch.
 
-The 2,197 top-level K lines exclude vendor and scaffolding. The adapter
-directory holds 1,166 lines, including the installer and comparison cases.
-The remaining oracle sources total 1,282 lines, excluding stored vectors.
+The 2,204 top-level K lines exclude vendor and scaffolding. The adapter
+directory holds 1,179 lines including its installer and comparison cases.
+Other oracle sources total 1,646 lines, excluding stored vectors.
 Generated bindings and the borrowed parent adapter fragments are build
 inputs outside these counts.

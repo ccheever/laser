@@ -140,8 +140,8 @@ pub(crate) fn style_bytes(streams:&[&[Attr]],result:Result<&str,&crate::LowerErr
             assert_eq!(e.id,"lower-grouped-list");
             for (index,attrs) in streams.iter().enumerate(){
                 if let Some(i)=attrs.iter().position(|a|a.span==e.span){
-                    let mut v=vec![b'E'+index as u8];
-                    v.extend((i as u32).to_le_bytes());
+                    let mut v=vec![b'E'+u8::try_from(index).unwrap()];
+                    v.extend(u32::try_from(i).unwrap().to_le_bytes());
                     v.extend(e.message.as_bytes());return v
                 }
             }
@@ -190,7 +190,7 @@ pub(crate) fn line_bytes(w:&Wire,before:&[Node],after:&[Node],skip:usize)->Vec<u
                 literal(&mut patch,y);literal(&mut patch,n);
             }else{literal(&mut patch,&row.value)}
         }
-        v.extend(p.to_le_bytes());v.extend((patch.len() as u32).to_le_bytes());v.extend(patch);
+        v.extend(p.to_le_bytes());v.extend(u32::try_from(patch.len()).unwrap().to_le_bytes());v.extend(patch);
     }
     v
 }
@@ -232,7 +232,7 @@ fn folded(e:&Expr)->Option<String>{crate::keyframes::constant(e,&[])}
 pub(crate) fn transition_edit(e:&Expr)->Vec<u8>{
     fn write(e:&Expr,v:&mut Vec<u8>){
         match e{
-            Expr::Str(text,_)=>{v.push(b's');v.extend((text.len() as u32).to_le_bytes());v.extend(text.as_bytes())}
+            Expr::Str(text,_)=>{v.push(b's');v.extend(u32::try_from(text.len()).unwrap().to_le_bytes());v.extend(text.as_bytes())}
             Expr::Ternary(_,a,b,_)=>{v.push(19);write(a,v);write(b,v)}
             Expr::Match{some,none,..}=>{v.push(24);write(some,v);write(none,v)}
             Expr::Let{body,..}=>{v.push(23);write(body,v)}
@@ -245,7 +245,7 @@ pub(crate) fn shadow_bytes(original:&[Attr],rows:&[Attr])->Vec<u8>{
     let mut v=vec![];let mut i=0;
     for a in rows{
         while original[i].name!=a.name{i+=1}
-        v.extend((i as u32).to_le_bytes());
+        v.extend(u32::try_from(i).unwrap().to_le_bytes());
         if a.name=="transition"{v.extend(transition_edit(&a.value))}else{assert_eq!(a,&original[i]);v.push(b'=')}
         i+=1
     }
@@ -277,13 +277,13 @@ pub(crate) fn column_answer(node:&Node,result:&Node,conds:&Conds)->Vec<u8>{
 }
 pub(crate) fn class_plan(attrs:&[Attr],class:&[Attr],span:contract_syntax::Span)->Vec<u8>{
     let prefix=sheet_bytes(&crate::grouped::split(&crate::grouped::side_rows(attrs,class,span)).0);
-    let mut v=(prefix.len() as u32).to_le_bytes().to_vec();v.extend(prefix);
+    let mut v=u32::try_from(prefix.len()).unwrap().to_le_bytes().to_vec();v.extend(prefix);
     for (i,a) in class.iter().enumerate(){
         if attrs.iter().any(|own|own.name==a.name){continue}
         let names=if matches!(a.name.as_str(),"padding"|"padding-block"|"padding-inline"){
             crate::shorthands::longhands(&a.name).join("\0")
         }else{String::new()};
-        v.extend((i as u32).to_le_bytes());v.extend((names.len() as u32).to_le_bytes());v.extend(names.as_bytes())
+        v.extend(u32::try_from(i).unwrap().to_le_bytes());v.extend(u32::try_from(names.len()).unwrap().to_le_bytes());v.extend(names.as_bytes())
     }
     v
 }

@@ -4,7 +4,7 @@ from pathlib import Path
 
 src=Path(__file__).resolve().parents[1]
 work=Path(os.environ['CARGO_TARGET_DIR'])/'lower_groups'
-report=src/'evidence.json'
+report=work/'evidence.json'
 evidence=json.loads(report.read_text())
 assert evidence['rung3']['exact-core-eval']['hits']
 assert hashlib.sha256((work/'groups.lsrk').read_bytes()).hexdigest()==evidence['source']
@@ -26,11 +26,17 @@ for name in files:
         seen.add((name,r['line'],r['was'],r['became']))
 assert equivalents==seen
 evidence['sampled_mutations']=dict(command='./check.sh mutate',basis='checked-in campaign ledger',seed=371,per_file=2,
-    implementation_files=len(files),sample=len(rows),refused=len(rows)-len(seen),
+    compiler_pins=sorted({r['compiler'] for r in rows}),implementation_files=len(files),sample=len(rows),refused=len(rows)-len(seen),
     equivalent=len(seen),ledger='oracle/mutations.tsv',reasons='mutation-survivors.tsv')
 live=json.loads((work/'live.json').read_text())
-assert live['totals']==[14,0,0] and live['checked']>=2959 and len(live['operations'])>=76
+assert live['inputs_sha256']==(src/'oracle/live.sha256').read_text().strip()
 assert live['additional']==0
+expected={0}|{int(k[2:]) for k in evidence['rung2']['vectors'] if k.startswith('op')}
+traces={name:sorted(set((work/name).read_bytes())) for name in
+        ['contract-lower.trace','exact-core-eval.trace','compare.trace','extra/fixtures.trace']}
+seen_ids=set().union(*traces.values())
+assert seen_ids==expected,('missing runtime calls',expected-seen_ids,'extra',seen_ids-expected)
+evidence['binding_traces']=traces
 evidence['live_fixtures']=dict(command='python3 -B oracle/live.py',**live)
 for op in (37,44):assert f'op {op} case ' in (work/f'survivor-{op}.log').read_text()
 evidence['regressions']=dict(command='./check.sh regressions',refused=[37,44])

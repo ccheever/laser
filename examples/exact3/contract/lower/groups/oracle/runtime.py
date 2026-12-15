@@ -28,7 +28,7 @@ def harvest(run=None):
     return totals,"\n".join((s+"-" if s.endswith(" ") else s) for s in sorted(lines))+"\n"
 if __name__=='__main__':
     _,rows=harvest()
-    (here/'cases.tsv').write_text(rows)
+    (work/'cases.tsv').write_text(rows)
 
 def integrate(run=None):
     src=stage()
@@ -54,7 +54,11 @@ def differential(run=None):
     for harvest in [True,False]:
         src=stage()
         install(src,harvest,True)
-        if not harvest:link(work,overlay)
+        if not harvest:
+            link(work,overlay)
+            trace=work/'compare.trace'
+            trace.unlink(missing_ok=True)
+            os.environ['GROUP_TRACE']=str(trace)
         label='expected' if harvest else 'actual'
         path=work/(label+'.txt')
         path.unlink(missing_ok=True)
@@ -63,7 +67,7 @@ def differential(run=None):
         (work/'inputs').mkdir(exist_ok=True)
         cargo(label,'contract-lower',run,('--lib','compare_cases','--','--test-threads=1'))
         answers.append(path.read_text().splitlines())
-    del os.environ['GROUP_SEMANTIC'],os.environ['GROUP_HARVEST']
+    del os.environ['GROUP_SEMANTIC'],os.environ['GROUP_HARVEST'],os.environ['GROUP_TRACE']
     assert answers[0] and answers[0]==answers[1],[(i,r,k) for i,(r,k) in enumerate(zip(*answers)) if r!=k][:4]
     rows=set()
     for f in folder.glob('*.rows'):

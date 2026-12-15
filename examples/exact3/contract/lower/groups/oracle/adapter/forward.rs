@@ -1,15 +1,6 @@
 pub(crate) fn query(op:u32,w:&Wire)->(u32,Vec<u8>){
     let mut dst=vec![0;w.0.len()+512];
     let r=cl_ffi::cl_groups_query(op,&w.0,&mut dst).unwrap();
-    thread_local! {
-        static SEEN:std::cell::Cell<u128>=std::cell::Cell::new(0);
-        static TRACE:std::cell::RefCell<Option<std::fs::File>>=std::cell::RefCell::new(std::env::var("GROUP_TRACE").ok().map(|path|{
-            std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap()
-        }));
-    }
-    use std::io::Write;
-    if SEEN.with(|c|{let old=c.get();c.set(old|(1u128<<op));old==c.get()}){return (r,dst)}
-    TRACE.with(|slot|if let Some(f)=slot.borrow_mut().as_mut(){f.write_all(&[op.try_into().unwrap()]).unwrap()});
     (r,dst)
 }
 pub(crate) fn scalar(op:u32,w:&Wire)->u32 {query(op,w).0}

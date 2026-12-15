@@ -61,6 +61,9 @@ fn section_edits(){
 
 #[test]
 fn symbol_edits(){
+    for s in ["checkmark","chevron.right","chevron.forward","unknown",""]{
+        observed("accessory",&accessory(s));
+    }
     for s in ["", "sf/", "sf/chevron.right", "sf/chevron.forward", "sf/info.circle", "sf/star", "info.circle", "info", "forward-chevron","arrow_forward_ios", "checkmark", "unknown", "plus"]{
         observed("symbol",&symbol(None,&icon(s)));
     }

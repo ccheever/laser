@@ -371,6 +371,6 @@ fn sides_plan_cases(){
     let class=vec![a("padding",text("1 2 3 4")),a("padding-inline",text("1 2")),a("padding-block",ident("p")),a("width",text("auto"))];
     for i in 0..=class.len(){
         let attrs=&class[..i];let mut w=Wire::default();let p=w.start(0,"");w.attrs(attrs);w.attrs(&class);w.end(p);
-        let output=class_plan(attrs,&class,at());capture(77,&w,output.len() as u32,&output);
+        let output=class_plan(attrs,&class,at());capture(77,&w,u32::try_from(output.len()).unwrap(),&output);
     }
 }

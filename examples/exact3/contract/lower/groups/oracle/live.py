@@ -1,6 +1,6 @@
 """Replay the additional reference stimuli through the Rust-facing functions."""
 from pathlib import Path
-import os,json,shutil,sys
+import os,json,shutil,hashlib
 import tree
 library=tree.work
 tree.work=library/'extra'
@@ -12,7 +12,7 @@ def check():
     install(src)
     link(library,overlay)
     cases=(here/'cases.rs').read_text()
-    original='let output=class_plan(attrs,&class,at());capture(77,&w,output.len() as u32,&output);'
+    original='let output=class_plan(attrs,&class,at());capture(77,&w,u32::try_from(output.len()).unwrap(),&output);'
     assert cases.count(original)==1
     cases=cases.replace(original,'let v=bytes(77,&w);let _=apply_class_plan(&v,&class,at(),&|_|None);')
     (src/'grouped/group_cases.rs').write_text(cases)
@@ -28,6 +28,9 @@ def check():
     if folder.exists():shutil.rmtree(folder)
     folder.mkdir()
     os.environ['GROUP_HARVEST']=str(folder)
+    trace=work/'fixtures.trace'
+    trace.unlink(missing_ok=True)
+    os.environ['GROUP_TRACE']=str(trace)
     totals=cargo('live_cases','contract-lower',extra=('--lib','group_cases'))
     reference={}
     for name in ['cases.tsv','plans.tsv']:
@@ -48,7 +51,10 @@ def check():
     ops=sorted(set(int(k[0]) for k in seen))
     assert seen and not extra,extra
     print('Checked',len(seen),'replies from',len(ops),'operations, extra projections',len(extra))
-    return dict(totals=totals,checked=len(seen),operations=ops,additional=len(extra))
+    digest=hashlib.sha256(''.join(f'{op} {x}\n' for op,x in sorted(seen)).encode()).hexdigest()
+    assert digest==(here/'live.sha256').read_text().strip(),'the live operation/input set changed'
+    assert totals==[cases.count('#[test]'),0,0],totals
+    return dict(totals=totals,checked=len(seen),operations=ops,additional=len(extra),inputs_sha256=digest)
 
 result=check()
 (library/'live.json').write_text(json.dumps(result,indent=2)+'\n')

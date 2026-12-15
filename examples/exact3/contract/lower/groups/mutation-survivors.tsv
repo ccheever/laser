@@ -1,4 +1,3 @@
 file	line	was	became	reason
 lines.lsrk	29	<	<=	The minimum changes which operand it returns only when the two u32 values are equal.
-value.lsrk	65	>	>=	The extra rejection can only discard a ten-digit count of at least 4294967290. Every compared n is at most one plus the number of occurrences in a u32-sized stream with at least nine bytes per occurrence. The original comparison must also return false.
 column.lsrk	131	pos==CL_NONE	false	Append failure poisons the cursor. Both append helpers return CL_NONE for that input and never write another byte. Fallthrough returns the same failure with the same unpublished prefix. The mutant can do extra traversal after exhaustion.

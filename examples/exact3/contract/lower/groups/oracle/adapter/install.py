@@ -149,7 +149,15 @@ def link(work,overlay):
         println!("cargo:rerun-if-env-changed=CG_LIB");
         println!("cargo:rerun-if-changed={}/libgroups.a",std::env::var("CG_LIB").unwrap());
     }''')
-    shutil.copyfile(work/'abi/groups.rs',ffi/'groups.rs')
+    # Observe successful FFI calls, including retries. A Rust early return
+    # before the generated native call cannot manufacture a hit.
+    binding=(work/'abi/groups.rs').read_text()
+    for name,code in [('cl_groups_query','op'),('cl_grouped_accessory','0')]:
+        i=binding.index('let st = unsafe { laser_'+name+'(')
+        j=binding.index('    Ok(out_ret)',i)
+        binding=binding[:j]+'    trace_result('+code+');\n'+binding[j:]
+    binding=binding.replace('pub mod ffi {','pub mod ffi {\n'+(here/'trace.rs').read_text())
+    (ffi/'groups.rs').write_text(binding)
     with (root/'Cargo.toml').open('a') as f:f.write('\n[dependencies.cl-ffi]\npath="cl_ffi"\n')
     lock=overlay/'Cargo.lock'
     assert not lock.is_symlink()
@@ -198,7 +206,7 @@ w.end(p);}
 w.end(list);w.end(root);let snapshot=parts.clone();''',
 'box_bytes(&snapshot,&answer)','apply_box(parts,&v,grow,span)','bytes')
 pred('grouped','row_separator',42,'w.attrs(attrs);')
-add('grouped','button_context',43,'w.attrs(attrs);','answer.map_or(u32::MAX,|s|attrs.iter().position(|a|a.name==BUTTON_CONTEXT&&matches!(&a.value,Expr::Str(t,_) if t==s)).unwrap() as u32)','if v==u32::MAX{None}else{let Expr::Str(t,_)=&attrs[v as usize].value else{unreachable!()};Some(t)}')
+add('grouped','button_context',43,'w.attrs(attrs);','answer.map_or(u32::MAX,|s|attrs.iter().position(|a|a.name==BUTTON_CONTEXT&&matches!(&a.value,Expr::Str(t,_) if t==s)).unwrap().try_into().unwrap())','if v==u32::MAX{None}else{let Expr::Str(t,_)=&attrs[v as usize].value else{unreachable!()};Some(t)}')
 pred('grouped','covers_viewport',44,'''let p=w.start(0,"");if let Some(first)=roots.first(){if let Node::Element{tag,attrs,..}=first{w.element(tag,attrs,&[])}else{w.leaf(10,"")}}w.end(p);''')
 add('grouped','split',45,'w.attrs(attrs);','split_bytes(attrs,&answer)','apply_split(attrs,&v)','bytes')
 add('grouped','unsheet',46,'w.nodes(children);','strip_bytes(children,&answer)','apply_strip(children,&v)','bytes')

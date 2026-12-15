@@ -66,14 +66,14 @@ impl FoldGraph {
             Expr::Call(name, args, _) => {
                 self.calls.push((pos as usize + 1, name.clone()));
                 let args: Vec<_> = args.iter().map(|a| self.node(a)).collect();
-                (6, [u32::MAX, self.list(&args), args.len() as u32, 0])
+                (6, [u32::MAX, self.list(&args), u32::try_from(args.len()).expect("fold list exceeds u32"), 0])
             }
             Expr::Template(parts, _) => {
                 let parts: Vec<_> = parts.iter().map(|p| match p {
                     TemplatePart::Text(s) => self.leaf(9, s),
                     TemplatePart::Expr(e) => self.node(e),
                 }).collect();
-                (8, [self.list(&parts), parts.len() as u32, 0, 0])
+                (8, [self.list(&parts), u32::try_from(parts.len()).expect("fold list exceeds u32"), 0, 0])
             }
             Expr::Ternary(c, a, b, _) => (10, [self.node(c),self.node(a),self.node(b),0]),
             Expr::Unary(op, a, _) => (match op { UnOp::Neg => 11, UnOp::Not => 12 }, [self.node(a),0,0,0]),
