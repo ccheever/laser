@@ -855,3 +855,62 @@ The state and direct class suite passed all 1,965 tests natively and
 in Wasm with 30,125 captured Rust answers. Upstream was unchanged
 at 16:52 UTC. The older 3b5476346 integration passed its three limit
 and two session cases.
+
+## Completion of the 3b5476346 run
+
+The staged root check finished at 16:58 UTC with three group
+failures. The group statuses and all six adapter suite results
+are in join_3b5.root_check. Term and params lacked linkable bitcode.
+Collections failed a selector mutation and a doctest dependency.
+See the recorded isolated reruns and subsequent group changes above.
+The seven other group drivers passed. The root check retained
+partial.json. It did not replace any published full-run evidence.
+
+The 49a000de2 combined run accepted term's fresh evidence after
+enabling thin LTO for its group. The adapter passed 205 lower, three
+width, 177 origin, 110 CLI library, 12 CLI termination and one extra
+surface test. The invoked_pass flag was true for lower, CLI and the
+extra surface case. It was false for origin and width. Group driver
+success here does not imply a termination call in the dependent.
+
+## Joining 0b618a2e6
+
+The 17:12 UTC merge supplied the expression and values manifests,
+updates to params, transforms and warnings_layout, and initial
+ledgers in anatomy, graphics, warnings_content and warnings_navigation.
+The assembler selected 277 distinct inputs across 38,455 lines. The
+inventory accounts for 186 Rust files and 76,949 lines. Two partial
+values files have no verification rung yet. The initial ledgers do
+not publish production paths. No frozen declaration changes.
+
+Expressions takes the Plan assembly files, the contract types width
+projection and its other dependencies in manifest order. The existing
+base and vendor path checks admitted these copies without changes.
+The live checked occurrence map and shared builder are still required
+for the whole visitor. See LEAD-NOTES.md for the handoff contract.
+
+## Supplemental probe scheduling
+
+The 240-file adapter spent several minutes blocked at Cargo's build
+lock between spelling and decoration checks. After both stock suites
+and the five ignored cases, build all supplemental cases together with
+cargo test --lib --no-run. Select the contract_lower test executable
+from the compiler artifacts and run each exact name in the package
+directory. Each case must still pass alone, with its own trace and the
+same required K calls. This preserves the separation from stock counts.
+
+The 240-file library built on 9d7587d8 passed the 205 and 177 stock
+tests, three width and two session cases, and six probes including
+the mixed-state plans. The per-suite results are in join_co. That
+build predates the new groups and the palette lookup change.
+
+The compiler binary and pin changed at 17:17 UTC to 91ed8193. The
+older 49a000de2 combined run stopped on its provenance check after
+sources. Its group log records 205, 177 and 13 passes and 33 refused
+early returns. Keep these separate from a new-pin group check.
+
+Update 5 changes the Lean checker with the compiler. The runner now
+records checker_sha256 and verifies both binaries and the pin before
+publishing results. The 17:21 UTC merge check still found 0b618a2e6.
+Nested record imports remain unsupported according to the new notes.
+The public shared record declarations are unchanged.

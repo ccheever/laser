@@ -212,3 +212,31 @@ or arbitrary invalid graph. The kmutate run separately changes expressions.
 including the cursor reservation. All 27 changes in the final seeded
 kmutate sample were refused with no timeouts. See oracle/refusal-faults.json
 and the mutation entries in evidence.json.
+
+## Integrated results and decision
+
+[observed] With the reference branches removed the two suites logged
+54,182 calls to web_viewport_emit. The unmodified web suite had 1,041
+passes, 43 failures and 250 ignored tests. The routes dependent had 86
+passes, 5 failures and 21 ignored tests. The five routes failures and all
+43 named web failures also occurred on stock Rust. Panic locations and
+first diagnostic lines matched after normalizing temporary directory
+names. The stock web comparison reran only those 43 cases. This comparison
+does not measure regressions hidden by the same assertion failing earlier.
+The recorded failing logs are part of the evidence. The combined check
+returns nonzero. The explicit ignored control passed separately.
+
+[observed] The viewport failure is the pointer_style byte limit. The raw
+document fits at 1,132 bytes against 1,191. Brotli costs 287 bytes against
+278 on both builds. The topology and copy fixtures reached their 292
+and 194 publication assertions. The optional session suite failed before
+browser comparison. Its tests use a hard-coded temporary root. The CLI
+attempt was interrupted after the library and conformance runs. The
+required dependent is exact-web-routes-check. No tests were weakened.
+
+[inferred] Keep Rust in production. Rung 2 covers the compared behavior
+in four partial source files and the inputs from three Rust test files.
+Complete publication ownership, unmodified green suites, browser execution
+and a paired profile including integrated time and peak memory are still
+needed for adoption. This lane's sample gives no evidence of parity. The
+research and checks are local because the lane excludes external review.

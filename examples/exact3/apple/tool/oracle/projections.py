@@ -68,8 +68,14 @@ def declarations(path, source):
         return selected(source, "KH_PropId_Id KH_PropId_Dataset KH_PropId_ReorderFor KH_PropId_HeightDragFor KH_PropId_TransformDragFor KH_StyleId_CornerShape KH_StyleId_RotateAxis KH_StyleId_BackgroundImage KH_StyleId_Filter KH_StyleId_Rotate KH_StyleId_LayoutTransition")
     if name.endswith("vendor/apple/stamp/gesture.lsrk"):
         return selected(source, "ast_dataset ast_presentation")
+    if name.endswith("vendor/kernel/schema/rom.lsrk"):
+        return selected(source, "SC_ROM")
+    if name.endswith("vendor/kernel/schema/build/rows.lsrk"):
+        return selected(source, "sc_kind sc_len sc_child sc_is sc_field sc_group sc_row sc_locate sc_bool sc_nat sc_row_id sc_by_id")
+    if name.endswith("vendor/kernel/schema/metrics.lsrk"):
+        return selected(source, "sc_metric_kind sc_named sc_cell")
     if name.endswith("vendor/kernel/schema/common.lsrk"):
-        return "\n".join((source.splitlines()[0],
+        return "\n".join((source.splitlines()[0], selected(source, "sc_hex"),
             source[source.index("fn sc_eq("):source.index("fn sc_lower(")],
             source[source.index("fn sc_utf8("):source.index("fn sc_skip(")],
             source[source.index("fn sc_flag("):source.index("fn sc_finite(")]))

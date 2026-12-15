@@ -26,6 +26,7 @@ def probes(work,run):
         if name in cases or not out or (isinstance(out,int) and out<0):continue
         assert 'pub fn '+name+'(' in body
         vals=[value(v) for v in args]
+        if op=='patch':vals+=['&mut [0;8192]','&mut [0;8192]']
         if op=='chords':vals+=['&mut [0;1024]','&mut [0;64]']
         if op=='policy':vals.append('&mut [0;8]')
         if op=='press_map':vals.append('&mut [0;'+str(5*(len(row[3])-2))+']')
