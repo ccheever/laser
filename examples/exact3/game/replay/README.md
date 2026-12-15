@@ -66,7 +66,10 @@ Node runs Wasm. Build outputs live under CARGO_TARGET_DIR/replay-work.
   and runs replay and scenario in both profiles. An isolated overlay
   replaces selected Rust bodies at run time. The 21 original test and
   fixture files are checked byte for byte. The example has a separate
-  comparison because Cargo excludes it from tests.
+  comparison because Cargo excludes it from tests. A third release run
+  enables exact_game_two_contacts for the replay library. The harness
+  matches test names to the original sources and writes cases.tsv in
+  the scratch directory. Run `python3 oracle/cases.py` to print the map.
 * `./check.sh slice` records only the differential checks and mutations.
   `./check.sh bench` writes raw paired digest samples to oracle/bench.csv.
 * `python3 repro/check.py` checks the six open provider names against
@@ -78,8 +81,8 @@ thread, excluding the fault switch from per-test evidence. Calls made
 under another thread name cannot be attributed by this trace. A call to
 a helper alone cannot establish that the whole operation ran in K.
 
-The differential harness has 3,161 lines (1,899 Rust, 828 K tests,
-323 Python, 11 JavaScript and 100 mutation specifications). The adapter
-has 2,361 lines (1,718 Rust and 643 Python). check.sh adds 20 lines.
+The differential harness has 3,243 lines (1,899 Rust, 828 K tests,
+405 Python, 11 JavaScript and 100 mutation specifications). The adapter
+has 2,361 lines (1,718 Rust and 643 Python). check.sh adds 24 lines.
 The 1,591 vector rows and 44 independent mutation results are data. Generated bindings, the overlay and all
 harness code are excluded from the port count.

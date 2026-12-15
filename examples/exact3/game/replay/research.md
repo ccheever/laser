@@ -485,3 +485,18 @@ are limited stand-ins. The replay-specific cause tags bridge to core
 refusal records. Real world inspection and capture remain provider calls.
 The six reductions in repro/ check the shared name inventory and LSR0102.
 No new compiler feature is inferred from an absent provider.
+
+## Case attribution
+
+The crate's 19 Rust test files include 16 files with 142 uniquely named
+tests and three supporting files. The default profiles omit the
+two-contact steering and jumping case in tests/input.rs. The supplemental
+release library run sets exact_game_two_contacts across its dependency
+graph. Its trace requires this case to reach gr_enum_next, gr_walk_begin
+and gr_run. oracle/cases.py matches names across all configurations and
+refuses a missing Rust case. The counts in its output are distinct
+successful entry points per named test thread. The adapter instruments
+only generated wrappers after their checked return. It leaves Rust tests,
+fixtures and assertions alone. Calls from unnamed worker threads are
+excluded from individual test evidence. A named test can reach an export
+while a different part of its workload still depends on a Rust owner.
