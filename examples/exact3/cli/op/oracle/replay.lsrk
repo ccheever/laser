@@ -94,3 +94,17 @@ pub fn test_op_fix_boundary() -> bool:
 	let s=b"[0,0,0,[{\"class\":\"usage\",\"fixes\":[]},{\"class\":\"usage\",\"fixes\":[],\"action\":{\"kind\":\"command\"},\"applicability\":\"none\"}],[],[],{}]"
 	let n=op_probe(mode: 0, s:, key: b"", cap: 256, slots: 1)
 	return n>0 and n<=256
+
+pub fn test_op_reused_tape() -> bool:
+	var t: FixedArray[u32, 128]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var order: FixedArray[u32, 12]=fixed_new()
+	if op_parse(s: b"[{\"consequences\":[{}, {}, {}]}]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	if op_visits(b: buf.as_slice(), t: t.as_slice(), edit order: order.as_mut_slice())!=4 or order[11]!=2: return false
+	if op_parse(s: b"[1,2]", edit buf: buf.as_mut_slice(), edit t: t.as_mut_slice())==0: return false
+	t[18]=16
+	if op_record(keys: b"a b c ", b: buf.as_slice(), t: t.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if op_probe(mode: 5, s: b"[0,0,0,{},{\"x\":[2,\"a\"]},[],false]", key: b"x", cap: 64, slots: 1)!=0: return false
+	if op_probe(mode: 5, s: b"[0,0,0,{},{\"x\":[2,\"a\"]}]", key: b"x", cap: 64, slots: 1)!=0: return false
+	return op_escape(edit dst: dst.as_mut_slice(), p: 129, x: 1)==OP_BAD

@@ -37,4 +37,5 @@ pub fn test_stdlib_limits() -> bool:
 	if as_u64(STDLIB_MAX)>=STDLIB_SIGN:
 		if stdlib_at_index(length: STDLIB_MAX/2+1, bits: 0).status!=0: return false
 	var buf: FixedArray[u8, 4]=fixed_new()
+	if stdlib_case(s: b"\xc2\x80", upper: true, max_bytes: 2, edit dst: buf.as_mut_slice()).status!=0: return false
 	return stdlib_case(s: b"\xe2\x98\x83", upper: true, max_bytes: 3, edit dst: buf.as_mut_slice()).status==0

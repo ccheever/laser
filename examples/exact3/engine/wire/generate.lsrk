@@ -64,6 +64,7 @@ fn wire_fields(edit dst: Slice[u8], at: u32, s: Slice[u8], start: u32, env: bool
 		let w=wire_word(s:, at: mark)
 		let ty=wire_word(s:, at: w.hi)
 		pos=wire_find(s:, at: ty.hi, key: b"\x22")
+		if w.hi>=s.len or s[w.hi]!=58 or ty.lo!=w.hi+1 or ty.hi+1!=pos: return dst.len
 		let k=wire_type(s:, ty:)
 		if k==0: return dst.len
 		if phase==5:
@@ -386,7 +387,11 @@ pub fn test_wire_generator() -> bool:
 fn wire_generate_with(s: Slice[u8], js: bool, edit buf: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let n=wire_normalize(s:, edit buf:)
 	if n==0: return 0
-	return wire_render(s: buf.take(n), js:, edit dst:)
+	let paths=wire_paths(s: buf.take(n), edit dst:)
+	if paths==0: return 0
+	let len=wire_project(s: dst.take(paths), edit dst: buf)
+	if len==0: return 0
+	return wire_render(s: buf.take(len), js:, edit dst:)
 
 @export_abi
 fn wire_generate(s: Slice[u8], js: bool, edit dst: Slice[u8]) -> u32:

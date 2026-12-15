@@ -32,7 +32,7 @@ def run(*args):
     if r.returncode:
         print(r.stdout[-2000:])
         (work/'failure.log').write_text(r.stdout)
-        evidence['failure']=dict(command=[x.replace(str(target),'$CARGO_TARGET_DIR') for x in cmd],output=r.stdout[-2000:].replace(str(target),'$CARGO_TARGET_DIR'))
+        evidence['failure']=dict(command=[x.replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR') for x in cmd],output=r.stdout[-2000:].replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR'))
         if name=='op' and 'integrate.sh' in cmd[1]:
             for mode in ['adapter','control']:
                 log=work/(mode+'.log')
