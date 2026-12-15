@@ -11,7 +11,7 @@ game/session/src/held.rs,54,src,complete,1,held.lsrk,K computes 65-bit distances
 game/session/src/hosted.rs,19,src,complete,1,hosted.lsrk types.lsrk,Page and native rebuild use the same K transaction. Renderer and view targets are provider calls.
 game/session/src/hosted/native.rs,235,src,partial,3,advance.lsrk hosted.lsrk,K plans timed steps and checks rebuild formats. Host owns callbacks and renderer.
 game/session/src/keys.rs,48,src,complete,1,keys.lsrk,"K owns recording, dispatch, absence, refusal text and panic selection. Renderer owns shader payloads."
-game/session/src/lib.rs,905,src,partial,3,lib.lsrk advance.lsrk hosted.lsrk seed.lsrk,K checks sizes seeds and generation changes and drives steps. Rust owns Sim renderer and panic isolation.
+game/session/src/lib.rs,905,src,partial,3,lib.lsrk vendor/game/core/views/pixels.lsrk advance.lsrk hosted.lsrk seed.lsrk,K checks sizes seeds and generation changes and drives steps. Rust owns Sim renderer and panic isolation.
 game/session/src/live.rs,277,src,complete,1,live.lsrk advance.lsrk clock.lsrk,"K selects resume effects, release tags, turn and frame decisions, report gating and command ranges. Host owns time and the renderer handle."
 game/session/src/origin.rs,156,src,complete,1,origin.lsrk types.lsrk,"K owns the argument table, trailer, game operation and content dispatch. Host lends game callbacks, typed core codec and Sim handles."
 game/session/src/publications.rs,370,src,complete,1,publications.lsrk vendor/game/core/looks/name_work.lsrk work.lsrk,"K controls snapshot and delta visits, name index, dense token edits, retained counts and cursor publication. Looks supplies borrowed rows."

@@ -1,6 +1,7 @@
 types.lsrk
 clock.lsrk
 held.lsrk
+vendor/game/core/views/pixels.lsrk
 lib.lsrk
 vendor/game/core/vendor/game/data/text.lsrk
 settings.lsrk

@@ -1023,7 +1023,11 @@ mod colours {
                 .collect();
             let report = LookReport {
                 pixels: [3, 2],
-                tick: Tick(u64::MAX - i as u64),
+                tick: Tick(if i == 1 {
+                    0x1234_5678_abcd_ef01
+                } else {
+                    u64::MAX - i as u64
+                }),
                 phase: [0., 0.25, -0., 1e-7][i],
                 seen,
             };
