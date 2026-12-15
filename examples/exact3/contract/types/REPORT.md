@@ -1,6 +1,6 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data, checks and calls passed rung 3.**
+**Lead, algebra, events, routes, collections, data, checks, calls and patterns passed rung 3.**
 The first six groups together passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
@@ -9,8 +9,8 @@ evidence.
 |---|---:|---:|
 | 0 | 12 | 9,812 |
 | 1 | 0 | 0 |
-| 2 | 6 | 2,072 |
-| 3 | 49 | 14,839 |
+| 2 | 0 | 0 |
+| 3 | 55 | 16,911 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
 
@@ -956,3 +956,24 @@ show +11.69% on the public checker. Keep shipping Rust.
 Native and Wasm builds of all nine groups now verify with 6,659
 approvals and 5,569 residual checks each. The combined Wasm replay
 matched 31,759 observations across the eight sibling groups.
+
+The build with RUST_TREE pointing at an
+absent directory passed native and Wasm with the same counts.
+
+Repository check after 7dd51d89a passed budgets, all 22 cap tests
+and issue format. It then reported “LLP references and metadata:
+spawnSync python3 ETIMEDOUT” and “2 check(s) failed in 60.01s.”
+Running the validator independently and retrying the unchanged gate.
+
+## Patterns at rung 3
+
+Compiler 91ed8193 passed 5,008 observations and
+842 tests on each native, sanitizer, Pilot and Wasm run. All
+151 directed faults failed a comparison. Native proof approved
+453 sites and kept 478 checks. One million generated
+iterations compared 11 exports. The application detected all 11
+suppressions over 7,982 observations. The original and adapted
+builds agreed on 78 type tests and two analyzer tests. Of 360
+sampled mutations, 359 failed checks, 1 timed out in Wasm and
+0 were equivalent. See [evidence](patterns/evidence.json),
+[audit](patterns/oracle/mutation-audit.tsv) and [measurements](patterns/research.md).

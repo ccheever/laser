@@ -964,3 +964,30 @@ groups preceding calls. K took longer on 30 workloads with intervals
 entirely above zero. The remaining interval for checker-actions-32
 crosses zero, from −0.84% to +3.11%. This leaves parity unresolved.
 Keep Rust for all seven groups.
+
+## Nine groups through patterns
+
+The [joined samples and allocation traces](oracle/bench-joined-patterns.txt)
+use the same compiler, controls, paired analysis and allocation meter
+as [the isolated measurements](patterns/research.md). Each workload
+runs 64 public checks per timed batch. The provider example has 16
+uses of the same child and a single injected boolean. The joined library
+passed 31,759 direct Wasm observations before timing.
+
+| Workload | Rust ns | K adapter ns | Change | 95% paired interval | Rust bytes / allocations | K bytes / allocations |
+|---|---:|---:|---:|---:|---:|---:|
+| checker | 46,512.4 | 117,718.1 | +149.54% | +140.96 to +232.60% | 166,300 / 1,732 | 518,561 / 4,686 |
+| checker-collections | 20,330.1 | 44,249.3 | +120.81% | +112.61 to +171.80% | 47,613 / 635 | 132,476 / 1,366 |
+| checker-json | 13,666.0 | 39,915.4 | +192.93% | +178.92 to +203.63% | 35,986 / 557 | 152,052 / 1,905 |
+| checker-inline | 12,967.5 | 40,957.7 | +210.17% | +194.52 to +223.19% | 33,820 / 522 | 154,508 / 1,913 |
+| checker-commands | 33,707.7 | 106,260.4 | +256.07% | +220.58 to +264.60% | 101,540 / 1,200 | 428,315 / 3,770 |
+| checker-calls | 42,058.6 | 143,940.1 | +228.55% | +218.98 to +292.34% | 118,420 / 1,488 | 574,539 / 5,069 |
+| checker-patterns | 26,796.9 | 44,300.8 | +63.87% | +54.89 to +74.24% | 101,231 / 878 | 205,552 / 1,721 |
+
+The largest absolute median shift between the two Rust controls
+was 1.82%. The public provider workload took 63.87% longer with
+the joined adapters, compared with 11.69% longer in isolation.
+It requested 205,552 bytes per check in the joined build and
+121,807 in isolation. The prior groups also affect this path.
+All seven intervals exclude parity. Keep shipping Rust and retain
+these baselines for a separate integrated profile.
