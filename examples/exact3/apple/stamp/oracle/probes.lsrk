@@ -829,3 +829,25 @@ pub fn test_ast_classify_carried() -> bool:
 	for i in 0..<4:
 		if ast_carried(id: 1,conflict: false,trim: false,basic: false,presentation: false,scale: false,scene: false,row: false,plain: false,group: false,selection: i==0,selectable: i==1,visible: false,heading_only: i==2,heading: i==3): return false
 	return true
+
+@export_abi
+pub fn test_ast_host_manifest_precedence() -> bool:
+	facets fuel
+	if ast_validate(schema: 2,version: 2,expected: 1,contract_ok: false,kernel: b"a",wanted: b"b",empty: true)!=1: return false
+	if ast_validate(schema: 1,version: 2,expected: 1,contract_ok: false,kernel: b"a",wanted: b"b",empty: true)!=2: return false
+	if ast_validate(schema: 1,version: 1,expected: 1,contract_ok: false,kernel: b"a",wanted: b"b",empty: true)!=3: return false
+	if ast_validate(schema: 1,version: 1,expected: 1,contract_ok: true,kernel: b"a",wanted: b"b",empty: true)!=4: return false
+	if ast_validate(schema: 1,version: 1,expected: 1,contract_ok: true,kernel: b"a",wanted: b"a",empty: true)!=5: return false
+	if ast_template(flavor: b"release",column: b"?",engine: b"core",digest: b"")!=1: return false
+	if ast_template(flavor: b"development",column: b"?",engine: b"core",digest: b"")!=2: return false
+	if ast_template(flavor: b"development",column: b"ios",engine: b"core",digest: b"")!=3: return false
+	if ast_verify_host(state: 1,ok: false,pinned: true,allow: false,ledger: true,actual: b"x",expected: b"y")!=8: return false
+	return ast_verify_host(state: 5,ok: false,pinned: true,allow: false,ledger: false,actual: b"x",expected: b"y")==8
+
+@export_abi
+pub fn test_ast_publication_precedence() -> bool:
+	if ast_publication(state: 9,ok: false,missing: false,directory: false,present: false,name: b"",bundle: b"")!=18: return false
+	if ast_publication(state: 10,ok: true,missing: false,directory: false,present: true,name: b"",bundle: b".app")!=21: return false
+	if ast_publication(state: 12,ok: false,missing: false,directory: false,present: true,name: b"keep",bundle: b"X.app")!=18: return false
+	if ast_publication(state: 12,ok: true,missing: false,directory: false,present: false,name: b"keep",bundle: b"X.app")!=13: return false
+	return ast_publication(state: 6,ok: false,missing: false,directory: true,present: true,name: b"",bundle: b"") == 18
