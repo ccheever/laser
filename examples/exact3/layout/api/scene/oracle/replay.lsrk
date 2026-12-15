@@ -102,3 +102,52 @@ pub fn test_la_scene_cancel() -> bool:
 	row[24]=1
 	prev[24]=1
 	return not la_interim_reuse(candidate: row.as_slice(), previous: prev.as_slice())
+
+// Vectors 5 and 6. Rust's map has no order, so each expected record is
+// found through the walk's own key map. Fresh records are 22 words. A box
+// is node, index, x, y and 15 geometry words.
+fn la_scene_walk_trace(rows, edges: Slice[u64], root: u32, x, y: u64, want: Slice[u64], absolute: bool, edit stack: Slice[u64], edit map: Slice[u64], edit records: Slice[u64], edit positions: Slice[u64]) -> bool:
+	facets fuel
+	var count: u32=0
+	var stride: u32=22
+	if absolute:
+		stride=19
+		count=la_absolute_boxes(rows:, edges:, root:, x: as_i64(x), y: as_i64(y), edit stack:, edit map:, edit records:, edit positions:)
+	else:
+		count=la_fresh_walk(rows:, edges:, root:, x: as_i64(x), y: as_i64(y), edit stack:, edit map:, edit records:, edit positions:)
+	if count==LA_SCENE_NONE or as_u64(count)*as_u64(stride)!=as_u64(want.len): return false
+	for e in 0..<count:
+		let w=e*stride
+		var key: u32=w+1
+		if absolute: key=w
+		let slot=la_scene_lookup(map:, records:, node: want[key], index: want[key+1])
+		if slot==LA_SCENE_NONE or map[slot]==0: return false
+		let idx=as_u32(map[slot])-1
+		if idx>=count: return false
+		let at=idx*22
+		if absolute:
+			if records[at+1]!=want[w] or records[at+2]!=want[w+1]: return false
+			if positions[idx*3]!=want[w+2] or positions[idx*3+1]!=want[w+3]: return false
+			for k in 0..<15:
+				if records[at+7+k]!=want[w+4+k]: return false
+		else:
+			for k in 0..<22:
+				if records[at+k]!=want[w+k]: return false
+	return true
+
+// Vector 7: the records after la_apply_receipt, matched by key.
+fn la_scene_apply_trace(records: Slice[u64], count: u32, want: Slice[u64]) -> bool:
+	facets fuel
+	if as_u64(count)*22!=as_u64(want.len): return false
+	for e in 0..<count:
+		let w=e*22
+		var found=false
+		for i in 0..<count:
+			let at=i*22
+			if records[at+1]==want[w+1] and records[at+2]==want[w+2]:
+				if found: return false
+				found=true
+				for k in 0..<22:
+					if records[at+k]!=want[w+k]: return false
+		if not found: return false
+	return true

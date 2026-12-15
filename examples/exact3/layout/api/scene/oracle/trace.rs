@@ -63,6 +63,20 @@ fn receipt(
     r: &LayoutReceipt,
     cost: u32,
 ) {
+    let (rows, edges) = project(a);
+    println!(
+        "[1,{},{},{},{:?},{:?},{:?}]",
+        old.map_or(u32::MAX, |v| v.0),
+        new.0,
+        cost,
+        rows,
+        edges,
+        r.to_bytes()
+    );
+}
+
+// The graph rows and edges K reads, with one token per shared chunk.
+fn project(a: &FragmentArena) -> (Vec<u64>, Vec<u64>) {
     let mut rows = vec![];
     let mut edges = vec![];
     let mut chunks: Vec<(usize, ChildList)> = vec![];
@@ -84,14 +98,72 @@ fn receipt(
             edges.extend([c.fragment.0 as u64, w::xy(c.offset), chunk as u64]);
         }
     }
+    (rows, edges)
+}
+
+fn sorted_records(scene: &SceneModel) -> Vec<u64> {
+    let mut v: Vec<_> = scene.records.iter().collect();
+    v.sort_by_key(|r| *r.0);
+    v.into_iter().flat_map(|(k, r)| w::record(*k, Some(&r.geometry), r.placement, 0)).collect()
+}
+
+// Vectors 5 and 6: the fresh walk records and absolute boxes, by key.
+fn walks(a: &FragmentArena, root: FragmentId, origin: [LayoutPos; 2]) {
+    let (rows, edges) = project(a);
+    println!("[5,{},{:?},{:?},{:?}]", root.0, rows, edges, sorted_records(&fresh_walk(a, root)));
+    let mut boxes: Vec<_> = absolute_boxes(a, root, origin).into_iter().collect();
+    boxes.sort_by_key(|b| b.0);
+    let want: Vec<u64> = boxes
+        .iter()
+        .flat_map(|(k, (p, g))| {
+            let r = w::record(*k, Some(g), Placement::default(), 0);
+            let mut e = vec![r[1], r[2], p[0].raw() as u64, p[1].raw() as u64];
+            e.extend_from_slice(&r[7..]);
+            e
+        })
+        .collect();
+    println!("[6,{},{},{},{:?},{:?},{:?}]", root.0, origin[0].raw() as u64, origin[1].raw() as u64, rows, edges, want);
+}
+
+// Vector 7: a receipt applied to a scene. Rust's unwrap panics where an
+// edit names a key that is absent; those inputs are left to the
+// differential, which catches the unwind.
+fn applied(scene: &SceneModel, r: &LayoutReceipt) {
+    let mut keys: std::collections::HashSet<SceneKey> = scene.records.keys().copied().collect();
+    for op in &r.ops {
+        if let ReceiptOp::Remove { key } = op {
+            keys.remove(key);
+        }
+    }
+    for op in &r.ops {
+        match op {
+            ReceiptOp::Insert { key, .. } => {
+                keys.insert(*key);
+            }
+            ReceiptOp::Remove { .. } => {}
+            ReceiptOp::Update { key, .. } | ReceiptOp::Replace { key, .. } | ReceiptOp::Reorder { key, .. } => {
+                if !keys.contains(key) {
+                    return;
+                }
+            }
+        }
+    }
+    let mut after = scene.clone();
+    let status = match apply_receipt(&mut after, r) {
+        Ok(()) => 0,
+        Err(SnapshotRequired) => 1,
+    };
+    let ops: Vec<u64> = r.ops.iter().flat_map(w::operation).collect();
     println!(
-        "[1,{},{},{},{:?},{:?},{:?}]",
-        old.map_or(u32::MAX, |v| v.0),
-        new.0,
-        cost,
-        rows,
-        edges,
-        r.to_bytes()
+        "[7,{},{},{},{:?},{:?},{},{},{:?}]",
+        w::opt(scene.root.map(|v| v.0)),
+        w::opt(r.base_root.map(|v| v.0)),
+        r.new_root.0,
+        sorted_records(scene),
+        ops,
+        status,
+        w::opt(after.root.map(|v| v.0)),
+        sorted_records(&after)
     );
 }
 
@@ -472,25 +544,47 @@ fn steps(job: &mut ReceiptDiffJob) -> (LayoutReceipt, u32) {
     }
 }
 
-fn generated() {
+// The first pass prints canonical, receipt and line vectors. The second
+// rebuilds the same arenas and prints walk, box and apply vectors after
+// them, so the indices of the first pass stay fixed.
+fn generated(second: bool) {
     for round in 0..24u64 {
         let mut g = G(0x2545f4914f6cdd1d ^ (round + 1).wrapping_mul(0x9e3779b97f4a7c15), vec![]);
         let a = FragmentArena::default();
         let book = std::cell::RefCell::new(Vec::new());
         let old = g.tree(&a, &book, 2);
         let new = g.revise(&a, &book, old, 1);
-        tree(&a, new, &book.borrow());
+        if !second {
+            tree(&a, new, &book.borrow());
+        }
         // A DAG: both versions under one parent, the old one twice.
         let both = g.fragment(&a, &book, vec![old, new, old]);
-        tree(&a, a.insert(both), &book.borrow());
-        let (r, cost) = steps(&mut ReceiptDiffJob::new(&a, None, old));
-        receipt(&a, None, old, &r, cost);
+        let both = a.insert(both);
+        let (cold, cold_cost) = steps(&mut ReceiptDiffJob::new(&a, None, old));
         let (r, cost) = steps(&mut ReceiptDiffJob::new(&a, Some(old), new));
-        receipt(&a, Some(old), new, &r, cost);
-        let l = g.line();
-        let mut bytes = vec![];
-        l.encode_into(&mut bytes);
-        println!("[2,{:?},{:?}]", w::line(&l), bytes);
+        if !second {
+            tree(&a, both, &book.borrow());
+            receipt(&a, None, old, &cold, cold_cost);
+            receipt(&a, Some(old), new, &r, cost);
+            let l = g.line();
+            let mut bytes = vec![];
+            l.encode_into(&mut bytes);
+            println!("[2,{:?},{:?}]", w::line(&l), bytes);
+        } else if a.fragment_count() <= 200 {
+            // Vector 8: Geometry::from on a few fragments with every field set.
+            for id in [old, new, both] {
+                let f = a.get(id);
+                let g = w::record((f.node, f.index), Some(&Geometry::from(f.as_ref())), Placement::default(), 0);
+                println!("[8,{:?},{:?}]", w::row(&f, 0), &g[7..]);
+            }
+            let origin = [LayoutPos::from_raw([i64::MAX - 3, i64::MIN + 3, 7, -9][round as usize % 4]); 2];
+            walks(&a, new, origin);
+            let mut scene = fresh_walk(&a, old);
+            applied(&scene, &r);
+            // A stale base leaves the scene untouched.
+            scene.root = Some(new);
+            applied(&scene, &r);
+        }
     }
 }
 
@@ -500,5 +594,6 @@ fn main() {
     interim::run();
     lines::run();
     extras();
-    generated();
+    generated(false);
+    generated(true);
 }
