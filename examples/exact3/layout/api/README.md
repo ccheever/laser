@@ -8,27 +8,28 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At ff3c572c6, nine ledgers cover 61 files. Each writer records only its
-own paths. The joined build checks the assignments, rejects duplicate
-claims and reports all 61 paths in combined.reported_coverage. Missing
-claims count as untouched. Budget helpers have tests, but jobs owns the
-job.rs coverage row. The table summarizes the writers'
-claims before independent review.
+At d45a2a5d3 all 12 groups report coverage. Each writer records only
+its own paths. The joined build checks the assignments, rejects duplicate
+claims and reports all 61 paths in combined.reported_coverage. The
+inventory counts the final empty segment in each file. Some group ledgers
+use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 21 | 3 | 2 | 0 |
-| 2 | 0 | 5 | 0 | 0 |
-| 1 | 4 | 0 | 0 | 0 |
-| 0 | 0 | 2 | 0 | 24 |
+| 3 | 28 | 10 | 5 | 0 |
+| 2 | 2 | 5 | 3 | 0 |
+| 1 | 0 | 3 | 0 | 0 |
+| 0 | 0 | 5 | 0 | 0 |
 
-[Lengths](lengths/coverage.csv), [text](text/coverage.csv),
-[lists](lists/coverage.csv), [views](views/coverage.csv) and
-[leaf](leaf/coverage.csv) report integrated coverage for their source
-files. [Graph](graph/coverage.csv) and [tree](tree/coverage.csv) retain
-partial claims. [Scene](scene/coverage.csv) has four verified source
-files. The replayed test files are tests/line_records.rs and tests/leaf.rs.
-Observe, jobs and txn still need to land.
+These are the individual writers' claims. The complete source files
+come from core, [lengths](lengths/coverage.csv), [text](text/coverage.csv),
+[tree](tree/coverage.csv), [views](views/coverage.csv),
+[leaf](leaf/coverage.csv), [scene](scene/coverage.csv) and
+[observe](observe/coverage.csv). [Graph](graph/coverage.csv),
+[lists](lists/coverage.csv), [jobs](jobs/coverage.csv) and
+[txn](txn/coverage.csv) retain partial source claims. The eight replayed
+test files span five writers. See LEAD-NOTES.md for integration failures
+and evidence.json for the last run's status.
 
 ## Lead delivery
 

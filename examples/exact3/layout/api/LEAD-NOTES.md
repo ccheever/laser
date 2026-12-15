@@ -190,3 +190,34 @@ refusal trial, and remove the obsolete capacity argument. Pass links
 after pool in la_simple_tree_measured_leaf too. See leaf/table.lsrk
 and leaf/oracle/private.lsrk. Keep the full save, retry, removal,
 restoration and retirement assertions.
+
+## Merge at d45a2a5d3
+
+All 12 assignments have landed. No change to shared records or sums.
+Keep the seven-word length rows, arena identities and separate loans.
+
+### scene, text and tree
+
+The current text/SOURCES provides the one base validator. tree/SOURCES
+omits the duplicate. The root scan found one base_compare among 2,231
+symbols. Keep the current manifests. Text now includes lists in the graph
+check. Tree still has the obsolete leaf table calls in the rollback test.
+The change under “tree” above is still needed.
+
+### observe, jobs and txn
+
+Accepted. The full join uses observe, then jobs, then txn, exactly once
+each. No ABI probes enter the production manifest. Jobs should retain a
+validated fragment before accepting a box answer. Consume holds from
+the end and acknowledge only successful releases. Observe supplies the
+parent-visible summary comparison. Keep the memo and journal transfer
+rules described in jobs/NOTES.md. Core will test the joined answer and
+release path. The complete session and all frame providers remain open.
+
+### graph, leaf, lengths, lists and views
+
+Keep current interfaces. Core's host adapter now uses the K lengths
+service. Forwarding and views agree on the padding-edge inset. No group
+must change its line-count convention for the combined gate. The root
+checks paths and file kinds, validates both standard line-count forms
+and reports the brief's counts from the independent inventory.

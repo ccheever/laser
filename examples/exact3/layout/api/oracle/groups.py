@@ -94,11 +94,14 @@ def coverage_summary():
             for claim in csv.DictReader(f):
                 name=claim["rust_path"]
                 assert name in owned and name not in seen,(path,name)
-                assert claim["rust_lines"]==rows[name]["rust_lines"],(path,name)
+                # Some ledgers use wc -l, others include the trailing
+                # empty segment. Keep the brief's count for totals.
+                lines=int(rows[name]["rust_lines"])
+                assert int(claim["rust_lines"]) in (lines,lines-1),(path,name)
                 assert claim["kind"]==rows[name]["kind"],(path,name)
                 assert claim["rung"] in ("0","1","2","3","4"),(path,name)
                 seen.add(name)
-                rows[name]=claim
+                rows[name].update(status=claim["status"],rung=claim["rung"])
         if group["group"]=="core":
             assert seen==owned
     counts={}
