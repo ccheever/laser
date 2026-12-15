@@ -315,3 +315,20 @@ fn test_lc_empty_rows() -> bool:
 	if flow.cb or flow.simple or flow.block_parent or flow.parent_columns or flow.nested or flow.direct or flow.local or flow.exported: return false
 	let line=lc_load_line(d.as_slice().take(7))
 	return line.h==0 and line.bounds.height==0
+
+fn test_lc_wide_gaps() -> bool:
+	facets no_gc, fuel
+	let almost=la_percentage_parts(coefficient: 99999999999999999,exponent: -17)
+	if lc_authored_gap(p: almost,px: -0.00000000000000000001,fraction: 0.0,inner_width: 1,count: 1)!=1: return false
+	if lc_gap_sum(px: 0.0078125,fraction: 0.0,inner_width: 1,count: 1,high: 0,low: 0,part: 0.5)!=1: return false
+	if lc_gap_sum(px: -0.0078125,fraction: 0.0,inner_width: 1,count: 1,high: 0,low: 2,part: 0.5)!=2: return false
+	if lc_gap_sum(px: 144115188075855872.0,fraction: 0.0,inner_width: 1,count: 1,high: -1,low: 9223372036854775809,part: 0.0)!=1: return false
+	if lc_gap_sum(px: 100000000000000000000000000000000000000.0,fraction: 0.0,inner_width: 1,count: 1,high: 0,low: 1,part: 0.0)!=LU_MAX: return false
+	if lc_gap_sum(px: -0.03125,fraction: 0.0,inner_width: 1,count: 1,high: 0,low: 6,part: 0.0)!=4: return false
+	if lc_gap_sum(px: 0.0,fraction: 0.0,inner_width: 1,count: 1,high: -1,low: 18446744073709551615,part: 0.0)!=0: return false
+	if lc_floor(-0.2)!=-1.0 or lc_floor(-3.0)!=-3.0 or lc_floor(18446744073709551616.0)!=18446744073709551616.0: return false
+	if lc_count(inner_width: 320,gap: 0,width: 0,preferred: true,authored: 0)!=5: return false
+	if lc_count(inner_width: 320,gap: 0,width: 64,preferred: true,authored: 2)!=2: return false
+	if lc_count(inner_width: 320,gap: 0,width: 1,preferred: false,authored: 9)!=9: return false
+	if lc_offset(advance: 4294967294,count: 1,index: 4294967295)!=LU_MAX: return false
+	return lc_offset(advance: 11,count: 2,index: 1)==6
