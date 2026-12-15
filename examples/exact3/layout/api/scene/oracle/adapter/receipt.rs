@@ -22,6 +22,10 @@ impl<T: LayoutTree> LayoutJob<T> {
         if table.is_empty() {
             return FragmentId(k::la_layout_job_published_child(&table, 0, 0, child.0).unwrap());
         }
+        assert!(
+            k::la_scene_live(&w::view(self.arena()).0, child.0).unwrap(),
+            "unknown fragment"
+        );
         self.arena().with(child, |f| {
             FragmentId(
                 k::la_layout_job_published_child(&table, w::node(f.node), f.index, child.0)
@@ -62,9 +66,13 @@ impl ReceiptDiffJob {
         let mut state = [0; 22];
         k::la_scene_job(&mut state, 0, base.map_or(w::NONE, |v| v.0), root.0).unwrap();
         let (rows, edges) = w::view(arena);
-        for id in base.into_iter().chain([root]) {
-            assert!(k::la_scene_live(&rows, id.0).unwrap(), "unknown fragment");
-            arena.retain(id)
+        for (i, &word) in state[..2].iter().enumerate() {
+            if i == 0 && base.is_none() && word == u64::from(w::NONE) {
+                continue;
+            }
+            let id = u32::try_from(word).unwrap();
+            assert!(k::la_scene_live(&rows, id).unwrap(), "unknown fragment");
+            arena.retain(FragmentId(id))
         }
         let n = 2 + edges.len() / 3;
         let pool = k::la_scene_page_words(&rows).unwrap();

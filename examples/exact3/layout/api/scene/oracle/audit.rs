@@ -151,6 +151,21 @@ pub fn run() {
         let _ = start(Some(FragmentId(u32::MAX)), node(1), space);
         return;
     }
+    let mut owner = LayoutJob::new(
+        1,
+        2,
+        SimpleTree::default(),
+        SolverRegistry::new(|_, _| Err(LayoutRefusal::UnlinkedSolver("audit"))),
+    );
+    let old = owner.arena().insert(leaf(1));
+    let new = owner.arena().insert(leaf(1));
+    let missing = FragmentId(u32::MAX);
+    assert_eq!(owner.published_child(missing), missing);
+    owner.state.patched_live.insert(node(1), (new, vec![]));
+    if mode == "bad-child" {
+        owner.published_child(missing);
+        return;
+    }
     if mode != "ok" {
         start(None, node(1), space)
             .unwrap()
@@ -218,15 +233,6 @@ pub fn run() {
     };
     assert_eq!(reused.root, done.root);
     Job::cancel(again);
-    let mut owner = LayoutJob::new(
-        1,
-        2,
-        SimpleTree::default(),
-        SolverRegistry::new(|_, _| Err(LayoutRefusal::UnlinkedSolver("audit"))),
-    );
-    let old = owner.arena().insert(leaf(1));
-    let new = owner.arena().insert(leaf(1));
-    owner.state.patched_live.insert(node(1), (new, vec![]));
     assert_eq!(owner.published_child(old), new);
     let slices = LayoutCheckpoints::default();
     let mut pending = std::pin::pin!(ReceiptDiffJob::diff_with_patches(

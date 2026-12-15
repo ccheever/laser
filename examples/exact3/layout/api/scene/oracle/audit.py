@@ -93,14 +93,17 @@ def exercise(tmp, labels):
     def hits(result):
         return set(re.findall("^HIT (.+)$", result.stderr, re.M))
 
+    def agrees(reference, actual):
+        return actual.returncode == 0 and actual.stdout == reference.stdout and hits(actual) == labels
+
     reference = invoke("stock", "ok")
     actual = invoke("adapted", "ok")
     assert reference.returncode == 0, reference.stderr
     assert actual.returncode == 0, actual.stderr
     assert actual.stdout == reference.stdout, (reference.stdout, actual.stdout)
-    assert hits(actual) == labels, labels - hits(actual)
+    assert agrees(reference, actual), labels - hits(actual)
     failures = {
-        "la_scene_live": ["bad-diff", "bad-base", "bad-interim"],
+        "la_scene_live": ["bad-diff", "bad-base", "bad-interim", "bad-child"],
         "la_canonicalize_fragment_tree": ["bad-canonical"],
         "la_absolute_boxes": ["bad-absolute"],
         "la_fresh_walk": ["bad-walk", "hole"],
@@ -125,7 +128,7 @@ def exercise(tmp, labels):
     for label in sorted(labels):
         trial = invoke("adapted", "ok", label)
         assert f"SKIP {label}\n" in trial.stderr, (label, trial.stderr)
-        assert label not in hits(trial)
+        assert label not in hits(trial) and not agrees(reference, trial), label
         if trial.returncode:
             reason = "caller failed"
         elif trial.stdout != reference.stdout:
