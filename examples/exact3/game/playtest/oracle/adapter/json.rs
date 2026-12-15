@@ -95,7 +95,7 @@ fn dispatch<G: Game, A: PlaytestAdapter<G>>(
                     let error = pt::pt_batch_open(o.t, o.s, item.p, &mut state).unwrap();
                     if error == 0 {
                         let mut parts = Wire::default();
-                        parts.count(state[2] as usize);
+                        parts.count(usize::try_from(state[2]).unwrap());
                         stack.push(Frame { state, parts });
                         continue;
                     }

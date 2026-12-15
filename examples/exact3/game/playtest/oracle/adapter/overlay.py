@@ -206,7 +206,7 @@ def overlay(src):
         if status==1 {''')
     code=splice(code,'            total_ticks_run: self.clock[0]', '        Ok(tick)', '''        };
         assert_eq!(status,0);
-        directory.truncate(info[2] as usize);
+        directory.truncate(usize::try_from(info[2]).unwrap());
         self.directory=directory;
         let i=info[0] as usize;
         if info[1]==1 {self.checkpoints[i]=slot;}else{self.checkpoints.insert(i,slot);}''')

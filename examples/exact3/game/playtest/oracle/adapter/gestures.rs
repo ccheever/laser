@@ -62,7 +62,7 @@ pub(crate) fn plan(
                     dst[1],
                     dst[2..]
                         .chunks_exact(6)
-                        .take(dst[0] as usize)
+                        .take(usize::try_from(dst[0]).expect("capacity overflow"))
                         .map(|r| InputEvent {
                             at: Tick(r[0]),
                             player,

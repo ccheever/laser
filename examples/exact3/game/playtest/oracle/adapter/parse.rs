@@ -125,7 +125,7 @@ pub(super) fn parse_filter(v: Json) -> Read<LookFilter> {
                     generation: d[2] as u32,
                 })),
                 overlay_only: d[0] & 2 != 0,
-                max_entries: (d[0] & 4 != 0).then_some(d[3] as usize),
+                max_entries: (d[0] & 4 != 0).then_some(usize::try_from(d[3]).unwrap()),
             })
         }
         n => bad(50 + n, "", 0),
@@ -168,6 +168,6 @@ pub(super) fn hex_decode(s: &str) -> Read<Vec<u8>> {
     if n < 0 {
         return Err(bad(70 + (-n) as u32, "", 0));
     }
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     Ok(dst)
 }
