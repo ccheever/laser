@@ -127,7 +127,7 @@ components passed separately, including 22 caps cases and 2,028 references
 in 299 LLP documents. The instructions for this fallback are in the
 compiler notes. A shell already reading check.sh reported an unmatched
 quote when I edited the script during that run. The unchanged final
-file passed bash -n and a fresh check.sh k run including 250 test cases.
+file passed bash -n and a fresh check.sh k run including 251 test cases.
 The whole-package Cargo command was restarted in batches when linking
 the entire inventory at once would have exceeded free space. Cargo
 metadata enumerates 86 integration targets, plus library and docs.
@@ -167,7 +167,7 @@ The original fixture cost remains a Rust test.
 of 5,754 sites. The 1,313 residual sites keep their checks. The previous
 build on 9d7587d8 included fewer selection fields, so those totals are
 not a controlled compiler comparison. The mutation sample archived in
-oracle/kmutate.tsv ran under 9d7587d8, except for selection on 91ed8193. The named seeds and bypasses
+oracle/kmutate.tsv ran again under 91ed8193. The named seeds and bypasses
 ran again on 91ed8193. The unchanged motion dependency supplied the
 numeric files. The shared NumSegment declaration in num/records.lsrk
 was refreshed from num to agree with expressions. Rebuilding produced identical native
@@ -199,3 +199,12 @@ The nested output is preserved in the failure log. The separate missing
 parser import reproduces under Bun from the unmodified stock web
 directory. This is an import control only, not a repeat of every
 fixture publication on stock.
+
+
+[observed] The full per-file mutation rerun on 91ed8193 caught 17
+faults at first. The surviving fault in height_drag.lsrk removed
+the skip over an easing's unused spring slots. The test now places
+the too-stiff spring from the Rust refusal case in a timing slot, then
+changes the tag to easing while leaving that data in place. The same
+fault is refused. See oracle/failures/height-mutant.txt for the first
+pass. All 18 entries in oracle/kmutate.tsv have a refusal on this pin.

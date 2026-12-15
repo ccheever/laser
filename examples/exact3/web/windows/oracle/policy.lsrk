@@ -264,3 +264,17 @@ pub fn test_web_windows_selection_flags() -> bool:
 		if web_window_estimated(mask)!=estimated: return false
 		if web_window_include_lazy(mask:,window: 0xffffffff)!=mask+0x300000: return false
 	return web_window_include_lazy(mask: 0x300000,window: 0)==0x300000
+
+pub fn test_web_windows_unused_spring() -> bool:
+	facets fuel
+	// Reusing a timing slot must ignore stale spring data on an easing.
+	var row: FixedArray[u64, 6]=fixed_new()
+	row[0]=4
+	row[1]=1
+	row[2]=1
+	row[3]=f64_to_bits(1000000.0)
+	row[4]=f64_to_bits(1.0)
+	row[5]=f64_to_bits(1.0)
+	if web_height_validate(written: true,numeric: true,rows: row.as_slice())!=11: return false
+	row[2]=0
+	return web_height_validate(written: true,numeric: true,rows: row.as_slice())==0

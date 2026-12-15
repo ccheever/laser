@@ -1,0 +1,55 @@
+Testing bytes.lsrk
+kmutate: bytes.lsrk: 35 possible faults, trying 1; unchanged copy passed in 31 s
+kmutate: bytes.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing cold.lsrk
+kmutate: cold.lsrk: 17 possible faults, trying 1; unchanged copy passed in 37 s
+kmutate: cold.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing grouped.lsrk
+kmutate: grouped.lsrk: 343 possible faults, trying 1; unchanged copy passed in 45 s
+kmutate: grouped.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing height_drag.lsrk
+kmutate: height_drag.lsrk: 528 possible faults, trying 1; unchanged copy passed in 38 s
+kmutate: height_drag.lsrk: 1 seeded, 0 refused, 0 timed out, 1 SURVIVED
+  SURVIVED height_drag.lsrk:155  `rows[at+2]==0` -> `false`   if rows[at+2]==0: continue
+Testing height_style.lsrk
+kmutate: height_style.lsrk: 172 possible faults, trying 1; unchanged copy passed in 40 s
+kmutate: height_style.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing index.lsrk
+kmutate: index.lsrk: 249 possible faults, trying 1; unchanged copy passed in 58 s
+kmutate: index.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing lazy.lsrk
+kmutate: lazy.lsrk: 103 possible faults, trying 1; unchanged copy passed in 48 s
+kmutate: lazy.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing lazy_runtime.lsrk
+kmutate: lazy_runtime.lsrk: 65 possible faults, trying 1; unchanged copy passed in 39 s
+kmutate: lazy_runtime.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing literal.lsrk
+kmutate: literal.lsrk: 52 possible faults, trying 1; unchanged copy passed in 31 s
+kmutate: literal.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing neutral.lsrk
+kmutate: neutral.lsrk: 855 possible faults, trying 1; unchanged copy passed in 48 s
+kmutate: neutral.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing pitch.lsrk
+kmutate: pitch.lsrk: 658 possible faults, trying 1; unchanged copy passed in 40 s
+kmutate: pitch.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing reach.lsrk
+kmutate: reach.lsrk: 184 possible faults, trying 1; unchanged copy passed in 29 s
+kmutate: reach.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing reach_runtime.lsrk
+kmutate: reach_runtime.lsrk: 270 possible faults, trying 1; unchanged copy passed in 77 s
+kmutate: reach_runtime.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing restore.lsrk
+kmutate: restore.lsrk: 227 possible faults, trying 1; unchanged copy passed in 58 s
+kmutate: restore.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing runtime.lsrk
+kmutate: runtime.lsrk: 990 possible faults, trying 1; unchanged copy passed in 56 s
+kmutate: runtime.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing selection.lsrk
+kmutate: selection.lsrk: 554 possible faults, trying 1; unchanged copy passed in 53 s
+kmutate: selection.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing sheet.lsrk
+kmutate: sheet.lsrk: 168 possible faults, trying 1; unchanged copy passed in 40 s
+kmutate: sheet.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
+Testing specialize.lsrk
+kmutate: specialize.lsrk: 121 possible faults, trying 1; unchanged copy passed in 48 s
+kmutate: specialize.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED
