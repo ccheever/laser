@@ -14,7 +14,7 @@ report each pair and peak process RSS. Timing is descriptive only.
 [observed] The vendored math shader expander runs as K on Wasm. It reads
 the committed typed tokens, emits the eight CPU functions and converts
 the same input to WGSL. The check compares both outputs and the entire
-Rust text. The adapter will expose this constant via include_str. The
+Rust text. The adapter exposes this constant via include_str. The
 imported math sources are unchanged. Only the generated functions get
 the core prefix for the joined library. No native record import removes
 a join here. The math records contain nested fields and flags.
@@ -66,7 +66,7 @@ the retarget generator and the two Timed scenarios from the pinned test
 files. The large integer-phase product has a compact representation. Rust
 checks every input first and writes one repeated result tuple per duration
 and curve. K expands each tuple over all 65,536 phases, retaining the Step
-and nonzero-phase conditions. All 503 phase programs passed all three
+and nonzero-phase conditions. All 503 phase tests passed all three
 arms. The original component-distance checks, nonfinite panics and
 quaternion interpolation still execute in their own Rust tests.
 
@@ -83,7 +83,7 @@ are types.lsrk, shader_fns.lsrk, shaders/expand.lsrk and shaders/mix.def.
 `3-arm parity test edge_retry.lsrk: 5/5 passed`. Insufficient remaining
 capacity masked the missing consumption of the sealed batch. With enough
 space for a second publish, the mutant fails test_gc_motion_retry in all
-three arms. The six edge programs also cover key compaction, release
+three arms. The six edge tests also cover key compaction, release
 thresholds, staging refusal, read cancellation, copy isolation and overlay
 short circuits. Wasm compared 6,411 binary key outputs across 4,096 edits
 with a separate lexicographic reference. The two 800-row traces took about
@@ -103,3 +103,32 @@ and Wasm with 940 of 1,779 Lean sites approved. The motion-only count is
 221 of 490 on each target. The remaining operations retain checks.
 Approval does not prove arithmetic equivalence, tree ordering, or atomic
 publication. The vectors and mutations exercise those separately.
+
+## Authoring and verification limits
+
+[observed] The two indexes need one atomic change across identity and
+end order. K uses integer offsets into word arrays on both targets. A
+typed store supporting disjoint loans for a row and its parent would
+remove the manual layout and the obligation to repair links on movement.
+The tests exercise relocation with long keys and a small shared prefix.
+They do not exhaust the u32 address space. The Rust shell provides the
+actual storage on request. Capacity in the public development counter
+measures logical row slots and can differ from heap bytes reserved by Vec.
+
+[observed] The differential run checked 542 tests across three arms.
+It compared 28,404 Wasm samples and 65 Wasm frames, with 6,926 staged
+and 5,696 running rows. A separate binary-key run exercised embedded
+zero bytes and keys spanning multiple blocks. The K mutation checks
+rejected 22 sampling changes and 33 changes to the keeper. The failure
+criterion requires a failing test, so compilation errors earn no credit.
+
+## Integration
+
+[observed] The clean run of ./check.sh passed using Bun 1.4.5. The
+adapter replaced the sampling and deadline bodies in a scratch copy.
+It checked the test sources against the reference before invoking Cargo.
+The original core tests passed 887 with 19 ignored. The dependent
+exact-game-clips passed 99 with 4 ignored. Neither package had a failure.
+Core ran all 36 assigned cases, including 14 sampling, 5 deadlines,
+2 track deadline and 15 track phase tests. This establishes rung 3
+for the six motion rows. No independent review has been performed.
