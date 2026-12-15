@@ -1065,3 +1065,28 @@ pub fn test_col_reap_edges() -> bool:
 	if col_reap_next(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),edit log: log.as_mut_slice(),prefix: b"",lo: b"a",hi: b"b",edit family: family.as_mut_slice(),edit a: a.as_mut_slice(),edit b: b.as_mut_slice().take_mut(0))!=8: return false
 	h[17]=0
 	return col_reap_next(edit h: h.as_mut_slice(),edit cur: cur.as_mut_slice(),edit log: log.as_mut_slice(),prefix: b"",lo: b"a",hi: b"b",edit family: family.as_mut_slice(),edit a: a.as_mut_slice().take_mut(0),edit b: b.as_mut_slice())==8
+
+@export_abi
+pub fn test_col_mark_inputs() -> bool:
+	var spec: FixedArray[u32,28]=fixed_new()
+	if not col_probe_schema(layout: 0,edit words: spec.as_mut_slice()): return false
+	var h: FixedArray[u64,160]=fixed_new()
+	var meta: FixedArray[u64,2]=fixed_new()
+	if col_span_keys(spec: spec.as_slice(),meta: meta.as_slice().take(1),bytes: b"",mode: 0,edit h: h.as_mut_slice()): return false
+	if col_marks_id(ids: h.as_slice().take(0),id: 1)!=0: return false
+	h[0]=1
+	h[2]=0
+	h[3]=1
+	h[8]=1
+	if col_marks_next(h: h.as_slice(),data: b"z",lo: b"",hi: b"y",last: 0,mode: 0)!=0: return false
+	if col_mark_split(edit h: h.as_mut_slice(),data: b"z",prefix: b"b",p: 2,edit pair: meta.as_mut_slice()): return false
+	return not col_mark_edit(edit h: h.as_mut_slice(),p: 1,lo: b"a",hi: b"z",cut: b"b",version: 1,current: 2,covered: false)
+
+@export_abi
+pub fn test_col_page_inputs() -> bool:
+	var h: FixedArray[u64,8]=fixed_new()
+	var spec: FixedArray[u32,1]=fixed_new()
+	if col_seen(edit h: h.as_mut_slice(),key: b"a",insert: true)!=3: return false
+	if col_apply_begin(spec: spec.as_slice(),edit h: h.as_mut_slice().take_mut(0)): return false
+	h[0]=3
+	return col_replace_step(edit slot: h.as_mut_slice(),rows: 2,runs: 1,done: 2)==3 and h[0]==0
