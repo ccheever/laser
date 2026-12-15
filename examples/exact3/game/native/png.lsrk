@@ -1,0 +1,72 @@
+// Stored DEFLATE blocks share the output span with the PNG chunks.
+// No filtered image, concatenated CRC input or list of blocks is needed.
+fn gn_be(edit dst: Slice[u8], at, value: u32) -> u32:
+	for i in 0..<4: dst[at+i]=as_u8(value>>(24-i*8))
+	return at+4
+
+fn gn_chunk(edit dst: Slice[u8], at: u32, name: Slice[u8], size: u32) -> u32:
+	let start=gn_be(edit dst:, at:, value: size)
+	for i in 0..<4: dst[start+i]=name[i]
+	return start+4
+
+fn gn_crc(edit dst: Slice[u8], start, end: u32) -> u32:
+	let crc=base_crc32(prior: 0, s: dst.tail(start+4).take(end-start-4), castagnoli: false)
+	return gn_be(edit dst:, at: end, value: crc)
+
+@export_abi
+pub fn gn_held_png(pixels: Slice[u8], width, height: u32, flipped: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if as_u64(width)*as_u64(height)>as_u64(pixels.len/4): return 0
+	let row=as_u64(width)*4+1
+	let raw=row*as_u64(height)
+	let blocks=(raw+65534)/65535
+	let compressed=raw+blocks*5+6
+	let needed=57+compressed
+	if needed>as_u64(dst.len): return needed
+	let signature=b"\x89PNG\x0d\x0a\x1a\x0a"
+	for i in 0..<8: dst[i]=signature[i]
+	let header=gn_chunk(edit dst:, at: 8, name: b"IHDR", size: 13)
+	let w=gn_be(edit dst:, at: header, value: width)
+	let h=gn_be(edit dst:, at: w, value: height)
+	dst[h]=8
+	dst[h+1]=6
+	for i in 0..<3: dst[h+2+i]=0
+	let idat=gn_crc(edit dst:, start: 8, end: h+5)
+	let z=gn_chunk(edit dst:, at: idat, name: b"IDAT", size: as_u32(compressed))
+	dst[z]=120
+	dst[z+1]=1
+	var pos=z+2
+	var a: u32=1
+	var b: u32=0
+	let length=as_u32(raw)
+	var offset: u32=0
+	while offset<length:
+		let rest=length-offset
+		var n=rest
+		dst[pos]=1
+		if n>65535:
+			n=65535
+			dst[pos]=0
+		dst[pos+1]=as_u8(n)
+		dst[pos+2]=as_u8(n>>8)
+		dst[pos+3]=as_u8(~n)
+		dst[pos+4]=as_u8((~n)>>8)
+		pos=pos+5
+		let stride=as_u32(row)
+		for j in 0..<n:
+			let index=offset+j
+			let col=index%stride
+			var byte: u8=0
+			if col!=0:
+				var y=index/stride
+				if flipped: y=height-1-y
+				byte=pixels[y*(stride-1)+col-1]
+			dst[pos+j]=byte
+			a=(a+as_u32(byte))%65521
+			b=(b+a)%65521
+		offset=offset+n
+		pos=pos+n
+	let check=gn_be(edit dst:, at: pos, value: (b<<16)|a)
+	let iend=gn_crc(edit dst:, start: idat, end: check)
+	let last=gn_chunk(edit dst:, at: iend, name: b"IEND", size: 0)
+	return as_u64(gn_crc(edit dst:, start: iend, end: last))

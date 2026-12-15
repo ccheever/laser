@@ -15,3 +15,9 @@ def metrics(src,linked=False,bench=False):
     if bench:
         return impl+driver.split('fn main()')[0]+Path('oracle/bench.rs').read_text()
     return impl+test+driver
+
+def codecs(src,linked=False):
+    held=(src/'held.rs').read_text()
+    png='use exact_game_native::held::png;\n' if linked else span(held,'pub fn png(', '\n}\n')+'\n}\n'
+    return span(held,'const KEPT:', 'fn hash(')+png+Path('oracle/codecs.rs').read_text()
+

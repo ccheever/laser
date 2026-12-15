@@ -1,7 +1,7 @@
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
-from reference import metrics
-from replay import program
+from reference import metrics,codecs
+from replay import program,joined
 
 env=os.environ
 laser=env['LASER']
@@ -36,14 +36,22 @@ def vectors(name,code,extra=()):
     run('rustc','--edition=2021','-C','overflow-checks=yes',path,'-o',exe,*extra)
     data=subprocess.check_output([exe],stderr=subprocess.PIPE,text=True)
     commands.append('$WORK/'+name)
+    if name=='codecs':
+        for f in ('png','envelope'):
+            p=P('oracle',f+'.txt')
+            subset=''.join(line for line in data.splitlines(True) if line.startswith('png ')==(f=='png'))
+            if 'record' in sys.argv: p.write_text(subset)
+            assert p.read_text()==subset,f
+        return len(data.splitlines())
     p=P('oracle',name+'.txt')
     if 'record' in sys.argv: p.write_text(data)
     assert p.read_text()==data,name
     return len(data.splitlines())
 if 'record' in sys.argv:
     print(vectors('metrics',metrics(rust)))
+    print(vectors('codecs',codecs(rust)))
     sys.exit()
-source=''.join(P(f+'.lsrk').read_text()+'\n' for f in files)
+source=joined(files)
 k=work/'native.lsrk'
 k.write_text(source)
 run(laser,'verify',k,'--lean','--json')
@@ -67,7 +75,12 @@ if 'bench' in sys.argv:
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'bench.rs','--extern','native='+str(binding),'-o',work/'bench')
     print(run(work/'bench'),end='')
     sys.exit()
-counts={'metrics':vectors('metrics',metrics(rust))}
+counts={'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+bindings()
+stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
+(work/'stress.rs').write_text(stress)
+run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
+proof['stress']=run(work/'stress').strip()
 suite=work/'replay.lsrk'
 suite.write_text(program(files))
 report=run(laser,'test',suite)
@@ -75,6 +88,8 @@ print(report,flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
 assert passed==total and total>=sum(counts.values())
 mutations=[
+ ('png','if flipped:', 'if not flipped:'),
+ ('envelope','save>room','save>=room'),
  ('metrics','r==255 and g==255','r==254 and g==255'),
  ('metrics','>=threshold','>threshold'),
  ('metrics','if x<half','if x<=half'),

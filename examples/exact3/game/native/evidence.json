@@ -11,27 +11,36 @@
       "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
       "rustc --version"
     ],
-    "approved": 19,
-    "residual": 14,
-    "functions": 2,
-    "ir": "e2123dfb30168b3eb5fde5fc341e506cd30fac6ebcb1297f52b0b865ae593e88",
-    "source": "cc5ab4409ff3746f20c943f579cc20507b25b5e0771df39a182f95959344083f"
+    "approved": 66,
+    "residual": 85,
+    "functions": 12,
+    "ir": "3fe871abfdb1da8ce9df0a72695396b2abe8274886e9821e0081129074d4c8d5",
+    "source": "d52073a7198fc490fea2f02039521f2f66a2421446ee211a23b9d4cce2cd9dc2"
   },
+  "stress": "1000000 envelopes, 10 PNGs",
   "rung2": {
     "commands": [
       "rustc --edition=2021 -C overflow-checks=yes $WORK/metrics.rs -o $WORK/metrics",
       "$WORK/metrics",
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/codecs.rs -o $WORK/codecs",
+      "$WORK/codecs",
+      "rustc --crate-name native --crate-type rlib --edition=2021 -O $WORK/abi/native.rs -L $WORK -lstatic=gn -o $WORK/libnative.rlib",
+      "rustc --edition=2021 -O -Coverflow-checks=yes $WORK/stress.rs --extern native=$WORK/libnative.rlib -o $WORK/stress",
+      "$WORK/stress",
       "$LASER test $WORK/replay.lsrk",
       "$LASER test $WORK/mutant0.lsrk",
       "$LASER test $WORK/mutant1.lsrk",
-      "$LASER test $WORK/mutant2.lsrk"
+      "$LASER test $WORK/mutant2.lsrk",
+      "$LASER test $WORK/mutant3.lsrk",
+      "$LASER test $WORK/mutant4.lsrk"
     ],
     "vectors": {
-      "metrics": 23
+      "metrics": 23,
+      "codecs": 91
     },
-    "tests": 24,
+    "tests": 117,
     "arms": 3,
-    "mutations_refused": 3,
+    "mutations_refused": 5,
     "reference": "Original pinned function bodies in isolation"
   },
   "rung3": null

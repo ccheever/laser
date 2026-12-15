@@ -18,7 +18,7 @@ game/native/src/chosen.rs,288,src,untouched,0,,Rust reference
 game/native/src/chosen/tests.rs,964,test,untouched,0,,Rust reference
 game/native/src/display.rs,640,src,untouched,0,,Rust reference
 game/native/src/durable.rs,441,src,untouched,0,,Rust reference
-game/native/src/held.rs,1041,src,partial,1,metrics.lsrk,K owns frame_metrics. Isolated differential only. Rust owns held driver and other codecs.
+game/native/src/held.rs,1041,src,partial,1,metrics.lsrk envelope.lsrk png.lsrk,K owns metrics and PNG and save envelope. Rust still owns driver and reports.
 game/native/src/lib.rs,556,src,untouched,0,,Rust reference
 game/native/src/metal.rs,712,src,untouched,0,,Rust reference
 game/native/src/reload.rs,449,src,untouched,0,,Rust reference

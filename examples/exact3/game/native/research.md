@@ -27,3 +27,17 @@ The source adapters must keep graphics objects, OS handles, platform
 callbacks and Rust trait objects on the threads required by their APIs.
 See coverage.csv for behavior that has yet to move. No dependency
 stand-ins in the metric implementation.
+
+[Measured samples](oracle/bench.csv) give median 67.8 ms Rust and
+492.1 ms K per 100 images. The second Rust run ranges from 26 to
+174 ms. All 11 output comparisons agreed.
+
+## Save and picture bytes
+
+K checks the save signature and both little-endian lengths before
+publishing three offsets. It accepts a suffix, matching the source.
+PNG output streams filtered scanlines directly into stored blocks,
+uses Adler-32 over the filtered bytes and base 005 checksum.lsrk for
+IEEE CRC-32. The size query precedes allocation in the Rust carrier.
+The first replay passed 93 tests across the three engines including
+short buffers. Large block transitions require a separate native test.
