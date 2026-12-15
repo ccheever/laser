@@ -60,8 +60,11 @@ pub fn cases() {
         " java_version=\"21\"",
         "JAVA_VERSION=\"-17",
         "JAVA_VERSION=\"17.",
+        "JAVA_VERSION=\"", "JAVA_VERSION=\"+", "JAVA_VERSION=\"1/", "JAVA_VERSION=\"1:", "JAVA_VERSION=\"17/",
+        "JAVA_VERSION=\"17:", "JAVA_VERSION=\"+17\"", "JAVA_VERSION=\"++17\"", "x\nJAVA_VERSION=\"21\"\n",
     ] {
         let ok = jdk(s);
+        assert_eq!(crate::adapted::jdk_release(s), ok);
         assert_eq!(ffi::at_jdk(s.as_bytes()).unwrap(), ok);
         emit("jdk", s.as_bytes(), format!("return at_jdk(s)=={ok}"));
     }
@@ -75,6 +78,7 @@ pub fn cases() {
         "libstd-🦀.rlib",
     ] {
         let ok = stdlib(OsStr::new(name));
+        assert_eq!(crate::adapted::std_name(OsStr::new(name)), ok);
         emit("stdlib", name.as_bytes(), format!("return at_std(s)=={ok}"));
     }
     for name in ["hello", "reference", "game", "Hello", ""] {

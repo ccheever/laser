@@ -43,6 +43,9 @@ fn corpus() -> Vec<String> {
             "b0",
             "b9",
             "exact-game_",
+            "         abc",
+            "        exact-game",
+            "    exact-game-ab",
         ]
         .map(str::to_owned),
     );

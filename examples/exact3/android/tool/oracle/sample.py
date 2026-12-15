@@ -9,7 +9,10 @@ def body(name, file):
 def literal(s):
     return 'b"'+''.join('\\x%02x'%b for b in s)+'"'
 
-def check(group):
+def focused(group):
+    if group not in ("verify","manifest","symbols","activity","gradle","fixture","tool"):
+        import focus
+        return focus.program(group,literal)
     if group in ('verify','manifest','symbols'):
         selected=['apk','attribute','badge','scheme','exports','symbols','marker','expected_names']
     else: selected={'gradle':['gradle','gradle_text','gradle_path'],
@@ -22,6 +25,7 @@ def check(group):
         code += [Path(f+'.lsrk').read_text() for f in ('vendor/base/text','verify','manifest','symbols')]
         code += [body(n,'world_table.lsrk') for n in ('at_span','at_trim','at_letter')]
         code += [body('base_nibble','vendor/base/radix.lsrk'),body('at_end','game.lsrk'),body('test_at_zip_fail_atomic','oracle/state.lsrk')]
+        code.append(Path('oracle/tables.lsrk').read_text())
         group='verify'
     elif group!='tool':
         code+=[body('at_span','world_table.lsrk'),body('at_eq','verify.lsrk')]
@@ -37,6 +41,10 @@ def check(group):
     if test.exists(): code.append(test.read_text())
     rows=Path('oracle/parts.vec').read_text().splitlines()
     code += [fn for row,fn in zip(rows,parts.replay(literal)) if row.split(' ',1)[0] in selected]
+    return code
+
+def check(group):
+    code=focused(group)
     with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
         src=Path(tmp)/'sample.lsrk'
         wasm=Path(tmp)/'sample.wasm'

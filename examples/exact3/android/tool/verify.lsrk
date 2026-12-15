@@ -9,13 +9,22 @@ fn at_half(data: Slice[u8], i: u32) -> u32:
 pub fn at_directory(data: Slice[u8], low, high: u32, edit row: Slice[u32]) -> bool:
 	if data.len<22 or row.len<3: return false
 	let end=data.len-22
-	let rec=data.tail(end)
+	if not at_footer(rec: data.tail(end),end: as_u64(end),low:,high:,edit row:): return false
+	row[0]=end
+	return true
+
+// The central directory's offset and length are each ZIP32 words, but
+// their sum can cross the ABI limit. Borrow the EOCD independently.
+@export_abi
+pub fn at_footer(rec: Slice[u8], end: u64, low, high: u32, edit row: Slice[u32]) -> bool:
+	if rec.len!=22 or row.len<3: return false
 	if not rec.eq_at(0,b"PK\x05\x06\x00\x00\x00\x00"): return false
 	let n=at_half(data: rec,i: 10)
 	if n<low or n>high or n!=at_half(data: rec,i: 8): return false
 	let start=rec.read_u32_le(16)
-	if start>end or rec.read_u32_le(12)!=end-start or at_half(data: rec,i: 20)!=0: return false
-	row[0]=end
+	let size=rec.read_u32_le(12)
+	if as_u64(start)+as_u64(size)!=end or at_half(data: rec,i: 20)!=0: return false
+	row[0]=size
 	row[1]=start
 	row[2]=n
 	return true
@@ -103,17 +112,28 @@ pub fn at_measure(data: Slice[u8], hello, delivery: bool, edit sizes: Slice[u64]
 	if sizes.len<7 or problem.len<2: return 8
 	var row: FixedArray[u32,6]=fixed_new()
 	if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-	let end=row[0]
-	var index=row[1]
-	let count=row[2]
-	let block=at_signature(data:,directory: index)
+	let start=row[1]
+	let status=at_measure_parts(data: data.take(start),table: data.tail(start).take(row[0]-start),count: row[2],hello:,delivery:,edit sizes:,edit problem:)
+	if status==4 or status==6: problem[0]+=start
+	return status
+
+// Both loans fit even when the APK does not. Problem offsets here are
+// relative to the central directory. The host only borrows the two ranges.
+@export_abi
+pub fn at_measure_parts(data, table: Slice[u8], count: u32, hello, delivery: bool, edit sizes: Slice[u64], edit problem: Slice[u32]) -> u32:
+	facets fuel
+	if sizes.len<7 or problem.len<2: return 8
+	if count<3 or count>6: return 1
+	var row: FixedArray[u32,6]=fixed_new()
+	let block=at_signature(data:,directory: data.len)
 	if block==0: return 2
-	let limit=index-block
+	let limit=data.len-block
+	var index: u32=0
 	var plan=false
 	var seen: u32=0
 	var parts: FixedArray[u64,7]=fixed_new()
 	for j in 0..<count:
-		let central=data.tail(index).take(end-index)
+		let central=table.tail(index)
 		if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
 		if (at_half(data: central,i: 8)&8)!=0: return 3
 		if not at_entry(data:,limit:,central:,edit row: row.as_mut_slice()): return 1
@@ -135,11 +155,11 @@ pub fn at_measure(data: Slice[u8], hello, delivery: bool, edit sizes: Slice[u64]
 		if kind==4: plan=row[4]!=0
 		if kind==6: slot=4
 		parts[slot]+=as_u64(row[4])
-	if index!=end: return 1
+	if index!=table.len: return 1
 	if (seen&40)!=40 or parts[2]==0: return 7
 	if hello and (parts[1]==0 or not plan): return 7
 	if delivery and (seen&64)==0: return 7
-	parts[0]=as_u64(data.len)
+	parts[0]=as_u64(data.len)+as_u64(table.len)+22
 	parts[5]=as_u64(block)
 	let used=parts[1]+parts[2]+parts[3]+parts[4]+parts[5]
 	if used>parts[0]: return 1

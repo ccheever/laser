@@ -4,12 +4,20 @@ pub(crate) fn directory_in_range(
     max: usize,
 ) -> Option<(usize, usize, usize)> {
     let mut row = [0; 3];
-    crate::ffi::at_directory(bytes, min.try_into().ok()?, max.try_into().ok()?, &mut row)
-        .unwrap()
+    let low = min.try_into().ok()?;
+    let high = u32::try_from(max).unwrap_or(u32::MAX);
+    if bytes.len() > u32::MAX as usize {
+        let end = bytes.len() - 22;
+        return crate::ffi::at_footer(&bytes[end..], end as u64, low, high, &mut row)
+            .ok()?
+            .then_some((end, row[1] as usize, row[2] as usize));
+    }
+    crate::ffi::at_directory(bytes, low, high, &mut row)
+        .ok()?
         .then_some((row[0] as usize, row[1] as usize, row[2] as usize))
 }
 pub(crate) fn signature(bytes: &[u8], directory: usize) -> Option<usize> {
-    let n = crate::ffi::at_signature(bytes, directory.try_into().ok()?).unwrap();
+    let n = crate::ffi::at_signature(bytes.get(..directory)?, directory.try_into().ok()?).ok()?;
     std::num::NonZeroU32::new(n).map(|v| v.get() as usize)
 }
 pub(crate) fn entry<'a>(
@@ -18,7 +26,9 @@ pub(crate) fn entry<'a>(
     central: &'a [u8],
 ) -> Option<(Entry<'a>, usize)> {
     let mut row = [0; 6];
-    if !crate::ffi::at_entry(bytes, payload_end.try_into().ok()?, central, &mut row).unwrap() {
+    let bytes = bytes.get(..payload_end)?;
+    let central = &central[..central.len().min(u32::MAX as usize)];
+    if !crate::ffi::at_entry(bytes, payload_end.try_into().ok()?, central, &mut row).ok()? {
         return None;
     }
     let [name, method, uncompressed_len, start, size, next] = row.map(|x| x as usize);
@@ -46,17 +56,36 @@ pub(crate) fn elf(bytes: &[u8]) -> Result<()> {
 fn measure(bytes: &[u8], product: Product, delivery: bool) -> Result<Sizes> {
     let mut sizes = [0; 7];
     let mut error = [0; 2];
-    let code = crate::ffi::at_measure(
-        bytes,
-        matches!(product, Product::Hello),
-        delivery,
-        &mut sizes,
-        &mut error,
-    )
-    .unwrap();
+    let hello = matches!(product, Product::Hello);
+    let (code, names) = if bytes.len() > u32::MAX as usize {
+        match directory_in_range(bytes, 3, 6) {
+            None => (1, bytes),
+            Some((end, start, count)) => {
+                let table = &bytes[start..end];
+                (
+                    crate::ffi::at_measure_parts(
+                        &bytes[..start],
+                        table,
+                        count as u32,
+                        hello,
+                        delivery,
+                        &mut sizes,
+                        &mut error,
+                    )
+                    .unwrap(),
+                    table,
+                )
+            }
+        }
+    } else {
+        (
+            crate::ffi::at_measure(bytes, hello, delivery, &mut sizes, &mut error).unwrap(),
+            bytes,
+        )
+    };
     let [apk, library, dex, resources, plan, signature, zip_overhead] = sizes;
     let name =
-        || std::str::from_utf8(&bytes[error[0] as usize..(error[0] + error[1]) as usize]).unwrap();
+        || std::str::from_utf8(&names[error[0] as usize..(error[0] + error[1]) as usize]).unwrap();
     match code {
         0 => Ok(Sizes {
             apk,
@@ -118,10 +147,10 @@ pub(crate) fn launchable(
         target,
     )
     .unwrap();
-    launch_error(status,package,min,target,activity)
+    launch_error(status, package, min, target, activity)
 }
 
-fn launch_error(status:u32,package:&str,min:u32,target:u32,activity:&str)->Result<()> {
+fn launch_error(status: u32, package: &str, min: u32, target: u32, activity: &str) -> Result<()> {
     let (name, value) = match status {
         0 => return Ok(()),
         1 => ("package", package.to_string()),
@@ -179,7 +208,7 @@ pub(crate) fn native_extraction(tree: &str) -> Result<()> {
 }
 
 pub(crate) fn half(bytes: &[u8], at: usize) -> u16 {
-    crate::ffi::at_read_half(bytes, at.try_into().unwrap())
+    crate::ffi::at_read_half(&bytes[at..at + 2], 0)
         .unwrap()
         .try_into()
         .unwrap()

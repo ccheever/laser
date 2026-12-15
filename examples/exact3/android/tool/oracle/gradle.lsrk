@@ -18,3 +18,9 @@ pub fn test_gradle_effects() -> bool:
 		if at_gradle_step(count: 0,state: as_u64(op),completion: 0)!=as_u64(at_gradle(request: op,ok: false)): return false
 	var dst: FixedArray[u8,1]=fixed_new()
 	return at_gradle_text(id: 15,edit dst: dst.as_mut_slice())== -2 and at_gradle_text(id: 7,edit dst: dst.as_mut_slice())== -1
+
+// at_gradle is exported on its own: requests the step machine never sends.
+pub fn test_gradle_direct_requests() -> bool:
+	if at_gradle(request: 0,ok: false)!=1 or at_gradle(request: 0,ok: true)!=1: return false
+	if at_gradle(request: 8,ok: true)!=18 or at_gradle(request: 8,ok: false)!=18: return false
+	return at_gradle(request: 7,ok: true)==0 and at_gradle(request: 7,ok: false)==17
