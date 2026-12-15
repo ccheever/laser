@@ -209,3 +209,32 @@ pub fn test_ce_state_retained_log() -> bool:
 	if reasons[0]!=22 or reasons[1]!=0 or diag[0]!=21: return false
 	h[0]=0xffffffffffffffff
 	return ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: turns.as_mut_slice(), edit reasons: reasons.as_mut_slice(), edit indices: ids.as_mut_slice(), edit released_turns: old.as_mut_slice(), edit released_reasons: diag.as_mut_slice())==2
+
+@export_abi
+pub fn test_ce_state_limits() -> bool:
+	var h: FixedArray[u64, 3]=fixed_new()
+	var short: FixedArray[u64, 2]=fixed_new()
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var c: FixedArray[u32, 2]=fixed_new()
+	var d: FixedArray[u32, 2]=fixed_new()
+	let env=CeBoxedEnv(announced_keyboard: 0, preferences: 0, env: 0, font: 0)
+	if ce_session_inputs(host: ce_host_new(measure: 1, column: 0), window: ce_window_new(viewport: 0, body: 2, points: 0), env:, session: 0, edit dst: h.as_mut_slice())!=1: return false
+	a[0]=f32_to_bits(1.0)
+	a[1]=f32_to_bits(16777215.0)
+	let limit=ce_split_geometry_at(width: 1073741888, cols: 2, separating: true, split: a.as_slice())
+	if limit.x!=0 or limit.span!=0: return false
+	if ce_state_compact(edit ids: a.as_mut_slice(), count: 3, drop: 0, edit released: b.as_mut_slice())!=4294967295: return false
+	if ce_state_compact(edit ids: a.as_mut_slice(), count: 1, drop: 2, edit released: b.as_mut_slice())!=4294967295: return false
+	h[1]=1
+	if ce_state_modal(rows: h.as_slice(), id: 2, sheet: 7): return false
+	if ce_slot_inert(selection: 1, slot: 1, flags: b"\x01", parents: b.as_slice()): return false
+	if ce_state_forget_log(before: 0, edit header: short.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: h.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	h[1]=3
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	h[1]=1
+	h[2]=3
+	if ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())!=2: return false
+	h[2]=0
+	h[0]=0xfffffffffffffffe
+	return ce_state_forget_log(before: 0, edit header: h.as_mut_slice(), edit turns: a.as_mut_slice(), edit reasons: b.as_mut_slice(), edit indices: short.as_mut_slice(), edit released_turns: c.as_mut_slice(), edit released_reasons: d.as_mut_slice())==0

@@ -48,3 +48,33 @@ pub fn ce_record(edit rows: Slice[u64], n: u32, index, cause, writes: u64, verdi
 	// No refusal is attached until the reason has been reserved.
 	rows[p+10]=0
 	return 0
+
+// Fill a candidate batch for the roots returned by ce_initial_writes.
+// Each pair gives the end of a name and the end of its encoded value,
+// relative to the single borrowed session buffer. Return the committed
+// row count only on success. On failure discard both scratch loans.
+@export_abi
+pub fn ce_state_write_batch(input: Slice[u8], ends: Slice[u32], edit text: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	if ends.len%2!=0: return CE_BAD
+	let count=ends.len/2
+	if count>rows.len/4: return CE_SPACE
+	var start: u32=0
+	var used: u32=0
+	for i in 0..<count:
+		let split=ends[i*2]
+		let end=ends[i*2+1]
+		if split<start or split>end or end>input.len: return CE_BAD
+		let name=input.tail(start).take(split-start)
+		let value=input.tail(split).take(end-split)
+		let n=ce_write(name:, value:, edit text: text.tail_mut(used))
+		if n>=CE_UNCHANGED: return n
+		let p=i*4
+		rows[p]=used
+		rows[p+1]=used+name.len
+		used+=n
+		rows[p+2]=used
+		rows[p+3]=0
+		start=end
+	if start!=input.len: return CE_BAD
+	return count

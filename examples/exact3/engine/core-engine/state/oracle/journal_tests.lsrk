@@ -37,3 +37,23 @@ pub fn test_ce_state_record() -> bool:
 	if rows[0]!=0 or rows[11]!=42 or rows[12]!=71 or rows[13]!=0 or rows[14]!=4 or rows[15]!=21: return false
 	if rows[16]!=12 or rows[17]!=99 or rows[18]!=2 or rows[19]!=0xffffffffffffffff or rows[20]!=0x7fffffffffffffff or rows[21]!=0: return false
 	return saved.as_slice().eq_at(0,b"/x")
+
+@export_abi
+pub fn test_ce_state_batch_limits() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var odd: FixedArray[u32, 1]=fixed_new()
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var text: FixedArray[u8, 4]=fixed_new()
+	if ce_state_write_batch(input: b"", ends: odd.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
+	ends[0]=1
+	ends[1]=2
+	if ce_state_write_batch(input: b"x\x04", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: odd.as_mut_slice())!=CE_SPACE: return false
+	if ce_state_write_batch(input: b"x\x04", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_SPACE: return false
+	if ce_state_write_batch(input: b"x", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
+	ends[1]=0
+	if ce_state_write_batch(input: b"x", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
+	ends[0]=0
+	ends[1]=1
+	if ce_state_write_batch(input: b"\x04x", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=CE_BAD: return false
+	if ce_state_write_batch(input: b"\x04", ends: ends.as_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice())!=1: return false
+	return rows[0]==0 and rows[1]==0 and rows[2]==4 and rows[3]==0 and text.as_slice().eq_at(0,b"null")

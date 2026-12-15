@@ -35,9 +35,30 @@ def journal(data):
         else: continue
         tests+=test('journal_'+str(count),lines)
         count+=1
+    # The first writes are the entire initial batch in root order.
+    source=expected=''
+    ends=[]
+    rows=[]
+    for line in [line for line in data.splitlines() if line.startswith('write\t')][:len(ids)]:
+        _,name,value,output=line.split('\t')
+        source+=name
+        ends.append(len(source)//2)
+        source+=value
+        ends.append(len(source)//2)
+        rows.extend([len(expected)//2,(len(expected)+len(name))//2])
+        expected+=output
+        rows.extend([len(expected)//2,0])
+    lines=[f'var ends: FixedArray[u32, {len(ends)}]=fixed_new()',
+        f'var rows: FixedArray[u32, {len(rows)}]=fixed_new()',
+        f'var dst: FixedArray[u8, {len(expected)//2}]=fixed_new()']
+    lines+=[f'ends[{i}]={v}' for i,v in enumerate(ends)]
+    lines+=[f'if ce_state_write_batch(input: {lit(source)}, ends: ends.as_slice(), edit text: dst.as_mut_slice(), edit rows: rows.as_mut_slice())!={len(ids)}: return false',
+            f'if not dst.as_slice().eq_at(0,{lit(expected)}): return false']
+    lines+=[f'if rows[{i}]!={v}: return false' for i,v in enumerate(rows)]
+    tests+=test('initial_batch',lines)
     return tests,count
 
-faults={'journal':[('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('prefix: name','prefix: b""'),('rows[p+6]=cancelled','rows[p+6]=released')]}
+faults={'journal':[('rows[p+1]=used+name.len','rows[p+1]=used'),('if owned[i]==0: count+=1', 'if owned[i]!=0: count+=1'),('prefix: name','prefix: b""'),('rows[p+6]=cancelled','rows[p+6]=released')]}
 
 def utf(text):
     return lit(text.encode().hex())

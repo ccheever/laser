@@ -18,7 +18,8 @@ impl ActionRefusal {
             action,
             retry,
             #[cfg(feature = "development")]
-            detail: matches!(error, ActionError::RouterRefused)
+            detail: state_k::ce_state_take_detail(fault::project(&error, None).kind, true)
+                .unwrap()
                 .then(crate::routing::take_router_refusal)
                 .flatten(),
             error,
