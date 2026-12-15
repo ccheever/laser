@@ -201,6 +201,14 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+Stage `shared/tree_builder.lsrk` and `shared/layout_frames.lsrk`.
+Replace `TreeBuilder::new` and `alloc` in `src/bake/tree.rs` with
+`cli_builder_begin` and `cli_builder_alloc`. Pass the view IDs from
+successful attach operations to `cli_builder_root`. In
+`src/bake/mod.rs::project` call `cli_builder_publish` with the kernel
+result. A failed operation must preserve the prior tree, frames,
+roots, sites and journal. The kernel still owns style application.
+
 Import `shared/bake_frames.lsrk` in the tree and evaluator joins.
 In `src/bake/tree.rs`, replace pushes and pops of the four frame
 variants with `cli_bake_push` and `cli_bake_pop`. Write arm slot,
@@ -288,4 +296,7 @@ Bake resource and derive storage joined on 335a4d45. All 21 native
 and Wasm tests passed, with 40 of 40 evaluation mutations refused.
 
 The `bake_frames.lsrk` join on 335a4d45 passed 24 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `tree_builder.lsrk` join on 335a4d45 passed 27 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

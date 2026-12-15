@@ -156,3 +156,17 @@ Only read prefixes of a stack built by the functions below.
 | `cli_bake_owner_slot` | Read the nearest slot in a live frame prefix. |
 | `cli_bake_component_arg` | Find the innermost matching component argument. Use its position as the argument evaluation prefix. |
 | `cli_bake_cut` | Resolve region depth, or total depth for an absent region. Refuse depths above 65535. |
+
+## Tree builder
+
+[tree_builder.lsrk](shared/tree_builder.lsrk) uses the frozen
+`CliTreeBuilder`, `CliBakedSession` and the view-frame store. Pass fresh
+IDs for the pending projection's lists. Keep the prior tree live
+until the kernel accepts the entire operation list.
+
+| Operation | Contract |
+| --- | --- |
+| `cli_builder_begin` | Bind the plan, evaluator and output tables. Start view IDs at one. |
+| `cli_builder_alloc` | Allocate the next view ID. Return zero on exhaustion. |
+| `cli_builder_root` | Append a previously allocated view in root order. |
+| `cli_builder_publish` | Commit the accepted tree, roots, sites and journal, retiring frames. Reject stale plan or evaluator IDs. |

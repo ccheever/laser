@@ -7,7 +7,7 @@ SourceGraph	object	contract/cli/src/forma_contract.rs,contract/cli/tests/it/form
 bake::layout::Frame	payload	contract/cli/src/bake/layout.rs,contract/cli/src/bake/mod.rs	2054	published
 BakeEval	storage	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
 BakeFrame	payload	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
-TreeBuilder	object	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
+TreeBuilder	object	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	published
 TreeBuilder::sites	map	contract/cli/src/bake/mod.rs,contract/cli/src/bake/tree.rs	1842	open
 PureAssertScope	object	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	open
 PureAssertScope::derive_cache	map	contract/cli/src/route_pages.rs,contract/cli/src/vnext.rs	1608	open
