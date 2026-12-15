@@ -2,3 +2,4 @@ file	line	was	became	reason
 media/vectors.lsrk	11	<	<=	The equality branch has already returned the row index. The remaining comparisons have distinct operands.
 media/vectors.lsrk	37	<	<=	An extra iteration at low equal to n breaks immediately because width is positive and mid is at least n. The 18-word row bound prevents overflow.
 media/vectors.lsrk	39	mid>=n	false	When the right run is empty the end clamps to n and b is already at least end. Copying each remaining left element through the temporary run leaves the sorted output unchanged. The temporary area is scratch.
+media/symbols.lsrk	16	<	<=	Equality with binary32 0.0001 is impossible. For |x| below 0.5 the nearest integer is zero and the rounded thousandths are zero or at least 0.001 in magnitude. At larger magnitudes x and the nearest integer are multiples of 2^-24 and their exact difference cannot equal this finer binary fraction. Infinities give NaN for both comparisons.

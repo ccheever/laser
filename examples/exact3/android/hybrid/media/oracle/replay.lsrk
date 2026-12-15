@@ -279,3 +279,15 @@ pub fn test_ah_icon_capacity() -> bool:
 	if ah_symbol_path(s:b"M0 0",edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:small.as_mut_slice(),start:0)!=SC_SHORT: return false
 	let n=ah_symbols_encode_symbol(s:icon,edit view:view.as_mut_slice(),edit d:path.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:dst.as_mut_slice())
 	return n==25 and dst.as_slice().eq_at(0,b"exact-vec:0,0,1,1,1:M0,0;")
+
+@export_abi
+pub fn test_ah_icon_zero() -> bool:
+	facets fuel
+	var view: FixedArray[u8,7]=fixed_new()
+	var d: FixedArray[u8,4]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var cmd: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ah_symbol_num(v:f32_from_bits(0x80000000),edit dst:dst.as_mut_slice(),p:0)!=1 or dst[0]!=48: return false
+	if ah_symbols_encode_symbol(s:b"icon||0 0 1 0|M0 0|",edit view:view.as_mut_slice(),edit d:d.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	return ah_symbols_encode_symbol(s:b"icon||0 0 0 1|M0 0|",edit view:view.as_mut_slice(),edit d:d.as_mut_slice(),edit rows:rows.as_mut_slice(),edit cmds:cmd.as_mut_slice(),edit dst:dst.as_mut_slice())==0

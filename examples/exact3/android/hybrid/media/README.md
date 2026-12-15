@@ -65,3 +65,11 @@ storage sentinel from their full source files. The two text files
 from num and svg-parse are named num_text.lsrk and svg_text.lsrk here
 to keep the base text import unambiguous. All provider copies are
 unchanged.
+
+## Size
+
+The implementation has 441 lines of K. Rust adapters use 327 lines.
+The Rust comparison and boundary modules use 381 lines. The group
+driver adds 148 lines of Python and ten shell lines. The 293-line K replay is
+counted separately from the implementation. All counts exclude
+generated bindings, provider copies and the shared crate driver.
