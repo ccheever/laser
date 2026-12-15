@@ -1518,3 +1518,17 @@ samples. It took 29.0% less time on the boulders and used 409,600 fewer
 peak bytes there. The other process peaks were equal. See
 [the timing table](research.md#joined-library-on-compiler-335a4d45)
 for exact medians, Rust repeat noise and links to the raw pairs.
+
+At 13:05 the older 12:27 aggregate reached the predicted assertion.
+The three producer invocations passed 55, ten and five cases. The
+original output ended with
+
+```text
+  File "producer/oracle/adapter/overlay.py", line 57, in scenes
+    assert len(entries)==68,len(entries)
+AssertionError: 70
+```
+
+This run exited 1 and supplied no aggregate receipt. The two measured
+overlaps and the correction in e0dc1b6a2 are described above. The
+12:54 and 13:03 snapshots both contain the correction.
