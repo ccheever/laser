@@ -23,7 +23,7 @@ game/render-core/src/lib.rs,140,src,untouched,0,,frame pending
 game/render-core/src/lit.rs,81,src,untouched,0,,passes pending
 game/render-core/src/looks.rs,16,src,untouched,0,,values pending
 game/render-core/src/mirror.rs,195,src,complete,3,storage/mirror.lsrk storage/dirty.lsrk,K controls checked backing requests and dirty cursor. Host loans up to u32::MAX bytes
-game/render-core/src/order.rs,374,src,partial,1,storage/query.lsrk,K plans spans and prefixes. Rust retains mutations and chunk allocation
+game/render-core/src/order.rs,374,src,partial,3,storage/query.lsrk,K plans spans and prefixes. Rust retains mutations and chunk allocation
 game/render-core/src/phases.rs,793,src,untouched,0,,passes pending
 game/render-core/src/pixel.rs,641,src,untouched,0,,passes pending
 game/render-core/src/poses.rs,839,src,untouched,0,,storage pending
@@ -125,5 +125,5 @@ game/render-core/tests/unit/cull_geometry.rs,192,test,untouched,0,,spatial pendi
 game/render-core/tests/unit/cull_work.rs,71,test,untouched,0,,spatial pending
 game/render-core/tests/unit/payload_runs.rs,266,test,untouched,0,,storage pending
 game/render-core/tests/unit/reaches.rs,235,test,untouched,0,,records pending
-game/render-core/tests/unit/span_bounds.rs,119,test,untouched,0,,storage pending
+game/render-core/tests/unit/span_bounds.rs,119,test,replayed,3,storage/oracle/adapter/query.rs,All three original cases with K probes and work counts
 game/render-core/tests/zero_base.rs,105,test,untouched,0,,device pending
