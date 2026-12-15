@@ -311,4 +311,3 @@ fn at_haptics_root(t: Arena[AtHapticToken], text: Slice[u8], obj: u32, edit buf:
 		let extra=t.at(unknown)
 		return at_haptics_field_error(edit buf:, why: b"unknown field `", field: text.tail(extra.start).take(extra.size))
 	return true
-

@@ -1,3 +1,4 @@
+
 fn at_haptics_finite(x: f32) -> bool:
 	return (f32_to_bits(x)&0x7f800000)!=0x7f800000
 
