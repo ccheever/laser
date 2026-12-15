@@ -32,7 +32,10 @@ def trial(group_names,report):
         print(message,flush=True)
         return False
 try:
-    if not trial(groups,log):
+    if trial(groups,log):
+        for mode in ('scope','windows'):
+            log[mode]=json.loads(subprocess.check_output(['node','oracle/siblings.mjs',work/'joined/webjoined.wasm',mode],cwd=dest.parent))
+    else:
         if 'conflicting json.lsrk' in log['failure'] and 'records/vendor/op' in log['failure']:
             subset=[g for g in groups if g!='records']
             trial(subset,log.setdefault('subset',{'groups':subset}))

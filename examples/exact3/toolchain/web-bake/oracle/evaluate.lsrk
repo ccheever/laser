@@ -9,10 +9,12 @@ fn wb_observe(code: u32, edit msg: Slice[u8], ctx: Slice[u64], id, detail: Slice
 
 fn wb_case(wasm, input, expected, id, detail, source: Slice[u8], execute: bool) -> bool:
 	facets fuel
-	var idx: FixedArray[u32,2048]=fixed_new()
+	// Array-backed buffers: only Arena[u8] lends a slice.
+	var idx: FixedArray[u32,32768]=fixed_new()
+	if wb_words(wasm.len)>32768: return false
 	var msg: FixedArray[u8,512]=fixed_new()
 	var ctx: FixedArray[u64,2]=fixed_new()
-	let compiled=wb_compile(s: wasm, edit index: idx.as_mut_slice(), edit msg: msg.as_mut_slice())
+	let compiled=wb_compile(s: wasm, edit idx: idx.as_mut_slice(), edit msg: msg.as_mut_slice())
 	if compiled!=0 or not execute:
 		return wb_observe(code: compiled, edit msg: msg.as_mut_slice(), ctx: ctx.as_slice(), id:, detail:)
 	let invalid=wb_request(data: input, request: true, edit ctx: ctx.as_mut_slice())
@@ -20,16 +22,20 @@ fn wb_case(wasm, input, expected, id, detail, source: Slice[u8], execute: bool) 
 		return source.len==0 and wb_observe(code: invalid, edit msg: msg.as_mut_slice(), ctx: ctx.as_slice(), id:, detail:)
 	if source.len!=0:
 		if ctx[0]!=as_u64(source.len) or not input.eq_at(as_u32(ctx[1]),source): return false
-	var state: FixedArray[u64,32]=fixed_new()
-	var mem: FixedArray[u8,65536]=fixed_new()
+	var engine: Arena[u8]=arena_new(0)
+	var state: FixedArray[u64,2048]=fixed_new()
+	var mem: Arena[u8]=arena_new(0)
+	if not engine.fill(wb_engine(idx.as_slice()),0): return false
+	if wb_storage(idx.as_slice())>2048: return false
+	if not mem.fill(wb_capacity(idx.as_slice()),0): return false
 	var a: FixedArray[u8,256]=fixed_new()
 	var b: FixedArray[u8,256]=fixed_new()
-	var code=wb_evaluate(s: wasm, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input:, edit reply: a.as_mut_slice(), edit ctx: ctx.as_mut_slice())
+	var code=wb_evaluate(s: wasm, index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input:, edit reply: a.as_mut_slice(), edit ctx: ctx.as_mut_slice())
 	if code==0:
 		let n=as_u32(ctx[0])
 		if n!=expected.len or not a.as_slice().eq_at(0,expected): return false
 		if wb_finish(wb_step(mode: wb_batch(), completed: 0))!=4: return false
-		code=wb_evaluate(s: wasm, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: false, input:, edit reply: b.as_mut_slice(), edit ctx: ctx.as_mut_slice())
+		code=wb_evaluate(s: wasm, index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: false, input:, edit reply: b.as_mut_slice(), edit ctx: ctx.as_mut_slice())
 		if code==0: code=wb_replay(expected:, got: b.as_slice().take(as_u32(ctx[0])))
 	return wb_observe(code:, edit msg: msg.as_mut_slice(), ctx: ctx.as_slice(), id:, detail:)
 
@@ -46,159 +52,6 @@ pub fn test_wb_span() -> bool:
 	if wb_span(span: 0x00000001ffffffff, limit: 4294967295)!=15: return false
 	return wb_span(span: 0x00000001ffffffff, limit: 4294967296)==0
 
-pub fn test_wb_binary_boundaries() -> bool:
-	var p: u32=0
-	if wb_nat(s: b"\xff\xff\xff\xff\x0f", edit p:)!=0xffffffff or p!=5: return false
-	p=0
-	let bad=wb_nat(s: b"\x80\x80\x80\x80\x10", edit p:)
-	if p!=WB_BAD: return false
-	var msg: FixedArray[u8,32]=fixed_new()
-	return wb_admit(s: b"\x00asm\x01\x00\x00\x00\x0e\x00", edit msg: msg.as_mut_slice())==1
-
-pub fn test_wb_private_bad_code() -> bool:
-	facets fuel
-	var idx: FixedArray[u32,128]=fixed_new()
-	var err: FixedArray[u8,96]=fixed_new()
-	if wb_error(code: 1, x: 0, y: 0, edit dst: err.as_mut_slice())==0: return false
-	if not err.as_slice().eq_at(0,b"Invalid bake WebAssembly:"): return false
-	if wb_body(s: b"\x00\x10\x00\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 4): return false
-	var p: u32=0
-	if wb_export(s: b"\x01x\x00\x00", edit index: idx.as_mut_slice(), edit p:): return false
-	if wb_compile(s: b"\x00asm\x01\x00\x00\x00\x05\x04\x01\x01\x01\x01\x0c\x02\x00\x00", edit index: idx.as_mut_slice(), edit msg: err.as_mut_slice())==0: return false
-	if wb_compile(s: b"\x00asm\x01\x00\x00\x00\x05\x04\x01\x01\x01\x01\x0c\x01\x01", edit index: idx.as_mut_slice(), edit msg: err.as_mut_slice())==0: return false
-	return true
-
-fn wb_empty_machine() -> WbMachine:
-	return WbMachine(pc: 0, sp: 0, fp: 0, fuel: 1, pages: 1, depth: 0)
-
-pub fn test_wb_private_stack() -> bool:
-	facets fuel
-	var stack: Arena[u64]=arena_new(0)
-	var frames: Arena[WbFrame]=arena_new(0)
-	var m=wb_empty_machine()
-	if not frames.push(WbFrame(kind: 2, start: 2, end: 8, base: 0, locals: 0, results: 1)): return false
-	if wb_jump(edit stack:, edit frames:, edit m:, depth: 0, branch: true): return false
-	if not wb_push(edit stack:, edit m:, v: 0x80000000): return false
-	if not wb_push(edit stack:, edit m:, v: 0xffffffff): return false
-	if wb_numeric(edit stack:, edit m:, op: 109): return false
-	return true
-
-pub fn test_wb_private_memory() -> bool:
-	facets fuel
-	var stack: Arena[u64]=arena_new(0)
-	var m=wb_empty_machine()
-	var mem: FixedArray[u8,128]=fixed_new()
-	mem[0]=128
-	if not wb_push(edit stack:, edit m:, v: 0): return false
-	if not wb_access(edit mem: mem.as_mut_slice(), edit stack:, edit m:, op: 48, offset: 0): return false
-	if stack.at(0)!=0xffffffffffffff80: return false
-	stack[0]=64
-	if not wb_push(edit stack:, edit m:, v: 0): return false
-	if not wb_push(edit stack:, edit m:, v: 64): return false
-	if not wb_bulk(edit mem: mem.as_mut_slice(), stack:, edit m:, kind: 10): return false
-	if mem[64]!=128 or m.fuel!=0: return false
-	var idx: FixedArray[u32,16]=fixed_new()
-	var st: FixedArray[u64,3]=fixed_new()
-	idx[8]=1
-	if wb_initialize(s: b"\x00\x01\x00\x41\x00\x0b\x01x", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice()): return false
-	var buf: FixedArray[u8,4]=fixed_new()
-	var ctx: FixedArray[u64,1]=fixed_new()
-	return wb_evaluate(s: b"", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input: b"", edit reply: buf.as_mut_slice(), edit ctx: ctx.as_mut_slice())==99
-
-pub fn test_wb_invalid_operands() -> bool:
-	facets fuel
-	var stack: Arena[u64]=arena_new(0)
-	var frames: Arena[WbFrame]=arena_new(0)
-	var m=wb_empty_machine()
-	var idx: FixedArray[u32,16]=fixed_new()
-	var mem: FixedArray[u8,8]=fixed_new()
-	var st: FixedArray[u64,4]=fixed_new()
-	if wb_instruction(s: b"\x40\x00", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
-	m.pc=0
-	return not wb_instruction(s: b"\x23\x00", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:)
-
-pub fn test_wb_index_limits() -> bool:
-	facets fuel
-	var idx: FixedArray[u32,192]=fixed_new()
-	var msg: FixedArray[u8,96]=fixed_new()
-	if wb_body(s: b"\x00\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 1): return false
-	if wb_body(s: b"\x00\xfc\x0c", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
-	if wb_body(s: b"\x00\xff\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
-	let s=b"\x00asm\x01\x00\x00\x00\x01\x07\x02\x60\x00\x00\x60\x00\x00\x05\x04\x01\x01\x02\x04"
-	if wb_compile(s:, edit index: idx.as_mut_slice(), edit msg: msg.as_mut_slice())!=0: return false
-	return idx[11]==2 and idx[0]==2 and idx[1]==4
-
-pub fn test_wb_signed_remainder() -> bool:
-	if wb_cmp(op: 73, a: 0, b: 0)!=0: return false
-	let r=wb_binary(code: 111, a: 0x80000000, b: 0xfffffffd, bits: 32)
-	return wb_unsigned(x: r, narrow: true)==0xfffffffe
-
-pub fn test_wb_next_body_is_not_a_label() -> bool:
-	facets fuel
-	var idx: FixedArray[u32,32]=fixed_new()
-	if wb_body(s: b"\x00\x02\x40\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
-	return idx[19]==0
-
-pub fn test_wb_control_bounds() -> bool:
-	facets fuel
-	var frames: Arena[WbFrame]=arena_new(0)
-	var stack: Arena[u64]=arena_new(0)
-	var m=wb_empty_machine()
-	var idx: FixedArray[u32,40]=fixed_new()
-	idx[29]=4
-	if not wb_push(edit stack:, edit m:, v: 0): return false
-	if not wb_control(s: b"\x40\x01\x01\x0b", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 4): return false
-	if m.sp!=0 or m.pc!=4 or frames.len!=0: return false
-	m.pc=0
-	return not wb_control(s: b"", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 12)
-
-pub fn test_wb_growth_and_constant() -> bool:
-	facets fuel
-	var frames: Arena[WbFrame]=arena_new(0)
-	var stack: Arena[u64]=arena_new(0)
-	var m=wb_empty_machine()
-	var idx: FixedArray[u32,16]=fixed_new()
-	var mem: FixedArray[u8,16]=fixed_new()
-	var state: FixedArray[u64,3]=fixed_new()
-	idx[1]=1
-	if not wb_push(edit stack:, edit m:, v: 1): return false
-	let s=b"\x40\x00\x43\x01\x02\x03\x04"
-	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
-	if m.pages!=1 or stack.at(0)!=0xffffffff: return false
-	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
-	return m.pc==s.len and stack.at(1)==0x04030201
-
-pub fn test_wb_exact_index_and_locals() -> bool:
-	facets fuel
-	var idx: FixedArray[u32,72]=fixed_new()
-	var msg: FixedArray[u8,16]=fixed_new()
-	let module=b"\x00asm\x01\x00\x00\x00\x05\x04\x01\x01\x00\x00"
-	if wb_compile(s: module, edit index: idx.as_mut_slice(), edit msg: msg.as_mut_slice())!=0: return false
-	if wb_body(s: b"\x00\x02\x7b\x0b\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 5): return false
-	return wb_body(s: b"\x00\x20\x00\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 4)
-
-pub fn test_wb_local_drop_and_branch() -> bool:
-	facets fuel
-	var frames: Arena[WbFrame]=arena_new(0)
-	var stack: Arena[u64]=arena_new(0)
-	var m=wb_empty_machine()
-	var idx: FixedArray[u32,40]=fixed_new()
-	var mem: FixedArray[u8,16]=fixed_new()
-	var state: FixedArray[u64,3]=fixed_new()
-	idx[29]=4
-	if not wb_push(edit stack:, edit m:, v: 1): return false
-	if not wb_control(s: b"\x40\x01\x01\x0b", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 4): return false
-	if m.pc!=1 or frames.len!=1: return false
-	if not wb_push(edit stack:, edit m:, v: 1): return false
-	if wb_control(s: b"\x00\x02", index: idx.as_slice(), edit stack:, edit frames:, edit m:, op: 14): return false
-	m.pc=0
-	if not wb_push(edit stack:, edit m:, v: 7): return false
-	if not wb_push(edit stack:, edit m:, v: 9): return false
-	let s=b"\x22\x00\x1a"
-	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
-	if not wb_instruction(s:, index: idx.as_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
-	return m.sp==1 and stack.at(0)==9
-
 pub fn test_wb_dynamic_replay() -> bool:
 	if wb_replay(expected: b"ab", got: b"ac")!=18: return false
 	if wb_replay(expected: b"a", got: b"")!=18: return false
@@ -212,10 +65,86 @@ pub fn test_wb_retained_failure() -> bool:
 	if wb_finish(wb_step(mode: 1, completed: 7))!=5: return false
 	return wb_finish(wb_step(mode: 2, completed: 6))==5
 
-pub fn test_wb_memory_capacity() -> bool:
-	var index: FixedArray[u32,16]=fixed_new()
-	index[1]=1024
-	if wb_capacity(index.as_slice())!=67108864: return false
-	if wb_capacity(index.as_slice().take(15))!=0: return false
-	index[1]=1025
-	return wb_capacity(index.as_slice())==0
+fn wb_text(code: u32, x, y: u64, want: Slice[u8]) -> bool:
+	var msg: FixedArray[u8,256]=fixed_new()
+	let n=wb_error(code:, x:, y:, edit dst: msg.as_mut_slice())
+	return n==want.len and msg.as_slice().eq_at(0,want)
+
+pub fn test_wb_execution_texts() -> bool:
+	if not wb_text(code: 7, x: as_u64(WT_FUEL), y: 0, want: b"Bounded evaluation failed: all fuel consumed by WebAssembly"): return false
+	if not wb_text(code: 7, x: as_u64(WT_TRANSLATE), y: 1234, want: b"Bounded evaluation failed: ran out of fuel while calling a resumable function: required_fuel=1234"): return false
+	if not wb_text(code: 7, x: as_u64(WT_SIGNATURE), y: 0, want: b"Bounded evaluation failed: indirect call type mismatch"): return false
+	if not wb_text(code: 7, x: as_u64(WX_RESULT_TYPE), y: 0, want: b"Bounded evaluation failed: encountered incorrect function result type"): return false
+	if not wb_text(code: 7, x: as_u64(WX_NO_MEMORY), y: 0, want: b"Bounded evaluation failed: missing memory export"): return false
+	return wb_text(code: 7, x: as_u64(WT_NULL), y: 0, want: b"Bounded evaluation failed: uninitialized element 2")
+
+pub fn test_wb_integer_traps() -> bool:
+	var t: FixedArray[u32,1]=fixed_new()
+	let _=wb_num2(op: 0x6e, a: 1, b: 0, edit trap: t.as_mut_slice())
+	if t[0]!=WT_DIV_ZERO: return false
+	let _=wb_num2(op: 0x6d, a: 0x80000000, b: 0xffffffff, edit trap: t.as_mut_slice())
+	if t[0]!=WT_OVERFLOW: return false
+	let r=wb_num2(op: 0x6f, a: 0x80000000, b: 0xffffffff, edit trap: t.as_mut_slice())
+	if t[0]!=0 or r!=0: return false
+	let _=wb_num2(op: 0x80, a: 1, b: 0, edit trap: t.as_mut_slice())
+	if t[0]!=WT_DIV_ZERO: return false
+	let q=wb_num2(op: 0x7f, a: 0xfffffffffffffff9, b: 2, edit trap: t.as_mut_slice())
+	if t[0]!=0 or q!=0xfffffffffffffffd: return false
+	let s=wb_num2(op: 0x77, a: 0x80000001, b: 33, edit trap: t.as_mut_slice())
+	return t[0]==0 and s==3
+
+pub fn test_wb_conversion_traps() -> bool:
+	var t: FixedArray[u32,1]=fixed_new()
+	// i32.trunc_f32_s of -2147483904.0 traps, -2147483648.0 does not.
+	let _=wb_num1(op: 0xa8, a: as_u64(f32_to_bits(-2147483904.0)), edit trap: t.as_mut_slice())
+	if t[0]!=WT_OVERFLOW: return false
+	let ok=wb_num1(op: 0xa8, a: as_u64(f32_to_bits(-2147483648.0)), edit trap: t.as_mut_slice())
+	if t[0]!=0 or ok!=0x80000000: return false
+	let _=wb_num1(op: 0xb0, a: 0x7ff8000000000000, edit trap: t.as_mut_slice())
+	if t[0]!=WT_CONVERSION: return false
+	let sat=wb_num1(op: 0x1101, a: as_u64(f32_to_bits(-1.0)), edit trap: t.as_mut_slice())
+	return t[0]==0 and sat==0
+
+pub fn test_wb_buffer_guards() -> bool:
+	facets fuel
+	var idx: FixedArray[u32,64]=fixed_new()
+	if wb_storage(idx.as_slice())!=0 or wb_capacity(idx.as_slice())!=0 or wb_engine(idx.as_slice())!=0: return false
+	idx[WB_H_MAGIC]=WB_MAGIC2
+	idx[WB_H_MEM_MAX]=1024
+	idx[WB_H_NFUNCS]=3
+	idx[WB_H_NGLOBALS]=2
+	if wb_capacity(idx.as_slice())!=67108864 or wb_engine(idx.as_slice())!=4: return false
+	if wb_storage(idx.as_slice())!=WB_ST+2: return false
+	if wb_capacity(idx.as_slice().take(WB_HDR2-1))!=0: return false
+	idx[WB_H_MEM_MAX]=1025
+	if wb_capacity(idx.as_slice())!=0: return false
+	idx[WB_H_MEM_MAX]=0
+	var engine: FixedArray[u8,3]=fixed_new()
+	var st: FixedArray[u64,16]=fixed_new()
+	var mem: FixedArray[u8,4]=fixed_new()
+	var buf: FixedArray[u8,4]=fixed_new()
+	var ctx: FixedArray[u64,2]=fixed_new()
+	return wb_evaluate(s: b"", index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input: b"", edit reply: buf.as_mut_slice(), edit ctx: ctx.as_mut_slice())==99
+
+// wasmi refuses a function of 30,001 locals at its first call and
+// reports the failed translation on later calls through the engine.
+pub fn test_wb_lazy_failure() -> bool:
+	facets fuel
+	let wasm=b"\x00\x61\x73\x6d\x01\x00\x00\x00\x01\x16\x04\x60\x00\x01\x7f\x60\x01\x7f\x01\x7f\x60\x02\x7f\x7f\x00\x60\x03\x7f\x7f\x7f\x01\x7e\x03\x06\x05\x00\x01\x02\x03\x00\x05\x04\x01\x01\x01\x01\x07\x29\x05\x06\x6d\x65\x6d\x6f\x72\x79\x02\x00\x04\x6f\x70\x65\x6e\x00\x00\x05\x61\x6c\x6c\x6f\x63\x00\x01\x04\x66\x72\x65\x65\x00\x02\x06\x61\x6e\x73\x77\x65\x72\x00\x03\x0a\x24\x05\x04\x00\x41\x00\x0b\x05\x00\x41\x80\x20\x0b\x02\x00\x0b\x0b\x00\x10\x04\x1a\x42\x80\x80\x80\x80\x20\x0b\x08\x01\xb1\xea\x01\x7f\x41\x01\x0b\x0b\x08\x01\x00\x41\x00\x0b\x02\x01\x00"
+	var idx: FixedArray[u32,8192]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	if wb_compile(s: wasm, edit idx: idx.as_mut_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	var engine: FixedArray[u8,8]=fixed_new()
+	var state: FixedArray[u64,64]=fixed_new()
+	var mem: Arena[u8]=arena_new(0)
+	if not mem.fill(65536,0): return false
+	var reply: FixedArray[u8,64]=fixed_new()
+	var ctx: FixedArray[u64,2]=fixed_new()
+	let input=b"\x07\x02\x00\x00\x00\x02\x01\x00\x00\x00\x61\x06\x00\x00\x00\x00"
+	if wb_evaluate(s: wasm, index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input:, edit reply: reply.as_mut_slice(), edit ctx: ctx.as_mut_slice())!=7: return false
+	// Fuel left as wasmi 2.0.5 reports it (research.md, lazy failure).
+	if ctx[0]!=as_u64(WT_TOO_MANY_LOCALS) or engine[4]!=2 or state[WB_S_FUEL]!=9999797: return false
+	var state2: FixedArray[u64,64]=fixed_new()
+	if wb_evaluate(s: wasm, index: idx.as_slice(), edit engine: engine.as_mut_slice(), edit state: state2.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input:, edit reply: reply.as_mut_slice(), edit ctx: ctx.as_mut_slice())!=7: return false
+	if ctx[0]!=as_u64(WT_LAZY_FAILED) or state2[WB_S_FUEL]!=9999993: return false
+	return wb_text(code: 7, x: ctx[0], y: 0, want: b"Bounded evaluation failed: lazy function compilation encountered a Wasm validation or translation error")

@@ -1,3 +1,6 @@
 file	line	was	became	reason
 settings_shape.lsrk	115	tag>=6	true	The extra push is a leaf of kind 2 or 8. The ABI already checks that leaves have zero children and end at p+5. The frame pops immediately with no required fields and cannot reach the eight-frame bound.
 tab_keys.lsrk	75	<	<=	A walk of count parent edges already reaches zero or revisits an ancestor. An additional iteration breaks at zero or repeats an idempotent mark. The walk has no other output.
+route_split_cold.lsrk	24	<	<=	base_display writes at least one byte on success for every f64 including zero and nonfinite values. Output exhaustion is negative. There is no zero return.
+route_split.lsrk	44	<	<=	Only the equal-width case changes the branch. The assigned integer already equals min_px and no other state is changed.
+route_split.lsrk	55	n<0	false	Route spans are already validated. Only capacity failure (-1) reaches this guard. At u32::MAX the following base_padded cannot fit 16 bytes in any u32-sized destination and returns -1 before writing. The intervening hash is pure.

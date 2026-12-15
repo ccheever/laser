@@ -1,3 +1,7 @@
 file	line	class	was	became	result	seconds	source
-diagnostics.lsrk	21	1	code>=100	true	refused	12	else if code>=100:
-diagnostics.lsrk	27	1	code>=41 and code<=44	false	refused	11	if code>=41 and code<=44: tag=6
+diagnostics.lsrk	10	1	code>=300	true	refused	6	if code>=300:
+diagnostics.lsrk	12	1	code==301	true	refused	14	if code==301: b[0]=7
+diagnostics.lsrk	21	1	code>=100	true	refused	8	else if code>=100:
+diagnostics.lsrk	21	1	>=	>	SURVIVED	9	else if code>=100:
+diagnostics.lsrk	27	1	code>=41 and code<=44	false	refused	6	if code>=41 and code<=44: tag=6
+diagnostics.lsrk	27	1	code>=41 and code<=44	true	refused	17	if code>=41 and code<=44: tag=6

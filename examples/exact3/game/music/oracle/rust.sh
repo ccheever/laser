@@ -10,4 +10,4 @@ cd "$dir/vectors"
 "$dir/harvest" --test-threads=1
 cd "$here"
 (cd "$RUST_TREE/game"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" --test "$here/oracle/refusals.rs" -o "$dir/refusals")
-"$dir/refusals" >"$dir/refusals-reference.log" || { cat "$dir/refusals-reference.log" >&2; exit 1; }
+MUSIC_TRACE="$dir/edges-reference.txt" "$dir/refusals" >"$dir/refusals-reference.log" || { cat "$dir/refusals-reference.log" >&2; exit 1; }

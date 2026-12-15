@@ -45,7 +45,7 @@ fn model_parse_requests(edit m: Slice[u64], s: u64, head: u32) -> u32:
 fn model_request_text(edit m: Slice[u64], head: u32, key: bool) -> u32:
 	facets no_gc, fuel
 	let wrote42=model_write(edit m:, s: b"exact-requests 2\n")
-	var p=model_ptr(m:, i: head)
+	var p=as_u32(m[head])
 	while p!=0:
 		let wrote45=model_num(edit m:, v: m[p+1])
 		var turn=m[p+2]
@@ -57,17 +57,17 @@ fn model_request_text(edit m: Slice[u64], head: u32, key: bool) -> u32:
 		if m[p+6]==0:
 			let wrote53=model_put(edit m:, c: 32)
 		let wrote54=model_space(edit m:, v: as_u64(model_count(m:, head: p+7)))
-		var a=model_ptr(m:, i: p+7)
+		var a=as_u32(m[p+7])
 		while a!=0:
-			let wrote57=model_completion_text(edit m:, seq: m[a+1], k: model_ptr(m:, i: a+2), v: m[a+3])
-			a=model_ptr(m:, i: a)
+			let wrote57=model_completion_text(edit m:, seq: m[a+1], k: as_u32(m[a+2]), v: m[a+3])
+			a=as_u32(m[a])
 		let wrote59=model_put(edit m:, c: 32)
-		let wrote60=model_name(edit m:, k: model_ptr(m:, i: p+8), table: MODEL_OUTCOMES)
+		let wrote60=model_name(edit m:, k: as_u32(m[p+8]), table: MODEL_OUTCOMES)
 		if m[p+8]==2:
-			let wrote62=model_completion_text(edit m:, seq: 0, k: model_ptr(m:, i: p+9), v: m[p+10])
+			let wrote62=model_completion_text(edit m:, seq: 0, k: as_u32(m[p+9]), v: m[p+10])
 		if m[p+8]==3:
 			let wrote64=model_put(edit m:, c: 32)
-			let wrote65=model_name(edit m:, k: model_ptr(m:, i: p+9), table: MODEL_VERDICTS)
+			let wrote65=model_name(edit m:, k: as_u32(m[p+9]), table: MODEL_VERDICTS)
 		let wrote66=model_put(edit m:, c: 10)
-		p=model_ptr(m:, i: p)
+		p=as_u32(m[p])
 	return 0

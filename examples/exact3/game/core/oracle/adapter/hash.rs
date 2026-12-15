@@ -22,7 +22,7 @@
             bytes = scratch.as_bytes().len() as u64;
         }
         let result = crate::gc::gc_resource_hash_finish(plan.action, answer, bytes).unwrap();
-        assert!(result.valid, "sealed content has a digest");
+        if !result.valid { return self.content_digest(slot); }
         if result.charged != 0 {
             store.work().add(Count::BytesHashed, result.charged);
         }

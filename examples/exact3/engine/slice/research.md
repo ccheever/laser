@@ -111,12 +111,28 @@ the outer loop. The generated comparison checks syntax acceptance and the
 decoded transport for the tested grammar. It does not verify all schema
 errors. The public parse diagnostic still lacks Rust's source excerpt.
 
+## Standalone audit
+
+[observed] A clean git archive ran the driver on macOS arm64.
+SHA-256 checks before and after found no changed file in the crate.
+Linux x86-64 was not available for this run. An additional check
+instrumented the entry of each function in a disposable unoptimized
+Wasm build with a fresh hit flag. The replay executed all 36
+functions defined in the local implementation files. This establishes
+entry coverage only. The ordinary replay used the uninstrumented build.
+
+[observed] Exact-fit label storage, invalid UTF-8, duplicate observations,
+TOML scratch exhaustion and simultaneous event failures distinguished
+changes that the positive traces alone missed. Equal labels, a redundant
+final read at EOF and the impossible zero-word TOML success are explained
+in mutation-survivors.tsv.
+
 ## Recorded measurements
 
 [observed] Lean approved 844 sites on native64 with
 607 residual and 844 on wasm32 with
 607 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-361,250 ns in Rust and 2,798,583 ns in K. The separate single-sided
-processes peaked at 1,982,464 and 1,982,464 bytes of RSS
+486,125 ns in Rust and 2,670,292 ns in K. The separate single-sided
+processes peaked at 1,966,080 and 1,982,464 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

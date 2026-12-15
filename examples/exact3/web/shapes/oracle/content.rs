@@ -25,6 +25,7 @@ fn shapes_extra_content_vectors() {
     for s in [
         "",
         "text",
+        "[`\u{2029}𐐀](<x>)</script>[z](http://a)**2b8a9e37a3](mailto:a@b)",
         "\n",
         "**bold**\n\n> quote",
         "> - [ ] list\n> - [x] two",
@@ -59,6 +60,14 @@ fn shapes_extra_attributes() {
 
 #[test]
 fn shapes_extra_links() {
+    let base=url::Url::parse("https://markup.invalid/").unwrap();
+    for href in ["x","/","/p","../a","./","?","#","?x=z","#t","é","!","[",";","\u{7f}","α/b?c#d","/a//b"] {
+        assert_eq!(base.join(href).unwrap().scheme(),"https");
+        crate::observe::record(64,&[],&[href],"A");
+    }
+    for href in ["","//","//[","//host","http://a","mailto:a","tel:8","foo:","a:b","\\","/\\host","a b","a\tb","\u{1f}x","a\0"] {
+        crate::observe::record(64,&[],&[href],"Q");
+    }
     fn original(atom:bool, is_link:bool, href:&str, admitted:bool, scheme:&str)->Result<bool,String>{
         // STOCK LINK
         Ok(link)

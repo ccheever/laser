@@ -10,6 +10,11 @@ fn main() {
             return;
         }
     };
-    println!("{:?}", catalogue.compare("en-US", &options, "a", "b"));
+    let (tag, a, b) = match std::env::var("ENTRY_CASE").as_deref() {
+        Ok("1") => ("co-b-true-İ", "b", "a"),
+        Ok("2") => ("zh-Hant", "Ế", "Ế\u{31c}"),
+        _ => ("en-US", "a", "b"),
+    };
+    println!("{tag} {:?}", catalogue.compare(tag, &options, a, b));
     println!("{} {}", catalogue.cache_len(), catalogue.formatter_builds());
 }

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+training.lsrk	7	1	ranges.len%2!=0	false	refused	2	if ranges.len%2!=0: return 0xffffffff
+training.lsrk	7	1	ranges.len%2!=0	true	refused	3	if ranges.len%2!=0: return 0xffffffff
+training.lsrk	7	1	!=	==	refused	2	if ranges.len%2!=0: return 0xffffffff
+training.lsrk	7	3	0xffffffff	0xfffffffe	refused	2	if ranges.len%2!=0: return 0xffffffff
+training.lsrk	9	1	<	<=	refused	0	for i in 0..<ranges.len/2:
+training.lsrk	10	2	+	-	refused	2	let face=ranges[i*2+1]
+training.lsrk	11	1	==	!=	refused	2	if face==requested: continue
+training.lsrk	11	1	face==requested	true	refused	2	if face==requested: continue
+training.lsrk	11	1	face==requested	false	refused	2	if face==requested: continue
+training.lsrk	13	2	>>	<<	refused	2	var pos=as_u32(span>>32)
+training.lsrk	15	1	or	and	refused	2	if pos>end or end>text.len: return 0xffffffff
+training.lsrk	15	1	pos>end or end>text.len	true	refused	2	if pos>end or end>text.len: return 0xffffffff
+training.lsrk	15	1	pos>end or end>text.len	false	refused	2	if pos>end or end>text.len: return 0xffffffff
+training.lsrk	15	1	>	>=	refused	2	if pos>end or end>text.len: return 0xffffffff
+training.lsrk	15	1	>	>=	refused	2	if pos>end or end>text.len: return 0xffffffff
+training.lsrk	15	3	0xffffffff	0x100000000	refused	0	if pos>end or end>text.len: return 0xffffffff
+training.lsrk	16	1	<	<=	refused	3	while pos<end:
+training.lsrk	16	1	pos<end	false	refused	2	while pos<end:
+training.lsrk	19	2	>>	<<	refused	12	pos=as_u32(cp>>32)
+training.lsrk	20	1	x==0xffffffff or pos>end	false	refused	2	if x==0xffffffff or pos>end: return 0xffffffff
+training.lsrk	20	1	>	>=	refused	2	if x==0xffffffff or pos>end: return 0xffffffff
+training.lsrk	20	1	or	and	refused	2	if x==0xffffffff or pos>end: return 0xffffffff
+training.lsrk	20	1	==	!=	refused	2	if x==0xffffffff or pos>end: return 0xffffffff
+training.lsrk	20	1	x==0xffffffff or pos>end	true	refused	3	if x==0xffffffff or pos>end: return 0xffffffff
+training.lsrk	20	3	0xffffffff	0x100000000	refused	0	if x==0xffffffff or pos>end: return 0xffffffff
+training.lsrk	21	1	(ct_char(x)&2)==0	true	refused	4	if (ct_char(x)&2)==0: continue
+training.lsrk	21	1	(ct_char(x)&2)==0	false	refused	2	if (ct_char(x)&2)==0: continue
+training.lsrk	21	1	==	!=	refused	2	if (ct_char(x)&2)==0: continue
+training.lsrk	21	2	&	|	refused	2	if (ct_char(x)&2)==0: continue
+training.lsrk	21	3	0	1	refused	3	if (ct_char(x)&2)==0: continue
+training.lsrk	21	3	2	1	refused	2	if (ct_char(x)&2)==0: continue
+training.lsrk	22	1	dst.len-n<2	false	refused	2	if dst.len-n<2: return 0xffffffff
+training.lsrk	22	1	dst.len-n<2	true	refused	2	if dst.len-n<2: return 0xffffffff
+training.lsrk	22	1	<	<=	refused	2	if dst.len-n<2: return 0xffffffff
+training.lsrk	22	2	-	+	refused	2	if dst.len-n<2: return 0xffffffff
+training.lsrk	23	2	<<	>>	refused	2	dst[n]=(as_u64(ct_script(x))<<32)|as_u64(x)
+training.lsrk	23	2	|	&	refused	2	dst[n]=(as_u64(ct_script(x))<<32)|as_u64(x)
+training.lsrk	24	2	+	-	refused	2	dst[n+1]=face
+training.lsrk	25	2	+	-	refused	3	n=n+2
+training.lsrk	25	3	2	3	refused	3	n=n+2

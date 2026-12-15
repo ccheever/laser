@@ -142,3 +142,44 @@ pub fn test_web_css_binding_facts() -> bool:
 	bindings[3]=0xb0006
 	if web_css_site(rows: bindings.as_slice(), changing: 0, window: 0, tuples: 1, edit dynamic: dynamic.as_mut_slice())!=0: return false
 	return web_css_share(enabled: true, split: false, region: true) and not web_css_share(enabled: true, split: true, region: true)
+
+pub fn test_web_css_binding_disabled() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var bytes: FixedArray[u8, 32]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	for i in 0..<5:
+		if web_css_attr(edit s: s.as_mut_slice(), edit data: bytes.as_mut_slice(), tag: 72, css: b"color:green;", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if web_css_apply(edit s: s.as_mut_slice(), blockers: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if web_css_finalize(edit s: s.as_mut_slice(), data: bytes.as_slice())!=0: return false
+	return s[0]==0 and s[1]==1 and s[10]==0
+
+pub fn test_web_css_binding_document_limit() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 5]=fixed_new()
+	s[0]=2
+	if web_css_next(edit s: s.as_mut_slice()) or s[2]!=0: return false
+	s[0]=1
+	s[2]=0xfffffffe
+	if not web_css_next(edit s: s.as_mut_slice()): return false
+	return not web_css_next(edit s: s.as_mut_slice()) and s[2]==0xffffffff
+
+pub fn test_web_css_binding_loans() -> bool:
+	facets fuel
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	var s: FixedArray[u32, 5]=fixed_new()
+	if web_css_capacity(s: s.as_slice().take(0), bytes: 0, payload: 0, room: 0, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[0]!=5 or sizes[1]!=0 or sizes[2]!=0: return false
+	if web_css_count(s.as_slice().take(4))!= -3 or web_css_count(s.as_slice())!=0: return false
+	s[0]=1
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 8, room: 20, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[0]!=16 or sizes[1]!=56 or sizes[2]!=41: return false
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 7, room: 0x7fffffff, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[1]!=8 or sizes[2]!=0xffffffff: return false
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 7, room: 0x80000000, edit sizes: sizes.as_mut_slice())!= -3: return false
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 0xffffffff, room: 1, edit sizes: sizes.as_mut_slice())!= -3: return false
+	s[1]=1
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 8, room: 20, edit sizes: sizes.as_mut_slice())!=0: return false
+	return sizes[0]==5 and sizes[1]==8 and sizes[2]==41

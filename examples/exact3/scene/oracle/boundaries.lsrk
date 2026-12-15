@@ -28,6 +28,18 @@ fn test_scene_boundary_layout_source() -> bool:
 		var n: u32=15
 		if j==1: n=packet.len
 		if scene_emit_layout(b: packet.take(n), prior: prior.as_slice(), first: true, last: true, edit locations: locations.as_mut_slice(), edit layout: layout.as_mut_slice(), edit dst: dst.as_mut_slice(), edit meta: meta.as_mut_slice())!=-2: return false
+	var full: FixedArray[u8, 37]=fixed_new()
+	for j in 0..<packet.len:
+		full[j]=packet[j]
+	var output: FixedArray[u8, 2048]=fixed_new()
+	for j in 0..<4:
+		var count=j
+		if j>=2: count+=30
+		full[29]=as_u8(count)
+		let n=scene_emit_layout(b: full.as_slice(), prior: prior.as_slice(), first: true, last: true, edit locations: locations.as_mut_slice(), edit layout: layout.as_mut_slice(), edit dst: output.as_mut_slice(), edit meta: meta.as_mut_slice())
+		if count==0 or count==33:
+			if n!=-2: return false
+		else if n<=0 or meta[0]!=as_u64(count*4): return false
 	return true
 
 @export_abi
@@ -117,4 +129,47 @@ fn test_scene_boundary_text() -> bool:
 fn test_scene_boundary_record_layout() -> bool:
 	facets no_gc, fuel
 	var field=SceneFieldLayout(name: 0, name_len: 0, offset: 0, width: 0)
+	if not scene_layout_name(names: b"A", start: 1, len: 0): return false
+	if scene_layout_name(names: b"A", start: 2, len: 0): return false
+	if not scene_layout_field(edit field:, names: b"A", start: 0, len: 1, offset: 18446744073709551611, width: 4): return false
+	if scene_layout_field(edit field:, names: b"A", start: 0, len: 1, offset: 18446744073709551612, width: 4): return false
+	var row=SceneRecordLayout(name: 0, name_len: 0, stride: 0, align: 0, fields: 0, field_count: 0, padding: 0, padding_count: 0)
+	if not scene_layout_record(edit row:, names: b"A", start: 0, len: 1, fields: 4294967294, count: 1, padding: 4294967294, pads: 1, stride: 8, align: 4): return false
+	if scene_layout_record(edit row:, names: b"A", start: 0, len: 1, fields: 4294967294, count: 2, padding: 0, pads: 1, stride: 8, align: 4): return false
+	if scene_layout_record(edit row:, names: b"A", start: 0, len: 1, fields: 1, count: 1, padding: 4294967294, pads: 2, stride: 8, align: 4): return false
 	return not scene_layout_field(edit field:, names: b"A", start: 1, len: 1, offset: 0, width: 4)
+
+@export_abi
+fn test_scene_boundary_walk_stub() -> bool:
+	facets no_gc, fuel
+	return scene_authored(value: b"bad\x0cbutton", images: false)==3 and scene_authored(value: b"bad\x0bbutton", images: false)==4294967295
+
+@export_abi
+fn test_scene_boundary_reorder_payload() -> bool:
+	facets no_gc, fuel
+	if scene_parse_case(b"[\"\\u008g\",null,\"a\",\"b\"]")!=0: return false
+	if scene_parse_case(b"[\"\\u008f\",null,\"a\",\"b\"]")!=1: return false
+	var dst: FixedArray[u8, 3]=fixed_new()
+	var ends: FixedArray[u32, 5]=fixed_new()
+	return scene_parse_reorder_drop_payload(raw: b"[\"x\",null,\"a\",\"b\"]", edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())==1 and dst[2]==98
+
+@export_abi
+fn test_scene_boundary_exgl() -> bool:
+	facets no_gc, fuel
+	var glyph: FixedArray[u8, 22]=fixed_new()
+	var result: FixedArray[u8, 26]=fixed_new()
+	for j in 0..<3:
+		glyph[4+j*4]=128
+		glyph[5+j*4]=127
+		if scene_decode_glyph(raw: glyph.as_slice(), i: 0, rich: true, size: 0, edit dst: result.as_mut_slice(), p: 0)!=25: return false
+		glyph[4+j*4]=0
+		glyph[5+j*4]=0
+	if scene_decode_glyph(raw: glyph.as_slice(), i: 0, rich: true, size: 0, edit dst: result.as_mut_slice(), p: 2)!=0: return false
+	var b: FixedArray[u8, 36]=fixed_new()
+	let header=b"EXGL\x01\x00\x00\x00\x01"
+	for j in 0..<header.len:
+		b[j]=header[j]
+	var full: FixedArray[u8, 40]=fixed_new()
+	var small: FixedArray[u8, 39]=fixed_new()
+	if scene_decode_exgl(raw: b.as_slice(), edit dst: small.as_mut_slice())!=-1: return false
+	return scene_decode_exgl(raw: b.as_slice(), edit dst: full.as_mut_slice())==40

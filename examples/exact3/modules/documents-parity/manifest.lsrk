@@ -130,6 +130,13 @@ pub fn doc_decode(s: Slice[u8],edit row: Slice[u64],edit text: Slice[u8]) -> boo
   row[6]=0
   let id=doc_field(s:,obj: 0,key: b"identity")
   if id>=s.len or s[id]!=123: return false
+  // A Serde externally tagged enum has exactly one key. Check the
+  // first value begins at the chosen variant as well as its closing brace.
+  let label=doc_ws(s:,start: id+1)
+  if label>=s.len or s[label]!=34: return false
+  let colon=doc_ws(s:,start: doc_end(s:,start: label))
+  if colon>=s.len or s[colon]!=58: return false
+  let first=doc_ws(s:,start: colon+1)
   var obj=doc_field(s:,obj: id,key: b"Posix")
   if obj!=DOC_BAD:
     row[2]=0
@@ -156,7 +163,7 @@ pub fn doc_decode(s: Slice[u8],edit row: Slice[u64],edit text: Slice[u8]) -> boo
       let m=doc_unquote(s:,start: at,edit dst: text.tail_mut(n))
       if m==DOC_BAD: return false
       row[6]=as_u64(m)
-  if obj>=s.len: return false
+  if obj>=s.len or obj!=first: return false
   let close=doc_ws(s:,start: doc_end(s:,start: obj))
   return close<s.len and s[close]==125 and doc_end(s:,start: id)==close+1
 

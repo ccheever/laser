@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/cells.rs,74,src,untouched,0,,
-contract/lower/src/disabled_look.rs,69,src,untouched,0,,
-contract/lower/src/grouped.rs,1500,src,untouched,0,,
-contract/lower/src/grouped/actions.rs,135,src,untouched,0,,
-contract/lower/src/grouped/cell.rs,337,src,untouched,0,,
-contract/lower/src/grouped/inputs.rs,86,src,untouched,0,,
-contract/lower/src/grouped/lines.rs,186,src,untouched,0,,
-contract/lower/src/grouped/messages.rs,220,src,untouched,0,,
-contract/lower/src/grouped/native.rs,93,src,untouched,0,,
-contract/lower/src/grouped/shadow.rs,191,src,untouched,0,,
-contract/lower/src/grouped/title.rs,86,src,untouched,0,,
-contract/lower/src/grouped/value.rs,176,src,untouched,0,,
-contract/lower/src/row_look.rs,50,src,untouched,0,,
+contract/lower/src/cells.rs,74,src,complete,3,cells.lsrk,Runtime operations 1–3. K walks sections and list edges. The caller supplies expanded attributes.
+contract/lower/src/disabled_look.rs,69,src,complete,3,disabled.lsrk,Runtime operations 6–7. K tracks lexical scope and compares disabled and paint reads.
+contract/lower/src/grouped.rs,1500,src,complete,3,grouped.lsrk rows.lsrk sections.lsrk,"Runtime operations 42–49, 74–86 and accessory. K selects styles, rows and sections. Uses cl_styles_longhands, cl_styles_computed_list and cl_styles_sides. Rust lends class providers, resolves swipe callbacks and materializes syntax."
+contract/lower/src/grouped/actions.rs,135,src,complete,3,actions.lsrk,"Runtime operations 22–28. K selects action marks, links and disclosure ink."
+contract/lower/src/grouped/cell.rs,337,src,complete,3,cell.lsrk column.lsrk,"Runtime operations 29–35 and 72–73. K dispatches text and column walks, decides padding via cl_tags_rows and schedules visits. The caller supplies the callback."
+contract/lower/src/grouped/inputs.rs,86,src,complete,3,inputs.lsrk,"Runtime operations 8–14. K classifies fields, switches and visibility."
+contract/lower/src/grouped/lines.rs,186,src,complete,3,lines.lsrk,"Runtime operations 50–52. K builds line edits, margins and subtitle defaults."
+contract/lower/src/grouped/messages.rs,220,src,complete,3,messages.lsrk,Runtime operations 54–58. K builds diagnostics and validates and folds conditional labels.
+contract/lower/src/grouped/native.rs,93,src,complete,3,native.lsrk,"Runtime operations 15–19. K chooses inset, height and margin edits."
+contract/lower/src/grouped/shadow.rs,191,src,complete,3,shadow.lsrk,Runtime operations 59–71. K partitions card shadows and checks keyframes via cl_styles_fold and the vendored motion parsers.
+contract/lower/src/grouped/title.rs,86,src,complete,3,title.lsrk,Runtime operations 20–21. K chooses title buttons and title face attributes.
+contract/lower/src/grouped/value.rs,176,src,complete,3,value.lsrk,Runtime operations 36–41. K computes growth and boxing and moves sizing rows.
+contract/lower/src/row_look.rs,50,src,complete,3,row_look.lsrk,Runtime operations 4–5. K selects attributes retained in a yielded row.

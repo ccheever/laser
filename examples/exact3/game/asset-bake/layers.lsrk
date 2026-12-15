@@ -1,0 +1,73 @@
+// [frame count, tag count, hitbox present, lift present], then
+// frames (name start/end, duration, cell, size, pivot), tags (name
+// start/end, bounds and direction), optional hitbox and lift payloads.
+fn ab_layer_row(x,y: Slice[u32], xs,ys: Slice[u8], width: u32) -> bool:
+	let n=x[1]-x[0]
+	if n!=y[1]-y[0] or not xs.eq_at(x[0],ys.tail(y[0]).take(n)): return false
+	for j in 2..<width:
+		if x[j]!=y[j]: return false
+	return true
+
+fn ab_compare_track(x,y: Slice[u32], a,b,n,width: u32, edit state: Slice[u32]) -> bool:
+	for i in 0..<n:
+		for j in 0..<width:
+			if x[a+i*width+j]!=y[b+i*width+j]:
+				state[0]=i
+				return false
+	return true
+
+// state[0] is the first disagreeing row. state[1] is the transfer
+// mask for channels supplied by the incoming sheet.
+@export_abi
+pub fn ab_join_layers(x,y: Slice[u32], xs,ys: Slice[u8], edit state: Slice[u32]) -> u32:
+	if x.len<4 or y.len<4 or state.len<2: return 255
+	state[1]=0
+	let n=x[0]
+	if n!=y[0]:
+		state[0]=n
+		if n>y[0]: state[0]=y[0]
+		return 1
+	for i in 0..<n:
+		let p=4+i*8
+		if not ab_layer_row(x:x.tail(p), y:y.tail(p), xs:, ys:, width:8):
+			state[0]=i
+			return 2
+	let tags=4+n*8
+	var common=x[1]
+	if common>y[1]: common=y[1]
+	for i in 0..<common:
+		let p=tags+i*5
+		if not ab_layer_row(x:x.tail(p), y:y.tail(p), xs:, ys:, width:5):
+			state[0]=i
+			return 3
+	if x[1]!=y[1]:
+		state[0]=common
+		return 3
+	let a=tags+5*common
+	if y[2]!=0:
+		if x[2]==0: state[1]=1
+		else if not ab_compare_track(x:, y:, a:, b:a, n:, width:4, edit state:): return 4
+	if y[3]!=0:
+		if x[3]==0: state[1]+=2
+		else if not ab_compare_track(x:, y:, a:a+4*n*x[2], b:a+4*n*y[2], n:, width:1, edit state:): return 5
+	return 0
+
+// Sort a stable list of timeline groups for output. prev maps each
+// incoming layer to its first sheet so the caller can transfer loans
+// and report conflicts in original arrival order.
+@export_abi
+pub fn ab_timelines(names: Slice[u8], ranges: Slice[u32], edit order: Slice[u32], edit tmp: Slice[u32], edit prev: Slice[u32]) -> u32:
+	let n=ranges.len/2
+	if order.len<n or tmp.len<n or prev.len<n: return GA_NONE
+	let _=ab_sort_paths(names:, rows:ranges, count:n, edit order:, edit tmp:)
+	var groups: u32=0
+	var first=GA_NONE
+	for i in 0..<n:
+		let index=order[i]
+		if first==GA_NONE or ab_compare_path(names:, rows:ranges, i:first, j:index)!=0:
+			first=index
+			order[groups]=index
+			groups+=1
+			prev[index]=GA_NONE
+		else: prev[index]=first
+	return groups

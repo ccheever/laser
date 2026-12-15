@@ -36,6 +36,10 @@ def command_cases(run):
         return paths
 
 def test_files():
+    for p in (tree/"apple/tool/tests/canvas").rglob("*.rs"):
+        rel=p.relative_to(tree)
+        assert (workspace/rel).read_bytes()==p.read_bytes(),rel
+        yield str(rel)
     for name in ('session/ios','cli'):
         for p in (tree/name).rglob('*.rs'):
             rel=p.relative_to(tree)
@@ -54,7 +58,9 @@ def trace():
         let mut file=std::fs::OpenOptions::new().create(true).append(true).open(env!("IOS_TRACE")).unwrap();
         std::io::Write::write_all(&mut file,format!("{}\\t'''+m[1]+'''\\n",std::thread::current().name().unwrap_or("-")).as_bytes()).unwrap();
     }'''
-    text,n=re.subn(r'^pub fn (ios_\w+)\(.*?\) -> Result<.*?> \{',hit,body,flags=re.M)
+    # Count completed ABI calls only, after the generated trap check.
+    pattern=r'^pub fn (ios_\w+)\([^\n]+ -> Result<[^\n]+ \{\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;'
+    text,n=re.subn(pattern,hit,body,flags=re.M)
     assert n==body.count('pub fn ios_')>0
     (work/'trace.rs').write_text(text)
     return log
@@ -78,6 +84,8 @@ def cargo_tests(run,report,pkg,log):
     result=dict(zip(['passed','failed','ignored'],map(sum,zip(*[map(int,t) for t in totals]))))
     result.update(exit=p.returncode,trace=dict(sorted(Counter(fn for name,fn in calls).items())),
                   threads=sorted(set(name for name,fn in calls)))
+    result["by_test"]={name:dict(sorted(Counter(fn for thread,fn in calls if name==thread).items()))
+                       for name in result["threads"]}
     if p.returncode or not totals:
         result['failure']=text.replace(str(work),'$WORK')[-4000:]
     report[pkg]=result
@@ -91,6 +99,8 @@ def integrated(run,report):
     run(*binary,cwd=workspace)
     expected=command_cases(run)
     shutil.rmtree(crate/'examples/ios_vectors',ignore_errors=True)
+    from stock import navigation
+    stock=navigation(run,report)
     install(tree,crate)
     # The original uses Scratch::new with absolute /tmp. Leave the test
     # untouched. Run its two refusals separately with a private scratch root.
@@ -108,15 +118,17 @@ def integrated(run,report):
     assert observed==expected,[(a,b) for a,b in zip(expected,observed) if a!=b]
     report['lease_commands']=len(expected)
     report['lease_trace']=dict(Counter(row.split('\t')[-1] for row in log.read_text().splitlines()))
+    assert report["lease_trace"].get("ios_main",0)>=len(expected)
+    assert report["lease_trace"].get("ios_lease_json",0)>0
     ok=cargo_tests(run,report,'exact-session-ios',log)
     cli=cargo_tests(run,report,'exact-cli',log)
     if (target/"debug/exact").exists() and report['exact-cli'].get('passed',0):
         log.write_text('')
         probe=json.loads(run("python3","-B","oracle/cli.py").stdout)
-        probe["trace"]=dict(Counter(row.split('\\t')[-1] for row in log.read_text().splitlines()))
+        probe["trace"]=dict(Counter(row.split('\t')[-1] for row in log.read_text().splitlines()))
         report["cli_probe"]=probe
         if probe['refused'] and probe['trace'].get('ios_setup',0)>0:
             probe.pop('stderr')
             probe.pop('stdout')
         else: cli=False
-    if not (ok and cli): raise RuntimeError('Cargo test failure, see rung3')
+    if not (ok and cli and stock): raise RuntimeError("Cargo test failure, see rung3")

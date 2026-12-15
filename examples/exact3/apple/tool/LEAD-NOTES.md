@@ -15,6 +15,10 @@ in the group's NOTES.md. The coordinator has published base
 under vendor/base against the published snapshots, including copies
 in group directories.
 
+The Update 6 import probe passed all 97 mutable record calls on
+native and Wasm. Import the same frozen types in the caller and callee.
+See PLAN.md for the edit syntax and publication rule.
+
 ## controls
 
 Both hook implementations have a differential replay and a native
@@ -48,7 +52,8 @@ first unknown-name diagnostic. Its layout is in selection/README.md.
 Role and state checks, text styling, paint, appearance and grid flags
 are now in the same archive. Style refusals remain separate. The
 parent and field queries borrow the same site tables as image hits.
-Use at_selection_style_reads for ordered style callbacks and
+Use at_selection_style_visit for callbacks with early success,
+at_selection_style_reads for iteration without a predicate and
 at_selection_fold_env for the combined fold query. The three-word
 cursor and viewport loans are documented in selection/README.md.
 Clock, app source IDs and press cues use the unchanged core-plan
@@ -97,11 +102,74 @@ Both pan cases pass with at_selection_pan_conflict and
 at_selection_gesture_carried_style. Selection now publishes the final
 style, pan and invalid-handle rows in product order.
 
+## windows
+
+Ready on the window handoff in PLAN.md. Use the selection exports for
+style reads, literal values and scroll policy. Route ordering, owner
+flags, source attachment and hook emission can run independently of
+capture. Keep the sharing and admission assertions in the cross-checks.
+
+## swift
+
+Ready on the Swift hook handoff in PLAN.md. Catalogue selection,
+argument order, SDUI and row raster decisions can run independently.
+Use the controls and seed exports now. The sources writer owns the
+two image callback flags and their hook output. Windows owns the
+route specs, session, owner, effect and app fragments. Keep the
+composite call order and release predicates in Swift.
+
+## origin
+
+Ready on the origin handoff in PLAN.md. The envelope and registry calls
+are in selection/README.md. The joined comparison includes all six
+origin registry cases and 13 account-origin tests. Preserve the
+source-range and account failures before any product selection.
+
+## catalogue
+
+The lead took these eight paths in 593d9ccc0. The interface table is in
+catalogue/README.md. The catalogue_inputs writer retains its seven paths
+and the existing discovery and verification handoff.
+
+Ready on the frozen handoff in PLAN.md. The store and host artifact
+selection have independent inputs. Start there or with private directory
+choice. The input provider still owns snapshot discovery and verification.
+Keep those calls distinct from archive publication in the oracle.
+
+The resident compiler lends the private archive, freshness bit and
+AtResidentInputs to prebuilt. The handle retains the observed Cargo
+configuration and the lock through verification or cancellation. See
+the prebuilt handoff in PLAN.md.
+
+For core archive builds return the configured command and adjusted
+arguments, then the raw Cargo output or error. Core selects the archive.
+
+## core
+
+Ready on the AtCoreArchivePlan handoff in PLAN.md. Recipe, admission,
+product suffix, no-std and artifact tests need no device or live package
+resolver. Keep compiler-artifact order and the optional link path intact.
+
+## packages
+
+Core uses the AtPackages calls bit and the at_packages_local_views
+and at_packages_can_reuse answers already named in packages/README.md.
+No new shared type is needed.
+
+## prebuilt
+
+Ready for the independent registry, recipe, Swift flags, commit checks
+and builder lease. Use the selection source and registry exports already
+in the joined archive. PLAN.md fixes the catalogue completion and lock
+lifetime. An isolated test with recorded provider answers covers the
+consumer only. No shared record changed.
+
 ## catalogue_inputs
 
-The 0b618a2e6 merge includes the interface and seven unchanged coverage
-rows. Keep the current declarations. The catalogue group still needs a
-working input slice before it can start.
+Keep the seven paths and existing declarations. The catalogue consumer
+can now start independently on the store and host artifacts. PLAN.md
+defines its AtHostInputs handoff and the loan and release of AtInputs
+and AtSnapshot. Report any missing field before changing a signature.
 
 ## admission
 
@@ -120,6 +188,17 @@ The first hooks.lsrk joined with the four existing groups at 513a16a27.
 The 189-line seed_patches.rs remains partial at rung 1.
 
 ## diagnostics
+
+At 7ed7c602a the revised process and outcome files joined with all
+four other writers. The graph has 235 files and Lean approved 8,218
+of 13,152 sites. No record change is needed. The label fixtures now
+call all six selection stages including the catalogue and theme.
+The join takes whole base JSON before the smaller projections.
+The launcher preserves Cargo's default SDK. The earlier stock and
+overlay Swift results are in merge-collection-update5.json, including
+the typed registry rerun. The aggregate now reflects the revised notes
+for lib.rs and lib_tests.rs.
+
 
 The 513a16a27 retry passed the label checks. The root checker now
 resolves its group directory before invoking Cargo. With the same
@@ -215,6 +294,11 @@ job records, at_failure_class and at_failure_outcome_of. Report any
 missing command or receipt operation in NOTES.md.
 
 ## symbols
+
+The 7ed7c602a joined check again failed in symbols/check.sh with
+“RuntimeError: stale evidence mutations.json”. The installed compiler
+then changed to 335a4d45. Please regenerate the identity-bound evidence
+on 335a4d45 and retain the stale-file check. No record change is needed.
 
 Update at 513a16a27. The previous K hash mismatch is fixed. Both sidecars
 and the source now agree on ead03a714af4d9695d04196bb57d0157a1464910abbffad9a83b2a3d86ca9612.

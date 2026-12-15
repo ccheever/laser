@@ -3,13 +3,22 @@ lib.lsrk	4	<	<=	No 21-byte URI can hold the prefix, authority suffix, separating
 lib.lsrk	10	first or	and	With no slash the remaining path length is zero. An early slash cannot have .documents before it because the suffix would overlap the slash ending content://.
 manifest.lsrk	113	>=	>	An empty interval cannot match either the four-byte true or five-byte false.
 manifest.lsrk	132	id>=s.len or s[id]!=123	false	doc_field refuses missing and scalar identities. A positional array cannot satisfy the final closing-brace and exact identity-end check.
-manifest.lsrk	159	obj>=s.len	false	Each branch already decoded a required field of obj. A missing or out-of-range obj cannot reach this check.
-manifest.lsrk	161	<	<=	The enclosing doc_field succeeded only after consuming the identity value and finding its delimiter. Its inner object ends before the enclosing brace.
-store.lsrk	77	<	<=	doc_scan validated the complete entries array. Its closing bracket always terminates the loop before EOF.
-store.lsrk	80	s[i]!=44	false	The syntax pass has already checked every separator in entries. The closing bracket exits the loop before this test.
+manifest.lsrk	166	obj>=s.len	false	Each branch already decoded a required field of obj. A missing or out-of-range obj cannot reach this check.
+manifest.lsrk	168	<	<=	The enclosing doc_field succeeded only after consuming the identity value and finding its delimiter. Its inner object ends before the enclosing brace.
+store.lsrk	123	<	<=	doc_scan validated the complete entries array. Its closing bracket always terminates the loop before EOF.
+store.lsrk	126	s[i]!=44	false	The syntax pass has already checked every separator in entries. The closing bracket exits the loop before this test.
 stream.lsrk	51	>	>=	At equality the assignment stores the value already in count.
 strings.lsrk	168	<	<=	doc_quote returns at least two bytes for success and a negative code for failure. Zero is unreachable.
-store.lsrk	93	>=	>	The syntax pass validated a complete entries array before iteration. Its closing bracket stops the loop with i strictly inside the input.
-manifest.lsrk	220	>48	>49	doc_unquote has a 48-byte loan. It returns at most 48 or DOC_BAD, greater than both bounds.
+store.lsrk	145	>=	>	The syntax pass validated a complete entries array before iteration. Its closing bracket stops the loop with i strictly inside the input.
+manifest.lsrk	227	>48	>49	doc_unquote has a 48-byte loan. It returns at most 48 or DOC_BAD, greater than both bounds.
 schema.lsrk	134	kind==2	true	Inside kind<4 the following kind==3 and kind<2 branches each overwrite ok before its first use. Only kind 2 keeps the string predicate.
 vendor/base/number.lsrk	324	<=	<	At k = min_k the magnitude is below 1e-324 for binary64 or 1e-46 for binary32. Both are below half the least subnormal. The slow path rounds to the same signed zero.
+manifest.lsrk	97	at>=s.len	false	doc_end returns at when the scan starts at or beyond EOF. The next end<=at check rejects before indexing.
+manifest.lsrk	113	and	or	doc_end is at least at. An invalid end above s.len cannot match an in-bounds literal ending at that offset.
+manifest.lsrk	132	>=	>	The enclosing field lookup returns either a position before its delimiter or DOC_BAD. The input length cannot be the start of a field.
+manifest.lsrk	136	>=	>	A returned identity object has a closing delimiter. Its first non-space byte after the opening brace precedes EOF.
+manifest.lsrk	138	or	and	The field lookup below independently requires a colon following the same label. The enclosing field already has a closing delimiter.
+manifest.lsrk	166	>=	>	Each variant already consumed a required field in obj. A position equal to EOF cannot reach this check.
+store.lsrk	132	or	and	doc_scan_stack proved an entire array with nonempty values. doc_end stops after the current value before its enclosing delimiter.
+store.lsrk	138	>	>=	The extra first iteration can only request a redundant sort. The initialized count word is zero and the first document number is unsigned.
+store.lsrk	152	not ordered	true	Sorting and deduplicating an already strictly increasing list leaves every pair in place.

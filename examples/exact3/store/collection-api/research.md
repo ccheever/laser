@@ -684,3 +684,93 @@ and after each run. The final manifest SHA-256 was
 The check writes evidence under the external target directory. I copied
 the verified result into the working checkout afterward. macOS arm64
 was unavailable for execution.
+
+## Independent audit follow-up on compiler update 5
+
+[observed] The branch fast-forwarded to the audited revision 513a16a27.
+The independent reviewer found no different public result and confirmed
+the file inventory. Its Mac run stopped during native comparison. This
+lane uses Linux x86-64. The newest compiler section and environment
+selected 91ed8193 with the updated Lean checker. The unmodified pinned
+Rust reference remained at fa6a2bcc with rustc 1.100.1.
+
+[observed] The initial control for the open envelope returned Tag for
+01 02 as both Batch and Receipt. For a matching tag without a payload
+it returned Length. With m7 the new open-envelope test fails. The
+first-field duplicate and tie-rounding tests also failed on m4 and m2.
+See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for all eight fault controls
+and the deliberate S1 fallback. A status of survived for the reads
+site on that separate fallback is how the detector observes the missing
+call. The ordinary adapter allows no such result.
+
+[observed] The first wider sweep failed on the following files. The
+previous ASCII-prefix change already had an equivalence record.
+
+```text
+AssertionError: ['forward.lsrk', 'source.lsrk', 'bulk.lsrk', 'codec.lsrk', 'evolution.lsrk', 'generic.lsrk', 'layout.lsrk', 'projection.lsrk', 'session.lsrk', 'storage.lsrk', 'view.lsrk']
+```
+
+The first draft of the new guard tests got two compiler diagnostics.
+Explicit parentheses fixed LSR0010, mixing operator precedence classes.
+LSR0105 reported that take returned Slice where MutSlice was expected.
+To observe a short output without an editable subslice I placed the
+allocation cursor one word too close to the end and moved the writer's
+initial offset one byte past the last fitting start. The rerun verified
+the expected failure and cursor positions. All supplemental checks run
+together under the three arms. Each sampled fault also runs its file's
+guard tests on Wasm.
+
+[observed] The final sweep from the archive sampled two faults per
+eligible file with seed 1. It visited 27 files, of which types.lsrk had
+no candidate. Of the 52 changes, 44 failed execution, five produced
+invalid loop ranges and three were equivalent. The loop diagnostics
+were all `expected exclusive upper bound` in apart, boundary, digest,
+ordered and schema. Equivalent changes select the byte-copy routine
+at 4096 bytes, start UTF-8 validation earlier or change an unused field
+on the temporary record for layout editing. These cases are documented
+in mutation-survivors.tsv. This is a sample. It cannot certify every
+possible mutation of the crate.
+
+[observed] The generated suites and the separate fault scripts ran in
+the lane's output directory before the final clean archive run. The
+archive ran ./check.sh --resume. It regenerated the programs and
+verified hashes of the K, pin and successful logs before using the ten
+suite results. The per-file audit ran concurrently and re-executed
+the Wasm tests on every copy. It reused compiled Wasm binaries only
+for identical joined source, compiler hash and revision, including
+the focused reruns. The stock and substituted clients, generated inputs,
+control programs, supplemental suite, Lean verification and both full
+build profiles run again inside the archive.
+
+[observed] With RUST_TREE, EXACT3_BASE and KPORT unset, ./check.sh k
+passed in the clean archive. Both joined programs matched the full
+run byte for byte. The scalar and wide profiles each matched all
+19,589 vectors on each target. Both Wasm builds also passed 23 exported
+tests. The 1,427 executions across the ten suites and 89 supplemental
+executions passed on all three arms. Repeated module tests count once
+in each suite that compiled them.
+
+[observed] Native64 and wasm32 had the same Lean counts. Each profile
+now contains five more test functions than the previous run. Each
+has 32 more approved sites and nine more residual checks. Both the
+programs and the toolchain changed between runs.
+
+| Profile | Functions | Approved | Residual |
+|---|---:|---:|---:|
+| Scalar | 406 | 2,428 | 2,818 |
+| Wide | 408 | 2,441 | 2,837 |
+
+[observed] The update 5 check passed in a clean archive of 4393450d6.
+Stock and integrated API runs passed 69 tests each. The dependent
+passed 313 with 18 ignored. Each of the four source and sequence
+comparisons matched a million generated inputs. Skipping entire entries
+produced 10 mismatches and 17 client failures. Skipping individual call
+sites produced 25 mismatches and 19 client failures. The S1 copy alone
+showed a mismatch for the shared entry and no effect at the restored
+reads site. All 30 targeted faults and eight reviewer seeds were caught.
+
+[observed] The stack limit was 65,536 KiB. A manifest covering paths,
+regular file modes, content hashes and symlink targets matched across
+all 54,706 archive entries before and after the checks. Its SHA-256 was
+`4bd3340ac5c75699dbac93a2fb6ce9e7625fbef7fc1cd04011dbe6c56a782255`.
+The generated evidence was then copied to the checkout unchanged.

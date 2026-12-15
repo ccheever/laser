@@ -9,6 +9,15 @@ def skip_present(offset):
 
 # Name of positive test, K function, unique replacement.
 SEEDS=[
+    ("odd_chunk","scene_advance","idx%32==0","idx%64==0"),
+    ("walk_range","fresh_walk","if start>edges.len or n>(edges.len-start)/3","if false"),
+    ("exact_write","scene_put","if w.pos>as_u64(dst.len)","if w.pos>=as_u64(dst.len)"),
+    ("plan_suffix","interim_next","as_u64(index)<state[10]","at+5<plan.len"),
+    ("reuse_key","interim_reuse","0..<candidate.len","1..<candidate.len"),
+    ("unwind_prefix","apply_receipt","state[3]=as_u64(live)","state[3]=as_u64(count)"),
+    ("reloan","scene_poll","s[24]=la_graph_bit(j.direct)","s[24]=0"),
+    ("reloan","scene_job","if s.len>=25","if s.len>25"),
+    ("skip_end","receipt_diff_job_step","if i%32==0 and edges[pa+2]!=0 and edges[pa+2]==edges[pb+2]", "if false"),
     ("root_0","constraint_space_root","a.tag==LA_AVAILABLE_DEFINITE","a.tag!=LA_AVAILABLE_DEFINITE"),
     (198,"interim_job_new","live!=node","live==node"),
     (198,"interim_job_new","expected[i]!=space[i]","false"),
@@ -36,7 +45,7 @@ SEEDS=[
     (110,"scene_compare","tag: LA_SCENE_REMOVE","tag: LA_SCENE_INSERT"),
     (113,"scene_compare","tag: LA_SCENE_REPLACE","tag: LA_SCENE_REMOVE"),
     (229,"scene_emit","j.tail==128","j.tail==129"),
-    (115,"receipt_diff_job_step","0..<256","0..<257"),
+    (115,"receipt_diff_job_step","first..<256","first..<257"),
     ("apply","apply_receipt","state[0]!=state[1]","false"),
     ("apply","scene_edit","(pass==0)","(pass==1)"),
     ("apply","scene_edit","records[at+6]=ops[src+6]","records[at+6]=0"),
