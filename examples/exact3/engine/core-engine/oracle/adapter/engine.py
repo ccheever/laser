@@ -87,6 +87,8 @@ def install(package):
                  '    /// A widget can publish', Path('oracle/adapter/enqueue.rs').read_text())
     src = splice(src, '        if self.view.status.in_flight()\n            || self',
                  '    /// Set the display grid', Path('oracle/adapter/measure.rs').read_text())
+    src = splice(src, '    /// Opt-in native button', '    /// Open a session scoped',
+                 Path('oracle/adapter/configure.rs').read_text())
     from . import product
     src = product.install(src, replace, splice)
     src = splice(src, '    fn record_with_arrival(', '\n}\n',

@@ -1,0 +1,178 @@
+// The run scheduler returns transfers, cursors, and requests for host
+// services. Rust supplies retained native handles at those indices.
+fn lb_batch_word(r: Slice[u8],i: u32) -> u32:
+	return r.read_u32_le(i*4)
+
+fn lb_batch_end(at,n,limit: u32) -> u32:
+	if at>=n: return n
+	if n-at<=limit: return n
+	return at+limit
+
+fn lb_batch_shaper_configure(r: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if r.len<36: return false
+	let at=r.read_u32_le(4)
+	let end=lb_batch_end(at:,n: r.read_u32_le(8),limit: 32)
+	if end<at or (r.len-36)/8<end-at: return false
+	var rev=lb_sh_u64(r:,p: 28)
+	if at==0:
+		let env=lb_sh_u64(r:,p: 12)
+		rev=((env<<29)|(env>>35))^lb_sh_u64(r:,p: 20)
+	for i in at..<end:
+		let p=36+8*(i-at)
+		rev=((rev<<7)|(rev>>57))^as_u64(r.read_u32_le(p))^as_u64(r.read_u32_le(p+4))
+	dst[0]=end
+	dst[1]=as_u32(rev)
+	dst[2]=as_u32(rev>>32)
+	return true
+
+fn lb_preparation_reply_receive(held,n: u32,edit dst: Slice[u32]) -> void:
+	var count=held
+	if held<n: count=lb_batch_end(at: held,n:,limit: 32)
+	dst[0]=count
+	if count==n: dst[1]=1
+
+fn lb_batch_shaper_batch(outgoing,pending,answers,posted: u32,edit dst: Slice[u32]) -> bool:
+	dst[0]=posted
+	if outgoing!=0:
+		dst[0]=1
+		return true
+	let n=lb_batch_end(at: 0,n: answers,limit: 32)
+	if n>pending: return false
+	dst[1]=n
+	if n==pending: dst[2]=1
+	return true
+
+fn lb_batch_shaper_deliver(pending,answers: u32,edit dst: Slice[u32]) -> bool:
+	if pending!=answers: return false
+	dst[0]=pending
+	return true
+
+// One answer, failed run, or copy is active at a time. A copy for a
+// different request loses its hold on a normal (non-failure) poll.
+fn lb_batch_decide(r: Slice[u8]) -> u32:
+	let n=r.read_u32_le(4)
+	let kind=r.read_u32_le(8)
+	if r.read_u32_le(24)!=0:
+		if r.read_u32_le(16)!=0: return 6
+		if n>LA_FALLBACK_BYTES_PER_POLL and kind==3: return 5
+		if r.read_u32_le(20)!=0: return 4
+		if kind==2 and r.read_u32_le(12)>4096: return 3
+	if kind==2: return 1
+	if kind==3: return 2
+	return 0
+
+fn lb_batch_copy(r: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	dst[3]=1
+	for i in 0..<3:
+		let n=r.read_u32_le(4+4*i)
+		let at=r.read_u32_le(16+4*i)
+		if at>n: return false
+		let end=lb_batch_end(at:,n:,limit: 4096)
+		dst[i]=end
+		if end!=n: dst[3]=0
+	return true
+
+fn lb_batch_metrics(r: Slice[u8],edit dst: Slice[u32]) -> void:
+	let font=LaFontInstance(index: r.read_u32_le(4),size_bits: r.read_u32_le(8))
+	let m=la_deterministic_shaper_shaper_metrics(shaper: LaDeterministicShaper(em: f32_from_bits(r.read_u32_le(12))),font:)
+	dst[0]=f32_to_bits(m.ascent)
+	dst[1]=f32_to_bits(m.descent)
+	dst[2]=f32_to_bits(m.line_gap)
+	dst[3]=f32_to_bits(m.x_height)
+	dst[4]=f32_to_bits(m.alphabetic_baseline)
+	dst[5]=f32_to_bits(m.ideographic_baseline)
+	dst[6]=f32_to_bits(m.hanging_baseline)
+
+@export_abi
+pub fn lb_batch_dispatch(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len<16 or row.len<8: return false
+	for i in 0..<16: dst[i]=0
+	let op=row.read_u32_le(0)
+	let a=row.read_u32_le(4)
+	if op==5:
+		dst[0]=a
+		return true
+	if row.len<12: return false
+	let b=row.read_u32_le(8)
+	if op==2: return lb_batch_shaper_configure(r: row,edit dst:)
+	if op==3:
+		let _=lb_preparation_reply_receive(held: a,n: b,edit dst:)
+		return true
+	if op==4 and row.len>=20: return lb_batch_shaper_batch(outgoing: a,pending: b,answers: row.read_u32_le(12),posted: row.read_u32_le(16),edit dst:)
+	if op==7 and row.len>=28:
+		dst[0]=lb_batch_decide(r: row)
+		return true
+	if op==9 and row.len>=28: return lb_batch_copy(r: row,edit dst:)
+	if op==10:
+		if a==0:
+			dst[0]=1
+			dst[1]=b
+		return true
+	if op==11 and row.len>=16:
+		let _=lb_batch_metrics(r: row,edit dst:)
+		return true
+	if op==12: return lb_batch_shaper_deliver(pending: a,answers: b,edit dst:)
+	if op==13:
+		// Request a host service or project the default local answer.
+		dst[0]=a
+		dst[1]=b
+		if a!=0 and b>LA_FALLBACK_BYTES_PER_POLL: dst[1]=LA_FALLBACK_BYTES_PER_POLL
+		if a==0:
+			dst[2]=1
+			dst[3]=1
+			dst[4]=1
+		return true
+	if op==14:
+		// Pending shape gate. With preparation, request a batch poll.
+		if a!=0: dst[0]=1+b
+		return true
+	if op==15:
+		// Cancel both queues when an arena owns their holds. Otherwise
+		// the enclosing owner's ordinary drop retires the payloads.
+		if a!=0 or b!=0:
+			dst[0]=1
+			dst[1]=1
+		return true
+	if op==16:
+		dst[0]=f32_to_bits(la_deterministic_shaper_default().em)
+		if a!=0: dst[0]=b
+		return true
+	if op==17:
+		// Identity of the allocation alone cannot establish that the
+		// request borrows the full string. Both pointer and span match.
+		if a!=0 and b!=0: dst[0]=1
+		return true
+	if op==18:
+		// Shape without a reply publishes an empty placeholder only for
+		// the synchronous API. A collecting poll must arrange a post.
+		if a==0: dst[0]=1
+		else if b!=0: dst[1]=1
+		return true
+	return false
+
+// The caller presents either the paragraph or the captured poll window.
+@export_abi
+pub fn lb_batch_text(row,a,b: Slice[u8],origin: u32,edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<36 or dst.len<2: return false
+	dst[0]=0
+	dst[1]=2
+	if row.read_u32_le(4)!=0: return true
+	let n=row.read_u32_le(8)
+	let at=row.read_u32_le(16)
+	if n!=row.read_u32_le(12) or lb_sh_u64(r: row,p: 20)!=lb_sh_u64(r: row,p: 28):
+		dst[1]=1
+		return true
+	let end=lb_batch_end(at:,n:,limit: 65536)
+	if end<origin or end-origin>a.len or end-origin>b.len or at<origin: return false
+	for i in at..<end:
+		if a[i-origin]!=b[i-origin]:
+			dst[1]=1
+			return true
+	if end<n:
+		dst[0]=end
+		dst[1]=0
+	return true

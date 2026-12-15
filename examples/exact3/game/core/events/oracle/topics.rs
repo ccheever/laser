@@ -107,6 +107,36 @@ fn logical_contacts() {
     use ContactSlot::*;
     use PointerPhase::*;
     let mut a = Anchors::default();
+    let step = |a: &mut Anchors, i: usize, pl: u8, view: u32, slot: ContactSlot, phase: PointerPhase, owned: bool| {
+        let p = Pointer {
+            position: [i as i32, -5],
+            view_size: [64, 9],
+            view,
+            phase,
+            ray: (i % 2 == 0).then_some(Ray {
+                origin: [1, -1, 0],
+                direction: [0, 0, i32::MIN],
+            }),
+        };
+        let before = wire(a);
+        let seen = a.admit(Player(pl), slot, p, owned);
+        let after = wire(a);
+        let anchor = a.slot_anchor(Player(pl), view, slot);
+        assert_eq!(Anchors::read(&mut Reader::new(&after)).unwrap(), *a);
+        println!(
+            "SLOT {} {} {} {} {} {} {} {} {} {}",
+            crate::hex(&before),
+            crate::hex(&data::encode(&p)),
+            pl,
+            slot as u32,
+            owned,
+            seen,
+            crate::hex(&after),
+            view,
+            anchor.is_some(),
+            anchor.unwrap_or_default()[0]
+        );
+    };
     for (i, (pl, view, slot, phase, owned)) in [
         (2, 1, Second, Move, true),
         (2, 1, Second, Down, false),
@@ -123,38 +153,42 @@ fn logical_contacts() {
     .into_iter()
     .enumerate()
     {
-        let p = Pointer {
-            position: [i as i32, -5],
-            view_size: [64, 9],
-            view,
-            phase,
-            ray: (i % 2 == 0).then_some(Ray {
-                origin: [1, -1, 0],
-                direction: [0, 0, i32::MIN],
-            }),
-        };
-        let before = wire(&a);
-        let seen = a.admit(Player(pl), slot, p, owned);
-        let after = wire(&a);
-        let anchor = a.slot_anchor(Player(pl), view, slot);
-        assert_eq!(Anchors::read(&mut Reader::new(&after)).unwrap(), a);
-        println!(
-            "SLOT {} {} {} {} {} {} {} {} {} {}",
-            crate::hex(&before),
-            crate::hex(&data::encode(&p)),
-            pl,
-            slot as u32,
-            owned,
-            seen,
-            crate::hex(&after),
-            view,
-            anchor.is_some(),
-            anchor.unwrap_or_default()[0]
-        );
+        step(&mut a, i, pl, view, slot, phase, owned);
+    }
+    // Keys of different players must not collide for views of 2^31 and
+    // above, and the bytes of every primary anchor follow each slot edit.
+    for (i, (pl, view, slot, phase, owned)) in [
+        (0, 0x8000_0000, First, Down, true),
+        (1, 0, First, Down, false),
+        (0, u32::MAX, Second, Down, true),
+        (1, 0, First, Move, true),
+        (0, 0x8000_0000, First, Up, true),
+        // Same view and slot for two players.
+        (5, 9, First, Down, true),
+        (6, 9, First, Down, false),
+        (5, 9, First, Move, true),
+        (6, 9, First, Up, true),
+        (5, 9, First, Cancel, true),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        step(&mut a, 20 + i, pl, view, slot, phase, owned);
+    }
+    let crossed = wire(&a);
+    anchor(&crossed);
+    for (pl, view, slot) in [(1, 0, First), (0, u32::MAX, Second)] {
+        step(&mut a, 30, pl, view, slot, PointerPhase::Cancel, true);
     }
     a.primary.push(ContactAnchor(Player(1), 5, [42, -9]));
+    a.primary.push(ContactAnchor(Player(3), 6, [-1, 7]));
+    // With primary anchors present: insert, update and release the only slot.
+    for (i, phase) in [Down, Move, Up].into_iter().enumerate() {
+        step(&mut a, 40 + i, 4, 9, Second, phase, i != 1);
+    }
+    a.primary.pop();
     let mut encoded = wire(&a);
-    println!("ANCHOR {} true", hex(&encoded));
+    anchor(&encoded);
     let mut extended = encoded.clone();
     extended.extend_from_slice(&0u32.to_le_bytes());
     let restored = Anchors::read(&mut Reader::new(&extended)).unwrap();
@@ -175,12 +209,61 @@ fn logical_contacts() {
         (21 + 39 + 1, 0),
         (21 + 24 + 5, 9),
         (21 + 1, 2),
+        // The owned byte of each held contact is a Data bool.
+        (21 + 38, 2),
+        (21 + 39 + 38, 255),
+        (21 + 39 + 38, 1),
     ] {
         let mut v = encoded.clone();
         v[index] = value;
-        let ok = Anchors::read(&mut Reader::new(&v)).is_ok();
-        println!("ANCHOR {} {ok}", hex(&v));
+        anchor(&v);
     }
+    // Two held contacts of different players whose views differ by 2^31,
+    // in both orders.
+    let mut b = Anchors::default();
+    for (pl, view) in [(0u8, 0x8000_0000u32), (1, 0)] {
+        let p = Pointer { position: [1, 2], view_size: [3, 4], view, phase: Down, ray: None };
+        b.admit(Player(pl), First, p, true);
+    }
+    let ordered = wire(&b);
+    anchor(&ordered);
+    let mut trailing = ordered.clone();
+    trailing.push(0);
+    anchor(&trailing);
+    let mut swapped = ordered[..8].to_vec();
+    swapped.extend_from_slice(&ordered[8 + 39..]);
+    swapped.extend_from_slice(&ordered[8..8 + 39]);
+    anchor(&swapped);
+}
+
+// Rust's answer for one anchors section: the canonical acceptance, or the
+// K status class and offset of its refusal (offset unchecked for a tag).
+fn anchor(v: &[u8]) {
+    let mut reader = Reader::new(v);
+    let result = Anchors::read(&mut reader).and_then(|a| reader.finish().map(|_| a));
+    let (code, at) = match &result {
+        Ok(_) => (0, 0),
+        Err(DecodeError::End { at }) => (1, *at as u32),
+        Err(DecodeError::Invalid { at, what }) => (
+            match *what {
+                "a length within the bytes" | "a count within the bytes" => 2,
+                "UTF-8" => 3,
+                "a bool" => 4,
+                "the end of the value" => 8,
+                "held contact slots must be unique, ordered and down" => 10,
+                other => panic!("{other}"),
+            },
+            *at as u32,
+        ),
+        Err(e @ DecodeError::UnknownVariant { tag, .. }) => {
+            let bytes = tag.to_le_bytes();
+            let slot = exact_game_core::data::decode::<ContactSlot>(&bytes).err();
+            let phase = exact_game_core::data::decode::<PointerPhase>(&bytes).err();
+            (if slot.as_ref() == Some(e) { 5 } else if phase.as_ref() == Some(e) { 6 } else { panic!("{e:?}") }, u32::MAX)
+        }
+        Err(e) => panic!("{e:?}"),
+    };
+    println!("ANCHOR {} {} {code} {at}", hex(v), result.is_ok());
 }
 
 #[test]

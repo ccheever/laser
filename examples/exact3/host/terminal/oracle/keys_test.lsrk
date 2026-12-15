@@ -9,7 +9,7 @@ fn term_check_key(spec: Slice[u8],tag: u32,chord: Slice[u8]) -> bool:
 		if tag==2: return term_equal(a: chord,b: b"Escape")
 		return term_equal(a: spec,b: chord)
 	let n=term_keys_key_chord(key: tag,text: spec,edit dst: buf.as_mut_slice())
-	return n==chord.len and buf.as_slice().eq_at(0,chord)
+	return n==chord.len and term_match(s: buf.as_slice(),at: 0,word: chord)
 
 fn term_check_decode(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],expect,flush: bool,answer: Slice[u8],pending,interaction: bool) -> bool:
 	facets fuel
@@ -37,9 +37,9 @@ fn term_check_decode(edit st: Slice[u32],edit paste: Slice[u8],bytes: Slice[u8],
 			pos+=1
 			var buf: FixedArray[u8,64]=fixed_new()
 			var count: u32=0
-			if event==0x82000010: count=term_keys_mod_chord(key: event,base: b"F3",edit dst: buf.as_mut_slice())
+			if (event&0xffffff)==16 and (event>>31)==1: count=term_keys_mod_chord(key: event,base: b"F3",edit dst: buf.as_mut_slice())
 			if event==0x84000001: count=term_keys_mod_chord(key: event,base: b"Enter",edit dst: buf.as_mut_slice())
-			if (event>>24)==0x85: count=term_keys_mod_chord(key: event,base: b"",edit dst: buf.as_mut_slice())
+			if (event&0x81000000)==0x81000000: count=term_keys_mod_chord(key: event,base: b"",edit dst: buf.as_mut_slice())
 			if event==0x8e000006: count=term_keys_mod_chord(key: event,base: b"ArrowUp",edit dst: buf.as_mut_slice())
 			if count!=n: return false
 			for j in 0..<n:
@@ -79,3 +79,33 @@ pub fn test_term_decoder_partial() -> bool:
 	if as_u32(b)!=0x84000001 or st[13]!=2: return false
 	let c=term_keys_decoder_feed(edit st: st.as_mut_slice(),edit paste: buf.as_mut_slice(),bytes: b"\x1b\x0d",start: 0)
 	return as_u32(c)==0x84000001 and st[13]==2
+
+// A short loan distinguishes an attempted write from a cap rejection.
+// The generated Rust differential also supplies the entire 1 MiB buffer.
+pub fn test_term_paste_capacity() -> bool:
+	facets fuel
+	var st: FixedArray[u32,23]=fixed_new()
+	var paste: FixedArray[u8,4]=fixed_new()
+	st[1]=1
+	st[16]=1048572
+	if term_keys_print(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),c: 0x1f642)!=0xffffffff: return false
+	st[16]=1048573
+	if term_keys_print(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),c: 0x1f642)!=0: return false
+	st[16]=1048575
+	if term_keys_print(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),c: 97)!=0xffffffff: return false
+	st[16]=1048576
+	if term_keys_print(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),c: 97)!=0: return false
+	st[16]=0
+	if term_keys_print(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),c: 0x1f642)!=0: return false
+	return st[16]==4 and paste.as_slice().eq_at(0,b"\xf0\x9f\x99\x82")
+
+pub fn test_term_window_bounds() -> bool:
+	facets fuel
+	var st: FixedArray[u32,23]=fixed_new()
+	var paste: FixedArray[u8,4]=fixed_new()
+	if term_keys_window(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),bytes: b"a",start: 1,stop: 0)!=0xffffffff: return false
+	if term_keys_window(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),bytes: b"a",start: 0,stop: 2)!=0xffffffff: return false
+	let mid=term_keys_window(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),bytes: b"\xc3\xa9",start: 0,stop: 1)
+	if mid!=4294967296: return false
+	let end=term_keys_decoder_feed(edit st: st.as_mut_slice(),edit paste: paste.as_mut_slice(),bytes: b"\xc3\xa9",start: 1)
+	return (end>>32)==2 and as_u32(end)==0x10000e9

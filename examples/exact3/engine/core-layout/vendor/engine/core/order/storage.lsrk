@@ -148,3 +148,51 @@ fn core_order_drop(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edi
 	var walk=core_order_release_start(edit t:, edit stack: stack.as_mut_slice())
 	while walk.top>0:
 		let done=core_order_release_step(edit store:, edit nodes:, links:, edit rows:, edit stack: stack.as_mut_slice(), edit walk:)
+
+// Capture before preparing a candidate. Once its release walk has
+// finished, only free slots may lie beyond these two high water marks.
+record CoreOrderReservation:
+	nodes: u32
+	rows: u32
+
+fn core_order_reserved(nodes: Arena[CoreDirNode], rows: Arena[CoreOrderEntry]) -> CoreOrderReservation:
+	return CoreOrderReservation(nodes: nodes.len, rows: rows.len)
+
+// Refuse without changes if another published version is still using
+// the suffix. Filter the two free lists before returning the pages.
+fn core_order_rewind(mark: CoreOrderReservation, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry]) -> bool:
+	facets no_gc, fuel
+	if mark.nodes>nodes.len or mark.rows>rows.len or mark.rows%CORE_ORDER_STRIDE!=0: return false
+	if mark.nodes==nodes.len and mark.rows==rows.len: return true
+	let n=nodes.len
+	for i in mark.nodes..<n:
+		if nodes.at(i).refs!=0: return false
+	var offset=store.free
+	var returned: u32=0
+	while offset!=CORE_NO_SLOT:
+		if offset>=mark.rows: returned+=CORE_ORDER_STRIDE
+		offset=rows.at(offset).logical
+	if returned!=rows.len-mark.rows: return false
+	offset=store.free
+	store.free=CORE_NO_SLOT
+	while offset!=CORE_NO_SLOT:
+		let next=rows.at(offset).logical
+		if offset<mark.rows:
+			rows[offset]=CoreOrderEntry(target: 0, logical: store.free, rendered: 0)
+			store.free=offset
+		offset=next
+	var id=store.pool.free
+	var pool=CoreDirectoryStore(free: 0, available: 0)
+	while id!=0:
+		let next=nodes.at(id-1).next
+		if id<=mark.nodes:
+			let put=core_dir_recycle(edit store: pool, edit nodes:, id:)
+		id=next
+	store.pool=pool
+	while rows.len>mark.rows:
+		rows.pop()
+	while links.len>mark.nodes*16:
+		links.pop()
+	while nodes.len>mark.nodes:
+		nodes.pop()
+	return true

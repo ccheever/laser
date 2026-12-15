@@ -7,15 +7,17 @@ op=${MUTANT%.lsrk}
 case "$op" in
     lens|pixels|audit|around)
         grep "^$op " oracle/vectors > "$d/vectors"
+        if [[ $op == audit ]]; then grep "^overflow " oracle/vectors >> "$d/vectors"; fi
         {
             cat "$PRELUDE" "$MUTANT"
             sed -n "/^fn gc_views_replay_${op}(/,/^$/p" oracle/replay.lsrk
             if [[ $op == audit ]]; then sed -n '/^fn gc_views_replay_findings(/,/^$/p' oracle/replay.lsrk; fi
+            if [[ $op == audit ]]; then sed -n '/^fn gc_views_replay_overflow(/,/^$/p' oracle/replay.lsrk; fi
             if [[ $op == around ]]; then sed -n '/^pub fn test_gc_views_around_/,/^$/p' oracle/replay.lsrk; fi
         } > "$d/test.lsrk"
         ;;
     *)
-        grep -Ev '^(around|pixels|audit|lens|batch|rollback|install|boundary|future|branch|rewind|edited|chase|ids) ' oracle/vectors > "$d/vectors"
+        grep -Ev '^(around|pixels|audit|overflow|lens|batch|rollback|install|boundary|future|branch|rewind|edited|chase|ids) ' oracle/vectors > "$d/vectors"
         {
             cat "$PRELUDE"
             while IFS= read -r part; do

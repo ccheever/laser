@@ -36,7 +36,9 @@ needed to run `./check.sh build`.
 
 All multibyte integers in the exchange buffers are little endian. A string
 is a u32 byte length and that many bytes. A ledger is a sequence of
-string and u64 pairs in Rust BTreeMap order. The projection is the
+string and u64 pairs in strictly increasing Rust BTreeMap key order. K
+rejects duplicates, reversed keys, invalid UTF-8 and truncated records
+even for recorded limits that no measured group uses. The projection is the
 contents of the AtLedger entries list. AtLedgerEntry.name resolves to the
 job-local byte offset and the row carries the length. For textual fields
 the bytes are UTF-8. Raw symbols and OS paths can contain any bytes.
@@ -83,13 +85,19 @@ The default check takes RUST_TREE from the environment or the lane copy.
 The harness uses scratch workspaces under CARGO_TARGET_DIR. Its source
 tree, captured vectors and K modules can be audited separately.
 
+On macOS the native test linker cannot read the arm64e.x1 architecture
+in SDK 27 stubs. The replay uses the lead's AT_SDKROOT when set. Otherwise
+it looks for a locally installed SDK 26 in the Command Line Tools receipt.
+The choice applies only to the native replay and is recorded in evidence.
+The regular toolchain SDK still applies to the Rust test workspace.
+
 | Command | Scope |
 | --- | --- |
 | `./check.sh` | Regenerate Rust answers in scratch, compare committed vectors and the Unicode table, run native and Wasm replays, generated differential cases, adapter bypasses and directed mutations. Write evidence.json with matching separate audit summaries. |
 | `./check.sh replay` | Replay committed vectors in the three test arms without the Rust tree. |
 | `./check.sh mutate` | Run kmutate per production file, check each survivor against mutation-survivors.tsv and write mutations.json. |
 | `./check.sh join` | Assemble the current groups in lead order, normalize indentation only in scratch and verify the library with Lean. |
-| `./check.sh integrate` | Run the wider library baseline, install the adapter only in scratch, rerun the ledger and library and run a real dependent. Writes integration.json and propagates failures. |
+| `./check.sh integrate` | Run the wider library baseline, install the adapter only in scratch, rerun the ledger, four integration targets and the library, then run a real dependent. Writes integration.json and propagates failures. |
 | `./check.sh all` | Run the default, joined, automatic mutation and integration checks together. The known Swift ceiling failure yields a nonzero exit. |
 | `./check.sh bench` | Time seven alternating process pairs for the 54-name corpus and record wall time and peak process RSS in bench.json. |
 

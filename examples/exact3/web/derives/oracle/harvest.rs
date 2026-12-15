@@ -36,6 +36,7 @@ fn main() {
             }
         }
     }
+    if !bench { leaf_cases(); }
     if bench {
         println!("derive-runtime,10000 calls per arm,ns,Rust,K");
         for i in 0..9 {
