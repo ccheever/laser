@@ -270,3 +270,21 @@ Restoring the decimal, layout and radix fragments as in NOTES.md
 cleared the errors. The corrected scratch build passed all seven
 steps on compiler 2f0700f0, with 4,246 approved and 4,251 residual
 sites at verification. See [join-probe-synced.json](join-probe-synced.json).
+
+## Final evidence at 2f0700f0
+
+The native release archive had 592 approved and 963 residual Lean
+sites. Standalone verification passed. Rust 1.100.1 reproduced all
+3,358 expected results on the committed inputs. The 463 main tests
+and then the 467 extended tests passed on optimized native, forced
+checks with sanitizers, Pilot and wasm32. The extended wasm build
+had 1,924 approved and 1,056 residual sites. The named tests refused
+26 main faults and seven additional faults. All 108 exact edits
+were refused after a 467/467 wasm control.
+
+The stock and adapter outcomes were identical by test name. Each had
+457 passes and one census failure in exact-core-plan, 35 passes and
+17 ignored in exact-core-cost. Both census files had the same digest
+as the first trial. The two Cargo exits were 101. The group check
+returned 1 for integration alone. The original fixture ledger and
+all Rust assertions remain unchanged.
