@@ -1,0 +1,46 @@
+fn g2_sprite_same(s: Slice[u8], start: u32, row: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<18:
+		if row[i]!=g2_w(s:, i: start+i): return false
+	return true
+
+fn g2_check_sprite(s: Slice[u8]) -> bool:
+	facets fuel
+	var region: FixedArray[u32, 7]=fixed_new()
+	for i in 0..<7: region[i]=g2_w(s:, i:)
+	var row: FixedArray[u32, 18]=fixed_new()
+	if not g2_sprite(region: region.as_slice(), x: 0x80000000, y: 0x40f00000, edit row: row.as_mut_slice()): return false
+	if not g2_sprite_same(s:, start: 0, row: row.as_slice()): return false
+	var v: FixedArray[u32, 2]=fixed_new()
+	v[0]=0xabcdefff
+	if not g2_sprite_set(field: 8, value: v.as_slice().take(1), edit row: row.as_mut_slice()): return false
+	if not g2_sprite_same(s:, start: 18, row: row.as_slice()): return false
+	let widths=b"\x02\x01\x01\x02\x01\x02\x02"
+	var at: u32=43
+	for j in 0..<7:
+		let n=as_u32(widths[j])
+		for i in 0..<n: v[i]=g2_w(s:, i: at+i)
+		if not g2_sprite_set(field: j+1, value: v.as_slice().take(n), edit row: row.as_mut_slice()): return false
+		at=at+n
+	if not g2_sprite_same(s:, start: 36, row: row.as_slice()): return false
+	for i in 0..<7: region[i]=g2_w(s:, i: 54+i)
+	if not g2_sprite_set(field: 0, value: region.as_slice(), edit row: row.as_mut_slice()): return false
+	v[0]=0
+	v[1]=0
+	if not g2_sprite_set(field: 4, value: v.as_slice(), edit row: row.as_mut_slice()): return false
+	return g2_sprite_same(s:, start: 54, row: row.as_slice())
+
+@export_abi
+pub fn test_g2_sprite_bounds() -> bool:
+	if g2_single_grid()!=0x100000001 or g2_dimensions(w: 7, h: 11)!=0xb00000007: return false
+	var a: FixedArray[u32, 18]=fixed_new()
+	var b: FixedArray[u32, 7]=fixed_new()
+	if g2_sprite(region: b.as_slice().take(6), x: 0, y: 0, edit row: a.as_mut_slice()): return false
+	if g2_sprite(region: b.as_slice(), x: 0, y: 0, edit row: a.as_mut_slice().take_mut(17)): return false
+	if g2_sprite_set(field: 9, value: b.as_slice(), edit row: a.as_mut_slice()): return false
+	if g2_sprite_set(field: 8, value: b.as_slice(), edit row: a.as_mut_slice()): return false
+	if g2_sprite_set(field: 0, value: b.as_slice(), edit row: a.as_mut_slice().take_mut(17)): return false
+	if g2_sprite_set(field: 1, value: b.as_slice().take(1), edit row: a.as_mut_slice()): return false
+	b[0]=4
+	if g2_sprite(region: b.as_slice(), x: 0, y: 0, edit row: a.as_mut_slice()): return false
+	return not g2_sprite_set(field: 0, value: b.as_slice(), edit row: a.as_mut_slice())

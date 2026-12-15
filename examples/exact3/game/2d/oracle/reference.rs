@@ -53,6 +53,7 @@ fn main() {
     particles::install_cases();
     layers::predicate_cases();
     examples();
+    sprite_cases();
     report::checks();
     generations();
     view_cases();
@@ -620,5 +621,71 @@ fn examples() {
             );
             row("packet", &w);
         }
+    }
+}
+
+fn sprite_cases() {
+    use exact_game_render_core::Filter;
+    let size = Vec2::new(-0.0, 7.5);
+    let handle = Picture(0xaffeffff_13572468);
+    for sprite in [
+        Sprite::cell(0xffff, size),
+        Sprite::rect(13, 17, 19, 21, size),
+        Sprite::in_layer(Filter::Linear, 55, [23, 27, 29, 31], size),
+        Sprite::of(handle),
+    ] {
+        let words = |s: &Sprite| {
+            let mut v = match s.region {
+                Region::Cell(i) => [0, i.into(), 0, 0, 0, 0, 0],
+                Region::Rect {
+                    x,
+                    y,
+                    width,
+                    height,
+                } => [1, x, y, width, height, 0, 0],
+                Region::Layer {
+                    filter,
+                    layer,
+                    rect: [a, b, c, d],
+                } => [2, (filter == Filter::Linear) as u32, layer, a, b, c, d],
+                Region::Picture {
+                    picture: Picture(p),
+                    frame,
+                } => [3, p as u32, (p >> 32) as u32, frame, 0, 0, 0],
+            }
+            .to_vec();
+            let (kind, key) = match s.order {
+                Order::Key(i) => (1, i as u32),
+                Order::Y => (0, 0),
+            };
+            v.extend([
+                s.size.x.to_bits(),
+                s.size.y.to_bits(),
+                u32::from_le_bytes(s.tint),
+                s.layer as u32,
+                kind,
+                key,
+                s.blend as u32,
+                s.pivot.x.to_bits(),
+                s.pivot.y.to_bits(),
+                s.flip[0] as u32,
+                s.flip[1] as u32,
+            ]);
+            v
+        };
+        let mut v = words(&sprite);
+        let framed = sprite.frame(0xabcdefff);
+        v.extend(words(&framed));
+        let edited = framed
+            .size(Vec2::new(1.0, -0.0))
+            .tint([1, 2, 3, 4])
+            .layer(-2048)
+            .order(Order::Key(-8))
+            .blend(Blend::Add)
+            .pivot(Vec2::new(7.5, 1.0))
+            .flip([false, true]);
+        v.extend(words(&edited));
+        v.extend(words(&edited.region(Region::Cell(1)).order(Order::Y)));
+        row("sprite", &v);
     }
 }
