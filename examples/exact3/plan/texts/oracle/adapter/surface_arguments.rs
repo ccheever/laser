@@ -8,6 +8,17 @@ use std::collections::BTreeMap;
 
 // CONST_AND_VIEW
 
+impl Undeclared {
+    /// Borrow the slot selected by K without copying either string.
+    pub fn surface(&self) -> &str {
+        let (tag, slots) = match self {
+            Self::Name { surface, argument } => (1, [argument.as_str(), surface.as_str()]),
+            Self::Arity { surface, .. } => (0, [surface.as_str(), ""]),
+        };
+        slots[call(22, &[tag])[0] as usize]
+    }
+}
+
 /// Parse packed product records.
 pub fn declared(bytes: &[u8]) -> Result<BTreeMap<String, Vec<String>>, String> {
     let v = call(20, bytes);

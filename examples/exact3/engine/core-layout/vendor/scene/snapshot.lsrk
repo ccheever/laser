@@ -1,0 +1,175 @@
+fn scene_header(b: Slice[u8], d: SceneDelta, held: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if b.read_u32_le(24)!=61: return 1
+	let revision=scene_held_version(held)
+	if revision==0 and not d.whole: return 2
+	if revision!=0:
+		if b.read_u32_le(0)!=held[2] or b.read_u32_le(4)!=held[3] or b.read_u32_le(28)!=held[4]: return 3
+	if not d.whole and scene_wide(b:, i: 16)!=revision: return 4
+	if scene_wide(b:, i: 8)<=revision: return 4
+	if d.whole and d.removals!=d.children: return 5
+	var i=d.removals
+	while i<d.children:
+		let table=b.read_u32_le(i)
+		if table>18: return 6
+		if table>1: return 26
+		i+=12
+	return 0
+
+fn scene_generations(b: Slice[u8], d: SceneDelta, held: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i=d.removals
+	while i<d.children:
+		if b.read_u32_le(i)==0:
+			let id=b.read_u32_le(i+4)
+			let at=scene_item(rows: held, id:)
+			if at==0 or held[at+1]!=b.read_u32_le(i+8): return 10
+			if scene_removed(b:, d:, table: 0, id:, stop: i): return 10
+		i+=12
+	let nodes=d.nodes
+	for j in 0..<nodes:
+		let pos=56+20*j
+		let id=b.read_u32_le(pos)
+		let old=scene_item(rows: held, id:)
+		if old!=0:
+			let generation=b.read_u32_le(pos+4)
+			let removed=scene_removed(b:, d:, table: 0, id:, stop: d.children)
+			if generation<held[old+1] or (removed and generation==held[old+1]): return 11
+			if generation>held[old+1] and not removed and not d.whole: return 12
+	return 0
+
+fn scene_unchanged(b: Slice[u8], d: SceneDelta, id: u32) -> bool:
+	facets no_gc, fuel
+	if d.whole: return false
+	if scene_removed(b:, d:, table: 0, id:, stop: d.children): return false
+	return scene_packet_row(b:, start: 56, stop: d.removals, stride: 20, id:)==0
+
+fn scene_stage_nodes(b: Slice[u8], d: SceneDelta, held: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let cap=rows.len/8-1
+	if d.nodes>cap: return 25
+	let nodes=d.nodes
+	for j in 0..<nodes:
+		let p=8+j*8
+		let at=56+j*20
+		let id=b.read_u32_le(at)
+		if scene_packet_row(b:, start: 56, stop: at, stride: 20, id:)!=0: return 13
+		rows[p]=id
+		rows[p+1]=b.read_u32_le(at+4)
+		rows[p+2]=b.read_u32_le(at+8)
+	var count=d.nodes
+	let n=held[5]
+	for j in 0..<n:
+		let old=8+j*8
+		if scene_unchanged(b:, d:, id: held[old]):
+			if count>=cap: return 25
+			let p=8+count*8
+			for k in 0..<3:
+				rows[p+k]=held[old+k]
+			count+=1
+	rows[5]=count
+	return 0
+
+fn scene_list(b: Slice[u8], d: SceneDelta, start, count, id, parent, has: u32, edit link: SceneListing) -> unit:
+	facets no_gc, fuel
+	for j in 0..<count:
+		if b.read_u32_le(d.children+4*(start+j))==id:
+			link.parent=parent
+			link.order=j
+			link.has_parent=has
+			if link.count<2: link.count+=1
+
+fn scene_parent(b: Slice[u8], d: SceneDelta, held: Slice[u32], edit rows: Slice[u32], j: u32) -> u32:
+	facets no_gc, fuel
+	let p=8+j*8
+	let id=rows[p]
+	let old=scene_item(rows: held, id:)
+	var link=SceneListing(parent: 0, has_parent: 0, order: 0, count: 0)
+	if old!=0 and held[old+5]!=0 and scene_unchanged(b:, d:, id: held[old+3]):
+		link.parent=held[old+3]
+		link.order=held[old+4]
+		link.has_parent=1
+		link.count=1
+	let _=scene_list(b:, d:, start: 0, count: d.roots, id:, parent: 0, has: 0, edit link:)
+	let nodes=d.nodes
+	for k in 0..<nodes:
+		let at=56+k*20
+		let _=scene_list(b:, d:, start: b.read_u32_le(at+12), count: b.read_u32_le(at+16), id:, parent: b.read_u32_le(at), has: 1, edit link:)
+	if link.count>1: return 14
+	if link.count==0: return 16
+	if j>=d.nodes and (held[old+5]!=link.has_parent or held[old+3]!=link.parent): return 15
+	rows[p+3]=link.parent
+	rows[p+4]=link.order
+	rows[p+5]=link.has_parent
+	return 0
+
+fn scene_validate_tree(b: Slice[u8], d: SceneDelta, held: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=rows[5]
+	var first: u32=4294967295
+	var refusal: u32=0
+	for j in 0..<count:
+		let err=scene_parent(b:, d:, held:, edit rows:, j:)
+		let id=rows[8+j*8]
+		if err!=0 and id<=first:
+			first=id
+			refusal=err
+	let lists=d.nodes+1
+	for j in 0..<lists:
+		var start: u32=0
+		var size=d.roots
+		if j!=0:
+			let at=56+(j-1)*20
+			start=b.read_u32_le(at+12)
+			size=b.read_u32_le(at+16)
+		for k in 0..<size:
+			let id=b.read_u32_le(d.children+4*(start+k))
+			if id<=first and scene_item(rows:, id:)==0:
+				refusal=17
+				first=id
+	let n=held[5]
+	for j in 0..<n:
+		let p=8+j*8
+		if held[p+5]!=0 and held[p]<=first and scene_unchanged(b:, d:, id: held[p+3]):
+			if scene_item(rows:, id: held[p])==0:
+				first=held[p]
+				refusal=17
+	if refusal!=0: return refusal
+	for j in 0..<count:
+		var p=8+j*8
+		var steps: u32=0
+		while rows[p+5]!=0:
+			if steps>=count: return 18
+			p=scene_item(rows:, id: rows[p+3])
+			if p==0: return 17
+			steps+=1
+	return 0
+
+// On success the two output spans become the new held pair. All failure
+// paths discard both staging spans. A short loan is retryable (25).
+@export_abi
+fn scene_apply(b: Slice[u8], held: Slice[u32], old_text: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if held.len<8 or held[5]>(held.len-8)/8 or rows.len<8: return 25
+	var d=SceneDelta(whole: false, roots: 0, nodes: 0, removals: 0, children: 0, texts: 0, arena: 0)
+	var err=scene_ranges(b:, edit d:)
+	if err!=0: return err
+	err=scene_header(b:, d:, held:)
+	if err!=0: return err
+	err=scene_delta_rows(b:, d:)
+	if err!=0: return err
+	err=scene_generations(b:, d:, held:)
+	if err!=0: return err
+	err=scene_stage_nodes(b:, d:, held:, edit rows:)
+	if err!=0: return err
+	err=scene_validate_tree(b:, d:, held:, edit rows:)
+	if err!=0: return err
+	err=scene_stage_text(b:, d:, held:, old_text:, edit rows:, edit dst:)
+	if err!=0: return err
+	rows[0]=b.read_u32_le(8)
+	rows[1]=b.read_u32_le(12)
+	rows[2]=b.read_u32_le(0)
+	rows[3]=b.read_u32_le(4)
+	rows[4]=b.read_u32_le(28)
+	rows[7]=d.roots
+	return 0

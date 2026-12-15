@@ -1,0 +1,28 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "rung1": {
+    "commands": [
+      "laser verify leaf.lsrk --lean --json",
+      "laser build leaf.lsrk --release --lean"
+    ],
+    "targets": {
+      "native64": {
+        "approved": 1128,
+        "total": 1793,
+        "residual": 665
+      },
+      "wasm32": {
+        "approved": 1128,
+        "total": 1793,
+        "residual": 665
+      }
+    }
+  },
+  "differential": {
+    "command": "laser test leaf_tests.lsrk --target=native64",
+    "vectors": 204,
+    "log": "3-arm parity test leaf_tests.lsrk 7/7 passed (Native -O3 == ASan/UBSan == Pilot) in 4611.84 ms\n"
+  }
+}

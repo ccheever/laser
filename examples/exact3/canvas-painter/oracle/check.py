@@ -80,7 +80,7 @@ for i,(src,dst) in enumerate(seeds):
     assert solid.count(src)==1
     test('seed'+str(i),solid.replace(src,dst)+tests,True)
 e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
-import harvest, replay, integrate
+import harvest, replay, integrate, limits
 run("rustc","oracle/scenes.rs",*flags,"-o",s/"scenes")
 os.environ['CP_TRACE']=str(s/'scenes.bin')
 (s/'scenes.bin').unlink(missing_ok=True)
@@ -96,10 +96,16 @@ e["rung2"]["callbacks"]=sum(t.count("if not cp_replay(") for t in tests)
 private=re.split(r'(?=pub fn test_cp_)',Path('oracle/private.lsrk').read_text())[1:]
 test('private',engine+'\n'.join(private))
 e["rung2"]["private"]=len(private)
-e["rung2"]["mutations"]+=replay.mutations(engine,tests+private,test)
+limit_digest=hashlib.sha256(gzip.decompress(Path('oracle/limits.gz').read_bytes())).hexdigest()
+groups=limits.replay()
+test('boundary',engine+Path('oracle/limits.lsrk').read_text()+''.join(groups))
+e["rung2"]["boundary_groups"]=len(groups)
+e["rung2"]["mutations"]+=replay.mutations(engine,tests+private+groups,test)
 integrate.integration(s,r,run,e)
 harvest.harvest(s,r,run,e)
 assert vectors==e["trace"]["sha256"], "Rust vectors changed. Inspect the differences and re-run."
+limits.probe(s,r,run,e)
+assert limit_digest==e["boundaries"]["sha256"], "Rust boundary vectors changed"
 link=s/'link'
 link.mkdir(exist_ok=True)
 host=re.search(r"host: (.*)",run("rustc","-vV")).group(1)
@@ -115,6 +121,7 @@ for name in ['solid','engine']:
     e['wasm_'+name]=result
     if p.returncode:
         result['output']=p.stderr[:600]
+        print('wasm32',name,'failed',p.stderr[:150])
         assert name=='engine' and 'LaserArena' in p.stderr,p.stderr
     if name=='solid':
         run('node','oracle/wasm.js')

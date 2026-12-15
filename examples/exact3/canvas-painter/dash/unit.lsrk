@@ -4,7 +4,8 @@ owner DashUnit:
 	gaps: Arena[u32]=arena_new(0)
 	total: u32=0
 	state: u32=0
-	words: Arena[u32]=arena_new(0)
+	credit: u64=0
+	words: Arena[u64]=arena_new(0)
 	ready: u32=0
 
 	fn accept(src: Slice[u64]) -> u32:
@@ -14,25 +15,26 @@ owner DashUnit:
 		state=status+1
 		return status
 
-	fn cut(src: Slice[u32],flags: u32,params: Slice[u64],edit trace: Slice[u64]) -> u32:
+	fn cut(q: Slice[u64],edit trace: Slice[u64]) -> u32:
 		facets no_gc, fuel
 		if state!=3: return 3
 		ready=0
 		while words.len>0:
 			words.pop()
-		let status=dash_cut(gaps:,total:,src:,flags:,params:,edit trace:,edit result: words)
-		if status==0: ready=1
+		let status=dash_cut(gaps:,total:,q:,edit trace:,edit result: words)
+		if status==0:
+			credit=trace[0]
+			ready=1
 		return status
 
 	fn size() -> u32:
 		if ready==0: return 0
-		return words.len
+		return words.len+2
 
-	fn read(edit dst: Slice[u32]) -> bool:
+	fn read(edit dst: Slice[u64]) -> bool:
 		facets no_gc, fuel
-		if ready==0 or dst.len<words.len: return false
-		for i in 0..<words.len:
-			dst[i]=words.at(i)
+		if ready==0: return false
+		if not dash_publish(words:,credit:,edit dst:): return false
 		ready=0
 		while words.len>0:
 			words.pop()

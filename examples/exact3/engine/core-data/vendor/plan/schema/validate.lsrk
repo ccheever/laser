@@ -1,0 +1,226 @@
+// Error numbers name the first rejected group. No descriptors are published
+// until every reference and every default has passed.
+fn plan_schema_at(s: Slice[u8], p: u32, tag: u8) -> bool:
+	facets no_gc
+	return p<s.len and s[p]==tag
+
+fn plan_schema_bool(s: Slice[u8], ends: Slice[u32], obj: u32, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let p=plan_schema_get(s:, ends:, obj:, key:)
+	return p==s.len or s[p]==116 or s[p]==102
+
+fn plan_schema_named(s: Slice[u8], ends: Slice[u32], arr: u32, strings: bool) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_at(s:, p: arr, tag: 91): return false
+	var p=arr+1
+	while p<ends[arr]-1:
+		var name=p
+		if not strings: name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		if not plan_schema_at(s:, p: name, tag: 34): return false
+		var q=arr+1
+		while q<p:
+			var prev=q
+			if not strings: prev=plan_schema_get(s:, ends:, obj: q, key: b"name")
+			if plan_schema_same(s:, ends:, a: prev, b: name): return false
+			q=ends[q]+1
+		p=ends[p]+1
+	return true
+
+fn plan_schema_ref(s: Slice[u8], ends: Slice[u32], p: u32, op: bool) -> bool:
+	facets no_gc, fuel
+	let tag=plan_schema_kind(s:, ends:, p:)
+	if tag==0 or tag>13 or (op and tag>7): return false
+	if tag<6 or tag>9: return true
+	let a=plan_schema_target(s:, ends:, p:)
+	let text=s.tail(a).take(ends[p]-a-1)
+	var arr=plan_schema_list(s:, ends:, key: b"tables")
+	if tag==6:
+		if op and base_compare(a: text, b: b"Stdlib")==0: return true
+		arr=plan_schema_list(s:, ends:, key: b"enums")
+	return plan_schema_lookup(s:, ends:, arr:, name: text)!=4294967295
+
+fn plan_schema_fields(s: Slice[u8], ends: Slice[u32], fields: u32, header: bool) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_named(s:, ends:, arr: fields, strings: false): return false
+	var p=fields+1
+	while p<ends[fields]-1:
+		let c=plan_schema_get(s:, ends:, obj: p, key: b"codec")
+		if header:
+			let kind=plan_schema_kind(s:, ends:, p: c)
+			if kind!=14 and (kind!=8 or not plan_schema_ref(s:, ends:, p: c, op: false)): return false
+		else if not plan_schema_ref(s:, ends:, p: c, op: false):
+			return false
+		p=ends[p]+1
+	return true
+
+fn plan_schema_tables(s: Slice[u8], ends: Slice[u32], tables: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_named(s:, ends:, arr: tables, strings: false): return false
+	if plan_schema_count(s:, ends:, arr: tables)>128: return false
+	var p=tables+1
+	var extension=false
+	var omit=false
+	var nodes=false
+	var bindings=false
+	while p<ends[tables]-1:
+		let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		let fields=plan_schema_get(s:, ends:, obj: p, key: b"fields")
+		if not plan_schema_fields(s:, ends:, fields:, header: false): return false
+		let n=plan_schema_count(s:, ends:, arr: fields)
+		if n==0 or n>64: return false
+		if plan_schema_is(s:, p: name, text: b"bindings"): bindings=true
+		if plan_schema_is(s:, p: name, text: b"nodes"): nodes=true
+		if not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension"): return false
+		if not plan_schema_bool(s:, ends:, obj: p, key: b"component_extension"): return false
+		if not plan_schema_bool(s:, ends:, obj: p, key: b"component_frames_extension"): return false
+		if not plan_schema_bool(s:, ends:, obj: p, key: b"paginated_extension"): return false
+		if not plan_schema_bool(s:, ends:, obj: p, key: b"omit_empty_tail"): return false
+		let ext=plan_schema_flag(s:, ends:, obj: p, key: b"format_extension")
+		let comp=plan_schema_flag(s:, ends:, obj: p, key: b"component_extension")
+		let frames=plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension")
+		let pages=plan_schema_flag(s:, ends:, obj: p, key: b"paginated_extension")
+		if (extension or omit) and not ext: return false
+		if ext and not extension and not plan_schema_is(s:, p: name, text: b"list_maxima"): return false
+		if (comp or pages)!=extension or (comp and pages) or (frames and not comp): return false
+		omit=plan_schema_flag(s:, ends:, obj: p, key: b"omit_empty_tail")
+		if omit and ext: return false
+		extension=ext
+		p=ends[p]+1
+	return extension and nodes and bindings
+
+fn plan_schema_ops(s: Slice[u8], ends: Slice[u32], ops, tables: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_named(s:, ends:, arr: ops, strings: false): return false
+	if plan_schema_count(s:, ends:, arr: ops)>255: return false
+	var p=ops+1
+	var extension=false
+	while p<ends[ops]-1:
+		let ext=plan_schema_get(s:, ends:, obj: p, key: b"format_extension")
+		if ext==s.len or s[ext]==110:
+			if extension: return false
+		else:
+			if s[ext]!=34: return false
+			let idx=plan_schema_lookup(s:, ends:, arr: tables, name: s.tail(ext+1).take(ends[ext]-ext-2))
+			let table=plan_schema_nth(s:, ends:, arr: tables, i: idx)
+			if not plan_schema_flag(s:, ends:, obj: table, key: b"format_extension"): return false
+			extension=true
+		let args=plan_schema_get(s:, ends:, obj: p, key: b"operands")
+		if not plan_schema_at(s:, p: args, tag: 91): return false
+		var a=args+1
+		while a<ends[args]-1:
+			if not plan_schema_ref(s:, ends:, p: a, op: true): return false
+			a=ends[a]+1
+		p=ends[p]+1
+	return true
+
+fn plan_schema_uint(s: Slice[u8], start, stop: u32) -> u64:
+	facets no_gc
+	var a=start
+	if a<stop and s[a]==43: a+=1
+	if a>=stop: return 4294967296
+	var n: u64=0
+	for j in a..<stop:
+		if s[j]<48 or s[j]>57: return 4294967296
+		n=n*10+(as_u64(s[j])-48)
+		if n>4294967295: return 4294967296
+	return n
+
+fn plan_schema_choice(s: Slice[u8], a, b: u32, last: bool) -> bool:
+	facets no_gc, fuel
+	if b-a>4 and s[a]==92 and s[a+1]==34 and s[b-2]==92 and s[b-1]==34:
+		let stop=b-2
+		for j in a+2..<stop:
+			if s[j]==34: return false
+		return true
+	if not last: return false
+	var i=a
+	while b-i>=3:
+		if s[i]==46 and s[i+1]==46 and s[i+2]==61:
+			let x=plan_schema_uint(s:, start: a, stop: i)
+			let y=plan_schema_uint(s:, start: i+3, stop: b)
+			return x<=y and y<=4294967295
+		i+=1
+	return false
+
+fn plan_schema_type(s: Slice[u8], ends: Slice[u32], p: u32, param: bool) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_at(s:, p:, tag: 34): return false
+	if plan_schema_is(s:, p:, text: b"number"): return true
+	if plan_schema_is(s:, p:, text: b"string"): return true
+	if plan_schema_is(s:, p:, text: b"bool"): return true
+	if plan_schema_is(s:, p:, text: b"any"): return true
+	if plan_schema_is(s:, p:, text: b"Router"): return true
+	if plan_schema_is(s:, p:, text: b"Entry"): return true
+	if plan_schema_is(s:, p:, text: b"Geometry"): return true
+	if plan_schema_is(s:, p:, text: b"SharedFiles"): return true
+	if plan_schema_is(s:, p:, text: b"list<Router>"): return true
+	if plan_schema_is(s:, p:, text: b"list<Entry>"): return true
+	if plan_schema_is(s:, p:, text: b"list<string>"): return true
+	if plan_schema_is(s:, p:, text: b"list<number>"): return true
+	if plan_schema_is(s:, p:, text: b"option<string>"): return true
+	if plan_schema_is(s:, p:, text: b"option<number>"): return true
+	if not param: return false
+	if plan_schema_is(s:, p:, text: b"number | string"): return true
+	var a=p+1
+	var i=a
+	let end=ends[p]-1
+	while end-i>=3:
+		if s[i]==32 and s[i+1]==124 and s[i+2]==32:
+			if not plan_schema_choice(s:, a:, b: i, last: false): return false
+			i+=3
+			a=i
+		else:
+			i+=1
+	return plan_schema_choice(s:, a:, b: end, last: true)
+
+fn plan_schema_std(s: Slice[u8], ends: Slice[u32], std: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_named(s:, ends:, arr: std, strings: false): return false
+	if plan_schema_count(s:, ends:, arr: std)>255: return false
+	var p=std+1
+	while p<ends[std]-1:
+		if not plan_schema_bool(s:, ends:, obj: p, key: b"locale"): return false
+		let params=plan_schema_get(s:, ends:, obj: p, key: b"params")
+		let defaults=plan_schema_get(s:, ends:, obj: p, key: b"optional")
+		let ret=plan_schema_get(s:, ends:, obj: p, key: b"returns")
+		if not plan_schema_type(s:, ends:, p: ret, param: false): return false
+		if not plan_schema_at(s:, p: params, tag: 91): return false
+		if defaults<s.len and s[defaults]!=91: return false
+		let n=plan_schema_count(s:, ends:, arr: params)
+		let d=plan_schema_count(s:, ends:, arr: defaults)
+		if d>n: return false
+		for j in 0..<n:
+			let a=plan_schema_nth(s:, ends:, arr: params, i: j)
+			if not plan_schema_type(s:, ends:, p: a, param: true): return false
+			if j>=n-d:
+				let def=plan_schema_nth(s:, ends:, arr: defaults, i: j-(n-d))
+				if plan_schema_is(s:, p: def, text: b"Number.MAX_VALUE"):
+					if not plan_schema_is(s:, p: a, text: b"number"): return false
+				else if plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22"):
+					if s[a+1]!=92 or s[a+2]!=34: return false
+				else:
+					return false
+		p=ends[p]+1
+	return true
+
+fn plan_schema_validate(s: Slice[u8], ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let version=plan_schema_list(s:, ends:, key: b"formatVersion")
+	if version==s.len or ends[version]!=version+1 or s[version]!=55: return 3
+	let enums=plan_schema_list(s:, ends:, key: b"enums")
+	if not plan_schema_at(s:, p: enums, tag: 123): return 4
+	let tables=plan_schema_list(s:, ends:, key: b"tables")
+	if not plan_schema_tables(s:, ends:, tables:): return 5
+	let header=plan_schema_list(s:, ends:, key: b"header")
+	if header!=s.len and not plan_schema_fields(s:, ends:, fields: header, header: true): return 6
+	var p=enums+1
+	while p<ends[enums]-1:
+		let arr=ends[p]+1
+		let count=plan_schema_count(s:, ends:, arr:)
+		if count==0 or count>255 or not plan_schema_named(s:, ends:, arr:, strings: true): return 7
+		p=ends[arr]+1
+	let ops=plan_schema_list(s:, ends:, key: b"opcodes")
+	if not plan_schema_ops(s:, ends:, ops:, tables:): return 8
+	let std=plan_schema_list(s:, ends:, key: b"stdlib")
+	if not plan_schema_std(s:, ends:, std:): return 9
+	return 0

@@ -105,8 +105,10 @@ impl PostcardBlobProvider {
         assert!(intl_breakdown(&self.bytes, &self.index, &mut seen, &mut rows).unwrap());
         rows.chunks_exact(2)
             .map(|r| {
+                let mut hex = [0; 8];
+                assert_eq!(intl_hash_text((r[0] >> 32) as u32, &mut hex).unwrap(), 8);
                 (
-                    format!("{:08x}", r[0] >> 32),
+                    String::from_utf8(hex.into()).unwrap(),
                     r[0] as u32 as usize,
                     r[1] as usize,
                 )

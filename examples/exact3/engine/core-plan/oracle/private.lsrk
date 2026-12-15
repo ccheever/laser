@@ -1,0 +1,28 @@
+// States unreachable through a finite replay and invalid wire messages.
+pub fn test_cp_private() -> bool:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var saved=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var ranges: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	if cp_index_allocate(edit s:, edit nodes:, n: 1073741825): return false
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0x7ff0000000000000)!=1: return false
+	if nodes.len!=0: return false
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=0: return false
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=6: return false
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"\xff", front: true)!=8: return false
+	ends[0]=2
+	if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: b"x", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if s.length!=0 or bytes.len!=0: return false
+	s.epoch=0xffffffffffffffff
+	if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 21, key: b"", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=7: return false
+	if s.epoch!=CP_UNUSED: return false
+	s.generation=0xfffffffffffffffe
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"x", front: false)!=0: return false
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"y", front: false)!=7: return false
+	if cp_size_index_invalidate_row(edit s:, edit nodes:, bytes:, edit undo:, key: b"x", edit msg: msg.as_mut_slice())!=7: return false
+	return s.length==1 and s.generation==CP_UNUSED and bytes.len==1

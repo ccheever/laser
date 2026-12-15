@@ -1,0 +1,234 @@
+// Slot i holds a prefix ending at i, baseline and single-item data for
+// track i, and the head and tail of group i (0 is the flexible group).
+record GdSzSlot:
+	intrinsic: u32
+	full: u32
+	flex: u32
+	unfixed: u32
+	fixed: i64
+	first: u32
+	last: u32
+	single: u32
+	item: u32
+	ascent: i32
+	descent: i32
+
+fn gd_sz_slot(intrinsic, full, flex, unfixed: u32, fixed: i64) -> GdSzSlot:
+	return GdSzSlot(intrinsic:, full:, flex:, unfixed:, fixed:, first: GD_SZ_NIL, last: GD_SZ_NIL, single: GD_SZ_NIL, item: GD_SZ_NIL, ascent: LU_MIN, descent: LU_MIN)
+
+fn gd_axis_sizing_intrinsic_or_flexible(slots: Arena[GdSzSlot], span: GdRange) -> bool:
+	let a=slots[span.start]
+	let b=slots[span.end]
+	return a.intrinsic!=b.intrinsic or a.flex!=b.flex
+
+fn gd_axis_sizing_contribution_need(slots: Arena[GdSzSlot], span: GdRange) -> u32:
+	let a=slots[span.start]
+	let b=slots[span.end]
+	if a.intrinsic==b.intrinsic: return GD_SZ_NONE
+	if a.full==b.full: return GD_SZ_MIN_ONLY
+	return GD_SZ_FULL
+
+fn gd_sz_collapsed() -> GdTrack:
+	return GdTrack(min_tag: 0, min_raw: 0, min_weight_lo: 0, min_weight_hi: 0, max_tag: 0, max_raw: 0, max_weight_lo: 0, max_weight_hi: 0, base: 0, has_limit: 1, limit: 0, start: 0, collapsed: 1, fr_frozen: 0, growing_limit_group: 0)
+
+record GdSzInput:
+	track: GdTrack
+	cyclic: bool
+	delta: i64
+	refused: bool
+	refusal: u32
+
+fn gd_sz_progress(tag, payload: u32) -> GdProgress:
+	return GdProgress(tag:, payload:)
+
+fn gd_sz_initialize(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slots: Arena[GdSzSlot], input: GdSzInput) -> GdProgress:
+	facets no_gc, fuel
+	if slots.len==0:
+		if not slots.push(gd_sz_slot(intrinsic: 0, full: 0, flex: 0, unfixed: 0, fixed: 0)): return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+	let i=s.index
+	let p=slots[i]
+	var a=s.axis
+	if i==a.count:
+		s.index=0
+		s.phase=GD_SZ_COLLECT
+		if p.intrinsic==0: s.phase=GD_SZ_SUMMARIZE
+		return gd_sz_progress(tag: 1, payload: 0)
+	let line=s.first+as_i64(i)
+	s.covered=s.covered+input.delta
+	if input.refused: return gd_sz_progress(tag: 0, payload: input.refusal)
+	var t=input.track
+	if s.covered==0 and a.has_fit!=0 and line>=a.fit_start and line<a.fit_end:
+		t=gd_sz_collapsed()
+	else:
+		s.active=s.active+1
+		if input.cyclic: a.cyclic_percentages=1
+	s.axis=a
+	var next=gd_sz_slot(intrinsic: p.intrinsic, full: p.full, flex: p.flex, unfixed: p.unfixed, fixed: p.fixed)
+	let min=t.min_tag
+	let max=t.max_tag
+	let fixed=max==0 or (s.definite and max==5)
+	if min!=0 or not fixed:
+		next.intrinsic=p.intrinsic+1
+		if not (s.definite and min==1 and (max==0 or max==5)): next.full=p.full+1
+	if max==5:
+		next.flex=p.flex+1
+		s.flexible=true
+	if max==0: next.fixed=p.fixed+as_i64(gd_sz_limit(t))
+	else: next.unfixed=p.unfixed+1
+	if min==1: s.flags=s.flags|1
+	if min==2: s.flags=s.flags|2
+	if min==3: s.flags=s.flags|4
+	if max==2: s.flags=s.flags|8
+	if max==1 or max==3 or max==4: s.flags=s.flags|16
+	if not slots.push(next): return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+	if not tracks.push(t): return gd_sz_progress(tag: 0, payload: GD_SZ_NIL)
+	s.index=i+1
+	return gd_sz_progress(tag: 1, payload: 0)
+
+record GdSzNode:
+	span: GdRange
+	value: GdContribution
+	prev: u32
+	next: u32
+
+fn gd_sz_merge(edit items: Arena[GdSzNode], at: u32, c: GdContribution) -> bool:
+	var item=items[at]
+	var d=item.value
+	d.minimum=gd_sz_max(a: d.minimum, b: c.minimum)
+	d.authored_minimum=gd_sz_max(a: d.authored_minimum, b: c.authored_minimum)
+	d.explicit_minimum=gd_sz_max(a: d.explicit_minimum, b: c.explicit_minimum)
+	d.min_content=gd_sz_max(a: d.min_content, b: c.min_content)
+	d.max_content=gd_sz_max(a: d.max_content, b: c.max_content)
+	item.value=d
+	items[at]=item
+	return true
+
+fn gd_sz_capped(c: GdContribution, value: i32) -> i32:
+	var v=value
+	if c.has_fixed_max!=0: v=gd_sz_min(a: v, b: c.fixed_max)
+	return gd_sz_max(a: v, b: c.minimum)
+
+fn gd_axis_sizing_contribution(edit s: GdSzState, edit slots: Arena[GdSzSlot], edit items: Arena[GdSzNode], edit baselines: Arena[GdSzNode], edit flexes: Arena[GdSzFlexItem], span: GdRange, contribution: GdContribution) -> bool:
+	facets no_gc, fuel
+	if span.end>=slots.len or span.start>=span.end: return false
+	var c=contribution
+	var start=slots[span.start]
+	if c.has_baseline!=0:
+		if c.last==0: start.ascent=gd_sz_max(a: start.ascent, b: c.baseline_min)
+		else: start.descent=gd_sz_max(a: start.descent, b: c.baseline_min)
+		slots[span.start]=start
+		return baselines.push(GdSzNode(span:, value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL))
+	let a=s.axis
+	let end=slots[span.end]
+	let flexible=start.flex!=end.flex
+	let len=span.end-span.start
+	if c.cap_automatic_minimum!=0 and start.unfixed==end.unfixed:
+		c.has_fixed_max=1
+		c.fixed_max=lu_narrow(end.fixed-start.fixed+gd_sz_gaps(gap: a.gap, n: len))
+		c.minimum=gd_sz_max(a: gd_sz_min(a: c.minimum, b: c.fixed_max), b: c.authored_minimum)
+	if flexible and not s.min_content and not s.definite:
+		if len==1 and start.item!=GD_SZ_NIL:
+			var old=flexes[start.item]
+			old.target=gd_sz_max(a: old.target, b: c.max_content)
+			flexes[start.item]=old
+		else:
+			if len==1: start.item=flexes.len
+			if not flexes.push(GdSzFlexItem(span:, target: c.max_content)): return false
+	if len==1:
+		if not flexible and not s.definite:
+			c.minimum=gd_sz_capped(c:, value: c.min_content)
+			c.has_fixed_max=1
+			c.fixed_max=0
+		if start.single!=GD_SZ_NIL: return gd_sz_merge(edit items:, at: start.single, c:)
+		start.single=items.len
+		slots[span.start]=start
+	else:
+		if flexible: s.has_span=true
+	var key=len
+	if flexible: key=0
+	// Read after updating the single slot. The group may occupy that row.
+	var group=slots[key]
+	if not flexible and len>1 and a.count>4096:
+		var at=group.last
+		for i in 0..<4:
+			if at==GD_SZ_NIL: break
+			let recent=items[at]
+			let r=recent.span
+			if r.start==span.start and r.end==span.end: return gd_sz_merge(edit items:, at:, c:)
+			at=recent.prev
+	let index=items.len
+	if not items.push(GdSzNode(span:, value: c, prev: group.last, next: GD_SZ_NIL)): return false
+	if group.last==GD_SZ_NIL: group.first=index
+	else:
+		var tail=items[group.last]
+		tail.next=index
+		items[group.last]=tail
+	group.last=index
+	slots[key]=group
+	return true
+
+fn gd_sz_baseline(edit s: GdSzState, edit slots: Arena[GdSzSlot], edit items: Arena[GdSzNode], edit baselines: Arena[GdSzNode], edit flexes: Arena[GdSzFlexItem]) -> bool:
+	facets no_gc, fuel
+	if baselines.len==0:
+		s.phase=GD_SZ_BEGIN
+		return true
+	let index=baselines.len-1
+	let b=baselines[index]
+	baselines.pop()
+	let span=b.span
+	let start=span.start
+	let slot=slots[start]
+	var c=b.value
+	c.has_baseline=0
+	var shared=slot.ascent
+	if c.last!=0: shared=slot.descent
+	let shim=lu_sub(a: shared, b: c.baseline_min)
+	if c.specified_size!=0 or c.cap_automatic_minimum!=0:
+		c.minimum=lu_add(a: c.minimum, b: shim)
+		c.authored_minimum=lu_add(a: c.authored_minimum, b: shim)
+		c.explicit_minimum=lu_add(a: c.explicit_minimum, b: shim)
+	c.min_content=lu_add(a: c.min_content, b: shim)
+	c.max_content=lu_add(a: c.max_content, b: lu_sub(a: shared, b: c.baseline_max))
+	return gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start:, end: start+1), contribution: c)
+
+fn gd_sz_stage_active(s: GdSzState) -> bool:
+	let f=s.flags
+	let key=s.key
+	if s.stage==0: return (f&1)!=0 or (key!=1 and (f&6)!=0)
+	if s.stage==1: return (f&6)!=0
+	if s.stage==2: return key>1 and not s.definite and not s.min_content and (f&5)!=0
+	if s.stage==3: return (f&4)!=0
+	if s.stage==4: return key!=0 and ((f&8)!=0 or (key>1 and (f&16)!=0))
+	return key!=0 and (f&16)!=0
+
+fn gd_sz_advance(edit s: GdSzState, slots: Arena[GdSzSlot], stage: u32) -> bool:
+	facets no_gc, fuel
+	s.stage=stage
+	while s.stage<6:
+		if gd_sz_stage_active(s):
+			let group=slots[s.key]
+			s.node=group.first
+			s.phase=GD_SZ_INTRINSIC
+			return true
+		s.stage=s.stage+1
+	s.phase=GD_SZ_BEGIN
+	return true
+
+fn gd_sz_begin(edit s: GdSzState, slots: Arena[GdSzSlot]) -> bool:
+	facets no_gc, fuel
+	var k=s.key
+	if s.serial!=0:
+		if k==0: k=GD_SZ_NIL
+		else: k=k+1
+	while k!=GD_SZ_NIL:
+		if k==slots.len: k=0
+		let group=slots[k]
+		if group.first!=GD_SZ_NIL:
+			s.serial=s.serial+1
+			s.key=k
+			return gd_sz_advance(edit s:, slots:, stage: 0)
+		if k==0: break
+		k=k+1
+	s.index=0
+	s.phase=GD_SZ_SUMMARIZE
+	return true

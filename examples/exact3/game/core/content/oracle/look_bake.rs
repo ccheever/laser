@@ -1,0 +1,27 @@
+
+pub fn harvest() {
+    macro_rules! game {
+        ($m:ident) => {{
+            let mut sim=Sim::new::<$m::Picture>((),1,Identity::default()).unwrap();
+            sim.present(&Settings::default());
+            let v=sim.looks().instances::<$m::Drawn>().next().unwrap().1.0;
+            let desc=$m::Listed::bake().unwrap().description();
+            println!("bake {desc} {v}");
+        }}
+    }
+    game!(first);
+    game!(second);
+    let b=Finalized::bake().unwrap().description();
+    let base=authoring::describe::<Undeclared,()>().unwrap();
+    let finalized=authoring::describe::<AssetGame,Finalized>().unwrap();
+    super::describe(&finalized);
+    println!("asset {b} {} {} {}",finalized.digest(),base.digest(),super::hex(&finalized.export()));
+    let mut sim=Sim::new::<Undeclared>((),1,Identity::default()).unwrap();
+    let mut rows=LookRows::default();
+    rows.set("clear",Extra{value:17});
+    rows.set("written",Extra{value:29});
+    sim.lend_look_rows(std::rc::Rc::new(rows));
+    sim.present(&Settings::default());
+    let refused=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||sim.present(&Settings{dark:true,..Default::default()}))).unwrap_err();
+    println!("undeclared {}",refused.downcast_ref::<data::refusal::Fragment>().unwrap().data.code);
+}

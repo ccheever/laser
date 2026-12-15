@@ -187,3 +187,10 @@ fn plan_value_some(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValu
 	var one: Arena[PlanValue]=arena_new(0)
 	if not one.push(child): return plan_values_bad()
 	return plan_items_from(edit slots:, edit cells:, src: one, start: 0, len: 1, kind: 5, borrow: true)
+
+// Public capacity is a logical child count. It does not depend on how
+// either backend rounds a raw arena's allocation.
+fn plan_values_list_limit(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], src: Arena[PlanValue], remaining: u32) -> PlanValue:
+	facets no_gc, fuel
+	if src.len>remaining: return plan_values_bad()
+	return plan_value_list(edit slots:, edit cells:, src:)

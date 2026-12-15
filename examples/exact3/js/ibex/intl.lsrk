@@ -1,0 +1,23 @@
+@export_abi
+pub fn ibx_style(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_compare(a: s, b: b"full")==0: return 1
+	if base_compare(a: s, b: b"long")==0: return 2
+	if base_compare(a: s, b: b"medium")==0: return 3
+	if base_compare(a: s, b: b"short")==0: return 4
+	return 0
+
+@export_abi
+pub fn ibx_currency(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=3: return false
+	for i in 0..<3:
+		let lower=s[i]|32
+		if lower<97 or lower>122: return false
+	return true
+
+@export_abi
+pub fn ibx_fraction(bits: u64) -> u32:
+	let value=f64_from_bits(bits)
+	if not (value>=0.0 and value<=21.0): return 256
+	return as_u32(f64_to_i64_sat(value))

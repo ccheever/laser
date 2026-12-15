@@ -25,15 +25,24 @@
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/replay.lsrk",
-      "exit": 0
+      "exit": 0,
+      "passed": 1,
+      "total": 1,
+      "mutation": false
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/seed0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/seed1.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER build $LANE_ROOT/scratch/portable.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/painter.wasm",
@@ -49,83 +58,199 @@
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geometry.lsrk",
-      "exit": 0
+      "exit": 0,
+      "passed": 384,
+      "total": 384,
+      "mutation": false
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed1.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed2.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed3.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed4.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed5.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed6.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed7.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed8.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed9.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed10.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed11.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed12.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed13.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed14.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed15.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed16.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed17.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/geom_seed18.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed19.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed20.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed21.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed22.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed23.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed24.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed25.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed26.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "rustc --edition=2024 -O oracle/exgl.rs --extern exact_gpu_painter=$LANE_ROOT/scratch/stock-target/release/libexact_gpu_painter.rlib -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $LANE_ROOT/scratch/exgl_oracle",
@@ -149,31 +274,52 @@
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/test_exgl.lsrk",
-      "exit": 0
+      "exit": 0,
+      "passed": 318,
+      "total": 318,
+      "mutation": false
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/exgl_seed0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 316,
+      "total": 318,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/exgl_seed1.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 222,
+      "total": 318,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/exgl_seed2.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 55,
+      "total": 318,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/exgl_seed3.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 225,
+      "total": 318,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/exgl_seed4.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 267,
+      "total": 318,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/exgl_seed5.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 267,
+      "total": 318,
+      "mutation": true
     },
     {
       "command": "$LASER build $LANE_ROOT/scratch/exgl.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/exgl.wasm",
@@ -205,114 +351,339 @@
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_test.lsrk",
-      "exit": 0
+      "exit": 0,
+      "passed": 511,
+      "total": 511,
+      "mutation": false
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 160,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed1.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 160,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed2.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 159,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed3.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 129,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed4.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 160,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed5.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 160,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed6.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 157,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed7.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 157,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed8.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 154,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed9.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 158,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed10.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 159,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed11.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 158,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed12.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 160,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed13.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 154,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed14.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 158,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed15.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 159,
+      "total": 161,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed16.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 12,
+      "total": 15,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed17.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 12,
+      "total": 15,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed18.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 14,
+      "total": 15,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed19.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 12,
+      "total": 15,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed20.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 11,
+      "total": 15,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed21.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 7,
+      "total": 15,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed22.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 10,
+      "total": 15,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed23.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 39,
+      "total": 60,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/engine_seed24.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 48,
+      "total": 60,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed25.lsrk",
+      "exit": 1,
+      "passed": 180,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed26.lsrk",
+      "exit": 1,
+      "passed": 194,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed27.lsrk",
+      "exit": 1,
+      "passed": 197,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed28.lsrk",
+      "exit": 1,
+      "passed": 186,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed29.lsrk",
+      "exit": 1,
+      "passed": 197,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed30.lsrk",
+      "exit": 1,
+      "passed": 191,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed31.lsrk",
+      "exit": 1,
+      "passed": 196,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed32.lsrk",
+      "exit": 1,
+      "passed": 197,
+      "total": 198,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed33.lsrk",
+      "exit": 1,
+      "passed": 67,
+      "total": 69,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed34.lsrk",
+      "exit": 1,
+      "passed": 67,
+      "total": 69,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed35.lsrk",
+      "exit": 1,
+      "passed": 67,
+      "total": 69,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed36.lsrk",
+      "exit": 1,
+      "passed": 57,
+      "total": 69,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed37.lsrk",
+      "exit": 1,
+      "passed": 68,
+      "total": 69,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed38.lsrk",
+      "exit": 1,
+      "passed": 68,
+      "total": 69,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed39.lsrk",
+      "exit": 1,
+      "passed": 67,
+      "total": 69,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed40.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 8,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed41.lsrk",
+      "exit": 1,
+      "passed": 4,
+      "total": 8,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed42.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 8,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed43.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 8,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed44.lsrk",
+      "exit": 1,
+      "passed": 4,
+      "total": 8,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed45.lsrk",
+      "exit": 1,
+      "passed": 0,
+      "total": 8,
+      "mutation": true
     },
     {
       "command": "$LASER build $LANE_ROOT/scratch/engine_test.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/engine.wasm",
       "exit": 0
     },
     {
-      "command": "node oracle/engine_wasm.js 236",
+      "command": "node oracle/engine_wasm.js 511",
       "exit": 0
     },
     {
@@ -337,39 +708,66 @@
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_test.lsrk",
-      "exit": 0
+      "exit": 0,
+      "passed": 28,
+      "total": 28,
+      "mutation": false
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed0.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed1.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed2.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed3.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed4.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed5.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed6.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER test $LANE_ROOT/scratch/copy_seed7.lsrk",
-      "exit": 1
+      "exit": 1,
+      "passed": 0,
+      "total": 1,
+      "mutation": true
     },
     {
       "command": "$LASER build $LANE_ROOT/scratch/copy_test.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/copies.wasm",
@@ -380,19 +778,256 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 -O $LANE_ROOT/scratch/inspect_driver/lib.rs --extern exact_gpu_device=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -o $LANE_ROOT/scratch/inspect_turn",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/inspect_turn",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify $LANE_ROOT/scratch/driver.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/driver.lsrk --lean --release --emit-abi $LANE_ROOT/scratch/driver_abi --static-lib $LANE_ROOT/scratch/libdriver.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_driver $LANE_ROOT/scratch/driver_abi/driver.rs -L $LANE_ROOT/scratch -lstatic=driver -o $LANE_ROOT/scratch/libgp_driver.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_test.lsrk",
+      "exit": 0,
+      "passed": 156,
+      "total": 156,
+      "mutation": false
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed0.lsrk",
+      "exit": 1,
+      "passed": 155,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed1.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed2.lsrk",
+      "exit": 1,
+      "passed": 153,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed3.lsrk",
+      "exit": 1,
+      "passed": 154,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed4.lsrk",
+      "exit": 1,
+      "passed": 151,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed5.lsrk",
+      "exit": 1,
+      "passed": 151,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed6.lsrk",
+      "exit": 1,
+      "passed": 146,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed7.lsrk",
+      "exit": 1,
+      "passed": 153,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed8.lsrk",
+      "exit": 1,
+      "passed": 155,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed9.lsrk",
+      "exit": 1,
+      "passed": 153,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed10.lsrk",
+      "exit": 1,
+      "passed": 155,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed11.lsrk",
+      "exit": 1,
+      "passed": 155,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed12.lsrk",
+      "exit": 1,
+      "passed": 146,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed13.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed14.lsrk",
+      "exit": 1,
+      "passed": 153,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed15.lsrk",
+      "exit": 1,
+      "passed": 154,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed16.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed17.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed18.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed19.lsrk",
+      "exit": 1,
+      "passed": 154,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed20.lsrk",
+      "exit": 1,
+      "passed": 154,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed21.lsrk",
+      "exit": 1,
+      "passed": 155,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed22.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed23.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed24.lsrk",
+      "exit": 1,
+      "passed": 152,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/driver_seed25.lsrk",
+      "exit": 1,
+      "passed": 146,
+      "total": 156,
+      "mutation": true
+    },
+    {
+      "command": "$LASER build $LANE_ROOT/scratch/driver_test.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/driver.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/engine_wasm.js 156 driver",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=gp_k $LANE_ROOT/scratch/abi/painter.rs -L $LANE_ROOT/scratch -lstatic=gp -o $LANE_ROOT/scratch/libgp_k.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern exact_gpu_device=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib --crate-type=rlib --crate-name=exact_gpu_painter $LANE_ROOT/scratch/adapted/gpu/painter/src/lib.rs --extern gp_k=$LANE_ROOT/scratch/libgp_k.rlib --extern gp_engine=$LANE_ROOT/scratch/libgp_engine.rlib --extern gp_copy=$LANE_ROOT/scratch/libgp_copy.rlib --extern gp_exgl=$LANE_ROOT/scratch/libgp_exgl.rlib --extern gp_driver=$LANE_ROOT/scratch/libgp_driver.rlib -L $LANE_ROOT/scratch -o $LANE_ROOT/scratch/libadapted.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern exact_gpu_device=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib oracle/frames.rs --extern exact_gpu_painter=$LANE_ROOT/scratch/stock-target/release/libexact_gpu_painter.rlib -L $LANE_ROOT/scratch -o $LANE_ROOT/scratch/frames",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/frames $LANE_ROOT/scratch/original",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out --extern exact_gpu_device=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib oracle/frames.rs --extern exact_gpu_painter=$LANE_ROOT/scratch/libadapted.rlib -L $LANE_ROOT/scratch -o $LANE_ROOT/scratch/frames",
+      "exit": 0
+    },
+    {
+      "command": "$LANE_ROOT/scratch/frames $LANE_ROOT/scratch/ported",
       "exit": 0
     }
   ],
   "rung1": {
-    "approved": 600,
-    "residual": 282
+    "approved": 775,
+    "residual": 344
   },
   "rung2": {
     "vectors": 26,
-    "mutations": 21,
+    "mutations": 29,
     "arms": 3,
-    "geometry": 196
+    "geometry": 384
   },
   "wasm": 26,
   "exgl": {
@@ -403,11 +1038,11 @@
     "wasm": 318
   },
   "engine": {
-    "approved": 229,
-    "residual": 195,
-    "vectors": 236,
-    "mutations": 25,
-    "wasm": 236
+    "approved": 478,
+    "residual": 340,
+    "vectors": 511,
+    "mutations": 46,
+    "wasm": 511
   },
   "copies": {
     "approved": 93,
@@ -426,11 +1061,11 @@
         7
       ],
       "failed": [
-        "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
-        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
         "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
         "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
+        "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
+        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
+        "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
         "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect"
       ],
       "diagnostics": [
@@ -457,5 +1092,453 @@
       ],
       "failed": []
     }
+  },
+  "frames": [
+    {
+      "scene": "rectangles",
+      "frames": 1,
+      "bytes": 9966,
+      "sha256": "70b44fc900c4c35fa68509fa46bc44cb6c477529b66e406da4d1904a6b2b231f"
+    },
+    {
+      "scene": "winding",
+      "frames": 1,
+      "bytes": 8380,
+      "sha256": "c23659db22798efc43530bedd5653c7f77c871b3b9cb68ccb44d2ec2c3746a20"
+    },
+    {
+      "scene": "even-odd",
+      "frames": 1,
+      "bytes": 9889,
+      "sha256": "3e6d3dc43941c973c1038f2098367081ffa1a3034f1884352c7fd5dd754d02d8"
+    },
+    {
+      "scene": "butt-miter",
+      "frames": 1,
+      "bytes": 6230,
+      "sha256": "6533d3d35bd698ec46168b9f186dc18e0bf517fccb00535b0fd281798bd60a47"
+    },
+    {
+      "scene": "round",
+      "frames": 1,
+      "bytes": 6233,
+      "sha256": "fa9216e3d15a07bb0ac9d3a01c7718092b92a235bf63d4fb326741dc3545e670"
+    },
+    {
+      "scene": "square-bevel",
+      "frames": 1,
+      "bytes": 6456,
+      "sha256": "fc32c9687d62060dbece449f14338a30be7d91a3f49e0243e18752bcc87e734c"
+    },
+    {
+      "scene": "restored",
+      "frames": 1,
+      "bytes": 8143,
+      "sha256": "1d902d5a450ba437c5b3f373e1f34bbf729026f2c3b2d3c39be766265d26909c"
+    },
+    {
+      "scene": "dest-out",
+      "frames": 1,
+      "bytes": 7382,
+      "sha256": "ed2d39122b703c4b437c828823ce6fcaaa79d186f953d8ab685b312917045575"
+    },
+    {
+      "scene": "copy",
+      "frames": 1,
+      "bytes": 10343,
+      "sha256": "c1a8cd1c21a588837cbba486fbda06836705337060308633636692f7d3f7ccca"
+    },
+    {
+      "scene": "empty-copy",
+      "frames": 1,
+      "bytes": 3196,
+      "sha256": "ce8f140e2795a1eb1a8b87ab033ca6304d2f15ba0b590ba7730ee0f1286057b1"
+    },
+    {
+      "scene": "clipped-copy",
+      "frames": 1,
+      "bytes": 13533,
+      "sha256": "f30f484e16c778be54165474738c87e343f1085e39f131ce39560027e631f344"
+    },
+    {
+      "scene": "empty-clipped-copy",
+      "frames": 1,
+      "bytes": 3196,
+      "sha256": "ce8f140e2795a1eb1a8b87ab033ca6304d2f15ba0b590ba7730ee0f1286057b1"
+    },
+    {
+      "scene": "coincident-edges",
+      "frames": 1,
+      "bytes": 10969,
+      "sha256": "245c73e4d0d7dd260b0bbfaa62bb29a10d51d5cb626551a30b99f93f1e80bbf7"
+    },
+    {
+      "scene": "source-atop",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "f09078df51720de2d51ab073b61fd2fe5e0ff7aa562cc66ad187a7f8ab60a7b3"
+    },
+    {
+      "scene": "destination-over",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "4b1142d611cefd8d7a57045c258914426f4dd165a897089bdf653a45892217a6"
+    },
+    {
+      "scene": "lighter",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "0aeec65eb1228df8070a2f81d3d677c48e70147fe943ad5d51761a34934a2dba"
+    },
+    {
+      "scene": "xor",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "85296ef0b1aeb77dda69aeebc3775af93efd8db88c5540f4b262c37bbae0a259"
+    },
+    {
+      "scene": "screen",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "89a825de2aaf82601d39537e25f52e9d35b654731e93303fba5dfecb593250b9"
+    },
+    {
+      "scene": "source-in",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "35021f9d121f68be74967848d9c3620dfa61cffca68bbb2a7ed575587bc9ba69"
+    },
+    {
+      "scene": "source-out",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "a7301ac62f1d6092792c6f0e3799d4fd3769410b724b5d2e014422fa98caac18"
+    },
+    {
+      "scene": "destination-in",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "aee9eaee9edece3cd14b1e47d0d41dcd92a3b6d421075f7345e1de55b46dcea1"
+    },
+    {
+      "scene": "destination-atop",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "80a82be3291f61170d9e3cb9259217220e8434158616c454edf9d1c7be1a4258"
+    },
+    {
+      "scene": "multiply",
+      "frames": 1,
+      "bytes": 9492,
+      "sha256": "5ff75956c7fe3e966601e23d8b88522868a3736fa370a942654b567355b0fe78"
+    },
+    {
+      "scene": "overlay",
+      "frames": 1,
+      "bytes": 9491,
+      "sha256": "1b77feabf9a006749629dda60451f7367d1ab36d80f02a7745bf75b4461e80c8"
+    },
+    {
+      "scene": "darken",
+      "frames": 1,
+      "bytes": 9490,
+      "sha256": "38ccc9b58aa6020c966e5f1be7c8b9241b525b34bc2aa900188f3701f490135b"
+    },
+    {
+      "scene": "lighten",
+      "frames": 1,
+      "bytes": 9491,
+      "sha256": "dcb47266e86869beef224b19197c180b23f8bf1bda2aa46726e9b644ee17f287"
+    },
+    {
+      "scene": "color-dodge",
+      "frames": 1,
+      "bytes": 9495,
+      "sha256": "cabda84ec28a25722e0d6c3401d8f1a6e6a2f561122b05e8ff38f20bff81f0bd"
+    },
+    {
+      "scene": "color-burn",
+      "frames": 1,
+      "bytes": 9494,
+      "sha256": "0ee2acd8352258552eedcbd5bec1d3b95a28abb1834ae2cc829e49d6f381e06e"
+    },
+    {
+      "scene": "hard-light",
+      "frames": 1,
+      "bytes": 9494,
+      "sha256": "0bede51b7a75e8af867632bc8cabe709325ea647930b0dc4e42ec12197bd536f"
+    },
+    {
+      "scene": "soft-light",
+      "frames": 1,
+      "bytes": 9494,
+      "sha256": "efcbdf4d2c5d045c423a4d9f3768129711f4fed587b7f35779b77de00c09627f"
+    },
+    {
+      "scene": "difference",
+      "frames": 1,
+      "bytes": 9494,
+      "sha256": "6214f5b3112474a02eb7a281c7e93ff27679ae94e0108454cbf3f53a80fbef2f"
+    },
+    {
+      "scene": "exclusion",
+      "frames": 1,
+      "bytes": 9493,
+      "sha256": "b1672d00179bc29aa57e71307b8856ca18a554fe7a1a93d854d13a8cfc243438"
+    },
+    {
+      "scene": "hue",
+      "frames": 1,
+      "bytes": 9487,
+      "sha256": "e26bd457a1fd68294799f824904827063e44d75eaf355e352beb7b69bcc37d15"
+    },
+    {
+      "scene": "saturation",
+      "frames": 1,
+      "bytes": 9494,
+      "sha256": "8f00e71d180901439b667a3463a16ba4cc0699883ace64475b9d30fb46195858"
+    },
+    {
+      "scene": "color",
+      "frames": 1,
+      "bytes": 9489,
+      "sha256": "484105918011eae1a9812e156ab8623dda04f5ed37a19d7012bd8d33bed1d94f"
+    },
+    {
+      "scene": "luminosity",
+      "frames": 1,
+      "bytes": 9494,
+      "sha256": "26a53a2e3756774334d18924fac13a92fd697cb92bde190343710680c9267d58"
+    },
+    {
+      "scene": "floored-source-over",
+      "frames": 1,
+      "bytes": 11332,
+      "sha256": "4cf214cf3b88072706ed839cabedab2abe5ceb5c70c8f0832733b84c6ca5c1f1"
+    },
+    {
+      "scene": "source-in-under-a-fractional-clip",
+      "frames": 1,
+      "bytes": 13671,
+      "sha256": "03280f8f2f9f71a3d7eb14b43cea096b79c616ec73fae931d6e7c4d405d80803"
+    },
+    {
+      "scene": "rectangles",
+      "frames": 1,
+      "bytes": 9966,
+      "sha256": "70b44fc900c4c35fa68509fa46bc44cb6c477529b66e406da4d1904a6b2b231f"
+    },
+    {
+      "scene": "winding",
+      "frames": 1,
+      "bytes": 8380,
+      "sha256": "c23659db22798efc43530bedd5653c7f77c871b3b9cb68ccb44d2ec2c3746a20"
+    },
+    {
+      "scene": "even-odd",
+      "frames": 1,
+      "bytes": 9889,
+      "sha256": "3e6d3dc43941c973c1038f2098367081ffa1a3034f1884352c7fd5dd754d02d8"
+    },
+    {
+      "scene": "butt-miter",
+      "frames": 1,
+      "bytes": 6230,
+      "sha256": "6533d3d35bd698ec46168b9f186dc18e0bf517fccb00535b0fd281798bd60a47"
+    },
+    {
+      "scene": "round",
+      "frames": 1,
+      "bytes": 6233,
+      "sha256": "fa9216e3d15a07bb0ac9d3a01c7718092b92a235bf63d4fb326741dc3545e670"
+    },
+    {
+      "scene": "square-bevel",
+      "frames": 1,
+      "bytes": 6456,
+      "sha256": "fc32c9687d62060dbece449f14338a30be7d91a3f49e0243e18752bcc87e734c"
+    },
+    {
+      "scene": "restored",
+      "frames": 1,
+      "bytes": 8143,
+      "sha256": "1d902d5a450ba437c5b3f373e1f34bbf729026f2c3b2d3c39be766265d26909c"
+    },
+    {
+      "scene": "dest-out",
+      "frames": 1,
+      "bytes": 7382,
+      "sha256": "ed2d39122b703c4b437c828823ce6fcaaa79d186f953d8ab685b312917045575"
+    },
+    {
+      "scene": "copy",
+      "frames": 1,
+      "bytes": 10343,
+      "sha256": "c1a8cd1c21a588837cbba486fbda06836705337060308633636692f7d3f7ccca"
+    },
+    {
+      "scene": "empty-copy",
+      "frames": 1,
+      "bytes": 3196,
+      "sha256": "ce8f140e2795a1eb1a8b87ab033ca6304d2f15ba0b590ba7730ee0f1286057b1"
+    },
+    {
+      "scene": "clipped-copy",
+      "frames": 1,
+      "bytes": 13533,
+      "sha256": "f30f484e16c778be54165474738c87e343f1085e39f131ce39560027e631f344"
+    },
+    {
+      "scene": "empty-clipped-copy",
+      "frames": 1,
+      "bytes": 3196,
+      "sha256": "ce8f140e2795a1eb1a8b87ab033ca6304d2f15ba0b590ba7730ee0f1286057b1"
+    },
+    {
+      "scene": "coincident-edges",
+      "frames": 1,
+      "bytes": 10969,
+      "sha256": "245c73e4d0d7dd260b0bbfaa62bb29a10d51d5cb626551a30b99f93f1e80bbf7"
+    },
+    {
+      "scene": "source-atop",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "f09078df51720de2d51ab073b61fd2fe5e0ff7aa562cc66ad187a7f8ab60a7b3"
+    },
+    {
+      "scene": "destination-over",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "4b1142d611cefd8d7a57045c258914426f4dd165a897089bdf653a45892217a6"
+    },
+    {
+      "scene": "lighter",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "0aeec65eb1228df8070a2f81d3d677c48e70147fe943ad5d51761a34934a2dba"
+    },
+    {
+      "scene": "xor",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "85296ef0b1aeb77dda69aeebc3775af93efd8db88c5540f4b262c37bbae0a259"
+    },
+    {
+      "scene": "screen",
+      "frames": 1,
+      "bytes": 9126,
+      "sha256": "89a825de2aaf82601d39537e25f52e9d35b654731e93303fba5dfecb593250b9"
+    },
+    {
+      "scene": "source-in",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "35021f9d121f68be74967848d9c3620dfa61cffca68bbb2a7ed575587bc9ba69"
+    },
+    {
+      "scene": "source-out",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "a7301ac62f1d6092792c6f0e3799d4fd3769410b724b5d2e014422fa98caac18"
+    },
+    {
+      "scene": "destination-in",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "aee9eaee9edece3cd14b1e47d0d41dcd92a3b6d421075f7345e1de55b46dcea1"
+    },
+    {
+      "scene": "destination-atop",
+      "frames": 1,
+      "bytes": 13904,
+      "sha256": "80a82be3291f61170d9e3cb9259217220e8434158616c454edf9d1c7be1a4258"
+    },
+    {
+      "scene": "floored-source-over",
+      "frames": 1,
+      "bytes": 11332,
+      "sha256": "4cf214cf3b88072706ed839cabedab2abe5ceb5c70c8f0832733b84c6ca5c1f1"
+    },
+    {
+      "scene": "exgl",
+      "frames": 1,
+      "bytes": 5803,
+      "sha256": "6eb1588bcc05b6389d5f92c3863f9c828480ec025151a441edc7e6140ebe9a10"
+    },
+    {
+      "scene": "pair-a",
+      "frames": 1,
+      "bytes": 6834,
+      "sha256": "2ce9ddd9d54d62bed8b322341b9864cca9ca30b242242dba361c2825c2d942cb"
+    },
+    {
+      "scene": "pair-b",
+      "frames": 1,
+      "bytes": 6834,
+      "sha256": "f2de32425d15a62714487b35033fa82480bd011734dc52f2578f918cc88f66bf"
+    },
+    {
+      "scene": "pre",
+      "frames": 1,
+      "bytes": 11836,
+      "sha256": "469894d7df156935bc44c969940c5f82c490ba85a61b39d76b1c8326f9cdac2a"
+    },
+    {
+      "scene": "blur",
+      "frames": 1,
+      "bytes": 26820,
+      "sha256": "0a7d366bc9cb3432b9559bddf8acf5df17e46482a00852c3273514d393d8afef"
+    },
+    {
+      "scene": "bgra",
+      "frames": 1,
+      "bytes": 13203,
+      "sha256": "e0c765d4487bf704518441d49c6f4772a62542dd9e29dab390cbcfb92438579c"
+    },
+    {
+      "scene": "rgba",
+      "frames": 1,
+      "bytes": 13203,
+      "sha256": "ff872fe9891b5749ae097f206f987e90593890c3100bb27b340c66c555dcc568"
+    },
+    {
+      "scene": "repeat",
+      "frames": 1,
+      "bytes": 39341,
+      "sha256": "59574ff1ad312634512530c9501d231eff3bdb22d633d746a571ed4f5fa61c29"
+    },
+    {
+      "scene": "rounded",
+      "frames": 1,
+      "bytes": 2620,
+      "sha256": "08fc3ae76827a2963d52dc909c5613945ddc08174e762e2fda60889fe360f511"
+    },
+    {
+      "scene": "clipped",
+      "frames": 1,
+      "bytes": 24384,
+      "sha256": "aa1ce7420e26931a115b6397a9193e99a63a60b1a357097d8a6cef33907887a9"
+    },
+    {
+      "scene": "masked",
+      "frames": 1,
+      "bytes": 33235,
+      "sha256": "8608afdff33a642034eff034718358140bbb89301b113c744d5ec79433e062b3"
+    }
+  ],
+  "totals": {
+    "vectors": 1423,
+    "rejected_mutations": 115,
+    "wasm": 1039,
+    "frames": 72,
+    "wire_bytes": 763664
+  },
+  "driver": {
+    "approved": 249,
+    "residual": 82,
+    "vectors": 156,
+    "mutations": 26,
+    "wasm": 156
   }
 }

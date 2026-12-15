@@ -71,6 +71,7 @@ fn check(s:&str,exact:bool){
     super::emit("parse",&data);
 }
 pub fn run(){
+    fields::run();
     quote(&String::from_iter((0..32).map(char::from)));
     quote("line1\nline2\t\"quoted\"\\\u{0007}");
     quote("boss-🚀-ok");
@@ -82,3 +83,4 @@ pub fn run(){
     }
     for n in [32,33,34]{check(&format!("{}0{}","[".repeat(n),"]".repeat(n)),true);}
 }
+mod fields {include!("fields.rs");}

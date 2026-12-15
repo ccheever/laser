@@ -1,0 +1,59 @@
+fn la_tree_fixture_child(edit walk: Slice[u32], edit state: Slice[u64], bytes: Slice[u8]) -> u32:
+	facets fuel
+	var q: FixedArray[u32, 3]=fixed_new()
+	var item: FixedArray[u32, 2]=fixed_new()
+	let op=la_box_children_request(walk:, edit query: q.as_mut_slice())
+	if op==0: return 100
+	var scan: u32=0
+	var display: u32=0
+	var key: u32=0
+	if op==5:
+		if la_box_children_scan_text(walk)!=5: return 99
+		if q[0]==0:
+			scan=la_text_scan_step(edit checkpoint: state, text: bytes, identity: 1, index: 0, generation: 0, address: 1, version: 1, rule: 0, versioned: true)
+		else:
+			scan=la_text_scan_step(edit checkpoint: state, text: b"child", identity: 1, index: 1, generation: 0, address: 2, version: 2, rule: 0, versioned: true)
+	else:
+		if q[0]==0:
+			if q[2]==0:
+				key=1
+				display=14
+			if q[2]==1: key=4
+		if q[0]==1:
+			if q[2]==0:
+				key=2
+				display=1
+			if q[2]==1: key=3
+	let status=la_box_children_step(edit walk:, scan:, present: key!=0, index: key, generation: 0, display:, edit item: item.as_mut_slice())
+	if status==1: return 0
+	if status==3 and item[1]==2147483648: return 10+item[0]
+	if status==2 and item[1]==0: return item[0]
+	return 99
+
+fn la_tree_fixture_scan(change: u32) -> u32:
+	facets fuel
+	var state: FixedArray[u64, 9]=fixed_new()
+	var text: FixedArray[u8, 16385]=fixed_new()
+	for i in 0..<16385:
+		text[i]=32
+	let first=la_text_scan_step(edit checkpoint: state.as_mut_slice(), text: text.as_slice(), identity: 1, index: 0, generation: 0, address: 1, version: 1, rule: 0, versioned: true)
+	if first!=2 or state[0]!=16384: return 99
+	var v: u64=1
+	var id: u64=1
+	var n: u32=16385
+	var addr: u64=1
+	if change==0: v=2
+	if change>0 and change<4: id=2
+	if change==2: n=1
+	if change==3: addr=2
+	if change!=4: text[0]=120
+	let result=la_text_scan_step(edit checkpoint: state.as_mut_slice(), text: text.as_slice().take(n), identity: id, index: 0, generation: 0, address: addr, version: v, rule: 0, versioned: true)
+	if state[0]!=0: return 99
+	return result
+
+pub fn test_la_tree_cursor_capacity() -> bool:
+	var walk: FixedArray[u32, 5]=fixed_new()
+	var item: FixedArray[u32, 2]=fixed_new()
+	if not la_box_children_measured(edit walk: walk.as_mut_slice(), index: 0, generation: 1): return false
+	let status=la_box_children_step(edit walk: walk.as_mut_slice(), scan: 0, present: true, index: 2, generation: 0, display: 14, edit item: item.as_mut_slice())
+	return status==4 and walk[1]==1 and walk[4]==0 and la_box_children_scan_text(walk.as_slice())==0

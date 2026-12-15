@@ -68,7 +68,7 @@ fn dash_trace(m: DashMeter,edit trace: Slice[u64]) -> bool:
 	trace[3]=as_u64(DASH_LIMIT-m.remaining)
 	return true
 
-fn dash_fixture(gaps: Arena[u32],total: u32,src: Slice[u32],flags: u32,params: Slice[u64],edit trace: Slice[u64],edit result: Arena[u32]) -> u32:
+fn dash_fixture(gaps: Arena[u32],total: u32,src: Slice[u32],flags: u32,params: Slice[u64],edit trace: Slice[u64],edit result: Arena[u64]) -> u32:
 	facets no_gc, fuel
 	var pieces: Arena[DashPiece]=arena_new(0)
 	var chords: Arena[DashChord]=arena_new(0)
@@ -101,7 +101,7 @@ pub fn dash_eval_piece(src: Slice[u32],between: bool,t0,t1: f64,edit dst: Slice[
 
 // 0 contours, 1 append, 2 locate, 3 piece, 4 segment, 5 tidy.
 @export_abi
-pub fn dash_inspect(op: u32,src,args: Slice[u32],edit trace: Slice[u64],edit dst: Slice[u32]) -> u32:
+pub fn dash_inspect(op: u32,src,args: Slice[u32],q: Slice[u64],edit trace: Slice[u64],edit dst: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var pieces: Arena[DashPiece]=arena_new(0)
 	var chords: Arena[DashChord]=arena_new(0)
@@ -111,7 +111,7 @@ pub fn dash_inspect(op: u32,src,args: Slice[u32],edit trace: Slice[u64],edit dst
 	var n: u32=0
 	var ok=true
 	if op==0:
-		ok=dash_measure(src:,t: gp_transform(src),edit pieces:,edit chords:,edit paths:,edit m:)
+		ok=dash_measure(q:,t: cp_transform(cp_matrix(h: q,i: 7)),edit pieces:,edit chords:,edit paths:,edit m:)
 	else:
 		if op==5:
 			let count=src.len/2

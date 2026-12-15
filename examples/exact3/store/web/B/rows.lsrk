@@ -1,0 +1,238 @@
+// The row owner keeps byte buffers until the entire generation retires.
+// A handle has buffer, offset, key length and value length or SW_NONE.
+// A leaf has a physical page index and live count. Each page holds 256
+// handles. All slice lengths below count words, not handles.
+@export_abi
+pub fn sw_rows_room(edit state: Slice[u64], size, count, available: u32) -> u32:
+	if state.len<3: return SW_NONE
+	state[2]=0
+	if state[1]<as_u64(count) and size<=available: return as_u32(state[1])
+	var full=state[0]
+	if full<4096: full=4096
+	if full>262144: full=262144
+	if as_u64(size)>=full/8:
+		state[2]=as_u64(size)
+	else:
+		state[1]=as_u64(count)
+		state[2]=full
+	state[0]+=state[2]
+	return count
+
+@export_abi
+pub fn sw_rows_apply(key, value: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if as_u64(key.len)+as_u64(value.len)!=as_u64(dst.len): return false
+	let at=sa_copy(edit dst:, pos: 0, src: key)
+	return sa_copy(edit dst:, pos: at, src: value)==dst.len
+
+@export_abi
+pub fn sw_rows_handle(edit stats: Slice[u64], buffer, end, key, value: u32, edit row: Slice[u32]) -> bool:
+	if stats.len<2 or row.len<4 or key>end: return false
+	var pos=end-key
+	if value!=SW_NONE:
+		if value>pos: return false
+		pos-=value
+	stats[0]+=1
+	if stats[1]<as_u64(key): stats[1]=as_u64(key)
+	row[0]=buffer
+	row[1]=pos
+	row[2]=key
+	row[3]=value
+	return true
+
+@export_abi
+pub fn sw_rows_gather(key: Slice[u8], edit row: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.len<6: return false
+	var prefix: u64=0
+	for i in 0..<8:
+		prefix=prefix<<8
+		if i<key.len: prefix=prefix|as_u64(key[i])
+	row[4]=as_u32(prefix>>32)
+	row[5]=as_u32(prefix)
+	return true
+
+fn sw_rows_charge(key, value: u32) -> u64:
+	if value==SW_NONE: return 0
+	return 6+as_u64(key)+as_u64(value)
+
+@export_abi
+pub fn sw_rows_put_bytes(before: u64, key, prior, value: u32) -> u64:
+	return before-sw_rows_charge(key:, value: prior)+sw_rows_charge(key:, value:)
+
+// Return the live length of the per-key-length histogram. A caller
+// extends its loan on demand, retaining capacity when the end retreats.
+@export_abi
+pub fn sw_rows_puts(edit counts: Slice[u32], key, prior, value: u32) -> u32:
+	facets no_gc, fuel
+	if (prior==SW_NONE)==(value==SW_NONE): return counts.len
+	if counts.len<=key: return SW_NONE
+	if prior==SW_NONE:
+		counts[key]+=1
+	else:
+		counts[key]-=1
+	var n=counts.len
+	while n>0 and counts[n-1]==0:
+		n-=1
+	return n
+
+@export_abi
+pub fn sw_rows_at(leaves: Slice[u32], leaf, place: u32) -> u32:
+	if leaf>=leaves.len/2 or place>=leaves[leaf*2+1]: return SW_NONE
+	return leaves[leaf*2]*256+place
+
+// The host lends the requested handle's key on the next step. A seek
+// asks first for leaf minima, then for keys inside the predecessor leaf.
+// Cursor words: phase, lower, upper, leaf, position, comparison count.
+@export_abi
+pub fn sw_rows_seek(edit cursor: Slice[u32], leaves: Slice[u32], key, found: Slice[u8], after: bool) -> u32:
+	facets no_gc, fuel
+	if cursor.len!=6 or leaves.len==0: return SW_NONE
+	var phase=cursor[0]
+	var low=cursor[1]
+	var high=cursor[2]
+	if phase==0:
+		phase=1
+		high=leaves.len/2
+	else:
+		let cmp=sa_compare(a: found, b: key)
+		cursor[5]+=1
+		let mid=low+(high-low)/2
+		if cmp<0 or (cmp==0 and after):
+			low=mid+1
+		else:
+			high=mid
+	if low==high and phase==1:
+		phase=2
+		if low>0: low-=1
+		cursor[3]=low
+		high=leaves[low*2+1]
+		low=0
+	cursor[0]=phase
+	cursor[1]=low
+	cursor[2]=high
+	if low==high:
+		let leaf=cursor[3]
+		cursor[4]=low
+		if low==leaves[leaf*2+1]:
+			cursor[3]=leaf+1
+			cursor[4]=0
+		return SW_NONE
+	let mid=low+(high-low)/2
+	if phase==1: return sw_rows_at(leaves:, leaf: mid, place: 0)
+	return sw_rows_at(leaves:, leaf: cursor[3], place: mid)
+
+@export_abi
+pub fn sw_rows_get(key, found: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return sa_compare(a: key, b: found)==0
+
+@export_abi
+pub fn sw_rows_next(edit ends: Slice[u32], leaves: Slice[u32], reverse: bool) -> u32:
+	if ends.len!=4: return SW_NONE
+	if ends[0]>ends[2] or (ends[0]==ends[2] and ends[1]>=ends[3]): return SW_NONE
+	if reverse:
+		if ends[3]==0:
+			ends[2]-=1
+			ends[3]=leaves[2*ends[2]+1]
+		ends[3]-=1
+		return sw_rows_at(leaves:, leaf: ends[2], place: ends[3])
+	let next=sw_rows_at(leaves:, leaf: ends[0], place: ends[1])
+	ends[1]+=1
+	if ends[1]==leaves[2*ends[0]+1]:
+		ends[0]+=1
+		ends[1]=0
+	return next
+
+fn sw_rows_set(edit handles: Slice[u32], index: u32, row: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		handles[4*index+i]=row[i]
+	return true
+
+fn sw_rows_move(edit handles: Slice[u32], src, dst: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		handles[4*dst+i]=handles[4*src+i]
+	return true
+
+// Insertion plan words: physical insertion leaf in key order, place,
+// old leaf count, wanted leaf count, prior value, moves. A full leaf
+// appended to at its end keeps all 256 handles. Others are bisected.
+@export_abi
+pub fn sw_rows_plan(edit p: Slice[u32], leaves: Slice[u32], leaf, place: u32, same: bool) -> u32:
+	if p.len!=6: return SW_NONE
+	let count=leaves.len/2
+	p[0]=leaf
+	p[1]=place
+	p[2]=count
+	p[3]=count
+	p[4]=SW_NONE
+	p[5]=0
+	if same: return count
+	if leaf>0 and place==0:
+		p[0]=leaf-1
+		p[1]=leaves[2*leaf-1]
+	if count==0 or leaves[2*p[0]+1]==256: p[3]=count+1
+	return p[3]
+
+fn sw_rows_split(edit p: Slice[u32], edit leaves: Slice[u32], edit handles: Slice[u32], lose: bool) -> bool:
+	facets no_gc, fuel
+	let leaf=p[0]
+	let start=leaves[2*leaf]*256
+	let made=p[2]
+	var kept: u32=128
+	if p[1]==256: kept=256
+	let moved=256-kept
+	for i in 0..<moved:
+		let copied=sw_rows_move(edit handles:, src: start+kept+i, dst: made*256+i)
+	leaves[leaf*2+1]=kept
+	p[5]=moved
+	var end=made
+	while end>leaf+1:
+		leaves[2*end]=leaves[2*end-2]
+		leaves[2*end+1]=leaves[2*end-1]
+		end-=1
+	leaves[2*leaf+2]=made
+	leaves[2*leaf+3]=moved
+	if lose and moved!=0: leaves[2*leaf+3]-=1
+	if p[1]>kept or kept==256:
+		p[0]+=1
+		p[1]-=kept
+	return true
+
+@export_abi
+pub fn sw_rows_link(edit p: Slice[u32], edit leaves: Slice[u32], edit handles: Slice[u32], row: Slice[u32], same, lose: bool) -> bool:
+	facets no_gc, fuel
+	if p.len!=6 or row.len<4 or leaves.len/2!=p[3] or handles.len/1024!=p[3]: return false
+	if same:
+		let index=sw_rows_at(leaves:, leaf: p[0], place: p[1])
+		p[4]=handles[4*index+3]
+		p[5]=1
+		return sw_rows_set(edit handles:, index:, row:)
+	if p[2]==0:
+		leaves[0]=0
+		leaves[1]=0
+	else:
+		if p[2]!=p[3]:
+			let split=sw_rows_split(edit p:, edit leaves:, edit handles:, lose:)
+	let leaf=p[0]
+	let start=leaves[2*leaf]*256
+	var end=leaves[2*leaf+1]
+	while end>p[1]:
+		let copy=sw_rows_move(edit handles:, src: start+end-1, dst: start+end)
+		p[5]+=1
+		end-=1
+	p[5]+=1
+	leaves[2*leaf+1]+=1
+	return sw_rows_set(edit handles:, index: start+p[1], row:)
+
+@export_abi
+pub fn sw_rows_leaf_count(n: u32) -> u32:
+	if n%256!=0: return n/256+1
+	return n/256
+
+@export_abi
+pub fn sw_rows_max_key(length: u32) -> u32:
+	if length==0: return 0
+	return length-1

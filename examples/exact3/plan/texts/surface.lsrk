@@ -9,27 +9,46 @@ record PlanTextsSurface:
 	args: PlanRange
 	positional: bool
 
+fn plan_texts_marker(edit dst: Arena[u8]) -> bool:
+	if not dst.push(0): return false
+	if not plan_writer_bytes(edit dst:, b: PLAN_TEXTS_FIRST): return false
+	return plan_writer_bytes(edit dst:, b: PLAN_TEXTS_LAST)
+
 fn plan_record_len(surface: PlanText, fields: Arena[PlanText]) -> u64:
 	let prefix=PLAN_TEXTS_FIRST
 	let suffix=PLAN_TEXTS_LAST
-	var n=as_u64(prefix.len)+as_u64(suffix.len)+as_u64(surface.len)+3
-	for i in 0..<fields.len:
-		let x=fields.at(i)
-		n+=as_u64(x.len)+1
-	return n
+	var at: u64=0
+	var pc: u64=0
+	while true:
+		let slot=plan_texts_request(pc:, count: as_u64(fields.len), at:, limit: PLAN_TEXTS_UNSIZED)
+		if slot==0 or slot==PLAN_TEXTS_UNSIZED: return at
+		var size: u32=1
+		if slot==1: size=prefix.len+suffix.len+1
+		if slot==2: size=surface.len
+		if slot>=4:
+			let x=fields.at(as_u32(slot-4))
+			size=x.len
+		at=plan_texts_advance(at:, n: as_u64(size), limit: PLAN_TEXTS_UNSIZED)
+		pc+=1
+	return at
 
 fn plan_record(data: Slice[u8], surface: PlanText, fields: Arena[PlanText], edit dst: Arena[u8]) -> bool:
-	let size=plan_record_len(surface:, fields:)
-	if size>as_u64(PLAN_NONE-dst.len): return false
-	if not dst.push(0): return false
-	if not plan_writer_bytes(edit dst:, b: PLAN_TEXTS_FIRST): return false
-	if not plan_writer_bytes(edit dst:, b: PLAN_TEXTS_LAST): return false
-	if not plan_texts_put(edit dst:, data:, x: surface): return false
-	if not dst.push(0): return false
-	for i in 0..<fields.len:
-		if not plan_texts_put(edit dst:, data:, x: fields.at(i)): return false
-		if not dst.push(0): return false
-	return dst.push(0)
+	let mark=dst.len
+	let limit=plan_record_len(surface:, fields:)
+	if limit>as_u64(PLAN_NONE-mark): return false
+	var pc: u64=0
+	while true:
+		let slot=plan_texts_request(pc:, count: as_u64(fields.len), at: as_u64(dst.len-mark), limit:)
+		if slot==0: return true
+		var ok=false
+		if slot==1: ok=plan_texts_marker(edit dst:)
+		if slot==2: ok=plan_texts_put(edit dst:, data:, x: surface)
+		if slot==3: ok=dst.push(0)
+		if slot>=4 and slot!=PLAN_TEXTS_UNSIZED:
+			ok=plan_texts_put(edit dst:, data:, x: fields.at(as_u32(slot-4)))
+		if not ok: return plan_writer_rollback(edit dst:, mark:)
+		pc+=1
+	return false
 
 fn plan_texts_valid_name(data: Slice[u8], x: PlanText, argument: bool) -> bool:
 	if x.len==0 or not plan_utf8(data:, offset: x.offset, len: x.len): return false
@@ -140,6 +159,18 @@ fn plan_declared(data: Slice[u8], edit rows: Arena[PlanTextsSurface], edit field
 fn plan_undeclared_surface(issue: PlanUndeclared) -> PlanText:
 	return issue.surface
 
+// The ABI borrows slots in variant order. Name lends [argument,surface]
+// and Arity lends [surface]. Only a slot index crosses back to the caller.
+fn plan_texts_borrow(data: Slice[u8], edit dst: Arena[u8]) -> bool:
+	if data.len!=1 or data[0]>1: return false
+	let named=data[0]==1
+	let first=plan_texts_span(a: 0, b: 1)
+	var surface=first
+	if named: surface=plan_texts_span(a: 1, b: 2)
+	let issue=PlanUndeclared(by_name: named, surface:, argument: first, passed: 0)
+	let slot=plan_undeclared_surface(issue)
+	return dst.push(as_u8(slot.offset))
+
 fn plan_texts_report(data: Slice[u8], edit issues: Arena[PlanUndeclared], issue: PlanUndeclared) -> bool:
 	for i in 0..<issues.len:
 		let other=issues.at(i)
@@ -210,6 +241,8 @@ fn plan_texts_product(data: Slice[u8], edit dst: Arena[u8]) -> bool:
 	return true
 
 fn plan_texts_surface_call(op: u32, data: Slice[u8], edit r: PlanReader, edit dst: Arena[u8]) -> bool:
+	if op==23: return plan_texts_marker(edit dst:)
+	if op==22: return plan_texts_borrow(data:, edit dst:)
 	if op==20: return plan_texts_product(data:, edit dst:)
 	var fields: Arena[PlanText]=arena_new(0)
 	if op==18 or op==19:
