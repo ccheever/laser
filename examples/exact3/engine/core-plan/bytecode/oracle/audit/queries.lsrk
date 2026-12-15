@@ -52,6 +52,7 @@ pub fn test_cp_bytecode_surface_limits() -> bool:
 pub fn test_cp_bytecode_midi_end() -> bool:
 	var p: FixedArray[u32, 71]=fixed_new()
 	var dst: FixedArray[u64, 2]=fixed_new()
+	p[11]=64
 	p[12]=64
 	p[13]=69
 	p[70]=67
