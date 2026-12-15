@@ -13,12 +13,19 @@ pub(crate) fn read(manifest: Option<&Value>, plan: &exact_plan::Plan) -> Result<
         .iter()
         .map(|(_, v)| v.as_str().map_or(0, |s| s.len().try_into().unwrap()))
         .collect();
-    let reached: Vec<u8> = rows
-        .iter()
-        .map(|(n, _)| plan.surfaces.iter().any(|s| plan.str(s.name) == *n).into())
-        .collect();
+    let (keys, ends) = crate::kw::table(rows.iter().map(|(name, _)| name.as_str()));
+    let (surfaces, offsets) = crate::kw::table(plan.surfaces.iter().map(|s| plan.str(s.name)));
     let mut selected = vec![0; rows.len()];
-    let count = crate::kw::k::web_world_read(kind, &lengths, &reached, &mut selected).unwrap();
+    let count = crate::kw::k::web_world_manifest(
+        kind,
+        &keys,
+        &ends,
+        &lengths,
+        &surfaces,
+        &offsets,
+        &mut selected,
+    )
+    .unwrap();
     if count == -3 {
         return Err("worlds needs an object keyed by surface name".into());
     }

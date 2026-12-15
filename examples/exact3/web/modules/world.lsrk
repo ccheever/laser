@@ -191,3 +191,21 @@ pub fn web_world_init(names: Slice[u8], ends: Slice[u32], plain: u32, sites: Sli
 			second+=1
 		count+=1
 	return as_i64(count)
+
+// Manifest and surface keys are separate owner tables. Validate every
+// declaration before including reachable names, preserving key order.
+@export_abi
+pub fn web_world_manifest(kind: u8, names: Slice[u8], ends, lengths: Slice[u32], surfaces: Slice[u8], offsets: Slice[u32], edit selected: Slice[u32]) -> i64:
+	facets fuel
+	if kind==0: return 0
+	if kind!=1 or ends.len!=lengths.len: return -3
+	if not web_modules_table(data: names, ends:) or not web_modules_table(data: surfaces, ends: offsets): return -2
+	var n: u32=0
+	for i in 0..<ends.len:
+		if lengths[i]==0: return -5-as_i64(i)
+		let key=web_modules_span(ends:, index: i)
+		if not web_modules_has(data: surfaces, ends: offsets, name: names.tail(key.start).take(key.count)): continue
+		if n>=selected.len: return -1
+		selected[n]=i
+		n+=1
+	return as_i64(n)
