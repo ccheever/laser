@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 groups = {
+    'failure_view':['failure_view.lsrk'],
     'canonical':['vendor/base/digest.lsrk','canonical.lsrk'],
     'index':['index.lsrk'],
     'statics':['vendor/base/text.lsrk','statics.lsrk'],
@@ -27,6 +28,9 @@ def cases(group):
             yield (f'vfy_compare(core: {literal(core)}, present: {str(key is not None).lower()}, '
                    f'key: {literal(key or [])}, force: {str(force).lower()}, expected: {literal(expected)}, '
                    f'sha: {literal(digest)})')
+    elif group=='failure_view':
+        for tag,index,code,want in records('failure_view'):
+            yield f'vfy_guard(kind: {tag}, index: {index}, code: {literal(code)})=={str(want).lower()}'
     elif group=='statics':
         for source,expected in records('scan'):
             yield f'vfy_scan_case(source: {literal(source)}, expected: {literal(expected)})'

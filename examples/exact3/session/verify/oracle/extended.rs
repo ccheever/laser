@@ -1,6 +1,13 @@
+include!(concat!(env!("VFY_BUILD"), "/original.rs"));
+mod walk {
+    pub trait Inspect {
+        fn pending_more(&self, name: &str) -> bool;
+    }
+}
 mod index;
 mod scan;
 mod scene;
+mod witness;
 mod inventory {
     use exact_session_verify::canonical::{self, StaticClass, CLOSED_STATICS};
     use std::path::Path;
@@ -53,7 +60,11 @@ mod inventory {
 
 fn main() {
     match std::env::args().nth(1).unwrap().as_str() {
-        "bench" => scene::bench(),
+        "bench" => {
+            scene::bench();
+            witness::bench();
+        }
+        "failure_view" => witness::run(),
         "scene" => scene::run(),
         "scan" => scan::run(),
         "index" => index::run(),

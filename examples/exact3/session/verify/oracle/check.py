@@ -42,7 +42,7 @@ def test():
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
 def compare():
-    groups={'reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
+    groups={'failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
     observed={}
     for key,mode in groups.items():
         args = [work/'reference'] if mode is None else [work/'extended',mode]
@@ -51,7 +51,7 @@ def compare():
         assert run.stdout==file.read_bytes(),f'{key} vectors differ'
         observed[key]=run.stderr.decode().strip()
         print(key,observed[key],flush=True)
-    entries={'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+    entries={'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
              'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit']}
     skipped=[]

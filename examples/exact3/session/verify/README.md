@@ -68,8 +68,8 @@ The ABI uses u32 lengths for individual payloads and the packed path list.
 Aggregate state bytes are separate loans. Greater-than-u32 objects are
 outside the tested range. The host retains physical allocations and
 translates typed Rust results. The adapter has no serde derives. The
-oracle contains 660 Rust lines and 425 Python and JavaScript lines. The
-adapter contains 487 Rust lines before generated bindings and constants.
+oracle contains 881 Rust lines and 434 Python and JavaScript lines. The
+adapter contains 615 Rust lines before generated bindings and constants.
 None counts toward coverage.
 
 `./check.sh differential` runs through rung 2. The default command also
@@ -104,3 +104,17 @@ The reference compiles both D5b fixtures and exercises focus and route
 reports with changed roles, opaque sets and missing nodes. The seeded
 scroll comparison checks one million generated elements including
 nonliteral attributes. The K tests also exercise private job transitions.
+
+## Failure views
+
+K requests resource and mutation names by ordinal, requests pending-more
+only for a head, routes schema success or failure and determines whether
+to read a resource or mutation. The guard recognizer accepts exactly six
+bytes, one of the three failure opcodes with its little-endian index,
+then Return. The witness job asks for the literal ID's arms, then for
+the first When arm's code and, if needed, its shared argument alias.
+The adapter supplies Plan and UseViews iterators, the schema snapshot
+and engine calls. It never decodes instructions. The oracle includes
+the private Rust module from the reference checkout and compiles five
+plans from requests_tests.rs. It checks both the pre- and post-delivery
+observation in separate engines. Use replay failure_view for mutations.

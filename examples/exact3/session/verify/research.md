@@ -42,7 +42,7 @@ live output capacity and inline state sizes separately. The projection and
 index comparison includes the K adapter on every call. It still excludes
 building and driving an engine, so it cannot establish parity for the walk.
 
-[observed] The matched run in [bench.json](bench.json) gave the following
+[observed] The scene checkpoint (bbb881421) gave the following
 paired differences. Positive values mean K took longer. Each control
 compares two Rust times from the same triplet.
 
@@ -80,7 +80,7 @@ and drops. Use the same paired timing rule and versions as the projection.
 The snapshots are constructed before timing. Record inline report sizes,
 vector capacity and job bytes. Production adoption also needs the walk.
 
-[observed] The clean run took 31.6% longer in K (29.2 to 33.3%,
+[observed] At the scene checkpoint the clean run took 31.6% longer in K (29.2 to 33.3%,
 control −0.1%). The occluded run took 19.7% longer (7.3 to 24.2%,
 control −0.2%). Inline reports were 48 bytes on each side. Both allocated
 zero output slots on clean and four control slots and five hit slots on
@@ -96,3 +96,26 @@ and integer parent indices already express this in K. A language extension
 would need stronger evidence. The ad hoc local helpers are vfy_same for
 exact byte equality, vfy_copy for bounded diagnostic output and the static
 source scanner. No dependency source was regenerated from Rust.
+
+## Failure views
+
+The local vfy_guard recognizes the entire accepted instruction pair
+directly. The K plan checkout supplies a general reader but no equivalent
+whole-pair predicate. The oracle checks it against the pinned general
+decoder including extra bytes, truncation, wrong index, high bits and
+the wrong target family. The adapter still obtains resolved nodes and
+aliases from contract. Schema and engine implementations retain their own
+state and are separate dependencies. The position in an iterator never
+has to cross the ABI as a stored loan.
+
+The witness comparison looks up the tail and head 1024 times each on
+the same compiled pagination example. The tail has a witness. The head
+does not. Run the Rust private module at -O and K at release settings.
+Both sides use the same dependency builds. The first comparison showed
+a 4.9% reduction on tail (3.8 to 6.7%, control −0.8%) and an unresolved
+head difference of −3.5% (−4.8 to +2.2%, control +1.3%). Both targets
+occupy 16 bytes and both reserve four bytes for the returned tail ID,
+zero for the head. Measure allocations inside UseViews and time the
+integrated failure replay before drawing a conclusion. Inlining the
+six-byte recognition into the Rust comparison is a useful control to
+separate algorithm choice from language costs. No syntax change proposed.
