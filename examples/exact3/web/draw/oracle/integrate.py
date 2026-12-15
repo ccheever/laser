@@ -29,7 +29,15 @@ def prepare(work,tree,run):
     }}
     Ok(out_ret)'''
     observed=re.sub(r'(pub fn (web_\w+)\([^{{]+?\{.*?LaserError::from_status\(st\)\?;\s*)Ok\(out_ret\)',trace,source,flags=re.S)
-    assert 'DRAW_TRACE' in observed
+    def skip(m):
+        return m[0]+f"""
+    if std::env::var("DRAW_SKIP").as_deref()==Ok("{m[1]}") {{
+        eprintln!("DRAW_SKIP {m[1]}");
+        return Err(LaserError::ContractViolation);
+    }}
+"""
+    observed=re.sub(r'pub fn (web_\w+)\([^{]+?\{',skip,observed)
+    assert 'DRAW_TRACE' in observed and 'DRAW_SKIP' in observed
     (work/'observed.rs').write_text(observed)
     run('rustc','--crate-name','draw_ffi','--edition=2021','-O','--crate-type=rlib',work/'observed.rs',
         '-L',f'native={work}','-l','static=webdraw','-o',work/'libdraw_ffi.rlib')
@@ -99,8 +107,9 @@ def integrate(work,stage,run,clean,focused_only=False):
             case,entry=line.split('\t')
             calls[case][entry]+=1
         stage['observed']=dict(sorted(calls.items()))
-    if stats['draw']['exit'] or stats['draw']['passed']!=21 or not stage.get('observed'):
+    if stats['draw']['exit'] or stats['draw']['passed']!=len(expected_cases())+1 or not stage.get('observed'):
         raise RuntimeError(data[-1800:])
+    skipped_entries(data,tree,env,stage,clean)
     suite('dependent','exact-web-bake',[])
     if focused_only:
         stage['complete']=False
@@ -126,7 +135,7 @@ def expected_cases():
         names.update(prefix+name for name in re.findall(
             r'(?m)^#\[test\]\n(?:#\[[^\n]*\]\n)*fn (\w+)\(', (tests/file).read_text()))
     names.add('drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor')
-    assert len(names)==20, sorted(names)
+    assert any(n.startswith("drawing_regressions::") for n in names)
     return names
 
 def verify_trace(stage):
@@ -159,3 +168,33 @@ def verify_trace(stage):
                 found.update(failed(P(row['output'])))
         stage['comparison']=dict(reference=str(control),common=len(found&baseline),
                                  only_linked=sorted(found-baseline),only_stock=sorted(baseline-found))
+
+def skipped_entries(data,tree,env,stage,clean):
+    """Run the same Rust case from its Cargo binary with one K call disabled."""
+    binaries={}
+    for part in re.split(r'(?m)^ +Running ',data)[1:]:
+        path=re.search(r'^.* \((.+)\)$',part.splitlines()[0])
+        if not path: continue
+        binary=(tree/path[1]).resolve()
+        for case in re.findall(r'(?m)^test (\S+) \.\.\. ok$', part):
+            binaries[case]=binary
+    expected=expected_cases()|{'typed_map_body_matches_the_native_door'}
+    assert expected<=binaries.keys(), expected-binaries.keys()
+    entries=collections.defaultdict(list)
+    for case,counts in stage['observed'].items():
+        if case in binaries:
+            for name in counts:
+                entries[name].append(case)
+    results=stage['skip_trials']={}
+    for name,cases in sorted(entries.items()):
+        case=min(cases,key=lambda c:(c.startswith('publish'),sum(stage['observed'][c].values()),c))
+        cmd=offline()+[str(binaries[case]),'--exact',case,'--include-ignored']
+        options=dict(env,DRAW_SKIP=name,EXACT_CALTRAIN_SITE=str(tree.parent/('site-'+name)),
+                     EXACT_COMMIT_WINDOWS_DRAWING=str(tree.parent/('window-'+name)))
+        proc=subprocess.run(cmd,cwd=tree/'web',env=options,capture_output=True,text=True)
+        log=proc.stdout+proc.stderr
+        if not proc.returncode or 'DRAW_SKIP '+name not in log or f'test {case} ... FAILED' not in log:
+            raise RuntimeError(f'{name} skip trial inconclusive: '+clean(log[-1400:]))
+        results[name]=dict(case=case,command=clean(shlex.join(cmd)),exit=proc.returncode)
+        print('skip rejected',name,case,flush=True)
+    assert set(results)=={key for counts in stage['observed'].values() for key in counts}

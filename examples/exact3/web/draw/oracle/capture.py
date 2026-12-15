@@ -58,7 +58,7 @@ def collect(work,stage,run):
     data=run(*offline(),'cargo','test','--offline','--locked','--no-fail-fast','-p','exact-static-web',
              *focus(),cwd=tree,env=env)
     passed=sum(map(int,re.findall(r'(?m)^test result: ok\. (\d+) passed',data)))
-    assert passed==21, (passed,data[-1800:])
+    assert passed==len(expected_cases())+1, (passed,data[-1800:])
     rows=[line.split('\t') for line in path.read_text().splitlines()]
     names={row[6]:row[3] for row in rows if row[1]=='layout' and row[5]=='0'}
     seen=collections.defaultdict(collections.Counter)
