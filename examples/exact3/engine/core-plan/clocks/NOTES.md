@@ -57,3 +57,12 @@ for the retained lengths with zero additional writes.
 The unmodified reference and overlay both enumerate frame and
 web-fixture/routes/appearance beyond the stored list. Keep rung 3 open
 until the upstream census passes.
+
+### Ledger discrepancy at aa1a78cb3
+
+The merged parent ledger still lists live_time.rs as partial at rung 0
+and state/timers.rs as partial at rung 1. Both clocks rows now record
+the complete group implementation at rung 2. The parent renderer
+reproduces our rows and both physical lengths. The parent comparison
+finds 15 differing rows across the crate. Please regenerate the shared
+ledger in the lead lane. No second group claims either file.
