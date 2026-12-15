@@ -1,0 +1,56 @@
+// Rows are in the caller's frame order. Frame sizes follow the goal
+// triple. A side row supplies arity and results of dependency queries.
+fn ct_ho_candidate(p: Slice[u32],goal,row,detail: u32) -> bool:
+	let kind=p[goal]
+	let ty=p[row+3]
+	if kind==2: return false
+	if kind==5: return ty==8 or ty==9
+	if kind==6: return ty==7
+	if kind==3 or kind==4: return ty==0 or ty==3 or ty==4
+	if kind==7 or (kind==1 and p[goal+1]==11):
+		let ref_tag=p[row+2]
+		if ty!=11 or (ref_tag!=4 and ref_tag!=5): return false
+		let got=p[detail]
+		if got==0xffffffff: return true
+		if kind==7: return p[detail+2]!=0
+		let wanted=p[goal+2]
+		if wanted==0xffffffff: return true
+		if wanted!=got: return false
+		for i in 0..<wanted:
+			if p[detail+3+i]==0: return false
+		return true
+	if ty==12 or ty==11: return false
+	return kind==0 or p[detail+1]!=0
+
+fn ct_ho_internal(key: Slice[u8]) -> bool:
+	if key.len>=2 and key[0]==95 and key[1]==95: return true
+	for i in 0..<key.len:
+		if key[i]==35 or key[i]==64: return true
+	return false
+
+@export_abi
+pub fn ct_holes_scope(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let count=p[0]
+	let frames=p[1]
+	if h.len<=count: return 0xffffffffffffffff
+	for i in 0..<h.len: h[i]=0
+	let goal=2+4*count
+	let sizes=goal+3
+	let details=sizes+frames
+	var end=count
+	var n: u32=0
+	for i in 0..<frames:
+		let begin=end-p[sizes+frames-1-i]
+		for j in begin..<end:
+			let row=2+4*j
+			let key=a.tail(p[row]).take(p[row+1])
+			if ct_ho_internal(key:): continue
+			let slot=ct_ck_bucket(p:,a:,key:,slots: h)
+			if h[slot]!=0: continue
+			h[slot]=j+1
+			var take_name: u32=0
+			if ct_ho_candidate(p:,goal:,row:,detail: p[details+j]): take_name=1
+			n=ct_ca_selector(n:,k: j,edit dst:)
+			n=ct_ca_selector(n:,k: take_name,edit dst:)
+		end=begin
+	return ct_ag_result(code: 0,n:)

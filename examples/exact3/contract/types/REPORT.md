@@ -7,8 +7,8 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 5 | 4,809 |
-| 1 | 0 | 0 |
+| 0 | 4 | 3,369 |
+| 1 | 1 | 1,440 |
 | 2 | 0 | 0 |
 | 3 | 62 | 21,914 |
 | 4 | 0 | 0 |
@@ -1329,3 +1329,26 @@ gate at 631bb77b0. The two source files contain 2,466 lines. Start
 with structured diagnostics, candidate visibility and expectations.
 Check the authored and expanded views in order, then the child,
 action, assertion and preview checks. Driver stays open.
+
+All four checks from the timed-out repository gate passed
+individually. The caps suite passed 22/22. Issue format passed.
+Reference validation reported 328 LLP documents and 2,169
+references in 49,186 files with zero errors or unchecked references.
+The eleven-group archive also built both targets from a scratch
+checkout with every Rust file removed and Rust tree variables unset.
+Both targets reported 7,576 approved and 6,805 residual.
+
+The first hole projection matched 378 formatting and parsing
+observations on direct Wasm. Both accepted formatter variants
+preserve the short-header sentinel as explained in the survivor
+table. The next Rust harvest stopped with E0277, `Vec<String>:
+From<&str>`. The enum fixture now supplies the variant strings.
+
+The first four K entries passed 108 tests on each build over 624
+observations and rejected all 47 directed faults. The first span
+merge used `width*=2` and stopped at `K line 786: invalid assignment
+target`. Explicit reassignment verified on Wasm. Direct replay now
+agrees on 2,111 vectors, including 738 attributes, 300 call arguments
+and 133 expression expectations. The initial audit accepted an
+exact two-underscore name and a missing last-run clamp. Added that
+name and a five-row workspace probe. These need mutation replay.

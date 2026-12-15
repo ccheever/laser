@@ -1,0 +1,29 @@
+fn ct_ho_mentions(p: Slice[u32],at,start,stop: u32) -> bool:
+	let n=(stop-start)/4
+	for i in 0..<n:
+		if ct_ho_order(p:,a: at,b: start+4*i)==0: return true
+	return false
+
+fn ct_ho_cascade(a: Slice[u8]) -> bool:
+	if ct_ag_eq(a:,b: b"type-condition") or ct_ag_eq(a:,b: b"type-template-part"): return true
+	if ct_ag_eq(a:,b: b"type-operand") or ct_ag_eq(a:,b: b"type-prop"): return true
+	return ct_ag_eq(a:,b: b"type-mismatch") or ct_ag_eq(a:,b: b"type-action-arg")
+
+@export_abi
+pub fn ct_holes_suppress(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[4]==0: return 0
+	let known=6+4*p[4]
+	let decl=known+4*p[5]
+	let infer=ct_ag_eq(a:,b: b"type-cannot-infer")
+	if ct_ho_mentions(p:,at: 0,start: 6,stop: known) and (infer or ct_ho_cascade(a:)): return 0x100000000
+	if not infer: return 0
+	var j=decl
+	while j<p.len:
+		let next=p[j+8]
+		if ct_ho_order(p:,a: 0,b: j)==0 or ct_ho_order(p:,a: 0,b: j+4)==0:
+			var sub=j+9
+			while sub<next:
+				if ct_ho_mentions(p:,at: sub,start: known,stop: decl): return 0x100000000
+				sub+=4
+		j=next
+	return 0
