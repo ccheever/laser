@@ -9,20 +9,28 @@ def replace(start,end,body):
     at=s.index(start)
     s=s[:at]+body+s[s.index(end,at):]
 s=s.replace("use exact_num::{Fixed, Shortest};","")
-s=s.replace("bytes.clamp(HEADER, SEAL_BYTES)", "ffi::canvas_writer_capacity(bytes as u64).unwrap() as usize")
-replace("bytes.extend_from_slice(&MAGIC", "Writer { bytes", """bytes.resize(8, 0);
-        assert_eq!(port_canvas::ffi::canvas_writer_new(&mut bytes).unwrap(), 8);
-        """)
-replace("self.bytes.reserve(8", "self.ops += 1", """let values: Vec<_> = operands.iter().map(|v| v.to_bits()).collect();
-        let at = self.bytes.len();
-        self.bytes.resize(at + 8 + 8 * values.len(), 0);
-        let state=((self.ops as u64)<<32)|at as u64;
-        let result=ffi::canvas_writer_push(&mut self.bytes,state,op as u32,&values).unwrap();
-        assert_eq!(result as u32 as usize,self.bytes.len());
-        self.ops=(result>>32) as usize;
-        """)
-s=s.replace("self.ops += 1;","")
-replace("/// A string as list operands", "/// Appends records", "")
+replace("/// A string as list operands", "/// One decoded record.", Path(__file__).with_name("writer.rs").read_text())
+s=s.replace("match code {", """let mut buf = [0; 64];
+                if ffi::canvas_opcode(code, &mut buf).unwrap()==0 { return None; }
+                match code {""",1)
+s=s.replace("match self { $(Op::$name => $arity,)* }","""let mut buf=[0;64];
+                assert_ne!(ffi::canvas_opcode(self as u32, &mut buf).unwrap(),0);
+                (buf[0]!=254).then_some(buf[0] as usize)""")
+s=s.replace("match self { $(Op::$name => stringify!($name),)* }","""let mut buf=[0;64];
+                let n=ffi::canvas_opcode(self as u32, &mut buf).unwrap() as usize;
+                match std::str::from_utf8(&buf[1..n]).unwrap() {
+                    $(stringify!($name) => stringify!($name),)* _=>unreachable!()
+                }""")
+s=s.replace("self.raw.len() / 8","ffi::canvas_record_len(self.raw).unwrap() as usize")
+s=s.replace("self.raw.is_empty()", "self.len()==0")
+s=s.replace("(0..self.len()).map(|i| self.at(i))","""let mut i=0;
+        std::iter::from_fn(move || {
+            let mut dst=[0;1];
+            let next=ffi::canvas_operand_next(self.raw,i,&mut dst).unwrap();
+            if next==0 { return None; }
+            i=next;
+            Some(f64::from_bits(dst[0]))
+        })""")
 replace("impl std::fmt::Display for Malformed", "#[cfg(test)]",Path(__file__).with_name("list.rs").read_text()+"\n")
 replace("        f64::from_le_bytes(self.raw", "\n    }", """        assert!(i<self.len());
         f64::from_bits(ffi::canvas_record_word(self.raw,i as u32).unwrap())""")

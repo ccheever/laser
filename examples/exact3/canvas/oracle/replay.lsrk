@@ -45,7 +45,16 @@ fn canvas_replay_write(s,want: Slice[u8]) -> bool:
 	for i in 0..<n:
 		args[i]=canvas_bits(s:,at: 8+8*i)
 	let p=canvas_writer_new(edit dst: dst.as_mut_slice())
-	let end=canvas_writer_op(edit dst: dst.as_mut_slice(),pos: p,code: s.read_u32_le(0),values: args.as_slice().take(n))
+	if canvas_writer_info(state: as_u64(p),field: 2)!=1: return false
+	let state=canvas_writer_push(edit dst: dst.as_mut_slice(),state: as_u64(p),code: s.read_u32_le(0),values: args.as_slice().take(n))
+	let end=canvas_writer_info(state:,field: 0)
+	if canvas_writer_info(state:,field: 1)!=1 or canvas_writer_info(state:,field: 2)!=0: return false
+	let raw=dst.as_slice().take(end).tail(16)
+	if canvas_record_len(raw)!=n: return false
+	var word: FixedArray[u64,1]=fixed_new()
+	for i in 0..<n:
+		if canvas_operand_next(raw:,index: i,edit dst: word.as_mut_slice())!=i+1 or word[0]!=args[i]: return false
+	if canvas_operand_next(raw:,index: n,edit dst: word.as_mut_slice())!=0: return false
 	return base_compare(a: dst.as_slice().take(end),b: want)==0
 
 fn canvas_replay_reply(s,want: Slice[u8]) -> bool:
