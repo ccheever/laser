@@ -32,10 +32,22 @@ pub fn test_obs_missing_type() -> bool:
 	var rows: FixedArray[u32,6]=fixed_new()
 	var text: FixedArray[u8,1]=fixed_new()
 	ty[0]=4
-	ty[1]=2
+	ty[1]=1
 	let missing=obs_decode(s: b"", root: 1, observed: false, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
 	if missing!=0 or meta[0]!=4294967295: return false
 	let nested=obs_decode(s: b"1", root: 0, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
 	if nested!=0 or meta[0]!=4294967295: return false
 	let absent=obs_decode(s: b"null", root: 0, observed: true, types: ty.as_slice(), fields: ty.as_slice(), names: b"", edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit meta: meta.as_mut_slice())
 	return absent==3 and meta[0]==5
+
+pub fn test_obs_full_prefix_invalid_row() -> bool:
+	// The opening bracket exactly fills the destination. A bad text
+	// offset must still be reported before retrying a larger buffer.
+	var rows: FixedArray[u32,6]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	rows[0]=5
+	rows[1]=1
+	rows[3]=2
+	rows[4]=1
+	return obs_encode(rows: rows.as_slice(), text: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())==-2

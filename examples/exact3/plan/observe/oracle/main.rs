@@ -126,6 +126,7 @@ fn more() {
         (rec, "[]"),
         (list, "1]"),
         (n, r#""-Nan""#),
+        (n, r#""NotANumb""#),
         (s, r#""bad""#),
         (plain, r#""open""#),
         (yes, "false"),
@@ -179,6 +180,7 @@ fn more() {
     }
     for v in [
         Value::str("hello\n\"world\""),
+        Value::list(vec![]),
         Value::Number(f64::INFINITY),
         Value::Number(f64::NEG_INFINITY),
         Value::Number(f64::NAN),
