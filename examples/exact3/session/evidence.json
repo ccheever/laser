@@ -5,8 +5,7 @@
     "checks": {
       "state": "lead",
       "files": 3,
-      "lines": 732,
-      "exit": 1
+      "lines": 732
     },
     "archive": {
       "state": "open",
@@ -466,7 +465,7 @@
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "614138ad111d9add3dbbadca6cf8ad5de516ccd670edf748d2b4cda571ef6223",
+    "sha256": "99166a2cf510805f28e26d6833666568609cac182954e2eddb1f195ca6f2030b",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3
@@ -540,12 +539,14 @@
     "seeds_rejected": 24,
     "adapter_groups": [
       "checks",
-      "sources"
+      "archive",
+      "sources",
+      "editing"
     ],
     "stock": {
       "exact-session": {
-        "passed": 428,
-        "failed": 16,
+        "passed": 433,
+        "failed": 11,
         "ignored": 73,
         "exit": 101,
         "pinned_cases": [
@@ -562,8 +563,8 @@
     },
     "rung3": {
       "exact-session": {
-        "passed": 428,
-        "failed": 16,
+        "passed": 433,
+        "failed": 11,
         "ignored": 73,
         "exit": 101,
         "pinned_cases": [

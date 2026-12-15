@@ -18,7 +18,7 @@ The K run has exactly the same top-level failures as the control.
 The case names and captured output are in checks/evidence.json.
 
 * Five secure-journal and reader tests could not start the web host
-  in the original run without the cached package.
+  in the original run without the cached package. All five now pass.
 * Two compiled-argument selection cases cannot select the expected
   badge or rebind the shared selection.
 * The Notes driver sees four tests where its assertion expects three.

@@ -281,3 +281,24 @@ pointer and verifies each input visit count. This covers the lookup in
 the original component example. Resolving a binding through a compiled
 use, choosing its writable argument and reproving the edited plan still
 rely on Rust. Plan lookup and the AST loans remain outside the K index.
+
+## Joined Cargo control
+
+The workspace lists playwright-core 1.65.2. The original workspace
+had no installed module. The waits group identified the pinned Bun
+cache entry. The root check verifies its name and version and links
+it in the private control. The same link remains present for the
+adapted tests. No package was installed. Five web fixtures now pass
+on both paths. At 74a884c05 the joined adapter covers the 31 edit tests,
+six archive tests, four fault tests and pinned source test. The tests
+run unfiltered with the two packages. The comparison excludes a second
+summary for a filtered child of the failing named-host test. Both runs
+report 11 top-level session failures and six verifier failures with
+empty set differences.
+
+The calls mutation sample found one unused private return. See
+editing/mutation-survivors.tsv. Changing the binary search condition
+from less-than to less-than-or-equal led to a non-advancing loop. The
+optimized and sanitizer workers for that one mutant were stopped by
+PID. The tool counted it among 11 refusals. Only ten of those eleven
+finished without intervention.

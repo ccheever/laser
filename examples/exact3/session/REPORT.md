@@ -63,17 +63,19 @@ replay. checks/evidence.json retains unfiltered Cargo failure output.
   changed_lines calls was 67.20 ms in Rust and 102.75 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 1,889 references with zero errors or unchecked items.
+  and 1,978 references with zero errors or unchecked items.
 
 ## Open integration gate
 
-The earlier full check exited 1. With the K overlay and with stock Rust,
-exact-session had 428 passes, 16 failures and 73 ignored. The dependent
+The Cargo comparison exits 1. With the K overlay and with stock Rust,
+exact-session had 433 passes, 11 failures and 73 ignored. The dependent
 exact-session-verify had 114 passes, six failures and 16 ignored.
 The failure names match on both paths. A filtered child failure
 captured in the output of one failed parent is reported separately.
-The four unmodified test_faults tests and pinned_sources passed on
-both paths with the joined adapter over checks and sources.
+All 31 edit and six archive tests, four test_faults tests and pinned_sources passed on
+both paths. The shared library serves checks, archive, sources and editing.
+A pinned playwright-core 1.65.2 cache cleared the five web failures
+from the earlier control. No package was installed.
 
 BLOCKERS.md lists the failing areas, the remaining Rust ownership,
 the ABI size limit and a reduced compiler example. The comparison
