@@ -569,3 +569,11 @@ from initial touches even when a released slot was reused. Both
 three-arm tests and the Wasm comparison passed. Fourteen targeted
 changes each failed at least one test. Comparing raw bits in place
 of f32 equality changed the result for zero or a NaN.
+
+[observed] The 11:33 snapshot completed at 12:34 UTC. The reconstructed
+library at b4e08f0b1 and the tested joined.lsrk have SHA-256
+72f4ee30cc6500911ccba25e5922e04233de9ec88982fe2f6d5ba91ff28d1fd1.
+Every lead adapter source matched as well. The updated receipt names
+the eight integrated paths. The two order controls count separately
+in its 121 tests and per-suite breakdown. The public resource and
+capability traces reproduced the unmodified Rust calls.

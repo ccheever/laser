@@ -29,8 +29,8 @@ covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The seventeen individual receipts and the base rows
 give 24 complete files, 47 partial files, 78 replayed tests and 17
-untouched files. Eleven group receipts use 2f0700f0. Six use 378c10b8.
-The highest rungs from zero through three contain 17, 0, 50 and 99
+untouched files. Twelve group receipts use 2f0700f0. Five use 378c10b8.
+The highest rungs from zero through three contain 17, 0, 46 and 103
 files respectively. The full combined rerun is pending. See
 [the merge notes](LEAD-NOTES.md#merge-aa1a78cb3).
 

@@ -474,3 +474,17 @@ written, two refuses the guard, three refuses the buffer geometry
 and four refuses revision overflow. This specialization has a
 local clock for guarded writes. It does not update the generic
 Store or support simultaneous structural edits.
+
+## Last complete group receipt
+
+The [checked-in receipt](evidence.json) covers the 11:33 snapshot.
+The production source and adapter files match b4e08f0b1. Both
+targets approved 697 of 1,264 sites. The check recorded 7,116 events
+per arm, 121 native three-arm tests and 347 rejected edits. The core
+suite passed 887 cases with 19 ignored. Drift passed 16. The replaced
+adapter also matched six resource and four capability probes.
+
+The later wide map, retained differences, Drift checkpoint, direct
+and guarded Transform edits and dense pose fixtures have separate
+focused results. Their new scopes stay out of coverage.csv until
+another complete group run confirms them.

@@ -702,3 +702,11 @@ per round, plus five creation events. Two native three-arm tests
 passed. Wasm approved 225 of 451 sites and all 14 targeted changes
 failed tests. This is a fixed Transform column with a local clock.
 The generic Store remains responsible for marks in the Rust game.
+
+[observed] The 11:33 World snapshot passed at 12:34 UTC. Reassembling
+the base and World manifests at b4e08f0b1 reproduced its library byte
+for byte. The new group receipt promotes four aggregate rows from
+rung 2 to 3, giving 46 at rung 2 and 103 at rung 3. Five groups
+retain 378c10b8 receipts. Twelve now use 2f0700f0. The independent
+Pages adapter failed on duplicate text exports in Core and Store.
+See [the exact symbols](LEAD-NOTES.md#pages-linker-failure-on-2f0700f0).
