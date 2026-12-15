@@ -1366,3 +1366,9 @@ op 93 portable and AppKit outputs together matched 6,275 operations.
 The next session adds the original K plan readers and framed call
 resolution. The session research log records the six outcomes and
 remaining Context and argument responsibilities.
+
+The op 93 full plan retest removed the extra allocation failure.
+All 458 named outcomes match stock, including the census failure.
+The repeat retained the exact end-edit counts and allocation costs.
+At op 95 the joined eleven-group link passed all ten steps. The
+plan frame readers introduce no duplicate declarations.

@@ -50,14 +50,14 @@ comparison and clock faults ran before the pin change.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 289/289 native and wasm32 | 6,275 operations in 237 traces plus 52 private tests |
+| Session owner | 294/294 native and wasm32 | 6,319 operations in 240 traces plus 54 private tests |
 | Session portable subset | Node passed | 226 launch and modal cases |
-| Native session adapter | 6,073/6,073 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
-| Joined graph | 10/10 | Eleven groups through op 91 on base 006 with the upstream static site archive |
+| Native session adapter | 6,275/6,275 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Joined graph | 10/10 | Eleven groups through op 95 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,028 references in 299 LLP documents |
 
-Lean certified 662/1,323 sites on the index trace, 2,973/4,352 on the
-session trace and 5,954/11,675 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 662/1,323 sites on the index trace, 3,115/4,526 on the
+session trace and 6,070/11,849 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -538,3 +538,12 @@ operations and 54 private checks. Lean certified 3,115 of 4,526
 sites. Framed action resolution matched a million comparisons,
 including 24,210 bindings and 105,255 depth or lookup errors.
 The full suite running concurrently is the op 93 adapter.
+
+At 18:40 UTC the integrated head and compiler notes were unchanged.
+The op 95 join passed ten steps with 6,070 of 11,849 sites certified.
+The op 93 mounted plan matched every stock test by name and outcome.
+Both passed 457 and failed one. The only failure was the original
+census at tests/census.rs:344. The two output files were identical
+with SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The million-row test passed with 47,140 and 67,392 bytes on the
+two end edits. This resolves the extra full-suite failure at op 86.
