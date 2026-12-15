@@ -22,3 +22,17 @@ moves	while nodes.len>before:	while nodes.len>before+1:
 splice_budget	while ids.len>issued:	while ids.len>issued+1:
 splice_budget	while inserted.len>k:	while inserted.len>k+1:
 splice_budget	if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_ALLOCATION_REFUSED	if children==CORE_NO_SLOT or inserted==CORE_NO_SLOT: return CORE_OK
+rotations	r.height>nodes.at(t.left-1).height	r.height>=nodes.at(t.left-1).height
+rotations	l.height>nodes.at(t.right-1).height	false
+rotations	if l.height<=r.height+1: break	if l.height<r.height+1: break
+rotations	if cut.left==CORE_NO_SLOT or cut.right==CORE_NO_SLOT	if cut.left==CORE_NO_SLOT and cut.right==CORE_NO_SLOT
+rotations	if t.kind!=CORE_ROPE_NEW: t.offset+=pos	if true: t.offset+=pos
+limits	if placed: return CORE_STALE_BASE	if false: return CORE_STALE_BASE
+limits	width>0xffffffff-rendered	width>=0xffffffff-rendered
+limits	if dest>=t.count:	if dest>t.count:
+limits	p.handle=e.target	p.handle=0
+limits	result.width=rows.at(at+1+pos).rendered	result.width=0
+limits	if row.refs!=1: return false	if false: return false
+blocks_budget	while rows.len>at:	while rows.len>at+1:
+blocks_budget	store.live-=1	store.live-=0
+blocks_budget	if r.status==0:	if true:

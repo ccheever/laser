@@ -1,0 +1,88 @@
+fn core_order_query(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], rows: Arena[CoreOrderEntry], op, index: u32, handle: u64) -> CoreOrderResult:
+	facets no_gc, fuel
+	if op==3:
+		let p=core_order_locate(t:, nodes:, links:, rows:, handle:)
+		if p.status!=0: return core_order_error(p.status)
+		return CoreOrderResult(status: 0, start: p.logical, dest: p.rendered, width: 0)
+	let p=core_order_select(t:, nodes:, links:, rows:, rank: index, rendered: op==5)
+	if p.status!=0: return core_order_error(p.status)
+	var offset: u32=0
+	if op==5: offset=index-p.rendered
+	return CoreOrderResult(status: 0, start: as_u32(p.handle), dest: as_u32(p.handle>>32), width: offset)
+
+fn core_order_observe(t, old: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], rows: Arena[CoreOrderEntry], data: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	if t.count!=data.read_u32_le(pos+36) or t.rendered!=data.read_u32_le(pos+40): return false
+	if t.count!=0:
+		let index=data.read_u32_le(pos+44)
+		let handle=data.read_u64_le(pos+48)
+		let p=core_order_select(t:, nodes:, links:, rows:, rank: index, rendered: false)
+		if p.status!=0 or p.handle!=handle: return false
+		let r=core_order_locate(t:, nodes:, links:, rows:, handle:)
+		if r.status!=0 or r.logical!=index or r.rendered!=data.read_u32_le(pos+56): return false
+		var cursor=core_order_iter(t)
+		if cursor.remaining!=data.read_u32_le(pos+60): return false
+		if index==0 or index==t.count-1:
+			let n=index+1
+			for i in 0..<n:
+				let h=core_order_next(t:, nodes:, links:, rows:, edit cursor:)
+				if not h.present or cursor.remaining!=t.count-1-i: return false
+				if i==index and core_slot_id_bits(h.id)!=handle: return false
+			if n==t.count and core_order_next(t:, nodes:, links:, rows:, edit cursor:).present: return false
+	if old.count!=0:
+		let held=core_order_select(t: old, nodes:, links:, rows:, rank: old.count/2, rendered: false)
+		if held.status!=0 or held.handle!=data.read_u64_le(pos+64): return false
+	return true
+
+fn core_order_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(0)
+	let count=data.len/72
+	for i in 0..<count:
+		let pos=i*72
+		let op=data.read_u32_le(pos)
+		let index=data.read_u32_le(pos+4)
+		let handle=data.read_u64_le(pos+8)
+		var old=core_order_clone(t:, edit nodes:)
+		var result=core_order_error(0)
+		if op<3:
+			result=core_order_change(edit tree: t, edit store:, edit nodes:, edit links:, edit rows:, op:, index:, handle:, width: data.read_u32_le(pos+16))
+		else:
+			result=core_order_query(t:, nodes:, links:, rows:, op:, index:, handle:)
+		if result.status!=data.read_u32_le(pos+20) or result.start!=data.read_u32_le(pos+24): return false
+		if result.dest!=data.read_u32_le(pos+28) or result.width!=data.read_u32_le(pos+32): return false
+		if not core_order_observe(t:, old:, nodes:, links:, rows:, data:, pos:): return false
+		let release=core_order_drop(edit t: old, edit store:, edit nodes:, links:, edit rows:)
+	let release=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	return store.live==0 and store.pool.available==nodes.len
+
+fn core_order_limits(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return data.len==14*72 and core_order_replay(data)
+
+fn core_order_tree(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return data.len==215*72 and core_order_replay(data)
+
+pub fn test_core_order_blocks_budget() -> bool:
+	facets no_gc, fuel
+	var t=core_order_default()
+	var store=core_order_store()
+	var nodes: Arena[CoreDirNode]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreOrderEntry]=arena_new(544)
+	let first=core_order_change(edit tree: t, edit store:, edit nodes:, edit links:, edit rows:, op: 0, index: 0, handle: 77, width: 1)
+	if first.status!=0: return false
+	let failed=core_order_change(edit tree: t, edit store:, edit nodes:, edit links:, edit rows:, op: 0, index: 0, handle: 78, width: 2)
+	if failed.status!=CORE_ALLOCATION_REFUSED or t.count!=1 or store.live!=1: return false
+	let survivor=core_order_select(t:, nodes:, links:, rows:, rank: 0, rendered: true)
+	if survivor.status!=0 or survivor.handle!=77: return false
+	let release=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	var tiny: Arena[CoreOrderEntry]=arena_new(543)
+	var empty=core_order_store()
+	if core_order_alloc(edit store: empty, edit rows: tiny)!=CORE_NO_SLOT or tiny.len!=0: return false
+	return store.live==0 and store.pool.available==nodes.len

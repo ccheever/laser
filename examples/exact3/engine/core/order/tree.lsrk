@@ -1,0 +1,111 @@
+record CoreOrderResult:
+	status: u32
+	start: u32
+	dest: u32
+	width: u32
+
+fn core_order_error(status: u32) -> CoreOrderResult:
+	return CoreOrderResult(status:, start: 0, dest: 0, width: 0)
+
+fn core_order_insert_in_turn(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], index: u32, handle: u64, width: u32) -> CoreOrderResult:
+	facets no_gc, fuel
+	let key=core_order_slot_key(handle)
+	let exists=core_order_lookup(t:, nodes:, links:, key:)!=0
+	let code=core_order_admit(placed: exists, logical: t.count, rendered: t.rendered, index:, width:)
+	if code!=0: return core_order_error(code)
+	if t.root==0:
+		t.root=t.next
+		t.next+=1
+	var id=t.root
+	var pos: u32=0
+	var start=t.rendered
+	if t.count!=0:
+		var rank=index
+		if index==t.count: rank-=1
+		let where_at=core_order_select(t:, nodes:, links:, rows:, rank:, rendered: false)
+		if where_at.status!=0: return core_order_error(where_at.status)
+		id=where_at.leaf
+		pos=where_at.index
+		if index==t.count:
+			pos+=1
+		else:
+			start=where_at.rendered
+	let at=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id:)
+	if at==CORE_NO_SLOT: return core_order_error(CORE_ALLOCATION_REFUSED)
+	if not core_order_put(edit t:, edit store:, edit nodes:, edit links:, key:, value: id): return core_order_error(CORE_ALLOCATION_REFUSED)
+	let e=CoreOrderEntry(target: handle, logical: 1, rendered: width)
+	let done=core_order_entry_insert(edit rows:, at:, index: pos, value: e)
+	let status=core_order_rebalance(edit t:, edit store:, edit nodes:, edit links:, edit rows:, leaf: id)
+	if status!=0: return core_order_error(status)
+	t.count+=1
+	t.rendered+=width
+	return CoreOrderResult(status: 0, start:, dest: 0, width:)
+
+fn core_order_remove_in_turn(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], handle: u64) -> CoreOrderResult:
+	facets no_gc, fuel
+	let p=core_order_locate(t:, nodes:, links:, rows:, handle:)
+	if p.status!=0: return core_order_error(p.status)
+	let at=core_order_writable(edit t:, edit store:, edit nodes:, edit links:, edit rows:, id: p.leaf)
+	if at==CORE_NO_SLOT: return core_order_error(CORE_ALLOCATION_REFUSED)
+	if not core_order_delete(edit t:, edit store:, edit nodes:, edit links:, edit rows:, key: core_order_slot_key(handle)): return core_order_error(CORE_ALLOCATION_REFUSED)
+	let removed=core_order_entry_remove(edit rows:, at:, index: p.index)
+	let status=core_order_rebalance(edit t:, edit store:, edit nodes:, edit links:, edit rows:, leaf: p.leaf)
+	if status!=0: return core_order_error(status)
+	t.count-=1
+	t.rendered-=p.width
+	return CoreOrderResult(status: 0, start: p.rendered, dest: 0, width: p.width)
+
+fn core_order_move_in_turn(edit t: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], handle: u64, dest: u32) -> CoreOrderResult:
+	facets no_gc, fuel
+	if dest>=t.count: return core_order_error(CORE_OUT_OF_BOUNDS)
+	let cut=core_order_remove_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, handle:)
+	if cut.status!=0: return cut
+	let placed=core_order_insert_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, index: dest, handle:, width: cut.width)
+	if placed.status!=0: return placed
+	return CoreOrderResult(status: 0, start: cut.start, dest: placed.start, width: cut.width)
+
+// Standalone publication uses the same candidate as the session. In
+// a multi-edit turn only the enclosing journal keeps the extra root.
+fn core_order_change(edit tree: CoreCountedOrderTree, edit store: CoreOrderStore, edit nodes: Arena[CoreDirNode], edit links: Arena[u32], edit rows: Arena[CoreOrderEntry], op, index: u32, handle: u64, width: u32) -> CoreOrderResult:
+	facets no_gc, fuel
+	var t=core_order_clone(t: tree, edit nodes:)
+	var r=core_order_error(CORE_INVALID_PLAN)
+	if op==0:
+		r=core_order_insert_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, index:, handle:, width:)
+	if op==1:
+		r=core_order_remove_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, handle:)
+	if op==2:
+		r=core_order_move_in_turn(edit t:, edit store:, edit nodes:, edit links:, edit rows:, handle:, dest: index)
+	if r.status==0:
+		let release=core_order_drop(edit t: tree, edit store:, edit nodes:, links:, edit rows:)
+		tree=t
+	else:
+		let cancel=core_order_drop(edit t:, edit store:, edit nodes:, links:, edit rows:)
+	return r
+
+record CoreOrderCursor:
+	id: u64
+	index: u32
+	remaining: u32
+
+fn core_order_iter(t: CoreCountedOrderTree) -> CoreOrderCursor:
+	return CoreOrderCursor(id: t.root, index: 0, remaining: t.count)
+
+fn core_order_next(t: CoreCountedOrderTree, nodes: Arena[CoreDirNode], links: Arena[u32], rows: Arena[CoreOrderEntry], edit cursor: CoreOrderCursor) -> CoreOptionalSlot:
+	facets no_gc, fuel
+	while cursor.remaining>0:
+		let at=core_order_block(t:, nodes:, links:, id: cursor.id)
+		let header=rows.at(at)
+		if cursor.index==header.logical:
+			let parent=core_order_block(t:, nodes:, links:, id: header.target)
+			cursor.index=core_order_find(rows:, offset: parent, target: cursor.id)+1
+			cursor.id=header.target
+			continue
+		let e=rows.at(at+1+cursor.index)
+		if header.rendered!=0:
+			cursor.index+=1
+			cursor.remaining-=1
+			return CoreOptionalSlot(present: true, id: core_slot_from_bits(e.target))
+		cursor.id=e.target
+		cursor.index=0
+	return CoreOptionalSlot(present: false, id: core_slot_id_initial(0))

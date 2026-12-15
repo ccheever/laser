@@ -41,3 +41,19 @@ p.write_text(s)
 p=src/"order_tree.rs"
 s=replace(p.read_text(),"(count != 0 && index != dest_after_removal)","core_k::core_order_visible(count,index,dest_after_removal).unwrap()")
 p.write_text(s)
+a=s.index("        let grows = self.len()")
+b=s.index("        let end = index == self.len();",a)
+p.write_text(s[:a]+"""        let single=self.storage.single();
+        let initial=core_k::core_order_admit(false,self.len(),self.rendered_len(),index,rendered_width).unwrap();
+        let placed_by_locator=!single && initial==0;
+        let check=if !placed_by_locator && self.storage.location(handle.slot).is_some() {
+            core_k::core_order_admit(true,self.len(),self.rendered_len(),index,rendered_width).unwrap()
+        } else { initial };
+        match check {
+            0 => (),
+            10 => return Err(CoreFault::OutOfBounds),
+            16 => return Err(CoreFault::IntegerOverflow),
+            18 => return Err(CoreFault::StaleBase),
+            _ => unreachable!(),
+        }
+"""+s[b:])

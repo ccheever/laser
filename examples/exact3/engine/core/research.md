@@ -758,3 +758,23 @@ A reader mutation also removed one page too many when all physical
 pages were in use. The earlier vectors had unused space. The new
 two-page fixture rejected that mutation on all arms with an attempted
 read at index 2 of length 2.
+
+### Order
+
+The oracle loaded the original private keeps method from splices.rs.
+A 108-turn trace kept the prior order alive across each edit, including
+the rejected lists. The replay matched each current and previous id,
+the record stream, its size and the inserted-child comparison count.
+The focused survey additionally needed rotation shapes. Distinct AVL
+trees can produce identical output while diverging in height. Direct
+tests now check both single and double rotations and boundary splits.
+
+The counted tree keeps a single directory per version for logical
+block ids and slot locators. A directory leaf with reference count
+one can still have a shared ancestor. Check the entire path before
+editing a block in place. The candidate must retain a separate root
+until the last fallible edit. K stores 34 entries per block including
+a header. It does not expose a borrowed Rust Ref or shrink partially
+empty physical pages. The 14-step limits replay, 215-step tree replay
+and tiny-budget retry all passed three arms. Lean approved 204 sites
+in the tree trace, with 242 residual.

@@ -20,3 +20,30 @@ its comparison count, every current and previous child, head,
 encoded size and each D2 splice. The shorter first 11 turns supply
 the focused mutation replay. The budget test covers refusal during
 path construction, retry, and publication to a short output arena.
+
+# Counted order
+
+Use core_order_change for a standalone insertion, removal or move
+(tags 0, 1 and 2). The session can keep a root with core_order_clone
+and call the in-turn versions. Discard a failed candidate. Release
+the losing root with core_order_drop or resume core_order_release_step
+using its 256-word stack and walk until it returns true. Keep the
+tree immutable for the lifetime of a cursor.
+
+Both selection and location return the row handle, its logical and
+rendered prefixes, and width. A rendered offset is the requested rank
+minus that rendered prefix. Slots locate a leaf independent of the
+generation. The generation is checked at lookup. The B+ tree splits
+at 33 entries, joins adjacent blocks below 16 and redistributes them
+when they would exceed 32 after merging. Header plus 33 entries take
+544 bytes. A free block stays available to this store.
+
+The K directory indexes both blocks and locators with separate key
+spaces. Rust uses a binary tree and special-cases a single leaf. K
+uses the shared compressed radix directory even at a single leaf.
+The storage work counters are therefore distinct. The Rust overlay
+calls K for admission and splice predicates. It keeps its Rust tree.
+The K native trace compares each edit result, both sizes, id selection,
+both ranks and a second lookup in the retained root. Its 215 steps
+include splitting, removal, redistribution, moves and collapse. A
+second 14-step trace checks refusal priority at the width limit.
