@@ -184,3 +184,31 @@ tests and failed only the census. Both runs of exact-core-cost
 passed 35, ignored 17 and failed zero. The name and outcome multisets
 agree for both packages. The gate records each exit status and the
 census digests in evidence.json. No row advances to rung 3.
+
+## Steering audit
+
+The silent-findings report lists seven false alarms and no confirmed
+defect for core-plan. On the installed compiler the joined standalone
+source checked with zero diagnostics. All f32 literals used in arithmetic
+are bound to typed locals. There are no i64 slices or exported arena
+loans. The largest production local array in the numeric dependency
+has 120 u32 elements. Guarded slice needles now execute correctly.
+A duplicate-name check runs on each standalone join. The lead's
+new recipe already includes the number reader. Removing the duplicate
+providers from our manifest leaves one unmodified base_float projection.
+The harness checks that projection against the archived reader.
+
+The fresh Rust harvest retained every prior row and added 63 rows.
+Five text pairs and same-length near misses in property keys and state
+words detect a comparer that silently accepts arbitrary bytes. New
+range inputs straddle rounding and clamp boundaries. Arithmetic NaNs
+are compared by class. The held operation takes cache payload bits as
+inputs, so it still distinguishes different NaN payloads.
+
+The region port now emits field tags and payloads. A forwarded property
+carries its borrowed table index. For border width or style it emits
+the binding ordinal and the style ordinal with the written bit. The
+adapter no longer calls Field::border or Lower::field. Thirty-two Rust
+cases check both written states and the two sides of the entire border
+range. A separate descriptor edit preserves caller-supplied tree,
+interval, renderer, descriptions and kept entries across row changes.

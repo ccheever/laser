@@ -113,3 +113,9 @@ pub fn test_cp_links_bad_panel_reply() -> bool:
 		if i>=5:
 			if cp_links_admission(tabbed: false, last: i, reply: 0)!=8: return false
 	return cp_links_admission(tabbed: true, last: 8, reply: 0)==8
+
+// Only arithmetic NaN outputs are compared by class. The held predicate
+// takes raw cache bits as inputs, where payload identity is observable.
+fn cp_links_fp_class(bits: u64) -> u64:
+	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: return 0x7ff8000000000000
+	return bits

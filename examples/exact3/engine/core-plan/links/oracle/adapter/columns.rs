@@ -97,7 +97,11 @@ fn state(p: &exact_core::scene_delta::Properties) -> (u32, u32) {
 }
 
 pub fn carried_kind(id: u16) -> Option<Kind> {
-    match k::cp_carried_kind(id.into()).unwrap() {
+    from_kind(k::cp_carried_kind(id.into()).unwrap())
+}
+
+pub(super) fn from_kind(kind: u32) -> Option<Kind> {
+    match kind {
         0 => Some(Kind::Str),
         1 => Some(Kind::Bool),
         2 => Some(Kind::Int),
@@ -182,7 +186,9 @@ fn admission(p: &Plan, a: &mut Admission, tabbed: bool) {
         reply = 0;
         match last {
             0 => return,
-            1 => a.missing.retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap()),
+            1 => a
+                .missing
+                .retain(|key, _| !k::cp_links_remove(key.as_bytes(), false).unwrap()),
             2 => reply = authored_columns(p) as u32,
             3 => reply = panels::deferred(p).try_into().unwrap(),
             4 => a.count("navigation.tab-panel".into(), count, false),
