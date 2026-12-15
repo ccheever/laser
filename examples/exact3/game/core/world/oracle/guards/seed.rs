@@ -54,6 +54,17 @@ fn seeded_guards() {
             record(3, e, 0, 0);
             record(4, e, w.require::<Anchor>(e).0, 0);
         }
+        let key = w.capability::<games::Door>().0;
+        let mut query = w.query::<&mut Anchor>();
+        let mut rows = query.iter();
+        let (_, held) = rows.next().unwrap();
+        let conflict = catch_unwind(AssertUnwindSafe(|| {
+            drop(engine::marks(w, &key).pages::<Anchor>());
+        })).expect_err("query write should prevent a page read");
+        let reason = said(conflict);
+        assert!(reason.contains("`Anchor` is written by the query"), "{reason}");
+        std::fs::write("query.txt", reason.replace(file!(), "miri.rs")).unwrap();
+        drop(held);
     });
     assert_eq!(sim.hash(), sim.hash_uncached());
     free(&mut sim, &entities);

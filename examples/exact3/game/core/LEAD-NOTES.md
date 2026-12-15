@@ -904,3 +904,22 @@ error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 prev
 
 Keep the merged gc_projection_ prefix. The pending confirmation
 needs a snapshot that includes it.
+
+The 12:58 Pages check subsequently reached the same receipt check.
+
+```
+File "pages/oracle/evidence.py", line 57, in <module>
+  assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+The debug Core link also reported duplicate laser_gd_hex16 and
+laser_gd_utf8. The request above still applies. Confirmation needs
+the new projection and both debug and release links.
+
+### World
+
+The corrected 06c95271d join passed on both targets with 193
+sources and 6,600 of 11,992 checks approved. Wasm used 785,427
+bytes. The 12:38 Pose check passed 238 blocks and 54 mutations,
+then 887 Core tests with 19 ignored and 16 Drift tests.

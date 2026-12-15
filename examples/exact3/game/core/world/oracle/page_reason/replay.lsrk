@@ -1,0 +1,60 @@
+@export_abi
+pub fn gc_page_reason_replay(tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var entries: FixedArray[u32, 28]=fixed_new()
+	var shapes: FixedArray[u32, 1]=fixed_new()
+	var loans: FixedArray[u64, 4]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	let stack=entries.as_mut_slice()
+	let terms=shapes.as_mut_slice()
+	let tickets=loans.as_mut_slice()
+	let dst=bytes.as_mut_slice()
+	var cursor: u32=0
+	for i in 0..<2:
+		if tape.len-cursor<3: return 1
+		let first=as_u32(tape[cursor])
+		let second=as_u32(tape[cursor+1])
+		let size=as_u32(tape[cursor+2])
+		cursor+=3
+		if size==0 or tape.len-cursor<first+second+size: return 2
+		let writer=tape.tail(cursor).take(first)
+		let reader=tape.tail(cursor+first).take(second)
+		cursor+=first+second
+		var row: u32=0
+		if i==1: row=GS_NONE
+		let held=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row:, write: true)
+		if held.status!=0: return 3
+		let read=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: GS_NONE, write: false)
+		if read.status!=2 or stack[0]!=1: return 4
+		dst[0]=255
+		if gc_page_reason(stack:, tickets:, loan: held, name: b"Anchor", writer:, reader:, edit dst: dst.take_mut(size-1))!=0: return 8
+		if dst[0]!=255: return 9
+		let n=gc_page_reason(stack:, tickets:, loan: held, name: b"Anchor", writer:, reader:, edit dst: dst.take_mut(size))
+		if n!=size or not tape.eq_at(cursor, dst.take(n)): return cursor
+		if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: held): return 5
+		if gc_page_reason(stack:, tickets:, loan: held, name: b"Anchor", writer:, reader:, edit dst:)!=0: return 6
+		cursor+=size
+	if cursor!=tape.len or stack[0]!=0: return 7
+	return 0
+
+pub fn test_gc_page_loan() -> bool:
+	facets no_gc, fuel
+	var entries: FixedArray[u32, 28]=fixed_new()
+	var shapes: FixedArray[u32, 1]=fixed_new()
+	var loans: FixedArray[u64, 4]=fixed_new()
+	var bytes: FixedArray[u8, 91]=fixed_new()
+	let stack=entries.as_mut_slice()
+	let terms=shapes.as_mut_slice()
+	let tickets=loans.as_mut_slice()
+	let dst=bytes.as_mut_slice()
+	dst[0]=255
+	let read=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: 0, write: false)
+	if read.status!=0: return false
+	if gc_page_reason(stack:, tickets:, loan: read, name: b"A", writer: b"b", reader: b"cc", edit dst:)!=0: return false
+	if not gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: read): return false
+	let write=gc_guard_acquire(edit stack:, edit terms:, edit tickets:, row: 0, write: true)
+	if write.status!=0: return false
+	if gc_page_reason(stack:, tickets:, loan: write, name: b"A", writer: b"b", reader: b"cc", edit dst: dst.take_mut(90))!=0: return false
+	if dst[0]!=255: return false
+	if gc_page_reason(stack:, tickets:, loan: write, name: b"A", writer: b"b", reader: b"cc", edit dst:)!=91: return false
+	return gc_guard_release(edit stack:, edit terms:, edit tickets:, loan: write)

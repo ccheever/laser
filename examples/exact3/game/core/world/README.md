@@ -50,7 +50,7 @@ for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 13,273 lines of oracle code include the Rust observers, K replay driver,
+Its 13,454 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. Only the registered
@@ -749,3 +749,21 @@ A new generation or an unchanged value has no previous look.
 Both K traversals replay the published rows. The caller lends
 buffers for retained and published rows to keep the Wasm stack
 within 64 KiB. Generic settings and drawing stay with the host.
+
+## Whole-column page refusals
+
+Call [gc_page_reason](page_reason.lsrk) with the conflicting live
+write guard. A single row owns a borrow and a whole column owns a
+query. Lend the component name, the writer and reader locations,
+and a separate destination. Allow 87 bytes plus the three input
+lengths for a row or 86 plus those lengths for a query. The return
+value is the number of bytes written. A stale ticket, a read guard
+or insufficient space returns zero before the first write.
+
+The [observer](oracle/guards/observe.py) keeps the Anchor assertion
+and records its full message. A second case holds a mutable query
+through the read. The recorder replaces its temporary file path
+with miri.rs and keeps the original line and column numbers in
+the instrumented source. The [comparison](oracle/page_reason/replay.lsrk)
+checks both refusals and releases each guard before trying the
+same ticket again. The Rust host catches the unwind.

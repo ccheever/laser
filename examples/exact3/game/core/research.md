@@ -1155,3 +1155,15 @@ tests and eleven adapter probes. The stronger receipt changes
 neither the aggregate file counts nor the highest rungs. Seven
 group receipts now use 9d7587d8, ten use 2f0700f0. The whole
 combined check is still pending.
+
+[observed] Two page reads while Anchor was held for writing
+produced different messages. A row selected borrow. The live
+query selected query. Eight rustc tests and 373 hold observations
+passed. Two three-arm tests and Wasm matched the 303-byte
+fixture, including both source locations. The observer normalizes
+the temporary path and retains line and column. The Wasm driver
+verified 152 of 252 sites with 100 residual. Ten targeted edits
+failed. One of the first 27 automatic edits shortened the required
+capacity of a query by a byte and survived. A short buffer and a
+sentinel on each refusal caught all 27 in the next run. This K
+formatter has no connection to unwinding the host call.

@@ -111,6 +111,10 @@ if 'drift_derived' in proof['2']:
     paths, notes = changes['tests/miri.rs']
     changes['tests/miri.rs'] = (paths + ' oracle/drift/reach.lsrk oracle/drift/published.lsrk ../looks/transaction.lsrk',
         notes.replace('Rust still presents.', 'K compares Reach, the empty Narrow report and all 150 spawn breaks. Rust still reports borrow panics.'))
+if 'page_refusals' in proof['2']:
+    paths, notes = changes['tests/miri.rs']
+    changes['tests/miri.rs'] = (paths + ' page_reason.lsrk oracle/page_reason/replay.lsrk',
+        notes.replace('Rust still reports borrow panics.', 'K compares both page refusals. Rust unwinds.'))
 if 'map_snapshots' not in proof['2']:
     changes['tests/cow_paging_020.rs'] = ('liveness.lsrk oracle/entities/replay.lsrk',
         'Hot copy attribution, reset and restoration. EntityMap round trip and generation pruning. The full copy audit and Sim hash remain in Rust.')
@@ -157,6 +161,14 @@ for row in rows:
     path = row['rust_path']
     row['rung'] = '3' if path in proof['3']['files'] else '2'
     name = path.removeprefix('game/core/')
+    if (name == 'tests/miri.rs' and proof['2'].get('page_refusals', {}).get('cases') == 2
+            and proof['2'].get('drift_derived', {}).get('distances') == 1800
+            and proof['2'].get('drift_derived', {}).get('breaks') == 150
+            and proof['2'].get('drift_checkpoint', {}).get('restored_ticks') == [2, 3]
+            and proof['2'].get('anchor_hashes', {}).get('pairs') == 4
+            and proof['2']['guard_events'] == 373 and proof['2']['map_events'] == 242
+            and 'owned' in proof['2'] and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
     if (name == 'tests/dense/twins.rs' and 'dense_interrupt' in proof['2'] and 'dense_readers' in proof['2']
             and proof['2'].get('ordinary', {}).get('shown_per_form') == 9092 and path not in proof['2']['partial']):
         row['status'] = 'replayed'
