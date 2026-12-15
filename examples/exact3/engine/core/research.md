@@ -659,3 +659,48 @@ collision control read the first entry twice. The SDUI suite hit the
 table counter publisher 40,676 times and made no index calls. This
 validates use in core while leaving the codec file partial. The
 standalone counter probe is separate from the Cargo profiles.
+
+## Fonts, range and face
+
+The style range works on a packed u64. Units occupy the high half,
+so the sign bit can denote the only expected failure. Magnitude is
+tested after binary32 multiplication. The initial loops divided the
+length in their bounds, which failed the Lean cutpoint check even
+with three matching runs. Naming the count before the loop retained
+all comparisons and passed. On the first slice both targets approved
+55 sites with 11 residual. The native and Wasm runs matched the
+5,640 size bytes, 1,440 product bytes and 2,048 face bytes. The
+short-buffer probe compares all ten sentinel bytes after refusal.
+The mutation survey rejected 25 of 27 range and 40 of 40 face edits.
+See mutation-survivors.tsv for the two equivalent bound checks.
+
+The Rust bridge copies up to nine bytes from a stack buffer into
+the caller's Vec. Both kernels are allocation free. The first
+instrumented core suite called all five replacements. The SDUI host
+suite did not call them. The 186 hello tests from exact-core-plan
+reached the size, points, em and wire size operations. A passing
+suite alone gives no execution count. Timings for these kernels
+have not been measured separately.
+
+### Named styles and transforms
+
+Schema projections are immutable and include the pinned build script's
+control metrics. The oracle reads Cargo's reported build output and
+checks the bytes against K. It also checks base 005's Unicode tables
+against all Rust scalar values. The named style uses the same operation
+order at both outer segments and on the interior. Each body knot and
+its adjacent floats are in the replay. The full 1/64 grid runs in
+the original layout suite through the adapter. The Rust style object
+still stores the link and tracks the boxes that depend on the body.
+The K transform borrows explicit scratch and returns the used prefix.
+The borrowed case needs no scratch. In this experiment a nonempty
+owned transform can require a second pass in the adapter.
+
+The nine tests approved 232 sites with 98 guards on both targets
+and rejected 24 named mutations. The schema survey refused both
+edits. The named survey accepted the two equivalent comparisons
+described in mutation-survivors.tsv. The K-only expression probe
+reported "index a named slice" on direct indexing of a byte literal.
+A local binding works. Adding the new base snapshot also exposed
+an ambiguous mutation selector for the face capacity check. The
+selector now includes the refusal code.

@@ -36,4 +36,18 @@ for(const line of readFileSync("vectors","utf8").split("\n")){
     } else continue
     calls++
 }
-console.log(calls)
+// Exercise the mutable descriptor ABI, including refusal without a write.
+mem.writeUInt32LE(bytes,arg)
+mem.writeUInt32LE(6,arg+4)
+const descriptor=()=>Array.from({length:6},(_,i)=>mem.readBigUInt64LE(bytes+i*8))
+assert.equal(k.laser_gc_registration_computed(arg,8n,2,11,5n,3n,ret),0)
+assert.equal(mem[ret],1)
+assert.deepEqual(descriptor(),[8n,2n,0n,11n,5n,3n])
+assert.equal(k.laser_gc_registration_supplied(arg,9n,7,2,1n,ret),0)
+assert.equal(mem[ret],1)
+assert.deepEqual(descriptor(),[9n,7n,1n,2n,0n,1n])
+mem.writeUInt32LE(5,arg+4)
+assert.equal(k.laser_gc_registration_computed(arg,8n,2,11,5n,3n,ret),0)
+assert.equal(mem[ret],0)
+assert.deepEqual(descriptor(),[9n,7n,1n,2n,0n,1n])
+console.log(calls+3)

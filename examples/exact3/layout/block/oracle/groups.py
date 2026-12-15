@@ -7,7 +7,7 @@ import re
 import shutil
 import tempfile
 
-from run import join, laser, production, run, tmp, units
+from run import join, laser, length_math, production, run, tmp, units
 
 
 def assigned():
@@ -148,13 +148,14 @@ def exercise(folder):
 def combined(check_groups=False):
     groups = assigned()
     sources = ["vendor/layout/api/shared.lsrk", *units, "vendor/layout/unit/distribution.lsrk",
-               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk"]
+               "vendor/base/002/table.lsrk","vendor/base/003/text.lsrk", *length_math]
     sources += ["vendor/layout/api/core/"+name+".lsrk" for name in
                 ("budget","ratio","types","host","lib","pages","marks","radix","dense","slots","retire","loans","map")]
     for part in ("lengths","text","lists","tree","graph","scene","views","leaf","observe","jobs","txn"):
         folder = Path("vendor/layout/api")/part
         sources += [str(folder/name) for name in (folder/"SOURCES").read_text().splitlines()
                     if name and not name.startswith("vendor/")]
+    sources += ["vendor/layout/api/projection.lsrk", "vendor/layout/api/boundary.lsrk"]
     sources += ["vendor/text/tables/"+name+".lsrk" for name in
                 ("gen_lb","gen_bidi","gen_grapheme","gen_script","trie","lb","bidi","grapheme","script")]
     sources += ["vendor/text/engine/shared.lsrk"]

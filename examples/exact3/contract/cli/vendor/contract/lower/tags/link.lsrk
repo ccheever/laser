@@ -1,0 +1,58 @@
+// A region is transparent. A text element ends the search on that path.
+// A use or children in a region is opaque, even if its slot contains words.
+fn cl_tags_words(data: Slice[u8], nodes: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let size=nodes.len/12
+  if size==0: return false
+  for i in 0..<size:
+    let p=i*12
+    var j=nodes[p+1]
+    while j!=CL_NONE:
+      if nodes[j*12]==0: break
+      j=nodes[j*12+1]
+    if j!=CL_NONE: continue
+    if nodes[p]>=3: return false
+    if nodes[p]!=0: continue
+    let names=data.take(nodes[p+3])
+    let tag=names.tail(nodes[p+2])
+    if cl_tags_paragraph(tag): continue
+    if cl_same(a: tag, b: b"strong") or cl_same(a: tag, b: b"em") or cl_same(a: tag, b: b"image"): continue
+    return false
+  return true
+
+const CL_LINK_TEXT: Slice[u8]=b"LinkText"
+const CL_LINK_INHERIT: Slice[u8]=b"inherit"
+
+// High word indexes the href span in the attribute stream, or its end for
+// the default span. Low word 1 is LinkText, 2 is href=="" ? inherit : LinkText.
+@export_abi
+pub fn cl_tags_link_colour(tag, parent, attrs, data: Slice[u8], nodes: Slice[u32], terminal: bool) -> u64:
+  facets no_gc, fuel
+  if not cl_text(tag) or not cl_text(parent) or not cl_tags_valid(attrs): return CL_TAGS_BAD
+  if not cl_tags_tree_valid(data:, nodes:): return CL_TAGS_BAD
+  let href=cl_tags_get(a: attrs, name: b"href", last: true)
+  let run=cl_same(a: tag, b: b"text") and cl_tags_paragraph(parent) and href!=CL_NONE
+  if not run:
+    if terminal or not cl_same(a: tag, b: b"link"): return 0
+    if cl_tags_get(a: attrs, name: b"role", last: false)!=CL_NONE: return 0
+    if not cl_tags_words(data:, nodes:): return 0
+  if href==CL_NONE: return (as_u64(attrs.len)<<32)|1
+  let span=as_u64(href)<<32
+  let n=attrs.read_u32_le(href+5)
+  if attrs[href]==1:
+    if n==0: return 0
+    return span|1
+  if attrs[href]==7 and cl_tags_is(a: attrs, p: href, word: b"path"): return span|1
+  if attrs[href]==8 and n!=0: return span|1
+  return span|2
+
+// The caller executes the fixed or expression request against the job's
+// builder. A failed compile elides the implied row. Publication returns
+// the style wire id, with the written flag (false) in the high half.
+@export_abi
+pub fn cl_tags_link_color(choice, completion: u32) -> u32:
+  facets no_gc
+  if choice==0 or choice>2: return CL_NONE
+  if completion==0: return choice
+  if completion!=1: return CL_NONE
+  return 75

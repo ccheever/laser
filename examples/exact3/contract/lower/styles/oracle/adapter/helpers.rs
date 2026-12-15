@@ -365,3 +365,39 @@ pub(crate) fn sides(name: &str, value: &Expr) -> Result<Option<Vec<Expr>>, crate
         span,
     })
 }
+
+pub(crate) fn computed_list<'a>(
+    name: &str,
+    value: &'a Expr,
+    body: &dyn Fn(&str) -> Option<&'a Expr>,
+) -> Result<(), crate::LowerError> {
+    let graph = crate::lower_computed_k::Graph::build(value, body);
+    let mut stack = vec![0; 18 * graph.spans.len() + 1];
+    let mut flat = vec![0; graph.nodes.len().max(128 + 4 * name.len())];
+    let mut words = vec![0; 8 * graph.nodes.len()];
+    let mut dst = vec![0; 384 + 6 * name.len()];
+    let code = cl_ffi::cl_styles_computed_list(
+        name.as_bytes(),
+        &graph.nodes,
+        &mut stack,
+        &mut flat,
+        &mut words,
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(code, u64::MAX);
+    record("computed_list");
+    if code == 0 {
+        return Ok(());
+    }
+    let (id, message) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    assert_eq!(id, "lower-css-shorthand");
+    Err(crate::LowerError {
+        id: "lower-css-shorthand",
+        message: message.into(),
+        span: graph.spans[(code >> 32) as usize - 1],
+    })
+}

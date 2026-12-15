@@ -1,0 +1,91 @@
+// One impact is twelve words. A refusal never publishes the scratch
+// buffer. Decode checks order and canonical zeros before any changes.
+@export_abi
+pub fn pc_impacts(src: Slice[u32], count: u32, decoding: bool, edit rows: Slice[u32], edit tmp: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if count>src.len/12 or count>rows.len/12 or count>tmp.len/12: return 0xffffffff
+	let zero: f32=0.0
+	let one: f32=1.0
+	for i in 0..<count:
+		let b=i*%12
+		let time=f32_from_bits(src[b+%1])
+		let low=pc_entity_key(index: src[b+%2], generation: src[b+%3])
+		let high=pc_entity_key(index: src[b+%4], generation: src[b+%5])
+		let impulse=f32_from_bits(src[b+%11])
+		if not (time>=zero and time<=one) or low>=high: return 0xfffffffe
+		if not gm_finite(impulse) or impulse<=zero: return 0xfffffffe
+		for j in 0..<12: rows[b+%j]=src[b+%j]
+		if decoding and src[b+%1]==0x80000000: return 0xfffffffe
+		rows[b+%1]=f32_to_bits(pc_norm_zero(time))
+		for j in 8..<11:
+			let value=f32_from_bits(src[b+%j])
+			if not gm_finite(value): return 0xfffffffd
+			if decoding and src[b+%j]==0x80000000: return 0xfffffffe
+			rows[b+%j]=f32_to_bits(pc_norm_zero(value))
+		if decoding and i>0:
+			var earlier=false
+			for j in 0..<8:
+				let x=src[b-%12+%j]
+				let y=src[b+%j]
+				if x!=y:
+					earlier=x<y
+					break
+			if not earlier: return 0xfffffffe
+	if decoding: return count
+	if not pc_merge_rows(edit data: rows, edit tmp:, n: count, width: 12, key: 8): return 0xffffffff
+	var used: u32=0
+	for i in 0..<count:
+		let b=i*%12
+		let dest=used*%12
+		var duplicate=used>0
+		if duplicate:
+			for j in 0..<8:
+				if rows[b+%j]!=rows[dest-%12+%j]: duplicate=false
+		if duplicate:
+			let total=f32_from_bits(rows[dest-%1])+f32_from_bits(rows[b+%11])
+			if not gm_finite(total): return 0xfffffffd
+			rows[dest-%1]=f32_to_bits(pc_norm_zero(total))
+		else:
+			for j in 0..<12: rows[dest+%j]=rows[b+%j]
+			used=used+%1
+	return used
+
+@export_abi
+pub fn pc_keep_first(count, limit: u32) -> u64:
+	if count<=limit: return 0
+	return as_u64(count-limit)
+
+// Difference of sorted snapshots. Each contact carries the two packed
+// handles followed by 0 for Began or 1 for Ended.
+@export_abi
+pub fn pc_contacts(before, after: Slice[u64], edit events: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if (before.len&1)!=0 or (after.len&1)!=0: return 0xffffffff
+	var i: u32=0
+	var j: u32=0
+	var at: u32=0
+	while i<before.len or j<after.len:
+		var ended=j==after.len
+		if i<before.len and j<after.len:
+			let x=before[i]
+			let y=after[j]
+			let a=before[i+%1]
+			let b=after[j+%1]
+			if x==y and a==b:
+				i=i+%2
+				j=j+%2
+				continue
+			ended=x<y or (x==y and a<b)
+		if events.len-%at<3: return 0xffffffff
+		if ended:
+			events[at]=before[i]
+			events[at+%1]=before[i+%1]
+			events[at+%2]=1
+			i=i+%2
+		else:
+			events[at]=after[j]
+			events[at+%1]=after[j+%1]
+			events[at+%2]=0
+			j=j+%2
+		at=at+%3
+	return at/3

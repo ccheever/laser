@@ -1,0 +1,101 @@
+// SipHash of a saved column is the wrapping sum of row hashes,
+// mixed with the column identifier. Empty columns are omitted.
+fn gc_twin_word(v: GDSip, word: u64) -> GDSip:
+	return gd_word(v:, word:, rounds: 1)
+
+fn gc_twin_finish(v: GDSip) -> u64:
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+fn gc_twin_pair(v: GDSip, lo, hi: u32) -> GDSip:
+	return gc_twin_word(v:, word: as_u64(lo)|(as_u64(hi)<<32))
+
+fn gc_twin_scalar(index: GDSip, value: u32) -> u64:
+	var s=index
+	s.count=12
+	s.tail=as_u64(value)
+	return gc_twin_finish(s)
+
+fn gc_twin_root(id, total: u64) -> u64:
+	if total==0: return 0
+	let h=gc_twin_word(v: gd_hasher(), word: id)
+	return gc_twin_finish(gc_twin_word(v: h, word: total))
+
+fn gc_twin_column(v: GDSip, id, total: u64) -> GDSip:
+	let root=gc_twin_root(id:, total:)
+	if root==0: return v
+	return gc_twin_word(v:, word: root)
+
+fn gc_twin_hash(rows: Slice[u32], layout: GcTwinLayout, high, tick: u32) -> u64:
+	var generations: u64=0
+	var alive: u64=0
+	var counts: u64=0
+	var heat: u64=0
+	var step: u64=0
+	var spin: u64=0
+	var transforms: u64=0
+	for i in 0..<high:
+		let p=i*9
+		let index=gc_twin_word(v: gd_hasher(), word: as_u64(i))
+		generations=generations+%gc_twin_scalar(index:, value: rows[p])
+		let flags=rows[p+1]
+		if flags==0: continue
+		alive=alive+%gc_twin_finish(index)
+		heat=heat+%gc_twin_scalar(index:, value: rows[p+2])
+		if (flags&2)!=0: counts=counts+%gc_twin_scalar(index:, value: rows[p+3])
+		if (flags&4)!=0: step=step+%gc_twin_scalar(index:, value: gc_twin_step(flags))
+		if (flags&8)!=0:
+			let sp=gc_twin_spin(flags:, size: rows.len)
+			let xy=gc_twin_pair(v: index, lo: rows[sp+0], hi: rows[sp+1])
+			let zw=gc_twin_pair(v: xy, lo: rows[sp+2], hi: rows[sp+3])
+			spin=spin+%gc_twin_finish(zw)
+			let a=gc_twin_pair(v: index, lo: f32_to_bits(gc_twin_number(flags>>4)), hi: rows[p+4])
+			let b=gc_twin_pair(v: a, lo: 0x40000000, hi: rows[p+5])
+			let c=gc_twin_pair(v: b, lo: rows[p+6], hi: rows[p+7])
+			let d=gc_twin_pair(v: c, lo: rows[p+8], hi: 0x3f800000)
+			let e=gc_twin_pair(v: d, lo: 0x3f800000, hi: 0x3f800000)
+			transforms=transforms+%gc_twin_finish(e)
+	var pool=gc_twin_word(v: gd_hasher(), word: as_u64(high))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.generations"), total: generations))
+	pool=gc_twin_word(v: pool, word: gc_twin_root(id: gd_fnv1a(b"exact.alive"), total: alive))
+	var s=gc_twin_word(v: gd_hasher(), word: as_u64(tick))
+	s=gc_twin_word(v: s, word: 60)
+	s=gc_twin_word(v: s, word: 5)
+	s=gc_twin_word(v: s, word: gd_fnv1a(b"exact.chance.mix64.1"))
+	// Layout encodes n, two booleans and a zero panic_at word.
+	var fields: u32=0
+	if layout.holes: fields=1
+	if layout.empty: fields=fields|256
+	s=gc_twin_word(v: s, word: 10)
+	s=gc_twin_pair(v: s, lo: layout.n, hi: fields)
+	s=gd_hash_raw(v: s, data: b"\x00\x00", rounds: 1)
+	s=gc_twin_word(v: s, word: gc_twin_finish(pool))
+	let pending=gc_twin_word(v: gd_hasher(), word: 8)
+	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: pending, word: 0)))
+	s=gc_twin_word(v: s, word: 0)
+	// Saved column ids are schema constants in ascending wire order.
+	s=gc_twin_column(v: s, id: 3826938011233857971, total: heat)
+	s=gc_twin_column(v: s, id: 8189173550315140308, total: counts)
+	s=gc_twin_column(v: s, id: 13125355344484357657, total: spin)
+	s=gc_twin_column(v: s, id: 13979161094353040123, total: transforms)
+	s=gc_twin_column(v: s, id: 15679650598520783055, total: step)
+	return gc_twin_finish(s)
+
+fn gc_twin_fold(edit rows: Slice[u32], layout: GcTwinLayout, ticks: u32, start: u64) -> u64:
+	var pool=gc_twin_setup(edit rows:, layout:)
+	var digest=start
+	for tick in 0..<ticks:
+		let high=gc_twin_tick(edit rows:, edit a: pool, tick:, n: layout.n)
+		let hash=gc_twin_hash(rows:, layout:, high:, tick: tick+1)
+		digest=(digest^hash)*%0x100000001b3
+	return digest
+
+@export_abi
+pub fn gc_dense_digest(ticks: u32) -> u64:
+	var storage: FixedArray[u32, 14640]=fixed_new()
+	let rows=storage.as_mut_slice()
+	let one=GcTwinLayout(n: 1, holes: false, empty: false)
+	let two=GcTwinLayout(n: 513, holes: false, empty: false)
+	let last=GcTwinLayout(n: 1600, holes: true, empty: true)
+	let a=gc_twin_fold(edit rows:, layout: one, ticks:, start: 0xcbf29ce484222325)
+	let b=gc_twin_fold(edit rows:, layout: two, ticks:, start: a)
+	return gc_twin_fold(edit rows:, layout: last, ticks:, start: b)

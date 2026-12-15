@@ -29,6 +29,7 @@ pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, report
 	let header=EaImageBatch(session:, revision:, native_button_sizing:)
 	if reports.len%6!=0 or live.len%6!=0: return EA_APP_REFUSED
 	for j in 0..<slots:
+		if live[j*6+2]>4294967295 or live[j*6+3]>4294967295: return EA_APP_REFUSED
 		let row=ea_image_row(rows: live, index: j)
 		if ea_observation_text(value: bytes, offset: row.source.start, count: row.source.count)!=EA_ACCEPTED: return EA_APP_REFUSED
 	if total==0: return EA_IDLE
@@ -36,6 +37,7 @@ pub fn ea_image_sizes(session, revision: u64, native_button_sizing: bool, report
 	for i in 0..<total:
 		let r=ea_image_row(rows: reports, index: i)
 		if r.session!=header.session: return EA_WRONG_SESSION
+		if reports[i*6+2]>4294967295 or reports[i*6+3]>4294967295: return EA_APP_REFUSED
 		if ea_observation_text(value: bytes, offset: r.source.start, count: r.source.count)!=EA_ACCEPTED: return EA_APP_REFUSED
 		let clear=r.width==0.0 and r.height==0.0
 		if clear:
@@ -105,7 +107,7 @@ fn ea_scoped_sizes(scope, requested, session, revision: u64, reports: Slice[u64]
 @export_abi
 pub fn ea_encode_image(words: Slice[u64], bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if words.len!=6: return -2
+	if words.len!=6 or words[2]>4294967295 or words[3]>4294967295: return -2
 	return ea_image_wire(item: ea_image_row(rows: words, index: 0), bytes:, edit dst:)
 
 @export_abi

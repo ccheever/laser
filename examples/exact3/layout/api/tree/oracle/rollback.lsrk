@@ -333,31 +333,34 @@ pub fn test_la_tree_append_pending() -> bool:
 
 fn la_tree_fixture_leaf_table(edit m: Slice[u64], edit h: Slice[u64], edit c: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit reply: Slice[u64]) -> u32:
 	facets fuel
+	var undo: FixedArray[u64, 1]=fixed_new()
 	let _=la_simple_tree_new(edit m:, edit h:, identity: 6)
 	let root=la_simple_tree_insert(edit m:, edit h:, parent: la_tree_none(), style: la_box_style_default(), edit crossed: c, local: false)
 	let k=root.node
-	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SET, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 1
-	let source=la_simple_tree_measured_leaf(meta:, pool:, index: k.index, generation: k.generation)
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(1), edit result: reply, op: LA_LEAF_SET, index: k.index, generation: k.generation, keep: 0)!=0: return 1
+	let source=la_simple_tree_measured_leaf(meta:, pool:, links:, index: k.index, generation: k.generation)
 	if source!=LA_PAGE_SOME: return 2
 	let posted=LaTreeLeaf(member: true, ready: true, source: as_u32(source), final_height: true)
 	if not la_tree_leaf_edit(edit m:, edit h:, key: k, leaf: posted, edit crossed: c, local: true): return 3
-	let retry=la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, capacity: 0, keep: 0)
+	let retry=la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(0), edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, keep: 0)
 	if retry!=(LA_LEAF_MORE_UNDO|1) or links[2]!=0: return 4
-	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 5
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(1), edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, keep: 0)!=0: return 5
 	var saved=la_simple_tree_snapshot_fields(m:, edit h:, key: k)
 	if not saved.leaf.ready or as_u64(saved.leaf.source)!=(reply[0]&0xffffffff): return 6
-	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_REMOVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 7
+	if undo[0]!=LA_PAGE_SOME or reply[2]!=LA_PAGE_SOME: return 20
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(1), edit result: reply, op: LA_LEAF_REMOVE, index: k.index, generation: k.generation, keep: 0)!=0: return 7
 	let gone=LaTreeLeaf(member: false, ready: false, source: 0, final_height: false)
 	if not la_tree_leaf_edit(edit m:, edit h:, key: k, leaf: gone, edit crossed: c, local: true): return 8
-	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_RESTORE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 9
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(1), edit result: reply, op: LA_LEAF_RESTORE, index: k.index, generation: k.generation, keep: 0)!=0: return 9
 	if not la_tree_fixture_restore(edit m:, edit h:, edit c:, edit snap: saved): return 10
 	if not la_layout_tree_leaf_source(m:, node: k).final_height or links[2]!=0: return 11
-	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 12
+	if la_simple_tree_measured_leaf(meta:, pool:, links:, index: k.index, generation: k.generation)!=source: return 21
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(1), edit result: reply, op: LA_LEAF_SAVE, index: k.index, generation: k.generation, keep: 0)!=0: return 12
 	if la_layout_tree_retire_request(m:, drained: false)!=LA_TREE_CLOSE_SOURCE: return 13
-	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_REMOVE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 14
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(1), edit result: reply, op: LA_LEAF_REMOVE, index: k.index, generation: k.generation, keep: 0)!=0: return 14
 	if not la_layout_tree_retire_slot(edit m:, edit h:): return 15
 	if la_layout_tree_retire_request(m:, drained: false)!=LA_TREE_CLOSE_SAVED: return 16
-	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit result: reply, op: LA_LEAF_RETIRE, index: k.index, generation: k.generation, capacity: 1, keep: 0)!=0: return 17
+	if la_leaf_table_edit(edit meta:, edit pool:, edit links:, edit undo: undo.as_mut_slice().take_mut(1), edit result: reply, op: LA_LEAF_RETIRE, index: k.index, generation: k.generation, keep: 0)!=0: return 17
 	if reply[0]!=LA_PAGE_SOME or links[2]!=0: return 18
 	if la_layout_tree_retire_request(m:, drained: true)!=LA_TREE_CLOSE_DONE: return 19
 	return 0

@@ -15,12 +15,25 @@ for block in parts:
     m=re.match(r"(?:pub )?(?:fn|record|sum|const) (\w+)",block)
     if m:
         defs[m[1]]=block
+def closure(test):
+    todo=[test]
+    visited=set()
+    while todo:
+        name=todo.pop()
+        if name not in visited:
+            visited.add(name)
+            todo.extend(n for n in re.findall(r"\b\w+\b",defs[name]) if n in defs)
+    return visited
+
+
+target=Path(os.environ["TREE_TARGET"]).read_text()
+names=set(re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)",target,re.M))
 used=set()
-todo=[n for n in defs if n.startswith("test_gc_tree_")]
-while todo:
-    name=todo.pop()
-    if name not in used:
-        used.add(name)
-        todo.extend(n for n in re.findall(r"\b\w+\b",defs[name]) if n in defs)
+for name in defs:
+    if name.startswith("test_gc_tree_"):
+        group=closure(name)
+        if names & group:
+            used.update(group)
+assert used
 Path("fault.lsrk").write_text("\n".join(b for n,b in defs.items() if n in used)+"\n")
 subprocess.run([os.environ["LASER"],"test","fault.lsrk","--target=native64"],check=True)

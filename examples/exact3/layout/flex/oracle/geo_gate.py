@@ -49,7 +49,7 @@ def exercise(buf):
 def library(extra="", dest="geoabi"):
     folder = OUT / dest
     folder.mkdir(exist_ok=True)
-    body = Path("vendor/base/libm/integral.lsrk").read_text() + "\n" + source() + Path("core/alignment.lsrk").read_text() + "\n"
+    body = source() + Path("core/alignment.lsrk").read_text() + "\n"
     body += "\n".join(s for s in Path("core/distribution.lsrk").read_text().splitlines()
                        if not s.startswith('from "')) + "\n"
     body += extra
@@ -101,7 +101,7 @@ SEEDS = [
     ("or dst.len==0", "or dst.len>0"),
     ("if value.tag==LA_LENGTH_VALUE_PERCENT:", "if value.tag==99:"),
     ("and not basis.present:\n\t\toffer=", "and basis.present:\n\t\toffer="),
-    ("word>=rows.len/7: return invalid", "word>=rows.len/7: return none"),
+    ("diagnostic: LA_LENGTHS_BAD_ID, present: false", "diagnostic: LU_NAN_INPUT, present: false"),
     ("if (word&0x7fffffff)>=0x7f800000: return invalid","if (word&0x7fffffff)>=0x7f800000: return none"),
     ("diagnostic: LU_NEEDS_INTRINSIC","diagnostic: LU_NAN_INPUT"),
     ("trimmed: as_u8(d[12])", "trimmed: as_u8(d[12]^15)"),

@@ -1,0 +1,8 @@
+record PsWindow:
+	lo: GMV3
+	hi: GMV3
+
+record PsMotion:
+	tag: u32
+	start: GMPose
+	end: GMPose

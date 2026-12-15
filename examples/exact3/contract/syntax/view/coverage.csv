@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/syntax/src/parser/anatomy.rs,41,src,untouched,0,,Interface only
-contract/syntax/src/parser/color_profile.rs,35,src,untouched,0,,Interface only
-contract/syntax/src/parser/decorations.rs,58,src,untouched,0,,Interface only
-contract/syntax/src/parser/keyframes.rs,101,src,untouched,0,,Interface only
-contract/syntax/src/parser/parts.rs,94,src,untouched,0,,Interface only
-contract/syntax/src/parser/states.rs,120,src,untouched,0,,Interface only
-contract/syntax/src/parser/theme.rs,52,src,untouched,0,,Interface only
-contract/syntax/src/parser/view.rs,504,src,untouched,0,,Interface only
-contract/syntax/src/parser/vnext_decls.rs,1229,src,untouched,0,,Interface only
+contract/syntax/src/parser/anatomy.rs,41,src,partial,1,view/anatomy.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
+contract/syntax/src/parser/color_profile.rs,35,src,partial,1,view/color_profile.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
+contract/syntax/src/parser/decorations.rs,58,src,partial,1,view/decorations.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
+contract/syntax/src/parser/keyframes.rs,101,src,partial,1,view/keyframes.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
+contract/syntax/src/parser/parts.rs,94,src,partial,1,view/parts.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
+contract/syntax/src/parser/states.rs,120,src,partial,1,view/states.lsrk view/base.lsrk view/entry.lsrk view/blocks.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
+contract/syntax/src/parser/theme.rs,52,src,partial,1,view/theme.lsrk view/base.lsrk view/entry.lsrk,Native differential passed. Pending three-arm replay and mutation checks.
+contract/syntax/src/parser/view.rs,504,src,partial,2,view/extent.lsrk,Extent end selection. Cursor map and node grammar pending.
+contract/syntax/src/parser/vnext_decls.rs,1229,src,untouched,0,,App and grouped use plus first component member productions in review. Awaiting Lean.
