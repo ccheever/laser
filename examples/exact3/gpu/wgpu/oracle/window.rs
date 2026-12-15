@@ -171,3 +171,27 @@ pub(crate) fn collect() {
         }
     }
 }
+
+#[cfg(test)]
+pub(crate) fn reports() {
+    use wgpu::{PresentMode as P, SurfaceColorSpace as C, TextureFormat as F, TextureUsages as U};
+    for format in [F::Bgra8Unorm, F::Rgba8Unorm, F::Rgba16Float] {
+        for color_space in [C::Auto, C::ExtendedSrgbLinear] {
+            for mode in [P::Fifo, P::Mailbox] {
+                for latency in [1, 2, 3, u32::MAX] {
+                    let text = Setup {
+                        format,
+                        color_space,
+                        mode,
+                        latency,
+                        usage: U::RENDER_ATTACHMENT,
+                    }
+                    .describe();
+                    println!(
+                        "VECTOR wg_check_setup(format: b\"{format:?}\", space: b\"{color_space:?}\", mode: b\"{mode:?}\", latency: {latency}, expected: b{text:?})"
+                    );
+                }
+            }
+        }
+    }
+}

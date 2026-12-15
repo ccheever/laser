@@ -1,9 +1,10 @@
+attachments.lsrk
 surfaces.lsrk
 convert.lsrk
 browser.lsrk
 window.lsrk
 vendor/device/types.lsrk
-vendor/base/005/text.lsrk
+vendor/base/006/text.lsrk
 types.lsrk
 execute.lsrk
 upload.lsrk

@@ -21,6 +21,10 @@ def run(*cmd, cwd=root, expect=0):
     print(command, msg[-250:],flush=True)
     return msg
 
+def modules():
+    for name in ['number.lsrk','fields.lsrk']:
+        shutil.copy(Path('vendor/base/006')/name,scratch/name)
+
 def assemble():
     return '\n'.join(Path(f).read_text() for f in Path('order').read_text().split())
 
@@ -42,8 +46,11 @@ if mode=='replay':
     lines=vectors.read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
     if 'WG_FILE' in env:
         impl=Path(env['WG_FILE']).read_text()
-        if env["WG_FILE"]=="execute.lsrk": impl="\n".join(Path(p).read_text() for p in ["types.lsrk","vendor/device/types.lsrk","vendor/base/005/text.lsrk"])+impl
+        if env["WG_FILE"]=="execute.lsrk": impl="\n".join(Path(p).read_text() for p in ["types.lsrk","vendor/device/types.lsrk","vendor/base/006/text.lsrk"])+impl
         names=set(re.findall(r'pub fn (wg_\w+)',impl))
+        if env['WG_FILE']=='attachments.lsrk':
+            impl+='\n'+Path('vendor/base/006/text.lsrk').read_text()
+            names.update(['wg_check_reason','wg_check_setup'])
         if env['WG_FILE']=='submit.lsrk':
             impl=assemble()
             names=set(re.findall(r'pub fn (wg_\w+)',Path('submit.lsrk').read_text()))
@@ -52,8 +59,10 @@ if mode=='replay':
     import tempfile
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         scratch=Path(tmp)
+        modules()
         run(laser,'test',replay(impl,lines))
     sys.exit()
+modules()
 source.write_text(impl)
 build=run(laser,'build',source,'--release','--lean','--emit-abi',scratch/'abi','--static-lib',scratch/'libwg.a')
 wasm=run(laser,'build',source,'--release','--lean','--target=wasm32','-o',scratch/'wgpu.wasm')
@@ -152,6 +161,7 @@ trials,valid=map(int,re.search(r'RANDOM (\d+) (\d+)',random).groups())
 diff.update(native_positions=trials,accepted_positions=valid,native_durations=trials)
 save()
 controls={
+    'attachments':('if done==3:', 'if done!=3:'),
     'surfaces':('if got<2:', 'if got<1:'),
     'window':('if hdr and extended:', 'if hdr or extended:'),
     'convert':('if seed: return 0','if not seed: return 0'),

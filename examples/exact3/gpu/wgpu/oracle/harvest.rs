@@ -4,6 +4,8 @@ use std::cell::Cell;
 
 #[test]
 fn vectors() {
+    answers();
+    window::reports();
     window::collect();
     edits();
     execute::collect();
@@ -323,5 +325,51 @@ fn directories() {
         } else {
             map.insert(id, i);
         }
+    }
+}
+
+fn answers() {
+    let mut device = pollster::block_on(WgpuDevice::new(Default::default())).unwrap();
+    for id in [0, 7, 10, 100, 4294967295] {
+        let surface = SurfaceId(id);
+        for code in [2, 3, 1] {
+            let error = match code {
+                2 => device.detach(surface),
+                3 => {
+                    let size = Size {
+                        width: 1,
+                        height: 1,
+                    };
+                    device.attach(surface, Handle::new(1, 1), size).unwrap();
+                    device.attach(surface, Handle::new(2, 1), size)
+                }
+                _ => {
+                    device.waiting.push_back((
+                        SubmissionId(1),
+                        Frame {
+                            commands: vec![],
+                            bytes: vec![],
+                        },
+                    ));
+                    let got = device.detach(surface);
+                    device.waiting.clear();
+                    got
+                }
+            }
+            .unwrap_err();
+            println!(
+                "VECTOR wg_check_reason(code: {code}, id: {id}, name: b\"\", expected: b{error:?})"
+            );
+        }
+        device.detach(surface).unwrap();
+    }
+    use surfaces::{CanvasGot, CanvasStep, canvas_step};
+    for name in ["Timeout", "Validation", "Lost", "Occluded", "Outdated", ""] {
+        let CanvasStep::Skip(_, Some(error)) =
+            canvas_step(CanvasGot::<u32>::Other(name.into()), || unreachable!())
+        else {
+            panic!()
+        };
+        println!("VECTOR wg_check_reason(code: 4, id: 0, name: b{name:?}, expected: b{error:?})");
     }
 }

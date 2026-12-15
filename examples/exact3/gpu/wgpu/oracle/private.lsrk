@@ -232,3 +232,35 @@ pub fn test_wg_directory() -> bool:
 	if not keys.as_slice().eq_at(0,b"abdd"): return false
 	if wg_change(edit keys: keys.as_mut_slice(), key: b"dd", count: 2, remove: true)!=4294967299: return false
 	return wg_change(edit keys: keys.as_mut_slice(), key: b"ab", count: 1, remove: true)==3
+
+fn wg_check_reason(code, id: u32, name, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var small: FixedArray[u8, 1]=fixed_new()
+	if wg_surface_reason(code:, id:, name:, edit dst: small.as_mut_slice())!=expected.len: return false
+	if wg_surface_reason(code:, id:, name:, edit dst: buf.as_mut_slice())!=expected.len: return false
+	return buf.as_slice().eq_at(0,expected)
+
+fn wg_check_setup(format, space, mode: Slice[u8], latency: u32, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 160]=fixed_new()
+	if wg_setup(format:, space:, mode:, latency:, edit dst: buf.as_mut_slice())!=expected.len: return false
+	return buf.as_slice().eq_at(0,expected)
+
+pub fn test_wg_attachment() -> bool:
+	var buf: FixedArray[u8, 2]=fixed_new()
+	if wg_surface_reason(code: 4, id: 0, name: b"\xff", edit dst: buf.as_mut_slice())!=0: return false
+	if wg_setup(format: b"\xff", space: b"Auto", mode: b"", latency: 2, edit dst: buf.as_mut_slice())!=0: return false
+	if wg_setup(format: b"", space: b"\xff", mode: b"", latency: 2, edit dst: buf.as_mut_slice())!=0: return false
+	if wg_setup(format: b"", space: b"", mode: b"\xff", latency: 2, edit dst: buf.as_mut_slice())!=0: return false
+	if wg_target(op: 0, web: false, done: 0)!=4 or wg_target(op: 0, web: true, done: 0)!=1: return false
+	if wg_target(op: 0, web: true, done: 1)!=2 or wg_target(op: 0, web: true, done: 2)!=4: return false
+	if wg_target(op: 1, web: false, done: 0)!=2 or wg_target(op: 1, web: true, done: 2)!=8: return false
+	if wg_target(op: 1, web: true, done: 3)!=0 or wg_target(op: 0, web: true, done: 3)!=0: return false
+	return wg_target(op: 2, web: false, done: 0)==48 and wg_target(op: 2, web: true, done: 0)==32
+
+pub fn test_wg_exact_capacity() -> bool:
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	if wg_append(edit dst: bytes.as_mut_slice(), at: 0, s: b"four")!=4 or bytes[3]!=114: return false
+	if wg_decimal(edit dst: bytes.as_mut_slice(), at: 1, id: 101)!=4 or bytes[3]!=49: return false
+	var setup: FixedArray[u8, 100]=fixed_new()
+	let n=wg_setup(format: b"HDR", space: b"Wide", mode: b"Fifo", latency: 1, edit dst: setup.as_mut_slice())
+	return n>10 and setup.as_slice().eq_at(0,b"HDR (Wide)")

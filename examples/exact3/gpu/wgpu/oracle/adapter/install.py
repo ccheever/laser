@@ -18,27 +18,8 @@ def replace(text,a,b):
 
 def install(src):
     (src/'convert.rs').write_text((here/'convert.rs').read_text()+'\n'+(here.parent/'dictionary.rs').read_text().split('pub const ERRORS')[0])
-    p=src/'surfaces.rs'
-    s=body(p.read_text(),'surface_edit(','''
-    match k::wg_surface_edit(self.staged.is_some(), !self.waiting.is_empty(),self.surfaces.contains_key(&id),attached).unwrap(){
-        0=>Ok(()),
-        1=>Err("surface busy; fix: poll staged submissions before changing attachments".into()),
-        2=>Err(format!("surface {} is not attached; fix: attach it first",id.0)),
-        3=>Err(format!("surface {} is already attached; fix: detach it first",id.0)),
-        _=>unreachable!(),
-    }''')
-    s=body(s,'canvas_step<','''
-    let tag=match &got{CanvasGot::Success(_)=>0,CanvasGot::Suboptimal(_)=>1,CanvasGot::Outdated=>2,CanvasGot::Other(_)=>3};
-    match k::wg_canvas(tag).unwrap(){
-        0=>match got {CanvasGot::Success(t)|CanvasGot::Suboptimal(t)=>CanvasStep::Draw(t),_=>unreachable!()},
-        1=>{reconfigure();CanvasStep::Skip(Presentation::PresentSkipped,None)},
-        2=>{let CanvasGot::Other(name)=got else{unreachable!()};
-            CanvasStep::Skip(Presentation::PresentSkipped,Some(format!("canvas acquire: {name}; fix: recover or resize the canvas")))},
-        _=>unreachable!()
-    }''')
-    p.write_text(s)
-    p=src/'browser.rs'
-    p.write_text(replace(p.read_text(),'size.width == 0 || size.height == 0 || size.width > limit || size.height > limit','!k::wg_canvas_size(size.width,size.height,limit).unwrap()'))
+    from .surface import surfaces
+    surfaces(src)
     p=src/'window.rs'
     s=body(p.read_text(),'pick(','''pick_color(offered,wgpu::SurfaceColorSpaces::empty(),WindowColor::Sdr).map(|p|p.0)''')
     s=replace(s,'fn pick(', '#[cfg(test)] fn pick(')
@@ -53,6 +34,14 @@ def install(src):
     s=body(s,'mode(','''[wgpu::PresentMode::Fifo,wgpu::PresentMode::Mailbox][k::wg_mode(offered.contains(&wgpu::PresentMode::Mailbox)).unwrap() as usize]''')
     s=body(s,'readback_format(','''match k::wg_readback(format==wgpu::TextureFormat::Bgra8Unorm,format==wgpu::TextureFormat::Rgba16Float).unwrap(){2=>Format::Bgra8Unorm,6=>Format::Rgba16Float,0=>Format::Rgba8Unorm,_=>unreachable!()}''')
     s=body(s,'is_hdr(','''k::wg_hdr(self.format==wgpu::TextureFormat::Rgba16Float,self.color_space==wgpu::SurfaceColorSpace::ExtendedSrgbLinear).unwrap()''')
+    s=body(s,'describe(','''
+        let format=format!("{:?}",self.format);
+        let space=format!("{:?}",self.color_space);
+        let mode=format!("{:?}",self.mode);
+        let write=|dst:&mut [u8]| k::wg_setup(format.as_bytes(),space.as_bytes(),mode.as_bytes(),self.latency,dst).unwrap() as usize;
+        let mut bytes=vec![0;write(&mut [])];
+        assert_eq!(write(&mut bytes),bytes.len());
+        String::from_utf8(bytes).unwrap()''')
     s=body(s,'give_back<','''let again=k::wg_give_back(held.is_some(),reclaims).unwrap();drop(held);if again {configure()}else{Ok(())}''')
     s=body(s,'arm_read<','''
     let request=|done|k::wg_arm(setup.usage.contains(wgpu::TextureUsages::COPY_SRC),done).unwrap();

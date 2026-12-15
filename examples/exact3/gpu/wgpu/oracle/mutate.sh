@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 out="$CARGO_TARGET_DIR/wgpu-mutations"
 mkdir -p "$out" oracle/mutations
 if [[ $# == 0 ]]; then
-  set -- browser.lsrk convert.lsrk directory.lsrk execute.lsrk lib.lsrk \
+  set -- attachments.lsrk browser.lsrk convert.lsrk directory.lsrk execute.lsrk lib.lsrk \
          submit.lsrk surfaces.lsrk upload.lsrk window.lsrk
 fi
 for file in "$@"; do

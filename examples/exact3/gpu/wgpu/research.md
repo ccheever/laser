@@ -102,3 +102,18 @@ against BTreeMap for churn. Slot loans retain their high water capacity.
 An early mutation of the loop guard stalled the optimized arm. A bounded
 search now terminates for every comparison outcome. The only remaining
 sampled survivor changes a comparison after equality has already returned.
+
+## Attachments and setup
+
+The K request selects surface creation, configuration, installation,
+extent replacement, preference release and detach. A failed configure
+keeps the old target. The native shim runs each request synchronously.
+The browser implementation of the same requests awaits the device.
+K writes the complete busy, missing, duplicate and acquire reasons and
+the setup description, including the omission of Auto. Device Debug names
+are inputs. The first 40 mutations exposed three holes in exact buffer
+capacity and space-name lengths. The replacement run refuses all 40.
+The harness added 69 full string answers from the Rust methods. Migrated
+to unchanged base snapshot 006 text and imported base_digits through its
+number and fields modules. The private WgDuration contains a bool, so the
+shared record import for integer-only fields cannot replace the join.
