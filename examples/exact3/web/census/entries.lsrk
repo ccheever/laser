@@ -1,0 +1,86 @@
+// An attempt keeps a log of wanted and emitted rows. Return first-occurrence
+// event ordinals in BTreeMap/BTreeSet order. The caller owns the event bytes.
+// Unlike the summary used for settlement this index retains every class.
+record WebCensusEntry:
+	start: u32
+	middle: u32
+	end: u32
+	ordinal: u32
+
+fn web_census_entry_order(data: Slice[u8], a,b: WebCensusEntry) -> i32:
+	facets no_gc, fuel
+	let key=base_compare(a: data.tail(a.start).take(a.middle-a.start), b: data.tail(b.start).take(b.middle-b.start))
+	if key!=0: return key
+	return base_compare(a: data.tail(a.middle).take(a.end-a.middle), b: data.tail(b.middle).take(b.end-b.middle))
+
+fn web_census_insert(data: Slice[u8], entry: WebCensusEntry, edit rows: Arena[WebCensusEntry]) -> bool:
+	facets no_gc, fuel
+	var left: u32=0
+	var right=rows.len
+	while left<right:
+		let mid=left+(right-left)/2
+		let cmp=web_census_entry_order(data:,a: rows.at(mid),b: entry)
+		if cmp==0: return true
+		if cmp<0:
+			left=mid+1
+		else:
+			right=mid
+	var at=rows.len
+	if not rows.push(entry): return false
+	while at>left:
+		let prev=rows.at(at-1)
+		rows[at]=prev
+		at-=1
+	rows[left]=entry
+	return true
+
+// Wire header shared with settlement. Tag 0 wants, 1 records, 4 starts a
+// new document, 5 and 6 replay only the publication or document cache.
+// Destination 0 is expected, 1 emitted, 2 current document handlers.
+@export_abi
+pub fn web_census_entries(data: Slice[u8], destination: u32, edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if destination>2: return -3
+	var rows: Arena[WebCensusEntry]=arena_new(0)
+	var pos: u32=0
+	var ordinal: u32=0
+	while pos<data.len:
+		if data.len-pos<9: return -3
+		let tag=data[pos]
+		let n=data.read_u32_le(pos+1)
+		let m=data.read_u32_le(pos+5)
+		let start=pos+9
+		if n>data.len-start: return -3
+		let middle=start+n
+		if m>data.len-middle: return -3
+		pos=middle+m
+		let key=data.tail(start).take(n)
+		let targets=web_census_record(key)
+		if targets==0 or base_validate(data.tail(middle).take(m))!=as_u64(m): return -2
+		var accept=false
+		if tag==0:
+			if m!=0: return -3
+			accept=destination==0
+		else if tag==1:
+			accept=destination==1 or (destination==2 and targets==3)
+		else if tag==4:
+			if n!=0 or m!=0: return -3
+			if destination==2:
+				while rows.len>0:
+					rows.pop()
+		else if tag==5:
+			accept=destination==1
+		else if tag==6:
+			if targets!=3: return -3
+			accept=destination==2
+		else:
+			return -3
+		if accept:
+			let entry=WebCensusEntry(start:,middle:,end: pos,ordinal:)
+			if not web_census_insert(data:,entry:,edit rows:): return -1
+		ordinal+=1
+	if rows.len>order.len: return -1
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		order[i]=row.ordinal
+	return as_i64(rows.len)

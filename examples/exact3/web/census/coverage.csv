@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/admission.rs,501,src,partial,2,common.lsrk admission.lsrk data.lsrk,Dataset words and account errors and repeated ancestry compared. Rust owns compiler and publication calls and diagnostic objects.
-web/src/census.rs,552,src,partial,2,common.lsrk census.lsrk diagnostics.lsrk refusals.lsrk,Settlement and handler counts. Rust still holds publication maps and diagnostics.
-web/src/census_tests.rs,316,test,untouched,0,,Rust oracle
-web/tests/duo_lab_publication.rs,629,test,untouched,0,,Rust oracle
-web/tests/mechanism_matrix.rs,520,test,untouched,0,,Rust oracle
-web/tests/package_admission.rs,106,test,untouched,0,,Rust oracle
-web/tests/support/author.rs,401,test,untouched,0,,Rust oracle
+web/src/admission.rs,501,src,partial,2,common.lsrk admission.lsrk data.lsrk sites.lsrk,Compared dataset words and account errors and repeated ancestry. Rust owns manifest and compiler and publisher calls and diagnostic objects.
+web/src/census.rs,552,src,partial,2,common.lsrk census.lsrk diagnostics.lsrk entries.lsrk refusals.lsrk sites.lsrk,Compared handler counts and settlement and sorted sets. Rust keeps the shared live maps and diagnostic graph.
+web/src/census_tests.rs,316,test,untouched,0,,Five direct cases passed through the mixed library. Three hourly cases ignored. Active resource traversal is Rust.
+web/tests/duo_lab_publication.rs,629,test,untouched,0,,Five passed and one size ceiling failed. Three ignored. Document generation remains in Rust.
+web/tests/mechanism_matrix.rs,520,test,untouched,0,,Mixed publisher only. Compiler and site construction and window checks are Rust.
+web/tests/package_admission.rs,106,test,untouched,0,,Manifest issues and selected package emission still originate in Rust.
+web/tests/support/author.rs,401,test,untouched,0,,Four passed in the mixed library. Authoring vocabulary and document comparison stay in Rust.

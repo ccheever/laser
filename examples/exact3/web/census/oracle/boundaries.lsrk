@@ -251,3 +251,80 @@ pub fn test_web_census_command_zero() -> bool:
 	let data=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	if web_census_refuse(store: data,edit order: ids.as_mut_slice())!=2: return false
 	return ids[0]==1 and ids[1]==0
+
+pub fn test_web_census_entries_protocol() -> bool:
+	var ids: FixedArray[u32,2]=fixed_new()
+	let a=b"\x01\x01\x00\x00\x00\x01\x00\x00\x00ab"
+	if web_census_entries(data: a,destination: 3,edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_entries(data: a,destination: 1,edit order: ids.as_mut_slice().take_mut(0))!= -1: return false
+	if web_census_entries(data: a.take(8),destination: 1,edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_entries(data: a.take(9),destination: 1,edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_entries(data: a.take(10),destination: 1,edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_entries(data: b"\x01\x01\x00\x00\x00\x00\x00\x00\x00\xff",destination: 2,edit order: ids.as_mut_slice())!= -2: return false
+	if web_census_entries(data: b"\x01\x00\x00\x00\x00\x01\x00\x00\x00\xff",destination: 1,edit order: ids.as_mut_slice())!= -2: return false
+	if web_census_entries(data: b"\x00\x00\x00\x00\x00\x01\x00\x00\x00x",destination: 1,edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_entries(data: b"\x02\x00\x00\x00\x00\x00\x00\x00\x00",destination: 1,edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_entries(data: b"\x04\x01\x00\x00\x00\x00\x00\x00\x00x",destination: 1,edit order: ids.as_mut_slice())!= -3: return false
+	if web_census_entries(data: b"\x04\x00\x00\x00\x00\x01\x00\x00\x00x",destination: 1,edit order: ids.as_mut_slice())!= -3: return false
+	return web_census_entries(data: b"\x06\x01\x00\x00\x00\x00\x00\x00\x00x",destination: 1,edit order: ids.as_mut_slice())== -3
+
+pub fn test_web_census_site_id() -> bool:
+	var idx: FixedArray[u64,1]=fixed_new()
+	if web_census_site(site: b"node:0",edit index: idx.as_mut_slice())!=1 or idx[0]!=0: return false
+	if web_census_site(site: b"binding:+001:attr",edit index: idx.as_mut_slice())!=2 or idx[0]!=1: return false
+	if web_census_site(site: b"handler:44:",edit index: idx.as_mut_slice())!=3 or idx[0]!=44: return false
+	if web_census_site(site: b"mutation:9:a:b",edit index: idx.as_mut_slice())!=4 or idx[0]!=9: return false
+	if web_census_site(site: b"slot:18446744073709551615",edit index: idx.as_mut_slice())!=5 or idx[0]!=0xffffffffffffffff: return false
+	if web_census_site(site: b"slot:18446744073709551616",edit index: idx.as_mut_slice())!=0: return false
+	if web_census_site(site: b"node:-1",edit index: idx.as_mut_slice())!=0: return false
+	if web_census_site(site: b"handler:",edit index: idx.as_mut_slice())!=0: return false
+	if web_census_site(site: b"handler::2",edit index: idx.as_mut_slice())!=0: return false
+	if web_census_site(site: b"unknown:0",edit index: idx.as_mut_slice())!=0: return false
+	if web_census_site(site: b"node",edit index: idx.as_mut_slice())!=0: return false
+	if web_census_site(site: b"node:1:\xff",edit index: idx.as_mut_slice())!= -2: return false
+	return web_census_site(site: b"node:1",edit index: idx.as_mut_slice().take_mut(0))== -1
+
+pub fn test_web_census_first_node() -> bool:
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=4
+	ids[1]=1
+	ids[2]=4
+	ids[3]=3
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=0
+	ends[1]=2
+	ends[2]=3
+	ends[3]=4
+	if web_census_owner(id: 4,ids: ids.as_slice(),ends: ends.as_slice())!=1: return false
+	if web_census_owner(id: 3,ids: ids.as_slice(),ends: ends.as_slice())!=3: return false
+	if web_census_owner(id: 0x100000004,ids: ids.as_slice(),ends: ends.as_slice())!= -1: return false
+	if web_census_owner(id: 4,ids: ids.as_slice(),ends: ends.as_slice().take(3))!= -3: return false
+	ends[3]=5
+	if web_census_owner(id: 4,ids: ids.as_slice(),ends: ends.as_slice())!= -3: return false
+	ends[3]=1
+	return web_census_owner(id: 1,ids: ids.as_slice(),ends: ends.as_slice())== -3
+
+pub fn test_web_census_native_props() -> bool:
+	let kinds=b"\x04\x00\x01\x02\x04\x02\x01\x04\x03\x04\x04"
+	var ends: FixedArray[u32,5]=fixed_new()
+	ends[0]=0
+	ends[1]=5
+	ends[2]=8
+	ends[3]=10
+	ends[4]=11
+	var dst: FixedArray[u32,11]=fixed_new()
+	if web_census_replacements(kinds:,ends: ends.as_slice(),present: true,edit source: dst.as_mut_slice())!=2: return false
+	for i in 0..<11:
+		if i==0 or i==4:
+			if dst[i]!=3: return false
+		else if dst[i]!=0: return false
+	if web_census_replacements(kinds:,ends: ends.as_slice(),present: false,edit source: dst.as_mut_slice())!=0: return false
+	if dst[0]!=0 or dst[4]!=0: return false
+	if web_census_replacements(kinds:,ends: ends.as_slice(),present: true,edit source: dst.as_mut_slice().take_mut(10))!= -1: return false
+	if web_census_replacements(kinds:,ends: ends.as_slice().take(4),present: true,edit source: dst.as_mut_slice())!= -3: return false
+	ends[4]=12
+	if web_census_replacements(kinds:,ends: ends.as_slice(),present: true,edit source: dst.as_mut_slice())!= -3: return false
+	ends[4]=8
+	if web_census_replacements(kinds:,ends: ends.as_slice(),present: true,edit source: dst.as_mut_slice())!= -3: return false
+	ends[0]=1
+	return web_census_replacements(kinds: b"\x05",ends: ends.as_slice().take(1),present: true,edit source: dst.as_mut_slice())== -3

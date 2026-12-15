@@ -11,6 +11,7 @@ fn harvest_web_census() {
     accounting(&mut vectors, &feed);
     admission_vectors(&mut vectors, &feed);
     refusal_vectors(&mut vectors);
+    entries(&mut vectors);
     generated_names();
     let mut counts: Vec<u32> = feed.nodes.iter().map(|n| n.handlers.len).collect();
     counts.extend([0, 1, 2, u32::MAX]);
@@ -434,6 +435,91 @@ fn generated_names() {
             bytes.push(255);
             assert_eq!(native::web_census_record(&bytes).unwrap(), 0);
             assert_eq!(native::web_census_data(&bytes, &mut dst).unwrap(), -2);
+        }
+    }
+}
+
+// A child test module can observe even the private expected set.
+// The maps decide retention and order. Indices point into the original log.
+fn entries(file: &mut std::fs::File) {
+    let trace = [
+        (0, "z", ""),
+        (0, "a", ""),
+        (0, "z", ""),
+        (0, "α", ""),
+        (1, "handler 2", "script"),
+        (1, "handler 2", "script"),
+        (1, "handler 2", "markup"),
+        (1, "handler 10", "script"),
+        (1, "handler 2", "build"),
+        (1, "handler 2", "third"),
+        (1, "handler 2", ""),
+        (1, "aa", "paint"),
+        (1, "a", "paint"),
+        (1, "", "fallback"),
+        (4, "", ""),
+        (1, "handler 10", "script"),
+        (5, "handler 1", "build"),
+        (6, "handler 3", "script"),
+        (6, "handler 3", "markup"),
+        (6, "handler 3", "markup"),
+        (1, "handler 2", "build"),
+        (1, "handler 3", "script"),
+        (1, "handler 2", "script"),
+    ];
+    let mut bytes = Vec::new();
+    let mut c = Census::default();
+    let mut doc = 0;
+    for (i, &(tag, key, class)) in trace.iter().enumerate() {
+        event(&mut bytes, tag, key, class);
+        match tag {
+            0 => c.want(key.into()),
+            1 => c.record(key.into(), class),
+            4 => {
+                c.document_handlers.clear();
+                doc = i + 1;
+            }
+            5 => {
+                c.emitted.entry(key.into()).or_default().insert(class);
+            }
+            6 => {
+                c.document_handlers
+                    .entry(key.into())
+                    .or_default()
+                    .insert(class);
+            }
+            _ => unreachable!(),
+        }
+        for dest in 0..3 {
+            let from = if dest == 2 { doc } else { 0 };
+            let find = |a: &str, b: &str| {
+                let offset = trace[from..=i]
+                    .iter()
+                    .position(|&(event, k, s)| {
+                        let visible = match dest {
+                            0 => event == 0,
+                            1 => event == 1 || event == 5,
+                            _ => event == 1 || event == 6,
+                        };
+                        visible && a == k && b == s
+                    })
+                    .unwrap();
+                (from + offset).to_string()
+            };
+            let mut ids = Vec::new();
+            if dest == 0 {
+                ids.extend(c.expected.iter().map(|k| find(k, "")));
+            } else {
+                let map = if dest == 1 {
+                    &c.emitted
+                } else {
+                    &c.document_handlers
+                };
+                for (key, classes) in map {
+                    ids.extend(classes.iter().map(|class| find(key, class)));
+                }
+            }
+            writeln!(file, "entries\t{}\t{dest}\t{}", hex(&bytes), ids.join(",")).unwrap();
         }
     }
 }

@@ -34,6 +34,18 @@ def faults(program, tail, work, run, laser):
             ('sign-in is not yet supported','sign-in was not supported'),
             ('return 0x200000000+','return 0x100000000+'),
         ]
+    if 'web_census_entries(data:' in tail:
+        pairs += [
+            ('accept=destination==1 or','accept=destination==2 or'),
+            ('while rows.len>0:', 'while rows.len>1:'),
+            ('if m!=0: return -3\n\t\t\taccept=', 'if m==0: return -3\n\t\t\taccept='),
+        ]
+    pairs += [
+        ('if next>=0: size=', 'if false: size='),
+        ('if found<0 and as_u64', 'if found<=1 and as_u64'),
+        ('if hatch==end and kind>0', 'if hatch!=end and kind>0'),
+        ('if present and hatch<end', 'if not present and hatch<end'),
+    ]
     src = work/'seeded.lsrk'
     wasm = work/'seeded.wasm'
     count = str(tail.count('pub fn test_web_'))

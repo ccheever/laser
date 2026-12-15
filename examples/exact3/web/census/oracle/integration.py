@@ -150,6 +150,7 @@ def integrate(work, rust, stage, run, clean):
     if tree.exists():
         shutil.rmtree(tree)
     shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('target','.git'))
+    (tree/'target').mkdir(exist_ok=True)
     trace = overlay(work,tree,rust,run)
     for label,package,extra in suites(tree,run):
         trace.write_text('')

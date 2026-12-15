@@ -83,12 +83,15 @@ def harvest(rust):
     println!("cargo:rerun-if-changed={}/libcensus_native.rlib",env!("WEB_LIB_DIR"));'''))
     shutil.copyfile(rust/'web/src/lib.rs',tree/'web/src/lib.rs')
     with (tree/'web/src/lib.rs').open('a') as f:
-        f.write('\n#[cfg(test)] mod census_oracle;\n#[cfg(test)] extern crate census_native;\n')
+        f.write('\n#[cfg(test)] extern crate census_native;\n')
+    shutil.copyfile(rust/'web/src/census.rs',tree/'web/src/census.rs')
+    with (tree/'web/src/census.rs').open('a') as f:
+        f.write('\n#[cfg(test)] #[path = "census_oracle.rs"] mod census_oracle;\n')
     shutil.copyfile('oracle/harvest.rs', tree/'web/src/census_oracle.rs')
     fresh = work/'actual.tsv'
     fresh.unlink(missing_ok=True)
     output = run('cargo', 'test', '--offline', '--locked', '-p', 'exact-static-web', '--lib',
-                 'census_oracle::harvest_web_census', '--', '--exact', cwd=tree,
+                 'census::census_oracle::harvest_web_census', '--', '--exact', cwd=tree,
                  env=dict(env, WEB_LIB_DIR=str(work), WEB_VECTORS=str(fresh)))
     assert '1 passed' in output
     canonical = fresh.read_bytes().replace(b'\t\n', b'\t-\n')

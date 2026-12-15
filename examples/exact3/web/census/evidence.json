@@ -14,90 +14,104 @@
       "text.lsrk": "006",
       "fields.lsrk": "006"
     },
-    "sha256": "e9187643c0e7dfa0709ce4fe4459b4370b7983f3686653dabeceab21de6428f7",
+    "sha256": "71416da548956da818edde07f60a51d6be8566ba1cec42c54417d5063ac48957",
     "native64": {
-      "approved": 198,
-      "residual": 97
+      "approved": 250,
+      "residual": 127
     },
     "wasm32": {
-      "approved": 198,
-      "residual": 97
+      "approved": 250,
+      "residual": 127
     }
   },
   "rung2": {
     "commands": [
       "rustc --version",
       "rustc --edition=2021 -O --crate-type=rlib --crate-name census_native -L native=$WORK -l static=webcensus $WORK/webcensus.rs -o $WORK/libcensus_native.rlib",
-      "cargo test --offline --locked -p exact-static-web --lib census_oracle::harvest_web_census -- --exact",
+      "cargo test --offline --locked -p exact-static-web --lib census::census_oracle::harvest_web_census -- --exact",
       "$LASER test $WORK/replay.lsrk --json",
       "$LASER build $WORK/replay.lsrk --target=wasm32 --release --lean -o $WORK/replay.wasm",
-      "node oracle/wasm.mjs $WORK/replay.wasm 192",
+      "node oracle/wasm.mjs $WORK/replay.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
-      "node oracle/wasm.mjs $WORK/seeded.wasm 192",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
+      "$LASER build $WORK/seeded.lsrk --dev --lean --target=wasm32 -o $WORK/seeded.wasm",
+      "node oracle/wasm.mjs $WORK/seeded.wasm 265",
       "python3 -B oracle/recheck.py"
     ],
-    "passed": 192,
+    "passed": 265,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 168,
+    "vectors": 237,
     "wasm": {
-      "passed": 192,
-      "bytes": 222003
+      "passed": 265,
+      "bytes": 261195
     },
     "refused": [
       "count<=1",
@@ -125,10 +139,18 @@
       "if current>=line",
       "if message.eq_at(end-5",
       "sign-in is not yet supported",
-      "return 0x200000000+"
+      "return 0x200000000+",
+      "accept=destination==1 or",
+      "while rows.len>0:",
+      "if m!=0: return -3\n\t\t\taccept=",
+      "if next>=0: size=",
+      "if found<0 and as_u64",
+      "if hatch==end and kind>0",
+      "if present and hatch<end"
     ],
     "oracle_tests": 1,
     "generated_per_entry": 1000000,
+    "native_generation": "The native generator compared record and data before adding sites.lsrk. The public implementations are unchanged.",
     "kmutate": {
       "admission.lsrk": {
         "refused": 15,
@@ -154,6 +176,11 @@
         "possible": 173,
         "command": "kmutate $WORK/audit/inputs/refusals.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/refusals.lsrk.tsv"
       },
+      "entries.lsrk": {
+        "refused": 16,
+        "possible": 192,
+        "command": "kmutate $WORK/audit/inputs/entries.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 120 --out $WORK/audit/entries.lsrk.tsv"
+      },
       "common.lsrk": {
         "possible": 20,
         "refused": 17,
@@ -167,6 +194,7 @@
         "command": "kmutate $km/census.lsrk --root $km --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B \"$WEB_MUTATE\"' --max 1000 --jobs 1 --seed 41 --out \"$TMPDIR/census.tsv\""
       }
     },
+    "sweep_scope": "Initial sweeps used the vectors at each development stage. Rechecks cover changed behavior and alternate operator positions. See mutation-survivors.tsv for the nine equivalent edits.",
     "rechecked": [
       [
         "if a.command and not b.command:",
@@ -240,9 +268,8 @@
         "(bits&4)==0",
         "(bits&4)!=0"
       ]
-    ],
-    "sweep_scope": "Initial sweeps used the vectors at each development stage. Rechecks cover changed behavior and alternate operator positions. See mutation-survivors.tsv for the nine equivalent edits."
+    ]
   },
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 }
