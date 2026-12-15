@@ -1,4 +1,5 @@
 """Run from the group root. Only evidence and the committed oracle data live here."""
+import csv
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,13 @@ work = Path(env["TMPDIR"])
 shared = Path(env.get("WEB_TYPES", "../types.lsrk"))
 rust = Path(env.get("RUST_TREE", ".")).resolve()
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
+
+if mode not in ("check","full","differential","replay","js-replay","joined","mutant","mutate","bench","repro"):
+    sys.exit(f"unknown chunks check: {mode}")
+if mode=="check":
+    with Path("coverage.csv").open() as stream:
+        if any(int(row["rung"])>=3 for row in csv.DictReader(stream)):
+            mode="full"
 
 def run(*cmd, **kw):
     return sp.check_output(cmd, text=True, **kw)
@@ -141,7 +149,8 @@ def main(d):
     assert result["wasm32_passed"]==result["passed"]
     result["mutations"]=mutations.refuse(d,laser)
     integrate.link(d)
-    result["adapter_bypasses_refused"],result["generated_ratchets"]=integrate.adapter_probe(d,rust,libs)
+    (result["adapter_bypasses_refused"],result["adapter_rust_bypasses_refused"],
+     result["adapter_corrupt_results_refused"],result["generated_ratchets"])=integrate.adapter_probe(d,rust,libs)
     assert result["generated_ratchets"]>=1000000
     result["generated_per_policy_entry"]=integrate.generate(d,rust,libs)
     assert result["generated_per_policy_entry"]>=1000000
@@ -149,16 +158,18 @@ def main(d):
     assert result["generated_per_closure_entry"]>=1000000
     evidence["rung2"] = result
     save(evidence)
-    if mode=="check":
+    if mode in ("check","full"):
         evidence["joined"]=joined(d)
         evidence["joined"]["command"]="./check.sh joined"
+        evidence["gate"]="./check.sh full" if mode=="full" else "./check.sh"
         evidence["adapter_scope"]=["chunk_api.rs","chunk_policy.rs"]
         save(evidence)
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=1) as pool:
             campaign=pool.submit(mutations.campaign,work)
-            evidence["rung3"]=integrate.integrated(d,rust,work)
-            save(evidence)
+            if mode=="full":
+                evidence["rung3"]=integrate.integrated(d,rust,work)
+                save(evidence)
             result["kmutate"]=campaign.result()
     print(json.dumps(evidence,indent=2))
     save(evidence)

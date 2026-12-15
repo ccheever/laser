@@ -19,6 +19,7 @@ fn main() {
             written.into_iter().collect::<Vec<_>>().join(",")
         );
         let n = web_session_names(session.as_bytes(), &mut dst).unwrap();
+        assert!(chunks::took("web_session_names"), "skipped K on case {i}");
         assert_eq!(n, names.len() as i64, "{session}");
         assert_eq!(&dst[..n as usize], names.as_bytes(), "{session}");
         let body = [
@@ -72,6 +73,7 @@ fn main() {
             &mut ends,
         )
         .unwrap();
+        assert!(chunks::took("web_close_templates"), "skipped K on case {i}");
         match result {
             Ok((modules, ctx)) => {
                 let expected = format!("{}{}{ctx}", modules["a"], modules["b"]);
@@ -113,6 +115,7 @@ fn main() {
             &mut dst,
         )
         .unwrap();
+        assert!(chunks::took("web_missing_session_helpers"), "skipped K on case {i}");
         assert_eq!(rc, missing.len() as i64, "{body} {missing}");
         assert_eq!(&dst[..rc as usize], missing.as_bytes(), "{body}");
         done += 1;

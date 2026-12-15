@@ -45,16 +45,18 @@ and its Oxc parser. See [research.md](research.md) for known differences.
 ## Running
 
 Use the pinned environment from the brief. Set RUST_TREE to the Exact3
-checkout, for example `export RUST_TREE="$LANE_ROOT/rust"`. The scripts
+checkout. The scripts
 use the configured compiler, Lean checker, Cargo target, caches, pins
 and Rust toolchain. All generated source, binaries, logs and disposable
 trees go under the scratch Cargo target. Run from this group directory.
 
 * `./check.sh` regenerates and checks the oracle, runs the differential
-  checks, builds with embed, runs the mutation campaign and tests three
-  packages in an adapted disposable tree. It writes evidence.json and
-  returns failure when integration fails. Budget time for the mutations
-  and space for linking the entire web suite.
+  checks, builds with embed and runs the mutation campaign. It gates the
+  claimed rungs and writes evidence.json. Any rung 3 claim automatically
+  enables the full integration run.
+* `./check.sh full` runs all of the above plus unfiltered Cargo suites for
+  three packages in an adapted disposable tree. It fails on any suite
+  failure. Allow space for linking the entire web suite.
 * `./check.sh differential` stops after differential and bypass checks.
   This writes only the first two rungs to evidence.json.
 * `./check.sh replay` needs no Rust sources. It consumes committed vectors
