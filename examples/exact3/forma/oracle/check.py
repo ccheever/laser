@@ -26,13 +26,13 @@ identity = json.loads((oracle / "identity.json").read_text())
 
 
 def compiler_pin():
+    for key in ("K_PIN","LASER_PIN","COMPILER_PIN"):
+        if os.environ.get(key):
+            return os.environ[key]
     if os.environ.get("KPORT"):
         path = Path(os.environ["KPORT"]) / "compiler-pin"
         if path.is_file():
             return path.read_text().strip()
-    for key in ("LASER_PIN", "COMPILER_PIN"):
-        if os.environ.get(key):
-            return os.environ[key]
     if tools() == identity["tool_sha256"]:
         return identity["compiler_pin"]
     return "sha256:" + hashlib.sha256(Path(laser).read_bytes()).hexdigest()

@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/css.rs,411,src,untouched,0,,values
+forma/src/measure.rs,666,src,untouched,0,,values
+forma/src/motion.rs,101,src,untouched,0,,values
+forma/src/residual.rs,369,src,untouched,0,,values
+forma/src/shadow.rs,437,src,untouched,0,,values
+forma/src/tokens.rs,56,src,untouched,0,,values
+forma/src/typeface.rs,501,src,untouched,0,,values
+forma/tests/it/parity.rs,155,test,untouched,0,,values
