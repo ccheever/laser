@@ -6,3 +6,6 @@ record.lsrk	105	n>dst.len to n>=dst.len	At equality there is no room. A valid ar
 record.lsrk	110	count<0 to count<=0	The decimal display of a finite arrival always has at least one digit. The only other result of base_display here is a negative capacity result.
 record.lsrk	220	s.len-subject>=6 to s.len-subject>6	A successful match needs the opening quote, the five bytes of node plus space, and the closing quote. Valid JSON therefore has at least seven bytes remaining at the subject.
 json.lsrk	50	p>=s.len to p>s.len	All callers of sa_skip first require an in-bounds delimiter. sa_first checks p, sa_next_item checks x, and sa_value checks colon. Equality is unreachable.
+checkpoint.lsrk	39	(digest<<4)|digit to (digest<<4)^digit	The shift clears four low bits. digit is in 0 through 15. OR and XOR give the same four bits.
+json.lsrk	7	pos>=s.len to pos>s.len	At equality the loop over pos..<s.len has zero iterations. Both paths return s.len and make no writes.
+build.lsrk	20	at>row.len to at>=row.len	When at equals row.len the other disjunct row.len-at<4 is true. Both reject before the first write.

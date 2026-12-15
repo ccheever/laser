@@ -732,3 +732,20 @@ pub fn test_cs_cursor_position() -> bool:
   if bad.status!=CS_NONE or bad.value!=1: return false
   let truncated=cs_p_word(mode: 1, start: 1, tokens: rows.take(44), text: bytes, word: b"=")
   return truncated.status==CS_NONE and truncated.value==1
+
+pub fn test_cs_cursor_recovery_mode() -> bool:
+  if cs_p_optional_pass(src: b"optio") or cs_p_optional_pass(src: b"Option"): return false
+  if cs_p_optional_pass(src: b"opTion") or not cs_p_optional_pass(src: b"option"): return false
+  if not cs_p_optional_pass(src: b"prefix-option") or not cs_p_optional_pass(src: b"options"): return false
+  let absent=cs_p_recovery_result(lexed: 0, file: CS_NONE, margins: 7)
+  if absent.status!=0 or absent.value!=0: return false
+  let normal=cs_p_recovery_result(lexed: 0, file: 0, margins: 4)
+  if normal.status!=0 or normal.value!=4: return false
+  let broken=cs_p_recovery_result(lexed: 1, file: 8, margins: 3)
+  if broken.status!=1 or broken.value!=3: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: CS_NONE)!=6: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 7)!=6: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 8)!=CS_NONE: return false
+  if cs_p_attribute_boundary(start: 4, count: 8, after: 6)!=CS_NONE: return false
+  if cs_p_attribute_boundary(start: 4, count: 6, after: CS_NONE)!=CS_NONE: return false
+  return cs_p_attribute_boundary(start: CS_NONE, count: 8, after: CS_NONE)==CS_NONE

@@ -93,7 +93,7 @@ fn test_jv_widest() -> bool:
         # Keep the small retry trace last for the independent cache mutant.
         entries=sorted(traces.items(),key=lambda item:item[0][0]=='cache-boundaries')
         for (case,num,collision),cache in entries:
-            name='trace' if case=='cache-boundaries' else str(num)
+            name={'cache-boundaries':'trace','bucket-8':'bucket'}.get(case,str(num))
             flag=str(collision).lower()
             print(f'\n@export_abi\nfn test_jv_cache_{name}() -> bool:\n\treturn jv_sequence(s: b"{literal(cache)}", collide: {flag})==0',file=f)
     for group, rows in groups.items():

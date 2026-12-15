@@ -93,7 +93,7 @@ pub(crate) fn flags(s: &crate::select::SelectedPlan) -> Vec<u8> {
         u8::from(s.archive_plan.app_modules),
         u8::from(s.archive_plan.mac_store.is_some()),
         u8::from(s.archive_plan.ibex_carrier),
-        u8::from(s.archive_plan.piece == "inputs"),
+        u8::from(k::mac_input_piece(s.archive_plan.piece.as_bytes()).unwrap()),
         u8::from(s.captured.is_some()),
         u8::from(s.captured.is_some_and(|v| v.shown)),
         u8::from(s.captured.is_some_and(|v| v.clock)),

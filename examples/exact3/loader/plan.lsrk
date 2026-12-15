@@ -1,6 +1,6 @@
-// Plan projection until the plan provider publishes the full decoder
-// and launch derivation. Validate the pinned EXPL envelope here. Beyond
-// this prefix a successful dependency call must supply the row range.
+// Plan projection. Validate the pinned EXPL envelope here. The native
+// provider decodes, then loader_derive consumes its typed fields.
+// The two calls return admission and the published row count.
 // Operation 1 decode, 2 derive, 3 guard, 4 resolve, 5 transfer request,
 // 6 publish, 0 refuse. State is flags, count, position, mode, operation.
 @export_abi

@@ -35,3 +35,15 @@ if child==3: id=2	if child==3: id=5
 if kind==104 and value[0]>65535	if kind==104 and value[0]>=65535
 word: b"style") or sa_is(s:, pos: k, word: b"studio")	word: b"style") and sa_is(s:, pos: k, word: b"studio")
 if p<s.len:	if true:
+at>=total or status>1	at>total or status>1
+kind==7 and value[0]>255	kind==7 and false
+if depth>=384 or depth>=stack.len	if depth>=381 or depth>=stack.len
+kind==4 and value[0]>4294967295	kind==4 and value[0]>=4294967295
+if value[i]==10: return -2	if false: return -2
+if length>HOST_REPLY_LIMIT: return -1	if length>=HOST_REPLY_LIMIT: return -1
+merge~01	merge?01
+field==s.len and (mode==61 or mode==63)	field==s.len and mode!=33
+word: b"node ", prefix: true	word: b"node ", prefix: false
+let status=sa_validate_record(kind:, s:, edit text:, edit dst:)	let status=sa_validate_record(kind: 0, s:, edit text:, edit dst:)
+while p<s.len and n<=dst.len:	while p<=s.len and n<=dst.len:
+if kind>6: return -2	if false: return -2

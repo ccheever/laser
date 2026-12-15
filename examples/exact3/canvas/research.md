@@ -308,3 +308,42 @@ sites on each width. All 88 named faults failed tests. The original
 26 crate tests and 32 painter dash tests passed through the runtime
 adapters. The frame constructor remains verified only. The two
 snapshots for paths and images are still caller-owned.
+
+## Independent audit follow-up on 2f0700f0
+
+The previous test data came mostly from parsing CSS shorthand. That
+cannot construct every public Font. With the original K, the new replay
+reported failures in test_canvas_public_font_spacing_0 and
+test_canvas_public_font_spacing_12. Calling the existing num_js on the
+public size bits eliminated the hand-written unsigned formatting path.
+For spacing the upper bound is the length of the entire input plus the
+numeric spelling. The first letter can introduce an exponent and all of
+its digits remain part of the suffix. A fixed bound on CSS unit names
+would still reject valid inputs.
+
+The local exact-motion CSS interface still uses the color parser and
+conversion tables. The old color math and trig files are gone. All
+base and libm sources now match snapshot 006, checked on every build.
+The original exact-color crate already uses the pinned libm directly.
+For the platform comparison the log reader now streams both harvest
+and generated inputs so it can count calls without storing the trace
+in memory.
+
+A test can compare equal values while taking the wrong implementation
+path. The integration trace records successful ABI returns and pins
+caller locations. The three opcode operations initially appeared to be
+one because track_caller points into the ops! invocation. Three forwarding
+functions outside that macro make their calls distinguishable. The
+94 sites include both seam functions and the previously undetected
+causes, sealing and pattern checks. Each fault runs in a new process
+with a fresh trace directory. A trial returning zero at every site
+timed out in a buffer retry. The final fault driver returns an explicit
+ABI failure outside the audited value stubs.
+
+The Linux archive check passed with 3,078 Rust vectors, 275 main tests,
+22 private tests and 89 named faults. One additional comparison runs
+alongside the 26 crate tests and 32 dependent tests. The seeded native
+generator runs one million inputs for each reader in evidence.json.
+A single benchmark sample of 100,000 text scans took 13,642,378 ns in
+Rust and 11,427,463 ns in K with process peaks of 12,096 and 11,716 KiB.
+These are shared-host observations.
