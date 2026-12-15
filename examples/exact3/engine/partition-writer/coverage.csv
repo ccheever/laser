@@ -4,11 +4,11 @@ engine/partition-writer/src/close_tests.rs,681,test,untouched,0,,No K behavior c
 engine/partition-writer/src/cost_tests.rs,533,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/law_tests.rs,348,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/lib.rs,967,src,untouched,0,,No K behavior claimed
-engine/partition-writer/src/paged.rs,321,src,untouched,0,,No K behavior claimed
+engine/partition-writer/src/paged.rs,321,src,partial,2,paged.lsrk,Door and page transitions. Launch still mixed
 engine/partition-writer/src/paged/door_tests.rs,171,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/paged/load.rs,82,src,complete,2,load.lsrk,Admission and ack with collection comparison request
 engine/partition-writer/src/paged/reload_tests.rs,256,test,untouched,0,,No K behavior claimed
-engine/partition-writer/src/paged/serve.rs,121,src,untouched,0,,No K behavior claimed
+engine/partition-writer/src/paged/serve.rs,121,src,partial,2,serve.lsrk,Admission and slot handoff. Rust worker bridge
 engine/partition-writer/src/paged_crash_tests.rs,206,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/paged_epoch_tests.rs,780,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/paged_tests.rs,1376,test,untouched,0,,No K behavior claimed
@@ -23,7 +23,7 @@ engine/partition-writer/src/served_settles_tests.rs,335,test,untouched,0,,No K b
 engine/partition-writer/src/served_tests.rs,539,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/session_tests.rs,408,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/tests.rs,1347,test,untouched,0,,No K behavior claimed
-engine/partition-writer/src/worker.rs,948,src,untouched,0,,No K behavior claimed
+engine/partition-writer/src/worker.rs,948,src,partial,2,worker.lsrk,Queue wait and shutdown decisions. Rust thread host
 engine/partition-writer/src/worker_order_tests.rs,54,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/worker_probe_tests.rs,115,test,untouched,0,,No K behavior claimed
 engine/partition-writer/src/worker_tests.rs,1481,test,untouched,0,,No K behavior claimed

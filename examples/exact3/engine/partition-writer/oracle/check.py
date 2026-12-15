@@ -41,11 +41,15 @@ abi=base/'abi'
 build=run(laser,'build',lib,'--lean','--release','--emit-abi',abi,'--static-lib',base/'libpw.a')
 approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr',build).groups())
 if mode=='build':sys.exit()
+if mode=='bench':
+    from bench import bench
+    bench()
+    sys.exit()
 if mode=='full':commands.append(observe())
 if mode=='captured':commands.append('cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2')
 counts={}
 replay=P('oracle/replay.lsrk').read_text()
-for group in ['load']:
+for group in ['load','admit','door','queue']:
     path=P(f'oracle/{group}.jsonl')
     if mode in ('full','captured'):assert path.read_text()==vectors(group),group
     rows=list(map(json.loads,path.read_text().splitlines()))
@@ -54,10 +58,12 @@ for group in ['load']:
 test=base/'replay.lsrk'
 test.write_text(source+'\n'+replay)
 result=run(laser,'test',test)
+if mode=='quick':sys.exit()
 wasm=base/'pw.wasm'
 run(laser,'build',test,'--lean','--release','--target=wasm32','-o',wasm)
 ntests=int(run('node','oracle/wasm.js',wasm))
 seeds=[('id>1 and x[6]', 'id>2 and x[6]'),('1-x[13]','x[13]')]
+seeds.extend([('s[4]=1','s[4]=0'),('tag==2 and limit>','tag==2 and limit>='),('debt[0]==16','debt[0]==15'),('first and q[0]==1','first and q[0]==2')])
 for before,after in seeds:
     assert source.count(before)==1
     mutant=base/'fault.lsrk'

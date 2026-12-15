@@ -22,6 +22,11 @@ def observe():
         path.write_text(path.read_text()+'\n'+P(f'oracle/{addition}.rs').read_text())
     path=crate/'src/paged.rs'
     path.write_text(path.read_text().replace('load::advance(recovered, &input, self.live, self.admit_seed)','load::observe(recovered, &input, self.live, self.admit_seed)'))
+    for file,harness,methods in [('lib','trace',['post','step']),('paged','door',['answer']),('worker','queue',['place','replace_slot'])]:
+        path=crate/f'src/{file}.rs'
+        code=path.read_text()
+        for method in methods:code=code.replace('fn '+method+'(&mut self', 'fn original_'+method+'(&mut self',1)
+        path.write_text(code+'\n'+P(f'oracle/{harness}.rs').read_text())
     os.environ['PW_CAPTURE']=str(capture)
     cmd='cargo test --locked --offline -p exact-partition-writer --lib -- --test-threads=2'
     with (base/'stock.log').open('w') as log:

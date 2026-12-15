@@ -12,3 +12,151 @@ fn pw_load_case(row: Slice[u64]) -> bool:
 	for j in 0..<4:
 		if x[11+j]!=row[12+j]: return false
 	return true
+
+fn pw_admit_case(row: Slice[u64]) -> bool:
+	let tag=as_u32(row[0])
+	let limit=row[1]
+	if pw_admit(tag:,limit:,paged: false)!=as_u32(row[2]): return false
+	if pw_kind(tag)!=as_u32(row[3]): return false
+	if tag==4: return pw_admit(tag:,limit:,paged: true)==1
+	return pw_admit(tag:,limit:,paged: true)==as_u32(row[2])
+
+fn pw_door_case(row: Slice[u64]) -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	s[2]=row[0]
+	let action=pw_door(s: s.as_slice(),tag: as_u32(row[1]),valid: row[2]!=0)
+	if as_u64(action)!=row[3]: return false
+	let opened=pw_opened(edit s: s.as_mut_slice(),success: row[4]!=0)
+	return opened==(row[5]!=0) and s[2]==row[5]
+
+// These check the request protocol between acquiring a page and publishing
+// its checkpoint. The Rust API cannot pause in the middle of a commit.
+@export_abi
+pub fn test_pw_pending() -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	let init=pw_pages(edit s: s.as_mut_slice(),epoch: 44,limit: 99)
+	if init!=0 or pw_epoch(s.as_slice())!=44 or s[1]!=99: return false
+	if pw_ranked(edit s: s.as_mut_slice(),seq: 18446744073709551615): return false
+	if not pw_ranked(edit s: s.as_mut_slice(),seq: 17): return false
+	var prior: FixedArray[u64,3]=fixed_new()
+	prior[0]=2
+	prior[1]=2
+	prior[2]=1
+	if pw_committed(edit s: s.as_mut_slice(),id: 2,page: 1,prior: prior.as_slice(),failure: 0)!=2: return false
+	if pw_committed(edit s: s.as_mut_slice(),id: 2,page: 2,prior: prior.as_slice(),failure: 0)!=1: return false
+	if pw_committed(edit s: s.as_mut_slice(),id: 3,page: 1,prior: prior.as_slice(),failure: 0)!=1: return false
+	prior[0]=1
+	if pw_committed(edit s: s.as_mut_slice(),id: 1,page: 1,prior: prior.as_slice(),failure: 0)!=1: return false
+	prior[0]=2
+	prior[2]=0
+	if pw_committed(edit s: s.as_mut_slice(),id: 2,page: 1,prior: prior.as_slice(),failure: 0)!=1: return false
+	for i in 0..<4:
+		if pw_committed(edit s: s.as_mut_slice(),id: 2,page: 1,prior: prior.as_slice(),failure: 3)!=0: return false
+		if s[4]!=1 or s[5]!=18 or s[6]!=2: return false
+		if i==0 and pw_recover(edit s: s.as_mut_slice(),seq: 17,id: 2,page: 1): return false
+		if i==1 and pw_recover(edit s: s.as_mut_slice(),seq: 18,id: 1,page: 1): return false
+		if i==2 and pw_recover(edit s: s.as_mut_slice(),seq: 18,id: 2,page: 2): return false
+		if i==3 and not pw_recover(edit s: s.as_mut_slice(),seq: 18,id: 2,page: 1): return false
+		if s[4]!=0: return false
+	return s[3]==1
+
+@export_abi
+pub fn test_pw_page_requests() -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	if pw_after(0)!=0 or pw_after(1)!=0 or pw_after(256)!=255 or pw_after(257)!=4294967295: return false
+	if pw_batch(0) or not pw_batch(1) or not pw_batch(4194304) or pw_batch(4194305): return false
+	if pw_limit()!=4194304: return false
+	if pw_access(active: true,closing: true)!=2 or pw_access(active: false,closing: true)!=3: return false
+	if pw_access(active: true,closing: false)!=0 or pw_access(active: false,closing: false)!=1: return false
+	if pw_door(s: s.as_slice(),tag: 3,valid: true)!=8 or pw_door(s: s.as_slice(),tag: 1,valid: true)!=9: return false
+	if pw_finish_page(edit s: s.as_mut_slice(),first: false,failure: 0) or s[3]!=0: return false
+	if not pw_finish_page(edit s: s.as_mut_slice(),first: true,failure: 4) or s[3]!=0: return false
+	if pw_finish_page(edit s: s.as_mut_slice(),first: true,failure: 0) or s[3]!=1: return false
+	if pw_page_error(failure: 20,commit: true)!=1 or pw_page_error(failure: 3,commit: true)!=2: return false
+	if pw_page_error(failure: 21,commit: true)!=3 or pw_page_error(failure: 22,commit: true)!=5: return false
+	if pw_page_error(failure: 1,commit: true)!=4 or pw_page_error(failure: 1,commit: false)!=5: return false
+	if pw_same(a: b"a",b: b"ax") or pw_same(a: b"ab",b: b"ac"): return false
+	return pw_same(a: b"ab",b: b"ab")
+
+fn pw_queue_case(row: Slice[u64]) -> bool:
+	var q: FixedArray[u32,12]=fixed_new()
+	for i in 0..<6:
+		q[i]=as_u32(row[i])
+		if row[6+i]!=6: q[6+i]=as_u32(row[6+i])+1
+	if pw_next(q: q.as_slice(),first: true)!=as_u32(row[12]): return false
+	if pw_next(q: q.as_slice(),first: false)!=as_u32(row[13]): return false
+	let kind=as_u32(row[14])
+	let old=pw_slot(edit q: q.as_mut_slice(),kind:,value: as_u32(row[15]))
+	if old!=as_u32(row[kind]): return false
+	var count: u32=0
+	for j in 0..<6:
+		if q[j]!=as_u32(row[16+j]): return false
+		if row[16+j]==1: count+=1
+		var waiting: u32=0
+		if row[22+j]!=6: waiting=as_u32(row[22+j])+1
+		if q[6+j]!=waiting: return false
+	if pw_next(q: q.as_slice(),first: true)!=as_u32(row[28]): return false
+	if pw_next(q: q.as_slice(),first: false)!=as_u32(row[29]): return false
+	if pw_stop(edit q: q.as_mut_slice())!=count: return false
+	for k in 0..<12:
+		if q[k]!=0: return false
+	return true
+
+@export_abi
+pub fn test_pw_scheduler() -> bool:
+	var q: FixedArray[u32,12]=fixed_new()
+	for i in 0..<6:
+		if pw_inbox(q: q.as_slice(),admitting: false,kind: i)!=3: return false
+		if pw_inbox(q: q.as_slice(),admitting: true,kind: i)!=0: return false
+		q[i]=1
+		let action=pw_inbox(q: q.as_slice(),admitting: true,kind: i)
+		let take=pw_release(kind: i,take: true)
+		let release=pw_release(kind: i,take: false)
+		if i==2:
+			if action!=1 or take!=0 or release!=3: return false
+		else:
+			if take!=2 or release!=0: return false
+			if i==5 and action!=2: return false
+			if i!=5 and action!=4: return false
+	q[0]=0
+	for j in 0..<15:
+		if pw_wait(edit debt: q.as_mut_slice(),step: 2)!=0 or q[0]!=j+1: return false
+	if pw_wait(edit debt: q.as_mut_slice(),step: 2)!=2 or q[0]!=0: return false
+	for k in 0..<5:
+		if k!=2:
+			q[0]=12
+			let mode=pw_wait(edit debt: q.as_mut_slice(),step: k)
+			if q[0]!=0: return false
+			if k<2 and mode!=0: return false
+			if k==3 and mode!=2: return false
+			if k==4 and mode!=1: return false
+	return pw_rest()==50
+
+@export_abi
+pub fn test_pw_close_order() -> bool:
+	for i in 0..<16:
+		let end=(i&1)!=0
+		let busy=(i&2)!=0
+		let later=(i&4)!=0
+		let accepts=(i&8)!=0
+		let req=pw_shutdown(ended: end,busy:,asynchronous: later)
+		if end:
+			if req!=0: return false
+		else if busy:
+			if later and req!=1: return false
+			if not later and req!=2: return false
+		else:
+			if later and req!=3: return false
+			if not later and req!=4: return false
+		if pw_join(detached: later,same: busy)==(later or busy): return false
+		if pw_drop(detached: later,ended: end,busy:)!=(i%8==4): return false
+		let done=pw_terminal(admitting: busy,notify: later)
+		if later and done!=1: return false
+		if not later and busy and done!=2: return false
+		if not later and not busy and done!=0: return false
+		let parks=pw_park(stop: end,occupied: busy,accepts:,rest: later)
+		if parks==(end or (busy and (not later or accepts))): return false
+		if pw_report(end)==end or pw_run(end)==end or pw_start(end)!=end: return false
+		if pw_wake(state: 2,pumped: end)!=2: return false
+	if pw_wake(state: 0,pumped: false)!=1 or pw_wake(state: 1,pumped: true)!=0: return false
+	return pw_discarded(held: 3,waiting: 4)==7

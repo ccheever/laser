@@ -1,1 +1,5 @@
+vendor/store/api/store.lsrk
 load.lsrk
+serve.lsrk
+paged.lsrk
+worker.lsrk
