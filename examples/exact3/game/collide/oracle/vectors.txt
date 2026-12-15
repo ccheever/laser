@@ -1,3 +1,7 @@
+co_display_case(tag: 1,a: b"Sphere { radius: -1.0 }",b: b"",want: b"the shape Sphere { radius: -1.0 } has a length below zero or not finite; give every radius, half height and half extent a finite length of at least zero")
+co_display_case(tag: 2,a: b"Pose { translation: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }, scale: Vec3 { x: 1.0, y: 1.0, z: 1.0 } }",b: b"",want: b"the pose Pose { translation: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, rotation: Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }, scale: Vec3 { x: 1.0, y: 1.0, z: 1.0 } } cannot place a shape; give it a finite translation, a rotation of nonzero length and a scale above zero on every axis")
+co_display_case(tag: 3,a: b"Vec3 { x: 1.0, y: 0.0, z: 0.0 }",b: b"",want: b"the offset Vec3 { x: 1.0, y: 0.0, z: 0.0 } is not finite; give a finite offset")
+co_display_case(tag: 4,a: b"Sphere { radius: -1.0 }",b: b"Vec3 { x: 0.0, y: 1.0, z: 0.0 }",want: b"the shape Sphere { radius: -1.0 } is a sphere or a capsule under the scale Vec3 { x: 0.0, y: 1.0, z: 0.0 }, which differs by axis; scale it the same on every axis, or use a box")
 co_pair_seeds(left: 0,right: 0)==0
 co_pair_seeds(left: 1,right: 0)==1
 co_pair_seeds(left: 0,right: 2)==2
@@ -148,6 +152,8 @@ co_outward(bits: 9218868437227405311,up: true)==2139095040
 co_outward(bits: 9218868437227405311,up: false)==2139095039
 co_outward(bits: 18442240474082181119,up: true)==4286578687
 co_outward(bits: 18442240474082181119,up: false)==4286578688
+co_wire_contact(a: 4294967395,b: 73014444074,phase: 0,wire: b"\x01\x00\x00\x00\x01\x00\x00\x00\x63\x00\x00\x00\x11\x00\x00\x00\x2a\x00\x00\x00\x00\x00\x00\x00")
+co_wire_contact(a: 4294967395,b: 73014444074,phase: 1,wire: b"\x01\x00\x00\x00\x01\x00\x00\x00\x63\x00\x00\x00\x11\x00\x00\x00\x2a\x00\x00\x00\x01\x00\x00\x00")
 co_contact_case(rows: b"\x03\x04\x01\x01\x02\x00\x03\x04\x00\x01\x02\x01\x00\x09\x00",want: b"\x00\x09\x00\x01\x02\x00\x01\x02\x01\x03\x04\x01\x03\x04\x00")
 co_repeat_case()
 co_pair_order(a: 0,b: 0)==311

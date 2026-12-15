@@ -263,3 +263,38 @@ let mut dst=vec![0;a.len()+b.len()+160];
 let n=port_ffi::co_unplaced(tag,a.as_bytes(),b.as_bytes(),&mut dst).unwrap();
 f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())''')
 p.write_text(t)
+p=src/'source.rs'
+t=p.read_text()
+a=t.index('assert!(port_ffi::co_cells(')
+b=t.index('\n}\n}',a)
+t=t[:a]+'''for ordinal in 0.. {
+    let r=port_ffi::co_cell_request(x,z,ordinal).unwrap();
+    match r.code{0=>break,1=>each([r.x,r.z]),_=>panic!("a test past 65536 cells: shorten it")}
+}'''+t[b+2:]
+t=t.replace('let a=[o.x,o.z,self.spacing,h([i,j]),h([i+1,j]),h([i+1,j+1]),h([i,j+1])].map(f32::to_bits);','''let mut a=[o.x.to_bits(),o.z.to_bits(),self.spacing.to_bits(),0,0,0,0];
+for corner in 0.. {
+    let r=port_ffi::co_height_request(i,j,corner).unwrap();
+    if r.code==0{break}
+    a[3+corner as usize]=h([r.x,r.z]).to_bits();
+}''')
+a=t.index('        let version = match')
+b=t.index('        let key =',a)
+t=t[:a]+'''        let version=port_ffi::co_version(self.version,self.seeds).unwrap();
+'''+t[b:]
+a=t.index('match usize::try_from(window.slot)')
+b=t.index('audit.next=window.next',a)
+t=t[:a]+'''let prev=usize::try_from(window.slot).ok().and_then(|w|audit.read.get(w)).copied();
+match port_ffi::co_audit_result(prev.is_some(),prev.unwrap_or(0),digest).unwrap(){
+    319=>crate::refusal::heights_changed(self.owner,self.version),
+    1=>audit.read.push(digest),_=>{}
+}
+'''+t[b:]
+a=t.index('            if let Some(origin) = ray')
+b=t.index('            hit(h);',a)
+t=t[:a]+'''            match port_ffi::co_source_hit(ray.is_some(),t.distance.to_bits(),t.depth.to_bits()).unwrap(){
+                1=>h.depth=0.,
+                2=>{h.depth=0.;h.point=ray.unwrap();h.normal=Vec3::ZERO;},
+                _=>{}
+            }
+'''+t[b:]
+p.write_text(t)

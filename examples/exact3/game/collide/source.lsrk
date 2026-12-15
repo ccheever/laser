@@ -23,3 +23,43 @@ pub fn co_part_as_index(bits: u64) -> u32:
 pub fn co_part_bits(bits: u64) -> u64:
 	facets no_gc
 	return bits
+
+// A continuation is a row-major ordinal. Empty spans end without a
+// callback. A refused span never exposes the first cell.
+@export_abi
+pub fn co_cell_request(x,z: u64,ordinal: u32) -> CoCell:
+	let done=CoCell(code: 0,x: 0,z: 0)
+	if not co_cells(x:,z:): return CoCell(code: 2,x: 0,z: 0)
+	let left=as_i32(x>>32)
+	let first=as_i32(z>>32)
+	if left>as_i32(x) or first>as_i32(z): return done
+	let width=as_u32(as_i64(as_i32(x))-as_i64(left)+1)
+	let row=as_i64(first)+as_i64(ordinal/width)
+	if row>as_i64(as_i32(z)): return done
+	return CoCell(code: 1,x: left+as_i32(ordinal%width),z: as_i32(row))
+
+@export_abi
+pub fn co_height_request(x,z: i32,corner: u32) -> CoCell:
+	if corner>=4: return CoCell(code: 0,x:,z:)
+	var at=CoCell(code: 1,x:,z:)
+	if corner==1 or corner==2: at.x=x+1
+	if corner>=2: at.z=z+1
+	return at
+
+@export_abi
+pub fn co_version(version: u64,seeds: u32) -> u64:
+	if (seeds&0x1000000)!=0: return 0
+	return version
+
+// On first visit retain the digest. A mismatch must precede cursor advance.
+@export_abi
+pub fn co_audit_result(present: bool,prior,digest: u64) -> u32:
+	if not present: return 1
+	if prior!=digest: return 319
+	return 0
+
+@export_abi
+pub fn co_source_hit(ray: bool,distance,depth: u32) -> u32:
+	if not ray: return 0
+	if (distance&0x7fffffff)==0 and f32_from_bits(depth)>0.0: return 2
+	return 1

@@ -91,7 +91,9 @@ fn co_terrain_case(x: u32,cells: Slice[u8],hit: bool) -> bool:
 	sphere[4]=f64_to_bits(0.5)
 	var found=false
 	for i in 0..<cells.len:
-		let col=lo+as_i32(i)
+		let cell=co_cell_request(x: span,z: 0,ordinal: i)
+		if cell.code!=1 or cell.z!=0: return false
+		let col=cell.x
 		if col+1!=as_i32(cells[i]): return false
 		var input: FixedArray[u32,7]=fixed_new()
 		input[2]=0x3f800000
@@ -178,3 +180,16 @@ fn co_display_case(tag: u32,a,b,want: Slice[u8]) -> bool:
 	for i in 0..<want.len:
 		if dst[i]!=want[i]: return false
 	return true
+
+pub fn test_co_callbacks() -> bool:
+	if co_cell_request(x: 65536,z: 0,ordinal: 0).code!=2: return false
+	if co_cell_request(x: 65535,z: 0,ordinal: 65535).x!=65535: return false
+	if co_cell_request(x: 65535,z: 0,ordinal: 65536).code!=0: return false
+	if co_cell_request(x: 0x100000000,z: 0,ordinal: 0).code!=0: return false
+	if co_height_request(x: -2,z: 4,corner: 1).x!= -1: return false
+	if co_height_request(x: -2,z: 4,corner: 3).z!=5: return false
+	if co_height_request(x: -2,z: 4,corner: 4).code!=0: return false
+	if co_audit_result(present: true,prior: 7,digest: 8)!=319: return false
+	if co_audit_result(present: false,prior: 7,digest: 8)!=1: return false
+	if co_version(version: 7,seeds: 0x1000000)!=0: return false
+	return co_source_hit(ray: true,distance: 0x80000000,depth: 0x3f800000)==2 and co_source_hit(ray: false,distance: 0,depth: 0)==0
