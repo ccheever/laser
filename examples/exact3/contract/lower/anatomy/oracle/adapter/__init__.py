@@ -23,6 +23,7 @@ def install(lower):
     replace(a,'fn word(','''fn word(name:&str)->bool {
         cl_ffi::cl_anatomy_word(name.as_bytes()).unwrap()
     }''')
+    replace(a,'fn reads(',(here/'reads.rs').read_text())
     replace(a,'pub(crate) fn rows_of(',(here/'rows.rs').read_text())
     replace(lower/'anatomy/library.rs','fn knob(','''fn knob(id:StyleId)->bool {
         cl_ffi::cl_anatomy_library_knob(id as u32).unwrap()

@@ -77,6 +77,7 @@ fn main() {
     snapshot_cases();
     read_cases();
     provider_cases();
+    written_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

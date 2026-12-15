@@ -7,3 +7,4 @@ deny.lsrk
 snapshot.lsrk
 component.lsrk
 provider.lsrk
+written.lsrk

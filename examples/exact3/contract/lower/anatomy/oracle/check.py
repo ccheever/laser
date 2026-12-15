@@ -30,7 +30,8 @@ def literal(data):
     return 'b"' + ''.join('\\x%02x'%b for b in data) + '"'
 
 def replay(raw):
-    tests = (here/'replay.lsrk').read_text()+(here/'read_test.lsrk').read_text()+(here/'provider_test.lsrk').read_text()
+    tests = ''.join((here/file).read_text() for file in
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk'])
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
@@ -43,6 +44,9 @@ def replay(raw):
         elif kind=='snapshot':
             mask,want=xs
             body=f'cl_anatomy_test_snapshot(mask: {mask},want: {literal(bytes(json.loads(want)))})'
+        elif kind=='written':
+            text,rows,quote,want=map(json.loads,xs)
+            body=f'cl_anatomy_test_written(text: {literal(bytes(text))},data: {literal(rows)},quote: {quote},want: {literal(bytes(want))})'
         elif kind=='provider':
             pkg,edges,providers,want=map(json.loads,xs)
             body=f'cl_anatomy_test_provider(packages: {literal(pkg)},uses: {literal(edges)},provisions: {literal(providers)},want: {want})'
@@ -102,7 +106,7 @@ def harvest(bench):
     for base in sorted(directories):
         rust+=['-L','dependency='+str(base)]
     if bench:
-        run('rustc','--crate-name','bindings','--crate-type=rlib','abi/anatomy.rs','-Cpanic=abort','-O','-L','.','-l','static=anatomy')
+        run('rustc','--edition=2024','--crate-name','bindings','--crate-type=rlib','abi/anatomy.rs','-Cpanic=abort','-O','-L','.','-l','static=anatomy')
         rust+=['--cfg','bench_run','--extern','bindings=libbindings.rlib','-L','.']
     run(*rust)
     if bench:
@@ -133,7 +137,8 @@ def main():
         if sys.argv[1:]==['harvest']:
             sys.exit(0)
         if raw!=table.read_text(): sys.exit('Rust vectors changed. See harvest.tsv')
-    tests=replay(raw)
+    tests=replay(raw)+''.join((here/f).read_text() for f in
+                              ['misuse.lsrk','part_test.lsrk','component_test.lsrk'])
     names=re.findall(r'^pub fn (test_cl_anatomy_\w+)',tests,re.M)
     (work/'parity.lsrk').write_text(prod+tests)
     result=run(laser,'test','parity.lsrk',log='parity.log')

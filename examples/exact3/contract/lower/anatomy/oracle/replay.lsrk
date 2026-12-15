@@ -140,3 +140,32 @@ fn cl_anatomy_test_snapshot(mask: u32, want: Slice[u8]) -> bool:
     if j>=want.len or as_u32(want[j])+1!=chains[i]: return false
     j+=1
   return j==want.len
+
+// The compiler keeps distinct reasons at one span. The server stops
+// after the first failure for a row. Package lines never shadow a
+// workspace line, including the first line reserved for packages.
+pub fn test_cl_anatomy_snapshot_private() -> bool:
+  facets no_gc, fuel
+  var observations: FixedArray[u32,12]=fixed_new()
+  observations[1]=4
+  observations[2]=6
+  observations[4]=4
+  observations[5]=7
+  observations[6]=1
+  observations[7]=5
+  observations[8]=6
+  observations[9]=1
+  observations[10]=5
+  observations[11]=6
+  var dst: FixedArray[u32,3]=fixed_new()
+  if cl_anatomy_slot_check(observations: observations.as_slice(),server: false,edit dst: dst.as_mut_slice())!=3: return false
+  if dst[0]!=0 or dst[1]!=1 or dst[2]!=2: return false
+  if cl_anatomy_slot_check(observations: observations.as_slice(),server: true,edit dst: dst.as_mut_slice())!=2: return false
+  if dst[0]!=0 or dst[1]!=2: return false
+  var design: FixedArray[u32,3]=fixed_new()
+  design[1]=268435456
+  design[2]=9
+  let empty=dst.as_slice().take(0)
+  if cl_anatomy_slot_line(current: design.as_slice(),before: empty,removed: empty,words: empty,indirect: empty,value: 0)!=4294967297: return false
+  design[1]=268435455
+  return cl_anatomy_slot_line(current: design.as_slice(),before: empty,removed: empty,words: empty,indirect: empty,value: 0)==((as_u64(268435455)<<32)|as_u64(9))

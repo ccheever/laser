@@ -5,6 +5,7 @@ faults={
     'style':('or id==86 or id==145','or id==87 or id==145'),
     'word':('if c>=97 and c<=122: continue','if c>97 and c<=122: continue'),
     'control':('if code==5: mask=48','if code==5: mask=16'),
+    'written':('if kind==3 and quote!=state[7*a+5]', 'if kind==3 and quote==state[7*a+5]'),
     'provider':('or packages[writer]!=package','or packages[writer]==package'),
     'reads':('if bound or not under: continue','if not under: continue'),
     'slot':('if kind>=3: cause=kind','if kind>3: cause=kind'),

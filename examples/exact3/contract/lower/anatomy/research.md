@@ -87,3 +87,23 @@ missing calls in coverage.csv receive no additional credit. The first
 adapter build hit the crate's missing_docs lint because an inserted
 helper separated reach from its documentation. The helper now follows
 the exported function.
+
+## Expression fragments and mutation findings
+
+Empty fragments relay their neighbor's word edge. A hole can glue on
+either side. Concatenation threads the outgoing quote into its next
+fragment, whereas both choice arms start with the same incoming quote.
+Differing results suppress reads from the following text. The 46 Rust
+answers compare the selected token spellings in order and the final
+quote. Blank replacement in Rust may change the byte offset of a later
+token. K returns offsets into the original pool and the replay extracts
+the names there. All 180 tests including these fragments and private
+snapshot checks passed on three engines and Wasm.
+
+A snapshot mutation merged different reasons at the same span, and
+another admitted the first line reserved for packages. The private
+case now separates server and compiler deduplication and checks both
+sides of the package boundary. Two component mutations ignored either
+ownership or a missing declaration and accepted an invalid state ID.
+Two more assumed first-row coverage of longhands. Tests for these
+private cases now include a second descriptor and a layer change.

@@ -91,8 +91,8 @@ chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. JSON field extraction, candidate folds and generation
 of the old and new location candidates remain outside these functions.
 
-The oracle's Rust scaffolding has 636 lines including benchmark code.
-The adapter has 59 Rust and 85 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 741 lines including benchmark code.
+The adapter has 100 Rust and 86 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -117,3 +117,15 @@ needs one byte per component. Only the first provision on each path
 can satisfy the request. A writer in a different package ends that
 path. Return one for a viewport, zero otherwise and five for invalid
 input. The caller must repeat after new inject facts become available.
+
+## Namespace expressions
+
+cl_anatomy_written borrows a byte pool and a postorder tree. The input
+owner flattens a template into ordered concatenations. It writes just
+the body for a let, both possible values for a choice, and an opaque
+leaf for each computed hole. Scratch takes seven words per occurrence.
+K validates the postorder boundaries, computes word adjacency in both
+directions, and propagates quotes through the expression. The low word
+counts (byte offset, length) pairs in the output. The high word is the
+remaining quote or 256 for incompatible branches. All ones refuses.
+The outer theme leaf selection and parser remain dependencies.
