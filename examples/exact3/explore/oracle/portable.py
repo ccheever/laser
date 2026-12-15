@@ -19,7 +19,8 @@ def prepare(mode):
         raise SystemExit('Set RUST_TREE to the pinned Exact3 checkout, or use k-only.')
     work.mkdir(parents=True, exist_ok=True)
     os.environ.update(CARGO_NET_OFFLINE='true', PYTHONDONTWRITEBYTECODE='1',
-                      TMPDIR=str(work), CARGO_TARGET_DIR=str(target))
+                      CARGO_TARGET_DIR=str(target))
+    os.environ.setdefault("TMPDIR", str(target))
     if rust:
         os.environ['RUST_TREE']=str(rust)
     # Darwin's system ar rejects rcsD. Prefer LLVM's deterministic archiver.
