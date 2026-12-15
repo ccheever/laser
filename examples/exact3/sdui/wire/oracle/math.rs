@@ -1,10 +1,13 @@
 use super::*;
 use r::math_layout::*;
 #[derive(Default)]
-struct Log(std::cell::RefCell<Tape>);
+struct Log(std::cell::RefCell<Tape>, Option<u32>);
 impl MathTextMeasurer for Log {
     fn measure(&self, s: &str, f: f32, b: bool) -> GlyphMetrics {
-        let m = ProportionalMathMeasurer.measure(s, f, b);
+        let mut m = ProportionalMathMeasurer.measure(s, f, b);
+        if let ("i", Some(bits)) = (s, self.1) {
+            m.width = f32::from_bits(bits);
+        }
         let mut t = self.0.borrow_mut();
         t.text(s);
         t.put(f.to_bits());
@@ -28,9 +31,24 @@ fn sample(ast: MathBox, pt: f32, bold: bool) {
         &requests.data,
         &requests.words,
     );
+    result(m, &raw, pt, bold, &[]);
+    for i in [0, raw.len() / 2, raw.len() - 1] {
+        let ans = decode_math_ast(&raw[..i]);
+        record(22, 0, &raw[..i], &[], status(&ans), &[], &[])
+    }
+}
+// Stabilize recorded geometry across platforms. Preserve input metrics verbatim.
+fn geometry_bits(x: f32) -> u32 {
+    if x.is_nan() {
+        0x7fc00000
+    } else {
+        x.to_bits()
+    }
+}
+fn result(m: MathLayout, raw: &[u8], pt: f32, bold: bool, metrics: &[u64]) {
     let mut t = Tape::default();
     for x in [m.width, m.height, m.baseline] {
-        t.put(x.to_bits())
+        t.put(geometry_bits(x))
     }
     t.count(m.runs.len());
     t.count(m.rules.len());
@@ -43,32 +61,28 @@ fn sample(ast: MathBox, pt: f32, bold: bool) {
             run.baseline_y,
             run.font_size_pt,
         ] {
-            t.put(x.to_bits())
+            t.put(geometry_bits(x))
         }
         t.put(run.bold);
         t.text(&run.text)
     }
     for rule in m.rules {
-        t.put(rule.thickness.to_bits());
+        t.put(geometry_bits(rule.thickness));
         t.count(rule.points.len());
         for (x, y) in rule.points {
-            t.put(x.to_bits());
-            t.put(y.to_bits())
+            t.put(geometry_bits(x));
+            t.put(geometry_bits(y))
         }
     }
     record(
         21,
         pt.to_bits() as u64 | (bold as u64) << 32,
-        &raw,
-        &[],
+        raw,
+        metrics,
         0,
         &t.data,
         &t.words,
     );
-    for i in [0, raw.len() / 2, raw.len() - 1] {
-        let ans = decode_math_ast(&raw[..i]);
-        record(22, 0, &raw[..i], &[], status(&ans), &[], &[])
-    }
 }
 pub fn capture() {
     use MathBox::*;
@@ -234,5 +248,28 @@ pub fn capture() {
             &[],
             &[],
         );
+    }
+
+    let row = Row(vec![*ident("i"), *ident("m")]);
+    let raw = encode_math_ast(&row).unwrap();
+    for bits in [
+        0x7fc00000,
+        0xffc00000,
+        0x7fc00001,
+        0x7f800000,
+        0x80000000,
+        0,
+        (-1f32).to_bits(),
+    ] {
+        let log = Log(Default::default(), Some(bits));
+        let m = layout_math(&row, 17., false, &log);
+        let requests = log.0.into_inner();
+        let metrics: Vec<_> = requests
+            .words
+            .chunks_exact(5)
+            .flat_map(|r| r[2..5].iter().copied())
+            .collect();
+        assert_eq!(metrics[0], bits as u64);
+        result(m, &raw, 17., false, &metrics);
     }
 }
