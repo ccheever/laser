@@ -649,57 +649,39 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
             fuel_exhausted += 1;
         }
         let val = match out {
-            ExecOutcome::Return(Val::Bool(b)) => Ok(if b { 1i64 } else { 0i64 }),
-            ExecOutcome::Return(Val::Int(n)) => Ok(n as i64),
+            ExecOutcome::Return(Val::Bool(b)) => Ok(i128::from(b)),
+            ExecOutcome::Return(Val::Int(n)) => Ok(n),
             other => Err(format!("{other:?}")),
         };
         pilot_results.push((tf.clone(), val));
     }
 
-    // Build C driver calling every `test_*` function and printing `name status value`.
+    // @ref LLP 0041#exact3-correctness-reports — use one result
+    // type for both the prototype and the destination of each test.
     let mut driver = String::from("\n#include <stdio.h>\n#include <stdint.h>\n#include <stdbool.h>\n");
-    if modules.len() > 1 {
-        for (tf, rty) in &test_fns {
-            use std::fmt::Write as _;
-            let c_ret = match rty {
-                Ty::Scalar(ScalarTy::Bool) => "bool",
-                Ty::Scalar(ScalarTy::I32) => "int32_t",
-                Ty::Scalar(ScalarTy::U64) => "uint64_t",
-                _ => "uint32_t",
-            };
-            let _ = writeln!(driver, "extern uint32_t laser_{tf}({c_ret} *out_ret);");
-        }
-    }
-    driver.push_str("int main(void) {\n");
+    let mut calls = String::new();
     for (tf, rty) in &test_fns {
         use std::fmt::Write as _;
-        match rty {
-            Ty::Scalar(ScalarTy::Usize(PointerWidth::W64) | ScalarTy::U64) => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ uint64_t r = 0; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %lld\\n\", st, (long long)r); }}"
-                );
-            }
-            Ty::Scalar(ScalarTy::Bool) => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ bool r = false; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %d\\n\", st, r ? 1 : 0); }}"
-                );
-            }
-            Ty::Scalar(ScalarTy::I32) => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ int32_t r = 0; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %lld\\n\", st, (long long)r); }}"
-                );
-            }
+        let (c_ret, conversion, cast) = match rty.representation() {
+            Ty::Scalar(ScalarTy::Bool) => ("bool", "%d", "int"),
+            Ty::Scalar(ScalarTy::U8) => ("uint8_t", "%u", "unsigned"),
+            Ty::Scalar(ScalarTy::U32) => ("uint32_t", "%u", "unsigned"),
+            Ty::Scalar(ScalarTy::U64) => ("uint64_t", "%llu", "unsigned long long"),
+            Ty::Scalar(ScalarTy::I32) => ("int32_t", "%lld", "long long"),
+            Ty::Scalar(ScalarTy::I64) => ("int64_t", "%lld", "long long"),
             _ => {
-                let _ = writeln!(
-                    driver,
-                    "    {{ uint32_t r = 0; uint32_t st = laser_{tf}(&r); printf(\"{tf} %u %lld\\n\", st, (long long)r); }}"
-                );
+                eprintln!("{tf}: expected a bool or integer test result");
+                return 1;
             }
+        };
+        if modules.len() > 1 {
+            let _ = writeln!(driver, "extern uint32_t laser_{tf}({c_ret} *out_ret);");
         }
+        let _ = writeln!(calls,
+            r#"    {{ {c_ret} r = 0; uint32_t st = laser_{tf}(&r); printf("{tf} %u {conversion}\n", st, ({cast})r); }}"#);
     }
+    driver.push_str("int main(void) {\n");
+    driver.push_str(&calls);
     driver.push_str("    return 0;\n}\n");
 
     let tmp = env::temp_dir().join(format!("laser_3arm_{}", process::id()));
@@ -801,10 +783,13 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
     let s2 = String::from_utf8_lossy(&out_ubsan.stdout).to_string();
     let mut passed = 0usize;
     let mut failed = 0usize;
+    let mut failures = Vec::new();
+    let mut o3_lines = s1.lines();
+    let mut checked_lines = s2.lines();
 
     for (i, (tf, pval)) in pilot_results.iter().enumerate() {
-        let l1 = s1.lines().nth(i).unwrap_or("");
-        let l2 = s2.lines().nth(i).unwrap_or("");
+        let l1 = o3_lines.next().unwrap_or("");
+        let l2 = checked_lines.next().unwrap_or("");
         let expected_line = match pval {
             Ok(v) => format!("{tf} 0 {v}"),
             Err(_) => "TRAP".to_string(),
@@ -822,7 +807,13 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
             passed += 1;
         } else {
             failed += 1;
-            if !json {
+            if json {
+                failures.push(format!(
+                    r#"{{"test":{},"pilot":{},"native-o3":{},"native-asan-ubsan":{},"o3_success":{},"checked_success":{}}}"#,
+                    jstr(tf), jstr(&format!("{pval:?}")), jstr(l1), jstr(l2),
+                    out_o3.status.success(), out_ubsan.status.success()
+                ));
+            } else {
                 println!("  FAIL {tf}: pilot={pval:?} arm1=`{l1}` arm2=`{l2}`");
             }
         }
@@ -830,10 +821,11 @@ fn cmd_test(args: &[String], json: bool, target: Target) -> i32 {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     if json {
         println!(
-            "{{\"ok\":{},\"passed\":{},\"failed\":{},\"pilot_fuel\":{pilot_fuel},\"fuel_exhausted\":{fuel_exhausted},\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"elapsed_ms\":{:.3}{size}}}",
+            "{{\"ok\":{},\"passed\":{},\"failed\":{},\"pilot_fuel\":{pilot_fuel},\"fuel_exhausted\":{fuel_exhausted},\"arms\":[\"native-o3\",\"native-asan-ubsan\",\"pilot\"],\"failures\":[{}],\"elapsed_ms\":{:.3}{size}}}",
             failed == 0,
             passed,
             failed,
+            failures.join(","),
             elapsed_ms
         );
     } else {

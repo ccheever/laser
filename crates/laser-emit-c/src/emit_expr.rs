@@ -304,9 +304,9 @@ impl<'a> CEmitter<'a> {
                 len,
                 ..
             } => format!(
-                "((LaserSliceU8){{ {}rom_{}_{name}, {len}u }})",
+                "((LaserSliceU8){{ {}{}_{name}, {len}u }})",
                 self.opts.symbol_prefix,
-                defining_mod.replace('.', "_")
+                crate::ffi::module_tag("rom", defining_mod)
             ),
             PureExpr::Local(lid, _, _) => {
                 if self.is_ptr_param(*lid, f) {

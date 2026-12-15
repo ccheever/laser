@@ -388,8 +388,8 @@ impl<'a> CEmitter<'a> {
         let pfx = self.opts.symbol_prefix.clone();
         let pfx_upper = pfx.to_uppercase();
         let guard = format!(
-            "{pfx_upper}INLINE_{}_H",
-            self.module.name.replace('.', "_").to_uppercase()
+            "{pfx_upper}{}_H",
+            crate::ffi::module_tag("INLINE", &self.module.name).to_uppercase()
         );
         if self.opts.header_inline {
             let _ = writeln!(
@@ -450,8 +450,8 @@ impl<'a> CEmitter<'a> {
                 let lits: Vec<String> = bs.iter().map(|b| format!("{b}u")).collect();
                 let _ = writeln!(
                     self.c,
-                    "{qual}const uint8_t {pfx}rom_{}_{}[{sz}] = {{{}}};",
-                    self.module.name.replace('.', "_"),
+                    "{qual}const uint8_t {pfx}{}_{}[{sz}] = {{{}}};",
+                    crate::ffi::module_tag("rom", &self.module.name),
                     c.name,
                     if lits.is_empty() { "0u".into() } else { lits.join(", ") }
                 );
@@ -461,8 +461,8 @@ impl<'a> CEmitter<'a> {
             let sz = (r.len as usize).max(1);
             let _ = writeln!(
                 self.c,
-                "extern const uint8_t {pfx}rom_{}_{}[{sz}];",
-                r.defining_mod.replace('.', "_"),
+                "extern const uint8_t {pfx}{}_{}[{sz}];",
+                crate::ffi::module_tag("rom", &r.defining_mod),
                 r.name
             );
         }

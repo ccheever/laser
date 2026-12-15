@@ -405,3 +405,80 @@ fn native_listing_follows_the_archive_across_cache_hits_and_edits() {
         );
     }
 }
+
+#[test]
+fn escaped_file_stems_and_failure_names() {
+    let t = Trial::new("stem");
+    let src = "const WORD:Slice[u8]=b\"range\"
+pub fn test_word() -> bool:
+  let input=b\"other\"
+  return not input.eq_at(0,WORD)
+pub fn test_small() -> u8:
+  return 0
+pub fn test_long() -> i64:
+  return 0
+";
+    for path in ["33-test.lsrk", "33_test.lsrk", "a-b.lsrk", "a_b.lsrk"] {
+        t.write(path, src);
+        t.run(LASER, &["test", path, "--json"], true);
+        t.run(
+            LASER,
+            &[
+                "build",
+                path,
+                "--release",
+                "--emit-abi",
+                ".",
+                "--emit-inline-header",
+                "inline.h",
+            ],
+            true,
+        );
+        t.run(
+            "cc",
+            &[
+                "-std=c11",
+                "-Werror",
+                "-x",
+                "c",
+                "-fsyntax-only",
+                "inline.h",
+            ],
+            true,
+        );
+        let hdr = path.replace(".lsrk", ".h");
+        t.run(
+            "cc",
+            &["-std=c11", "-Werror", "-x", "c", "-fsyntax-only", &hdr],
+            true,
+        );
+    }
+    let guard = |stem: &str| {
+        fs::read_to_string(t.0.join(format!("{stem}.h")))
+            .unwrap()
+            .lines()
+            .find(|x| x.starts_with("#ifndef "))
+            .unwrap()
+            .to_owned()
+    };
+    assert_ne!(guard("a-b"), guard("a_b"));
+    assert_ne!(guard("33-test"), guard("33_test"));
+    let bad = "pub fn test_false() -> bool:\n  return false\npub fn test_big() -> u64:\n  return 18446744073709551615\n";
+    t.write("fails.lsrk", &format!("{src}{bad}"));
+    let log = t.run(LASER, &["test", "fails.lsrk", "--json"], false);
+    t.write("report.json", &log);
+    t.write(
+        "parse.cjs",
+        r#"
+const a=require("node:assert/strict"), report=require("./report.json")
+a.equal(report.passed,3)
+a.deepEqual(report.failures.map(item=>item.test),["test_false","test_big"])
+for(const arm of ["native-o3","native-asan-ubsan"]){
+  a.equal(report.failures[0][arm],"test_false 0 0")
+  a.equal(report.failures[1][arm],"test_big 0 18446744073709551615")
+}
+a.equal(report.failures[1].pilot,"Ok(18446744073709551615)")
+"#,
+    );
+    t.run("node", &["parse.cjs"], true);
+}

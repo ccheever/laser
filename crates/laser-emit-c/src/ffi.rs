@@ -11,6 +11,20 @@ use laser_syntax::ParamMode;
 
 use crate::param_passing::{c_param_passing, ParamPassing};
 
+// @ref LLP 0041#exact3-correctness-reports — give non-identifier
+// stems a separate namespace. A dash must not fold onto an underscore.
+pub(crate) fn module_tag(kind: &str, name: &str) -> String {
+    let folded = name.replace('.', "_");
+    if crate::is_valid_symbol_prefix(&folded) {
+        return format!("{kind}_{folded}");
+    }
+    let mut tag = format!("{kind}x_");
+    for b in name.bytes() {
+        let _ = write!(tag, "{b:02x}");
+    }
+    tag
+}
+
 pub(crate) fn c_ty(ty: Ty, module: &IrModule) -> String {
     match ty {
         Ty::Scalar(ScalarTy::Unit) => "void".into(),
@@ -294,8 +308,8 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     let mut h = String::new();
     let pfx_upper = symbol_prefix.to_uppercase();
     let guard = format!(
-        "{pfx_upper}MOD_{}_H",
-        module.name.replace('.', "_").to_uppercase()
+        "{pfx_upper}{}_H",
+        module_tag("MOD", &module.name).to_uppercase()
     );
     let _ = writeln!(
         h,

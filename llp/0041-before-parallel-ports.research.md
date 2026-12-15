@@ -650,3 +650,26 @@ cost a proof. The verifier omitted the temporary and Lean approved
 slots after lengths, named locals, results, fields and loop ends.
 The original test again proves 69/69 and rejects the shortened rows
 and weakened guard. No change to the 32-slot limit or Lean rules.
+
+## Feedback on filenames and test output
+
+[observed] On 2cd94a8, request 33 at port/exact3 dafe3507f still
+failed in Clang before comparing the byte constant. Request 43
+reported a failing count with no name or per-arm results. While
+exercising the driver I found its fallback allocated u32 for
+both i64 and u8 and it formatted u64 as signed. The
+[CLI regression](../crates/laser-cli/tests/outcomes/reports.rs)
+uses both widths, full u64 maximum, a false test, a constant
+needle and four filenames including a dash and a leading digit.
+
+[inferred] Keep the raw filename for display and file output.
+In generated C separate escaped header guards and byte constants
+from the conventional names. Encode invalid components as hex
+bytes after a distinct marker. Use the same mapping for consumers.
+Existing named-module restrictions on experimental routes still
+apply. Use the actual integer representation in the test caller
+and prototype. Reject unsupported test result types. Report failed
+test names and all three answers, including process success, in
+a failures list alongside the existing counts. Keep the human
+diagnostic. A passing result still requires a true bool or zero
+integer and agreement of the three arms.
