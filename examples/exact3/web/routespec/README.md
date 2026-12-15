@@ -20,7 +20,7 @@ UTF-8 returns -2 and invalid descriptors return -3.
 | emit_codec, emit_for_plan | web_route_codec_read then web_route_codec_emit | K builds the JSON, selects runtime code and transfers script bytes to routing. |
 | emit_guards | web_routespec_guard_failure, web_routespec_guards | Expressions supplies predicate bytes or failure. K groups guards, determines holds and prints admission and enforcement. |
 | route_locations::declared_rows, location_params, location_rows | web_routespec_locations | K builds projections over the caller's names, patterns and domains. |
-| CheckedLocations, new, LocationLookup::checked, location_table | web_routespec_lookup, web_routespec_locations | K controls cache transitions and projects validation domains. Rust retains the lifetime-bound payload and dispatches the table callback. |
+| CheckedLocations, new, LocationLookup::checked, location_table | web_routespec_lookup, web_routespec_checked, web_routespec_table | K selects the provider, issues requests, publishes a table handle or refusal and accounts for visits. The plan lends one typed slot. |
 | url_inputs::reads, reads_in | web_url_inputs_read | Analyzer owns worklist, visited bodies, abstract stack and local joins per invocation. |
 | admit, needed | web_routespec_admit, web_routespec_diagnose, web_url_inputs_read | K scans bindings then regions, selecting the first diagnostic and site. Provenance supplies source ranges. |
 | shared_hrefs | web_routespec_hrefs | K traverses dependencies and returns the ordered set of sensitive sites. |
@@ -47,7 +47,10 @@ the stock run and replaces only the three implementations for integration.
 The copied Cargo graph registers a local package for compiler-generated
 FFI so the web crate keeps its unsafe-code ban. The original Rust tree
 and test files stay unchanged. Set ROUTESPEC_MUTATIONS to increase the
-default one deterministic kmutate sample per file.
+default of four deterministic kmutate samples per file. Each mutant
+rejoins the group's copied K sources with the checked dependency prefix
+and replays the copied fixtures on a Lean-checked wasm32 development
+build. The unmodified suite also runs on a release build.
 
 ## Data and lifetime
 
@@ -80,12 +83,34 @@ Rust supplies the external plan accessors, route-window fact, expression
 bytes or errors, projected arms and href bindings, resource inputs,
 provenance and the diagnostic container. The adapter packages facts
 eagerly. K chooses the first applicable guard failure and URL refusal.
-Rust materializes borrowed exact_location rows, calls its checked table
-constructor, stores the opaque result or error, invokes the consumer
-and updates the Rust test instrumentation. See [research](research.md)
-for the remaining integration limits.
+The location provider supplies the opaque exact_location::Routes value.
+Only the provider can construct that dependency's private index.
+The adapter performs the constructor and callback requested by K, lends
+the binding's typed slot, and transfers visit counts to the Rust cells.
 
-Production here is 1,685 K lines in eleven files, excluding dependencies.
-The 806 lines of adapter Rust, 1,222 lines of other oracle code (including
+## Location protocol
+
+The caller zeroes three u32 cache words per lookup owner. The first is
+the result kind, the second is a one-based table slot or the byte length
+of the saved UTF-8 refusal, and the third records the outstanding request.
+A slot belongs to a single plan generation and cannot be shared between
+owners. The adapter drops it with that owner. No Rust borrow crosses into K.
+
+* web_routespec_checked issues request 3 or 4 for ordinary or observed
+  validation. Completion 1 supplies success and its validation cost.
+  Completion 2 supplies an error. On short error storage the pending
+  request stays live so only the completion is retried. Actions 5 and 6
+  publish a handle and an error respectively. Action 7 leaves the old
+  result intact. Later hits return 1 or 2 without validation.
+* web_routespec_table selects the supplied lookup (1) or temporary
+  projection (2). Only successful acquisition issues a consumer request
+  (3). The final result is refusal (4) or success (5). K counts the
+  actual change in visits even for a failed callback. The opaque generic
+  result belongs to the provider until the completion is accepted.
+
+See [research](research.md) for the remaining integration limits.
+
+Production here is 1,756 K lines in eleven files, excluding dependencies.
+The 870 lines of adapter Rust, 1,714 lines of other oracle code (including
 private K tests) and ten lines of shell are scaffolding. Generated bindings
 and test vectors are excluded from these counts.

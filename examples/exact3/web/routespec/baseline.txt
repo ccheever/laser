@@ -1,10 +1,10 @@
 split_parts 120000 calls per arm, ns, alternating first arm
-rust=3891505 k=17437641 checksum=1460000
-rust=4648237 k=17482686 checksum=1460000
-rust=4781620 k=16657003 checksum=1460000
-rust=3601576 k=16031590 checksum=1460000
-rust=3641031 k=13115361 checksum=1460000
-rust=3340612 k=13213226 checksum=1460000
+rust=4097378 k=19424996 checksum=1460000
+rust=4307385 k=15073618 checksum=1460000
+rust=4487436 k=15267655 checksum=1460000
+rust=3962752 k=15026159 checksum=1460000
+rust=4313767 k=12426416 checksum=1460000
+rust=2810511 k=11061462 checksum=1460000
 1000000 generated splits matched
 rust peak RSS bytes 2228224
-k peak RSS bytes 2359296
+k peak RSS bytes 2228224

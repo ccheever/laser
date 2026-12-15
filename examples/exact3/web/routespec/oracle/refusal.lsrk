@@ -210,3 +210,16 @@ pub fn test_web_routespec_native_props() -> bool:
 		d[33]=as_u8(n)
 		if web_url_inputs_read(d: d.as_slice().take(w.n), snapshot: 0)!=2: return false
 	return true
+
+pub fn test_web_routespec_region_site() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var site: FixedArray[u32,1]=fixed_new()
+	var w=web_routespec_writer()
+	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 41, x: 5, y: 1, z: 0, a: b"", b: b"", c: b""): return false
+	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 40, x: 2, y: 1, z: 0, a: b"", b: b"", c: b"\x21\x3d"): return false
+	if web_routespec_admit(d: d.as_slice().take(w.n), snapshot: 0, edit site: site.as_mut_slice())!=2 or site[0]!=0: return false
+	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 41, x: 6, y: 2, z: 0, a: b"", b: b"", c: b""): return false
+	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 41, x: 7, y: 2, z: 0, a: b"", b: b"", c: b""): return false
+	if web_routespec_admit(d: d.as_slice().take(w.n), snapshot: 1, edit site: site.as_mut_slice())!=2: return false
+	return site[0]==6
