@@ -1,0 +1,7 @@
+// Host acquire tags: success, suboptimal, outdated, other.
+// Actions: draw, reconfigure and skip, fault and skip.
+@export_abi
+pub fn wg_canvas(got: u32) -> u32:
+	if got<2: return 0
+	if got==2: return 1
+	return 2

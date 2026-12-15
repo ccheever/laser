@@ -1,0 +1,8 @@
+wg_canvas(got: 0)==0
+wg_canvas(got: 1)==0
+wg_canvas(got: 2)==1
+wg_canvas(got: 3)==2
+wg_canvas(got: 4)==2
+wg_canvas(got: 5)==2
+wg_canvas(got: 6)==2
+wg_canvas(got: 7)==2
