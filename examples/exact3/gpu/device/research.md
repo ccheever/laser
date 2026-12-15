@@ -91,7 +91,8 @@ mutations failed direct parity tests. Sixteen more built and produced
 a concrete mismatch in native vector, session or file replay. Evidence
 lists each first mismatch. A compiler failure earns no mutation credit.
 
-[observed] The complete runner exits nonzero. Its relevant output follows.
+[observed, superseded by the audit round below] Before the audit, at
+compiler dc92ac9b, the complete runner exited nonzero. Its output:
 
 ```
 laser test timed out on vector 37209
@@ -110,7 +111,7 @@ cost driver. The test driver did not identify the active phase. See
 the reproducer in lane BLOCKERS.md. Successful and timeout records are
 separate. No pass credit was assigned to a timeout.
 
-[observed] Lean approved 1,183 of 2,663 CheckIr sites with 1,480 residual.
+[observed, pre-audit] Lean approved 1,183 of 2,663 CheckIr sites with 1,480 residual.
 There are no entry postcondition claims. The JSON expression stack now
 guards its loop bound. Two oracle-only loops still report
 LEAN_CUTPOINT_FAIL for p <= data.len in gd_replay and gd_sessions.

@@ -1359,11 +1359,105 @@ pub fn cases(mut emit: impl FnMut(u8, &str, Vec<u8>)) {
             emit(
                 4,
                 "life-field",
-                [bits, 4 * bits, 8 * bits, one * bits, 1, event, width, height, scale]
-                    .map(u32::to_le_bytes)
-                    .concat(),
+                [
+                    bits,
+                    4 * bits,
+                    8 * bits,
+                    one * bits,
+                    1,
+                    event,
+                    width,
+                    height,
+                    scale,
+                ]
+                .map(u32::to_le_bytes)
+                .concat(),
             );
         }
+    }
+    // Texture writes that name a missing or destroyed texture.
+    for (mip, destroy) in [(false, false), (false, true), (true, false), (true, true)] {
+        let target = if destroy { h(0) } else { h(5) };
+        let rect = Rect {
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+        };
+        let mut cmds = vec![CreateTexture(h(0), tex(2))];
+        if destroy {
+            cmds.push(Destroy(Kind::Texture, h(0)));
+        }
+        cmds.push(if mip {
+            WriteTextureMip(target, rect, TEXT, 4, 0, 0)
+        } else {
+            WriteTexture(target, rect, TEXT, 4, 0)
+        });
+        add2(&mut emit, "write-texture-missing", cmds);
+    }
+    // Pipeline entry names that are not UTF-8, with valid shader text.
+    let bad = ByteRange {
+        offset: 1,
+        length: 1,
+    };
+    for which in 0..3 {
+        let mut p = pipeline();
+        let create = match which {
+            0 => {
+                p.vertex_entry = bad;
+                CreateRenderPipeline(h(0), p)
+            }
+            1 => {
+                p.fragment_entry = Some(bad);
+                CreateRenderPipeline(h(0), p)
+            }
+            _ => CreateComputePipeline(
+                h(0),
+                ComputePipelineDesc {
+                    layout: h(0),
+                    shader: h(0),
+                    entry: bad,
+                },
+            ),
+        };
+        let f = Frame {
+            commands: vec![shader(), CreatePipelineLayout(h(0), vec![]), create],
+            bytes: vec![b'a', 0xff],
+        };
+        let mut v = [1u32, 0, 0, 0, 0, 0, 1, 7, 0]
+            .map(u32::to_le_bytes)
+            .concat();
+        let data = encode(&f);
+        super::push(&mut v, data.len() as u32);
+        v.extend(data);
+        add_raw(&mut emit, "pipeline-entry-utf8", v);
+    }
+    // A loaded color attachment followed by a cleared one whose view index
+    // has the bit pattern of a non-finite float.
+    for index in [0x7f800000u32, 0x7fc00000, 0xffffffff] {
+        add2(
+            &mut emit,
+            "load-then-clear",
+            vec![
+                CreateTexture(h(0), tex(8)),
+                CreateTextureView(h(0), h(0)),
+                CreateTexture(h(1), tex(8)),
+                CreateTextureView(h(index), h(1)),
+                BeginRenderPass(PassDesc {
+                    colors: vec![
+                        color(0),
+                        ColorAttachment {
+                            view: h(index),
+                            resolve: None,
+                            load: ColorLoad::Clear([Scalar(0); 4]),
+                            store: Store::Store,
+                        },
+                    ],
+                    ..pass()
+                }),
+                EndRenderPass,
+            ],
+        );
     }
 }
 fn add_raw(emit: &mut impl FnMut(u8, &str, Vec<u8>), name: &str, v: Vec<u8>) {

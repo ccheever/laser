@@ -94,7 +94,12 @@ New witnesses added in this round:
   counts, mip attachment sizes, binding ranges that end at or past the
   buffer, depth attachments, a sampler entry before a destroyed buffer,
   32-bit index alignment, native byte ranges past `u32::MAX`, valid UTF-8
-  of every lead-byte class, a live frame with a bad checksum.
+  of every lead-byte class, a live frame with a bad checksum, storage
+  bindings visible to the fragment stage in a compute pass, copies and
+  presents naming missing textures or the wrong format, compute groups
+  and layouts that are missing or destroyed, empty and reversed draw
+  spans, and lifecycle attach and resize with one invalid field at a
+  time.
 - `oracle/committed/native-examples`: Rust's crate-private native example
   sets (851 commands, 86 replies) and the 82 browser replies, written by
   one added capture test and compared byte for byte with `gd_example`.
@@ -109,7 +114,12 @@ New witnesses added in this round:
   state, staged lists of unequal length, the storage-exhausted message,
   decode and encode floors, example ordinal bounds, a reserved queue
   larger than the loan, a preflight message that exactly fills the loan,
-  one-sided staging, and a web byte range ending exactly at `u32::MAX`.
+  one-sided staging, a web byte range ending exactly at `u32::MAX`,
+  `gd_arena` region ends, an empty loan to `gd_submit`, pending replies
+  that move when a loan grows (`test_gd_queue_growth` polls the same
+  bytes as a session that never grew), and an empty frame that commits
+  by rewinding standalone but stays in recorder history
+  (`test_gd_empty_commit`).
 
 One K change came from this: `gd_encode` now refuses an image of exactly
 `gd_start` words (`<=`), which cannot hold a tree. Before, it read header
