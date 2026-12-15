@@ -1,4 +1,5 @@
 from join import join
+from runtime import coverage
 from pathlib import Path
 import re, json, os, platform, subprocess, sys, hashlib
 d = Path(os.environ["TMPDIR"])
@@ -176,6 +177,10 @@ ev["rung3"]={"commands":["python3 oracle/harvest.py stock","python3 oracle/works
              "stock":reference,"integrated":actual,
              "matching_trace_files":len(stock),"observations":sum(v[0] for v in stock.values()),
              "only_test_marker":[k for k,v in stock.items() if not v[0]]}
+bodies=coverage(d/"integrated/entries.log")
+missed={p:v["missed"] for p,v in bodies.items() if v["missed"]}
+print("K body entries",sum(len(v["called"]) for v in bodies.values()),"missing",missed)
+ev["rung3"]["functions"]=bodies
 for task in pending:
     challenge(*task)
 (d/"evidence.json").write_text(json.dumps(ev,indent=2)+"\n")

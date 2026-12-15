@@ -11,6 +11,15 @@ def update(p,s):
     saved[p]=p.read_bytes()
     p.write_text(s)
 try:
+    if sys.argv[1]=="integrated":
+        from runtime import instrument, functions
+        declared = instrument(w.parent)
+        assert declared==set().union(*functions().values())
+        entries=w/"entries.log"
+        entries.write_text("")
+        os.environ["LOADER_ENTRIES"]=str(entries)
+        build=w/"loader/build.rs"
+        update(build,build.read_text().replace("static=","static=observed_").replace("/libloader.a","/libobserved_loader.a").replace("/liblaunch.a","/libobserved_launch.a"))
     update(src/"lib.rs",(src/"lib.rs").read_text()+"\npub mod observe {\n"+Path("oracle/observe.rs").read_text()+"\n}\n")
     for p in [*src.glob("*tests.rs"),*(w/"loader/tests").glob("*.rs"),src/"launch.rs",src/"exls.rs"]:
         s=p.read_text()
