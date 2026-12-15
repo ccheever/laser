@@ -587,6 +587,11 @@ pub fn test_cp_coincident() -> bool:
 	var h: FixedArray[u64,512]=fixed_new()
 	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
 	if cp_gradient_record(edit h: h.as_mut_slice(),op: 31,s: b"\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\xf0\x3f\x00\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	// A defined gradient with no stops differs from an unknown id.
+	if cp_stops(h: h.as_slice(),id: 1)!=0 or cp_stops(h: h.as_slice(),id: 2)!=4294967295: return false
+	var rgba: FixedArray[u32,4]=fixed_new()
+	if cp_add_stop(edit h: h.as_mut_slice(),t: 0.5,rgba: rgba.as_slice())!=0: return false
+	if cp_stops(h: h.as_slice(),id: 1)!=1: return false
 	var q: FixedArray[u64,15]=fixed_new()
 	q[0]=30
 	q[7]=f64_to_bits(1.0)
