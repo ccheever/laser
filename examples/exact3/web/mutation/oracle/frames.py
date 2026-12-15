@@ -35,9 +35,11 @@ def tests(lit):
             args=[]
             for label,raw in zip(('reached','slots'),values):
                 ids=json.loads(raw)
-                body.append(f'var {label}: FixedArray[u32, {max(1,len(ids))}]=fixed_new()')
+                ty='u32' if label=='reached' else 'WebMutationWrite'
+                if label=='slots': ids=[f'WebMutationWrite(slot: {v}, queued: 0, follows: 0)' for v in ids]
+                body.append(f'var {label}: FixedArray[{ty}, {max(1,len(ids))}]=fixed_new()')
                 body.extend(f'{label}[{j}]={v}' for j,v in enumerate(ids))
-                args.append(f'{label}: {label}.as_slice().take({len(ids)})')
+                args.append(f'{label}: {label}.as_slice().take({len(ids)})' if label=='reached' else f'slots: slots.as_slice(), count: {len(ids)}')
         elif op=='declare':
             index,resumed,init=values
             args=[f'index: {index}',f'init: {lit(init)}',f'resumed: {resumed}']
@@ -52,3 +54,20 @@ def tests(lit):
         body.append(f'return n=={size} and buf.as_slice().eq_at(0, {lit(want)})'+check)
         out.append(f'pub fn test_web_mutation_frame_{i}() -> bool:\n\t'+'\n\t'.join(body)+'\n')
     return '\n'.join(out)
+
+def generated(work,run):
+    src=(Path(os.environ['RUST_TREE'])/'web/src/mutation.rs').read_text()
+    i=src.index('    if plan.facts.tx_split {',src.index('    let head_length = head.len()'))
+    j=src.index('    crate::admission::auth::runtime',i)
+    (work/'assembly.rs').write_text('{\n'+src[i:j]+'}\n')
+    i=src.index('reached\n',src.index('plan.facts.visit_restored_slots.replace('))
+    j=src.index('.collect(),',i)+len('.collect()')
+    (work/'restored.rs').write_text(src[i:j])
+    i=src.index('format!("slot {id}")')
+    (work/'label.rs').write_text(src[i:src.index(', "script"',i)])
+    shutil.copy('oracle/scripts.rs',work)
+    os.environ['BINDINGS']=str(work/'webmutation.rs')
+    run('rustc','--edition=2021','-O',work/'scripts.rs','-L',work,'-lstatic=webmutation','-o',work/'scripts')
+    count=int(run(work/'scripts'))
+    assert count==1000000
+    return count

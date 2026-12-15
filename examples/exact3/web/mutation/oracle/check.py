@@ -84,6 +84,18 @@ def replay(source,extra=""):
     report['replay']=data
 
 def build(path):
+    # Keep the record module separate for both release targets. FixedArray
+    # fixtures need local declarations, so only replay uses the local copy.
+    rows=Path('code/mutation_rows.lsrk')
+    directory=work/'release'
+    directory.mkdir(exist_ok=True)
+    shutil.copy(rows,directory)
+    names=re.findall(r'(?m)^pub record (\w+):',rows.read_text())
+    imports='from "mutation_rows.lsrk" import '+', '.join(names)+'\n'
+    source=path.read_text()
+    assert source.count(rows.read_text())==1
+    path=directory/path.name
+    path.write_text(imports+source.replace(rows.read_text(),''))
     for target in ['native64','wasm32']:
         args=['--emit-abi',work,'--static-lib',work/'libwebmutation.a'] if target=='native64' else ['--target=wasm32','-o',work/'webmutation.wasm']
         log=run(laser,'build',path,'--release','--lean',*args)
@@ -165,7 +177,10 @@ def main():
     assert rows==vectors.matrix_rows()
     report['boundary_rows']=len(rows)
     report['random_native']=matrix.compare(work,run)
+    report['generated_scripts']=frames.generated(work,run)
     if mode=='matrix': return
+    import table_cases
+    report['generated_tables']=table_cases.generated(work,item,run)
     report['wasm_rows']=int(run('node','oracle/wasm.mjs',work/'webmutation.wasm'))
     assert report['wasm_rows']==len(vectors.load())+len(rows)
     report['faults']=faults.reject(source,cases,work,run,laser)
@@ -179,6 +194,8 @@ def main():
         report['focused']=suites.suites(work,False,run)
     successful(report['focused'])
     report['linked_calls']=summary.calls(folder)
+    import call_audit
+    report['bypass']=call_audit.bypass(folder)
     if mode=='focused': return
     if mode=='check':
         mutants.audit(source,cases,5)

@@ -39,3 +39,11 @@ pub fn trace(name: &str) {
             .write_all(line.as_bytes()).unwrap();
     }
 }
+
+pub fn bypass(name:&str)->bool {
+    if std::env::var("MUTATION_BYPASS").as_deref()==Ok(name) {
+        eprintln!("bypassed {name}");
+        return true;
+    }
+    false
+}

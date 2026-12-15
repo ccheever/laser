@@ -3,14 +3,8 @@ from pathlib import Path
 import collections,csv,json,os,re
 
 def calls(folder):
-    counts=collections.Counter()
-    cases=set()
-    for row in (folder/'calls.tsv').read_text().splitlines():
-        name,op=row.split('\t')
-        cases.add(name)
-        counts[op]+=1
-    assert {'actions','walk','slots','declare','emit','runtime','gate','host_emit','request'}<=counts.keys()
-    return dict(completed=counts,cases=sorted(cases))
+    import call_audit
+    return call_audit.audit(folder)
 
 def sample(work):
     root=work/'audit'

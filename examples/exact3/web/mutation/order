@@ -8,6 +8,8 @@ vendor/plan/types.lsrk
 vendor/plan/reader.lsrk
 vendor/plan/code/layout.lsrk
 vendor/plan/code/decode.lsrk
+code/mutation_rows.lsrk
+code/mutation_index.lsrk
 assets.lsrk
 development.lsrk
 errors.lsrk
@@ -19,3 +21,5 @@ templates.lsrk
 code/actions.lsrk
 code/walk.lsrk
 code/slots.lsrk
+code/tables.lsrk
+code/schema.lsrk

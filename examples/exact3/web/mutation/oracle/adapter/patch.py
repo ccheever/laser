@@ -133,8 +133,8 @@ def prepare(work,reference,run):
     lib=(rust/'web/src/lib.rs').read_text()
     if not capture:
         observed,n=re.subn(r'(?m)^(    let st = unsafe \{ laser_web_mutation_(\w+)\(.*)$',
-            r'\1\n    super::trace("\2");',(work/'webmutation.rs').read_text())
-        assert n>=28
+            r'    if super::bypass("\2") { return Err(LaserError::ContractViolation); }\n\1\n    super::trace("\2");',(work/'webmutation.rs').read_text())
+        assert n==len(Path('oracle/abi.txt').read_text().splitlines())
         bindings=work/'observed.rs'
         bindings.write_text(observed)
         os.environ['BINDINGS']=str(bindings)
@@ -170,20 +170,37 @@ def script(src):
     let local=k::checked(k::web_mutation_local(&facts).unwrap())?==1;
     if census.split_regions && local {local_request_rows(plan)?;}
 '''+src[end:]
+    start=src.index('        if reached != slots(continuation)')
+    end=src.index('    }\n    let emitted_start',start)
+    src=src[:start]+"""        k::checked(k::web_mutation_layout(&reached,&slots(continuation)).unwrap())?;
+"""+src[end:]
+    start=src.index('    if visit {\n        plan.facts.visit_restored_slots')
+    end=src.index('    if let Some(cold)',start)
+    src=src[:start]+"""    let skip:Vec<u32>=excluded.iter().map(|i|(*i).try_into().unwrap()).collect();
+    if visit {
+        let mut restored=vec![0;reached.len()];
+        let n=k::checked(k::web_mutation_restore(&reached,&skip,&mut restored).unwrap())?;
+        restored.truncate(n);
+        plan.facts.visit_restored_slots.replace(restored);
+    }
+"""+src[end:]
+    src=src.replace('census.record(format!("slot {id}"), "script");',
+        'census.record(k::write(15,|dst|k::web_mutation_label(*id,dst))?, "script");')
     start=src.index('        let declaration = format!("let s')
     end=src.index('    }\n    let initializers',start)
     src=src[:start]+Path("oracle/adapter/slots.rs").read_text()+src[end:]
     start=src.index('    let values = (0..reached.len())')
     end=src.index('    if crate::resource::sources::extended(plan)',start)
-    src=src[:start]+"""    let mutation_slots:Vec<_>=plan.mutations.iter().map(|m|m.slot.0).collect();
-    js.push_str(&k::write(64+reached.len()*16,|dst|k::web_mutation_slots(&reached,&mutation_slots,dst))?);
+    src=src[:start]+"""    let mutation_slots:Vec<_>=plan.mutations.iter().map(|m|k::WebMutationWrite{
+        slot:m.slot.0,queued:(m.mode==exact_plan::MutationMode::Queue) as u8,
+        follows:m.then.is_some() as u8}).collect();
+    js.push_str(&k::write(64+reached.len()*16,|dst|k::web_mutation_slots(&reached,&mutation_slots,mutation_slots.len().try_into().unwrap(),dst))?);
 """+src[end:]
     start=src.index('        let template = host::request_template(')
     end=src.index('        let template = crate::admission::auth::reply_fields',start)
-    src=src[:start]+"""        let writes=!crate::resource::sources::read_only(plan);
-        let scheduled=development || routed || crate::admission::auth::declared(plan)
-            || plan.mutations.iter().any(|m|m.mode==exact_plan::MutationMode::Queue||m.then.is_some());
-        let template=k::write(16384,|dst|k::web_mutation_runtime(writes as u8,scheduled as u8,dst))?;
+    src=src[:start]+"""        let template=k::write(16384,|dst|k::web_mutation_schedule(
+            crate::resource::sources::read_only(plan) as u8,development as u8,routed as u8,
+            crate::admission::auth::declared(plan) as u8,&mutation_slots,dst))?;
 """+src[end:]
     start=src.index('    let startup = routed')
     end=src.index('    page.startup_boundary',start)
@@ -193,19 +210,15 @@ def script(src):
         shell.bindings.iter().filter(|b|!crate::projection::props::hatch(b)).count() as u32).unwrap();
 '''+src[end:]
     start=src.index('    if plan.facts.tx_split {',src.index('    let head_length = head.len()'))
-    end=src.index('    if census.split_regions {',start)
-    src=src[:start]+'''    let mut offsets=[0;2];
-    let mut frame=|begin,end| k::write(activation.len()+view.len()+js.len()+160,|dst|
-        k::web_mutation_emit(activation.as_bytes(),view.as_bytes(),js.as_bytes(),
-        plan.facts.tx_split as u8,begin,end,&mut offsets,dst));
-    page.edit_activation=edit_tables.map(|t|frame(t.start.try_into().unwrap(),t.end.try_into().unwrap())).transpose()?;
-    let mut activation=frame(u32::MAX,u32::MAX)?;
-    if offsets[0]!=u32::MAX {page.activation_view=Some(offsets[0] as usize..offsets[1] as usize);}
-'''+src[end:]
-    start=src.index('    page.edit_activation = edit_tables.map')
     end=src.index('    crate::admission::auth::runtime',start)
-    src=src[:start]+src[end:]
-    src=src.replace('let end = activation.len() + js.len();','let end = activation.len();')
+    src=src[:start]+Path('oracle/adapter/assemble.rs').read_text()+src[end:]
+    start=src.index('        let targets = serde_json::json!([')
+    end=src.index('        let css_names:',start)
+    src=src[:start]+Path('oracle/adapter/tables.rs').read_text()+src[end:]
+    start=src.index('        let css_names:')
+    end=src.index('        js.push_str(if routed {',start)
+    src=src[:start]+Path('oracle/adapter/schema.rs').read_text()+src[end:]
+    src+='\n'+Path('oracle/adapter/census.rs').read_text()
     start=src.index('    let has_guards =')
     end=src.index('    let window_pins',start)
     src=src[:start]+"""    let runtime=k::write(runtime.len()+128,|dst|k::web_mutation_route_hooks(runtime.as_bytes(),

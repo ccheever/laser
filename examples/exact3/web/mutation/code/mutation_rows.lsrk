@@ -1,0 +1,31 @@
+// Inputs retain plan order. A zero position is an unused bucket.
+pub record WebMutationWrite:
+	slot: u32
+	queued: u8
+	follows: u8
+
+pub record WebMutationBucket:
+	key: u32
+	position: u32
+
+// Preorder values from the publication census. Text uses the byte range
+// [start, end). Collections carry the number of members, scalars the bits.
+pub record WebMutationValue:
+	kind: u32
+	start: u32
+	end: u32
+	bits: u64
+
+pub record WebMutationFrame:
+	kind: u32
+	remaining: u32
+	first: u8
+	key: u8
+
+// StyleId::ALL and the printed subset both follow numeric style order.
+pub record WebMutationStyle:
+	id: u32
+	start: u32
+	middle: u32
+	end: u32
+	flag: u32
