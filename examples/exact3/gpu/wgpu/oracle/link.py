@@ -16,3 +16,13 @@ def link(src, scratch):
     j=text.index('\n]',start)
     lock.write_text(text[:j]+'\n "wgpu-ffi",'+text[j:]+'\n[[package]]\nname = "wgpu-ffi"\nversion = "0.1.0"\n')
     with (src/'lib.rs').open('a') as f: f.write('\nuse wgpu_ffi as k;\n')
+
+def watch(gpu):
+    import re
+    p=gpu/'wgpu-ffi/lib.rs'
+    source=p.read_text()
+    def observe(m):
+        return m[0]+'\n    super::observed("'+m[1]+'");'
+    source,n=re.subn(r'pub fn (wg_\w+)\([^\n]+\n(?:[^\n]*\n)*?    LaserError::from_status\(st\)\?;',observe,source)
+    assert n==len(re.findall(r'pub fn wg_',source)),n
+    p.write_text(source+'\n'+Path('oracle/adapter/watch.rs').read_text())

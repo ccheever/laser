@@ -15,7 +15,7 @@ def run(*cmd, cwd=root, expect=0):
     command = ' '.join(map(str,cmd)).replace(str(scratch),'$S').replace(laser,'$LASER')
     log.append(dict(command=command, status=result.returncode))
     (scratch/f'run{len(log)}.log').write_text(msg)
-    if (result.returncode==0) != (expect==0):
+    if expect is not None and (result.returncode==0) != (expect==0):
         print(command, msg[-3000:])
         raise SystemExit(1)
     print(command, msg[-250:],flush=True)
@@ -37,6 +37,7 @@ def replay(impl, lines):
 impl=assemble()
 vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+if mode=='mutations': sys.exit(subprocess.call(['oracle/mutate.sh']))
 if mode=='replay':
     lines=vectors.read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
     if 'WG_FILE' in env:
@@ -58,19 +59,19 @@ build=run(laser,'build',source,'--release','--lean','--emit-abi',scratch/'abi','
 wasm=run(laser,'build',source,'--release','--lean','--target=wasm32','-o',scratch/'wgpu.wasm')
 if mode=='build': sys.exit()
 tree=Path(env['RUST_TREE'])
-if gpu.exists(): shutil.rmtree(gpu)
-shutil.copytree(tree/'gpu',gpu,ignore=shutil.ignore_patterns('target','.git'))
+cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
 src=gpu/'wgpu/src'
+def fresh():
+    if gpu.exists(): shutil.rmtree(gpu)
+    shutil.copytree(tree/'gpu',gpu,ignore=shutil.ignore_patterns('target','.git'))
+    # Force Cargo to rebuild this package even when another overlay used
+    # the same Cargo target directory with different contents.
+    for p in [src/'lib.rs',src/'submit.rs',*src.parent.glob('tests/*.rs')]: p.touch()
+fresh()
 if mode=='bench':
+    from bench import baseline
     link(src,scratch)
-    shutil.copy('oracle/bench.rs',src)
-    with (src/'lib.rs').open('a') as f: f.write('#[cfg(test)] mod bench;\n')
-    result=run('cargo','test','--locked','--offline','--release','-p','exact-gpu-wgpu','--lib','bench::usage_baseline','--','--nocapture',cwd=gpu)
-    pairs=re.findall(r'PAIR (.+)',result)
-    assert len(pairs)==11
-    csv='round,rust_ns,k_ns,checksum\n'+'\n'.join(pairs)+'\n'
-    print(csv)
-    Path('oracle/bench.csv').write_text(csv)
+    baseline(gpu,src,run,cargo)
     sys.exit()
 with (src/"window.rs").open("a") as f: f.write(Path("oracle/window.rs").read_text())
 with (src/"execute.rs").open("a") as f: f.write(Path("oracle/execute.rs").read_text())
@@ -83,18 +84,157 @@ lines=re.findall(r'VECTOR (.+)',raw)
 assert lines and '1 passed' in raw
 if mode=='record': vectors.write_text('\n'.join(lines)+'\n')
 assert lines==vectors.read_text().splitlines()
-lines+=Path('oracle/batches.txt').read_text().splitlines()
-out=run(laser,'test',replay(impl,lines))
-mutant=impl.replace('if got<2:', 'if got<1:')
-assert mutant!=impl
-failure=run(laser,'test',replay(mutant,lines),expect=1)
-assert 'test_wg_' in failure
-data=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
-          commands=log,native=build[:500],wasm=wasm[:500],vectors=len(lines),arms=out[-250:],mutations=1)
-Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
-if mode in ('integration','check'):
-    from adapter.install import install
-    shutil.copytree(tree/'gpu/wgpu/src',src,dirs_exist_ok=True)
-    link(src,scratch)
-    install(src)
-    run(*cargo,'-p','exact-gpu-bake','--all-targets','--no-fail-fast',cwd=gpu)
+if mode=='record': sys.exit()
+from adapter.install import install,body
+from trace import instrument,batches
+from link import watch
+import csv
+
+def counts(msg):
+    values=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',msg)
+    assert values, msg[-1000:]
+    return dict(zip(('passed','failed','ignored'),map(sum,zip(*(map(int,v) for v in values)))))
+
+def suite(name,cmd):
+    out=run(*cmd,cwd=gpu,expect=None)
+    assert 'harvest::vectors' not in out and 'seeded_comparisons' not in out
+    assert ('WGBATCH ' in out)==(name=='observed')
+    result=counts(out)
+    result['command']=len(log)
+    result['status']=log[-1]['status']
+    result['failures']=sorted(name for names in re.findall(r'^failures:\n((?:    [\w:]+\n)+)',out,re.M)
+                              for name in names.split())
+    assert len(result['failures'])==result['failed']
+    result['timestamps']=re.findall(r'PassTime for pass 7 missing hardware nanos: [^\n"]+',out)[:1]
+    print(name,result,flush=True)
+    suites[name]=result
+    return out
+
+def lean(msg):
+    approved,total=map(int,re.search(r'(\d+)/(\d+)(?: CheckIr|\))',msg).groups())
+    return dict(approved=approved,total=total,residual=total-approved)
+
+def save():
+    Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+
+suites={}
+data=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN'],host=platform.platform(),
+          rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
+          commands=log,rung1=dict(native=lean(build),wasm=lean(wasm)),rung2={},rung3=suites)
+all_targets=['--all-targets','--no-fail-fast']
+full=cargo+all_targets+['--','--include-ignored','--test-threads=1']
+fresh()
+stock=suite('stock',cargo+all_targets)
+instrument(src)
+observed=suite('observed',full+['--nocapture'])
+spans,n=batches(observed)
+kept=Path('oracle/batches.txt').read_text().splitlines()
+vectors_count=len(lines)
+lines+=sorted(set(kept)|set(spans))
+clean=replay(impl,lines)
+out=run(laser,'test',clean)
+passed,total=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
+assert passed==total
+web=scratch/'web.lsrk'
+web.write_text(clean.read_text().replace('pub fn test_wg_','@export_abi\npub fn test_wg_'))
+run(laser,'build',web,'--release','--lean','--target=wasm32','-o',scratch/'test.wasm')
+run('node','oracle/wasm.js',scratch/'test.wasm',str(passed))
+diff=data['rung2']
+diff.update(vectors=vectors_count,dispatch_traces=n,distinct_ranges=len(spans),
+            committed_ranges=len(kept),total_replayed=len(lines),three_arm_tests=passed,
+            wasm_tests=passed,arms=['native -O3','ASan/UBSan','Pilot'])
+save()
+fresh()
+link(src,scratch)
+with (src/'execute.rs').open('a') as f: f.write('\n'+Path('oracle/random.rs').read_text())
+random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
+trials,valid=map(int,re.search(r'RANDOM (\d+) (\d+)',random).groups())
+diff.update(native_positions=trials,accepted_positions=valid,native_durations=trials)
+save()
+controls={
+    'surfaces':('if got<2:', 'if got<1:'),
+    'window':('if hdr and extended:', 'if hdr or extended:'),
+    'convert':('if seed: return 0','if not seed: return 0'),
+    'upload':('WG_RUN: u64=2097152','WG_RUN: u64=2097151'),
+    'execute':('end<start:', 'end<=start:'),
+    'lib':('if incoming!=generation','if incoming==generation'),
+    'submit':('if tag==12 or tag==32:', 'if tag==12 and tag==32:'),
+    'browser':('width<=limit','width<limit'),
+    'directory':('if cmp==0:', 'if cmp!=0:'),
+}
+refused={}
+for module,(before,after) in controls.items():
+    original=Path(module+'.lsrk').read_text()
+    assert original.count(before)==1
+    mutant=impl.replace(original,original.replace(before,after))
+    assert mutant!=impl
+    failed=run(laser,'test',replay(mutant,lines),expect=1)
+    names=re.findall('FAIL (test_wg_\\w+)',failed)
+    assert names
+    refused[module]=dict(before=before,after=after,failures=len(names),first=names[0])
+replay(impl,lines)
+diff['negative_controls']=refused
+def audit():
+    totals={}
+    expected={(r['file'],int(r['line']),r['change']) for r in csv.DictReader(open('mutation-survivors.tsv'),delimiter='\t')}
+    for name in controls:
+        file=name+'.lsrk'
+        rows=list(csv.DictReader(open('oracle/mutations/'+file+'.tsv'),delimiter='\t'))
+        source_lines=Path(file).read_text().splitlines()
+        assert rows
+        for r in rows:
+            number=int(r['line'])
+            assert r['file']==file and r['source']==source_lines[number-1].strip(),r
+            if r['result']=='SURVIVED':
+                expected.remove((file,number,r['was']+' to '+r['became']))
+            else: assert r['result']=='refused'
+        totals[file]={'seeded':len(rows),'refused':sum(r['result']=='refused' for r in rows)}
+    assert not expected
+    return totals
+diff['kmutate_archive']=audit()
+save()
+fresh()
+link(src,scratch)
+install(src)
+watch(gpu)
+for p in [*src.parent.glob('tests/**/*.rs'),src/'checks.rs',src/'surfaces_tests.rs',
+          *src.parent.glob('examples/*.rs'),*gpu.glob('bake/**/*.rs')]:
+    assert p.read_bytes()==(tree/'gpu'/p.relative_to(gpu)).read_bytes()
+assert (src/'window.rs').read_text().split('mod tests {')[1]==(tree/'gpu/wgpu/src/window.rs').read_text().split('mod tests {')[1]
+def watched(name,cmd):
+    path=scratch/(name+'.tsv')
+    path.unlink(missing_ok=True)
+    env['WG_CALLS']=str(path)
+    output=suite(name,cmd)
+    del env['WG_CALLS']
+    calls={}
+    for entry in path.read_text().splitlines():
+        thread,op=entry.split('\t')
+        calls.setdefault(thread,set()).add(op)
+    cases=set(re.findall(r'^test ([\w:]+)(?: - should panic)? \.\.\. (?:ok|FAILED)',output,re.M))
+    assert cases and set(calls)&cases
+    assert len(cases)==suites[name]['passed']+suites[name]['failed']
+    suites[name]['named_threads_reaching_k']=len(set(calls)&cases)
+    suites[name]['no_observed_call']=sorted(cases-set(calls))
+    Path('oracle/'+name+'.tsv').write_text('test\tcompleted_calls\n'+''.join(
+        key+'\t'+' '.join(sorted(calls.get(key,())))+'\n' for key in sorted(cases)))
+    save()
+watched('adapter',full)
+watched('bake',['cargo','test','--offline','--locked','-p','exact-gpu-bake']+all_targets+['--','--test-threads=1'])
+shutil.copy('oracle/fixture.rs',src.parent/'examples')
+for name in ['fixture','matched_wgpu']:
+    run('cargo','run','--offline','--locked','-p','exact-gpu-wgpu','--example',name,'--',scratch,cwd=gpu)
+suites['matched_example']='passed'
+p=src/'convert.rs'
+original=p.read_text()
+p.write_text(body(original,'features_inner(','Ok(wgpu::Features::empty())'))
+case='checks::seeded_capability_gate_grants_unsupported_work'
+try:
+    negative=run(*cargo,'--lib',case,'--','--exact',cwd=gpu,expect=1)
+    assert counts(negative)['failed']==1 and case+' ... FAILED' in negative
+finally:
+    p.write_text(original)
+suites['capability_bypass_refused']=True
+data['suites_passed']=all(suites[name]['status']==0 for name in ['stock','observed','adapter','bake'])
+save()
+sys.exit(0 if data['suites_passed'] else 1)
