@@ -196,8 +196,23 @@ pub fn nearest<'a>(word: &str, candidates: impl IntoIterator<Item = &'a str>) ->
         Some(items[usize::try_from(index).unwrap()])
     }
 }
-fn grammar(g: &Grammar) -> Vec<u8> {
-    Loan::grammar(g.ops, g.hosts, g.global_flags).0 .0
+fn grammar(g: &Grammar) -> std::borrow::Cow<'static, [u8]> {
+    use crate::table;
+    use std::borrow::Cow;
+    static STANDARD: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    let project = || {
+        let (Loan(bytes), _) = Loan::grammar(g.ops, g.hosts, g.global_flags);
+        bytes
+    };
+    // Only the immutable table is shared. No argv, decision or answer survives.
+    if std::ptr::eq(g.ops, table::OPERATIONS)
+        && std::ptr::eq(g.global_flags, table::GLOBAL_FLAGS)
+        && g.hosts == table::HOSTS
+    {
+        Cow::Borrowed(STANDARD.get_or_init(project))
+    } else {
+        Cow::Owned(project())
+    }
 }
 pub fn unknown_verb(g: &Grammar, line: &CommandLine, i: usize) -> Diagnostic {
     let b = grammar(g);

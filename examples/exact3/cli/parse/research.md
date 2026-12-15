@@ -22,7 +22,7 @@ also compared one million typed command lines at seed 2526693350365167961.
 It found 86,014 accepted requests and 913,986 refusals. It checks full
 Rust Diagnostic values. CommandLine and nearest run on every iteration.
 
-[observed] The initial run in oracle/bench.json used 15 alternating
+[observed] The initial run in oracle/baseline.json used 15 alternating
 pairs. Each sample parses the real grammar vectors five times (760 calls,
 515 successes). Rust took 1,158,542 ns median, with 9,601,024 bytes peak
 RSS. The paired prepared change was −0.75% [−19.40, +21.72] with
