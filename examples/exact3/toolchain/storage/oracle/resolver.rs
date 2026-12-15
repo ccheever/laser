@@ -18,6 +18,7 @@ fn refused(tag: u64, os: String) -> Refusal {
         6 => "toolchain.origin-invalid",
         7 => "toolchain.directory-overlap",
         8 => "toolchain.origin-unchecked",
+        9 => "toolchain.directory-changed",
         _ => "toolchain.io",
     };
     if tag == 1 {
@@ -265,4 +266,36 @@ pub(crate) fn apart(origin: &str, at: [&Path; 2], app: &Path, warm: bool) -> Res
         [first, places[0].0.clone()][j[3] as usize].clone(),
         places[j[11] as usize].0.clone(),
     ])
+}
+
+pub(crate) fn recheck(places: &[Place], held: Option<&fs::File>) -> Result<()> {
+    let seen: Vec<u64> = places
+        .iter()
+        .flat_map(|(_, id)| {
+            let (d, i) = id.unwrap_or_default();
+            [id.is_some() as u64, d, i]
+        })
+        .collect();
+    let mut j = [0; 5];
+    let mut r = [0; 4];
+    let mut action = 0;
+    loop {
+        let op = xtc::xtc_recheck_step(action, held.is_some(), &seen, &mut j, &r).unwrap();
+        let result = match op {
+            0 => break,
+            1 => fs::metadata(&places[j[3] as usize].0),
+            2 => held.unwrap().metadata(),
+            _ => panic!("bad recheck request {op}"),
+        };
+        action = 1;
+        r = match result {
+            Ok(m) => [j[1], 1, m.dev(), m.ino()],
+            Err(_) => [j[1], 0, 0, 0],
+        };
+    }
+    match j[2] {
+        0 => Ok(()),
+        9 => Err(refused(9, String::new())),
+        _ => panic!("bad recheck outcome"),
+    }
 }
