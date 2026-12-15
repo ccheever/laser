@@ -191,3 +191,9 @@ eight bit steps per byte in store/reader. Both polynomials accept a
 finalized prefix. CRC-32C and IEEE agree with their separate Rust crates
 under split updates. The test stream covering every byte also covers
 every table index via seeded native cases.
+
+[observed] Dense membership uses one u64 per 64 possible items. It avoids
+the full map for bounded domains. Out-of-range operations return 2 before
+mutation. The BTreeSet oracle checks prior membership and population
+after each operation. Retain bounds, reserved bits and diagnostics in
+callers. No integrated speed or allocation advantage is established.

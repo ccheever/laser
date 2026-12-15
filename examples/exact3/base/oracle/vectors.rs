@@ -169,7 +169,10 @@ fn main() {
         "vector" => vector(),
         "number" => number(),
         "order" => order(),
-        "table" => table(),
+        "table" => {
+            table();
+            bits();
+        }
         "codec" => codec(),
         "json" => {
             json();

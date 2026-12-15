@@ -163,3 +163,29 @@ fn checksum() {
         end();
     }
 }
+
+fn bits() {
+    start(100);
+    let mut set = std::collections::BTreeSet::new();
+    println!("\tvar buf: FixedArray[u64, 2]=fixed_new()");
+    for id in [0, 63, 64, 127, 128, u32::MAX] {
+        for op in [1, 1, 0, 3, 2, 0] {
+            let want = if id >= 128 || op > 2 {
+                2
+            } else {
+                let old = set.contains(&id) as u32;
+                if op == 1 {
+                    set.insert(id);
+                }
+                if op == 2 {
+                    set.remove(&id);
+                }
+                old
+            };
+            println!(
+                "\tif base_bit(edit words: buf.as_mut_slice(), id: {id}, op: {op})!={want}: return false"
+            );
+        }
+    }
+    end();
+}

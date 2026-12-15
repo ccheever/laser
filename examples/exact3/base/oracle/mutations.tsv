@@ -56,3 +56,4 @@ cursor	+i]=s[i]	+i]=s[i]^1
 checksum	0x100000001b3	0x100000001b1
 checksum	if castagnoli:	if not castagnoli:
 checksum	var c=~prior	var c=prior
+table	old&(~bit)	old&bit
