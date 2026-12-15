@@ -30,4 +30,31 @@ fn main() {
         assert_eq!(ffi::ca_rollback(a,b,c,d).unwrap(),expected,"case {i}");
     }
     println!("10000 rollback pairs");
+    shapes(&mut seed);
+}
+
+fn shapes(seed: &mut u64) {
+    use api::*;
+    for _ in 0..1000 {
+        let id=rng(seed);
+        let mut fields=Vec::new();
+        let mut spec=Vec::new();
+        for _ in 0..rng(seed)%16 {
+            let number=rng(seed)%80;
+            let tag=rng(seed)%6;
+            let nullable=rng(seed)%2!=0;
+            let scalar=[Scalar::Unsigned,Scalar::Signed,Scalar::Number,Scalar::Boolean,Scalar::Text,Scalar::Bytes][tag as usize];
+            fields.push(Field {number,scalar,nullable,apart:None});
+            spec.extend([number,tag+1,nullable as u32,0]);
+        }
+        let c=Collection{id,holding:Holding::Resident,shape:1,version:1,fields:&fields,primary:&[],order:&[],prefix_len:0};
+        let mut h=[0;128];
+        let k=ffi::ca_digest_fields(id,&spec,&mut h).unwrap();
+        match shape_digest_by_field_number(&c) {
+            Ok(x)=>assert_eq!((h[1],k),(0,x)),
+            Err(DescriptorError::DuplicateField(a,b))=>assert_eq!(h[1..4],[103,a as u64,b as u64]),
+            _=>unreachable!()
+        }
+    }
+    println!("1000 field digests");
 }

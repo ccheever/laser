@@ -15,3 +15,13 @@ same test on all arms. The error payload reuses both input versions.
 [inferred] Measure repeated version checks and a data-dependent collection
 workload in release mode. Alternate Rust and K, check all outputs, report
 elapsed samples and memory without a replacement claim.
+
+[observed] Permanent numbers and FNV digest passed 1,000 random collections.
+Five evolution tests passed on three arms and Wasm. A reversed selection
+mutation survived the order-independence check alone. Adding the expected
+digest (8826854337611662971) caught it. Four mutations now fail.
+The small-schema selection scan has quadratic cost and no sorting allocation.
+store.lsrk mirrors only the store constants and refusal mapping needed here.
+The directory and space_table examples informed reserve-before-publish
+and equality after lookup. Freestanding Wasm lacks LaserArena (see lane
+BLOCKERS.md), so K allocates offsets in leased words instead.
