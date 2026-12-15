@@ -6328,7 +6328,9 @@
     "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
     "commands": [
       "laser verify styles.lsrk --lean",
-      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_* (per test, failed)"
     ],
     "source_sha256": "8d3898a60d1252ff87bdc5bf5feaad3ae44c04553013a3c32a238b6541c7c138",
     "vectors_sha256": "86989f4b0cf7fb27a8b92fa412fd70c956463403c0a3986102fd4aaf27540e57",
@@ -6338,6 +6340,13 @@
     "vectors": {
       "component": 1222,
       "border": 1312
-    }
+    },
+    "full_tests": 2332,
+    "full_vectors": 35705,
+    "wasm_failure": [
+      "error: wasm32 Lean certify gate failed (40828/45942 sites Lean-certified)",
+      "portable.cl_styles_test_border (function 840), declared on K line 17386: Lean cutpoint check failed. Function not proved. See loops on K lines 17396, 17406."
+    ],
+    "suite_sha256": "9777838e2c22b9dcfc119e80aac29f14a2eb772473e4eb8114a192c7d3058b62"
   }
 }

@@ -1297,3 +1297,10 @@ static Rust storage to satisfy the pinned lifetime. It checks every
 repeat against those bytes. The host no longer enumerates CSS names.
 The extracted adapter linked against the border checkpoint and matched
 all 256 row-name vectors twice, including absent results.
+
+The e7fadb5df replay passed all 2,332 three-arm tests. Its Wasm
+build failed with `wasm32 Lean certify gate failed (40828/45942 sites
+Lean-certified)` at cl_styles_test_border. Extracting the whole reply
+comparison passed in a reduced example. The replay still compares
+every byte, diagnostic status, field offset and length in both slots.
+The next run includes this change and the class cursor together.
