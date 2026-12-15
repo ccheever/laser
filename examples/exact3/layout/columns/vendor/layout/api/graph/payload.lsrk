@@ -1,0 +1,162 @@
+// Fixed-width row shared by the graph and its readers. Variable length
+// collections remain owner-relative. No address is stored in this row.
+const LA_GRAPH_WORDS: u32=26
+
+fn la_graph_xy(x, y: i32) -> u64:
+	return la_graph_pair(hi: as_u32(x), lo: as_u32(y))
+
+fn la_graph_x(bits: u64) -> i32:
+	return as_i32(as_u32(bits>>32))
+
+fn la_graph_y(bits: u64) -> i32:
+	return as_i32(as_u32(bits))
+
+fn la_graph_optional(value: LaOptionalId) -> u64:
+	return (la_graph_bit(value.present)<<32)|as_u64(value.id)
+
+fn la_graph_id(bits: u64) -> LaOptionalId:
+	return LaOptionalId(present: (bits>>32)!=0, id: as_u32(bits))
+
+fn la_graph_rect(origin, size: u64) -> LaLayoutRect:
+	return LaLayoutRect(x: la_graph_x(origin), y: la_graph_y(origin), width: la_graph_x(size), height: la_graph_y(size))
+
+fn la_graph_sides(a, b: u64) -> LaLayoutSides:
+	return LaLayoutSides(top: la_graph_x(a), right: la_graph_y(a), bottom: la_graph_x(b), left: la_graph_y(b))
+
+fn la_graph_write(edit rows: Slice[u64], at: u32, f: LaFragment) -> void:
+	rows[at]=la_graph_node(f.node)
+	rows[at+1]=la_graph_pair(hi: f.index, lo: f.key.space)
+	rows[at+2]=f.key.epoch
+	rows[at+3]=la_graph_xy(x: f.size.width, y: f.size.height)
+	rows[at+4]=la_graph_pair(hi: f.children.directory, lo: f.children.count)
+	rows[at+5]=la_graph_optional(f.lines)
+	rows[at+6]=la_graph_xy(x: f.overflow.x, y: f.overflow.y)
+	rows[at+7]=la_graph_xy(x: f.overflow.width, y: f.overflow.height)
+	rows[at+8]=la_graph_bit(f.has_scroll)
+	rows[at+9]=la_graph_xy(x: f.scroll.port.x, y: f.scroll.port.y)
+	rows[at+10]=la_graph_xy(x: f.scroll.port.width, y: f.scroll.port.height)
+	rows[at+11]=la_graph_xy(x: f.scroll.overflow.x, y: f.scroll.overflow.y)
+	rows[at+12]=la_graph_xy(x: f.scroll.overflow.width, y: f.scroll.overflow.height)
+	rows[at+13]=la_graph_option(f.baselines.first)
+	rows[at+14]=la_graph_option(f.baselines.last)
+	rows[at+15]=la_graph_xy(x: f.padding.top, y: f.padding.right)
+	rows[at+16]=la_graph_xy(x: f.padding.bottom, y: f.padding.left)
+	rows[at+17]=la_graph_xy(x: f.border.top, y: f.border.right)
+	rows[at+18]=la_graph_xy(x: f.border.bottom, y: f.border.left)
+	rows[at+19]=la_graph_option(f.bfc_block_offset)
+	rows[at+20]=la_graph_xy(x: f.end_margin_strut.positive, y: f.end_margin_strut.negative)
+	rows[at+21]=la_graph_optional(f.exclusions_out)
+	rows[at+22]=la_graph_optional(f.break_token)
+	rows[at+23]=la_graph_pair(hi: f.out_of_flow.start, lo: f.out_of_flow.count)
+	rows[at+24]=(as_u64(f.proof)<<32)|(la_graph_bit(f.self_collapsing)<<1)|la_graph_bit(f.provisional.present)
+	rows[at+25]=f.provisional.value
+
+fn la_graph_read(rows: Slice[u64], at: u32) -> LaFragment:
+	let node=LaNodeKey(index: as_u32(rows[at]), generation: as_u32(rows[at]>>32))
+	let key=LaFragmentKey(space: as_u32(rows[at+1]), epoch: rows[at+2])
+	let size=LaLayoutSize(width: la_graph_x(rows[at+3]), height: la_graph_y(rows[at+3]))
+	let children=LaChildList(directory: as_u32(rows[at+4]>>32), count: as_u32(rows[at+4]))
+	let overflow=la_graph_rect(origin: rows[at+6], size: rows[at+7])
+	let port=la_graph_rect(origin: rows[at+9], size: rows[at+10])
+	let scroll=LaScrollGeometry(port:, overflow: la_graph_rect(origin: rows[at+11], size: rows[at+12]))
+	let baselines=LaBaselines(first: la_graph_unit(rows[at+13]), last: la_graph_unit(rows[at+14]))
+	let padding=la_graph_sides(a: rows[at+15], b: rows[at+16])
+	let border=la_graph_sides(a: rows[at+17], b: rows[at+18])
+	let margin=LaMarginStrut(positive: la_graph_x(rows[at+20]), negative: la_graph_y(rows[at+20]))
+	let span=LaSpan(start: as_u32(rows[at+23]>>32), count: as_u32(rows[at+23]))
+	let provisional=LaOptionalRevision(present: (rows[at+24]&1)!=0, value: rows[at+25])
+	return LaFragment(node:, index: as_u32(rows[at+1]>>32), key:, size:, children:, lines: la_graph_id(rows[at+5]), overflow:, has_scroll: rows[at+8]!=0, scroll:, baselines:, padding:, border:, bfc_block_offset: la_graph_unit(rows[at+19]), self_collapsing: (rows[at+24]&2)!=0, end_margin_strut: margin, exclusions_out: la_graph_id(rows[at+21]), break_token: la_graph_id(rows[at+22]), out_of_flow: span, proof: as_u32(rows[at+24]>>32), provisional:)
+
+fn la_graph_offset(p: u32) -> u32:
+	return ((p-4)/5)*LA_GRAPH_WORDS
+
+fn la_fragment_arena_get(slots: Slice[u32], rows: Slice[u64], id: u32) -> LaFragment:
+	facets fuel
+	let p=la_graph_find(slots:, id:)
+	return la_graph_read(rows:, at: la_graph_offset(p))
+
+fn la_fragment_arena_with(slots: Slice[u32], rows: Slice[u64], id: u32) -> LaFragment:
+	facets fuel
+	return la_fragment_arena_get(slots:, rows:, id:)
+
+// A list may already transfer its holds. For an unheld list the producer
+// supplies only the newly owned chunks. Roll back the prefix on refusal.
+fn la_fragment_arena_own(edit slots: Slice[u32], children: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<children.len:
+		if not la_fragment_arena_retain(edit slots:, id: children[i]):
+			for j in 0..<i:
+				let p=la_graph_find(slots:, id: children[j])
+				slots[p+3]=slots[p+3]-1
+			return false
+	return true
+
+fn la_graph_can_insert(slots: Slice[u32], rows: Slice[u64], f: LaFragment) -> bool:
+	if slots[0]==LA_GRAPH_NONE or slots[1]>=(slots.len-4)/5: return false
+	if rows.len/LA_GRAPH_WORDS<(slots.len-4)/5: return false
+	return not f.has_scroll or f.size.height>=0 or (not f.baselines.first.present and not f.baselines.last.present)
+
+// Commit only after lists and text reserve the outgoing references.
+// The producer keeps those reservations until success or cancellation.
+fn la_fragment_arena_insert(edit slots: Slice[u32], edit rows: Slice[u64], fragment: LaFragment, children: Slice[u32], reserved: bool) -> u32:
+	facets fuel
+	if not reserved or not la_graph_can_insert(slots:, rows:, f: fragment): return LA_GRAPH_NONE
+	if not la_fragment_arena_own(edit slots:, children:): return LA_GRAPH_NONE
+	var f=fragment
+	if f.has_scroll:
+		f.baselines=LaBaselines(first: la_graph_clamp(value: fragment.baselines.first, height: fragment.size.height), last: la_graph_clamp(value: fragment.baselines.last, height: fragment.size.height))
+	let id=la_graph_allocate(edit slots:)
+	let p=la_graph_find(slots:, id:)
+	let _=la_graph_write(edit rows:, at: la_graph_offset(p), f:)
+	return id
+
+fn la_fragment_arena_insert_in_space(edit slots: Slice[u32], edit rows: Slice[u64], fragment: LaFragment, children: Slice[u32], space: LaOptionalId, epoch: u64) -> u32:
+	facets fuel
+	var f=fragment
+	f.key=LaFragmentKey(space: space.id, epoch:)
+	return la_fragment_arena_insert(edit slots:, edit rows:, fragment: f, children:, reserved: space.present)
+
+fn la_graph_blank() -> LaFragment:
+	var data: FixedArray[u64, 26]=fixed_new()
+	data[24]=as_u64(LA_HEIGHT_PROOF_UNPROVED)<<32
+	return la_graph_read(rows: data.as_slice(), at: 0)
+
+fn la_fragment_arena_insert_leaf_in_space(edit slots: Slice[u32], edit rows: Slice[u64], space: LaOptionalId, epoch: u64, node: LaNodeKey, size: LaLayoutSize, padding, border: LaLayoutSides, baselines: LaBaselines, bfc_block_offset: LaOptionalUnit, proof: u32) -> u32:
+	facets fuel
+	var f=la_graph_blank()
+	f.node=node
+	f.size=size
+	f.overflow=LaLayoutRect(x: 0, y: 0, width: size.width, height: size.height)
+	f.padding=padding
+	f.border=border
+	f.baselines=baselines
+	f.bfc_block_offset=bfc_block_offset
+	f.proof=proof
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return la_fragment_arena_insert_in_space(edit slots:, edit rows:, fragment: f, children: empty.as_slice().take(0), space:, epoch:)
+
+record LaGraphChild:
+	present: bool
+	id: u32
+	epoch: u64
+	space: u32
+
+// The list producer answers an indexed read against the parent's directory.
+fn la_fragment_arena_prev_child_at(slots: Slice[u32], rows: Slice[u64], parent, index: u32, node: LaNodeKey, child: LaOptionalId) -> LaGraphChild:
+	facets fuel
+	let miss=LaGraphChild(present: false, id: 0, epoch: 0, space: 0)
+	let p=la_graph_find(slots:, id: parent)
+	if p==0 or not child.present: return miss
+	if index>=as_u32(rows[la_graph_offset(p)+4]): return miss
+	let c=la_graph_find(slots:, id: child.id)
+	if c==0: return miss
+	let at=la_graph_offset(c)
+	if rows[at]!=la_graph_node(node) or (rows[at+24]&1)!=0: return miss
+	return LaGraphChild(present: true, id: child.id, epoch: rows[at+2], space: as_u32(rows[at+1]))
+
+fn la_fragment_arena_reuse_child_if_matches(edit slots: Slice[u32], rows: Slice[u64], parent, index: u32, node: LaNodeKey, child: LaOptionalId, epoch: u64, normalized: LaOptionalId) -> LaOptionalId:
+	facets fuel
+	let prev=la_fragment_arena_prev_child_at(slots:, rows:, parent:, index:, node:, child:)
+	if prev.present and prev.epoch==epoch and normalized.present and prev.space==normalized.id:
+		if la_fragment_arena_retain(edit slots:, id: prev.id): return child
+	return LaOptionalId(present: false, id: 0)

@@ -149,8 +149,8 @@ pub fn ga_catalogue(b: Slice[u8], seed: u32, tail: bool, edit info: Slice[u32]) 
 	let base=28+as_u64(count)*64
 	let size=base+as_u64(rects)*32
 	if size>as_u64(b.len) or (not tail and size!=as_u64(b.len)):
-		if seed==4: return 838
-		return 827
+		if seed!=4: return 827
+		if size>as_u64(b.len): return 840
 	var last: u64=0
 	var next: u32=0
 	for i in 0..<count:

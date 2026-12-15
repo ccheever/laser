@@ -69,6 +69,25 @@ fn extent(n: u64) -> Option<u64> {
     (n != 0).then_some(n)
 }
 
+impl Default for Service {
+    fn default() -> Self {
+        let s = fh_k::fh_service_default().unwrap();
+        Self {
+            owed: s.owed,
+            fraction: s.fraction,
+            rewrite_priced: s.rewrite_priced != 0,
+            jumped: s.jumped.into(),
+            need: [s.bulk_need != 0, s.light_need != 0],
+            extent: [extent(s.bulk_extent), extent(s.light_extent)].into(),
+            space: s.space != 0,
+            waits: (s.waits != 0).into(),
+            held: s.held.into(),
+            #[cfg(any(test, feature = "observe"))]
+            seed: ServiceSeed::default(),
+        }
+    }
+}
+
 impl Service {
     fn as_k(&self) -> FhService {
         let extents = self.extent.get();
@@ -122,8 +141,7 @@ impl Service {
 
     #[cfg(test)]
     pub(super) fn charge_state(&self) -> (u64, u64, bool) {
-        let s = self.as_k();
-        (s.owed, s.fraction, s.rewrite_priced != 0)
+        (self.query(9), self.query(10), self.query(11) != 0)
     }
     pub fn wait_for_extent(&self, request: &Request, waits: bool) {
         let mut s = self.as_k();

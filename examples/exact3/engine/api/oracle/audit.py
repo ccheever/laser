@@ -6,7 +6,7 @@ from collections import Counter
 
 # Builtins and view operations actually exercised on both targets by this crate.
 known = set("""as_u8 as_u32 as_u64 as_i64 f64_to_f32 i64_to_f64 f32_from_bits f64_from_bits
-f32_to_bits f64_to_bits fixed_new clz32 clz64 as_slice as_mut_slice tail_mut take
+f32_to_bits f64_to_bits fixed_new clz32 clz64 as_slice as_mut_slice tail_mut take take_mut
 tail at read_u32_le read_u64_le""".split())
 text = Path(sys.argv[1]).read_text()
 source = re.sub(r'b"(?:[^"\\]|\\.)*"', 'BYTES', text)

@@ -7,6 +7,7 @@ vendor/syntax/debug_ranges
 vendor/syntax/type_display
 vendor/plan/types
 vendor/plan/reader
+vendor/plan/layout
 report
 store
 dag

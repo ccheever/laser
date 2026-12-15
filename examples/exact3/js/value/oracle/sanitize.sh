@@ -1,6 +1,6 @@
-source /home/ccheever/k-port/lanes/js-value/lane-env.sh
+if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 set -eu
-d="$LANE_ROOT/scratch"
+d="$JV_OUT"
 export TMPDIR="$d" RUSTUP_TOOLCHAIN=1.100.1
 mkdir -p "$d/forced"
 "$LASER" build "$d/value.lsrk" --force-all-checks --release --target=native64 --lean --emit-abi "$d/forced" --json > "$d/forced.json"

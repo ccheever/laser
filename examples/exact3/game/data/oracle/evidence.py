@@ -25,7 +25,8 @@ report=dict(rust=pin('exact3-pin'),compiler=read('compiler-pin').strip(),host=pl
                      mutants=len(re.findall('^refused ',read('mutants.log'),re.MULTILINE))),
                 '3':dict(commands=['source oracle/adapter/run.sh','cargo test --offline --locked -p exact-game-data','cargo test --offline --locked -p exact-game-input'],
                          data=count('exact-game-data.log',r'test result: ok. (\d+) passed'),dependent=count('exact-game-input.log',r'test result: ok. (\d+) passed'),
-                         scope='runtime Sip, text, Str constructor, numeric Reader/Writer and float clamps only',complete=False),
+                         scope='Migration and slots drivers. Runtime Sip, text, Reader/Writer, list boundaries, Wire, Str, Seq, shape codec/least/skip/evolution, refusal chunks, clamps and sorting. Rust retains static derivation, application callbacks, Rc, typed panic and generic collection ownership.',
+                         integrated=['src/migration','src/slots','tests/ambiguous_shapes','tests/byte_list','tests/hash','tests/migration/work','tests/nested','tests/skip','tests/slots','tests/text'],complete=False),
                 '4':dict(commands=[],passed=0)})
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report['rungs']['2']))

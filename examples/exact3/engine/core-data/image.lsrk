@@ -1,0 +1,136 @@
+// Project validated type tables to the frozen plan records. Value storage,
+// decoding, depth and type conformance belong to the plan dependency.
+@export_abi
+pub fn cd_conforms(s: Slice[u8], types, fields: Slice[u32], names: Slice[u8], root: u32) -> bool:
+	facets fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var rows: Arena[PlanTypesRow]=arena_new(0)
+	var fields_out: Arena[PlanFieldsRow]=arena_new(0)
+	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
+	var ids: Arena[PlanBytes]=arena_new(0)
+	var r=plan_reader_new()
+	let v=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: s)
+	if plan_value_tag(v)==255 or r.pos!=s.len: return false
+	let n=types.len/6
+	if root>=n: return false
+	let m=fields.len/2
+	for i in 0..<n:
+		let p=i*6
+		let id=types[p+1]
+		if not ids.push(PlanBytes(offset: id+4, len: names.read_u32_le(id))): return false
+		if not maxima.push(PlanListMaximaRow(maximum: types[p+5])): return false
+		let kind=PlanTypeKind(wire: as_u8(types[p]))
+		let range=PlanRange(start: types[p+3], len: types[p+4])
+		if not rows.push(PlanTypesRow(kind:, elem: types[p+2], fields: range, name: PlanStrId(index: i))): return false
+	for j in 0..<m:
+		let id=fields[j*2]
+		if not ids.push(PlanBytes(offset: id+4, len: names.read_u32_le(id))): return false
+		if not fields_out.push(PlanFieldsRow(name: PlanStrId(index: n+j), ty: fields[j*2+1])): return false
+	return plan_value_conforms(slots:, cells:, types: rows, fields: fields_out, maxima:, names: ids, data: names, v:, ty: root)
+
+// Resources have four words: counted name offset, type ID, keep flags
+// (1 keep, 2 transient, 4 fetch, 8 secret), and each length.
+fn cd_declared(resources: Slice[u32], r: u32) -> bool:
+	if r>=resources.len/4: return false
+	let flags=resources[r*4+2]
+	return cd_kept_declared(keep: (flags&1)!=0, transient: (flags&2)!=0, fetch: (flags&4)!=0, each: resources[r*4+3])
+
+@export_abi
+pub fn cd_has_kept_declared(resources: Slice[u32]) -> bool:
+	let n=resources.len/4
+	for i in 0..<n:
+		if cd_declared(resources:, r: i): return true
+	return false
+
+fn cd_resource_named(name, names: Slice[u8], resources: Slice[u32]) -> u32:
+	let n=resources.len/4
+	for i in 0..<n:
+		if not cd_declared(resources:, r: i): continue
+		let id=resources[i*4]
+		let t=names.tail(id+4)
+		let candidate=t.take(names.read_u32_le(id))
+		if cd_eq(a: name, b: candidate): return i
+	return CD_NONE
+
+@export_abi
+pub fn cd_decode_for_account(s, account: Slice[u8], scoped: bool, types, fields, resources: Slice[u32], names: Slice[u8], edit rows: Slice[u32]) -> u32:
+	let count=cd_kept_decode(s:, account:, scoped:, edit rows:)
+	if count==CD_NONE: return CD_NONE
+	for i in 0..<count:
+		let r=i*5
+		let p=rows[r]
+		let t=s.tail(p+2)
+		let name=t.take(s.read_u16_le(p))
+		let index=cd_resource_named(name:, names:, resources:)
+		if index==CD_NONE: return CD_NONE
+		if not scoped and (resources[index*4+2]&8)!=0: return CD_NONE
+		let v=rows[r+4]
+		let tail=s.tail(v+4)
+		let value=tail.take(s.read_u32_le(v))
+		if not cd_conforms(s: value, types:, fields:, names:, root: resources[index*4+1]): return CD_NONE
+	return count
+
+fn cd_emit_name(names: Slice[u8], id: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let t=names.tail(id+4)
+	let name=t.take(names.read_u32_le(id))
+	return cd_str(edit dst:, edit w:, text: name)
+
+fn cd_type_step(types, fields: Slice[u32], names: Slice[u8], edit places: Arena[u32], edit stack: Arena[CdDecode], edit size: u64, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let top=stack.len-1
+	let task=stack.at(top)
+	stack.pop()
+	if size>4294967291 or task.ty>=places.len: return false
+	let p=task.ty*6
+	let start=types[p+3]
+	let n=types[p+4]
+	if task.node!=0:
+		if task.node==1:
+			if not cd_number(edit dst:, edit w:, kind: 0, value: cd_unsigned(as_u64(n))): return false
+			size+=1
+		if task.node<=n:
+			let field=(start+task.node-1)*2
+			if not cd_emit_name(names:, id: fields[field], edit dst:, edit w:): return false
+			size+=1
+			if not stack.push(CdDecode(ty: task.ty, node: task.node+1, depth: 0)): return false
+			if not stack.push(CdDecode(ty: fields[field+1], node: 0, depth: 0)): return false
+		return true
+	let place=places.at(task.ty)
+	if place!=0:
+		if not cd_number(edit dst:, edit w:, kind: 0, value: 0.0-cd_unsigned(as_u64(place))): return false
+		size+=1
+		return true
+	places[task.ty]=as_u32(size+1)
+	if not cd_number(edit dst:, edit w:, kind: 0, value: cd_unsigned(as_u64(types[p]))): return false
+	if not cd_emit_name(names:, id: types[p+1], edit dst:, edit w:): return false
+	if not cd_number(edit dst:, edit w:, kind: 0, value: cd_unsigned(as_u64(types[p+5]))): return false
+	let elem=types[p+2]
+	if not cd_bool(edit dst:, edit w:, kind: 1, value: elem!=CD_NONE): return false
+	size+=4
+	if not stack.push(CdDecode(ty: task.ty, node: 1, depth: 0)): return false
+	if elem!=CD_NONE:
+		if not stack.push(CdDecode(ty: elem, node: 0, depth: 0)): return false
+	return true
+
+// Pre-order traversal with reusable one-based positions. A repeated node
+// contributes a single negative reference even if it is a recursive type.
+@export_abi
+pub fn cd_type_print(types, fields, roots: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var places: Arena[u32]=arena_new(0)
+	var stack: Arena[CdDecode]=arena_new(0)
+	if not places.fill(types.len/6, 0): return 0
+	var w=ce_writer(4294967295)
+	if not ce_byte(edit dst:, edit w:, b: 6): return 0
+	if not ce_word(edit dst:, edit w:, u: 0): return 0
+	if dst.len<5: return 0
+	var size: u64=0
+	for i in 0..<roots.len:
+		if not stack.push(CdDecode(ty: roots[roots.len-1-i], node: 0, depth: 0)): return 0
+	while stack.len>0:
+		if not cd_type_step(types:, fields:, names:, edit places:, edit stack:, edit size:, edit dst:, edit w:): return 0
+	dst[1]=as_u8(size)
+	dst[2]=as_u8(size>>8)
+	dst[3]=as_u8(size>>16)
+	dst[4]=as_u8(size>>24)
+	return w.pos

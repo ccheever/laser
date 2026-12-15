@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/host/src/anchors.rs,161,src,complete,3,anchors.lsrk,K writes bounded rows in caller storage
 game/host/src/audio.rs,78,src,untouched,0,,platform interface retained by host under PORTING.md
-game/host/src/lib.rs,226,src,partial,3,types.lsrk interface.lsrk bytes.lsrk placement.lsrk,world dispatch and host types remain
+game/host/src/lib.rs,226,src,partial,3,interface.lsrk bytes.lsrk placement.lsrk,K origin readback elapsed periods and failed counts. Rust world registry GPU and frame and timing types
 game/host/src/placement.rs,16,src,complete,3,placement.lsrk,exact clamp
-game/host/src/queue.rs,269,src,complete,3,queue.lsrk,device payload by value or opaque u64 identity
-game/host/src/record.rs,72,src,complete,3,record.lsrk,split writer and exact field identity
+game/host/src/queue.rs,269,src,complete,3,queue.lsrk,K owns queue state. Use either inline events or adapter slot IDs 0..64
+game/host/src/record.rs,72,src,partial,3,record.lsrk,K owns invalidation and publication. Rust holds S and performs PartialEq and drop
 game/host/src/scale.rs,220,src,complete,3,scale.lsrk,split open protocol
 game/host/src/text.rs,18,src,untouched,0,,platform interface retained by host under PORTING.md
 game/host/src/view.rs,27,src,complete,3,view.lsrk,zero dimensions signal refusal
@@ -12,8 +12,8 @@ game/host/tests/drive.rs,1011,test,replayed,3,oracle/replay.lsrk oracle/player.l
 game/host/tests/interim/mod.rs,597,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
 game/host/tests/interim/picture.rs,183,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
 game/host/tests/laws/mod.rs,448,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
-game/host/tests/mutations/mod.rs,309,test,complete,3,tests/mutations.lsrk tests/record.lsrk oracle/mutate.py,source mutations outside the library
-game/host/tests/placement.rs,60,test,complete,3,tests/placement.lsrk,310 intervals and endpoints
-game/host/tests/render_scale.rs,52,test,complete,3,tests/render_scale.lsrk,both cases
+game/host/tests/mutations/mod.rs,309,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk tests/mutations.lsrk tests/record.lsrk oracle/mutate.py,source mutations outside the library
+game/host/tests/placement.rs,60,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk tests/placement.lsrk,310 intervals and endpoints
+game/host/tests/render_scale.rs,52,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk tests/render_scale.lsrk,both cases
 game/host/tests/review/mod.rs,1070,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py
 game/host/tests/stamps/mod.rs,154,test,replayed,3,oracle/replay.lsrk oracle/player.lsrk oracle/ledger.lsrk,fixture stays Rust and calls captured by oracle/harvest.py

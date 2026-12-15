@@ -1,0 +1,11 @@
+// Private state, mutated only through the clock operations. A valid reading
+// always leaves less than one second of scaled credit.
+record GsClock:
+	cap: u64
+	last: u64
+	owed: u64
+	hz: u32
+	sampled: u8
+	resting: u8
+	settled: u8
+	seed: u8

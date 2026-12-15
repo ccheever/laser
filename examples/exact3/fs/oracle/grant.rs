@@ -43,6 +43,7 @@ pub fn cases() {
         assert_eq!(e.message(), None);
         println!("pub fn test_efs_denied_{i}() -> bool:
 \tfacets no_gc, fuel
+\tif efs_permission_result(family: {family},allowed: false)!={family}: return false
 \tvar buf: FixedArray[u8,80]=fixed_new()
 \tlet n=efs_message(denied: true,display: true,family: {family},detail: b\"\",edit dst: buf.as_mut_slice())
 \treturn n=={} and gr_eq(a: buf.as_slice().take(n),b: {})",e.to_string().len(),bytes(e.to_string().as_bytes()));
@@ -137,4 +138,57 @@ pub fn custom() {
     let alg = "shä-smAll";
     let msg = bytes(exact_fs::fs_more::digest(file, alg).unwrap_err().as_bytes());
     println!("pub fn test_efs_custom_digest() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8,80]=fixed_new()\n\tlet n=efs_digest_error(alg: {},edit dst: buf.as_mut_slice())\n\treturn gr_eq(a: buf.as_slice().take(n),b: {msg})",bytes(alg.as_bytes()));
+}
+
+pub fn failures() {
+    use FsError::*;
+    let a = "failure é";
+    for (i, e) in [
+        Denied {
+            capability: "fs.read",
+        },
+        NotFound(a.into()),
+        IsDirectory(a.into()),
+        PermissionDenied(a.into()),
+        Locked(a.into()),
+        OutsideRoot(a.into()),
+        Unavailable(a.into()),
+        InvalidArgument(a.into()),
+        FsError::failed(a),
+        Denied {
+            capability: "fs.write",
+        },
+        Denied {
+            capability: "sqlite.open",
+        },
+        FsError::failed(exact_fs::RESULT_LIMIT),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tag = match e {
+            Denied { .. } => 1,
+            NotFound(_) => 2,
+            IsDirectory(_) => 3,
+            PermissionDenied(_) => 4,
+            Locked(_) => 5,
+            OutsideRoot(_) => 6,
+            Unavailable(_) => 7,
+            InvalidArgument(_) => 8,
+            Io(_) => 9,
+        };
+        let payload = match e {
+            Denied {
+                capability: "fs.read",
+            } => 3,
+            Denied {
+                capability: "fs.write",
+            } => 4,
+            Denied { .. } => 6,
+            Io(ref msg) if msg == exact_fs::RESULT_LIMIT => u32::MAX,
+            _ => a.len() as u32,
+        };
+        let len = e.message().map_or(u32::MAX, |m| m.len() as u32);
+        println!("pub fn test_efs_failure_{i}() -> bool:\n\tfacets no_gc\n\tlet view=efs_failure_view(status: {},family: 0,length: {})\n\treturn (view>>32)=={tag} and as_u32(view)=={payload} and efs_detail(denied: {},length: {})=={len}",i+1,a.len(),tag==1,e.to_string().len());
+    }
 }

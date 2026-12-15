@@ -1,0 +1,80 @@
+fn test_core_window_bounds() -> bool:
+	facets no_gc
+	if core_window_bounds(total_rows: 10, total_cols: 5, sticky_rows: 11, sticky_cols: 0, r0: 0, r1: 0, c0: 0, c1: 0)!=10: return false
+	if core_window_bounds(total_rows: 10, total_cols: 5, sticky_rows: 1, sticky_cols: 1, r0: 0, r1: 11, c0: 0, c1: 3)!=10: return false
+	if core_window_bounds(total_rows: 10, total_cols: 5, sticky_rows: 1, sticky_cols: 1, r0: 5, r1: 3, c0: 0, c1: 3)!=10: return false
+	if core_window_bounds(total_rows: 10, total_cols: 5, sticky_rows: 1, sticky_cols: 1, r0: 0, r1: 5, c0: 0, c1: 6)!=10: return false
+	return core_window_bounds(total_rows: 10, total_cols: 5, sticky_rows: 10, sticky_cols: 5, r0: 0, r1: 10, c0: 0, c1: 5)==0
+
+fn test_core_window2d_enforces_o_viewport_realization_quiet_scroll_and_proportional_deltas() -> bool:
+	facets no_gc, fuel
+	var win: CoreWindow2D=CoreWindow2D()
+	if win.open(rows: 100000, cols: 100, sticky_rows: 1, sticky_cols: 1)!=0: return false
+	if win.scroll_step(r0: 10, r1: 20, c0: 5, c1: 10)!=0: return false
+	let first=win.changes()
+	if not first.woke_engine or win.realized_count()!=66 or first.entered!=66 or first.left!=0: return false
+	let corner=win.cell_id(row: 0, col: 0)
+	let kept=win.cell_id(row: 15, col: 7)
+	if corner==0 or kept==0: return false
+	if win.scroll_step(r0: 10, r1: 20, c0: 5, c1: 10)!=0: return false
+	let quiet=win.changes()
+	if quiet.woke_engine or quiet.entered!=0 or quiet.left!=0 or win.version()!=1: return false
+	if win.scroll_step(r0: 11, r1: 21, c0: 5, c1: 10)!=0: return false
+	let rows=win.changes()
+	if not rows.woke_engine or rows.left!=6 or rows.entered!=6 or win.realized_count()!=66: return false
+	if win.cell_id(row: 0, col: 0)!=corner or win.cell_id(row: 15, col: 7)!=kept: return false
+	if win.change(index: 0, departed: true, identity: true)!=7: return false
+	if win.change(index: 5, departed: false, identity: true)!=72: return false
+	if win.scroll_step(r0: 11, r1: 21, c0: 6, c1: 11)!=0: return false
+	let cols=win.changes()
+	if cols.left!=11 or cols.entered!=11 or win.realized_count()!=66: return false
+	let y=win.visible_rows()
+	let x=win.visible_cols()
+	return win.cell_id(row: 0, col: 0)==corner and y.start==11 and y.end==21 and x.start==6 and x.end==11
+
+fn test_core_seeded_window2d_refuses_out_of_bounds_ranges_and_sticky_overflow() -> bool:
+	facets no_gc, fuel
+	var win: CoreWindow2D=CoreWindow2D()
+	if win.open(rows: 10, cols: 5, sticky_rows: 11, sticky_cols: 0)!=10: return false
+	if win.open(rows: 10, cols: 5, sticky_rows: 1, sticky_cols: 1)!=0: return false
+	if win.scroll_step(r0: 0, r1: 11, c0: 0, c1: 3)!=10: return false
+	if win.scroll_step(r0: 5, r1: 3, c0: 0, c1: 3)!=10: return false
+	if win.scroll_step(r0: 0, r1: 5, c0: 0, c1: 6)!=10: return false
+	return win.version()==0 and win.realized_count()==0
+
+fn test_core_window_refusal_and_retry() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var live: Arena[u64]=arena_new(0)
+	var stage: Arena[u64]=arena_new(512)
+	if core_view_open(edit w:, rows: 100000, cols: 100, sticky_rows: 1, sticky_cols: 1)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 1)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 100, c0: 0, c1: 20)!=11: return false
+	if w.version!=1 or w.entered!=1 or w.next_id!=2 or live.at(0)!=1 or stage.at(2)!=1: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 2, c0: 0, c1: 1)!=0: return false
+	if w.version!=2 or live.at(1)!=2: return false
+	w.next_id=18446744073709551615
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 3, c0: 0, c1: 1)!=12: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 1)!=0: return false
+	w.version=18446744073709551615
+	return core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 2, c0: 0, c1: 1)==12
+
+fn test_core_window_independent_storage() -> bool:
+	facets no_gc, fuel
+	var w=core_view_empty()
+	var copy=core_view_empty()
+	var live: Arena[u64]=arena_new(0)
+	var stage: Arena[u64]=arena_new(0)
+	var saved: Arena[u64]=arena_new(0)
+	var short: Arena[u64]=arena_new(1)
+	var cells: Arena[u64]=arena_new(0)
+	if core_view_open(edit w:, rows: 4, cols: 128, sticky_rows: 0, sticky_cols: 0)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 0, r1: 1, c0: 0, c1: 128)!=0: return false
+	if core_window_copy_delta(w:, stage:, edit saved:, capacity: 1)!=CORE_ALLOCATION_REFUSED or saved.len!=0: return false
+	if core_window_copy_delta(w:, stage:, edit saved: short, capacity: 256)!=CORE_ALLOCATION_REFUSED: return false
+	if core_window_copy_delta(w:, stage:, edit saved:, capacity: 256)!=0: return false
+	if core_window_copy(w:, live:, edit dest: copy, edit cells:)!=0: return false
+	if core_view_step(edit w:, edit live:, edit stage:, r0: 1, r1: 2, c0: 0, c1: 128)!=0: return false
+	if saved.at(0)!=0 or saved.at(1)!=1 or saved.at(2)!=1 or saved.at(3)!=2: return false
+	if core_view_cell(w: copy, live: cells, row: 0, col: 1)!=2: return false
+	return copy.version==1 and w.version==2 and live.at(1)==130

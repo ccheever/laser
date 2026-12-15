@@ -1,0 +1,169 @@
+fn ca_display(x: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	let message=ca_child(x:, i: 1)
+	p=ca_num(edit d:, pos: p, n: ca_line(x:, i: 1))
+	p=ca_text(edit d:, p:, s: b":")
+	p=ca_num(edit d:, pos: p, n: ca_col(x:, i: 1))
+	p=ca_text(edit d:, p:, s: b" [")
+	p=ca_name(edit d:, p:, x:, i: 1)
+	p=ca_text(edit d:, p:, s: b"] ")
+	p=ca_name(edit d:, p:, x:, i: message)
+	var i=ca_next(x:, i: message)
+	while i!=0:
+		p=ca_text(edit d:, p:, s: b"\n  ")
+		p=ca_num(edit d:, pos: p, n: ca_line(x:, i:))
+		p=ca_text(edit d:, p:, s: b":")
+		p=ca_num(edit d:, pos: p, n: ca_col(x:, i:))
+		p=ca_text(edit d:, p:, s: b": ")
+		p=ca_name(edit d:, p:, x:, i:)
+		i=ca_next(x:, i:)
+	return p
+
+fn ca_spelling(x: Slice[u8], node: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var i=node
+	while ca_tag(x:, i:)==CA_MEMBER:
+		i=ca_child(x:, i:)
+	let t=ca_tag(x:, i:)
+	var p=pos
+	if t==CA_STR:
+		p=ca_quote(x:, i:, edit d:, pos: p)
+	else if t==CA_NUMBER or t==CA_BOOL:
+		p=ca_name(edit d:, p:, x:, i:)
+	else if t==CA_IDENT:
+		let n=ca_len(x:, i:)
+		for j in 0..<n:
+			let ch=x[i+25+j]
+			if ch==35 or ch==64: break
+			p=ca_byte(edit d:, p:, v: ch)
+	else:
+		return pos
+	while i!=node:
+		i=ca_parent(x:, i:)
+		p=ca_text(edit d:, p:, s: b".")
+		p=ca_name(edit d:, p:, x:, i:)
+	return p
+
+fn ca_arg_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let t=ca_tag(x:, i: arg)
+	if t==CA_NUMBER or t==CA_NEG or (t>=CA_SUB and t<=CA_MOD): return ca_text(edit d:, p: pos, s: b"number")
+	if t==CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")
+	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")
+	if t==CA_IDENT:
+		let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
+		var j=ca_child(x:, i: c)
+		while j!=0:
+			let tag=ca_tag(x:, i: j)
+			if ca_same(x:, a: j, b: arg) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):
+				let ty=ca_nth(x:, root: types, t: tag, index: ca_index(x:, node: j))
+				if ca_len(x:, i: ty)!=0 and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)
+			j=ca_next(x:, i: j)
+	return ca_text(edit d:, p: pos, s: b"<type>")
+
+fn ca_arguments(x: Slice[u8], first: u32, quoted: bool, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var i=first
+	var p=pos
+	while i!=0:
+		if i!=first:
+			p=ca_text(edit d:, p:, s: b", ")
+		let start=p
+		if quoted:
+			p=ca_text(edit d:, p:, s: b"`")
+		let end=ca_spelling(x:, node: i, edit d:, pos: p)
+		if end==p:
+			if not quoted: return ca_text(edit d:, p: pos, s: b"\xe2\x80\xa6")
+			p=ca_text(edit d:, p: start, s: b"\xe2\x80\xa6")
+		else:
+			p=end
+			if quoted:
+				p=ca_text(edit d:, p:, s: b"`")
+		i=ca_next(x:, i:)
+	return p
+
+fn ca_advice(x: Slice[u8], c,i,a,sig,r: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let e=ca_child(x:, i:)
+	var first=ca_child(x:, i: e)
+	var offset: u32=0
+	var param=ca_child(x:, i: a)
+	while ca_tag(x:, i: param)==CA_PARAM and ca_len(x:, i: param)>=9 and x.eq_at(param+25,b"@capture:"):
+		offset+=1
+		param=ca_next(x:, i: param)
+		first=ca_next(x:, i: first)
+	var p=pos
+	p=ca_text(edit d:, p:, s: b"`")
+	p=ca_name(edit d:, p:, x:, i:)
+	p=ca_text(edit d:, p:, s: b"=")
+	p=ca_shown(edit d:, pos: p, x:, i: e)
+	if first!=0:
+		p=ca_text(edit d:, p:, s: b"(")
+		p=ca_arguments(x:, first:, quoted: false, edit d:, pos: p)
+		p=ca_text(edit d:, p:, s: b")")
+	p=ca_text(edit d:, p:, s: b"` calls `")
+	p=ca_shown(edit d:, pos: p, x:, i: e)
+	p=ca_text(edit d:, p:, s: b"` with ")
+	let append=ca_handler_min(x:, i:, given: 0)!=0
+	if first!=0:
+		p=ca_arguments(x:, first:, quoted: true, edit d:, pos: p)
+		if append:
+			p=ca_text(edit d:, p:, s: b" and then ")
+		else:
+			p=ca_text(edit d:, p:, s: b" and nothing more")
+	else if not append:
+		p=ca_text(edit d:, p:, s: b"nothing")
+	if append: p=ca_payload(x:, i:, declaration: false, edit d:, pos: p)
+	p=ca_text(edit d:, p:, s: b"; declare ")
+	for pass in 0..<2:
+		if pass!=0:
+			if r==0: break
+			p=ca_text(edit d:, p:, s: b", or ")
+		p=ca_text(edit d:, p:, s: b"`action ")
+		p=ca_shown(edit d:, pos: p, x:, i: e)
+		if first!=0 or append or pass!=0:
+			p=ca_text(edit d:, p:, s: b"(")
+			var arg=first
+			var index=offset
+			while arg!=0:
+				if arg!=first:
+					p=ca_text(edit d:, p:, s: b", ")
+				let name=ca_nth(x:, root: a, t: CA_PARAM, index:)
+				let ty=ca_nth(x:, root: sig, t: CA_PARAM, index:)
+				if name!=0 and ty!=0:
+					p=ca_name(edit d:, p:, x:, i: name)
+				else if ca_tag(x:, i: arg)==CA_IDENT or ca_tag(x:, i: arg)==CA_MEMBER or ca_tag(x:, i: arg)==CA_BOOL:
+					let ch=x[arg+25]
+					if (ch>=65 and ch<=90) or (ch>=97 and ch<=122) or ch>=128:
+						p=ca_shown(edit d:, pos: p, x:, i: arg)
+					else:
+						p=ca_text(edit d:, p:, s: b"arg")
+						p=ca_num(edit d:, pos: p, n: index-offset+1)
+				else:
+					p=ca_text(edit d:, p:, s: b"arg")
+					p=ca_num(edit d:, pos: p, n: index-offset+1)
+				p=ca_text(edit d:, p:, s: b": ")
+				if ca_len(x:, i: ty)!=0:
+					p=ca_name(edit d:, p:, x:, i: ty)
+				else:
+					p=ca_arg_type(x:, c:, arg:, edit d:, pos: p)
+				arg=ca_next(x:, i: arg)
+				index+=1
+			if append:
+				if first!=0:
+					p=ca_text(edit d:, p:, s: b", ")
+				p=ca_payload(x:, i:, declaration: true, edit d:, pos: p)
+			if pass!=0:
+				if first!=0 or append:
+					p=ca_text(edit d:, p:, s: b", ")
+				p=ca_text(edit d:, p:, s: b"event: ")
+				p=ca_record_name(edit d:, p:, r:)
+			p=ca_text(edit d:, p:, s: b")")
+		p=ca_text(edit d:, p:, s: b"`")
+		if pass!=0:
+			p=ca_text(edit d:, p:, s: b" for its `")
+			p=ca_record_name(edit d:, p:, r:)
+			p=ca_text(edit d:, p:, s: b"`")
+	p=ca_byte(edit d:, p:, v: 0)
+	return p

@@ -1,0 +1,116 @@
+fn core_check_sorted(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], data: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var stack: FixedArray[u32,64]=fixed_new()
+	for scan in 0..<6:
+		var iter=core_ordered_iter(tree:, nodes:, edit stack: stack.as_mut_slice())
+		if scan>0:
+			let from_key=data.read_u64_le(p)
+			p+=8
+			iter=core_ordered_range_from(tree:, nodes:, edit stack: stack.as_mut_slice(), start: from_key)
+		let count=as_u32(data.read_u64_le(p))
+		p+=8
+		for i in 0..<count:
+			let id=core_iter_next(nodes:, edit stack: stack.as_mut_slice(), edit state: iter)
+			if id==0: return 0
+			let node=nodes.at(id-1)
+			if node.key!=data.read_u64_le(p) or node.value!=data.read_u64_le(p+8): return 0
+			p+=16
+		if iter.top!=0: return 0
+	return p
+
+fn core_check_balance(tree: CoreOrdered, nodes: Arena[CoreOrderedNode]) -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,64]=fixed_new()
+	var iter=core_ordered_keys(tree:, nodes:, edit stack: stack.as_mut_slice())
+	var count: u32=0
+	var last: u64=0
+	while iter.top!=0:
+		let id=core_iter_next(nodes:, edit stack: stack.as_mut_slice(), edit state: iter)
+		let node=nodes.at(id-1)
+		if count>0 and node.key<=last: return false
+		let l=core_ordered_height(nodes:, id: node.left)
+		let r=core_ordered_height(nodes:, id: node.right)
+		if l>r+1 or r>l+1: return false
+		if node.height<=l or node.height<=r: return false
+		if node.height!=l+1 and node.height!=r+1: return false
+		count+=1
+		last=node.key
+	return count==core_ordered_len(tree)
+
+@export_abi
+pub fn core_replay_ordered(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tree=core_ordered_default()
+	var store=CoreOrderedStore(free: 0, available: 0)
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var snapshots: Arena[CoreOrdered]=arena_new(0)
+	let n=as_u32(data.read_u64_le(0))
+	var p: u32=8
+	for i in 0..<n:
+		let op=data.read_u64_le(p)
+		let key=op&65535
+		let add=(op&65536)!=0
+		let expected=(op&131072)!=0
+		let before=tree
+		var result=CoreOrderedChange(ok: false, changed: false)
+		if add:
+			result=core_ordered_insert(edit tree:, edit store:, edit nodes:, key:, value: as_u64(i))
+			let actual=core_ordered_get(tree:, nodes:, key:)
+			if not actual.present or actual.value!=as_u64(i): return false
+		else:
+			result=core_ordered_remove(edit tree:, edit store:, edit nodes:, key:)
+			if not expected and not core_ordered_ptr_eq(a: tree, b: before): return false
+			if core_ordered_contains_key(tree:, nodes:, key:): return false
+		if not result.ok or result.changed!=expected or tree.len!=as_u32(op>>32): return false
+		if not core_check_balance(tree:, nodes:): return false
+		if i%400==0:
+			let held=core_ordered_clone(tree:, edit nodes:)
+			if not snapshots.push(held): return false
+		p+=8
+	if not snapshots.push(tree): return false
+	if data.read_u64_le(p)!=as_u64(snapshots.len): return false
+	p+=8
+	let total=snapshots.len
+	for i in 0..<total:
+		var snap=snapshots.at(i)
+		p=core_check_sorted(tree: snap, nodes:, data:, pos: p)
+		if p==0: return false
+		let drop=core_ordered_drop(edit tree: snap, edit store:, edit nodes:)
+		if not core_ordered_is_empty(snap): return false
+	return p==data.len and store.available==nodes.len
+
+@export_abi
+pub fn core_replay_cost(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var store=CoreOrderedStore(free: 0, available: 0)
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	for i in 0..<4:
+		let p=i*24
+		let size=data.read_u64_le(p)
+		let rebuilt=data.read_u64_le(p+8)!=0
+		let n=as_u32(size)
+		var before=core_ordered_default()
+		for j in 0..<n:
+			let ins=core_ordered_insert(edit tree: before, edit store:, edit nodes:, key: as_u64(j)*2, value: 0)
+			if not ins.ok or not ins.changed: return false
+		var after=core_ordered_default()
+		if rebuilt:
+			for j in 0..<n:
+				let ins=core_ordered_insert(edit tree: after, edit store:, edit nodes:, key: as_u64(j)*2, value: 0)
+				if not ins.ok or not ins.changed: return false
+		else:
+			after=core_ordered_clone(tree: before, edit nodes:)
+		if core_ordered_ptr_eq(a: before, b: after)==rebuilt: return false
+		let ins=core_ordered_insert(edit tree: after, edit store:, edit nodes:, key: size+1, value: 0)
+		let rem=core_ordered_remove(edit tree: after, edit store:, edit nodes:, key: size/2*2)
+		if not ins.ok or not rem.ok or not rem.changed: return false
+		if not core_ordered_contains_key(tree: before, nodes:, key: size/2*2): return false
+		let made=core_ordered_copied_from(tree: after, before:, nodes:)
+		if as_u64(made)!=data.read_u64_le(p+16): return false
+		let bound=2*(core_ordered_height(nodes:, id: before.root)+2)
+		if (made>bound)!=rebuilt: return false
+		let old=core_ordered_drop(edit tree: before, edit store:, edit nodes:)
+		let new=core_ordered_drop(edit tree: after, edit store:, edit nodes:)
+		if store.available!=nodes.len: return false
+	return data.len==96

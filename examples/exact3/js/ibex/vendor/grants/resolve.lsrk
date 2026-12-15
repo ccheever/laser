@@ -25,12 +25,16 @@ fn gr_check_packages(edit j: Slice[u32],d: Slice[u8],root,pkgs,hashes: u32,rows:
 	facets no_gc, fuel
 	let app=gr_field(j:,d:,i: root,key: b"app")
 	let limits=gr_field(j:,d:,i: root,key: b"limits")
-	var n: u32=0
+	var n=gr_resolution_limits(j:,d:,owner: root,edit dst:,p: 0)
 	var pkg=j[pkgs+2]
+	while pkg!=0:
+		n=gr_resolution_limits(j:,d:,owner: pkg,edit dst:,p: n)
+		pkg=j[pkg+3]
+	pkg=j[pkgs+2]
 	while pkg!=0:
 		let name=d.tail(j[pkg+4]).take(j[pkg+5])
 		let h=gr_field(j:,d:,i: hashes,key: name)
-		if h==0:
+		if h==0 or (j[h+10]&16)!=0:
 			n=gr_newline(edit dst:,n:)
 			n=gr_format(edit dst:,p: n,fmt: b"grants.json declares package `$` which is absent from the module graph",a: name,b: b"")
 		pkg=j[pkg+3]
@@ -40,7 +44,7 @@ fn gr_check_packages(edit j: Slice[u32],d: Slice[u8],root,pkgs,hashes: u32,rows:
 		let g=gr_field(j:,d:,i: pkg,key: b"grants")
 		let h=gr_field(j:,d:,i: hashes,key: name)
 		if j[g+9]!=0:
-			if h!=0: j[h+10]=3
+			if h!=0: j[h+10]=j[h+10]|3
 			if not gr_set_covers(wr: rows.tail(j[app+8]),nr: rows.tail(j[g+8]),wc: j[app+9],nc: j[g+9],wt: t,nt: t):
 				n=gr_newline(edit dst:,n:)
 				n=gr_format(edit dst:,p: n,fmt: b"package `$` grants exceed `app` authority ceiling",a: name,b: b"")
@@ -56,66 +60,114 @@ fn gr_check_packages(edit j: Slice[u32],d: Slice[u8],root,pkgs,hashes: u32,rows:
 		pkg=j[pkg+3]
 	return n
 
-// Importer and dependency reachability are deliberately independent.
-// Flags 1/2 are discovered, 4/8 mark completed visits.
+// Missing nodes still participate in traversal for complete diagnostics.
+// Bit 16 marks these placeholders. No successful policy can publish one.
+fn gr_placeholder(edit j: Slice[u32],d: Slice[u8],hashes,start,len: u32,edit doc: gr_Doc) -> bool:
+	facets no_gc, fuel
+	let key=d.tail(start).take(len)
+	if gr_field(j:,d:,i: hashes,key:)!=0 or gr_eq(a: key,b: b"app"): return true
+	let h=doc.next
+	if h>j.len or j.len-h<12: return false
+	doc.next=h+12
+	for k in 0..<12:
+		j[h+k]=0
+	j[h]=3
+	j[h+4]=start
+	j[h+5]=len
+	j[h+10]=16
+	return gr_link(edit j:,d:,parent: hashes,node: h,values: false)
+
+fn gr_resolution_limits(j: Slice[u32],d: Slice[u8],owner: u32,edit dst: Slice[u8],p: u32) -> u32:
+	facets no_gc, fuel
+	let limits=gr_field(j:,d:,i: owner,key: b"limits")
+	var spec=j[limits+2]
+	var n=p
+	while spec!=0:
+		let fam=d.tail(j[spec+4]).take(j[spec+5])
+		let f=gr_family(fam)
+		if not gr_budgeted(f):
+			n=gr_newline(edit dst:,n:)
+			n=gr_budget_error(fam:,edit dst:,p: n)
+		if (f==3 or f==5) and (gr_field(j:,d:,i: spec,key: b"maxBytesOut")!=0 or gr_field(j:,d:,i: spec,key: b"maxRequestBytes")!=0):
+			n=gr_newline(edit dst:,n:)
+			n=gr_format(edit dst:,p: n,fmt: b"$ has no outbound body to meter",a: fam,b: b"")
+		if f==4 and gr_field(j:,d:,i: spec,key: b"maxResponseBytes")!=0:
+			n=gr_newline(edit dst:,n:)
+			n=gr_put(edit dst:,p: n,s: b"fs.write has no response body to meter")
+		spec=j[spec+3]
+	return n
+
+// Separate breadth-first walks for privileged importers and covered
+// dependencies. Word 11 is an intrusive FIFO link, reset on enqueue.
 fn gr_closure(edit j: Slice[u32],d: Slice[u8],pkgs,hashes,edges: u32,edit dst: Slice[u8],p: u32) -> u32:
 	facets no_gc, fuel
 	var n=p
-	var more=true
-	while more:
-		more=false
-		var h=j[hashes+2]
-		while h!=0:
-			let name=d.tail(j[h+4]).take(j[h+5])
-			if (j[h+10]&5)==1:
-				j[h+10]=j[h+10]|4
+	for pass in 0..<2:
+		var head: u32=0
+		var tail: u32=0
+		let bit=pass+1
+		var node=j[hashes+2]
+		while node!=0:
+			if (j[node+10]&bit)!=0:
+				if tail==0:
+					head=node
+				else:
+					j[tail+11]=node
+				tail=node
+				j[tail+11]=0
+			node=j[node+3]
+		while head!=0:
+			let name=d.tail(j[head+4]).take(j[head+5])
+			var list=gr_field(j:,d:,i: edges,key: name)
+			if pass==0:
 				let pkg=gr_field(j:,d:,i: pkgs,key: name)
-				let allow=gr_field(j:,d:,i: pkg,key: b"allowImporters")
-				var v=j[allow+2]
-				while v!=0:
-					let imp=d.tail(j[v+6]).take(j[v+7])
-					if not gr_eq(a: imp,b: b"app"):
-						let dep=gr_field(j:,d:,i: hashes,key: imp)
-						if dep==0:
-							n=gr_newline(edit dst:,n:)
-							n=gr_format(edit dst:,p: n,fmt: b"allowImporters on `$` names unknown package `%`",a: name,b: imp)
-						else:
-							if (j[dep+10]&1)==0:
-								j[dep+10]=j[dep+10]|1
-								more=true
-					v=j[v+3]
-			if (j[h+10]&10)==2:
-				j[h+10]=j[h+10]|8
-				let edge=gr_field(j:,d:,i: edges,key: name)
-				var v=j[edge+2]
-				while v!=0:
-					let imp=d.tail(j[v+6]).take(j[v+7])
+				list=gr_field(j:,d:,i: pkg,key: b"allowImporters")
+			var v=j[list+2]
+			while v!=0:
+				let imp=d.tail(j[v+6]).take(j[v+7])
+				if not gr_eq(a: imp,b: b"app"):
 					let dep=gr_field(j:,d:,i: hashes,key: imp)
-					if dep!=0 and not gr_eq(a: imp,b: b"app") and (j[dep+10]&2)==0:
-						j[dep+10]=j[dep+10]|2
-						more=true
-					v=j[v+3]
-			h=j[h+3]
+					if pass==0 and (dep==0 or (j[dep+10]&16)!=0):
+						n=gr_newline(edit dst:,n:)
+						n=gr_format(edit dst:,p: n,fmt: b"allowImporters on `$` names unknown package `%`",a: name,b: imp)
+					else:
+						if dep!=0 and (j[dep+10]&bit)==0:
+							j[dep+10]=j[dep+10]|bit
+							j[tail+11]=dep
+							tail=dep
+							j[tail+11]=0
+				v=j[v+3]
+			head=j[head+11]
 	return n
 
-fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u32:
+
+fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,edit doc: gr_Doc,rows: Slice[u32],t: Slice[u8],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let pkgs=gr_field(j:,d:,i: root,key: b"packages")
 	let hashes=j[graph+2]
 	let edges=j[hashes+3]
 	if j[graph]!=2 or j[hashes]!=1 or j[edges]!=1 or j[edges+3]!=0: return gr_NONE
 	j[root+11]=graph
+	var declared=j[pkgs+2]
+	while declared!=0:
+		if not gr_placeholder(edit j:,d:,hashes:,start: j[declared+4],len: j[declared+5],edit doc:): return gr_NONE
+		declared=j[declared+3]
 	var edge=j[edges+2]
 	while edge!=0:
 		if j[edge]!=2: return gr_NONE
 		let sorted=gr_sort_values(edit j:,d:,i: edge)
+		var target_node=j[edge+2]
+		while target_node!=0:
+			if not gr_placeholder(edit j:,d:,hashes:,start: j[target_node+6],len: j[target_node+7],edit doc:): return gr_NONE
+			target_node=j[target_node+3]
 		edge=j[edge+3]
 	let start=gr_check_packages(edit j:,d:,root:,pkgs:,hashes:,rows:,t:,edit dst:)
 	var n=gr_closure(edit j:,d:,pkgs:,hashes:,edges:,edit dst:,p: start)
 	edge=j[edges+2]
 	while edge!=0:
 		let imp=d.tail(j[edge+4]).take(j[edge+5])
-		if not gr_eq(a: imp,b: b"app") and gr_field(j:,d:,i: hashes,key: imp)==0:
+		let importer=gr_field(j:,d:,i: hashes,key: imp)
+		if not gr_eq(a: imp,b: b"app") and (importer==0 or (j[importer+10]&16)!=0):
 			n=gr_newline(edit dst:,n:)
 			n=gr_format(edit dst:,p: n,fmt: b"module graph edge importer `$` is missing from graph.packages",a: imp,b: b"")
 		var v=j[edge+2]
@@ -123,10 +175,10 @@ fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,rows: Slice[u32],t
 			if j[v]!=3: return gr_NONE
 			let target=d.tail(j[v+6]).take(j[v+7])
 			let dep=gr_field(j:,d:,i: hashes,key: target)
-			if dep==0 and not gr_eq(a: target,b: b"app"):
+			if (dep==0 or (j[dep+10]&16)!=0) and not gr_eq(a: target,b: b"app"):
 				n=gr_newline(edit dst:,n:)
 				n=gr_format(edit dst:,p: n,fmt: b"module graph edge target `$` is missing from graph.packages",a: target,b: b"")
-			if (j[dep+10]&1)!=0:
+			if (j[dep+10]&17)==1:
 				let pkg=gr_field(j:,d:,i: pkgs,key: target)
 				let allow=gr_field(j:,d:,i: pkg,key: b"allowImporters")
 				if not gr_in_list(j:,d:,i: allow,name: imp,default_app: true):
@@ -146,12 +198,10 @@ fn gr_resolve(edit j: Slice[u32],d: Slice[u8],root,graph: u32,rows: Slice[u32],t
 		h=j[h+3]
 	return n
 
-fn gr_binding(j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t,principal,cap: Slice[u8]) -> bool:
+pub fn gr_binding(j: Slice[u32],d: Slice[u8],root: u32,rows: Slice[u32],t,principal,cap: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var g=gr_field(j:,d:,i: root,key: b"app")
-	if not gr_eq(a: principal,b: b"app"):
-		let pkg=gr_field(j:,d:,i: gr_field(j:,d:,i: root,key: b"packages"),key: principal)
-		g=gr_field(j:,d:,i: pkg,key: b"grants")
+	if not gr_utf8(cap): return false
+	let g=gr_principal(j:,d:,root:,principal:)
 	var buf: FixedArray[u8,80]=fixed_new()
 	let count=j[g+9]
 	for i in 0..<count:
@@ -168,15 +218,50 @@ fn gr_resolved(source,graph_data: Slice[u8],edit j: Slice[u32],edit d: Slice[u8]
 	let e=gr_parse_json(edit j:,d:,root:,edit rows:,edit t:,edit doc:,edit dst:)
 	if e!=0: return as_u64(e)<<32
 	let graph=gr_json(s: graph_data,edit j:,edit d:,edit doc:)
-	let v=gr_resolve(edit j:,d:,root:,graph:,rows:,t:,edit dst:)
+	let v=gr_resolve(edit j:,d:,root:,graph:,edit doc:,rows:,t:,edit dst:)
 	if v!=0: return as_u64(v)<<32
 	return as_u64(root)
 
-pub fn gr_resolve_policy(source,graph_data: Slice[u8],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit dst: Slice[u8]) -> u64:
+// Four zero words open a document. Advance the cursor only after both
+// digests have succeeded. Earlier published roots remain immutable.
+pub fn gr_resolve_policy(source,graph_data: Slice[u8],edit state: Slice[u32],edit j: Slice[u32],edit d: Slice[u8],edit rows: Slice[u32],edit t: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
+	if state.len!=4: return as_u64(gr_NONE)<<32
 	var doc=gr_doc()
+	if state[0]!=0:
+		if state[0]<12 or state[0]>j.len or state[1]>d.len or state[2]>rows.len or state[3]>t.len: return as_u64(gr_NONE)<<32
+		doc=gr_Doc(next: state[0],used: state[1],used_rows: state[2],used_text: state[3],syntax: 0,line: 1,column: 0)
 	let r=gr_resolved(source:,graph_data:,edit j:,edit d:,edit rows:,edit t:,edit doc:,edit dst:)
 	if (r>>32)!=0: return r
-	if not gr_digests(j:,d:,root: as_u32(r),rows:,t:,edit dst:): return as_u64(gr_NONE)<<32
+	if not gr_digests(j:,d:,root: as_u32(r),rows:,t:,edit buf:,edit dst:): return as_u64(gr_NONE)<<32
+	state[0]=doc.next
+	state[1]=doc.used
+	state[2]=doc.used_rows
+	state[3]=doc.used_text
 	return r
 
+// Queries borrow the published document. Zero denotes a missing node,
+// which also represents the empty grant set for an unknown principal.
+pub fn gr_principal(j: Slice[u32],d: Slice[u8],root: u32,principal: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(principal): return 0
+	if gr_eq(a: principal,b: b"app"): return gr_field(j:,d:,i: root,key: b"app")
+	let pkgs=gr_field(j:,d:,i: root,key: b"packages")
+	let pkg=gr_field(j:,d:,i: pkgs,key: principal)
+	return gr_field(j:,d:,i: pkg,key: b"grants")
+
+pub fn gr_budget(j: Slice[u32],d: Slice[u8],root: u32,principal,family: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gr_utf8(principal) or not gr_utf8(family): return 0
+	var owner=root
+	if not gr_eq(a: principal,b: b"app"):
+		let packages=gr_field(j:,d:,i: root,key: b"packages")
+		owner=gr_field(j:,d:,i: packages,key: principal)
+	let map=gr_field(j:,d:,i: owner,key: b"limits")
+	return gr_field(j:,d:,i: map,key: family)
+
+pub fn gr_allowed_imports(j: Slice[u32],root: u32) -> u32:
+	facets no_gc
+	let graph=j[root+11]
+	let hashes=j[graph+2]
+	return j[hashes+3]

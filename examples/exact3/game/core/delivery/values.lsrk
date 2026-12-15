@@ -1,0 +1,88 @@
+// The caller supplies the declaration (game/data Shape encoding).
+// Return scalar bits for leaves and a checked, complete canonical range
+// for composite values. Consumers materialize their own typed fields.
+fn gc_delivery_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+	facets fuel
+	var r=gd_shape_decode(src: shape, edit nodes:)
+	if not gd_end(edit r:, limit: shape.len): return r
+	r=gd_reader()
+	let kind=as_u32(nodes[0])
+	if kind<11:
+		let bits=gd_read(edit r:, src: payload, kind:)
+		r.ty=bits
+	else:
+		let _=gd_skip(edit r:, src: payload, nodes: nodes.tail(0), root: 0)
+	if gd_end(edit r:, limit: payload.len): r.written=r.pos
+	return r
+
+@export_abi
+pub fn gc_message_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+	facets fuel
+	return gc_delivery_value(shape:, payload:, edit nodes:)
+
+@export_abi
+pub fn gc_cue_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+	facets fuel
+	return gc_delivery_value(shape:, payload:, edit nodes:)
+
+// Read into detached stores. On an error no header references the
+// partially reconstructed offsets. Only the owner may pair and install
+// two successful results.
+@export_abi
+pub fn gc_delivery_open(src: Slice[u8], cue: bool, edit stream: Slice[u8], edit rows: Slice[u32]) -> GDReader:
+	facets fuel
+	var r=gd_reader()
+	let count=gd_length(edit r:, src:, count: true)
+	if r.code!=0: return r
+	r.tag=count
+	if count>rows.len or src.len-4>stream.len:
+		r.code=8
+		return r
+	for i in 0..<count:
+		rows[i]=r.pos-4
+		if not gd_take(edit r:, limit: src.len, size: 8): return r
+		if cue:
+			if not gd_take(edit r:, limit: src.len, size: 8): return r
+			let present=gd_read(edit r:, src:, kind: 0)
+			if r.code!=0: return r
+			if present==1:
+				if not gd_take(edit r:, limit: src.len, size: 8): return r
+			if not gd_take(edit r:, limit: src.len, size: 4): return r
+		else:
+			let _=gd_blob(edit r:, src:, text: true)
+			if r.code!=0: return r
+		// Vec<u8> uses Reader.count, unlike String.
+		let len=gd_length(edit r:, src:, count: true)
+		if r.code!=0: return r
+		r.pos+=len
+	if not gd_end(edit r:, limit: src.len): return r
+	let copied=gd_copy(edit dst: stream, at: 0, src: src.tail(4))
+	r.written=copied
+	return r
+
+@export_abi
+pub fn gc_outbox_open(messages, cues: GDReader, digest: u64) -> GcOutbox:
+	var s=gc_outbox_new()
+	if messages.code!=0 or cues.code!=0:
+		s.status=GC_DELIVERY_LIMIT
+		return s
+	s.messages=messages.tag
+	s.cues=cues.tag
+	s.message_end=messages.written
+	s.cue_end=cues.written
+	s.digest=digest
+	return s
+
+// The offsets come only from an admitted append or open. Projection
+// borrows the stream until the next edit, with no retained address.
+fn gc_delivery_message(data: Slice[u8], at: u32) -> GcMessage:
+	let text=GcSpan(first: at+12, count: data.read_u32_le(at+8))
+	let end=text.first+text.count
+	let payload=GcSpan(first: end+4, count: data.read_u32_le(end))
+	return GcMessage(tick: GcTick(value: data.read_u64_le(at)), topic: text, payload:)
+
+fn gc_delivery_cue(data: Slice[u8], at: u32) -> GcCue:
+	let key=gc_delivery_key(data:, at:)
+	var pos=at+21
+	if key.has_source: pos+=8
+	return GcCue(key:, payload: GcSpan(first: pos+4, count: data.read_u32_le(pos)))

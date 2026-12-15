@@ -22,7 +22,8 @@ fn color_pow(x,y: f64) -> f64:
 	if x==0.0: return 0.0
 	if x==1.0: return 1.0
 	if color_magnitude(x)==inf: return inf
-	if x<0.0 or x!=x: return f64_from_bits(0x7ff8000000000000)
+	if x!=x: return x+x
+	if x<0.0: return (x-x)/(x-x)
 	var ax=x
 	var n: i32=0
 	if ax<f64_from_bits(0x0010000000000000):
@@ -144,6 +145,7 @@ fn color_fits_cube(q,m: u64,shift: u32) -> bool:
 	return (sq*%q)==0
 
 fn color_cbrt(x: f64) -> f64:
+	if x!=x: return x+x
 	var a=color_magnitude(x)
 	if a==0.0 or not (a<f64_from_bits(0x7ff0000000000000)): return x
 	var bias=682
