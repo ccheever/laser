@@ -589,14 +589,14 @@ spatial run took 11.62 and 150.93 seconds respectively. These are
 single observations on a shared host. The current adapter is slower
 on both measured workloads. Linux x86-64 was unavailable in this lane.
 
-## Audit repairs on compiler 91ed8193
+## Audit repairs on 91ed8193 and verification on 335a4d45
 
 The [response](AUDIT-RESPONSE.md) maps each audit finding to the
 implementation and its counterexample. The following observations
 supersede the earlier dependency, coverage and call totals above.
 
 The new game dependencies are byte copies of the merged tree at
-7ed7c602a. All four base files match published snapshot 006. The
+b6a8643bd. All four base files match published snapshot 006. The
 full-catalog build needs fields, number and text. Only ordering is
 in the runtime join. The old text table differed on 41 upper or lower
 mappings, including U+0277 to U+A7DD. Exhaustive single-scalar
@@ -623,7 +623,7 @@ special values. All 600,000 lanes agreed, including 79,497 zeros.
 The committed comparison retains the distinguishing inputs.
 
 Eight rounds of 500,000 scratch charges produced the same checksum
-on each side. The medians excluding the first round were 2,591,542 ns
-for Rust and 2,104,833 ns through K. The benchmark child used 1,998,848
-bytes peak RSS. Both clean gates were running on this shared Mac,
-so these times do not establish a speedup. See [rounds](oracle/bench.txt).
+on each side. The medians excluding the first round were 848,125 ns
+for Rust and 1,166,500 ns through K. The benchmark child used 1,998,848
+bytes peak RSS. The machine was shared during the run. The measurements cover
+only the scratch-charge loop. See [rounds](oracle/bench.txt).

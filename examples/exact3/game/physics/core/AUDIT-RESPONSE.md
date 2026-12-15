@@ -1,7 +1,8 @@
 # Physics core audit response
 
 This response covers both independent reports against the earlier checkout.
-The implementation and gates are in commits `c8a3226b9` and `721db9301`.
+The main fixes are in `c8a3226b9` and `721db9301`. Commits `5832b7316`
+and `ac8cf7d93` refine the checks. The latest compiler is 335a4d45.
 [Coverage](coverage.csv) limits each partial claim to the operations named
 in its row. [Evidence](evidence.json) records the compiler, Rust pin, host,
 test commands and results.
@@ -71,7 +72,10 @@ The same private cases run under [the module audit](oracle/audit.py).
 | X12 | Three planar vertices require the reported 52-word allocation. |
 
 The other five regression edits remove level clearing, order clearing,
-the order range check or the two sign rules. The existing mutation
+the order range check or the two sign rules. The first full sample also exposed four gaps
+in request tests. New cases cover the sign of an equal maximum, an
+empty five-word hull header, nearest travel at and just beyond the
+threshold and different collider IDs at equal distance. The existing mutation
 corpus and sampled per-module faults run separately. The gate fails
 on an unexplained survivor or timeout. The number tried is a sample,
 so passing it does not establish exhaustive branch coverage.
