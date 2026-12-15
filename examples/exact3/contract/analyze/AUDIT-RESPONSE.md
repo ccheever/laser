@@ -1,5 +1,90 @@
 # Response to the contract-analyze audits
 
+## Round 4
+
+The independent review at 549c1a092f confirmed all eleven coverage
+rows. It found no wrong answer in 40 cases and one million generated
+origin and URL pairs. The three new findings concern checkout
+reproducibility, a missing test and the cost of two set operations.
+The fixes below use compiler 335a4d45 after merging 3dfd1fda9d.
+Earlier sections describe earlier trees and counts.
+
+### F-5. Base snapshot label stopped a clean checkout
+
+The audited check required the newest directory name to equal the
+copy's recorded origin, even when the files were identical. Commit
+73e92a0072 replaces this rule in [snapshot.py](oracle/snapshot.py).
+It checks the manifest and SHA-256 digests even in an archive. Where
+the snapshots are present it selects the numerically latest directory,
+compares each file byte for byte, prints the matching version and
+records it. The copy's origin remains in vendor/base/SNAPSHOT.
+
+I refreshed fields, number, text and radix from 007 along with the
+syntax and type providers. The URL normalizer and Windows shortcut
+code now use base_whitespace. The syntax provider uses base_nibble
+and the current is_signed label directly. In a scratch test, copies
+of the same four files under a later label passed. Replacing just
+number.lsrk in that directory failed with the targeted refresh error.
+The full check runs in a clean local clone with the complete snapshot
+directory. The K-only archive has neither the published tree nor a
+Rust source setting.
+
+### F-6. Raw NUL in a displayed identifier escaped detection
+
+I reproduced M5 with the earlier 1,603 vectors. All passed with raw
+output in ca_shown. The [new cases](oracle/round4.rs) rename the
+action and handler in a caller-built Checked and exercise both press
+and navigate through check_all and check. They cover plain names,
+NUL, a combining mark and NUL on either side of the suffix delimiter.
+The correct K already agreed with Rust. M5 now fails at vector 1605,
+operation 7. Vectors 1603 and 1604 give the plain-name control.
+[reviewer.py](oracle/reviewer.py) keeps M5 as a required public
+byte mismatch. The adapter comparison also checks reconstructed text.
+
+### F-7. Quadratic frame and locality lookups
+
+[frame.lsrk](frame.lsrk) walks each component's ordered owned keys
+alongside the ordered reads. A missing key stops the merge as soon
+as the owner passes it. The frame operation indexes the selected
+action's ordered writes with a row handle and a mark per key. Each
+allowed name marks its write by binary search. A final pass returns
+the first unmarked write with its original chain, or the complete
+ordered set. No caller-side sorting or filtering was added.
+
+The frame bound is O(W + A log(W+1)) key operations for W writes
+and A allowed names. Locality uses O(R + C + S) key operations for
+R reads, C components and S total owned slots. Each successful read
+advance consumes an owned slot, and a failed component stops at the
+first missing read. Comparison cost also depends on name length.
+The input already reserves at least 25 workspace words per row.
+The index takes two per write and needs no further allocation.
+
+Vectors 1623–1680 cover these paths, including repeated allowlist
+entries, reversed keys, UTF-8 prefixes, empty and NUL names, gaps,
+multiple matches and shared state. The equality mutation in ca_subset
+now fails on equal-size sets at 1672. The scale check compares stock
+and integrated results at 10,000, 20,000 and 40,000 slots. The
+[trace](oracle/entries.py) measures key comparisons separately from
+timing. Returning to either nested scan exceeds its bound.
+
+### Additional work on lib.rs
+
+For pick(pair).b, the previous K suggested a generic parameter type
+where stock Rust said string. I captured the discrepancy before
+changing K. Vectors 1681–1698 exercise function-result fields, a
+conditional receiver, local aliases, chained aliases and literal
+values. [members.lsrk](members.lsrk) follows lexical binding markers
+and declared return types. The identifier and initializer stay in
+different scopes. The row remains partial for general inference,
+type display inputs and public reexports. The other partial rows
+still need the expanded syntax and scope inputs in [coverage.csv](coverage.csv).
+
+See the [round 4 mutation ledger](oracle/round4-sweep.tsv),
+[equivalent changes](mutation-survivors.tsv) and
+[reproduction notes](research.md) for the five edited K files.
+All 200 sampled edits have an outcome. Timeouts are recorded
+separately from observed wrong answers.
+
 ## Follow-up on the checked wrapper
 
 The results below describe the earlier commits. The new checked

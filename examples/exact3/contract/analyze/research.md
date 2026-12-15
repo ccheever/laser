@@ -77,19 +77,21 @@ fourteen comparisons across check and check_all. Before the fix case
 1586 returned a generic type instead of number. The adapter now appends
 all declared shapes and their field types. K pairs an identifier with
 its component type and follows member names through the declarations
-in order, including nested shapes. Calls and other computed receivers
-still need general inference. The final three vectors cover synthesis.
+in order, including nested shapes. Vectors 1600–1602 cover wrapper
+synthesis. Round 4 added field lookup on declared function results and
+checked ternaries, plus view aliases. More complex receivers and local
+expressions still need general inference.
 
 ## Dependencies and limits
 
-The base fields, number and text files match snapshot 007. The generated
+The base fields, number, radix and text files match snapshot 007. The generated
 escape ranges in data/escapes.lsrk come from the pinned Rust Unicode
 tables. The full run compares the ranges and alphabetic predicates for
 every scalar. No host libm operation is used by this port.
 
 The vendored contract-types URL normalizer, syntax lexer helpers and
-shared declarations remain frozen copies. The join drops imports and
-adapts one older signed argument label to is_signed in scratch. The
+shared declarations are unmodified copies. The latest syntax lexer uses
+is_signed directly. The join only removes imports and expands tabs. The
 syntax walk group reports rung 3 for walk.rs at 513a16a27. Its
 binds and walk files are vendored unchanged. They operate on Cs rows,
 cells, edges and ranges. The caller here still supplies the analyzer
@@ -172,6 +174,35 @@ A scratch summary command used a doubled directory prefix after each
 worker finished. I read the result files directly and verified the
 36 file counts against the discovery sets.
 
+### Round 4 on 335a4d45
+
+[The ledger](oracle/round4-sweep.tsv) covers advice, entry, frame,
+members and windows, the five K implementation files edited after
+the wrapper export. The unchanged files keep their earlier campaigns.
+I ran kmutate on each file with the digest-selected Wasm replay described
+above. The five 40-edit samples gave 199 distinct sources. Two edits
+on members line 33 both changed the same while condition to false.
+There were 172 vector mismatches, 13 private failures, one capacity
+failure, ten timeouts and four survivors. The runner imposed a 12-second
+limit inside each replay. For every timeout I located the active vector
+and reran it alone with fresh control and edited instances. Each control
+passed and each mutant exceeded one second on that vector.
+
+The first runs started with 1,695 vectors and 135 private checks.
+Four equal-size locality cases and a literal versus function test
+bring the final replay to 1,699 and 136. Two survivors now fail. The
+remaining initial type value and bare list boundary are equivalent as
+explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The scale driver builds reverse-order allowlists. Each checked frame
+must return all keys and the visit count. Locality must identify the
+only matching component. The separate tracing build counts ca_before
+and ca_same calls around each operation. Frame has a bound of twice
+the bit length of the write count per allowed key. Locality has a
+bound of two comparisons per slot on these equal sets. The ordinary
+stock and integrated logs record elapsed microseconds separately for
+both operations. Timing varies with other jobs on the machine.
+
 ### Wrapper and declared field changes on 335a4d45
 
 [The new sweep](oracle/wrapper-sweep.tsv) covers only changed and new
@@ -216,7 +247,7 @@ that every simulated state arises from an authored Contract.
 * A scratch archive with number.lsrk from 005 failed the new vendor
   check with AssertionError for number.lsrk. In a repository checkout,
   the check additionally requires the latest published snapshot and
-  compares the bytes of all three files directly.
+  compares the bytes of all four current files directly.
 
 * An earlier prefilter failed the original later_read assertion. Encoding
   the initial written-name set fixed the result. A small destination

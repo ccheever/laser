@@ -55,17 +55,17 @@ dependency closure, runs the original tests and requires the stock Rust
 harvest to match the committed stream byte for byte. Each vector records
 an operation, hex input and hex result.
 
-The 1,603 comparisons cover 24 operations and all 30 diagnostic IDs.
+The 1,699 comparisons cover 24 operations and all 30 diagnostic IDs.
 Wasm compares the full stream and probes capacity, malformed rows and
 single-byte UTF-8 boundaries. Optimized native, ASan/UBSan and Pilot
-replay the vectors and 135 private state, ABI and failure tests.
-Forty-eight injected source changes must change the returned bytes.
+replay the vectors and 136 private state, ABI and failure tests.
+Fifty-two injected source changes must change the returned bytes.
 A separate three-arm test requires the list and literal-set mutation
 to fail in the merge routine. The control must pass in each case.
 
 The independent K import test uses the two files produced by
 `python3 -B shared/vendor.py DEST`. Wasm checks result status, raw error
-bytes, primary message formatting and refusal behavior across 532
+bytes, primary message formatting and refusal behavior across 551
 check_all cases. Three use the pinned CLI wrapper builder and the real
 style checker. All three also run through the import on native builds.
 
@@ -74,7 +74,9 @@ It keeps both unmodified inline tests. The original reread test asks
 for four deliberately incorrect variants, which also run in K.
 The full run checks contract-lower, compares the integrated stream,
 compares a million seeded chords and a million source URLs, and checks
-5,000 buttons and 15,000 text nodes. It records K entries and requires an
+5,000 buttons and 15,000 text nodes. At 10,000, 20,000 and 40,000 slots it
+verifies frame and locality verdicts and bounds key comparisons in a
+separate traced build. It records K entries and requires an
 early return for each operation to break the comparison.
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the findings and
 [research.md](research.md) for the dependency boundary and mutation run.
@@ -88,6 +90,12 @@ span identity, line, text length and column. Text follows the header. The
 file starts at byte 1. Offset 0 means absent. See tags.lsrk, members.lsrk and
 oracle/adapter/wire.rs. Callers supply a well-typed tree with the expected
 shape. Structural validation alone does not typecheck an arbitrary document.
+
+The footprint adapter emits read rows as a sorted set before component
+rows. Each component contains its sorted owned set before shared rows.
+Writes follow the source map's unique key order. All three use UTF-8 byte
+order. Allowed names can be unsorted and repeated. These are producer
+invariants for operations 19 and 20. See [tables.rs](oracle/adapter/tables.rs).
 
 Use two workspace words per input byte as an initial estimate. Return
 0xffffffff requests larger storage and 0xfffffffe rejects the document or
@@ -113,12 +121,13 @@ checked types, serialization, backing buffers and result reconstruction.
 Rust also expands retained components and prepares scoped operands,
 pattern bindings, module markers, display types and decimal literals.
 K follows declared field paths such as holder.item.b using the
-component and shape tables. General scope and inference for local
-bindings and computed receivers remain incomplete. The partial rows
+component and shape tables. It follows view aliases, declared function
+returns and checked conditional receivers. Pattern bindings, composite
+locals and general inference remain incomplete. The partial rows
 are lib.rs, rereads.rs and suggestions.rs.
 
-The local implementation has 4,938 lines across 38 K modules, plus a
-two-line generated Unicode table. The oracle has 3,448 lines of Rust,
+The local implementation has 5,004 lines across 38 K modules, plus a
+two-line generated Unicode table. The oracle has 3,663 lines of Rust,
 Python, JS and K in its top directory and 1,354 lines in the adapter
 directory. These counts exclude manifests, lockfiles, vectors, logs,
 generated bindings and copied reference modules.
