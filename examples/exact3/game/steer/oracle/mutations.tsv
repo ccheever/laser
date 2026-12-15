@@ -33,3 +33,4 @@ dst[i+2]=87+%d	dst[i+2]=86+d
 fault==2: effective=0	fault==2: effective=plane
 or fault==22: plan.lists	or fault==23: plan.lists
 stored==required	stored!=required
+return square>1.0e-12	return square>=1.0e-12
