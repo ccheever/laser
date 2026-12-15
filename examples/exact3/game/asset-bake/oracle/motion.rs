@@ -61,3 +61,55 @@ pub fn harvest(){
             hex(&expected.iter().flat_map(|t|t.to_le_bytes()).collect::<Vec<_>>()));
     }
 }
+
+use exact_game_asset::animation::CurveKey;
+struct Probe {allocated:usize}
+pub fn curves(){
+    for track in 0..=2{
+        for mode in 0..=2{
+            for case in 0..=4{
+                let integer=case==1;
+                let width=if track==1{4}else{3};
+                let factor=if mode==2{3}else{1};
+                let count=if case==2{1}else{2*factor};
+                let kind=if integer{5121}else{5126};
+                let mut data=[0.0f32,0.117].into_iter().flat_map(f32::to_le_bytes).collect::<Vec<_>>();
+                for i in 0..count{
+                    for j in 0..width{
+                        if integer{
+                            data.push((17*i+13*j)as u8);
+                        }else{
+                            let v=if case==3 && i>=factor{-1.0}else if case==4 && i==0{f32::INFINITY}else{(i*4+j)as f32+0.25};
+                            data.extend(v.to_le_bytes());
+                        }
+                    }
+                }
+                let raw=format!(r#"{{"accessors":[{{"componentType":5126,"count":2,"type":"SCALAR","bufferView":0}},{{"componentType":{kind},"count":{count},"normalized":{integer},"type":"VEC{width}","bufferView":1}}],"bufferViews":[{{"buffer":0,"byteLength":8}},{{"buffer":0,"byteOffset":8,"byteLength":{}}}],"sampler":{{"input":0}}}}"#,data.len()-8);
+                let json=gltf_json::parse(raw.as_bytes()).unwrap();
+                let mut words=Vec::<u32>::new();
+                let code=match curve(&json,&data,track,mode){
+                    Ok(keys)=>{
+                        for k in keys{
+                            words.extend([k.tick,k.interpolation]);
+                            for v in [k.value,k.out,k.into]{words.extend(v.map(f32::to_bits));}
+                        }
+                        0
+                    },
+                    Err(e) if e.id=="A-model-cubic-sign"=>2,
+                    Err(e) if e.message.contains("non-finite attribute")=>67,
+                    Err(e) if e.message.contains("output kind or count")=>1,
+                    Err(e)=>panic!("{} {}",e.id,e.message),
+                };
+                println!("curves {track} {mode} {code} {} {} {}",hex(raw.as_bytes()),hex(&data),hex(&words.into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>()));
+            }
+        }
+    }
+}
+
+fn curve(json:&Json,bin:&[u8],track:usize,interpolation:u32)->Result<Vec<CurveKey>>{
+    let ticks=vec![0u32,7];
+    let s=json.get("sampler");
+    let location="sampler".to_string();
+    let output=Accessor::read(json,bin,1).unwrap();
+    #[cfg(debug_assertions)]
+    let mut budget=Probe{allocated:0};

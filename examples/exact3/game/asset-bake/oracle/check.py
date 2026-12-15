@@ -86,6 +86,13 @@ def replay(line):
     if kind=="pack":
         enc,w,h,px,answer=args
         return f'return ab_pack_case(px:{raw(px)}, enc:{enc}, w:{w}, h:{h}, expected:{raw(answer)})'
+    if kind=="curves":
+        return f'return ab_curve_case(track:{args[0]}, mode:{args[1]}, code:{args[2]}, src:{raw(args[3])}, bin:{raw(args[4])}, expected:{raw(args[5])})'
+    if kind=="refusal":
+        line,present,file,id,msg,near,fix,expected=args
+        return f'return ab_refusal_case(file:{raw(file)}, line:{line}, id:{raw(id)}, message:{raw(msg)}, nearest:{raw(near)}, fix:{raw(fix)}, present:{present}, expected:{raw(expected)})'
+    if kind=="geometry":
+        return f'return ab_geometry_case(src:{raw(args[1])}, code:{args[0]}, expected:{raw(args[2])})'
     if kind=="motion":
         return f'return ab_motion_case(src:{raw(args[1])}, code:{args[0]}, expected:{raw(args[2])})'
     if kind=="keytime":
@@ -154,7 +161,10 @@ def rust(name):
         data=read(mod)
         a=data.index(start)
         return data[a:data.index(end,a)]
-    (d/"motion.rs").write_text(Path("oracle/motion.rs").read_text()+section("gltf_animation","fn times(","fn named(")+section("gltf_motion","fn preflight(","fn rest("))
+    (d/"motion.rs").write_text(Path("oracle/motion.rs").read_text()+
+        section("gltf_animation","            let factor = if interpolation","            let kind = if track")+"Ok(keys)}\n"+
+        section("gltf_animation","fn output_kind(","#[cfg(all(test, debug_assertions))")+
+        section("gltf_animation","fn times(","fn named(")+section("gltf_motion","fn preflight(","fn rest("))
     errors=Path("oracle/adapter/materials.rs").read_text().split("fn materials(")[0]
     (d/"materials.rs").write_text(Path("oracle/materials.rs").read_text()+errors+
         section("gltf","#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]","impl PictureSource")+
@@ -239,8 +249,6 @@ def module(name):
         return source[:source.index("pub fn gm_sin(")]
     if name=="vendor/game/asset/animation.lsrk":
         return source[:source.index("@export_abi\npub fn ga_curve(")]
-    if name=="vendor/game/asset/model.lsrk":
-        return source[:source.index("// A failed lookup")]
     if name=="vendor/game/asset/lib.lsrk":
         # Common byte helpers and constants precede the first crate export.
         return source[:source.index("@export_abi",source.index("pub fn ga_hash("))]
@@ -304,6 +312,9 @@ mutants = []
 report["replay"]["refused"]=mutants
 save()
 for group, before, after in [
+        ("curves","let ratio=seconds/","let ratio=seconds*"),
+        ("refusal","selected<=31","selected<31"),
+        ("geometry","if inv[9]!=0 and x!=0", "if inv[9]==0 and x!=0"),
         ("motion","if t[meshes]!=5: return 1\n","if t[meshes]==5: return 1\n"),
         ("keytime","ticks[i]=tick\n","ticks[i]=tick+1\n"),
         ("tree","r[2]=as_u32(mesh)","r[2]=as_u32(mesh)^1"),
@@ -342,7 +353,10 @@ for group, before, after in [
     bad = d / f"bad_{group}.lsrk"
     assert src.count(before)==1, before
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
+    assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
+    if group in {"curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+        probe = "\n".join(probes)
     mutant = src.replace(before, after, 1) + helpers + '\n' + probe
     bad.write_text(subset(mutant))
     try:

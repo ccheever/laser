@@ -49,7 +49,9 @@ fn main() {
     bake::harvest();
     materials::harvest();
     materials::trees();
+    materials::geometry();
     motion::harvest();
+    motion::curves();
     walk::harvest();
     sheet::harvest();
     model_facts::harvest();
@@ -61,6 +63,7 @@ fn main() {
     zlib::harvest();
     png::harvest();
     other::harvest();
+    other::refusals();
     wav::harvest();
     astc::harvest();
     // The input to the test encoder's final Adler call in tests/png.rs.

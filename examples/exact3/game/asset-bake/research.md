@@ -224,3 +224,14 @@ fixture set lacked clips. The added case carries a genuine clip. The
 sheet probes now observe the speculative storage request as well as
 the resulting pixels. The previous comparison missed a mutation that
 requested allocation even with RefusedAfterHeld disabled.
+
+### Geometry and animation
+
+The rigid importer now consumes descriptor rows and world matrices,
+grouping into direct output ranges. The asset lane's unchanged model
+writer produces and validates the record. The 34 geometry vectors
+include hostile GLBs, winding, normalized colours and relative UV
+pictures. The sampler harness extracts the stock curve loop. Its 45
+cases compare per-key bits, errors and tangent scaling. The K adapter
+still receives typed loans and the animation caller assembles clips
+in Rust. These are focused results pending whole-suite verification.

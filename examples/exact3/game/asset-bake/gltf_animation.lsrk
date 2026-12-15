@@ -38,3 +38,96 @@ pub fn ab_times(d: Slice[u32], bin: Slice[u8], hz: u32, cubic: bool, edit state:
 	state[0]=1
 	if length>1.0: state[0]=as_u32(f64_to_i32_sat(length))
 	return 0
+
+// Curves use fourteen words per key: tick, interpolation, four values,
+// outgoing tangent and incoming tangent of the next key. Tangents are
+// measured per quantized tick, using the original segment duration.
+fn ab_curve_vector(d: Slice[u32], bin: Slice[u8], i,track,factor: u32, edit dst: Slice[u32]) -> u32:
+	let err=ab_components(d:, bin:, index:i, channel:0, vector:true, edit bits:dst)
+	if err!=0: return err
+	if track!=1:
+		dst[3]=0
+	else if factor==1 and d[2]!=5126:
+		var total: f64=0.0
+		for j in 0..<4:
+			let x=f32_to_f64(f32_from_bits(dst[j]))
+			total+=x*x
+		let length=f64_sqrt(total)
+		if length>0.0:
+			for j in 0..<4: dst[j]=f32_to_bits(f64_to_f32(f32_to_f64(f32_from_bits(dst[j]))/length))
+	return 0
+
+@export_abi
+pub fn ab_curve_keys(input,output: Slice[u32], bin: Slice[u8], track,mode: u32, ticks: Slice[u32], edit state: Slice[u32], edit keys: Slice[u32]) -> u32:
+	if input.len<14 or output.len<14 or state.len<2: return 255
+	var factor: u32=1
+	if mode==2: factor=3
+	var width: u32=3
+	if track==1: width=4
+	if not ab_output_kind(components:output[1], kind:output[2], normalized:output[3]!=0): return 1
+	if output[1]!=width or output[0]!=ticks.len*factor: return 1
+	state[0]=ticks.len*14
+	if keys.len<state[0]: return 254
+	var tmp: FixedArray[u32,4]=fixed_new()
+	for k in 0..<ticks.len:
+		let p=k*14
+		keys[p]=ticks[k]
+		keys[p+1]=mode
+		var index=k*factor
+		if factor==3: index+=1
+		state[1]=index
+		let err=ab_curve_vector(d:output, bin:, i:index, track:, factor:, edit dst:keys.tail_mut(p+2))
+		if err!=0: return err
+		for j in 0..<8: keys[p+6+j]=0
+		if factor!=3 or k+1==ticks.len: continue
+		if track==1:
+			state[1]=index+3
+			let other=ab_curve_vector(d:output, bin:, i:index+3, track:, factor:, edit dst:tmp.as_mut_slice())
+			if other!=0: return other
+			var dot: f32=0.0
+			for j in 0..<4: dot+=f32_from_bits(tmp[j])*f32_from_bits(keys[p+2+j])
+			if dot<0.0:
+				state[1]=k
+				return 2
+		let end=ab_components(d:input, bin:, index:k+1, channel:0, vector:false, edit bits:tmp.as_mut_slice())
+		if end!=0: return end+100
+		let b=f32_to_f64(f32_from_bits(tmp[0]))
+		let start=ab_components(d:input, bin:, index:k, channel:0, vector:false, edit bits:tmp.as_mut_slice())
+		if start!=0: return start+100
+		let seconds=b-f32_to_f64(f32_from_bits(tmp[0]))
+		let ratio=seconds/u32_to_f64(ticks[k+1]-ticks[k])
+		for side in 0..<2:
+			state[1]=index+1+side
+			let c=ab_curve_vector(d:output, bin:, i:index+1+side, track:, factor:, edit dst:tmp.as_mut_slice())
+			if c!=0: return c
+			for j in 0..<4:
+				keys[p+6+4*side+j]=f32_to_bits(f64_to_f32(f32_to_f64(f32_from_bits(tmp[j]))*ratio))
+	return 0
+
+@export_abi
+pub fn ab_track(path: Slice[u8]) -> u32:
+	if path.len==11 and path.eq_at(0,b"translation"): return 0
+	if path.len==8 and path.eq_at(0,b"rotation"): return 1
+	if path.len==5 and path.eq_at(0,b"scale"): return 2
+	if path.len==7 and path.eq_at(0,b"weights"): return 3
+	return 4
+
+@export_abi
+pub fn ab_interpolation(name: Slice[u8]) -> u32:
+	if name.len==4 and name.eq_at(0,b"STEP"): return 0
+	if name.len==6 and name.eq_at(0,b"LINEAR"): return 1
+	if name.len==11 and name.eq_at(0,b"CUBICSPLINE"): return 2
+	return 3
+
+@export_abi
+pub fn ab_extract_root(parent,node,common: u32, rest: Slice[u32], edit keys: Slice[u32]) -> u32:
+	if parent!=GA_NONE or keys.len==0 or keys[0]!=0: return 1
+	for j in 0..<4:
+		if f32_from_bits(keys[2+j])!=f32_from_bits(rest[j]): return 1
+	if node!=common: return 2
+	let n=keys.len/14
+	for i in 0..<n:
+		for j in 0..<4:
+			let p=i*14+2+j
+			keys[p]=f32_to_bits(f32_from_bits(keys[p])-f32_from_bits(rest[j]))
+	return 0

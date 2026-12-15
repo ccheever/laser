@@ -8,16 +8,16 @@ game/asset-bake/src/bake.rs,1261,src,partial,0,bake.lsrk,Memo decisions and text
 game/asset-bake/src/compress.rs,924,src,partial,0,blocks.lsrk compress.lsrk,Block fitting and KTX2 written. Verification pending.
 game/asset-bake/src/disk.rs,266,src,partial,0,disk.lsrk walk.lsrk,Publication and memo and walk. Host retains iterator and paths. Focused replay only.
 game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk,WAV statistics. Model checks passed focused replay. Rust formats errors.
-game/asset-bake/src/gltf.rs,578,src,partial,0,gltf.lsrk hierarchy.lsrk,Materials and node hierarchy. Rust still owns geometry.
+game/asset-bake/src/gltf.rs,578,src,partial,0,gltf.lsrk hierarchy.lsrk geometry.lsrk,Model route and static geometry replayed. Some glue and formatting still Rust.
 game/asset-bake/src/gltf_accessor.rs,249,src,partial,2,gltf_accessor.lsrk,GLB chunk admission. Validation and reads in accessor.lsrk await full evidence.
-game/asset-bake/src/gltf_animation.rs,443,src,partial,0,gltf_animation.lsrk,Time quantization and output kind. Curves in Rust.
+game/asset-bake/src/gltf_animation.rs,443,src,partial,0,gltf_animation.lsrk,Time quantization and curve keys and root extraction. Rust walks channels and assembles clips.
 game/asset-bake/src/gltf_animation_budget.rs,90,src,partial,0,gltf_animation_budget.lsrk,Preflight and location on the JSON tape. Focused replay passed.
 game/asset-bake/src/gltf_document.rs,62,src,complete,2,gltf_document.lsrk,Embedded URI decode and borrowed binary ranges. Rust lends storage.
 game/asset-bake/src/gltf_json.rs,300,src,partial,2,gltf_json.lsrk,JSON parser and preorder tree. Rust still projects Json and handles some getters.
 game/asset-bake/src/gltf_motion.rs,445,src,partial,0,gltf_motion.lsrk,Motion preflight. Bind and rig remain in Rust.
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
 game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk sheet.lsrk,Layer placement. Planning and pixel processing passed focused replay. Rust maps diagnostics and supplies storage.
-game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Exports and other types still Rust.
+game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Formatting and seed checks passed focused tests. Rust exposes types.
 game/asset-bake/src/model_picture.rs,282,src,partial,0,model_picture.lsrk,Conversion and resampling written. Bundles still Rust.
 game/asset-bake/src/png.rs,296,src,partial,2,png.lsrk,Decode and size and checksums. Rust supplies loans and handles OOM.
 game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,Resolved picture encodings. Parser written. New evidence pending.
@@ -29,7 +29,7 @@ game/asset-bake/tests/common/game.rs,90,test,untouched,0,,
 game/asset-bake/tests/common/mod.rs,2,test,untouched,0,,
 game/asset-bake/tests/common/motion_limits.rs,69,test,untouched,0,,
 game/asset-bake/tests/compatibility.rs,32,test,untouched,0,,
-game/asset-bake/tests/gltf.rs,395,test,untouched,0,,
+game/asset-bake/tests/gltf.rs,395,test,untouched,0,gltf.lsrk hierarchy.lsrk geometry.lsrk,Model route and static geometry replayed. Some glue and formatting still Rust.
 game/asset-bake/tests/laws.rs,449,test,untouched,0,,
 game/asset-bake/tests/layout.rs,625,test,untouched,0,,
 game/asset-bake/tests/limits.rs,117,test,untouched,0,,

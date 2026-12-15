@@ -9,9 +9,28 @@ const MODEL_ERRORS:&[&str]=&[
     "too many nodes","node index past nodes","node has a cycle or more than one parent",
     "rigid nodes cannot name a skin or morph weights","node mixes matrix and TRS",
     "node matrix is not affine","node quaternion is not unit length","node edges exceed a tree",
+    "expected glTF 2.0","required extensions are unsupported",
+    "export triangles without morph targets","export rigid geometry without joint or weight attributes",
+    "POSITION and NORMAL must be matching float VEC3 accessors","invalid colour or texture coordinate accessor",
+    "material index past materials","material names TEXCOORD_0 but its mesh lacks it",
+    "indices must be unsigned triangle indices","index past its vertices","node names a missing mesh",
+    "flattened model exceeds 128 MiB or has no geometry","singular node transform",
+    "degenerate or non-finite transformed vertex","flattened record violates its limits",
 ];
 
 fn materials(json:&Json,path:&str)->Result<(Vec<Material>,Vec<PictureSource>)>{
+    let (rows,_,_,pictures)=material_rows(json,path)?;
+    let materials=rows.chunks_exact(23).map(|r|Material{
+        base:std::array::from_fn(|i|f32::from_bits(r[i])),
+        emissive:std::array::from_fn(|i|f32::from_bits(r[4+i])),
+        metallic:f32::from_bits(r[7]),roughness:f32::from_bits(r[8]),cutoff:f32::from_bits(r[9]),
+        flags:r[10],normal_scale:f32::from_bits(r[11]),occlusion_strength:f32::from_bits(r[12]),
+        pictures:std::array::from_fn(|i|[r[13+2*i],r[14+2*i]]),
+    }).collect();
+    Ok((materials,pictures))
+}
+
+fn material_rows(json:&Json,path:&str)->Result<(Vec<u32>,Vec<u32>,Vec<u8>,Vec<PictureSource>)>{
     let Json::Document(_,t,text)=json else{unreachable!()};
     let mut s=[0;4];
     let mut rows=Vec::new();
@@ -30,12 +49,6 @@ fn materials(json:&Json,path:&str)->Result<(Vec<Material>,Vec<PictureSource>)>{
     let pictures=table[..s[1]as usize*3].chunks_exact(3).map(|r|PictureSource{
         path:String::from_utf8(names[r[0]as usize..r[1]as usize].to_vec()).unwrap(),srgb:r[2]!=0,
     }).collect();
-    let materials=rows.chunks_exact(23).map(|r|Material{
-        base:std::array::from_fn(|i|f32::from_bits(r[i])),
-        emissive:std::array::from_fn(|i|f32::from_bits(r[4+i])),
-        metallic:f32::from_bits(r[7]),roughness:f32::from_bits(r[8]),cutoff:f32::from_bits(r[9]),
-        flags:r[10],normal_scale:f32::from_bits(r[11]),occlusion_strength:f32::from_bits(r[12]),
-        pictures:std::array::from_fn(|i|[r[13+2*i],r[14+2*i]]),
-    }).collect();
-    Ok((materials,pictures))
+    table.truncate(s[1]as usize*3);
+    Ok((rows,table,names,pictures))
 }

@@ -76,3 +76,40 @@ fn tree(src:&str,animated:bool){
     }
     println!("tree {animated} {code} {} {}",hex(src.as_bytes()),hex(&words.iter().flat_map(|v|v.to_le_bytes()).collect::<Vec<_>>()));
 }
+
+pub fn geometry(){
+    let mut cases=vec![
+        models::triangle("",""),models::float_colours(),
+        models::triangle("",r#","translation":[1,-2,3],"scale":[-1,2,3]"#),
+        models::triangle("",r#","rotation":[0,0,1,0]"#),
+        models::textured("paint.png",true),models::textured("paint.png",false),
+        models::changed_json("2.0","1.0"),
+        models::changed_json(r#""indices":3"#,r#""mode":1,"indices":3"#),
+        models::changed_json(r#""NORMAL":1"#,r#""NORMAL":2"#),
+        models::changed_json(r#""COLOR_0":2"#,r#""COLOR_0":3"#),
+        models::changed_json(r#""mesh":0"#,r#""mesh":2"#),
+        models::changed_json(r#""mesh":0"#,r#""name":"empty""#),
+        models::changed_json(r#""indices":3"#,r#""indices":0"#),
+        models::changed_json(r#","COLOR_0":2"#,""),
+        models::changed_json(r#""mesh":0"#,r#""mesh":0},{"mesh":0,"translation":[3,4,5]"#),
+    ];
+    cases.extend(models::hostile().into_iter().filter(|(n,_)| *n!="joint past unsupported skeleton").map(|(_,b)|b));
+    let (json,mut bin)=models::split(&models::triangle("",""));
+    bin[36..48].fill(0);
+    cases.push(models::glb(&json,bin.clone()));
+    bin[0..4].copy_from_slice(&f32::NAN.to_le_bytes());
+    cases.push(models::glb(&json,bin));
+    for src in cases {
+        let (code,record)=match exact_game_asset_bake::gltf::bake(&src,"triangle.glb"){
+            Ok(m)=>(0,m.record),
+            Err(e)=>{
+                assert_eq!(e.id,"A-model");
+                let code=MODEL_ERRORS.iter().position(|m|*m==e.message)
+                    .or_else(||crate::document::MESSAGES.iter().position(|m|*m==e.message).map(|i|100+i))
+                    .unwrap_or_else(||panic!("{}",e.message));
+                (code,vec![])
+            }
+        };
+        println!("geometry {code} {} {}",hex(&src),hex(&record));
+    }
+}
