@@ -204,3 +204,18 @@ pub fn loader_encode(s: Slice[u8], digest: u64, edit m: Slice[u32], edit dst: Sl
 			pos=loader_copy(edit dst:, at: pos, s: s.tail(m[p]).take(m[p+1]))
 			p+=2
 	return 0
+
+@export_abi
+pub fn loader_plan_flags(count, guards: u32, edit flags: Slice[u32]) -> bool:
+	flags[0]=0
+	if guards!=0: flags[0]=LOADER_EXLS_FLAG_HAS_ROUTE_GUARDS
+	return count!=0
+
+@export_abi
+pub fn loader_plan_row(safe: bool, method: Slice[u8], headers: u32, size: u64, edit flags: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not safe:
+		flags[0]=flags[0]|LOADER_EXLS_FLAG_HAS_ROUTE_DEPENDENT
+		return false
+	if headers>LOADER_EXLS_MAX_HEADERS or size>as_u64(LOADER_EXLS_MAX_BODY_BYTES): return false
+	return loader_eq(s: method, pat: b"GET") or loader_eq(s: method, pat: b"POST")

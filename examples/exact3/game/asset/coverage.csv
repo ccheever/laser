@@ -1,28 +1,28 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/asset/examples/asset_refusals_wasm.rs,29,example,untouched,0,,Pending
-game/asset/src/animated_arrival.rs,97,src,untouched,0,,Pending
-game/asset/src/animation.rs,433,src,untouched,0,,Pending
-game/asset/src/animation_owner.rs,196,src,untouched,0,,Pending
-game/asset/src/animation_write.rs,161,src,untouched,0,,Pending
-game/asset/src/arrival.rs,582,src,untouched,0,,Pending
-game/asset/src/bundle.rs,251,src,untouched,0,,Pending
+game/asset/src/animated_arrival.rs,97,src,partial,1,arrival.lsrk,State and transfers built. Pending integration
+game/asset/src/animation.rs,433,src,partial,2,model.lsrk animation.lsrk,Record checks replayed. Views pending integration
+game/asset/src/animation_owner.rs,196,src,partial,2,animation.lsrk,Range construction replayed. Rust retains allocation
+game/asset/src/animation_write.rs,161,src,partial,1,animation_write.lsrk,Writer compiled
+game/asset/src/arrival.rs,582,src,partial,1,arrival.lsrk,State and transfers built. Pending integration
+game/asset/src/bundle.rs,251,src,partial,1,bundle.lsrk,Bundle operations built
 game/asset/src/catalogue.rs,738,src,partial,2,catalogue.lsrk,Errors and lookup replayed. Variants pending integration
-game/asset/src/facts.rs,126,src,untouched,0,,Pending
+game/asset/src/facts.rs,126,src,partial,1,facts.lsrk,Fact admission and Data methods built
 game/asset/src/lib.rs,215,src,partial,1,lib.lsrk,Handle helpers only
-game/asset/src/model.rs,349,src,untouched,0,,Pending
+game/asset/src/model.rs,349,src,partial,2,model.lsrk animation.lsrk,Record checks replayed. Views pending integration
 game/asset/src/model_picture.rs,211,src,partial,2,model_picture.lsrk,Arithmetic replayed. Reader and writer built
 game/asset/src/record.rs,775,src,partial,2,record.lsrk catalogue.lsrk,Wire errors and pixels and PCM replayed. Adapter pending
-game/asset/src/skeleton.rs,89,src,untouched,0,,Pending
-game/asset/tests/animation.rs,117,test,untouched,0,,Pending
+game/asset/src/skeleton.rs,89,src,partial,1,skeleton.lsrk,Composition compiled
+game/asset/tests/animation.rs,117,test,partial,2,oracle/replay_records.lsrk,Record checks only
 game/asset/tests/animation_arrival.rs,269,test,untouched,0,,Pending
 game/asset/tests/arrival.rs,418,test,untouched,0,,Pending
 game/asset/tests/bundle.rs,209,test,untouched,0,,Pending
 game/asset/tests/common/hostile.rs,413,test,partial,2,oracle/replay_records.lsrk,All hostile bytes. Aggregate hash pending
-game/asset/tests/common/motion_counts.rs,24,test,untouched,0,,Pending
+game/asset/tests/common/motion_counts.rs,24,test,replayed,2,oracle/replay_records.lsrk,All three count mutations and original
 game/asset/tests/compressed_model_picture.rs,446,test,untouched,0,,Pending
 game/asset/tests/facts.rs,69,test,untouched,0,,Pending
 game/asset/tests/handles.rs,72,test,untouched,0,,Pending
 game/asset/tests/kept.rs,113,test,untouched,0,,Pending
-game/asset/tests/model.rs,108,test,untouched,0,,Pending
-game/asset/tests/models/mod.rs,117,test,untouched,0,,Pending
+game/asset/tests/model.rs,108,test,partial,2,oracle/replay_records.lsrk,Record checks only
+game/asset/tests/models/mod.rs,117,test,partial,2,oracle/replay_records.lsrk,Record checks only
 game/asset/tests/records.rs,394,test,untouched,0,,Pending

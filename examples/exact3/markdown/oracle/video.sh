@@ -1,7 +1,5 @@
 set -euo pipefail
-source /Users/ccheever/k-port/lanes/markdown/lane-env.sh
-export D="$LANE_ROOT/scratch" TMPDIR="$LANE_ROOT/scratch"
-cat offsets.lsrk video*.lsrk > "$D/video.lsrk"
+cat vendor/base/text.lsrk offsets.lsrk video*.lsrk > "$D/video.lsrk"
 "$LASER" test "$D/video.lsrk"
 "$LASER" build "$D/video.lsrk" --target=native64 --release --lean --emit-abi "$D/v"
 clang -O3 -ffp-contract=off -c "$D/v/video.c" -o "$D/video.o"

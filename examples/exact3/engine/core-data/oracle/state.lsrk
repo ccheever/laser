@@ -49,3 +49,42 @@ fn cd_batch_case(repeats, sends, count, cancels: u32, limit: u32, tickets: Slice
 
 pub fn test_cd_batch_refused() -> bool:
 	return cd_batch_case(repeats: 5, sends: 5, count: 10, cancels: 8, limit: 8, tickets: b"")
+
+fn cd_order_case(a, b, c: u32) -> bool:
+	var roots: Arena[CdRoot]=arena_new(0)
+	var bindings: FixedArray[u32, 3]=fixed_new()
+	var edits: FixedArray[u32, 3]=fixed_new()
+	var reads: FixedArray[u32, 2]=fixed_new()
+	reads[0]=8
+	reads[1]=4
+	var empty: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<3:
+		edits[i]=i
+		bindings[i]=2-i
+		var n: u32=0
+		var start: u32=0
+		if i!=0:
+			n=1
+			start=i-1
+		if not roots.push(CdRoot(kind: 1, index: 2-i, cell: 0, first: start, count: n, join_first: start, join_count: n, after_alias: false, family: true, appends: true)): return false
+	let all=empty.as_slice()
+	let none=all.take(0)
+	if not cd_sweep_order(roots:, bindings: bindings.as_slice(), pages: none, failures: none, reads: reads.as_slice(), slots: 0, mutations: 0, edit edits: edits.as_mut_slice()): return false
+	return edits[0]==a and edits[1]==b and edits[2]==c
+
+fn cd_reload_case(count, first, second: u32, queued: u64) -> bool:
+	var rows: FixedArray[u32, 18]=fixed_new()
+	var dst: FixedArray[u32, 18]=fixed_new()
+	for i in 0..<6:
+		rows[i*3+1]=i
+		rows[i*3+2]=i
+	rows[0]=32
+	rows[3]=40
+	rows[6]=48
+	rows[9]=32
+	rows[12]=34
+	rows[15]=0
+	let n=cd_extract_settled_resources(terminal: true, rows: rows.as_slice(), edit dst: dst.as_mut_slice())
+	if n!=count or dst[0]!=first or dst[3]!=second: return false
+	if dst[1]!=first or dst[2]!=first or dst[4]!=second or dst[5]!=second: return false
+	return cd_queued_work_count(terminal: true, calls: 0, http: 0)==queued

@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/intl/src/blob.rs,332,src,partial,3,blob.lsrk fallback.lsrk load.lsrk,Builder and provider with fallback. Malformed table validation outstanding
-js/intl/src/catalogue.rs,1227,src,partial,3,catalogue.lsrk number.lsrk list.lsrk plural.lsrk,Standard numbers and lists and plural data. Full cache and remaining formatters outstanding
+js/intl/src/catalogue.rs,1227,src,partial,3,catalogue.lsrk number.lsrk list.lsrk plural.lsrk compact.lsrk currency.lsrk relative.lsrk locale.lsrk cache.lsrk session.lsrk,Four active formatter caches and case. Missing dates and full ICU locale and data validation
 js/intl/src/lib.rs,34,src,partial,3,blob.lsrk catalogue.lsrk,Exports for tested surface. Full IntlCatalogue missing

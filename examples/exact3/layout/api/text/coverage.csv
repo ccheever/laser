@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/lines.rs,579,src,partial,2,lines.lsrk,Bounds only. Other operations remain Rust.
+layout/api/src/shaper.rs,461,src,untouched,0,,Shared types only.
+layout/api/tests/line_records.rs,233,test,untouched,0,,text group. Rust owns the file.

@@ -115,7 +115,7 @@ independent vector replay exercises K policy code. Full Unicode URL
 normalization, all serde_json failure details and unrestricted
 programmatic Rust policy construction remain outside the covered surface.
 
-The oracle contains 1,553 source lines and the adapter 670, counted
+The oracle contains 1,575 source lines and the adapter 670, counted
 separately with their scripts and K replay helpers. The 40-line check
 driver, manifests, lockfiles, mutation data, vectors and generated
 bindings are separate. None of this scaffolding earns ported lines.

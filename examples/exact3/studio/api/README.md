@@ -41,6 +41,6 @@ Its three tags live in board.lsrk.
 
 Run `./check.sh bench` for the refusal baseline. Scaffolding comprises 113
 lines of vectors, 35 of measurement, 60 of Rust bridge and build helpers,
-34 of session client, 171 of Python and 11 of Node. The runner creates
+34 of session client, 172 of Python and 11 of Node. The runner creates
 bindings in scratch from the original type declarations. It adds the
 already locked serde_json to the adapter's dependency list there.

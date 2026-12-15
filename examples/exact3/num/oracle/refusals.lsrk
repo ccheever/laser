@@ -1,0 +1,82 @@
+// Invalid descriptors and raw byte strings that Rust's types rule out.
+pub fn test_num_odd_words() -> bool:
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var a: FixedArray[u64, 3]=fixed_new()
+	a[0]=3
+	a[1]=1
+	a[2]=3
+	let words=a.as_slice()
+	let one=words.take(1)
+	let unused=num_fill(edit dst: dst.as_mut_slice(), template: b"x", args: words, blob: b"")
+	let used=num_fill(edit dst: dst.as_mut_slice(), template: b"{}", args: one, blob: b"")
+	return unused.status==2 and used.status==2
+
+fn num_bad_template(t: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var a: FixedArray[u64, 2]=fixed_new()
+	let w=num_fill(edit dst: dst.as_mut_slice(), template: t, args: a.as_slice(), blob: b"")
+	let p=num_piece(edit dst: dst.as_mut_slice(), at: 0, tag: 0, value: as_u64(t.len), blob: t)
+	return w.status==2 and p.status==2
+
+pub fn test_num_four_byte_boundaries() -> bool:
+	if not num_bad_template(b"\xf5\x80\x80\x80"): return false
+	if not num_bad_template(b"\xf0\x80\x80\x80"): return false
+	if not num_bad_template(b"\xf0\x8f\xbf\xbf"): return false
+	if not num_bad_template(b"\xf4\x90\x80\x80"): return false
+	if not num_bad_template(b"\xf0\x90\x80"): return false
+	return num_utf8(b"\xf0\x90\x80\x80")
+
+fn num_prefix_refused(at: u32) -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	dst[0]=255
+	var a: FixedArray[u64, 2]=fixed_new()
+	let js=num_push_js(edit dst: dst.as_mut_slice(), at:, bits: 0)
+	let p=num_piece(edit dst: dst.as_mut_slice(), at:, tag: 3, value: 1, blob: b"")
+	let f=num_fill_into(edit dst: dst.as_mut_slice(), at:, template: b"x", args: a.as_slice(), blob: b"")
+	return js.status==2 and p.status==2 and f.status==2 and dst[0]==255 and js.end+js.left==8
+
+pub fn test_num_invalid_prefix() -> bool:
+	return num_prefix_refused(1) and num_prefix_refused(9)
+
+pub fn test_num_segment_progress() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	let empty=num_segment(edit dst: dst.as_mut_slice(), template: b"x", start: 1)
+	if empty.status!=0 or empty.next!=1 or empty.pos!=0 or empty.hole: return false
+	let short=num_segment(edit dst: dst.as_mut_slice(), template: b"xabc{}", start: 1)
+	if short.status!=1 or short.pos!=3 or short.next!=1 or short.hole: return false
+	let bad=num_segment(edit dst: dst.as_mut_slice(), template: b"x", start: 2)
+	if bad.status!=2: return false
+	let split=num_segment(edit dst: dst.as_mut_slice(), template: b"\xc3\xa9", start: 1)
+	if split.status!=2: return false
+	let step=num_segment(edit dst: dst.as_mut_slice(), template: b"x{{y{}z", start: 1)
+	if step.status!=0 or step.pos!=2 or step.next!=6 or not step.hole: return false
+	if dst[0]!=123 or dst[1]!=121: return false
+	let last=num_segment(edit dst: dst.as_mut_slice(), template: b"x{{y{}z", start: step.next)
+	return last.status==0 and last.pos==1 and last.next==7 and not last.hole and dst[0]==122
+
+fn num_bad_format(bits: u64, mode: u32) -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let w=num_format(edit dst: dst.as_mut_slice(), bits:, mode:, frac: 0)
+	let d=num_debug(edit dst: dst.as_mut_slice(), bits:, mode:, frac: 0, pretty: false)
+	return w.status==2 and d.status==2
+
+pub fn test_num_invalid_modes_and_size() -> bool:
+	if not num_bad_format(bits: 4294967296, mode: 1): return false
+	if not num_bad_format(bits: 0, mode: 5): return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	let w=num_format(edit dst: dst.as_mut_slice(), bits: 0, mode: 3, frac: 4294967295)
+	if w.status!=1 or w.needed!=4294967297: return false
+	let huge=num_error(edit dst: dst.as_mut_slice(), status: 1, style: 0, width: 4294967295, precision: 0, align: 2, fill: 65536)
+	return huge.status==1 and huge.needed==17179869180
+
+fn num_bad_error(status, style, align, fill: u32) -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let w=num_error(edit dst: dst.as_mut_slice(), status:, style:, width: 0, precision: 0, align:, fill:)
+	return w.status==2
+
+pub fn test_num_invalid_diagnostic() -> bool:
+	if not num_bad_error(status: 0, style: 0, align: 0, fill: 32): return false
+	if not num_bad_error(status: 3, style: 0, align: 0, fill: 32): return false
+	if not num_bad_error(status: 1, style: 3, align: 0, fill: 32): return false
+	if not num_bad_error(status: 1, style: 0, align: 3, fill: 32): return false
+	return num_bad_error(status: 1, style: 0, align: 0, fill: 55296)

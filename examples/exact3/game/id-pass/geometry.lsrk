@@ -1,0 +1,107 @@
+@export_abi
+pub fn idp_validate(id: u32, vertices, mvp: Slice[f32], indices: Slice[u32], mask: IdpMask, bytes, limit: u64, present: bool) -> u32:
+	let code=idp_encode_id(id)
+	if code>0xffffffff: return as_u32(code>>32)
+	if indices.len%3!=0: return 3
+	for i in 0..<indices.len:
+		if indices.at(i)>=vertices.len/5: return 4
+	for i in 0..<vertices.len:
+		if not idp_finite(vertices.at(i)): return 5
+	for i in 0..<mvp.len:
+		if not idp_finite(mvp.at(i)): return 6
+	if present:
+		if mask.w==0 or mask.h==0: return 7
+		let expected=as_u64(mask.w)*as_u64(mask.h)
+		if expected>limit: return 8
+		if bytes!=expected: return 9
+	return 0
+
+fn idp_dot(matrix, vertices: Slice[f32], at, row: u32) -> f32:
+	return matrix.at(row)*vertices.at(at)+matrix.at(row+4)*vertices.at(at+1)+matrix.at(row+8)*vertices.at(at+2)+matrix.at(row+12)
+
+fn idp_project(matrix, vertices: Slice[f32], i, width, height: u32) -> IdpScreen:
+	let v_idp_zero: f32=idp_zero
+	let v_idp_half: f32=idp_half
+	let v_idp_one: f32=idp_one
+	let at=i*5
+	let w=idp_dot(matrix:, vertices:, at:, row: 3)
+	var p=IdpScreen(x: v_idp_zero, y: v_idp_zero, z: v_idp_zero, inv: v_idp_zero, u: vertices.at(at+3), v: vertices.at(at+4))
+	if w<=v_idp_zero: return p
+	p.inv=v_idp_one/w
+	p.x=(idp_dot(matrix:, vertices:, at:, row: 0)*p.inv*v_idp_half+v_idp_half)*idp_float(width)
+	p.y=(v_idp_half-idp_dot(matrix:, vertices:, at:, row: 1)*p.inv*v_idp_half)*idp_float(height)
+	p.z=idp_dot(matrix:, vertices:, at:, row: 2)*p.inv
+	if not idp_finite(p.x) or not idp_finite(p.y) or not idp_finite(p.z) or not idp_finite(p.inv): p.inv=v_idp_zero
+	return p
+
+fn idp_cross(a, b: IdpScreen, x, y: f32) -> f32:
+	return (b.x-a.x)*(y-a.y)-(b.y-a.y)*(x-a.x)
+
+fn idp_extreme(a, b, c: f32, upper: bool, limit: u32) -> u32:
+	var v=a
+	if (b>v)==upper: v=b
+	if (c>v)==upper: v=c
+	return idp_edge(x: v, limit:, ceil: upper)
+
+fn idp_texel(x: f32, limit: u32) -> u32:
+	let i=idp_edge(x: x*idp_float(limit), limit:, ceil: false)
+	if i>=limit: return limit-1
+	return i
+
+const idp_epsilon: f32=0.000000000001
+fn idp_triangle(a, b, c: IdpScreen, width, height, pixel: u32, mask: IdpMask, alpha: Slice[u8], edit depth: Slice[f32], edit rgba: Slice[u8]) -> bool:
+	let v_idp_zero: f32=idp_zero
+	let v_idp_half: f32=idp_half
+	let v_idp_one: f32=idp_one
+	let v_idp_epsilon: f32=idp_epsilon
+	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero: return false
+	var area=idp_cross(a:, b:, x: c.x, y: c.y)
+	if not idp_finite(area): return false
+	var sign=v_idp_one
+	if area<v_idp_zero:
+		sign= -v_idp_one
+		area= -area
+	if area<v_idp_epsilon: return false
+	let inv=v_idp_one/area
+	let x0=idp_extreme(a: a.x, b: b.x, c: c.x, upper: false, limit: width)
+	let x1=idp_extreme(a: a.x, b: b.x, c: c.x, upper: true, limit: width)
+	let y0=idp_extreme(a: a.y, b: b.y, c: c.y, upper: false, limit: height)
+	let y1=idp_extreme(a: a.y, b: b.y, c: c.y, upper: true, limit: height)
+	for y in y0..<y1:
+		for x in x0..<x1:
+			let cx=idp_float(x)+v_idp_half
+			let cy=idp_float(y)+v_idp_half
+			let e0=idp_cross(a: b, b: c, x: cx, y: cy)*sign
+			let e1=idp_cross(a: c, b: a, x: cx, y: cy)*sign
+			let e2=idp_cross(a:, b:, x: cx, y: cy)*sign
+			if e0<v_idp_zero or e1<v_idp_zero or e2<v_idp_zero: continue
+			let wa=e0*inv
+			let wb=e1*inv
+			let wc=e2*inv
+			let z=wa*a.z+wb*b.z+wc*c.z
+			let at=y*width+x
+			if not (z>=depth.at(at) and z<=v_idp_one): continue
+			if mask.cutoff!=0:
+				let d=wa*a.inv+wb*b.inv+wc*c.inv
+				let u=(wa*a.u*a.inv+wb*b.u*b.inv+wc*c.u*c.inv)/d
+				let v=(wa*a.v*a.inv+wb*b.v*b.inv+wc*c.v*c.inv)/d
+				let tx=idp_texel(x: u, limit: mask.w)
+				let ty=idp_texel(x: v, limit: mask.h)
+				if as_u32(alpha.at(ty*mask.w+tx))<mask.cutoff: continue
+			depth[at]=z
+			for channel in 0..<4:
+				rgba[at*4+channel]=as_u8((pixel>>(channel*8))&255)
+	return true
+
+// The caller lends the same depth plane across draws. Equality overwrites.
+@export_abi
+pub fn idp_rasterize_geometry_id(width, height, id: u32, vertices, matrix: Slice[f32], indices: Slice[u32], mask: IdpMask, alpha: Slice[u8], edit depth: Slice[f32], edit rgba: Slice[u8]) -> u32:
+	let pixel=as_u32(idp_encode_id(id))
+	let n=indices.len/3
+	var drawn: u32=0
+	for i in 0..<n:
+		let a=idp_project(matrix:, vertices:, i: indices.at(i*3), width:, height:)
+		let b=idp_project(matrix:, vertices:, i: indices.at(i*3+1), width:, height:)
+		let c=idp_project(matrix:, vertices:, i: indices.at(i*3+2), width:, height:)
+		if idp_triangle(a:, b:, c:, width:, height:, pixel:, mask:, alpha:, edit depth:, edit rgba:): drawn+=1
+	return drawn

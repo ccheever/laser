@@ -1,0 +1,49 @@
+"""Swap only group A in a disposable workspace. Leave all test modules intact."""
+import os
+import re
+import subprocess
+from pathlib import Path
+
+
+def bindings(work, run, stage):
+    rlib = work/"libfh_k.rlib"
+    run(stage, "rustc", "--edition=2021", "-O", "--crate-name", "fh_k", "--crate-type=rlib",
+        "host.rs", "-Lnative=.", "-lstatic=fh", "-o", rlib)
+    return ["--extern", "fh_k="+str(rlib), "-Ldependency="+str(work)]
+
+
+def prepare(work, workspace, run):
+    root = work/"integration"
+    crate = workspace(root)
+    extern = bindings(work, run, "rung3")
+    run("rung3", "rustc", "--edition=2021", "-O", *extern,
+        Path("oracle/adapter/constants.rs").resolve(), "-o", work/"constants")
+    unit, *constants = run("rung3", work/"constants").splitlines()
+    (crate/"src/pool.rs").write_text(unit+"\n")
+    debt = crate/"src/debt.rs"
+    reference = debt.read_text()
+    request = reference[reference.index("pub(crate) struct Request"):reference.index("impl Request")]
+    state = reference[reference.index("#[derive(Default)]"):reference.index("impl Service")]
+    assert "fn " not in request + state
+    debt.write_text("\n".join(constants+[request, state, Path("oracle/adapter/debt.rs").read_text()]))
+    os.environ["RUSTFLAGS"] = os.environ["RUSTDOCFLAGS"] = " ".join(extern)
+    return root
+
+
+def suite(work, root, dependent, run, info, hourly=False):
+    package = "exact-store-sqlite" if dependent else "exact-store-file-host"
+    key = "hourly_service" if hourly else package
+    args = ["cargo", "test", "--offline", "--locked", "--release", "--no-fail-fast", "-p", package]
+    if hourly:
+        args += ["--lib", "service_tests::", "--", "--ignored"]
+    text = run("rung3", *args, cwd=root)
+    (work/(key+".log")).write_text(text)
+    results = re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;', text)
+    assert results and all(failed=="0" for _,failed,_ in results)
+    if dependent:
+        assert "seeded_interrupted_open_discards_staging_file ... ok" in text
+    if hourly:
+        assert "a_commit_call_pays_only_for_itself_at_24_000_mixed_rows ... ok" in text
+    info[key] = dict(passed=sum(int(p) for p,_,_ in results), ignored=sum(int(i) for _,_,i in results))
+    print(key, info[key], flush=True)
+    info["passed"] += info[key]["passed"]

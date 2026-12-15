@@ -40,7 +40,11 @@ impl LockTable {
             .unwrap()
             {
                 0 => break,
-                5 => return Err("EBUSY: the lock is held by another".into()),
+                5 => {
+                    let mut buf = [0; 64];
+                    let n = efs_busy(&mut buf).unwrap();
+                    return Err(String::from_utf8(buf[..n as usize].to_vec()).unwrap());
+                }
                 9 => return Err(e.to_string()),
                 ms => std::thread::sleep(Duration::from_millis(ms as u64)),
             }
