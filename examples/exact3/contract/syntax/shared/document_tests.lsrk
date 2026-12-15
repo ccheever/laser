@@ -1,4 +1,4 @@
-from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsExprView, cs_ast_open, cs_ast_release, cs_ast_field, cs_ast_span, cs_ast_text, cs_ast_stage, cs_ast_cancel, cs_ast_commit, cs_expr_read, cs_expr_children, cs_ast_spelling, CsAttrView, cs_ast_child, cs_attr_read, cs_attr_at
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsExprView, cs_ast_open, cs_ast_release, cs_ast_field, cs_ast_span, cs_ast_text, cs_ast_stage, cs_ast_cancel, cs_ast_commit, cs_expr_read, cs_expr_children, cs_ast_spelling, CsAttrView, cs_ast_child, cs_attr_read, cs_attr_at, CsFileVisit, CsVisitStep, CsFileView, cs_file_finish, cs_file_publish, cs_file_read, cs_file_error, cs_file_declaration, cs_function_body, cs_component_view, cs_visit_begin, cs_visit_next, cs_file_expressions, cs_file_attributes, cs_file_statements
 
 @export_abi
 pub fn cs_probe_expr(generation: u32) -> u32:

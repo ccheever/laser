@@ -405,7 +405,10 @@ pub fn cs_ast_child(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit lin
   for i in 0..<n:
     let edge=links.at(row.first+i)
     if edge.field>field: break
-    if edge.field==field and edge.index==index: return edge.child
+    if edge.field==field and edge.index==index:
+      let origin=entries.at(node)
+      if edge.child==row.site and origin.site!=CS_DOC_NONE: return origin.site
+      return edge.child
   return CS_DOC_NONE
 
 pub fn cs_attr_read(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], node: u32) -> CsAttrView:
@@ -435,3 +438,193 @@ pub fn cs_attr_at(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links
     if seen==index: return edge.child
     seen+=1
   return CS_DOC_NONE
+
+pub record CsFileView:
+  root: u32
+  functions: u32
+  components: u32
+  members: u32
+  errors: u32
+
+pub record CsFileVisit:
+  generation: u32
+  revision: u32
+  depth: u32
+  failed: u32
+
+pub record CsVisitStep:
+  node: u32
+  next: u32
+
+// Attach a complete File or an error-only parse result. Preserve the
+// input order at equal positions. File AST rows and diagnostics refer
+// to the same live span and text pools.
+pub fn cs_file_publish(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], root: u32, diagnostics: Slice[u32]) -> bool:
+  if lease.generation==0 or lease.rows>entries.len or cells.len<lease.cells: return false
+  if lease.root!=CS_DOC_NONE or lease.errors!=0: return false
+  if root!=CS_DOC_NONE:
+    if root>=lease.rows: return false
+    let row=entries.at(root)
+    if row.kind!=20: return false
+  else if diagnostics.len==0:
+    return false
+  let first=links.len
+  for i in 0..<diagnostics.len:
+    let id=diagnostics[i]
+    if id>=lease.rows: return false
+    let item=entries.at(id)
+    if item.kind!=145: return false
+    let at=cs_ast_span(lease:, edit entries:, cells:, node: id)
+    let added=CsAstEdge(field: CS_DOC_NONE, index: i, child: id)
+    if not links.push(added): return false
+    var j=i
+    while j>0:
+      let prev=links.at(first+(j-1))
+      let before=cs_ast_span(lease:, edit entries:, cells:, node: prev.child)
+      if before.line<at.line or (before.line==at.line and before.col<=at.col): break
+      links[first+j]=prev
+      j-=1
+    links[first+j]=added
+  lease.first_error=first
+  lease.errors=diagnostics.len
+  lease.root=root
+  return true
+
+pub fn cs_file_error(lease: CsAstLease, edit links: Arena[CsAstEdge], index: u32) -> u32:
+  if lease.generation==0 or index>=lease.errors or lease.first_error>links.len or index>=links.len-lease.first_error: return CS_DOC_NONE
+  let edge=links.at(lease.first_error+index)
+  return edge.child
+
+pub fn cs_file_read(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge]) -> CsFileView:
+  var view=CsFileView(root: CS_DOC_NONE, functions: 0, components: 0, members: CS_DOC_NONE, errors: lease.errors)
+  let id=cs_ast_resolve(lease:, edit entries:, node: lease.root)
+  if id==CS_DOC_NONE: return view
+  let row=entries.at(id)
+  if row.kind!=20 or row.first>links.len or row.count>links.len-row.first: return view
+  view.root=lease.root
+  let n=row.count
+  for i in 0..<n:
+    let edge=links.at(row.first+i)
+    if edge.field==20: view.functions=view.functions+1
+    if edge.field==26: view.components=view.components+1
+    if edge.field==27: view.members=edge.child
+  return view
+
+pub fn cs_file_declaration(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], field, index: u32) -> u32:
+  return cs_ast_child(lease:, edit entries:, edit links:, node: lease.root, field:, index:)
+
+pub fn cs_function_body(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], node: u32) -> u32:
+  if node>=lease.rows or node>=entries.len: return CS_DOC_NONE
+  let row=entries.at(node)
+  if row.kind!=24: return CS_DOC_NONE
+  return cs_ast_child(lease:, edit entries:, edit links:, node:, field: 3, index: 0)
+
+pub fn cs_component_view(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], node, index: u32) -> u32:
+  if node>=lease.rows or node>=entries.len: return CS_DOC_NONE
+  let row=entries.at(node)
+  if row.kind!=39: return CS_DOC_NONE
+  return cs_ast_child(lease:, edit entries:, edit links:, node:, field: 16, index:)
+
+pub fn cs_visit_begin(lease: CsAstLease, edit frames: Arena[CsVisitStep], node: u32) -> CsFileVisit:
+  var visit=CsFileVisit(generation: lease.generation, revision: lease.revision, depth: 0, failed: 1)
+  if lease.generation==0 or node>=lease.rows: return visit
+  let first=CsVisitStep(node:, next: 0)
+  if frames.len==0:
+    if not frames.push(first): return visit
+  else:
+    frames[0]=first
+  visit.failed=0
+  visit.depth=1
+  return visit
+
+// Preorder, once per use. A commit invalidates an in-flight visitor.
+// End and failure both return NONE. Distinguish them by visit.failed.
+pub fn cs_visit_next(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit frames: Arena[CsVisitStep], edit visit: CsFileVisit) -> u32:
+  if visit.failed!=0: return CS_DOC_NONE
+  visit.failed=1
+  if lease.generation==0 or visit.generation!=lease.generation or visit.revision!=lease.revision: return CS_DOC_NONE
+  if visit.depth>frames.len: return CS_DOC_NONE
+  while visit.depth>0:
+    let at=visit.depth-1
+    var frame=frames.at(at)
+    let id=cs_ast_resolve(lease:, edit entries:, node: frame.node)
+    if id==CS_DOC_NONE: return CS_DOC_NONE
+    let row=entries.at(id)
+    if row.first>links.len or row.count>links.len-row.first: return CS_DOC_NONE
+    if frame.next==0:
+      frame.next=1
+      frames[at]=frame
+      visit.failed=0
+      return frame.node
+    if frame.next>row.count:
+      visit.depth=at
+      continue
+    let edge=links.at(row.first+(frame.next-1))
+    frame.next=frame.next+1
+    frames[at]=frame
+    if visit.depth>=lease.rows: return CS_DOC_NONE
+    let origin=entries.at(frame.node)
+    var target=edge.child
+    if target==row.site and origin.site!=CS_DOC_NONE: target=origin.site
+    let child=CsVisitStep(node: target, next: 0)
+    if visit.depth==frames.len:
+      if not frames.push(child): return CS_DOC_NONE
+    else:
+      frames[visit.depth]=child
+    visit.depth=visit.depth+1
+  visit.failed=0
+  return CS_DOC_NONE
+
+fn cs_doc_expr(kind: u32) -> bool:
+  return kind==58
+
+fn cs_doc_attr(kind: u32) -> bool:
+  return kind==55
+
+fn cs_doc_stmt(kind: u32) -> bool:
+  return kind==51
+
+fn cs_doc_visit(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit ids: Slice[u32], accept: fn(u32) -> bool) -> u32:
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var visit=cs_visit_begin(lease:, edit frames:, node: lease.root)
+  var n: u32=0
+  while true:
+    let id=cs_visit_next(lease:, edit entries:, edit links:, edit frames:, edit visit:)
+    if id==CS_DOC_NONE: break
+    let row=entries.at(id)
+    if accept(row.kind):
+      if n>=ids.len: return CS_DOC_NONE
+      ids[n]=id
+      n+=1
+  if visit.failed!=0: return CS_DOC_NONE
+  return n
+
+pub fn cs_file_expressions(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit ids: Slice[u32]) -> u32:
+  return cs_doc_visit(lease:, edit entries:, edit links:, edit ids:, accept: cs_doc_expr)
+
+pub fn cs_file_attributes(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit ids: Slice[u32]) -> u32:
+  return cs_doc_visit(lease:, edit entries:, edit links:, edit ids:, accept: cs_doc_attr)
+
+pub fn cs_file_statements(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit ids: Slice[u32]) -> u32:
+  return cs_doc_visit(lease:, edit entries:, edit links:, edit ids:, accept: cs_doc_stmt)
+
+// Close a parser's declaration streams into a complete type-20 row.
+// Supply the 29 cells in CsFile order. The row and cell loans include
+// exactly one spare header and payload. The caller publishes neither
+// spare prefix on failure. Error-only results use cs_file_publish.
+pub fn cs_file_finish(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], fields: Slice[u64], diagnostics: Slice[u32]) -> bool:
+  if lease.generation==0 or lease.root!=CS_DOC_NONE or lease.errors!=0: return false
+  if fields.len!=29 or rows.len<4 or cells.len<29: return false
+  if rows.len%4!=0 or rows.len/4-1!=lease.rows or cells.len-29!=lease.cells: return false
+  let root=lease.rows
+  let base=lease.cells
+  var next=lease
+  rows[4*root]=20
+  rows[4*root+1]=0
+  rows[4*root+2]=base
+  rows[4*root+3]=base+29
+  for i in 0..<29: cells[base+i]=fields[i]
+  if not cs_ast_extend(edit lease: next, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:): return false
+  if not cs_file_publish(edit lease: next, edit entries:, edit links:, cells:, root:, diagnostics:): return false
+  lease=next
+  return true

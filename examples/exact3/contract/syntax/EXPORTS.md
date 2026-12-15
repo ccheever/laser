@@ -130,3 +130,38 @@ append a new type-55 row and stage its ID against the old attribute
 ID, then commit. To change only the value of an expression shared
 by several attributes, stage against its expression ID instead.
 cs_ast_child looks up a child at a particular field and list index.
+
+## File projections for contract/lower
+
+Vendor **shared/document.lsrk**. Call cs_file_publish on the lease
+with a type-20 root and the diagnostic IDs, or construct that root
+with cs_file_finish. cs_file_read returns CsFileView with root,
+function and component counts, optional members ID and error count.
+cs_file_declaration selects a record by field and zero-based ordinal.
+Use index zero for a single record. Fields follow CsFile in shared.lsrk.
+
+| Number | Fields in order |
+| --- | --- |
+| 0–4 | names, routes, uses, fonts, sounds |
+| 5–9 | shapes, enums, styles, decorations, decoration_scopes |
+| 10–14 | atoms, atom_scopes, keyframes, timelines, color_profiles |
+| 15–19 | theme, design, package_designs, library, library_packages |
+| 20–24 | fns, sources, modules, tests, properties |
+| 25–28 | launch, components, members, deferred |
+
+For non-record data such as library strings read the range with
+cs_ast_field. cs_function_body selects the expression of a type-24
+function. cs_component_view selects a view node of a type-39
+component. cs_ast_child and cs_ast_span keep the original mandatory
+site across committed replacements. cs_ast_field always returns the
+raw cell of the resolved body.
+
+Start cs_visit_begin at any row with a dedicated Arena[CsVisitStep].
+Drive the returned CsFileVisit with cs_visit_next. It yields the
+original ID in preorder once per use, including record wrappers and
+spans. Inspect entries.at(id).kind and resolve the body for its tag.
+At 0xffffffff, failed must be zero for normal exhaustion. A commit
+invalidates a pending walk. Restart with the new revision. The named
+operations cs_file_expressions, cs_file_attributes and cs_file_statements
+collect matching IDs into a caller loan. On 0xffffffff discard the
+output. Stage edits by ID and commit on the same lease.

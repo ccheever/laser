@@ -13,3 +13,8 @@ for(const written of [0,1,2,0xffffffff]) {
   assert.equal(new Uint32Array(api.memory.buffer,ptr,1)[0],42)
 }
 console.log("4 Wasm attribute leases matched")
+for(const mode of [0,1,2,3,4,5]) {
+  assert.equal(api.laser_cs_probe_file(mode,ptr),0)
+  assert.equal(new Uint32Array(api.memory.buffer,ptr,1)[0],42)
+}
+console.log("6 Wasm file leases matched")
