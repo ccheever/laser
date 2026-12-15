@@ -648,3 +648,14 @@ portable argument array in the harvest script. Linux paired checksums
 and the heap totals were unchanged. The Darwin path uses the system
 profiler through xcrun when necessary and skips the GNU linker heap
 probe. I have only exercised the Linux path.
+
+## Integrated index profile
+
+The first combined run with the keyed index adapter at 34d412c92 passed
+233 core tests and 17 SDUI host tests. Generated C recorded 590 root
+opens, 5,135 snapshots, 5,725 releases, 25,954 lookups, 37,248 inserts,
+47,216 edits or erases and 13,450 completed loans in core. The forced
+collision control read the first entry twice. The SDUI suite hit the
+table counter publisher 40,676 times and made no index calls. This
+validates use in core while leaving the codec file partial. The
+standalone counter probe is separate from the Cargo profiles.

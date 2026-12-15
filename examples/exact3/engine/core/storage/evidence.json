@@ -323,9 +323,9 @@
   "full_inputs": "native emitted bindings",
   "three_arm_inputs": [
     "pool",
-    "pool",
     "retention",
     "short_directory",
+    "directory",
     "short_ordered",
     "cost",
     "wire",
@@ -333,11 +333,11 @@
     "table"
   ],
   "lean": {
-    "lean_total_sites": 1234,
-    "lean_approved_sites": 720
+    "lean_total_sites": 1235,
+    "lean_approved_sites": 721
   },
   "tests": {
-    "passed": 29,
+    "passed": 30,
     "failed": 0,
     "arms": [
       "native-o3",
