@@ -9,3 +9,13 @@ after the lock is released. See README.md for the ownership table.
 ## For the lead
 
 No change requested to types.lsrk.
+
+## Joined build
+
+The implementation, check and evidence are now present. The first
+provider is vendor/base/text.lsrk, byte-identical to 006. From the
+carriers directory, call runpy.run_path("oracle/render.py")["replay"]()
+to append the three-arm tests to the joined program. Use
+--pilot-fuel 200000000 for the two repeated-answer streams. The
+test-only unmatched-answer fault used by the Rust adapter is in
+oracle/seed_hook.lsrk and stays out of the product sources.

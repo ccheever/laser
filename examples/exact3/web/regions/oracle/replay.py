@@ -133,6 +133,36 @@ def replay(rows):
                 arrays+=array(key,words)
             call=f'web_regions_scalar(store: {b(store)}, urls: slots.as_slice().take(0), slots: slots.as_slice(), bindings: bindings.as_slice(), actions: actions.as_slice(), prelude: b"", href: b"", literal: true, staged: true, presses: false, DST)'
             yield strings(name,call,script[script.rindex("let coldAddress;"):]).replace('\tvar dst:',arrays+'\tvar dst:')
+        elif kind=="cache":
+            regions,keys,route,guards,site,*other=args
+            if not regions: continue
+            code=f"pub fn test_web_regions_{name}() -> bool:\n"
+            spans=[]
+            store=""
+            tags=[]
+            for j,(parent,arm,when,direct,indirect,quiet,unmatched) in enumerate(regions):
+                word=direct or ""
+                spans.extend([parent,arm,len(store.encode()),len(word.encode())])
+                store+=word
+                tag=(4 if quiet else 1) if direct is not None else (0 if indirect==None else 2+int(indirect))
+                tags.append(tag)
+                call=f'web_regions_guard_step(is_when: {boolean(when)}, direct: {int(direct!=None)}, indirect: {0 if indirect==None else 1+int(indirect)}, quiet: {boolean(quiet)})'
+                code+=f'\tif {call}!={tag}: return false\n'
+                code+=f'\tif web_regions_unmatched(sparse: {boolean(4294967295 in keys)}, explicit: {boolean(j in keys)}, indexed: web_regions_guard_test(tags: {raw_bytes(tags)}, id: {j}, request: 0))!={boolean(unmatched)}: return false\n'
+            code+=array("rows",spans)+array("keys",keys or [0])
+            code+=f'\tvar dst: FixedArray[u32,{len(regions)+1}]=fixed_new()\n'
+            code+=f'\tlet tags={raw_bytes(tags)}\n'
+            code+=f'\tlet g=web_regions_guards(kinds: tags, edit dst: dst.as_mut_slice())\n'
+            code+=f'\tif g!={len(guards)}: return false\n'
+            for j,x in enumerate(guards): code+=f'\tif dst[{j}]!={x}: return false\n'
+            if keys:
+                code+=f'\tlet n=web_regions_requests(tags:, store: {b(store)}, rows: rows.as_slice(), known: {boolean(route!=None)}, name: {b(route or "")}, edit dst: dst.as_mut_slice())\n'
+                code+=f'\tif n!={len(keys)}: return false\n'
+                for j,x in enumerate(keys): code+=f'\tif dst[{j}]!={x}: return false\n'
+            code+=f'\tlet m=web_regions_site(tags:, store: {b(store)}, rows: rows.as_slice(), keys: keys.as_slice().take({len(keys)}), parent: 0, arm: 0, scan: false, edit dst: dst.as_mut_slice())\n'
+            code+=f'\tif m!={-2 if site==None else len(site)}: return false\n'
+            for j,x in enumerate(site or []): code+=f'\tif dst[{j}]!={x}: return false\n'
+            yield code+'\treturn true\n'
         elif kind=="module":
             path,raw,loader,want=args
             yield strings(name,f'web_regions_module(url: b"prelude;", continuation: {b(path)}, integrity: {b(raw)}, loader: {b(loader or "")}, has_loader: {boolean(loader is not None)}, DST)',want)

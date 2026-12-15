@@ -264,6 +264,23 @@ def adapted_session(work, dest, env, records):
         if json.loads(merged) != [(key<<32)|by_key[key] for key in sorted(by_key)]:
             raise RuntimeError(f"resource demand order differs for {keys} {tags}")
     item.update(callbacks=dict(Counter(kind for kind,_ in accesses)), demand_batches=len(demands))
+    sources = {r[4]: r[6] for r in (line.split("\t") for line in expected.splitlines()) if r[1]=="83"}
+    slot_reads = re.findall(r"^K slot (\d+) (\d+)$", log, re.M)
+    if len(sources) != 32 or not slot_reads or any(sources[b] != v for b,v in slot_reads):
+        raise RuntimeError(f"source mismatch {Counter(slot_reads)}")
+    alias_vectors = {tuple(map(int,r[4].split(","))): r[6] for r in
+                     (line.split("\t") for line in expected.splitlines()) if r[1]=="84"}
+    alias_reads = re.findall(r"^K alias (\d+) (\d+) (\d) (\d) (\d+)$", log, re.M)
+    if not alias_reads or len(alias_vectors) != 96:
+        raise RuntimeError(f"missing mounted alias decisions {len(alias_reads)}")
+    for id, deriving, kind, linked, result in alias_reads:
+        # Only the relative order of these two indices matters.
+        i, d = int(id), int(deriving)
+        relative = 1 + (i > d) - (i < d)
+        if alias_vectors[relative, 1, int(kind), int(linked)] != result:
+            raise RuntimeError(f"alias decision mismatch {id} {deriving} {kind} {linked} {result}")
+    item.update(slot_sources=dict(Counter(v for b,v in slot_reads)),
+                alias_sources=dict(Counter(v for *_,v in alias_reads)))
     guards = {tuple(r[4].split(",")): r[6] for r in
               (line.split("\t") for line in expected.splitlines()) if r[1] == "79"}
     observed = re.findall(r"^K guard (\d) (\d) (\d) (\d) (\d) (\d+)$", log, re.M)

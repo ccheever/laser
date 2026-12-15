@@ -79,9 +79,19 @@ syntax (−2) or a type mismatch (−3). The oracle runs the pinned build
 script executable in a private directory with the same input. It
 compares both platform tables and semantic errors byte for byte.
 
-This is a partial build port. Cargo still generates the actual shipping
-table. Git revision discovery and Cargo environment and linker output
-remain in Rust. Syntax and type failures do not yet reproduce the
+The experimental Cargo overlay links a separate host executable to K.
+xcli_metadata issues each Git and file query in order. The host keeps a
+fresh completion log per invocation. It performs the requested read,
+returns the status and bytes, and prints completed directives once. It
+also supplies the table bytes and persists the completed source. The
+overlay replaces the entire original build script. Shipping Rust stays
+unchanged. This remains a partial build port. Syntax and type failures do not yet reproduce the
 original source excerpts. Rust debug string escapes can differ for
 control and nonprinting characters in synthetic rows. The frozen table
 uses only the shared forms.
+
+The diagnostic table in the 0b618a2e6 snapshot includes DG_ROWS.
+The linked diagnostic reader now consumes that precomputed table
+at runtime. The 13-word TOML events still feed the operation table
+generator. Keep the matching reader from diag/vendor/toml. The 16-word
+layout in the separate base snapshot uses different field offsets.

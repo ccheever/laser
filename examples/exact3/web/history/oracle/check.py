@@ -14,9 +14,9 @@ def clean(s):
             s = s.replace(env[k], '$'+k)
     return s
 
-def run(*cmd, reject=False, **kw):
+def run(*cmd, reject=False, log=None, **kw):
     label = clean(shlex.join([str(c) for c in cmd]))
-    phase['commands'].append(label)
+    (phase if log is None else log)['commands'].append(label)
     p = subprocess.run(cmd, text=True, capture_output=True, **kw)
     if bool(p.returncode)!=reject:
         raise RuntimeError(label+'\n'+p.stdout[-1800:]+'\n'+p.stderr[-2000:])
@@ -51,7 +51,7 @@ def rust():
     ref=work/'reference.rs'
     ref.write_text(src[src.index('pub(crate) fn wrap_init'):src.index('/// Compact')])
     env.update(REFERENCE=str(ref),BINDINGS=str(work/'history.rs'))
-    if mode in ('check','generated'):
+    if mode in ('check','generated','differential'):
         from control import generated,control,shapes
         phase['generated']=generated(work,run)
         run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
@@ -78,7 +78,7 @@ def rust():
     path=Path('oracle/vectors.tsv')
     if mode in ('harvest','capture'): path.write_text(result)
     assert result==path.read_text(),'Rust drift'
-    if mode in ('check','generated'): phase['settings_shape']=shapes(work,run)
+    if mode in ('check','generated','differential'): phase['settings_shape']=shapes(work,run)
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
@@ -155,33 +155,83 @@ if __name__=='__main__' and mode=='seeds':
     path.write_text(json.dumps(saved,indent=2)+'\n')
     sys.exit(0)
 
+def whole(source):
+    # Separate scratch source trees and Cargo targets for the two full
+    # integrations. Keep all results, even when the unmodified suite fails.
+    from concurrent.futures import ThreadPoolExecutor
+    from functools import partial
+    from audit import audit,report
+    from stock import stock
+    from adapter.link import integrate
+    from compare import difference
+    linked=evidence['rung3']=dict(commands=[])
+    failed={}
+    def save():
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    def attempt(key,action):
+        try:
+            return action()
+        except Exception as e:
+            failed[key]=clean(str(e))
+            print(key,failed[key][-1200:],flush=True)
+        finally:
+            save()
+    def sample():
+        audit([])
+        return report()
+    def compare():
+        reference=json.loads(Path('stock.json').read_text())
+        assert reference['pin']==evidence['rust_pin']
+        assert reference['rustc']==linked['rustc']
+        return difference(reference,linked)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        sampling=pool.submit(sample)
+        control=pool.submit(stock)
+        attempt('reference',rust)
+        trial=pool.submit(integrate,work,Path(env['RUST_TREE']),partial(run,log=linked),linked,clean)
+        def combined():
+            run(sys.executable,'-B','oracle/check.py','join')
+            return json.loads(Path('join.json').read_text())
+        evidence['joined']=attempt('join',combined)
+        attempt('replay',lambda:replay(source))
+        phase['kmutate']=attempt('audit',sampling.result)
+        if attempt('control',control.result):
+            failed['stock']='stock test failures in stock.json'
+        evidence['control']='stock.json'
+        attempt('linked',trial.result)
+        if 'exact-web-routes-check' in linked:
+            evidence['comparison']=attempt('comparison',compare)
+    if failed:
+        evidence['failed_stages']=failed
+        raise RuntimeError('failed stages: '+', '.join(failed))
+
 if __name__=='__main__':
     try:
         source=stage()
         phase=evidence['rung2']=dict(commands=[])
-        if mode not in ('replay','linked','focused'): rust()
-        if mode not in ('bench','linked','focused','generated'): replay(source)
-        if mode=='check':
+        if mode=='check': whole(source)
+        elif mode=='differential':
             from audit import audit,report
-            audit([])
-            phase['kmutate']=report()
-            evidence['joined']=join()
-            from stock import stock
-            stock()
-            evidence['control']='stock.json'
-        if mode in ('linked','focused','check'):
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                sampling=pool.submit(audit,[])
+                rust()
+                replay(source)
+                sampling.result()
+                phase['kmutate']=report()
+        elif mode in ('linked','focused'):
             from adapter.link import integrate
             phase=evidence['rung3']=dict(commands=[])
-            try:
-                integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
-            finally:
-                if mode=='check' and 'exact-web-routes-check' in phase:
-                    from compare import difference
-                    evidence['comparison']=difference(json.loads(Path('stock.json').read_text()),phase)
+            integrate(work,Path(env['RUST_TREE']),run,phase,clean,mode=='focused')
+        else:
+            if mode!='replay': rust()
+            if mode not in ('bench','generated'): replay(source)
     except Exception as e:
         evidence['failure']=clean(str(e))
         raise
     finally:
+        if mode=='differential':
+            Path('differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
         if mode in ('check','harvest','capture'):
             Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
         if mode in ('linked','focused','check') and 'rung3' in evidence:

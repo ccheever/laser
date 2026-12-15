@@ -128,7 +128,8 @@ table. The adapter has no raw-layout casts and never reads struct
 padding. This replaces the need for the engine to intern comparable
 row tuples before calling fields. The bulk implementation has linear
 lookup and can be quadratic across a large merge. The overlay passes
-at most one current candidate per incoming key, with two transient
+a whole table through on transfer into an empty destination. For a
+nonempty destination it passes one candidate per key, with two transient
 payload handles. Rust supplies a lower bound and writes the selected
 payload back to the typed table. The same lower-bound loan lets K
 reject a nonmatching successor on an erase. These are logarithmic
