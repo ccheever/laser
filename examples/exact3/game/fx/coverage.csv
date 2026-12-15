@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/fx/examples/reading.rs,21,example,untouched,0,,
 game/fx/examples/reading_wasm.rs,11,example,untouched,0,,
-game/fx/src/definition.rs,302,src,untouched,0,,
+game/fx/src/definition.rs,302,src,partial,2,definition.lsrk,fx_div only
 game/fx/src/effect.rs,751,src,untouched,0,,
 game/fx/src/frames.rs,92,src,untouched,0,,
 game/fx/src/history.rs,479,src,untouched,0,,
