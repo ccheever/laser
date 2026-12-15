@@ -182,3 +182,107 @@ animation_parse	quote	if motion_anim_ident(name): return num_bytes	if true: retu
 animation_parse	abscissa	x: curves[at+8+2*j]*100.0	x: curves[at+8+2*j]*10.0
 animation_parse	separator	if at>0: p=num_bytes(edit dst:, pos: p, s: b", ")	if at>0: p=num_bytes(edit dst:, pos: p, s: b",")
 animation_parse	diagnostic	b"` has a third time: an animation takes a duration, then a delay"	b"timing"
+engine_slots	identity	if id.value==0.0: return MOTION_SLOTS_ZERO	if id.value==0.0: return MOTION_SLOTS_ONE
+engine_slots	signed_zero	f64_to_bits(id.value)==f64_to_bits(target.x)	id.value==target.x
+engine_slots	space	if live or target.oklab: return false	if live: return false
+engine_slots	live	if live or target.oklab: return false	if target.oklab: return false
+engine_slots	held	meta[2]+=1	meta[2]+=2
+engine_slots	entries	meta[1]=n+1	meta[1]=n
+engine_slots	compact	if not motion_engine_slots_implied(p:, target:, live:): return false	if true: return false
+engine_slots	remove_node	mask=mask&(mask-1)	mask=0
+engine_slots	materialize	if kind<2: return prior	if kind<4: return prior
+engine_slots	remove	if held[2*a+1]==0:	if held[2*a+1]!=0:
+engine_slots	threshold	if capacity>512 and capacity>2*used	if capacity>=512 and capacity>2*used
+engine_slots	growth	if n<8: return 8	if n<8: return 7
+engine_links	default	return motion_engine_linked(MOTION_ENGINE_LINKS_ALL)	return motion_engine_linked(MOTION_ENGINE_LINKS_SETTLE)
+engine_links	dispatch	if mode==MOTION_ENGINE_LINKS_ALL: return 0	if mode==MOTION_ENGINE_LINKS_ALL: return 3
+engine_links	name	s: b"SETTLE"	s: b"STOP"
+engine_links	clock	if next<now: return MotionNumber	if next<=now: return MotionNumber
+engine_links	finite	if not motion_finite(next)	if next==0.0
+engine_links	shape	if not motion_value_fits(v:, p:): return 2	if false: return 2
+engine_links	velocity	if moving:	if false:
+engine_links	unchanged	v.oklab==prior.oklab and v.x==prior.x	v.x==prior.x
+engine_links	first	if not observed: return 4	if not observed: return 3
+engine	initial	MOTION_ENGINE_NEW: u32=4	MOTION_ENGINE_NEW: u32=0
+engine	identity	return running or owned or not motion_engine_same	return not motion_engine_same
+engine	dirty	MOTION_ENGINE_DIRTY: u32=512	MOTION_ENGINE_DIRTY: u32=0
+engine	validation	let status=motion_engine_check_value(p:, v: after)	let status=0
+engine	coverage	if same and covered: return 0	if same: return 0
+engine	environment	let delta=motion_value_sub(a: after, b: target)	let delta=motion_value_zero()
+engine	held	if (flags&4)!=0: return MOTION_ENGINE_TARGET|MOTION_ENGINE_UNPLAY	if (flags&4)!=0: return 0
+engine	retarget	var speed=sample.velocity	var speed=motion_value_zero()
+engine	shorten	progress*shortening+(1.0-shortening)	progress*0.5+(1.0-shortening)
+engine	delay	let starts=(flags&2688)==2560	let starts=false
+engine	cause	if (flags&192)==64	if (flags&192)==128
+engine	snap	return motion_engine_immediate(v:, edit dst:)|motion_engine_stop()|MOTION_ENGINE_COMPACT	return 0
+engine	settled	if (flags&29)!=1: return MOTION_ENGINE_OBSERVE	if (flags&29)!=1: return 0
+engine	end	if sample.done:	if not sample.done:
+engine	retire	MOTION_ENGINE_UNINDEX: u32=2048	MOTION_ENGINE_UNINDEX: u32=0
+engine	descriptor	return kind==MOTION_TRANSITION_SPRING	return false
+engine	spatial	p!=3 and p!=22	p!=22
+engine	quiescent	return not running and not animating and not clock_pending	return not animating and not clock_pending
+engine	rest	if (flags&2047)!=0: return false	if (flags&2047)==0: return false
+engine	base	if motion_property_is_color(p): return motion_result(0.0)	if motion_property_is_color(p): return motion_result(1.0)
+engine	settle	var last=ends[0]	var last=0.0
+engine	physical	timing==MOTION_TRANSITION_SPRING and motion_property_springs(p)	timing==MOTION_TRANSITION_SPRING
+engine_index	insertion	if insert==present: return place	if insert: return place
+engine_index	retention	if keep[i]!=0:	if keep[i]==0:
+engine_index	remove_node	if span.count!=0:	if false:
+engine_clock	period	direction==2 or direction==3	direction==2 and direction==3
+engine_clock	phase	return now-into	return now+into
+engine_clock	tolerance	period-into<0.000000001	period-into<0.0
+engine_clock	remainder	if elapsed<0.0 and x!=0.0	if elapsed>0.0 and x!=0.0
+engine_clock	lookup	order<0: return MotionSpan	order>0: return MotionSpan
+engine_clock	member	not bound and base_compare	not bound or base_compare
+engine_clock	forget	if not has: return 2	if not has: return 1
+engine_clock	queue	else if queued_whole: op=0	else if queued_whole: op=1
+engine_clock	origin	if bound or pending	if bound and pending
+engine_clock	busy	if new_play or pending	if new_play and pending
+engine_clock	join	if pending or (busy and exists)	if pending and (busy and exists)
+engine_clock	held	not picked or held or local>=end	not picked or held or local<end
+engine_clock	wait	if wait: return motion_result(now)	if wait: return motion_result(now+1.0)
+engine_clock	start	origin+motion_nonnegative	origin-motion_nonnegative
+engine_first_frame	sample	motion_frame_max(x: now, y: shown)	motion_frame_max(x: now, y: now)
+engine_first_frame	takeover	return 6	return 0
+engine_first_frame	finite	not motion_finite(at)	not motion_finite(now)
+engine_first_frame	frame	motion_frame_max(x: shown, y: frame)	motion_frame_max(x: shown, y: shown)
+engine_first_frame	start	start+(t-begin)	start-(t-begin)
+engine_first_frame	curve	if pending: return motion_no_number()	if not pending: return motion_no_number()
+engine_first_frame	exit	rows[3*i]+rows[3*i+1]	rows[3*i]-rows[3*i+1]
+engine_schedule	step	/duration*steps)+1.0	/duration*steps)+2.0
+engine_schedule	lowered	or lowered or held	or not lowered or held
+engine_schedule	track	start+local	start-local
+engine_schedule	earliest	if wakes.len==0	if wakes.len<=1
+engine_animate	hold	if held: return hold	if held: return start
+engine_animate	local	return now-start	return now+start
+engine_animate	end	return start+end+gap	return start-end+gap
+engine_animate	match	if used[i]==0	if used[i]!=0
+engine_animate	clock	if clock: return 1	if clock: return 0
+engine_animate	initial	if dark: dst[3]=1.0	if not dark: dst[3]=1.0
+engine_animate	pause	if paused: dst[2]=1.0	if paused: dst[2]=0.0
+engine_animate	restart	dst[0]=now-old[1]	dst[0]=now+old[1]
+engine_animate	resume	resumed=true	resumed=false
+engine_animate	live	let live=not held and local<=end	let live=held and local<=end
+engine_animate	forced	if forced: sampled=properties	if not forced: sampled=properties
+engine_animate	advance	if mode==0 and visible	if mode==0 and not visible
+engine_animate	priority	return count-step-1	return step
+engine_animate	lowered	if lowered: return 0x1fffffff	if lowered: return 0
+engine_animate	properties	mask=mask|(1<<slots[i])	mask=mask|(1<<i)
+engine_animate	sampling	return not forced and motion_engine_is_lowered	return forced and motion_engine_is_lowered
+engine_animate	override	if next: return 1	if next: return 0
+engine_animate	visibility	if culled!=visible	if culled==visible
+engine_animate	exit	return now+end	return now-end
+engine_animate	dark	return playing and not overridden	return playing or not overridden
+engine_animate	appearance	if present: return value	if not present: return value
+engine_animate	settle	if t>now: return motion_result(t)	if t>=now: return motion_result(t)
+engine_timeline	order	keys[n]=node	keys[n]=0
+engine_timeline	growth	tag: 4, index: motion_engine_slots_reserve	tag: 1, index: motion_engine_slots_reserve
+engine_timeline	release	keys[i-1]=keys[i]	keys[i-1]=0
+engine_timeline	axis	if horizontal: at=x	if not horizontal: at=x
+engine_timeline	step	if at<a: return motion_result(-1.0)	if at<a: return motion_result(1.0)
+engine_timeline	drag	return kind==0 and source==node	return kind==1 and source==node
+engine_timeline	scroll	if not motion_finite(x) or not motion_finite(y)	if not motion_finite(x) and not motion_finite(y)
+engine_timeline	missing	else if held: local=prior	else if held: local=0.0
+engine_timeline	seek	local=progress*end	local=progress+end
+engine_timeline	moved	var moved=not held	var moved=held
+engine_timeline	unbind	return motion_result(now-prior)	return motion_result(now+prior)
