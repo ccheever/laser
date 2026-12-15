@@ -1049,3 +1049,17 @@ pub fn test_pt_quote_short() -> bool:
 	if pt_quote(s: b"ab",edit dst: a.as_mut_slice().tail_mut(5))!=-1: return false
 	if pt_template(pattern: b"x$",msg: b"",a: 10,b: 0,edit dst: a.as_mut_slice().tail_mut(5))!=-1: return false
 	return pt_template(pattern: b"x$",msg: b"",a: 10,b: 0,edit dst: a.as_mut_slice().tail_mut(4))==3
+
+@export_abi
+pub fn test_pt_render_fields() -> bool:
+	var a: FixedArray[u8,17]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=PtWriter(p: 0,n: 0,ok: true)
+	if pt_fields(s: a.as_slice(),fmt: b"@",edit w:,edit dst: dst.as_mut_slice().tail_mut(49)): return false
+	if w.ok: return false
+	w.ok=true
+	if not pt_fields(s: a.as_slice(),fmt: b"@",edit w:,edit dst: dst.as_mut_slice().tail_mut(48)): return false
+	let n=pt_render(kind: 2,s: a.as_slice(),edit dst: dst.as_mut_slice())
+	if not pt_equal(a: dst.as_slice().take(n),b: b"\"entity:0:0\""): return false
+	let m=pt_render(kind: 4,s: a.as_slice().take(8),edit dst: dst.as_mut_slice())
+	return pt_equal(a: dst.as_slice().take(m),b: b"0")
