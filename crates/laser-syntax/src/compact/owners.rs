@@ -139,6 +139,9 @@ impl<'s> Owner<'s> {
                         ));
                     }
                 }
+                ["fn", _, "(", .., ")", "->", "Slice", "[", _, "]", ":"] => {
+                    return Err(error(row, "a borrowed slice cannot escape an owner method"));
+                }
                 _ if def.methods.is_empty() => {
                     let (session, t) = match t {
                         ["session", rest @ ..] => (true, rest),

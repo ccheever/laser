@@ -183,3 +183,87 @@ fn require_one_matching_zero_per_field() {
         }
     }
 }
+
+// @ref LLP 0043.015.004#controls — exercise the generated signed boundary,
+// including the caller's storage on the trap path.
+#[test]
+fn signed_words_are_borrowed_only_for_the_call() {
+    let source = r#"owner Ring:
+	n:i64=0
+	fn load(words:Slice[i64], edit dst:Slice[i64]) -> u32:
+		facets no_gc, fuel
+		if words.len==0 or dst.len==0: return 0
+		n=words[0]
+		dst[0]=n
+		return 1
+	fn same(a:Slice[i64],b:Slice[i64]) -> bool:
+		return a[0]==b[0]
+	fn write(edit dst:Slice[i64]) -> i64:
+		dst[0]=n
+		return dst[1]
+"#;
+    let bundle = bind(source).unwrap();
+    let (beam, owner) = host_owner(source, "Ring").unwrap();
+    let mut m = elaborate_source("ring", &beam);
+    verify_module(&mut m);
+    assert!(emit_paged_owner(&m, &owner, EmitOptions::default()).is_err());
+    let escaped = source.replace("-> u32:", "-> Slice[i64]:");
+    assert!(matches!(host_owner(&escaped,"Ring"),Err(e) if e.contains("cannot escape")));
+
+    let dir = std::env::temp_dir().join(format!("laser-words-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    for (args, code) in [
+        ("&words,&mut words", "E0502"),
+        ("&[0u64],&mut words", "E0308"),
+    ] {
+        let main = format!(
+            "fn check(s:&mut host::Session) {{ let mut words=[1i64]; let _=s.load(0,{args}); }}"
+        );
+        fs::write(dir.join("test.rs"), bundle.rust_ffi.clone() + &main).unwrap();
+        let out = Command::new("rustc")
+            .current_dir(&dir)
+            .args([
+                "--edition=2024",
+                "--crate-type=lib",
+                "--emit=metadata",
+                "test.rs",
+            ])
+            .output()
+            .unwrap();
+        let errors = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success() && errors.contains(code), "{errors}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+    run_binding(
+        bundle,
+        "signed-slices",
+        r#"
+use host::{Session,Error::*};
+unsafe extern "C" {fn allocation_attempts()->i32;}
+fn main() {
+    let mut s=Session::new(1).unwrap();
+    let mut dst=[123, 456, 789];
+    assert_eq!(s.load(0,&[9],&mut dst),Err(Closed));
+    s.create(0).unwrap();
+    let calls=unsafe{allocation_attempts()};
+    assert_eq!(s.load(0,&[],&mut dst),Ok(0));
+    assert_eq!(s.load(0,&[4],&mut []),Ok(0));
+    for x in [i64::MIN,i64::MAX,-7] {
+        let values=[3,x];
+        assert_eq!(s.same(0,&values,&values),Ok(true));
+        assert_eq!(s.load(0,&values[1..],&mut dst[1..]),Ok(1));
+        assert_eq!(dst,[123,x,789]);
+    }
+    assert_eq!(unsafe{allocation_attempts()},calls);
+    assert_eq!(s.write(0,&mut dst[2..]),Err(Trap));
+    assert_eq!(dst,[123,-7,-7]);
+    assert_eq!(s.load(0,&[9],&mut dst),Err(Trap));
+    s.restart();
+    s.create(0).unwrap();
+    assert_eq!(dst,[123,-7,-7]);
+    assert_eq!(s.write(0,&mut dst),Ok(-7));
+    assert_eq!(dst,[0,-7,-7]);
+}
+"#,
+    );
+}

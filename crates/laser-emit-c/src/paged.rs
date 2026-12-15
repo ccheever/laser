@@ -25,7 +25,7 @@ fn borrow(f: &IrFunction, id: LocalId, write: bool) -> Option<ScalarTy> {
         || l.id != id
         || l.is_mut != writable
         || !f.params.contains(&id)
-        || !crate::owner::slice_parameter(elem, writable, l.mode)
+        || !crate::owner::slice_parameter(elem, writable, l.mode, true)
         || (write && !writable)
     {
         return None;

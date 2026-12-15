@@ -23,19 +23,29 @@ fn scalar(ty: Ty) -> bool {
     matches!(ty, Ty::Scalar(s) if s != ScalarTy::Unit)
 }
 
-pub(crate) fn slice_parameter(elem: ScalarTy, writable: bool, mode: ParamMode) -> bool {
-    matches!(
-        elem,
-        ScalarTy::U8
-            | ScalarTy::U32
-            | ScalarTy::I32
-            | ScalarTy::U64
-            | ScalarTy::F32
-            | ScalarTy::F64
-    ) && matches!(
-        (mode, writable),
-        (ParamMode::In, false) | (ParamMode::InOut, true)
-    )
+// @ref LLP 0043.015.004#preserve-signed-words — the ordinary owner
+// wrapper already represents i64 slices. Keep paged methods separate.
+pub(crate) fn slice_parameter(
+    elem: ScalarTy,
+    writable: bool,
+    mode: ParamMode,
+    paged: bool,
+) -> bool {
+    (!paged || elem != ScalarTy::I64)
+        && matches!(
+            elem,
+            ScalarTy::U8
+                | ScalarTy::U32
+                | ScalarTy::I32
+                | ScalarTy::U64
+                | ScalarTy::I64
+                | ScalarTy::F32
+                | ScalarTy::F64
+        )
+        && matches!(
+            (mode, writable),
+            (ParamMode::In, false) | (ParamMode::InOut, true)
+        )
 }
 
 fn stored(ty: Ty, m: &IrModule) -> bool {
@@ -528,7 +538,7 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
             if let Ty::Slice { elem, writable } = p.ty {
                 // A descriptor exists only for this call. Neither stored state
                 // nor messages contain views. Rust enforces exclusive outputs.
-                if !slice_parameter(elem, writable, p.mode) {
+                if !slice_parameter(elem, writable, p.mode, paged) {
                     return Err("unsupported owner slice or mode".into());
                 }
                 let (borrow, desc, ptr) = if writable {
