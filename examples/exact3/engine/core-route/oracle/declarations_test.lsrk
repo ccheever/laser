@@ -169,3 +169,28 @@ pub fn test_cr_early_errors() -> bool:
   if web!=0 or a[2]==0 or a[11]!=0 or a[14]!=0: return false
   // An early refusal consumes no arena words after its fix string.
   return a[0]==a[4]+1+a[a[4]]
+
+pub fn test_cr_projection_limits() -> bool:
+  var p: FixedArray[u32,320]=fixed_new()
+  var a: FixedArray[u32,2048]=fixed_new()
+  let _=cr_sample(edit p: p.as_mut_slice())
+  if cr_kind(4)!=5: return false
+  let ok=cr_resolve(plan: p.as_slice(), raw: b"/", mode: 0, origin: b"", edit a: a.as_mut_slice())
+  if ok==0 or a[5]==0: return false
+  // The live list fits but the place lists do not. A short loan must
+  // request more space before validation can publish a table error.
+  let cap=a[a[5]+1]+4
+  let short=cr_resolve(plan: p.as_slice(), raw: b"/", mode: 0, origin: b"", edit a: a.as_mut_slice().take_mut(cap))
+  if short!=0 or a[1]!=1 or a[2]!=0: return false
+  p[37]=146
+  p[139]=2
+  p[140]=231
+  p[142]=238
+  p[145]=238
+  let rows=cr_resolve(plan: p.as_slice(), raw: b"", mode: 3, origin: b"", edit a: a.as_mut_slice())
+  if rows==0 or a[2]!=0: return false
+  // A following column resembling a record cannot extend the type table.
+  let end=p[34]
+  p[end+3]=0
+  p[end+4]=1
+  return cr_field(p: p.as_slice(), ty: (end-p[33])/5, name: b"id")==CR_NONE

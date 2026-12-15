@@ -46,6 +46,12 @@ pub fn invalid_tables() -> Vec<(&'static str, PlanBuilder)> {
     let nf = order.route("r20_1", "/products", Some(RoutesId(u32::MAX)), false, true);
     order.set_route_pages(nf, "@static", &[Value::str("é")]);
     cases.push(("parent_order", order));
+    let mut invalid_status = fixture();
+    invalid_status.redirect("/old/:x", RoutesId(1), "id=x", 99);
+    cases.push(("bad_status", invalid_status));
+    let mut past_end = fixture();
+    past_end.redirect("/old/:x", RoutesId(3), "id=x", 301);
+    cases.push(("past_end", past_end));
     for (label, name, pattern, conflict, pages) in [
         ("shadow", "home", "", false, true),
         ("pattern", "home", "/p/:id", false, true),
