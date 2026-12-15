@@ -65,7 +65,7 @@ fn svg_check_decl(buf: Slice[u8],decl: Slice[u32],i: u32,want: Slice[u8],edit p:
 
 fn svg_css_case(s,tag,id,classes: Slice[u8],start,code,work: u32,left: u64,want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var buf: FixedArray[u8,256]=fixed_new()
+	var buf: FixedArray[u8,320]=fixed_new()
 	var rules: FixedArray[u32,96]=fixed_new()
 	var decl: FixedArray[u32,96]=fixed_new()
 	var m: FixedArray[u32,10]=fixed_new()
@@ -83,7 +83,7 @@ fn svg_css_case(s,tag,id,classes: Slice[u8],start,code,work: u32,left: u64,want:
 	var info: FixedArray[u32,2]=fixed_new()
 	var buckets: FixedArray[u32,160]=fixed_new()
 	var links: FixedArray[u32,24]=fixed_new()
-	var lookup: FixedArray[u32,96]=fixed_new()
+	var lookup: FixedArray[u32,520]=fixed_new()
 	if not svg_index(buf: buf.as_slice(),rules: rules.as_slice().take(m[2]),edit buckets: buckets.as_mut_slice(),edit links: links.as_mut_slice()): return false
 	info[0]=start
 	let status=svg_match(buf: buf.as_slice(),rules: rules.as_slice().take(m[2]),buckets: buckets.as_slice(),links: links.as_slice(),tag:,id:,classes:,edit lookup: lookup.as_mut_slice(),edit keys: keys.as_mut_slice(),edit offsets: offsets.as_mut_slice(),edit order: order.as_mut_slice(),edit hits: hits.as_mut_slice(),edit info: info.as_mut_slice())

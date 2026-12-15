@@ -23,6 +23,8 @@ fn call_fmt() {
 #[test]
 fn call_parse() {
     assert!(parse("<svg/>").is_ok());
+    let doc = parse("<svg><style>rect.a_b{fill:red}</style><rect class='a_b'/><text font-family='Arial'>x</text></svg>").unwrap();
+    assert!(doc.warnings.is_empty());
 }
 #[test]
 fn call_islands() {
