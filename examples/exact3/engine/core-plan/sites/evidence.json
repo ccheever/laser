@@ -9,32 +9,32 @@
       {
         "command": "$LASER build query.lsrk --release --lean --emit-abi abi --static-lib abi/libcpsites.a",
         "exit": 0,
-        "approved": 444,
-        "residual": 495
+        "approved": 446,
+        "residual": 497
       },
       {
         "command": "$LASER verify test.lsrk --lean",
         "exit": 0,
-        "approved": 761,
-        "residual": 525
+        "approved": 830,
+        "residual": 534
       },
       {
         "command": "$LASER build test.lsrk --target=wasm32 --release --lean -o test.wasm",
         "exit": 0,
-        "approved": 761,
-        "residual": 525
+        "approved": 830,
+        "residual": 534
       },
       {
         "command": "$LASER verify extra.lsrk --lean",
         "exit": 0,
-        "approved": 498,
-        "residual": 516
+        "approved": 500,
+        "residual": 518
       },
       {
         "command": "$LASER build extra.lsrk --target=wasm32 --release --lean -o extra.wasm",
         "exit": 0,
-        "approved": 498,
-        "residual": 516
+        "approved": 500,
+        "residual": 518
       }
     ],
     "2": [
@@ -52,14 +52,14 @@
         "clock": 113,
         "plans": 16,
         "replies": 2346,
-        "private": 3,
-        "passed": 20,
-        "total": 20
+        "private": 4,
+        "passed": 21,
+        "total": 21
       },
       {
         "command": "node $PORT/oracle/wasm.js test.wasm",
         "exit": 0,
-        "tests": 20
+        "tests": 21
       },
       {
         "command": "$LASER test fault.lsrk",
@@ -73,17 +73,140 @@
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "component label",
-        "passed": 2,
-        "total": 3,
+        "passed": 3,
+        "total": 4,
         "refused": true
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "seed": "unrelated label property",
-        "passed": 2,
-        "total": 3,
+        "passed": 3,
+        "total": 4,
         "refused": true
+      },
+      {
+        "command": "$LASER test fault.lsrk",
+        "exit": 1,
+        "seed": "split UTF-8 key",
+        "passed": 3,
+        "total": 4,
+        "refused": true
+      },
+      {
+        "mode": "probe",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
+        "cwd": "$BUILD/overlay",
+        "exit": 101,
+        "precompile": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost --no-run",
+        "precompile_exit": 0,
+        "packages": {
+          "exact-core-cost": {
+            "passed": 25,
+            "failed": 0,
+            "ignored": 6
+          },
+          "exact-core-plan": {
+            "passed": 459,
+            "failed": 1,
+            "ignored": 0
+          }
+        },
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census_first_line": "apps\t83",
+        "diagnostics": [
+          "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ],
+        "extra_tests": [
+          "sites_audit::entries",
+          "sites_probe::sites_boundary_vectors"
+        ],
+        "original_tests_preserved": true,
+        "same_census": true
+      },
+      {
+        "command": "CP_FORCE_SKIP=1 cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2 --exact sites_audit::entries",
+        "exit": 101,
+        "entries": 40,
+        "mismatch": [],
+        "skipped": 40,
+        "refused": [
+          "ancestor_nodes",
+          "at",
+          "axes",
+          "bound_overflow",
+          "bound_overflows",
+          "button",
+          "button_box",
+          "carried",
+          "clip_axes",
+          "clock_minutes",
+          "conditional_scope",
+          "control",
+          "declaration",
+          "default",
+          "defaults",
+          "deferred",
+          "dialog_block",
+          "editor_sizing",
+          "enclosing",
+          "enclosing_row",
+          "foreground_text",
+          "form_control",
+          "hidden_label",
+          "horizontal_ports",
+          "inspect",
+          "literal_prop",
+          "mount",
+          "native_bar",
+          "native_paragraph",
+          "needs_clips",
+          "needs_conditional_descriptions",
+          "popover_block",
+          "progress",
+          "section_header",
+          "selected",
+          "selected_layout_kind",
+          "table_part",
+          "tabs",
+          "timed_progress",
+          "with_styles"
+        ],
+        "digest": "847dd6d15a629dc44ce76b1c193d36636b264dc180d288054402165d88df642e",
+        "generated": {
+          "cp_clock_minutes": {
+            "compared": 1148576,
+            "negative": 1143569
+          },
+          "cp_sites_word": {
+            "compared": 1148576,
+            "negative": 324343
+          },
+          "cp_visibility_selected": {
+            "compared": 1148576,
+            "negative": 863227
+          },
+          "cp_sites_diagnostic": {
+            "compared": 1148576,
+            "negative": 752182
+          },
+          "cp_sites_may_emit_none": {
+            "compared": 1148576,
+            "negative": 654477
+          },
+          "cp_sites_query": {
+            "compared": 1148576,
+            "negative": 654477
+          }
+        },
+        "audit_passed": true
       },
       {
         "command": "kmutate clock.lsrk --root . --run 'python3 -B oracle/mutant.py clock' --max 12 --out $FAULTS/clock.tsv",
@@ -91,7 +214,7 @@
         "seeded": 12,
         "refused": 12,
         "expected": 12,
-        "log": "oracle/mutations/clock.tsv"
+        "exit": 0
       },
       {
         "command": "kmutate panels.lsrk --root . --run 'python3 -B oracle/mutant.py panels' --max 3 --out $FAULTS/panels.tsv",
@@ -99,7 +222,7 @@
         "seeded": 3,
         "refused": 3,
         "expected": 3,
-        "log": "oracle/mutations/panels.tsv"
+        "exit": 0
       },
       {
         "command": "kmutate visibility.lsrk --root . --run 'python3 -B oracle/mutant.py visibility' --max 3 --out $FAULTS/visibility.tsv",
@@ -107,7 +230,7 @@
         "seeded": 3,
         "refused": 3,
         "expected": 3,
-        "log": "oracle/mutations/visibility.tsv"
+        "exit": 0
       },
       {
         "command": "kmutate sites.lsrk --root . --run 'python3 -B oracle/mutant.py sites' --max 3 --out $FAULTS/sites.tsv",
@@ -115,7 +238,7 @@
         "seeded": 3,
         "refused": 3,
         "expected": 3,
-        "log": "oracle/mutations/sites.tsv"
+        "exit": 0
       },
       {
         "command": "kmutate overflow.lsrk --root . --run 'python3 -B oracle/mutant.py overflow' --max 3 --out $FAULTS/overflow.tsv",
@@ -123,7 +246,7 @@
         "seeded": 3,
         "refused": 3,
         "expected": 3,
-        "log": "oracle/mutations/overflow.tsv"
+        "exit": 0
       },
       {
         "command": "kmutate tags.lsrk --root . --run 'python3 -B oracle/mutant.py tags' --max 3 --out $FAULTS/tags.tsv",
@@ -131,7 +254,7 @@
         "seeded": 3,
         "refused": 3,
         "expected": 3,
-        "log": "oracle/mutations/tags.tsv"
+        "exit": 0
       },
       {
         "command": "kmutate facts.lsrk --root . --run 'python3 -B oracle/mutant.py facts' --max 3 --out $FAULTS/facts.tsv",
@@ -139,7 +262,7 @@
         "seeded": 3,
         "refused": 3,
         "expected": 3,
-        "log": "oracle/mutations/facts.tsv"
+        "exit": 0
       },
       {
         "command": "kmutate query.lsrk --root . --run 'python3 -B oracle/mutant.py query' --max 3 --out $FAULTS/query.tsv",
@@ -147,7 +270,7 @@
         "seeded": 3,
         "refused": 3,
         "expected": 3,
-        "log": "oracle/mutations/query.tsv"
+        "exit": 0
       },
       {
         "command": "$LASER test extra.lsrk",
@@ -172,40 +295,6 @@
         "plans": 2582,
         "replies": 1452450,
         "sha256": "ba6339185d86c51c820631b5ea8806d31f9130453d8e4ae7fea4257cc7cd123e"
-      },
-      {
-        "mode": "probe",
-        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost -- --test-threads=2",
-        "cwd": "$BUILD/overlay",
-        "exit": 101,
-        "precompile": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-core-cost --no-run",
-        "precompile_exit": 0,
-        "packages": {
-          "exact-core-cost": {
-            "passed": 25,
-            "failed": 0,
-            "ignored": 6
-          },
-          "exact-core-plan": {
-            "passed": 458,
-            "failed": 1,
-            "ignored": 0
-          }
-        },
-        "failures": [
-          "app_and_declared_fixture_plans"
-        ],
-        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
-        "census_first_line": "apps\t83",
-        "diagnostics": [
-          "thread '<unnamed>' panicked at engine/core-plan/tests/census.rs:344:9:",
-          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' panicked at engine/core-plan/tests/census.rs:355:10:",
-          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
-          "error: 1 target failed:"
-        ],
-        "original_tests_preserved": true,
-        "same_census": true
       }
     ],
     "3": [
@@ -251,7 +340,7 @@
             "ignored": 6
           },
           "exact-core-plan": {
-            "passed": 457,
+            "passed": 459,
             "failed": 1,
             "ignored": 0
           }
@@ -268,7 +357,11 @@
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ],
-        "same_tests": true,
+        "extra_tests": [
+          "sites_audit::entries",
+          "sites_generated::readers"
+        ],
+        "original_tests_preserved": true,
         "same_census": true
       }
     ]
