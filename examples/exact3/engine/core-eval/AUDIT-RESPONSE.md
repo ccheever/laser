@@ -1,15 +1,17 @@
 # Core evaluator audit response
 
-## Round 2 closed on compiler 91ed8193
+## Round 2 closed on compiler 335a4d45
 
 This section closes the round 2 report (`AUDIT.md`, auditor fable,
-laser 3b547634). The lane merged port/exact3 twice: at 74a884c05 in
-a89df2f6f, then at 513a16a27, which carries compiler 91ed8193, in
-71b31ae42. Neither merge touched this crate. The vendored base equals
-snapshot 006, the newest, byte for byte; `oracle/base.py` checks all 14
-files in the check. Update 5 arrived during this work. The K built
-unchanged and only the Lean totals moved. `oracle/proof-baseline.json`
-was re-recorded from an independent build in a clean clone.
+laser 3b547634). Compiler updates 5 (91ed8193) and 6 (335a4d45) both
+arrived during this work. The lane merged port/exact3 three times: at
+74a884c05 in a89df2f6f, at 513a16a27 (holding 91ed8193) in 71b31ae42,
+and again for 335a4d45 in 79b58d027. No merge touched this crate. The
+vendored base equals snapshot 006, the newest, byte for byte;
+`oracle/base.py` checks all 14 files in the check. The K built
+unchanged under both compilers. Update 5 moved the Lean totals; update 6
+left them equal. `oracle/proof-baseline.json` is recorded from an
+independent build in a clean clone each time.
 
 ### W1: every wide public field
 
