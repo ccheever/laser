@@ -15,26 +15,37 @@ macro_rules! compare {
         let caps = policy::ChunkCapabilities::default();
         let origins = ["https://example.test"];
         let p = policy::DocumentCspPolicy::default();
+        macro_rules! probe {
+            ($entry:ident, $same:expr) => {
+                ($same, chunks::took(stringify!($entry)))
+            };
+        }
         [
-            $candidate::check_chunk_ratchets(4, &spans)
-                == reference::check_chunk_ratchets(4, &spans),
-            $candidate::digest(b"abc") == reference::digest(b"abc"),
-            $candidate::inline_digest(b"abc") == reference::inline_digest(b"abc"),
-            $candidate::inline_scripts(html) == policy::inline_scripts(html),
-            $candidate::policies(&docs, &files, &map, true, true)
-                == policy::policies(&docs, &files, &map, true, true),
-            $candidate::build_document_csp(&h, caps) == policy::build_document_csp(&h, caps),
-            $candidate::build_document_csp_with_connect(&h, caps, &origins)
-                == policy::build_document_csp_with_connect(&h, caps, &origins),
-            $candidate::build_document_csp_v2(&p) == policy::build_document_csp_v2(&p),
+            probe!(web_check_chunk_ratchets, $candidate::check_chunk_ratchets(4, &spans)
+                == reference::check_chunk_ratchets(4, &spans)),
+            probe!(web_digest, $candidate::digest(b"abc") == reference::digest(b"abc")),
+            probe!(web_inline_digest, $candidate::inline_digest(b"abc") == reference::inline_digest(b"abc")),
+            probe!(web_inline_scripts, $candidate::inline_scripts(html) == policy::inline_scripts(html)),
+            probe!(web_policies, $candidate::policies(&docs, &files, &map, true, true)
+                == policy::policies(&docs, &files, &map, true, true)),
+            probe!(web_build_document_csp, $candidate::build_document_csp(&h, caps) == policy::build_document_csp(&h, caps)),
+            probe!(web_build_document_csp_with_connect, $candidate::build_document_csp_with_connect(&h, caps, &origins)
+                == policy::build_document_csp_with_connect(&h, caps, &origins)),
+            probe!(web_build_document_csp_v2, $candidate::build_document_csp_v2(&p) == policy::build_document_csp_v2(&p)),
         ]
     }};
 }
 fn main() {
     let compared = compare!(adapted);
     let bypass = compare!(skipped);
-    assert!(compared.iter().all(|n| *n), "{compared:?}");
-    assert!(bypass.iter().all(|n| !*n), "{bypass:?}");
+    let rust = compare!(forwarded);
+    chunks::inject_fault(true);
+    let corrupted = compare!(adapted);
+    chunks::inject_fault(false);
+    assert!(compared.iter().all(|v| *v == (true, true)), "{compared:?}");
+    assert!(bypass.iter().all(|v| *v == (false, false)), "{bypass:?}");
+    assert!(rust.iter().all(|v| *v == (true, false)), "{rust:?}");
+    assert!(corrupted.iter().all(|v| *v == (false, true)), "{corrupted:?}");
     let mut seed = 0x4ab79a0b_u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -63,7 +74,8 @@ fn main() {
             reference::check_chunk_ratchets(chunk, &spans),
             "case {i} chunk {chunk} spans {spans:?}"
         );
+        assert!(chunks::took("web_check_chunk_ratchets"), "skipped K on case {i}");
         done += 1;
     }
-    println!("{} {done}", compared.len());
+    println!("{} {} {} {done}", bypass.len(), rust.len(), corrupted.len());
 }

@@ -49,7 +49,29 @@ fn main() {
     let mode = std::env::args().nth(1).unwrap();
     let old = [1; 256];
     let new = [2; 256];
+    if mode=="wide" {
+        let mut cases=0;
+        for n in [0,1,55,56,63,64,65,65535,65536,65537,131071,131072,131073,16<<20] {
+            let data=vec![0xab;n];
+            for (prev,next,payload) in [(&data[..],&b"b"[..],&b""[..]),(b"a",&data[..],b""),(b"a",b"b",&data[..])] {
+                let mut b=table(2,prev,payload);
+                compare(&b,prev,next,true,false);
+                b[4]^=1;
+                compare(&b,prev,next,false,false);
+                b[4]^=1;
+                *b.last_mut().unwrap()^=1;
+                compare(&b,prev,next,false,false);
+                cases+=3;
+            }
+        }
+        let data=vec![0;65537];
+        compare(&data,b"",b"",false,false);
+        println!("{}",cases+1);
+        return
+    }
     if mode == "control" {
+        let big=vec![0;65537];
+        compare(&table(1,&big,b"abc"),&big,b"new",false,false);
         compare(b"bad",b"",b"",false,false);
         assert_eq!(dev_slot(&mut [],0,true,0).unwrap(),-8);
         assert!(dev_rebuild(&[1],&mut [0;8]).unwrap());

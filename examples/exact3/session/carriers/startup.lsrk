@@ -86,3 +86,52 @@ pub fn ses_carrier_message(tag: u32, source, why, status: Slice[u8], edit dst: S
 	var n=ses_c_append(edit dst:, pos: 0, s: source)
 	n=ses_c_append(edit dst:, pos: n, s: b": ")
 	return ses_c_append(edit dst:, pos: n, s: why)
+
+// A launch has one in-flight host call. The private words project its
+// session, epoch, next serial and requested operation. A terminal handoff
+// transfers the engine or worker and consumes the whole loan.
+@export_abi
+pub fn ses_carrier_begin(edit h: Slice[u64], session, epoch: u64, kind: u32) -> u32:
+	if h.len<4: return 0
+	var op: u32=1
+	if kind==1: op=10
+	if kind==2: op=20
+	if kind>2: return 0
+	h[0]=session
+	h[1]=epoch
+	h[2]=1
+	h[3]=as_u64(op)
+	return op
+
+// The host invokes only the returned operation. An error disposes all
+// local handles and publishes a refusal. A stale completion consumes none.
+// 1 build, 2 transfer factory. 10 map, 11 prepare, 12 engine, 13 module,
+// 14 arm, 15 ready with carrier, 16 run calling, 17 ready plain, 18 run plain.
+// 20 read, 21 compile, 22 create worker, 23 install, 24 arm, 25 transfer.
+fn ses_c_after(op: u32, sources: bool) -> u32:
+	if op==1: return 2
+	if op==12:
+		if ses_carrier_engine(sources)==1: return 13
+		return 17
+	if op==17: return 18
+	if op>=10 and op<=15: return op+1
+	if op>=20 and op<=24: return op+1
+	return 0
+
+@export_abi
+pub fn ses_carrier_finish(edit h: Slice[u64], session, epoch, serial: u64, ok, sources: bool) -> u32:
+	if h.len<4: return 4294967295
+	let op=as_u32(h[3])
+	let next=ses_c_after(op:, sources:)
+	if next==0: return 4294967295
+	var request=ses_built_carrier(session: h[0], epoch: h[1], serial: h[2], app: 1)
+	request.op=op
+	let answer=SesCompletion(session:, epoch:, serial:, status: 0, resource: 1, payload: 0, count: 0)
+	if not ses_c_started(request:, answer:): return 4294967295
+	h[2]+=1
+	if not ok:
+		h[3]=0
+		return 0
+	h[3]=as_u64(next)
+	return next
+

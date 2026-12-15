@@ -8,13 +8,13 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 0b618a2e6
+## Coverage by highest rung at 513a16a27
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
 | 0 | 85 | 46,580 | No claim |
 | 1 | 0 | 0 | No rows at this highest rung |
-| 2 | 31 | 14,820 | Fifteen complete, eight partial and eight replayed |
+| 2 | 31 | 14,820 | Sixteen complete, seven partial and eight replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Lead counting convention |
@@ -995,3 +995,118 @@ approvals and 599 residuals per target. The 58 tests passed per
 native arm and Wasm and all nine focused saved-image changes were
 refused. See engine/oracle/saved-comparison.json. The 130-input
 aggregate and group checks have started on the same pin.
+
+The joined e2dd0c5af check exited 1 on the compiler pin change after
+the diagnostic run. It is also excluded from current evidence. The
+new 083fae14e aggregate has 10,669 approvals and 6,749 residuals on
+both targets. The latest output bridge compared 101,981 encodings
+with the stock Rust method. All 59 tests passed per native arm.
+
+At a44147f83 the 59 cases also passed on Wasm and the 16 targeted
+image changes were all rejected. Native64 and wasm32 each had
+939 approvals and 618 residuals on the engine graph. See
+engine/oracle/encoding-comparison.json. The 083fae14e full run
+predates writing saved images through the K bridge.
+
+The f77a32a63 sample of engine/image.lsrk exited 1. It rejected 38
+of 40, with zero timeouts. The surviving changes on line 29 were
+`>` to `>=` and `or` to `and`. The latter duplicates an already
+covered comparison. The former needs a full index. Empty and single
+legacy images exercise both equality boundaries in the new replay.
+
+The revised image check passed all 60 tests per native arm and Wasm,
+including both exact fits. All four targeted changes were rejected.
+See engine/oracle/loan-comparison.json. Rechecking all 1,000,369
+inputs and 101,981 encodings found no disagreement.
+
+## Fields at 513a16a27
+
+The 91ed8193 compiler is now in the branch history. The fields
+group restored its complete claim for carried.rs. The lead copy
+of core-eval/types.lsrk now matches upstream. Its new checked_wire
+field is outside the writer record selected by the lead.
+
+The state run on 083fae14e passed 321 tests per arm and Wasm,
+41 worker tests, 89 library tests with four ignored and 159 other
+engine tests with two ignored. The contract still hit E0063. The
+separate regenerated contract passed 78 cases. The group exited 1.
+
+The f77a32a63 joined check exited 1 after the known contract
+failure and a second failure at publication/structure.rs:151:5.
+The library passed 89 with one failure and four ignored. In
+structural_rows_move_whole_tables_into_empty_destinations the
+assertion reported `rebuilt the text table`. The bridge used the
+prior fields revision. The correction at 513a16a27 is in review
+against that same aggregate archive. See LEAD-NOTES.md.
+
+The image sample at 605467e0d refused 39 of 40 with no timeouts.
+The audit exited 1 on line 72 changing > to >=. Added a comparison
+that fills the 524,288-byte image exactly before another entry.
+
+The updated fields bridge passed the exact table-address regression
+using the former joined archive and changing only the staged carried.rs.
+The subsequent engine library run passed 90 with four ignored. The
+older 91ed9354b and 083fae14e runs still use the superseded bridge.
+
+The 40d7075f5 settings passed 60 engine tests per native arm and Wasm,
+and rejected all six targeted image changes. All 101,982 image encodings
+and 1,000,369 decode comparisons matched. See
+engine/oracle/full-prefix-comparison.json. The new full check includes
+the current fields bridge.
+
+## Driver correction after 247617322
+
+The joined run at 91ed9354b with the old fields installer exited
+1 with the same structural_rows_move_whole_tables_into_empty_destinations
+failure, 89 passed, one failed, four ignored and E0063. At 40d7075f5
+the current whole graph built with 10,701 approvals and 6,757 residuals
+on each target.
+
+The full standalone engine run at 247617322 failed in engine/oracle/run.py
+line 310 on `AttributeError: 'str' object has no attribute 'compare'`.
+The local saved string hid the saved module. The focused driver had
+called that module directly. Renamed the resource observations to
+resource_rows. Frozen full checks at 083fae14e and 40d7075f5 predate
+the correction and cannot validate the new engine group.
+
+The 247617322 image sample refused 40 of 40 with no timeouts. The
+audit of the same reports after the driver correction also exited
+zero. See oracle/audit-247617322.json. I stopped the obsolete
+40d7075f5 check at the state lock before its first group (exit 241).
+The full runner at that snapshot still had the shadowed module.
+
+The windows check at 083fae14e passed 144 K tests on each native
+arm and Wasm, 41 worker tests and 248 selected engine tests with
+six ignored. The contract still failed with E0063. After state and
+windows finished, I stopped this superseded run during fields
+generation (exit 241). It held the group lock and contained both
+the old fields bridge and the driver error. No fields result from
+that run counts. The replacement full check started at bc72548b7.
+
+At bc72548b7 npm run check exited zero with 22 of 22 tests,
+issue format checks and 2,089 references across 310 LLP documents
+and 47,011 files. There were no reference errors or unchecked links.
+
+## Saved-value transport after 7838fc7e9
+
+A scratch probe first exited 101 at saved.rs:38 on
+`assertion failed: Items::ptr_eq(a, b)`. I had assumed the decoder
+would share the first two equal records. Both the Rust and K decoders
+start caching on the 64th eligible object. The revised probe compares
+object and string identities against stock Rust for adjacent rows and
+includes 70 repeated records at 14, 15, 24 and 25 text bytes.
+
+The first K test used out for a local buffer name and failed with
+`[LSR0002] expected binding name; found out`. Renamed it dst.
+The revised native comparison matched 1,000,000 typed values,
+1,000,369 image inputs and 101,982 encoded images. Plan K now owns
+both value codecs. The Rust session still holds typed objects and
+the sorted map.
+
+At 01ef04130 the focused engine build passed on both targets
+with 1,039 Lean approvals and 629 residual checks each. The eight
+image tests passed on each native arm and Wasm. All three new
+targeted changes were rejected. See engine/oracle/value-comparison.json.
+The full engine check for this revision has 228 lifecycle changes
+in addition to four initial-value changes. The bc72548b7 combined
+run predates these value codec changes.

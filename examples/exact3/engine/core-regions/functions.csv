@@ -1,5 +1,6 @@
 file,function,rung,completed_in,rejected_by
-components.lsrk,cr_reaches,2,,scopes_1
+components.lsrk,cr_path_bucket,1,,
+components.lsrk,cr_outlets,2,,scopes_1
 components.lsrk,cr_component_scopes,3,exact-core-products exact-core-plan app-modules,scopes_3
 components.lsrk,cr_component_fills,2,app-modules,scopes_3
 template.lsrk,cr_decimal,3,exact-core-regions,template
@@ -21,7 +22,7 @@ mounted.lsrk,cr_register,3,exact-core-products exact-core-plan app-modules,regis
 lib.lsrk,cr_charge,3,exact-core-products exact-core-plan app-modules,
 lib.lsrk,cr_refused,3,exact-core-products exact-core-plan app-modules,keys
 lib.lsrk,cr_typed,3,exact-core-products exact-core-plan app-modules,keys limits
-lib.lsrk,cr_numbered,3,exact-core-products exact-core-plan app-modules,counted mut_lib wide_1 wide_2
+lib.lsrk,cr_numbered,3,exact-core-products exact-core-plan app-modules,counted mut_lib release_keys wide_1 wide_2
 lib.lsrk,cr_merge_reads,3,exact-core-products exact-core-plan,
 lib.lsrk,cr_read_reply,3,exact-core-products exact-core-plan,
 lib.lsrk,cr_extent,3,exact-core-regions exact-core-products exact-core-plan app-modules,extent_limit
@@ -33,7 +34,7 @@ topology.lsrk,cr_carrier,2,,topo_3
 topology.lsrk,cr_layout_parent,3,exact-core-products exact-core-plan app-modules,topo_3
 topology.lsrk,cr_ascend,2,,topo_2
 topology.lsrk,cr_interval,3,exact-core-products exact-core-plan app-modules,topo_2
-topology.lsrk,cr_literal_argument,3,exact-core-plan,leaf
+topology.lsrk,cr_literal_argument,2,exact-core-plan,leaf
 topology.lsrk,cr_external,2,app-modules,leaf
 landing.lsrk,cr_runs,3,exact-core-plan app-modules,landing_5
 landing.lsrk,cr_survivor,2,,landing_1
@@ -56,12 +57,13 @@ calls.lsrk,cr_init,3,exact-core-products exact-core-plan,init_call
 calls.lsrk,cr_link_path,3,exact-core-products exact-core-plan,
 argument.lsrk,cr_prepare,2,app-modules,
 argument.lsrk,cr_member,2,,record_oracle
-argument.lsrk,cr_argument,2,app-modules,record_args scalars
+argument.lsrk,cr_argument,2,app-modules,cursor record_args scalars
+argument.lsrk,cr_shapes,2,app-modules,shape_0 shape_1 shape_2
 matching.lsrk,cr_end_probe,3,exact-core-plan app-modules,edit_probe end_edits trim_budget
 matching.lsrk,cr_unique,3,exact-core-plan app-modules,edit_probe
 matching.lsrk,cr_match,3,exact-core-products exact-core-plan app-modules,match_prefix
 matching.lsrk,cr_payload,3,exact-core-products exact-core-plan app-modules,
-matching.lsrk,cr_cut,3,exact-core-plan,scopes_frame
+matching.lsrk,cr_cut,2,exact-core-plan app-modules,cut_max decisions scopes_frame
 matching.lsrk,cr_prop,3,exact-core-products exact-core-plan,scopes_frame
 matching.lsrk,cr_text,3,exact-core-products exact-core-plan,scopes_frame
 matching.lsrk,cr_visit,3,exact-core-products exact-core-plan,visit_order
@@ -72,13 +74,13 @@ walk.lsrk,cr_child_path,3,exact-core-products exact-core-plan app-modules,walk_s
 walk.lsrk,cr_arm,3,exact-core-products exact-core-plan app-modules,walk_stack
 walk.lsrk,cr_keep_scope,3,exact-core-products exact-core-plan app-modules,
 forest.lsrk,cr_fill_callers,3,exact-core-products exact-core-plan app-modules,fill_tree
-forest.lsrk,cr_held,3,exact-core-products exact-core-plan app-modules,fill_tree
+forest.lsrk,cr_held,2,exact-core-products exact-core-plan app-modules,fill_tree
 forest.lsrk,cr_shape,3,exact-core-products exact-core-plan app-modules,fill_tree
 forest.lsrk,cr_sole,3,exact-core-products exact-core-plan app-modules,
 forest.lsrk,cr_leaf_step,3,exact-core-products exact-core-plan app-modules,
 forest.lsrk,cr_contains,2,app-modules,leaf_plan nested_leaf wide_branch
 forest.lsrk,cr_leaf_field,3,exact-core-plan,
-forest.lsrk,cr_binding,3,exact-core-products exact-core-plan,leaf_plan
-forest.lsrk,cr_fill,3,exact-core-products exact-core-plan,
+forest.lsrk,cr_binding,2,exact-core-products exact-core-plan app-modules,decisions leaf_plan
+forest.lsrk,cr_fill,2,exact-core-products exact-core-plan app-modules,decisions
 forest.lsrk,cr_enclosing,3,exact-core-plan,
 forest.lsrk,cr_check_style,3,exact-core-plan,

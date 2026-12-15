@@ -1,0 +1,22 @@
+fn base_multiply(edit a: FixedArray[u32, 120], used: u32, factor, digit: u32) -> u32:
+	var carry=as_u64(digit)
+	for i in 0..<used:
+		let v=as_u64(a[i])*as_u64(factor)+carry
+		a[i]=as_u32(v)
+		carry=v>>32
+	if carry==0: return used
+	a[used]=as_u32(carry)
+	return used+1
+
+pub fn base_scale10(edit a: FixedArray[u32, 120], used, exponent: u32) -> u32:
+	var size=used
+	let groups=exponent/9
+	for i in 0..<groups:
+		size=base_multiply(edit a:, used: size, factor: 1000000000, digit: 0)
+	var power: u32=1
+	let rem=exponent%9
+	for i in 0..<rem:
+		power=power*10
+	if power==1: return size
+	return base_multiply(edit a:, used: size, factor: power, digit: 0)
+

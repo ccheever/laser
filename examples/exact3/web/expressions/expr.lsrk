@@ -85,6 +85,10 @@ fn web_expressions_id(s: Slice[u8]) -> u32:
 @export_abi
 pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scratch: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	return web_expressions_read(code:, facts:, frames:, flags:, shift:, packed: false, edit scratch:, edit meta:, edit dst:)
+
+fn web_expressions_read(code, facts, frames: Slice[u8], flags, shift: u32, packed: bool, edit scratch: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
 	if meta.len<3: return -1
 	if flags>63: return -3
 	let frame_count=web_expressions_valid(frames)
@@ -142,7 +146,9 @@ pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scr
 		if op==46 and flags>=16:
 			if bp!=0 or id>sp/2 or sp!=id*2: return -28
 			if code.len-reader.pos!=1 or code[reader.pos]!=40: return -28
-			let size=web_expressions_group(rows: stack, count: id, end: ins.pc, mode: flags>>4, scratch:, facts:, edit meta:, edit dst:)
+			var mode=flags>>4
+			if packed: mode=4
+			let size=web_expressions_group(rows: stack, count: id, end: ins.pc, mode:, scratch:, facts:, edit meta:, edit dst:)
 			if size>=0:
 				meta[0]=meta[0]|helpers
 				meta[2]=cursor
@@ -413,6 +419,7 @@ pub fn web_expr_read(code, facts, frames: Slice[u8], flags, shift: u32, edit scr
 		cursor=as_u32(p)
 		sp+=1
 	if bp!=0: return -13
+	if packed: return -28
 	if sp!=1: return -27
 	let last=stack.at(0)
 	meta[0]=helpers

@@ -83,6 +83,9 @@ pub fn test_crypto_parts_refuse() -> bool:
   if crypto_part_ok(sha: 384,words: 8,n: 128,before: 64) or not crypto_part_ok(sha: 384,words: 8,n: 128,before: 128): return false
   if crypto_part_ok(sha: 256,words: 9,n: 128,before: 0) or crypto_part_ok(sha: 256,words: 7,n: 128,before: 0): return false
   if crypto_part_ok(sha: 1,words: 8,n: 128,before: 0): return false
+  // A length or an offset off a whole block by one byte.
+  if crypto_part_ok(sha: 512,words: 8,n: 1,before: 0) or crypto_part_ok(sha: 512,words: 8,n: 129,before: 0): return false
+  if crypto_part_ok(sha: 512,words: 8,n: 128,before: 1) or crypto_part_ok(sha: 512,words: 8,n: 128,before: 129): return false
   if crypto_last_size(sha: 256,n: 31)!=0 or crypto_last_size(sha: 256,n: 32)!=32: return false
   if crypto_last_size(sha: 384,n: 47)!=0 or crypto_last_size(sha: 384,n: 48)!=48: return false
   if crypto_last_size(sha: 1,n: 64)!=0: return false
@@ -140,3 +143,31 @@ pub fn test_crypto_prefix() -> bool:
   if crypto_sha512(prefix: b"",data: b"abc",short: false,edit dst: whole.as_mut_slice())!=64: return false
   if crypto_sha512(prefix: b"ab",data: b"c",short: false,edit dst: parts.as_mut_slice())!=64: return false
   return crypto_bytes(a: whole.as_slice(),b: parts.as_slice())
+
+// The digest of the bytes after `before` earlier ones, continued from the
+// state `h` holds as digest bytes.
+fn crypto_last_is(sha: u32,before: u64,h,data,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u64,8]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  var size: u32=8
+  if sha==256: size=4
+  for i in 0..<8:
+    var word: u64=0
+    for j in 0..<size:
+      word=(word<<8)|as_u64(h[i*size+j])
+    state[i]=word
+  if crypto_digest_last(sha:,edit state: state.as_mut_slice(),data:,before:,edit dst: dst.as_mut_slice())!=want.len: return false
+  return crypto_bytes(a: dst.as_slice(),b: want)
+
+// A stream starts from any caller state: the cached block is cleared and
+// marked used.
+pub fn test_crypto_new_clears_state() -> bool:
+  facets no_gc, fuel
+  var state: FixedArray[u32,33]=fixed_new()
+  for i in 0..<33:
+    state[i]=0xffffffff
+  if not crypto_new(seed: 1,label: b"",edit state: state.as_mut_slice()): return false
+  for i in 16..<32:
+    if state[i]!=0: return false
+  return state[32]==64
