@@ -1,0 +1,70 @@
+// Merge a leaf's retained parts and the supplied sorted insertions,
+// preferring a retained part at equality. Status 1 requests the next
+// keys, 2 emits the old index in c[4], 3 the insertion, 4 refuses an
+// unmatched removal. Nothing is written before the final count check.
+@export_abi
+pub fn sw_tree_leaf(edit c: Slice[u32], count, removed, added: u32, old, drop_key, insert: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if c.len!=5 or c[0]>count or c[1]>removed or c[2]>added: return SW_NONE
+	if c[0]<count:
+		if c[1]<removed:
+			let cmp=sa_compare(a: drop_key, b: old)
+			if cmp<0:
+				c[1]+=1
+				return 1
+			if cmp==0:
+				c[0]+=1
+				c[3]+=1
+				return 1
+		if c[2]==added or sa_compare(a: old, b: insert)<=0:
+			c[4]=c[0]
+			c[0]+=1
+			return 2
+	if c[2]<added:
+		c[4]=c[2]
+		c[2]+=1
+		return 3
+	if c[3]!=removed: return 4
+	return 0
+
+// Each child gets the removal and insertion ranges strictly below
+// its successor. At the final child the upper bound is unbounded.
+// 1 requests another key, 2 checks reachability, 3 keeps a page,
+// 4 replaces a child with the result of its edit, 0 ends this level.
+// Scratch words are child, removal end, insertion end, prior ends,
+// phase and the child being delivered.
+@export_abi
+pub fn sw_tree_edit(edit c: Slice[u32], children, removed, added: u32, fence, drop_key, insert: Slice[u8], reaches, whole: bool) -> u32:
+	facets no_gc, fuel
+	if c.len!=7 or c[0]>children or c[1]>removed or c[2]>added: return SW_NONE
+	if c[0]==children: return 0
+	if c[5]==0:
+		c[3]=c[1]
+		c[4]=c[2]
+		c[5]=1
+	if c[5]==1:
+		if c[0]+1==children:
+			c[1]=removed
+			c[2]=added
+		else:
+			if c[1]<removed and sa_compare(a: drop_key, b: fence)<0:
+				c[1]+=1
+				return 1
+			if c[2]<added and sa_compare(a: insert, b: fence)<0:
+				c[2]+=1
+				return 1
+		if c[1]==c[3] and c[2]==c[4]:
+			c[5]=2
+			return 2
+	let keep=c[5]==2 and not reaches and not whole
+	c[6]=c[0]
+	c[0]+=1
+	c[5]=0
+	if keep: return 3
+	return 4
+
+@export_abi
+pub fn sw_tree_raise(level, pages: u32) -> u32:
+	if pages==0: return SW_NONE
+	if pages==1: return 0
+	return level+1

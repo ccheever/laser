@@ -154,3 +154,30 @@ fn cp_sites_event(p: Slice[u32], n,kind: u32) -> bool:
 fn cp_sites_bit(yes: bool) -> u32:
 	if yes: return 1
 	return 0
+
+// The display provider returns node ids. Build the membership set in the
+// caller's site facts once for the inspection and share it across queries.
+@export_abi
+pub fn cp_sites_promote(ids: Slice[u32], bytes: u32, edit p: Slice[u32]) -> u32:
+	facets fuel
+	if not cp_sites_valid(p:,bytes:): return 1
+	for i in 0..<ids.len:
+		if ids[i]>=p[0]: return 1
+	let nn=p[0]
+	for i in 0..<nn: p[cp_sites_node(p:,id:i)+9]=0
+	for i in 0..<ids.len: p[cp_sites_node(p:,id:ids[i])+9]=1
+	return 0
+
+// Fold evaluator completion rows. Zero denotes an open domain, 1 a
+// closed domain of fixed values and 2 a domain containing a theme token.
+@export_abi
+pub fn cp_sites_domain(closed: bool, themed: Slice[u32]) -> u32:
+	facets fuel
+	if not closed: return 0
+	for i in 0..<themed.len:
+		if themed[i]!=0: return 2
+	return 1
+
+@export_abi
+pub fn cp_sites_report(prior: bool, flags: u32) -> bool:
+	return prior or (flags&4)!=0

@@ -5,6 +5,12 @@ import inputs
 
 name = sys.argv[1]
 modules = {
+    'arrive': ('arrive', 'encodings|bound|open', 'arrival'),
+    'examples': ('examples', 'walk|key|level|level_limit|pending', 'staging_space|example'),
+    'lib': ('vendor/game/core/views/pixels lib', 'pixels', 'size'),
+    'views': ('vendor/game/core/views/pixels lib views', 'safe|dirty', 'view'),
+    'reload': ('vendor/game/core/vendor/game/data/text vendor/game/core/looks/name_work publications reload', 'kept|reconcile', 'reload'),
+    'refusal': ('vendor/game/core/vendor/game/data/text refusal', 'refusal', 'error_utf8|message_space'),
     'colours': ('vendor/game/data/types vendor/game/core/vendor/game/data/text vendor/game/data/digest vendor/game/data/index vendor/base/snapshot/004/fields vendor/base/snapshot/004/number report colours', 'colours', 'colour'),
     'devices': ('devices vendor/base/libm/remainder travel', 'units|hostpad', 'unused'),
     'report': ('report', 'paint', 'paint_space'),
@@ -20,7 +26,7 @@ modules = {
     'data': ('vendor/game/core/vendor/game/data/text vendor/game/data/types vendor/game/data/digest data held deliver', 'axis|resume|control|binding|raw|same|query', 'sparse|binding'),
     'held': ('held', 'hold|take', 'sparse'),
     'travel': ('devices vendor/base/libm/remainder travel', 'units|travel|wheel|blend|source|drive', 'no_sum_space|wheel'),
-    'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity', 'restore'),
+    'settings': ('vendor/game/core/vendor/game/data/text settings', 'settings|volume|restore|no_capacity|binding_failure', 'restore|settings'),
     'keys': ('keys seed', 'keys|key_request', 'disabled_faults|key_guard'),
     'hosted': ('hosted', 'supported|rebuild|rebuild_trace|reopen', 'rebuild'),
 }
@@ -52,8 +58,12 @@ if name=='settings':
     code+=P('oracle/settings.lsrk').read_text().split('pub fn test_gs_')[0]
 relevant='\n'.join(line for line in data.splitlines() if re.match('(?:check )?('+match+') ',line))
 assert relevant
+# Probe a zero-length loan first. In particular, an inclusive search
+# upper bound must fail on the first read, before it can stop progressing.
+if name=='settings':
+    code+=select(P('oracle/guards.lsrk').read_text(),'settings_empty_slot')
 code+=select(inputs.replay(relevant),match)
-code+=select(P('oracle/guards.lsrk').read_text(),guards)
+code+=select(P('oracle/guards.lsrk').read_text(),guards if name!='settings' else 'restore|settings_limits')
 assert 'pub fn test_gs_' in code
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as temp:
     k=P(temp)/'check.lsrk'

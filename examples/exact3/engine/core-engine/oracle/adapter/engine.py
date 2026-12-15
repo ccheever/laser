@@ -18,6 +18,8 @@ def lifecycle(path):
                   'use ce_bindings as k;')
     src = splice(src, '    activity: SessionActivity,', 'impl<E> Lifecycle<E>', '''
     queue: [u32; 68],
+    log: Vec<u64>,
+    cursor: u32,
     records: Vec<SessionRecord>,
     spent_wakes: Vec<u64>,
 }
@@ -29,12 +31,16 @@ def lifecycle(path):
                 assert!(k::ce_lifecycle_select(&mut q).unwrap());
                 q
             },
+            log: Vec::new(),
+            cursor: 0,
             records: Vec::new(),
             spent_wakes: Vec::new(),
         }
     }
 
 ''')
+    src = splice(src, '    fn record(&mut self, input: SessionInput', '    #[allow(dead_code)]',
+                 Path('oracle/adapter/session.rs').read_text() + '\n')
     src = replace(src, 'self.activity == SessionActivity::Suspended',
                   'k::ce_lifecycle_suspended(&self.queue).unwrap()')
     src = replace(src, 'self.presented = true;',
@@ -44,7 +50,7 @@ def lifecycle(path):
     src = splice(src, '        if self.engine.lifecycle_session() != session', '    fn reply(', '''
         match k::ce_lifecycle_refuse(self.engine.lifecycle_session(), session).unwrap() {
             8 => Verdict::WrongSession,
-            258 => self.record(input, Verdict::Suspended),
+            258 => self.record(input),
             other => panic!("bad refusal {other}"),
         }
     }
@@ -89,6 +95,8 @@ def install(package):
     src = replace(src, 'queue: VecDeque::new()', 'queue: InputQueue::new()')
     src = replace(src, '(links.property_mask & allow_mask) & !TABS | tabs(&plan)',
                   'ce_bindings::ce_link_mask(links.property_mask, allow_mask, TABS, tabs(&plan)).unwrap()')
+    from . import product
+    src = product.install(src, replace, splice)
     src = splice(src, '    fn retire_step(&mut self) -> bool {', '\n}\n\nimpl<const EDITS:', '''
     fn retire_step(&mut self) -> bool {
         let mut prior = 0;

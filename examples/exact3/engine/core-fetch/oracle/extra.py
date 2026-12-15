@@ -55,8 +55,8 @@ def generate():
             if code==4:
                 a,z=re.findall('"([^"]+)"',why)[:2]
                 checks.extend([matches('buf',0,'t[2]',a),matches('output',0,'t[3]',z)])
-        body=words('spans',spans)+[array('t',4,'u32')]+[array(k,len(data)+256) for k in ('buf','base','tmp','output')]
-        body+=[f'let code=fetch_link(first: {lit(x["first"])}, current: {lit(x["current"])}, data: {blob(data)}, spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())',
+        body=words('spans',spans)+[array('t',4,'u32')]+[array(k,len(data)+256) for k in ('clean','normalized','buf','base','tmp','output')]
+        body+=[f'let code=fetch_link(first: {lit(x["first"])}, current: {lit(x["current"])}, data: {blob(data)}, spans: spans.as_slice(), repeat: false, edit buf: buf.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit base: base.as_mut_slice(), edit clean: clean.as_mut_slice(), edit normalized: normalized.as_mut_slice(), edit dst: output.as_mut_slice(), edit t: t.as_mut_slice())',
                f'return code=={code} and '+' and '.join(checks)]
         other+=test(f'link_{i}',body)
     path=Path('oracle/requests.jsonl')

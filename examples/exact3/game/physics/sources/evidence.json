@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -30,13 +30,26 @@
     {
       "command": "cargo test --locked --offline -p exact-game-physics-2d -p exact-game-physics-3d --test source_ground -- --include-ignored --test-threads=2",
       "exit": 0,
+      "failed": 0,
       "passed": 64,
       "ignored": 0
     },
     {
       "command": "cargo test --locked --offline -p exact-game-physics-2d -p exact-game-physics-3d --lib -- harvest::boundaries sources::mutations:: --test-threads=2",
       "exit": 0,
+      "failed": 0,
       "passed": 6,
+      "ignored": 0
+    },
+    {
+      "command": "cargo run --profile test --offline --locked -p exact-game-physics-3d --example attempt",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --locked --offline -p exact-game-physics-sources --lib",
+      "exit": 0,
+      "failed": 0,
+      "passed": 4,
       "ignored": 0
     },
     {
@@ -46,6 +59,10 @@
         "test_ps_batch_384",
         "test_ps_batch_448",
         "test_ps_batch_512"
+      ],
+      "change": [
+        "if m.tag==2:",
+        "if m.tag==3:"
       ]
     },
     {
@@ -55,6 +72,10 @@
         "test_ps_batch_256",
         "test_ps_batch_320",
         "test_ps_batch_384"
+      ],
+      "change": [
+        "half*chord",
+        "one*chord"
       ]
     },
     {
@@ -64,6 +85,10 @@
         "test_ps_batch_320",
         "test_ps_batch_384",
         "test_ps_batch_448"
+      ],
+      "change": [
+        "if planar: t.z=0.0",
+        "if planar: t.z=1.0"
       ]
     },
     {
@@ -73,6 +98,10 @@
         "test_ps_batch_256",
         "test_ps_batch_320",
         "test_ps_batch_384"
+      ],
+      "change": [
+        "gm_min(a: a.lo.x",
+        "gm_max(a: a.lo.x"
       ]
     },
     {
@@ -82,17 +111,1128 @@
         "test_ps_batch_256",
         "test_ps_batch_320",
         "test_ps_batch_384"
+      ],
+      "change": [
+        "far+one",
+        "far+far"
       ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_feature_0",
+        "test_ps_feature_1",
+        "test_ps_feature_2"
+      ],
+      "change": [
+        "c+offset+4096",
+        "c+offset+4095"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_assign_0",
+        "test_ps_assign_2",
+        "test_ps_assign_6"
+      ],
+      "change": [
+        "if next>last:",
+        "if next>=last:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_fan_names"
+      ],
+      "change": [
+        "if seen: continue",
+        "if not seen: continue"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_invalid_rows",
+        "test_ps_two_live_features"
+      ],
+      "change": [
+        "if gap or ps_find",
+        "if not gap or ps_find"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_reference_release"
+      ],
+      "change": [
+        "return users-1",
+        "return users+1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_scratch_1",
+        "test_ps_scratch_2",
+        "test_ps_scratch_3"
+      ],
+      "change": [
+        "if status==0: balance",
+        "if status!=0: balance"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_two_live_features"
+      ],
+      "change": [
+        "if rows[prev+3]==id:",
+        "if true:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_two_live_features"
+      ],
+      "change": [
+        "if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3):",
+        "if true:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_continuity_retains_depth"
+      ],
+      "change": [
+        "ps_pose(a: previous, i: 12, planar: false)",
+        "ps_pose(a: previous, i: 12, planar: true)"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_unregistered_or_fixed"
+      ],
+      "change": [
+        "if motion[0]!=0:",
+        "if true:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_unregistered_or_fixed"
+      ],
+      "change": [
+        "if tiles: return 3",
+        "if true: return 3"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_publication"
+      ],
+      "change": [
+        "dirty or not installed",
+        "dirty and not installed"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_attempt_retry",
+        "test_ps_rust_attempt_2"
+      ],
+      "change": [
+        "lane: 5, count: 1, stride: 1024",
+        "lane: 5, count: 1, stride: 1023"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_publication",
+        "test_ps_rust_saved_1"
+      ],
+      "change": [
+        "previous<owner",
+        "previous<=owner"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_route"
+      ],
+      "change": [
+        "return kind+4",
+        "return kind+3"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_route",
+        "test_ps_rust_route"
+      ],
+      "change": [
+        "if (store&kind)==0:",
+        "if (store&kind)!=0:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_route",
+        "test_ps_rust_route"
+      ],
+      "change": [
+        "present and owner==seen",
+        "present or owner==seen"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_route"
+      ],
+      "change": [
+        "if refused: return 1",
+        "if refused: return 2"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_tile_0_0",
+        "test_ps_tile_0_1",
+        "test_ps_tile_1_0"
+      ],
+      "change": [
+        "if (a^b)==bit:",
+        "if (a^b)!=bit:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_listing"
+      ],
+      "change": [
+        "if volumes: return 1",
+        "if volumes: return 0"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_wake_policy"
+      ],
+      "change": [
+        "mask=5",
+        "mask=4"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_manifolds"
+      ],
+      "change": [
+        "if not same_pair:",
+        "if same_pair:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_candidates"
+      ],
+      "change": [
+        "if next>=4294967294:",
+        "if next>4294967294:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_manifolds"
+      ],
+      "change": [
+        "if platform: return 0.0",
+        "if not platform: return 0.0"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_prescribed"
+      ],
+      "change": [
+        "if not low: side=1",
+        "if low: side=1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_release_plan"
+      ],
+      "change": [
+        "ops[n]=11",
+        "ops[n]=10"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_project_1_false",
+        "test_ps_project_1_true",
+        "test_ps_project_2_false"
+      ],
+      "change": [
+        "i: 12, p: m.end.t",
+        "i: 12, p: m.start.t"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_attempt_retry"
+      ],
+      "change": [
+        "if i!=0 and keys[i-1]==keys[i]:",
+        "if i!=0 and keys[i-1]!=keys[i]:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_route"
+      ],
+      "change": [
+        "return input>=2",
+        "return input>2"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_binding_limits"
+      ],
+      "change": [
+        "if not alive: return 1",
+        "if not alive: return 2"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_materials"
+      ],
+      "change": [
+        "if jump or exposed: return 1",
+        "if jump and exposed: return 1"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_candidates"
+      ],
+      "change": [
+        "if first: return patch",
+        "if first: return next"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_route"
+      ],
+      "change": [
+        "if solved: return 0",
+        "if solved: return 2"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_route"
+      ],
+      "change": [
+        "if planar: return 1",
+        "if planar: return 3"
+      ]
+    },
+    {
+      "command": "cargo rustc --offline --locked --profile dev -p exact-game-physics-sources --example adapter_probe -- -L $WORK -lstatic=ps",
+      "exit": 0
+    },
+    {
+      "command": "./debug/examples/adapter_probe",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-physics-sources",
+      "exit": 0,
+      "suite": "sources",
+      "failed": 0,
+      "passed": 2,
+      "ignored": 0
+    },
+    {
+      "command": "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/integrate --no-fail-fast -p exact-game-physics-2d -p exact-game-physics-3d -- --test-threads=2",
+      "exit": 101,
+      "suite": "adapter",
+      "failed": 3,
+      "passed": 764,
+      "ignored": 284
+    },
+    {
+      "command": "cargo test --offline --locked --target-dir $CARGO_TARGET_DIR/control --no-fail-fast -p exact-game-physics-2d -p exact-game-physics-3d -- --test-threads=2",
+      "exit": 101,
+      "suite": "stock",
+      "failed": 3,
+      "passed": 764,
+      "ignored": 284
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-physics-2d -p exact-game-physics-3d --test source_ground -- --ignored --test-threads=2",
+      "exit": 0,
+      "suite": "wide",
+      "failed": 0,
+      "passed": 2,
+      "ignored": 0
     }
   ],
   "window_vectors": 905,
-  "k_sha256": "543bc18e9195f0de0a687651a7895d4ff29bed7feba56c2b25595366da57780a",
+  "k_sha256": "b36fd88bcde5b6ad0f6714146accaa9dfc38c016a4e1ea7e363dffbdff17b535",
   "vectors_sha256": "facb9e411145c5079ef869b42a0c2ae8c90ce4ff0783b25643a83fa5f8d4a792",
   "lean": {
-    "approved": 90,
-    "residual": 27
+    "approved": 239,
+    "residual": 232
   },
-  "three_arm_tests": 15,
+  "three_arm_tests": 100,
   "wasm_rows": 905,
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "geometry_tests": 12,
+  "private_tests": 25,
+  "saved_tests": 13,
+  "attempt_tests": 8,
+  "adapter": {
+    "failures": {
+      "raw_worlds_continue_as_the_earlier_tree_stepped_them": {
+        "assertion": "assertion `left == right` failed",
+        "source": "physics/2d/tests/earlier_rows.rs:48:13",
+        "left": {
+          "prefix": "\"resting reserved [0, 1] Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\")",
+          "sha256": "ec2f2c8632ac7a17bbe78b1267d191c79122c7d8d28e2b705c7f15d60e77110c"
+        },
+        "right": {
+          "prefix": "\"resting reserved [0, 1] 857c737db5c9ef56 8b41189092012156 21687917286752c3 1748387940ec1f",
+          "sha256": "390b6e4bb02030a1abf2663cc300f57981b1dcb399e6ed398b2ca4e76e0796d5"
+        }
+      },
+      "the_earlier_builds_hull_save_continues_each_tick": {
+        "assertion": "assertion `left == right` failed: this build writes the earlier bytes",
+        "source": "physics/3d/tests/../../core/tests/shared/durable_save.rs:132:5",
+        "left": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "1bedc38a22bd659d5f2b6ad38f6ff62aeff34b8c6c247e54a3540582adb8f09b"
+        },
+        "right": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "82aed944662cd83bd90213d7b71affbf63f5926426891ee582ff2372146f5346"
+        },
+        "lengths": [
+          5318,
+          5733
+        ],
+        "first_difference": 1788
+      },
+      "saved_worlds_continue_with_the_pinned_observations": {
+        "assertion": "assertion `left == right` failed: generated-4: loaded boundary",
+        "source": "physics/3d/tests/observe.rs:553:9",
+        "left": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "1cf566a55b0ea1b4089d76c939a458022b12762cfa84f04c9378814103ac4e1d"
+        },
+        "right": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "b83e6abe8cbb7d2c39d1f019e1b39df4f221b130b7bbcc2f4073a3db8d5777b4"
+        },
+        "lengths": [
+          5143,
+          5544
+        ],
+        "first_difference": 882
+      }
+    },
+    "case_count": 1051,
+    "outcomes_sha256": "d2d6cc63eaf2f9e3de739e98f615a708fb6c31df521cd08dce5d2ffc08f6f310",
+    "packages": {
+      "2d": {
+        "ok": 305,
+        "FAILED": 1,
+        "ignored": 119
+      },
+      "3d": {
+        "ok": 459,
+        "FAILED": 2,
+        "ignored": 165
+      }
+    }
+  },
+  "stock": {
+    "failures": {
+      "raw_worlds_continue_as_the_earlier_tree_stepped_them": {
+        "assertion": "assertion `left == right` failed",
+        "source": "physics/2d/tests/earlier_rows.rs:48:13",
+        "left": {
+          "prefix": "\"resting reserved [0, 1] Invalid(\\\"reserved_body_flags\\\") Invalid(\\\"reserved_body_flags\\\")",
+          "sha256": "ec2f2c8632ac7a17bbe78b1267d191c79122c7d8d28e2b705c7f15d60e77110c"
+        },
+        "right": {
+          "prefix": "\"resting reserved [0, 1] 857c737db5c9ef56 8b41189092012156 21687917286752c3 1748387940ec1f",
+          "sha256": "390b6e4bb02030a1abf2663cc300f57981b1dcb399e6ed398b2ca4e76e0796d5"
+        }
+      },
+      "the_earlier_builds_hull_save_continues_each_tick": {
+        "assertion": "assertion `left == right` failed: this build writes the earlier bytes",
+        "source": "physics/3d/tests/../../core/tests/shared/durable_save.rs:132:5",
+        "left": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "1bedc38a22bd659d5f2b6ad38f6ff62aeff34b8c6c247e54a3540582adb8f09b"
+        },
+        "right": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "82aed944662cd83bd90213d7b71affbf63f5926426891ee582ff2372146f5346"
+        },
+        "lengths": [
+          5318,
+          5733
+        ],
+        "first_difference": 1788
+      },
+      "saved_worlds_continue_with_the_pinned_observations": {
+        "assertion": "assertion `left == right` failed: generated-4: loaded boundary",
+        "source": "physics/3d/tests/observe.rs:553:9",
+        "left": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "1cf566a55b0ea1b4089d76c939a458022b12762cfa84f04c9378814103ac4e1d"
+        },
+        "right": {
+          "prefix": "[69, 88, 65, 67, 84, 51, 71, 83, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ",
+          "sha256": "b83e6abe8cbb7d2c39d1f019e1b39df4f221b130b7bbcc2f4073a3db8d5777b4"
+        },
+        "lengths": [
+          5143,
+          5544
+        ],
+        "first_difference": 882
+      }
+    },
+    "case_count": 1051,
+    "outcomes_sha256": "d2d6cc63eaf2f9e3de739e98f615a708fb6c31df521cd08dce5d2ffc08f6f310",
+    "packages": {
+      "2d": {
+        "ok": 305,
+        "FAILED": 1,
+        "ignored": 119
+      },
+      "3d": {
+        "ok": 459,
+        "FAILED": 2,
+        "ignored": 165
+      }
+    }
+  },
+  "same_outcomes_and_assertions": true,
+  "final_replay": {
+    "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "commands": [
+      {
+        "command": "$LASER verify ps.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build ps.lsrk --release --lean --emit-abi abi --static-lib libps.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build ps.lsrk --release --lean --target=wasm32 -o ps.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 0
+      },
+      {
+        "command": "node oracle/wasm.js oracle/windows.bin",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build suitewasm.lsrk --release --lean --target=wasm32 -o suite.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node oracle/suite.js",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_batch_384",
+          "test_ps_batch_448",
+          "test_ps_batch_512"
+        ],
+        "change": [
+          "if m.tag==2:",
+          "if m.tag==3:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_batch_256",
+          "test_ps_batch_320",
+          "test_ps_batch_384"
+        ],
+        "change": [
+          "half*chord",
+          "one*chord"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_batch_320",
+          "test_ps_batch_384",
+          "test_ps_batch_448"
+        ],
+        "change": [
+          "if planar: t.z=0.0",
+          "if planar: t.z=1.0"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_batch_256",
+          "test_ps_batch_320",
+          "test_ps_batch_384"
+        ],
+        "change": [
+          "gm_min(a: a.lo.x",
+          "gm_max(a: a.lo.x"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_batch_256",
+          "test_ps_batch_320",
+          "test_ps_batch_384"
+        ],
+        "change": [
+          "far+one",
+          "far+far"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_feature_0",
+          "test_ps_feature_1",
+          "test_ps_feature_2"
+        ],
+        "change": [
+          "c+offset+4096",
+          "c+offset+4095"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_assign_0",
+          "test_ps_assign_2",
+          "test_ps_assign_6"
+        ],
+        "change": [
+          "if next>last:",
+          "if next>=last:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_fan_names"
+        ],
+        "change": [
+          "if seen: continue",
+          "if not seen: continue"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_invalid_rows",
+          "test_ps_two_live_features"
+        ],
+        "change": [
+          "if gap or ps_find",
+          "if not gap or ps_find"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_reference_release"
+        ],
+        "change": [
+          "return users-1",
+          "return users+1"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_scratch_1",
+          "test_ps_scratch_2",
+          "test_ps_scratch_3"
+        ],
+        "change": [
+          "if status==0: balance",
+          "if status!=0: balance"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_two_live_features",
+          "test_ps_two_retained_patches"
+        ],
+        "change": [
+          "if rows[prev+3]==id:",
+          "if true:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_two_live_features"
+        ],
+        "change": [
+          "if ps_same(a: parts, i: k, b: parts, j: pos+7+j*3):",
+          "if true:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_continuity_retains_depth"
+        ],
+        "change": [
+          "ps_pose(a: previous, i: 12, planar: false)",
+          "ps_pose(a: previous, i: 12, planar: true)"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_unregistered_or_fixed"
+        ],
+        "change": [
+          "if motion[0]!=0:",
+          "if true:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_unregistered_or_fixed"
+        ],
+        "change": [
+          "if tiles: return 3",
+          "if true: return 3"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_publication"
+        ],
+        "change": [
+          "dirty or not installed",
+          "dirty and not installed"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_attempt_retry",
+          "test_ps_rust_attempt_2"
+        ],
+        "change": [
+          "lane: 5, count: 1, stride: 1024",
+          "lane: 5, count: 1, stride: 1023"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_publication",
+          "test_ps_rust_saved_1"
+        ],
+        "change": [
+          "previous<owner",
+          "previous<=owner"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_route"
+        ],
+        "change": [
+          "return kind+4",
+          "return kind+3"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_route",
+          "test_ps_rust_route"
+        ],
+        "change": [
+          "if (store&kind)==0:",
+          "if (store&kind)!=0:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_route",
+          "test_ps_rust_route"
+        ],
+        "change": [
+          "present and owner==seen",
+          "present or owner==seen"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_route"
+        ],
+        "change": [
+          "if refused: return 1",
+          "if refused: return 2"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_tile_0_0",
+          "test_ps_tile_0_1",
+          "test_ps_tile_1_0"
+        ],
+        "change": [
+          "if (a^b)==bit:",
+          "if (a^b)!=bit:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_listing"
+        ],
+        "change": [
+          "if volumes: return 1",
+          "if volumes: return 0"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_wake_policy"
+        ],
+        "change": [
+          "mask=5",
+          "mask=4"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_manifolds"
+        ],
+        "change": [
+          "if not same_pair:",
+          "if same_pair:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_candidates"
+        ],
+        "change": [
+          "if next>=4294967294:",
+          "if next>4294967294:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_manifolds"
+        ],
+        "change": [
+          "if platform: return 0.0",
+          "if not platform: return 0.0"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_prescribed"
+        ],
+        "change": [
+          "if not low: side=1",
+          "if low: side=1"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_release_plan"
+        ],
+        "change": [
+          "ops[n]=11",
+          "ops[n]=10"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_project_1_false",
+          "test_ps_project_1_true",
+          "test_ps_project_2_false"
+        ],
+        "change": [
+          "i: 12, p: m.end.t",
+          "i: 12, p: m.start.t"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_attempt_retry"
+        ],
+        "change": [
+          "if i!=0 and keys[i-1]==keys[i]:",
+          "if i!=0 and keys[i-1]!=keys[i]:"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_route"
+        ],
+        "change": [
+          "return input>=2",
+          "return input>2"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_binding_limits"
+        ],
+        "change": [
+          "if not alive: return 1",
+          "if not alive: return 2"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_materials"
+        ],
+        "change": [
+          "if jump or exposed: return 1",
+          "if jump and exposed: return 1"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_candidates"
+        ],
+        "change": [
+          "if first: return patch",
+          "if first: return next"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_route"
+        ],
+        "change": [
+          "if solved: return 0",
+          "if solved: return 2"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_route"
+        ],
+        "change": [
+          "if planar: return 1",
+          "if planar: return 3"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_two_retained_patches"
+        ],
+        "change": [
+          "if rows[i]>=n: n=rows[i]+1",
+          "if rows[i]>n: n=rows[i]+1"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_two_retained_patches"
+        ],
+        "change": [
+          "if ps_same(a: rows, i:, b: parts, j: pos+4): count=count+1",
+          "if true: count=count+1"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_preserve_binding_depth"
+        ],
+        "change": [
+          "let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: false)",
+          "let code=ps_placement(p: ps_pose(a: motion, i: 2, planar: true)"
+        ]
+      },
+      {
+        "command": "$LASER test mutant.lsrk",
+        "exit": 1,
+        "refused_by": [
+          "test_ps_preserve_binding_depth"
+        ],
+        "change": [
+          "dest=ps_pose(a: target, i: 0, planar: false)",
+          "dest=ps_pose(a: target, i: 0, planar: true)"
+        ]
+      }
+    ],
+    "window_vectors": 905,
+    "k_sha256": "b36fd88bcde5b6ad0f6714146accaa9dfc38c016a4e1ea7e363dffbdff17b535",
+    "vectors_sha256": "facb9e411145c5079ef869b42a0c2ae8c90ce4ff0783b25643a83fa5f8d4a792",
+    "lean": {
+      "approved": 239,
+      "residual": 232
+    },
+    "three_arm_tests": 102,
+    "wasm_rows": 905,
+    "wasm_tests": 102,
+    "mutants_refused": 43
+  }
 }

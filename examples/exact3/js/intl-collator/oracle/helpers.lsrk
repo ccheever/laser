@@ -46,3 +46,12 @@ pub fn test_jc_message_content() -> bool:
 	facets no_gc, fuel
 	if not jc_message(status: 1, want: b"invalid icu.postcard magic header"): return false
 	return not jc_message(status: 1, want: b"invalid icu.postcard magic headeX")
+
+@export_abi
+pub fn test_jc_bad_index() -> bool:
+	facets no_gc, fuel
+	let raw=b"\x00\x00\x00\x00\x00\x01\x01\xff\x00"
+	var r=JcReader(pos: 0, end: raw.len, error: 0)
+	let t=jc_trie(b: raw, edit r:, collation: false)
+	let index=t.index
+	return r.error==6 and not t.valid and index.len==1

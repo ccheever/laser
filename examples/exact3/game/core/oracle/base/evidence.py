@@ -56,7 +56,9 @@ shared = digest(g / 'types.lsrk')
 assert shared in text(g / 'PLAN.md')
 scope = ['game/core/' + p for p in ('src/chance.rs', 'src/save/lz.rs', 'src/world.rs',
                                     'tests/roll_at.rs')]
-with (g / 'coverage.csv').open() as f:
+with Path('coverage.csv').open('w') as f:
+    subprocess.run([sys.executable, g/'oracle/ledger.py', '--groups'], stdout=f, check=True)
+with Path('coverage.csv').open() as f:
     rows = list(csv.DictReader(f))
 assert len(rows) == len(set(r['rust_path'] for r in rows)) == 166
 assert sum(int(r['rust_lines']) for r in rows) == 55081

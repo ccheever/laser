@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-codec.lsrk	7	1	x==0.0	false	refused	2	if x==0.0: return 0
-codec.lsrk	7	1	x==0.0	true	refused	2	if x==0.0: return 0
-codec.lsrk	8	1	>=	>	refused	2	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
-codec.lsrk	8	1	and	or	refused	2	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
-codec.lsrk	8	1	not	(removed)	refused	2	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
-codec.lsrk	13	1	(integer<<shift)!=mantissa	false	refused	2	if (integer<<shift)!=mantissa: return WM_INVALID
-codec.lsrk	13	1	(integer<<shift)!=mantissa	true	refused	2	if (integer<<shift)!=mantissa: return WM_INVALID
-codec.lsrk	18	1	x<=0x7fffffffffffffff	false	refused	2	if x<=0x7fffffffffffffff: return i64_to_f64(as_i64(x))
-codec.lsrk	18	1	<=	<	SURVIVED	2	if x<=0x7fffffffffffffff: return i64_to_f64(as_i64(x))
-codec.lsrk	26	1	or	and	refused	2	if a.len>WM_MAX_F64_IN or a.len>dst.len: return false
-codec.lsrk	26	1	false	true	refused	2	if a.len>WM_MAX_F64_IN or a.len>dst.len: return false
-codec.lsrk	27	1	<	<=	refused	0	for i in 0..<a.len:
-codec.lsrk	28	1	false	true	refused	2	if wm_node_from_f64(f64_from_bits(a[i]))==WM_INVALID: return false
-codec.lsrk	29	1	<	<=	refused	0	for j in 0..<a.len:
-codec.lsrk	35	1	code>4	true	refused	2	if code>4: return 0xffffffff
-codec.lsrk	35	1	>	>=	refused	2	if code>4: return 0xffffffff
-codec.lsrk	40	1	p>4	false	refused	2	if p>4: return -1.0
-codec.lsrk	50	1	code>=5	false	refused	2	if code>=5: return 0xffffffff
-codec.lsrk	50	1	code>=5	true	refused	2	if code>=5: return 0xffffffff
-codec.lsrk	70	1	events.len%12!=0	true	refused	2	if events.len%12!=0: return 0
-codec.lsrk	73	1	<	<=	refused	0	for i in 0..<n:
-codec.lsrk	75	1	and	or	refused	2	if events[at]==0 and events[at+4]>=2: return 7
-codec.lsrk	80	1	!=	==	refused	2	if events.len%12!=0: return 0xffffffff
-codec.lsrk	85	1	==	!=	refused	2	if tag==0: size+=10
-codec.lsrk	86	1	==	!=	refused	2	else if tag==1: size+=6
-codec.lsrk	86	1	tag==1	true	refused	2	else if tag==1: size+=6
-codec.lsrk	87	1	tag==2	true	refused	2	else if tag==2: size+=3
-codec.lsrk	88	1	tag==3	true	refused	2	else if tag==3: size+=9
-codec.lsrk	90	1	>	>=	refused	2	if size>dst.len: return 0xffffffff
-codec.lsrk	90	1	size>dst.len	true	refused	1	if size>dst.len: return 0xffffffff
-codec.lsrk	102	1	tag==0	true	refused	2	if tag==0:
-codec.lsrk	108	1	present!=0	false	refused	2	if present!=0:
-codec.lsrk	118	1	==	!=	refused	2	else if tag==2:
-codec.lsrk	126	1	==	!=	refused	2	if k==2 or k==3 or k==7: count=2
-codec.lsrk	126	1	k==2 or k==3 or k==7	false	refused	2	if k==2 or k==3 or k==7: count=2
-codec.lsrk	126	1	k==2 or k==3 or k==7	true	refused	2	if k==2 or k==3 or k==7: count=2
-codec.lsrk	127	1	k==4	false	refused	2	if k==4: count=6
-codec.lsrk	130	1	c<count	false	refused	2	if c<count: dst[j+3+c]=events[p+6+c]
-codec.lsrk	130	1	<	<=	refused	2	if c<count: dst[j+3+c]=events[p+6+c]
-codec.lsrk	130	1	c<count	true	refused	2	if c<count: dst[j+3+c]=events[p+6+c]
+codec.lsrk	7	1	x==0.0	false	refused	4	if x==0.0: return 0
+codec.lsrk	7	1	x==0.0	true	refused	5	if x==0.0: return 0
+codec.lsrk	8	1	>=	>	refused	5	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
+codec.lsrk	8	1	and	or	refused	3	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
+codec.lsrk	8	1	not	(removed)	refused	6	if not (x>=1.0 and x<=WM_MAX_SAFE_JS_INT): return WM_INVALID
+codec.lsrk	13	1	(integer<<shift)!=mantissa	false	refused	5	if (integer<<shift)!=mantissa: return WM_INVALID
+codec.lsrk	13	1	(integer<<shift)!=mantissa	true	refused	4	if (integer<<shift)!=mantissa: return WM_INVALID
+codec.lsrk	18	1	x<=0x7fffffffffffffff	false	refused	4	if x<=0x7fffffffffffffff: return i64_to_f64(as_i64(x))
+codec.lsrk	18	1	<=	<	SURVIVED	4	if x<=0x7fffffffffffffff: return i64_to_f64(as_i64(x))
+codec.lsrk	26	1	or	and	refused	5	if a.len>WM_MAX_F64_IN or a.len>dst.len: return false
+codec.lsrk	26	1	false	true	refused	5	if a.len>WM_MAX_F64_IN or a.len>dst.len: return false
+codec.lsrk	27	1	<	<=	refused	1	for i in 0..<a.len:
+codec.lsrk	28	1	false	true	refused	4	if wm_node_from_f64(f64_from_bits(a[i]))==WM_INVALID: return false
+codec.lsrk	29	1	<	<=	refused	1	for j in 0..<a.len:
+codec.lsrk	35	1	code>4	true	refused	4	if code>4: return 0xffffffff
+codec.lsrk	35	1	>	>=	refused	6	if code>4: return 0xffffffff
+codec.lsrk	40	1	p>4	false	refused	5	if p>4: return -1.0
+codec.lsrk	50	1	code>=5	false	refused	4	if code>=5: return 0xffffffff
+codec.lsrk	50	1	code>=5	true	refused	6	if code>=5: return 0xffffffff
+codec.lsrk	70	1	events.len%12!=0	true	refused	4	if events.len%12!=0: return 0
+codec.lsrk	73	1	<	<=	refused	1	for i in 0..<n:
+codec.lsrk	75	1	and	or	refused	5	if events[at]==0 and events[at+4]>=2: return 7
+codec.lsrk	80	1	!=	==	refused	5	if events.len%12!=0: return 0xffffffff
+codec.lsrk	85	1	==	!=	refused	5	if tag==0: size+=10
+codec.lsrk	86	1	==	!=	refused	5	else if tag==1: size+=6
+codec.lsrk	86	1	tag==1	true	refused	6	else if tag==1: size+=6
+codec.lsrk	87	1	tag==2	true	refused	5	else if tag==2: size+=3
+codec.lsrk	88	1	tag==3	true	refused	5	else if tag==3: size+=9
+codec.lsrk	90	1	>	>=	refused	6	if size>dst.len: return 0xffffffff
+codec.lsrk	90	1	size>dst.len	true	refused	3	if size>dst.len: return 0xffffffff
+codec.lsrk	102	1	tag==0	true	refused	4	if tag==0:
+codec.lsrk	108	1	present!=0	false	refused	3	if present!=0:
+codec.lsrk	118	1	==	!=	refused	5	else if tag==2:
+codec.lsrk	126	1	==	!=	refused	5	if k==2 or k==3 or k==7: count=2
+codec.lsrk	126	1	k==2 or k==3 or k==7	false	refused	3	if k==2 or k==3 or k==7: count=2
+codec.lsrk	126	1	k==2 or k==3 or k==7	true	refused	5	if k==2 or k==3 or k==7: count=2
+codec.lsrk	127	1	k==4	false	refused	5	if k==4: count=6
+codec.lsrk	130	1	c<count	false	refused	3	if c<count: dst[j+3+c]=events[p+6+c]
+codec.lsrk	130	1	<	<=	refused	4	if c<count: dst[j+3+c]=events[p+6+c]
+codec.lsrk	130	1	c<count	true	refused	4	if c<count: dst[j+3+c]=events[p+6+c]

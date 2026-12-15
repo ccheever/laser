@@ -1,0 +1,154 @@
+// Directory policy for typed payload stacks. A chunk holds 64 values and
+// never moves while a later chunk grows. Returned slots are logical handles,
+// so the caller may lend a different allocation on every operation.
+// 0 empty, 1 current chunk, 2 restore full chunk, 3 grow, 4 drop directory.
+@export_abi
+pub fn la_txn_chunk(op,top,full,capacity: u32) -> u32:
+	if op==0:
+		if top==64: return 3
+		return 1
+	if op==1:
+		if top!=0: return 1
+		if full!=0: return 2
+		return 0
+	if op==2 and capacity>64: return 4
+	return 0
+
+@export_abi
+pub fn la_txn_chunk_length(top,full: u32) -> u64:
+	return as_u64(full)*64+as_u64(top)
+
+// Reuse the directory of at most 64 chunks, marking a growth only on
+// the first receipt or when the last reservation was exhausted.
+@export_abi
+pub fn la_txn_receipt_reserve(length,capacity,queued: u32) -> u64:
+	if length==capacity: return as_u64(queued)+1
+	return 0
+
+// Save effects: bit 0 capture, 1 take a retained clone, 2 retain space,
+// 3 retain fragment, 4 copy ancestor chain. Header writes always log.
+@export_abi
+pub fn la_txn_capture(tag: u64, active,inserted,saved,present: bool) -> u32:
+	if not active: return 0
+	if tag==LA_TXN_HEADER: return 1
+	if (tag==LA_TXN_FIELDS or tag==LA_TXN_OBS) and inserted: return 0
+	if tag==LA_TXN_FIELDS: return 1
+	if saved: return 0
+	if not present: return 1
+	if tag==LA_TXN_OBS: return 3
+	if tag==LA_TXN_ROOT: return 13
+	if tag==LA_TXN_PATCH: return 25
+	if tag==LA_TXN_LEGACY: return 9
+	return 0
+
+// Bit 0 releases an observation, bit 1 a space, bit 2 a fragment.
+@export_abi
+pub fn la_txn_release_record(tag: u64, observed,held: bool) -> u32:
+	var ops: u32=0
+	if observed and (tag==LA_TXN_OBS or tag==LA_TXN_REMOVE): ops=1
+	if held:
+		if tag==LA_TXN_REMOVE or tag==LA_TXN_ROOT: ops=ops|6
+		if tag==LA_TXN_PATCH or tag==LA_TXN_LEGACY: ops=ops|4
+	return ops
+
+// A bookmark covers a half-open range. Moving between different
+// parents invalidates both tails. All-ones denotes the end of the list.
+@export_abi
+pub fn la_txn_changed_range(old,index: u64, same: bool, edit range: Slice[u64]) -> bool:
+	if range.len<2: return false
+	range[0]=old
+	range[1]=LA_TXN_NONE
+	if not same: return true
+	var last=old
+	if index<old: range[0]=index
+	else: last=index
+	if last!=LA_TXN_NONE: range[1]=last+1
+	return true
+
+// 1 invalidate destination and forget parent run, 2 retire old root,
+// 4 mark former parent, 8 journal the move.
+@export_abi
+pub fn la_txn_move_effects(attached,same,accepted,active: bool) -> u32:
+	var ops: u32=0
+	if not same:
+		ops=1
+		if attached: ops=ops|4
+	if not attached and accepted: ops=ops|2
+	if active: ops=ops|8
+	return ops
+
+// Removals that were interrupted still belong to the undo journal.
+// 0 no work, 1 more orphans, 2 transfer to journal and commit queue,
+// 3 release immediately, 4 abandon into job retirement.
+@export_abi
+pub fn la_txn_removal(present,orphaned,active,abandon: bool) -> u32:
+	if not present: return 0
+	if abandon: return 4
+	if not orphaned: return 1
+	if active: return 2
+	return 3
+
+@export_abi
+pub fn la_txn_leaf_effect(local,changed,parent: bool) -> u32:
+	if not local: return 1
+	if changed and parent: return 2
+	return 0
+
+@export_abi
+pub fn la_txn_turn_needed(begun,flushed: bool) -> bool:
+	return not begun or flushed
+
+@export_abi
+pub fn la_txn_touch_effect(epoch,turn: u64, active: bool) -> u32:
+	if epoch==turn: return 0
+	if active: return 3
+	return 1
+
+@export_abi
+pub fn la_txn_walk_charge(count: u64, consumed: bool) -> bool:
+	if consumed: return count%32==0
+	return count%64==0
+
+// Keep the new provisional revision on the parent before recycling
+// the frame. An immediate root answer never enters the parent slot.
+@export_abi
+pub fn la_txn_frame_handoff(root,standard: bool, inherited,child: u64, parent_present,child_present: bool, edit revision: Slice[u64]) -> u32:
+	if revision.len==0: return 0
+	let merged=la_job_revision(a: LaOptionalRevision(present: parent_present, value: inherited), b: LaOptionalRevision(present: child_present, value: child))
+	var ops: u32=1
+	if standard: ops=ops|2
+	if root: return ops|4
+	if merged.present:
+		revision[0]=merged.value
+		ops=ops|8
+	return ops
+
+// Step submission and synchronous completion are separate events. Asking
+// on the last unit stores the question untouched until the next poll.
+// 0 continue, 1 save, 2 ask, 3 shape, 4 finish, 5 retire, 6 return.
+@export_abi
+pub fn la_txn_work_event(event,remaining: u32, empty,ok: bool) -> u32:
+	if event==0: return 0
+	if event==1:
+		if remaining==0: return 1
+		return 2
+	if event==2: return 3
+	if event==3: return 4
+	if event==4: return 5
+	if event==5 or event==6:
+		if not ok: return 5
+		if event==5 and empty: return 6
+		return 0
+	return 7
+
+// Work counters have saturating u32 addition. A cold run without child
+// questions contributes no measurements.
+@export_abi
+pub fn la_txn_work_counts(spent,children,leaves: u32, edit totals: Slice[u32]) -> bool:
+	if totals.len<4: return false
+	totals[0]=la_txn_add(a: totals[0], b: spent)
+	if children!=0:
+		totals[1]=la_txn_add(a: totals[1], b: children)
+		totals[2]=la_txn_add(a: totals[2], b: leaves)
+		totals[3]=la_txn_add(a: totals[3], b: children)
+	return true

@@ -12,46 +12,49 @@ pub struct StyleTable(Vec<u32>, Vec<u8>, Vec<StyleProps>);
 impl StyleTable {
     pub fn decode(text: &str) -> Result<Self, String> {
         let (mut j, mut d) = scratch(text.as_bytes());
-        let err = k::kh_style_table(text.as_bytes(), &mut j, &mut d).unwrap();
-        if err == 1 {
-            return Err(diagnostic(text));
-        }
-        if err != 0 {
-            return Err([
-                "",
-                "invalid JSON",
-                "decoration styles: expected rows",
-                "decoration styles: invalid row",
-                "decoration styles: unknown row",
-                "decoration styles: invalid number",
-                "decoration styles: expected literal",
-            ][err as usize]
-                .into());
-        }
         let mut rows = vec![];
-        let mut group = j[14] as usize;
-        while group != 0 {
-            let mut style = StyleProps::default();
-            let mut row = j[group + 2] as usize;
-            while row != 0 {
-                let v = j[j[row + 2] as usize + 3] as usize;
-                let id = StyleId::from_bit(j[row + 8]).unwrap();
-                let val = if j[v] == 3 {
-                    StyleValue::Text(span(&j, &d, v + 6).into())
-                } else {
-                    StyleValue::Number(f64::from_bits(
-                        j[row + 9] as u64 | (j[row + 10] as u64) << 32,
-                    ))
-                };
-                style
-                    .set_dynamic(id, &val)
-                    .map_err(|e| format!("decoration styles: {e:?}"))?;
-                row = j[row + 3] as usize;
+        let mut reply = 0;
+        let mut failed = None;
+        loop {
+            let code = k::kh_style_table(text.as_bytes(), reply, &mut j, &mut d).unwrap();
+            match code {
+                0 => {
+                    rows.resize_with(j[3] as usize, StyleProps::default);
+                    return Ok(Self(j, d, rows));
+                }
+                1 => {
+                    let mut buf = vec![0; 256 + text.len() * 8];
+                    let n = k::kh_map_error(text.as_bytes(), &mut j, &mut d, &mut buf).unwrap();
+                    return Err(crate::text(buf, n));
+                }
+                7 => {}
+                8 => return Err(format!("decoration styles: {:?}", failed.unwrap())),
+                _ => {
+                    return Err([
+                        "decoration styles: expected rows",
+                        "decoration styles: invalid row",
+                        "decoration styles: unknown row",
+                        "decoration styles: invalid number",
+                        "decoration styles: expected literal",
+                    ][(code - 2) as usize]
+                        .into());
+                }
             }
-            rows.push(style);
-            group = j[group + 3] as usize;
+            let row = j[2] as usize;
+            let index = j[3] as usize;
+            rows.resize_with(index + 1, StyleProps::default);
+            let v = j[j[row + 2] as usize + 3] as usize;
+            let id = StyleId::from_bit(j[row + 8]).unwrap();
+            let val = if j[v] == 3 {
+                StyleValue::Text(span(&j, &d, v + 6).into())
+            } else {
+                StyleValue::Number(f64::from_bits(
+                    j[row + 9] as u64 | (j[row + 10] as u64) << 32,
+                ))
+            };
+            failed = rows[index].set_dynamic(id, &val).err();
+            reply = if failed.is_some() { 2 } else { 1 };
         }
-        Ok(Self(j, d, rows))
     }
     pub fn get(&self, name: &str) -> Option<&StyleProps> {
         if self.0.is_empty() {

@@ -73,9 +73,7 @@ def install(src, dest):
 
 def tools():
     report["rustc"] = run("rustc","--version").strip()
-    compiler_dir = Path(laser).resolve().parent
-    report["compiler_pin"] = run("git","-C",compiler_dir,"rev-parse","HEAD").strip()
-    section["commands"][-1] = 'git -C "$(dirname "$LASER")" rev-parse HEAD'
+    report["compiler_pin"] = os.environ.get("K_PIN") or os.environ["LASER_PIN"]
     report["compiler_sha256"] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     if (rust/".git").exists():
         report["rust_pin"] = run("git","-C",rust,"rev-parse","HEAD").strip()
@@ -197,15 +195,9 @@ def integrate():
     prefix,suffix=lock.read_text().split(anchor)
     lock.write_text(prefix+anchor+suffix.replace(' "serde",',' "serde",\n "serde_json",',1))
     run("rustc","--edition=2021","oracle/adapter/bounds.rs","-L",abi,"-lstatic=port","-o",work/"bounds")
-    types=(reference/"src/lib.rs").read_text()
-    types=re.sub(r"(?m)^\s*(?://.*|#!.*)\n","\n",types)
-    types=re.sub(r"(?ms)^impl (Bounds|Refused) \{.*?^\}","",types)
-    types=re.sub(r"(?m)^(pub (?:struct|enum) )",r'#[serde(remote = "Self")]\n\1',types)
-    with (crate/"src/lib.rs").open("a") as lib:
-        lib.write(types+"\n"+run(work/"bounds"))
-        for ty in re.findall(r"pub (?:struct|enum) (\w+)",types):
-            id=re.search(r"const st_"+ty.lower()+r": u32=(\d+)",raw)[1]
-            lib.write(f"bridge!({ty},{id});\n")
+    source=crate/"src/lib.rs"
+    with source.open("a") as lib:
+        lib.write("\n"+run(work/"bounds"))
     install(Path("oracle/adapter/client.rs"),harness/"examples/studio_client.rs")
     rust_tests(package)
     rust_tests("exact-session-api")
@@ -216,5 +208,18 @@ def integrate():
     replay=run(Path(os.environ["CARGO_TARGET_DIR"])/"debug/examples/vectors_studio")
     assert sha(replay)==report["rung2"]["oracle_sha256"]
     section["identical_vectors"]=replay.count("pub fn test_")
+    section["document_checks"]=2
+    # Deliberately return positional input instead of asking K for JSON.
+    # Require a runtime assertion, not a build failure, to reject this.
+    original_source=source.read_text()
+    body=original_source.index("{",original_source.index("fn document("))+1
+    bypass="\n    return Ok(String::from_utf8(bytes.to_vec()).unwrap());\n"
+    source.write_text(original_source[:body]+bypass+original_source[body:])
+    try:
+        rejected=run("cargo","run",*cargo,"-p","exact-session-api","--example","studio_client",reject=True)
+        assert "panicked at" in rejected and "K document projection" in rejected
+        section["bypass_rejected"]=True
+    finally:
+        source.write_text(original_source)
 
 main()

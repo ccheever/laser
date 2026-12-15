@@ -151,7 +151,7 @@ fn cs_p_type_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a:
       let inner=a[ty+1]
       a[parent+3]=ty
       a[parent+6]=height+1
-      if a[parent+1]==4 or (inner!=3 and inner!=6 and not cs_p_at_punct(p:, tokens:, text:, word: b"[")):
+      if a[10]==CS_NONE and (a[parent+1]==4 or (inner!=3 and inner!=6 and not cs_p_at_punct(p:, tokens:, text:, word: b"["))):
         let kind=a[parent+1]
         let edit_row=cs_decl_row(edit a:, ty: 0, tag: kind, n: 3)
         if edit_row==CS_NONE: return cs_decl_full()

@@ -33,7 +33,7 @@ def record(e):
     results=json.loads(run(compiler,'test','all.lsrk','--target=native64','--json'))
     assert results['ok'] and results['passed']==3,results
     run(compiler,'build','all.lsrk','--target=wasm32','--lean','--release',
-        '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','suite.wasm')
+        '--wasm-ld-arg','-zstack-size=1048576','-o','suite.wasm')
     run('node',Path('oracle/wasm.mjs').absolute())
     e['manifest_checks']=dict(commands=calls,native=results,wasm=3,sha256=sha256(full.encode()).hexdigest())
     audit=json.load(open('oracle/audit.json'))

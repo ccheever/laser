@@ -17,7 +17,7 @@ impl Lowerer<'_> {
             .iter()
             .map(|s| {
                 text.push_str(&s.source);
-                text.len() as u32
+                u32::try_from(text.len()).expect("asset offset exceeds u32")
             })
             .collect();
         let mut root = asset_root.unwrap_or(Path::new("")).to_path_buf();
@@ -55,8 +55,13 @@ impl Lowerer<'_> {
                 0 | 8 => {
                     if rc == 0 {
                         let digest = std::str::from_utf8(&dst[..64]).unwrap();
-                        self.b
-                            .sound(&sound.source, info[0], info[1], info[2] as u8, digest);
+                        self.b.sound(
+                            &sound.source,
+                            info[0],
+                            info[1],
+                            u8::try_from(info[2]).unwrap(),
+                            digest,
+                        );
                     }
                     index += 1;
                     phase = 1;
@@ -97,7 +102,7 @@ pub(crate) fn parse(bytes: &[u8]) -> Result<Wav, String> {
         return Ok(Wav {
             frames: data[0],
             rate: data[1],
-            channels: data[2] as u8,
+            channels: u8::try_from(data[2]).unwrap(),
         });
     }
     dst.truncate(n as usize);
