@@ -66,7 +66,7 @@ publish()
 sub('record.sh',name)
 run('cmp','oracle/vectors.lsrk',work/'vectors.lsrk')
 run('bash','oracle/build.sh')
-modules=[name]+(['generator'] if name=='wire' else [])
+modules=[name]+(['generator','wide'] if name=='wire' else [])
 evidence['rungs']['1']=dict(commands=['bash oracle/build.sh','laser verify --lean --target={native64,wasm32}','laser build --release --lean --target={native64,wasm32}'],modules={m:counts(m) for m in modules})
 if any(m["wasm_tests"] is None for m in evidence["rungs"]["1"]["modules"].values()):
     evidence["rungs"]["1"]["commands"][-1]="laser build --release --lean --target=native64"
