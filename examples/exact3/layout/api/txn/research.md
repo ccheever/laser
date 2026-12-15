@@ -443,3 +443,11 @@ at publication.lsrk line 78 survived. The six-answer test had two
 intervening non-layout answers, so the two inversions cancelled.
 The new two-answer test requires the measure reply to carry the
 preceding layout IDs and serial through to the diff action.
+
+[observed] After the packed insertion and cursor changes, a fresh
+six-fault incremental sample refused only three. The others admitted
+a popped insert at the cursor, began a turn on a refused style
+allocation, and truncated the calculation table on a non-last hit.
+The new tests check the popped row against a retained one, a heap
+with exactly the two header words, and reuse of row zero with two
+distinct authored NaN payloads already stored.

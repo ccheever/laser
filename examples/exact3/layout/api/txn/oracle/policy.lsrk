@@ -212,4 +212,7 @@ pub fn test_la_txn_authored_nan() -> bool:
 		if r.id!=0 or r.error!=0 or table.count!=1: return false
 	expr[0]=2
 	let r=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
-	return r.id==1 and r.error==0 and table.count==2
+	if r.id!=1 or r.error!=0 or table.count!=2: return false
+	expr[0]=1
+	let hit=la_layout_job_intern_calc(edit table:, edit rows: rows.as_mut_slice(), expr: expr.as_slice())
+	return hit.id==0 and hit.error==0 and table.count==2 and rows[7]==2

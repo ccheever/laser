@@ -188,3 +188,15 @@ pub fn test_la_txn_private_fields_parent() -> bool:
 	text.letter_spacing=64
 	if not la_layout_job_txn_set_text_style(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), key:, style: text): return false
 	return t.undo==2 and la_layout_tree_text_style(m: m.as_slice(), h: h.as_slice(), node: key).letter_spacing==64
+
+pub fn test_la_txn_insert_no_style_room() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 256]=fixed_new()
+	var h: FixedArray[u64, 2]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var dirty: FixedArray[u64, 2]=fixed_new()
+	var crossed: FixedArray[u64, 1]=fixed_new()
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 1): return false
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	let r=la_layout_job_txn_insert(edit t:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), edit crossed: crossed.as_mut_slice(), parent: la_tree_none(), style: la_box_style_default())
+	return not r.present and not t.begun and m[0]==0 and t.undo==0 and t.dirty==0

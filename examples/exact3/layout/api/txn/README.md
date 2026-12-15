@@ -136,7 +136,7 @@ pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
 The fifteen entries in SOURCES contain 2,009 K lines. Local scaffolding
-has 1,277 K test lines, 14 K reproducer lines, 208 Rust harness and
+has 1,303 K test lines, 14 K reproducer lines, 208 Rust harness and
 benchmark lines, 734 Rust adapter lines, 678 Python adapter lines, 580
 other Python lines, 17 C lines, 14 JavaScript lines and 19 shell lines.
 Counts include blanks and comments. Generated bindings, committed data
