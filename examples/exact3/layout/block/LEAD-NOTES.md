@@ -89,3 +89,11 @@ sources byte for byte.
 Under R6 in WORKAROUNDS.md put only your group's assigned Rust paths in
 your own coverage.csv. The root coverage.csv belongs to geometry. The lead
 maintains the complete aggregate.csv, including unclaimed paths.
+
+## Integration at d45a2a5d3
+
+No new group source or request was present. A separate full native link
+with the updated API and text dependencies passed. The new job dispatch,
+handoff, comparison and rollback files use the API manifests. Text flow
+adds index, store, publish and views in its manifest order. The previous
+combined check is still using its own dependency snapshot.

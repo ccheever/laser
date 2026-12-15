@@ -415,3 +415,21 @@ private check exercises calculation window lengths of 7, 8, 39 and 40
 bytes, a 65-node table with a 64-node loan, distinct rebasing for the four
 sides and a missing ID. This verifies the private conversion to the API
 layout, including zero, negative zero and the smallest nonzero pixel bits.
+
+## Size and allocation boundaries
+
+A disabled diagnostic in lb_measure_axis survived the first sample.
+The extra Rust driver now sets each axis's size, minimum and maximum to
+NaN and positive infinity in separate calls. The new calls produced six
+length errors and six valid answers. The altered size branch now fails.
+The 10,301 distinct cases passed 233 batches on all three arms and both
+Wasm runs in a separate assembly with the 125 K dependencies at d45a2a5d3.
+Its sizing link approved 730 of 976 sites on both targets.
+
+Of eleven surviving edits to the resolver, the private calculation check
+caught nine. A header with zero terms already rejects all IDs, and setting
+the term count to its current value changes nothing. The trim protocol
+now checks a fresh state with a stale depth or a stale draft, the largest
+legal depth and draft and the two attainable capacities adjacent to the
+doubling cutoff. Five more edits failed. The exact cutoff is unreachable
+because each candidate word count is a multiple of three.
