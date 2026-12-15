@@ -47,9 +47,19 @@ fn main() {
     compare::<Vec<data::Str<0>>>(&[1, 0, 0, 0, 1, 0, 0, 0, 65]);
     compare::<Vec<()>>(&[0, 0, 0, 0]);
     compare::<Vec<()>>(&[1, 0, 0, 0, 4]);
+    nested_empty();
     compare::<O64<u8>>(&[0]);
     compare::<O65<u8>>(&[0]);
     compare::<O65<u8>>(&[&[1u8; 65][..], &[42]].concat());
     compare::<O65<u8>>(&[1; 65]);
     compare::<O65<u8>>(&[&[1u8; 64][..], &[2]].concat());
+}
+
+fn nested_empty() {
+    compare::<Option<Vec<()>>>(&[0]);
+    compare::<Option<Vec<()>>>(&[1, 0, 0, 0, 0]);
+    compare::<Option<Vec<()>>>(&[1, 1, 0, 0, 0, 7]);
+    compare::<Vec<[u8; 0]>>(&[0, 0, 0, 0]);
+    compare::<Vec<[u8; 0]>>(&[1, 0, 0, 0, 7]);
+    compare::<Vec<Option<Vec<()>>>>(&[2, 0, 0, 0, 0, 1, 0, 0, 0, 0]);
 }
