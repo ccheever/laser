@@ -172,6 +172,7 @@ def test():
     for a,b in [(literal,literal.replace('0..<','1..<')),('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
                 ('ce_viewport_gap(clearance)/units','f64_to_f32(i64_to_f64(clearance))/units'),
                 ('if op==3 and ce_viewport_poll(value==1)==2:', 'if op==3 and ce_viewport_poll(value==0)==2:'),
+                ('if f[4]>=f[7]: return CE_VIEWPORT_STALE','if false: return CE_VIEWPORT_STALE'),
                 ('if reply.count>req.capacity','if reply.count>=req.capacity'),
                 ('if not recorded: return ce_viewport_issue','if recorded: return ce_viewport_issue'),
                 ('if minimum: return 2','if minimum: return 1'),
