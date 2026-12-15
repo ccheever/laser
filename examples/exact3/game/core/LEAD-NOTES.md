@@ -91,3 +91,8 @@ World rebuilt the archive with debuginfo 0. The root check now uses
 a separate Cargo target directory per combined run. No change to
 Pages is required. Standalone invocations sharing a target directory
 must finish before another debug profile can replace the archive.
+
+The Delivery retry on 378c10b8 passed 887 default core tests with 19
+ignored and all 16 Drift tests. The additional 15 fixture cases,
+including the ignored measurement, passed and their integrated traces
+matched the stock traces. This verifies the archive selection fix.

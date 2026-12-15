@@ -363,3 +363,10 @@ libexact_game_core.rlib had the same inode as 4cebd7e7b9c95802,
 built by a simultaneous standalone World check (debuginfo 0).
 The combined runner now isolates Cargo artifacts by run. Its groups
 still share the cache in sequence. This consumes more build space.
+
+[observed] Replaying the Delivery adapter stage against the original
+libgc.a passed the 887 default core and 16 Drift tests. The 15
+additional cue, hash and roll fixture cases passed with native trace
+equality. Schema passed 151 three-arm tests, Wasm, 120 refused edits
+and 887 core and 16 Drift tests. Neither result converts the failed
+combined run into a passing receipt.
