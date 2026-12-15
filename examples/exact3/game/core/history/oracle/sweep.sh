@@ -2,6 +2,7 @@
 # From the group root. A copy always uses its own K, tests and vectors.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 export HISTORY_CORE="$(cd .. && pwd -P)"
 export TMPDIR="$CARGO_TARGET_DIR"
 mkdir -p "$TMPDIR"
@@ -13,7 +14,7 @@ if [[ $# == 0 ]]; then
     set -- control.lsrk delivery.lsrk types.lsrk checkpoints.lsrk sim.lsrk loaded.lsrk physics.lsrk
 fi
 for f in "$@"; do
-    kmutate "$f" --root . --jobs 1 --max 5000 --seed 1 --out "$out/$f.tsv" \
+    kmutate "$f" --root . --jobs "${HISTORY_SWEEP_JOBS:-1}" --max 5000 --seed 1 --out "$out/$f.tsv" \
         --run 'python3 oracle/pilot.py' || [[ $? == 1 ]]
 done
 python3 - "$out" "$@" <<'PY'

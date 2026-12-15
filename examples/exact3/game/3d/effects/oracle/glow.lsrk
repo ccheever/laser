@@ -67,7 +67,7 @@ pub fn test_g3_glow_samples() -> bool:
 	facets fuel
 	var slots: FixedArray[u32, 12]=fixed_new()
 	var rgb: FixedArray[u32, 3]=fixed_new()
-	for j in 0..<17:
+	for j in 0..<24:
 		let at=j*72
 		for i in 0..<12:
 			slots[i]=G3_GLOW_DRAWN.read_u32_le(at+i*4)

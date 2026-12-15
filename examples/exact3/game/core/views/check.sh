@@ -18,6 +18,8 @@ done
 "$LASER" build views.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libviews.a > build.log
 "$LASER" build views.lsrk --lean --release --target=wasm32 -o views.wasm
 if [[ ${1:-check} == build ]]; then exit; fi
+export CARGO_PROFILE_RELEASE_LTO=false
+python3 "$VIEWS/oracle/workspace.py"
 if [[ ${1:-check} == adapter ]]; then source "$VIEWS/oracle/adapter/test.sh"; exit; fi
 cd "$VIEWS"
 source oracle/harvest.sh

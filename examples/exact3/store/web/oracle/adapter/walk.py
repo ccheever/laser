@@ -98,3 +98,35 @@ fn walk_bound(b:Bound<&[u8]>)->(u32,&[u8]){
             crate::k::sw_append_start(end,below).unwrap()"""
     })
     path.write_text(s+(here/"appends.rs").read_text())
+    s=forward(path.read_text(),{
+        "reference":(here/"publish_reached.rs").read_text(),
+        "adopt":"""self.take_staged(&out.touched,stream);
+        let opened=self.streams[stream].open.map_or(0,|f|u64::from(f)+1);
+        self.streams[stream].open=crate::k::sw_publish_open(opened,out.file).unwrap().checked_sub(1).map(|v|v as u32);
+        for &(file,end) in &out.touched {
+            if let Some(f)=self.files.get_mut(&file){ f.end=end; }
+            let physical=self.lengths.get_mut().entry(file).or_default();
+            *physical=crate::k::sw_publish_end(*physical,end).unwrap();
+        }"""
+    })
+    start=s.index("        let open = open.filter(|f| self.live")
+    end=s.index("        let (file, end)",start)
+    s=s[:start]+"""        #[cfg(any(test,feature="observe"))]
+        let fresh=self.seed==super::Seed::FreshFile;
+        #[cfg(not(any(test,feature="observe")))]
+        let fresh=false;
+        let open=open.filter(|f|crate::k::sw_publish_append(self.live(f),self.used(f),fresh).unwrap());
+"""+s[end:]
+    s=s.replace("let dead: Vec<u32> = self","let opened=self.streams.map(|s|s.open.map_or(u64::MAX,u64::from));\n        let dead: Vec<u32> = self")
+    s=s.replace("f.referenced == 0 && !self.in_use(f.number)","!crate::k::sw_publish_keep(f.referenced,&opened,f.number).unwrap()")
+    s=s.replace("!dead.contains(&f.number)","!crate::k::sw_list_moving(&dead,u64::MAX,f.number,false).unwrap()")
+    start=s.index("        let all: Vec<u32> = apart")
+    end=s.index("        let layout = Layout",start)
+    s=s[:start]+"""        let values=apart.iter().map(|t|t.0).collect::<Vec<_>>();
+        let parts=out.touched.iter().map(|t|t.0).collect::<Vec<_>>();
+        let mut synced=vec![0;parts.len()+values.len()];
+        let at=crate::k::sw_publish_sync(&values,&parts,early,late,&mut synced).unwrap() as usize;
+        let late=synced.split_off(at);
+        self.commit=crate::k::sw_publish_commit(job.frozen,self.frozen_last.is_some(),self.commit,self.frozen_last.unwrap_or(0)).unwrap();
+"""+s[end:]
+    path.write_text(s)

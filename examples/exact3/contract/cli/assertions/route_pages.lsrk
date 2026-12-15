@@ -1,0 +1,174 @@
+const CLI_MAX_STATIC_PAGES_PER_ROUTE: u32=4096
+const CLI_MAX_STATIC_PAGES_TOTAL: u32=16384
+
+// Carry the charged prefix even when rejecting the entire current list.
+// A total above the cap cannot become admissible later.
+@export_abi
+pub fn cli_page_credit(total, count: u32) -> u64:
+	if count>CLI_MAX_STATIC_PAGES_PER_ROUTE: return (as_u64(1)<<32)|as_u64(total)
+	let next=as_u64(total)+as_u64(count)
+	if next>as_u64(CLI_MAX_STATIC_PAGES_TOTAL): return (as_u64(2)<<32)|as_u64(CLI_MAX_STATIC_PAGES_TOTAL+1)
+	return next
+
+// Kind order follows RouteParamKindAst. Variants are UTF-8 identifiers
+// terminated by NUL, in declaration order. Preserve parse overflow before
+// reporting a JS safe-integer violation.
+@export_abi
+pub fn cli_validate_typed_param(raw: Slice[u8], kind: u32, variants: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s: raw)!=as_u64(raw.len): return 6
+	if kind==0: return 0
+	if kind==3:
+		if raw.len==4 and raw.eq_at(0,b"true"): return 0
+		if raw.len==5 and raw.eq_at(0,b"false"): return 0
+		return 12
+	if kind==4:
+		if base_validate(s: variants)!=as_u64(variants.len): return 6
+		var start: u32=0
+		var found=false
+		for i in 0..<variants.len:
+			if variants[i]==0:
+				if i-start==raw.len and variants.eq_at(start,raw): found=true
+				start=i+1
+		if start!=variants.len: return 6
+		if found: return 0
+		return 13
+	if kind>4: return 6
+	var bad: u32=7
+	var limit: u64=0xffffffffffffffff
+	var first: u32=0
+	if kind==2:
+		bad=10
+		limit=0x7fffffffffffffff
+		if raw.len!=0 and raw[0]==45:
+			first=1
+			limit=0x8000000000000000
+	if first==raw.len: return bad
+	for i in first..<raw.len:
+		if raw[i]<48 or raw[i]>57: return bad
+	if raw[first]==48 and raw.len>1:
+		if kind==1: return 8
+		return bad
+	var value: u64=0
+	for i in first..<raw.len:
+		let d=as_u64(raw[i]-48)
+		if value>(limit-d)/10: return bad
+		value=value*10+d
+	if value<=9007199254740991: return 0
+	if kind==1: return 9
+	return 11
+
+// Pattern variables occupy a whole slash-separated segment, including
+// the optional type annotation. A 0 handle means a literal was skipped.
+fn cli_page_path(mode: u32, pattern, raw: Slice[u8], edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if mode==3: return 0
+	var encoded: u32=0
+	if mode==2:
+		let slug=loc_lit(edit a: h,b: raw)
+		encoded=loc_segment(edit a: h,s: slug)
+		if h[1]!=0 or h[2]!=0: return 0
+	var size=as_u64(pattern.len)
+	for i in 0..<pattern.len:
+		if pattern[i]==58 and (i==0 or pattern[i-1]==47):
+			if mode!=2: return 0
+			size+=as_u64(h[encoded])
+	if size>=as_u64(h.len):
+		h[1]=1
+		return 0
+	let buf=loc_buf(edit a: h,n: as_u32(size))
+	if buf==0: return 0
+	var i: u32=0
+	while i<pattern.len:
+		if pattern[i]==58 and (i==0 or pattern[i-1]==47):
+			let _=loc_append(edit a: h,s: buf,t: encoded)
+			while i<pattern.len and pattern[i]!=47: i+=1
+		else:
+			let _=loc_add(edit a: h,s: buf,c: as_u32(pattern[i]))
+			i+=1
+	return loc_url_canonical(edit a: h,s: buf)
+
+// First five words belong to the vendored location allocator. Word 5
+// delimits committed entries. Reserve buckets before the first insert.
+// Ordered chains hold (previous, mode, owner, length, folded bytes...).
+const CLI_PAGE_FIRST: u32=263
+
+@export_abi
+pub fn cli_page_begin(edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if h.len<CLI_PAGE_FIRST: return false
+	for i in 0..<CLI_PAGE_FIRST: h[i]=0
+	h[5]=CLI_PAGE_FIRST
+	return true
+
+// A canonical path/query contains only ASCII (non-ASCII was percent
+// encoded), so NFD(casefold(NFD(path))) is exactly ASCII lowercasing.
+// The hash is only a bucket selector. Compare the entire key on a hit.
+fn cli_page_claim(mode, owner, path: u32, edit h: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=h[path]
+	let cursor=h[5]
+	var hash: u32=2166136261
+	for i in 0..<n:
+		let b=h[path+1+i]
+		if b>127: return 6
+		hash=(hash^loc_lower(b))*%16777619
+	let bucket=6+hash%257
+	var p=h[bucket]
+	var top=cursor
+	while p!=0:
+		if p<CLI_PAGE_FIRST or p>=top or top-p<4: return 6
+		if h[p+3]>top-p-4: return 6
+		if h[p+3]==n:
+			var same=true
+			for i in 0..<n:
+				if h[p+4+i]!=loc_lower(h[path+1+i]):
+					same=false
+					break
+			if same:
+				if mode==0:
+					h[p+1]=0
+					h[p+2]=owner
+					return 0
+				if mode==1: return 0
+				if n>dst.len: return 18
+				for i in 0..<n: dst[i]=as_u8(h[path+1+i])
+				h[3]=h[p+2]
+				h[4]=n
+				if h[p+1]==0: return 14
+				if h[p+1]==1: return 15
+				if h[p+2]==owner: return 16
+				return 17
+		top=p
+		p=h[p]
+	// Canonical scratch starts at least four words above cursor.
+	if path<cursor+3: return 6
+	h[cursor]=h[bucket]
+	h[cursor+1]=mode
+	h[cursor+2]=owner
+	h[cursor+3]=n
+	for i in 0..<n: h[cursor+4+i]=loc_lower(h[path+1+i])
+	h[5]=cursor+4+n
+	h[bucket]=cursor
+	return 0
+
+// One synchronous completion at a time. Submit literal routes (0), then
+// redirects (1), then evaluated strings (2). Not-found rows use mode 3.
+// Capacity failure leaves h[5] and all reachable paths unchanged.
+@export_abi
+pub fn cli_eval_route_pages(mode, owner, kind: u32, pattern, raw, variants: Slice[u8], edit h: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h.len<CLI_PAGE_FIRST or h[5]<CLI_PAGE_FIRST or h[5]>h.len: return 6
+	if mode>3 or base_validate(s: pattern)!=as_u64(pattern.len): return 6
+	if mode==2:
+		let seg=cli_validate_segment(raw:)
+		if seg!=0: return seg
+		let ty=cli_validate_typed_param(raw:,kind:,variants:)
+		if ty!=0: return ty
+	h[0]=h[5]
+	for i in 1..<5: h[i]=0
+	let path=cli_page_path(mode:,pattern:,raw:,edit h:)
+	if h[1]!=0: return 18
+	if h[2]!=0: return 19
+	if path==0: return 0
+	return cli_page_claim(mode:,owner:,path:,edit h:,edit dst:)

@@ -3,3 +3,6 @@ line	mutation	reason
 38	MAX to MAX-1	Dividing either value by 20 gives the same greatest draw count.
 41	<= to <	The request is positive. At equality there is no space.
 54	> to >= or MAX to MAX-1	An exact u32 maximum already equals the saturated answer.
+66	parallel marker 1 to 2	Only the nonzero test in gm_resources_batch observes this private marker.
+70	< to <=	Each command index comes from a different frame position and each command fails at most once. Equal failing indices cannot occur.
+72	diagnostic marker 1 to 2	The consumer branches only on nonzero and the next event unconditionally clears it.

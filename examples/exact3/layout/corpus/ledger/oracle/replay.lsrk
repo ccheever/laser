@@ -1,0 +1,113 @@
+fn lcl_equal(dst: Slice[u8], n: i64, expected: Slice[u8]) -> bool:
+	facets fuel
+	return n==as_i64(expected.len) and dst.eq_at(0, expected)
+
+fn lcl_test_shape(nodes, props, extra: Slice[u8], node: u32, edge: Slice[u8], both: bool, a, b: i32, mode: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var n: FixedArray[i32, 1024]=fixed_new()
+	var p: FixedArray[i32, 2048]=fixed_new()
+	var x: FixedArray[i32, 1024]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	for i in 0..<nodes.len/4: n[i]=as_i32(nodes.read_u32_le(i*4))
+	for i in 0..<props.len/4: p[i]=as_i32(props.read_u32_le(i*4))
+	for i in 0..<extra.len/4: x[i]=as_i32(extra.read_u32_le(i*4))
+	let size=lc_shape_key(nodes: n.as_slice().take(nodes.len/4), p: p.as_slice().take(props.len/4), x: x.as_slice().take(extra.len/4), mode:, node:, edge:, both:, expected: a, actual: b, edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n: size, expected:)
+
+fn lcl_test_cli(argc: u32, verb, arg: Slice[u8], unwind: bool, action: i32, value: u64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var result: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	if lc_main_run(argc:, verb:, arg:, unwind:, edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice())!=action: return false
+	if action==0: return lcl_equal(dst: dst.as_slice(), n: as_i64(result[0]), expected:)
+	return result[0]==value
+
+fn lcl_test_seeds(a, b: Slice[u8], runs, refresh: bool, set_id: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var old: FixedArray[u64, 32]=fixed_new()
+	var new: FixedArray[u64, 32]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	for i in 0..<a.len/4: old[i]=as_u64(a.read_u32_le(i*4))
+	for i in 0..<b.len/4: new[i]=as_u64(b.read_u32_le(i*4))
+	var n: i64=0
+	if runs:
+		n=lc_ledger_write_seed_runs(seeds: old.as_slice().take(a.len/4), edit dst: dst.as_mut_slice())
+	else:
+		n=lc_ledger_check_floor(recorded: old.as_slice().take(a.len/4), current: new.as_slice().take(b.len/4), set_id:, refresh:, edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n:, expected:)
+
+fn lcl_test_text(kind: u32, a, b, key: Slice[u8], found: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var offsets: FixedArray[u32, 16]=fixed_new()
+	var n: i64= -1
+	if kind==0: n=lc_ledger_difference(before: a, after: b, edit dst: dst.as_mut_slice())
+	if kind==1: n=lc_representatives_fields(line: a, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if kind==2: n=lc_representatives_verify(engine: a, frames: b"a", difference: b"x", text: b, found:, key:, recomputed: b"k", edit dst: dst.as_mut_slice())
+	if kind==1 and n==0:
+		for i in 0..<8:
+			if offsets[i*2]!=i*4 or offsets[i*2+1]!=i*4+3: return false
+	return lcl_equal(dst: dst.as_slice(), n:, expected:)
+
+pub fn test_lc_ledger_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	var offsets: FixedArray[u32, 16]=fixed_new()
+	if lc_ledger_difference(before: b"", after: b"x", edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_ledger_difference(before: b"\xff", after: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_representatives_fields(line: b"a", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return lc_reduce_change(edge: b"width", both: true, expected: 12, actual: 12)==0
+
+fn lcl_test_matched(set_id: u32, s: Slice[u8], status: i32, ids: Slice[u8]) -> bool:
+	facets fuel
+	var flags: FixedArray[u8, 500]=fixed_new()
+	var span: FixedArray[u32, 2]=fixed_new()
+	if lc_ledger_matched_seeds(corpus: 1, set_id:, ledger: s, edit flags: flags.as_mut_slice(), edit span: span.as_mut_slice())!=status: return false
+	if status!=0: return true
+	var n: u32=0
+	for i in 0..<500:
+		if flags[i]!=0:
+			if n==ids.len or ids.read_u32_le(n)!=as_u32(i): return false
+			n+=4
+	return n==ids.len
+
+pub fn test_lc_ledger_edits() -> bool:
+	facets fuel
+	var children: FixedArray[u32, 4]=fixed_new()
+	var simpler: FixedArray[u32, 2]=fixed_new()
+	var output: FixedArray[u32, 40]=fixed_new()
+	children[0]=11
+	children[1]=2
+	children[2]=13
+	children[3]=1
+	simpler[0]=1
+	simpler[1]=1
+	let n=lc_reduce_edits(children: children.as_slice(), simpler: simpler.as_slice(), target: 11, text: b"a\xc3\xa9X", edit edits: output.as_mut_slice())
+	if n!= -1: return false
+	let m=lc_reduce_edits(children: children.as_slice(), simpler: simpler.as_slice().take(1), target: 11, text: b"a\xc3\xa9X", edit edits: output.as_mut_slice())
+	if m!=33 or output[0]!=0 or output[3]!=1 or output[6]!=1 or output[9]!=2 or output[10]!=1: return false
+	if output[12]!=4 or output[15]!=5 or output[18]!=6 or output[21]!=7 or output[25]!=1 or output[28]!=3 or output[30]!=8: return false
+	if lc_reduce_edits(children: children.as_slice().take(1), simpler: simpler.as_slice(), target: 0, text: b"X", edit edits: output.as_mut_slice())!= -2: return false
+	var props: FixedArray[i32, 2]=fixed_new()
+	props[0]=43
+	props[1]=41
+	if not lc_reduce_alignment_in_scope(display: 6, parent: 8, props: props.as_slice()): return false
+	if lc_reduce_alignment_in_scope(display: 7, parent: 2, props: props.as_slice()): return false
+	props[0]=42
+	return not lc_reduce_alignment_in_scope(display: 6, parent: 8, props: props.as_slice())
+
+pub fn test_lc_ledger_command_limits() -> bool:
+	facets fuel
+	var result: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	if lc_main_run(argc: 2, verb: b"capture", arg: b"undefined", unwind: true, edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_main_run(argc: 2, verb: b"case", arg: b"-42", unwind: true, edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	return lc_main_run(argc: 1, verb: b"\xff", arg: b"", unwind: true, edit result: result.as_mut_slice(), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_lc_ledger_row_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var offsets: FixedArray[u32, 16]=fixed_new()
+	if lc_representatives_fields(line: b"\xff", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_representatives_verify(engine: b"1", frames: b"2", difference: b"", text: b"", found: false, key: b"", recomputed: b"", edit dst: dst.as_mut_slice())!= -1: return false
+	return lc_representatives_verify(engine: b"1", frames: b"1", difference: b"x", text: b"x", found: true, key: b"old", recomputed: b"new", edit dst: dst.as_mut_slice())== -1

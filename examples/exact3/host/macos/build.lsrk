@@ -29,3 +29,21 @@ pub fn mac_swift_job(help, work, cache: Slice[u8], release: bool, edit dst: Slic
 	n=mac_append(edit dst:, n:, value:cache)
 	n=mac_append(edit dst:, n:, value:b"\x00-pch-output-dir\x00")
 	return mac_append(edit dst:, n:, value:work)
+
+// Feed version, revision, deployment target, triple, image source, then
+// alternating Swift basenames and file bodies. A non-UTF-8 basename is
+// omitted, including its separator. The file body is still hashed.
+@export_abi
+pub fn mac_cache_part(tag: u32, data: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==4: return mac_digest_step(data:b"",eof:true,edit state:,edit dst:)
+	if tag>3: return 0
+	if tag==2 and base_validate(data)!=as_u64(data.len): return 1
+	if mac_digest_step(data:,eof:false,edit state:,edit dst:)!=1: return 0
+	if tag==1: return 1
+	return mac_digest_step(data:b"\x00",eof:false,edit state:,edit dst:)
+
+@export_abi
+pub fn mac_cache_swift(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return name.len>6 and name.eq_at(name.len-6,b".swift")

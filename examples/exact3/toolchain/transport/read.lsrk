@@ -1,0 +1,78 @@
+// Borrow the caller's parent. Open the raw Unix path via the storage
+// job (1 regular, 2 confined). Reserve at most the observed size (3),
+// read a bounded suffix (4), trace (5), restat (6), close (7).
+// The host retains its first refusal until K orders the handle dropped.
+fn xtc_read_close(edit job: Slice[u64], tag: u64) -> u32:
+	job[2]=tag
+	return xtc_http_request(edit job:,op: 7)
+
+fn xtc_read_observe(edit job: Slice[u64]) -> u32:
+	if job[6]==0: return xtc_http_request(edit job:,op: 5)
+	if job[4]!=job[3]: return xtc_read_close(edit job:,tag: 4)
+	return xtc_http_request(edit job:,op: 6)
+
+fn xtc_read_next(edit job: Slice[u64]) -> u32:
+	let left=job[3]-job[4]
+	if left==0: return xtc_read_observe(edit job:)
+	job[7]=left
+	if left>65536: job[7]=65536
+	return xtc_http_request(edit job:,op: 4)
+
+@export_abi
+pub fn xtc_release_read_step(action: u32, path, kind: Slice[u8], limit: u64, exact: bool, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len<9: return 255
+	if action==0:
+		if job[1]!=0: return 255
+		if kind.len==4 and kind.eq_at(0,b"head"): job[5]=1
+		if kind.len==11 and kind.eq_at(0,b"signing key"): job[6]=1
+		if path.len!=0 and path[0]==47: return xtc_http_request(edit job:,op: 1)
+		return xtc_http_request(edit job:,op: 2)
+	let op=job[0]
+	if op==0 or op>7: return 255
+	if action==2:
+		if op<=2: return xtc_http_done(edit job:,tag: 99)
+		if op==7:
+			if job[2]==0: job[2]=99
+			return 7
+		return xtc_read_close(edit job:,tag: 99)
+	if action!=1 or reply.len!=3 or reply[0]!=job[1]: return 255
+	if op==7:
+		if job[2]==0: job[8]=1
+		job[0]=0
+		return 0
+	if op<=2:
+		if reply[1]!=0: return xtc_http_done(edit job:,tag: 1)
+		job[3]=reply[2]
+		if exact and job[3]!=limit: return xtc_read_close(edit job:,tag: 2)
+		if job[3]>limit: return xtc_read_close(edit job:,tag: 3)
+		return xtc_http_request(edit job:,op: 3)
+	if op==4 and reply[1]==2: return xtc_http_request(edit job:,op: 4)
+	if reply[1]!=0: return xtc_read_close(edit job:,tag: 5)
+	if op==3: return xtc_read_next(edit job:)
+	if op==4:
+		if reply[2]>job[7]: return 255
+		if reply[2]==0: return xtc_read_observe(edit job:)
+		job[4]+=reply[2]
+		return xtc_read_next(edit job:)
+	if op==5:
+		if job[4]!=job[3]: return xtc_read_close(edit job:,tag: 4)
+		return xtc_http_request(edit job:,op: 6)
+	if reply[2]!=job[3]: return xtc_read_close(edit job:,tag: 4)
+	return xtc_read_close(edit job:,tag: 0)
+
+@export_abi
+pub fn xtc_release_read_reason(tag,limit: u64, kind, error: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag==2:
+		var at=xtc_wire_add(edit dst:,p: 0,s: b"restore the archive with the recorded size of ")
+		at=xtc_wire_nat(edit dst:,p: at,value: limit)
+		return xtc_wire_add(edit dst:,p: at,s: b" bytes")
+	var p=xtc_wire_add(edit dst:,p: 0,s: kind)
+	if tag==3:
+		p=xtc_wire_add(edit dst:,p:,s: b" must be a regular file within ")
+		p=xtc_wire_nat(edit dst:,p:,value: limit)
+		return xtc_wire_add(edit dst:,p:,s: b" bytes")
+	if tag==4: return xtc_wire_add(edit dst:,p:,s: b" changed; retry with a complete file")
+	p=xtc_wire_add(edit dst:,p:,s: b": ")
+	return xtc_wire_add(edit dst:,p:,s: error)
