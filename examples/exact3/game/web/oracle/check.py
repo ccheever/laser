@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib, json, os, platform, re, shutil, subprocess, sys
 from join import joined
+from scan import scan
 from replay import replay
 from mutate import refuse
 from harvest import harvest
@@ -80,6 +81,7 @@ if sys.argv[1:]==["bench"]:
     sys.exit()
 
 src=joined()
+log["scan"]=scan(src)
 (work/'web.lsrk').write_text(src)
 log['source_sha256']=digest(work/'web.lsrk')
 verify('web.lsrk','native')
@@ -132,6 +134,7 @@ vectors=stamp+replay(rows,json.loads(wire.read_text()),canvas)
 log['trace_rows']=len(rows.splitlines())
 log['differential']=vectors.count('pub fn test_')
 suite=src+vectors+Path("oracle/private.lsrk").read_text()
+log["scan_suite"]=scan(suite)
 (work/'suite.lsrk').write_text(suite)
 tests=re.findall(r'^pub fn (test_\w+)\(',suite,re.M)
 out=run(laser,'test','suite.lsrk')
@@ -147,6 +150,7 @@ import float_cases
 assert digest("oracle/float-fixture.json")==digest(stock/'web/tests/float-fixture.json')
 fmt=float_cases.source()
 checks=float_cases.cases()
+log["scan_float"]=scan(float_cases.source(digest=True)+checks)
 (work/'named.lsrk').write_text(fmt+checks)
 print(run(laser,'test','named.lsrk')[-300:])
 log["float_three_arm"]=checks.count('pub fn test_')
