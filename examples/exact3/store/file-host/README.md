@@ -73,21 +73,31 @@ optional work may start,
 which created names remain after a rename or unlink, and how many bytes
 and operations to charge even on failure.
 
+K issues open, read and close requests for whole metadata files and
+16-byte kernel identities. It owns loan growth, the cursor, retries and
+the EOF decision. The host retains the descriptor and initialized byte
+buffer. A file filling the largest u32 loan leaves no room to check for
+EOF. The reader then closes and reports FileTooLarge.
+
+K requests the name observer before metadata lookup or an observed
+read. It separates missing files from failed callbacks and latches the
+first read failure. Rust retains metadata objects and error text.
+
 For numbered faults K rebuilds the file images from a history of calls
 and computes the last reply. The adapter compares every callback with
 an independent Rust model and returns K's answer. Rust owns the trace
 vectors, test schedules, temporary paths, host calls, error text and the
 surrounding store and disk. The native names and fault files are partial.
 
-The 806 lines of core K use the frozen 349-line shared schema.
+The 934 lines of core K use the frozen 349-line shared schema.
 Scaffolding counts exclude fixtures, manifests, bindings and vendored code.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust observer, oracle and benchmark | 1,334 |
-| Rust adapter and constant exporter | 793 |
-| K replay decoder and tests | 505 |
-| Python capture, replay, integration, measurement and runner | 819 |
+| Rust observer, oracle and benchmark | 1,489 |
+| Rust adapter and constant exporter | 958 |
+| K replay decoder and tests | 678 |
+| Python capture, replay, integration, measurement and runner | 836 |
 | Darwin compiler driver | 8 |
 | Shell entry points | 23 |
 

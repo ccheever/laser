@@ -63,6 +63,9 @@ impl Names {
             _ => 4,
         };
         let flags = fh_k::fh_names_state(&mut n, op, kind, super::handles::exhausted(e)).unwrap();
+        self.fh_latch_payload(&n, flags, e);
+    }
+    fn fh_latch_payload(&mut self, n: &fh_k::FhNames, flags: u32, e: &io::Error) {
         if flags & 2 != 0 {
             let text = format!(
                 "the native writer stopped after a failed file operation ({e}); reopen the store"
