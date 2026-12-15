@@ -22,15 +22,15 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 "routes/1.html" raw: 9228; record what the growth buys beside its ceiling
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- declared_split::declared_split_byte_record stdout ----
-
-thread 'declared_split::declared_split_byte_record' (thread) panicked at web/tests/routes/declared_split.rs:92:5:
-paired split byte delta differs in ["release"]
-
 ---- keyboard::seeded_keyboard_hostless_comparison stdout ----
 
 thread 'keyboard::seeded_keyboard_hostless_comparison' (thread) panicked at web/tests/routes/keyboard.rs:193:13:
 seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
+
+---- declared_split::declared_split_byte_record stdout ----
+
+thread 'declared_split::declared_split_byte_record' (thread) panicked at web/tests/routes/declared_split.rs:92:5:
+paired split byte delta differs in ["release"]
 
 ---- routes_publication_awaits_named_lowering stdout ----
 
@@ -62,10 +62,12 @@ routes source: 5944 lines
 thread 'tabs::routes_tabs_script_cost' (thread) panicked at web/tests/routes/tabs.rs:415:5:
 assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
 
-awaited::seeded_routes_awaited_stale_missing_and_wrong_reason
+
+failures:
+    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason
     declared_split::declared_split_byte_record
     keyboard::seeded_keyboard_hostless_comparison
     routes_publication_awaits_named_lowering
     tabs::routes_tabs_script_cost
 
-test result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 42.15s
+test result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 29.59s

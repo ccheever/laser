@@ -193,7 +193,8 @@ publisher once its other stages exist. No parity result is available.
 The routes dependent passed 86 tests, failed five and ignored 21. The
 failure names, counts and diagnostic blocks match the history group's
 stock.json and oracle/stock-exact-web-routes-check.log.txt at the same
-Rust pin after normalizing thread IDs. The logs came from separate
+Rust pin when compared by test name after normalizing thread IDs.
+Two parallel tests printed their failure blocks in a different order. The logs came from separate
 builds. Matching failures do not meet the integrated gate. The extra
 session-web probe also failed on socket path lengths and a missing
 Playwright installation. No failed result was converted to a pass.

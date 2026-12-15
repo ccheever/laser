@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "groups": [
     "embed",
     "sanitize",
@@ -7,8 +7,8 @@
     "pages",
     "publication"
   ],
-  "sources": 42,
+  "sources": 44,
   "modules": 11,
-  "joined_sha256": "3b0c0ad87224c4a9150d0e722a416c624abc378b325c7a0224c2c72bf12518e4",
+  "joined_sha256": "da9d5fe162f1a261c7951992a5102f3db5870e11a85760ab7f3b00839b28f5d6",
   "ok": true
 }

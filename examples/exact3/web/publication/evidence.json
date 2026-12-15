@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
@@ -12,17 +12,19 @@
       "node oracle/wasm.mjs $TMPDIR/publication.wasm"
     ],
     "native64": {
-      "approved": 307,
-      "residual": 78
+      "approved": 364,
+      "residual": 113
     },
     "wasm32": {
-      "approved": 307,
-      "residual": 78
+      "approved": 364,
+      "residual": 113
     },
-    "wasm_calls": 169
+    "wasm_calls": 174
   },
   "rung2": {
     "commands": [
+      "rustc --edition=2021 oracle/refusal.rs -o $TMPDIR/refusal",
+      "$TMPDIR/refusal",
       "rustc --edition=2021 oracle/policy.rs -o $TMPDIR/policy",
       "$TMPDIR/policy",
       "rustc oracle/debug_table.rs -O -o $TMPDIR/debug_table",
@@ -42,6 +44,12 @@
       "rustc oracle/strings.rs --edition=2021 -O -Awarnings -L $TMPDIR -lstatic=publication -o $TMPDIR/strings",
       "rustc oracle/adapter/modules.rs --edition=2021 -O -Awarnings -L $TMPDIR -lstatic=publication -o $TMPDIR/mcompare",
       "$TMPDIR/mcompare",
+      "rustc oracle/effect_compare.rs --edition=2021 -O -Awarnings -L $TMPDIR -lstatic=publication -o $TMPDIR/effect_compare",
+      "rustc --edition=2021 oracle/refusal.rs --cfg compare -O -Awarnings -L $TMPDIR -lstatic=publication -o $TMPDIR/order_compare",
+      "rustc --edition=2021 oracle/identity.rs --cfg compare -O -Awarnings @$TMPDIR/rust.args -L $TMPDIR -lstatic=publication -o $TMPDIR/identity_compare",
+      "$TMPDIR/identity_compare",
+      "$TMPDIR/order_compare",
+      "$TMPDIR/effect_compare",
       "$TMPDIR/strings",
       "$TMPDIR/compare",
       "rustc $TMPDIR/skip/compare.rs --edition=2021 -O -o $TMPDIR/skip/compare",
@@ -54,22 +62,31 @@
       "python3 -B oracle/mutate.py entry job.wasm=0 job.wasm=1",
       "python3 -B oracle/mutate.py diagnostics 'b\"; \"' 'b\", \"'",
       "python3 -B oracle/mutate.py preparation 'if launch: flags=flags|256' 'if launch: flags=flags|512'",
+      "python3 -B oracle/mutate.py refusal 'if order!=0: return order<0' 'if order!=0: return order>0'",
+      "python3 -B oracle/mutate.py effects 'reply.count>=1000000000' 'reply.count>1000000000'",
       "python3 -B oracle/mutate.py identity exact-static-web-v1 exact-static-web-v2",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "$LASER test $TMPDIR/replay.lsrk --json"
+      "$LASER test $TMPDIR/replay.lsrk --json",
+      "node oracle/wasm.mjs $TMPDIR/publication.wasm policy",
+      "python3 -B oracle/scale.py",
+      "python3 -B oracle/joined.py"
     ],
     "linked_web": true,
     "module_bytes_compared": 3,
+    "identity_comparisons": 1000000,
+    "order_comparisons": 1000000,
+    "duration_comparisons": 1000000,
     "generated_script_fragment_pairs": 1000000,
     "generated_tags": 1000000,
     "tag_bypass_refused": true,
     "tags": 94,
-    "body_vectors": 72,
+    "body_vectors": 77,
     "modules": 3,
     "entries": 24,
     "policy_vectors": 584,
     "identity_vectors": 64,
-    "passed": 303,
+    "ordered_findings": 32,
+    "passed": 349,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -83,10 +100,13 @@
       "job.wasm=0",
       "b\"; \"",
       "if launch: flags=flags|256",
+      "if order!=0: return order<0",
+      "reply.count>=1000000000",
       "exact-static-web-v1",
       "tag.len<3",
       "font-face-src"
-    ]
+    ],
+    "wasm_policy_calls": 693
   },
   "rung3": {
     "tests": 597,
@@ -94,39 +114,33 @@
     "commands": [
       "python3 -B oracle/adapter/run.py",
       "cargo test --locked --offline -p exact-static-web --lib --test caltrain-home --test multi_window_1212 --test llp1184_web_p2 --no-fail-fast",
-      "cargo test --locked --offline -p exact-web-routes-check --no-fail-fast",
-      "python3 -B oracle/results.py"
+      "cargo test --locked --offline -p exact-web-routes-check --no-fail-fast"
     ],
     "suites": [
       {
         "passed": 455,
         "failed": 0,
-        "ignored": 117,
-        "binary": "exact_static_web"
+        "ignored": 117
       },
       {
         "passed": 35,
         "failed": 0,
-        "ignored": 17,
-        "binary": "caltrain_home"
+        "ignored": 17
       },
       {
         "passed": 9,
         "failed": 0,
-        "ignored": 0,
-        "binary": "llp1184_web_p2"
+        "ignored": 0
       },
       {
         "passed": 7,
         "failed": 0,
-        "ignored": 0,
-        "binary": "multi_window_1212"
+        "ignored": 0
       },
       {
         "passed": 86,
         "failed": 5,
-        "ignored": 21,
-        "binary": "routes"
+        "ignored": 21
       }
     ],
     "passed": 592,
@@ -138,9 +152,8 @@
       "keyboard::seeded_keyboard_hostless_comparison",
       "routes_publication_awaits_named_lowering",
       "tabs::routes_tabs_script_cost"
-    ],
-    "replay": "Direct rerun of the Cargo test executables, RUST_TEST_THREADS=2"
+    ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failure": "RuntimeError('ve)\\n   Compiling exact-style-api v0.1.0 ($TMPDIR/tree/engine/style/api)\\n   Compiling thiserror-impl v2.0.21\\n   Compiling exact-core-engine v0.1.0 ($TMPDIR/tree/engine/core-engine)\\n   Compiling thiserror v2.0.21\\n   Compiling exact-module-doubles v0.1.0 ($TMPDIR/tree/modules/doubles)\\n   Compiling exact-js-ibex-compile v0.1.0 ($TMPDIR/tree/js/ibex-compile)\\n   Compiling exact-delivery v0.1.0 ($TMPDIR/tree/delivery)\\n   Compiling exact-js-ts-build v0.1.0 ($TMPDIR/tree/js/ts-build)\\n   Compiling exact-style v0.1.0 ($TMPDIR/tree/engine/style)\\n   Compiling exact-pkg-clipboard v0.1.0 ($TMPDIR/tree/modules/packages/clipboard)\\n   Compiling exact-session-host v0.1.0 ($TMPDIR/tree/session/host)\\n   Compiling exact-op v0.1.0 ($TMPDIR/tree/cli/op)\\n   Compiling exact-static-web v0.1.0 ($TMPDIR/tree/web)\\n   Compiling exact-web-routes-check v0.1.0 ($TMPDIR/tree/web/tests/routes)\\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 11m 28s\\n     Running check.rs ($CARGO_TARGET_DIR/debug/build/exact-web-routes-check/d700bc256bc8e996/out/routes-d700bc256bc8e996)\\n\\nweb/tests/saves-recorder.test.mjs:\\n(pass) saves slow recorder waits for the server event [0.32ms]\\n(pass) a counted seed refuses an absent or duplicate hook [0.16ms]\\n\\nweb/tests/routes-publication.test.mjs:\\n(pass) routes table serves pattern documents and refuses a root fallback [49.14ms]\\n(pass) route commands refuse unexpected, passing, reference and harness failures [2.13ms]\\n\\n 4 pass\\n 0 fail\\n 5 expect() calls\\nRan 4 tests across 2 files. [5.00s]\\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\\nerror: 1 target failed:\\n    `-p exact-web-routes-check --test routes`\\n')"
+  "failure": "RuntimeError('099; record what the growth buys beside its ceiling\\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" raw: 28839; record what the growth buys beside its ceiling\\n\"regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js\" brotli: 9139; record what the growth buys beside its ceiling\\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" raw: 17118; record what the growth buys beside its ceiling\\n\"regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js\" brotli: 4821; record what the growth buys beside its ceiling\\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" raw: 14429; record what the growth buys beside its ceiling\\n\"regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js\" brotli: 4548; record what the growth buys beside its ceiling\\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" raw: 17715; record what the growth buys beside its ceiling\\n\"regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js\" brotli: 5594; record what the growth buys beside its ceiling\\n\"routes/1.html\" raw: 9228; record what the growth buys beside its ceiling\\n\\n---- tabs::routes_tabs_script_cost stdout ----\\ntabs release script: 624 raw, 354 Brotli; documents: [{\"brotli\":891,\"file\":\"404.html\",\"raw\":3491},{\"brotli\":883,\"file\":\"cart/index.html\",\"raw\":3351},{\"brotli\":881,\"file\":\"index.html\",\"raw\":3351},{\"brotli\":8908,\"file\":\"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js\",\"raw\":31413},{\"brotli\":4921,\"file\":\"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js\",\"raw\":14672},{\"brotli\":4073,\"file\":\"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js\",\"raw\":12485},{\"brotli\":133,\"file\":\"routes.json\",\"raw\":444},{\"brotli\":886,\"file\":\"routes/1.html\",\"raw\":3471},{\"brotli\":3553,\"file\":\"routes/2.html\",\"raw\":11169},{\"brotli\":883,\"file\":\"search/index.html\",\"raw\":3355}]\\nroutes source: 5944 lines\\n\\nthread \\'tabs::routes_tabs_script_cost\\' (1028071717) panicked at web/tests/routes/tabs.rs:415:5:\\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\\n\\n\\nfailures:\\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\\n    declared_split::declared_split_byte_record\\n    keyboard::seeded_keyboard_hostless_comparison\\n    routes_publication_awaits_named_lowering\\n    tabs::routes_tabs_script_cost\\n\\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 29.59s\\n\\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\\nerror: 1 target failed:\\n    `-p exact-web-routes-check --test routes`\\n\\n')"
 }
