@@ -36,7 +36,10 @@ impl Payloads {
     }
     pub(crate) fn snapshot(&self, state:&[u32]) -> Self {
         let mut next=Self::new(self.rows.len()-1);
-        next.bytes.resize(self.bytes.len(),0);
+        // Each uninitialized slot can need one byte of its own when
+        // K expands the shared Unit. The head counts all stored bytes.
+        let capacity=self.rows[0].start as usize + self.rows_count()/2;
+        next.bytes.resize(capacity,0);
         assert!(cli_k::cli_payload_snapshot(state,&self.rows,&self.bytes,&mut next.rows,&mut next.bytes).unwrap());
         next
     }

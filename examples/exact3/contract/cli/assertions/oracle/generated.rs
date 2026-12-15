@@ -115,6 +115,23 @@ fn special(i:usize, bits:u64)->f64 {
     }
 }
 fn generated(count:usize) {
+    // Unit rows share one byte before the first transaction. A snapshot
+    // must also fit when some or all of these slots have no initializer.
+    for n in [0u32,1,2,7] {
+        let mut state=vec![0;2+2*n as usize];
+        let mut slots=loaned::Payloads::slots(n as usize);
+        let mut expected=vec![Value::Unit;n as usize];
+        if n==7 {
+            expected[0]=Value::Number(-0.);
+            slots.put(0,&expected[0]);
+        }
+        assert!(k::cli_scenario_begin(n,&[],&mut state).unwrap());
+        assert_eq!(k::cli_scenario_resume(true,&mut state).unwrap(),1);
+        let after=slots.snapshot(&state);
+        for (i,v) in expected.iter().enumerate() {
+            assert_eq!(prefix(&after.get(i as u32).unwrap()),prefix(v));
+        }
+    }
     const SEED:u64=0x9d75_87d8_3e51_76c1;
     let mut g=Stream(SEED);
     let mut file=contract_syntax::parse(include_str!("preview.contract")).unwrap();
