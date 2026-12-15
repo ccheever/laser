@@ -123,3 +123,12 @@ canonical span IDs. Repeated attributes lend separate expression offsets
 and K compares the coordinates independently of visit identity. The group
 still needs the class-expanded child list and icons target descriptions
 as generation-local projections. Neither is present in ClOccurrence.
+
+## Color requests
+
+The high word of a successful nonempty cl_part_colors_check_part_colors
+reply is the checked style bit. The low word counts spans. Status 3
+retains the diagnostic length in the high word. The occurrence arena
+holds the literal root and each selected component in order. No shared
+record is missing for the color split. The caller still lends the scope
+and invokes values for each TextColor request.

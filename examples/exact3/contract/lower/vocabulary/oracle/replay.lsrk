@@ -5,7 +5,8 @@ fn cl_vocab_test_colors(prop, value, expected: Slice[u8]) -> bool:
   let status=cl_part_colors_check_part_colors(property: prop, name: prop, literal: true, value:, edit spans: spans.as_mut_slice(), edit message: message.as_mut_slice())
   if expected.len>0 and expected[0]==33:
     return as_u32(status)==3 and as_u32(status>>32)==expected.len-1 and message.as_slice().eq_at(0,expected.tail(1))
-  if status>2: return false
+  if as_u32(status)>2: return false
+  if status!=0 and status>>32!=75: return false
   var p: u32=0
   let n=as_u32(status)
   for i in 0..<n:

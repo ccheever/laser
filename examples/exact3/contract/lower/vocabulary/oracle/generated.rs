@@ -184,6 +184,13 @@ fn main() {
                 "pair {i} {colors:?}"
             );
         }
+        if (1..=2).contains(&len) {
+            assert_eq!(
+                check >> 32,
+                u64::from(exact_kernel_style::StyleId::TextColor.bit()),
+                "target {i} {colors:?}"
+            );
+        }
         counts[4] += 1;
         let d = match i % 5 {
             0 => format!("{}.{x}%", x % 102),
