@@ -40,6 +40,16 @@ install_styles(lower,constant('tables','TAGS_DATA'))
 for group in ('locales','values'):
     path=adapter.parents[1]/group/'oracle/adapter/install.py'
     runpy.run_path(str(path))['install'](lower)
+# The values pass now selects syntax inside K. Cross-check every returned
+# syntax against the standalone row API using the same stock input.
+module=lower/'values.rs'
+text=module.read_text()
+marker='    crate::values_ffi::trace("style_value");'
+assert text.count(marker)==1
+module.write_text(text.replace(marker,marker+"""
+    if matches!(r >> 32, 10 | 11) {
+        assert_eq!(r as u32, row_syntax(rows) as u32);
+    }"""))
 bindings=work/'observed.rs'
 bindings.write_text(observed((work/'combined_abi/combined.rs').read_text()))
 # Record the stock build inputs before appending any supplemental probes.
@@ -117,7 +127,7 @@ def suite(name, args, *, binary=None):
             sys.exit(f"{name} did not reach locale modules {sorted(missing)}")
         expected_values={"prop"}
         if name=="integrated":
-            expected_values.update({"arms","metric","overflow","positioned","syntax"})
+            expected_values.update({"arms","metric","overflow","positioned","syntax","prop_value","style_value"})
         if missing:=expected_values.difference(values_calls):
             sys.exit(f"{name} did not reach values calls {sorted(missing)}")
         required={"tag","attr","valued","rows","roles","sides","sides_literal",

@@ -1016,3 +1016,14 @@ check sites approved. The version with the registry used 285 with
 shared records on 91ed8193. The native registry suite passed 2,325
 tests. The offline repository check passed 310 LLP documents and
 2,089 references in 47,010 files. Group checks are still separate.
+
+## Style syntax after the values update
+
+The 285-file stock run passed all 205 lower tests, then stopped at
+`integrated did not reach values calls ['syntax']`. The updated
+cl_values_check_style_value calls cl_values_row_syntax inside K.
+The Rust forwarding function no longer needed the separate query.
+The combined adapter now checks both syntax-bearing responses, 10
+and 11, against the standalone API on the same rows. It retains
+the syntax requirement and adds both property and style validation
+markers. This additional observation is part of the oracle only.
