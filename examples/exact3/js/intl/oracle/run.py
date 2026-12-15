@@ -16,6 +16,9 @@ import sys
 root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'intl-check'
 work.mkdir(parents=True,exist_ok=True)
+# Staged examples have common Cargo names. Isolate their artifacts from
+# other copies of the same packages in a shared parent target directory.
+os.environ['CARGO_TARGET_DIR'] = str(work / 'cargo')
 ref = work / 'ref'
 laser = shutil.which(os.environ['LASER'])
 def compiler_pin():
@@ -63,7 +66,7 @@ def stage(path):
     for name in ['intl','intl-collator']:
         if (path/name).exists():
             shutil.rmtree(path/name)
-        shutil.copytree(tree/'js'/name,path/name)
+        shutil.copytree(tree/'js'/name,path/name,copy_function=shutil.copy)
 
 def digest(data):
     return hashlib.sha256(data.encode()).hexdigest()
@@ -167,7 +170,7 @@ def pack():
     stage(data)
     if (data/'intl-pack').exists():
         shutil.rmtree(data/'intl-pack')
-    shutil.copytree(tree/'js/intl-pack',data/'intl-pack')
+    shutil.copytree(tree/'js/intl-pack',data/'intl-pack',copy_function=shutil.copy)
     for item in ['Cargo.toml','Cargo.lock']:
         shutil.copy('oracle/pack/'+item,data)
     folder=data/'intl-pack/examples'
@@ -215,11 +218,15 @@ if sys.argv[1:]==['bench']:
     build(src)
     (examples/'bench.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                     '\n'+Path('oracle/bench.rs').read_text())
-    run('cargo','rustc',*cargo,'--manifest-path',ref/'intl/Cargo.toml','--example','bench',
+    messages=run('cargo','rustc',*cargo,'--message-format=json','--manifest-path',ref/'intl/Cargo.toml','--example','bench',
         '--','-Lnative='+str(work),'-lstatic=catalogue_k',
         env=dict(os.environ,INTL_BINDINGS=str(work/'catalogue.rs')))
     # Measure just the benchmark process on both Linux and macOS.
-    with subprocess.Popen([work.parent/'release/examples/bench']) as child:
+    artifacts = [json.loads(line) for line in messages.splitlines()]
+    bench, = (entry['executable'] for entry in artifacts
+              if entry['reason']=='compiler-artifact' and entry['target']['name']=='bench'
+              and entry.get('executable'))
+    with subprocess.Popen([bench]) as child:
         _, status, usage = os.wait4(child.pid, 0)
         child.returncode = os.waitstatus_to_exitcode(status)
         if child.returncode:
@@ -259,6 +266,7 @@ for label,path in [('reference',ref),('integrated',integrated)]:
     (work/(label+'.txt')).write_text(output)
     evidence[label]['public_lines']=len(output.splitlines())
     evidence[label]['public_sha256']=digest(output)
+    assert output.count('\nroman ')==5 and 'Jan 1, mcmlxx' in output
     if label=='reference': reference_output=output
     else: assert output==reference_output, 'compare reference.txt and integrated.txt in '+str(work)
     print(label,len(output.splitlines()),'public results')

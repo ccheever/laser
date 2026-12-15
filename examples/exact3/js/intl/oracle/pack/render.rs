@@ -94,7 +94,7 @@ fn locales() {
                 loc.extensions.transform.clear();
                 loc.extensions.other.clear();
                 let printed=loc.to_string();
-                let packed=(loc.id.to_string().len() as u64)|((printed.len()as u64)<<32);
+                let packed=(u64::from(u32::try_from(loc.id.to_string().len()).unwrap()))|((u64::from(u32::try_from(printed.len()).unwrap()))<<32);
                 println!("\tif intl_locale(tag: {input}, all_unicode: true, edit key: key.as_mut_slice())!={packed}: return false");
                 println!("\tif true:\n\t\tif not key.as_slice().eq_at(0, {}): return false",lit(printed.as_bytes()));
             }
@@ -635,7 +635,7 @@ fn main() {
             )
         };
         let n = match &want {
-            Ok(t) => t.len() as i64,
+            Ok(t) => i64::try_from(t.len()).unwrap(),
             Err(msg) if msg.starts_with("invalid decimal") => -9,
             Err(msg) => panic!("{msg}"),
         };
@@ -870,7 +870,7 @@ fn main() {
         };
         let expected = fresh.format_datetime("en", &opts, ms);
         let status = match &expected {
-            Ok(s) => s.len() as i64,
+            Ok(s) => i64::try_from(s.len()).unwrap(),
             Err(s) if s.starts_with("unknown IANA") => -6,
             Err(s) if s.starts_with("timestamp out of range") => -7,
             Err(s) if s.starts_with("invalid calendar date: The year = ") => {

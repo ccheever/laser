@@ -536,6 +536,8 @@ pub fn test_intl_plan_clock() -> bool:
 	var index: FixedArray[u32, 32]=fixed_new()
 	if intl_decode(src:, edit index: index.as_mut_slice())!=8: return false
 	var plan: FixedArray[u64, 16]=fixed_new()
+	if intl_date_plan(src:, index: index.as_slice(), locale: b"und", nu: b"", opts: 3, edit plan: plan.as_mut_slice()): return false
+	if plan[0]==0: return false
 	if intl_date_plan(src:, index: index.as_slice(), locale: b"und", nu: b"", opts: 96, edit plan: plan.as_mut_slice()): return false
 	var state: FixedArray[u64, 5128]=fixed_new()
 	var keys: FixedArray[u8, 32]=fixed_new()
@@ -687,6 +689,11 @@ pub fn test_intl_frame_refusals() -> bool:
 	var rows: FixedArray[u64, 2]=fixed_new()
 	var index: FixedArray[u32, 4]=fixed_new()
 	let src: Slice[u8]=b"EXICU02\x00\x01\x01x\x01\x00\x00\x00\x01\x00\x00\x01\x01z\x00\x00"
+	if intl_insert(src: b"EXICU02\x00\x01\x03x", hash: 1, singleton: false, insert: true, has: false, checksum: 0, locale: b"a", attr: b"", data: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if intl_decode(src:, edit index: index.as_mut_slice().take_mut(0))!=4: return false
+	if intl_decode(src:, edit index: index.as_mut_slice().take_mut(2))!=4: return false
+	if not intl_breakdown(src:, index: index.as_slice().take(2), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	if intl_decode(src:, edit index: index.as_mut_slice().take_mut(3))!=4 or index[2]!=9: return false
 	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
 	if intl_breakdown(src:, index: index.as_slice().take(1), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
 	if intl_breakdown(src:, index: index.as_slice(), edit seen: seen.as_mut_slice().take_mut(0), edit rows: rows.as_mut_slice()): return false
@@ -719,3 +726,63 @@ pub fn test_intl_refusal_order() -> bool:
 	state[0]=18446744073709551614
 	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"en", category: 0, plan: plan.as_slice())!=7: return false
 	return state[0]==18446744073709551615 and state[1]==1 and state[6]==2 and keys.as_slice().eq_at(0, b"en")
+
+@export_abi
+pub fn test_intl_field_boundaries() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if intl_name(data: b"\x03\x01\x00a", n: 1, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=0 or not intl_name(data: b"\x03\x01\x00a", n: 0, tagged: false, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=1 or dst[0]!=97: return false
+	// One numeric month, a leap prefix, and the decimal digit strings.
+	let src: Slice[u8]=b"\x00\x06\x01\x00\x00\x80\x20\x01\x00\x02\x02L\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019"
+	plan[1]=as_u64(2)<<40
+	plan[2]=as_u64(8)<<32
+	plan[7]=(as_u64(4)<<32)|8
+	plan[4]=(as_u64(20)<<32)|12
+	fields[2]=1
+	fields[3]=11
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!=1 or dst[0]!=49: return false
+	fields[3]=12
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0, b"L1"): return false
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice().take_mut(1))!= -1: return false
+	plan[7]=0
+	if intl_fields(src:, plan: plan.as_slice(), fields: fields.as_slice(), clock: false, edit dst: dst.as_mut_slice())!= -3: return false
+	// Noon uses different labels for h11 and h12.
+	let clock: Slice[u8]=b"\x00\x06\x01\x00\x00\x80\x71\x01\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019"
+	plan[5]=as_u64(8)<<32
+	plan[4]=(as_u64(20)<<32)|8
+	fields[7]=12
+	plan[1]=32
+	if intl_fields(src: clock, plan: plan.as_slice(), fields: fields.as_slice(), clock: true, edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0, b"12"): return false
+	plan[1]=(as_u64(1)<<56)|32
+	return intl_fields(src: clock, plan: plan.as_slice(), fields: fields.as_slice(), clock: true, edit dst: dst.as_mut_slice())==1 and dst[0]==48
+
+@export_abi
+pub fn test_intl_zone_error_flow() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var fields: FixedArray[u32, 11]=fixed_new()
+	var index: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var date: FixedArray[u8, 12]=fixed_new()
+	var time: FixedArray[u8, 12]=fixed_new()
+	var label: FixedArray[u8, 12]=fixed_new()
+	// Six symbol offsets with no affixes. An absent zone name falls
+	// back to GMT. A short label buffer must propagate the retry.
+	let src: Slice[u8]=b"\x01:\x04\x04GMT\x06\x00\x00\x00\x00\x00\x00\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019\x00\x06\x01\x00\x00\x00\x00a\x03\x80\x00\x02"
+	plan[13]=as_u64(7)<<32
+	plan[3]=(as_u64(6)<<32)|7
+	plan[4]=(as_u64(20)<<32)|14
+	if intl_gmt(src:, plan: plan.as_slice(), offset: 3600, edit buf: date.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	plan[3]=(as_u64(7)<<32)|7
+	if intl_gmt(src:, plan: plan.as_slice(), offset: 3600, edit buf: date.as_mut_slice(), edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0, b"GMT1"): return false
+	plan[5]=(as_u64(8)<<32)|34
+	plan[6]=(as_u64(4)<<32)|42
+	plan[12]=as_u64(1)<<32
+	if intl_calendar(src:, index: index.as_slice(), plan: plan.as_slice(), zone: b"", seconds: 0, offset: 3600, summer: false, edit fields: fields.as_mut_slice(), edit date: date.as_mut_slice(), edit time: time.as_mut_slice(), edit label: label.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!= -1: return false
+	if intl_calendar(src:, index: index.as_slice(), plan: plan.as_slice(), zone: b"", seconds: 0, offset: 3600, summer: false, edit fields: fields.as_mut_slice(), edit date: date.as_mut_slice(), edit time: time.as_mut_slice(), edit label: label.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().eq_at(0, b"GMT1")
