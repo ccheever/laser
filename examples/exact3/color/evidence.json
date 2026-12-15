@@ -1,0 +1,230 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "node": "v26.9.0"
+  },
+  "source_sha256": {
+    "color/src/lib.rs": "6516bb70a9a43aa90a0a4fffd9fdb602d5019f50f3a5709b0e1cdc23588e7c49",
+    "color/src/mix.rs": "9e56aa6f06ed25d7580dd998cea4265c6a6c6ae42fbf7468dd8eee0f76bb25b0",
+    "color/src/named.rs": "6059eb9585a61e8c0f0e4dac76ce6bf6dddc11c2ca4c18918320a764e94c57b5",
+    "color/src/tests.rs": "2898278225a9cf8ef00370ee6cc2027fb7fb795903df5f32909a80519b1cd115"
+  },
+  "rungs": {
+    "1": {
+      "commands": [
+        "$LASER build $LANE_ROOT/scratch/library/color.lsrk --release --lean --target=native64 --emit-abi $LANE_ROOT/scratch/library",
+        "$LASER verify $LANE_ROOT/scratch/library/color.lsrk --lean --target=native64 --json",
+        "$LASER build $LANE_ROOT/scratch/library/color.lsrk --release --lean --target=wasm32 -o $LANE_ROOT/scratch/library/color.wasm"
+      ],
+      "joined_files": [
+        "vendor/num/decimal.lsrk",
+        "vendor/num/utf8.lsrk",
+        "vendor/num/writer.lsrk",
+        "vendor/num/lib.lsrk",
+        "vendor/num/digits.lsrk",
+        "vendor/num/text.lsrk",
+        "vendor/num/js.lsrk",
+        "types.lsrk",
+        "hue.lsrk",
+        "named.lsrk",
+        "common.lsrk",
+        "syntax.lsrk",
+        "write.lsrk",
+        "transfer.lsrk",
+        "parse.lsrk",
+        "metadata.lsrk",
+        "repair.lsrk",
+        "format.lsrk",
+        "math.lsrk",
+        "trig.lsrk",
+        "conversions.lsrk",
+        "mix.lsrk"
+      ],
+      "sha256": "9c9061e55e0db8e79b265a1bd60181912a2c8acb7481150e78996139da3d20c1",
+      "lean": {
+        "approved": 1076,
+        "total": 1336,
+        "residual": 260
+      },
+      "verification": {
+        "ok": true,
+        "certify_ok": true,
+        "verification_mode": "lean4",
+        "total_fns": 203
+      },
+      "wasm32": {
+        "approved": 1076,
+        "total": 1336,
+        "residual": 260
+      }
+    },
+    "2": {
+      "commands": [
+        "$LASER build $LANE_ROOT/scratch/color.lsrk --release --lean --target=native64 --emit-abi $LANE_ROOT/scratch/native",
+        "clang -std=c11 -O3 -ffp-contract=off -c $LANE_ROOT/scratch/native/color.c -o $LANE_ROOT/scratch/native/color.o",
+        "bash oracle/harvest.sh",
+        "cmp oracle/vectors.bin $LANE_ROOT/scratch/vectors.bin",
+        "python3 oracle/pack.py",
+        "cargo test --manifest-path $LANE_ROOT/scratch/reference/Cargo.toml --release --offline --locked -p exact-color",
+        "$LASER test $LANE_ROOT/scratch/replay.lsrk --target=native64",
+        "$LASER build $LANE_ROOT/scratch/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/replay.wasm",
+        "node oracle/wasm.js $LANE_ROOT/scratch/replay.wasm 120",
+        "bash oracle/compare.sh",
+        "python3 oracle/mutations.py"
+      ],
+      "lean_with_probes": {
+        "approved": 1089,
+        "total": 1349,
+        "residual": 260
+      },
+      "vector_sha256": "1ae7745e1811010a253ebffd981731740d879bff1b5dc8da6e156fec5cc52130",
+      "replay": {
+        "groups": {
+          "the_matrices_are_the_standards_primaries": 4,
+          "every_form_parses_into_its_own_space_and_serialises": 32,
+          "a_form_css_refuses_is_not_a_colour": 256,
+          "the_arithmetic_is_css_colour_4s": 25,
+          "srgb_containment_and_the_clipped_fallback": 12,
+          "folding_keeps_the_same_bits_on_every_host": 5,
+          "every_interpolation_space_round_trips": 116,
+          "interpolation_is_premultiplied_and_in_its_space": 11,
+          "hue_methods_go_round_as_css_says": 11,
+          "opposite_hues_go_round_from_the_first": 28,
+          "interpolation_methods_parse_and_serialise": 7,
+          "display_p3_bytes_are_css_conversion_clipped": 13,
+          "equal_hues_take_a_full_turn_for_longer": 4,
+          "rec2100_components_round_trip_through_linear_srgb": 23,
+          "a_written_hue_on_a_gray_is_interpolated": 36,
+          "a_missing_component_takes_the_other_colours": 104,
+          "hwb_whiteness_and_blackness_are_not_clamped_above_100": 7,
+          "legacy_forms_mix_as_written": 74,
+          "a_component_missing_from_both_stays_missing": 12,
+          "a_profile_name_keeps_its_case": 5,
+          "only_css_white_space_separates_a_colours_words": 22,
+          "a_negative_saturation_turns_the_hue_half_round": 24
+        },
+        "operations": {
+          "1": 4,
+          "2": 781,
+          "9": 3,
+          "14": 138,
+          "5": 17,
+          "3": 448,
+          "4": 358,
+          "10": 26,
+          "6": 1,
+          "11": 4,
+          "12": 2,
+          "7": 31,
+          "18": 136,
+          "19": 59,
+          "20": 207,
+          "8": 42,
+          "21": 65,
+          "22": 62,
+          "15": 131,
+          "13": 3,
+          "16": 130,
+          "17": 12,
+          "23": 12,
+          "24": 600,
+          "25": 128
+        },
+        "cases": 831,
+        "vectors": 3400,
+        "blocks": 119
+      },
+      "rust_tests": 22,
+      "passed_per_arm": {
+        "native": 120,
+        "asan_ubsan": 120,
+        "pilot": 120
+      },
+      "wasm_lean": {
+        "approved": 1349,
+        "total": 1685,
+        "residual": 336
+      },
+      "wasm_passed": 120,
+      "direct": [
+        "Matched 32768 hue arcs",
+        "Matched 444 named cases",
+        "Matched 331 fixtures, 12 profiles, 18 space names, 9990 UTF-8 mutations of 10000 and 2048 decimal triples",
+        "Matched 30000 libm probes",
+        "Matched 2048 triples across 18 spaces and 15 interpolation spaces",
+        "Matched 15360 missing-mask pairs and 32768 random mixes",
+        "Matched 1872 interpolation method parses"
+      ],
+      "rejections": {
+        "equal hue": "test_color_vectors_22",
+        "converted arc": "test_color_vectors_19",
+        "keyword": "test_color_vectors_1",
+        "hex expansion": "test_color_vectors_38",
+        "current": "test_color_vectors_1",
+        "CSS space": "test_color_vectors_36",
+        "number scan": "test_color_vectors_1",
+        "decimal": "test_color_storage",
+        "angular unit": "test_color_vectors_1",
+        "missing": "test_color_vectors_2",
+        "legacy HWB": "test_color_vectors_30",
+        "profile case": "test_color_vectors_35",
+        "profile table": "test_color_vectors_69",
+        "UTF-8": "test_color_storage",
+        "repair": "test_color_vectors_3",
+        "messages": "test_color_vectors_3",
+        "capacity": "test_color_storage",
+        "spelling": "test_color_vectors_1",
+        "JS digits": "test_color_storage",
+        "matrix": "test_color_vectors_0",
+        "gamut": "test_color_vectors_11",
+        "sRGB decode": "test_color_vectors_13",
+        "sRGB encode": "test_color_vectors_11",
+        "pixel alpha": "test_color_vectors_11",
+        "P3 to sRGB": "test_color_vectors_94",
+        "sRGB to P3": "test_color_vectors_21",
+        "PQ": "test_color_vectors_10",
+        "HLG": "test_color_vectors_23",
+        "Oklab": "test_color_vectors_12",
+        "power": "test_color_vectors_13",
+        "cube root": "test_color_vectors_12",
+        "sine": "test_color_vectors_16",
+        "polar angle": "test_color_vectors_16",
+        "mix space": "test_color_vectors_17",
+        "premultiplication": "test_color_vectors_29",
+        "analogous channels": "test_color_vectors_26",
+        "both missing": "test_color_vectors_34",
+        "one missing": "test_color_vectors_18",
+        "hue parser": "test_color_vectors_20",
+        "method text": "test_color_vectors_20",
+        "default": "test_color_storage"
+      },
+      "mutations_rejected": 41
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/build.sh",
+        "RUSTFLAGS=-Clink-arg=$LANE_ROOT/scratch/native/color-487ef906f8b58420.o cargo test --manifest-path $LANE_ROOT/scratch/integrated/Cargo.toml --release --offline --locked -p exact-color --target-dir $LANE_ROOT/scratch/adapter-target",
+        "RUSTFLAGS=-Clink-arg=$LANE_ROOT/scratch/native/color-487ef906f8b58420.o cargo test --manifest-path $LANE_ROOT/scratch/integrated/Cargo.toml --release --offline --locked -p exact-motion --target-dir $LANE_ROOT/scratch/adapter-target"
+      ],
+      "exact-color": {
+        "passed": 22,
+        "suites": [
+          22
+        ]
+      },
+      "exact-motion": {
+        "passed": 273,
+        "suites": [
+          47,
+          1,
+          225
+        ]
+      }
+    }
+  }
+}
