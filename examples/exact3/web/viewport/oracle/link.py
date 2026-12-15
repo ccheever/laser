@@ -37,6 +37,7 @@ def install(work,root,capture):
     def glue(name):
         data=read(name+'.rs')
         if capture: return data
+        data=re.sub(r', \|\| match reference_viewport_admit.*?\n        }','',data,flags=re.S)
         return re.sub(r',\s*\|\| (?:Ok\(reference_|reference_)[^\n]*?\)(?=\)(?:\.unwrap\(\)\))?;?\n)', '',data)
 
     code=src('viewport_list.rs')
@@ -55,6 +56,13 @@ def install(work,root,capture):
     for name in ['paint_guard','viewport_comparison']:
         code=swapped(code,name,capture)
     write('src/viewport_topology.rs',code+'\n'+glue('topology'))
+    code=src('viewport_rows.rs')
+    for name in ['viewport_admit','platform_row','platform_wire','platform_helpers']:
+        code=swapped(code,name,capture)
+    if not capture:
+        a=code.index('pub(crate) fn preserve_viewport_rows')
+        code=code[:a]+read('restore.rs')+code[code.index('fn shared_viewport',a):]
+    write('src/viewport_rows.rs',code+'\n'+glue('rows'))
     # MORE
     return tree
 

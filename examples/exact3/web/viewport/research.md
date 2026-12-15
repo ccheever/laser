@@ -50,3 +50,16 @@ String constants use an internal arena for the quoted bytes.
 [inferred] Keep six-word comparison records at the scalar boundary for now.
 A shared descriptor could reduce the number of offsets to audit. No
 language change is needed.
+
+## Projected rows
+
+[observed] K emits the readers, comparisons, counter hooks, gate replay,
+rollback and retirement. The scratch Cargo run passed 16 unit tests under
+the viewport filter and the 292 comparison publication cases. It retains
+Rust isolation of resource reads, collection of action references, and
+clock and expression generation. The writer accepts a caller loan and
+retries on capacity. This has no integrated timing or memory comparison.
+
+[inferred] The sampled order differs from Field::ALL for motion and
+scheme. Keep distinct order functions and the comparison against the
+publisher. No compiler change proposed.

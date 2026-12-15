@@ -8,6 +8,9 @@ pub fn web_viewport_emit(op, flags, id: u32, source, extra: Slice[u8], meta: Sli
 	var result: i64=-3
 	if op<=7: result=web_viewport_list_emit(op:,flags:,id:,source:,extra:,edit dst:)
 	if op>=8 and op<=14: result=web_viewport_topology_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+	if op>=15 and op<=16: result=web_viewport_row(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+	if op>=17 and op<=18: result=web_viewport_wire(op:,flags:,id:,source:,extra:,meta:,edit dst:)
+	if op>=19 and op<=21: result=web_viewport_pointer_emit(op:,flags:,id:,source:,extra:,meta:,edit dst:)
 	if result<=-4:
 		status[0]=5
 		return -4-result
