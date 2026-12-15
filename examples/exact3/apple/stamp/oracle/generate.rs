@@ -1,5 +1,6 @@
 // Link both the original library and the scratch adapter against the same
 // dependency graph. Compare individual results, including public diagnostics.
+extern crate ast;
 use adapted::manifest_impact as actual;
 use exact_apple_stamp as rust;
 use rust::manifest_impact as impact;
@@ -7,7 +8,16 @@ use serde_json::json;
 use std::collections::BTreeMap;
 const SEED: u64 = 0xbef0_125a_14ef_3ed1;
 
+include!(env!("AST_READERS"));
 fn main() {
+    let host = rust::host_manifest::HostPackManifest::default_for(rust::SdkTarget::Device);
+    let other = adapted::host_manifest::HostPackManifest::default_for(adapted::SdkTarget::Device);
+    let mut tape1 = vec![0; 2048];
+    let mut tape2 = vec![0; 2048];
+    let mut key_buf = vec![0; 2048];
+    let mut token_buf = vec![0; 2048];
+    let mut generated = vec![0; 2048];
+
     let mut seed = SEED;
     let temp = tempfile::tempdir().unwrap();
     let mut counts = BTreeMap::new();
@@ -270,6 +280,121 @@ fn main() {
             &bytes,
             rust::host_manifest::sha256_hex(&bytes),
             adapted::host_manifest::sha256_hex(&bytes)
+        );
+        let category = if i % 4 == 0 {
+            [
+                "photo",
+                "fitness",
+                "health",
+                "social",
+                "games",
+                "productivity",
+                "word-games",
+                "dice-games",
+                "weather",
+                "video",
+                "medical",
+                "puzzle-games",
+            ][(i / 4) % 12]
+        } else {
+            s
+        };
+        let mut output = [0; 64];
+        let length = ast::ast_category(category.as_bytes(), &mut output).unwrap() as usize;
+        compare!(
+            "category",
+            category,
+            original::category(category),
+            (length != 0).then(|| String::from_utf8(output[..length].to_vec()).unwrap())
+        );
+        let mut schema=format!(r#"{{"properties":{{"host":{{"x-ios-impact":"scoped","properties":{{"ios":{{"x-ios-impact":"scoped","properties":{{}}}}}}}},"app":{{"x-ios-impact":"scoped","properties":{{"x":{{}},"x":{{"x-ios-impact":"{key}"}}}}}},"k{r}":{{"x-ios-impact":"{escaped}"}}}}}}"#).into_bytes();
+        let mut apple = if i % 7 == 0 {
+            br#"{"properties":{"missing":null}}"#.to_vec()
+        } else {
+            br#"{"properties":{"app":{"more":1}}}"#.to_vec()
+        };
+        match i % 11 {
+            0 => schema.insert(rand(schema.len()), (i / 11) as u8),
+            1 => schema = br#"{"properties":{"a":{}}}"#.to_vec(),
+            2 => schema = br#"{"properties":{"a":{"x-ios-impact":"bad"}}}"#.to_vec(),
+            3 => apple = bytes.clone(),
+            4 => schema = bytes.clone(),
+            5 => apple = format!("{{\"properties\":{{\"k{r}\":null}}}}").into_bytes(),
+            _ => (),
+        }
+        let cap = schema.len().max(apple.len());
+        if cap > key_buf.len() {
+            key_buf.resize(cap, 0);
+            token_buf.resize(cap, 0);
+            tape1.resize(cap, 0);
+            tape2.resize(cap, 0);
+        }
+        let length = ast::ast_generate(
+            &schema,
+            &apple,
+            &bytes,
+            &mut tape1,
+            &mut tape2,
+            &mut key_buf,
+            &mut token_buf,
+            &mut generated,
+        )
+        .unwrap();
+        let got = if length < 0 {
+            Err(length)
+        } else {
+            Ok(generated[..length as usize].to_vec())
+        };
+        compare!(
+            "generate",
+            (&schema, &apple, &bytes),
+            original::app_source(&schema, &apple, &bytes),
+            got
+        );
+        let mut input = contract::Manifest::default();
+        let name = [
+            "link",
+            "modules",
+            "typescript",
+            "env",
+            "widgets",
+            "worlds",
+            "live_activities",
+            "shortcuts",
+            "file_handlers",
+            "data",
+            "protocol_handlers",
+            "launch",
+            "link",
+            "link",
+            "link",
+            "rust",
+        ][rand(16)];
+        let val = match rand(10) {
+            0 => json!(null),
+            1 => json!([]),
+            2 => json!({}),
+            3 => json!({"store":{"ios":"[]"}}),
+            4 => json!(["a", ["sqlite"], "b"]),
+            5 => json!([s, "sqlite"]),
+            6 => json!([["sqlite"],{"a":s}]),
+            7 => json!(false),
+            8 => json!(s),
+            _ => json!(["sqlitex", r]),
+        };
+        input.json = match i % 6 {
+            0 => json!({"deploy":{"store":{"ios":s}}}),
+            1 => json!({"app":{(s):val}}),
+            2 => {
+                json!({"host":{"ios":{(["webBrowser","entitlements","infoPlist","backgroundModes","appClip",s][rand(6)]):val}}})
+            }
+            _ => json!({(name):val}),
+        };
+        compare!(
+            "manifest_reason",
+            &input.json,
+            original::reasons(&input, &host.hosts[0]),
+            current::reasons(&input, &other.hosts[0])
         );
         let path = match i % 7 {
             0 => s.to_string(),

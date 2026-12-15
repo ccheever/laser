@@ -58,6 +58,20 @@ if mode!='portable':
     env['CARGO_TARGET_DIR']=str((Path(target)/'ast-reference').resolve())
     artifacts=run(*cargo,cwd=rust,capture=True)
     env['CARGO_TARGET_DIR']=target
+    generated=[Path(m['out_dir'])/'manifest_impact.rs' for m in map(json.loads,artifacts.splitlines())
+               if m.get('out_dir') and 'exact-apple-stamp' in m['package_id']]
+    reference,=generated
+    source=work/'manifest_impact.rs'
+    run('rustc','--edition=2021','oracle/adapter/constants.rs','--extern',f'ast={work}/libast.rlib','-o',work/'constants')
+    watch=work/'build-observed.txt'
+    watch.unlink(missing_ok=True)
+    env['AST_WATCH']=str(watch)
+    run(work/'constants',source,capture=True)
+    del env['AST_WATCH']
+    calls=set(watch.read_text().splitlines())
+    assert calls==set(re.findall(r'\bast::(ast_\w+)\s*\(', (root/'oracle/adapter/constants.rs').read_text()))
+    assert source.read_bytes()==reference.read_bytes()
+    evidence['generation']=dict(command="constants manifest_impact.rs (byte comparison with Cargo build script)",bytes=source.stat().st_size,withheld=withhold(work,work/'constants',calls))
     def link(artifacts,exe,integrated=False):
         libs={}
         dirs=set()
@@ -144,7 +158,13 @@ if mode=='check':
     from integration import integration
     checks=integration()
     assert all(row['exit']==0 for row in checks) and checks[0]['passed']==sum(fixture_counts.values()) and checks[1]['passed']>0,checks
-    evidence['integration']=dict(attempted_rung=3,claimed=False,scope='mixed K and Rust. Only replaced bodies are exercised through the ABI.',checks=checks)
+    import csv
+    with (root/'coverage.csv').open() as f:
+        rows=list(csv.DictReader(f))
+    assert len(rows)==len(set(row['rust_path'] for row in rows))
+    assert all(len((rust/row['rust_path']).read_text().splitlines())==int(row['rust_lines']) for row in rows)
+    complete=[r['rust_path'] for r in rows if r['status']=='complete']
+    evidence['integration']=dict(rung=3,files=complete,whole_crate=False,scope='Complete rows through mixed adapter. Separate Apple Tool library failures in oracle/dependent-failures.txt.',checks=checks)
     env['AST_LINK']=str(work)
     overlay=work/'overlay'
     cmd=['cargo','build','--offline','--locked','-p','exact-apple-stamp','--message-format=json']

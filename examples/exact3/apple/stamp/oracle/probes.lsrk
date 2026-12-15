@@ -713,3 +713,25 @@ pub fn test_ast_host_manifest_steps() -> bool:
 	if ast_verify_host(state: 1,ok: true,pinned: true,allow: true,ledger: false,actual: b"x",expected: b"y")!=258: return false
 	if ast_verify_host(state: 5,ok: true,pinned: false,allow: true,ledger: true,actual: b"x",expected: b"y")!=10: return false
 	return ast_verify_host(state: 5,ok: true,pinned: true,allow: false,ledger: false,actual: b"x",expected: b"x")==7
+
+fn ast_generate_test(s,apple: Slice[u8]) -> i64:
+	facets fuel
+	var app: FixedArray[u32,320]=fixed_new()
+	var subset: FixedArray[u32,64]=fixed_new()
+	var key: FixedArray[u8,320]=fixed_new()
+	var buf: FixedArray[u8,320]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	return ast_generate(s:,apple:,admission: b"abc",edit tape: app.as_mut_slice(),edit subset: subset.as_mut_slice(),edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_ast_build_generation() -> bool:
+	facets fuel
+	let s=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{}},\"host\":{\"x-ios-impact\":\"scoped\",\"properties\":{\"ios\":{\"x-ios-impact\":\"scoped\",\"properties\":{}}}}}}"
+	if ast_generate_test(s:,apple: b"{}")<=0: return false
+	if ast_generate_test(s:,apple: b"{\"properties\":{\"app\":{}}}")<=0: return false
+	if ast_generate_test(s:,apple: b"{\"properties\":{\"unknown\":{}}}")!=-7: return false
+	if ast_generate_test(s:,apple: b"")!=-3: return false
+	if ast_generate_test(s: b"[]",apple: b"{}")!=-4: return false
+	if ast_generate_test(s: b"{\"properties\":{\"a\":{}}}",apple: b"{}")!=-5: return false
+	if ast_generate_test(s: b"{\"properties\":{\"a\":{\"x-ios-impact\":\"\"}}}",apple: b"{}")!=-6: return false
+	return ast_generate_test(s: b"\xff",apple: b"{}")==-2
