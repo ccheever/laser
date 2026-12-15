@@ -50,6 +50,31 @@ def audit(work,files):
         summary[file]=dict(seeded=len(data),refused=refused+len(retries),equivalent=equivalent,rechecked=retries)
     return summary
 
+def original_tests(work):
+    rust=Path(os.environ['RUST_TREE'])
+    copy=work/'checkout'
+    # Check whole integration trees, both crate test modules and the
+    # trailing Rust tests in files whose production bodies were replaced.
+    checks={}
+    for folder in ('web/tests','session/verify'):
+        originals={f.relative_to(rust) for f in (rust/folder).rglob('*.rs')}
+        assert originals and originals=={f.relative_to(copy) for f in (copy/folder).rglob('*.rs')}
+        for path in originals:
+            assert (rust/path).read_bytes()==(copy/path).read_bytes(),path
+        checks[folder]=len(originals)
+    for name in ('image_hint_tests','img_dims','media','assets'):
+        path=Path('web/src',name+'.rs')
+        source=(rust/path).read_bytes()
+        linked=(copy/path).read_bytes()
+        if name=='image_hint_tests':
+            assert source==linked
+        else:
+            start=b'#[test]\nfn conditional_photos' if name=='assets' else b'#[cfg(test)]'
+            source=source[source.index(start):]
+            assert linked.endswith(source),path
+        checks[str(path)]=hashlib.sha256(source).hexdigest()
+    return checks
+
 def check_trace(stage):
     unit,root=stage['unit'],stage['root-assets']
     assert unit['passed']==11 and root['passed']==5
@@ -87,6 +112,7 @@ def assemble(work,integrated=True):
         Path('evidence.json').write_text(json.dumps(out,indent=2)+'\n')
         return
     out['rung3']=whole['rung3']
+    out['rung3']['original_tests']=original_tests(work)
     from integration import target_counts
     for name in ('exact-session-verify','exact-static-web'):
         if name in out['rung3']:

@@ -168,3 +168,11 @@ Boolean operator in a Contract fixture. Rustdoc also reported E0463 on
 two dependencies after the nested CLI build. See the [failure output](oracle/failures/exact-session-verify.txt).
 The logs keep the failed assertions and omit repeated successful test
 lines and dependency compiler warnings. Full logs stay in scratch.
+
+The evidence audit compared all 149 Rust files in web/tests and 43 in
+session/verify to the pin. It also checked the complete hint module and
+the Rust test sections of img_dims, media and assets byte for byte. The
+conditional-photo test's original Rust walker uses a test-only visited
+set inside the replaced function. K advances one instruction cursor
+monotonically, including across saved frames and join points. Its public
+test result is checked against the same Rust assertion on the string set.
