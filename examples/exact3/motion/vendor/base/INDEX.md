@@ -1,28 +1,23 @@
-# Base snapshot 001
+# Base snapshot 005
 
-Copy these files unchanged. Source SHA-256 and public K signatures follow.
-The compiler pin is `af0e038d40604495d1dd9d5f1d0fccee0baa4487`. See ../../README.md for status and storage contracts.
-Arena vectors require hosted native execution.
-
-## text.lsrk
-
-SHA-256 `bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc`
+These files are unchanged copies of the text and libm sources in
+`examples/exact3/base/snapshot/005` at published Laser commit
+`9a723f226df7ee0ff08488d9c5e9e96b24a09041`. Join the twelve libm
+files in lexical order. SHA-256 digests follow.
 
 ```text
-pub fn base_compare(a, b: Slice[u8]) -> i32:
-pub fn base_find(s, needle: Slice[u8], start: u32) -> i64:
-pub fn base_split(s: Slice[u8], sep: u8, edit ends: Slice[u32]) -> i64:
-pub fn base_ascii(edit s: Slice[u8], upper: bool) -> u32:
-pub fn base_scalar(s: Slice[u8], at: u32) -> u64:
-pub fn base_validate(s: Slice[u8]) -> u64:
-pub fn base_case(s: Slice[u8], upper: bool, edit dst: Slice[u8]) -> i64:
-```
-
-## vector.lsrk
-
-SHA-256 `4bc1cec6f0ed0fec3f9cc540939127450a6cee88e1c02e257d0e4522b4b8e807`
-
-```text
-pub fn base_bytes(src: Slice[u8], ops: Slice[u64], edit dst: Slice[u8], edit trace: Slice[u64]) -> i64:
-pub fn base_records(src: Slice[u64], ops: Slice[u64], edit dst: Slice[u64], edit trace: Slice[u64]) -> i64:
+dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866  text.lsrk
+bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144  libm/binary.lsrk
+b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c  libm/cube.lsrk
+aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7  libm/elementary.lsrk
+ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de  libm/fused.lsrk
+7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa  libm/integral.lsrk
+e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0  libm/logarithm.lsrk
+7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41  libm/power.lsrk
+ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f  libm/remainder.lsrk
+33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876  libm/roots.lsrk
+21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72  libm/selection.lsrk
+0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a  libm/single.lsrk
+0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283  libm/trig.lsrk
+3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7  libm/libm-LICENSE.txt
 ```

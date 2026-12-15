@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/cli/src/module_rust.rs,300,src,untouched,0,,emit
+contract/cli/src/rust.rs,603,src,untouched,0,,emit
+contract/cli/src/typescript.rs,753,src,untouched,0,,emit
+contract/cli/tests/it/rust_shapes.rs,295,test,untouched,0,,emit
+contract/cli/tests/it/typescript.rs,416,test,untouched,0,,emit
+contract/cli/tests/it/typescript_refusals.rs,191,test,untouched,0,,emit

@@ -1,0 +1,23 @@
+pub fn test_short_gv_present_queued() -> bool:
+	var q: FixedArray[u64, 4]=fixed_new()
+	return gv_present_queued(edit q: q.as_mut_slice())==3
+
+pub fn test_short_gv_present_acquire() -> bool:
+	var q: FixedArray[u64, 15]=fixed_new()
+	return gv_present_acquire(edit q: q.as_mut_slice())==6
+
+pub fn test_short_gv_present_extent() -> bool:
+	var q: FixedArray[u64, 1]=fixed_new()
+	return gv_present_extent(edit q: q.as_mut_slice())==2
+
+pub fn test_acquire_order() -> bool:
+	var q: FixedArray[u64, 16]=fixed_new()
+	q[11]=1
+	if gv_present_acquire(edit q: q.as_mut_slice())!=6: return false
+	q[10]=4
+	q[11]=4
+	if gv_present_acquire(edit q: q.as_mut_slice())!=6: return false
+	q[10]=1
+	q[11]=1
+	q[2]=3
+	return gv_present_acquire(edit q: q.as_mut_slice())==6

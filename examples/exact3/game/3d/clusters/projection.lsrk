@@ -1,0 +1,224 @@
+from "types.lsrk" import G3Lamp, G3ClusterBounds
+
+fn g3_cluster_float(i: u32) -> f32:
+	return f64_to_f32(u32_to_f64(i))
+
+fn g3_cluster_quat(data: Slice[u32], at: u32) -> GMQuat:
+	return GMQuat(x: f32_from_bits(data[at]), y: f32_from_bits(data[at+1]), z: f32_from_bits(data[at+2]), w: f32_from_bits(data[at+3]))
+
+fn g3_cluster_store(v: GMV3, at: u32, edit dst: Slice[u32]) -> bool:
+	dst[at]=f32_to_bits(v.x)
+	dst[at+1]=f32_to_bits(v.y)
+	dst[at+2]=f32_to_bits(v.z)
+	return true
+
+// Each posed light retains the direction of local negative Z.
+@export_abi
+pub fn g3_cluster_light(lamp: G3Lamp, outer, inner: u32, pose: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if pose.len<7 or dst.len<16: return false
+	let dir=gm_q_rotate(q: g3_cluster_quat(data: pose, at: 3), v: gm_v3_neg(gm_v3_z()))
+	dst[0]=pose[0]
+	dst[1]=pose[1]
+	dst[2]=pose[2]
+	dst[3]=lamp.range
+	dst[4]=lamp.red
+	dst[5]=lamp.green
+	dst[6]=lamp.blue
+	dst[7]=lamp.intensity
+	dst[11]=outer
+	dst[12]=inner
+	dst[13]=0
+	dst[14]=0
+	dst[15]=0
+	return g3_cluster_store(v: dir, at: 8, edit dst:)
+
+// Camera slots 0..6 are projection tag, lens parameter, near, shift,
+// pixel width and height. Translation, orientation and scale follow.
+// The projected form appends span xy and 25 ordered depth boundaries.
+@export_abi
+pub fn g3_cluster_project(cam: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if cam.len<17 or dst.len<44: return false
+	if cam[0]!=1 and cam[0]!=2: return false
+	let aspect=g3_cluster_float(cam[5])/g3_cluster_float(cam[6])
+	let half: f32=0.5
+	let two: f32=2.0
+	let steps: f32=24.0
+	var y=f32_from_bits(cam[1])*half
+	var near: f32=-1000.0
+	var far: f32=1000.0
+	if cam[0]==1:
+		near=f32_from_bits(cam[2])
+		if near*two>far: far=near*two
+		y=gm_tan(y)
+	for i in 0..<17:
+		dst[i]=cam[i]
+	dst[17]=f32_to_bits(y*aspect)
+	dst[18]=f32_to_bits(y)
+	for i in 0..<25:
+		let j=g3_cluster_float(i)
+		var depth=near+(far-near)*j/steps
+		if cam[0]==1: depth=near*gm_powf(x: far/near, y: j/steps)
+		dst[19+i]=f32_to_bits(depth)
+	return true
+
+@export_abi
+pub fn g3_cluster_header(p, splits: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if p.len<44 or splits.len<4 or dst.len<16: return false
+	let f=gm_q_rotate(q: g3_cluster_quat(data: p, at: 10), v: gm_v3_neg(gm_v3_z()))
+	for i in 0..<16:
+		dst[i]=0
+	for i in 0..<3:
+		dst[i]=p[7+i]
+	dst[3]=p[19]
+	if p[0]==2: dst[8]=0x3f800000
+	for i in 0..<4:
+		dst[12+i]=splits[i]
+	return g3_cluster_store(v: f, at: 4, edit dst:)
+
+fn g3_cluster_local(p, light: Slice[u32], edit dst: Slice[u32]) -> bool:
+	let q=gm_q_inverse(g3_cluster_quat(data: p, at: 10))
+	let d=gm_v3_sub(a: g3_cluster_vec(data: light, at: 0), b: g3_cluster_vec(data: p, at: 7))
+	let pos=gm_q_rotate(q:, v: d)
+	let dir=gm_q_rotate(q:, v: g3_cluster_vec(data: light, at: 8))
+	if not g3_cluster_store(v: pos, at: 0, edit dst:): return false
+	return g3_cluster_store(v: dir, at: 3, edit dst:)
+
+fn g3_cluster_slice(p: Slice[u32], depth: f32) -> u32:
+	facets fuel
+	var low: u32=0
+	var high: u32=24
+	while low+1<high:
+		let mid=(low+high)/2
+		if f32_from_bits(p[19+mid])<=depth: low=mid
+		else: high=mid
+	return low
+
+// Clamp floor(value) into a small tile grid without a narrowing float cast.
+fn g3_cluster_tile(value: f32, n: u32) -> u32:
+	facets fuel
+	var tile: u32=0
+	while tile+1<n:
+		if g3_cluster_float(tile+1)>value: break
+		tile=tile+1
+	return tile
+
+fn g3_cluster_empty() -> G3ClusterBounds:
+	return G3ClusterBounds(x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0)
+
+fn g3_cluster_box(p: Slice[u32], pos: GMV3, r: f32) -> G3ClusterBounds:
+	facets fuel
+	let d=-pos.z
+	let near=f32_from_bits(p[19])
+	if d+r<near: return g3_cluster_empty()
+	let first=g3_cluster_slice(p:, depth: d-r)
+	let end=g3_cluster_slice(p:, depth: d+r)+1
+	var result=G3ClusterBounds(x0: 0, x1: 16, y0: 0, y1: 9, z0: first, z1: end)
+	if p[0]==1 and d-r<=near: return result
+	let one: f32=1.0
+	let half: f32=0.5
+	let zero: f32=0.0
+	for axis in 0..<2:
+		var width: u32=16
+		var c=pos.x
+		var sign=one
+		if axis==1:
+			width=9
+			c=pos.y
+			sign=-one
+		let n=g3_cluster_float(width)
+		let span=f32_from_bits(p[17+axis])
+		let shift=f32_from_bits(p[3+axis])
+		var low=f32_from_bits(0x7f7fffff)
+		var high=f32_from_bits(0xff7fffff)
+		for i in 0..<4:
+			var edge=c-r
+			if i>=2: edge=c+r
+			var scale=one
+			if p[0]==1:
+				scale=d-r
+				if (i&1)!=0: scale=d+r
+			let cell=((edge/(scale*span)+shift)*sign*half+half)*n
+			if cell<low: low=cell
+			if cell>high: high=cell
+		if high<zero or low>n: return g3_cluster_empty()
+		let a=g3_cluster_tile(value: low, n: width)
+		let b=g3_cluster_tile(value: high, n: width)+1
+		if axis==0:
+			result.x0=a
+			result.x1=b
+		else:
+			result.y0=a
+			result.y1=b
+	return result
+
+@export_abi
+pub fn g3_cluster_bounds(p, light: Slice[u32]) -> G3ClusterBounds:
+	if p.len<44 or light.len<16: return g3_cluster_empty()
+	let q=gm_q_inverse(g3_cluster_quat(data: p, at: 10))
+	let d=gm_v3_sub(a: g3_cluster_vec(data: light, at: 0), b: g3_cluster_vec(data: p, at: 7))
+	return g3_cluster_box(p:, pos: gm_q_rotate(q:, v: d), r: f32_from_bits(light[3]))
+
+fn g3_cluster_edge(i, n: u32, sign, shift, span, scale: f32) -> f32:
+	let one: f32=1.0
+	let two: f32=2.0
+	return ((g3_cluster_float(i)/g3_cluster_float(n)*two-one)*sign-shift)*span*scale
+
+fn g3_cluster_max(a,b: f32) -> f32:
+	if a>b: return a
+	return b
+
+fn g3_cluster_min(a,b: f32) -> f32:
+	if a<b: return a
+	return b
+
+fn g3_cluster_rank(p, light: Slice[u32], cell: u32, pos, direction: GMV3) -> f32:
+	facets fuel
+	let one: f32=1.0
+	let zero: f32=0.0
+	let floor2: f32=0.0001
+	let z=cell/144
+	var far=f32_from_bits(p[20+z])
+	if p[0]==1 and z==23: far=f32_from_bits(0x7f7fffff)
+	let depth=g3_cluster_min(a: g3_cluster_max(a: -pos.z, b: f32_from_bits(p[19+z])), b: far)
+	var scale=depth
+	if p[0]==2: scale=one
+	var delta=GMV3(x: zero, y: zero, z: -depth-pos.z)
+	for a in 0..<2:
+		var i=cell%16
+		var n: u32=16
+		var c=pos.x
+		var sign=one
+		if a==1:
+			i=(cell/16)%9
+			n=9
+			c=pos.y
+			sign=-one
+		let span=f32_from_bits(p[17+a])
+		let shift=f32_from_bits(p[3+a])
+		let low=g3_cluster_edge(i:, n:, sign:, shift:, span:, scale:)
+		let high=g3_cluster_edge(i: i+1, n:, sign:, shift:, span:, scale:)
+		let clamped=g3_cluster_min(a: g3_cluster_max(a: c, b: g3_cluster_min(a: low, b: high)), b: g3_cluster_max(a: low, b: high))
+		if a==0: delta.x=-(c-clamped)
+		else: delta.y=-(c-clamped)
+	let d2=delta.z*delta.z+delta.x*delta.x+delta.y*delta.y
+	let outer=f32_from_bits(light[11])
+	var cone=one
+	if outer>=zero and d2>zero:
+		let cosine=gm_v3_dot(a: direction, b: gm_v3_div(a: delta, k: gm_sqrt(d2)))
+		cone=g3_cluster_smooth((cosine-outer)/(f32_from_bits(light[12])-outer))
+	let range=f32_from_bits(light[3])
+	let ratio=d2/(range*range)
+	let window=g3_cluster_max(a: one-ratio*ratio, b: zero)
+	let peak=g3_cluster_max(a: g3_cluster_max(a: f32_from_bits(light[4]), b: f32_from_bits(light[5])), b: f32_from_bits(light[6]))
+	return peak*f32_from_bits(light[7])*window*window/g3_cluster_max(a: d2, b: floor2)*cone
+
+@export_abi
+pub fn g3_cluster_score(p, light: Slice[u32], cell: u32) -> u32:
+	if p.len<44 or light.len<16 or cell>=3456: return 0xffffffff
+	var local: FixedArray[u32, 6]=fixed_new()
+	if not g3_cluster_local(p:, light:, edit dst: local.as_mut_slice()): return 0xffffffff
+	let pos=g3_cluster_vec(data: local.as_slice(), at: 0)
+	let direction=g3_cluster_vec(data: local.as_slice(), at: 3)
+	return f32_to_bits(g3_cluster_rank(p:, light:, cell:, pos:, direction:))

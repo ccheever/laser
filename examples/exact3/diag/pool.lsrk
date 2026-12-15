@@ -4,7 +4,7 @@
 
 fn dg_state() -> DgState:
 	facets no_gc, fuel
-	return DgState(i: 0, used: 0, free: 16, err: 0, at: 0, width: 1)
+	return DgState(i: 0, used: 0, free: 16, err: 0, at: 0, width: 1, typed: false)
 
 fn dg_writer() -> DgWriter:
 	facets no_gc, fuel

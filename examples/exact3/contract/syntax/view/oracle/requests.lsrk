@@ -26,6 +26,9 @@ fn cs_view_check_words(data: Slice[u8], edit pos: u32, got: Slice[u32]) -> bool:
   return true
 
 fn cs_view_request(data: Slice[u8]) -> bool:
+  return cs_view_replay(data:, bytes: 512, slots: 320, marks: 64, refused: 0)
+
+fn cs_view_replay(data: Slice[u8], bytes, slots, marks, refused: u32) -> bool:
   facets fuel
   var ts: FixedArray[u32, 528]=fixed_new()
   var rows: FixedArray[u32, 320]=fixed_new()
@@ -49,7 +52,10 @@ fn cs_view_request(data: Slice[u8]) -> bool:
   let nc=data.read_u32_le(pos)
   let context=data.tail(pos+4)
   pos+=4+nc
-  let r=cs_view_step(op:, pos: cursor, tokens: ts.as_slice().take(nt), text: text.take(tn), edit f: f.as_mut_slice().take_mut(nf), edit rows: rows.as_mut_slice().take_mut(nr), keys: keys.as_slice().take(nk), names: names.take(nn), context: context.take(nc), edit dst: dst.as_mut_slice(), edit events: events.as_mut_slice())
+  var room=nr
+  if slots<room: room=slots
+  let r=cs_view_step(op:, pos: cursor, tokens: ts.as_slice().take(nt), text: text.take(tn), edit f: f.as_mut_slice().take_mut(nf), edit rows: rows.as_mut_slice().take_mut(room), keys: keys.as_slice().take(nk), names: names.take(nn), context: context.take(nc), edit dst: dst.as_mut_slice().take_mut(bytes), edit events: events.as_mut_slice().take_mut(marks))
+  if refused!=0: return r.status==refused
   if r.status!=data.read_u32_le(pos) or r.value!=data.read_u32_le(pos+4): return false
   pos+=8
   if not cs_view_check_words(data:, edit pos:, got: f.as_slice()): return false

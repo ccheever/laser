@@ -153,3 +153,74 @@ fn a_cut_at_the_depth_boundary() {
         let _ = run(&mut job, root);
     }
 }
+
+#[test]
+fn earlier_and_pushed_top_eq_stop() {
+    let mut tree = SimpleTree::default();
+    let mut style = container(4, Some(200.), ColumnFill::Auto);
+    style.size[0] = LengthValue::Px(300.);
+    let root = tree.insert(None, style);
+    let mut wrapper = block(None);
+    wrapper.padding[0] = LengthValue::Px(1.);
+    let wrap = tree.insert(Some(root), wrapper);
+    let mut nested = block(Some(79.));
+    nested.column_style_mut().count = NonZeroU16::new(2);
+    nested.margin[0] = LengthValue::Px(200.);
+    let c0 = tree.insert(Some(wrap), nested);
+    tree.insert(Some(c0), block(Some(1.)));
+    let mut middle = block(Some(10.));
+    middle.margin[0] = LengthValue::Px(-270.);
+    middle.column_style_mut().breaks[0] = ColumnBreak::Avoid;
+    tree.insert(Some(wrap), middle);
+    let mut forced = block(None);
+    forced.column_style_mut().breaks[0] = ColumnBreak::Force;
+    let last = tree.insert(Some(wrap), forced);
+    tree.insert(Some(last), block(Some(181.)));
+    let mut tail = block(Some(100.));
+    tail.column_style_mut().avoid_inside = true;
+    tree.insert(Some(last), tail);
+    let mut job = LayoutReleases::default().into_job(1, 1, tree, registry());
+    assert_eq!(
+        run(&mut job, root).0,
+        Err(LayoutRefusal::UnsupportedFragmentation(
+            "a nested multi-column container across a column boundary"
+        ))
+    );
+}
+
+#[test]
+fn balanced_first_line_includes_padding() {
+    let mut tree = SimpleTree::default();
+    let mut style = container(3, None, ColumnFill::Balance);
+    style.size[0] = LengthValue::Px(300.);
+    let root = tree.insert(None, style);
+    let mut paragraph = block(None);
+    paragraph.padding[0] = LengthValue::Px(60.);
+    let p = tree.insert(Some(root), paragraph);
+    tree.set_text(p, "hi".into());
+    for _ in 0..2 {
+        tree.insert(Some(root), block(Some(15.)));
+    }
+    let mut job = LayoutReleases::default().into_job(1, 1, tree, registry());
+    job.start(root, ConstraintSpace::root([Available::MaxContent; 2], EnvRevision(0)), Solver::Block).unwrap();
+    loop {
+        match job.step(&mut Budget::new(8)) {
+            Poll::Yielded => (),
+            Poll::NeedsShaping(batch) => {
+                for (ticket, input) in batch.requests {
+                    let shaped = DeterministicShaper::default().shape(&input.request());
+                    job.deliver_shaping(ticket, Ok(shaped)).unwrap();
+                }
+            }
+            Poll::Done(layout) => {
+                let f = job.arena().get(layout.root);
+                assert_eq!((f.size.width.raw(), f.size.height.raw()), (19200, 4865));
+                let heights: Vec<_> = f.children.iter()
+                    .map(|child| job.arena().get(child.fragment).size.height.raw()).collect();
+                assert_eq!(heights, [4865, 960, 960]);
+                break;
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}

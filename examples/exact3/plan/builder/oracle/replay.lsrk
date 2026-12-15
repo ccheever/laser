@@ -1,0 +1,96 @@
+@export_abi
+pub fn plan_builder_step(op: u8, arg, before: Slice[u8], edit image: Slice[u8], edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var b=plan_builder_empty()
+	var view=plan_codec_view()
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var keys: Arena[u32]=arena_new(0)
+	var labels: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var bodies: Arena[PlanText]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	var pending: Arena[PlanText]=arena_new(0)
+	var targets: Arena[u64]=arena_new(0)
+	var saved: Arena[u8]=arena_new(0)
+	let e=plan_codec_read(data: before, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: false, edit view:, edit spans:, edit tables:, edit cells:)
+	if e.tag!=0: return 100+e.tag
+	if not plan_codec_detach(data: before, edit candidate: view, edit spans:, edit labels:, edit text:, edit bytes:, edit code:): return 2
+	pool.count=spans.len
+	pool.pooled=spans.len
+	if not plan_builder_from_plan(edit b:, tables:, cells:, edit capacity:, pool:, spans:, text:, edit index:, bodies:, links:): return 3
+	var id=PLAN_NONE
+	var len: u32=0
+	var r=plan_sticky_new(plan_reader_new())
+	if op==0:
+		id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: arg)
+	else if op==1:
+		id=plan_builder_primitive(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: arg[0])
+	else if op>=2 and op<=4:
+		let elem=plan_reader_u32(edit r:, data: arg)
+		if op==2: id=plan_builder_list(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem:)
+		if op==3:
+			let maximum=plan_reader_u32(edit r:, data: arg)
+			id=plan_builder_list_with_maximum(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem:, maximum:)
+		if op==4: id=plan_builder_option(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem:)
+	else if op==5 or op==6:
+		var names: Arena[PlanText]=arena_new(0)
+		var types: Arena[u32]=arena_new(0)
+		var name=PlanBytes(offset: 0, len: 0)
+		if op==5: name=plan_reader_str(edit r:, data: arg)
+		while r.pos<arg.len and not plan_sticky_failed(r):
+			let key=plan_reader_str(edit r:, data: arg)
+			if not names.push(PlanText(offset: key.offset, len: key.len, lent: true)): return 4
+			if op==5 and not types.push(plan_reader_u32(edit r:, data: arg)): return 4
+		if plan_sticky_failed(r): return 4
+		if op==5: id=plan_builder_record(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, name: arg.tail(name.offset).take(name.len), data: arg, names:, types:)
+		if op==6: id=plan_builder_string_enum(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, data: arg, names:)
+	else if op==7:
+		var body: Arena[u8]=arena_new(0)
+		if not plan_writer_bytes(edit dst: body, b: arg): return 5
+		let c=plan_builder_code(edit code:, edit bodies:, edit links:, body:)
+		id=c.offset
+		len=c.len
+	else if op==8:
+		var slots: Arena[PlanValuesSlot]=arena_new(0)
+		var values: Arena[PlanValue]=arena_new(0)
+		let v=plan_value_from_bytes(edit slots:, edit cells: values, edit r:, data: arg)
+		if plan_sticky_failed(r): return 6
+		let c=plan_builder_constant(edit pool:, edit spans:, edit text:, edit index:, edit code:, edit bodies:, edit links:, slots:, values:, v:)
+		id=c.offset
+		len=c.len
+	else if op==9:
+		if not plan_builder_query_param(edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, name: arg): return 7
+		id=0
+	else if op==10 or op==11:
+		let kind=plan_reader_u8(edit r:, data: arg)
+		let name=plan_reader_str(edit r:, data: arg)
+		let role=plan_reader_str(edit r:, data: arg)
+		let value=plan_reader_str(edit r:, data: arg)
+		var slices: Arena[PlanText]=arena_new(0)
+		while r.pos<arg.len and not plan_sticky_failed(r):
+			let span=plan_reader_str(edit r:, data: arg)
+			if not slices.push(PlanText(offset: span.offset, len: span.len, lent: true)): return 8
+		if plan_sticky_failed(r): return 8
+		if op==10: id=plan_builder_theme_entry(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, name: arg.tail(name.offset).take(name.len), role: arg.tail(role.offset).take(role.len), value: arg.tail(value.offset).take(value.len))
+		if op==11: id=plan_builder_theme_token(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, name: arg.tail(name.offset).take(name.len), role: arg.tail(role.offset).take(role.len), value: arg.tail(value.offset).take(value.len), kind:, data: arg, slices:)
+	if id==PLAN_NONE or plan_sticky_failed(r): return 9
+	var strings: FixedArray[u8,2048]=fixed_new()
+	var raw: FixedArray[u8,2048]=fixed_new()
+	var instructions: FixedArray[u8,2048]=fixed_new()
+	var loan=plan_codec_empty_header()
+	if not plan_builder_plan(header: view.header, labels:, text:, bytes:, code:, edit loan:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice()): return 10
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: strings.as_slice(), bytes: raw.as_slice().take(bytes.len), code: instructions.as_slice().take(code.len), edit dst:): return 11
+	if not plan_codec_loan(src: dst, edit dst: image) or result.len<3: return 12
+	result[0]=id
+	result[1]=len
+	result[2]=dst.len
+	return 0

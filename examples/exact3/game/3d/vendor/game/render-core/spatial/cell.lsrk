@@ -1,0 +1,120 @@
+// Codes 1..3 denote X, Y and Z. A zero axis has no rotation constraint.
+fn rc_axis_of(c: GMV3) -> u32:
+	if c.x!=0.0 and c.y==0.0 and c.z==0.0: return 1
+	if c.y!=0.0 and c.x==0.0 and c.z==0.0: return 2
+	if c.z!=0.0 and c.x==0.0 and c.y==0.0: return 3
+	return 0
+
+fn rc_fixed(axis: u32,q: GMQuat) -> bool:
+	if axis==1: return q.y==0.0 and q.z==0.0
+	if axis==2: return q.x==0.0 and q.z==0.0
+	return axis==3 and q.x==0.0 and q.y==0.0
+
+fn rc_inside(limits: RcBox3, scale: GMV3, axis: u32, fixed: bool, p: GMPose) -> bool:
+	if not rc_vec_eq(a: p.s,b: scale): return false
+	let a=rc_low(limits)
+	let b=rc_high(limits)
+	let t=p.t
+	if not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z): return false
+	if axis==0: return true
+	let q=p.q
+	return rc_fixed(axis:,q:)==fixed and gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w)
+
+fn rc_load_box(x: Slice[u32]) -> RcBox3:
+	if x.len<6: return rc_invalid_box()
+	return RcBox3(lo_x: x[0],lo_y: x[1],lo_z: x[2],hi_x: x[3],hi_y: x[4],hi_z: x[5])
+
+fn rc_store_box(edit dst: Slice[u32], at: u32, b: RcBox3) -> bool:
+	if at>dst.len or dst.len-at<6: return false
+	dst[at]=b.lo_x
+	dst[at+1]=b.lo_y
+	dst[at+2]=b.lo_z
+	dst[at+3]=b.hi_x
+	dst[at+4]=b.hi_y
+	dst[at+5]=b.hi_z
+	return true
+
+@export_abi
+pub fn rc_cell_contains(cell,pose: Slice[u32]) -> bool:
+	if cell.len<11 or pose.len<10: return false
+	return rc_inside(limits: rc_load_box(cell),scale: rc_xyz(x: cell[6],y: cell[7],z: cell[8]),axis: cell[9],fixed: cell[10]!=0,p: rc_pose_value(pose))
+
+fn rc_grid_box(p: GMV3, width: f32) -> RcBox3:
+	let n=rc_grid(p:,cell: width)
+	let next=rc_vec_add(a: n,b: rc_splat(1.0))
+	return rc_box(lo: gm_v3_scale(a: n,k: width),hi: gm_v3_scale(a: next,k: width))
+
+fn rc_radius(b: RcBox3, origin,scale: GMV3) -> f32:
+	let a=rc_magnitude(rc_vsub(a: rc_low(b),b: origin))
+	let z=rc_magnitude(rc_vsub(a: rc_high(b),b: origin))
+	return gm_v3_length(gm_v3_mul(a: rc_vmax(a:,b: z),b: scale))
+
+fn rc_cell_key(b: RcBox3, p: GMPose, width: f32) -> u64:
+	if not rc_box_valid(b) or not gm_finite3(p.s) or not gm_finite(gm_q_dot(a: p.q,b: p.q)): return as_u64(RC_SPILL)
+	let centre=rc_middle(a: rc_low(b),b: rc_high(b))
+	let axis=rc_axis_of(centre)
+	var origin=rc_splat(0.0)
+	if rc_fixed(axis:,q: p.q): origin=centre
+	let start=rc_vec_add(a: p.t,b: gm_v3_mul(a: origin,b: p.s))
+	let r=rc_radius(b:,origin:,scale: p.s)
+	return 0x100000000|as_u64(rc_morton_key(p: start,radius: r,cell: width))
+
+@export_abi
+pub fn rc_grid_key(b: RcBox3, pose: Slice[u32], width: u32) -> u64:
+	if pose.len<10: return as_u64(RC_SPILL)
+	return rc_cell_key(b:,p: rc_pose_value(pose),width: f32_from_bits(width))
+
+// Result = code, cell present, settle, radius calls, eleven cell words,
+// then six words of fitted bounds. Only a valid final box is published.
+@export_abi
+pub fn rc_place_cell(b: RcBox3, pair: Slice[u32], width: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if pair.len<20 or dst.len<21: return false
+	let w=f32_from_bits(width)
+	let a=rc_pose_value(pair)
+	let z=rc_pose_value(pair.tail(10))
+	let key=rc_cell_key(b:,p: z,width: w)
+	let code=as_u32(key)
+	dst[0]=code
+	dst[1]=0
+	dst[2]=0
+	dst[3]=as_u32(key>>32)
+	if code==RC_SPILL:
+		if not rc_still(a:,b: z): dst[2]=1
+		return rc_store_box(edit dst:,at: 15,b: rc_sweep(b:,a:,z:))
+	let centre=rc_middle(a: rc_low(b),b: rc_high(b))
+	let axis=rc_axis_of(centre)
+	let fixed=rc_fixed(axis:,q: z.q)
+	var origin=rc_splat(0.0)
+	if fixed: origin=centre
+	let offset=gm_v3_mul(a: origin,b: z.s)
+	var bounds=rc_grid_box(p: rc_vec_add(a: z.t,b: offset),width: w)
+	let limits=rc_box(lo: rc_vsub(a: rc_low(bounds),b: offset),hi: rc_vsub(a: rc_high(bounds),b: offset))
+	dst[1]=1
+	if not rc_store_box(edit dst:,at: 4,b: limits): return false
+	dst[10]=f32_to_bits(z.s.x)
+	dst[11]=f32_to_bits(z.s.y)
+	dst[12]=f32_to_bits(z.s.z)
+	dst[13]=axis
+	dst[14]=0
+	if fixed: dst[14]=1
+	var r=rc_radius(b:,origin:,scale: z.s)
+	dst[3]=2
+	if not rc_inside(limits:,scale: z.s,axis:,fixed:,p: a):
+		dst[2]=1
+		if not rc_pose_finite(a): return rc_store_box(edit dst:,at: 15,b: rc_invalid_box())
+		var pivot=origin
+		if fixed and not rc_fixed(axis:,q: a.q):
+			pivot=rc_splat(0.0)
+			bounds=limits
+		let old=rc_vec_add(a: a.t,b: gm_v3_mul(a: pivot,b: a.s))
+		let adjusted=rc_vec_add(a: a.t,b: gm_v3_mul(a: pivot,b: z.s))
+		bounds=rc_box_union(a: bounds,b: rc_grid_box(p: old,width: w))
+		bounds=rc_box_union(a: bounds,b: rc_grid_box(p: adjusted,width: w))
+		r=gm_max(a: rc_radius(b:,origin: pivot,scale: a.s),b: rc_radius(b:,origin: pivot,scale: z.s))
+		dst[3]=4
+	let initial=gm_max(a: gm_max(a: rc_peak(a.t),b: rc_peak(z.t)),b: rc_peak(offset))
+	let mag=gm_max(a: gm_max(a: initial,b: rc_peak(rc_low(bounds))),b: rc_peak(rc_high(bounds)))
+	let pad=rc_splat(r*1.0001+0.0001+mag*0.000002)
+	let expanded=rc_box(lo: rc_vsub(a: rc_low(bounds),b: pad),hi: rc_vec_add(a: rc_high(bounds),b: pad))
+	return rc_store_box(edit dst:,at: 15,b: expanded)

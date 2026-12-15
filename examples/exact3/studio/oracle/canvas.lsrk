@@ -1,0 +1,24 @@
+// Static-web has no Studio calls. These checks consume the actual test
+// observations at the emitter boundary, separately from the board port.
+fn studio_canvas_anchor(source, anchor: Slice[u8], hits: u32) -> bool:
+	facets fuel
+	var start: u32=0
+	var count: u32=0
+	while start<source.len:
+		let p=base_find(s: source, needle: anchor, start:)
+		if p<0: break
+		count+=1
+		start=as_u32(p)+anchor.len
+	return count==hits
+
+fn studio_canvas_refusal(code, message, wanted, term: Slice[u8], expected: bool) -> bool:
+	facets fuel
+	let matches=host_equal(a: code, b: wanted) and base_find(s: message, needle: term, start: 0)>=0
+	return matches==expected
+
+fn studio_canvas_lines(floor, app: Slice[u8], expected: bool) -> bool:
+	facets fuel
+	return host_equal(a: floor, b: app)==expected
+
+fn studio_canvas_ceiling(value, limit: u64, exceeded: bool) -> bool:
+	return (value>limit)==exceeded

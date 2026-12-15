@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:
     d = Path(tmp)
     cases = d / "cases.jsonl"
     cases.write_bytes(b"".join(Path(f"oracle/{n}.jsonl").read_bytes()
-                               for n in ("fixtures", "polygons", "boundaries")))
+                               for n in ("fixtures", "polygons", "horizontal", "boundaries")))
     path = d / "shapes.lsrk"
     source = (Path(os.environ["TMPDIR"]) / "shapes.lsrk").read_text()
     wasm = d / "shapes.wasm"

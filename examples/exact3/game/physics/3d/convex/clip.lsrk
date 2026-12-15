@@ -1,0 +1,226 @@
+// A point takes three words, a witness takes eight. The caller supplies
+// disjoint input and output buffers. An insufficient buffer is unpublished.
+fn p3_convex_vec(s: Slice[u32], at: u32) -> GMV3:
+	return GMV3(x: f32_from_bits(s[at]), y: f32_from_bits(s[at+1]), z: f32_from_bits(s[at+2]))
+
+fn p3_convex_store(edit dst: Slice[u32], at: u32, v: GMV3) -> u32:
+	dst[at]=f32_to_bits(v.x)
+	dst[at+1]=f32_to_bits(v.y)
+	dst[at+2]=f32_to_bits(v.z)
+	return at+3
+
+@export_abi
+pub fn p3_clip_plane(src: Slice[u32], origin, inward: GMV3, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if src.len==0: return 0
+	if src.len%3!=0: return 0xffffffff
+	let n=src.len/3
+	var last=p3_convex_vec(s: src, at: src.len-3)
+	var before=gm_v3_dot(a: inward, b: gm_v3_sub(a: last, b: origin))
+	var count: u32=0
+	for i in 0..<n:
+		let p=p3_convex_vec(s: src, at: 3*i)
+		let now=gm_v3_dot(a: inward, b: gm_v3_sub(a: p, b: origin))
+		if (now<0.0)!=(before<0.0):
+			if dst.len-count<3: return 0xffffffff
+			let hit=p3_convex_along(a: last, d: gm_v3_sub(a: p, b: last), t: before/(before-now))
+			count=p3_convex_store(edit dst:, at: count, v: hit)
+		if now>=0.0:
+			if dst.len-count<3: return 0xffffffff
+			count=p3_convex_store(edit dst:, at: count, v: p)
+		last=p
+		before=now
+	return count/3
+
+fn p3_convex_coord(v: GMV3, axis: u32) -> f32:
+	if axis==0: return v.x
+	if axis==1: return v.y
+	return v.z
+
+fn p3_convex_axis(g: P3Geometry, i: u32) -> GMV3:
+	if i==0: return g.x
+	if i==1: return g.y
+	return g.z
+
+fn p3_clip_box_feature(g: P3Geometry, face: u32, p: GMV3) -> u32:
+	facets fuel
+	let d=gm_v3_sub(a: p, b: g.centre)
+	let bit: u32=1<<(face/2)
+	var fixed=bit
+	var vertex=(face%2)*bit
+	for i in 0..<3:
+		if i==face/2: continue
+		let coord=gm_v3_dot(a: p3_convex_axis(g:, i:), b: d)
+		if gm_abs(gm_abs(coord)-p3_convex_coord(v: g.half, axis: i))<=1.0e-5:
+			fixed=fixed|(1<<i)
+			if coord>0.0: vertex=vertex|(1<<i)
+	if fixed==7: return vertex
+	if fixed==6: return 0x40000000|(vertex>>1)
+	if fixed==5: return 0x40000004|((vertex&1)|((vertex&4)>>1))
+	if fixed==3: return 0x40000008|(vertex&3)
+	return 0x80000000|face
+
+fn p3_convex_hit(s: Slice[u32], i: u32) -> P3Witness:
+	let at=i*8
+	return P3Witness(a: p3_convex_vec(s:, at:), b: p3_convex_vec(s:, at: at+3), i: s[at+6], j: s[at+7])
+
+fn p3_convex_write(edit dst: Slice[u32], i: u32, w: P3Witness) -> u32:
+	let a=p3_convex_store(edit dst:, at: i*8, v: w.a)
+	let b=p3_convex_store(edit dst:, at: a, v: w.b)
+	dst[b]=w.i
+	dst[b+1]=w.j
+	return i+1
+
+fn p3_convex_key(v: f32) -> u32:
+	let raw=f32_to_bits(pc_norm_zero(v))
+	if raw>=0x80000000: return 0xffffffff-raw
+	return raw|0x80000000
+
+fn p3_convex_depth(w: P3Witness, n: GMV3) -> f32:
+	return gm_v3_dot(a: gm_v3_sub(a: w.b, b: w.a), b: n)
+
+fn p3_convex_same(a, b: P3Witness) -> bool:
+	return a.i==b.i and a.j==b.j
+
+fn p3_convex_feature_before(a, b: P3Witness) -> bool:
+	return a.i<b.i or (a.i==b.i and a.j<b.j)
+
+fn p3_convex_before(a, b: P3Witness, n: GMV3) -> bool:
+	if not p3_convex_same(a:, b:): return p3_convex_feature_before(a:, b:)
+	let x=p3_convex_key(p3_convex_depth(w: a, n:))
+	let y=p3_convex_key(p3_convex_depth(w: b, n:))
+	if x!=y: return x<y
+	if p3_convex_key(a.a.x)!=p3_convex_key(b.a.x): return p3_convex_key(a.a.x)<p3_convex_key(b.a.x)
+	if p3_convex_key(a.a.y)!=p3_convex_key(b.a.y): return p3_convex_key(a.a.y)<p3_convex_key(b.a.y)
+	return p3_convex_key(a.a.z)<p3_convex_key(b.a.z)
+
+fn p3_convex_area(a, b, c, n: GMV3) -> f32:
+	return gm_v3_dot(a: gm_cross(a: gm_v3_sub(a: b, b: a), b: gm_v3_sub(a: c, b: a)), b: n)
+
+fn p3_convex_quad(s: Slice[u32], n: GMV3) -> bool:
+	facets fuel
+	if s.len!=32: return false
+	var pos=true
+	var neg=true
+	for i in 0..<4:
+		let a=p3_convex_hit(s:, i:)
+		let b=p3_convex_hit(s:, i: (i+1)%4)
+		let c=p3_convex_hit(s:, i: (i+2)%4)
+		let turn=gm_v3_dot(a: gm_cross(a: gm_v3_sub(a: b.a, b: a.a), b: gm_v3_sub(a: c.a, b: b.a)), b: n)
+		pos=pos and turn>1.0e-12
+		neg=neg and turn< -1.0e-12
+	return pos or neg
+
+fn p3_convex_unique(edit rows: Slice[u32], n: GMV3, size: u32) -> u32:
+	facets fuel
+	for i in 1..<size:
+		let w=p3_convex_hit(s: rows, i:)
+		var j=i
+		while j>0:
+			let prev=p3_convex_hit(s: rows, i: j-1)
+			if not p3_convex_before(a: w, b: prev, n:): break
+			let moved=p3_convex_write(edit dst: rows, i: j, w: prev)
+			j=j-1
+		let placed=p3_convex_write(edit dst: rows, i: j, w:)
+	var count: u32=0
+	for i in 0..<size:
+		let w=p3_convex_hit(s: rows, i:)
+		if count==0 or not p3_convex_same(a: p3_convex_hit(s: rows, i: count-1), b: w):
+			count=p3_convex_write(edit dst: rows, i: count, w:)
+	return count
+
+fn p3_convex_gain(a, b, p, n: GMV3, factor: f32) -> f32:
+	return gm_max(a: factor*p3_convex_area(a:, b:, c: p, n:), b: 0.0)
+
+fn p3_convex_score(w: P3Witness, p: P3Patch, sign: f32) -> f32:
+	let n=p.n
+	let a=p.p0.a
+	let b=p.p1.a
+	let c=p.p2.a
+	if p.count==0: return -p3_convex_depth(w:, n:)
+	if p.count==1: return gm_v3_length_squared(gm_cross(a: gm_v3_sub(a: w.a, b: a), b: n))
+	if p.count==2: return gm_abs(p3_convex_area(a:, b:, c: w.a, n:))
+	let x=p3_convex_gain(a:, b:, p: w.a, n:, factor: sign)
+	let y=p3_convex_gain(a: b, b: c, p: w.a, n:, factor: sign)
+	let z=p3_convex_gain(a: c, b: a, p: w.a, n:, factor: sign)
+	return 0.0+x+y+z
+
+fn p3_convex_choose(rows: Slice[u32], count: u32, p: P3Patch, sign: f32) -> P3Witness:
+	facets fuel
+	var best=p3_convex_hit(s: rows, i: 0)
+	var key=p3_convex_key(p3_convex_score(w: best, p:, sign:))
+	for j in 1..<count:
+		let w=p3_convex_hit(s: rows, i: j)
+		let score=p3_convex_key(p3_convex_score(w:, p:, sign:))
+		if score>key:
+			best=w
+			key=score
+	return best
+
+fn p3_convex_order(p: P3Patch) -> P3Patch:
+	var r=p
+	if r.count==4 and p3_convex_feature_before(a: r.p3, b: r.p2):
+		let x=r.p2
+		r.p2=r.p3
+		r.p3=x
+	if r.count>=3 and p3_convex_feature_before(a: r.p2, b: r.p1):
+		let x=r.p1
+		r.p1=r.p2
+		r.p2=x
+	if r.count>=2 and p3_convex_feature_before(a: r.p1, b: r.p0):
+		let x=r.p0
+		r.p0=r.p1
+		r.p1=x
+	if r.count==4 and p3_convex_feature_before(a: r.p3, b: r.p2):
+		let x=r.p2
+		r.p2=r.p3
+		r.p3=x
+	if r.count>=3 and p3_convex_feature_before(a: r.p2, b: r.p1):
+		let x=r.p1
+		r.p1=r.p2
+		r.p2=x
+	if r.count==4 and p3_convex_feature_before(a: r.p3, b: r.p2):
+		let x=r.p2
+		r.p2=r.p3
+		r.p3=x
+	return r
+
+// Keep the deepest witness, the most distant projected point, then
+// maximize triangle area and the increase in the enclosed area.
+fn p3_reduce_count(n: GMV3, edit rows: Slice[u32], size: u32) -> P3Patch:
+	facets fuel
+	let quad=p3_convex_quad(s: rows.take(8*size), n:)
+	let count=p3_convex_unique(edit rows:, n:, size:)
+	var p=p3_convex_empty(n)
+	if count==0: return p
+	if quad and count==4:
+		p.count=4
+		p.p0=p3_convex_hit(s: rows, i: 0)
+		p.p1=p3_convex_hit(s: rows, i: 1)
+		p.p2=p3_convex_hit(s: rows, i: 2)
+		p.p3=p3_convex_hit(s: rows, i: 3)
+		return p
+	p.p0=p3_convex_choose(rows:, count:, p:, sign: 0.0)
+	p.count=1
+	let b=p3_convex_choose(rows:, count:, p:, sign: 0.0)
+	if p3_convex_score(w: b, p:, sign: 0.0)<=1.0e-14: return p
+	p.p1=b
+	p.count=2
+	let c=p3_convex_choose(rows:, count:, p:, sign: 0.0)
+	let area=p3_convex_area(a: p.p0.a, b: b.a, c: c.a, n:)
+	if gm_abs(area)>1.0e-12:
+		p.p2=c
+		p.count=3
+		var factor: f32= -1.0
+		if area<0.0: factor=1.0
+		let d=p3_convex_choose(rows:, count:, p:, sign: factor)
+		if p3_convex_score(w: d, p:, sign: factor)>1.0e-12 and not p3_convex_same(a: p.p0, b: d) and not p3_convex_same(a: b, b: d) and not p3_convex_same(a: c, b: d):
+			p.p3=d
+			p.count=4
+	return p3_convex_order(p)
+
+@export_abi
+pub fn p3_reduce(n: GMV3, edit rows: Slice[u32]) -> P3Patch:
+	facets fuel
+	let size=rows.len/8
+	return p3_reduce_count(n:, edit rows:, size:)

@@ -23,3 +23,7 @@ deadline	>threshold	<threshold
 pass	and reads: return 3	and reads: return 2
 shader	dst[b]=10	dst[b]=11
 pack	dst.len<8	dst.len<9
+signed-zero	if a>b: return a	if a>=b: return a
+normal-floor-x	tr_float(xp-xm)*dx, b: 0.00001	tr_float(xp-xm)*dx, b: 0.0001
+normal-floor-z	tr_float(zp-zm)*dz, b: 0.00001	tr_float(zp-zm)*dz, b: 0.0001
+cloud-axis	i>=28 and i<40	i>=32 and i<40

@@ -145,3 +145,73 @@ runtime failures. The overlay passed one additional regression for
 conversion ordering alongside the 23 original tests. The full check
 passed from a clean export and the committed K replay passed separately
 with RUST_TREE unset.
+
+## Table width
+
+Before and after changing the index, I ran the same [width probe](oracle/width.rs)
+on compiler 2f0700f0, optimized native on the shared arm64 host. Create
+k distinct nine-byte keys in a fixed permutation, then time parsing and
+one successful lookup per key separately, three repetitions each.
+[Before](oracle/width-before.csv) and [after](oracle/width-after.csv)
+include all rounds for both APIs. Median microseconds at 32,000 keys follow.
+
+| Mode | Parse before | Parse after | All lookups before | All lookups after |
+|---|---:|---:|---:|---:|
+| Source | 1,714,771 | 10,430 | 1,690,729 | 3,435 |
+| Sorted | 4,157,926 | 10,824 | 5,892,026 | 3,257 |
+
+The v2 tape pays three additional u32 words per row. AVL search and
+insertion bound comparisons independently of hash collisions or input
+order. Height h requires at least F(h+2)−1 nodes, so 48 stack entries
+suffice for fewer than 2^28 records. The sorted walk visits each child
+once. This probe measures width scaling and excludes buffer allocation.
+Both modes matched Rust on 1,500,972 documents and 1,260 tree files
+after the change. All 213 original replay tests passed at the new stride.
+
+## Document diagnostics
+
+Parsed the seeded corpora with the unmodified pinned Rust crate and
+grouped errors by message and span. Structural failures override delayed
+decode errors. Numeric conversion follows sorted traversal. The first
+diagnostic run found 1,419 differences. Adjacent invalid bytes form a
+single run in unquoted keys and basic strings. Extending an inline table
+within another inline table reports a duplicate. Implementing those rules
+in K removed the differences. The differential now compares the entire
+message and rendered display including gutters, CRLF, underlines and
+trailing newline. It also compares the optional byte range. Invalid UTF-8
+uses the Rust UTF-8 boundary because toml::from_str requires a str.
+
+The scratch bridge copies the K message and range. Its Rust Error display
+still runs in the integration tests. The standalone diagnostic formatter
+uses the K position helper directly.
+
+## Typed reads
+
+The K interpreter uses field metadata extracted from the pinned consumers.
+All nine schemas passed one million generated comparisons each including
+valid fields, nested tags, malformed input, defaults, typed refusals and
+text. The generator varies field values and order within a set of templates.
+The oracle compares each successful projection after serializing the Rust
+struct into a Value. The Unit workspace field is skipped by the derive
+and represented by unit in scratch. Its ignored reason is excluded from
+the projection. We also exercised 792 actual documents (including Cargo.lock
+and all available loop unit files). These results do not cover all serde
+customizations, generic Rust traits or consumer business rules.
+
+The compiler rejected a helper returning a subslice, then rejected project
+on the parameter. Inlining two simple window expressions avoided that
+interface. Splitting default generation out of the iterative traversal
+resolved a Lean cutpoint failure.
+
+## Serialization
+
+Compared document and inline formatting of Value trees with the pinned
+crate. The render differential uses all readable valid fixtures, boundaries,
+tree files and a million generated documents. It compares exact bytes even
+for unsupported top-level arrays and scalars. The K emitter distinguishes
+array-of-table sections from mixed arrays, preserves datetime precision
+and chooses literal or escaped delimiters from each string. Generic
+Serialize implementations still require a mapping to a Value tree.
+
+The import smoke test found that project is a reserved module name.
+Changing the filename to projection.lsrk made both import cases pass.

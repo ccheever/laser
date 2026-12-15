@@ -27,3 +27,142 @@ pub fn g2_hud_text(x, y, size: u32) -> u32:
 	if not g2_finite(x) or not g2_finite(y): return 1
 	if not g2_positive(size): return as_u32(2)
 	return 0
+
+// Clip slots own four raw coordinate words and a reference count.
+// The renderer token table follows the same order. Acquire precedes
+// record publication. Release follows replacement of every record.
+fn g2_clip_find(table, key: Slice[u32], count: u32) -> u32:
+	facets fuel
+	if key.len!=4: return count
+	for i in 0..<count:
+		let p=i*5
+		if table[p]==key[0] and table[p+1]==key[1] and table[p+2]==key[2] and table[p+3]==key[3]: return i
+	return count
+
+// Result packs row, action and deferred release. Actions are none,
+// retained, shared, updated, allocated. A new row needs five spare words.
+@export_abi
+pub fn g2_clip_acquire(edit table: Slice[u32], count: u32, prior, rect: Slice[u32]) -> u64:
+	facets fuel
+	if table.len/5<=count or (prior.len!=0 and prior.len!=4) or (rect.len!=0 and rect.len!=4): return G2_REJECT
+	let old=g2_clip_find(table:, key: prior, count:)
+	let found=g2_clip_find(table:, key: rect, count:)
+	var release: u64=0
+	if prior.len==4: release=0x1000000000
+	if rect.len==0: return release
+	if found<count:
+		if old==found: return 0x100000000|as_u64(found)
+		let p=found*5+4
+		if table[p]==0xffffffff: return G2_REJECT
+		table[p]=table[p]+1
+		return release|0x200000000|as_u64(found)
+	if old<count and table[old*5+4]==1:
+		for j in 0..<4: table[old*5+j]=rect[j]
+		return 0x300000000|as_u64(old)
+	for j in 0..<4: table[count*5+j]=rect[j]
+	table[count*5+4]=1
+	return release|0x400000000|as_u64(count)
+
+@export_abi
+pub fn g2_clip_release(edit table: Slice[u32], prior: Slice[u32]) -> u32:
+	facets fuel
+	let count=table.len/5
+	let old=g2_clip_find(table:, key: prior, count:)
+	if old==count: return 0xffffffff
+	let p=old*5+4
+	if table[p]>1:
+		table[p]=table[p]-1
+		return 0xffffffff
+	let n=(count-old-1)*5
+	for i in 0..<n: table[old*5+i]=table[old*5+i+5]
+	return old
+
+// HUD uses top-left positions, advances for spaces and counts only
+// visible glyphs against the 256-part limit. Each output is one
+// complete payload, including its zero suffix.
+@export_abi
+pub fn g2_hud_layout(text: Slice[u8], x, y, size, align: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<12288 or align>2 or base_validate(text)!=as_u64(text.len): return 0xffffffff
+	let five: f32=5.0
+	let six: f32=6.0
+	let seven: f32=7.0
+	let eight: f32=8.0
+	let half: f32=0.5
+	let height=f32_from_bits(size)
+	let unit=height/eight
+	let advance=six*unit
+	var words: FixedArray[u32, 12]=fixed_new()
+	words[2]=f32_to_bits(five*unit)
+	words[3]=f32_to_bits(seven*unit)
+	var at: u32=0
+	var line: u32=0
+	var count: u32=0
+	while at<text.len and count<256:
+		let begin=at
+		var columns: u32=0
+		while at<text.len:
+			let scalar=base_scalar(s: text, at:)
+			at=as_u32(scalar>>32)
+			if as_u32(scalar)==10: break
+			columns=columns+1
+		// Each scan consumes a scalar, even for a line consisting only of LF.
+		if at==begin: return 0xffffffff
+		let width=g2_float(columns)*advance
+		var start=f32_from_bits(x)
+		if align==1: start=start-width*half
+		if align==2: start=start-width
+		words[1]=f32_to_bits(f32_from_bits(y)+g2_float(line)*height)
+		var pos=begin
+		for i in 0..<columns:
+			let scalar=base_scalar(s: text, at: pos)
+			pos=as_u32(scalar>>32)
+			let ch=as_u32(scalar)
+			if ch==32: continue
+			var ascii: u32=31
+			if ch>=32 and ch<127: ascii=ch-32
+			words[0]=f32_to_bits(start+g2_float(i)*advance)
+			if not g2_uv(x: ascii*5, y: 0, w: 5, h: 7, aw: G2_ASCII_WIDTH, ah: 7, flip: 0, edit dst: words.as_mut_slice().tail_mut(4)): return 0xffffffff
+			if not g2_encode_payload(words: words.as_slice(), edit dst: dst.tail_mut(count*48).take_mut(48)): return 0xffffffff
+			count=count+1
+			if count==256: return count
+		line=line+1
+	return count
+
+// HeldSlot actions. A clip can outlive the last glyph in the row.
+@export_abi
+pub fn g2_hold(present: bool, parts: u32, clip: bool) -> u32:
+	if parts==0 and not clip:
+		if present: return 1
+		return 0
+	if present: return 2
+	return 3
+
+@export_abi
+pub fn g2_hud_base(slot: u32) -> u32:
+	if slot==1: return 1
+	if slot==2: return 16
+	if slot==3: return 300
+	return 0
+
+// The discarded slot is replaced by the last entry. Examine the
+// replacement at this same index before advancing.
+@export_abi
+pub fn g2_forget_step(at, count: u32, same: bool) -> u64:
+	if at>=count: return 0
+	if same: return 0x100000000|as_u64(at)
+	return as_u64(at+1)
+
+@export_abi
+pub fn g2_hud_number(glyphs: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if glyphs.len!=dst.len: return false
+	for i in 0..<glyphs.len:
+		let ch=g2_char(index: glyphs[glyphs.len-1-i])
+		if ch==0: dst[i]=63
+		else: dst[i]=as_u8(ch)
+	return true
+
+@export_abi
+pub fn g2_hud_words(kind, colour, layer: u32) -> u64:
+	return as_u64(colour)|(as_u64(g2_word(kind:, blend: 0, by_y: 0, glyph: 0, layer:))<<32)

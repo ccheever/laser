@@ -1,0 +1,14 @@
+def stage(crate):
+    src=crate/"src/ffi"
+    swap=(src/"swapchain.rs").read_text()
+    draw=(src/"present_draw.rs").read_text()
+    chain=(src/"swapchain/chain.rs").read_text()
+    surf=(src/"swapchain/surface.rs").read_text()
+    body=swap[swap.index("fn pre_transform("):swap.index("impl Configuration {")]
+    body+=draw[draw.index("#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]\n#[repr(u32)]"):draw.index("/// RAII checkout")]
+    body+="impl Chain {\n"+chain[chain.index("    fn answered("):chain.index("    pub fn present<")]+"}\n"
+    config=surf[surf.index("        let caps = newest"):surf.index("    pub fn chain(")]
+    config=config[:config.index("        })\n    }",config.index("Ok(Configuration"))+16]
+    body+=Path("oracle/config.in").read_text().replace("// CONFIG",config)
+    (crate/"src/gv_windows.rs").write_text(body)
+    return '#[path="../src/native_result.rs"] mod native_result;\n#[path="../src/convert.rs"] mod convert;\n#[path="../src/gv_windows.rs"] mod windows;\n'

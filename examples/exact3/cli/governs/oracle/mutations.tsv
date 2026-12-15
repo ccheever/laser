@@ -5,3 +5,31 @@ record	if old!=0: parent=0	if old==0: parent=0
 record	if other==0: let	if other!=0: let
 record	if dir: n-=1	if dir: n-=0
 record	if t[stub+2]!=0	if t[stub+2]==0
+tree	if size>1:	if size>2:
+tree	if not gv_skips	if gv_skips
+tree	t[f+9]=1	t[f+9]=0
+copied	x: b".toml"	x: b".txt"
+copied	is not UTF-8: byte	is not text: byte
+copied	if t[paths]==3:	if t[paths]==1:
+copied	missing field	missing column
+answer	b"vendor/"	b"vendored/"
+answer	t[sites+2]+1	t[sites+2]+2
+answer	if not gv_contains(t:, b:, n: list, a: section)	if gv_contains(t:, b:, n: list, a: section)
+answer	t[flag+2]=t[gate+2]	t[flag+2]=0
+answer	if scope==1:	if scope==2:
+discover	t[event+7]=ignored	t[event+7]=0
+discover	t[job+9]<32	t[job+9]<1
+discover	x: b"::test"	x: b"::spec"
+discover	enabled=1	enabled=0
+checks	if exact: return	if not exact: return
+checks	if mode==0 and ignore	if mode==2 and ignore
+checks	if piece: return	if not piece: return
+checks	the harness names it	the harness selects
+checks	v: b"Cargo.toml"	v: b"Other.toml"
+cli	b"governs.unknown-llp"	b"governs.unknown"
+cli	b"Governed by"	b"Owned by"
+cli	b"also cited here"	b"another site"
+cli	b"no ownership map (owners.toml) yet"	b"no owner"
+lib	if op==20:	if op==26:
+cli	if entries>=3:	if entries>=4:
+lib	if tag==2: word	if tag==8: word

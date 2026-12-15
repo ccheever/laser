@@ -37,7 +37,7 @@ seeds=[
  (152,"h[GI_FAULT]!=14","h[GI_FAULT]!=0"),
  (149,"h[x+5]=3","h[x+5]=2"),
  (168,"h[GI_VISITS]+=1","h[GI_VISITS]+=2"),
- (172,"if h[target+3]!=0: return","if h[target+3]==0: return"),
+ (172,"if (h[target+3]&0x7fffffff)!=0: return","if (h[target+3]&0x7fffffff)==0: return"),
  (47,"y: -f32_from_bits(b)","y: f32_from_bits(b)"),
  (47,"let right=gi_clamp(bits: h[x+9]","let right=gi_clamp(bits: h[x+8]"),
  (47,"if silent: hit=h[x+2]==p","if silent: hit=h[x+2]!=p"),
@@ -45,7 +45,7 @@ seeds=[
  # by bypassing its new refusal and wrapping the second tick.
  (180,"if n>128:", "if n>=128:"),
  (209,"for k in 0..<6:", "for k in 0..<5:"),
- (184,"s[i+1]==160","s[i+1]==161"),
+ (184,"if base_whitespace(scalar):","if scalar!=160 and base_whitespace(scalar):"),
  (201,"if at==0xffffffffffffffff: return GI_OVERFLOW","if false: return GI_OVERFLOW"),
  (199,"if phase!=0: return","if phase>1: return"),
  ("shape_boundary","if m<=dz or","if m<dz or"),
@@ -75,6 +75,13 @@ seeds=[
  (225,"if not relative or at<gi_load(h:,at: GI_CLOCK):","if not relative:"),
  (223,"if h[x]!=h[pair]: break\n\t\tif not gi_same_row","if i!=0: break\n\t\tif not gi_same_row"),
  (201,"let _=gi_store(edit h:,at: GI_CLOCK,v: at)\n\th[32+p]=3","let _=gi_store(edit h:,at: GI_CLOCK,v: 0)\n\th[32+p]=3"),
+ # Third audit. Signed-zero wheel, literal dead zone, no-op rebind and contact ownership.
+ (236,"if (h[target+3]&0x7fffffff)!=0: return","if h[target+3]!=0: return"),
+ (230,"if i!=6 or ((h[r+i]|b[t+i])&0x7fffffff)!=0: return false","return false"),
+ (229,"var same=count==gi_count(b) and h[GI_FAULT]!=10","var same=false"),
+ (227,"and h[y+3]!=0 and h[y+4]==view","and h[y+4]==view"),
+ ("tag_loans","if s.len<4: return 0x200000000","if s.len<=4: return 0x200000000"),
+ ("tag_loans","for i in 0..<4:\n\t\td[i]=as_u8(ordinal","for i in 0..<3:\n\t\td[i]=as_u8(ordinal"),
 ]
 failed=[]
 def run_seed(i):
@@ -85,7 +92,7 @@ def run_seed(i):
         test="".join(vectors[2*idx:2*idx+2])
         name=f"test_gi_trace_{idx}"
     else:
-        test=Path("tests/audit.lsrk").read_text()
+        test=Path("tests/tags.lsrk" if idx=="tag_loans" else "tests/audit.lsrk").read_text()
         name=f"test_gi_{idx}"
     changed=src.replace(a,b)
     if a.endswith("return GI_OVERFLOW"):
@@ -103,3 +110,4 @@ with ThreadPoolExecutor(2) as pool:
     list(pool.map(run_seed,range(len(seeds))))
 if failed: sys.exit(str(failed))
 
+if not sys.argv[1:]: print("tested",len(seeds))

@@ -1,5 +1,6 @@
 """Stage disposable workspaces, never modifying the reference checkout."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -50,6 +51,15 @@ def bridge(s, run):
             m = re.match(r"\s*pub fn (gv_\w+|r#\w+)\(", line)
             if m:
                 entry = m[1].replace("r#", "slots_")
+                assert line.rstrip().endswith("{")
+                lines.append(line)
+                lines.append(f"""
+        static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *SKIP.get_or_init(|| std::env::var("GV_BYPASS").as_deref()==Ok("{entry}")) {{
+            return Ok(Default::default())
+        }}
+""")
+                continue
             if entry and line.strip().startswith("Ok("):
                 lines.append(f'crate::observed({len(entries)}, "{entry}");\n')
                 entries.append(entry)
@@ -149,5 +159,24 @@ def integrate(s, run):
     assert names(result)==names((s/"harvest.log").read_text())
     observed = calls(trace)
     assert observed["entries"]==entries
-    return dict(**crate,adapter_tests=test_count(result),supplement_calls=observed,
+    # Ask Cargo for the binary. Do not assume a target directory layout.
+    listing=run(["cargo","test","--offline","--locked","-p","exact-gpu-vulkan","--manifest-path",
+                 tree/"Cargo.toml","--test","gv_core","--features","surface-tests","--no-run",
+                 "--message-format=json"],"adapter-path.log",env=env)
+    binaries=[e["executable"] for line in listing.splitlines() if line.startswith("{")
+              and (e:=json.loads(line)).get("executable") and e.get("target",{}).get("name")=="gv_core"]
+    assert len(binaries)==1
+    refused={}
+    for name in entries:
+        target=s/("skip-"+name+".vectors")
+        target.unlink(missing_ok=True)
+        outcome=run([binaries[0],"--test-threads=1"],"skip-"+name+".log",allowed=(0,101),timeout=30,
+                    env={**env,"GV_VECTORS":str(target),"GV_BYPASS":name})
+        if "test result: FAILED." in outcome:
+            refused[name]="failed assertion"
+        else:
+            assert names(outcome)==names(result)
+            assert target.read_bytes()!=path.read_bytes(), f"undetected early return in {name}"
+            refused[name]="differing vectors"
+    return dict(**crate,adapter_tests=test_count(result),supplement_calls=observed,early_returns_refused=refused,
                 adapters=installed,dependent=dependent,android=cross,rung3=False)

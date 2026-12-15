@@ -1,0 +1,15 @@
+@export_abi
+pub fn te_following(same, trailing, start, hanging: bool) -> u32:
+	if same: return 0
+	if trailing: return 2
+	if not start and hanging: return 1
+	return 3
+
+@export_abi
+pub fn te_shows(kind: u32, through, available: f64) -> bool:
+	if kind==0: return true
+	return kind==1 and not lu_fits(used: through, offer: available)
+
+@export_abi
+pub fn te_displace(more, opens: bool, word, extra, available: f64) -> bool:
+	return more and lu_fits(used: word, offer: available) and not lu_fits(used: word+extra, offer: available) and not opens

@@ -17,6 +17,7 @@ fn rewrite(mode: u32, src: &[u8]) -> Option<Vec<u8>> {
 }
 fn main() {
     text_inputs();
+    options();
     std::panic::set_hook(Box::new(|_| {}));
     let fs: [fn(&str) -> String; 8] = [
         source::press,
@@ -158,4 +159,38 @@ fn text_inputs() {
         count += 1;
     }
     println!("generated text {count}");
+}
+
+fn options() {
+    let mut seed = 0x5ca7a9e3u64;
+    let mut count = 0;
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let mut bytes = match i % 10 {
+            0 => format!("+{seed}"),
+            1 => format!(" {seed}"),
+            2 => format!("{seed}0"),
+            3 => format!("-{seed}"),
+            4 => String::new(),
+            5 => format!("{}{}", "0".repeat(i % 512), seed),
+            _ => seed.to_string(),
+        }
+        .into_bytes();
+        if i % 10 == 7 {
+            bytes.push((seed >> 32) as u8);
+        }
+        let present = i % 10 != 9;
+        let want = if present {
+            std::str::from_utf8(&bytes).map_or(Some(3), |s| s.parse::<usize>().ok())
+        } else {
+            Some(3)
+        };
+        let mut d = [0];
+        let got = cc_row_count(present, &bytes, &mut d)
+            .unwrap()
+            .then_some(d[0] as usize);
+        assert_eq!(got, want, "input {i} {bytes:?}");
+        count += 1;
+    }
+    println!("generated row options {count}");
 }

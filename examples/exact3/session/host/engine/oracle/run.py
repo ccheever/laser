@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
+from observe import observe, track, negative
 
 here = Path.cwd()
 api = here.name == "api"
@@ -9,7 +10,7 @@ rel = "session/api" if api else "session/host/engine"
 package = "exact-" + rel.replace("/", "-")
 dep = "exact-session-host-engine" if api else "exact-session-host-conformance"
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
-tree = Path(os.environ["RUST_TREE"]).absolute()
+assert sys.argv[1:] in ([], ["build"], ["bench"])
 work = target / package
 work.mkdir(parents=True, exist_ok=True)
 lock = (target / "session-port.lock").open("w")
@@ -20,12 +21,12 @@ laser = os.environ["LASER"]
 abi = work / "abi"
 src = work / "port.lsrk"
 os.environ.update(TMPDIR=str(target.parent), K_ABI=str(abi))
-pin = Path(os.environ.get("KPORT","."))/"compiler-pin"
-compiler = subprocess.check_output(["cat",pin],text=True).strip() if pin.exists() else os.environ["LASER_PIN"]
+pin = "K_PIN" if os.environ.get("K_PIN") else "LASER_PIN"
+compiler = subprocess.check_output(["printenv",pin],text=True).strip()
 rustc = subprocess.check_output(["rustc","--version"],text=True).strip()
 assert re.fullmatch("[0-9a-f]{40}",compiler) and rustc.startswith("rustc 1.100.1 ")
 report = dict(rust_pin=os.environ.get("EXACT3_PIN") or os.environ["RUST_PIN"],
-    rustc=rustc, tools=["rustc --version", "cat $KPORT/compiler-pin" if pin.exists() else "printenv LASER_PIN"],
+    rustc=rustc, tools=["rustc --version", "printenv "+pin],
     compiler_pin=compiler,
     compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
     host=platform.platform(), package=package)
@@ -48,6 +49,7 @@ def install(src, dest):
         shutil.copyfile(src,dest)
 
 def clean():
+    os.environ.pop("SESSION_PAIR_ABI", None)
     if not workspace.exists():
         shutil.copytree(tree, workspace, symlinks=True, ignore=shutil.ignore_patterns(".git","target"))
     for part in ["session/api","session/host/engine"]:
@@ -55,8 +57,11 @@ def clean():
             install(path, workspace/path.relative_to(tree))
         (workspace/part/"build.rs").unlink(missing_ok=True)
         name=Path(part).name
-        for prefix in ("bench_", "vectors_"):
+        for prefix in ("bench_", "vectors_", "probe_"):
             (workspace/part/"examples"/(prefix+name+".rs")).unlink(missing_ok=True)
+
+    for ex in ("generated_api", "generated_engine"):
+        (workspace/"session/api/examples"/(ex+".rs")).unlink(missing_ok=True)
 
 def build():
     global section
@@ -71,6 +76,41 @@ def build():
 def sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
+def generated():
+    # Both generators use dependencies of the unmodified API package.
+    ex="generated_"+here.name
+    install(Path("oracle/generated.rs"),workspace/"session/api/examples"/(ex+".rs"))
+    run("cargo","rustc",*cargo,"-p","exact-session-api","--example",ex,"--",
+        "-Copt-level=3","-L",abi,"-lstatic=port")
+    result=run(target/"debug/examples"/ex)
+    stats={key:int(value) for key,value in re.findall(r"(\w+)=(\d+)",result)}
+    print("Generated",stats,flush=True)
+    assert stats["cases"]>=1_000_000 and min(stats.values())>0
+    section["generated"]=stats
+    section["generator_sha256"]=sha(Path("oracle/generated.rs").read_text())
+
+def probe(installed):
+    ex="probe_"+here.name
+    dest=work/"probe"
+    if dest.exists():
+        shutil.rmtree(dest)
+    os.environ["SESSION_PROBE_DIR"]=str(dest)
+    source=Path("oracle/probe.rs").read_text()
+    if installed:
+        source=source.replace("exact_session_host::revision(", "exact_session_host_engine::revision(")
+    (crate/"examples").mkdir(exist_ok=True)
+    (crate/"examples"/(ex+".rs")).write_text(source)
+    run("cargo","build",*cargo,"-p",package,"--example",ex)
+    exe=target/"debug/examples"/ex
+    if installed:
+        track(calls,"probe")
+        controls["probe"]=[exe]
+    result=run(exe)
+    assert result.strip()
+    section["probe_lines"]=len(result.splitlines())
+    section["probe_sha256"]=sha(result)
+    return result
+
 def test():
     global section
     section=report["rung2"]={}
@@ -79,8 +119,8 @@ def test():
     run("cargo","build",*cargo,"-p",package,"--example",ex)
     vectors=run(target/"debug/examples"/ex)
     from trace import harvest,replay
-    rows=harvest(run,crate,package,cargo,work)
-    section.update(observed=len(rows),oracle_cases=14)
+    rows,cases=harvest(run,crate,package,cargo,work)
+    section.update(observed=len(rows),oracle_cases=cases)
     vectors+=replay(rows)+Path("oracle/private.lsrk").read_text()
     (work/"vectors.lsrk").write_text(vectors)
     corpus = Path("oracle/vectors.lsrk").read_text()
@@ -95,8 +135,15 @@ def test():
     assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
     assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
+    expected_probe=probe(False)
+    generated()
     differential=section
     integrate()
+    actual=probe(True)
+    assert expected_probe==actual,(expected_probe,actual)
+    # Use the smaller installed harnesses before whole Cargo suites.
+    order=["vectors","probe",package,dep]
+    negative(calls,section,{k:controls[k] for k in order if k in controls},workspace)
     section=differential
     # Mutants and wasm use only package-local outputs. Release the Rust workspace.
     clean()
@@ -144,17 +191,27 @@ def bench():
     exe=target/"debug/examples"/ex
     samples=run(exe)
     print(samples,end="")
-    Path("oracle/bench.csv").write_text(samples)
+    (work/"bench.csv").write_text(samples)
     for side in ["rust","k"]:
-        print(side,run("time","-f","max_rss_kib=%M",exe,side).splitlines()[-1])
+        if sys.platform=="darwin":
+            output=run("time","-l",exe,side)
+            rss=int(re.search(r"(\d+)\s+maximum resident set size",output)[1])//1024
+        else:
+            output=run("time","-f","max_rss_kib=%M",exe,side)
+            rss=int(re.search(r"max_rss_kib=(\d+)",output)[1])
+        print(side,"max_rss_kib="+str(rss))
 
 def integrate():
-    global section
+    global section,calls,controls
     section=report["rung3"]={}
     run("python3","-B","oracle/adapter/prepare.py",crate)
     install(Path("oracle/adapter/build.rs"),crate/"build.rs")
+    calls=observe(abi,crate,work)
+    controls={}
     for p in (package,dep):
-        output=run("cargo","test",*cargo,"-p",p)
+        track(calls,p)
+        controls[p]=["cargo","test",*cargo,"-p",p]
+        output=run(*controls[p])
         counts=re.findall(r"test result: ok\. (\d+) passed; 0 failed; (\d+) ignored",output)
         assert counts, output[-1500:]
         section[p]=dict(passed=sum(int(i) for i,_ in counts),ignored=sum(int(i) for _,i in counts))
@@ -162,13 +219,18 @@ def integrate():
         print(p,section[p])
 
 build()
+if sys.argv[1:]==["build"]:
+    (work/"build.json").write_text(json.dumps(report,indent=2)+"\n")
+    sys.exit(0)
+tree=Path(os.environ["RUST_TREE"]).absolute()
+assert tree.is_dir() and tree!=workspace
 clean()
 try:
     if sys.argv[1:]==["bench"]:
         bench()
     else:
         test()
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 finally:
     fcntl.flock(lock, fcntl.LOCK_EX)
     clean()

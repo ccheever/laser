@@ -131,3 +131,11 @@ The tenth coordinator check at 03:55 Pacific on December 15 returned
 No type requests are outstanding. The geometry group is done and the
 eleven other assignments are ready and open. The root check at 4b6bb8f2c
 passed all 436 enabled tests and rejected all 14 adapter bypasses.
+
+## Solo assignment
+
+The coordinator reassigned unstaffed groups to the lead on December 15.
+Each group keeps its own ledger. The parent ledger remains exclusively
+geometry. A group taken by another writer in a subsequent merge stays
+with that writer. The group overlay is loaded only into scratch native
+workspaces after installation of the geometry adapters.

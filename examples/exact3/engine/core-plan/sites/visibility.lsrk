@@ -1,11 +1,11 @@
 @export_abi
 pub fn cp_visibility_selected(keys: Slice[u8], sizes: Slice[u32]) -> bool:
 	facets fuel
-	if base_validate(keys)!=as_u64(keys.len): return false
 	var start: u32=0
 	var seen=false
 	for i in 0..<sizes.len:
 		if sizes[i]>keys.len-start: return false
+		if base_validate(keys.tail(start).take(sizes[i]))!=as_u64(sizes[i]): return false
 		if sizes[i]==16 and keys.eq_at(start,b"style.visibility"): seen=true
 		start+=sizes[i]
 	return seen and start==keys.len

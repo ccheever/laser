@@ -211,12 +211,6 @@ impl Lowerer<'_> {
     ) -> Result<(), LowerError> {
         use crate::native_typed::wire::ty_bytes;
         use serde_json::Value;
-        let module = self.b.constant(&exact_plan::Value::str(tag));
-        bindings.push(crate::prop_row(
-            PropId::NativeViewModuleName,
-            module,
-            crate::IMPLIED,
-        ));
         let view = crate::native_typed::declared(&self.cx, tag).unwrap_or_default();
         let (mut data, rows) = views(&self.cx);
         let at = leftovers.first().map_or_else(Span::default, |a| a.span);
@@ -226,21 +220,16 @@ impl Lowerer<'_> {
         }
         let mut defaults = vec![];
         for (k, v) in &view.defaults {
-            let (kind, value) = match v {
-                Value::Null => (0, Expr::None(at)),
-                Value::String(s) => (1, Expr::Str(s.clone(), at)),
-                Value::Number(n) => (2, Expr::Number(n.as_f64().unwrap(), at)),
-                Value::Bool(b) => (3, Expr::Bool(*b, at)),
-                Value::Array(_) => (4, Expr::None(at)),
-                Value::Object(_) => (5, Expr::None(at)),
+            let kind = match v {
+                Value::Null => 0,
+                Value::String(_) => 1,
+                Value::Number(_) => 2,
+                Value::Bool(_) => 3,
+                Value::Array(_) => 4,
+                Value::Object(_) => 5,
             };
             attrs.extend([add(&mut data, k.as_bytes()), kind]);
-            defaults.push(Attr {
-                name: k.clone(),
-                value,
-                span: at,
-                written: false,
-            });
+            defaults.push((k, v));
         }
         let req: Vec<_> = view
             .required
@@ -258,85 +247,170 @@ impl Lowerer<'_> {
             &mut dst,
         )
         .unwrap();
-        let all: Vec<_> = leftovers.iter().copied().chain(&defaults).collect();
-        let first = 4 + dst[0] as usize;
-        for &idx in &dst[4..first] {
-            let a = all[idx as usize];
-            self.view_event(tag, &view.events[&a.name], a, handlers)?;
-        }
-        if status != 0 {
-            let idx = dst[3] as usize;
-            let (k, span) = if status == 11 {
-                (&view.required[idx], at)
-            } else {
-                (&all[idx].name, all[idx].span)
-            };
-            return Err(binding_error(status, tag, k, "", "", span));
-        }
+        let supplied = leftovers.len().try_into().unwrap();
+        let mut cursor = [0; 4];
+        let mut result = 0;
         let mut asm = Asm::new();
         let mut depth = locals;
         let mut span = Span::default();
-        for &idx in &dst[first..first + dst[1] as usize] {
-            let a = all[idx as usize];
-            span = a.span;
-            let ty =
-                contract_types::infer(&a.value, scope, &self.types.shapes).unwrap_or(Ty::Unknown);
-            let literal = match &a.value {
-                Expr::Str(s, _) => Some(s.as_str()),
-                _ => None,
-            };
-            let decl = view.props.get(&a.name);
-            let d = decl.map(String::as_str).unwrap_or_default();
-            let step = cl_native_prop_step(
-                d.as_bytes(),
-                &ty_bytes(&ty),
-                literal.unwrap_or_default().as_bytes(),
-                decl.is_some(),
-                literal.is_some(),
-                false,
-                false,
-            )
-            .unwrap();
-            if step == 1 {
-                return Err(binding_error(step, tag, &a.name, d, &ty.to_string(), span));
-            }
-            let schema = if step == 2 {
-                self.prop_schema(
-                    match &ty {
-                        Ty::Option(t) => t,
-                        _ => &ty,
-                    },
-                    0,
-                )
-            } else {
-                None
-            };
-            asm.str(self.b.str(&a.name));
-            if let Some(s) = &schema {
-                asm.str(self.b.str(s));
-                asm.list(2);
-            }
-            let t = crate::expr::compile(self, &mut asm, &a.value, scope, &mut depth)?;
-            let result = cl_native_prop_step(
-                &[],
-                &ty_bytes(&t),
-                &[],
-                false,
-                false,
-                true,
-                schema.is_some(),
-            )
-            .unwrap();
-            if result != 0 {
-                return Err(binding_error(result, tag, &a.name, "", "", span));
+        let mut schema = None;
+        let mut inferred = Ty::Unknown;
+        let mut selected = None;
+        let mut default = None;
+        loop {
+            let request =
+                cl_native_program(&dst, &attrs, supplied, status, result, &mut cursor).unwrap();
+            let op = request >> 32;
+            let index = request as u32 as usize;
+            result = 0;
+            match op {
+                1 => {
+                    let module = self.b.constant(&exact_plan::Value::str(tag));
+                    bindings.push(crate::prop_row(
+                        PropId::NativeViewModuleName,
+                        module,
+                        crate::IMPLIED,
+                    ));
+                }
+                2 => {
+                    let a = leftovers[index];
+                    self.view_event(tag, &view.events[&a.name], a, handlers)?;
+                }
+                14..=16 => {
+                    let (key, value) = defaults[index - leftovers.len()];
+                    let value = match op {
+                        14 => Expr::Str(value.as_str().unwrap().into(), at),
+                        15 => Expr::Number(value.as_f64().unwrap(), at),
+                        16 => Expr::Bool(value.as_bool().unwrap(), at),
+                        _ => unreachable!(),
+                    };
+                    default = Some(Attr {
+                        name: key.clone(),
+                        value,
+                        span: at,
+                        written: false,
+                    });
+                }
+                3 => {
+                    let a = leftovers.get(index).copied().or(default.as_ref()).unwrap();
+                    span = a.span;
+                    selected = Some(a.clone());
+                    schema = None;
+                    inferred = contract_types::infer(&a.value, scope, &self.types.shapes)
+                        .unwrap_or(Ty::Unknown);
+                    let literal = match &a.value {
+                        Expr::Str(s, _) => Some(s.as_str()),
+                        _ => None,
+                    };
+                    let decl = view.props.get(&a.name);
+                    result = cl_native_prop_step(
+                        decl.map(String::as_str).unwrap_or_default().as_bytes(),
+                        &ty_bytes(&inferred),
+                        literal.unwrap_or_default().as_bytes(),
+                        decl.is_some(),
+                        literal.is_some(),
+                        false,
+                        false,
+                    )
+                    .unwrap();
+                }
+                4 => {
+                    schema = self.prop_schema(
+                        match &inferred {
+                            Ty::Option(t) => t,
+                            _ => &inferred,
+                        },
+                        0,
+                    );
+                    result = u32::from(schema.is_some());
+                }
+                5 => {
+                    asm.str(self.b.str(&selected.as_ref().unwrap().name));
+                }
+                6 => {
+                    asm.str(self.b.str(schema.as_ref().unwrap()));
+                }
+                7 => {
+                    asm.list(u32::try_from(index).unwrap());
+                }
+                8 => {
+                    let a = selected.as_ref().unwrap();
+                    let t = crate::expr::compile(self, &mut asm, &a.value, scope, &mut depth)?;
+                    result = cl_native_prop_step(
+                        &[],
+                        &ty_bytes(&t),
+                        &[],
+                        false,
+                        false,
+                        true,
+                        schema.is_some(),
+                    )
+                    .unwrap();
+                }
+                9 => {
+                    asm.native_props(crate::expr::members(index, span)?);
+                }
+                10 => {
+                    return Err(binding_error(
+                        status,
+                        tag,
+                        &leftovers[index].name,
+                        "",
+                        "",
+                        leftovers[index].span,
+                    ))
+                }
+                11 => {
+                    return Err(binding_error(
+                        status,
+                        tag,
+                        &view.required[index],
+                        "",
+                        "",
+                        at,
+                    ))
+                }
+                12 => {
+                    return Err(binding_error(
+                        status,
+                        tag,
+                        defaults[index - leftovers.len()].0,
+                        "",
+                        "",
+                        at,
+                    ))
+                }
+                13 => {
+                    bindings.push(crate::prop_row(
+                        PropId::NativeViewProps,
+                        self.b.code(asm),
+                        index != 0,
+                    ));
+                    return Ok(());
+                }
+                17 => {
+                    let a = selected.as_ref().unwrap();
+                    return Err(binding_error(
+                        1,
+                        tag,
+                        &a.name,
+                        &view.props[&a.name],
+                        &inferred.to_string(),
+                        span,
+                    ));
+                }
+                18 => {
+                    return Err(binding_error(
+                        3,
+                        tag,
+                        &selected.as_ref().unwrap().name,
+                        "",
+                        "",
+                        span,
+                    ))
+                }
+                _ => panic!("invalid native publication request {op}"),
             }
         }
-        asm.native_props(crate::expr::members(dst[1] as usize, span)?);
-        bindings.push(crate::prop_row(
-            PropId::NativeViewProps,
-            self.b.code(asm),
-            dst[2] != 0,
-        ));
-        Ok(())
     }
 }

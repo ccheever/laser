@@ -480,3 +480,143 @@ pub fn test_short_cursor_and_unequal_prefixes() -> bool:
 	if gt_next(edit state: words.as_mut_slice().take_mut(7)): return false
 	if gt_equal(a: words.as_slice().take(0),b: words.as_slice(),seed: false,identity: false): return false
 	return not gt_equal(a: words.as_slice(),b: words.as_slice().take(0),seed: false,identity: false)
+
+pub fn test_short_and_stale_query() -> bool:
+	var a: FixedArray[i32,66]=fixed_new()
+	var raw: FixedArray[u64,18]=fixed_new()
+	var state: FixedArray[i32,67]=fixed_new()
+	let z: f32=0.0
+	for i in 1..<19:
+		if i==17: continue
+		if gt_query(rows: a.as_slice(),placed: raw.as_slice().take(i),seeds: 0,op: 2,x: z,y: z,hx: z,hy: z,dx: z,dy: z,dz: z,limit: z,edit state: state.as_mut_slice())!=400: return false
+	// A reused slot for column -1 must miss, even when both tags match.
+	state[64]= -1
+	state[65]= -1
+	state[66]=0
+	let n: f32= -4.0
+	if gt_query(rows: a.as_slice(),placed: raw.as_slice().take(0),seeds: 0,op: 4,x: n,y: n,hx: z,hy: z,dx: z,dy: z,dz: z,limit: z,edit state: state.as_mut_slice())!=0: return false
+	return state[13]==1 and state[66]== -1
+
+pub fn test_short_sprite_commands() -> bool:
+	var rows: FixedArray[i32,66]=fixed_new()
+	var event: FixedArray[i32,4]=fixed_new()
+	var cmds: FixedArray[i32,512]=fixed_new()
+	var style: FixedArray[i32,4]=fixed_new()
+	if gt_sprites(rows: rows.as_slice(),event: event.as_slice().take(3),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice()): return false
+	if gt_sprites(rows: rows.as_slice(),event: event.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice().take_mut(511)): return false
+	return gt_sprites(rows: rows.as_slice(),event: event.as_slice(),style: style.as_slice(),flags: 0,edit cmds: cmds.as_mut_slice())
+
+pub fn test_unaligned_insert() -> bool:
+	var rows: FixedArray[i32,132]=fixed_new()
+	for pos in 1..<66:
+		if gt_set(edit rows: rows.as_mut_slice(),used: 66,pos:,x: 8,y: 0,value: 1)!=400: return false
+	return gt_set(edit rows: rows.as_mut_slice(),used: 66,pos: 66,x: 8,y: 0,value: 1)==2
+
+pub fn test_physical_slots() -> bool:
+	var a: FixedArray[i32,198]=fixed_new()
+	var b: FixedArray[i32,198]=fixed_new()
+	var now: FixedArray[i32,6]=fixed_new()
+	var was: FixedArray[i32,6]=fixed_new()
+	var keys: FixedArray[i32,12]=fixed_new()
+	// Current snapshots contain (-1,3), (0,-1), (0,1).
+	// Before held (-1,3), (0,1), (2,1) in a different slot order.
+	a[0]= -1
+	a[1]=3
+	a[67]= -1
+	a[133]=1
+	a[197]=2
+	b[0]= -1
+	b[1]=3
+	b[67]=1
+	b[131]=1
+	b[132]=2
+	b[133]=1
+	now[1]=1
+	now[2]= -1
+	now[3]=3
+	now[5]= -1
+	was[0]= -1
+	was[1]=3
+	was[3]=1
+	was[4]=2
+	was[5]=1
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice().take(5),was: was.as_slice(),edit dst: keys.as_mut_slice())!= -1: return false
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice(),was: was.as_slice().take(5),edit dst: keys.as_mut_slice())!= -1: return false
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice(),was: was.as_slice(),edit dst: keys.as_mut_slice().take_mut(5))!= -1: return false
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice(),was: was.as_slice(),edit dst: keys.as_mut_slice().take_mut(11))!= -1: return false
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice(),was: was.as_slice(),edit dst: keys.as_mut_slice())!=12: return false
+	if gt_resolve(a: a.as_slice(),b: b.as_slice(),edit keys: keys.as_mut_slice())!=17179869190: return false
+	if keys[0]!=0 or keys[1]!= -1 or keys[2]!=0 or keys[3]!=1 or keys[4]!=2 or keys[5]!=1: return false
+	if gt_page(a: a.as_slice(),b: a.as_slice(),now: now.as_slice(),was: now.as_slice(),edit dst: keys.as_mut_slice())!=0: return false
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice().take(2),was: now.as_slice().take(2),edit dst: keys.as_mut_slice())!=2: return false
+	if gt_resolve(a: a.as_slice(),b: b.as_slice(),edit keys: keys.as_mut_slice().take_mut(2))!=4294967298: return false
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice().take(0),was: was.as_slice(),edit dst: keys.as_mut_slice())!=6: return false
+	if gt_page(a: a.as_slice(),b: b.as_slice(),now: now.as_slice(),was: was.as_slice().take(0),edit dst: keys.as_mut_slice())!=6: return false
+	return gt_resolve(a: a.as_slice(),b: b.as_slice(),edit keys: keys.as_mut_slice().take_mut(0))==0
+
+pub fn test_cell_codec() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	if gt_cell_to(cell: 0,edit dst: buf.as_mut_slice().take_mut(2)): return false
+	if gt_cell_to(cell: 0,edit dst: buf.as_mut_slice()): return false
+	if gt_cell_to(cell: -1,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if gt_cell_to(cell: 16777216,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if not gt_cell_to(cell: 16777215,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if gt_cell_from(b"ab")!= -1 or gt_cell_from(b"abcd")!= -1: return false
+	if gt_cell_from(buf.as_slice().take(3))!=16777215: return false
+	if not gt_cell_to(cell: 0,edit dst: buf.as_mut_slice().take_mut(3)) or gt_cell_from(buf.as_slice().take(3))!=0: return false
+	if not gt_cell_to(cell: 0x843201,edit dst: buf.as_mut_slice().take_mut(3)): return false
+	if not buf.as_slice().eq_at(0,b"\x01\x32\x84"): return false
+	return gt_cell_from(b"\x01\x32\x84")==0x843201
+
+pub fn test_difference_row() -> bool:
+	var rows: FixedArray[i32,66]=fixed_new()
+	var cells: FixedArray[i32,65]=fixed_new()
+	rows[0]= -3
+	rows[1]=7
+	rows[2]=3
+	rows[65]=0xff0012
+	if gt_difference_row(rows: rows.as_slice(),x: 0,y: 7,edit cells: cells.as_mut_slice().take_mut(64)): return false
+	if gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice().take_mut(63)): return false
+	if gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice()): return false
+	if not gt_difference_row(rows: rows.as_slice(),x: -3,y: 7,edit cells: cells.as_mut_slice().take_mut(64)): return false
+	return cells[0]==3 and cells[63]==0xff0012
+
+pub fn test_wire_boundaries() -> bool:
+	var row: FixedArray[i32,67]=fixed_new()
+	var bytes: FixedArray[u8,201]=fixed_new()
+	if gt_encode(row: row.as_slice().take(65),edit dst: bytes.as_mut_slice()): return false
+	if gt_encode(row: row.as_slice(),edit dst: bytes.as_mut_slice()): return false
+	if not gt_encode(row: row.as_slice().take(66),edit dst: bytes.as_mut_slice()): return false
+	if gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(7)): return false
+	if not gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(8)): return false
+	if gt_admit(rows: row.as_slice().take(0),key: bytes.as_slice().take(9)): return false
+	if gt_decode(key: bytes.as_slice().take(7),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66)): return false
+	if not gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(9),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(191),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(193),edit row: row.as_mut_slice().take_mut(66)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(65)): return false
+	if gt_decode(key: bytes.as_slice().take(8),cells: bytes.as_slice().take(192),edit row: row.as_mut_slice().take_mut(67)): return false
+	return true
+
+pub fn test_legend_edges() -> bool:
+	var book: FixedArray[u32,2]=fixed_new()
+	var w: FixedArray[i32,3]=fixed_new()
+	book[0]=55295
+	book[1]=1048575
+	if not gt_legend(book.as_slice()): return false
+	book[0]=55296
+	if gt_legend(book.as_slice()): return false
+	book[0]=57343
+	if gt_legend(book.as_slice()): return false
+	book[0]=57344
+	if not gt_legend(book.as_slice()): return false
+	book[0]=1114111
+	if gt_parse(x: 0,y: 0,text: b"\xf4\x8f\xbf\xbf",book: book.as_slice(),edit writes: w.as_mut_slice().take_mut(2))!= -6: return false
+	if gt_parse(x: 0,y: 0,text: b"\xf4\x8f\xbf\xbf",book: book.as_slice(),edit writes: w.as_mut_slice())!=3: return false
+	if w[2]!=1048575: return false
+	if gt_parse(x: 0,y: 0,text: b"\xf4\x90\x80\x80",book: book.as_slice(),edit writes: w.as_mut_slice())!= -5: return false
+	if gt_parse(x: 0,y: 0,text: b"\xed\xa0\x80",book: book.as_slice(),edit writes: w.as_mut_slice())!= -5: return false
+	if gt_parse(x: 0,y: 0,text: b"\xc0\x80",book: book.as_slice(),edit writes: w.as_mut_slice())!= -5: return false
+	book[0]=1114112
+	return not gt_legend(book.as_slice())

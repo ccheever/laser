@@ -1,0 +1,75 @@
+// Inputs are UTF-8 by construction. The backing store is either a Value
+// string or the deferred design text copied from a validated input.
+fn plan_builder_intern_owned(edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], src: Arena[u8], arg: PlanText) -> u32:
+	facets no_gc, fuel
+	if arg.lent or arg.offset>src.len or arg.len>src.len-arg.offset: return PLAN_NONE
+	if pool.id==0 or pool.count!=spans.len: return PLAN_NONE
+	if not plan_builder_reserve(edit index:, spans:, owned: text): return PLAN_NONE
+	let hash=plan_builder_hash(span: arg, owned: src, data: b"")
+	let found=plan_builder_lookup(index:, spans:, owned: text, hash:, arg:, src:, data: b"")
+	if found!=PLAN_NONE: return found
+	let id=pool.count
+	let offset=text.len
+	if arg.len>PLAN_NONE-offset: return PLAN_NONE
+	for i in 0..<arg.len:
+		if not text.push(src.at(arg.offset+i)): return PLAN_NONE
+	if not spans.push(PlanText(offset:, len: arg.len, lent: false)): return PLAN_NONE
+	if not plan_builder_link(edit index:, hash:, id:): return PLAN_NONE
+	pool.count+=1
+	return id
+
+// Postorder emission without host recursion. Retain one iterator for each
+// nonempty list or Some. A record literal requires an explicit type.
+fn plan_builder_literal(edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], slots: Arena[PlanValuesSlot], values: Arena[PlanValue], root: PlanValue, state: PlanAsm, edit body: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var walk: Arena[PlanRowsIter]=arena_new(0)
+	var parents: Arena[PlanValue]=arena_new(0)
+	var tmp: Arena[u8]=arena_new(0)
+	var v=root
+	while true:
+		if plan_values_shared(v) and not plan_values_live(slots:, v:): return false
+		let tag=plan_values_wire_tag(v)
+		if tag==0:
+			if not plan_asm_number(state:, edit dst: body, value: v.payload): return false
+		else if tag==1:
+			if not plan_asm_bool(state:, edit dst: body, value: v.payload!=0): return false
+		else if tag==2:
+			tmp.clear()
+			if not plan_str_push_to(slots:, cells: values, v:, edit dst: tmp): return false
+			let arg=PlanText(offset: 0, len: tmp.len, lent: false)
+			let id=plan_builder_intern_owned(edit pool:, edit spans:, edit text:, edit index:, src: tmp, arg:)
+			if id==PLAN_NONE or not plan_asm_str(state:, edit dst: body, value: id): return false
+		else if tag==3 or tag==4:
+			if not plan_asm_simple(state:, edit dst: body, op: 7-tag): return false
+		else if tag==5 or tag==6:
+			if not parents.push(v) or not walk.push(plan_items_iter(slots:, v:)): return false
+		else:
+			return false
+		while true:
+			if walk.len==0: return true
+			var it=walk.at(walk.len-1)
+			if it.front<it.back:
+				v=values.at(it.front)
+				it.front+=1
+				walk[walk.len-1]=it
+				break
+			let parent=parents.at(parents.len-1)
+			if plan_values_wire_tag(parent)==5:
+				if not plan_asm_simple(state:, edit dst: body, op: 5): return false
+			else:
+				let items=plan_items_as_slice(slots:, v: parent)
+				if not plan_asm_list(state:, edit dst: body, value: items.len): return false
+			parents.pop()
+			walk.pop()
+	return false
+
+fn plan_builder_constant(edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit code: Arena[u8], edit bodies: Arena[PlanText], edit links: Arena[u32], slots: Arena[PlanValuesSlot], values: Arena[PlanValue], v: PlanValue) -> PlanCode:
+	facets no_gc, fuel
+	var body: Arena[u8]=arena_new(0)
+	var labels: Arena[u64]=arena_new(0)
+	var patches: Arena[PlanCodePatch]=arena_new(0)
+	var state=plan_asm_new()
+	let error=PlanCode(offset: PLAN_NONE, len: 0)
+	if not plan_builder_literal(edit pool:, edit spans:, edit text:, edit index:, slots:, values:, root: v, state:, edit body:): return error
+	if not plan_asm_finish(edit state:, edit dst: body, labels:, patches:): return error
+	return plan_builder_code(edit code:, edit bodies:, edit links:, body:)

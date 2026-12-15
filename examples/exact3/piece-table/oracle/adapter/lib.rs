@@ -73,6 +73,10 @@ impl Revision {
         let [a, z, msg, ret] = &self.query;
         let output = call(4, a, z, msg, ret, &format!("{}\0", escape(file))).unwrap();
         let key = output.splitn(3, '\x01').nth(2)?.strip_suffix('\0')?;
+        // Only a raw 0x01 is absent. A real 0x01 is escaped on the wire.
+        if key == "\x01" {
+            return None;
+        }
         self.checked_ceilings
             .get_key_value(&unescape(key))
             .map(|p| p.0.as_str())

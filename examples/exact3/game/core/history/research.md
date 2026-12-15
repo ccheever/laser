@@ -111,7 +111,7 @@ and writeback. The longest state copies also needed field construction.
 The audit cost includes reviewing the provider protocol and private
 tests even when the native adapter bypasses only control decisions.
 
-## Current measurements
+## Prior measurements before typed dispatch
 
 The receipt on compiler 2f0700f0 has 306 approved and 120 residual
 sites on each production target. The remaining checks are runtime
@@ -134,13 +134,13 @@ were executing. Before combining their results we compared the
 production K join, native archive, Wasm, bindings, pins and all earlier
 observations with the integrated build. Only the eight interruption
 and retirement records were added to the reference data. The adapter
-was unchanged. A fresh default check runs both phases in sequence.
+was unchanged. The current driver overlaps the Cargo suites with mutation testing.
 
 ## Typed values on Update 3
 
 The signed-slice, dynamic needle, duplicate declaration and missing-call
 scans found no affected History code. Its only f32 fields are storage.
-The compiler accepts both Wasm frames without a larger stack. Private
+The compiler accepts the Wasm builds without a larger stack. Private
 records include sums and nested state so the PLAN join remains in use.
 The active pin is recorded from the run.
 
@@ -194,3 +194,64 @@ leaves the existing poison guard set. Private tests cover each dispatch
 arm with and without optional content, every failed continuation,
 the final representable tick, a held confirmation and backlog overflow.
 The overlay compiled with cargo check and all 165 three-arm cases passed.
+
+## Signed and Uneven edge fixtures
+
+The supplemental recorder reads the original signed module in edges.rs.
+For Signed it saves before ticking and loads the original twin. Both
+then report their message's sign and the emission digest. The K replay
+specializes the hook, encodes the argument with the data writer and
+runs the tick effects and delivery against both answers. The K test
+does not load a general save. The inputs include negative NaN, signaling
+NaN, signed zeros, infinities, finite extrema and subnormals. We compare
+the sign of the canonical argument's emitted value and its digest, never
+the host's choice of NaN payload. The Uneven vectors exercise both a
+valid false argument and a bool whose encoder writes 2. They check
+the refusal, queue publication and unchanged clock.
+
+The 13 observations passed native, forced ASan/UBSan, Pilot and Wasm.
+The sign-bit change and inverted publication guard failed the replay.
+These are partial replays of the two assigned test files together with
+the interruption observations. A complete case replay would also need
+the other registered games and original save and frame implementations.
+
+
+## Native call audit
+
+The adapter probe runs the same Rust Brittle scenario twice. The first
+copy links the release reference, the second links the development
+adapter. Each production binding records a hit only after returning
+from the actual K call. The normal run must reach all 18 bindings and
+match the reference observation. Each early return must miss its hit
+and produce a different observation or fail the run.
+
+Initially five skipped calls changed only the hit mask. The scenario
+now releases through tick 1 before releasing through tick 2, exhausts
+a one-tick fork, tries a foreign restore, checks the camera pair after
+restoring the displayed state and tries a step after a failed edit.
+Thirteen bypasses failed the scenario and five changed its output.
+The separate example is compiled a second time with an immediate
+return of zero. It must disagree with at least one frozen Rust hash.
+
+The first integrated run left the probe's public re-exports in the
+scratch crate. Two unmodified API checks looked for a corresponding
+source module and failed. The probe now snapshots the private module
+before adding its controls. After the probe the script restores that
+module and points Cargo at the original generated bindings. The
+instrumentation is absent from both Cargo test builds.
+
+## Update 3 measurements
+
+The production join has 415 approved and 191 residual sites per
+target. The primary replay adds eight diagnostic and 18 Identity
+observations to the earlier 122, plus four new private checks to the
+earlier 13. It passes 165 cases on native, sanitizer, Pilot and Wasm.
+The additional 13 edge observations use the same History sources with
+the necessary provider declarations for their fixture.
+
+The nine batches in oracle/update3.csv have median times of
+1,103,326 ns for Rust, 4,207 ns for K and 1,048,464 ns for the Rust
+control. Ranges were 1,020,682–7,157,885 ns, 3,825–4,677 ns and
+1,036,516–12,025,963 ns respectively. Rust allocated 1,005,056 bytes
+per batch. The Rust allocator recorded zero bytes for the K path.
+These are shared-host observations for the empty Scene only.

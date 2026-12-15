@@ -63,9 +63,9 @@ the closed subset of that protocol. No vendored types were changed.
 
 The packet ABI uses explicit loan sizes, byte counts and result slots. K
 owns the table positions and operation order. Rust keeps typed PathBuf,
-Op, Json, DoorError and lease payloads alive, supplies the random session
+Json, DoorError and lease handles alive, supplies the random session
 nonce and performs the requested host operations. Application-facing
-error strings are materialized in the Rust type conversion. The two spill
+errors use K message bytes and host OS detail. The two spill
 fault seeds exist only in the test adapter. The public C status table
 uses static C strings projected from K data, selected at run time by K.
 The adapter projects package literals, tags and numeric limits into Rust
@@ -73,8 +73,8 @@ constants at build time. The complete schema is returned by K at run time.
 
 ## Evidence limits and fixes
 
-A full sample takes up to four kmutate candidates per local file with seed
-1. This is a finite sample. Its command builds a Lean-checked wasm32 replay
+The initial sample took up to four kmutate candidates per local file
+with seed 1. Update 3 increased that limit to 40. Its command builds a Lean-checked wasm32 replay
 of the committed corpus. A compilation failure also refuses a fault. The
 separate named seeds require test failures from laser test. Three sampled
 faults survived the first pass. Leaving a separator pending needed text
@@ -100,10 +100,9 @@ The checksum workload measures neither of these costs. The baseline
 compared identical inputs and checksums, with K faster in three of seven
 pairs. These data do not establish a performance win. Keep shipping Rust.
 
-## Final comparison
+## First integrated checkpoint
 
-[The evidence](evidence.json) records the toolchain, host, source hash,
-commands and original test names. The 274 stock rows include 124 HTML and
+Update 3 supersedes this checkpoint. The 274 stock rows included 124 HTML and
 plain-text projections, 55 PNG streams, 21 checksums and 14 serial sessions.
 They cover the 32 HTML and 13 PNG fixtures. The 10 private cases cover
 loan refusal, misuse, request order, cleanup and publication. All 284 passed
@@ -122,12 +121,9 @@ while collecting a completed run's exit code. The check itself finished
 and wrote its success record. The reporting variable was changed for the
 follow-up checks.
 
-The files with remaining platform responsibilities are ffi.rs and native.rs.
-The former retains the original JNI array and exception bridge and physical
-C buffer transport. The latter needs the injected Rust trait and Door,
-platform path and file handles, and typed reply slots. The K controller
-chooses each action. The 824 lines on those two rows are partial and are
-excluded from the 1,043 completed source lines. The 1,404 test lines remain
+At that checkpoint the JNI bridge and deferred host payloads left ffi.rs
+and native.rs partial. The first count excluded their 824 lines from the
+1,043 completed source lines. Later sections describe both completions. The 1,404 test lines remain
 Rust, including seed-only assertions and negative controls. Large 64 MiB
 cases and real filesystem traces run at the integrated boundary. The
 portable cases exercise their length and state transitions with small
@@ -225,3 +221,113 @@ an array, so the test now supplies an open bracket. The initial attempt to
 pass a shortened mutable slice used take and reported LSR0105. take_mut
 preserves the writable loan. The HTML projection now consumes a separator
 at the start of the next iteration, leaving the final cursor in bounds.
+
+## Runtime and refusal checks
+
+A separate build instruments the generated clipboard wrappers after the
+unmodified suites finish. Every executed wrapper records entry and normal
+completion. For each distinct name the harness omits one call, runs an
+affected test alone, and requires a failed assertion or an unmatched entry.
+The initial check compared total completions with the baseline. A spill
+retry hid a skipped filename call, leaving the same total. Matching entries
+and completions within the faulted run removes that ambiguity. Missing
+completion measures path coverage. It is weaker evidence than a wrong
+public result detected by a Rust assertion.
+
+The stock test that checks for unsafe markup is a negative control written
+entirely in Rust. Its four strings are extracted from the unchanged test
+and required in the HTML replay corpus. Two additional probes cover VM
+requests and the order of invalid UTF-8 and length refusals. A byte string
+over the limit can still have an earlier UTF-8 error. K validates windows
+while retaining an incomplete suffix for the next loan. Large checksum
+inputs use successive K CRC updates. The payload APIs were tested at
+64 MiB and just above it, without constructing a 4 GiB allocation.
+
+The second generated driver links stock Rust and the adapter with separate
+symbol names. It compares byte API results, C output bytes, status and
+reset after free, and the VM publication or exception request on the same
+seeded byte streams. It exercises dispatch without constructing a JVM.
+The stock Rust API supplies all expected sanitizer results.
+
+The larger independent sample found gaps in exact delimiter lengths,
+empty and full loans, refusal state, spill retry limits and private slots.
+A five-word writer loan initialized to zero had hidden a mutated guard.
+The new test sets the grant bit in that short loan and checks the request
+counter and pending id. A closed full-size writer also has to preserve
+its counter. Each equivalent survivor has a local argument in
+[mutation-survivors.tsv](mutation-survivors.tsv). The sample covers up to
+40 faults per local file and cannot establish equivalence for all edits.
+
+The writer comparison drives 1,000 independent sessions with 1,000
+valid strings and 1,000 invalid strings each. The oracle uses Rust UTF-8
+conversion followed by the public pinned writer. The adapter receives
+raw pointer and length loans at the Apple ABI. Refusal must leave the
+request id untouched. Accepted calls compare the id and the result of
+finishing with either outcome. The original Apple integration test also
+runs unchanged in the package suite.
+
+## Standalone audit
+
+The driver now takes tools and trees from the caller. It discovers a
+versioned Command Line Tools SDK on macOS when SDKROOT is absent. Cargo
+builds the reference examples and the adapter in a private tree. Normal,
+capture, mutation and benchmark modes all write under the target
+directory. The evidence and sample table in this port are exported
+snapshots. A fresh check leaves both in place.
+
+The coverage check enumerates the pinned source directory, enforces one
+row per path, counts newline bytes, checks the K file list and hashes
+the Rust test modules. The previous Door session snapshot changed on
+merge. It was replaced byte for byte from the merged tree. Door and
+Doubles remain external interfaces at the integration boundary.
+
+The tracker now reports its visible handle count through K at run time.
+A count must fit the expiry storage before conversion to an index.
+Likewise, both queue cursors must be ordered, even and within the loan.
+Removing the empty tracker guard initially survived because insertion
+requests space on either path. An empty sweep distinguishes that guard.
+The first parity expression reported LSR0010 until the bitwise result
+was parenthesized.
+
+The reducer accepts typed JSON values. Projecting an entire oversized
+PNG array into an equally long u64 slice could reach the ABI width limit
+before the proper refusal. The adapter now lends such arrays to K in
+windows of at most 65,536 values with the original u64 count. A
+non-byte anywhere wins over the size error, as when Rust collects
+the values into an `Option<Vec<u8>>`. A synthetic 2^32 count and a malformed
+value in the second window cover this without allocating billions of
+JSON values. An unknown operation remains unknown when only its first
+32 bytes are lent because every recognized name is shorter.
+
+I extracted the full repository at `5862a07b0` with git archive into an
+empty directory. Both Rust path variables were unset for the native
+and wasm32 build. The full run used the pinned tree and fresh private
+cache and target directories, with no lane environment path in the
+driver. The 66 port files retained their hashes, modification times, file
+modes and inodes across the check. Capture regenerated all 305 rows
+byte for byte. The
+[archived benchmark](oracle/archive-baseline.json) matched checksums
+in seven alternating pairs. Median elapsed times were 77.14 ms Rust
+and 79.70 ms K, with median peak RSS of 2,064 KiB for both.
+
+## Integrated result on Update 3
+
+[The full run](evidence.json) used compiler `2f0700f0` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`. Lean approved 579 sites and kept 319
+runtime checks. The archived implementation built again without the
+Rust checkout and with an empty cache. All 305 stock vectors and
+26 private tests passed in each of four modes. The stock corpus
+included 147 HTML inputs, 63 PNG streams, 21 checksums and 14 serial
+sessions. The adapter matched all 305 stock rows byte for byte.
+
+All 46 named faults produced a test failure. The separate sample
+ran kmutate on 17 local files. It refused 496 of 502 changes, with
+6 equivalent edits and no timeouts. The three package runs passed
+33 tests each and the registry passed 42 with 23 ignored.
+Of the original package tests, 32 reached K directly. The instrumented
+check detected all 47 omissions, 28 by assertion and 19 by missing
+completion. No real Android VM, Swift client or Linux host was exercised.
+
+The seven completed implementation files cover 1,867 physical Rust lines.
+The three unchanged test files cover 1,404 lines. All ten rows reached
+integrated rung 3. Independent review remains with the coordinator.

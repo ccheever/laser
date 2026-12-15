@@ -1,0 +1,161 @@
+fn jv_patch(edit buf: Arena[u8], at: u32, x: u64, width: u32) -> bool:
+	for i in 0..<width:
+		buf[at+i]=as_u8(x>>(i*8))
+	return true
+
+fn jv_row_error(edit why: Arena[u8], row: u32) -> bool:
+	if not jv_append(edit buf: why, s: b"TypedSlab row "): return false
+	return jv_uint(edit buf: why, x: as_u64(row))
+
+fn jv_bad_field(spec: Slice[u8], c: JvColumn, row: u32, edit why: Arena[u8]) -> bool:
+	if not jv_row_error(edit why:, row:): return false
+	if not jv_append(edit buf: why, s: b" field `"): return false
+	if not jv_part(edit buf: why, s: spec, at: c.name, n: c.size): return false
+	if not jv_append(edit buf: why, s: b"` expects a valid "): return false
+	if c.kind==1: return jv_append(edit buf: why, s: b"F64")
+	if c.kind==2: return jv_append(edit buf: why, s: b"I64")
+	if c.kind==3: return jv_append(edit buf: why, s: b"U32")
+	if c.kind==4: return jv_append(edit buf: why, s: b"Bool")
+	if c.kind==5: return jv_append(edit buf: why, s: b"String")
+	return jv_append(edit buf: why, s: b"Unit")
+
+fn jv_valid_number(bits: u64, kind: u32) -> bool:
+	if (bits&0x7ff0000000000000)==0x7ff0000000000000: return false
+	if kind==1: return true
+	let x=f64_from_bits(bits)
+	let v=f64_to_i64_sat(x)
+	if i64_to_f64(v)!=x: return false
+	if kind==2: return v>=JV_JS_MIN_SAFE_INT and v<=JV_JS_MAX_SAFE_INT
+	return v>=0 and v<=4294967295
+
+// Directory and row bodies are staged in K. Caller storage is never
+// touched until the entire slab, including padding, has been validated.
+fn jv_encode_rows(spec, s: Slice[u8], layout: JvLayout, cols: Arena[JvColumn], edit buf: Arena[u8], edit why: Arena[u8]) -> bool:
+	if s.len<17: return false
+	let utf16=s[0]!=0
+	let id=jv_read(s:, at: 1, width: 8)
+	let count=jv_word(s:, at: 9)
+	let dir=jv_word(s:, at: 13)
+	if dir!=JV_END and dir!=count: return jv_append(edit buf: why, s: b"TypedSlab directory count differs from row count")
+	let rows=64+as_u64(count)*24
+	let pool=rows+as_u64(count)*as_u64(layout.stride)
+	if pool>as_u64(JV_SIZE): return jv_append(edit buf: why, s: b"TypedSlab section size overflow")
+	if pool>4294967295: return jv_append(edit buf: why, s: b"TypedSlab section exceeds u32")
+	var at: u32=17
+	if dir!=JV_END and dir>(s.len-at)/20: return false
+	let remaining=s.len-at
+	if as_u64(count)>as_u64(remaining): return false
+	if not buf.fill(as_u32(pool), 0): return false
+	if dir!=JV_END:
+		for i in 0..<dir:
+			for j in 0..<20:
+				buf[64+i*24+j]=s[at+j]
+			at+=20
+	var flags: u32=1
+	if utf16: flags=3
+	if layout.mask!=0: flags=flags|4
+	var units: u32=0
+	for row in 0..<count:
+		if at==s.len: return false
+		if s[at]!=7 or s.len-at<5 or jv_word(s:, at: at+1)!=cols.len:
+			if not jv_row_error(edit why:, row:): return false
+			if not jv_append(edit buf: why, s: b" must be a record with "): return false
+			if not jv_uint(edit buf: why, x: as_u64(cols.len)): return false
+			return jv_append(edit buf: why, s: b" fields")
+		at+=5
+		let base=as_u32(rows)+row*layout.stride
+		var mask: u64=0
+		for j in 0..<cols.len:
+			let c=cols[j]
+			let dest=base+c.offset
+			if at==s.len: return false
+			if c.nullable:
+				let opt=s[at]
+				at+=1
+				if opt==4:
+					mask=mask|(as_u64(1)<<j)
+					continue
+				if opt!=5: return jv_bad_field(spec:, c:, row:, edit why:)
+			if at==s.len: return false
+			let tag=s[at]
+			at+=1
+			if c.kind<=3 and tag==0:
+				if s.len-at<8: return false
+				var bits=jv_read(s:, at:, width: 8)
+				at+=8
+				if not jv_valid_number(bits:, kind: c.kind): return jv_bad_field(spec:, c:, row:, edit why:)
+				if c.kind!=1: bits=as_u64(f64_to_i64_sat(f64_from_bits(bits)))
+				var width: u32=8
+				if c.kind==3: width=4
+				let ok=jv_patch(edit buf:, at: dest, x: bits, width:)
+				continue
+			if c.kind==4 and tag==1:
+				if at==s.len or s[at]>1: return false
+				buf[dest]=s[at]
+				at+=1
+				continue
+			if c.kind==5 and tag==2:
+				if s.len-at<4: return false
+				let n=jv_word(s:, at:)
+				at+=4
+				if n>s.len-at or not jv_valid(s:, start: at, n:): return false
+				var off=buf.len-as_u32(pool)
+				var len=n
+				if utf16:
+					off=units
+					len=0
+				for k in 0..<n:
+					let x=as_u32(s[at+k])
+					if x>=128: flags=flags&6
+					if utf16 and (x&192)!=128:
+						len+=1
+						if x>=240: len+=1
+				if utf16: units+=len
+				let a=jv_patch(edit buf:, at: dest, x: as_u64(off), width: 4)
+				let b=jv_patch(edit buf:, at: dest+4, x: as_u64(len), width: 4)
+				if not jv_part(edit buf:, s:, at:, n:): return false
+				at+=n
+				continue
+			if c.kind!=6 or tag!=3: return jv_bad_field(spec:, c:, row:, edit why:)
+		if layout.mask!=0:
+			let ok=jv_patch(edit buf:, at: base, x: mask, width: 8)
+	if at!=s.len: return false
+	let bytes=as_u64(buf.len)-pool
+	for i in 0..<7:
+		if (buf.len&7)==0: break
+		if not buf.push(0): return false
+	let size=as_u64(buf.len)
+	let done0=jv_patch(edit buf:, at: 0, x: as_u64(JV_SLAB_MAGIC), width: 4)
+	let done4=jv_patch(edit buf:, at: 4, x: as_u64(JV_SLAB_VERSION), width: 4)
+	let done8=jv_patch(edit buf:, at: 8, x: layout.schema, width: 8)
+	let done16=jv_patch(edit buf:, at: 16, x: id, width: 8)
+	let done24=jv_patch(edit buf:, at: 24, x: as_u64(count), width: 4)
+	let done28=jv_patch(edit buf:, at: 28, x: as_u64(layout.stride), width: 4)
+	let done32=jv_patch(edit buf:, at: 32, x: as_u64(flags), width: 4)
+	let done36=jv_patch(edit buf:, at: 36, x: as_u64(JV_SLAB_HEADER_BYTES), width: 4)
+	let done40=jv_patch(edit buf:, at: 40, x: rows, width: 4)
+	let done44=jv_patch(edit buf:, at: 44, x: pool, width: 4)
+	let done48=jv_patch(edit buf:, at: 48, x: bytes, width: 4)
+	let done52=jv_patch(edit buf:, at: 52, x: as_u64(units), width: 4)
+	let done56=jv_patch(edit buf:, at: 56, x: size, width: 8)
+	return true
+
+// Check machine-sized counts before the host packs a single u32.
+// Directory mismatch precedes every size or row error.
+@export_abi
+fn jv_extent(count, entries: u64, directory: bool, stride: u32, edit dst: Slice[u8]) -> u32:
+	var why: Arena[u8]=arena_new(0)
+	if directory and entries!=count:
+		if not jv_append(edit buf: why, s: b"TypedSlab directory count differs from row count"): return JV_END
+	else:
+		if count>4294967295:
+			if not jv_append(edit buf: why, s: b"TypedSlab row count exceeds u32"): return JV_END
+		else:
+			let width=24+as_u64(stride)
+			if count>(as_u64(JV_SIZE)-64)/width:
+				if not jv_append(edit buf: why, s: b"TypedSlab section size overflow"): return JV_END
+			else:
+				if count*width+64>4294967295:
+					if not jv_append(edit buf: why, s: b"TypedSlab section exceeds u32"): return JV_END
+	if why.len!=0: return jv_publish(dst_in: why, status: 1, edit dst:)
+	return jv_publish(dst_in: why, status: 0, edit dst:)

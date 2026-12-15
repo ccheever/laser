@@ -151,6 +151,9 @@ seed("kinds", "gc_registration_saved_slot", "slot+=1", "slot+=2")
 seed("collision_order", "gc_schema_duplicates", "prior<id", "prior<=id")
 seed("ascending_collisions", "gc_schema_duplicates", "cmp==0", "cmp!=0")
 seed("policy_first", "gc_schema_new", "if s.code!=0: return s", "if false: return s")
+seed("descriptor_sequence", "gc_schema_new", "if s.lists==0:", "if false:")
+seed("descriptor_sequence", "gc_schema_new", "if s.capabilities!=makers:", "if false:")
+seed("kind_limit", "gc_schema_index_layouts", "kind>16", "kind>17")
 
 
 def clone(index, test, target, old, new):

@@ -10,8 +10,39 @@ def span(src,module,first,last,new):
 def phase(src):
     patch(src,'solver/lanes','(c, h): (&PhysicsConfig, f32),','settings: (&PhysicsConfig, f32),')
     replace(src,'solver/lanes','kernel',Path(__file__).with_name('packed.rs').read_text())
-    span(src,'assembly','    let area = solids.iter()', '\n}',
-        '    k::mass(solids.iter().map(|s|s.1),1.,1.,false).map(Some)')
+    from overlay import add
+    add(src/'assembly.rs',Path('oracle/adapter/path.rs').read_text())
+    replace(src,'assembly','owner','''let mut node=e;
+        let mut state=initial_path();
+        loop {
+            let parent=w.parent(node);
+            let pose=w.get::<Transform>(node).map_or(Pose::IDENTITY,|t|t.0);
+            state=k::p2_path(&state,&k::pose(pose),true,w.has::<RigidBody2D>(node),parent.is_some()).unwrap();
+            match state.action {
+                0=>return Ok(Some((node,unpack_path(state)?))),
+                1=>node=parent.unwrap(),
+                2=>return Ok(None),
+                _=>unreachable!()
+            }
+        }''')
+    span(src,'assembly','                let centre =','                solids.push(','''                let centre=k::unpack(k::p2_centroid(&k::pose(local),k::v(xy(c.offset)),k::v(m.centre)).unwrap());
+''')
+    span(src,'assembly','            if w.has::<RigidBody2D>(child)', '        }\n    }\n    if !solids', '''            let pose=w.get::<Transform>(child).map_or(Pose::IDENTITY,|t|t.0);
+            let next=k::p2_path(&path_from(local),&k::pose(pose),false,w.has::<RigidBody2D>(child),true).unwrap();
+            if next.action==1 {walk.push((child,unpack_path(next)));}
+''')
+    span(src,'assembly','    if !solids.iter().any(', '\n}', '''    let words=solids.iter().flat_map(|(key,m)| [*key,m.area.to_bits(),m.centre.x.to_bits(),
+            m.centre.y.to_bits(),m.inertia.to_bits()]).collect::<Vec<_>>();
+    let mut data=vec![0; words.len()];
+    let mut tmp=vec![0; words.len()];
+    let r=k::p2_compound(root.index,&words,&mut data,&mut tmp).unwrap();
+    match r.status {
+        0=>Ok(Some(MassProps2D{local_centre:[r.centre.x,r.centre.y],inv_mass:r.inverse,inv_inertia:r.angular})),
+        1=>Err(StepError::Invalid("nonfinite scalar")),
+        2=>Err(StepError::Invalid("compound area and inertia")),
+        3=>Ok(None),
+        _=>unreachable!()
+    }''')
     span(src,'authored','    let k = if reach','    let solids:','    let scale=k::p2_mass_scale(reach).unwrap();')
     span(src,'authored','    if solids.is_empty()', '\n}',
         '    k::mass(solids.into_iter(),density,scale,true)')

@@ -62,23 +62,72 @@ The release ABI comparison uses 65,536 snap and owner code pairs,
 4,096 seeded four-edge cases checked against core StyleValue::length,
 and 720 checks against generated scene functions. Seed 0xadee309a
 selects lengths, points, percentages and calculations with overflow.
-The ABI test checks numeric rows and error categories. Exact spelling
-of all native error messages, map insertion, malformed mounted property
-storage and whole-plan memory ownership remain outside this evidence.
+The ABI test checks numeric rows and error categories.
+
+## Generated comparisons and call controls
+
+At seed 0x607a8d44 each of a million rounds exercises the five text
+predicates, packed target updates and lookup, command vocabulary,
+autocomplete and field updates, capitalization, keyboard and return-key
+values, closedby, grabber, part, viewport and title, sheet height,
+rotation, transition timing, dataset recognition and both refreshing
+queries. The raw refresh expressions cover every two-byte pair. The
+dataset comparison uses decoded instructions for a key/value program.
+Its generator varies strings and order. The transition generator
+includes eight and nine entries. Inputs include control characters,
+mixed case, multibyte text, 4 KiB suffixes and malformed tokens.
+Another pass places each Unicode scalar before a potential shortcut.
+Rust cannot accept invalid UTF-8 as &str. For 734 malformed byte
+sequences the harness checks K's transport refusal directly.
+
+The comparator checks the public UTF-8 message on field, dialog, part
+and viewport errors, including case folding and webauthn removal. A
+short destination yields a length and leaves the buffer untouched.
+Timing comparisons classify NaNs together. All other results, including
+signed zero, compare bit for bit. This generator samples behavior.
+It does not try every plan shape, corrupt dependency object or failure
+of the host allocator. The flat map can take quadratic time across
+many distinct names. Inputs and row offsets must fit the plan's u32
+address space. Concurrent scene lifetime remains a session concern.
+
+The probe compiles the original crate modules and then the replacements
+in two configurations. Both use a driver appended alongside the
+modules. There are 31 default and 44 native scene observations, each
+with a negative control at the adapter call boundary. In each build
+one observation covers all 256 const descriptors. The other 73
+observations across both configurations count calls in the generated
+bindings at runtime. The controls must change only the selected answer.
+The mounted driver uses empty typed properties, real scene storage and
+the real effect and snap constructors. Nonempty carried words also run
+through the staged ABI. These checks do not run a UIKit application.
 
 ## Mutation findings
 
-[Sampled kmutate output](oracle/kmutate.tsv) has 76 refusals out of 82.
-Sampling spanned the compiler change. This ledger records the individual
-runs, including the successful repeat of targets after adding malformed
-and full map cases. It keeps six survivors. Five have targeted repeats
-in oracle/faults.py after strengthening private tests. They cover invalid
-binding kind, absent title preservation, zero-axis snap suppression,
-invalid parent and gesture stack pop. The sixth changes a strict
-comparison at zero. See mutation-survivors.tsv for the equivalence.
-The targeted gate requires a failing test summary for each seed.
-A compiler error alone cannot satisfy it. This is sampled evidence.
-An independent mutation audit could still find uncovered boundaries.
+[The final kmutate sample](oracle/kmutate.tsv) records 40 faults for
+words and six per other file. 81 of 82 were refused. The last mutation
+changes a comparison at zero and is equivalent as explained in
+mutation-survivors.tsv. Repeats followed tests for malformed and full
+maps, invalid binding kinds, absent readers, zero-axis snap suppression,
+invalid parents and flags, gesture stack pop, terminal instructions,
+autocomplete syntax errors, malformed role text, invalid masks and node
+types, and unrelated field properties. The targeted gate additionally
+requires a failed test summary for every seed. A compiler error alone
+cannot satisfy it. An independent sample could expose more boundaries.
+
+## Compiler audit
+
+On 2f0700f0 the release join rejects duplicate declarations before
+compilation. The compiler checks every call target. The seven core-plan
+hits in the silent-results review were false alarms. Dynamic eq_at
+needles have length checks, exercised by unequal words of the same
+size, missing and repeated keys, and truncated inputs. No exported
+arena or Slice[i64] is used. Imported motion scratch includes a
+1,280-element f64 array, 10 KiB. The wasm stack is explicitly 1 MiB.
+The native, sanitizer, Pilot and wasm replays use the same test source.
+The standalone join shares the frozen schema and the same declaration
+order with the owner build. Cross-module integer records now work,
+but moving the standalone joined tests to separate modules would not
+eliminate the lead's owner join or the vendor projection.
 
 ## Authoring
 
@@ -94,14 +143,17 @@ BLOCKERS.md and NOTES.md.
 
 ## Verification and integration
 
-The release library on 2f0700f0 certified 858 of 1,552 sites. The suite
-certified 1,753 of 2,497. Runtime checks remain at 694 and 744 sites
-respectively. All 80 tests holding 522 vector rows and private checks
+The release library on 2f0700f0 certified 920 of 1,649 sites. The suite
+certified 1,960 of 2,739. Runtime checks remain at 729 and 779 sites
+respectively. All 87 tests holding 522 vector rows and private checks
 passed the optimized, forced-check sanitizer and Pilot comparison, then
-the wasm32 exports passed under Node. The 29 targeted faults each
-failed a test. They include the five behavioral survivors of the
-sampled mutation runs. No trap or compilation failure was counted
-as a passing mutation check.
+the wasm32 exports passed under Node. The 1 MiB stack covers all 87
+exports. All 36 targeted faults produced failed test assertions.
+The release source join has SHA-256
+67b0f57dad890f3570e313c1fca8dda6a698762cf44be7a574dba96a53d2046c.
+The integration merge changed the lead's vendor selection during this
+run. The standalone projection was regenerated and checked against the
+snapshots again. The release join hash was identical.
 
 The unmodified reference census includes the apps frame and
 web-fixture/routes/appearance. Both are absent from tests/census.tsv.
@@ -111,11 +163,10 @@ apps against 81 in the ledger. We leave the expected file unchanged.
 The stock harness writes the candidate to scratch and compares the
 entire result with the adapted candidate.
 
-The combined graph at 9a723f226 lacks decimal, radix and layout
-providers. A scratch trial with exactly those definitions restored
-and the repeated base_float omitted passed laser check. The lead
-owns the actual provider list. See NOTES.md for the recipe and
-BLOCKERS.md for the failed diagnostics.
+The combined graph at aa1a78cb3 has overlapping parent and group
+providers. The source passed laser check after removing the repeated
+provider blocks in a scratch copy. The lead owns the actual provider
+list. See NOTES.md for the exact change and BLOCKERS.md for the failure.
 
 ## Snapshot provenance
 

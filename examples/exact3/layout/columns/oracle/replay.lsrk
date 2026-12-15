@@ -30,6 +30,8 @@ fn lc_replay(data: Slice[u8]) -> u32:
 	var place: u32=0
 	var column: u32=0
 	var holds: u32=1
+	var positioned=false
+	var request=LaNodeKey(index: 0,generation: 0)
 	while true:
 		if cursor>=data.len: break
 		let tag=data.read_u32_le(cursor)
@@ -76,6 +78,19 @@ fn lc_replay(data: Slice[u8]) -> u32:
 				previous=LC_NONE
 			else:
 				if not old.push(LcColumn(start: d[0],reach: d[1],next:,more:,first: as_u32(d[2]),n: as_u32(d[3]))): return 109
+		if tag==17:
+			request=LaNodeKey(index: as_u32(d[0]),generation: as_u32(d[1]))
+		if tag==20:
+			if not frame.pending or positioned or frame.oof==0: return 131
+			let flow=flows.at(frame.oof-1)
+			reply[0]=d[0]
+			reply[1]=d[1]
+			reply[2]=d[2]
+			if not lc_same(a: boxes.at(as_u32(d[0])).node,b: request): return 132
+			if d[3]!=0:
+				reply[1]=flow.x
+				reply[2]=flow.y
+			positioned=true
 		if tag==11 and d[13]==0:
 			credit[0]=as_u32(d[1])
 			credit[1]=as_u32(d[3])
@@ -90,6 +105,12 @@ fn lc_replay(data: Slice[u8]) -> u32:
 					if d[0]!=0: return 112
 					holds-=1
 				continue
+			// A positioned solver can ask first for intrinsic size and
+			// then for layout. Both consume a credit, only layout places.
+			if prior==6 and frame.pending and not positioned:
+				if d[0]!=1 or not lc_same(a: request,b: boxes.at(flows.at(frame.oof-1).source).node): return 133
+				continue
+			positioned=false
 			let begin=pieces.len
 			let code=lc_step(boxes:,lines:,edit frame:,edit runs:,old:,edit cols:,edit opened:,edit pieces:,edit places:,edit scroll:,edit flows:,reply: reply.as_slice())
 			if code==0 and prior!=4 and frame.phase==4:
@@ -117,8 +138,9 @@ fn lc_replay(data: Slice[u8]) -> u32:
 			frame.anchors=0
 			frame.probes=0
 			frame.parts=0
-			// The separate positioned solver consumes its own questions.
-			if code==3 and d[0]==1: return 0
+			if code==3:
+				if d[0]!=1 or not lc_same(a: request,b: boxes.at(flows.at(frame.oof-1).source).node): return 134
+				continue
 			if code==2 and d[0]==0: continue
 			if as_i32(code)!=d[0]: return 115
 		if tag==13:
@@ -172,4 +194,5 @@ fn lc_replay(data: Slice[u8]) -> u32:
 		if tag==18:
 			if not lc_intrinsic_finish(lower: d[0],upper: d[1],edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: false,width: 0,preferred: false,columns: as_u32(d[4]),gaps: 0,edit result: sizes.as_mut_slice()): return 129
 			if sizes[0]!=d[2] or sizes[1]!=d[3]: return 130
+	if frame.pending or positioned: return 135
 	return 0

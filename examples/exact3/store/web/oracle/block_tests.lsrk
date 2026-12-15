@@ -1,0 +1,62 @@
+fn sw_test_map_put(edit s: Slice[u32], edit nodes: Slice[u64], edit heads: Slice[u32], edit m: Slice[u32], file: u32, offset: u64) -> bool:
+	facets no_gc, fuel
+	let cap=sw_block_capacity(s:, count: m[0])
+	if cap!=m[0]:
+		if cap>128: return false
+		m[0]=cap
+		if not sw_blocks_grow(s:, edit nodes: nodes.take_mut(cap*5), edit buckets: heads.take_mut(cap)): return false
+	let link=sw_block_insert(edit s:, edit nodes: nodes.take_mut(cap*5), edit buckets: heads.take_mut(cap), file:, offset:)
+	if link==0: return false
+	m[1]+=1
+	return true
+
+fn sw_test_map_forget(edit s: Slice[u32], edit nodes: Slice[u64], edit heads: Slice[u32], edit m: Slice[u32], file: u32, start, end: u64) -> bool:
+	facets no_gc, fuel
+	var after: u32=0
+	let cap=m[0]
+	for step in 0..<129:
+		after=sw_block_gone(nodes: nodes.take(cap*5), after:, file:, start:, end:)
+		if after==0: return true
+		if not sw_block_drop(edit s:, edit nodes:, edit buckets: heads.take_mut(cap), link: after): return false
+		m[1]-=1
+	return false
+
+fn sw_test_edge(nodes: Slice[u64], link: u32, file, index: u8) -> bool:
+	if link==0: return file==0
+	let at=(link-1)*5
+	return nodes[at]==as_u64(file)+1 and nodes[at+1]==as_u64(index)*4097
+
+fn sw_test_blocks(trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,4]=fixed_new()
+	var nodes: FixedArray[u64,640]=fixed_new()
+	var heads: FixedArray[u32,128]=fixed_new()
+	var m: FixedArray[u32,2]=fixed_new()
+	let n=trace.len/9
+	for i in 0..<n:
+		let at=i*9
+		let mode=trace[at+4]
+		let file=as_u32(trace[at+5])
+		let offset=as_u64(trace[at+6])*4097
+		let link=sw_block_find(nodes: nodes.as_slice(), buckets: heads.as_slice().take(m[0]), file:, offset:)
+		if mode<=2:
+			if link!=0:
+				if not sw_block_drop(edit s: s.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit buckets: heads.as_mut_slice().take_mut(m[0]), link:): return false
+				m[1]-=1
+			if not sw_test_map_put(edit s: s.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit heads: heads.as_mut_slice(), edit m: m.as_mut_slice(), file:, offset:): return false
+		else:
+			if mode<=4:
+				if (link!=0)!=(trace[at+7]!=0): return false
+				if link!=0:
+					if not sw_block_touch(edit s: s.as_mut_slice(), edit nodes: nodes.as_mut_slice(), link:, fresh: false): return false
+			else:
+				var start=offset
+				var end=offset+20485
+				if mode==6:
+					start=0
+					end=SW_LIMIT
+				if not sw_test_map_forget(edit s: s.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit heads: heads.as_mut_slice(), edit m: m.as_mut_slice(), file:, start:, end:): return false
+		if m[1]!=as_u32(trace[at+8]): return false
+		if not sw_test_edge(nodes: nodes.as_slice(), link: s[0], file: trace[at], index: trace[at+1]): return false
+		if not sw_test_edge(nodes: nodes.as_slice(), link: s[1], file: trace[at+2], index: trace[at+3]): return false
+	return true

@@ -182,6 +182,12 @@ pub fn run() -> u32 {
     signs
 }
 fn main() {
+    let o = std::hint::black_box([1.0, 0.0, 0.0]);
+    let max = std::hint::black_box(-0.0);
+    let reference = oracle::clip([-1.;3],[1.;3],o,o,max).unwrap();
+    let actual = candidate::clip([-1.;3],[1.;3],o,o,max).unwrap();
+    assert_eq!((reference.0.to_bits(),reference.1.to_bits(),reference.2),
+               (actual.0.to_bits(),actual.1.to_bits(),actual.2), "signed-zero slab");
     let signs = run();
     println!("300000 box placements, 100000 query and grid inputs. Tie mask {:#04x}, sign differences {signs}.",ties());
     assert_eq!(signs, 0);

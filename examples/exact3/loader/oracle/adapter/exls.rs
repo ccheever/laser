@@ -23,8 +23,11 @@ pub(crate) fn is_allowed_url(url: &str, clear: bool) -> bool {
 fn refusal(tag: u32, s: &[u8], m: &[u32]) -> String {
     let quoted = if matches!(tag, 15 | 16 | 18 | 19 | 20) {
         let start = m[2] as usize;
-        let name = std::str::from_utf8(&s[start..start + m[3] as usize]).unwrap();
-        format!("{name:?}")
+        let name = &s[start..start + m[3] as usize];
+        let mut bytes = vec![0; 6 * name.len() + 2];
+        let n = loader_debug(name, 0, &mut bytes).unwrap();
+        bytes.truncate(n as usize);
+        String::from_utf8(bytes).unwrap()
     } else {
         String::new()
     };
