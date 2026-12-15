@@ -1,3 +1,751 @@
+wg_format(tag: 0)==14
+wg_format(tag: 1)==15
+wg_format(tag: 2)==6
+wg_format(tag: 3)==7
+wg_format(tag: 4)==8
+wg_format(tag: 5)==11
+wg_format(tag: 6)==13
+wg_format(tag: 7)==12
+wg_format(tag: 8)==10
+wg_format(tag: 9)==9
+wg_format(tag: 10)==0
+wg_format(tag: 11)==1
+wg_format(tag: 12)==2
+wg_format(tag: 13)==3
+wg_format(tag: 14)==4
+wg_format(tag: 15)==5
+wg_compare(tag: 0)==6
+wg_compare(tag: 1)==4
+wg_compare(tag: 2)==1
+wg_compare(tag: 3)==5
+wg_compare(tag: 4)==2
+wg_compare(tag: 5)==7
+wg_compare(tag: 6)==3
+wg_compare(tag: 7)==0
+wg_topology(tag: 0)==2
+wg_topology(tag: 1)==0
+wg_topology(tag: 2)==1
+wg_topology(tag: 3)==3
+wg_topology(tag: 4)==4
+wg_vertex(tag: 0)==0
+wg_vertex(tag: 1)==1
+wg_vertex(tag: 2)==2
+wg_vertex(tag: 3)==3
+wg_vertex(tag: 4)==4
+wg_vertex(tag: 5)==5
+wg_step(tag: 0)==1
+wg_step(tag: 1)==0
+wg_front(tag: 0)==0
+wg_front(tag: 1)==1
+wg_index(tag: 0)==0
+wg_index(tag: 1)==1
+wg_filter(tag: 0)==1
+wg_filter(tag: 1)==0
+wg_mipmap(tag: 0)==1
+wg_mipmap(tag: 1)==0
+wg_address(tag: 0)==0
+wg_address(tag: 1)==2
+wg_address(tag: 2)==1
+wg_store(tag: 0)==1
+wg_store(tag: 1)==0
+wg_factor(tag: 0)==11
+wg_factor(tag: 1)==3
+wg_factor(tag: 2)==9
+wg_factor(tag: 3)==7
+wg_factor(tag: 4)==10
+wg_factor(tag: 5)==8
+wg_factor(tag: 6)==1
+wg_factor(tag: 7)==5
+wg_factor(tag: 8)==2
+wg_factor(tag: 9)==6
+wg_factor(tag: 10)==0
+wg_factor(tag: 11)==4
+wg_blend_op(tag: 0)==0
+wg_blend_op(tag: 1)==4
+wg_blend_op(tag: 2)==3
+wg_blend_op(tag: 3)==2
+wg_blend_op(tag: 4)==1
+wg_stencil_op(tag: 0)==5
+wg_stencil_op(tag: 1)==7
+wg_stencil_op(tag: 2)==6
+wg_stencil_op(tag: 3)==4
+wg_stencil_op(tag: 4)==2
+wg_stencil_op(tag: 5)==0
+wg_stencil_op(tag: 6)==3
+wg_stencil_op(tag: 7)==1
+wg_binding(slot: 0, visibility: 0, kind: 0)==256
+wg_binding(slot: 0, visibility: 0, kind: 1)==257
+wg_binding(slot: 0, visibility: 0, kind: 2)==259
+wg_binding(slot: 0, visibility: 0, kind: 3)==264
+wg_binding(slot: 0, visibility: 0, kind: 4)==260
+wg_binding(slot: 0, visibility: 0, kind: 5)==265
+wg_binding(slot: 0, visibility: 0, kind: 6)==261
+wg_binding(slot: 0, visibility: 0, kind: 7)==258
+wg_binding(slot: 0, visibility: 0, kind: 8)==266
+wg_binding(slot: 0, visibility: 0, kind: 9)==267
+wg_binding(slot: 0, visibility: 0, kind: 10)==268
+wg_binding(slot: 0, visibility: 0, kind: 11)==262
+wg_binding(slot: 0, visibility: 0, kind: 12)==263
+wg_binding(slot: 4294967295, visibility: 1, kind: 0)==18446744069414584832
+wg_binding(slot: 4294967295, visibility: 1, kind: 1)==18446744069414584833
+wg_binding(slot: 4294967295, visibility: 1, kind: 2)==18446744069414584835
+wg_binding(slot: 4294967295, visibility: 1, kind: 3)==18446744069414584840
+wg_binding(slot: 4294967295, visibility: 1, kind: 4)==18446744069414584836
+wg_binding(slot: 4294967295, visibility: 1, kind: 5)==18446744069414584841
+wg_binding(slot: 4294967295, visibility: 1, kind: 6)==18446744069414584837
+wg_binding(slot: 4294967295, visibility: 1, kind: 7)==18446744069414584834
+wg_binding(slot: 4294967295, visibility: 1, kind: 8)==18446744069414584842
+wg_binding(slot: 4294967295, visibility: 1, kind: 9)==18446744069414584843
+wg_binding(slot: 4294967295, visibility: 1, kind: 10)==18446744069414584844
+wg_binding(slot: 4294967295, visibility: 1, kind: 11)==18446744069414584838
+wg_binding(slot: 4294967295, visibility: 1, kind: 12)==18446744069414584839
+wg_binding(slot: 4294967295, visibility: 2, kind: 0)==18446744069414585088
+wg_binding(slot: 4294967295, visibility: 2, kind: 1)==18446744069414585089
+wg_binding(slot: 4294967295, visibility: 2, kind: 2)==18446744069414585091
+wg_binding(slot: 4294967295, visibility: 2, kind: 3)==18446744069414585096
+wg_binding(slot: 4294967295, visibility: 2, kind: 4)==18446744069414585092
+wg_binding(slot: 4294967295, visibility: 2, kind: 5)==18446744069414585097
+wg_binding(slot: 4294967295, visibility: 2, kind: 6)==18446744069414585093
+wg_binding(slot: 4294967295, visibility: 2, kind: 7)==18446744069414585090
+wg_binding(slot: 4294967295, visibility: 2, kind: 8)==18446744069414585098
+wg_binding(slot: 4294967295, visibility: 2, kind: 9)==18446744069414585099
+wg_binding(slot: 4294967295, visibility: 2, kind: 10)==18446744069414585100
+wg_binding(slot: 4294967295, visibility: 2, kind: 11)==18446744069414585094
+wg_binding(slot: 4294967295, visibility: 2, kind: 12)==18446744069414585095
+wg_binding(slot: 4294967295, visibility: 3, kind: 0)==18446744069414585344
+wg_binding(slot: 4294967295, visibility: 3, kind: 1)==18446744069414585345
+wg_binding(slot: 4294967295, visibility: 3, kind: 2)==18446744069414585347
+wg_binding(slot: 4294967295, visibility: 3, kind: 3)==18446744069414585352
+wg_binding(slot: 4294967295, visibility: 3, kind: 4)==18446744069414585348
+wg_binding(slot: 4294967295, visibility: 3, kind: 5)==18446744069414585353
+wg_binding(slot: 4294967295, visibility: 3, kind: 6)==18446744069414585349
+wg_binding(slot: 4294967295, visibility: 3, kind: 7)==18446744069414585346
+wg_binding(slot: 4294967295, visibility: 3, kind: 8)==18446744069414585354
+wg_binding(slot: 4294967295, visibility: 3, kind: 9)==18446744069414585355
+wg_binding(slot: 4294967295, visibility: 3, kind: 10)==18446744069414585356
+wg_binding(slot: 4294967295, visibility: 3, kind: 11)==18446744069414585350
+wg_binding(slot: 4294967295, visibility: 3, kind: 12)==18446744069414585351
+wg_stencil(cmp: 1, fail_op: 2, depth_fail: 1, pass_op: 4)==34014724
+wg_blend(src: 2, dst: 9, op: 1)==263689
+wg_buffer_usage(bits: 0)==0
+wg_texture_usage(bits: 0)==0
+wg_buffer_usage(bits: 1)==4
+wg_texture_usage(bits: 1)==1
+wg_buffer_usage(bits: 2)==8
+wg_texture_usage(bits: 2)==2
+wg_buffer_usage(bits: 3)==12
+wg_texture_usage(bits: 3)==3
+wg_buffer_usage(bits: 4)==16
+wg_texture_usage(bits: 4)==4
+wg_buffer_usage(bits: 5)==20
+wg_texture_usage(bits: 5)==5
+wg_buffer_usage(bits: 6)==24
+wg_texture_usage(bits: 6)==6
+wg_buffer_usage(bits: 7)==28
+wg_texture_usage(bits: 7)==7
+wg_buffer_usage(bits: 8)==32
+wg_texture_usage(bits: 8)==16
+wg_buffer_usage(bits: 9)==36
+wg_texture_usage(bits: 9)==17
+wg_buffer_usage(bits: 10)==40
+wg_texture_usage(bits: 10)==18
+wg_buffer_usage(bits: 11)==44
+wg_texture_usage(bits: 11)==19
+wg_buffer_usage(bits: 12)==48
+wg_texture_usage(bits: 12)==20
+wg_buffer_usage(bits: 13)==52
+wg_texture_usage(bits: 13)==21
+wg_buffer_usage(bits: 14)==56
+wg_texture_usage(bits: 14)==22
+wg_buffer_usage(bits: 15)==60
+wg_texture_usage(bits: 15)==23
+wg_buffer_usage(bits: 16)==64
+wg_texture_usage(bits: 16)==32
+wg_buffer_usage(bits: 17)==68
+wg_texture_usage(bits: 17)==33
+wg_buffer_usage(bits: 18)==72
+wg_texture_usage(bits: 18)==34
+wg_buffer_usage(bits: 19)==76
+wg_texture_usage(bits: 19)==35
+wg_buffer_usage(bits: 20)==80
+wg_texture_usage(bits: 20)==36
+wg_buffer_usage(bits: 21)==84
+wg_texture_usage(bits: 21)==37
+wg_buffer_usage(bits: 22)==88
+wg_texture_usage(bits: 22)==38
+wg_buffer_usage(bits: 23)==92
+wg_texture_usage(bits: 23)==39
+wg_buffer_usage(bits: 24)==96
+wg_texture_usage(bits: 24)==48
+wg_buffer_usage(bits: 25)==100
+wg_texture_usage(bits: 25)==49
+wg_buffer_usage(bits: 26)==104
+wg_texture_usage(bits: 26)==50
+wg_buffer_usage(bits: 27)==108
+wg_texture_usage(bits: 27)==51
+wg_buffer_usage(bits: 28)==112
+wg_texture_usage(bits: 28)==52
+wg_buffer_usage(bits: 29)==116
+wg_texture_usage(bits: 29)==53
+wg_buffer_usage(bits: 30)==120
+wg_texture_usage(bits: 30)==54
+wg_buffer_usage(bits: 31)==124
+wg_texture_usage(bits: 31)==55
+wg_buffer_usage(bits: 32)==128
+wg_texture_usage(bits: 32)==8
+wg_buffer_usage(bits: 33)==132
+wg_texture_usage(bits: 33)==9
+wg_buffer_usage(bits: 34)==136
+wg_texture_usage(bits: 34)==10
+wg_buffer_usage(bits: 35)==140
+wg_texture_usage(bits: 35)==11
+wg_buffer_usage(bits: 36)==144
+wg_texture_usage(bits: 36)==12
+wg_buffer_usage(bits: 37)==148
+wg_texture_usage(bits: 37)==13
+wg_buffer_usage(bits: 38)==152
+wg_texture_usage(bits: 38)==14
+wg_buffer_usage(bits: 39)==156
+wg_texture_usage(bits: 39)==15
+wg_buffer_usage(bits: 40)==160
+wg_texture_usage(bits: 40)==24
+wg_buffer_usage(bits: 41)==164
+wg_texture_usage(bits: 41)==25
+wg_buffer_usage(bits: 42)==168
+wg_texture_usage(bits: 42)==26
+wg_buffer_usage(bits: 43)==172
+wg_texture_usage(bits: 43)==27
+wg_buffer_usage(bits: 44)==176
+wg_texture_usage(bits: 44)==28
+wg_buffer_usage(bits: 45)==180
+wg_texture_usage(bits: 45)==29
+wg_buffer_usage(bits: 46)==184
+wg_texture_usage(bits: 46)==30
+wg_buffer_usage(bits: 47)==188
+wg_texture_usage(bits: 47)==31
+wg_buffer_usage(bits: 48)==192
+wg_texture_usage(bits: 48)==40
+wg_buffer_usage(bits: 49)==196
+wg_texture_usage(bits: 49)==41
+wg_buffer_usage(bits: 50)==200
+wg_texture_usage(bits: 50)==42
+wg_buffer_usage(bits: 51)==204
+wg_texture_usage(bits: 51)==43
+wg_buffer_usage(bits: 52)==208
+wg_texture_usage(bits: 52)==44
+wg_buffer_usage(bits: 53)==212
+wg_texture_usage(bits: 53)==45
+wg_buffer_usage(bits: 54)==216
+wg_texture_usage(bits: 54)==46
+wg_buffer_usage(bits: 55)==220
+wg_texture_usage(bits: 55)==47
+wg_buffer_usage(bits: 56)==224
+wg_texture_usage(bits: 56)==56
+wg_buffer_usage(bits: 57)==228
+wg_texture_usage(bits: 57)==57
+wg_buffer_usage(bits: 58)==232
+wg_texture_usage(bits: 58)==58
+wg_buffer_usage(bits: 59)==236
+wg_texture_usage(bits: 59)==59
+wg_buffer_usage(bits: 60)==240
+wg_texture_usage(bits: 60)==60
+wg_buffer_usage(bits: 61)==244
+wg_texture_usage(bits: 61)==61
+wg_buffer_usage(bits: 62)==248
+wg_texture_usage(bits: 62)==62
+wg_buffer_usage(bits: 63)==252
+wg_texture_usage(bits: 63)==63
+wg_buffer_usage(bits: 64)==256
+wg_texture_usage(bits: 64)==0
+wg_buffer_usage(bits: 65)==260
+wg_texture_usage(bits: 65)==1
+wg_buffer_usage(bits: 66)==264
+wg_texture_usage(bits: 66)==2
+wg_buffer_usage(bits: 67)==268
+wg_texture_usage(bits: 67)==3
+wg_buffer_usage(bits: 68)==272
+wg_texture_usage(bits: 68)==4
+wg_buffer_usage(bits: 69)==276
+wg_texture_usage(bits: 69)==5
+wg_buffer_usage(bits: 70)==280
+wg_texture_usage(bits: 70)==6
+wg_buffer_usage(bits: 71)==284
+wg_texture_usage(bits: 71)==7
+wg_buffer_usage(bits: 72)==288
+wg_texture_usage(bits: 72)==16
+wg_buffer_usage(bits: 73)==292
+wg_texture_usage(bits: 73)==17
+wg_buffer_usage(bits: 74)==296
+wg_texture_usage(bits: 74)==18
+wg_buffer_usage(bits: 75)==300
+wg_texture_usage(bits: 75)==19
+wg_buffer_usage(bits: 76)==304
+wg_texture_usage(bits: 76)==20
+wg_buffer_usage(bits: 77)==308
+wg_texture_usage(bits: 77)==21
+wg_buffer_usage(bits: 78)==312
+wg_texture_usage(bits: 78)==22
+wg_buffer_usage(bits: 79)==316
+wg_texture_usage(bits: 79)==23
+wg_buffer_usage(bits: 80)==320
+wg_texture_usage(bits: 80)==32
+wg_buffer_usage(bits: 81)==324
+wg_texture_usage(bits: 81)==33
+wg_buffer_usage(bits: 82)==328
+wg_texture_usage(bits: 82)==34
+wg_buffer_usage(bits: 83)==332
+wg_texture_usage(bits: 83)==35
+wg_buffer_usage(bits: 84)==336
+wg_texture_usage(bits: 84)==36
+wg_buffer_usage(bits: 85)==340
+wg_texture_usage(bits: 85)==37
+wg_buffer_usage(bits: 86)==344
+wg_texture_usage(bits: 86)==38
+wg_buffer_usage(bits: 87)==348
+wg_texture_usage(bits: 87)==39
+wg_buffer_usage(bits: 88)==352
+wg_texture_usage(bits: 88)==48
+wg_buffer_usage(bits: 89)==356
+wg_texture_usage(bits: 89)==49
+wg_buffer_usage(bits: 90)==360
+wg_texture_usage(bits: 90)==50
+wg_buffer_usage(bits: 91)==364
+wg_texture_usage(bits: 91)==51
+wg_buffer_usage(bits: 92)==368
+wg_texture_usage(bits: 92)==52
+wg_buffer_usage(bits: 93)==372
+wg_texture_usage(bits: 93)==53
+wg_buffer_usage(bits: 94)==376
+wg_texture_usage(bits: 94)==54
+wg_buffer_usage(bits: 95)==380
+wg_texture_usage(bits: 95)==55
+wg_buffer_usage(bits: 96)==384
+wg_texture_usage(bits: 96)==8
+wg_buffer_usage(bits: 97)==388
+wg_texture_usage(bits: 97)==9
+wg_buffer_usage(bits: 98)==392
+wg_texture_usage(bits: 98)==10
+wg_buffer_usage(bits: 99)==396
+wg_texture_usage(bits: 99)==11
+wg_buffer_usage(bits: 100)==400
+wg_texture_usage(bits: 100)==12
+wg_buffer_usage(bits: 101)==404
+wg_texture_usage(bits: 101)==13
+wg_buffer_usage(bits: 102)==408
+wg_texture_usage(bits: 102)==14
+wg_buffer_usage(bits: 103)==412
+wg_texture_usage(bits: 103)==15
+wg_buffer_usage(bits: 104)==416
+wg_texture_usage(bits: 104)==24
+wg_buffer_usage(bits: 105)==420
+wg_texture_usage(bits: 105)==25
+wg_buffer_usage(bits: 106)==424
+wg_texture_usage(bits: 106)==26
+wg_buffer_usage(bits: 107)==428
+wg_texture_usage(bits: 107)==27
+wg_buffer_usage(bits: 108)==432
+wg_texture_usage(bits: 108)==28
+wg_buffer_usage(bits: 109)==436
+wg_texture_usage(bits: 109)==29
+wg_buffer_usage(bits: 110)==440
+wg_texture_usage(bits: 110)==30
+wg_buffer_usage(bits: 111)==444
+wg_texture_usage(bits: 111)==31
+wg_buffer_usage(bits: 112)==448
+wg_texture_usage(bits: 112)==40
+wg_buffer_usage(bits: 113)==452
+wg_texture_usage(bits: 113)==41
+wg_buffer_usage(bits: 114)==456
+wg_texture_usage(bits: 114)==42
+wg_buffer_usage(bits: 115)==460
+wg_texture_usage(bits: 115)==43
+wg_buffer_usage(bits: 116)==464
+wg_texture_usage(bits: 116)==44
+wg_buffer_usage(bits: 117)==468
+wg_texture_usage(bits: 117)==45
+wg_buffer_usage(bits: 118)==472
+wg_texture_usage(bits: 118)==46
+wg_buffer_usage(bits: 119)==476
+wg_texture_usage(bits: 119)==47
+wg_buffer_usage(bits: 120)==480
+wg_texture_usage(bits: 120)==56
+wg_buffer_usage(bits: 121)==484
+wg_texture_usage(bits: 121)==57
+wg_buffer_usage(bits: 122)==488
+wg_texture_usage(bits: 122)==58
+wg_buffer_usage(bits: 123)==492
+wg_texture_usage(bits: 123)==59
+wg_buffer_usage(bits: 124)==496
+wg_texture_usage(bits: 124)==60
+wg_buffer_usage(bits: 125)==500
+wg_texture_usage(bits: 125)==61
+wg_buffer_usage(bits: 126)==504
+wg_texture_usage(bits: 126)==62
+wg_buffer_usage(bits: 127)==508
+wg_texture_usage(bits: 127)==63
+wg_buffer_usage(bits: 4294967295)==508
+wg_texture_usage(bits: 4294967295)==63
+wg_buffer_usage(bits: 128)==0
+wg_texture_usage(bits: 128)==0
+wg_buffer_usage(bits: 256)==0
+wg_texture_usage(bits: 256)==0
+wg_buffer_usage(bits: 576758174)==120
+wg_texture_usage(bits: 576758174)==54
+wg_buffer_usage(bits: 1143610469)==404
+wg_texture_usage(bits: 1143610469)==13
+wg_buffer_usage(bits: 1069523584)==0
+wg_texture_usage(bits: 1069523584)==0
+wg_buffer_usage(bits: 2993239007)==380
+wg_texture_usage(bits: 2993239007)==55
+wg_buffer_usage(bits: 1194880946)==200
+wg_texture_usage(bits: 1194880946)==42
+wg_buffer_usage(bits: 1060080489)==420
+wg_texture_usage(bits: 1060080489)==25
+wg_buffer_usage(bits: 10870196)==208
+wg_texture_usage(bits: 10870196)==44
+wg_buffer_usage(bits: 29683075)==12
+wg_texture_usage(bits: 29683075)==3
+wg_buffer_usage(bits: 4225512710)==24
+wg_texture_usage(bits: 4225512710)==6
+wg_buffer_usage(bits: 4048816301)==180
+wg_texture_usage(bits: 4048816301)==29
+wg_buffer_usage(bits: 3524088360)==160
+wg_texture_usage(bits: 3524088360)==24
+wg_buffer_usage(bits: 1002442599)==412
+wg_texture_usage(bits: 1002442599)==15
+wg_buffer_usage(bits: 1281475994)==104
+wg_texture_usage(bits: 1281475994)==50
+wg_buffer_usage(bits: 1579898929)==196
+wg_texture_usage(bits: 1579898929)==41
+wg_buffer_usage(bits: 3868128220)==368
+wg_texture_usage(bits: 3868128220)==52
+wg_buffer_usage(bits: 3075931531)==44
+wg_texture_usage(bits: 3075931531)==19
+wg_buffer_usage(bits: 4151457134)==440
+wg_texture_usage(bits: 4151457134)==30
+wg_buffer_usage(bits: 2252570101)==468
+wg_texture_usage(bits: 2252570101)==45
+wg_buffer_usage(bits: 1056503504)==320
+wg_texture_usage(bits: 1056503504)==32
+wg_buffer_usage(bits: 3149552623)==444
+wg_texture_usage(bits: 3149552623)==31
+wg_buffer_usage(bits: 4292728962)==8
+wg_texture_usage(bits: 4292728962)==2
+wg_buffer_usage(bits: 3282615801)==484
+wg_texture_usage(bits: 3282615801)==57
+wg_buffer_usage(bits: 4110601988)==16
+wg_texture_usage(bits: 4110601988)==4
+wg_buffer_usage(bits: 57872019)==76
+wg_texture_usage(bits: 57872019)==35
+wg_buffer_usage(bits: 2909815510)==344
+wg_texture_usage(bits: 2909815510)==38
+wg_samples(ordinal: 0)==1
+wg_samples(ordinal: 1)==2
+wg_samples(ordinal: 2)==4
+wg_features(requested: 1, available: 0, seed: false)==17179869184
+wg_features(requested: 1, available: 0, seed: true)==0
+wg_features(requested: 1, available: 1, seed: false)==1
+wg_features(requested: 1, available: 1, seed: true)==0
+wg_features(requested: 1, available: 5, seed: false)==1
+wg_features(requested: 1, available: 5, seed: true)==0
+wg_features(requested: 1, available: 21, seed: false)==1
+wg_features(requested: 1, available: 21, seed: true)==0
+wg_features(requested: 1, available: 53, seed: false)==1
+wg_features(requested: 1, available: 53, seed: true)==0
+wg_features(requested: 1, available: 117, seed: false)==1
+wg_features(requested: 1, available: 117, seed: true)==0
+wg_features(requested: 1, available: 245, seed: false)==1
+wg_features(requested: 1, available: 245, seed: true)==0
+wg_features(requested: 1, available: 501, seed: false)==1
+wg_features(requested: 1, available: 501, seed: true)==0
+wg_features(requested: 2, available: 0, seed: false)==4294967296
+wg_features(requested: 2, available: 0, seed: true)==0
+wg_features(requested: 2, available: 1, seed: false)==4294967296
+wg_features(requested: 2, available: 1, seed: true)==0
+wg_features(requested: 2, available: 5, seed: false)==4294967296
+wg_features(requested: 2, available: 5, seed: true)==0
+wg_features(requested: 2, available: 21, seed: false)==4294967296
+wg_features(requested: 2, available: 21, seed: true)==0
+wg_features(requested: 2, available: 53, seed: false)==4294967296
+wg_features(requested: 2, available: 53, seed: true)==0
+wg_features(requested: 2, available: 117, seed: false)==4294967296
+wg_features(requested: 2, available: 117, seed: true)==0
+wg_features(requested: 2, available: 245, seed: false)==4294967296
+wg_features(requested: 2, available: 245, seed: true)==0
+wg_features(requested: 2, available: 501, seed: false)==4294967296
+wg_features(requested: 2, available: 501, seed: true)==0
+wg_features(requested: 4, available: 0, seed: false)==21474836480
+wg_features(requested: 4, available: 0, seed: true)==0
+wg_features(requested: 4, available: 1, seed: false)==21474836480
+wg_features(requested: 4, available: 1, seed: true)==0
+wg_features(requested: 4, available: 5, seed: false)==4
+wg_features(requested: 4, available: 5, seed: true)==0
+wg_features(requested: 4, available: 21, seed: false)==4
+wg_features(requested: 4, available: 21, seed: true)==0
+wg_features(requested: 4, available: 53, seed: false)==4
+wg_features(requested: 4, available: 53, seed: true)==0
+wg_features(requested: 4, available: 117, seed: false)==4
+wg_features(requested: 4, available: 117, seed: true)==0
+wg_features(requested: 4, available: 245, seed: false)==4
+wg_features(requested: 4, available: 245, seed: true)==0
+wg_features(requested: 4, available: 501, seed: false)==4
+wg_features(requested: 4, available: 501, seed: true)==0
+wg_features(requested: 8, available: 0, seed: false)==0
+wg_features(requested: 8, available: 0, seed: true)==0
+wg_features(requested: 8, available: 1, seed: false)==0
+wg_features(requested: 8, available: 1, seed: true)==0
+wg_features(requested: 8, available: 5, seed: false)==0
+wg_features(requested: 8, available: 5, seed: true)==0
+wg_features(requested: 8, available: 21, seed: false)==0
+wg_features(requested: 8, available: 21, seed: true)==0
+wg_features(requested: 8, available: 53, seed: false)==0
+wg_features(requested: 8, available: 53, seed: true)==0
+wg_features(requested: 8, available: 117, seed: false)==0
+wg_features(requested: 8, available: 117, seed: true)==0
+wg_features(requested: 8, available: 245, seed: false)==0
+wg_features(requested: 8, available: 245, seed: true)==0
+wg_features(requested: 8, available: 501, seed: false)==0
+wg_features(requested: 8, available: 501, seed: true)==0
+wg_features(requested: 16, available: 0, seed: false)==25769803776
+wg_features(requested: 16, available: 0, seed: true)==0
+wg_features(requested: 16, available: 1, seed: false)==25769803776
+wg_features(requested: 16, available: 1, seed: true)==0
+wg_features(requested: 16, available: 5, seed: false)==25769803776
+wg_features(requested: 16, available: 5, seed: true)==0
+wg_features(requested: 16, available: 21, seed: false)==16
+wg_features(requested: 16, available: 21, seed: true)==0
+wg_features(requested: 16, available: 53, seed: false)==16
+wg_features(requested: 16, available: 53, seed: true)==0
+wg_features(requested: 16, available: 117, seed: false)==16
+wg_features(requested: 16, available: 117, seed: true)==0
+wg_features(requested: 16, available: 245, seed: false)==16
+wg_features(requested: 16, available: 245, seed: true)==0
+wg_features(requested: 16, available: 501, seed: false)==16
+wg_features(requested: 16, available: 501, seed: true)==0
+wg_features(requested: 32, available: 0, seed: false)==30064771072
+wg_features(requested: 32, available: 0, seed: true)==0
+wg_features(requested: 32, available: 1, seed: false)==30064771072
+wg_features(requested: 32, available: 1, seed: true)==0
+wg_features(requested: 32, available: 5, seed: false)==30064771072
+wg_features(requested: 32, available: 5, seed: true)==0
+wg_features(requested: 32, available: 21, seed: false)==30064771072
+wg_features(requested: 32, available: 21, seed: true)==0
+wg_features(requested: 32, available: 53, seed: false)==32
+wg_features(requested: 32, available: 53, seed: true)==0
+wg_features(requested: 32, available: 117, seed: false)==32
+wg_features(requested: 32, available: 117, seed: true)==0
+wg_features(requested: 32, available: 245, seed: false)==32
+wg_features(requested: 32, available: 245, seed: true)==0
+wg_features(requested: 32, available: 501, seed: false)==32
+wg_features(requested: 32, available: 501, seed: true)==0
+wg_features(requested: 64, available: 0, seed: false)==34359738368
+wg_features(requested: 64, available: 0, seed: true)==0
+wg_features(requested: 64, available: 1, seed: false)==34359738368
+wg_features(requested: 64, available: 1, seed: true)==0
+wg_features(requested: 64, available: 5, seed: false)==34359738368
+wg_features(requested: 64, available: 5, seed: true)==0
+wg_features(requested: 64, available: 21, seed: false)==34359738368
+wg_features(requested: 64, available: 21, seed: true)==0
+wg_features(requested: 64, available: 53, seed: false)==34359738368
+wg_features(requested: 64, available: 53, seed: true)==0
+wg_features(requested: 64, available: 117, seed: false)==64
+wg_features(requested: 64, available: 117, seed: true)==0
+wg_features(requested: 64, available: 245, seed: false)==64
+wg_features(requested: 64, available: 245, seed: true)==0
+wg_features(requested: 64, available: 501, seed: false)==64
+wg_features(requested: 64, available: 501, seed: true)==0
+wg_features(requested: 128, available: 0, seed: false)==38654705664
+wg_features(requested: 128, available: 0, seed: true)==0
+wg_features(requested: 128, available: 1, seed: false)==38654705664
+wg_features(requested: 128, available: 1, seed: true)==0
+wg_features(requested: 128, available: 5, seed: false)==38654705664
+wg_features(requested: 128, available: 5, seed: true)==0
+wg_features(requested: 128, available: 21, seed: false)==38654705664
+wg_features(requested: 128, available: 21, seed: true)==0
+wg_features(requested: 128, available: 53, seed: false)==38654705664
+wg_features(requested: 128, available: 53, seed: true)==0
+wg_features(requested: 128, available: 117, seed: false)==38654705664
+wg_features(requested: 128, available: 117, seed: true)==0
+wg_features(requested: 128, available: 245, seed: false)==128
+wg_features(requested: 128, available: 245, seed: true)==0
+wg_features(requested: 128, available: 501, seed: false)==128
+wg_features(requested: 128, available: 501, seed: true)==0
+wg_features(requested: 256, available: 0, seed: false)==42949672960
+wg_features(requested: 256, available: 0, seed: true)==0
+wg_features(requested: 256, available: 1, seed: false)==42949672960
+wg_features(requested: 256, available: 1, seed: true)==0
+wg_features(requested: 256, available: 5, seed: false)==42949672960
+wg_features(requested: 256, available: 5, seed: true)==0
+wg_features(requested: 256, available: 21, seed: false)==42949672960
+wg_features(requested: 256, available: 21, seed: true)==0
+wg_features(requested: 256, available: 53, seed: false)==42949672960
+wg_features(requested: 256, available: 53, seed: true)==0
+wg_features(requested: 256, available: 117, seed: false)==42949672960
+wg_features(requested: 256, available: 117, seed: true)==0
+wg_features(requested: 256, available: 245, seed: false)==42949672960
+wg_features(requested: 256, available: 245, seed: true)==0
+wg_features(requested: 256, available: 501, seed: false)==256
+wg_features(requested: 256, available: 501, seed: true)==0
+wg_features(requested: 512, available: 0, seed: false)==8589934592
+wg_features(requested: 512, available: 0, seed: true)==0
+wg_features(requested: 512, available: 1, seed: false)==8589934592
+wg_features(requested: 512, available: 1, seed: true)==0
+wg_features(requested: 512, available: 5, seed: false)==8589934592
+wg_features(requested: 512, available: 5, seed: true)==0
+wg_features(requested: 512, available: 21, seed: false)==8589934592
+wg_features(requested: 512, available: 21, seed: true)==0
+wg_features(requested: 512, available: 53, seed: false)==8589934592
+wg_features(requested: 512, available: 53, seed: true)==0
+wg_features(requested: 512, available: 117, seed: false)==8589934592
+wg_features(requested: 512, available: 117, seed: true)==0
+wg_features(requested: 512, available: 245, seed: false)==8589934592
+wg_features(requested: 512, available: 245, seed: true)==0
+wg_features(requested: 512, available: 501, seed: false)==8589934592
+wg_features(requested: 512, available: 501, seed: true)==0
+wg_features(requested: 1024, available: 0, seed: false)==0
+wg_features(requested: 1024, available: 0, seed: true)==0
+wg_features(requested: 1024, available: 1, seed: false)==0
+wg_features(requested: 1024, available: 1, seed: true)==0
+wg_features(requested: 1024, available: 5, seed: false)==0
+wg_features(requested: 1024, available: 5, seed: true)==0
+wg_features(requested: 1024, available: 21, seed: false)==0
+wg_features(requested: 1024, available: 21, seed: true)==0
+wg_features(requested: 1024, available: 53, seed: false)==0
+wg_features(requested: 1024, available: 53, seed: true)==0
+wg_features(requested: 1024, available: 117, seed: false)==0
+wg_features(requested: 1024, available: 117, seed: true)==0
+wg_features(requested: 1024, available: 245, seed: false)==0
+wg_features(requested: 1024, available: 245, seed: true)==0
+wg_features(requested: 1024, available: 501, seed: false)==0
+wg_features(requested: 1024, available: 501, seed: true)==0
+wg_features(requested: 2048, available: 0, seed: false)==12884901888
+wg_features(requested: 2048, available: 0, seed: true)==0
+wg_features(requested: 2048, available: 1, seed: false)==12884901888
+wg_features(requested: 2048, available: 1, seed: true)==0
+wg_features(requested: 2048, available: 5, seed: false)==12884901888
+wg_features(requested: 2048, available: 5, seed: true)==0
+wg_features(requested: 2048, available: 21, seed: false)==12884901888
+wg_features(requested: 2048, available: 21, seed: true)==0
+wg_features(requested: 2048, available: 53, seed: false)==12884901888
+wg_features(requested: 2048, available: 53, seed: true)==0
+wg_features(requested: 2048, available: 117, seed: false)==12884901888
+wg_features(requested: 2048, available: 117, seed: true)==0
+wg_features(requested: 2048, available: 245, seed: false)==12884901888
+wg_features(requested: 2048, available: 245, seed: true)==0
+wg_features(requested: 2048, available: 501, seed: false)==12884901888
+wg_features(requested: 2048, available: 501, seed: true)==0
+wg_features(requested: 0, available: 0, seed: false)==0
+wg_features(requested: 0, available: 0, seed: true)==0
+wg_features(requested: 0, available: 1, seed: false)==0
+wg_features(requested: 0, available: 1, seed: true)==0
+wg_features(requested: 0, available: 5, seed: false)==0
+wg_features(requested: 0, available: 5, seed: true)==0
+wg_features(requested: 0, available: 21, seed: false)==0
+wg_features(requested: 0, available: 21, seed: true)==0
+wg_features(requested: 0, available: 53, seed: false)==0
+wg_features(requested: 0, available: 53, seed: true)==0
+wg_features(requested: 0, available: 117, seed: false)==0
+wg_features(requested: 0, available: 117, seed: true)==0
+wg_features(requested: 0, available: 245, seed: false)==0
+wg_features(requested: 0, available: 245, seed: true)==0
+wg_features(requested: 0, available: 501, seed: false)==0
+wg_features(requested: 0, available: 501, seed: true)==0
+wg_features(requested: 501, available: 0, seed: false)==17179869184
+wg_features(requested: 501, available: 0, seed: true)==0
+wg_features(requested: 501, available: 1, seed: false)==21474836480
+wg_features(requested: 501, available: 1, seed: true)==0
+wg_features(requested: 501, available: 5, seed: false)==25769803776
+wg_features(requested: 501, available: 5, seed: true)==0
+wg_features(requested: 501, available: 21, seed: false)==30064771072
+wg_features(requested: 501, available: 21, seed: true)==0
+wg_features(requested: 501, available: 53, seed: false)==34359738368
+wg_features(requested: 501, available: 53, seed: true)==0
+wg_features(requested: 501, available: 117, seed: false)==38654705664
+wg_features(requested: 501, available: 117, seed: true)==0
+wg_features(requested: 501, available: 245, seed: false)==42949672960
+wg_features(requested: 501, available: 245, seed: true)==0
+wg_features(requested: 501, available: 501, seed: false)==501
+wg_features(requested: 501, available: 501, seed: true)==0
+wg_features(requested: 1032, available: 0, seed: false)==0
+wg_features(requested: 1032, available: 0, seed: true)==0
+wg_features(requested: 1032, available: 1, seed: false)==0
+wg_features(requested: 1032, available: 1, seed: true)==0
+wg_features(requested: 1032, available: 5, seed: false)==0
+wg_features(requested: 1032, available: 5, seed: true)==0
+wg_features(requested: 1032, available: 21, seed: false)==0
+wg_features(requested: 1032, available: 21, seed: true)==0
+wg_features(requested: 1032, available: 53, seed: false)==0
+wg_features(requested: 1032, available: 53, seed: true)==0
+wg_features(requested: 1032, available: 117, seed: false)==0
+wg_features(requested: 1032, available: 117, seed: true)==0
+wg_features(requested: 1032, available: 245, seed: false)==0
+wg_features(requested: 1032, available: 245, seed: true)==0
+wg_features(requested: 1032, available: 501, seed: false)==0
+wg_features(requested: 1032, available: 501, seed: true)==0
+wg_features(requested: 65536, available: 0, seed: false)==12884901888
+wg_features(requested: 65536, available: 0, seed: true)==0
+wg_features(requested: 65536, available: 1, seed: false)==12884901888
+wg_features(requested: 65536, available: 1, seed: true)==0
+wg_features(requested: 65536, available: 5, seed: false)==12884901888
+wg_features(requested: 65536, available: 5, seed: true)==0
+wg_features(requested: 65536, available: 21, seed: false)==12884901888
+wg_features(requested: 65536, available: 21, seed: true)==0
+wg_features(requested: 65536, available: 53, seed: false)==12884901888
+wg_features(requested: 65536, available: 53, seed: true)==0
+wg_features(requested: 65536, available: 117, seed: false)==12884901888
+wg_features(requested: 65536, available: 117, seed: true)==0
+wg_features(requested: 65536, available: 245, seed: false)==12884901888
+wg_features(requested: 65536, available: 245, seed: true)==0
+wg_features(requested: 65536, available: 501, seed: false)==12884901888
+wg_features(requested: 65536, available: 501, seed: true)==0
+wg_features(requested: 514, available: 0, seed: false)==4294967296
+wg_features(requested: 514, available: 0, seed: true)==0
+wg_features(requested: 514, available: 1, seed: false)==4294967296
+wg_features(requested: 514, available: 1, seed: true)==0
+wg_features(requested: 514, available: 5, seed: false)==4294967296
+wg_features(requested: 514, available: 5, seed: true)==0
+wg_features(requested: 514, available: 21, seed: false)==4294967296
+wg_features(requested: 514, available: 21, seed: true)==0
+wg_features(requested: 514, available: 53, seed: false)==4294967296
+wg_features(requested: 514, available: 53, seed: true)==0
+wg_features(requested: 514, available: 117, seed: false)==4294967296
+wg_features(requested: 514, available: 117, seed: true)==0
+wg_features(requested: 514, available: 245, seed: false)==4294967296
+wg_features(requested: 514, available: 245, seed: true)==0
+wg_features(requested: 514, available: 501, seed: false)==4294967296
+wg_features(requested: 514, available: 501, seed: true)==0
+wg_features(requested: 2560, available: 0, seed: false)==8589934592
+wg_features(requested: 2560, available: 0, seed: true)==0
+wg_features(requested: 2560, available: 1, seed: false)==8589934592
+wg_features(requested: 2560, available: 1, seed: true)==0
+wg_features(requested: 2560, available: 5, seed: false)==8589934592
+wg_features(requested: 2560, available: 5, seed: true)==0
+wg_features(requested: 2560, available: 21, seed: false)==8589934592
+wg_features(requested: 2560, available: 21, seed: true)==0
+wg_features(requested: 2560, available: 53, seed: false)==8589934592
+wg_features(requested: 2560, available: 53, seed: true)==0
+wg_features(requested: 2560, available: 117, seed: false)==8589934592
+wg_features(requested: 2560, available: 117, seed: true)==0
+wg_features(requested: 2560, available: 245, seed: false)==8589934592
+wg_features(requested: 2560, available: 245, seed: true)==0
+wg_features(requested: 2560, available: 501, seed: false)==8589934592
+wg_features(requested: 2560, available: 501, seed: true)==0
+wg_features(requested: 4294967295, available: 0, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 0, seed: true)==0
+wg_features(requested: 4294967295, available: 1, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 1, seed: true)==0
+wg_features(requested: 4294967295, available: 5, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 5, seed: true)==0
+wg_features(requested: 4294967295, available: 21, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 21, seed: true)==0
+wg_features(requested: 4294967295, available: 53, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 53, seed: true)==0
+wg_features(requested: 4294967295, available: 117, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 117, seed: true)==0
+wg_features(requested: 4294967295, available: 245, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 245, seed: true)==0
+wg_features(requested: 4294967295, available: 501, seed: false)==4294967296
+wg_features(requested: 4294967295, available: 501, seed: true)==0
 wg_canvas(got: 0)==0
 wg_canvas(got: 1)==0
 wg_canvas(got: 2)==1

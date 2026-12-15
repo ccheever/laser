@@ -1,0 +1,129 @@
+// Inputs are device enum ordinals. Outputs index the host variant arrays
+// in lexical order, independent of wgpu discriminants.
+// Rgba8Unorm, Rgba8UnormSrgb, Bgra8Unorm, Bgra8UnormSrgb, Depth32Float, R8Unorm, Rgba16Float, Rg16Float, R32Uint, R32Float, Astc4x4Unorm, Astc4x4UnormSrgb, Astc8x8Unorm, Astc8x8UnormSrgb, Bc7RgbaUnorm, Bc7RgbaUnormSrgb
+@export_abi
+pub fn wg_format(tag: u32) -> u32:
+	let tags=b"\x0e\x0f\x06\x07\x08\x0b\x0d\x0c\x0a\x09\x00\x01\x02\x03\x04\x05"
+	return as_u32(tags[tag])
+
+// Never, Less, Equal, LessEqual, Greater, NotEqual, GreaterEqual, Always
+@export_abi
+pub fn wg_compare(tag: u32) -> u32:
+	let tags=b"\x06\x04\x01\x05\x02\x07\x03\x00"
+	return as_u32(tags[tag])
+
+// PointList, LineList, LineStrip, TriangleList, TriangleStrip
+@export_abi
+pub fn wg_topology(tag: u32) -> u32:
+	let tags=b"\x02\x00\x01\x03\x04"
+	return as_u32(tags[tag])
+
+// Float32, Float32x2, Float32x3, Float32x4, Uint32, Unorm8x4
+@export_abi
+pub fn wg_vertex(tag: u32) -> u32:
+	let tags=b"\x00\x01\x02\x03\x04\x05"
+	return as_u32(tags[tag])
+
+// Vertex, Instance
+@export_abi
+pub fn wg_step(tag: u32) -> u32:
+	let tags=b"\x01\x00"
+	return as_u32(tags[tag])
+
+// Ccw, Cw
+@export_abi
+pub fn wg_front(tag: u32) -> u32:
+	let tags=b"\x00\x01"
+	return as_u32(tags[tag])
+
+// Uint16, Uint32
+@export_abi
+pub fn wg_index(tag: u32) -> u32:
+	let tags=b"\x00\x01"
+	return as_u32(tags[tag])
+
+// Nearest, Linear
+@export_abi
+pub fn wg_filter(tag: u32) -> u32:
+	let tags=b"\x01\x00"
+	return as_u32(tags[tag])
+
+// Nearest, Linear
+@export_abi
+pub fn wg_mipmap(tag: u32) -> u32:
+	let tags=b"\x01\x00"
+	return as_u32(tags[tag])
+
+// ClampToEdge, Repeat, MirrorRepeat
+@export_abi
+pub fn wg_address(tag: u32) -> u32:
+	let tags=b"\x00\x02\x01"
+	return as_u32(tags[tag])
+
+// Store, Discard
+@export_abi
+pub fn wg_store(tag: u32) -> u32:
+	let tags=b"\x01\x00"
+	return as_u32(tags[tag])
+
+// Zero, One, Src, OneMinusSrc, SrcAlpha, OneMinusSrcAlpha, Dst, OneMinusDst, DstAlpha, OneMinusDstAlpha, Constant, OneMinusConstant
+@export_abi
+pub fn wg_factor(tag: u32) -> u32:
+	let tags=b"\x0b\x03\x09\x07\x0a\x08\x01\x05\x02\x06\x00\x04"
+	return as_u32(tags[tag])
+
+// Add, Subtract, ReverseSubtract, Min, Max
+@export_abi
+pub fn wg_blend_op(tag: u32) -> u32:
+	let tags=b"\x00\x04\x03\x02\x01"
+	return as_u32(tags[tag])
+
+// Keep, Zero, Replace, Invert, IncrementClamp, DecrementClamp, IncrementWrap, DecrementWrap
+@export_abi
+pub fn wg_stencil_op(tag: u32) -> u32:
+	let tags=b"\x05\x07\x06\x04\x02\x00\x03\x01"
+	return as_u32(tags[tag])
+
+// Host descriptor fields are packed low byte first.
+@export_abi
+pub fn wg_stencil(cmp, fail_op, depth_fail, pass_op: u32) -> u32:
+	return wg_compare(cmp)|(wg_stencil_op(fail_op)<<8)|(wg_stencil_op(depth_fail)<<16)|(wg_stencil_op(pass_op)<<24)
+
+@export_abi
+pub fn wg_blend(src, dst, op: u32) -> u32:
+	return wg_factor(src)|(wg_factor(dst)<<8)|(wg_blend_op(op)<<16)
+
+@export_abi
+pub fn wg_buffer_usage(bits: u32) -> u32:
+	return (bits&127)<<2
+
+@export_abi
+pub fn wg_texture_usage(bits: u32) -> u32:
+	return (bits&7)|((bits&8)<<1)|((bits&16)<<1)|((bits&32)>>2)
+
+// Binding request low byte selects the concrete host type. Next byte
+// carries stage flags. Upper 32 bits preserve the caller's binding slot.
+@export_abi
+pub fn wg_binding(slot, visibility, kind: u32) -> u64:
+	let kinds=b"\x00\x01\x03\x08\x04\x09\x05\x02\x0a\x0b\x0c\x06\x07"
+	return (as_u64(slot)<<32)|(as_u64(visibility+1)<<8)|as_u64(kinds[kind])
+
+@export_abi
+pub fn wg_samples(ordinal: u32) -> u32:
+	return 1<<ordinal
+
+// Return a requested feature mask or the first refusal in the upper word.
+// Feature bits are named by capability in the host's feature dictionary.
+@export_abi
+pub fn wg_features(requested, available: u32, seed: bool) -> u64:
+	if seed: return 0
+	if (requested&2)!=0: return 4294967296
+	if (requested&512)!=0: return 8589934592
+	if (requested&4294965760)!=0: return 12884901888
+	let required=requested&501
+	let missing=required&(~available)
+	let order=b"\x01\x04\x10\x20\x40\x80"
+	for i in 0..<6:
+		if (missing&as_u32(order[i]))!=0: return as_u64(i+4)<<32
+	if (missing&256)!=0: return 42949672960
+	return as_u64(required)

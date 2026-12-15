@@ -12,3 +12,20 @@ and diagnostic string. No browser execution has been measured.
 The named baseline will compare optimized conversion of buffer usage masks
 on the same sequence with a checksum and alternating sample order. Record
 elapsed nanoseconds and allocation requirements separately from GPU timings.
+
+## Descriptor conversion
+
+The scalar calls map device variant ordinals to named wgpu variants in
+lexical order. The adapter marshals those tags, shader stages, feature
+sets and concrete descriptor records. The Rust harness compares the
+actual converted values and matches entire errors. Buffer and texture
+flags had different Rust storage types in wgpu 31. The oracle uses the
+WebGPU word of the buffer flags. All 756 vectors passed, including the
+eight acquisition answers.
+
+[Raw pairs](oracle/bench.csv) cover one million buffer masks per sample
+through the generated static library and the optimized Rust converter.
+Both kernels are allocation free with a single 32-bit mask as input and
+output. The first run's median was 0.929 ms in Rust and 1.630 ms in K.
+The Rust compiler can inline across the loop. K pays the C ABI call on
+every iteration. These numbers cannot predict frame time.

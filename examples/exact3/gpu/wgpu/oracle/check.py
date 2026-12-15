@@ -1,3 +1,4 @@
+from link import link
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -37,7 +38,16 @@ impl=assemble()
 vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode=='replay':
-    run(laser,'test',replay(impl,vectors.read_text().splitlines()))
+    lines=vectors.read_text().splitlines()
+    if 'WG_FILE' in env:
+        impl=Path(env['WG_FILE']).read_text()
+        names=set(re.findall(r'pub fn (wg_\w+)',impl))
+        lines=[v for v in lines if v.split('(')[0] in names]
+        assert lines
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
+        scratch=Path(tmp)
+        run(laser,'test',replay(impl,lines))
     sys.exit()
 source.write_text(impl)
 build=run(laser,'build',source,'--release','--lean','--emit-abi',scratch/'abi','--static-lib',scratch/'libwg.a')
@@ -47,8 +57,19 @@ tree=Path(env['RUST_TREE'])
 if gpu.exists(): shutil.rmtree(gpu)
 shutil.copytree(tree/'gpu',gpu,ignore=shutil.ignore_patterns('target','.git'))
 src=gpu/'wgpu/src'
-shutil.copy('oracle/harvest.rs',src)
-with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest;\n')
+if mode=='bench':
+    link(src,scratch)
+    shutil.copy('oracle/bench.rs',src)
+    with (src/'lib.rs').open('a') as f: f.write('#[cfg(test)] mod bench;\n')
+    result=run('cargo','test','--locked','--offline','--release','-p','exact-gpu-wgpu','--lib','bench::usage_baseline','--','--nocapture',cwd=gpu)
+    pairs=re.findall(r'PAIR (.+)',result)
+    assert len(pairs)==11
+    csv='round,rust_ns,k_ns,checksum\n'+'\n'.join(pairs)+'\n'
+    print(csv)
+    Path('oracle/bench.csv').write_text(csv)
+    sys.exit()
+for name in ['harvest','dictionary','conversions']: shutil.copy(f'oracle/{name}.rs',src)
+with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod harvest; #[cfg(test)] mod conversions;\n')
 cargo=['cargo','test','--offline','--locked','-p','exact-gpu-wgpu']
 raw=run(*cargo,'--lib','harvest::vectors','--','--nocapture',cwd=gpu)
 lines=re.findall(r'VECTOR (.+)',raw)
