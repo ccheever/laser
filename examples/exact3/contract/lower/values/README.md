@@ -72,7 +72,8 @@ run leaves the checkout intact, including the committed vectors.
   directory as answers.tsv and answers.tsv.bindings.
 * `./check.sh audit` runs the wider native mutation sample against
   the same K and committed vectors. See audit/ under the scratch
-  directory for per-file logs and TSVs. The default check separately
+  directory for per-file logs and TSVs. The [recorded audit](mutation-audit.json)
+  gives counts for every source. The default check separately
   exercises three faults per module using three-arm parity and seed 41.
 * `./check.sh bench` runs the target-name baseline.
 
