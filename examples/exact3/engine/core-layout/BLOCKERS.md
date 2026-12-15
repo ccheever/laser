@@ -146,3 +146,9 @@ Nested layout records and floating fields still need a fixed source join.
 * The first adapter and rustdoc links failed with E0463. Downstream
   compiles and rustdoc now receive the generated rlib search path.
   A generated Cargo link manifest would simplify this step.
+* The combined small and windowed copy replay passed native execution
+  but failed the Wasm Lean cutpoint check. Separating the byte and
+  histogram trace from the wide replay gave both loops a provable
+  boundary. The interior test similarly needed a small helper for the
+  native edge cases. A diagnostic naming the failing invariant would
+  help distinguish a loan bound from an oversized proof.

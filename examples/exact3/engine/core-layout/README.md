@@ -161,7 +161,9 @@ Grid templates use five input words and seven output words per track.
 The header stores the fixed count, first repeat position and repeat mode.
 cl_resolve_tracks returns 1 for a malformed recipe and 2 for insufficient
 capacity. It publishes only on success. The text copy cursor has six
-words and the undo cursor has three. They belong to one open operation.
+u64 words and the undo cursor has three. Copies up to 4,096 bytes
+use the compact path. Larger copies lend K the next block with one
+lookahead byte, retaining absolute offsets and histogram counts in u64. They belong to one open operation.
 Release both the cursor and its storage on cancellation. Only the Rust
 session can retire holds, restore typed payloads or commit a driver turn.
 The directory loan for grid templates stays immutable after installation.
@@ -203,15 +205,18 @@ The generator in oracle/generated.rs compares a million inputs per
 byte entry. It also checks the reservation index under ordered growth,
 deletion and reuse. A separate recorder exercises the real substitutions.
 The check requires completion marks after successful K calls, matches the
-records to Rust, then returns early from each binding in turn. Each
-fault must be observed and rejected. Production and integration binaries
+records to Rust, then skips each binding and separately changes a successful
+answer. A changed label must reach the recorded output. Every other
+fault must change a recorded result or cause a checked failure. Production and integration binaries
 use uninstrumented bindings. The targeted edits run alongside a kmutate
-sweep and unchanged Cargo tests in the adapter copy. The sweep compares every survivor with the ledger.
+sweep and unchanged Cargo tests on stock and adapted Rust on this
+host. The sweep compares every survivor with the ledger. F11 runs
+separately as a checked version of the bounded multiplication.
 A nonzero exit is expected at the integrated step
 on this pin. The receipt records failures. Full Cargo output stays in
-`study/exact-core-*.log` beside the target directory. Run `./check.sh bench`
+`study/{stock-,}exact-core-*.log` beside the target directory. Run `./check.sh bench`
 for the paired grid-template measurements. After a full run use
-`./check.sh paired` for release timings of undo, grid text, reservation,
+`./check.sh paired` for release timings of undo, grid text, scroll interiors, reservation,
 select, mount plus rollback and three bulk insertion sizes in stock and
 mixed drivers. Both print
 CSV. To repeat only the dependency probes run `python3 repro/check.py`.
@@ -223,9 +228,9 @@ is conditional in the original build. The oracle includes the original
 select module directly in that case. An additional build compiles the
 adapter with exact_select_control.
 
-The implementation has 1,146 lines of local K including declarations.
+The implementation has 1,287 lines of local K including declarations.
 The remaining K under vendor is copied from eight dependencies at
-aa1a78cb3 and base snapshot 003. The layout join order is committed
-in vendor/layout/join.txt. The oracle has 3,419 lines of executable scaffolding outside
-oracle/adapter, which has 1,117 more. Those counts exclude vectors,
+49a000de2 and base snapshot 006. The layout join order is committed
+in vendor/layout/join.txt. The oracle has 3,927 lines of executable scaffolding outside
+oracle/adapter, which has 1,201 more. Those counts exclude vectors,
 mutation lists, sample data, the top-level script and generated files.
