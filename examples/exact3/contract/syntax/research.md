@@ -1394,3 +1394,16 @@ captures and 128 deferred-call captures. Wasm covered 128 conflict
 probes with prefixes, case and multibyte names and 24 publication
 choices. All 84 parity checks, eight new mutations and 168 integrations
 passed. Both targets approved 1,882 of 3,052 sites with 1,170 residual.
+
+## Joined function and action signatures
+
+cs_p_typed_header joins cursor, decl and expr directly. The first
+verify reported LSR0105 at line 16149 because the compiler required
+a return after an unconditional loop. The first focused run passed
+two of three tests. Correcting the expected upper word of binary64
+negative one to 0xbff00000 fixed the success probe. The joined module
+then verified 6,926 of 10,901 sites with 3,975 residual. All 14 joint
+tests and the eight new mutation checks passed. The cases include
+typed and bare parameters, action and function bodies, refinements,
+duplicate name and type errors, and short loans for rows, parameter
+pairs, bounds and error messages.

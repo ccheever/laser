@@ -33,5 +33,13 @@ seeds=[
     ("case_rewind","if work.size==CS_NONE: return full","if work.size==CS_NONE:\n      p=q\n      return full","joint_case_errors"),
     ("case_line","work.size=f[3]\n      work.error","work.size=f[3]+1\n      work.error","joint_case_errors"),
     ("case_maps","maps, edit logs: count)\n  if arm.status","maps, edit logs: count)\n  count=0\n  if arm.status","joint_case_errors"),
+    ("typed_slot","request: r, type_id: ty, count:, edit params:","request: r, type_id: count, count:, edit params:","joint_signatures"),
+    ("typed_return","ret=ty\n      r=cs_p_fn_body","ret=CS_NONE\n      r=cs_p_fn_body","joint_signatures"),
+    ("typed_high","rules[off+5]=h.end","rules[off+5]=h.dup","joint_signatures"),
+    ("typed_range","rules[off+3]=h.dup","rules[off+3]=h.end","joint_signatures"),
+    ("typed_cap","if count>=rules.len/6: return full","if count>=rules.len/6: return cs_decl_full()","joint_signature_loans"),
+    ("typed_retry","if placed.status!=CS_OK: return full","if placed.status!=CS_OK:\n          p=q\n          return full","joint_signature_loans"),
+    ("typed_error","a[3]=n\n          p=q","a[3]=0\n          p=q","joint_signature_errors"),
+    ("typed_refusal","value: work.status)","value: work.size)","joint_signature_errors"),
 ]
 run(tests,seeds)

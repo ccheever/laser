@@ -806,3 +806,20 @@ have contributed their errors. Result zero publishes a clean raw file.
 One requests normalization, which can return a refusal. Two retains
 a partial file and three discards it. Keep the hidden declarations
 and sorted errors on both partial paths.
+
+## Joining signatures with type and refinement parsers
+
+cs_p_typed_header borrows a fresh declaration arena and CsEx. Start
+on the fn or action keyword. The token text must include the original
+digits of list bounds as in decl/README.md. Parameter pairs hold name
+tokens and private type row IDs. CS_NONE denotes a bare parameter.
+Allocate one six-word rule per parameter and one more for a function
+result. Tag zero is absent. Tag 18 requires a nonempty value and tag
+19 holds a numeric range. The other words are the where token and
+two low/high binary64 pairs. Only read the fields for the given tag.
+
+On a body request, meta holds the parameter count and return type
+row, or CS_NONE for an action. Type errors use the declaration arena
+and message. Refinement errors use CsEx. Other diagnostics follow
+cs_p_signature_message. Retry CS_EX_FULL from the original cursor
+with fresh scratch. The two meta words remain untouched on failure.
