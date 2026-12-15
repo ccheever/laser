@@ -85,17 +85,37 @@ fn viewport_vectors() {
     b.resource("missing", "test", &[], number, None);
     b.resource("self", "test", &[], number, None);
     b.resource("bad viewport", "exactViewport", &[], bad, Some(&x));
+    b.resource("record", "test", &[], small, None);
+    b.resource("literal", "test", &[], number, None);
+    b.resource("chain", "test", &[], number, None);
     let mut p = b.plan().clone();
     p.resources[3].placeholder = Some(exact_plan::ResourcesId(1));
     p.resources[4].placeholder = Some(exact_plan::ResourcesId(41));
     p.resources[5].placeholder = Some(exact_plan::ResourcesId(5));
+    p.resources[8].placeholder_value = p.resources[1].initial;
+    p.resources[9].placeholder = Some(exact_plan::ResourcesId(3));
     let (values, flags) = helpers::static_resources(&p);
     for (r, expected) in p.resources.iter().zip(&values) {
-        if r.placeholder.is_some() { continue; }
-        let (kind,names,kinds)=fields_for(&p,r.ty);
-        println!("{}",json!(["candidate",snapshot_types(&p),r.ty.0,kind,p.str(r.source),names,kinds,
-            viewport_bytes(Viewport::default()),p.bytes(r.initial),p.bytes(r.placeholder_value),
-            expected.as_ref().map(|v|v.to_bytes()).unwrap_or_default()]));
+        if r.placeholder.is_some() {
+            continue;
+        }
+        let (kind, names, kinds) = fields_for(&p, r.ty);
+        println!(
+            "{}",
+            json!([
+                "candidate",
+                snapshot_types(&p),
+                r.ty.0,
+                kind,
+                p.str(r.source),
+                names,
+                kinds,
+                viewport_bytes(Viewport::default()),
+                p.bytes(r.initial),
+                p.bytes(r.placeholder_value),
+                expected.as_ref().map(|v| v.to_bytes()).unwrap_or_default()
+            ])
+        );
     }
     let mut pool = Vec::<Value>::new();
     let mut intern = |value: Option<Value>| {
@@ -133,6 +153,7 @@ fn viewport_vectors() {
 
 fn code_vectors(plan: &Plan) {
     let idx = index::PlanIndex::new(Arc::new(plan.clone()));
+    step_vectors(plan, &idx);
     let mut data = vec![];
     let mut meta = vec![];
     for d in &plan.derives {
@@ -149,13 +170,22 @@ fn code_vectors(plan: &Plan) {
         let mut reverse = raw.to_vec();
         reverse[10..eq].rotate_left(6);
         cases.push(reverse);
+        let mut returned = raw.to_vec();
+        returned.insert(target, 40);
+        returned[6..10].copy_from_slice(&((target + 1) as u32).to_le_bytes());
+        cases.push(returned);
         for i in 0..raw.len() {
             let mut m = raw.to_vec();
             m[i] = 255;
             cases.push(m);
         }
-        let mut extra=raw.to_vec();extra.push(40);cases.push(extra);
-        let mut nested=raw.to_vec();nested[16]=40; nested[17..21].fill(4);cases.push(nested);
+        let mut extra = raw.to_vec();
+        extra.push(40);
+        cases.push(extra);
+        let mut nested = raw.to_vec();
+        nested[16] = 40;
+        nested[17..21].fill(4);
+        cases.push(nested);
         for (k, c) in cases.iter().enumerate() {
             let mut p = plan.clone();
             p.code = c.clone().into();
@@ -219,6 +249,31 @@ fn code_vectors(plan: &Plan) {
 }
 
 fn synthetic_codes() {
+    for bytes in [
+        vec![],
+        vec![4, 40],
+        vec![4, 255],
+        vec![33, 255],
+        vec![33, 25],
+        vec![41, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+        vec![29, 0, 0, 0, 0],
+        vec![29, 255, 255, 255, 255],
+        vec![29, 5, 0, 0, 0],
+    ] {
+        let mut p = PlanBuilder::new(0, 0).plan().clone();
+        p.code = bytes.clone().into();
+        let index = index::PlanIndex::new(Arc::new(p));
+        let code = Code {
+            offset: 0,
+            len: bytes.len() as u32,
+        };
+        let (size, err) = match index.steps(code) {
+            Ok(steps) => (steps.len(), String::new()),
+            Err(e) => (0, e),
+        };
+        println!("{}", json!(["uncached", bytes, size, err]));
+    }
+
     let mut b = PlanBuilder::new(0, 0);
     let ty = b.primitive(TypeKind::Number);
     let mut data = vec![];
@@ -299,4 +354,40 @@ fn synthetic_codes() {
         };
         println!("{}", json!(["lookup", ids, key, pos]));
     }
+}
+
+fn step_vectors(plan: &Plan, index: &index::PlanIndex) {
+    let programs = plan
+        .derives
+        .iter()
+        .map(|d| d.body)
+        .chain(plan.slots.iter().map(|s| s.init))
+        .chain(plan.regions.iter().flat_map(|r| [r.subject, r.key]))
+        .chain(plan.bindings.iter().map(|b| b.expr))
+        .chain(plan.args.iter().map(|a| a.expr))
+        .collect::<Vec<_>>();
+    let mut requests = vec![];
+    let mut outputs = vec![];
+    let mut handles = std::collections::HashMap::new();
+    for code in programs.iter().chain(programs.iter().rev()) {
+        let key = (code.offset, code.len);
+        requests.extend([key.0, key.1]);
+        let Some(s) = index.steps_by_code.get(&key) else {
+            outputs.push(0);
+            continue;
+        };
+        let next = handles.len() as u32 + 1;
+        outputs.extend([*handles.entry(key).or_insert(next), s.len() as u32]);
+        for step in s.iter() {
+            outputs.extend([
+                step.pc as u32,
+                step.operand as u32,
+                (step.operand >> 32) as u32,
+            ]);
+        }
+    }
+    println!(
+        "{}",
+        json!(["cache", plan.code.as_ref(), requests, outputs])
+    );
 }

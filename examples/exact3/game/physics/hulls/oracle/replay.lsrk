@@ -80,3 +80,28 @@ pub fn test_extrema() -> bool:
 	if dst[0]!=4 or p[1]!=0.25 or p[3]!=0.125 or p[4]!=0.0 or p[7]!=1.0 or p[9]!=0.375: return false
 	let empty=HuPlane(mask: 0,axis: 0,rev: false)
 	return hu_outline(p: p.as_slice(),n: 4,face: empty,edit dst: dst.as_mut_slice(),start: 0,edit work: w.as_mut_slice())==6
+
+@export_abi
+pub fn test_point_limits() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u32,4354]=fixed_new()
+	var p: FixedArray[u32,195]=fixed_new()
+	let src=p.as_slice()
+	if hu_build(src: src.take(192),edit dst: b.as_mut_slice(),edit work: w.as_mut_slice())!=4: return false
+	if hu_build(src: src.take(194),edit dst: b.as_mut_slice(),edit work: w.as_mut_slice())!=7: return false
+	if hu_build(src:,edit dst: b.as_mut_slice(),edit work: w.as_mut_slice().take_mut(3))!=7: return false
+	if hu_build(src:,edit dst: b.as_mut_slice().take_mut(4353),edit work: w.as_mut_slice())!=7: return false
+	if hu_prism(radius: 0.0,height: 1.0,edit dst: b.as_mut_slice().take_mut(4353))!=1: return false
+	return hu_prism(radius: 1.0,height: 1.0,edit dst: b.as_mut_slice().take_mut(4353))==7
+
+@export_abi
+pub fn test_nonfinite_order() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u32,4354]=fixed_new()
+	var p: FixedArray[u32,195]=fixed_new()
+	p[2]=0x7fc00000
+	if hu_build(src: p.as_slice(),edit dst: b.as_mut_slice(),edit work: w.as_mut_slice())!=2: return false
+	if hu_build(src: p.as_slice().take(192),edit dst: b.as_mut_slice(),edit work: w.as_mut_slice())!=3: return false
+	let root=hu_sqrt(-1.0)
+	let mag=hu_abs(f64_from_bits(0xfff8000000000001))
+	return root!=root and mag!=mag

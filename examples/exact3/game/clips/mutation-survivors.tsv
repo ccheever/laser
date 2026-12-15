@@ -1,4 +1,29 @@
 file	line	was	became	reason
-curves.lsrk	67	w.action!=3	false	A nonempty packed run has fewer than 2^29 keys. At most 29 search probes and two reads fit in 34 iterations. A right read returns directly. Every other exit has action 3.
-curves.lsrk	138	>	>=	The earlier sweep changed only the scalar second largest value on equality. No winning index is stored. Equal zeros of either sign produce the same gap test.
-motion.lsrk	35	x< -200.0	false	All such arguments round below the gm_exp zero cutoff of -f32_from_bits(0x42cff1b5), including negative infinity. Bypassing the shortcut returns the same positive zero.
+blend.lsrk	19	<	<=	At t equal to one, every easing polynomial evaluates to exactly one. Step already returned above and all other curves return t.
+blend.lsrk	48	>	>=	The comparison is reached only for unequal high words.
+blend.lsrk	109	>=	>	The sign tests differ only for a zero rate. That adds zero distance, so x equals finish and the call is skipped.
+clip.lsrk	62	>	>=	Equal absolute endpoints have identical magnitude and positive zero. The bound tracks no endpoint index.
+curves.lsrk	67	w.action!=3	false	A packed run has fewer than 2^29 keys. At most 29 probes and two reads fit in 34 iterations. A right read returns directly and every other nonempty exit has action 3.
+examples.lsrk	44	>	>=	At the frame cap, assigning the cap leaves the same frame count.
+examples.lsrk	45	>	>=	At the character cap, assigning the cap leaves the same character count.
+frame.lsrk	4	>=	>	Only zero rate differs, and gcx_after returns the input position immediately for zero displacement.
+frame.lsrk	4	0	1	Only zero rate differs, and gcx_after returns the input position immediately for zero displacement.
+frame.lsrk	9	>=	>	The two directional tests agree on all nonzero integer rates. The outer rate guard rejects zero without using the direction.
+frame.lsrk	9	0	1	The two directional tests agree on all nonzero integer rates. The outer rate guard rejects zero without using the direction.
+indexed_run.lsrk	2	>	>=	Both branches return 65535 when the requested frame count is exactly 65535.
+indexed_run.lsrk	6	>	>=	Both branches return 64 when the requested character count is exactly 64.
+library.lsrk	13	<	<=	Equal candidates have the same order. Even the sign of zero is never observed by the subsequent comparisons on the least weight.
+library.lsrk	83	<=	<	The first weight is 1 minus the other weights. An exact cancellation yields positive zero, and finite f32 coordinates cannot make the nonzero residual underflow f64. Other inputs are unaffected.
+library.lsrk	87	>	>=	For finite weights at least one of 1-b-c, b and c is positive. Nonfinite inputs give NaN or positive infinity after clamping. The clamped sum cannot equal zero.
+motion.lsrk	35	x< -200.0	false	Every argument below -200 rounds below the gm_exp zero cutoff of -f32_from_bits(0x42cff1b5), including negative infinity. Both paths produce positive zero.
+play.lsrk	4	>=	>	Exactly one converts to 65536 in the fixed-point multiplication below the guard.
+play.lsrk	5	>	>=	At either signed zero the product converts to integer zero, the same as the early return.
+refusal.lsrk	82	pos==GD_NONE	false	GD_NONE is sticky in gd_argument, gd_put and gd_copy. No failed write can advance the cursor or modify more bytes. The final return is GD_NONE.
+sample.lsrk	5	>	>=	At equality the returned position and end are the same u64.
+sample.lsrk	21	>=	>	Only zero rate differs and both distance limbs are zero. gcx_after returns the input state before consulting direction.
+sample.lsrk	21	0	1	Only zero rate differs and both distance limbs are zero. gcx_after returns the input state before consulting direction.
+wide.lsrk	21	a.hi==0	false	With zero high limb the remaining four base-65536 reduction steps compute lo modulo period. Every partial remainder fits for periods up to 2^33.
+wide.lsrk	49	>=	>	For x at or above 2^64, subtracting 2^63 leaves at least 2^63. The following saturating i64 conversion yields 2^63-1. Setting its high bit returns the same u64 maximum, including for positive infinity.
+wide.lsrk	49	x>=18446744073709551616.0	false	For x at or above 2^64, subtracting 2^63 leaves at least 2^63. The following saturating i64 conversion yields 2^63-1. Setting its high bit returns the same u64 maximum, including for positive infinity.
+wide.lsrk	52	<=	<	At either signed zero, saturating conversion to i64 and then u64 returns zero.
+wide.lsrk	67	n.hi==0	false	The long division starts with remainder zero for an empty high limb and computes the same quotient and remainder as unsigned word division for every nonzero blend denominator.

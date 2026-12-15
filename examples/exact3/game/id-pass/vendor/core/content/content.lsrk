@@ -116,11 +116,22 @@ fn gc_registration_supplied(edit plan: Slice[u64], id: u64, slot, codec: u32, re
 	plan[2]=1
 	return true
 
-fn gc_registration_content_seeded(fault: u32) -> u32:
-	return fault
+// ContentFault discriminants follow registry.rs. AdmitComputed installs
+// supplied operations even for a game with only computed resources.
+record GcContentFault:
+	fault: u32
+	supplied: bool
+
+@export_abi
+pub fn gc_registration_content_seeded(fault: u32, supplied: bool) -> GcContentFault:
+	return GcContentFault(fault:, supplied: supplied or fault==8)
 
 fn gc_content_empty_work() -> GcContentWork:
 	return GcContentWork(setups: 0, makers: 0, resolutions: 0, decoded: 0, hashed: 0, encoded: 0)
+
+@export_abi
+pub fn gc_content_digest_matches(actual, digest: u64) -> bool:
+	return actual==digest
 
 // Hash the canonical value before the resolver. A refusing resolver spends
 // the decode and hash but never the post-resolve encoding.
@@ -149,7 +160,7 @@ pub fn gc_content_resolve(bytes: Slice[u8], id, digest: u64, slot, codec, resolv
 	work.hashed=work.hashed+as_u64(bytes.len)
 	r.actual=gc_content_hash(temporary.take(bytes.len))
 	r.code=494
-	if r.actual!=digest: return r
+	if not gc_content_digest_matches(actual: r.actual, digest:): return r
 	if codec==11 and bytes.len>4 and bytes[4]==29:
 		if resolver==2:
 			r.code=493
@@ -254,15 +265,51 @@ record GcContentSession:
 	supplied: bool
 	work: GcContentWork
 
-fn gc_content_budget(rows, table, plan: Slice[u64], active, pending: u32, candidate: u64, append: bool, edit seen: Slice[u8]) -> u32:
+// Starts may repeat an id. Check every supplied digest against the
+// budget before selecting the first matching digest for each initializer.
+@export_abi
+pub fn gc_content_start(starts: Slice[u64], id: u64) -> u32:
+	facets fuel
+	let pairs=starts.len/2
+	for i in 0..<pairs:
+		if starts[i*2]==id: return i
+	return GC_CONTENT_NONE
+
+@export_abi
+pub fn gc_content_check_source(rows, plan, starts, restored: Slice[u64], edit seen: Slice[u8]) -> u32:
+	facets fuel
+	let n=rows.len/6
+	if seen.len<n or plan.len%6!=0 or starts.len%2!=0 or restored.len%3!=0: return 8
+	let count=plan.len/6
+	let pairs=starts.len/2
+	let total=pairs+restored.len/3
+	var used: u64=0
+	for i in 0..<n: seen[i]=0
+	for i in 0..<total:
+		var digest: u64=0
+		if i<pairs:
+			var supplied=false
+			for j in 0..<count:
+				if plan[j*6+2]!=0 and plan[j*6]==starts[i*2]: supplied=true
+			if not supplied: continue
+			digest=starts[i*2+1]
+		else:
+			digest=restored[(i-pairs)*3+2]
+		let at=gc_content_find(rows:, digest:)
+		if at<n and seen[at]==0:
+			let size=rows[at*6+4]
+			if size>GC_CONTENT_LIMIT-used: return 121
+			used=used+size
+			seen[at]=1
+	return 0
+
+fn gc_content_budget(rows, table, plan: Slice[u64], active, pending: u32, candidate: u64, edit seen: Slice[u8]) -> u32:
 	facets fuel
 	let n=rows.len/6
 	if seen.len<n or active>plan.len/6 or active>table.len/5 or pending>table.len/5-active: return 8
 	for i in 0..<n: seen[i]=0
 	let end=active+pending
-	var stop=end
-	if append: stop=end+1
-	let limit=stop
+	let limit=end+1
 	var used: u64=0
 	for i in 0..<limit:
 		if i<active and plan[i*6+2]==0: continue
@@ -317,7 +364,7 @@ fn gc_content_queue(edit session: GcContentSession, edit table: Slice[u64], plan
 		r=gc_content_resolve_edit(plan:, rows:, storage:, request:, edit work:, edit temporary:)
 		session.work=work
 		if r.code!=0: return r
-	r.code=gc_content_budget(rows:, table:, plan:, active:, pending:, candidate: request.digest, append: true, edit seen:)
+	r.code=gc_content_budget(rows:, table:, plan:, active:, pending:, candidate: request.digest, edit seen:)
 	if r.code!=0: return r
 	let pos=gc_content_enqueue(edit table:, active:, pending:, tick:, id: request.resource, digest: request.digest, slot: r.slot, position: r.first)
 	if pos==GC_CONTENT_NONE:
@@ -341,7 +388,6 @@ fn gc_content_initialise(edit session: GcContentSession, edit table: Slice[u64],
 	session.sealed=0
 	session.supplied=false
 	session.work=gc_content_empty_work()
-	let pairs=starts.len/2
 	for i in 0..<count:
 		let p=i*6
 		let j=i*5
@@ -352,14 +398,12 @@ fn gc_content_initialise(edit session: GcContentSession, edit table: Slice[u64],
 		table[j+4]=0
 		if plan[p+2]!=0:
 			session.supplied=true
-			for k in 0..<pairs:
-				if starts[k*2]==plan[p]:
-					table[j+2]=starts[k*2+1]
-					table[j+4]=1
-					break
-	for i in 0..<events: table[(count+i)*5+2]=restored[i*3+2]
+			let k=gc_content_start(starts:, id: plan[p])
+			if k!=GC_CONTENT_NONE:
+				table[j+2]=starts[k*2+1]
+				table[j+4]=1
 	if source and session.supplied:
-		r.code=gc_content_budget(rows:, table:, plan:, active: count, pending: events, candidate: 0, append: false, edit seen:)
+		r.code=gc_content_check_source(rows:, plan:, starts:, restored:, edit seen:)
 		if r.code!=0: return r
 	for i in 0..<count:
 		let p=i*6
@@ -398,4 +442,13 @@ fn gc_content_construct(edit source: GcContent, result: GcContentValue, edit sto
 	if source.worlds==0xffffffffffffffff: return 8
 	if not gc_world_new(edit store:): return 8
 	source.worlds=source.worlds+1
+	return 0
+
+
+// Publish one resolved u32 into the world's versioned pool. The caller
+// selects the slot using the descriptor and keeps a detached world until
+// all initial values install. A failed loan or full pool leaves it intact.
+fn gc_content_publish(edit slot: GcResourceSlot, edit pool: Slice[u64], bytes: Slice[u8], digest, revision: u64) -> u32:
+	if bytes.len!=4: return 493
+	if not gc_resource_replace(edit s: slot, edit pool:, value: bytes.read_u32_le(0), revision:, content: true, digest:): return 8
 	return 0

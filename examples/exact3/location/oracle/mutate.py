@@ -7,6 +7,11 @@ from three import vectors
 s=Path(os.environ['S'])
 source=(s/'location.lsrk').read_text()
 changes=[
+ ('r2-fallback',25,'if legacy:', 'if false:'),
+ ('n1-stored-limit',16,'return loc_error(edit a: a, code: 11, detail: b"stored destinations", fix: b"store at most 64 destinations")','return loc_limit(edit a: a)'),
+ ('n2-modal',19,'p: v, i: 11, v: modal','p: v, i: 11, v: 0'),
+ ('n3-restore-insert',17,'loc_put(edit a: a, xs: loc_outlets(a: a, v: parent), k: loc_edge(a: a, v: v), v: v, tag: 0)','loc_push(edit a: a, xs: loc_outlets(a: a, v: parent), k: loc_edge(a: a, v: v), v: v)'),
+ ('n4-inheritance',19,' and loc_tag(a: a, e: d)==loc_tag(a: a, e: p)',''),
  ('m01-scalar',8,'c==244 and d>=144','c==244 and d>144'),
  ('m02-surrogate',8,'c==237 and d>=160','c==237 and d>160'),
  ('m03-protocol-first',4,'for i in 0..<k:', 'for i in 1..<k:'),

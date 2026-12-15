@@ -187,6 +187,9 @@ fn sw_shift(tr: Slice[u32], g: Slice[f32], i, axis: u32, start: f32) -> u64:
 		if tr[j]==0: break
 		x+=g[j+axis]
 		j=tr[j]
+	// The x86 Rust oracle produces a negative quiet NaN for inf - inf
+	// during placement. K float-to-bits would discard the sign here.
+	if x!=x: return 0xffc00000
 	return sw_pt(x)
 
 fn sw_stroke(tr: Slice[u32], g: Slice[f32], i: u32, edit output_words: Slice[u64]) -> u32:

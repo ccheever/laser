@@ -23,5 +23,6 @@
  ["inventory", "authoring-surface", "authoring-test"],
  ["policy", "months\\\":6", "months\\\":7"],
  ["leading zero", "end-i>1 and t.at(i)==48", "end-i>2 and t.at(i)==48"],
- ["artifact as host", "if h>=4:", "if h>4:"]
+ ["artifact as host", "if h>=4:", "if h>4:"],
+ ["accepts host bound", "if check_host and h>=4:", "if check_host and h>4:"]
 ]

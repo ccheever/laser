@@ -81,16 +81,30 @@ The independent serde Serialize surface still uses the Rust derives.
 
 ## Replay
 
-Run `./check.sh` here with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE set. Point RUST_TREE at Exact3 fa6a2bcc.
-Set COMPILER_PIN outside the lane to record the compiler commit, otherwise
-the script records the executable hash. The lane environment supplies
-both pins and tree locations. Use `./check.sh build` for native and
-Wasm libraries without the Rust tree. It builds
-the pinned crate offline and harvests Rust vectors into scratch. The joined
-test module includes the vendored base snapshot, local files in sorted order,
-replay helpers and generated tests. Each Rust answer is compared on all
-three native arms and in Wasm. Native ABI stress checks run separately.
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, K_PIN (or LASER_PIN) and RUSTUP_TOOLCHAIN set. Use
+RUST_TREE or EXACT3_BASE for the pinned Exact3 checkout. For an archive
+without Git metadata, set EXACT3_PIN. The tool versions actually used
+are in [evidence.json](evidence.json). The pinned Rust toolchain is
+1.100.1. Run `./check.sh build` to build the native static library and
+Wasm using just the committed sources and compiler tools.
+
+Checks use Cargo offline and locked, with dependency paths from its
+artifact messages. Both the reference and integration workspaces are
+scratch copies. The reference routes platform math to libm 0.2.16 and
+records the platform result on the same operands. The adapter tests
+run against a separate copy with the original tests. Fresh reference
+vectors must match `oracle/vectors.tsv.gz` decompressed. K replays them
+on optimized native, ASan/UBSan, Pilot and Wasm. Numeric NaNs compare
+by class. Other floating results and raw encoding payloads compare
+bit for bit, including signed zeros. The platform comparison records
+input count, differing results, class mismatches and maximum ULP distance.
+
+After success the new evidence is in
+`$CARGO_TARGET_DIR/port-vector/evidence.json`. To refresh the tracked
+copy after reviewing the run, copy that file here. Running the check
+does not edit the checkout.
+
 `./check.sh bench` runs a single pair of measurements.
 
 ## Record tape
@@ -157,8 +171,9 @@ a path leaves the count of the accepted prefix available.
 
 ## Scaffolding and remaining work
 
-The oracle directory has 1,671 text lines directly in its files and 521 more
-in adapter/, counted with wc -l excluding the compressed vectors. The adapter also uses the tape conversion
+Under oracle/ the harness has 2,052 text lines and the adapter has
+520 more, counted recursively with wc -l. Counts exclude compressed
+vectors. The adapter also uses the tape conversion
 and status constants from the harness. Generated bindings, scratch copies,
 and generated test functions are outside these counts. None contributes
 to port coverage. The K tests for runtime bounds predate the change to
@@ -179,10 +194,14 @@ without the reference checkout.
 For each line of oracle/kmutate.tsv, run the following from this
 directory with FILE and FAMILIES set to its first two fields. The
 runner unpacks the committed vectors, joins the local copy, selects
-the Swift family and checks its private bounds cases and replays.
+the listed replay families and checks their private cases.
+Use MAX=40 for swift.lsrk and utf8.lsrk and MAX=12 elsewhere.
+Run `python3 oracle/mutate.py shape` separately to include the capacity
+test for the shape family. See mutation-survivors.tsv for equivalent
+changes.
 The table records the sampler separately from the 42 named faults
 in evidence.json. The runtime_bounds module itself contains tests.
 
 ```sh
-kmutate "$FILE" --root . --run "python3 oracle/mutate.py $FAMILIES"
+kmutate "$FILE" --root . --max "$MAX" --run "python3 oracle/mutate.py $FAMILIES"
 ```

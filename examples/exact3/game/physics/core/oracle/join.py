@@ -1,11 +1,20 @@
 """Select the transitive game math functions. Keep vendor bodies intact."""
 from pathlib import Path
 import re
+# These dependencies close calls from unused game/data text and
+# game/collide placement routines when concatenating the full manifest.
+# The smaller runtime join keeps the fixed codecs and layer predicate.
+manifest_only={
+    'vendor/base/text.lsrk','vendor/base/number.lsrk',
+    'vendor/game/collide/placed.lsrk','vendor/game/collide/pair.lsrk',
+    'vendor/game/collide/near.lsrk',
+}
 def join():
     files=Path('modules').read_text().split()
     math=[]
     local=[]
     for p in files:
+        if p in manifest_only:continue
         code=Path(p).read_text()
         if p.startswith(("vendor/game/math/","vendor/game/data/","vendor/game/collide/")) and not p.endswith("types.lsrk"):
             math.extend(re.split(r"(?m)(?=^(?:pub )?fn (?:g[md]|co)_)",code.replace("@export_abi\n","")))

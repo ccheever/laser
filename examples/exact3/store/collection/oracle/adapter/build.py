@@ -389,3 +389,70 @@ path="lib.rs"
         loan.values(&row.position.key);
         let mut h=vec![0;32+loan.meta.len()*4+loan.bytes.len()/8];
         col_boundary::col_origin_identity(row.generation,row.stamp,seq,&loan.meta,&loan.bytes,&mut h).unwrap().then_some(()).ok_or(OriginRefusal::Damaged)''')
+    segment('served_page','    pub fn admit(\n        schema:', '    pub fn attach<S: Store>(self, store: S) -> Result','')
+    segment('served_page','    pub fn prepare_open(self, store:', '    fn encode_head','')
+    segment('served_page','    fn read_head(', '/// A checked page port','}\n')
+    segment('served_page','self.admitted.resume(\n','))?;\n        self.engine','self.admitted.resume(self.store()')
+    page.write_text(page.read_text().split("fn apart_fields<'a>")[0])
+    segment('served_page','#[inline(never)]','/// A whole-collection',Path('oracle/adapter/paged.rs').read_text())
+    page.write_text(page.read_text().replace('reclaim_owed: self.1,\n            reclaim_full: false,','reclaim:[self.1.into(),0],'))
+    segment('served_page','    reclaim_owed: bool,','\n}', '    reclaim:[u32;2],')
+    segment('served_page','    fn check_authority(', '    pub fn page(', '')
+    segment('served_page','    pub fn read(', '    pub fn store(', '')
+    segment('served_page','    /// Runs one store slice', '/// One attempt owns','}\n')
+    segment('served_page','    pub fn commit(', '/// Rank and write','}\n')
+    segment('served_page','let (fresh, retired) = match load', '        let engine = &self.owner.engine;', '''
+        let (kind,retired)=match load{Load::First=>(1,[None;2]),Load::Reload{retired}=>(2,retired),Load::Retry=>(3,[None;2])};
+        let mut words=next.words();
+        for (i,v) in retired.iter().enumerate(){words[i+6]=v.map_or(1u64<<32,|v|v as u64)}
+        let mut plan=[0;5];
+        match k::col_page_plan(self.head,kind,&words,&mut plan).unwrap(){
+            2=>return Ok(Staged{next,marks:Marks::default(),writes:None,retires:false}),
+            3=>return Err(Refusal::Exhausted),1=>(),_=>unreachable!()
+        }
+        let (seq,fresh)=(plan[0],plan[1]!=0);
+''')
+    segment('served_page','let rank = match old.as_ref()', '            row.fields[slot]', '''
+            let (tag,v)=match old.as_ref().and_then(|row|row.position.order.last()){
+                Some(Value::Unsigned(v))=>(1,*v),Some(_)=>(2,0), None=>(0,0),
+            };
+            let mut words=next.words();
+            let mut result=[0];
+            match k::col_page_rank(tag,v,&mut words,&mut result).unwrap(){
+                3=>return Err(Refusal::DamagedStore),4=>return Err(Refusal::Exhausted),
+                1|2=>(),_=>unreachable!()
+            }
+            *next=Checkpoint::unpack(words,next.rows);
+            let rank=result[0];
+''')
+    page.write_text(page.read_text().replace('receipt == Some(next.receipt())','k::col_page_receipt(receipt.as_deref().unwrap_or_default(),&next.receipt()).unwrap()')
+        .replace('let space = next.target();','let space=plan[2] as u32;').replace('if space != 0 && next.next','if plan[3]!=0')
+        .replace('retires: retired.iter().any(Option::is_some)','retires: plan[4]!=0')
+        .replace('let mut seen = BTreeSet::new();','let mut seen=crate::pages::Supplied::new(rows.len());')
+        .replace('!seen.insert(key.clone())','!seen.add(&key)')+Path('oracle/adapter/page_ops.rs').read_text())
+    pages=p/'pages.rs'
+    pages.write_text(pages.read_text().replace('let mut supplied = Set::new();','let mut supplied=Supplied::new(page.rows.len());')
+        .replace('supplied.add(point.key.clone())','supplied.add(&point.key)')+Path('oracle/adapter/seen.rs').read_text())
+    body=page.read_text()
+    a=body.index('    if fresh {',body.index('fn write_rows('))
+    start=body.index('        let span = Span {',a)
+    stop=body.index('    }\n    let mut seen',start)
+    end=body.index('        let position = collection.position(&row)',stop)
+    page.write_text(body[:a]+'''
+    let n=rows.len();
+    let mut seen=crate::pages::Supplied::new(n);
+    let mut counts=Counts::default();
+    let mut input=rows.into_iter();
+    let mut cursor=[0;2];
+    loop {
+        let phase=k::col_page_walk(&mut cursor,fresh,admitted.rank.is_some(),n as u64).unwrap();
+        match phase {
+            4=>break,
+            1=>{'''+body[start:stop]+'''
+                continue
+            }
+            2|3=>(),
+            _=>unreachable!()
+        }
+        let mut row=input.next().unwrap();
+'''+body[end:].replace('if let Some(slot) = admitted.rank {','if phase==3 {let slot=admitted.rank.unwrap();'))

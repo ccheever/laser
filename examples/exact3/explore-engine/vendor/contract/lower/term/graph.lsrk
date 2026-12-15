@@ -1,0 +1,176 @@
+// Inputs pack tag, parameter and row ID in 16, 16 and 32 bits.
+fn cl_term_prefer(a: u64, b: u64) -> u64:
+  let t=cl_term_tag(b)
+  if cl_term_tag(a)==20: return b
+  if cl_term_tag(a)==16 and (t<=1 or (t>=9 and t<=12)): return b
+  return a
+
+// Cause cells hold left, right, input, traversal mark and cached names.
+fn cl_term_leaf(edit m: Slice[u64], x: u64) -> u32:
+  m[22]+=1
+  let e=cl_term_entry(edit m:, space: 1, x:, y: 0)
+  if m[e]==0:
+    let at=cl_term_alloc(edit m:, n: 8)
+    m[at+2]=x
+    m[e]=as_u64(at)
+    m[25]+=1
+  return as_u32(m[e])
+
+fn cl_term_both(edit m: Slice[u64], a: u32, b: u32) -> u32:
+  m[22]+=1
+  if m[a]==0 and m[a+2]==CL_TERM_PLAN: return b
+  if a==b or (m[b]==0 and m[b+2]==CL_TERM_PLAN): return a
+  let at=cl_term_alloc(edit m:, n: 8)
+  m[at]=as_u64(a)
+  m[at+1]=as_u64(b)
+  m[25]+=1
+  return at
+
+// Term cells hold operation, children, operand, visit state, estimate,
+// missing cause, remedy mask, next root and DFS parent. Link edits a
+// placeholder in place so earlier reads keep their original dependency.
+fn cl_term_term(edit m: Slice[u64], op: u32, a: u32, b: u32, arg: u64) -> u32:
+  let at=cl_term_alloc(edit m:, n: 10)
+  m[22]+=1
+  m[as_u32(m[23])+8]=as_u64(at)
+  m[23]=as_u64(at)
+  m[at]=as_u64(op)
+  m[at+1]=as_u64(a)
+  m[at+2]=as_u64(b)
+  m[at+3]=arg
+  return at
+
+fn cl_term_num(edit m: Slice[u64], n: u64) -> u32:
+  if n==0: return 0
+  if n==1: return CL_TERM_ONE
+  let q=cl_term_term(edit m:, op: 0, a: 0, b: 0, arg: 0)
+  m[q+5]=n
+  return q
+
+fn cl_term_missing(edit m: Slice[u64], x: u64) -> u32:
+  let cause=cl_term_leaf(edit m:, x:)
+  let q=cl_term_term(edit m:, op: 0, a: 0, b: 0, arg: 0)
+  m[q+6]=as_u64(cause)
+  return q
+
+fn cl_term_link(edit m: Slice[u64], q: u32, target: u32, fallback: u64) -> bool:
+  m[22]+=1
+  m[q]=7
+  m[q+1]=as_u64(target)
+  m[q+3]=fallback
+  m[q+6]=0
+  return true
+
+fn cl_term_charge(edit m: Slice[u64], q: u32, mask: u64) -> u32:
+  if q==0: return 0
+  return cl_term_term(edit m:, op: 9, a: q, b: 0, arg: mask)
+
+fn cl_term_rows(edit m: Slice[u64], q: u32) -> u32:
+  if q==0 or q==CL_TERM_ONE: return q
+  var mask: u64=1
+  if m[q]==11: mask=2
+  return cl_term_term(edit m:, op: 10, a: q, b: 0, arg: mask)
+
+fn cl_term_pair(edit m: Slice[u64], op: u32, a: u32, b: u32) -> u32:
+  if (op==1 or op==5) and (a==0 or b==0): return 0
+  if op==0 or op==4:
+    if a==0: return b
+    if b==0: return a
+  if op==1:
+    if a==CL_TERM_ONE: return b
+    if b==CL_TERM_ONE: return a
+  if op>=4 and a==b: return a
+  return cl_term_term(edit m:, op: op+1, a:, b:, arg: 0)
+
+fn cl_term_combine(op: u32, a: u64, b: u64) -> u64:
+  if op==4:
+    if a>b: return a
+    return b
+  if op==5:
+    if a<b: return a
+    return b
+  if op==0 or op==2:
+    if b>CL_TERM_MAX-a: return CL_TERM_MAX
+    return a+%b
+  if a==0: return 0
+  if b>CL_TERM_MAX/a: return CL_TERM_MAX
+  return a*%b
+
+fn cl_term_reason(edit m: Slice[u64], q: u32) -> u32:
+  if m[q+4]==4: return as_u32(m[q+6])
+  var x=CL_TERM_PLAN
+  if m[q]==7: x=m[q+3]
+  return cl_term_leaf(edit m:, x:)
+
+fn cl_term_solve_one(edit m: Slice[u64], q: u32) -> bool:
+  let kind=as_u32(m[q])
+  if kind==0: return true
+  let a=as_u32(m[q+1])
+  let b=as_u32(m[q+2])
+  let left=cl_term_reason(edit m:, q: a)
+  let x=m[a+5]
+  var n=x
+  var cause=left
+  var mask=m[a+7]
+  if kind<=6:
+    let op=kind-1
+    let right=cl_term_reason(edit m:, q: b)
+    let y=m[b+5]
+    mask=mask|m[b+7]
+    if (op==1 or op==5) and ((left==0 and x==0) or (right==0 and y==0)):
+      cause=0
+      n=0
+    else if left==0 and right==0:
+      n=cl_term_combine(op:, a: x, b: y)
+      if (op==2 or op==3) and n>9007199254740992: cause=cl_term_leaf(edit m:, x: CL_TERM_PLAN)
+    else if op==5 and (left==0 or right==0):
+      if right==0: n=y
+      cause=0
+    else if left!=0 and right!=0:
+      cause=cl_term_both(edit m:, a: left, b: right)
+    else if left==0:
+      cause=right
+  else if kind==8:
+    mask=0
+    if left==0 or m[left]==0:
+      var source=m[q+3]
+      if left!=0: source=cl_term_prefer(a: m[left+2], b: source)
+      cause=cl_term_leaf(edit m:, x: source)
+  else if kind==9 or (kind==10 and left!=0):
+    mask=mask|m[q+3]
+  if cause!=0: n=0
+  if n==0 and cause==0: mask=0
+  m[q+5]=n
+  m[q+6]=as_u64(cause)
+  m[q+7]=mask
+  return true
+
+fn cl_term_solve(edit m: Slice[u64]) -> bool:
+  facets fuel
+  var root: u32=0
+  while true:
+    m[22]+=1
+    if m[root+4]==0:
+      var q=root
+      m[q+4]=1
+      while true:
+        if m[21]!=0: return false
+        m[22]+=1
+        let phase=as_u32(m[q+4])
+        if phase<=2:
+          m[q+4]+=1
+          if m[q]==0 or (phase==2 and m[q]>6): continue
+          let child=as_u32(m[q+phase])
+          if m[child+4]==0:
+            m[child+4]=1
+            m[child+9]=as_u64(q)
+            q=child
+          continue
+        let _=cl_term_solve_one(edit m:, q:)
+        m[q+4]=4
+        if q==root: break
+        q=as_u32(m[q+9])
+    root=as_u32(m[root+8])
+    if root==0: break
+  m[22]+=m[25]
+  return true

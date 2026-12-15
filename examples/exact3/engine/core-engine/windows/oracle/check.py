@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import re
 from collections import Counter
 import subprocess
@@ -28,8 +29,16 @@ def run(*args, cwd=None, reject=False):
     return p.stdout.strip()
 
 
+def files_audit(source):
+    names = re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",source,re.M)
+    assert len(names)==len(set(names)),Counter(names).most_common(5)
+    for routine in re.split(r"^(?:pub )?fn ",source,flags=re.M):
+        arrays=re.findall(r"FixedArray\[[uif](\d+),\s*(\d+)\]",routine)
+        assert sum(int(width)*int(length)//8 for width,length in arrays)<8192
+
 def build(source):
     src = tmp / "windows.lsrk"
+    files_audit(source)
     src.write_text(source)
     stats = {}
     for arch in ("native64", "wasm32"):
@@ -77,6 +86,7 @@ def wake_cases():
 
 def replay(source, tests):
     path = tmp / "replay.lsrk"
+    files_audit(source+"\n"+tests)
     path.write_text(source+"\n"+tests)
     answer = run(laser, "test", path)
     print(answer[-260:], flush=True)
@@ -93,6 +103,7 @@ def replay(source, tests):
 
 def route(source):
     path=tmp/"route.lsrk"
+    files_audit(source)
     path.write_text(source)
     result=run(laser,"build",path,"--lean","--release","--emit-abi",abi,"--static-lib",abi/"libroute_k.a")
     counts=re.search(r"(\d+)/(\d+) CheckIr sites approved",result)
@@ -105,8 +116,7 @@ def main():
     import build as files, replay as vectors, harvest, integrate, faults
     if mode not in ("bench","check"):
         raise SystemExit("usage: check.sh [bench]")
-    pins=Path(os.environ["KPORT"])
-    compiler=(pins/"compiler-pin").read_text().strip()
+    compiler=os.environ["K_PIN"]
     source=files.implementation()
     one=build(source)
     wake()
@@ -114,34 +124,44 @@ def main():
         return
     tests=wake_cases()+"\n"+vectors.generate()
     two=replay(source,tests)
+    two["protocol_traces"]=tests.count("fn test_ce_windows_effect_")
     one["exact_route"]=route(files.routing())
     saved=os.environ["CARGO_TARGET_DIR"]
-    os.environ["CARGO_TARGET_DIR"]=os.getenv("CE_STOCK_TARGET",saved)
+    os.environ["CARGO_TARGET_DIR"]=os.getenv("CE_STOCK_TARGET",str(tmp/"stock-target"))
     actual,two["stock"]=harvest.from_cargo(tmp,tree,cases)
     (tmp/"vectors.tsv").write_text(actual)
     assert actual==Path("oracle/vectors.tsv").read_text(), "Rust vectors changed"
     two["vectors"]=dict(Counter(row.split("\t")[0] for row in actual.splitlines()))
     two["commands"]+=["rustc --edition=2021 reference.rs (stock Cargo artifact paths)", "reference"]
     stock=integrate.cargo(tmp,tree,"stock_contract","-p","exact-core-engine","--test","contract")
-    if stock["exit"]: integrate.check_fixture(stock)
+    stock_oracle=None
+    if stock["exit"]:
+        integrate.check_fixture(stock)
+        # With no Lake in either search location, reproduce the oracle
+        # prerequisite failure without building in the stock Lean project.
+        if not shutil.which("lake") and not (Path.home()/".elan/bin/lake").is_file():
+            stock_oracle=integrate.cargo(tmp,tree,"stock_oracle","-p","exact-core-engine","--test","oracle")
     os.environ["CARGO_TARGET_DIR"]=saved
     two["refused"]=faults.run(sys.modules[__name__])
     import sampling
     two["kmutate"]=sampling.sample(tmp)
     three=integrate.verify(tmp,tree,abi)
     three["stock_contract"]=stock
+    if stock_oracle is not None:
+        three["stock_oracle"]=stock_oracle
     assert three["passed"]==(stock["exit"]==0)
-    assert compiler==(pins/"compiler-pin").read_text().strip()
+    assert compiler==os.environ["LASER_PIN"]
     evidence=dict(host=platform.platform(),rustc=run("rustc","--version"),compiler=compiler,
-                  exact3=(pins/"exact3-pin").read_text().strip(),
+                  exact3=os.environ["EXACT3_PIN"],
                   sha256={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in
-                          (app,cases,Path(laser),tmp/"windows.lsrk",tmp/"route.lsrk",tmp/"vectors.tsv")},
+                          (app,cases,Path(laser),tmp/"windows.lsrk",tmp/"replay.lsrk",tmp/"route.lsrk",tmp/"vectors.tsv",tmp/"mutations.tsv")},
                   rungs={1:one,2:two,3:three})
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if not three["passed"]:
         # Keep diagnostics in evidence even if another target also fails.
-        assert three["other_targets"]["exit"]==0 and three["doc"]["exit"]==0
-        print("Rung 3 blocked by the reproduced stock contract compile error",flush=True)
+        for name in ("crate","other_targets","doc"):
+            if three[name]["exit"]:
+                print("Rung 3 failure",name,three[name]["diagnostic"],flush=True)
         sys.exit(1)
 
 

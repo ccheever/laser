@@ -1,7 +1,9 @@
 // Project dependency tags and borrowed payloads for K. Leaf numbers and
 // reader ranges use the core-eval ce_chain convention.
 use exact_core::{CoreFault, CoreVerdict as C, RefusalCause};
+use exact_core_eval::QuestionSite;
 use exact_core_plan::{ActionError as A, ReadSite, Trap};
+use exact_core_regions::mounted::EventError;
 use exact_plan::Plan;
 
 #[derive(Default)]
@@ -25,7 +27,24 @@ pub fn project(e: &A, plan: Option<&Plan>) -> Fault {
             0
         }
         A::Event(e) => {
-            f.field = format!("{e:?}");
+            f.x = match e {
+                EventError::UnknownTarget(id) => {
+                    f.y = (u64::from(id.generation) << 32) | u64::from(id.slot);
+                    0
+                }
+                EventError::MissingHandler(kind) => {
+                    f.y = *kind as u64;
+                    1
+                }
+                EventError::ControlPayload(text) => {
+                    f.field = text.clone();
+                    2
+                }
+                EventError::Argument(t) => {
+                    f.trap(t, None);
+                    3
+                }
+            };
             1
         }
         A::Trap(t) => {
@@ -33,18 +52,56 @@ pub fn project(e: &A, plan: Option<&Plan>) -> Fault {
             2
         }
         A::Core(c) => {
-            f.field = format!("{c:?}");
-            f.core = match c {
-                C::Door(_) => 0,
-                C::ResourceExhausted => 1,
-                C::Refused(RefusalCause::Fault(err)) => {
-                    if let CoreFault::LayoutRefused(key) = err {
-                        f.layout = Some(key.key());
-                    }
-                    2
+            let fault = match *c {
+                C::Door(d) => {
+                    f.core = 0;
+                    f.y = d as u64;
+                    None
                 }
-                C::InvalidPlan(_) => 3,
+                C::ResourceExhausted => {
+                    f.core = 1;
+                    None
+                }
+                C::Refused(RefusalCause::Fault(err)) => {
+                    f.core = 2;
+                    Some(err)
+                }
+                C::InvalidPlan(err) => {
+                    f.core = 3;
+                    Some(err)
+                }
             };
+            f.x = u64::from(f.core);
+            if let Some(err) = fault {
+                f.y = match err {
+                    CoreFault::DivByZero => 0,
+                    CoreFault::CycleDetected => 1,
+                    CoreFault::InvalidPhase => 2,
+                    CoreFault::StepBudgetExceeded => 3,
+                    CoreFault::DepthBudgetExceeded => 4,
+                    CoreFault::InvalidOpcode => 5,
+                    CoreFault::UnsupportedOpcode => 6,
+                    CoreFault::TypeMismatch => 7,
+                    CoreFault::StackUnderflow => 8,
+                    CoreFault::OutOfBounds => 9,
+                    CoreFault::AllocationRefused => 10,
+                    CoreFault::ResourceExhausted => 11,
+                    CoreFault::InvalidPlan => 12,
+                    CoreFault::MalformedRecord => 13,
+                    CoreFault::MalformedStyle => 14,
+                    CoreFault::IntegerOverflow => 15,
+                    CoreFault::StaleSlot => 16,
+                    CoreFault::StaleBase => 17,
+                    CoreFault::BudgetExceeded => 18,
+                    CoreFault::StaleScope => 19,
+                    CoreFault::LayoutRefused(key) => {
+                        if f.core == 2 {
+                            f.layout = Some(key.key());
+                        }
+                        20 | ((key as u64) << 8)
+                    }
+                };
+            }
             3
         }
         A::Arity {
@@ -92,8 +149,16 @@ impl Fault {
         loop {
             let start = self.names.len();
             match t {
-                Question { cause, .. } => {
-                    self.chain.extend([5, 0, 0, 0]);
+                Question { site, cause } => {
+                    let (tag, id) = match *site {
+                        QuestionSite::Gate => (5, 0),
+                        QuestionSite::Argument(id) => (6, id as u32),
+                        QuestionSite::List => (7, 0),
+                        QuestionSite::Key => (8, 0),
+                        QuestionSite::PageKey => (9, 0),
+                        QuestionSite::Continuation => (10, 0),
+                    };
+                    self.chain.extend([tag, id, 0, 0]);
                     t = cause;
                 }
                 Reader { site, cause } => {
@@ -153,7 +218,7 @@ impl Fault {
                 if let Some(p) = p {
                     self.field = p.str(p.slots[slot].name).into()
                 }
-                [23, 0, 0, typed as u32]
+                [23, slot as u32, 0, typed as u32]
             }
             MissingCapability { pc, capability } => {
                 self.field = capability.into();

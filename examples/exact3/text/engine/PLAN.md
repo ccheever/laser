@@ -17,7 +17,9 @@ base 003, text/tables, layout budget, styles, units and lengths. The bidi
 writer owns CSS tailoring, itemize owns shaping and paint owns pieces and
 alignment. Put shared requests under `## For the lead` in your NOTES.md.
 Check [LEAD-NOTES.md](LEAD-NOTES.md) on each merge. Supply a check.sh at
-the group root and list production K paths in build order in join.txt,
+the group root and keep one coverage row per owned Rust file. The
+lead table at the crate root covers core. The aggregate is in REPORT.md.
+List production K paths in build order in join.txt,
 one path per line relative to your group. Keep tests and vendor copies
 separate from production paths. List native-only arena helpers in
 native.txt and compile owner declarations separately in your check. The lead supplies the common dependencies.
@@ -77,6 +79,9 @@ checks tags and bounds before constructing or accepting any private state.
   record results and layout sums, join once in scratch. Order is base text, Unicode ROM
   and table functions (oracle/assemble.py), vendor/layout/shared.lsrk
   and used layout helpers, shared.lsrk, requested groups as above, tests.
+  Generate this combined source with `TMPDIR="$scratch" python3 oracle/groups.py`.
+  Use an existing absolute directory. Only the inventory check requires
+  the Rust checkout. The generator checks names before building.
   Remove only resolved sibling imports. Layout's nested types and sums
   still require the join. No duplicate La or Te definitions or edited vendor.
 * te_work_due_chunk(edit work: TeWork, n: u32) returns bool, as does

@@ -62,7 +62,7 @@
       "log": "log11"
     },
     {
-      "command": "node $CARGO_TARGET_DIR/render.sKLcI7vb/examples/exact3/game/render-core/storage/oracle/wasm.js",
+      "command": "node $CARGO_TARGET_DIR/render.rvNqD1Zn/examples/exact3/game/render-core/storage/oracle/wasm.js",
       "exit": 0,
       "log": "log12"
     },
@@ -667,9 +667,204 @@
       "log": "dirty_nested"
     },
     {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "index_size"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "index_key"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "index_stale"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "index_used"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "index_free"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "index_detach"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "walk_step"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "walk_left"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "walk_limit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "side_before"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "side_after"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "side_cut"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "side_previous"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_view"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_key"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_entity"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_probe"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_hit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "owner_swap"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_request"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_addr"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_slot"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_read"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_raw"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_fresh"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_delta"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_purge"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_forget"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_release"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_data"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "sparse_missing"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "scope_world"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "scope_tag"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "route_slot"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "route_latest"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "route_extent"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "route_copy"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "route_limit"
+    },
+    {
+      "command": "$LASER test mutation.lsrk",
+      "exit": 1,
+      "log": "route_conversion"
+    },
+    {
       "command": "rustc --version",
       "exit": 0,
-      "log": "log133"
+      "log": "log172"
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -677,11 +872,1013 @@
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rungs": {
     "1": {
-      "total_fns": 95,
-      "verified_fns": 91,
-      "lean_total_sites": 552,
-      "lean_approved_sites": 552,
-      "lean_residuals": []
+      "total_fns": 131,
+      "verified_fns": 114,
+      "lean_total_sites": 775,
+      "lean_approved_sites": 698,
+      "lean_residuals": [
+        {
+          "fn": "gd_pack",
+          "loc": "line 2204:3 (53204..53227)",
+          "span": [
+            53204,
+            53227
+          ],
+          "site_id": 552,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "bitwise/shift expression is non-linear in Lean CheckIr",
+          "hint": "Bind the shifted/masked value with a linear range check (`if idx < len`) before use."
+        },
+        {
+          "fn": "gd_height",
+          "loc": "line 2221:2 (53624..53641)",
+          "span": [
+            53624,
+            53641
+          ],
+          "site_id": 555,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -5` from cutpoint facts: nodes.len >= 0, p >= 0",
+          "hint": "Establish `-nodes.len + p <= -5` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_height",
+          "loc": "line 2221:2 (53624..53641)",
+          "span": [
+            53624,
+            53641
+          ],
+          "site_id": 556,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967291` from cutpoint facts: nodes.len >= 0, p >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967291`."
+        },
+        {
+          "fn": "gd_fix",
+          "loc": "line 2224:2 (53694..53740)",
+          "span": [
+            53694,
+            53740
+          ],
+          "site_id": 557,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: nodes.len >= 0, p >= 0",
+          "hint": "Establish `-nodes.len + p <= -3` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_fix",
+          "loc": "line 2224:2 (53694..53740)",
+          "span": [
+            53694,
+            53740
+          ],
+          "site_id": 558,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967293` from cutpoint facts: nodes.len >= 0, p >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967293`."
+        },
+        {
+          "fn": "gd_fix",
+          "loc": "line 2225:2 (53742..53788)",
+          "span": [
+            53742,
+            53788
+          ],
+          "site_id": 560,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -nodes.len + p <= -3, nodes.len >= 0, p >= 0, p >= -2, a >= 0",
+          "hint": "Establish `-nodes.len + p <= -4` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_fix",
+          "loc": "line 2228:2 (53822..53841)",
+          "span": [
+            53822,
+            53841
+          ],
+          "site_id": 563,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -5` from cutpoint facts: a - height <= 0, b - height <= 0, nodes.len >= 0, p >= 0, a >= 0, b >= 0",
+          "hint": "Establish `-nodes.len + p <= -5` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_fix",
+          "loc": "line 2228:2 (53822..53841)",
+          "span": [
+            53822,
+            53841
+          ],
+          "site_id": 564,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967291` from cutpoint facts: a - height <= 0, b - height <= 0, nodes.len >= 0, p >= 0, a >= 0, b >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967291`."
+        },
+        {
+          "fn": "gd_fix",
+          "loc": "line 2228:2 (53822..53841)",
+          "span": [
+            53822,
+            53841
+          ],
+          "site_id": 565,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `height <= 18446744073709551614` from cutpoint facts: a - height <= 0, b - height <= 0, -nodes.len + p <= -5, nodes.len >= 0, p >= 0, a >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `height <= 18446744073709551614`."
+        },
+        {
+          "fn": "gd_fix",
+          "loc": "line 2229:2 (53843..53869)",
+          "span": [
+            53843,
+            53869
+          ],
+          "site_id": 566,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "integer cast is not directly linearized in Lean CheckIr",
+          "hint": "Keep index arithmetic in `u32` or add an explicit linear guard after the cast."
+        },
+        {
+          "fn": "gd_link",
+          "loc": "line 2232:2 (53942..53994)",
+          "span": [
+            53942,
+            53994
+          ],
+          "site_id": 567,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + parent + side <= -1` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
+          "hint": "Establish `-nodes.len + parent + side <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_link",
+          "loc": "line 2232:2 (53942..53994)",
+          "span": [
+            53942,
+            53994
+          ],
+          "site_id": 568,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `parent + side <= 4294967295` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `parent + side <= 4294967295`."
+        },
+        {
+          "fn": "gd_link",
+          "loc": "line 2233:2 (53996..54044)",
+          "span": [
+            53996,
+            54044
+          ],
+          "site_id": 569,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + child <= -6` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
+          "hint": "Establish `-nodes.len + child <= -6` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_link",
+          "loc": "line 2233:2 (53996..54044)",
+          "span": [
+            53996,
+            54044
+          ],
+          "site_id": 570,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `child <= 4294967290` from cutpoint facts: nodes.len >= 0, parent >= 0, side >= 0, child >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `child <= 4294967290`."
+        },
+        {
+          "fn": "gd_replace_node",
+          "loc": "line 2237:2 (54139..54168)",
+          "span": [
+            54139,
+            54168
+          ],
+          "site_id": 571,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: v6 >= 0, nodes.len >= 0, p >= 0, q >= 0",
+          "hint": "Establish `-nodes.len + p <= -6` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_replace_node",
+          "loc": "line 2237:2 (54139..54168)",
+          "span": [
+            54139,
+            54168
+          ],
+          "site_id": 572,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967290` from cutpoint facts: v6 >= 0, nodes.len >= 0, p >= 0, q >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967290`."
+        },
+        {
+          "fn": "gd_replace_node",
+          "loc": "line 2242:3 (54227..54264)",
+          "span": [
+            54227,
+            54264
+          ],
+          "site_id": 573,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + parent <= -4` from cutpoint facts: -nodes.len + p <= -6, v6 >= 0, nodes.len >= 0, p >= 0, q >= 0, p >= -5",
+          "hint": "Establish `-nodes.len + parent <= -4` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_replace_node",
+          "loc": "line 2242:3 (54227..54264)",
+          "span": [
+            54227,
+            54264
+          ],
+          "site_id": 574,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `parent <= 4294967292` from cutpoint facts: -nodes.len + p <= -6, v6 >= 0, nodes.len >= 0, p >= 0, q >= 0, p >= -5",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `parent <= 4294967292`."
+        },
+        {
+          "fn": "gd_rotate",
+          "loc": "line 2247:2 (54449..54476)",
+          "span": [
+            54449,
+            54476
+          ],
+          "site_id": 576,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p + side <= -1` from cutpoint facts: v9 >= 0, nodes.len >= 0, p >= 0, side >= 0",
+          "hint": "Establish `-nodes.len + p + side <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_rotate",
+          "loc": "line 2247:2 (54449..54476)",
+          "span": [
+            54449,
+            54476
+          ],
+          "site_id": 577,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p + side <= 4294967295` from cutpoint facts: v9 >= 0, nodes.len >= 0, p >= 0, side >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p + side <= 4294967295`."
+        },
+        {
+          "fn": "gd_rotate",
+          "loc": "line 2248:2 (54478..54499)",
+          "span": [
+            54478,
+            54499
+          ],
+          "site_id": 578,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `side <= 5` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, v9 >= 0, nodes.len >= 0, p >= 0, side >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `side <= 5`."
+        },
+        {
+          "fn": "gd_rotate",
+          "loc": "line 2249:2 (54501..54534)",
+          "span": [
+            54501,
+            54534
+          ],
+          "site_id": 579,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + q + other <= -1` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, side + other <= 5, -side - other <= -5, v9 >= 0, nodes.len >= 0",
+          "hint": "Establish `-nodes.len + q + other <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_rotate",
+          "loc": "line 2249:2 (54501..54534)",
+          "span": [
+            54501,
+            54534
+          ],
+          "site_id": 580,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `q + other <= 4294967295` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, side + other <= 5, -side - other <= -5, v9 >= 0, nodes.len >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `q + other <= 4294967295`."
+        },
+        {
+          "fn": "gd_rotate",
+          "loc": "line 2255:2 (54784..54801)",
+          "span": [
+            54784,
+            54801
+          ],
+          "site_id": 586,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `t.moves` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2266:4 (55059..55086)",
+          "span": [
+            55059,
+            55086
+          ],
+          "site_id": 589,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p + side <= -1` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, side >= 2, side <= 3",
+          "hint": "Establish `-nodes.len + p + side <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2266:4 (55059..55086)",
+          "span": [
+            55059,
+            55086
+          ],
+          "site_id": 590,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p + side <= 4294967295` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, side >= 2, side <= 3",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p + side <= 4294967295`."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2267:4 (55090..55143)",
+          "span": [
+            55090,
+            55143
+          ],
+          "site_id": 591,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + side + q <= -1` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, nodes.len >= 0, p >= 0, level >= 0, level <= 47",
+          "hint": "Establish `-nodes.len + side + q <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2267:4 (55090..55143)",
+          "span": [
+            55090,
+            55143
+          ],
+          "site_id": 592,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `side + q <= 4294967295` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, nodes.len >= 0, p >= 0, level >= 0, level <= 47",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `side + q <= 4294967295`."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2268:4 (55147..55204)",
+          "span": [
+            55147,
+            55204
+          ],
+          "site_id": 594,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len - side + q <= -6` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, -side - q <= 0, -nodes.len + side + q <= -1, nodes.len >= 0, p >= 0",
+          "hint": "Establish `-nodes.len - side + q <= -6` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2268:4 (55147..55204)",
+          "span": [
+            55147,
+            55204
+          ],
+          "site_id": 596,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-side + q <= 4294967290` from cutpoint facts: -p - side <= 0, -nodes.len + p + side <= -1, -side - q <= 0, -nodes.len + side + q <= -1, nodes.len >= 0, p >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `-side + q <= 4294967290`."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2272:3 (55339..55359)",
+          "span": [
+            55339,
+            55359
+          ],
+          "site_id": 601,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, start >= 0",
+          "hint": "Establish `-nodes.len + p <= -6` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_balance",
+          "loc": "line 2272:3 (55339..55359)",
+          "span": [
+            55339,
+            55359
+          ],
+          "site_id": 602,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967290` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, start >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967290`."
+        },
+        {
+          "fn": "gd_first",
+          "loc": "line 2279:3 (55489..55516)",
+          "span": [
+            55489,
+            55516
+          ],
+          "site_id": 603,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, root >= 0",
+          "hint": "Establish `-nodes.len + p <= -3` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_first",
+          "loc": "line 2279:3 (55489..55516)",
+          "span": [
+            55489,
+            55516
+          ],
+          "site_id": 604,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967293` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, root >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967293`."
+        },
+        {
+          "fn": "gd_next",
+          "loc": "line 2286:2 (55643..55672)",
+          "span": [
+            55643,
+            55672
+          ],
+          "site_id": 605,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + at <= -4` from cutpoint facts: nodes.len >= 0, at >= 0",
+          "hint": "Establish `-nodes.len + at <= -4` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_next",
+          "loc": "line 2286:2 (55643..55672)",
+          "span": [
+            55643,
+            55672
+          ],
+          "site_id": 606,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `at <= 4294967292` from cutpoint facts: nodes.len >= 0, at >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `at <= 4294967292`."
+        },
+        {
+          "fn": "gd_next",
+          "loc": "line 2290:3 (55764..55793)",
+          "span": [
+            55764,
+            55793
+          ],
+          "site_id": 608,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47",
+          "hint": "Establish `-nodes.len + p <= -6` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_next",
+          "loc": "line 2290:3 (55764..55793)",
+          "span": [
+            55764,
+            55793
+          ],
+          "site_id": 609,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967290` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967290`."
+        },
+        {
+          "fn": "gd_next",
+          "loc": "line 2292:3 (55824..55868)",
+          "span": [
+            55824,
+            55868
+          ],
+          "site_id": 610,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + parent <= -3` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47, parent >= 0",
+          "hint": "Establish `-nodes.len + parent <= -3` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_next",
+          "loc": "line 2292:3 (55824..55868)",
+          "span": [
+            55824,
+            55868
+          ],
+          "site_id": 611,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `parent <= 4294967293` from cutpoint facts: nodes.len >= 0, at >= 0, p >= 0, level >= 0, level <= 47, parent >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `parent <= 4294967293`."
+        },
+        {
+          "fn": "gd_lookup",
+          "loc": "line 2302:3 (56108..56137)",
+          "span": [
+            56108,
+            56137
+          ],
+          "site_id": 612,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `t.comparisons` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_lookup",
+          "loc": "line 2303:3 (56140..56154)",
+          "span": [
+            56140,
+            56154
+          ],
+          "site_id": 613,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0, mode >= 0",
+          "hint": "Establish `-nodes.len + p <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_lookup",
+          "loc": "line 2307:4 (56262..56282)",
+          "span": [
+            56262,
+            56282
+          ],
+          "site_id": 614,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0, mode >= 0",
+          "hint": "Establish `-nodes.len + p <= -3` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_lookup",
+          "loc": "line 2307:4 (56262..56282)",
+          "span": [
+            56262,
+            56282
+          ],
+          "site_id": 615,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967293` from cutpoint facts: nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0, mode >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967293`."
+        },
+        {
+          "fn": "gd_lookup",
+          "loc": "line 2310:4 (56317..56337)",
+          "span": [
+            56317,
+            56337
+          ],
+          "site_id": 616,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -key + k <= 0, nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0",
+          "hint": "Establish `-nodes.len + p <= -4` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_lookup",
+          "loc": "line 2310:4 (56317..56337)",
+          "span": [
+            56317,
+            56337
+          ],
+          "site_id": 617,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967292` from cutpoint facts: -key + k <= 0, nodes.len >= 0, p >= 0, level >= 0, level <= 47, key >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967292`."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2321:3 (56554..56583)",
+          "span": [
+            56554,
+            56583
+          ],
+          "site_id": 618,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `t.comparisons` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2322:3 (56586..56603)",
+          "span": [
+            56586,
+            56603
+          ],
+          "site_id": 619,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, side >= 0, p >= 0, level >= 0, level <= 47, key >= 0",
+          "hint": "Establish `-nodes.len + p <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2323:4 (56607..56623)",
+          "span": [
+            56607,
+            56623
+          ],
+          "site_id": 620,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: -nodes.len + p <= -1, nodes.len >= 0, side >= 0, p >= 0, level >= 0, level <= 47",
+          "hint": "Establish `-nodes.len + p <= -2` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2329:3 (56694..56717)",
+          "span": [
+            56694,
+            56717
+          ],
+          "site_id": 624,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: -p + parent <= 0, p - parent <= 0, nodes.len >= 0, p >= 0, level >= 0, level <= 47",
+          "hint": "Establish `-nodes.len + p <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2330:3 (56720..56743)",
+          "span": [
+            56720,
+            56743
+          ],
+          "site_id": 625,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + side + p <= -1` from cutpoint facts: p - parent <= 0, -p + parent <= 0, nodes.len >= 0, side >= 2, side <= 3, p >= 0",
+          "hint": "Establish `-nodes.len + side + p <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2330:3 (56720..56743)",
+          "span": [
+            56720,
+            56743
+          ],
+          "site_id": 626,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `side + p <= 4294967295` from cutpoint facts: p - parent <= 0, -p + parent <= 0, nodes.len >= 0, side >= 2, side <= 3, p >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `side + p <= 4294967295`."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2336:3 (56849..56859)",
+          "span": [
+            56849,
+            56859
+          ],
+          "site_id": 628,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `p <= 4294967289` from cutpoint facts: nodes.len >= 0, side >= 0, key >= 0, value >= 0, parent >= 0, level >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2339:3 (56880..56903)",
+          "span": [
+            56880,
+            56903
+          ],
+          "site_id": 629,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, side >= 0, key >= 0, value >= 0, parent >= 0, level >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2340:2 (56905..56917)",
+          "span": [
+            56905,
+            56917
+          ],
+          "site_id": 630,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: nodes.len >= 0, side >= 0, p >= 0, key >= 0, value >= 0, parent >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2341:2 (56919..56935)",
+          "span": [
+            56919,
+            56935
+          ],
+          "site_id": 631,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: -nodes.len + p <= -1, nodes.len >= 0, side >= 0, p >= 0, key >= 0, value >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2342:2 (56937..56963)",
+          "span": [
+            56937,
+            56963
+          ],
+          "site_id": 633,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: -nodes.len + p <= -1, -nodes.len + p <= -2, nodes.len >= 0, side >= 0, p >= 0, key >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2343:2 (56965..56991)",
+          "span": [
+            56965,
+            56991
+          ],
+          "site_id": 635,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -nodes.len + p <= -1, -nodes.len + p <= -2, -nodes.len + p <= -3, nodes.len >= 0, side >= 0, p >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2344:2 (56993..57005)",
+          "span": [
+            56993,
+            57005
+          ],
+          "site_id": 637,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_NONLINEAR_OR_WRAP",
+          "detail": "cannot prove `-nodes.len + p <= -5` from cutpoint facts: -nodes.len + p <= -1, -nodes.len + p <= -2, -nodes.len + p <= -3, -nodes.len + p <= -4, nodes.len >= 0, side >= 0",
+          "hint": "this record field read has no tracked scalar value; Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2347:2 (57092..57105)",
+          "span": [
+            57092,
+            57105
+          ],
+          "site_id": 640,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `t.len` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_insert",
+          "loc": "line 2348:2 (57107..57124)",
+          "span": [
+            57107,
+            57124
+          ],
+          "site_id": 641,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `t.moves` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2357:2 (57379..57395)",
+          "span": [
+            57379,
+            57395
+          ],
+          "site_id": 644,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0",
+          "hint": "Establish `-nodes.len + p <= -2` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2357:2 (57379..57395)",
+          "span": [
+            57379,
+            57395
+          ],
+          "site_id": 645,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967294` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967294`."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2358:2 (57397..57421)",
+          "span": [
+            57397,
+            57421
+          ],
+          "site_id": 646,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -3` from cutpoint facts: -nodes.len + p <= -2, nodes.len >= 0, p >= 0, key >= 0, p >= -1",
+          "hint": "Establish `-nodes.len + p <= -3` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2359:2 (57423..57447)",
+          "span": [
+            57423,
+            57447
+          ],
+          "site_id": 648,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -4` from cutpoint facts: -nodes.len + p <= -2, -nodes.len + p <= -3, nodes.len >= 0, p >= 0, key >= 0, p >= -1",
+          "hint": "Establish `-nodes.len + p <= -4` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2366:4 (57549..57566)",
+          "span": [
+            57549,
+            57566
+          ],
+          "site_id": 651,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + q <= -1` from cutpoint facts: -nodes.len + p <= -2, -nodes.len + p <= -3, -nodes.len + p <= -4, -l + child <= 0, l - child <= 0, nodes.len >= 0",
+          "hint": "Establish `-nodes.len + q <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2367:4 (57570..57591)",
+          "span": [
+            57570,
+            57591
+          ],
+          "site_id": 653,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + q <= -2` from cutpoint facts: -nodes.len + p <= -2, -nodes.len + p <= -3, -nodes.len + p <= -4, -l + child <= 0, l - child <= 0, -nodes.len + q <= -1",
+          "hint": "Establish `-nodes.len + q <= -2` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2369:4 (57602..57626)",
+          "span": [
+            57602,
+            57626
+          ],
+          "site_id": 657,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + q <= -4` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, p - q <= 0, -p + q <= 0",
+          "hint": "Establish `-nodes.len + q <= -4` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2369:4 (57602..57626)",
+          "span": [
+            57602,
+            57626
+          ],
+          "site_id": 658,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `q <= 4294967292` from cutpoint facts: -l + child <= 0, l - child <= 0, -nodes.len + q <= -1, -nodes.len + q <= -2, p - q <= 0, -p + q <= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `q <= 4294967292`."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2370:2 (57628..57657)",
+          "span": [
+            57628,
+            57657
+          ],
+          "site_id": 659,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -6` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0, l >= 0, r >= 0, child >= 0",
+          "hint": "Establish `-nodes.len + p <= -6` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2370:2 (57628..57657)",
+          "span": [
+            57628,
+            57657
+          ],
+          "site_id": 660,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967290` from cutpoint facts: nodes.len >= 0, p >= 0, key >= 0, l >= 0, r >= 0, child >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967290`."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2372:2 (57725..57748)",
+          "span": [
+            57725,
+            57748
+          ],
+          "site_id": 662,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -1` from cutpoint facts: p >= 0, key >= 0, l >= 0, r >= 0, child >= 0, p >= -5",
+          "hint": "Establish `-nodes.len + p <= -1` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2373:2 (57750..57762)",
+          "span": [
+            57750,
+            57762
+          ],
+          "site_id": 663,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: -nodes.len + p <= -1, p >= 0, key >= 0, l >= 0, r >= 0, child >= 0",
+          "hint": "Establish `-nodes.len + p <= -2` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_remove",
+          "loc": "line 2375:2 (57774..57787)",
+          "span": [
+            57774,
+            57787
+          ],
+          "site_id": 665,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_UNTRACKED_FIELD",
+          "detail": "field `t.len` has no tracked scalar value at this read",
+          "hint": "Bind the field to a local after the last possible write or call. Guard and use that same local. For a bound from another field of the same record, compare the fields first in `and` or `or` only if both tests can safely run in either order."
+        },
+        {
+          "fn": "gd_op",
+          "loc": "line 2395:3 (58369..58415)",
+          "span": [
+            58369,
+            58415
+          ],
+          "site_id": 671,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `op >= 2` from cutpoint facts: nodes.len >= 0, result.len >= 0, key >= 0, value >= 0, op >= 0, p >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `op >= 2`."
+        },
+        {
+          "fn": "gd_op",
+          "loc": "line 2398:3 (58454..58470)",
+          "span": [
+            58454,
+            58470
+          ],
+          "site_id": 672,
+          "site_kind": "bounds_check",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `-nodes.len + p <= -2` from cutpoint facts: nodes.len >= 0, result.len >= 0, p >= 0, key >= 0, value >= 0, op >= 0",
+          "hint": "Establish `-nodes.len + p <= -2` via a `requires:`, loop `invariant`, or linear guard before this access."
+        },
+        {
+          "fn": "gd_op",
+          "loc": "line 2398:3 (58454..58470)",
+          "span": [
+            58454,
+            58470
+          ],
+          "site_id": 673,
+          "site_kind": "arith_overflow",
+          "reason_code": "LEAN_CERT_MISSING",
+          "detail": "cannot prove `p <= 4294967294` from cutpoint facts: nodes.len >= 0, result.len >= 0, p >= 0, key >= 0, value >= 0, op >= 0",
+          "hint": "Add a `requires:`, `invariant`, or branch guard establishing `p <= 4294967294`."
+        }
+      ]
     },
     "2": {
       "inputs": {
@@ -690,6 +1887,9 @@
         "endpoints": 40,
         "codec": 8,
         "generation": 24,
+        "index": 196,
+        "sparse": 19,
+        "scope": 16,
         "query": 83,
         "edits": 71,
         "pool": 12,
@@ -701,9 +1901,11 @@
       },
       "native_trace_operations": 14240,
       "generation_frames": 512,
-      "mutations": 120,
-      "wasm": 34,
-      "native": 34,
+      "scoped_owner_rounds": 32,
+      "scoped_owner_operations": 4032,
+      "mutations": 159,
+      "wasm": 46,
+      "native": 46,
       "arms": 3
     }
   }

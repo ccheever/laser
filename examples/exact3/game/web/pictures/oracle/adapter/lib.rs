@@ -51,10 +51,11 @@ fn drive(s: &mut Session, op: u32, arg: u64, add: Option<fn(&mut Renderer, &Shel
             3 => s.shared().healthy(),
             4 => s.shared().upload().map(|value| frame = Some(value)),
             #[cfg(debug_assertions)]
-            5 => s.shared().layer_bound(arg as u32),
+            5 => s.shared().layer_bound(u32::try_from(arg).unwrap()),
             6 => s.shared().wanted().map(|value| wanted = Some(value)),
             7 => {
                 let ids = wanted.take().unwrap();
+                assert!(k::wp_fits(u64::try_from(ids.len()).unwrap()).unwrap(), "digest list exceeds K output capacity");
                 let n = k::wp_size(ids.len().try_into().unwrap()).unwrap();
                 s.output.resize(n.try_into().unwrap(), 0);
                 assert!(k::wp_write(&ids, &mut s.output).unwrap());

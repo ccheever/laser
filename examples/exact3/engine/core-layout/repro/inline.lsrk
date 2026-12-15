@@ -1,0 +1,4 @@
+// Negative dependency probe for src/inline.rs:661. Join with the frozen declarations.
+// Request to install text style and invalidate a paragraph transactionally. No fallback in the probe.
+fn cl_probe_inline(edit owner_words: Slice[u32], node: LaNodeKey, style: LaTextStyle) -> bool:
+	return la_layout_job_txn_set_text_style(edit owner_words:, node:, style:)

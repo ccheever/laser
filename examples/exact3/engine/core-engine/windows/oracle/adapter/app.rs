@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 
 include!("fields.rs");
 include!("navigation.rs");
+include!("driver.rs");
 include!("engine.rs");
 
 pub struct WindowWaker {
@@ -30,9 +31,15 @@ impl WindowWaker {
         k::ce_window_waker_is_closed(self.closed.load(Acquire)).unwrap()
     }
     pub fn wake(&self) {
-        if k::ce_window_waker_wake(self.closed.load(Acquire)).unwrap() {
-            (self.wake)()
-        }
+        drive(op::WAKE, 0, |request, _, _| {
+            match request {
+                op::SAMPLE => return Ok((self.closed.load(Acquire) as u64, 0)),
+                op::INVOKE => (self.wake)(),
+                _ => unreachable!(),
+            }
+            Ok((0, 0))
+        })
+        .unwrap();
     }
 }
 
@@ -49,30 +56,23 @@ impl Registry {
             .map(|w| w.as_ref().map_or(1, |w| w.closed.load(Acquire)))
             .collect()
     }
-    fn grow(&mut self, target: Option<&str>, registering: bool, sid: u64) {
+    fn grow(&mut self, target: Option<&str>, registering: bool, sid: u64) -> Completion {
         let mut size = [0; 2];
-        assert!(k::ce_windows_reserve(
+        if !k::ce_windows_reserve(
             &self.rows,
             self.pool.len() as u32,
             target.unwrap_or("").len().try_into().unwrap(),
             registering,
             sid,
-            &mut size
+            &mut size,
         )
-        .unwrap());
+        .unwrap()
+        {
+            return Err(2);
+        }
         self.rows.resize(size[0] as usize, 0);
         self.pool.resize(size[1] as usize, 0);
-    }
-    fn lease(&mut self, slot: u32, waker: Option<Arc<WindowWaker>>) {
-        if slot == 0 {
-            return;
-        }
-        if self.leases.len() < slot as usize {
-            self.leases.resize(slot as usize, None);
-        }
-        if let Some(old) = std::mem::replace(&mut self.leases[slot as usize - 1], waker) {
-            old.close()
-        }
+        Ok((0, 0))
     }
 }
 
@@ -110,21 +110,14 @@ impl ExactApp {
         k::ce_exact_app_app_scheme(self.scheme.load(Acquire)).unwrap()
     }
     pub fn set_app_scheme(&self, origin: u64, scheme: u8) {
-        self.scheme
-            .store(k::ce_exact_app_set_app_scheme(scheme).unwrap(), Release);
-        self.dispatch(origin)
+        self.execute(op::SCHEME, origin, None, None, scheme);
     }
     pub fn auth_epoch(&self) -> u64 {
         k::ce_exact_app_auth_epoch(self.epoch.load(Acquire)).unwrap()
     }
     pub fn fence_snapshot(&self) -> (u64, String) {
-        let f = self.fence.lock().expect("ExactApp fence lock poisoned");
-        let mut dst = vec![0; f.header[3] as usize];
-        assert_eq!(
-            k::ce_exact_app_fence_snapshot(&f.header, &f.url, &mut dst).unwrap(),
-            0
-        );
-        (f.header[1], String::from_utf8(dst).unwrap())
+        let (epoch, url, _) = self.execute(op::SNAPSHOT, 0, None, None, 0);
+        (epoch, url.unwrap())
     }
     pub fn register_window(
         &self,
@@ -133,96 +126,149 @@ impl ExactApp {
         wake: impl Fn() + Send + Sync + 'static,
     ) -> Arc<WindowWaker> {
         let w = WindowWaker::new(wake);
-        let mut reg = self.windows.lock().expect("ExactApp windows lock poisoned");
-        loop {
-            let Registry { rows, pool, .. } = &mut *reg;
-            let result = k::ce_exact_app_register_window(
-                rows,
-                pool,
-                sid,
-                target.is_some(),
-                target.as_deref().unwrap_or("").as_bytes(),
-            )
-            .unwrap();
-            match result >> 32 {
-                0 => {
-                    reg.lease(result as u32, Some(w.clone()));
-                    return w;
-                }
-                1 => reg.grow(target.as_deref(), true, sid),
-                _ => panic!("invalid target"),
-            }
-        }
+        self.execute(op::REGISTER, sid, target.as_deref(), Some(w.clone()), 0);
+        w
     }
     pub fn update_window_target(&self, sid: u64, target: Option<String>) {
-        let mut reg = self.windows.lock().expect("ExactApp windows lock poisoned");
-        loop {
-            let Registry { rows, pool, .. } = &mut *reg;
-            match k::ce_exact_app_update_window_target(
-                rows,
-                pool,
-                sid,
-                target.is_some(),
-                target.as_deref().unwrap_or("").as_bytes(),
-            )
-            .unwrap()
-            {
-                0 => return,
-                1 => reg.grow(target.as_deref(), false, sid),
-                _ => panic!("invalid target"),
-            }
-        }
+        self.execute(op::UPDATE, sid, target.as_deref(), None, 0);
     }
     pub fn unregister_window(&self, sid: u64) {
-        let mut reg = self.windows.lock().expect("ExactApp windows lock poisoned");
-        let Registry { rows, pool, .. } = &mut *reg;
-        let slot = k::ce_exact_app_unregister_window(rows, pool, sid).unwrap();
-        reg.lease(slot, None);
+        self.execute(op::REMOVE, sid, None, None, 0);
     }
     pub fn find_window_by_target(&self, target: &str) -> Option<u64> {
-        let reg = self.windows.lock().expect("ExactApp windows lock poisoned");
-        let mut found = [0];
-        k::ce_exact_app_find_window_by_target(
-            &reg.rows,
-            &reg.pool,
-            &reg.flags(),
-            target.as_bytes(),
-            &mut found,
-        )
-        .unwrap()
-        .then_some(found[0])
+        self.execute(op::FIND, 0, Some(target), None, 0).2
     }
     pub fn window_count(&self) -> usize {
-        let reg = self.windows.lock().expect("ExactApp windows lock poisoned");
-        k::ce_exact_app_window_count(&reg.rows).unwrap() as usize
-    }
-    fn dispatch(&self, origin: u64) {
-        let holds: Vec<_> = {
-            let reg = self.windows.lock().expect("ExactApp windows lock poisoned");
-            let mut slots = vec![0; reg.leases.len()];
-            let n = k::ce_windows_collect(&reg.rows, &reg.flags(), origin, &mut slots).unwrap();
-            slots[..n as usize]
-                .iter()
-                .map(|&s| reg.leases[s as usize - 1].as_ref().unwrap().clone())
-                .collect()
-        };
-        for w in holds {
-            w.wake()
-        }
+        self.execute(op::COUNT, 0, None, None, 0).0 as usize
     }
     pub fn broadcast_fence(&self, origin: u64, next: String) -> u64 {
-        let epoch = {
-            let mut f = self.fence.lock().expect("ExactApp fence lock poisoned");
-            let Fence { header, url } = &mut *f;
-            url.resize(next.len(), 0);
-            assert_eq!(
-                k::ce_exact_app_broadcast_fence(header, url, next.as_bytes()).unwrap(),
-                0
-            );
-            self.epoch.store(header[1], Release);
-            header[1]
-        };
-        self.dispatch(origin);
-        epoch
+        self.execute(op::BROADCAST, origin, Some(&next), None, 0).0
+    }
+    fn execute(
+        &self,
+        job: u32,
+        sid: u64,
+        target: Option<&str>,
+        mut new: Option<Arc<WindowWaker>>,
+        scheme: u8,
+    ) -> (u64, Option<String>, Option<u64>) {
+        let bytes = target.unwrap_or_default().as_bytes();
+        let mut reg = None;
+        let mut fence = None;
+        let mut old = None;
+        let mut slots = Vec::new();
+        let mut held: Vec<Option<Arc<WindowWaker>>> = Vec::new();
+        let mut url_copy = None;
+        let mut id = [0];
+        let result = drive(job, 0, |request, handle, payload| {
+            let mut value = 0;
+            match request {
+                op::WINDOWS_LOCK => {
+                    reg = Some(self.windows.lock().expect("ExactApp windows lock poisoned"))
+                }
+                op::WINDOWS_UNLOCK => drop(reg.take()),
+                op::FENCE_LOCK => {
+                    fence = Some(self.fence.lock().expect("ExactApp fence lock poisoned"))
+                }
+                op::FENCE_UNLOCK => drop(fence.take()),
+                op::REGISTER => {
+                    let Registry { rows, pool, .. } = &mut **reg.as_mut().unwrap();
+                    value =
+                        k::ce_exact_app_register_window(rows, pool, sid, target.is_some(), bytes)
+                            .unwrap();
+                }
+                op::UPDATE => {
+                    let Registry { rows, pool, .. } = &mut **reg.as_mut().unwrap();
+                    value = (k::ce_exact_app_update_window_target(
+                        rows,
+                        pool,
+                        sid,
+                        target.is_some(),
+                        bytes,
+                    )
+                    .unwrap() as u64)
+                        << 32;
+                }
+                op::RESERVE => return reg.as_mut().unwrap().grow(target, job == op::REGISTER, sid),
+                op::REMOVE => {
+                    let Registry { rows, pool, .. } = &mut **reg.as_mut().unwrap();
+                    value = k::ce_exact_app_unregister_window(rows, pool, sid).unwrap() as u64;
+                }
+                op::EXCHANGE => {
+                    let leases = &mut reg.as_mut().unwrap().leases;
+                    let i = handle as usize;
+                    if leases.len() < i {
+                        leases.resize(i, None)
+                    }
+                    old = std::mem::replace(&mut leases[i - 1], new.take());
+                    value = old.is_some() as u64;
+                }
+                op::CLOSE => old.take().unwrap().close(),
+                op::FIND => {
+                    let r = reg.as_ref().unwrap();
+                    value = k::ce_exact_app_find_window_by_target(
+                        &r.rows,
+                        &r.pool,
+                        &r.flags(),
+                        bytes,
+                        &mut id,
+                    )
+                    .unwrap() as u64;
+                }
+                op::COUNT => {
+                    value =
+                        k::ce_exact_app_window_count(&reg.as_ref().unwrap().rows).unwrap() as u64
+                }
+                op::SCHEME => self
+                    .scheme
+                    .store(k::ce_exact_app_set_app_scheme(scheme).unwrap(), Release),
+                op::SNAPSHOT => {
+                    let f = fence.as_ref().unwrap();
+                    let mut dst = vec![0; f.header[3] as usize];
+                    let status =
+                        k::ce_exact_app_fence_snapshot(&f.header, &f.url, &mut dst).unwrap();
+                    if status != 0 {
+                        return Err(status);
+                    }
+                    url_copy = Some((f.header[1], String::from_utf8(dst).unwrap()));
+                }
+                op::BROADCAST => {
+                    let Fence { header, url } = &mut **fence.as_mut().unwrap();
+                    url.resize(bytes.len(), 0);
+                    let status = k::ce_exact_app_broadcast_fence(header, url, bytes).unwrap();
+                    if status != 0 {
+                        return Err(status);
+                    }
+                    value = header[1];
+                }
+                op::PUBLISH => self.epoch.store(fence.as_ref().unwrap().header[1], Release),
+                op::COLLECT => {
+                    let r = reg.as_ref().unwrap();
+                    slots.resize(r.leases.len(), 0);
+                    let n = k::ce_windows_collect(&r.rows, &r.flags(), sid, &mut slots).unwrap();
+                    return Ok((n as u64, slots.len() as u64));
+                }
+                op::RETAIN => {
+                    let r = reg.as_ref().unwrap();
+                    held.extend(
+                        slots[..payload as usize]
+                            .iter()
+                            .map(|s| r.leases[*s as usize - 1].clone()),
+                    );
+                    value = held.len() as u64;
+                }
+                op::SAMPLE => {
+                    value = held[handle as usize].as_ref().unwrap().closed.load(Acquire) as u64
+                }
+                op::INVOKE => (held[handle as usize].as_ref().unwrap().wake)(),
+                op::DROP_LEASE => drop(held[handle as usize].take()),
+                op::RELEASE => held.clear(),
+                _ => unreachable!(),
+            }
+            Ok((value, 0))
+        })
+        .unwrap();
+        let (word, url) = url_copy.map_or((result, None), |(epoch, s)| (epoch, Some(s)));
+        (word, url, (result != 0).then_some(id[0]))
     }
 }

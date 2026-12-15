@@ -1,12 +1,11 @@
 // A rejected 97th push preserves the bytes, count and cursor.
-fn op_limit_retry(data: Slice[u8], want: u64) -> bool:
+fn op_limit_retry(data: Slice[u8], want: u64, edit buf: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var buf: FixedArray[u8,24900]=fixed_new()
 	var fields: FixedArray[u32,1]=fixed_new()
 	for i in 0..<data.len:
 		buf[i]=data[i]
 	var p=data.len
-	if op_push(edit buf: buf.as_mut_slice(), edit p:, tag: 5, a: 0, b: 0, c: 0, d: 0, bits: 0, text: b"", fields: fields.as_slice())!=want: return false
+	if op_push(edit buf: buf, edit p:, tag: 5, a: 0, b: 0, c: 0, d: 0, bits: 0, text: b"", fields: fields.as_slice())!=want: return false
 	for i in 0..<data.len:
 		if buf[i]!=data[i]: return false
 	return p==data.len
@@ -80,3 +79,170 @@ pub fn test_op_probe_requests_bound_output() -> bool:
 		if i==2 and status!=0: return false
 		if progress[0]!=i or progress[1]!=2-i: return false
 	return entries[0]==81 and entries[1]==1
+
+pub fn test_op_snapshot_boundaries() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,8]=fixed_new()
+	var ev: FixedArray[u64,452]=fixed_new()
+	var result: FixedArray[u64,6]=fixed_new()
+	rows[4]=2
+	rows[5]=4294967295
+	rows[6]=3
+	if op_rows(data: b"", rows: rows.as_slice()): return false
+	rows[4]=1
+	if not op_rows(data: b"", rows: rows.as_slice()): return false
+	rows[5]=4294967296
+	if op_rows(data: b"", rows: rows.as_slice()): return false
+	ev[5]=64
+	ev[136]=7
+	ev[135]=7
+	let empty=rows.as_slice()
+	if op_diff(requests: false, data: b"", rows: empty.take(0), ev: ev.as_slice(), group: 8, index: 0, edit result: result.as_mut_slice())!=20: return false
+	if op_diff(requests: false, data: b"", rows: empty.take(0), ev: ev.as_slice(), group: 7, index: 0, edit result: result.as_mut_slice())!=0: return false
+	if result[0]!=1 or result[2]!=0: return false
+	ev[135]=8
+	return op_diff(requests: false, data: b"", rows: empty.take(0), ev: ev.as_slice(), group: 7, index: 0, edit result: result.as_mut_slice())==20
+
+pub fn test_op_header_and_bool_hash() -> bool:
+	facets no_gc, fuel
+	let header=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x09"
+	if op_finish(data: header.take(12))!=3: return false
+	if op_finish(data: header)!=op_limit(what: 1, found: 9, bound: 8): return false
+	var s: FixedArray[u32,26]=fixed_new()
+	let init=op_init(edit s: s.as_mut_slice())
+	let value=op_hash_value(edit s: s.as_mut_slice(), data: b"", v: OpValue(ty: 3, bits: 1))
+	return s[24]==2 and s[8]==0x0301
+
+pub fn test_op_repeated_proposal_and_boolean_stack() -> bool:
+	facets no_gc, fuel
+	var ev: FixedArray[u64,452]=fixed_new()
+	let first=op_propose(edit ev: ev.as_mut_slice(), group: 0, field: 7, v: OpValue(ty: 2, bits: 10), changed: true)
+	let second=op_propose(edit ev: ev.as_mut_slice(), group: 0, field: 7, v: OpValue(ty: 2, bits: 20), changed: false)
+	if ev[5]!=1 or ev[136]!=0 or ev[139]!=20: return false
+	let data=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x00\x01\x04\x00\x04\x01\x04\x00\x07\x0b\x00"
+	var cache: FixedArray[u32,97]=fixed_new()
+	var hash: FixedArray[u32,26]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	let empty=words.as_slice()
+	if op_decode(data:, edit cache: cache.as_mut_slice())!=0: return false
+	if op_evaluate(data:, cache: cache.as_slice(), args: empty.take(0), rows: empty.take(0), edit ev: ev.as_mut_slice(), observe: false, requests: false, edit s: hash.as_mut_slice())!=2: return false
+	// Start directly at Require with no preceding value.
+	cache[0]=1
+	cache[1]=21
+	return op_evaluate(data:, cache: cache.as_slice(), args: empty.take(0), rows: empty.take(0), edit ev: ev.as_mut_slice(), observe: false, requests: false, edit s: hash.as_mut_slice())==6
+
+pub fn test_op_policy_and_catalog_limits() -> bool:
+	facets no_gc, fuel
+	let data=b"EXOP\x99\x72\x2b\x53\x3b\xc0\xbc\xf8\x00\x00\x00\x00"
+	var ev: FixedArray[u64,452]=fixed_new()
+	var entries: FixedArray[u64,8]=fixed_new()
+	var digest: FixedArray[u8,32]=fixed_new()
+	var catalog: FixedArray[u64,7]=fixed_new()
+	var rules: FixedArray[u64,7]=fixed_new()
+	var progress: FixedArray[u32,4]=fixed_new()
+	catalog[2]=16
+	progress[2]=1
+	progress[3]=1
+	let whole=catalog.as_slice()
+	rules[0]=1
+	for i in 0..<7:
+		if i==0 or i==1 or i==3 or i==6:
+			let old=rules[i]
+			rules[i]=5
+			if op_execute(data:, size: data.len, args: whole.take(0), rows: whole.take(0), policy: rules.as_slice(), expected: b"", edit ev: ev.as_mut_slice(), edit receipt: digest.as_mut_slice())!=20: return false
+			rules[i]=old
+	for i in 0..<2:
+		let status=op_probe(requests: i==0, data:, catalog: whole, args: whole.take(0), rows: whole.take(0), policy: rules.as_slice(), edit ev: ev.as_mut_slice(), edit entries: entries.as_mut_slice(), edit receipts: digest.as_mut_slice(), edit progress: progress.as_mut_slice())
+		if i==0 and status!=19: return false
+		if i==1 and status!=0: return false
+	return progress[0]==0 and progress[1]==0
+
+pub fn test_op_digest_and_hex_lengths() -> bool:
+	facets no_gc, fuel
+	var raw: FixedArray[u8,32]=fixed_new()
+	var decoded: FixedArray[u8,32]=fixed_new()
+	var long: FixedArray[u8,33]=fixed_new()
+	var encoded: FixedArray[u8,64]=fixed_new()
+	var extra: FixedArray[u8,65]=fixed_new()
+	let input=raw.as_slice()
+	if op_sha(data: b"abc", edit dst: long.as_mut_slice()): return false
+	if op_to_hex(src: input.take(31), edit dst: encoded.as_mut_slice()): return false
+	if op_to_hex(src: input, edit dst: extra.as_mut_slice()): return false
+	if not op_to_hex(src: input, edit dst: encoded.as_mut_slice()): return false
+	if op_from_hex(src: encoded.as_slice(), edit dst: long.as_mut_slice()): return false
+	let text=encoded.as_slice()
+	if op_from_hex(src: text.take(62), edit dst: long.as_mut_slice()): return false
+	return not op_from_hex(src: text.take(62), edit dst: decoded.as_mut_slice())
+
+pub fn test_op_sha_counter_carry() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,26]=fixed_new()
+	let init=op_init(edit s: s.as_mut_slice())
+	s[24]=4294967294
+	s[25]=9
+	let first=op_byte(edit s: s.as_mut_slice(), v: 0)
+	if s[24]!=4294967295 or s[25]!=9: return false
+	let second=op_byte(edit s: s.as_mut_slice(), v: 1)
+	if s[24]!=0 or s[25]!=10: return false
+	var digest: FixedArray[u8,32]=fixed_new()
+	s[8]=255
+	let next=op_byte(edit s: s.as_mut_slice(), v: 3)
+	if s[8]!=3: return false
+	let final=op_final(edit s: s.as_mut_slice(), edit dst: digest.as_mut_slice())
+	if s[22]!=80 or s[23]!=8: return false
+	return op_sha(data: b"abc", edit dst: digest.as_mut_slice()) and digest[0]==186
+
+pub fn test_op_utf8_edges() -> bool:
+	facets no_gc, fuel
+	if op_utf8(data: b"\x80", start: 0, n: 1): return false
+	if op_utf8(data: b"\xed\xa0\x80", start: 0, n: 3): return false
+	if op_utf8(data: b"\xf0\x8f\xbf\xbf", start: 0, n: 4): return false
+	if op_utf8(data: b"\xf4\x90\x80\x80", start: 0, n: 4): return false
+	if not op_utf8(data: b"\xe0\xa0\x80", start: 0, n: 3): return false
+	if not op_utf8(data: b"\xf0\x90\x80\x80", start: 0, n: 4): return false
+	return op_utf8(data: b"\xf4\x8f\xbf\xbf", start: 0, n: 4)
+
+// The joined base modules also contain helpers outside the operation ABI.
+// Pin their behaviour for source mutation checks on the vendored files.
+pub fn test_op_base_codec_edges() -> bool:
+	facets no_gc, fuel
+	var one: FixedArray[u8,1]=fixed_new()
+	var two: FixedArray[u8,2]=fixed_new()
+	var three: FixedArray[u8,3]=fixed_new()
+	var four: FixedArray[u8,4]=fixed_new()
+	if base_nibble(b: 96)!=16: return false
+	if base_unhex(s: b"0G", edit dst: one.as_mut_slice())!=-2: return false
+	if base_unhex(s: b"G0", edit dst: one.as_mut_slice())!=-2: return false
+	if base_encode64(s: b"abc", edit dst: three.as_mut_slice())!=-1: return false
+	if base_encode64(s: b"ab", edit dst: four.as_mut_slice())!=4: return false
+	if four[0]!=89 or four[1]!=87 or four[2]!=73 or four[3]!=61: return false
+	if base_encode64(s: b"abc", edit dst: four.as_mut_slice())!=4: return false
+	if four[0]!=89 or four[1]!=87 or four[2]!=74 or four[3]!=106: return false
+	if base_decode64(s: b"A", edit dst: one.as_mut_slice())!=-2: return false
+	if base_decode64(s: b"A!==", edit dst: one.as_mut_slice())!=-2: return false
+	if base_decode64(s: b"AB==", edit dst: one.as_mut_slice())!=-2: return false
+	if base_decode64(s: b"AAB=", edit dst: two.as_mut_slice())!=-2: return false
+	if base_decode64(s: b"AA==", edit dst: one.as_mut_slice())!=1 or one[0]!=0: return false
+	if base_decode64(s: b"YWI=", edit dst: two.as_mut_slice())!=2 or two[0]!=97 or two[1]!=98: return false
+	if base_decode64(s: b"YQBh", edit dst: three.as_mut_slice())!=3: return false
+	return three[0]==97 and three[1]==0 and three[2]==97 and base_six(b: 97)==26
+
+pub fn test_op_base_text_edges() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if base_row(data: b"\x01\x00\x00", stride: 3, x: 0)!=0: return false
+	if base_compare(a: b"a", b: b"a")!=0: return false
+	if base_find(s: b"ab", needle: b"b", start: 1)!=1: return false
+	if base_find(s: b"a", needle: b"", start: 1)!=1: return false
+	if base_split(s: b"a,b", sep: 44, edit ends: ends.as_mut_slice())!=2: return false
+	dst[0]=97
+	if base_ascii(edit s: dst.as_mut_slice(), upper: true)!=8 or dst[0]!=65: return false
+	if base_ascii(edit s: dst.as_mut_slice(), upper: false)!=8 or dst[0]!=97: return false
+	if not base_follow(s: b"\xcc\x81a", start: 0): return false
+	if base_case(s: b"A\xce\xa3", upper: false, edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=97 or dst[1]!=207 or dst[2]!=130: return false
+	if base_case(s: b"\xe4\xb8\xad", upper: true, edit dst: dst.as_mut_slice())!=3: return false
+	if base_case(s: b"\xc3\x9f", upper: true, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=83 or dst[1]!=83: return false
+	return base_case(s: b"123456789", upper: true, edit dst: dst.as_mut_slice())==-1

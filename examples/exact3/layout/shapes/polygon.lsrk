@@ -60,6 +60,15 @@ fn sh_evaluate(e: ShEdge,y,top,bottom,margin,dir: f64) -> f64:
 	facets no_gc
 	return dir*sh_edge_x(e:,y:)+sh_chord(radius: margin,d: sh_distance(top:,bottom:,y:))
 
+fn sh_candidate(i: u32,hi,top,bottom,t: f64) -> f64:
+	facets no_gc
+	var y=hi
+	if i==1: y=top
+	else if i==2: y=bottom
+	else if i==3: y=top+sh_lesser(a: t,b: 0.0)
+	else if i==4: y=bottom+sh_greater(a: t,b: 0.0)
+	return y
+
 fn sh_far(e: ShEdge,lo,hi,top,bottom,margin,dir: f64) -> f64:
 	facets no_gc, fuel
 	let slope=dir*e.dx/e.dy
@@ -67,11 +76,7 @@ fn sh_far(e: ShEdge,lo,hi,top,bottom,margin,dir: f64) -> f64:
 	let t=margin*(slope/norm)
 	var best=sh_evaluate(e:,y: lo,top:,bottom:,margin:,dir:)
 	for i in 0..<5:
-		var y=hi
-		if i==1: y=top
-		else if i==2: y=bottom
-		else if i==3: y=top+sh_lesser(a: t,b: 0.0)
-		else if i==4: y=bottom+sh_greater(a: t,b: 0.0)
+		let y=sh_candidate(i:,hi:,top:,bottom:,t:)
 		let v=sh_evaluate(e:,y: sh_bounded(y:,lo:,hi:),top:,bottom:,margin:,dir:)
 		if v>best: best=v
 	return best

@@ -16,6 +16,10 @@ def fixtures(rust, work):
     routes = (src / "tests/routes.rs").read_text()
     route = re.search(r'contract::compile\(("routes nav(?:\\.|[^"\\])*")\)', routes)
     (work / "route.contract").write_text(json.loads(route[1]))
+    source = (src / "tests/expressions.rs").read_text()
+    numeric = source.split("fn division_is_ieee_and_a_non_finite_quotient_refuses_the_turn()", 1)[1]
+    contract, = re.findall(r'let source = r#"(.*?)"#;', numeric, re.S)
+    (work / "division.contract").write_text(contract)
     for name in ["harvest.rs", "queues.rs", "turns.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
 

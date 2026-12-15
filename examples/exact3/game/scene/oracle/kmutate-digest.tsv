@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds	source
+digest.lsrk	4	3	1	2	refused	1	let v=gd_hash_bytes(v: gd_hasher(), data: bytes, rounds: 1)
+digest.lsrk	4	3	1	0	refused	1	let v=gd_hash_bytes(v: gd_hasher(), data: bytes, rounds: 1)
+digest.lsrk	5	3	3	4	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	5	3	1	2	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	5	3	3	2	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	5	3	1	0	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	10	3	0	1	refused	1	var at: u32=0
+digest.lsrk	11	1	<	<=	refused	0	for i in 0..<ends.len:
+digest.lsrk	13	1	end<at or end>rows.len	true	refused	1	if end<at or end>rows.len: return 0
+digest.lsrk	13	1	end<at or end>rows.len	false	refused	1	if end<at or end>rows.len: return 0
+digest.lsrk	13	1	or	and	refused	1	if end<at or end>rows.len: return 0
+digest.lsrk	13	1	>	>=	refused	1	if end<at or end>rows.len: return 0
+digest.lsrk	13	1	<	<=	refused	1	if end<at or end>rows.len: return 0
+digest.lsrk	13	3	0	1	refused	1	if end<at or end>rows.len: return 0
+digest.lsrk	14	2	-	+	refused	1	v=gd_hash_bytes(v:, data: rows.tail(at).take(end-at), rounds: 1)
+digest.lsrk	14	3	1	2	refused	1	v=gd_hash_bytes(v:, data: rows.tail(at).take(end-at), rounds: 1)
+digest.lsrk	14	3	1	0	refused	1	v=gd_hash_bytes(v:, data: rows.tail(at).take(end-at), rounds: 1)
+digest.lsrk	16	1	at!=rows.len	true	refused	1	if at!=rows.len: return 0
+digest.lsrk	16	1	!=	==	refused	1	if at!=rows.len: return 0
+digest.lsrk	16	1	at!=rows.len	false	refused	1	if at!=rows.len: return 0
+digest.lsrk	16	3	0	1	refused	1	if at!=rows.len: return 0
+digest.lsrk	17	3	1	2	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	17	3	3	2	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	17	3	3	4	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)
+digest.lsrk	17	3	1	0	refused	1	return gd_finish(v:, rounds: 1, final_rounds: 3)

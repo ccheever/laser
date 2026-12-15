@@ -74,28 +74,31 @@ callback ownership questions unchanged.
 
 ## Failure, mutations and cost
 
-[observed] The 24 directed K mutations each failed an executed value test.
-The separate kmutate sample uses seed 1212 and up to eight sites per file.
+[observed] The 30 directed K mutations each failed an executed value test.
+The separate kmutate sample uses seed 1212 and up to 40 sites per file.
 The first sample allowed a changed closed byte because it still represented
 true. The private test now requires the canonical byte. A subsequent sample
 missed short fence copy storage and needless growth at exact capacity. New
 refusal tests catch both. Resampling after the empty span fix found two
 more missed checks. The registry test now updates an empty loan and
-looks up a live target with no space for the result before retrying. The final sample rejected 44 out of 46 changes.
+looks up a live target with no space for the result before retrying.
+The 40-site pass additionally exposed missing tests for pool compaction
+with out-of-order slots, empty final parameters, and unused input words.
+The final sample rejected 244 out of 246 changes.
 The remaining two are described in mutation-survivors.tsv. This is a sample
 of a much larger mutation space. No exhaustive claim follows.
 
 [observed] In oracle/bench.txt the median per 500,000 probes was about
-0.659 ms in optimized Rust and 2.868 ms through the optimized K ABI.
-The combined process peak reported by wait4 was 21,448 KiB on Linux.
+0.579 ms in optimized Rust and 2.373 ms through the optimized K ABI.
+The combined process peak reported by wait4 was 21,848 KiB on Linux.
 This includes launcher overhead and cannot distinguish arm-specific
 memory. No inner-loop allocations are needed. There are two shared
 callback handles and one byte per closed flag. Scheduling variation was
 large enough to reverse several pairs. Retain shipping Rust. No claim
 about integrated latency follows from an atomic state probe.
 
-[observed] The native and Wasm windows implementations each had 196 of
-381 sites approved with 185 runtime checks remaining. The separate
+[observed] The native and Wasm windows implementations each had 245 of
+461 sites approved with 216 runtime checks remaining. The separate
 native route join had 1,643 approved and 253 residual sites. Lean checks
 selected obligations. It provides no proof that Rust lease retention,
 the JSON handoff or the wake schedule is correct. The portable codec
@@ -104,6 +107,81 @@ for a length exceeding the remaining input. A native-width overflow of
 usize on a 32-bit Rust host was not exercised.
 
 [observed] Linking the same Rust harness to the K-backed engine produced
-357 identical TSV records, including the exact callback ID order. This
+372 identical TSV records, including the exact callback ID order. This
 extra comparison tests conversion and execution on both sides of the
 ABI. The full engine fixture failure is independent of these records.
+
+## Shared production build
+
+[observed] At d45a2a5d3 the lead's oracle/combined.py assembles the
+landed sources by group. Its base 002 text file is a byte prefix of the
+standalone 004 copy. The shared join uses 002 once for base_validate
+and base_compare, then the local checksum and seven window modules.
+The separate route library remains outside that join. For paint,
+windows and engine, laser verify --lean approved 835 sites out of
+1,473 on native64 and wasm32. The native64 build of all landed groups
+had 99 entry diagnostics and failed five native tab cutpoints. Repeating
+the join without windows yielded the same message multiset and five
+names. NOTES.md records the dependency issue for the lead.
+
+[observed] Cargo's contract compilation failure masks another dependency
+in the independent oracle target. The four tests that build the Lean
+semantics reference fail before comparison. The host lacks lake both
+on PATH and in the elan fallback. A stock --test oracle run returned
+the same four failures among fourteen tests. The K checker uses the
+separate pinned Laser Lean executable.
+
+## Compiler and ownership follow-up
+
+[observed] The silent finding in the engine belongs to paint/inset.
+The landed lead version already binds its threshold to an f32 local.
+Windows binds its f32 scale and zero locally. The modal conversion
+explicitly widens to f64 before multiplying. The corpus now contains
+all three positions around the hinge boundary and a lookup of y when
+only x matches the length. The dynamic eq_at call uses a length check
+and an offset from the private pool. The new compiler compares actual
+bytes. The joins have no duplicate declarations, unresolved calls,
+Slice[i64], exported arenas or large Wasm frames. The driver checks
+declaration uniqueness and fixed array sizes before compiling a join.
+
+[observed] The old adapter scheduled host actions after reading a K
+mask. The new adapter executes one K request at a time. A fresh epoch
+distinguishes a reentrant invocation from its caller. K rejects a
+stale epoch, serial, operation or callback handle without consuming the
+current request. Only one capacity retry is possible. The register
+and unregister jobs exchange exactly one lease at the assigned index
+and close a previous occupant while locked. A broadcast unlocks the
+fence before locking the registry, retains the chosen siblings and
+unlocks before sampling or invoking any callback. The retained handle
+is dropped after each attempted wake, including a skipped closed wake.
+On ordinary failure the first error survives cleanup. The Rust driver
+provides the atomic operations, native guards, leases and actual
+callback. Rust unwinding releases resources if a callback panics.
+The protocol tests use completion failures and do not simulate unwinding.
+
+[observed] The same driver performs attachment, drain, modal commit,
+intent transfer, session reset and restore. K requests the next effect
+only after consuming the current response. Typed engine operations are
+the external dependencies of the original file. No Rust implementation
+of app.rs is linked into the adapter run. Completion refers to ownership
+of this file within the engine, and does not imply the full engine has
+been replaced. The host AppKit and native guard configurations remain
+untested as native binaries on Linux.
+
+[observed] When a changed binding crate reused a Cargo output location
+the compiler reported missing ce_windows_begin and ce_windows_complete
+despite the new generated bindings. The overlay now derives its local
+package version from its two archives, bindings, operation declarations
+and adapter. The harness uses compiler-artifact and build-script-executed
+messages from the selected Cargo invocation and takes the compiler pin
+from K_PIN. A standalone checkout needs no lane directory.
+
+[observed] One seeded change from lo<hi to lo<=hi loops on the last
+element. Both native arms required termination in the exploratory pass.
+The mutation command now applies a CPU limit to each child. Kmutate
+reports a refusal if a changed program fails its command, including
+a trap, build error, fuel exhaustion or CPU limit. The independent
+directed faults require an actual failing value test. A short buffer
+with a declared ten million parameter pairs catches loss of the
+early refusal in the encoder. Pilot exhausts fuel on that mutant.
+The unchanged implementation returns at the missing first key.

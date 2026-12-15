@@ -12,7 +12,7 @@ pub trait AddedHulls: Sized {
 fn error(code: u32, n: usize) -> StepError {
     match code{
  1=>StepError::Invalid("invalid prism dimensions. Supply a positive finite radius and half-height"),
- 2=>StepError::Capacity{field:"point hull points",required:n as u64,limit:64},
+ 2=>StepError::Capacity{field:"point hull points",required:u64::try_from(n).unwrap(),limit:64},
  3=>StepError::Invalid("nonfinite hull point. Supply finite coordinates"),
  4=>StepError::Invalid("too few distinct hull points. Supply four distinct points spanning a volume"),
  5=>StepError::Capacity{field:"point hull faces",required:65,limit:64},

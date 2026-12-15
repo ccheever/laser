@@ -32,3 +32,258 @@ pub fn gr_sequence(word: Slice[u8], left: u32, empty: bool) -> GrToken:
 	else if p.written<=left:
 		p.code=0
 	return p
+
+// A walk borrows the game/data preorder node table. Word seven is
+// scratch for the remaining repetitions of each array and sequence.
+// K returns one leaf or discriminant request at a time. Kind 18 is
+// Seq<U8>, 19 is done. Records and fixed arrays need no input word.
+fn gr_walk_item(nodes: Slice[u64], pos: u32) -> GrWalk:
+	var q=GrWalk(node: pos, kind: 19, count: 0, id: 0, empty: 0, code: 0)
+	if pos==GD_NONE: return q
+	q.kind=as_u32(nodes[pos])
+	q.id=nodes[pos+1]
+	q.count=as_u32(nodes[pos+2])
+	if q.kind==12 and nodes[pos+8]==1: q.kind=18
+	if q.kind==12 or q.kind==13:
+		if nodes[pos+13]==0: q.empty=1
+	return q
+
+@export_abi
+pub fn gr_walk_begin(shape: Slice[u8], edit nodes: Slice[u64]) -> GrWalk:
+	facets no_gc, fuel
+	let r=gd_shape_decode(src: shape, edit nodes:)
+	if r.code!=0 or r.pos!=shape.len:
+		return GrWalk(node: 0, kind: 19, count: 0, id: 0, empty: 0, code: 930)
+	return gr_walk_item(nodes:, pos: 0)
+
+fn gr_walk_up(edit nodes: Slice[u64], pos: u32) -> u32:
+	var p=pos
+	for i in 0..<132:
+		let parent=as_u32(nodes[p+6])
+		if parent==GD_NONE: return GD_NONE
+		let kind=nodes[parent]
+		if kind==15 or kind==17:
+			let next=nodes[p+4]
+			if next<nodes[parent+4]: return as_u32(next)
+		if kind==12 or kind==13:
+			if nodes[parent+7]>1:
+				nodes[parent+7]=nodes[parent+7]-1
+				return p
+		p=parent
+	return GD_NONE
+
+@export_abi
+pub fn gr_walk_next(edit nodes: Slice[u64], state: GrWalk, value: u32) -> GrWalk:
+	var q=state
+	if q.kind==19 or q.code!=0: return q
+	let p=q.node
+	if p>=nodes.len or nodes.len-p<8:
+		q.code=930
+		return q
+	if q.kind==16:
+		let child=gd_find_field(nodes:, p:, tag: value)
+		if child==GD_NONE:
+			q.code=940
+			return q
+		return gr_walk_item(nodes:, pos: child)
+	if (q.kind==15 or q.kind==17) and q.count>0: return gr_walk_item(nodes:, pos: p+8)
+	if q.kind==14 and value!=0: return gr_walk_item(nodes:, pos: p+8)
+	if q.kind==12 or q.kind==13:
+		var count=value
+		if q.kind==13: count=q.count
+		if count!=0:
+			if q.empty!=0:
+				q.code=956
+				q.count=count
+				return q
+			nodes[p+7]=as_u64(count)
+			return gr_walk_item(nodes:, pos: p+8)
+	let next=gr_walk_up(edit nodes:, pos: p)
+	return gr_walk_item(nodes:, pos: next)
+
+@export_abi
+pub fn gr_atom_read(edit dst: Slice[u8], kind: u32, word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind>10: return GD_NONE
+	var bits: FixedArray[u64, 1]=fixed_new()
+	if kind==0:
+		if base_compare(a: word, b: b"true")==0:
+			bits[0]=1
+		else if base_compare(a: word, b: b"false")!=0:
+			return GD_NONE
+	else if kind>=9:
+		if base_float(s: word, single: kind==9, edit dst: bits.as_mut_slice())!=0: return GD_NONE
+	else:
+		let signed=kind>=5
+		if base_integer(s: word, is_signed: signed, edit dst: bits.as_mut_slice())!=0: return GD_NONE
+		let width=gd_width(kind)
+		if width<8:
+			let limit=as_u64(1)<<(width*8)
+			if signed:
+				if bits[0]>=limit/2 and bits[0]<(0-%(limit/2)): return GD_NONE
+			else if bits[0]>=limit:
+				return GD_NONE
+	return gd_put(edit dst:, at: 0, kind:, bits: bits[0])
+
+@export_abi
+pub fn gr_atom_text(edit dst: Slice[u8], kind: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind>10: return GD_NONE
+	let r=gd_inspect(src:, kind:, pos: 0)
+	if r.code!=0: return GD_NONE
+	if kind==0:
+		if r.ty!=0: return gd_copy(edit dst:, at: 0, src: b"true")
+		return gd_copy(edit dst:, at: 0, src: b"false")
+	if kind>=9: return as_u32(base_display(bits: r.ty, single: kind==9, json: false, edit dst:))
+	var word=r.ty
+	if kind>=5 and kind<=7:
+		let limit=as_u64(1)<<(gd_width(kind)*8)
+		if word>=limit/2: word=word|(0-%limit)
+	return as_u32(base_digits(bits: word, is_signed: kind>=5, edit dst:))
+
+@export_abi
+pub fn gr_event_alias(name: Slice[u8]) -> u32:
+	if base_compare(a: name, b: b"Pressed")==0: return 1
+	if base_compare(a: name, b: b"Released")==0: return 2
+	if base_compare(a: name, b: b"Arguments")==0: return 3
+	if base_compare(a: name, b: b"Message")==0: return 4
+	return 0
+
+@export_abi
+pub fn gr_event_option(word: Slice[u8]) -> u32:
+	if base_compare(a: word, b: b"some")==0: return 1
+	if base_compare(a: word, b: b"none")==0: return 0
+	return GD_NONE
+
+@export_abi
+pub fn gr_event_width(kind: u32) -> u32:
+	return gd_width(kind)
+
+@export_abi
+pub fn gr_variant_at(nodes: Slice[u64], pos: u32) -> u32:
+	if pos>=nodes.len or nodes.len-pos<8: return GD_NONE
+	if nodes[pos]!=17: return GD_NONE
+	return as_u32(nodes[pos+3])
+
+@export_abi
+pub fn gr_variant_after(nodes: Slice[u64], pos: u32) -> u32:
+	if pos>=nodes.len or nodes.len-pos<8: return GD_NONE
+	return as_u32(nodes[pos+4])
+
+@export_abi
+pub fn gr_event_space(used, written, extra: u64) -> bool:
+	if used>GR_MAX_CAPSULE_BYTES: return false
+	if written>GR_MAX_CAPSULE_BYTES-used: return false
+	return extra<=GR_MAX_CAPSULE_BYTES-used-written
+
+@export_abi
+pub fn gr_name_cost(word: Slice[u8]) -> u64:
+	var escapes: u32=0
+	for i in 0..<word.len:
+		if word[i]==37: escapes+=1
+	if escapes>word.len/2: escapes=word.len/2
+	return 4+as_u64(word.len-2*escapes)
+
+@export_abi
+pub fn gr_metadata_printed(data: Slice[u8]) -> bool:
+	return data.len!=0 and data[0]==128
+
+@export_abi
+pub fn gr_metadata_minimum(printed: bool) -> u32:
+	if printed: return 16
+	return 8
+
+@export_abi
+pub fn gr_variant_write(edit dst: Slice[u8], tag: u32, fingerprint: u64, name: Slice[u8]) -> u32:
+	let a=gd_put(edit dst:, at: 0, kind: 3, bits: as_u64(tag))
+	let b=gd_put(edit dst:, at: a, kind: 4, bits: fingerprint)
+	return gd_bytes(edit dst:, at: b, src: name, text: true)
+
+@export_abi
+pub fn gr_variant_read(src: Slice[u8], pos: u32, printed: bool) -> GrDeclared:
+	var r=gd_reader()
+	r.pos=pos
+	let tag=as_u32(gd_read(edit r:, src:, kind: 3))
+	var fingerprint: u64=0
+	if printed and r.code==0: fingerprint=gd_read(edit r:, src:, kind: 4)
+	var n: u32=0
+	if r.code==0: n=gd_blob(edit r:, src:, text: true)
+	return GrDeclared(tag:, fingerprint:, start: r.pos-n, end: r.pos, code: r.code, at: r.at, why: r.why)
+
+@export_abi
+pub fn gr_event_stamp(data: Slice[u8]) -> u32:
+	if data.len==0 or data[0]!=64: return GD_NONE
+	for i in 1..<data.len:
+		if data[i]==58: return i
+	return GD_NONE
+
+@export_abi
+pub fn gr_name_pair(first, second: Slice[u8], same: bool) -> u32:
+	if first.len==0 or second.len==0: return 938
+	if not same: return 0
+	if base_compare(a: first, b: second)!=0: return 932
+	return 1
+
+// A declaration key occupies two words. The second word holds a u32
+// variant tag. The order permutation refers to the original name loans.
+fn gr_key_compare(keys: Slice[u64], i: u32, id, tag: u64) -> u32:
+	let a=keys[2*i]
+	let b=keys[2*i+1]
+	if a<id or (a==id and b<tag): return 0
+	if a==id and b==tag: return 1
+	return 2
+
+@export_abi
+pub fn gr_name_order(keys: Slice[u64], edit order, edit work: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=keys.len/2
+	if keys.len%2!=0 or order.len<n or work.len<n: return false
+	var q=GDOrder(width: 0, start: 0, a: 0, b: 0, at: 0, left: 0, right: 0, request: 0)
+	var answer: u32=0
+	while true:
+		q=gd_sort_step(state: q, edit order:, edit work:, n:, answer:, reverse: false)
+		if q.request!=1: return q.request==2
+		let j=2*q.right
+		answer=gr_key_compare(keys:, i: q.left, id: keys[j], tag: keys[j+1])
+	return false
+
+@export_abi
+pub fn gr_named(keys: Slice[u64], id: u64, tag: u32) -> u32:
+	var low: u32=0
+	var high=keys.len/2
+	for i in 0..<32:
+		if low==high: break
+		let mid=low+(high-low)/2
+		let c=gr_key_compare(keys:, i: mid, id:, tag: as_u64(tag))
+		if c==0: low=mid+1
+		else: high=mid
+	if low<keys.len/2 and gr_key_compare(keys:, i: low, id:, tag: as_u64(tag))==1: return low
+	return GD_NONE
+
+// Rows of (enum id, variant tag, derived fingerprint).
+@export_abi
+pub fn gr_print(prints: Slice[u64], id: u64, tag: u32) -> u64:
+	let n=prints.len/3
+	for i in 0..<n:
+		if prints[3*i]==id and prints[3*i+1]==as_u64(tag): return prints[3*i+2]
+	return 0
+
+// Select the next new enum. An already declared enum suppresses its
+// whole subtree. The host projects static labels, absent from shape bytes.
+@export_abi
+pub fn gr_enum_next(nodes, seen: Slice[u64], start: u32) -> u32:
+	if nodes.len<8 or nodes[4]>as_u64(nodes.len): return GD_NONE
+	let limit=nodes.len/8
+	var p=start
+	for i in 0..<limit:
+		if as_u64(p)>=nodes[4] or nodes.len-p<8: break
+		if nodes[p]==16:
+			var known=false
+			for j in 0..<seen.len:
+				if seen[j]==nodes[p+1]:
+					known=true
+					break
+			if not known: return p
+			p=as_u32(nodes[p+4])
+		else: p+=8
+	return GD_NONE

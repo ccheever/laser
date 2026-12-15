@@ -464,10 +464,12 @@ def apply(src):
             if let Err(e)=self.take(sim.unwrap()){self.full.get_or_insert(e);}
         }
         if action==3 {self.recording=None;}
-        else if let Some(log)=&mut self.recording {log.detach();}
+        else if action==4 {self.recording.as_mut().unwrap().detach();}
 ''')
-    region('recorder','        if *sim.lifetime() != self.lifetime {', '                self.recording = Some(', '''        match grbindings::ffi::gr_log(true,true,*sim.lifetime()==self.lifetime,self.recording.is_some(),false).unwrap(){
+    region('recorder','        if *sim.lifetime() != self.lifetime {', '                self.recording = Some(', '''        match grbindings::ffi::gr_log(true,true,*sim.lifetime()==self.lifetime,self.recording.is_some(),
+            self.recording.as_ref().is_some_and(InputRecording::is_attached)).unwrap(){
             960=>return Err(refusal::recorder_history()),
+            5=>{},
             1=>self.recording.as_mut().unwrap().attach(),
             _=>{
 ''')
@@ -555,11 +557,11 @@ def apply(src):
         { grbindings::ffi::gr_fault(false,0,0).unwrap() }
 ''')
     region('events','    fn walk(shape:', '    write(shape, &enums)', shim('metadata'))
-    region('events','    let prints = PRINTS.iter()', '\n}', '''    let mut prints=Vec::new();
-    for &(key,rows) in PRINTS {
-        for &(t,p) in rows { prints.extend([key,u64::from(t),p]); }
+    region('events','/// Each enum an input event holds', '/// One declared variant', '''pub(crate) fn print(id:u64, tag:u32)->u64 {
+        grbindings::ffi::gr_fingerprint(id,tag,cfg!(exact_game_two_contacts)).unwrap()
     }
-    grbindings::ffi::gr_print(&prints,id,tag).unwrap()''')
+''')
+    swap('events','InputEvent, InputKind, PointerPhase','InputEvent, InputKind')
     region('events','    let at = names.binary_search_by_key','\n}', '''    let keys:Vec<u64>=names.iter().flat_map(|&((id,t),_)| [id,u64::from(t)]).collect();
     let at=grbindings::ffi::gr_named(&keys,key.0,key.1).unwrap();
     names.get(at as usize).map(|row| &row.1)''')
@@ -568,4 +570,34 @@ def apply(src):
     let mut work=vec![0;names.len()];
     assert!(grbindings::ffi::gr_name_order(&keys,&mut order,&mut work).unwrap());
     let mut names:Names=order.into_iter().map(|i| std::mem::take(&mut names[i as usize])).collect();''')
-    swap('events','fnv1a, shared_sort_by, Named','fnv1a, Named')
+    swap('events','fnv1a, shared_sort_by, Named, Printed, Reader','Reader')
+    swap('rollback','use exact_game_data::KeyMap;',shim('timeline'))
+    for typ in ('Checkpoint','Vec<Frame>'):
+        swap('rollback',f'KeyMap<u64, {typ}>',f'Timeline<{typ}>')
+    swap('rollback','let mut checkpoints = KeyMap::new();','let mut checkpoints = Timeline::new();')
+    swap('rollback','frames: KeyMap::new(),','frames: Timeline::new(),')
+    for store in ('frames','checkpoints'):
+        swap('rollback',f'self.{store}.retain(|t, _| t >= oldest.0);',f'self.{store}.retire(oldest.0, 3);')
+    swap('history','        Ok(Self {\n            keeper:', '''        let h=grbindings::ffi::gr_history_start(sim.counters().bytes_copied()).unwrap();
+        Ok(Self {
+            keeper:''')
+    swap('history','held: Held::default(),\n            copied_at: sim.counters().bytes_copied(),','''held: Held{archive:h.archive as usize, spilled:h.spilled, copied:h.copied, ..Held::default()},
+            copied_at: h.copied_at,''')
+    region('replay','        match std::panic::catch_unwind(', '\n    }', '''        let step=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.step_inner(target, &mut attempted)
+        }));
+        let action=grbindings::ffi::gr_recovery(step.is_err(),matches!(&step,Ok(Err(_))),
+            fault!(self,ForgetFailure),fault!(self,KeepPoison)).unwrap();
+        if action&2!=0 {self.sim=self.good.open();}
+        let result=if action&4!=0 {Err(refusal::callback_panicked(attempted.0))}
+                   else {step.unwrap()};
+        if action&1!=0 {self.halted=result.as_ref().err().cloned();}
+        result''')
+    region('replay','        step.map_err(|_| {','\n    }','''        let action=grbindings::ffi::gr_recovery(step.is_err(),false,false,false).unwrap();
+        if action&2!=0 {self.sim=self.good.open();}
+        if action&4!=0 {
+            let e=refusal::callback_panicked(tick);
+            if action&1!=0 {self.halted=Some(e.clone());}
+            return Err(e);
+        }
+        Ok(step.unwrap())''')

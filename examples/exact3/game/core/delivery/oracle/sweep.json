@@ -1,0 +1,66 @@
+{
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "command": "bash oracle/sweep.sh \"$CARGO_TARGET_DIR/sweep\"",
+  "results": {
+    "delivery/kinds.lsrk": {
+      "seeded": 8,
+      "refused": 7,
+      "equivalent": 1
+    },
+    "delivery/state.lsrk": {
+      "seeded": 40,
+      "refused": 37,
+      "equivalent": 3
+    },
+    "delivery/counts.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "delivery/drain.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "delivery/values.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "delivery/policy.lsrk": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    },
+    "base/chance.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "base/lz.lsrk": {
+      "seeded": 40,
+      "refused": 35,
+      "equivalent": 5
+    },
+    "base/lz_decode.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "base/sections.lsrk": {
+      "seeded": 29,
+      "refused": 28,
+      "equivalent": 1
+    },
+    "base/roll_at.lsrk": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    }
+  },
+  "totals": {
+    "seeded": 397,
+    "refused": 383,
+    "equivalent": 14
+  }
+}

@@ -209,6 +209,11 @@ pub fn law(lines: &[Line], f: &Flow, t: &[TextStyle], direction: Direction) -> R
         let n = k::typeset_law(f.text.as_bytes(), &v, &mut work, &mut dst).unwrap();
         match n {
             0 => return Ok(()),
+            0xfffffffd => {
+                // Reproduce the indexing panic at the cell K actually queried.
+                let _ = &t[f.style(work[0] as usize)];
+                unreachable!("K reported a missing style that exists")
+            }
             0xfffffffe..=0xffffffff => return Err("invalid flow or storage".into()),
             _ if n as usize > dst.len() => dst.resize(n as usize, 0),
             _ => {

@@ -158,3 +158,37 @@ the harness. All 42 named faults failed tests. The integrated totals
 remain 33 active tests plus 17 dependent tests with two ignored. The
 bench samples above predate this compiler and concern the unchanged
 dash validation path.
+
+## Archive audit with compiler 378c10b8
+
+The shared implementation in vendor/libm comes from base/libm at
+95645d51d. The vector length accumulator now calls base_hypotf. The
+local SVG bridge and arc conversion use the matching binary64 calls.
+The prior platform vectors failed geometry replay. Two answers changed
+when the pinned Rust reference switched to libm 0.2.16. On this host,
+25 of 2,860 scalar results differed from std, each by one ULP. Per-call
+counts and maximum distances are recorded in evidence.json. Numeric
+NaNs compare by class, while raw wire bytes retain their payloads.
+The reference build first failed with E0277 when a checked conversion
+enclosed a range. It now checks the upper bound before iteration.
+
+The sampler includes all 14 local implementation and data files, with
+166 faults, 129 refusals, 37 survivors and no timeouts across the
+recorded development runs. The private tests cover token splitting,
+whitespace, Boolean bytecode, plan storage, wire and catalogue
+refusals, size precedence, exact coordinate limits, short geometry
+prefixes, SVG radius scaling and angle clamps. The complete shape
+capacity test is selected by running oracle/mutate.py with just
+the shape family. The combined family sweep remains in the sample
+table. See mutation-survivors.tsv for the redundant assignments,
+extra merge passes and equivalent shape refusal.
+
+A focused replay exposed a missing boundary in the initial follow-up.
+With 27 destination words a missing capacity guard still produced
+the expected refusal from the next call. With eight words the mutated
+program attempts to slice at 27. The new case catches it. A shared
+loan held across an edit in the compact geometry test gave LSR1003.
+Limiting each borrow to one call fixed it. The scaled arc test checks
+the intermediate radius as well as the number of segments. A first
+attempt to repeat a seed mutation replaced letters inside vector_utf8.
+Replacing the operator alone produced a test failure.

@@ -1,0 +1,24 @@
+file	line	sample	was	became	reason
+api.lsrk	47	27	false	true	The alternate wire reader does not attach a fragment. With a zero fragment handle both URL writer modes emit the same bytes.
+api.lsrk	64	39	nodes==0	false	A zero tree returns projection zero. Cold Back pops no pane and loc_trace returns zero with the original refusal intact.
+codec.lsrk	177	37	"loc_is(a: a, s: loc_key(a: a, e: p), b: b"":"")"	false	A colon starts a capture, so the trie never contains a literal colon edge. The extra read-only lookup cannot push a child or add a visit.
+codec.lsrk	225	40	>	>=	Equality leaves at most two words below the u32 maximum. Even the largest loan already spent 32 header words, so loc_buf always rejects that size with the same capacity flag.
+entity.lsrk	9	7	and	or	Test expression only. All five conjunctions join true checks, and both replacement constants still map to Current (0).
+entity.lsrk	9	11	and	or	Test expression only. All five conjunctions join true checks, and both replacement constants still map to Current (0).
+entity.lsrk	9	12	and	or	Test expression only. All five conjunctions join true checks, and both replacement constants still map to Current (0).
+entity.lsrk	9	13	and	or	Test expression only. All five conjunctions join true checks, and both replacement constants still map to Current (0).
+entity.lsrk	9	16	and	or	Test expression only. All five conjunctions join true checks, and both replacement constants still map to Current (0).
+entity.lsrk	9	22	4294967295	4294967294	Test expression only. All five conjunctions join true checks, and both replacement constants still map to Current (0).
+entity.lsrk	9	24	4	5	Test expression only. All five conjunctions join true checks, and both replacement constants still map to Current (0).
+hooks.lsrk	37	30	0	1	Every branch assigns result from the reply frame before it is read.
+identity.lsrk	5	1	<	<=	A validated scalar never starts at the continuation byte 0x80. loc_origin advances by a complete scalar.
+identity.lsrk	22	17	<	<=	At i equal to start the assignment writes start back to itself.
+index.lsrk	120	23	false	true	The fresh group is inserted only into an empty bucket. Sorted and append insertion then create the same singleton.
+index.lsrk	170	34	hit	true	A negative shape lookup excludes intersections. Scanning those rows again adds work but cannot find a conflict or change either visit counter. The original hit value still controls cache charges.
+nested.lsrk	78	19	loc_failed(a)	false	On a failed path lookup the tag is zero. The caller checks the pending refusal before reading the wire, so returning the existing wire instead of zero changes no published result or state.
+owners.lsrk	74	34	e!=0	false	All old tickets are either spent on retained activations or stale after replacement. Delivery returns false without a write in both cases.
+owners.lsrk	80	39	or	and	Fresh tickets always deliver once. The second call on a spent ticket returns false without a write, so short-circuiting it preserves the measured count and ticket state.
+prefix.lsrk	4	2	loc_failed(a)	false	A refused read yields no usable wire. Its empty path cannot match the prefix. The caller sees the same pending refusal before consuming a wire.
+store.lsrk	63	7	<=	<	At equal bounds the general path allocates the same empty buffer and copies zero bytes.
+vendor/base/001/text.lsrk	76	22	<	<=	At end of input base_scalar returns 0xffffffff. The error arm then returns the current offset, equal to the successful length.
+codec.lsrk	169	initial-32	<	<=	The extra equality case assigns the same row handle to found.

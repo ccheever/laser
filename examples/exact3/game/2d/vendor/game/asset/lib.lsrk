@@ -124,3 +124,11 @@ pub fn ga_decl_kind(ty: Slice[u8]) -> u32:
 	if ty.len==7 and ty.eq_at(0,b"Texture"): return 4
 	if ty.len==5 and ty.eq_at(0,b"Model"): return 5
 	return 0
+
+// Validate the host count before computing a byte size or a slice length.
+@export_abi
+pub fn ga_capacity(count: u64, stride, prefix: u32, edit length: Slice[u32]) -> u32:
+	if stride==0: return 824
+	if count>as_u64(GA_NONE-prefix)/as_u64(stride): return 826
+	length[0]=prefix+as_u32(count)*stride
+	return 0

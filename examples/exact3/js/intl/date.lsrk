@@ -298,25 +298,23 @@ fn intl_join_date(glue, date, time, zone: Slice[u8], edit dst: Slice[u8]) -> i64
 			if v==2 and not intl_copy(edit dst:, edit w:, data: zone): return -1
 	return as_i64(w.at)
 
-fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, summer: bool, edit date: Slice[u8], edit time: Slice[u8], edit label: Slice[u8], edit dst: Slice[u8]) -> i64:
+fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slice[u8], seconds, offset: i64, summer: bool, edit fields: Slice[u32], edit date: Slice[u8], edit time: Slice[u8], edit label: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	var fields: FixedArray[u32, 11]=fixed_new()
-	let ok=intl_civil(seconds: seconds+offset, edit fields: fields.as_mut_slice())
 	let cal=as_u32(plan[1]>>40)&255
 	if plan[2]!=0 and cal!=0:
-		if not intl_convert(kind: cal, seconds: seconds+offset, edit fields: fields.as_mut_slice()): return -3
+		if not intl_convert(kind: cal, seconds: seconds+offset, edit fields: fields): return -3
 		if cal==9:
 			let location=intl_range(src:, index:, hash: 2652744009, locale: b"und", attr: b"")
 			let eras=src.tail(as_u32(location)).take(as_u32(location>>32))
 			let names=src.tail(as_u32(plan[11])).take(as_u32(plan[11]>>32))
-			if not intl_japanese(eras:, names:, edit fields: fields.as_mut_slice()): return -3
+			if not intl_japanese(eras:, names:, edit fields: fields): return -3
 	if plan[6]==0:
-		return intl_fields(src:, plan:, fields: fields.as_slice(), clock: plan[2]==0, edit dst:)
+		return intl_fields(src:, plan:, fields: fields, clock: plan[2]==0, edit dst:)
 	var d: i64=0
 	if plan[2]!=0:
-		d=intl_fields(src:, plan:, fields: fields.as_slice(), clock: false, edit dst: date)
+		d=intl_fields(src:, plan:, fields: fields, clock: false, edit dst: date)
 		if d<0: return d
-	let t=intl_fields(src:, plan:, fields: fields.as_slice(), clock: true, edit dst: time)
+	let t=intl_fields(src:, plan:, fields: fields, clock: true, edit dst: time)
 	if t<0: return t
 	var z: i64=0
 	if plan[12]!=0:
@@ -342,16 +340,24 @@ pub fn intl_datetime(src: Slice[u8], index: Slice[u32], tag: Slice[u8], date, ti
 	if at==0: return -6
 	if not validate and (seconds< -8334601228800 or seconds>=8210266876800): return -7
 	if date>4 or time>4: return -3
+	let standard=as_i64(as_i32(db.read_u32_le(at+8)))
+	let summer=as_i64(as_i32(db.read_u32_le(at+12)))
+	let offset=standard+summer
+	// Chrono accepts a wider UTC range than ICU accepts for the local
+	// calendar. Report the signed ISO year before building a formatter.
+	var fields: FixedArray[u32, 11]=fixed_new()
+	if not validate:
+		let ok=intl_civil(seconds: seconds+offset, edit fields: fields.as_mut_slice())
+		var year=as_i64(fields[1])
+		if fields[0]==0: year=1-year
+		if year< -9999 or year>9999: return -1000000-year
 	var options=date|(time<<3)
 	if zoned and time!=0: options=options|64
 	let row=intl_ensure(src:, index:, tag:, category: 1, options:, code: b"", edit scratch:, edit state:, edit keys:)
 	if row<0: return row
 	if validate: return 0
-	let standard=as_i64(as_i32(db.read_u32_le(at+8)))
-	let summer=as_i64(as_i32(db.read_u32_le(at+12)))
-	let offset=standard+summer
 	if offset< -64800 or offset>64800: return -8
 	var plan: FixedArray[u64, 16]=fixed_new()
 	for i in 0..<16:
 		plan[i]=state[as_u32(row)+i]
-	return intl_calendar(src:, index:, plan: plan.as_slice(), zone:, seconds:, offset:, summer: summer!=0, edit date: work, edit time: aux, edit label: extra, edit dst:)
+	return intl_calendar(src:, index:, plan: plan.as_slice(), zone:, seconds:, offset:, summer: summer!=0, edit fields: fields.as_mut_slice(), edit date: work, edit time: aux, edit label: extra, edit dst:)

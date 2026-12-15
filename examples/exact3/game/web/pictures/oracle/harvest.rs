@@ -44,14 +44,14 @@ fn harvest() {
                 place: Place::Nearest,
                 sampling: Sampling::Nearest,
                 border: 0,
-                layer: i as u32,
+                layer: u32::try_from(i).unwrap(),
                 origin: [0, 0],
                 size: [1, 1],
                 cells: Cells::Grid([1, 1]),
                 keepers: 0,
             });
         }
-        s.bytes = write(64, [n as u32, 0], &rows, &[]);
+        s.bytes = write(64, [u32::try_from(n).unwrap(), 0], &rows, &[]);
         s.output = vec![222; 80];
         assert_eq!(shelve::<Sample>(&mut s), 0, "{}", s.message);
         assert!(s.bytes.is_empty());
@@ -113,5 +113,6 @@ fn harvest() {
     }
     v.push_str("pub fn test_wp_policy() -> bool:\n\treturn not wp_live() and wp_seed(unchecked: true, rebuild: true)==2 and wp_seed(unchecked: true, rebuild: false)==1 and wp_seed(unchecked: false, rebuild: false)==0\npub fn test_wp_short() -> bool:\n\tvar ids: FixedArray[u64, 1]=fixed_new()\n\tvar dst: FixedArray[u8, 7]=fixed_new()\n\tdst[0]=99\n\tif wp_write(wanted: ids.as_slice(), edit dst: dst.as_mut_slice()): return false\n\treturn dst[0]==99\n");
     v.push_str("pub fn test_wp_unknown() -> bool:\n\treturn wp_start(0)==0 and wp_start(6)==0 and wp_start(4294967295)==0\n");
+    v.push_str(include_str!("bounds.lsrk"));
     std::fs::write(std::env::var("VECTORS").unwrap(), v).unwrap();
 }

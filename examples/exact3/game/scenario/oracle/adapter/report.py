@@ -22,7 +22,7 @@ def report(code,body):
     let mut data=Vec::new();
     for value in values {
         let text=value.to_string();
-        data.extend((text.len() as u32).to_le_bytes());
+        data.extend((u32::try_from(text.len()).expect("length exceeds field width")).to_le_bytes());
         data.extend(text.as_bytes());
     }
     let mut bytes=vec![0;data.len()+4];
