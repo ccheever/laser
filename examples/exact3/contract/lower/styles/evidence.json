@@ -6408,7 +6408,160 @@
     "wasm_approved": 42174,
     "wasm_residual": 3782,
     "suite_sha256": "297c3861ce4e807b14e0229fc29a895096921cbba918c0b7f0a7045603361489",
-    "replay": "f0dba3069 with class_tests.lsrk from 1974eb92d0, before component slot assignment"
+    "replay": "f0dba3069 with class_tests.lsrk from 1974eb92d0, before component slot assignment",
+    "mutation_replay": {
+      "command": "oracle/faults.py exercise with mutations.py seeds selected by seed_indices, numbered locally from 0, laser test mutant.lsrk",
+      "mutations_refused": 29,
+      "seed_indices": [
+        362,
+        363,
+        364,
+        365,
+        366,
+        367,
+        368,
+        369,
+        735,
+        736,
+        737,
+        814,
+        815,
+        816,
+        817,
+        818,
+        819,
+        820,
+        821,
+        822,
+        823,
+        824,
+        825,
+        826,
+        827,
+        828,
+        829,
+        830,
+        831
+      ],
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_class_index_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_class_index_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_class_index_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed6_class_index_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_component_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed15_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed16_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed17_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed18_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed19_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed20_border_part_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed21_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed22_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed23_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed24_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed25_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed26_index_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed27_class_index_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed28_class_index_0",
+          "first_input": 0
+        }
+      ]
+    }
   },
   "slots": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",

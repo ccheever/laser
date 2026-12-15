@@ -1347,3 +1347,8 @@ certified 5,294 of 8,372 sites. The generator at e2b9e8cfcb compared
 one million generated syntax trees against a recursive allocation of
 slots. It also checked 499,968 ill-formed byte sequences and all 15
 single-entry bypasses failed, including cl_styles_component.
+
+The f0dba3069 library with 1974eb92d0 test helpers refused all 29
+selected mutations. Each error names a seeded test in the cursor
+entry of evidence.json. This includes the declaration cursor, border
+projection and previous component dispatch, before slot assignment.
