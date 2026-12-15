@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -29,12 +29,12 @@
         }
       ],
       "native64": {
-        "approved": 3221,
-        "residual": 1228
+        "approved": 3232,
+        "residual": 1229
       },
       "wasm32": {
-        "approved": 3221,
-        "residual": 1228
+        "approved": 3232,
+        "residual": 1229
       }
     },
     "2": {
@@ -66,6 +66,16 @@
         },
         {
           "cmd": "cargo run --offline --locked -p ca-oracle -- --write-chords",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --spans",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --write-urls",
           "cwd": "$TMPDIR/stock",
           "status": 0
         },
@@ -353,6 +363,30 @@
           "refused": "MISMATCH 595 7"
         },
         {
+          "cmd": "node $CRATE/oracle/wasm.js 44",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1565 7"
+        },
+        {
+          "cmd": "node $CRATE/oracle/wasm.js 45",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1566 7"
+        },
+        {
+          "cmd": "node $CRATE/oracle/wasm.js 46",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1561 22"
+        },
+        {
+          "cmd": "node $CRATE/oracle/wasm.js 47",
+          "cwd": "$TMPDIR",
+          "status": 1,
+          "refused": "MISMATCH 1563 17"
+        },
+        {
           "cmd": "$LASER test m09.lsrk --target=native64",
           "cwd": "$TMPDIR",
           "status": 1,
@@ -361,7 +395,7 @@
       ],
       "unicode_scalars": 1112064,
       "stock": 2,
-      "vectors_sha256": "3375551f99b4e40c07585065776951ae0688918a7f8aaf5a2e35addeddb9ca4f",
+      "vectors_sha256": "b3fb0150d45ff5873a798332e79f78ce1fd81b7d215f54b5ffdda8e6d1b4186c",
       "diagnostic_ids": [
         "analyze-action-arity",
         "analyze-app-not-root",
@@ -394,8 +428,8 @@
         "analyze-unknown-capability",
         "analyze-unknown-component"
       ],
-      "loan_probes": 4485,
-      "wasm": 1534,
+      "loan_probes": 4641,
+      "wasm": 1586,
       "operations": {
         "0": 24,
         "1": 24,
@@ -404,28 +438,28 @@
         "4": 54,
         "5": 16,
         "6": 24,
-        "7": 516,
-        "8": 116,
+        "7": 522,
+        "8": 120,
         "9": 32,
         "10": 39,
         "11": 20,
         "12": 12,
-        "13": 225,
+        "13": 240,
         "14": 24,
-        "15": 29,
-        "16": 43,
-        "17": 39,
+        "15": 35,
+        "16": 44,
+        "17": 41,
         "18": 17,
-        "19": 4,
-        "20": 10,
+        "19": 10,
+        "20": 17,
         "21": 2,
-        "22": 116,
-        "23": 1
+        "22": 120,
+        "23": 2
       },
-      "private_tests": 125,
+      "private_tests": 130,
       "vendor_tests": 0,
-      "three_arm": 1534,
-      "mutations": 44
+      "three_arm": 1586,
+      "mutations": 48
     },
     "3": {
       "commands": [
@@ -443,6 +477,16 @@
           "cmd": "cargo run --offline --locked -p ca-oracle -- --compare-chords",
           "cwd": "$TMPDIR/integration",
           "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --spans",
+          "cwd": "$TMPDIR/integration",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --compare-urls",
+          "cwd": "$TMPDIR/integration",
+          "status": 0
         }
       ],
       "crate": 2,
@@ -450,11 +494,18 @@
       "command": "cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower",
       "dependent_passed": 205,
       "ignored": 3,
-      "adapter_comparisons": 1534,
+      "adapter_comparisons": 1586,
       "generated_chords": 1000000,
+      "span_stress": [
+        "5000 button nodes, 10002 distinct spans",
+        "15000 text nodes, 30002 distinct spans"
+      ],
+      "generated_urls": 1000000,
+      "urls_with_nul": 350526,
+      "urls_permitted": 102015,
       "function_entries": {
-        "total": 214,
-        "entered": 214,
+        "total": 217,
+        "entered": 217,
         "unreached": []
       },
       "bypass_refused": [
@@ -485,5 +536,6 @@
       ]
     }
   },
-  "source": "dbe4a4e6227db39ae30bda33029be4e1204148365c21ea1e14909943deca5b02"
+  "base_snapshot": "006",
+  "source": "c667a8ee8a8c1ce97c8352a1a7fe7a8c62a0b983eb61fd75c2ea602f6ca5c54a"
 }

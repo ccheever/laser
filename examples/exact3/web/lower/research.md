@@ -9,7 +9,7 @@ A malformed wire ordinal has a separate tag and fails closed.
 
 [Eleven raw pairs](oracle/baseline.csv) follow one warmup. Each sample
 classifies 100,000 passes of 63 calls with an identical checksum. Rust
-took 6.81 ms at median and K 19.98 ms including the generated ABI.
+took 6.25 ms at median and K 19.31 ms including the generated ABI.
 Both classifiers use scalar locals, zero heap bytes and no retained
 storage. This is a storage accounting baseline, not process RSS. The
 Rust compiler can inline the match. The measurement includes K call
@@ -169,3 +169,100 @@ standalone build approved 1,504 and retained 871. All 575 tests passed
 in each arm. Replacing the finite conditional delimiter with a colon
 failed all three fixture choice replays. The script still requires
 the separate direct publication comparison to pass.
+
+## Integration checks
+
+The publication suite runs Cargo's unit target, all 86 integration
+targets in 22 batches, and the doc test. At 91ed8193 there were 1,033
+passes including the doc test, 51 failures and 250 ignored tests. Count
+only the last summary for each target. The browser test
+seeded_active_browser_steps reports a nested failure of std_site
+inside its own output. Counting both would overstate failures by one.
+
+Fifty failures share their names and panic locations with the lead's
+[stock log](../oracle/failures/stock-exact-static-web.txt). The additional
+failure is every_browser_fixture_script_parses_without_a_browser in
+authored_data.rs, where the JavaScript runner could not resolve
+rolldown/parseAst. A shared panic location alone does not establish
+identical outputs. All failures remain in the gate.
+
+A further merge introduced the expressions paint writer, which calls
+web_part_rule from edits. The five-group release build now lacks that
+provider. Its [diagnostic](oracle/join-five-failure.txt) is retained.
+Adding edits in group order restored the shared build with 191 exports.
+Both targets passed with 5,710 approved sites and 3,048 residual checks.
+Node verified all 63 standard calls and 189 embed calls. The newer
+repository check again hit its deadline. All four components passed
+separately with 22 budget tests, 310 LLP documents and 2,120 references
+across 49,072 files, without errors or unchecked references.
+
+The routes dependent and its stock control each reported 85 passed,
+six failed and 21 ignored. The optional second dependent exact-session-web
+uses hard-coded temporary paths outside the lane in its library helper
+and CLI. I identified this after running the library, stopped the CLI
+during its builds and removed the optional package from subsequent runs.
+The library reported six passes and 62 failures including denied loopback
+and failed browser server starts. See [session output](oracle/failure-session.txt)
+and the [91ed8193 integration run](oracle/previous-integration.json). The
+required web and routes commands and their tests are unchanged. The
+hourly finite-values target passed again in the integrated run.
+
+Compiler 335a4d45 can pass additional shared records and named predicates.
+The active traversal, complete expression and engine providers remain
+unavailable. Lower already allocates its own temporary graph, worklists
+and stacks. The remaining joins use private implementation details,
+including the plan reader proof and streaming digest compression. There
+is no duplicate definition of the shared web records to remove. The
+timing table now uses this compiler.
+
+## Adapter and audit controls on 335a4d45
+
+The [adapter probe](oracle/probe.json) loads the actual patched call
+and helper modules and the file adapter, with the plan roster and
+a private helper cell. All 131 applicable Rust vectors agree. A
+scratch binding returns an error before calling K in one operation
+per run. All 13 variants hit the intended binding and failed. This
+checks dispatch for these adapters. It does not test an arbitrary
+replacement that computes the correct answer in Rust.
+
+The updated compiler guidance retains per-file kmutate reports for
+unchanged inputs. I compared the earlier source and test inputs with
+the current ones. The call roster used the same 63 rows. Only the
+finite renderer gained tests, so its eight mutations ran again under
+335a4d45. The other 13 reports are from 9d7587d8. The audit now
+records a hash of each implementation and its selected tests, the
+report hash and the compiler pin. A missing or changed report or input
+triggers a new sample. The two surviving comparisons for the renderer
+have the same equivalence arguments as before. Replaying the tests
+after appending the new cases at the end kept all 575 passes.
+
+## Final comparison on 335a4d45
+
+The complete web run again produced 1,033 passes, 51 failures and
+250 ignored, including the doc test. The routes dependent produced
+85 passes, six failures and 21 ignored. The separately invoked hourly
+case passed. The [fixture run](oracle/fixture.json) matched every byte
+of the original 7,514-byte page after nine calls to the K finite renderer.
+
+The [local web control](oracle/web-stock.txt) failed all seven selected
+cases, including the additional parser case. For each of the seven,
+the test name, file, line, column and panic message up to the next
+blank line matched the adapter run after replacing the scratch tree
+prefix and dropping the backtrace reminder. The same comparison
+matched all six [routes control](oracle/routes-stock.txt) failures.
+Together with the lead's stock run this accounts for the failure sites
+of all 51 web tests. This comparison does not establish equality of all
+intermediate values or excuse a failing integration gate. No assertion,
+expected publication, byte cap or ignored-test attribute was changed.
+
+The driver had loaded the old all-file sweep before the audit guidance
+changed. I stopped it at the durable checkpoint after both stock runs
+and the fixture comparison. The updated mutation command verified all
+14 reports and reran the changed file. The adapter probe was a separate
+command. Both results are in evidence.json. The current default driver
+includes both steps and exits unsuccessfully for integration failures.
+
+The latest repository command timed out in 60.02 seconds. Each of its
+four component commands passed separately. The reference checker read
+328 documents and 2,169 references across 49,106 files with zero errors
+and zero unchecked references. See [repository output](oracle/repository-checks.txt).

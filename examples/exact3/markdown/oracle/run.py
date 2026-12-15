@@ -82,6 +82,15 @@ md.write_text(src)
 result['source_sha256']=hashlib.sha256(md.read_bytes()).hexdigest()
 run(1,laser,'verify',md,'--lean',expect=['CHECKED'])
 run(1,laser,'build',md,'--target=native64','--release','--lean','--emit-abi',D/'k',expect=['CheckIr sites approved by Lean'])
+from widen import generate,joined_wide,variants
+generate()
+result['wide']={}
+for name,banks in variants.items():
+    wide=D/f'{name}.lsrk'
+    wide.write_text(joined_wide(name))
+    result['wide'][name]=dict(banks=banks,source_sha256=hashlib.sha256(wide.read_bytes()).hexdigest())
+    run(1,laser,'build',wide,'--target=native64','--release','--lean','--emit-abi',D/'k',
+        '--static-lib',D/'k'/f'lib{name}.a',expect=['CheckIr sites approved by Lean'])
 if build_only:
     result['complete']=True
     save()
@@ -107,6 +116,10 @@ run(2,'python3','oracle/check.py',expect=[f'^matched {count} .*failed 0'])
 run(2,'python3','oracle/reach.py',expect=['^matched .* function entries'])
 result['entries']=json.loads((D/'reach.json').read_text())
 run(2,laser,'build',md,'--target=wasm32','--release','--lean','-o',D/'md.wasm',expect=['wasm32'])
+wasm=(D/'md.wasm').read_bytes()
+result['wasm']=dict(bytes=len(wasm),sha256=hashlib.sha256(wasm).hexdigest(),
+                    tools={t:subprocess.check_output([t,'--version'],text=True).splitlines()[0]
+                           for t in ['clang','wasm-ld'] if shutil.which(t)})
 run(2,'node','oracle/wasm.js',D/'md.wasm',D/'vectors.bin',words,count,expect=[f'replayed {count} vectors'])
 run(2,laser,'build',md,'--target=native64','--release','--lean','--force-all-checks','--emit-abi',D/'checked',expect=['CheckIr sites approved by Lean'])
 run(2,'clang','-O1','-ffp-contract=off','-fsanitize=address,undefined','-fno-sanitize-recover=all','-I',D/'checked',D/'checked/md.c','oracle/replay.c','-o',D/'checked-test')
@@ -117,6 +130,9 @@ result['pilot_results']=json.loads((D/'pilot-results.json').read_text())
 run(2,'python3','oracle/audit.py',expect=[r'^matched [1-9][0-9]* test names'])
 run(2,'python3','oracle/mutations.py',expect=['^refused '])
 run(2,'python3','oracle/corpus.py',expect=['^matched .* committed vectors'])
+run(2,'python3','oracle/wide_check.py',expect=[
+    f'^matched [1-9][0-9]* committed vectors on {banks} banks, retry and all bank crossings'
+    for banks in variants.values()])
 run(2,'python3','oracle/fault.py',expect=['^replayed .* vectors','^matched private guards'])
 run(2,'python3','oracle/recheck.py',expect=['^refused '])
 adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
@@ -124,8 +140,10 @@ adapter=run(3,'bash','oracle/adapter/run.sh',expect=[
     '^test llp_reader_.*ok','test apply_order .*ok','test preserve_edited_records .*ok',
     'test admission::abi_boundaries .*ok','test small_loan .*ok','test large_structured .*ok','test large_plain .*ok','test large_json .*ok',
     'test audit_paragraph .*ok','test window_boundaries .*ok','test bounded_stream .*ok',
+    *[f'^test {name} .*ok' for name in re.findall(r'^fn (\w+)\(\) \{',Path('oracle/ceiling.rs').read_text(),re.M)],
+    *[f'^matched six operations on {n} bytes' for n in (1000000,16000000,80000000,256000000)],
     'test wide_limits .*ok','^matched validation and both case mappings on','matched large 8506923','matched large 9000000','^matched emphasis 99996',
-    '^refused .* adapter bypasses','^matched 1000000 generated inputs per typed entry'])
+    '^refused 5 adapter bypasses','^matched 30 public functions','^refused stock wire::json_string','^matched 1000000 generated inputs per typed entry'])
 # Unit module paths and doctest line numbers change when bodies move.
 def cases(log,states):
     names=re.findall(r'^test (.+?) \.\.\. (?:'+states+r')',log,re.M)

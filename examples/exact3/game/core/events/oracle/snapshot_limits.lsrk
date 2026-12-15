@@ -33,3 +33,29 @@ pub fn test_gc_events_snapshot_hash() -> bool:
 	if gc_events_hash_moves(src: bad,omit: false,edit offsets: offsets.as_mut_slice(),edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
 	let short=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x50\x01\x00\x00\x00\x70\x6f\x73\x69\x74\x69\x6f\x6e\x31\x32\x33\x34\x35\x36\x37\x38\x09\x00\x00\x00\x01\x00\x00\x00\x00\x70\x6f\x73\x69\x74\x69\x6f\x6e"
 	return gc_events_hash_moves(src: short,omit: false,edit offsets: offsets.as_mut_slice(),edit dst: dst.as_mut_slice())==GC_EVENTS_BAD
+
+// Trailing bytes, too few offsets and a held move that is not a pointer are
+// refused; a destination below the count is refused before any row.
+pub fn test_gc_events_snapshot_refusals() -> bool:
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var rows: FixedArray[u32, 30]=fixed_new()
+	// Two pointer moves of players 1 and 0, then empty anchor lists.
+	let two=b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x03\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let n=gc_events_hash_moves(src: two, omit: false, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n==GC_EVENTS_BAD or dst[20]!=0 or dst[58]!=1: return false
+	if gc_events_hash_moves(src: two, omit: false, edit offsets: offsets.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	var longer: FixedArray[u8, 89]=fixed_new()
+	for i in 0..<88:
+		longer[i]=two[i]
+	if gc_events_hash_moves(src: longer.as_slice(), omit: false, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	// A held axis move (tag 2).
+	let axis=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if gc_events_hash_moves(src: axis, omit: false, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=GC_EVENTS_BAD: return false
+	// Cancellations: no contacts, three empty lists, then one trailing byte.
+	let empty=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if gc_sim_contact_cancellations(src: empty, tick: 0, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if gc_sim_contact_cancellations(src: empty, tick: 0, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=GC_EVENTS_BAD: return false
+	var extra: FixedArray[u8, 21]=fixed_new()
+	extra[20]=33
+	return gc_sim_contact_cancellations(src: extra.as_slice(), tick: 0, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())==GC_EVENTS_BAD

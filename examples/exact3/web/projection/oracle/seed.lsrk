@@ -1,0 +1,14 @@
+pub fn test_web_projection_seed_amp() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,5]=fixed_new()
+	return web_projection_escape(edit dst: dst.as_mut_slice(), text: b"&")==5 and dst.as_slice().eq_at(0,b"&amp;")
+
+pub fn test_web_projection_seed_path() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	return web_projection_record_region_link(edit dst: dst.as_mut_slice(), href: b"/#a")==1 and dst[0]==47
+
+pub fn test_web_projection_seed_reset() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	return web_projection_reset(edit dst: dst.as_mut_slice())>0 and dst.as_slice().eq_at(16,b"border:0;")

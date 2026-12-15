@@ -31,3 +31,5 @@ amount>sc_pb_limit(hash)-offset|amount>=sc_pb_limit(hash)-offset|window3
 var block=as_u32(offset/as_u64(size))+1|var block=as_u32(offset/as_u64(size))+2|window2
 if sig.len!=64: return false|if false: return false|pverify_edge1
 if key[0]==5:|if false:|compact_even
+(total+144)>>7|(total+143)>>7|edsignexact1
+if db[i]!=0: return false|if false: return false|rsa_pss_padding

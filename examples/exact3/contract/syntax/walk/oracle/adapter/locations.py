@@ -53,6 +53,9 @@ impl Wire for Span{
       let (mut key,mut val)=old[d.pairs[&pair]].take().unwrap();
       {b}
       val.apply(d,d.field(pair,1));
+      // K sorted the entries and removed equal keys. Rust only appends,
+      // and refuses any key that is not greater than the one before.
+      if let Some((last,_))=self.last_key_value(){{assert!(*last<key,"K published an unsorted map")}}
       self.insert(key,val);
     }}
  }}

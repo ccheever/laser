@@ -160,8 +160,52 @@ fn report(name: &str, ok: usize, err: usize) {
     println!("IBX_GENERATED {name} {ok} {err}");
 }
 
+// Preserve the original random stream. Exercise the full low byte at
+// each position within an eight-unit block as well as homogeneous blocks.
+fn compare_blocks() {
+    let mut counts = [0usize; 2];
+    for unit in [0xe9u16].into_iter().chain(0x7f..=0x100) {
+        for lane in (0..=8).rev() {
+            let raw: Vec<_> = (0..40)
+                .flat_map(|i| if lane == 8 || i % 8 == lane { unit } else { 0x7f }.to_le_bytes())
+                .collect();
+            let mut reference = ReplyWriter::new(256);
+            reference.write_utf16(&raw).unwrap();
+            let size = reference.out.len();
+            for limit in [256, size, size - 1] {
+                let mut stock = ReplyWriter::new(limit);
+                stock.out = Vec::new();
+                let result = stock.write_utf16(&raw);
+                let mut dst = [0x55; 256];
+                let end = k::ibx_string(&raw, true, &mut dst, 0, limit as u64).unwrap() as usize;
+                let reserve = k::ibx_reservation(&raw, true, limit as u64).unwrap() as usize;
+                let expected = match result {
+                    Ok(()) => {
+                        counts[0] += 1;
+                        assert_eq!(stock.out, reference.out);
+                        stock.out.capacity()
+                    }
+                    Err(ReplyDecodeErr::Fault(RuntimeFault::MemoryLimitExceeded { limit_bytes })) => {
+                        counts[1] += 1;
+                        assert_eq!(limit_bytes, limit);
+                        assert!(stock.out.is_empty());
+                        0
+                    }
+                    other => panic!("unexpected block result {other:?}"),
+                };
+                assert_eq!((end, reserve), (stock.out.len(), expected),
+                           "UTF16 block {unit:#06x} lane={lane} limit={limit} raw={raw:?}");
+                assert_eq!(&dst[..end], &stock.out, "UTF16 block {unit:#06x} lane={lane}");
+                assert!(dst[end..].iter().all(|&b| b == 0x55));
+            }
+        }
+    }
+    println!("IBX_BLOCKS {} {}", counts[0], counts[1]);
+}
+
 #[test]
 fn generated_strings() {
+    compare_blocks();
     let mut rng = Rng(0x1209_0000_0000_0001);
     for wide in [false, true] {
         let mut raw = [0u8; 97];

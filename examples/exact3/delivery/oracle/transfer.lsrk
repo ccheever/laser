@@ -81,3 +81,13 @@ pub fn test_del_transfer_shape() -> bool:
   var h: FixedArray[u32,8]=fixed_new()
   var b: FixedArray[u8,64]=fixed_new()
   return del_transfer(edit job: j.as_mut_slice(),edit words: h.as_mut_slice(),edit block: b.as_mut_slice(),digest: b"bad",length: 1,data: b"",status: 0,n: 0)==7
+
+@export_abi
+pub fn test_del_wrapped_sha_length() -> bool:
+  facets no_gc, fuel
+  // Synthetic state at a multiple of 2^64 bits has the same padding
+  // as the empty input. No payload-sized allocation is needed.
+  let h=sha256_init_state()
+  var block: FixedArray[u8,64]=fixed_new()
+  let empty: Slice[u8]=b"\xe3\xb0\xc4\x42\x98\xfc\x1c\x14\x9a\xfb\xf4\xc8\x99\x6f\xb9\x24\x27\xae\x41\xe4\x64\x9b\x93\x4c\xa4\x95\x99\x1b\x78\x52\xb8\x55"
+  return del_finish_hash(words: h.as_slice(),block: block.as_slice(),length: 2305843009213693952,digest: empty)

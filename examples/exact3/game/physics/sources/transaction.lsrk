@@ -18,13 +18,7 @@ pub fn ps_lookup(keys: Slice[u64], owner: u64) -> u32:
 @export_abi
 pub fn ps_order(keys: Slice[u64], edit order: Slice[u32]) -> u32:
 	facets fuel
-	for i in 0..<keys.len:
-		var j=i
-		while j>0 and keys[order[j-1]]>keys[i]:
-			order[j]=order[j-1]
-			j=j-1
-		order[j]=i
-	return keys.len
+	return ps_sort(keys:, width: 1, edit ids: order)
 
 fn ps_within(v: GMV3, limit: f32) -> bool:
 	return gm_abs(v.x)<=limit and gm_abs(v.y)<=limit and gm_abs(v.z)<=limit

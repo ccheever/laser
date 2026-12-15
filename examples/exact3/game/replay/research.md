@@ -805,3 +805,108 @@ The offline repository check passed 22 caps tests, issue format and
 1,637 references in 271 LLP documents. The six provider reductions
 were checked again at 9a723f226. The next integration work depends
 on the missing simulator operations described above.
+
+## Response to the two audits of 334ed4384
+
+Both reviews identified the same refusal ordering problem. A pending
+buffer can start with a perfectly valid development message, then end
+with extra bytes or another event missing a field. The Rust decoder has
+to finish the whole list first. A reserved prefix is insufficient to
+select the delivery error. The stale copy of core stopped at the prefix.
+
+I added stock answers for the three reproductions, their delivery variants,
+valid reserved and empty lists, and four radix inputs. With the previous
+providers, test_gr_pending_0 and test_gr_radix_0 failed in the three-arm
+run. They passed after replacing the published files byte for byte. The
+provider check compares the actual join list against the checkout before
+either build mode runs. Base 006, input_recording and log came from the
+integration branch. The source files and test inputs stay local to the
+crate or its output directory.
+
+A matching error string did not establish who selected it. Previously
+Rust's UTF-8 conversion could repair a missing K check. The K token now
+carries the decoded prefix length and error length. Direct comparisons
+use the original private helpers in a separately compiled copy. Four
+negative runs stand in the Rust answer for one helper at a time. The
+counter covers only the invocation in question. Separately, a manifest
+records all calls by enclosing Rust function, and early-return controls
+exercise observed ABI entries through the unchanged tests and example.
+
+A second problem with aggregate traces was scope. A Rust FrameData decode
+projects real owned InputEvent variants in three bridges. I reduced the
+codec, history and text claims accordingly. A gr_frame_data vector protects
+the standalone frame scanner, while the integrated reader calls
+gr_frame_open and then uses InputEvent::decode. The Vec sink now receives
+one bounded loan at a time. A generated comparison crosses both sides
+of the loan boundary and checks the untouched suffix of the destination.
+
+The performance observations also reproduced in the old source. Each
+new enum scanned all preceding enum ids. A balanced tree now stores the
+encountered ids. After an existing id, the cursor skips its nested nodes.
+The independent fingerprint lookup takes triples in sorted order and
+halves the remaining interval at every step. The integrated schema path
+uses the pinned fingerprints separately.
+
+## Provider refresh at a12f43a78
+
+The merge of 7ed7c602a changed three dependencies. The data codec now
+checks lengths through gd_limit. The sort loop tracks its width. The
+shape traversal can borrow a stack for declarations. I refreshed all
+three vendor files before the final run. The previous archive at 2c8a538b3
+had already passed the 71 three-arm batches and Wasm link and execution.
+I terminated that obsolete run during integration (exit 143). Its output
+does not supply the counts in evidence.json.
+
+The old provider check stopped on gc_sim_lifetime. The core history group
+has private lifetime and checkpoint operations on its own GcSim. Its
+README documents the remaining binding of payload roots and game
+callbacks. Neither private function can take a live Rust simulator's
+handle. The reductions now check that both internal definitions still
+exist, and test two other missing dependencies from these files, the
+live save used by Recorder and the counters used in RollbackReport.
+All six missing names produced LSR0102 under the current compiler.
+
+## Clean run of 7c93c2913 with compiler 335a4d45
+
+The environment moved to Update 6 before either archive was built.
+The compiler binary SHA-256 in evidence matches the installed binary.
+Merge a604898da brings in the compiler revision. Its upstream diff from
+7ed7c602a has no changes under replay, core, data or the base snapshots.
+Both provider and reduction checks passed again after the merge.
+
+The new cross-file loans support scalar storage and fixed-width records
+in a linked invocation. Replay already uses a single definition of each
+record, indices and lent storage. A general live Sim, checkpoint roots,
+typed callbacks, Strings and Vec-backed event payloads still need real
+owners that survive calls from the public Rust API. A per-invocation
+arena does not supply those bindings. The three new partial rows mark
+that boundary explicitly. The remaining private callbacks use requests
+and completions because they require a captured game or a sink.
+
+All 113 archived files had identical hashes before and after the check.
+The separate Rust-free build produced the same source join. Both targets
+had 1,720 approved sites and 1,021 residual checks. The maximum local
+arrays per function totaled 1,920 bytes in production and 8,064 bytes
+including tests. All 1,657 vectors in 59 families regenerated. All 71
+batches passed native optimization, sanitizer, Pilot and Node Wasm.
+
+The generated comparisons agreed on one million inputs to each of the
+two public readers, both escaped token readers and the pending gate.
+Each pending input ran in both delivery modes. Binary decoding accepted
+114,293 inputs and text accepted 35,376. Checks also exercised a
+duplicate pending part, a sealed capsule at the byte limit and one byte
+past it, and windowed sink transfers. The example agreed on ten malformed
+cases, legacy replay, four limits and every Unicode scalar's whitespace
+classification.
+
+The two packages passed 101 and 61 release tests and 147 and 68 debug
+tests. With two contacts enabled, the replay library passed 99. The
+archive kept 21 test and fixture files unchanged. Of the 142 named
+cases, 140 entered K beyond the generic fault and width functions.
+The manifest covers 206 call sites. The check rejected 169 early returns
+and four individual Rust substitutions. All 138 targeted mutations were
+refused. The independent sampling campaign spans the provider refresh.
+It exercised all 15 replay implementations, 40 trials each, with a
+successful unchanged copy per file. After the extra event and text
+checks and rerunning the one timed-out capsule trial, 596 failed and
+the remaining four are equivalent. See AUDIT-RESPONSE.md for details.

@@ -161,9 +161,9 @@ pub fn test_doc_diagnostic_edges() -> bool:
   if doc_scan(b"-0.1")!=0: return false
   if doc_scan(b"\"\\ud800\"")!=doc_fail(code: 27,p: 8): return false
   if doc_scan(b"\"\\ud800")!=doc_fail(code: 6,p: 7): return false
-  if doc_scan(b"\"\\xD800\"")!=doc_fail(code: 6,p: 8): return false
+  if doc_scan(b"\"\\xD800\"")!=doc_fail(code: 28,p: 3): return false
   if doc_reason(code: 25,edit dst: dst.as_mut_slice())!=30 or not dst.as_slice().eq_at(0,b"invalid kept document manifest"): return false
-  if doc_reason(code: 28,edit dst: dst.as_mut_slice())!=DOC_BAD: return false
+  if doc_reason(code: 31,edit dst: dst.as_mut_slice())!=DOC_BAD: return false
   let n=doc_diagnostic(s: b"\"\xff\"",edit dst: dst.as_mut_slice())
   return n!=DOC_BAD and dst.as_slice().eq_at(0,b"invalid unicode code point")
 
@@ -188,3 +188,92 @@ pub fn test_doc_number_edges() -> bool:
   var b: FixedArray[u32,120]=fixed_new()
   b[0]=1
   return base_magnitude(a:,n: 2,b:,m: 2)<0
+
+@export_abi
+pub fn test_doc_index_order() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u64,23]=fixed_new()
+  let ix=buf.as_mut_slice()
+  ix[1]=10
+  for i in 0..<10:
+    ix[3+i*2]=as_u64((9-i)%7)
+    ix[4+i*2]=as_u64(i+1)
+  let _=doc_sort(edit index: ix)
+  if doc_count(ix)!=7: return false
+  for i in 0..<7:
+    if ix[3+2*i]!=as_u64(i) or doc_get(index: ix,number: as_u64(i))!=as_u64(10-i): return false
+  return doc_get(index: ix,number: 7)==0
+
+@export_abi
+pub fn test_doc_identity_first() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,7]=fixed_new()
+  var loan: FixedArray[u8,16]=fixed_new()
+  if doc_decode(s: b"[1,\"\",false,{\"extra\":1,\"Posix\":[0,0]}]",edit row: row.as_mut_slice(),edit text: loan.as_mut_slice()): return false
+  if doc_decode(s: b"[1,\"\",false,{\"WindowsNtfs\":1,\"Posix\":[0,0]}]",edit row: row.as_mut_slice(),edit text: loan.as_mut_slice()): return false
+  return doc_decode(s: b"[1,\"\",false,{ \"Posix\" : [0,0]}]",edit row: row.as_mut_slice(),edit text: loan.as_mut_slice())
+
+@export_abi
+pub fn test_doc_stale_slots() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u64,9]=fixed_new()
+  let ix=index.as_mut_slice()
+  ix[1]=1
+  ix[3]=1
+  ix[4]=5
+  ix[5]=2
+  ix[6]=6
+  if doc_get(index: ix,number: 2)!=0 or doc_get(index: ix,number: 0)!=0: return false
+  return doc_at(index: ix,i: 1)==0
+
+@export_abi
+pub fn test_doc_duplicate_keys() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u64,9]=fixed_new()
+  var blob: FixedArray[u8,512]=fixed_new()
+  var text: FixedArray[u8,128]=fixed_new()
+  let ix=index.as_mut_slice()
+  let input: Slice[u8]=b"[1,2,[[1,\"a\",false,{\"Posix\":[0,0]}],[1,\"b\",false,{\"Posix\":[0,0]}]],\"c429566a681ce84c4c24651b17951320a08ab5c79d3a60165a8b8c2bddc6b7de\"]"
+  if doc_open(exists: true,s: input,edit index: ix,edit blob: blob.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+  if doc_count(ix)!=1: return false
+  let span=doc_get(index: ix,number: 1)
+  if span==0: return false
+  return blob.as_slice().eq_at(as_u32(span>>32),b"{\"doc_number\":1,\"display_name\":\"b\"")
+
+@export_abi
+pub fn test_doc_keep_bounds() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u64,9]=fixed_new()
+  var blob: FixedArray[u8,512]=fixed_new()
+  var url: FixedArray[u8,64]=fixed_new()
+  let ix=index.as_mut_slice()
+  let dst=blob.as_mut_slice()
+  let buffer=url.as_mut_slice()
+  if doc_open(exists: false,s: b"",edit index: ix,edit blob: dst,edit text: buffer)!=0: return false
+  if doc_keep(edit index: ix,edit blob: dst,name: b"",rw: false,kind: 0,a: 0,b: 0,id: b"\xff",edit url: buffer)!=0x400000000: return false
+  if doc_keep(edit index: ix,edit blob: dst,name: b"",rw: false,kind: 0,a: 0,b: 0,id: b"",edit url: buffer.take_mut(6))!=0x400000000: return false
+  return doc_keep(edit index: ix,edit blob: dst,name: b"",rw: false,kind: 3,a: 0,b: 0,id: b"9Ff",edit url: buffer)==7 and ix[1]==1
+
+@export_abi
+pub fn test_doc_json_eof() -> bool:
+  facets no_gc, fuel
+  var row: FixedArray[u64,7]=fixed_new()
+  var text: FixedArray[u8,128]=fixed_new()
+  if not doc_u64(s: b"9",at: 0,edit words: row.as_mut_slice(),slot: 0): return false
+  if doc_decode(s: b"[1,\"x\",null,{\"Posix\":[0,0]}]",edit row: row.as_mut_slice(),edit text: text.as_mut_slice()): return false
+  if doc_parse_policy(b"[\"complete\",0]")!=DOC_BAD: return false
+  if doc_number_end(s: b"0",at: 0)!=1: return false
+  if as_u32(doc_scan(b"{\"a\""))!=2 or as_u32(doc_scan(b"{\"a\":"))!=1: return false
+  if doc_pos(s: b"[1",obj: 0,key: b"version")!=DOC_BAD: return false
+  return as_u32(doc_bad_string(s: b"\"\\udc00\"",start: 0))!=27
+
+@export_abi
+pub fn test_vendor_scalars() -> bool:
+  facets no_gc, fuel
+  var buffer: FixedArray[u8,4]=fixed_new()
+  var chars: FixedArray[u32,3]=fixed_new()
+  if base_encode_scalar(x: 57343,at: 0,edit dst: buffer.as_mut_slice())!=-2: return false
+  if base_char_case(x: 57343,upper: true,edit dst: chars.as_mut_slice())!=-2: return false
+  if base_validate(b"\xc2\x80")!=2 or base_validate(b"\xe0\x80\x80")==3: return false
+  if base_row(data: b"\x01\x00\x00\x02",stride: 4,x: 0)!=0: return false
+  return base_kind(65)==1

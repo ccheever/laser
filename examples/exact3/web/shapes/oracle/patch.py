@@ -76,7 +76,7 @@ def factories(src,capture):
     let count=census.view_functions.bodies.len();
     let helper=fill.is_some()&&scope.flat;
     let args=[u.def.0,use_id.0,scope.qualified_keys as u32,has_props as u32,has_actions as u32,has_slot as u32,
-        fill.is_some() as u32,scope.flat as u32,(count-OFFSET) as u32,values.len() as u32,callbacks.len() as u32];
+        fill.is_some() as u32,scope.flat as u32 | ((((count-OFFSET) as u64 >> 32) as u32)<<1),(count-OFFSET) as u32,values.len() as u32,callbacks.len() as u32];
     let mut fields=vec![fill.as_deref().unwrap_or("")];
     fields.extend(values.iter().chain(&callbacks).chain(&captures).map(String::as_str));
 """.replace('OFFSET','helper as usize' if capture else '0')
@@ -89,12 +89,13 @@ def factories(src,capture):
     crate::observe::record(23,&args,&fields,&out);
     Ok(result)"""
         return prefix+"""let out=crate::shapes_bridge::emit(23,&args,&fields);
-    let mut at=1;
+    let mut rest=&out[1..];
     if out.starts_with('1') {
-        at=11+out[1..11].parse::<usize>().unwrap();
-        census.view_functions.bodies.push(out[11..at].into());
+        let (body,next)=crate::shapes_bridge::frame(rest);
+        census.view_functions.bodies.push(body.into());
+        rest=next;
     }
-    Ok(out[at..].into())"""
+    Ok(rest.into())"""
     s=section(s,'if has_slot {\n        let slot_expr','\n}',use)
     def style(body):
         prefix="""let mode=match printer {Printer::Px=>1,Printer::Length=>2,Printer::Percent=>3,Printer::Number=>4,_=>unreachable!()};
@@ -298,21 +299,18 @@ def shapes(src,capture):
             answer.push(';');
         }
         crate::observe::record(51,&args,&fields,&answer);
-        out"""
-        return pre+"""let order=crate::shapes_bridge::emit(51,&args,&fields);
-        for run in order.split_terminator(';') {
-            let group=out.groups.len();
-            let mut records=vec![];
-            for (at,index) in run.split(',').enumerate() {
-                let row=&candidates[index.parse::<usize>().unwrap()];
-                for (level,id) in row.nodes.iter().enumerate(){
-                    out.sites.insert(*id,Site{level,group,first:at==0,fast:row.key.fast,stringify:row.key.stringify});
-                }
-                records.push(row.record.clone());
-            }
-            out.groups.push(records);
+        for row in &candidates { args.extend(row.nodes.map(|x|x as u32)); }
+        answer.push('|');
+        for (id,s) in &out.sites {
+            let flags=s.first as u32 + 2*s.fast as u32 + 4*s.stringify as u32;
+            answer.push_str(&format!("{id},{},{},{flags};",s.level,s.group));
         }
+        crate::observe::record(62,&args,&fields,&answer);
         out"""
+        return pre+Path('oracle/adapter/sites.rs').read_text()
+    if not capture:
+        s=s.replace('sites: BTreeMap<usize, Site>', 'sites: Vec<(usize, Site)>')
+        s=s.replace('self.sites.get(&id).copied()', 'self.sites.binary_search_by_key(&id, |row|row.0).ok().map(|i|self.sites[i].1)')
     s=section(s,'let mut out = Self::default();','\n    }',groups)
     for name in ['data','runtime']:
         # The source lint requires the publication guard at the HTML sink.
@@ -323,7 +321,7 @@ def shapes(src,capture):
             let mut fields=vec![raw.as_str()];
             """
             if tag:
-                pre+="""let mut args=vec![1,inline as u32,slots as u32,self.sites.values().any(|s|s.fast) as u32];
+                pre+="""let mut args=vec![1,inline as u32,slots as u32,self.sites.iter().any(|(_,s)|s.fast) as u32];
                 let bodies=self.bodies.borrow();
                 for ((_,body),idx) in bodies.iter(){args.push(*idx as u32);fields.push(body);}
                 """

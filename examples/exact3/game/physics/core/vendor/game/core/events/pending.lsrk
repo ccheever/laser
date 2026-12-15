@@ -69,6 +69,7 @@ pub fn gc_events_pending(src: Slice[u8], version: u32, slots, hashing: bool, edi
 				var size=a.end_pos
 				if a.slots==0: size=a.first
 				pos=gc_events_copy(edit dst:, at: pos, src:, first: s.anchors, n: size)
+	if pos!=GC_EVENTS_BAD and not gc_events_pending_bits(src:, s:, version:, hashing:, edit dst:): pos=GC_EVENTS_BAD
 	return gc_events_result(r:, size: src.len, written: pos)
 
 fn gc_events_distinct(src: Slice[u8], layout: GcEventsPending, player: u8) -> bool:
@@ -156,3 +157,40 @@ pub fn gc_events_validate(src: Slice[u8], now: u64, slots: bool) -> u32:
 			if src[p]==src[q] and src.read_u32_le(p+1)==src.read_u32_le(q+1): duplicate=true
 	if duplicate: return 15
 	return 0
+
+// A successful Pending::read followed by write normalizes axis NaNs
+// even when the input is a legacy checkpoint. All spans have already
+// passed parse_pending. The move block shifts by eight bytes in v3.
+fn gc_events_axis_bits(src: Slice[u8], p, shift: u32, edit dst: Slice[u8]) -> bool:
+	let a=gc_events_word(edit dst:, at: p+shift, value: gd_canonical32(src.read_u32_le(p)))
+	let b=gc_events_word(edit dst:, at: a, value: gd_canonical32(src.read_u32_le(p+4)))
+	return b!=GC_EVENTS_BAD
+
+fn gc_events_queue_bits(src: Slice[u8], at, shift: u32, edit dst: Slice[u8]) -> bool:
+	var r=gc_events_start()
+	r.pos=at
+	let n=gc_events_count(src:, edit r:)
+	for i in 0..<n:
+		let p=r.pos
+		if not gc_events_event(src:, edit r:, slots: true): return false
+		if src[p+9]==2:
+			if not gc_events_axis_bits(src:, p: r.pos-8, shift:, edit dst:): return false
+	return true
+
+fn gc_events_pending_bits(src: Slice[u8], s: GcEventsPending, version: u32, hashing: bool, edit dst: Slice[u8]) -> bool:
+	var r=gc_events_start()
+	let players=gc_events_count(src:, edit r:)
+	for i in 0..<players:
+		r.pos+=1
+		for k in 0..<2:
+			let n=gc_events_count(src:, edit r:)
+			for j in 0..<n:
+				if not gc_events_blob(src:, edit r:, text: true): return false
+				if k==1:
+					if not gc_events_axis_bits(src:, p: r.pos, shift: 0, edit dst:): return false
+					r.pos+=8
+	if not gc_events_queue_bits(src:, at: s.queue, shift: 0, edit dst:): return false
+	if hashing or s.moves==s.anchors: return true
+	var shift: u32=0
+	if version==3: shift=8
+	return gc_events_queue_bits(src:, at: s.moves, shift:, edit dst:)

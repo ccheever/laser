@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
 export CARGO_PROFILE_RELEASE_LTO=false
+export CARGO_PROFILE_RELEASE_PANIC=unwind
 case "${1:-}" in
   k) ;;
   ""|bench|swift)

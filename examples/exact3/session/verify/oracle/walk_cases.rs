@@ -22,6 +22,7 @@ pub fn run() {
         println!("{}", json!([tag, s, n, x.to_string()]));
     }
     check().unwrap();
+    gestures().unwrap();
 }
 fn check() -> Result<(), String> {
     let path = std::path::Path::new(env!("RUST_TREE"))
@@ -116,4 +117,57 @@ pub fn bench() {
         let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
         println!("walk {r} {k} {}", measure(false));
     }
+}
+
+fn gestures() -> Result<(), String> {
+    let path = std::path::Path::new(env!("RUST_TREE")).join("apps/apple-gestures/app.contract");
+    let compiled = Compiled::for_verification(&path)?;
+    let plan = compiled.plan();
+    let projection = Projection::new(plan)?;
+    let journal = Journal::default();
+    let ctx = walk::Context::new("", &journal, &projection, plan);
+    let make = || CoreEngine::compiled(&compiled, crate::SESSION);
+    let roots = ["/".into()];
+    for (budget, depth) in [(64, 3), (256, 4)] {
+        let opts = Options {
+            budget,
+            depth,
+            merge: Merge::ExactState,
+            ..Options::default()
+        };
+        let mut a = walk::walk(&make, &mut World::new(None), &roots, &ctx, &opts)?;
+        let mut b = k::walk(&make, &mut World::new(None), &roots, &ctx, &opts)?;
+        let offered = a
+            .states
+            .iter()
+            .filter(|s| s.path.len() <= depth as usize)
+            .map(|s| s.observed.scrolls.len())
+            .max()
+            .unwrap();
+        assert!(
+            offered >= 2,
+            "apple-gestures needs multiple scrolls at depth {depth}"
+        );
+        a.walked.elapsed_ms = 0;
+        b.walked.elapsed_ms = 0;
+        assert_eq!(a.walked, b.walked);
+        assert_eq!(a.panicked, b.panicked);
+        assert_eq!(a.refused, b.refused);
+        assert_eq!(a.declined, b.declined);
+        assert_eq!(a.scene_limits, b.scene_limits);
+        assert_eq!(a.states.len(), b.states.len());
+        for (x, y) in a.states.iter().zip(&b.states) {
+            assert_eq!(x.path, y.path);
+            assert_eq!(x.observed.scrolls, y.observed.scrolls);
+            assert_eq!(x.observed.key, y.observed.key);
+            assert_eq!(x.parent, y.parent);
+            assert_eq!(x.writes, y.writes);
+            assert_eq!(x.action, y.action);
+        }
+        eprintln!(
+            "apple-gestures exact state budget={budget} depth={depth} scrolls={offered} states={}",
+            a.states.len()
+        );
+    }
+    Ok(())
 }

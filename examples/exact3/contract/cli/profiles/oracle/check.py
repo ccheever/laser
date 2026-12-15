@@ -84,7 +84,7 @@ def compile_rs(name, link=False, source=None):
                 'contract_types','exact_plan_analysis','serde_json','exact_plan']:
         cmd.extend(['--extern',lib+'='+libs[lib]])
     if link:
-        cmd += ['-L','native=.', '-l','static=profiles']
+        cmd += ['-L','native=.', '-l','static='+(link if isinstance(link,str) else 'profiles')]
     (work/(name+'.args')).write_text('\n'.join(map(str,cmd[1:]))+'\n')
     run(2, 'compile_'+name,['rustc','@'+name+'.args'])
 
@@ -184,6 +184,8 @@ def main():
     observed=run(2,'trace',['./trace'])
     record('traces',observed)
     replay = columns()+vectors(data,lit)+traces(observed,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()+(oracle/'plain.lsrk').read_text()
+    from guards import guards
+    replay+=''.join(guards(m,lit) for m in Path('order').read_text().split())
     (work/'tests.lsrk').write_text(source+'\n'+replay)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert steps['2'][-1]['passed']==replay.count('pub fn test_cli_')

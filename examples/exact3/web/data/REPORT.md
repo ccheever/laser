@@ -6,71 +6,76 @@ These seven rows (3,219 lines) reach rung 1. Two test files (1,642 lines) remain
 uncredited at rung 0. No whole file reaches rung 2, 3 or 4. Narrower
 differentials are recorded in evidence.json. The port is experimental.
 
-* Native64 and wasm32 release builds passed Lean with 2,273 approved
-  and 1,240 residual sites per target across sanitize, facts and data.
-  The integrated adapter and benchmark use the build before the lead
-  added long-list hints, with 1,957 approved and 1,030 residual sites.
-  Both assemblies use compiler 91ed8193.
-* All 197 cases passed on native-o3, ASan and UBSan, Pilot and Node
-  wasm32. The three private Rust harvests yielded 11 plan, 92 ESM and
-  27 argument cases. Count contributed 46 more. The remaining 21
-  exercise private behavior and malformed inputs.
-* The list-limit diagnostic matched the original Rust writer on all
-  432 comparisons. These run directly against the linked native ABI.
-* Two million generated Count cases matched. Four deliberate faults
-  were rejected. The separate audit rejected 94 of 96 sampled changes.
-  Both unchanged outcomes are explained in mutation-survivors.tsv.
-* The seven exact-web-bake dependent tests passed. Three Caltrain
-  tests, three browser exports, four optional Rust evaluator fixtures
-  and one authored-data fixture passed. These fixtures export documents
-  without executing a browser. The 12 publication tests all passed
-  with recorded K routes or Count calls, including both source-free
-  controls. These cases overlap the app-data filter and exports.
-* The regular app-data filter passed 13 and failed one. Authored data
-  passed 12 and failed two. The three failing inputs also fail in the
-  untouched Rust reference. Output is in oracle/failures.
-* The library passed 451, failed four and ignored 117. All four
-  failures report missing esbuild. The app-data filter overlaps the
-  library count. The single doc test passed.
+Compiler 335a4d45 and Rust 1.100.1 are in use. The native64 and
+wasm32 builds passed Lean with 2,546 approved and 1,364 residual sites
+per target. The latest replay passed 209 cases on all four targets.
+Twenty-five native comparisons matched a million generated cases each.
+All 432 list-limit diagnostics matched, all 58 early returns before K
+were detected and four dedicated Count faults were rejected. K now
+owns the selected source registry and storage of wire answers.
 
-The Count workload ran 30,000 calls per sample on 512 ASCII bytes.
-Across seven pairs the median was 8.95 ms for Rust and 45.12 ms for K.
-Both recorded 26,440 KiB peak process RSS. See baseline.json.
+The 14-file sample rejected 110 of 112 mutations, with two equivalent
+comparisons explained in mutation-survivors.tsv and no open survivors.
+All 12 original publication tests passed with recorded calls to K.
+The three private Rust harness tests captured 11 plan, 92 ESM and
+27 argument cases. Count supplied 46 more. The full replay adds
+33 private cases. The omission probes are separate negative controls.
+
+The clean build without RUST_TREE passed all 209 cases. All five K
+dependency examples passed on three arms. Across seven pairs on
+30,000 calls with a 512-byte ASCII string, median times were 10.14 ms
+Rust and 41.50 ms K. Both processes peaked at 29,024 KiB RSS.
+The repository gate timed out at 60 seconds. All seven cap categories,
+22 cap tests, the issue check and reference check passed separately.
+The latter covered 328 documents and 2,169 references.
+
+
+## Integration
+
+The suite finished all 86 integration targets, the library and the
+doc test. The full check failed. Cargo reported 1,032 passed, 52 failed
+and 250 ignored across those non-overlapping runs. The breakdown follows.
+
+| Run | Passed | Failed | Ignored |
+| --- | ---: | ---: | ---: |
+| Web library | 451 | 4 | 117 |
+| Web doc test | 1 | 0 | 0 |
+| Authored data | 12 | 2 | 1 |
+| Other 85 integration targets | 568 | 46 | 132 |
+
+The dependent exact-web-bake passed seven tests. The separate, overlapping
+app-data filter passed 13, failed one and ignored seven. Three Caltrain
+home tests passed. Three browser exports, four Rust evaluator fixtures
+and one authored-data export passed when separately enabled. The exports
+produce documents without running a browser. The 12 publication tests
+overlap the app-data filter and export fixtures.
+
+All four library failures report missing esbuild. The stock app-data
+filter reproduced the same missing executable. The stock authored-data
+test reproduced the same snapshot output and unresolved rolldown/parseAst.
+The fixture expects a different provenance digest. The other test failures
+include offline socket restrictions, browser and JavaScript execution,
+source and mode assertions, diagnostics, tracked inputs, publication
+snapshots and byte limits. There is no matching stock run for the wider
+failures. The 73-mechanism test passed all single and pair publications.
+See evidence.json and oracle/failures for commands, counts and output.
+Both npm timeouts are in gate-335a.txt and gate-335a-retry.txt there.
+Individual checks are in oracle/gate-parts.txt.
 
 ## Blockers
 
-The application-data files still rely on Rust for settlement and
-PlanBuilder, a settled Plan and cached facts, value conformance,
-and active, lowering, mutation and resource projections. The carrier
-needs an OXC parser and lexical semantics, import resolution and a local
-TypeScript build provider. Evaluator and checker work needs plan and
-diagnostic codecs, declaration collection, toolchain, process and
-publication owners. See README.md and research.md for the exact boundary.
+The dependency-affected spans below include partially implemented
+operations. They do not measure ported lines. BLOCKERS.md gives the
+line ranges and the five executable examples under repro/.
 
-The pinned esbuild and tsc tools are unavailable. Bun cannot resolve
-rolldown/parseAst. The original and linked provenance hashes agree but
-differ from the fixture. The original files and expected hashes stay
-unchanged. Live-reply rejection in app_data_tests and the dataset
-formatter and manifest cases in authored_data bypass the K entry points.
+| Rust source | Needed to finish | Affected lines |
+| --- | --- | ---: |
+| app_data.rs | Settled plan, argument lowering and builder transaction with page-key rebuilding | 162/402 (40%) |
+| app_data_types.rs | Publication declarations, TypeScript checker and diagnostic projection | 43/72 (60%) |
+| app_data_rust.rs | Transfer between the evaluator codec and live plan, including Refusal compatibility | 19/153 (12%) |
+| app_data_rust_plan.rs | Contract bake scheduling, resource input spans and live answer callback | 80/414 (19%) |
+| app_data_esm.rs | TypeScript parser and lexical binding graph, import resolution and bundling | 535/1,330 (40%) |
 
-## Wider checks
-
-Eight batches of additional web integration tests on the older adapter
-and compiler 9d7587d8 completed 32 targets. They passed 205 tests,
-failed 22 and ignored 41. These counts overlap the home filter.
-The ninth batch stopped during the mechanism matrix after the adapter
-and compiler changed. The remaining 53 targets lack complete results.
-The broader failures include offline socket restrictions, browser and
-JavaScript runtime issues, source anchors, drawing diagnostics, publication
-hashes, size ceilings, list declarations and script parsing. They have
-no matching reference run. Logs are in oracle/failures. The full check
-remains red.
-
-## Repository check
-
-The combined npm run check timed out at 60 seconds. All four commands
-passed separately. The cap scan covered seven categories, all 22 cap
-tests passed, issues passed and ref-check found zero errors or unchecked
-references across 310 documents and 2,089 references. See
-oracle/failures/gate-after-merge.txt and oracle/gate-parts.txt. Earlier
-timeouts are in oracle/failures/gate-timeout.txt and gate-91.txt.
+The app_data_tests live-replies case and the authored_data dataset
+formatter and manifest cases bypass the data entries. Both test files
+stay at rung 0. No change to the common records is requested.

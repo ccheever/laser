@@ -43,8 +43,21 @@ fn simple(
     let raw = LayoutUnit::from_raw;
     let size = observed!(
         finish,
-        sizing::finalize_simple_tracks(&mut ts, raw(gap), basis.map(raw), raw(lo), raw(hi), align)
+        catch_unwind(AssertUnwindSafe(|| {
+            sizing::finalize_simple_tracks(
+                &mut ts,
+                raw(gap),
+                basis.map(raw),
+                raw(lo),
+                raw(hi),
+                align,
+            )
+        }))
     );
+    let Ok(size) = size else {
+        println!("{id}\tpanic");
+        return;
+    };
     let out: Vec<_> = ts
         .iter()
         .map(|t| (t.base.raw(), t.start, t.fr_frozen, t.collapsed))
@@ -152,6 +165,42 @@ pub fn run() {
     std::panic::set_hook(Box::new(|_| {}));
     use ContentAlign::*;
     let fr = 1i128 << 43;
+    simple(
+        "E01",
+        (0..3).map(|_| flex(1, i128::MAX)).collect(),
+        0,
+        Some(100),
+        0,
+        i32::MAX,
+        Start,
+    );
+    simple(
+        "E03",
+        vec![flex(5, i128::MIN), flex(0, fr)],
+        0,
+        Some(100),
+        0,
+        i32::MAX,
+        Start,
+    );
+    simple(
+        "E29",
+        vec![flex(0, -2 * fr), flex(0, fr)],
+        0,
+        Some(10),
+        0,
+        i32::MAX,
+        Start,
+    );
+    simple(
+        "E30",
+        vec![flex(0, -3 * fr), flex(2, fr)],
+        0,
+        Some(10),
+        0,
+        i32::MAX,
+        Start,
+    );
     simple(
         "F02",
         vec![fixed(10), Track::collapsed(), fixed(20)],

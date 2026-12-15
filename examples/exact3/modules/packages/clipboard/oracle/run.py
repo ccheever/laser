@@ -36,6 +36,15 @@ def run(*args,cwd=work,fail=False):
 def cargo(action,*args,pkg="exact-pkg-clipboard"):
     return run("cargo",action,"--offline","--locked","-p",pkg,*args,cwd=tree)
 stage("rung1")
+snapshots=Path("../../../base/snapshot")
+latest=max((p for p in snapshots.iterdir() if p.name.isdecimal()),key=lambda p:int(p.name))
+data["base_snapshot"]={}
+for path in sorted(Path("vendor/base").rglob("*.lsrk")):
+    ref=latest/path.relative_to("vendor/base")
+    assert path.read_bytes()==ref.read_bytes(),f"refresh {path} from {ref}"
+    data["base_snapshot"][str(path)]=latest.name
+assert data["base_snapshot"]
+print("Base",data["base_snapshot"],flush=True)
 body="\n".join(Path(f+".lsrk").read_text() for f in Path("order").read_text().split())
 body=re.sub('^from .*','',body,flags=re.M).expandtabs(2)
 (work/"clipboard.lsrk").write_text(body)
@@ -105,7 +114,8 @@ tests=list(replay(rows))
 private=Path("oracle/private.lsrk").read_text().expandtabs(2)
 tests.extend(re.findall(r"pub fn test_.*?(?=pub fn test_|\Z)",private,re.S))
 data.update(vectors=len(rows),private=len(tests)-len(rows),vectors_sha256=hashlib.sha256(raw.encode()).hexdigest())
-suite="\n".join(tests)
+support=Path("oracle/track_test.lsrk").read_text().expandtabs(2)+"\n"
+suite=support+"\n".join(tests)
 (work/"replay.lsrk").write_text(body+"\n"+suite)
 v=json.loads(run(laser,"test","replay.lsrk","--json"))
 assert v["ok"] and v["passed"]==len(tests) and set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -121,6 +131,7 @@ for mutation in Path("oracle/mutations").read_text().splitlines():
     print("Checking mutation",key,old,flush=True)
     chosen="\n".join(t for t in tests if "test_clip_"+key+"_" in t)
     assert chosen
+    if key in ("tracker","path"): chosen=support+chosen
     (work/"mutant.lsrk").write_text(body.replace(old,new,1)+"\n"+chosen)
     data["refused"][old]=run(laser,"test","mutant.lsrk","--json",fail=True)
 print(len(tests),"replays,",len(data["refused"]),"mutations refused",flush=True)
@@ -129,7 +140,7 @@ if not mode:
     shutil.copyfile(work/"clipboard.rs",examples/"clipboard.rs")
     cargo("rustc","--release","--example","generated","--","-Lnative="+str(work),"-lstatic=clipboard")
     generated=json.loads(run(target/"release/examples/generated"))
-    assert min(generated[k] for k in ("html","plain","invalid_utf8","crc","png"))>=1_000_000
+    assert min(generated[k] for k in ("html","plain","invalid_utf8","crc","png","path_pairs"))>=1_000_000
     assert generated["png_accepted"]+generated["png_refused"]==generated["png"]
     assert min(generated["png_accepted"],generated["png_refused"])>0
     data["generated"]=generated

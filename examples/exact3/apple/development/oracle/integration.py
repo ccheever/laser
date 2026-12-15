@@ -6,7 +6,7 @@ from pathlib import Path
 def install(work):
     src = (work/'port.rs').read_text()
     def mark(m):
-        name = m[1]
+        name = ('history_' if 'fn r#' in m[0] else '') + m[1]
         body = m[0]
         guard = '''
     if std::env::var("APPLE_OMIT").as_deref()==Ok("NAME") {
@@ -18,9 +18,11 @@ def install(work):
         static ONCE: std::sync::Once=std::sync::Once::new();
         ONCE.call_once(||std::fs::write(std::path::PathBuf::from(folder).join("NAME"),b"ok").unwrap());
     }'''.replace('NAME',name)
-        assert 'LaserError::from_status(st)?;' in body, name
+        assert 'LaserError::from_status(st)?;' in body or 'status(' in body, name
         return body.replace('{','{'+guard,1)+trace
     src,n=re.subn(r'pub fn ((?:ad_|at_|dev_|del_prior)\w*)\([^\n]*?\{.*?LaserError::from_status\(st\)\?;',mark,src,flags=re.S)
+    assert n>0
+    src,n=re.subn(r'pub fn r#(\w+)\([^\n]*?\{.*?status\([^\n]*?\)\?;',mark,src,flags=re.S)
     assert n>0
     path=work/'observed.rs'
     path.write_text(src)

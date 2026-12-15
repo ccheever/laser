@@ -40,7 +40,7 @@ pub fn not(a:M)->M{pack(42,a,[0;4],[0;4])}
 pub fn select(m:M,a:F,b:F)->F{apply(43,a,b,m)}
 pub fn up(a:F,b:F)->F{apply(44,a,b,[0;4])}
 pub fn low(a:F,b:F)->F{apply(45,a,b,[0;4])}
-pub fn below(a:f32,b:f32)->bool{ffi::pc_below(a,b).unwrap()}
+pub fn below(a:f32,b:f32)->bool{pack(51,[a.to_bits(),b.to_bits(),0,0],[0;4],[0;4])[0]!=0}
 macro_rules! op {
     ($t:ident,$f:ident,$n:literal)=>{impl $t for F{
         type Output=F;

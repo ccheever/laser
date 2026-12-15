@@ -1,0 +1,66 @@
+// Each listener retains one owner. Reporting cancellations drains only
+// pending notifications. Retired tickets continue to reject late replies.
+owner TicketHistory:
+  ended: Arena[u64]=arena_new(0)
+  pending: Arena[u64]=arena_new(0)
+
+  fn cancellations(tickets: Slice[u64]) -> bool:
+    facets no_gc, fuel
+    return dev_capture(edit ended:,edit pending:,tickets:,result: dev_written)
+
+  fn retire(ticket: u64) -> bool:
+    facets no_gc
+    return ended.push(ticket)
+
+  fn waiting() -> u32:
+    facets no_gc
+    return pending.len
+
+  // Read-only inspection of retired tickets. A short loan only queries size.
+  fn retired(edit dst: Slice[u64]) -> u32:
+    facets no_gc, fuel
+    if dst.len>=ended.len:
+      for i in 0..<ended.len:
+        dst[i]=ended.at(i)
+    return ended.len
+
+  fn drain(edit dst: Slice[u64]) -> bool:
+    facets no_gc, fuel
+    if dst.len<pending.len: return false
+    for i in 0..<pending.len:
+      dst[i]=pending.at(i)
+    pending.clear()
+    return true
+
+  fn search(legacy: bool,ticket: u64) -> u64:
+    facets no_gc, fuel
+    if not legacy: return 0
+    return dev_search(ended:,ticket:)
+
+  fn outstanding(ticket: u64) -> bool:
+    facets no_gc, fuel
+    return dev_outstanding(dev_search(ended:,ticket:))
+
+// Return visits and a separate found bit, including for ticket zero.
+fn dev_search(ended: Arena[u64],ticket: u64) -> u64:
+  facets no_gc, fuel
+  for i in 0..<ended.len:
+    if ended.at(i)==ticket: return 4294967297+as_u64(i)
+  return as_u64(ended.len)
+
+fn dev_outstanding(scan: u64) -> bool:
+  return (scan>>32)==0
+
+// The owner treats a failed allocation as terminal. Let the replay
+// supply a failed completion at either write without exhausting the host.
+fn dev_written(notification,ok: bool) -> bool:
+  return ok
+
+fn dev_capture(edit ended: Arena[u64],edit pending: Arena[u64],tickets: Slice[u64],result: fn(notification: bool,ok: bool) -> bool) -> bool:
+  facets no_gc, fuel
+  for i in 0..<tickets.len:
+    let kept=ended.push(tickets[i])
+    if not result(notification: false,ok: kept): return false
+    let sent=pending.push(tickets[i])
+    if not result(notification: true,ok: sent): return false
+  return true

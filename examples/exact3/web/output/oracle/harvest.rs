@@ -1,8 +1,10 @@
+include!("page.rs");
+include!("config_cases.rs");
 include!("local.rs");
 use std::collections::BTreeMap;
 include!("attach.rs");
 
-fn main() { local_vectors();
+fn main() { local_vectors(); output_vectors(); config_cases();
     let mut seed = 12345u32;
     for path in ["index.html","routes/0.html","404.html","x/y/α.html","x.htm","x.HTML",""] {
         for doc in [b"</body>".as_slice(), b"hello</body></html>", b"no body",

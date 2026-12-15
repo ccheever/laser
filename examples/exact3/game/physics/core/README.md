@@ -4,7 +4,7 @@ Experimental partial port for the Exact3 pin in [PORTING](../../../PORTING.md). 
 defines the target interface. [Coverage](coverage.csv) records which parts
 actually run. Rust remains responsible for every pending operation. A rung on a partial row applies only to the operations named in its coverage note.
 
-Twelve source files have complete K ownership. The remaining ten have
+Eight source files have complete K ownership. The remaining fourteen have
 integrated operations and Rust dependencies.
 Of 65 test files, 36 have per-case replay evidence. Three default tier
 tests and three normally ignored kept-scene tests fail identically
@@ -76,14 +76,15 @@ The check copies this crate into a dedicated scratch directory. Its
 path defaults to `physics-core-check` under `CARGO_TARGET_DIR`, or a
 temporary location if Cargo has no target directory. Set `PC_SCRATCH`
 to choose a dedicated external directory. The check recreates its
-workspaces there. The first line identifies the directory holding
+workspaces there. The check prints the directory holding
 the fresh receipts, including `evidence.json`. The checked-in
 receipts stay unchanged. Give concurrent runs separate scratch,
 Cargo target and Laser cache directories.
 
 * `./check.sh k-only` builds native C and Wasm without a Rust tree.
-  It needs `check.sh`, `modules`, its listed K sources, and the three
-  scripts `oracle/check.py`, `oracle/stage.py` and `oracle/join.py`. No Rust source or previously generated receipt is required.
+  It needs `check.sh`, `modules`, the listed K files, `vendor/base/SNAPSHOT`,
+  `oracle/base.sha256` and the four scripts `oracle/{base,check,stage,join}.py`.
+  No Rust source or previously generated receipt is required.
 * `./check.sh` runs the differential suite, mutation checks and integration
   with the unmodified core and selected dependent tests.
 * `./check.sh bench` measures the scratch-charge workload in alternating
@@ -108,11 +109,12 @@ command produces scratch evidence for its own checks. Extended
 mode is needed to reproduce the full downstream coverage.
 
 The `modules` file lists the full K input, including the dependencies
-of optional vendor code. Three direct tests of its concatenation run
+of optional vendor code. The manifest join resolves the decimal import
+against the preceding fields file. Three direct tests of the join run
 on the native arms and Wasm. For the smaller runtime source use
 `python3 oracle/join.py` from this directory. The build takes the
 transitive functions needed from game/math, game/data and game/collide.
-It uses game/core page validation and base 004 order directly. Shared
+It uses game/core page validation and base 006 order directly. Shared
 records live in types.lsrk or the corresponding unchanged vendor file.
 Native and Wasm builds verify through Lean. Residual checks stay live.
 The integration harness builds a separate bridge with the generated
@@ -122,6 +124,17 @@ the reference byte for byte. The two tier libraries compile files
 included by path from this crate. The architecture harness separately
 instruments two 300-tick scenes in each dimension and compares every
 post-step hash.
+
+Before staging, the check compares each base file with the latest published
+snapshot. Detached copies verify the same files against the committed SHA-256
+lock. The default run also compares upper and lower mappings for every
+Unicode scalar against Rust. The runtime join selects IEEE min/max ties on
+AArch64 and second-operand ties on x86-64. The full inventory uses
+the x86-64 default. Use the join for the target host. The
+[edge comparisons](oracle/edges.rs) exercise a million requests and 20,000
+batch sequences, including reuse and duplicate indices. The
+[audit regressions](oracle/audit-regressions.tsv) replay specific edits in
+addition to the sampled faults.
 
 The default gate needs `kmutate` on PATH. It tries up to 40 faults
 per local module with seed 1. Each copy joins the K sources and runs
@@ -142,7 +155,9 @@ A separate build of the generated Rust bindings records successful K
 returns per test thread in [the call log](oracle/observed.json).
 Allocation assertions use the original bindings. The gate checks each
 credited test file and requires [these entry points](oracle/runtime.txt)
-to be reached. It then replays one test per observed entry, returning
+to be reached. For the five multiplexed exports it also requires every
+opcode or layout ID from a dedicated group of public Rust calls. It then
+replays one test per observed entry and operation, returning
 an error before the K call. The replay must log that exact bypass and
 fail. The ordinary build has no bypass hooks. The two private terminal
 clock calls have separate probe coverage. Only the filter constant and
@@ -160,7 +175,7 @@ The adapter is the executable specification of the Rust projections.
 | `pc_math` | Opcodes 0–5 check the subnormal environment, scalar, Vec2, Vec3, quaternion and pose. 6–9 orthonormalize, rotate, bucket and normalize zero. 10–15 implement min, max, restitution, friction, tangent and clamp. 16–19 compute soft and joint coefficients, bias and support error. The Rust enum maps status to labels. |
 | `pc_settings` | 20–24 select default limits, sized limits, default settings, limit checks and config checks. Arrays have 16 or 12 words in Rust field order. FrequencyRange carries the actual f32 bits. Scratch uses a separate checked u64 call. |
 | `pc_lanes` | Four raw words per operand. 30–34 arithmetic, 35–39 comparisons, 40–43 mask operators and select, 44–46 up, low and masked division, 47–51 mask, each, splat, bias and below. The host evaluates closures. |
-| `pc_colour` | K sizes scratch and output with `pc_batch_scratch` and `pc_batch_storage`. The result has count, work low/high, order and starts. K tracks logical Rust capacity and spans. The adapter retains additional conversion buffers and projects native indices. The logical byte count excludes those buffers. |
+| `pc_colour` | K sizes scratch and output with `pc_batch_scratch` and `pc_batch_storage`. The result has count, work low/high, order and starts. K clears all logical arrays on reuse and tracks logical Rust capacity and spans. Status 3 signals a duplicate row overfilling the order slice. The adapter retains additional conversion buffers and projects native indices. The logical byte count excludes those buffers. |
 | `pc_row_decode`, `pc_row_encode` | IDs 0–32 follow the schema constants. One u64 per leaf. Absent option payloads have reserved slots in memory. All 33 layouts read and write through K. The adapter projects field values, including float bits. Rust derives type descriptions and holds page roots. |
 | `pc_work_bump`, `pc_work_take` | The session loans an exclusive six-counter record. Rust invokes its closure and returns the update. |
 | `pc_body_new`, `pc_body_shape_rows`, `pc_joint_distance` | K sets the physical defaults. K requests V and A defaults in order. The caller executes the opaque implementations. Rust retains the two const shape constructors. Primitive extents mean radius, radius and half-height, or box half-extents. Sealed shapes retain table kind and ordinal. |
@@ -175,12 +190,24 @@ The adapter is the executable specification of the Rust projections.
 | `pc_clamp_pair`, `pc_held_component`, `pc_project` | K selects the two-body update or projection, visits held components and solves the binding planes. The host resolves carriers and lends temporary arrays. `pc_projection_words` gives a dense upper bound. |
 | `pc_profile_request`, `pc_profile_record`, `pc_profile_relax`, `pc_accounted` | K owns the sorted phase map, histograms, two-word time sums and the first failed pile check in substep order. Rust samples Instant, backs the buffers and formats the report. |
 
+## Storage limits
+
+A borrowed slice has at most 2³² − 1 elements. Rust owns the backing
+vectors. Batch inputs use three words per row, retained hit keys use two
+words per hit and convex hulls have headers, vertices and topology. Each
+packed buffer must fit separately. The host cannot project every native
+`usize` input through that interface. Profile names and stage offsets have
+the same restriction. Recording many distinct stages also incurs quadratic
+insertion time in the flat sorted directory. These four rows remain
+partial at rung 3 for the operations in [the ledger](coverage.csv).
+See [the audit response](AUDIT-RESPONSE.md) for the defects and their tests.
+
 ## Scaffolding
 
-The 3,487 implementation lines exclude vendor files and scaffolding.
+The 3,515 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
-programs use 1,274 lines. The adapter uses 500 Rust and 1,007 Python
-lines. Build, traversal and evidence scripts add 990 Python lines.
-The checks use 1,359 K lines including shape fixtures, eight lines of
-JavaScript and 19 of shell. The vector list, emitted ABI, temporary
+programs use 1,761 lines. The adapter uses 505 Rust and 1,007 Python
+lines. Build, traversal and evidence scripts add 1,092 Python lines.
+The checks use 1,504 K lines including shape fixtures, eight lines of
+JavaScript and 20 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

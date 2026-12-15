@@ -76,7 +76,7 @@ def run(rung,*cmd,cwd=work,binary=False,negative=False):
 def driver(name,*extra):
     dirs=sorted({p.parent for p in libraries})
     exact, = [p for p in libraries if p.name=='libexact_plan.rlib' or p.name.startswith('libexact_plan-')]
-    run(2,env['PLAN_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort','-Clto=fat',
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-Copt-level=3','-Cpanic=abort',
         oracle/(name+'.rs'),'--extern',f'exact_plan={exact}',
         *['-Ldependency='+str(p) for p in dirs],*extra,'-o',name)
 
