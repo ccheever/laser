@@ -22,8 +22,13 @@ fn fe_runtime() {
             p=src/'fe.rs'
             def instrument(m):
                 name=m[2]
-                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return Ok(Default::default());}}\n'+m[1]+f'\n    println!("FE_HIT {name}");'
+                # A zero line count would ask for unbounded output retries.
+                skipped='Err(LaserError::OverflowTrap)' if name=='forma_lines' else 'Ok(Default::default())'
+                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return {skipped};}}\n'+m[1]+f'\n    println!("FE_HIT {name}");'
             change(p,re.sub(r'(    let st = unsafe \{ laser_(cli_\w+)\(.*)',instrument,p.read_text()))
+            design=src/'fe_design.rs'
+            if design.exists():
+                change(design,re.sub(r'(    let st = unsafe \{ laser_(forma_\w+)\(.*)',instrument,design.read_text()))
         records=artifacts.build()
     finally:
         for p,data in saved.items():p.write_bytes(data)
@@ -32,11 +37,13 @@ fn fe_runtime() {
         r=subprocess.run([binary,'fe_runtime','--nocapture','--test-threads=1'],cwd=tree,env=dict(suites.environment(),FE_SKIP=skip),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
         (work/('runtime-'+(skip or ('linked' if linked else 'stock'))+'.log')).write_text(r.stdout)
         if not skip and r.returncode:print(r.stdout[-2000:]);r.check_returncode()
-        return r.returncode,re.findall('FE_ANSWER (.*)',r.stdout),set(re.findall('FE_HIT (cli_\\w+)',r.stdout))
+        return r.returncode,re.findall('FE_ANSWER (.*)',r.stdout),set(re.findall('FE_HIT ((?:cli|forma)_\\w+)',r.stdout))
     _,answers,hits=run('')
     assert answers
     if not linked:return answers
     names=set(re.findall(r'crate::fe::(cli_\w+)\(',''.join(p.read_text() for p in (here/'adapter').glob('*.rs'))))
+    if design.exists():
+        names.update(re.findall(r'k::(forma_\w+)\(',(here/'adapter/design.rs').read_text()))
     assert hits==names,(hits-names,names-hits)
     controls={}
     for name in sorted(names):

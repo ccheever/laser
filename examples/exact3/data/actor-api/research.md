@@ -13,7 +13,7 @@ The hand-written table, free list, cursor list, FIFO, length-prefixed map lookup
 and continuation protocol are local helpers. The unchanged model and wire copies
 match the sibling Exact3 ports at f357d017 byte for byte. No external Rust crate supplies logic.
 The scalar-only function ABI and mutable storage shared across functions still
-need slices. Plain record imports at dc92ac9b do not remove the dependency join.
+need slices. The joined dependency snapshot remains fixed for reproducibility.
 
 ## What ran
 
@@ -22,8 +22,8 @@ cases, leaving Rust in charge of the decisions. It records the output and progre
 of each operation, including callback order and refusal. It expands strict
 issuance to 312 state/event pairs with boundary and seeded IDs. Extra tests
 exercise predicates, diagnostic bytes and stream rejection paths. The snapshot
-has 35 groups. With five wire groups, all 40 passed optimized, sanitizer, Pilot
-and Node wasm32. Lean approved 358 sites with 296 residual. All 27 mutations
+has 40 groups. With five wire groups, all 45 passed optimized, sanitizer, Pilot
+and Node wasm32. Lean approved 357 sites with 297 residual. All 27 mutations
 were refused. An earlier duplicate mutation survived because an older sequence
 is still less than the last one. Repeating the most recent sequence distinguishes
 the boundary. W10 needed an explicit 4 MiB wasm stack for its fixed region.
@@ -32,41 +32,71 @@ The boundary vectors include the requested and remaining credits, epoch
 and generation values, unknown-grant identity, all 18 transition messages,
 missing map entries, unequal lengths, disabled predicates and cancelled
 grant history. The library has no fixed local arrays. The isolated copy
-without Rust sources passed all 40 groups on all three arms and Node wasm.
-The joined audit found 78 unique definitions and no unresolved helper.
+without Rust sources passed all 45 groups on all three arms and Node wasm.
+The joined audit found 83 unique definitions and no unresolved helper.
 
 The scratch adapter passed all five unmodified crate tests. It keeps the
 caller-facing data declarations and converts error tags to public variants.
 The original forbid-unsafe attribute is removed in the scratch crate so generated
 bindings can link. No shipping files change. The full dependent runs are red.
-The JS carrier passed 52 and failed 2, including the missing runner directory and
-the retired-runtime wakeup. Session verify passed 114, failed 6 and ignored 16.
+The JS carrier passed 53 and failed 1 because the runner directory is missing.
+The retired-runtime wakeup failed on an earlier run and passed on this one.
+Session verify passed 114, failed 6 and ignored 16.
 All four tests of its direct actor consumer s4_protocol_validate_scene passed.
 Reversing the byte comparison in the K predicate and relinking the same test
 made d4 fail at its admission assertion on line 266. Restoring the original K
 library returned all four to passing. The test file matches the Rust pin by hash.
 An earlier run also failed the handle test at cli.rs line 134. It passed both
-alone and in the final run. Stock Rust failed the same two JS and six session tests.
+alone and in the final run. Stock Rust failed both JS tests, including
+the timing test. Its session run had 114 passes, 6 failures and 16 ignored.
+All six failures match by test name and panic location.
 See evidence.json for the failed names and panic lines. These include notes
 fixture drift, a retired boolean operator and an unlisted ACCOUNT_SOURCES static.
 Both rows stop at rung 2.
+
+## Compiler updates 4 and 5 and independent checks
+
+The comparison ran with rustc 1.100.1. The compiler at 91ed8193 rejected no name
+or type in the joined source. The previous proof approved one more site.
+The 297 remaining checks cover 169 bounds and 128 arithmetic operations.
+The heaviest concentrations are in admission, resume and frame storage.
+These checks execute at runtime. The review found no floating-point
+arithmetic, dynamic eq_at calls, signed slices or large library locals.
+
+All 160 sampled mutations of the four local implementation files failed
+under the checked Pilot. New cases distinguish exact storage fits, reuse
+of a smaller free frame, an exhausted cursor allowance, sign-out at the
+maximum epoch, UTF-8 errors and equal-length keys with differing bytes.
+
+The six generated entry bypasses each broke the comparison. Seed 731
+generated a million typed reply checks with missing, disabled, equal,
+unequal and escaped fields. The full Rust error, including the reason,
+was compared with the adapter's result. A million raw field inputs
+checked UTF-8 acceptance against Rust, including all possible first bytes.
+Successful budget conversions also checked both numerical fields and the
+byte count. This does not expose a public decoder for arbitrary malformed
+private map tables. The adapter supplies Rust's debug spelling of borrowed
+optional strings and holds a mutex around region access. It uses no
+serde decoder or encoder. There is no vendored base snapshot.
 
 ## Baseline
 
 On this shared arm64 Mac, six alternating pairs of 200,000 begin, commit,
 authorize and send checks took the following nanoseconds. The K side includes
-four calls per operation. Peak RSS for the combined process was 1,982,464 bytes.
+four calls per operation. Peak RSS for the combined process was 1,998,848 bytes.
 This measures neither a full door nor allocation under sustained queue traffic.
 
 ```
 Rust,K
-233459,1027334
-236875,893458
-231917,864042
-235167,921542
-237333,862958
-237541,935917
+282333,1270875
+305208,6356333
+5114000,4509625
+307083,1521833
+293500,6400500
+314291,1444625
 ```
 
-With one side per process, peak RSS was 1,966,080 bytes for Rust and
-1,982,464 bytes for K. Both include process startup and the same linked code.
+With one side per process, peak RSS was 1,998,848 bytes for Rust and
+1,998,848 bytes for K. Both include process startup and the same linked code.
+
+Scheduling noise was substantial. Median times in nanoseconds were 306,146 for Rust and 3,015,729 for K.

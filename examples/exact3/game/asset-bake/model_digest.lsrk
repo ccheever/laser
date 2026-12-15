@@ -1,0 +1,37 @@
+// The arm fixture has one clip, three scene nodes and two joints.
+// Sample exactly the three 16.16 positions used by the example.
+@export_abi
+pub fn ab_arm_digest(record_bytes: Slice[u8]) -> u64:
+	var spans: FixedArray[u32,15]=fixed_new()
+	if ga_animation(b:record_bytes, edit spans:spans.as_mut_slice())!=0: return 0
+	if record_bytes[5]!=2 or record_bytes.read_u32_le(12)!=3 or record_bytes.read_u32_le(16)!=2 or record_bytes.read_u32_le(20)!=1: return 0
+	let nodes=record_bytes.tail(spans[6]).take(168)
+	let joints=record_bytes.tail(spans[7]).take(112)
+	let dirs=record_bytes.tail(spans[11]).take(72)
+	let keys=record_bytes.tail(spans[12]).take(spans[13]-spans[12])
+	let none=record_bytes.take(0)
+	var entries: FixedArray[u64,3]=fixed_new()
+	entries[1]=as_u64(record_bytes.read_u32_le(spans[8]+16))
+	entries[2]=0x3f800000
+	var bits: FixedArray[u32,30]=fixed_new()
+	var work: FixedArray[u64,3]=fixed_new()
+	var poses: FixedArray[f32,30]=fixed_new()
+	var worlds: FixedArray[f32,36]=fixed_new()
+	var palette: FixedArray[f32,24]=fixed_new()
+	var h=gd_hash_bytes(v:gd_hasher(), data:record_bytes, rounds:1)
+	for sample in 0..<3:
+		entries[0]=as_u64(sample)*32768
+		let status=gci_sample(nodes:, joints:, d0:dirs, k0:keys, d1:none, k1:none, d2:none, k2:none, entries:entries.as_slice(), n:1, first:0, palette:false, edit poses:bits.as_mut_slice(), edit work:work.as_mut_slice())
+		if status!=0: return 0
+		for j in 0..<30: poses[j]=f32_from_bits(bits[j])
+		let code=ga_compose(nodes:, joints:, poses:poses.as_slice(), edit worlds:worlds.as_mut_slice(), edit palette:palette.as_mut_slice())
+		if code!=0: return 0
+		for i in 0..<24: h=gd_word(v:h, word:as_u64(f32_to_bits(palette[i])), rounds:1)
+		for i in 0..<36: h=gd_word(v:h, word:as_u64(f32_to_bits(worlds[i])), rounds:1)
+	return gd_finish(v:h, rounds:1, final_rounds:3)
+
+@export_abi
+pub fn ab_model_digest(verdicts: Slice[u8], record_bytes: Slice[u8]) -> u64:
+	let h=gd_word(v:gd_hasher(), word:gd_fnv1a(verdicts), rounds:1)
+	let next=gd_word(v:h, word:ab_arm_digest(record_bytes), rounds:1)
+	return gd_finish(v:next, rounds:1, final_rounds:3)

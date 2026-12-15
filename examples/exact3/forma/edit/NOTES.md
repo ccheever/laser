@@ -42,6 +42,21 @@ Retry at the same index with the prior text. Scratch bytes outside a
 reported result carry no meaning. Discard a cancelled job and its
 loans. A trap leaves work charged unknown.
 
+Status 4 comes before any other answer, in this order: a result loan
+shorter than seven words, a packet shorter than its count word, a mode
+above 6, a start past the count, a count past the records, then any
+record whose tag, offsets, lengths, list counts, flags or UTF-8 the
+packet cannot back. A restore under modes 0, 2 or 3, or any other
+operation under mode 1, is then a refusal (status 1). The batch modes
+4 to 6 have no such gate; a restore only ends their run.
+
+Every length that would reach K as u32 first goes to forma_edit_size.
+A size above 4,294,967,295 is the refusal `the edit exceeds the 32-bit
+storage limit` (forma-edit, line 1, column 1), returned without
+building the slice. The adapter checks the source, packet, role table,
+each name and every scratch loan before each call, never narrows a
+length with `as`, and grows a short loan with checked arithmetic.
+
 On request 5, lend both checked projections to forma_edit_settle.
 The shape includes token and tuple boundaries and ordered icon fields.
 The number loan preserves binary64 bits. On request 6, return any

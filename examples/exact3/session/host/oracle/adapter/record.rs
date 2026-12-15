@@ -30,7 +30,7 @@ pub fn pack(v: &BuildRecord) -> Vec<u8> {
     b.push(0);
     #[cfg(not(target_os = "ios"))]
     option(&mut b, v.publication.as_ref(), |b, p| {
-        b.extend((p.selection.len() as u32).to_le_bytes());
+        b.extend((u32::try_from(p.selection.len()).expect("K length exceeds u32")).to_le_bytes());
         for (name, value) in &p.selection {
             field(b, name);
             field(b, value)
@@ -49,7 +49,7 @@ pub fn pack(v: &BuildRecord) -> Vec<u8> {
         b.push(0);
         #[cfg(not(target_os = "ios"))]
         option(&mut b, s.reason.as_deref(), field);
-        b.extend((s.inputs.len() as u32).to_le_bytes());
+        b.extend((u32::try_from(s.inputs.len()).expect("K length exceeds u32")).to_le_bytes());
         for i in &s.inputs {
             input(&mut b, i)
         }

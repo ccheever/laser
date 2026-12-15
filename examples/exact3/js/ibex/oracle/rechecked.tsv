@@ -1,0 +1,59 @@
+file	line	column	was	became	failing_test
+actor.lsrk	27	6	old==id	false	laser_test_ibx_actor_last_id
+actor.lsrk	30	13	and	or	laser_test_ibx_actor_last_id
+actor.lsrk	62	5	state.len!=6 or as_u64(due.len/4)<state[2]	false	laser_test_ibx_actor_publication
+actor.lsrk	62	18	or	and	laser_test_ibx_actor_publication
+actor.lsrk	62	38	<	<=	laser_test_ibx_actor_publication
+actor.lsrk	77	12	<	<=	laser_test_ibx_actor_publication
+actor.lsrk	119	5	state.len!=6	false	laser_test_ibx_actor_bad_state
+actor.lsrk	124	18	or	and	laser_test_ibx_actor_bad_state
+actor.lsrk	130	5	state.len!=6 or field>=6	false	laser_test_ibx_actor_bad_state
+capsec.lsrk	7	5	usage.len!=5 or limits.len!=5 or debit.len!=5	false	laser_test_ibx_ledger_layout
+capsec.lsrk	7	18	or	and	laser_test_ibx_ledger_layout
+capsec.lsrk	17	18	or	and	laser_test_ibx_ledger_layout
+capsec.lsrk	17	42	false	true	laser_test_ibx_ledger_layout
+capsec.lsrk	27	5	usage.len!=5	false	laser_test_ibx_ledger_layout
+capsec.lsrk	44	18	or	and	laser_test_ibx_ledger_layout
+capsec.lsrk	44	29	or	and	laser_test_ibx_ledger_layout
+capsec_carriers.lsrk	10	17	<=	<	laser_test_ibx_header_edges
+capsec_carriers.lsrk	11	28	false	true	laser_test_ibx_header_edges
+capsec_carriers.lsrk	64	5	not ibx_redirect(status)	false	laser_test_ibx_header_edges
+carrier.lsrk	32	5	counter.len!=1	false	laser_test_ibx_bad_invocation
+carrier.lsrk	42	5	done==4	true	laser_test_ibx_bad_invocation
+intl.lsrk	29	5	group==0 or group>8	false	laser_test_ibx_option_groups
+intl.lsrk	37	5	group==3	true	laser_test_ibx_option_groups
+intl.lsrk	45	5	group==5	true	laser_test_ibx_option_groups
+intl.lsrk	48	5	group==6	true	laser_test_ibx_option_groups
+intl.lsrk	52	5	group==7	true	laser_test_ibx_option_groups
+lib.lsrk	12	5	end+4>size	false	laser_test_ibx_section_tail
+lib.lsrk	33	8	end+4>size	false	laser_test_ibx_section_tail
+lib.lsrk	33	13	>	>=	laser_test_ibx_section_tail
+lib.lsrk	72	5	c>=256	false	laser_test_ibx_escape_width
+lib.lsrk	72	6	>=	>	laser_test_ibx_escape_width
+lib.lsrk	93	25	<=	<	laser_test_ibx_escape_width
+local.lsrk	5	5	base_validate(package)!=as_u64(package.len) or base_validate(op)!=as_u64(op.len)	false	laser_test_ibx_local_bad_request
+local.lsrk	15	5	base_validate(op)!=as_u64(op.len) or base_validate(text)!=as_u64(text.len)	false	laser_test_ibx_local_bad_request
+local.lsrk	15	39	or	and	laser_test_ibx_local_bad_request
+local.lsrk	29	5	ids.len<2 or (complete and id==0)	false	laser_test_ibx_local_bad_request
+local.lsrk	29	12	<	<=	laser_test_ibx_local_bad_request
+local.lsrk	29	15	or	and	laser_test_ibx_local_bad_request
+response.lsrk	10	5	state.len!=4	false	laser_test_ibx_bad_completion
+response.lsrk	12	5	stage>3 or chunk.len>8192	false	laser_test_ibx_bad_completion
+response.lsrk	12	13	or	and	laser_test_ibx_bad_completion
+response.lsrk	12	25	>	>=	laser_test_ibx_bad_completion
+response.lsrk	17	6	answer!=0	false	laser_test_ibx_bad_completion
+response.lsrk	34	7	state[2]!=as_u64(chunk.len) or tail.len!=chunk.len	false	laser_test_ibx_bad_completion
+response.lsrk	34	35	or	and	laser_test_ibx_bad_completion
+runtime.lsrk	6	5	base_validate(name)!=as_u64(name.len)	false	laser_test_ibx_runtime_bad_input
+runtime.lsrk	6	51	false	true	laser_test_ibx_runtime_bad_input
+runtime.lsrk	14	5	cursor.len!=2	false	laser_test_ibx_runtime_bad_input
+runtime.lsrk	17	6	done==3	true	laser_test_ibx_runtime_bad_input
+typed.lsrk	18	16	>	>=	laser_test_ibx_typed_terminal
+typed.lsrk	21	60	>	>=	laser_test_ibx_typed_terminal
+typed.lsrk	45	8	bytes.len-pos<8	false	laser_test_ibx_typed_terminal
+typed.lsrk	45	21	<	<=	laser_test_ibx_typed_terminal
+typed.lsrk	49	8	pos==bytes.len	false	laser_test_ibx_typed_terminal
+web_events.lsrk	10	5	length<backing	true	laser_test_ibx_storage_limits
+web_events.lsrk	10	5	length<backing	false	laser_test_ibx_storage_limits
+wire.lsrk	49	7	n!=0	true	laser_test_ibx_empty_at_depth_limit
+wire.lsrk	57	5	18446744073709551615-a<b	false	laser_test_ibx_empty_at_depth_limit

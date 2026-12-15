@@ -1,0 +1,163 @@
+// op/json uses the private spelling from its joined text module.
+// Forward to the public checked entry of the same base implementation.
+fn base_emit(edit dst: Slice[u8], at, x: u32) -> u32:
+	let end=base_encode_scalar(x:, at:, edit dst:)
+	if end<0: return at
+	return as_u32(end)
+
+fn xcli_f_record_edits(buf: Slice[u8], tape: Slice[u32], root, i: u32, edit dst: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let fixes=op_member(b: buf, t: tape, a: root, key: b"fixes")
+	if fixes==0 or buf[tape[fixes]]!=91: return false
+	var f=fixes+4
+	var index: u32=0
+	let end=tape[fixes+2]
+	while f<end:
+		let action=op_member(b: buf, t: tape, a: f, key: b"action")
+		let kind=op_member(b: buf, t: tape, a: action, key: b"kind")
+		if op_is(b: buf, t: tape, a: kind, key: b"\"edit\""):
+			let list=op_member(b: buf, t: tape, a: action, key: b"files")
+			let level=op_member(b: buf, t: tape, a: f, key: b"applicability")
+			let code=op_level(b: buf, t: tape, a: level)
+			if code>2 or list==0 or buf[tape[list]]!=91: return false
+			var file=list+4
+			var j: u32=0
+			let limit=tape[list+2]
+			while file<limit:
+				xcli_p_u(edit d: dst, edit p:, x: i)
+				xcli_p_u(edit d: dst, edit p:, x: index)
+				xcli_p_u(edit d: dst, edit p:, x: j)
+				xcli_p_u(edit d: dst, edit p:, x: code)
+				file=tape[file+2]
+				j+=1
+		else if not op_is(b: buf, t: tape, a: kind, key: b"\"command\""): return false
+		index+=1
+		f=tape[f+2]
+	return true
+
+fn xcli_f_enumerate(buf: Slice[u8], tape, order: Slice[u32], n: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: n)
+	for i in 0..<n:
+		var parent: u32=0
+		if tape[order[3*i]+3]!=4: parent=order[3*i+1]+1
+		xcli_p_u(edit d: dst, edit p:, x: parent)
+		xcli_p_u(edit d: dst, edit p:, x: order[3*i+2])
+	let slot=p
+	p+=4
+	for i in 0..<n:
+		if not xcli_f_record_edits(buf:, tape:, root: order[3*i], i:, edit dst:, edit p:): return -2
+	let count=(p-slot-4)/16
+	xcli_p_set(edit dst:, i: slot, x: count)
+	if p>dst.len: return -1
+	return as_i64(p)
+
+// The loan is a typed Diagnostic array including the entire consequence
+// forest. The order is the operation crate's depth-first order. Each
+// pair names a root (parent zero) or an earlier record and a child.
+@export_abi
+pub fn xcli_fix_schedule(s: Slice[u8], edit buf: Slice[u8], edit tape: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if buf.len<s.len or as_u64(tape.len)<4*as_u64(s.len)+4: return -1
+	if op_parse(s:, edit buf:, edit t: tape)==0 or buf[tape[4]]!=91: return -2
+	let n=op_visits(b: buf, t: tape, edit order:)
+	if n==OP_BAD: return -1
+	return xcli_f_enumerate(buf:, tape:, order:, n:, edit dst:)
+
+// The initial call requests canonicalization of the joined Unix path.
+// On failure collect components, preserving parent parts and an initial
+// relative dot. A successful canonical name remains opaque OS bytes.
+@export_abi
+pub fn xcli_fix_identity(cwd, written, resolved: Slice[u8], reply: u32, edit joined: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if reply>2: return -2
+	var p: u32=0
+	if reply==1:
+		xcli_p_b(edit d: dst, edit p:, s: resolved)
+	else:
+		var used: u32=0
+		if (written.len==0 or written[0]!=47) and cwd.len!=0:
+			xcli_p_b(edit d: joined, edit p: used, s: cwd)
+			if cwd[cwd.len-1]!=47: xcli_p_b(edit d: joined, edit p: used, s: b"/")
+		xcli_p_b(edit d: joined, edit p: used, s: written)
+		if used>joined.len: return -1
+		if reply==0: xcli_p_b(edit d: dst, edit p:, s: joined.take(used))
+		else:
+			let root=used>0 and joined[0]==47
+			if root: xcli_p_b(edit d: dst, edit p:, s: b"/")
+			var start: u32=0
+			while start<used:
+				let part=xcli_f_component(s: joined.take(used), start:)
+				if part==0: break
+				let lo=as_u32(part>>32)
+				start=as_u32(part)
+				if p>1 or (p==1 and not root): xcli_p_b(edit d: dst, edit p:, s: b"/")
+				xcli_p_b(edit d: dst, edit p:, s: joined.tail(lo).take(start-lo))
+	if p>dst.len: return -1
+	return as_i64(p)
+
+// Each input entry holds the applicability and resolved identity. Work
+// words are name, level, root, tail, next and group number. A group's
+// members form one linked list in input order. A reader-only item never
+// joins a machine group even when it names the very same file.
+@export_abi
+pub fn xcli_fix_groups(g: Slice[u8], edit w: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if g.len<4: return -2
+	let n=g.read_u32_le(0)
+	if n>w.len/6: return -1
+	var a: u32=4
+	var groups: u32=0
+	for i in 0..<n:
+		let at=i*6
+		if g.len-a<8: return -2
+		let level=g.read_u32_le(a)
+		let size=g.read_u32_le(a+4)
+		if size>g.len-a-8 or level>2: return -2
+		w[at]=a+4
+		w[at+1]=level
+		w[at+2]=i
+		w[at+3]=i
+		w[at+4]=n
+		w[at+5]=0
+		a+=8+size
+		if level!=0: continue
+		let name=g.tail(a-size).take(size)
+		for j in 0..<i:
+			let first=j*6
+			if w[first+1]!=0 or w[first+2]!=j: continue
+			let offset=w[first]
+			if not xcli_f_path(a: name, b: g.tail(offset+4).take(g.read_u32_le(offset))): continue
+			w[at+2]=j
+			w[at+5]=w[first+5]
+			let last=w[first+3]
+			w[last*6+4]=i
+			w[first+3]=i
+			break
+		if w[at+2]==i:
+			groups+=1
+			w[at+5]=groups
+	if a!=g.len: return -2
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: groups)
+	for i in 0..<n:
+		if w[i*6+1]!=0 or w[i*6+2]!=i: continue
+		let begin=p
+		p+=4
+		var j=i
+		while j<n:
+			xcli_p_u(edit d: dst, edit p:, x: j)
+			j=w[j*6+4]
+		xcli_p_set(edit dst:, i: begin, x: (p-begin-4)/4)
+	xcli_p_u(edit d: dst, edit p:, x: n)
+	for i in 0..<n:
+		let group=w[i*6+5]
+		xcli_p_u(edit d: dst, edit p:, x: group)
+		if group==0:
+			var writer=dg_writer()
+			var detail: FixedArray[u8, 64]=fixed_new()
+			if not dg_describe(edit w: writer, edit dst: detail.as_mut_slice(), level: w[i*6+1]+1): return -2
+			xcli_p_s(edit d: dst, edit p:, s: detail.as_slice().take(writer.pos))
+	if p>dst.len: return -1
+	return as_i64(p)

@@ -65,10 +65,20 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
         from markdown import library
         library(work,run)
         lib.write_text(lib.read_text()+'\n#[cfg(test)] extern crate shapes_bridge; #[cfg(test)] extern crate shapes_markdown;\n')
-    build=web/'build.rs'
+    # A stock control and the adapter can reuse one Cargo target. Give
+    # their build scripts different paths so a cached stock script cannot
+    # omit the adapter's link search path in another workspace.
+    shutil.copyfile(rust/'web/build.rs',web/'build.rs')
+    manifest=(rust/'web/Cargo.toml').read_text()
+    assert manifest.count('[package]')==1
+    (web/'Cargo.toml').write_text(manifest.replace('[package]','[package]\nbuild = "build-shapes.rs"',1))
+    build=web/'build-shapes.rs'
     build.write_text((rust/'web/build.rs').read_text().replace('fn main() {','''fn main() {
-    println!("cargo:rustc-link-search={}",env!("TMPDIR"));
-    println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",env!("TMPDIR"));'''))
+    println!("cargo:rerun-if-env-changed=TMPDIR");
+    let dir=std::env::var("TMPDIR").unwrap();
+    println!("cargo:rustc-link-search={}",dir);
+    println!("cargo:rerun-if-changed={}/libshapes_bridge.rlib",dir);
+    println!("cargo:rerun-if-changed={}/libshapes_markdown.rlib",dir);'''))
     install(web/'src',capture)
     arms(web/"src",capture)
     from patch import factories,markup,rows,shapes,views,bindings

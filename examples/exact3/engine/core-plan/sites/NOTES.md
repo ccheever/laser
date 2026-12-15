@@ -2,7 +2,7 @@
 
 The physical counts in coverage.csv agree with the lead inventory.
 The parent ledger rendered all four rows and the in-memory join
-succeeded at 74a884c05. No outstanding schema or join requests.
+succeeded again after merging 513a16a27. No outstanding schema or join requests.
 CpSite is sufficient.
 
 Use join.txt in order. The combined build provides CpSite, base_validate
