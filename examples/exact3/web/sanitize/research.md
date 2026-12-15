@@ -159,3 +159,31 @@ A second binary returned early from one selected adapter function.
 The intact binary passed and all 18 bypasses produced an assertion
 mismatch in 256 iterations or fewer. These checks complement the
 three-arm replay. Only native runs the million-iteration stream.
+
+## Replay after the guard cleanup
+
+I repeated the assigned suites and the full session dependents on
+the final K source. Building all 87 web test targets again would
+have required another 14 GiB of executables on a shared filesystem
+that at times had less free space than that. The package-wide web
+numbers above apply only to the initial run. The assigned rerun
+matched the 28 previous outcomes with 5,156 calls, all 800 requests
+in the stock capture and no new inputs. The 27 passing cases include
+the publisher source lint, so only 26 exercised the adapter.
+
+| Package | Passed | Failed | Ignored | Sanitizer calls |
+|---|---:|---:|---:|---:|
+| [Assigned web tests](oracle/failures/assigned-exact-static-web.txt) | 27 | 1 | 0 | 5,156 |
+| [Session web](oracle/failures/assigned-exact-session-web.txt) | 7 | 73 | 1 | 15,814 |
+| [Session verify, initial path](oracle/failures/assigned-exact-session-verify.txt) | 81 | 39 | 16 | 0 |
+| [Session verify, shorter path](oracle/failures/assigned-short-exact-session-verify.txt) | 114 | 6 | 16 | 8 |
+
+The session packages now both use the shorter path from the outset.
+The table keeps both verifier invocations to show the effect of IPC
+setup. The web witness test in s4_protocol_validate_scene.rs passed
+on the shorter path. It called the K script escaper five times and
+the style escaper three times. The six remaining verifier failures
+include two CLI scenarios, an unlisted engine static, a retired
+Contract operator and two notes fixture expectations. Session web
+still requires local servers for its browser tests. No test fixture,
+budget or assertion was changed.
