@@ -29,3 +29,21 @@ contract-lower.
 All fields of each shared type follow types.lsrk in declaration order.
 The five admission tests and the three internal sharing tests stay in Rust.
 The test meters belong to their harnesses. The oracle and runner are scaffolding. See the evidence for counts.
+
+## Projection inputs
+
+Graph callers lend vertex pairs of flags and exclusive target end plus
+ordered target IDs. Bits 0..3 mean declared, requested, non-inlineable
+state or infrastructure, and children. Root ID is zero. An undeclared
+target still has a vertex. K returns counts or a mask in vertex order.
+
+Each admission input has expanded uses, reachable uses, flags, derive
+depth and literal response. Bits 0..4 indicate frames enabled, unexpanded,
+display eligible, frame eligible and a frame feature. Response bits
+indicate family lookup and literal refusal. Each style pair holds an
+owner index and dense span. Expanded pairs hold a span and failure bit.
+The call publishes a mask (0 inline, 1 ordinary, 2 framed) and three work
+deltas. Discard outputs on nonzero status. Context selection takes
+(span, key, in-body) triples per name. Flag bits 0..2 are frames,
+unexpanded and template available. Output is definition bits followed
+by the key or CL_NONE per occurrence.

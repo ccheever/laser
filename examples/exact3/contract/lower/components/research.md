@@ -20,3 +20,31 @@ the mutable name destination. Using take_mut fixed the loan. Initial
 Wasm output on Linux was "clang: error: unable to execute command:
 posix_spawn failed: No such file or directory". The scratch PATH now
 supplies the versioned linker name for the pinned Rust wasm-ld.
+
+## Graph and admission
+
+A FIFO reserves one entry per reached vertex. One edge to an undeclared
+name still contributes a count. For pruning, each layer uses only
+children admitted at strictly smaller depths. A dropped non-leaf can
+never be an inline helper. Refusing all vertices still unassigned after
+16 layers therefore removes both cycles and their dependents. Rust
+supplies the syntax walk. Generated chain, cycle and seeded graphs
+compare every output ordinal. In the first projection build E0599
+reported no method len on Anatomy. The adapter now borrows is_empty.
+
+The initial overlay removed nearby helper definitions along with the
+two graph functions. The build returned E0425 for extra_framed_reads,
+split_action_arg, reachable_component_use_counts and collect_expr_idents.
+Replacing the second function before inserting the new pair fixed the
+staging bug. All 205 nonignored tests reached a build with six distinct
+K calls observed across the suite. The default run ignored three tests.
+
+One preparation call takes declaration-order candidate facts, dense
+source spans and responses from the expanded style checker. K owns the
+counts threshold, depth budget, lazy fold decision for the work meter,
+span index, refusal mask and ranking of the two largest specializations.
+The diagnostic coordinates and current file's design stay with the
+provider. Syntax expansion, literals and style checks still run in Rust.
+The oracle sends the full checked inputs of all five tests through their
+generation-local projection. The work and design rows in vectors.tsv
+retain human-readable Rust output next to the machine replay rows.

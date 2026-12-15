@@ -1,1 +1,4 @@
 names.lsrk
+graph.lsrk
+admission.lsrk
+sharing.lsrk

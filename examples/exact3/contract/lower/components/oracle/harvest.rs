@@ -3,6 +3,7 @@
 fn components_oracle() {
     use std::io::Write;
     let mut file = std::fs::File::create(std::env::var_os("CL_VECTORS").unwrap()).unwrap();
+    graph_cases(&mut file);
     for base in ["", "Badge", "Écran", "Badge$pop"] {
         for flags in 0..4 {
             let key = ContextKey { popover_child: flags & 2 != 0, a11y_merged: flags & 1 != 0 };
@@ -12,6 +13,7 @@ fn components_oracle() {
     for components in [8,64] {
         for (calls, reps) in [(1,1),(2,1),(2,2)] {
             let w = admission_work(components,calls,reps);
+            admission_case(&mut file,&workload(components,calls),reps);
             writeln!(file,"work\t{components}\t{calls}\t{reps}\t{}\t{}\t{}",w.walks,w.nodes,w.foldings).unwrap();
         }
     }
@@ -35,7 +37,22 @@ fn components_oracle() {
                 let _scope = crate::theme::lint_scope(&mut cx,&other);
             }
             let (names,w) = kept(&input);
+            admission_case(&mut file,&input,1);
             writeln!(file,"design\t{id}\t{}\t{}\t{}\t{}\t{}",u32::from(repeated),names.join(","),w.walks,w.nodes,w.foldings).unwrap();
         }
     }
+}
+
+fn admission_case(out:&mut std::fs::File,input:&contract_syntax::File,reps:usize) {
+    use std::io::Write;
+    let checked=contract_types::check(input,crate::is_module_tag).unwrap();
+    let (rows,spans,expanded,nodes)=admission_inputs(input,&checked.types,&checked.expanded,false,|_,_,_,_|true);
+    let mut work=AdmissionWork::default();
+    let mut kept=Vec::new();
+    for _ in 0..reps {
+        let prepared=prepare(&checked,false,&mut work);
+        kept=input.components.iter().skip(1).map(|c|u32::from(prepared.as_ref().is_some_and(|p|
+            p.defs.contains_key(&(c.name.clone(),ContextKey::default()))))).collect();
+    }
+    writeln!(out,"admit\t{}\t{}\t{}\t{nodes}\t{reps}\t{}\t{},{},{}",words(&rows),words(&spans),words(&expanded),words(&kept),work.walks,work.nodes,work.foldings).unwrap();
 }

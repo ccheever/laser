@@ -3,8 +3,8 @@ import shutil, os
 root=Path(__file__).resolve().parent
 tree=Path(os.environ['RUST_TREE']).resolve()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'lower_components'
-def stage():
-    ref=work/'workspace'
+def stage(name='workspace'):
+    ref=work/name
     for part,skip in [('', 'contract'),('contract','lower')]:
         p=ref/part
         p.mkdir(parents=True,exist_ok=True)
@@ -19,6 +19,17 @@ def stage():
     shutil.copytree(tree/'contract/lower',target,symlinks=True)
     return ref
 if __name__=='__main__':
-    src=stage()/'contract/lower/src'
+    src=stage('reference')/'contract/lower/src'
     with (src/'components_tests.rs').open('ab') as out:
         out.write((root/'harvest.rs').read_bytes())
+    with (src/'components_tests.rs').open('a') as out:
+        out.write('\nmod graph {\n'+(root/'graph.rs').read_text()+'\n}\n')
+        out.write((root/'graph_cases.rs').read_text())
+        original=(tree/'contract/lower/src/components_tests.rs').read_text()
+        out.write('\nfn workload(components:usize,calls:usize)->contract_syntax::File {\n')
+        out.write(original[original.index('    let mut source'):original.index('    let checked')])
+        out.write('file\n}\n')
+        out.write((root/'inputs.rs').read_text())
+    sharing=src/'sharing.rs'
+    text=sharing.read_text()
+    sharing.write_text(text[:text.rindex('}')]+(root/'reads.rs').read_text()+(root/'share_cases.rs').read_text()+'\n}\n')

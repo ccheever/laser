@@ -1,8 +1,8 @@
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-from stage import root, work, tree
+from stage import root, work, tree, stage
 group=root.parent
-parent=group.parent
+parent=Path(os.environ.get('CL_PARENT',group.parent))
 sys.path.insert(0,str(parent/'oracle'))
 import join
 env=os.environ
@@ -25,13 +25,19 @@ def digest(data):
 def harvest():
     run([sys.executable,'-B',root/'stage.py'],'stage')
     env['CL_VECTORS']=str(work/'answers')
+    env['CL_SHARE']=str(work/'share.tsv')
+    (work/'share.tsv').unlink(missing_ok=True)
     (work/'answers').unlink(missing_ok=True)
-    out=run(cargo+['--lib','components_oracle'],'harvest',work/'workspace')
+    out=run(cargo+['--lib','components_oracle'],'harvest',work/'reference')
     assert 'components_oracle ... ok' in out
-    return (work/'answers').read_bytes()
+    return (work/'answers').read_bytes()+(work/'share.tsv').read_bytes()
 
 def lit(s):
     return 'b"'+''.join('\\x%02x'%c for c in s.encode())+'"'
+
+def words(s):
+    data=b''.join(int(n).to_bytes(4,'little') for n in s.split(',') if n)
+    return 'b"'+''.join('\\x%02x'%c for c in data)+'"'
 
 def tests(raw):
     checks=collections.defaultdict(list)
@@ -40,11 +46,18 @@ def tests(raw):
         if tag=='name':
             key,base,want=row
             check=f'cl_components_test_name(base: {lit(base)}, key: {key}, want: {lit(want)})'
+        elif tag in ('counts','prune'):
+            a,b,want=map(words,row)
+            check=f'cl_components_test_graph(prune: {str(tag=="prune").lower()}, a: {a}, b: {b}, want: {want})'
+        elif tag=='admit':
+            a,b,c,n,r,k,m=row
+            check=f'cl_components_test_admit(a: {words(a)}, b: {words(b)}, c: {words(c)}, nodes: {n}, reps: {r}, want: {words(k)}, work: {words(m)})'
         elif tag in ('design','work'):
             continue
         else: raise ValueError(tag)
         checks[tag].append(f'  if not {check}: return false\n')
     text=(root/'replay.lsrk').read_text()
+    text+='\n'+(root/'arrays.lsrk').read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
             text+=f'\npub fn test_cl_components_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -62,9 +75,13 @@ def main(mode):
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     (work/'components.lsrk').write_text(source)
     native=['build','components.lsrk','--release','--lean','--static-lib','libcomponents.a','--emit-abi','abi']
-    if mode!='replay':
+    if mode not in ('record','replay','integrate'):
         proof=lean(run([laser,*native],'build'))
     if mode=='build': return
+    if mode=='integrate':
+        from adapter import integrate
+        print(integrate(work,run,stage))
+        return
     if mode=='bench':
         original=(tree/'contract/lower/src/components.rs').read_text()
         (work/'original.rs').write_text(original[original.index('pub(crate) struct ContextKey'):original.index('#[derive(Debug, Clone)]')])
