@@ -42,7 +42,7 @@ def run(*args,cwd=d,mutant=False):
     commands.append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
     if mutant:
-        if p.returncode and json.loads(p.stdout)['failed']:
+        if p.returncode and p.stdout.strip().startswith('{') and json.loads(p.stdout).get('failed',0)>0:
             return p.stdout
     elif p.returncode == 0:
         return p.stdout
