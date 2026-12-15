@@ -56,6 +56,8 @@ mutations = load('mutations')
 assert len(mutations)==32 and all(row['refused'] and row['status']==1 for row in mutations)
 oracle = rust_counts('rust.log')
 adapter = rust_counts('adapter.log')
+ibex = rust_counts('ibex.log')
+assert ibex==[1] and 'ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 ... ok' in read('ibex.log')
 assert oracle == [3,29,0] and adapter == [9,2,3,29,0,0]
 cases = [a.decode() for op,a,_,_ in records() if op==0]
 names = [x for x in cases if '::' in x]
@@ -104,15 +106,18 @@ evidence = dict(
                        'The ordered 800-call random sequence runs whole only on native']),
         '3':dict(commands=['bash oracle/adapter/test.sh','bash oracle/adapter/build.sh',
                            'bash oracle/link.sh adapter','cmp vectors adapter-vectors',
-                           'cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch'],
+                           'cargo test --release --offline --locked --no-fail-fast -p exact-js-value -p exact-core-fetch',
+                           'bash oracle/adapter/ibex.sh',
+                           'cargo test --offline --locked -p exact-js-ibex --test ota_fuzz_and_profiles ibex_seam_typed_slab_parity_matches_exact_js_value_utf8_and_utf16 -- --exact'],
                  crate_passed=sum(adapter[2:4]), dependent='exact-core-fetch',
                  dependent_passed=sum(adapter[:2]), failed=0,
+                 additional_dependent='exact-js-ibex', ibex_slab_parity_passed=sum(ibex),
                  adapter_lean=build('adapter-build'), adapter_vectors=sum(expected.values()),
                  bypassed=['declared.rs','slab.rs','decode.rs','json.rs','parse.rs','lib.rs'],
                  unmodified_tests_verified=True,
                  rust_glue=['Rust type declarations and handle mirrors','loan and return marshalling',
                             'native reference and iterator lifetimes','test-only instrumentation'],
-                 dependent_scope='core-fetch exercises declared selectors. The crate tests exercise slabs and pointer identity.',
+                 dependent_scope='core-fetch exercises declared selectors. Ibex compares both slab offset units. The crate tests exercise shared handle identity.',
                  whole_crate=True)
     },
     wasm32=dict(commands=['laser build index.lsrk --target=wasm32 --release --lean -o index.wasm',

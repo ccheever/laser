@@ -1,6 +1,6 @@
 # exact-js-value in Laser K
 
-This experimental port targets Exact3 fa6a2bcc and Laser dc92ac9b.
+This experimental port targets Exact3 fa6a2bcc and Laser 378c10b8.
 See coverage.csv for file status and evidence.json for measured checks.
 The joined module uses the jv prefix (Jv for records, JV for constants,
 test_jv for test discovery). IDs belong to one K allocation scope. A node ID
@@ -126,8 +126,9 @@ both native builds and through the adapter. For Pilot the check also runs
 window twice and the 26 other cache calls. These are bounded checks.
 The complete ordering of the long trace and the two single-call wide
 sorts have no Pilot result. The integration dependent exercises declared
-selectors. The crate suite exercises the slab and shared-handle APIs.
+selectors. A second test in exact-js-ibex checks both slab offset units.
+The crate suite exercises slab and shared-handle APIs.
 
-The oracle has 1,540 lines outside adapter/ and the adapter has 1,152
+The oracle has 1,545 lines outside adapter/ and the adapter has 1,164
 lines including its installer and scripts. Both counts exclude check.sh,
 generated files and vendored code. Neither contributes ported lines.
