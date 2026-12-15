@@ -9,3 +9,4 @@ run 3 bash oracle/adapter/run.sh
 run 3 bash oracle/adapter/results.sh
 run 2 bash oracle/driver.sh
 run 3 bash oracle/adapter/hourly.sh
+run 3 python3 oracle/hourly_totals.py

@@ -75,7 +75,7 @@ imports, extra collectors and adapter exist only in scratch builds. Oracle
 and adapter line counts exclude generated bindings. None counts as ported
 source. The host supplies the open Subject implementation.
 
-The oracle excluding adapter has 861 lines. The adapter has 922 lines.
+The oracle excluding adapter has 892 lines. The adapter has 922 lines.
 
 ## Subject requests
 

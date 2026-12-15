@@ -174,3 +174,24 @@ double quote`. The remaining commands were rerun individually. The
 evidence combines those stages with the earlier successful batches. The
 file now parses as a single script. The same environment supplies all
 tool, Rust tree, build and cache locations.
+
+## Final proof
+
+The full build passed from an empty cache with RUST_TREE unset. Lean
+approved 708/1272 sites and left 564 checked at runtime. The adapter
+passed 11 debug disk cases and all 41 active release cases. The unmodified
+reader dependent passed 42 active tests with two longer tests ignored.
+An additional comparison matched all 133 ordered report and replay
+vectors on the active explorer inputs. The original ignored explorer
+test passed through the K adapter in 387.52 seconds. All eight aggregate
+counts matched the independent Rust recordings for the 64 generated
+seeds and two authored scripts. Exhaustive script coverage was 2,492
+points and 13,580 images. Sampled script coverage was 42 points and
+33,427 images. Recovery covered 1,061,907 points and 2,365,426 images,
+all exhaustive. The individual nested visits were checked by the test.
+The eight totals are an aggregate comparison only.
+
+The suite caught 32 mutations including the component, trace, checkpoint,
+writer, replay and refusal changes. The remaining evidence limits are the
+two large outputs outside the Pilot budget and the arena runtime on Wasm.
+Unix semantics are the hosted target. No Windows integration ran.
