@@ -2,16 +2,45 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "entry": "./check.sh",
+  "library_sha256": "c41e32fcd4c1eb8af196b3ac7f5382e3de1bb9d9426c6754408ceab07fc82377",
   "rungs": {
     "1": {
-      "command": "laser verify motion.lsrk --lean --json",
-      "approved": 0,
-      "total": 0
+      "commands": [
+        "laser verify motion.lsrk --lean --json --target={native64,wasm32}",
+        "laser build motion.lsrk --lean --release --emit-abi abi --static-lib libmotion.a",
+        "laser build motion.lsrk --lean --release --target=wasm32 -o motion.wasm"
+      ],
+      "native64": {
+        "approved": 30,
+        "total": 45,
+        "residual": 15
+      },
+      "wasm32": {
+        "approved": 30,
+        "total": 45,
+        "residual": 15
+      }
     },
     "2": {
-      "command": "laser test tests.lsrk",
-      "vectors": 225,
-      "tests": 1
+      "commands": [
+        "cargo build --offline --locked -p exact-game-core",
+        "rustc oracle/record.rs (see check.sh)",
+        "./record",
+        "python3 oracle/replay.py (laser test tests.lsrk)",
+        "node oracle/wasm.mjs",
+        "python3 oracle/mutate.py"
+      ],
+      "vectors": {
+        "words": 225,
+        "ease": 504,
+        "mix": 1025,
+        "channel": 65536,
+        "sample": 28404
+      },
+      "tests": 19,
+      "wasm_samples": 28404,
+      "mutations_refused": 22
     }
   }
 }
