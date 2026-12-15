@@ -22,7 +22,7 @@ def lean(target):
     return dict(approved=approved, residual=x["lean_total_sites"]-approved)
 
 a,b = re.search(r'3-arm parity test [^:]+: (\d+)/(\d+) passed',Path("tests.log").read_text()).groups()
-assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=70
+assert int(a)==int(b)==len(re.findall(r"^pub fn test_gc_pages_",Path("tests.lsrk").read_text(),re.M))>=73
 compiler=Path("compiler.log").read_text().strip()
 assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)
 rustc=Path("rustc.log").read_text().strip()
@@ -62,9 +62,9 @@ assert len(reg)==2
 trace=Path('order.bin').read_bytes()
 assert trace.count(255)==101 and len(trace)==101+2*685
 seeds=receipt['rung2']['mutations']
-assert len(set(seeds))==len(seeds)>=63
+assert len(set(seeds))==len(seeds)>=66
 assert {'refused root_serial','refused empty_decode','refused short_header','refused short_word'}<=set(seeds)
-assert {'refused '+name for name in ('address','cell_type','cell_bound','root_leaf','exhausted','dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
+assert {'refused '+name for name in ('ticket_column','ticket_cmp','ticket_link','address','cell_type','cell_bound','root_leaf','exhausted','dead_hint','guard_alias','probe_init','guard_open','changed_address','retire_ticket','reuse')}<=set(seeds)
 assert all(m.startswith('refused ') for m in receipt['rung2']['mutations'])
 receipt['rung2'].update(comparisons=(len(trace)-101)//2,map_traces=Path("vectors.lsrk").read_text().count("pub fn test_gc_pages_map_"),wasm=Path('wasm.log').read_text().strip(),
                          oracle_cases=results('cases'),inputs=Path('inputs.txt').read_text().splitlines())
@@ -126,11 +126,13 @@ commands+=['cargo build --offline --locked -p exact-game-core --release --messag
            'cmp stock.answers linked.answers','python3 oracle/adapter/compare.py']
 dispatch=json.loads(Path('dispatch.json').read_text())
 assert dispatch['operations'] and dispatch['original_test_returns']
+rules=(group/'oracle/adapter/dispatch.txt').read_text().splitlines()
+assert dispatch['return_omissions_refused']==sum(len(line.split())-1 for line in rules)
 assert set(dispatch['operations'])==set(dispatch['stock_substitutions_refused'])
 receipt['rung3']=dict(commands=commands,profiles=profiles,dispatch=dispatch,probe=results('probe'),
                       full_check_passed=not Path('integration.failed').exists(),
                       paged_tests=sorted(linked),
-                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. Rust backs generic keys and bindings with shared typed chunks, performs user effects and renders unsupported shapes.")
+                      scope="K owns the directory and retained row trees, edit and stream decisions, shape, validation and comparison. K stores scalar fields in numeric columns and manages ticket links. Rust lends backing arrays and open game types, performs user effects and renders unsupported shapes.")
 assert len(set(linked))==56
 release=Path('release-exact-game-core.log').read_text()
 optimized=re.findall(r"^test (paged\w*::\S+).* \.\.\. ok$",release,re.M)

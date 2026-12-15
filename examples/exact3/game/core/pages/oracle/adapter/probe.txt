@@ -9,7 +9,6 @@ gc_paged_map_sorted_reader
 gc_pages_address
 gc_pages_allowed
 gc_pages_begin
-gc_pages_bind
 gc_pages_binding
 gc_pages_block_at
 gc_pages_block_sum
@@ -38,10 +37,13 @@ gc_pages_hash
 gc_pages_head
 gc_pages_hint_live
 gc_pages_hook
+gc_pages_key_compare
+gc_pages_key_position
 gc_pages_merge
 gc_pages_observe
 gc_pages_pruned
 gc_pages_range_plan
+gc_pages_rebind
 gc_pages_release
 gc_pages_resume
 gc_pages_same

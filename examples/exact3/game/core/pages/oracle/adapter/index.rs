@@ -1,18 +1,19 @@
 // Typed backing for opaque Copy keys, comparison replies, and Work reporting.
 // No links, search policy, hashes or page lifetimes live here.
+use crate::page_cells::{encode, Column};
 use crate::pages_abi::*;
 use exact_game_store::{Count, Work};
 use std::{cell::RefCell, rc::Rc};
 
 type Path = [u32; 40];
-pub(crate) struct Index<K: Copy + Ord> {
+pub(crate) struct Index<K: Copy + Ord + 'static> {
     pool: Rc<RefCell<Vec<u64>>>,
     root: u64,
-    keys: crate::page_loans::Loans<Result<K, u32>>,
+    keys: crate::page_loans::Loans<Rc<Column<K>>>,
     pub work: Work,
 }
 
-impl<K: Copy + Ord> Drop for Index<K> {
+impl<K: Copy + Ord + 'static> Drop for Index<K> {
     fn drop(&mut self) {
         assert!(gc_pages_release(&mut self.pool.borrow_mut(), self.root).unwrap());
     }
@@ -23,7 +24,7 @@ fn extend(pool: &mut Vec<u64>, pages: u32) {
     assert_ne!(n, 0);
     pool.resize(n as usize, 0);
 }
-impl<K: Copy + Ord> Clone for Index<K> {
+impl<K: Copy + Ord + 'static> Clone for Index<K> {
     fn clone(&self) -> Self {
         let mut pool = self.pool.borrow_mut();
         let mut root = gc_paged_map_clone(&mut pool, self.root).unwrap();
@@ -41,7 +42,7 @@ impl<K: Copy + Ord> Clone for Index<K> {
     }
 }
 
-impl<K: Copy + Ord> Index<K> {
+impl<K: Copy + Ord + 'static> Index<K> {
     pub fn new() -> Self {
         let mut pool = vec![];
         extend(&mut pool, 2);
@@ -54,12 +55,13 @@ impl<K: Copy + Ord> Index<K> {
             work: Work::default(),
         }
     }
+    fn locate(&self, id: u64) -> (&Column<K>, u32) {
+        let pos = gc_pages_key_position(id.try_into().unwrap()).unwrap();
+        (self.keys.get(pos.block).unwrap(), pos.row)
+    }
     fn key(&self, id: u64) -> &K {
-        self.keys
-            .get(id.try_into().unwrap())
-            .unwrap()
-            .as_ref()
-            .unwrap()
+        let (keys, row) = self.locate(id);
+        keys.get(row).unwrap()
     }
     pub fn len(&self) -> usize {
         gc_paged_map_len(&self.pool.borrow(), self.root).unwrap() as usize
@@ -81,7 +83,12 @@ impl<K: Copy + Ord> Index<K> {
                 return r;
             }
             let target = key.unwrap();
-            let stored = self.key(r.key);
+            let (keys, row) = self.locate(r.key);
+            answer = gc_pages_key_compare(keys.rows[row as usize], encode(*target)).unwrap();
+            if answer != 0 {
+                continue;
+            }
+            let stored = keys.get(row).unwrap();
             let order = if r.slot == 1 {
                 target.cmp(stored).reverse()
             } else {
@@ -111,20 +118,27 @@ impl<K: Copy + Ord> Index<K> {
         self.work.add(Count::PagesCopied, r.copies as u64);
         self.work.add(Count::RowsWritten, r.written as u64);
         let binding = gc_pages_binding(&r, op, id).unwrap();
-        let id = binding.id;
-        match binding.action {
-            0 => {}
-            1 => {
-                let cell = self.keys.at(id);
-                let next = cell.map_or(0, |old| old.err().unwrap());
-                gc_pages_bind(&mut pool, self.root, false, id, next).unwrap();
-                *cell = Some(Ok(key.unwrap()));
+        if binding.action != 0 {
+            let pos = gc_pages_key_position(binding.id).unwrap();
+            let page = self
+                .keys
+                .at(pos.block)
+                .get_or_insert_with(|| Rc::new(Column::new(pos.width as usize)));
+            let column = Rc::make_mut(page);
+            let i = pos.row as usize;
+            let cell = gc_pages_rebind(
+                &mut pool,
+                self.root,
+                binding,
+                column.rows[i],
+                key.map(encode).unwrap_or_default(),
+            )
+            .unwrap();
+            assert_ne!(cell.tag, 5);
+            column.rows[i] = cell;
+            if !column.opaque.is_empty() {
+                column.opaque[i] = key.filter(|_| cell.tag == 4);
             }
-            2 => {
-                let link = gc_pages_bind(&mut pool, self.root, true, id, 0).unwrap();
-                *self.keys.at(id) = Some(Err(link));
-            }
-            _ => panic!("invalid key binding"),
         }
         old
     }
@@ -222,12 +236,12 @@ impl<K: Copy + Ord> Index<K> {
         }
     }
 }
-pub(crate) struct Range<'a, K: Copy + Ord> {
+pub(crate) struct Range<'a, K: Copy + Ord + 'static> {
     owner: &'a Index<K>,
     path: Path,
     reseek: bool,
 }
-impl<'a, K: Copy + Ord> Range<'a, K> {
+impl<'a, K: Copy + Ord + 'static> Range<'a, K> {
     fn head(&self) -> &K {
         let r = gc_pages_head(&self.owner.pool.borrow(), &self.path).unwrap();
         self.owner.key(r.key)
@@ -248,7 +262,7 @@ impl<'a, K: Copy + Ord> Range<'a, K> {
         matches!(r.kind, 1 | 5).then(|| (self.owner.key(r.key), r.slot))
     }
 }
-impl<'a, K: Copy + Ord> Iterator for Range<'a, K> {
+impl<'a, K: Copy + Ord + 'static> Iterator for Range<'a, K> {
     type Item = (&'a K, u32);
     fn next(&mut self) -> Option<Self::Item> {
         self.step(0)

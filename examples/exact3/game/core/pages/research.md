@@ -550,3 +550,20 @@ generated client compared all 30 operations with stock Rust, including
 a signed-key run with 130 generated float values and retained forks.
 The 40 sampled changes in cells.lsrk all failed the native replay or
 the Wasm slice checks.
+
+### Update 6, index tickets
+
+The old index stored a Rust Result containing a key or a link. K
+now stores the numeric key and vacancy link in GcPagesCell and
+uses 64 tickets per chunk. Rebinding a ticket consumes the saved
+link on insert or writes the prior head on removal. A bad binding
+leaves the head unchanged. K compares u32 and i32 directly and asks
+for the original Ord call on an open key. The game can distinguish
+keys with identical ordering by their Data representation.
+
+The first standalone linked comparison with both new modules matched
+the stock client on every answer. The 40 keycells.lsrk mutations were
+refused. Six additional focused controls exercise signed ordering,
+link preservation, ticket boundaries, cell transitions and chunk
+selection. The unchanged 16 sources and Store retain the original
+9d7587d8 sweep and its 14 equivalence explanations.
