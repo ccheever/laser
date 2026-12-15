@@ -26,3 +26,27 @@ iteration. That allocation difference matters. Keep Rust in production.
 Packing a small immutable name set needs no language change. Neither the
 host cost nor the tiny sample supports adopting the port. Astra 6.3,
 Fable and Neon seats are open under the lane's no-review rule.
+
+## Documents and output
+
+[observed] The pinned ICU normalizer and case mapper supply sparse
+decomposition, fold and combining-class data. oracle/unicode.rs checks
+the committed tables over all scalars. K performs both stable canonical
+orders around the fold and decomposes Hangul algorithmically. Reordering
+before fold is significant for U+0345. Duplicate publication keys take
+precedence over prefixes. Asset comparison instead checks a document
+and then its prefixes before the next document. The generated test
+compares original Rust functions with page fields, including launch,
+override title, image preload order and inline style escaping. The K
+check borrows sanitize's writer and imports the shared types unchanged.
+
+[observed] Output uses the base 006 digest. The scheduler retains the
+first revision and orders longest first, breaking ties by revision
+bytes. Linear lookup and insertion can cost quadratic time. Rust still
+owns worker execution, Brotli, path map allocation and receipt objects.
+K requests the stage, files, receipt, rename and cleanup and rejects
+replayed completions. The host supplies one synchronous completion per
+operation. There is no live resource in K across a call. Cancellation
+drains the outstanding call and closes the job. A successful rename
+wins. No asynchronous host cancellation or persistent session handle
+test is claimed. The staged adapter is experimental.

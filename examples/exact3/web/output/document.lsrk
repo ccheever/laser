@@ -1,0 +1,121 @@
+const WEB_OUTPUT_CSS: Slice[u8]=b"[data-route-pane][inert]{visibility:hidden}"
+const WEB_OUTPUT_TABS: Slice[u8]=b"[role=tabpanel]:has(>[data-route-pane][inert]):not(:has(>[data-route-pane]:not([inert]))){pointer-events:none}"
+const WEB_OUTPUT_END: Slice[u8]=b"</body></html>"
+const WEB_OUTPUT_BASE: Slice[u8]=b"body{margin:0;font:1rem system-ui,sans-serif}"
+
+@export_abi
+pub fn web_is_tabpanel(role: Slice[u8]) -> bool:
+	return role.len==8 and role.eq_at(0,b"tabpanel")
+
+@export_abi
+pub fn web_plan_has_tabpanel(roles: Slice[u8], ends: Slice[u32]) -> bool:
+	var at: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<at or ends[i]>roles.len: return false
+		if web_is_tabpanel(roles.tail(at).take(ends[i]-at)): return true
+		at=ends[i]
+	return false
+
+@export_abi
+pub fn web_covering_css(tabs: bool, edit dst: Slice[u8]) -> i64:
+	let n=web_output_put(edit dst:, pos: 0, s: WEB_OUTPUT_CSS)
+	if tabs: return web_output_put(edit dst:, pos: n, s: WEB_OUTPUT_TABS)
+	return n
+
+@export_abi
+pub fn web_covering_script_if(needed, tabs: bool, edit dst: Slice[u8]) -> i64:
+	if not needed: return 0
+	let n=web_output_put(edit dst:, pos: 0, s: b"document.head.insertAdjacentHTML('beforeend','<style>")
+	if n<0: return n
+	let m=web_covering_css(tabs:, edit dst: dst.tail_mut(as_u32(n)))
+	if m<0: return m
+	return web_output_put(edit dst:, pos: n+m, s: b"</style>');")
+
+@export_abi
+pub fn web_append_scheme(scheme: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(scheme)!=as_u64(scheme.len): return -2
+	var n=web_output_put(edit dst:, pos: 0, s: b"html{color-scheme:")
+	n=web_output_put(edit dst:, pos: n, s: scheme)
+	return web_output_put(edit dst:, pos: n, s: b"}")
+
+@export_abi
+pub fn web_document_sheet(css: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(css)!=as_u64(css.len): return -2
+	let n=web_output_put(edit dst:, pos: 0, s: css)
+	return web_output_put(edit dst:, pos: n, s: WEB_OUTPUT_BASE)
+
+fn web_output_escape(s: Slice[u8], pos: i64, edit dst: Slice[u8]) -> i64:
+	var n=pos
+	for i in 0..<s.len:
+		if n<0 or n>=as_i64(dst.len): return -1
+		let c=s[i]
+		if c==38: n=web_output_put(edit dst:, pos: n, s: b"&amp;")
+		else if c==60: n=web_output_put(edit dst:, pos: n, s: b"&lt;")
+		else if c==62: n=web_output_put(edit dst:, pos: n, s: b"&gt;")
+		else if c==34: n=web_output_put(edit dst:, pos: n, s: b"&quot;")
+		else if c==39: n=web_output_put(edit dst:, pos: n, s: b"&#39;")
+		else:
+			dst[as_u32(n)]=c
+			n+=1
+	return n
+
+// Title, override, lang, description, order, css, viewport, preconnect,
+// host head, mode, html, launch, then image URLs. Offsets include zero.
+@export_abi
+pub fn web_open_document(data: Slice[u8], offsets: Slice[u32], flags, scripts: u32, edit dst: Slice[u8]) -> i64:
+	if offsets.len<13 or offsets[0]!=0 or flags>7: return -3
+	for i in 1..<offsets.len:
+		let lo=offsets[i-1]
+		let hi=offsets[i]
+		if hi<lo or hi>data.len: return -3
+		if base_validate(data.tail(lo).take(hi-lo))!=as_u64(hi-lo): return -2
+	if offsets[offsets.len-1]!=data.len: return -3
+	var title: u32=0
+	if (flags&1)!=0: title=1
+	var n=web_output_put(edit dst:, pos: 0, s: b"<!doctype html><html lang=\"")
+	n=web_output_escape(s: data.tail(offsets[2]).take(offsets[3]-offsets[2]), pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b"\"><head><meta charset=\"utf-8\"><title>")
+	n=web_output_escape(s: data.tail(offsets[title]).take(offsets[title+1]-offsets[title]), pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: b"</title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1")
+	n=web_output_put(edit dst:, pos: n, s: data.tail(offsets[6]).take(offsets[7]-offsets[6]))
+	n=web_output_put(edit dst:, pos: n, s: b"\"><link rel=\"icon\" href=\"data:,\">")
+	n=web_output_put(edit dst:, pos: n, s: data.tail(offsets[7]).take(offsets[8]-offsets[7]))
+	n=web_output_preloads(data:, offsets:, pos: n, edit dst:)
+	n=web_output_put(edit dst:, pos: n, s: data.tail(offsets[4]).take(offsets[5]-offsets[4]))
+	n=web_output_put(edit dst:, pos: n, s: b"<style")
+	if (flags&4)!=0: n=web_output_put(edit dst:, pos: n, s: b" data-exact-edit-sheet")
+	n=web_output_put(edit dst:, pos: n, s: b">")
+	if n<0: return n
+	let css=data.tail(offsets[5]).take(offsets[6]-offsets[5])
+	let len=web_escape_inline_style(raw: css, edit dst: dst.tail_mut(as_u32(n)))
+	if len<0: return len
+	n=web_output_put(edit dst:, pos: n+len, s: WEB_OUTPUT_BASE)
+	n=web_output_put(edit dst:, pos: n, s: b"</style>")
+	if (flags&2)!=0:
+		n=web_output_put(edit dst:, pos: n, s: b"<meta name=\"description\" content=\"")
+		n=web_output_escape(s: data.tail(offsets[3]).take(offsets[4]-offsets[3]), pos: n, edit dst:)
+		n=web_output_put(edit dst:, pos: n, s: b"\">")
+	n=web_output_put(edit dst:, pos: n, s: data.tail(offsets[8]).take(offsets[9]-offsets[8]))
+	n=web_output_put(edit dst:, pos: n, s: b"</head><body")
+	if offsets[9]!=offsets[10]:
+		n=web_output_put(edit dst:, pos: n, s: b" data-exact-mode=\"")
+		n=web_output_escape(s: data.tail(offsets[9]).take(offsets[10]-offsets[9]), pos: n, edit dst:)
+		n=web_output_put(edit dst:, pos: n, s: b"\"")
+	n=web_output_put(edit dst:, pos: n, s: b">")
+	let html=data.tail(offsets[10]).take(offsets[11]-offsets[10])
+	let launch=data.tail(offsets[11]).take(offsets[12]-offsets[11])
+	if launch.len==0: return web_output_put(edit dst:, pos: n, s: html)
+	if scripts>html.len: return -3
+	let split=html.len-scripts
+	if base_validate(html.take(split))!=as_u64(split): return -2
+	n=web_output_put(edit dst:, pos: n, s: html.take(split))
+	n=web_output_put(edit dst:, pos: n, s: launch)
+	return web_output_put(edit dst:, pos: n, s: html.tail(split))
+
+fn web_output_preloads(data: Slice[u8], offsets: Slice[u32], pos: i64, edit dst: Slice[u8]) -> i64:
+	var n=pos
+	for i in 13..<offsets.len:
+		n=web_output_put(edit dst:, pos: n, s: b"<link rel=\"preload\" as=\"image\" href=\"")
+		n=web_output_escape(s: data.tail(offsets[i-1]).take(offsets[i]-offsets[i-1]), pos: n, edit dst:)
+		n=web_output_put(edit dst:, pos: n, s: b"\" fetchpriority=\"high\">")
+	return n

@@ -1,0 +1,89 @@
+from pathlib import Path as P
+import os,re,shutil
+
+def install(tree,rust,work):
+    adapter=P(__file__).parent
+    pkg=tree/'web/output-k'
+    pkg.mkdir(exist_ok=True)
+    (pkg/'Cargo.toml').write_text('[package]\nname="web-output-k"\nversion="0.0.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    (pkg/'build.rs').write_text('''fn main(){
+        println!("cargo:rerun-if-changed=liboutput.a");
+        println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
+        println!("cargo:rustc-link-lib=static=output");
+    }''')
+    shutil.copy(work/'liboutput.a',pkg)
+    def observe(m):
+        return m[0]+'''
+    if let Some(path)=std::env::var_os("WEB_OUTPUT_TRACE"){
+        use std::io::Write;
+        let mut file=std::fs::OpenOptions::new().append(true).open(path).unwrap();
+        let line=format!("{}\\t'''+m[1]+'''\\n",std::thread::current().name().unwrap_or("-"));
+        file.write_all(line.as_bytes()).unwrap();
+    }'''
+    abi=(work/'output.rs').read_text()
+    abi,count=re.subn(r'pub fn (web_\w+)\([^\n]+\{[^}]*?let st = unsafe \{[^\n]+\n    LaserError::from_status\(st\)\?;',observe,abi)
+    assert count==abi.count('pub fn web_')
+    (pkg/'lib.rs').write_text(abi)
+    (tree/'web/Cargo.toml').write_text((rust/'web/Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nweb-output-k={path="output-k"}'))
+    s=(rust/'Cargo.lock').read_text()
+    i=s.index('dependencies = [',s.index('name = "exact-static-web"'))+len('dependencies = [')
+    (tree/'Cargo.lock').write_text(s[:i]+'\n "web-output-k",'+s[i:]+'\n[[package]]\nname = "web-output-k"\nversion = "0.0.0"\n')
+    src=tree/'web/src'
+    def original(name): return (rust/'web/src'/name).read_text()
+    def read(name): return (adapter/name).read_text()
+    s=original('output.rs')
+    def replace(a,b,new):
+        nonlocal s
+        i=s.index(a)
+        s=s[:i]+new+s[s.index(b,i):]
+    replace('pub(crate) fn plan_has_tabpanel','#[cfg(test)]',read('doc.rs'))
+    replace('/// The name a case','pub(crate) fn publish_recorded','')
+    replace('    let mut assets: BTreeMap','#[cfg(test)]\nmod tests',read('publish.rs'))
+    (src/'output.rs').write_text(s.replace('use crate::projection::{escape, Page};','use crate::projection::Page;').replace('use sha2::{Digest, Sha256};',''))
+    s=original('output_measure.rs')
+    replace('    if blobs.is_empty()', '    if threads <= 1',read('measure.rs'))
+    s=s.replace('    let encoder =','    let params=web_output_k::web_brotli_bytes(0).unwrap();\n    let encoder =').replace('Quality::best()', 'Quality::new((params>>8) as _).unwrap()').replace('WindowSize::new(22)','WindowSize::new((params&255) as _)')
+    (src/'output_measure.rs').write_text(s)
+    (src/'local_delivery.rs').write_text(read('local.rs'))
+    s=original('delivery.rs')
+    s=s[:s.index('/// Computes the relative')]+s[s.index('pub(crate) fn attach_prepared'):].split('\n')[0]+'\n'+read('delivery.rs')
+    s=s.replace('const DELIVERY_JS: &str = include_str!("delivery.js");','')
+    replace('    if is_fragment','    let raw =','''    let mut path=[0;13];
+    if web_output_k::web_delivery_prepare(is_fragment,0,&mut path).unwrap()==0{return Ok(None)}
+    let Some(canonical)=prepare(app_dir)? else{return Ok(None)};
+    let frame=crate::output::bytes(|dst|web_output_k::web_delivery_prepare_for_build(&canonical,dst));
+    digest.update(frame);
+    Ok(Some(canonical))
+}
+pub(crate) fn prepare(app_dir:&Path)->Result<Option<Vec<u8>>,Box<Diagnostic>> {
+    let mut path=[0;13];
+    let n=web_output_k::web_delivery_prepare(false,0,&mut path).unwrap();
+    let config_path=app_dir.join(std::str::from_utf8(&path[..n as usize]).unwrap());
+    if web_output_k::web_delivery_prepare(false,1+config_path.is_file() as u32,&mut path).unwrap()==0{return Ok(None)}
+''')
+    (src/'delivery.rs').write_text(s)
+    s=original('agent_manifest.rs')
+    replace('    if options.fragment','    build_for(','''    let flags=output::bytes(|dst|match recording{
+        None=>web_output_k::web_build_with_agent_manifest(options.fragment.is_some(),dst),
+        Some(_)=>web_output_k::web_build_recorded_with_agent_manifest(options.fragment.is_some(),true,dst)
+    });
+    if flags.len()!=5{return usage(String::from_utf8(flags).unwrap())}
+    let mut census=census::Census::default();
+    census.agent_manifest=flags[0]!=0;
+    assert_eq!(&flags[1..4],&[0,0,0]);
+    let recording=recording.filter(|_|flags[4]!=0);
+''')
+    s=s[:s.index('    let target_folded')]+'''    let (names,ends)=output::pack(files.keys().chain(assets.keys()).map(String::as_str));
+    let result=output::bytes(|dst|web_output_k::web_output_agent_attach(&names,&ends,dst));
+    if result!=SIDECAR_PATH.as_bytes(){
+        return Err(refusal(INPUT,String::from_utf8(result).unwrap(),
+        "Rename the colliding route or asset, or build without the agent manifest sidecar").into());
+    }
+    files.insert(String::from_utf8(result).unwrap(),bytes);
+    Ok(())
+}
+'''
+    (src/'agent_manifest.rs').write_text(s)
+if __name__=='__main__':
+    work=P(os.environ['TMPDIR'])
+    install(work/'reference',P(os.environ['RUST_TREE']),work)
