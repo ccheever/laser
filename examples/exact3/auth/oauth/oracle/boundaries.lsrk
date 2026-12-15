@@ -408,3 +408,60 @@ pub fn test_oa_install_inactive_pair() -> bool:
   if not d.as_slice().eq_at(oa_at(m[OA_KEY]),b"auth.slot.e0030a19e74580a6.1"): return false
   if oa_install(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=5 or m[1]!=85: return false
   return d.as_slice().eq_at(oa_at(m[OA_KEY]),b"auth.rslot.e0030a19e74580a6.1")
+
+pub fn test_oa_browser_saved_state() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,512]=fixed_new()
+  var w: FixedArray[u8,512]=fixed_new()
+  var m: FixedArray[u64,135]=fixed_new()
+  if oa_url64(s: b"\xfb\xef\xbe",edit dst: w.as_mut_slice())!=4 or not w.as_slice().eq_at(0,b"----"): return false
+  if not oa_state(a: b"ab",b: b"ab") or oa_state(a: b"ab",b: b"ac"): return false
+  m[OA_REPLY]=oa_span(p: 0,n: 64)
+  m[0]=64
+  if oa_begin(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit w: w.as_mut_slice())!=0: return false
+  return oa_len(m[OA_VERIFIER])==43 and oa_len(m[OA_STATE])==32 and m[9]==1
+
+pub fn test_oa_slot_matched_tag() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,67]=fixed_new()
+  var r: FixedArray[u64,12]=fixed_new()
+  var w: FixedArray[u8,256]=fixed_new()
+  d[65]=10
+  d[66]=97
+  let x=oa_span(p: 66,n: 1)
+  let y=oa_span(p: 1,n: 64)
+  if not oa_digest(s: b"a",edit dst: d.as_mut_slice().tail_mut(1)): return false
+  if not oa_valid_refresh(d: d.as_slice(),x:,y:): return false
+  d[64]=0
+  if oa_valid_refresh(d: d.as_slice(),x:,y:): return false
+  let n=oa_encode(r: r.as_slice(),d: d.as_slice(),edit dst: w.as_mut_slice())
+  if not oa_hash(a: w.as_slice().take(n),b: b"a",identity: false,edit dst: d.as_mut_slice().tail_mut(1)): return false
+  let slot=oa_span(p: 1,n: 66)
+  if oa_access(r: r.as_slice(),d: d.as_slice(),x: slot,edit w: w.as_mut_slice())!=x: return false
+  d[64]=0
+  return oa_access(r: r.as_slice(),d: d.as_slice(),x: slot,edit w: w.as_mut_slice())==0
+
+pub fn test_oa_config_slice_limits() -> bool:
+  facets no_gc, fuel
+  var sizes: FixedArray[u64,2]=fixed_new()
+  if oa_query_room(477218586)!=4294967290 or oa_query_room(477218587)!=0: return false
+  if oa_query_room(4294967296)!=0 or oa_query_room(18446744073709551615)!=0: return false
+  if not oa_config_room(urls: 0,scopes: 0,client: 4294967246,secret: 1,edit sizes: sizes.as_mut_slice()): return false
+  if sizes[0]!=16 or sizes[1]!=4294967295: return false
+  if oa_config_room(urls: 0,scopes: 0,client: 4294967247,secret: 1,edit sizes: sizes.as_mut_slice()): return false
+  if oa_config_room(urls: 4294967296,scopes: 0,client: 0,secret: 0,edit sizes: sizes.as_mut_slice()): return false
+  if oa_config_room(urls: 0,scopes: 4294967296,client: 0,secret: 0,edit sizes: sizes.as_mut_slice()): return false
+  if oa_config_room(urls: 0,scopes: 0,client: 4294967296,secret: 0,edit sizes: sizes.as_mut_slice()): return false
+  if oa_config_room(urls: 0,scopes: 0,client: 0,secret: 4294967296,edit sizes: sizes.as_mut_slice()): return false
+  if oa_config_room(urls: 0,scopes: 18446744073709551615,client: 0,secret: 0,edit sizes: sizes.as_mut_slice()): return false
+  if oa_config_room(urls: 0,scopes: 0,client: 18446744073709551615,secret: 0,edit sizes: sizes.as_mut_slice()): return false
+  return not oa_config_room(urls: 0,scopes: 0,client: 0,secret: 18446744073709551615,edit sizes: sizes.as_mut_slice())
+
+pub fn test_oa_config_pieces() -> bool:
+  facets no_gc, fuel
+  let blank=oa_piece(s: b" ",role: 5,prior: 1)
+  if blank!=1 or oa_piece(s: b"",role: 6,prior: 1)!=1: return false
+  let seen=oa_piece(s: b"\xc3\xa9",role: 5,prior: blank)
+  if seen!=2 or oa_piece(s: b" ",role: 5,prior: seen)!=2: return false
+  if oa_piece(s: b"\xc2\x85",role: 5,prior: seen)!=0: return false
+  return oa_piece(s: b"\xe3\x80\x80",role: 6,prior: seen)==0

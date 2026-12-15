@@ -28,6 +28,29 @@ fn main() {
         access_secret: "auth.access".into(),
     };
     assert_eq!(callback_scheme(&cfg.callback_uri).unwrap(), "notes");
+    assert_eq!(callback_scheme("ApP:/ok?view=1").unwrap(), "app");
+    for raw in ["app", "ApP:/ok?%63ode=1", "app:/x?a=1&%61=2"] {
+        assert_eq!(callback_scheme(raw), callback_scheme("https://example.org"));
+    }
+    cfg.validate().unwrap();
+    let mut split = cfg.clone();
+    split.client_id = format!("{}é", " ".repeat(65535));
+    split.scopes = vec![format!("{}日", "a".repeat(65535))];
+    split.validate().unwrap();
+    split.scopes[0].push(' ');
+    assert!(matches!(
+        split.validate(),
+        Err(AuthError::InvalidConfig(
+            "Configure OAuth scopes without whitespace or control characters."
+        ))
+    ));
+    split.client_id.pop();
+    assert!(matches!(
+        split.validate(),
+        Err(AuthError::InvalidConfig(
+            "Configure a valid OAuth client ID without control characters."
+        ))
+    ));
     assert_eq!(
         callback_scheme("https://example.org"),
         Err(AuthError::InvalidConfig(

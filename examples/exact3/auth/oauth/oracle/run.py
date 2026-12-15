@@ -50,8 +50,25 @@ def run(*args, reject=False, cwd=None):
         raise RuntimeError(p.stdout[-3500:])
     return p.stdout
 
+def provenance():
+    files=json.loads(P("oracle/vendor.json").read_text())
+    assert set(files)=={str(path) for path in P("vendor").rglob("*.lsrk")}
+    snapshots=P("../../base/snapshot")
+    published=sorted(path for path in snapshots.glob("[0-9][0-9][0-9]") if path.is_dir())
+    for name,entry in files.items():
+        path=P(name)
+        data=path.read_bytes()
+        assert hashlib.sha256(data).hexdigest()==entry["sha256"],name
+        if name.startswith("vendor/base/"):
+            if snapshots.exists():
+                assert published and (published[-1]/path.name).read_bytes()==data,name
+                assert entry["origin"]==str((published[-1]/path.name).relative_to("../..")),name
+            print(name,"matches",entry["origin"],"by bytes" if published else "by pinned SHA-256",flush=True)
+    report["vendor"]=files
+
 def build():
     stage("rung1")
+    provenance()
     if not mode:
         pin=report["compiler_pin"]
         assert pin and re.fullmatch("[0-9a-f]{40}",pin), "source the pinned compiler environment"
