@@ -63,3 +63,10 @@ protocol, mesh capacity calls and flat word layouts are in the
 [geometry interface](geometry/README.md). Each vertex uses seven
 words and each index is local to the published shape. The caller
 retains both loans through the last upload. No type layout changed.
+
+## Visibility
+
+Commit 31294e094 reserved visibility after the 07:54 fetch at 49a000de2.
+There was no group directory on the shared ref. Five open groups need
+this row directly or transitively. The [visibility interface](visibility/README.md)
+keeps renderer-owned bound identifiers opaque.

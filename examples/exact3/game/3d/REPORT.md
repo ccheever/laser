@@ -1,10 +1,10 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects and geometry. The 13 groups cover
+The lead owns values, sun, clusters, effects, geometry and visibility. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters and effects have evidence on every row. Eight other
-groups have no landed work in this checkout. Geometry has integrated
-primitives. Architectural and organic geometry remain in progress.
+Values, sun, clusters and effects have evidence on every row. Seven other
+groups have no landed work in this checkout. All geometry implementations
+have development evidence. The full joined run and visibility are in progress.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
@@ -507,3 +507,12 @@ The boulder baseline matched every word on 96 meshes. Median time
 was 2.562 ms for Rust and 1.896 ms for K, with peak memory of
 2,621,440 and 2,211,840 bytes respectively. See geometry/oracle/bench.json
 for the raw timings and the separate typed Rust result.
+
+## Next group and repository checks
+
+At 07:54 the shared branch still had visibility open with no directory.
+It has five downstream groups, the largest remaining number. The lead
+claimed only its state in 31294e094. Nine paths account for 1,631
+Rust lines. Seven open groups account for 85 files and 23,696 lines.
+The repository check passed in 15.06 seconds, including all 22 cap
+tests and 1,889 references in 39,682 files across 299 LLP documents.

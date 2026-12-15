@@ -7,7 +7,8 @@ lists six values files. The lead also owns [sun](sun/README.md), with its
 own [seven rows](sun/coverage.csv), and the [clusters group](clusters/README.md)
 with [22 rows](clusters/coverage.csv). The lead also owns [effects](effects/README.md)
 with [six rows](effects/coverage.csv), and [geometry](geometry/README.md)
-with [seven rows](geometry/coverage.csv). Every path has one writer.
+with [seven rows](geometry/coverage.csv). [Visibility](visibility/README.md)
+adds [nine rows](visibility/coverage.csv). Every path has one writer.
 The original Rust crate is the reference and remains shipping code.
 
 ## Current scope
@@ -22,7 +23,7 @@ and shadow placement, view lifetime, work totals and local shader edits.
 The adapter transports the renderer's socket matrices, pose caches,
 buffers and typed callbacks. K generates primitive, architectural and
 organic meshes from validated dimensions, profiles or sample callbacks.
-Eight other groups cover 94 files. The renderer, GPU, scene, animation, streaming and
+Seven other groups cover 85 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and
