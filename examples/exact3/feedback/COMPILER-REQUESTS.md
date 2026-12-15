@@ -1,8 +1,10 @@
 # Laser K compiler requests from the Exact3 port
 
+[Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [New cases](#additional-requests)
+
 ## Status on compiler 9d7587d8
 
-[observed] Each number selects the files with that prefix in [repro/](repro/).
+[observed] The item numbers identify the corresponding files in [repro/](repro/).
 **Fixed** means the reported fault is absent, including cases where the compiler
 now rejects an invalid program. **Changed** means part of the request remains.
 **Open** includes language rules that still require a different spelling in K.
@@ -25,11 +27,11 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 11 | Build loops with computed bounds | **Fixed**. Both bound files give `7/7 CheckIr sites approved by Lean`, the index file `LEAN 3/3`. The `count+1` build succeeds with `1/4 CheckIr sites approved by Lean, 3 residual`. |
 | 12 | Lend initialized bytes of a local arena | **Fixed**. Both read and edit tests give `"passed":1,"failed":0`. Wasm gives `laser_test_al_view status 0 result 1` and `laser_test_mut status 0 result 1`. A borrowed parameter is outside this case and gets `[LSR1003] as_slice requires a local owner of type Arena[u8]`. |
 | 13 | Raise Pilot fuel and avoid repeated slice copies | **Fixed**. Default `"fuel_exhausted":1`. With `--pilot-fuel 200000000`, `"passed":1,"failed":0,"pilot_fuel":200000000,"fuel_exhausted":0`. Slice test `"elapsed_ms":269.675`. Both native builds pass. Wasm gives `laser_test_pf_large status 0 result 1` and, with a larger stack, `laser_test_pc_probe status 0 result 1`. |
-| 14 | Carry data in a sum | **Changed**. `check 14-sum-payload.lsrk: OK`. A private `i32` case with a match passes on all arms and wasm. The `u32` case in `14-unsigned-payload.lsrk` gets `K line 2: expected a variant name or Variant(field: i32)`. |
+| 14 | Carry data in a sum | **Changed**. `check 14-sum-payload.lsrk: OK`. A private `i32` case with a match passes on all arms and wasm. This tests no public ABI. The `u32` case in `14-unsigned-payload.lsrk` gets `K line 2: expected a variant name or Variant(field: i32)`. |
 | 15 | Pass a function as a parameter | **Open**. ``[LSR0005] expected type; found `fn` ``. |
 | 16 | Declare a trait or generic record | **Open**. Both give `K line 2: expected fn or pub fn`. |
 | 17 | Call a host function | **Open**. `extern` gives `K line 2: expected fn or pub fn`. The assembly probe gives `native K build: K line 3: expected a named register or shift below 64, got #0x80`. |
-| 18 | Store arrays in records and owners, use typed rows | **Changed**. Record arrays and nested record slices each give `"passed":1,"failed":0` and build on both targets. Wasm gives `laser_test_ra_pairs status 0 result 1` and `laser_test_rs_ok status 0 result 1`. Fields get `expected one typed field per line` or `invalid or duplicate owner field`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
+| 18 | Store arrays in records and owners, use typed rows | **Changed**. Flat arrays give `"passed":1,"failed":0` and `laser_test_rows status 0 result 1`. Read-only and editable slice exports on native and wasm32 give `sum status 0 result 4 first status 0 result 4`. `[LSR1003] local record arrays require flat numeric fields`. Fields get `expected one typed field per line` or `invalid or duplicate owner field`. `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. |
 | 19 | Link checked `u64` multiplication | **Fixed**. `built 19-u64-multiply-wasm32 (wasm32 freestanding, -O3, 945 bytes`. `laser_mu_product status 0 result 63n` for 7 × 9. Maximum times two returns a nonzero status. |
 | 20 | Call for effects | **Changed**. `20-unit-call.lsrk` gives `"passed":1,"failed":0`. Discarding the original `bool` gives `[LSR0105] a call statement must return unit`. |
 | 21 | Match an integer | **Open**. `K line 4: handle each variant explicitly with Type.Variant: or Type.Variant(name):` |
@@ -40,7 +42,7 @@ native -O3, ASan/UBSan and Pilot. Wasm results come from separate builds and cal
 | 26 | Certify recursive traversal | **Open**. `"passed":1,"failed":0`, then `Lean cannot check this recursive call.` Wasm gives `error: wasm32 Lean certify gate failed (0/3 sites Lean-certified)`. |
 | 27 | Share an atomic counter | **Open**. ``[LSR0101] unknown type `AtomicU64` ``. |
 | 28 | Evaluate boolean bitwise OR in Pilot | **Fixed**. `"passed":1,"failed":0` and `laser_test_bo_either status 0 result 1`. |
-| 29 | Emit a C keyword as a field | **Fixed**. `"passed":1,"failed":0` and `laser_test_kw_field status 0 result 1`. Constructing and reading `default` also passes natively and on wasm32. |
+| 29 | Emit a C keyword as a field | **Fixed**. `"passed":1,"failed":0` and `laser_test_kw_field status 0 result 1`. Constructing and reading `default` passes. With `signed,short: i32` parameters, `laser_test_params status 0 result 1`. |
 | 30 | Honor linker arguments and reject unknown flags | **Fixed**. ``unknown or incomplete wasm32 build argument `--no-such-flag` ``. Both argument spellings give `stack bytes 1048576`. |
 | 31 | Explain grouped `edit` permissions | **Fixed**. ``cannot write to read-only slice parameter `b` `` with ``If mutation is intended, declare `edit b`. Each parameter needs its own edit.`` |
 | 32 | Invalidate private objects on export | **Fixed**. The second build gives `built visibility (-O3, compiled,`. Both warm and fresh archives give `0000000000000000 T laser_vs_value`. |
@@ -89,26 +91,26 @@ A source match alone cannot establish why the code has that shape.
 | 5 | **16** Support traits and generics | 64 | 61 | Specializations with tag, kind, type ID, operation, token, payload, handle or action fields. |
 | 6 | **38** Propagate panics | 27 | 25 | Host code raises, catches or resumes a panic, including in the oracle. |
 | 7 | **25** Build portable owners | 26 | 31 | A K `owner` plus a separate `--owner` invocation in a script. |
-| 8 | **14** Generalize sum payloads | 24 | 24 | Tag, kind, variant or operation fields or tag helpers. |
-| 9 | **36** End named loans at last use | 24 | 24 | Shorter scopes or views via `if true`, `as_slice`, `take` or `tail`. |
+| 8 | **36** End named loans at last use | 25 | 25 | Shorter scopes or views via `if true`, `as_slice`, `take` or `tail`. |
+| 9 | **14** Generalize sum payloads | 24 | 24 | Tag, kind, variant or operation fields or tag helpers. |
 | 10 | **26** Prove recursion | 22 | 21 | K uses stacks, frames, depth, cursors or parent links. |
 | 11 | **40** Accept reordered labels or mixed indentation | 16 | 25 | Scripts expand tabs or K supplies ordered labels after a reported ordering problem. |
 | 12 | **60** Add 128-bit arithmetic | 15 | 15 | Narrower `u64` or `i64` arithmetic for wide values, including limb pairs. |
 | 13 | **27** Provide atomic access | 14 | 14 | Rust atomic types, imports or `fetch_add` in the host or oracle. |
 | 14 | **53** Parse shifts in comparisons | 14 | 14 | Parenthesized shifts or masks before comparisons. |
 | 15 | **78** Admit test-only root imports | 13 | 13 | Tooling handles `from … import` lines where the report identifies unused imports. |
-| 16 | **05** Bind exported arenas | 11 | 10 | Slice interfaces in ports that identify the arena ABI restriction. |
-| 17 | **51** Allow rooted slice results | 10 | 10 | Return or reuse positions and lengths, or reconstruct views with `tail` or `take`. |
-| 18 | **46** Lower high and guarded products | 9 | 9 | Shifts, halves or limbs in ports reporting a guarded or high product failure. |
-| 19 | **23** Type masked shift counts | 8 | 13 | A local arithmetic or bitwise result used as the shift count on the next line. |
-| 20 | **18** Support larger or embedded arrays | 8 | 8 | Scalar buffers in ports reporting fixed-array or typed-row limits. |
-| 21 | **42** Evaluate constant calls | 7 | 8 | Separate numeric constants in place of computation at declaration. |
-| 22 | **50** Print a build revision | 7 | 7 | Scripts record a pin, revision or compiler hash separately. |
-| 23 | **52** Allow loop-local arenas | 7 | 7 | Ports reporting allocation moved out of a loop or into a helper retain `arena_new`. |
-| 24 | **20** Discard non-unit calls | 6 | 9 | `let _=f(…)` with a local declaration of `f` returning a non-unit type. |
-| 25 | **54** Add compound multiply and divide | 6 | 6 | Explicit `x=x*y` or `x=x/y`. |
-| 26 | **72** Store callables | 6 | 6 | Slots, tags, tokens, requests, dispatch or callback handlers. |
-| 27 | **39** Read before taking an edit loan | 5 | 5 | Field copied to a local on the line before an `edit` call. |
+| 16 | **18** Support larger or embedded arrays | 12 | 12 | Scalar buffers, named rectangles or slab views in ports reporting fixed-array or typed-row limits. |
+| 17 | **05** Bind exported arenas | 11 | 10 | Slice interfaces in ports that identify the arena ABI restriction. |
+| 18 | **51** Allow rooted slice results | 10 | 10 | Return or reuse positions and lengths, or reconstruct views with `tail` or `take`. |
+| 19 | **46** Lower high and guarded products | 9 | 9 | Shifts, halves or limbs in ports reporting a guarded or high product failure. |
+| 20 | **23** Type masked shift counts | 8 | 13 | A local arithmetic or bitwise result used as the shift count on the next line. |
+| 21 | **39** Read before taking an edit loan | 7 | 8 | Field copied to a local on the line before an `edit` call. |
+| 22 | **42** Evaluate constant calls | 7 | 8 | Separate numeric constants in place of computation at declaration. |
+| 23 | **50** Print a build revision | 7 | 7 | Scripts record a pin, revision or compiler hash separately. |
+| 24 | **52** Allow loop-local arenas | 7 | 7 | Ports reporting allocation moved out of a loop or into a helper retain `arena_new`. |
+| 25 | **20** Discard non-unit calls | 6 | 9 | `let _=f(…)` with a local declaration of `f` returning a non-unit type. |
+| 26 | **54** Add compound multiply and divide | 6 | 6 | Explicit `x=x*y` or `x=x/y`. |
+| 27 | **72** Store callables | 6 | 6 | Slots, tags, tokens, requests, dispatch or callback handlers. |
 | 28 | **79** Diagnose `elif` | 5 | 5 | Nested, successive or `else if` branches. |
 | 29 | **56** Infer cast operand widths | 4 | 10 | Typed wide or negative bindings separate from the conversion. |
 | 30 | **55** Use literal receivers | 4 | 5 | Byte literals bound with `let` or `const`. |
@@ -178,8 +180,8 @@ nothing about the returned value.
   `__stack_high.value-__stack_low.value`. Append `--no-such-flag` separately.
 - **05**. Build `05-slice-i64-export.lsrk`. Compiling `05-slice-i64-driver.c`
   against the generated C gets `passing 'LaserSliceU8' to parameter of incompatible type 'LaserSliceI64'`.
-  In a copy replace `LaserSliceU8` with `LaserSliceI64` and `const uint8_t`
-  with `const int64_t`. Link with `clang -I "$OUT" driver.c "$OUT/05-slice-i64-export.c" -o "$OUT/driver"`.
+  In a copy under `$OUT` replace `LaserSliceU8` with `LaserSliceI64` and `const uint8_t`
+  with `const int64_t`. Link with `clang -I "$OUT" "$OUT/05-slice-i64-driver.c" "$OUT/05-slice-i64-export.c" -o "$OUT/driver"`.
   For `05-arena-binding.lsrk` inspect both the header and the Rust file.
 - **06**. The tests return counts, so the harness prints `0/5 passed`.
   Compare the three values in plain `laser test` output or change each result
@@ -212,9 +214,25 @@ nothing about the returned value.
   Additional tests match `SpAvailable.Definite(7)` and compare its binding to
   7, store `RaPair(left: 1, right: 3)` at `v[1]` and check `v[1].right==3`,
   and construct `KwVocab(default: 7)` and check `r.default==7`.
-  `18-record-slice.lsrk` builds both functions with `LEAN 3/3`. Its boolean
-  test returns true without calling them. Replacing 4 with 513 in the pair
-  array gives `[LSR1003] local record arrays exceed 4096 bytes in this function (4104 requested, 4096 left)`.
+  The C keyword parameter test exports `kw_check(signed,short: i32)`
+  returning `signed<short` and calls it with 0 and 1. All three arms pass.
+- **18**. `18-record-slice.lsrk` builds with `LEAN 3/3`. Its test returns
+  true without calling either helper. To exercise them, remove the test
+  and mark both helpers `@export_abi` and `pub`. Pass one `RsPair` with
+  fields 1 and 3 to `rs_sum` and one `RsPose` with `t.x=1.0` and `w=4.0`
+  to `rs_first`. The C parameters are `SlabView_RsPair` and
+  `LaserMutRows_RsPose`. On wasm32 pass the address of two consecutive
+  `u32` words holding the row address and count, then the result address.
+  Both targets return status zero and value 4 on each call. To check
+  writeback, insert `var row=rows[0]`, `row.w=row.w+1.0` and `rows[0]=row`
+  before the final return in `rs_first`. The same callers now report
+  `first status 0 result 5` and `stored 5`.
+  For local storage, `18-nested-local.lsrk` shows the flat-field rule.
+  In `18-array-of-records.lsrk`, changing 4 to 513 gives
+  `[LSR1003] local record arrays exceed 4096 bytes in this function (4104 requested, 4096 left)`.
+  `18-local-edit.lsrk` gives ``[LSR0107] unknown method `as_mut_slice` for this receiver``.
+  Remove both `edit` markers and the argument label, then use
+  `sum_rows(v.as_slice())` to run the passing read-only test.
 - **17, 25 and 33**. Add `--check-asm` for `n17_host_call_asm.lsrk`.
   Use `--owner OrHolder` for `n25_owner_record_result.lsrk` and
   `--owner OwSnapshot` for `25-owner-target.lsrk`. With no target, the latter
@@ -533,7 +551,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `contract/lower/term` | `contract-lower-g-term` | 15 | 15 |
 | `contract/lower/transforms` | `contract-lower-g-transforms` | – | 10 |
 | `contract/syntax` | `contract-syntax-lead` | 10 14 15 26 36 40 49 57 78 | 10 14 15 26 36 40 49 57 78 |
-| `contract/syntax/decl` | `contract-syntax-g-decl` | 36 | 10 36 |
+| `contract/syntax/decl` | `contract-syntax-g-decl` | 36 39 | 10 36 39 |
 | `contract/syntax/expr` | `contract-syntax-g-expr` | 26 | 10 26 |
 | `contract/syntax/members` | `contract-syntax-g-members` | – | 10 |
 | `contract/syntax/tree` | `contract-syntax-g-tree` | – | 40 |
@@ -550,7 +568,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `data/seam` | `data-seam` | 10 15 16 17 38 51 65 72 | 10 15 16 17 38 51 65 72 |
 | `delivery` | `delivery-pilot` | 10 14 15 17 40 | 10 14 15 17 40 |
 | `diag` | `small-a` | 10 | 10 |
-| `engine/api` | `engine-api` | 10 15 16 | 10 15 16 |
+| `engine/api` | `engine-api` | 10 15 16 18 | 10 15 16 18 |
 | `engine/carrier` | `engine-style-and1` | – | 10 15 |
 | `engine/core` | `engine-core-lead` | 10 15 25 46 49 51 | 10 15 25 46 49 51 |
 | `engine/core-cost` | `engine-core-cost` | 16 17 | 15 16 17 |
@@ -615,7 +633,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `game/core/looks` | `game-core-g-looks` | 16 49 | 10 16 49 |
 | `game/core/motion` | `game-core-g-motion` | 10 17 | 10 17 |
 | `game/core/pages` | `game-core-g-pages` | 15 16 | 15 16 |
-| `game/core/pose` | `game-core-g-pose` | 10 | 10 |
+| `game/core/pose` | `game-core-g-pose` | 10 18 | 10 18 |
 | `game/core/queue` | `game-core-g-queue` | 49 55 | 10 15 49 55 |
 | `game/core/reads` | `game-core-g-reads` | – | 10 15 |
 | `game/core/saves` | `game-core-g-saves` | 10 36 62 | 10 36 62 |
@@ -676,19 +694,19 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `host/terminal` | `host-terminal` | 15 17 | 15 17 |
 | `host/tui-stub` | `host-tui-stub-lead` | 17 | 10 15 17 |
 | `host/windows` | `host-svg-file-and1` | 15 | 10 15 17 |
-| `js/admit` | `js-admit` | 10 26 | 10 26 |
+| `js/admit` | `js-admit` | 10 26 39 | 10 26 39 |
 | `js/api` | `js-intl-pack-and2` | 10 16 17 25 49 | 10 16 17 25 49 |
 | `js/ibex` | `js-ibex` | 10 15 17 26 36 | 10 15 17 26 36 |
 | `js/intl` | `js-intl` | 10 36 | 10 36 |
 | `js/value` | `js-value` | 10 14 26 38 49 | 10 14 26 38 49 |
-| `kernel/schema` | `kernel-schema` | 10 26 49 | 10 26 49 |
+| `kernel/schema` | `kernel-schema` | 10 26 36 49 | 10 26 36 49 |
 | `kernel/style` | `kernel-style-lead` | 10 14 15 38 | 10 14 15 38 |
 | `kernel/style/calc` | `kernel-style-lead` | 49 53 54 | 23 49 53 54 |
 | `kernel/style/gradients` | `kernel-style-lead` | 38 49 | 38 49 |
 | `kernel/style/roles` | `kernel-style-lead` | 49 53 | 49 53 |
 | `kernel/style/shapes` | `kernel-style-lead` | 49 51 | 49 51 |
 | `kernel/style/timelines` | `kernel-style-lead` | 40 | 40 |
-| `layout/api` | `layout-api-lead` | 10 14 15 16 17 20 40 46 49 53 59 60 | 10 14 15 16 17 20 40 46 49 53 59 60 |
+| `layout/api` | `layout-api-lead` | 10 14 15 16 17 18 20 40 46 49 53 59 60 | 10 14 15 16 17 18 20 40 46 49 53 59 60 |
 | `layout/api/graph` | `layout-api-g-graph` | – | 10 25 |
 | `layout/api/jobs` | `layout-api-g-jobs` | 15 49 | 10 15 49 |
 | `layout/api/leaf` | `layout-api-g-leaf` | 16 | 10 16 |
@@ -753,7 +771,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `plan/semantics` | `plan-g-semantics` | 14 15 17 49 52 70 | 10 14 15 17 25 49 52 70 |
 | `plan/texts` | `plan-texts` | 10 15 16 17 42 49 52 | 10 15 16 17 42 49 52 |
 | `plan/values` | `plan-values` | 10 25 38 49 51 52 | 10 25 38 49 51 52 |
-| `route` | `route` | 14 18 26 27 49 | 10 14 18 26 27 49 |
+| `route` | `route` | 14 18 26 27 49 | 10 14 18 26 27 39 49 |
 | `scene` | `scene` | 10 17 38 49 | 10 17 38 49 |
 | `sdui/server` | `sdui-server` | 10 14 49 53 | 10 14 49 53 |
 | `sdui/wire` | `sdui-wire` | 10 26 49 | 10 26 49 |
@@ -782,7 +800,7 @@ for each number. Paths start at `examples/exact3/`. A dash means no match.
 | `svg-parse` | `svg-parse` | 10 | 10 |
 | `text/balance` | `text-small` | – | 15 |
 | `text/coretext` | `text-coretext` | 05 16 17 | 05 10 15 16 17 |
-| `text/engine` | `text-engine-lead` | 10 15 16 17 25 49 52 53 54 63 72 78 79 | 10 15 16 17 25 49 52 53 54 63 72 78 79 |
+| `text/engine` | `text-engine-lead` | 10 15 16 17 18 25 49 52 53 54 63 72 78 79 | 10 15 16 17 18 25 49 52 53 54 63 72 78 79 |
 | `text/tables` | `text-tables` | – | 10 |
 | `text/typeset` | `text-small` | 49 | 49 |
 | `toolchain` | `toolchain-lead` | 15 17 49 | 10 15 17 49 |
