@@ -71,6 +71,9 @@ def run(rung, cmd, cwd='.', mutant=False):
         (S/'failure.log').write_text(log)
         print(log[:900],log[-800:])
         raise RuntimeError(display)
+    elif '--list' in cmd:
+        row['listed']=len(re.findall(r'(?m)^.+: test$',log))
+        assert row['listed']
     elif 'cargo test' in cmd:
         counts = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert counts,log[-600:]
@@ -96,7 +99,13 @@ def build(name, flags):
     out.mkdir(exist_ok=True)
     run(1,f'{laser} build {out}.lsrk --release --lean {flags} --emit-abi {out} --static-lib {out}/lib{name}.a')
 
-def parity(name, code, count):
+def k_count(code):
+    tests=re.findall(r'(?m)^pub fn (test_os_\w+)\(\)',code)
+    assert tests and len(set(tests))==len(tests)
+    return len(tests)
+
+def parity(name, code):
+    count=k_count(code)
     path = S/(name+'.lsrk')
     path.write_text(code)
     log = run(2,f'{laser} test {path}')
@@ -122,8 +131,11 @@ def prepare():
     locales.prepare_time()
 
 def generate():
+    run(2,'cargo test --lib --offline --locked -- --list',ref)
+    listed=evidence['commands'][-1]['listed']
     stock = run(2,'cargo test --lib --offline --locked',ref)
-    assert '25 passed' in stock
+    assert evidence['commands'][-1]['passed']==listed
+    evidence['stock_tests']=listed
     rust = ''.join(p.read_text() for p in (R/'engine/origin-state/src').glob('*.rs'))
     messages = re.findall('=b"(.*)"',Path('messages.lsrk').read_text())
     assert len(messages)==48 and all(m in rust for m in messages)
@@ -134,7 +146,7 @@ def generate():
         counts[name] = len(text.splitlines())-text.count('start ')
     folds.prepare()
     observed = run(2,'cargo test --lib --offline --locked -- --test-threads=1',ref)
-    assert '25 passed' in observed
+    assert evidence['commands'][-1]['passed']==listed
     data = folds.batches()
     assert b''.join(struct.pack('<I',len(b))+b for b in data)==(O/'folds.bin').read_bytes()
     assert (S/'stamps').read_bytes()==(O/'stamps.txt').read_bytes()
@@ -205,13 +217,18 @@ def growth():
 
 def integrated():
     integrate.create()
+    run(3,'cargo test --tests --offline --locked -- --list',integrate.I)
+    listed=evidence['commands'][-1]['listed']
     log = run(3,'cargo test --tests --offline --locked --no-fail-fast',integrate.I)
     results = re.findall(r'Running (?:unittests )?\.\./tree/engine/(\S+) \(.*?test result: ok\. (\d+) passed;',log,re.S)
-    assert len(results)==13,results
     totals = {name:int(n) for name,n in results}
-    assert totals['origin-state/src/lib.rs']==25
-    assert totals['origin/development/tests/compiled.rs']==5
-    assert sum(totals.values())==143
+    manifest=(integrate.I/'Cargo.toml').read_text()
+    expected=set(re.findall(r'path="\.\./tree/engine/([^"]+\.rs)"',manifest))
+    assert set(totals)==expected and all(totals.values()),totals
+    assert totals['origin-state/src/lib.rs']==evidence['stock_tests']
+    assert totals['origin/development/tests/compiled.rs']>0
+    ignored=evidence['commands'][-1]['ignored']
+    assert sum(totals.values())+ignored==listed
     for name in ['time','state']:
         output = run(3,f'cargo run --offline --locked --quiet --bin adapter_{name}',integrate.I)
         assert output==(O/(name+'.txt')).read_text(),(name,output[:300])
@@ -219,8 +236,9 @@ def integrated():
     evidence['adapter_vectors'] = ['time','state']
     os.environ['ORIGIN_MODEL_SEED']='7'
     more = run(3,'cargo test --offline --locked --test origin_model -- --ignored',integrate.I)
-    assert '2 passed' in more
-    totals['origin_model_ignored_seed_7_and_200_sessions']=2
+    replayed=evidence['commands'][-1]['passed']
+    assert replayed and replayed==ignored
+    totals['origin_model_ignored_seed_7_and_200_sessions']=replayed
     evidence['integrated']=totals
 
 def main():
@@ -266,19 +284,20 @@ def main():
     build('state','--owner OsState')
     verify('portable',join.wasm_state())
     time_tests = join.time_src()+locales.time_tests()
-    parity('time_tests',time_tests,71)
-    parity('state_tests',state.split('owner OsState:')[0]+traces.traces(),20)
-    parity('limits_tests',traces.boundaries(False),23)
+    parity('time_tests',time_tests)
+    parity('state_tests',state.split('owner OsState:')[0]+traces.traces())
+    parity('limits_tests',traces.boundaries(False))
     # Cargo runs outside the parallel section, with the supplied job count.
     with ThreadPoolExecutor(max_workers=1) as pool:
         job = pool.submit(mutations,data)
-        parity('fold_tests',state.split('fn os_op(')[0]+folds.tests(data),47)
+        parity('fold_tests',state.split('fn os_op(')[0]+folds.tests(data))
         for name in ['time','portable','time_tests']:
             wasm(name)
         wasm('portable_tests',traces.portable_tests(data))
         wasm('boundary_tests',traces.boundaries(True))
         log = run(2,f'node oracle/wasm.js {S}/time_tests.wasm {S}/portable_tests.wasm {S}/boundary_tests.wasm')
-        for name,count in [('time_tests',71),('portable_tests',67),('boundary_tests',23)]:
+        for name in ['time_tests','portable_tests','boundary_tests']:
+            count=k_count((S/(name+'.lsrk')).read_text())
             assert f'{name}.wasm {count} passed' in log,log
             evidence['wasm'][name]['passed']=count
         job.result()

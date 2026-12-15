@@ -31,3 +31,19 @@ pub fn test_os_time_message() -> bool:
 	for i in 0..<suffix.len:
 		if dst[OS_MSG_52.len+i]!=suffix[i]: return false
 	return true
+
+pub fn test_os_time_capacity() -> bool:
+	// The message prefix occupies 75 bytes, followed by the opening quote.
+	var empty:FixedArray[u8,77]=fixed_new()
+	if os_seed_message(s:b"",edit dst:empty.as_mut_slice())!=77 or empty[76]!=34: return false
+	if os_seed_message(s:b"x",edit dst:empty.as_mut_slice())!=OS_NONE or empty[76]!=120: return false
+	if os_seed_message(s:b"\x00",edit dst:empty.as_mut_slice())!=OS_NONE: return false
+	if os_seed_message(s:b"\xc3\xa9",edit dst:empty.as_mut_slice())!=OS_NONE: return false
+	if os_seed_message(s:b"\x0f",edit dst:empty.as_mut_slice())!=OS_NONE: return false
+	var short:FixedArray[u8,78]=fixed_new()
+	if os_seed_message(s:b"\x09",edit dst:short.as_mut_slice())!=OS_NONE or short[77]!=116: return false
+	var hex:FixedArray[u8,81]=fixed_new()
+	if os_seed_message(s:b"\x0f",edit dst:hex.as_mut_slice())!=OS_NONE or hex[80]!=125: return false
+	var full:FixedArray[u8,82]=fixed_new()
+	if os_seed_message(s:b"\x0f",edit dst:full.as_mut_slice())!=82: return false
+	return full[79]==102 and full[80]==125 and full[81]==34

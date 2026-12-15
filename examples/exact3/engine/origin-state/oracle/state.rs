@@ -453,7 +453,7 @@ fn check_panic(want: &str, f: impl FnOnce()) {
         .unwrap();
     assert!(msg.contains(want), "{msg}");
 }
-fn stamped_capture() {
+fn stamped_capture(floor: f64) {
     let mut b = PlanBuilder::new(0, 0);
     let text = b.primitive(TypeKind::String);
     let num = b.primitive(TypeKind::Number);
@@ -545,7 +545,7 @@ fn stamped_capture() {
         OriginAnswer::Opened(Ok(head(0))),
         OriginAnswer::Window {
             read: 1,
-            rows: Ok((head(0), vec![note("a", 1.)])),
+            rows: Ok((head(0), vec![note("a", floor)])),
         },
     ] {
         s.fits(&a).unwrap();
@@ -576,7 +576,7 @@ fn stamped_capture() {
         let Value::Number(stamp) = first[1] else {
             panic!()
         };
-        assert_eq!(stamp.to_bits(), 1f64.to_bits() + 1 + i as u64);
+        assert_eq!(stamp.to_bits(), floor.abs().to_bits() + 1 + i as u64);
         if i == 0 {
             s.concluded(false);
         }
@@ -586,7 +586,9 @@ fn stamped_capture() {
 }
 pub fn all() {
     audit_edges();
-    stamped_capture();
+    for floor in [1., 0., -0.] {
+        stamped_capture(floor);
+    }
     trace(
         0,
         &[

@@ -79,7 +79,9 @@ def prepare():
                 except OSError:
                     shutil.copy(item['executable'],exe)
                 exes[name]=exe.name
-        assert 'adapter_state' in exes and 'adapter_time' in exes and 'adapter_notebook' in exes and 'adapter_grammar' in exes and len(exes)==17,exes
+        manifest=(base/'int/Cargo.toml').read_text()
+        expected=set(re.findall(r'(?m)^name="([^"]+)"',manifest)) - {'origin-integration'}
+        assert set(exes)==expected,exes
         (lib/'executables.json').write_text(json.dumps(sorted(exes)))
     finally:
         for p in paths: p.write_text(orig)
@@ -93,7 +95,7 @@ def batches():
         i+=4
         data.append(buf[i:i+n])
         i+=n
-    assert len(data)==47 and i==len(buf)
+    assert data and i==len(buf)
     return data
 
 def native(name, out):

@@ -144,6 +144,12 @@ fn os_bad_capture(edit h:Arena[u32]) -> u32:
 	let bad_step=os_step(edit h:,kind:4,key:,data:0)
 	let _=os_add(edit h:,v:steps,x:bad_step)
 	if os_stamp(edit h:,steps:,rows:0,n:0,field:0,floor:0)!=104: return 104
+	let zero=os_number(edit h:,bits:0)
+	h[h[data+1]]=zero
+	let put=os_step(edit h:,kind:2,key:,data:)
+	h[h[steps+1]]=put
+	if os_stamp(edit h:,steps:,rows:0,n:0,field:0,floor:0x7ff0000000000000)!=36: return 105
+	if os_load(h:,p:h[h[data+1]])!=0x7ff0000000000000: return 106
 	return 0
 
 fn os_limits(edit h:Arena[u32]) -> u32:
