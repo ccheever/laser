@@ -426,3 +426,14 @@ replacement contract is in selection/research.md. Identical vendor files
 can have different projections. The combined graph now takes the union
 of intact declarations before deduplication, preserving the full base
 JSON source requested by diagnostics.
+
+### Controls on 335a4d45
+
+The release predicate comparison used the same 92 events and 10,000
+passes per sample. After three warmups the 21 alternating pairs had
+medians of 1,282,583 ns for Rust, 1,498,667 ns for K and 1,282,416 ns
+for the Rust control. The middle half of paired K differences ran
+from +16.69% to +17.48%, with a median of +16.75%. The paired Rust
+control median was −0.006%. All four host allocation columns were
+zero. The host allocator cannot count internal C allocations.
+See benchmark-update6.json for the two executable digests.

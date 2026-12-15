@@ -45,6 +45,12 @@ and six adapter bypasses. The sole survivor extends an unused buffer.
 The hook filter passed 52 tests. The dependent library passed 13 with
 one ignored. See evidence.json. These counts do not establish rung 3.
 
+Across 21 alternating pairs of 920,000 predicate calls, median Rust
+time was 1.283 ms and median K time was 1.499 ms. The median paired
+difference was +16.75%. Neither arm recorded a host allocation.
+C-internal allocations are outside this measurement. See
+benchmark-update6.json and oracle/pairs-update6.csv.
+
 ## Earlier runs and integration details
 
 The 513a16a27 retry after restoring the label helper built 185 sources.
