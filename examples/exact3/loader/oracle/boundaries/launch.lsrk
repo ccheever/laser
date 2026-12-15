@@ -621,3 +621,45 @@ pub fn test_loader_route_terms() -> bool:
   if not rtIs(a: x[20], s: b"item", h: h.as_slice()) or not rtIs(a: x[32], s: b"1", h: h.as_slice()): return false
   if not rtIs(a: x[44], s: b"yes", h: h.as_slice()): return false
   return x[56]!=0 and rtIs(a: x[56], s: b"", h: h.as_slice())
+
+pub fn test_loader_guard_and_resource_refusals() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 800]=fixed_new()
+  var tiny: FixedArray[u32, 16]=fixed_new()
+  var x: FixedArray[u32, 36]=fixed_new()
+  var v: FixedArray[u32, 13]=fixed_new()
+  var r: FixedArray[u32, 3]=fixed_new()
+  var g: FixedArray[u32, 2]=fixed_new()
+  var names: FixedArray[u32, 4]=fixed_new()
+  names[1]=1
+  names[2]=1
+  names[3]=2
+  if loader_resource(s: b"ab", name: b"b", resources: names.as_slice())!=1: return false
+  if loader_resource(s: b"ab", name: b"c", resources: names.as_slice())!=4294967295: return false
+  if not rtInit(edit h: h.as_mut_slice()) or not rtInit(edit h: tiny.as_mut_slice()): return false
+  v[0]=1
+  v[8]=4294967295
+  g[1]=1
+  if not loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 0, resource: 1, pre: true): return false
+  if loader_guard(v: v.as_slice(), guards: g.as_slice(), route: 0, resource: 2, pre: true): return false
+  h[10]=4294967295
+  x[12]=1
+  x[13]=1
+  x[24]=20
+  if loader_resolve(s: b"", url: b"/", method: b"GET", doc: b"", v: v.as_slice(), guards: g.as_slice(), gate: 12, args: 24, resource: 2, mode: 0, edit x: x.as_mut_slice(), edit h: h.as_mut_slice(), edit result: r.as_mut_slice())!=1: return false
+  x[13]=0
+  if loader_resolve(s: b"", url: b"/", method: b"GET", doc: b"", v: v.as_slice(), guards: g.as_slice().take(0), gate: 12, args: 24, resource: 2, mode: 0, edit x: x.as_mut_slice(), edit h: tiny.as_mut_slice(), edit result: r.as_mut_slice())!=2: return false
+  let c=rtStr(s: b"\x19", edit h: h.as_mut_slice())
+  let escaped=loader_quote(text: c, edit h: h.as_mut_slice())
+  return rtIs(a: escaped, s: b"\"\\u0019\"", h: h.as_slice())
+
+pub fn test_loader_absent_children() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 200]=fixed_new()
+  var x: FixedArray[u32, 36]=fixed_new()
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  x[25]=12
+  for i in 20..<22:
+    x[24]=i
+    if loader_term(s: b"", edit x: x.as_mut_slice(), edit h: h.as_mut_slice(), p: 24): return false
+  return true
