@@ -121,3 +121,14 @@ The combined process peaked at 18,792,448 resident bytes by Darwin
 time -l. No per-arm memory attribution. K took longer on each pair.
 One shared-host run of a fixed stream is weak evidence for whole-crate
 performance. No timing gate or tuning followed.
+
+[observed] The first full run after the pin change passed 55/55 on
+the three native arms and approved 488/963 sites per target. Then
+`wasm-ld: error: undefined symbol: __multi3` stopped the build. Isolated
+to the u64 overflow guard against MAX / width. Multiplying the u32
+count by the two halves of the width and checking the carry fixed
+the link. The unchanged suite ran 55/55 on Wasm. BLOCKERS.md holds
+the reproducer. Another 19 Rust records cover error Display strings,
+repeated plan coherence and byte boundaries including short inputs.
+K returns the field ends into borrowed input, avoiding copies. The
+wire pool uses caller-interned skip identities and compares full plans.
