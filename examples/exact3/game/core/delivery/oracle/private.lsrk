@@ -17,6 +17,14 @@ fn gc_delivery_restore_test(msg, cue: Slice[u8], prior, digest: u64, n: u32) -> 
 	let b=gc_delivery_open(src: cue, cue: true, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice())
 	let s=gc_outbox_open(messages: a, cues: b, digest: prior)
 	if s.status!=0 or s.cues!=2 or s.messages!=1 or s.size!=0: return false
+	let msgrow=gc_delivery_row(data: m.as_slice(), at: mr[0], cue: false)
+	if msgrow.tick!=1 or msgrow.topic!=12 or msgrow.length!=3 or msgrow.payload!=19 or msgrow.end!=20: return false
+	if msgrow.kind!=0 or msgrow.present!=0 or msgrow.index!=0 or msgrow.generation!=0 or msgrow.n!=0: return false
+	let none=gc_delivery_row(data: c.as_slice(), at: cr[0], cue: true)
+	if none.present!=0 or none.n!=4294967295 or none.payload!=25 or none.end!=26: return false
+	let row=gc_delivery_row(data: c.as_slice(), at: cr[1], cue: true)
+	if row.tick!=1 or row.kind!=9 or row.present!=1 or row.index!=2 or row.generation!=1 or row.n!=0: return false
+	if row.payload!=59 or row.end!=60 or row.topic!=0 or row.length!=0: return false
 	let first=gc_delivery_message(data: m.as_slice(), at: mr[0])
 	let second=gc_delivery_cue(data: c.as_slice(), at: cr[1])
 	if first.tick.value!=1 or first.topic.first!=12 or first.topic.count!=3 or first.payload.first!=19 or first.payload.count!=1: return false

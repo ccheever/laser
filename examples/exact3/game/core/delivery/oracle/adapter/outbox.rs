@@ -52,6 +52,38 @@ struct Stream {
     rows: Vec<u32>,
 }
 
+fn project_messages(src: &[u8], count: u32) -> Vec<Message> {
+    let mut at = 4;
+    let rows = (0..count).map(|_| {
+        let r = gc::gc_delivery_row(src, at, false).unwrap();
+        at = r.end;
+        Message {
+            tick: Tick(r.tick),
+            topic: String::from_utf8(src[r.topic as usize..(r.topic+r.length) as usize].to_vec()).unwrap(),
+            payload: src[r.payload as usize..r.end as usize].to_vec(),
+        }
+    }).collect();
+    assert_eq!(at as usize, src.len());
+    rows
+}
+
+fn project_cues(src: &[u8], count: u32) -> Vec<Cue> {
+    let mut at = 4;
+    let rows = (0..count).map(|_| {
+        let r = gc::gc_delivery_row(src, at, true).unwrap();
+        at = r.end;
+        Cue {
+            key: CueKey {
+                tick: Tick(r.tick), kind: r.kind, n: r.n,
+                source: (r.present != 0).then_some(Entity { index: r.index, generation: r.generation }),
+            },
+            payload: src[r.payload as usize..r.end as usize].to_vec(),
+        }
+    }).collect();
+    assert_eq!(at as usize, src.len());
+    rows
+}
+
 impl Stream {
     fn reserve(&mut self, s: gc::GcOutbox) {
         self.data.resize(s.bytes as usize, 0);
@@ -216,7 +248,7 @@ impl Outbox {
         )
         .unwrap();
         assert_eq!(self.s.status, 0);
-        (data::decode(&m).unwrap(), data::decode(&c).unwrap())
+        (project_messages(&m, cut.messages), project_cues(&c, cut.cues))
     }
     pub fn discard(&mut self, confirmed: u64) {
         self.s = gc::gc_outbox_discard(
@@ -230,10 +262,10 @@ impl Outbox {
         .unwrap();
     }
     pub fn messages(&self) -> Vec<Message> {
-        data::decode(&self.m.bytes(self.s.messages, self.s.message_end)).unwrap()
+        project_messages(&self.m.bytes(self.s.messages, self.s.message_end), self.s.messages)
     }
     pub fn cues(&self) -> Vec<Cue> {
-        data::decode(&self.c.bytes(self.s.cues, self.s.cue_end)).unwrap()
+        project_cues(&self.c.bytes(self.s.cues, self.s.cue_end), self.s.cues)
     }
     pub fn open(&mut self, messages: &[u8], cues: &[u8], digest: u64) -> Result<(), DecodeError> {
         let (m, mr) = Stream::open(messages, false)?;

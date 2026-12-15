@@ -190,3 +190,28 @@ fn gc_delivery_cue(data: Slice[u8], at: u32) -> GcCue:
 	var pos=at+21
 	if key.has_source: pos+=8
 	return GcCue(key:, payload: GcSpan(first: pos+4, count: data.read_u32_le(pos)))
+
+// Only admitted rows may be projected. The host copies the two spans
+// and constructs its interface types without re-decoding the lists.
+record GcDeliveryRow:
+	tick: u64
+	kind: u64
+	present: u32
+	index: u32
+	generation: u32
+	n: u32
+	topic: u32
+	length: u32
+	payload: u32
+	end: u32
+
+@export_abi
+pub fn gc_delivery_row(data: Slice[u8], at: u32, cue: bool) -> GcDeliveryRow:
+	if cue:
+		let c=gc_delivery_cue(data:, at:)
+		let key=c.key
+		var present: u32=0
+		if key.has_source: present=1
+		return GcDeliveryRow(tick: key.tick.value, kind: key.kind, present:, index: key.source.index, generation: key.source.generation, n: key.n, topic: 0, length: 0, payload: c.payload.first, end: c.payload.first+c.payload.count)
+	let m=gc_delivery_message(data:, at:)
+	return GcDeliveryRow(tick: m.tick.value, kind: 0, present: 0, index: 0, generation: 0, n: 0, topic: m.topic.first, length: m.topic.count, payload: m.payload.first, end: m.payload.first+m.payload.count)
