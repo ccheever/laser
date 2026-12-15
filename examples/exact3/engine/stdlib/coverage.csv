@@ -1,0 +1,6 @@
+rust_path,rust_lines,status,k_paths,evidence,notes
+engine/stdlib/src/lib.rs,14,untouched,,,Interface specified
+engine/stdlib/src/number.rs,195,untouched,,,Interface specified
+engine/stdlib/src/tests.rs,155,untouched,,,Interface specified
+engine/stdlib/src/text.rs,71,untouched,,,Interface specified
+engine/stdlib/src/time.rs,139,untouched,,,Interface specified
