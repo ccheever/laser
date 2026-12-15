@@ -1,0 +1,12 @@
+    join()
+    ~~~~^^
+  File "$WEB/data/oracle/check.py", line 36, in join
+    src=assemble.stage(work,stage)
+  File "$WEB/data/oracle/assemble.py", line 13, in stage
+    spec.loader.exec_module(join)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "<frozen importlib._bootstrap_external>", line 759, in exec_module
+  File "<frozen importlib._bootstrap>", line 491, in _call_with_frames_removed
+  File "$WEB/oracle/join.py", line 10, in <module>
+    from owners import inputs, order as order_files, record_helpers
+ModuleNotFoundError: No module named 'owners'

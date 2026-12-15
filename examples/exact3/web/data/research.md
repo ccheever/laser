@@ -25,7 +25,10 @@ See baseline.json. Keep shipping Rust.
 The scratch join uses unchanged exact-plan types, reader, opcode layout,
 decoder and source classification. The view in oracle/adapter/rows.rs
 flattens immutable plan rows and active::resource_inputs spans. The lead join includes facts/baked_arms.lsrk for guard edits.
-The adapter still obtains Plan and list limits from Rust. K walks derives, slots and resource
+The second facts join includes plan.lsrk and list_maximum.lsrk. The
+adapter projects plan fields and maxima into the facts ABI. Mode 4
+selects the first bounded nested field and emits its diagnostic.
+Settlement, a complete Plan and answer transport remain in Rust. K walks derives, slots and resource
 inputs, distinguishing initializer dependencies from direct reads.
 It selects known resources, checks refreshes and writes, tracks the first
 failure row and remaps retained positions and bytecode reads. It builds
@@ -125,3 +128,13 @@ outputs remain in oracle/failures/retry and retry2. One retry erroneously
 placed a fixture label in the package argument. The corrected command
 appears in suite.py. The manifest and build script changes are confined
 to the scratch copy.
+
+The lead's revised join imports its owners helper. The first rebuild
+failed to locate that sibling. oracle/assemble.py now puts the lead
+oracle directory on the Python import path during assembly and restores
+the caller's path afterwards. The earlier suite continued with its
+already linked archive while the group reran the focused checks in an
+independent Cargo target. The dependency updates in contract/cli/bake
+cover scheduling and finite arguments. The Rust evaluator still owns
+session callbacks and answers. The active group does not yet expose
+the matching resource input spans.

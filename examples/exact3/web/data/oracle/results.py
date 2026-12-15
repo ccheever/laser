@@ -49,6 +49,15 @@ def collect(work):
     assert Path(work/'production/replay.lsrk').read_text().endswith(cases())
     audit(work,report)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
+    if os.environ.get('WEB_RECHECK_DIR'):
+        # A lead merge can land while the earlier archive is still linked
+        # into integration binaries. Keep both builds and their exact scopes.
+        prior=json.loads((work/'premerge-vectors.json').read_text())
+        report['earlier_integration']={'rung1':prior['rung1'],'suite':suite,
+            'boundary':'Baked guards from facts. List-limit diagnostics in Rust.'}
+        final=Path(os.environ['WEB_RECHECK_DIR'])
+        suite=report['rung3']=json.loads((final/'suite.json').read_text())
+        suite['boundary']='Baked guards and list-limit diagnostics from facts. Lane tests, library and dependent.'
     if not suite.get('complete'):
         report['failures'].append('Integrated suite incomplete or failing. See rung3.')
     if (work/'reference.json').exists():

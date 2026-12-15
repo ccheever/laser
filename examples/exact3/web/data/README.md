@@ -44,6 +44,7 @@ The following interfaces are in the joined production build.
   entry.lsrk walks bytecode and selects fixed entries. evaluate.lsrk
   builds the request, maintains the serialized-key cache and checks
   record orders. fold.lsrk maps retained indices and rewrites reads.
+  The facts join handles baked guard edits and list-limit diagnostics.
   The adapter still owns the plan view, selected name set, typed values,
   settlement calls and builder. The three entry operations consume
   different projections. They do not yet form a complete entry owner.
@@ -89,9 +90,9 @@ The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 390 lines.
+The Rust adapter fragments under oracle/adapter total 425 lines.
 The other Rust harness files total 204 lines. The wasm runner is 14
-lines. The 747 lines of Python stage inputs, install the adapter, construct
+lines. The 759 lines of Python stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 

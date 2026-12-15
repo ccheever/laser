@@ -26,7 +26,7 @@ differentials are recorded in evidence.json. The port is experimental.
 ## Blockers
 
 The application-data files still rely on Rust for settlement and
-PlanBuilder, a complete Plan and list limits from facts, value conformance,
+PlanBuilder, a settled Plan and cached facts, value conformance,
 and active, lowering, mutation and resource projections. The carrier
 needs an OXC parser and lexical semantics, import resolution and a local
 TypeScript build provider. Evaluator and checker work needs plan and

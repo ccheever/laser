@@ -1,0 +1,253 @@
+warning: unused import: `exact_plan::bytecode::instructions`
+ --> web/src/app_data.rs:6:5
+  |
+6 | use exact_plan::bytecode::instructions;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Opcode` and `Stdlib`
+ --> web/src/app_data_rust_plan.rs:6:40
+  |
+6 | use exact_plan::{builder::PlanBuilder, Opcode, Plan, Stdlib, TypeKind, TypesId, Value};
+  |                                        ^^^^^^        ^^^^^^
+
+warning: constant `MODULE_BYTES` is never used
+  --> web/src/app_data.rs:28:7
+   |
+28 | const MODULE_BYTES: u64 = 1024;
+   |       ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `answer` is never used
+ --> web/src/baked_arms.rs:9:4
+  |
+9 | fn answer(plan: &Plan, mut code: Code, selected: &[bool]) -> Option<bool> {
+  |    ^^^^^^
+
+warning: function `mark` is never used
+  --> web/src/baked_arms.rs:43:15
+   |
+43 | pub(crate) fn mark(b: &mut PlanBuilder, selected: &[bool]) -> Vec<(usize, Code)> {
+   |               ^^^^
+
+warning: `exact-static-web` (lib) generated 5 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+    Finished `test` profile [unoptimized] target(s) in 52.72s
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/49c492b402359925/out/browser_fixture-49c492b402359925)
+
+running 11 tests
+test counter_closure_ratchet ... FAILED
+test seeded_active_browser_steps ... FAILED
+test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
+test seeded_idle_client_does_not_block_server_shutdown ... FAILED
+test seeded_text_geometry ... FAILED
+
+failures:
+
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
+
+thread 'counter_closure_ratchet' (1986741) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_active_browser_steps stdout ----
+
+thread 'seeded_active_browser_steps' (1986754) panicked at web/tests/browser_fixture.rs:873:5:
+bun test v1.3.12 (700fc117)
+
+running 1 test
+test std_site ... FAILED
+
+failures:
+
+failures:
+    std_site
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 5.05s
+
+
+web/tests/browser.test.mjs:
+
+thread 'std_site' (1986781) panicked at web/tests/browser_fixture.rs:288:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+36 |   let timer,active=true;
+37 |   const reading=(async()=>{
+38 |     while(active){
+39 |       try{return (await Bun.file(file).text()).trim();}
+40 |       catch(error){if(error.code!=='ENOENT')throw error;}
+41 |       if(child.exitCode!==null)throw Error(`browser_fixture exited before readiness: ${child.exitCode}`);
+                                          ^
+error: browser_fixture exited before readiness: 101
+      at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:41:38)
+      at async fixtureAddress ($TMPDIR/linked/web/tests/browser.test.mjs:45:28)
+      at async <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:89:16)
+(fail) (unnamed) [5059.03ms]
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 101
+
+      at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [1.00ms]
+
+ 0 pass
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [5.16s]
+
+
+---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
+
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (1987527) panicked at web/tests/browser_fixture.rs:593:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_idle_client_does_not_block_server_shutdown stdout ----
+
+thread 'seeded_idle_client_does_not_block_server_shutdown' (1987633) panicked at web/tests/browser_fixture.rs:545:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_text_geometry stdout ----
+
+thread 'seeded_text_geometry' (1987654) panicked at web/tests/browser_fixture.rs:790:9:
+assertion `left == right` failed: bun test v1.3.12 (700fc117)
+
+web/tests/browser.test.mjs:
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling ring v0.17.14
+killed 1 dangling process
+(fail) (unnamed) [60015.34ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.13s]
+
+  left: false
+ right: true
+
+
+failures:
+    counter_closure_ratchet
+    seeded_active_browser_steps
+    seeded_client_hangup_keeps_the_next_request_alive
+    seeded_idle_client_does_not_block_server_shutdown
+    seeded_text_geometry
+
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 68.14s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
+     Running tests/caltrain-home.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/4cc029a16d8f2979/out/caltrain_home-4cc029a16d8f2979)
+
+running 52 tests
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... FAILED
+test drawing_regressions::drawing_route_keeps_plain_documents_byte_identical ...    Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpeMb2ok/drawing-route-app/drawer)
+    Finished `release` profile [optimized] target(s) in 2.97s
+ok
+test drawing_regressions::publication_refuses_a_stale_drawer_at_the_changed_field ...    Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpeWsWeq/stale-layout-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.31s
+   Compiling caltrain-map v0.0.0 ($TMPDIR/.tmpeWsWeq/stale-layout-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.17s
+ok
+test drawing_regressions::publication_requires_the_declared_fixed_memory ...    Compiling caltrain-map v0.0.0 ($TMPDIR/.tmprIVqvk/fixed-memory-app/drawer)
+    Finished `release` profile [optimized] target(s) in 4.02s
+ok
+
+failures:
+
+---- drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field stdout ----
+depth 3, development=false: 10.083409ms
+depth 3, development=true: 6.592561ms
+
+thread 'drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field' (1995911) panicked at web/tests/caltrain-home/drawing_regressions.rs:842:13:
+30: 1.864496357s
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field
+
+test result: FAILED. 34 passed; 1 failed; 17 ignored; 0 measured; 0 filtered out; finished in 175.74s
+
+error: test failed, to rerun pass `-p exact-static-web --test caltrain-home`
+     Running tests/clock.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2cbed8992f6d5f88/out/clock-2cbed8992f6d5f88)
+
+running 10 tests
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b6f62b5f7b9fdbe9/out/cold_entries-b6f62b5f7b9fdbe9)
+
+running 3 tests
+test cold_entries_match_full_publications_in_chromium ... 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 | 
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($TMPDIR/linked/web/tests/cold-entries/compare.mjs:82:22)
+      at $TMPDIR/linked/web/tests/cold-entries/compare.mjs:244:19
+
+Bun v1.3.12 (Linux x64)
+FAILED
+test cold_entry_browser_subset ... 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 | 
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($TMPDIR/linked/web/tests/cold-entries/compare.mjs:82:22)
+      at $TMPDIR/linked/web/tests/cold-entries/compare.mjs:244:19
+
+Bun v1.3.12 (Linux x64)
+FAILED
+
+failures:
+
+---- cold_entries_match_full_publications_in_chromium stdout ----
+
+thread 'cold_entries_match_full_publications_in_chromium' (2013114) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cold_entry_browser_subset stdout ----
+
+thread 'cold_entry_browser_subset' (2013142) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+
+
+failures:
+    cold_entries_match_full_publications_in_chromium
+    cold_entry_browser_subset
+
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
+error: 3 targets failed:
+    `-p exact-static-web --test browser_fixture`
+    `-p exact-static-web --test caltrain-home`
+    `-p exact-static-web --test cold-entries`
