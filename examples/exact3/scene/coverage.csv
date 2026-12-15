@@ -19,8 +19,8 @@ scene/src/lib.rs,164,src,untouched,0,,Rust catalogue inclusion and feature dispa
 scene/src/pixel_grid.rs,131,src,complete,2,pixel_grid.lsrk,Stable sparse keys and invalidation on a validated forest with caller loans
 scene/src/pixel_grid_tests.rs,112,test,replayed,2,pixel_grid.lsrk pixel_grid_tests.lsrk,All three Rust fixtures including private removals and chain updates
 scene/src/presented_stack.rs,133,src,complete,2,presented_stack.lsrk,Optional indexed and linear selection with counted work and duplicate visits
-scene/src/producer.rs,411,src,partial,2,producer.lsrk,Coalescing take acknowledgement and refusal on table identities. Rust retains table diff ownership walks and callbacks
-scene/src/read.rs,781,src,partial,2,read.lsrk tier.lsrk,Core resolve and inert ancestry. Rust owns traversal hit tests and platform behavior
+scene/src/producer.rs,411,src,partial,2,producer.lsrk,Offers and projected base loans on table identities. Rust retains table diff ownership walks and callbacks
+scene/src/read.rs,781,src,partial,2,read.lsrk tier.lsrk,Core and entry-aware resolve with inert ancestry. Rust owns traversal hit tests and platform behavior
 scene/src/record_layout.rs,18,src,complete,2,types.lsrk record_layout.lsrk,Checked record field and padding spans
 scene/src/reorder_payload.rs,192,src,complete,2,reorder_payload.lsrk,Staged UTF-8 tuple parser and inline test
 scene/src/revision.rs,187,src,partial,2,revision.lsrk,Mask key and order only. Rust retains table packing traits and presentation

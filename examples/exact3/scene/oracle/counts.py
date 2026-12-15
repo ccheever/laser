@@ -43,7 +43,8 @@ def counts(name,data):
         if name=="tabs":
             span()
             advance(4)
-            advance(word()*40+1)
+            advance(word()*40+4)
+            result["targets"]+=3
             continue
         if name=="positions":
             n=word()

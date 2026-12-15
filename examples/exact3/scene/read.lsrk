@@ -55,3 +55,21 @@ fn scene_inert(nodes: Slice[u32], entries: Slice[u64], effects: Slice[u32], id: 
 		at=scene_item(rows: nodes, id: nodes[at+3])
 		steps+=1
 	return 0
+
+// Entry-aware targets use the same published slots as scene_inert.
+// A stale revision or generation takes priority over navigation state.
+// Native chrome, effect and explicit Covered rows require the full reader.
+@export_abi
+fn scene_resolve_entries(rows: Slice[u32], entries: Slice[u64], effects: Slice[u32], revision: u64, node, generation: u32) -> u32:
+	facets no_gc, fuel
+	if rows.len<8 or rows[5]>(rows.len-8)/8: return 25
+	if revision>scene_held_version(rows): return 21
+	let slot=scene_item(rows:, id: node)
+	if slot==0: return 22
+	if rows[slot+1]!=generation: return 11
+	let blocked=scene_inert(nodes: rows, entries:, effects:, id: node)
+	if blocked==1: return 23
+	if blocked!=0: return blocked
+	let flags=rows[slot+2]
+	if (flags&3)==0 or (flags&16)!=0: return 24
+	return 0

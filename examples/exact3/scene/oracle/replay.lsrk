@@ -131,7 +131,7 @@ fn scene_replay_tabs(b: Slice[u8]) -> bool:
 	var nodes: FixedArray[u32, 24]=fixed_new()
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var i: u32=0
-	for t in 0..<2:
+	for t in 0..<4:
 		let size=b.read_u32_le(i)
 		let packet=b.tail(i+4)
 		if scene_apply_catalogue(b: packet.take(size), schema: 111, held: blank.as_slice(), old_text: b.take(0), edit rows: nodes.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
@@ -146,6 +146,14 @@ fn scene_replay_tabs(b: Slice[u8]) -> bool:
 		let value=scene_inert(nodes: nodes.as_slice(), entries: rows.as_slice(), effects: effects.as_slice(), id:)
 		if value!=as_u32(b[i]): return false
 		i+=1
+		for j in 0..<3:
+			var revision: u64=1
+			var generation: u32=1
+			if j==1: revision=2
+			if j==2: generation=2
+			let why=scene_resolve_entries(rows: nodes.as_slice(), entries: rows.as_slice(), effects: effects.as_slice(), revision:, node: id, generation:)
+			if why!=as_u32(b[i]): return false
+			i+=1
 	return i==b.len
 
 fn scene_replay_exgl(b: Slice[u8]) -> bool:
