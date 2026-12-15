@@ -972,3 +972,34 @@ pub fn test_ast_build_audit_129() -> bool:
 pub fn test_ast_build_audit_130() -> bool:
 	facets fuel
 	return ast_schema(s: b"{\"properties\":{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":{}}}",apple: false)==3
+
+@export_abi
+pub fn test_ast_plist_optional_values() -> bool:
+	facets fuel
+	var d: FixedArray[u8,1]=fixed_new()
+	var w=AstWriter(n: 0)
+	if not ast_put(edit w:,edit dst: d.as_mut_slice(),s: b"x"): return false
+	if ast_put(edit w:,edit dst: d.as_mut_slice(),s: b"y"): return false
+	if ast_part(s: b"++3",index: 0)!=0 or ast_part(s: b"+3",index: 0)!=3: return false
+	if ast_minimum(kind: 1,requested: b"1",has_floor: false,floor: b"2")!=1: return false
+	if ast_minimum(kind: 1,requested: b"1",has_floor: true,floor: b"2")!=6: return false
+	if ast_fonts(path: b"fonts/.hidden.otf",discovered: true): return false
+	return ast_fonts(path: b"fonts/.hidden.otf",discovered: false)
+
+@export_abi
+pub fn test_ast_lib_nested_fields() -> bool:
+	facets fuel
+	if ast_value_has(s: b"{\"sub\":{\"grants\":[\"clipboard.write\"]}}",manifest: true): return false
+	if ast_value_has(s: b"{\"grants\":[[\"clipboard.write\"]]}",manifest: true): return false
+	if ast_value_has(s: b"{\"grants\":[0],\"x\":[\"clipboard.write\"]}",manifest: true): return false
+	if ast_value_has(s: b"{\"grants\":{\"a\":\"clipboard.write\"}}",manifest: true): return false
+	if not ast_value_has(s: b"{\"gr\\u0061nts\" : [[],\"clipboard.write\"]}",manifest: true): return false
+	if ast_value_has(s: b"[\"unterminated",manifest: false): return false
+	if ast_value_has(s: b"]",manifest: false): return false
+	return not ast_value_has(s: b"[[\"sqlite\"],{\"x\":\"sqlite\"}]",manifest: false)
+
+@export_abi
+pub fn test_ast_classify_link_words() -> bool:
+	facets fuel
+	if ast_key(scope: 0,key: b"link",value: b"[[\"sqlite\"],{\"x\":\"sqlite\"}]",ibex: false,rust_off: false,deploy: false)!=7: return false
+	return ast_key(scope: 0,key: b"link",value: b"[\"\\\"[\",{},\"sqli\\u0074e\"]",ibex: false,rust_off: false,deploy: false)==6
