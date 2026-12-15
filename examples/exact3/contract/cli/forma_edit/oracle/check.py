@@ -33,14 +33,10 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
     return t
 from replay import lit, quotes
 def main():
-    snap=sorted(Path('../../../base/snapshot').iterdir())[-1]
-    for file in Path('vendor').glob('**/base/*.lsrk'):
-        assert file.read_bytes()==(snap/file.name).read_bytes()
-        print(file.name,snap.name)
-        if file.parent==Path("vendor/base"):shutil.copy(file,work)
     import vendor
+    ev['base']=vendor.verify_base()
+    for file in Path('vendor/base').glob('*.lsrk'):shutil.copy(file,work)
     vendor.stage_syntax(work)
-    ev['base']=snap.name
     original=(rust/'contract/cli/src/forma_contract.rs').read_text()
     body=original[original.index('pub(crate) fn string_literal'):].split('\n}')[0]+'\n}\n'
     inputs=original.split('for s in [')[1].split('] {')[0]
