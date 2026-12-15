@@ -357,8 +357,17 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
     swap("handlers",'format!("no HTTP executor configured for {url}")','handler_text(2,"",url)')
     swap("handlers",'("content-type".into(), "application/json".into())','(handler_text(4,"",""),handler_text(5,"",""))')
     section("handlers",'body: format!("{{','\n            }','body: handler_text(3,method,url).into_bytes(),')
-    swap("ibex","self.faults += 1;\n                    RuntimeFault","crate::k::term_ibex_finish(std::slice::from_mut(&mut self.faults),1,false).unwrap();\n                    RuntimeFault")
-    swap("ibex","self.faults += 1;\n                if self.engine.is_retired() {","if crate::k::term_ibex_finish(std::slice::from_mut(&mut self.faults),2,self.engine.is_retired()).unwrap()==2 {")
+    body("ibex","pub fn call(",Path("oracle/adapter/ibex.rs").read_text())
+    swap("ibex",'format!("init ibex3: {e}")','ibex_message(true,&e.to_string())')
+    with (src/"ibex.rs").open("a") as f:
+        f.write("""
+fn ibex_message(init:bool,error:&str)->String {
+    let mut buf=vec![0;error.len()+24];
+    let n=crate::k::term_ibex_message(init,error.as_bytes(),&mut buf).unwrap();
+    buf.truncate(n as usize);
+    String::from_utf8(buf).unwrap()
+}
+""")
     body("measure","pub(crate) fn rows(",r"""
     let mut ends=Vec::new();
     let mut widths=Vec::new();

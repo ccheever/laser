@@ -178,3 +178,16 @@ pub fn test_term_settle() -> bool:
 fn term_check_float(value: f32,bits: u32) -> bool:
 	if (bits&0x7fffffff)>0x7f800000: return (f32_to_bits(value)&0x7fffffff)>0x7f800000
 	return f32_to_bits(value)==bits
+
+pub fn test_term_ibex_retire() -> bool:
+	facets fuel
+	var f: FixedArray[u64,1]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 0,ok: true,retired: false)!=1: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 1,ok: false,retired: true)!=3: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 3,ok: false,retired: true)!=5: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 3,ok: true,retired: true)!=6: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 1,ok: true,retired: false)!=2: return false
+	if term_ibex_next(edit faults: f.as_mut_slice(),done: 2,ok: false,retired: false)!=5: return false
+	if term_ibex_message(init: false,error: b"bad",edit dst: buf.as_mut_slice())!=20: return false
+	return f[0]==2 and buf.as_slice().eq_at(0,b"malformed reply: bad")
