@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,806 production K lines respectively. All twenty
+and session, 1,650 and 1,809 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 49a000de2. The
 lead answered their notes without changing the shared layout. All
@@ -250,3 +250,13 @@ stages. During the next catalogue run I overlapped separate
 checks with two mutation workers and two Cargo jobs, exceeding
 the four-process allowance. I paused the mutation workers to
 restore the limit and separated those checks.
+
+The shared traversal arena matched 3,031 mounted operations, routes
+5/5, state 2/2, regions 34/34 and two focused original cases. Four
+cost phases passed and one was ignored. One row held 153,318 bytes
+and 10,000 held 81,681,964. The first test failed on stale site
+bits. A later mutation survived on stale peek bits. Clearing those
+words isolated the boundary and all twelve mutations were caught.
+During the concurrent checks a scheduler resumed catalogue before
+the separate canvas build had completely ended. I serialized
+subsequent transitions between these checks.

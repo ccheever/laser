@@ -1083,3 +1083,11 @@ The paired package test outcomes and allocation counts above are
 from this stage. The command returned 1 for the two census failures.
 The retained index evidence now records this pass through the
 workload. It does not include subsequent session features or lists.
+
+## Sharing traversal storage
+
+An attachment prefix in CpSession's traversal arena removed one
+arena per owner. The one-row measurement dropped by 1,618 bytes.
+The mounted replay matched 3,031 operations. See session/research.md
+for the interleaving test and a mutation that required resetting a
+word before reusing the message buffer.

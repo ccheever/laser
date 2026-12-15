@@ -776,3 +776,23 @@ The mounted suites passed routes 5/5, state 2/2 and regions 34/34.
 The original page failure and display design tests passed one each.
 The cost phases passed four and ignored one, holding 154,936 bytes
 for one row and 81,683,020 bytes for 10,000 rows.
+
+## Sharing traversal storage
+
+The original 154,936 byte result left 64 bytes under the one-row
+limit. I replaced the dedicated attachment arena with an even prefix
+of the walk arena. Insertion reserves both words before moving a
+suspended stack. Removal fills from the last pair and then slides the
+stack down. A targeted test edits two generations of one slot in
+the middle of a walk and tries to pop again at the boundary.
+
+The first test used stale site bits and passed 208/209. Clearing
+the site fixed the original check. One of twelve mutations still
+survived because the prior scene output left a nonzero peek word.
+Resetting that word before the final scene request caught the
+remaining mutation at 208/209. The original source passed 209/209
+before that last test correction. The mounted adapter reproduced
+all 3,031 operations and passed routes 5/5, state 2/2, regions
+34/34, the page test and the design test. Four cost phases passed
+and one was ignored. At one row the reading fell to 153,318 bytes
+and at 10,000 rows to 81,681,964 bytes.

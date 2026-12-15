@@ -5,9 +5,9 @@ EDITS = {
     "launch": ("now>=0.0 and now<=", "now>0.0 and now<="),
     "column": ("if not column: return 2", "if not column: return 1"),
     "mount": ("(selection&4)!=0 and needs", "(selection&4)!=0 or needs"),
-    "generation": ("if pair.parent==parent:", "if as_u32(pair.parent)==as_u32(parent):"),
-    "detach": ("anchors[i]=last", "anchors[i]=pair"),
-    "replace": ("if i<n: anchors[i]=updated", "if i<n: anchors[i]=anchors.at(i)"),
+    "generation": ("if walk.at(i)==parent:", "if as_u32(walk.at(i))==as_u32(parent):"),
+    "detach": ("walk[i]=last", "walk[i]=parent"),
+    "replace": ("walk[i+1]=child", "if i==n: walk[i+1]=child"),
 }
 
 EDITS.update({
@@ -383,6 +383,15 @@ EDITS.update({
     "order_new_slot": ("walk.at(size-1)!=msg[0]", "as_u32(walk.at(size-1))!=as_u32(msg[0])"),
     "order_new_depth": ("depth: level+1, children:", "depth: level, children:"),
     "order_new_read": ("msg[2]=level", "msg[2]=level+1"),
-    "order_new_last": ("if size<2 or walk.at(size-1)", "if size<=2 or walk.at(size-1)"),
+    "order_new_last": ("if size-bottom<2 or walk.at(size-1)", "if size-bottom<=2 or walk.at(size-1)"),
     "order_new_finish": ("msg[0]=0\n\t\tmsg[2]=level", "msg[0]=1\n\t\tmsg[2]=level"),
+})
+
+EDITS.update({
+    "compact_slide": ("walk[j-2]=saved", "walk[j-2]=0"),
+    "compact_attach": ("s.anchor_end=n+2", "s.anchor_end=n"),
+    "compact_start": ("base: bottom, depth: 0", "base: 0, depth: 0"),
+    "compact_limit": ("if walk.len!=bottom:", "if walk.len!=0:"),
+    "compact_guard": ("if n-bottom<2", "if n<2"),
+    "compact_order": ("if size-bottom<2", "if size<2"),
 })

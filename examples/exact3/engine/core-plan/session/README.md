@@ -98,7 +98,10 @@ CpSessionMeta. Insertion reserves all words before moving a suffix.
 Only inserts before a later partition move that partition. A modal
 close changes only the third boundary. Drain compacts the command
 suffix and the caller can still read the previous result on refusal.
-The result arena, attachments and root slot arena are independent.
+The result and root slot arenas are independent. The document walk
+arena stores parent and child pairs below the stack. Attachment edits
+move any suspended walk with the end of that prefix. Restarting a walk
+preserves the prefix. The parent comparison includes the generation.
 
 ## A numeric derive in the same turn
 
