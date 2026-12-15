@@ -58,7 +58,7 @@ def main():
     subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
     body=program(subject)
     by_file={'subscriptions':P('oracle/sample_tests.lsrk').read_text()+'\n'+samples(),'ibex_carrier':traces.carrier(report)}
-    for f in ('facts','kept','clock','replies','delivery'):
+    for f in ('facts','kept','clock','replies','delivery','authority'):
         path=P('oracle/'+f+'_tests.lsrk')
         if path.exists(): by_file[f]=path.read_text()
     if subject:

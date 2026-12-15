@@ -66,12 +66,7 @@ def install(package):
         j=code.index(b,i)
         code=code[:i]+new+code[j:]
     splice('    fn check_reply_admitted_data(', '    pub(super) fn deliver_reply(', (here/'admission.rs').read_text())
-    splice('k.eq_ignore_ascii_case("if-none-match")','\n                            });','ce_bindings::ce_data_conditional(k.as_bytes()).unwrap()')
-    splice('                                            let mut attached = false;', '                                                store\n', '''                                            let mask=ce_bindings::ce_released_http(issued.work.forced,session.is_resource_current(res_idx),true,has_cond,entry.etag.is_some(),entry.last_modified.is_some()).unwrap();
-                                            if mask&1!=0 {issued.work.request.headers.push(("If-None-Match".into(),entry.etag.clone().unwrap()));}
-                                            if mask&2!=0 {issued.work.request.headers.push(("If-Modified-Since".into(),entry.last_modified.clone().unwrap()));}
-                                            if mask!=0 {
-''')
+    splice('    pub(super) fn released_http(', '    fn land_reply(', (here/'http.rs').read_text())
     code=code.replace('if current_key != expected_key {','if !ce_bindings::ce_data_revalidate(resource? as u64,cond_res as u64,&current_key,&expected_key).unwrap() {')
     code=code.replace('if forbids_keep {','''let policy=ce_bindings::ce_data_keep_commit(http,value.is_some(),receipt.answer_committed,true,forbids_keep,resolved_from_304.is_some(),resolved_from_304.is_some_and(|(i,_)|i==res_idx)).unwrap();
                 if policy==1 {''').replace('if cond_res == res_idx {','if policy==2 {')
@@ -162,6 +157,19 @@ fn ce_due_tag(d:exact_core_plan::Due)->u32{
     splice('    pub(super) fn deliver_reply(', '    pub(super) fn released_http(',delivery)
     splice('    fn land_reply(', '    fn land_reply_mode(', '')
     data.write_text(code.replace('Some((cond_res, expected_key)) = resolved_from_304','Some((_cond_res, expected_key)) = resolved_from_304'))
+
+    code=data.read_text()
+    splice('#[derive(Clone, Debug)]\npub struct Capability', '/// What a delivery', (here/'capability.rs').read_text())
+    splice('        Capability {\n            record,','\n    }', """        let mut words=[0;4];
+        assert_eq!(ce_bindings::ce_capability_info(record.ticket(),info.session,info.generation,&mut words).unwrap(),0);
+        Capability{record,words,stamp}""")
+    splice('        Err(if cap.info.session', '\n    }', """        let v=ce_bindings::ce_data_path_check_reply_admitted(false,self.view.scene.session(),cap.info().session,false,false,false,0).unwrap();
+        Err(Verdict::ALL[v as usize])""")
+    splice('        let cancelled = self', '        if let Some(store)', """        if !ce_bindings::ce_data_path_cancelled_work(true,self.session.is_some()).unwrap(){return Vec::new()}
+        let cancelled=self.session.as_mut().unwrap().take_cancelled();
+""")
+    code=code.replace('cap.info.session','cap.info().session').replace('cap.info.ticket','cap.ticket()')
+    data.write_text(code)
 
 def witness(package):
     # ABI output stays byte-for-byte unchanged in a separate module.

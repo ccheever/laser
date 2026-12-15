@@ -5,6 +5,7 @@ from pathlib import Path
 def check(report,program,by_file,probe):
     records={}
     cases={
+        'authority':('words[3]=ticket','words[3]=generation'),
         'subscriptions':('previous+1','previous+2'),
         'ibex_carrier':('d[2]==64','d[2]==63'),
         'facts':('bytes>16777216','bytes>=16777216'),
