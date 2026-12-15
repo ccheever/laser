@@ -41,6 +41,19 @@ The bridge reuses the public Rust type declarations. The command
 returns failure on the pinned hidden fixture. The original pixel
 assertion and ignored browser test are preserved.
 
+Paint order uses one K-owned Arena[u32] for a full projection. A stable
+bottom-up merge orders row indices by parent and signed rank. Root and
+tie order are structural. First-child and sibling links turn this result
+into one iterative preorder, reused by the three output passes. The
+scratch requirement is 3n + 1 words for n rows. An allocation failure
+returns -2. Ancestor queries still depend on tree depth. NaN clip operands
+follow Rust min and max. A present font size with all bits set is carried
+as a quiet NaN because the transport reserves all ones for absence.
+
+The K interface uses u32 lengths for each loan. The bridge checks
+conversions and can panic on a larger input or output. The comparison
+does not establish parity beyond that limit.
+
 ## Independent audit
 
 Use the pinned compiler and Lean checker from LASER and LASER_LEAN_CHECK.
@@ -51,7 +64,7 @@ Set K_PIN to the compiler revision and EXACT3_PIN to the Rust workspace revision
 Run ./check.sh k-only to build and verify K without the reference.
 Run ./check.sh for the full audit and ./check.sh bench for the baseline.
 The scratch copy is recreated for each Rust run. The Wasm test stack
-is explicitly set to 1 MiB. Snapshot 006 supplies the unchanged base files.
+is explicitly set to 1 MiB. Snapshot 007 supplies the vendored base files.
 
 Each check runs refresh.py against the checkout's shared base directory.
 For a standalone copy, set EXACT3_BASE_K to that directory. Each check

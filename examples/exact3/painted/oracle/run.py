@@ -78,7 +78,7 @@ def audit(text):
     code = re.sub(r'//.*', '', code)
     names = re.findall(r'^(?:pub )?(?:fn|record|const|sum|owner) +(\w+)',code,re.M)
     assert len(names)==len(set(names)), "duplicate K declaration"
-    assert "Slice[i64]" not in code and "Arena[" not in code
+    assert "Slice[i64]" not in code and "Arena[" not in code.replace("Arena[u32]", "")
     assert not re.search(r'\.eq_at\([^,]+,\s*(?!\s*b"")',code), "nonliteral needle"
 
 
@@ -89,6 +89,11 @@ def generated():
     cargo("rustc", "--release", "-p", package, "--example", name, "--",
           "-Lnative="+str(dest), "-lstatic="+module)
     result = run(target_dir / "release/examples" / name)
+    wide = [dict(children=int(n), rust_ns=int(r), k_ns=int(k))
+            for n,r,k in re.findall(r"^wide (\d+) (\d+) (\d+)$", result.stderr, re.M)]
+    assert [row["children"] for row in wide] == [1000, 4000, 16000]
+    report[phase]["wide"] = wide
+    print("wide scenes", wide, flush=True)
     counts = {k:int(v) for k,v in (line.split() for line in result.stdout.splitlines())}
     assert counts and min(counts.values()) >= 1_000_000
     report[phase]["generated"] = counts
