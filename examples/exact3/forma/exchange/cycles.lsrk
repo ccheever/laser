@@ -89,7 +89,10 @@ fn forma_xspread(s: Slice[u8],tab,order,links: Slice[u32],edit g: Slice[u32],bas
 	facets no_gc, fuel
 	var start: u32=0
 	var end=n
-	while start<end:
+	// A nonempty wave consumes at least one winner. Each variable
+	// enters the queue once, regardless of the number of sides.
+	for wave in 0..<order.len:
+		if start==end: break
 		var size=end
 		for j in start..<end:
 			let id=g[base+j]

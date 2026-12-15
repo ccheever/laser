@@ -77,3 +77,21 @@ against the original readers. The audit command is
 `./exchange/check.sh audit`. Named module arguments run individual
 samples. The collect mode validates each recorded line against the
 current implementation before publishing the combined table.
+
+The import_kinds comparison wraps each importer in a copy of the test
+suite to record its arguments, vocabulary and full return value. The
+unmodified test suite also runs independently. The skipped-binding
+example has its own copy of the public and private modules. Its output
+has to agree with stock before skipping any binding, then a default
+answer from each exchange export in isolation has to change the
+output or trigger an assertion. The example restores the bindings
+before leaving the integrated workspace.
+
+For the audit, probe-source constructs the same release program used
+by mutate. If a module occurs verbatim once in the program, the audit
+stores the source before and after it in the temporary directory.
+Each kmutate copy inserts its local module between those two pieces.
+This avoids copying unrelated crate fixtures on every invocation.
+The full set of test calls runs on the control and each change up to
+the first disagreement. A module transformed during assembly uses
+the original join on each copy.
