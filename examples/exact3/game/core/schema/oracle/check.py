@@ -27,6 +27,9 @@ def pin(name, default):
     return f.read_text().strip() if f.exists() else env.get(name.replace('-','_').upper(), default)
 
 base = sources(root.parent,'base/join')
+if 'record GDReader:' not in base:
+    delivery = root.parent/'delivery'
+    base += ''.join((delivery/p).read_text()+'\n' for p in (delivery/'join').read_text().splitlines() if p in ('reader.lsrk','vendor/game/data/codec.lsrk','vendor/game/data/shape.lsrk'))
 lib = sources(root,'join')
 Path('schema.lsrk').write_text(base+lib)
 evidence = dict(host=platform.platform(), compiler=pin('compiler-pin','dc92ac9bdf9c69cb80b57c2959c232341494323a'),
@@ -72,7 +75,10 @@ Path('vectors.txt').write_text(vectors)
 assert vectors == (here/'vectors.txt').read_text(), 'Rust answers changed'
 from replay import generate
 tests = generate(vectors)
-private = (here/'private.lsrk').read_text()
+vendor=root/'vendor/game/data'
+private = 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
+private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','view'])
+private += (here/'private.lsrk').read_text()
 total = len(tests)+private.count('pub fn test_gc_')
 test = private+'\n'.join(tests)
 Path('replay.lsrk').write_text(base+lib+test)

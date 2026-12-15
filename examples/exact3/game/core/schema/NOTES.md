@@ -5,10 +5,5 @@ The schema freezes a first tracked list, ordered saved, resource, content
 and capability slots, list bases and list owners. Descriptor storage
 and workspace must remain separate until publication.
 
-## For the lead
-
-The base join already contains GDSip. If another group needs game/data
-codec or shape, put the GDReader declaration from schema/reader.lsrk
-and the unchanged schema/vendor/game/data/{codec,shape}.lsrk after
-vendor/game/data/digest.lsrk in base/join and remove the three paths
-from schema/join together. No frozen Gc type change is needed.
+The production join consumes GDReader, gd_shape_decode and codec operations
+from delivery, which precedes schema. Do not add a second copy.

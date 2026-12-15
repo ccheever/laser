@@ -1,7 +1,5 @@
 registry.lsrk
 layouts.lsrk
 engine.lsrk
-reader.lsrk
-vendor/game/data/codec.lsrk
-vendor/game/data/shape.lsrk
 rows.lsrk
+builder.lsrk

@@ -67,3 +67,20 @@ lookup heap allocations by construction. K borrows 960 bytes of descriptor
 words retained outside the measurement. The timing excludes schema
 construction and the Rust metadata behind both paths. K lost all nine
 pairs on this shared host. No performance parity claim.
+
+## Delivery integration and tool fixtures
+
+After merging a4758abd, delivery supplies the same GDReader, codec and
+shape implementations. Removed this group's copies. The native import
+trial cannot replace this join because the group passes records and
+uses nested GcDescription on both targets. The replay alone joins
+game/data wire, slots, fixed and view plus the matching GDSeq projection.
+It compares the three Gauge evolutions, first-difference names and
+values, and metadata for both resource sizes in all three modes with
+and without field notes. The authoring digest itself still runs in Rust.
+
+Transport reservation fixed the 128-allocation failure. The following
+run passed all 21 content tests. The suite reported 558 passed, one
+failed and 17 ignored because “Bun 1.3.14 is older than the pinned Bun
+1.4.5”. The already installed pinned Bun passed every_test_file_is_registered
+in isolation. The runner now selects it from the workspace packageManager.

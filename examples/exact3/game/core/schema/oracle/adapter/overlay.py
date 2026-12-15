@@ -26,6 +26,8 @@ def replace(text, signature, body, indent=4):
 
 path = src/'registry.rs'
 r = path.read_text().replace('pub(crate) struct Schema {','pub(crate) struct Schema {\n    wire: WireLists,')
+r = r.replace("hz: 60,", "hz: defaults.hz,").replace("page_rows: 512,", "page_rows: defaults.rows as usize,")
+r = r.replace("pub fn new() -> Self {", "pub fn new() -> Self {\n        let defaults=crate::gc::gc_registration_new().unwrap();")
 r = replace(r,'pub fn new(registration:', '        resolve(registration)')
 r = replace(r,'pub fn owner(','''        let owners: Vec<_> = self.owners.iter().map(|x| x.0.0).collect();
         match crate::gc::gc_schema_owner(self.registration.lists[0].id.0, &owners, list.0).unwrap() {

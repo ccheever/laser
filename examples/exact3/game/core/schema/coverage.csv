@@ -2,6 +2,6 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/core/src/engine.rs,381,src,partial,0,engine.lsrk,Key admission and mark filtering and derived effects. Pending full receipt.
 game/core/src/registry.rs,1048,src,partial,2,registry.lsrk layouts.lsrk rows.lsrk,Policy and list resolution and ordered slots. Integration pending after hook mismatch.
 game/core/tests/data.rs,327,test,partial,0,oracle/replay.py rows.lsrk,Value and row vectors. Pending full receipt.
-game/core/tests/declarations.rs,352,test,untouched,0,,schema
+game/core/tests/declarations.rs,352,test,partial,0,oracle/replay.py registry.lsrk,Metadata and nested difference vectors pending receipt.
 game/core/tests/derive_names.rs,41,test,partial,0,oracle/replay.py rows.lsrk,Plant and both Gesture tags. Pending full receipt.
 game/core/tests/description.rs,26,test,partial,1,registry.lsrk oracle/replay.py,Drift description metadata and ordered ids. Layout checking pending.

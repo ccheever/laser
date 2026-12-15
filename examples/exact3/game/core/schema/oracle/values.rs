@@ -78,3 +78,5 @@ fn more_values() {
 mod values;
 mod derive_names;
 mod declarations;
+
+include!(concat!(env!("SCHEMA_DIR"), "/oracle/paths.rs"));

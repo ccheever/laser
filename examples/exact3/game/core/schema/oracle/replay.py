@@ -7,6 +7,9 @@ def array(name, values, kind='u64'):
         f'{name}[{i}]={v}' for i,v in enumerate(values) if int(v)]
 
 def fixture(op,v):
+    if op=='metadata': return metadata_test(v)
+    if op=='path': return path_test(v)
+    if op=='evolve': return evolve_test(v)
     if op=='rows': return row_test(v)
     if op=='policy':
         return [f'return gc_schema_policy(hz: {v[0]}, rows: {v[1]})=={v[2]}']
@@ -90,3 +93,45 @@ def engine_test(op,v):
                 result.append(f'if not gc_schema_expect_name(rows: rows.as_slice(), text:, row: at{i}, expected: {literal(name)}): return false')
         return result+['return true']
     raise ValueError(op)
+
+def metadata_test(v):
+    mode,name,short,declared,unit,value,n,m,content,x,y,z,w,flag,outer,inner=v
+    expected=[s.replace('-','') for s in [x,y,z,w]]
+    lengths=[len(''.join(expected[:i]))//2 for i in [1,2,3]]
+    return ['var page: FixedArray[u8, 128]=fixed_new()',
+        f'let r=gc_resource_entry_of(mode: {mode}, name: {literal(name)}, short_name: {literal(short)}, declared: {literal(declared)}, units: {literal(unit)}, value: {literal(value)}, has_default: {str(value!="-").lower()}, outer: {n}, inner: {m}, edit page: page.as_mut_slice())',
+        f'if r.content!={content} or r.defaulted!={flag} or r.outer!={outer} or r.inner!={inner}: return false',
+        f'if r.short_end!={lengths[0]} or r.name_end!={lengths[1]} or r.unit_end!={lengths[2]}: return false',
+        f'return gc_schema_bytes(got: page.as_slice(), expected: {literal("".join(expected))}, count: r.end)']
+
+def path_test(v):
+    header,names,a,b,left,right,path,depth=v
+    return ['var nodes: FixedArray[u64, 256]=fixed_new()',
+        f'let s=gd_shape_decode(src: {literal(header)}, edit nodes: nodes.as_mut_slice())',
+        'if s.code!=0: return false',
+        'var x=gd_reader()','var y=gd_reader()',
+        'var l: FixedArray[u8, 64]=fixed_new()','var r: FixedArray[u8, 64]=fixed_new()',
+        'var keys: FixedArray[u32, 16]=fixed_new()','var text: FixedArray[u8, 64]=fixed_new()',
+        f'let names={literal(names)}',
+        f'let depth=gd_view(nodes: nodes.as_slice(), names:, x: {literal(a)}, y: {literal(b)}, edit a: x, edit b: y, edit left: l.as_mut_slice(), edit right: r.as_mut_slice(), edit path: keys.as_mut_slice(), diff: true)',
+        f'if x.code!=0 or y.code!=0 or depth!={depth}: return false',
+        f'if not gc_schema_bytes(got: l.as_slice(), expected: {literal(left)}, count: x.written): return false',
+        f'if not gc_schema_bytes(got: r.as_slice(), expected: {literal(right)}, count: y.written): return false',
+        'let all=keys.as_slice()',
+        'let n=gd_path_names(nodes: nodes.as_slice(), names:, path: all.take(depth), edit dst: text.as_mut_slice())',
+        f'return gc_schema_bytes(got: text.as_slice(), expected: {literal(path)}, count: n)']
+
+def evolve_test(v):
+    old,new,src,defaults,code,ty,tag,answer=v
+    body=['var a: FixedArray[u64, 64]=fixed_new()','var b: FixedArray[u64, 64]=fixed_new()',
+        'var empty: FixedArray[u64, 1]=fixed_new()','let none=empty.as_slice()',
+        f'let x=gd_shape_decode(src: {literal(old)}, edit nodes: a.as_mut_slice())',
+        f'let y=gd_shape_decode(src: {literal(new)}, edit nodes: b.as_mut_slice())',
+        'if x.code!=0 or y.code!=0: return false',
+        'var offsets: FixedArray[u32, 8]=fixed_new()',
+        'let e=gd_evolved(old: a.as_slice(), now: b.as_slice(), retired: none.take(0), edit mapping: offsets.as_mut_slice(), ty: 0)',
+        f'if e.code!={code} or e.ty!={ty} or e.tag!={tag}: return false']
+    if code!='0': return body+['return true']
+    return body+['var output: FixedArray[u8, 32]=fixed_new()',
+        f'let d=gd_decode(old: a.as_slice(), now: b.as_slice(), src: {literal(src)}, defaults: {literal(defaults)}, edit dst: output.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: 99)',
+        f'return d.code==0 and gc_schema_bytes(got: output.as_slice(), expected: {literal(answer)}, count: d.written)']
