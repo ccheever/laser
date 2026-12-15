@@ -89,3 +89,19 @@ The draft comparison takes linear time across both maps.
 Lean rejected the initial insertion loop with speculative shifts. A
 two-function reproducer is in the lane blockers. A search followed by
 a separate shift passed the joined native and Wasm Lean builds.
+
+## Lease listing
+
+main.rs delegates to exact-apple-tool. Its simulator::leases and
+leases_command are missing from the local K port. main.lsrk supplies
+both, using base 006 for JSON and pull diagnostics and the session host
+writer for decimal output. K requests directory traversal, checks the
+argument count and verb, skips missing files, stages the JSON array and
+decides when to publish or refuse. The adapter provides OS paths, raw
+buffers and stdout/stderr. File order follows read_dir. The JSON error
+position counts bytes after the last newline.
+
+The native stress run matched serde_json on one million seeded inputs
+(413224 invalid), and the original private Pool::container on one million
+paths. The generator exercises a bounded grammar. It cannot establish
+parity for every JSON number or arbitrarily large files.

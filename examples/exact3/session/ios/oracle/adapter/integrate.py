@@ -53,9 +53,11 @@ def install(tree,crate):
         if file=="carrier": s=carrier(s)
         if file=="replay": s=replay(s)
         if file=="edit": s=edit(s)
+        if file=="main":
+            s=patch(s,"main(", '    match exact_session_ios::leases_main(){Ok(text)=>println!("{text}"),Err(e)=>{eprintln!("{e}");std::process::exit(1)}}')
         if file=="design": s=design(s)
         if file=="lib":
-            s=library(s)
+            s=library(s)+(here/"command.rs").read_text()
             s=once(s,'#![forbid(unsafe_code)]','''#![deny(unsafe_code)]
 #[allow(unsafe_code,dead_code)]
 mod k { include!(env!("IOS_ABI")); }''')

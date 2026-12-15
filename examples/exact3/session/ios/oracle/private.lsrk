@@ -412,3 +412,40 @@ pub fn test_ios_design_ends() -> bool:
 	entries[1]=0
 	entries[2]=1
 	return ios_values(store: b"x", entries: entries.as_slice(), edit order: order.as_mut_slice())==1
+
+pub fn test_ios_ticket_end() -> bool:
+	facets fuel
+	var keys: FixedArray[u64,1]=fixed_new()
+	if ios_ticket(edit keys: keys.as_mut_slice(), count: 0, ticket: 0, action: 1)!=0: return false
+	return ios_ticket(edit keys: keys.as_mut_slice(), count: 1, ticket: 1, action: 1)==-1
+
+pub fn test_ios_reply_mismatch() -> bool:
+	if ios_outcome(tag: 12, kind: 1, verdict: 0, opened: false)!=0: return false
+	return ios_outcome(tag: 13, kind: 7, verdict: 0, opened: false)==0
+
+pub fn test_ios_lease_scanner() -> bool:
+	facets fuel
+	if ios_main(prev: 0, verb: b"lease", argc: 2, ok: true, present: false)!=7: return false
+	if ios_main(prev: 0, verb: b"leases", argc: 3, ok: true, present: false)!=7: return false
+	if ios_main(prev: 0, verb: b"leases", argc: 2, ok: true, present: false)!=1: return false
+	if ios_main(prev: 1, verb: b"", argc: 0, ok: false, present: false)!=8: return false
+	if ios_main(prev: 1, verb: b"", argc: 0, ok: true, present: false)!=2: return false
+	if ios_main(prev: 2, verb: b"", argc: 0, ok: true, present: true)!=3: return false
+	if ios_main(prev: 3, verb: b"", argc: 0, ok: true, present: false)!=2: return false
+	if ios_main(prev: 3, verb: b"", argc: 0, ok: true, present: true)!=4: return false
+	if ios_main(prev: 4, verb: b"", argc: 0, ok: true, present: true)!=5: return false
+	if ios_main(prev: 5, verb: b"", argc: 0, ok: true, present: true)!=2: return false
+	if ios_main(prev: 2, verb: b"", argc: 0, ok: true, present: false)!=6: return false
+	return ios_main(prev: 6, verb: b"", argc: 0, ok: true, present: false)==0
+
+pub fn test_ios_lease_space() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	var tape: FixedArray[u32,8]=fixed_new()
+	var err: FixedArray[u8,8]=fixed_new()
+	if ios_lease_json(s: b"", at: 0, finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1), edit diagnostic: err.as_mut_slice())!=-1: return false
+	if ios_lease_json(s: b"null", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4), edit diagnostic: err.as_mut_slice())!=-1: return false
+	if ios_lease_json(s: b"null", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=5: return false
+	if ios_lease_json(s: b"0", at: 5, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=7: return false
+	if ios_lease_json(s: b"", at: 7, finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: err.as_mut_slice())!=8: return false
+	return dst.as_slice().eq_at(0,b"[null,0]")
