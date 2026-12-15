@@ -209,3 +209,236 @@ fn high_initial_steps() {
         assert_eq!(blob[42], index);
     }
 }
+
+// Reconstruct the input families described in the round-two audit. The
+// reference and the integrated binary emit one comparable record per call.
+// Include panic payloads, partial writes, and the queue after a refusal.
+#[test]
+fn edge_transcript() {
+    use std::fmt::Write;
+    let mut records = String::new();
+    let blob = constant(1, 1025);
+    let h = parse_exm1_header(&blob).unwrap();
+    fn outcome<T: std::fmt::Debug>(call: impl FnOnce() -> T) -> String {
+        match catch_unwind(AssertUnwindSafe(call)) {
+            Ok(v) => format!("{v:?}"),
+            Err(p) => format!(
+                "panic {:?}",
+                p.downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| p.downcast_ref::<&str>().copied())
+                    .unwrap()
+            ),
+        }
+    }
+    fn sample(x: f32) -> u32 {
+        if x.is_nan() {
+            f32::NAN.to_bits()
+        } else {
+            x.to_bits()
+        }
+    }
+    macro_rules! emit {
+        ($name:expr, $v:expr) => {
+            writeln!(records, "{} {}", $name, outcome(|| $v)).unwrap()
+        };
+    }
+    for n in [0, 39, 40, 41, blob.len()] {
+        emit!("prefix", parse_exm1_header(&blob[..n]));
+    }
+    for (pos, bytes) in [
+        (0, vec![0]),
+        (4, vec![0, 0]),
+        (4, vec![3, 0]),
+        (4, vec![255, 255]),
+        (8, vec![0; 4]),
+        (36, vec![0; 4]),
+        (20, 1025u64.to_le_bytes().to_vec()),
+        (28, 1026u64.to_le_bytes().to_vec()),
+        (4, vec![0; 36]),
+    ] {
+        let mut src = blob.clone();
+        src[pos..pos + bytes.len()].copy_from_slice(&bytes);
+        emit!("field", parse_exm1_header(&src));
+    }
+    for total in [
+        0,
+        1,
+        1024,
+        1025,
+        (u32::MAX as u64) * 1024,
+        (u32::MAX as u64) * 1024 + 1,
+        1u64 << 42,
+        (1u64 << 42) + 1,
+        u64::MAX,
+    ] {
+        let mut src = blob.clone();
+        src[12..20].copy_from_slice(&total.to_le_bytes());
+        src[28..36].copy_from_slice(&total.to_le_bytes());
+        emit!("total", parse_exm1_header(&src));
+    }
+    for ch in [0, 1, 2, 3, u16::MAX] {
+        for src in [
+            &[][..],
+            &[0.5][..],
+            &[f32::NAN, f32::INFINITY, f32::NEG_INFINITY, -0.0][..],
+        ] {
+            emit!(
+                "encode",
+                encode_exm1(
+                    src,
+                    TrackMeta {
+                        channels: ch,
+                        sample_rate: 1,
+                        frames_per_bar: 1,
+                        loop_start_frame: 0,
+                        loop_end_frame: 1
+                    }
+                )
+            );
+        }
+    }
+    let stereo = header();
+    for i in [0, 1, u32::MAX] {
+        for v in [
+            h,
+            stereo,
+            Exm1Header {
+                block_count: 0,
+                channels: 3,
+                ..h
+            },
+        ] {
+            emit!(
+                "slice",
+                (v.block_bytes(), v.valid_frames(i), v.block_slice(&blob, i))
+            );
+        }
+    }
+    for (a, b) in [(0, 0), (88, 88), (89, 255), (0, 89)] {
+        let mut block = [0; 1031];
+        block[2] = a;
+        block[6] = b;
+        for (n, m) in [(1030, 2), (1031, 1), (1031, 2)] {
+            let mut dst = [-0.; 2];
+            emit!(
+                "decode",
+                (
+                    decode_exm1_block(&stereo, 0, &block[..n], &mut dst[..m]),
+                    dst.map(sample)
+                )
+            );
+        }
+    }
+    for cap in [0, 1, 2, 94, 95, usize::MAX] {
+        let mut q = StreamQueue::new(h, cap);
+        q.seek(u64::MAX);
+        emit!(
+            "capacity",
+            (
+                q.capacity_blocks(),
+                q.credits_available(),
+                q.cursor_frame(),
+                q.next_block_to_fetch()
+            )
+        );
+    }
+    for fault in [false, true] {
+        let mut q = StreamQueue::new(h, 1);
+        if fault {
+            q = q.with_stale_generation_fault();
+        }
+        let g = q.generation();
+        q.seek(0);
+        emit!(
+            "stale",
+            q.push_block(g, 0, h.block_slice(&blob, 0).unwrap())
+        );
+        emit!("feed", q.feed_from_blob(&blob[..40]));
+    }
+    for length in [0, 1, 2, 3, 4] {
+        let mut q = StreamQueue::new(h, 2);
+        q.feed_from_blob(&blob).unwrap();
+        let mut out = vec![-0.; length];
+        emit!("write", q.render_add(2, 1., &mut out));
+        emit!(
+            "state",
+            (
+                q.cursor_frame(),
+                q.buffered_blocks(),
+                out.into_iter().map(sample).collect::<Vec<_>>()
+            )
+        );
+    }
+    let mut empty = StreamQueue::new(h, 1);
+    empty.render_add(5, f32::NAN, &mut []);
+    emit!("underrun", (empty.cursor_frame(), empty.underrun_frames()));
+    let mut q = StreamQueue::new(stereo, 2);
+    q.push_block(q.generation(), u32::MAX, &[0; 1031]).unwrap();
+    emit!("increment", q.next_block_to_fetch());
+    emit!("refill", q.feed_from_blob(&[]));
+    for (rate, hz) in [(2, 3), (48000, 0), (1, 120), (11025, 59), (u32::MAX, 1)] {
+        for t in [0, 1, (1 << 63) - 1, 1 << 63, u64::MAX - 1, u64::MAX] {
+            emit!("clock", tick_frame_count(Tick(t), rate, hz));
+        }
+    }
+    for (rate, hz) in [(1, 2), (1024, 1), (17, 3)] {
+        let mut s = MusicScheduler::new(rate, hz);
+        let make = |_| StreamQueue::new(h, 2);
+        for (i, gain) in [f32::NAN, -1., 1.5, 1., 1., 0.5, 0.25]
+            .into_iter()
+            .enumerate()
+        {
+            s.schedule(
+                MusicCommand::Play {
+                    track: i,
+                    gain,
+                    transition: match i {
+                        5 => Transition::LoopEnd,
+                        6 => Transition::NextBar,
+                        _ => Transition::Now,
+                    },
+                    fade_ticks: if i == 4 { u32::MAX } else { 10 },
+                },
+                make,
+            );
+            let mut tracks = vec![];
+            s.feed_with(|t| {
+                tracks.push(t);
+                &blob
+            });
+            let mut out = vec![];
+            let n = s.render_tick(Tick(i as u64), &mut out, make);
+            emit!(
+                "schedule",
+                (
+                    n,
+                    tracks,
+                    s.active_layers(),
+                    s.transitions_fired(),
+                    s.rendered_frames(),
+                    out.into_iter().map(sample).collect::<Vec<_>>()
+                )
+            );
+        }
+        s.schedule(MusicCommand::Stop { fade_ticks: 0 }, make);
+        emit!(
+            "stop",
+            (
+                s.active_layers(),
+                s.render_tick(Tick(7), &mut vec![], make),
+                s.active_layers()
+            )
+        );
+    }
+    let mut q = StreamQueue::new(h, 2);
+    q.seek(1024);
+    q.feed_from_blob(&blob).unwrap();
+    let mut out = [0.; 2];
+    q.render_add(1, f32::NAN, &mut out);
+    emit!(
+        "wrap",
+        (q.cursor_frame(), q.buffered_blocks(), out.map(sample))
+    );
+    std::fs::write(std::env::var_os("MUSIC_TRACE").unwrap(), records).unwrap();
+}

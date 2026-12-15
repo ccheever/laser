@@ -21,7 +21,8 @@ cargo test --release --locked --offline -p exact-game-music -p exact-game-audio-
 # Keep the supplementary cases separate from the original suite.
 cp "$here/oracle/refusals.rs" music/tests/port_refusals.rs
 trap 'mv music/tests/port_refusals.rs "$dir/port_refusals.rs"' EXIT
-cargo test --release --locked --offline -p exact-game-music --test port_refusals 2>&1 | tee "$dir/refusals-integrated.log"
+MUSIC_TRACE="$dir/edges-integrated.txt" cargo test --release --locked --offline -p exact-game-music --test port_refusals 2>&1 | tee "$dir/refusals-integrated.log"
+cmp "$dir/edges-reference.txt" "$dir/edges-integrated.txt"
 # Stop at entry so a disabled clock cannot leave a renderer spinning.
 # Run every test executable, then pair each failure with its positive run.
 if PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --release --locked --offline --no-fail-fast -p exact-game-music -p exact-game-audio-player --features music >"$dir/bypass.log" 2>&1; then exit 1; fi

@@ -22,7 +22,7 @@ record MusicQueue:
 	head: u32
 	used: u32
 	error: u32
-	failed: u32
+	failed: u64
 
 
 record MusicBlock:

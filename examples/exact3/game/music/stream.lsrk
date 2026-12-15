@@ -148,17 +148,18 @@ fn game_music_scalar_render(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], ed
 				r.error=1
 				return r
 			if f>=0x80000000:
+				r.failed=as_u64(f)*%2
 				r.error=2
 				return r
 			let j=f*%2
 			let k=j+%1
 			if j>=dst.len:
-				r.failed=j
+				r.failed=as_u64(j)
 				r.error=2
 				return r
 			dst[j]=dst[j]+pcm[l]*gain
 			if k>=dst.len:
-				r.failed=k
+				r.failed=as_u64(k)
 				r.error=2
 				return r
 			dst[k]=dst[k]+pcm[right]*gain
@@ -251,5 +252,9 @@ pub fn game_music_render_wide(q: MusicQueue, tags: Slice[u64], pcm: Slice[f32], 
 		if left<0xffffffff: count=as_u32(left)
 		let empty: MutSlice[f32]=dst.take_mut(0)
 		r=game_music_render(q: r, tags:, pcm:, edit dst: empty, frames: count, gain:, start:, end:)
+		if r.error==2:
+			let done=frames-left
+			if done>(0xffffffffffffffff-r.failed)/2: r.error=4
+			else: r.failed=r.failed+done*2
 		left=left-%as_u64(count)
 	return r

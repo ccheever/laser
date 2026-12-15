@@ -13,3 +13,9 @@ exm1.lsrk	prev: a, code: byte&15	prev: a, code: byte>>4	test_music_stereo_nibble
 exm1.lsrk	else if rate==0:	else if rate==1:	test_music_metadata_order
 stream.lsrk	for i in 1..<used:	for i in 0..<used:	test_music_lookahead_excludes_head
 stream.lsrk	if request==0: return 1	if request==0: return 2	test_music_capacity_endpoints
+layers.lsrk	if r.waiting and r.trigger<=r.now: return game_music_activate	if false: return game_music_activate	test_music_due_command
+tick.lsrk	if hz==0: return MusicTick(frames: 0, error: 1)	if false: return MusicTick(frames: 0, error: 1)	test_music_checked_zero_divisor
+exm1.lsrk	if diff>=(shr_arith(step, 1)):	if true:	test_music_second_ima_bit
+stream.lsrk	wanted>=first and head>wanted and head<=last and found	wanted>=first or head>wanted and head<=last and found	test_music_stale_requires_later
+stream.lsrk	wanted>=first and head>wanted and head<=last and found	wanted>=first and head>wanted or head<=last and found	test_music_stale_requires_later
+stream.lsrk	wanted>=first and head>wanted and head<=last and found	wanted>=first and head>wanted and head<=last or found	test_music_stale_requires_later

@@ -57,7 +57,7 @@ pub fn game_music_push(h: MusicHeader, q: MusicQueue, edit tags: Slice[u64], edi
 	let status=game_music_decode(src:, edit dst: target, channels: h.channels, valid: frames)
 	if status!=0:
 		r.error=status
-		r.failed=block
+		r.failed=as_u64(block)
 		return r
 	return game_music_commit(q: r, edit tags:, tail:, block:, frames:)
 
@@ -77,7 +77,7 @@ pub fn game_music_feed(h: MusicHeader, q: MusicQueue, edit tags: Slice[u64], edi
 		let block=as_u32(next)
 		let span=game_music_block(h:, index: block, size: as_u64(blob.len))
 		if span.error!=0:
-			r.failed=block
+			r.failed=as_u64(block)
 			r.error=span.error
 			return r
 		let data: Slice[u8]=blob.tail(as_u32(span.offset))

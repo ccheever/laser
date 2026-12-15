@@ -173,7 +173,7 @@ impl StreamQueue {
         let old = self.q.used;
         self.q = k::game_music_feed(&self.h.into(), &self.q, &mut self.tags, &mut self.pcm, blob)
             .unwrap();
-        result(self.h.into(), self.q.error, self.q.failed)?;
+        result(self.h.into(), self.q.error, self.q.failed.try_into().unwrap())?;
         Ok((self.q.used - old) as usize)
     }
     pub fn next_block_to_fetch(&self) -> u32 {
@@ -185,7 +185,7 @@ impl StreamQueue {
         )
         .unwrap()
         .try_into()
-        .unwrap()
+        .unwrap_or_else(|_| panic!("attempt to add with overflow"))
     }
     pub fn render_add(&mut self, n: usize, g: f32, dst: &mut [f32]) {
         self.q = k::game_music_render_wide(
@@ -199,7 +199,13 @@ impl StreamQueue {
             self.h.loop_end_frame,
         )
         .unwrap();
-        assert_eq!(self.q.error, 0);
+        match self.q.error {
+            0 => {}
+            2 => panic!("index out of bounds: the len is {} but the index is {}", dst.len(), self.q.failed),
+            3 => panic!("attempt to add with overflow"),
+            4 => panic!("attempt to multiply with overflow"),
+            code => panic!("unexpected render status {code}"),
+        }
     }
 }
 pub fn tick_frame_count(t: Tick, rate: u32, hz: u32) -> usize {
