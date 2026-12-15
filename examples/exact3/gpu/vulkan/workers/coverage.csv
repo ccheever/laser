@@ -1,0 +1,10 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/vulkan/src/kept.rs,319,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/src/thread_join.rs,96,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/src/resources/warm.rs,243,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/src/ffi/pipelines.rs,426,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/src/cache.rs,176,src,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/tests/support/kept_tests.rs,346,test,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/tests/support/pool_tests.rs,566,test,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/tests/support/launch_tests.rs,775,test,untouched,0,,Awaiting worker implementation and replay
+gpu/vulkan/tests/support/cache_tests.rs,161,test,untouched,0,,Awaiting worker implementation and replay
