@@ -18,3 +18,6 @@ lib.lsrk	5	>	>=	At exact equality the ordinary sum is the same maximum u64 as th
 landing.lsrk	13	>	>=	For a>old, equality leaves no space for a nonzero length and a zero length already fails. The other > on this line is distinguishable by a run ending at old and was refused in the first sample.
 landing.lsrk	112	<	<=	At exponent 1075 both shift distances are zero and both branches return the same mantissa.
 mounted.lsrk	69	at==CR_NONE	false	The lookup to the leaf already traversed this path successfully with stop zero. The larger split mask returns at or before that leaf with identical count and rows. No intervening write is possible.
+components.lsrk	116	>	>=	The extra assignment is 1 to a row already equal to 1. The use index is validated before either condition.
+components.lsrk	125	start>=rows.len	false	At or past the end the remaining half-open scan is empty. Both paths return zero.
+argument.lsrk	8	<=	<	base_json returns a negative status on failure. Successful rendering of a complete JSON value always writes at least one byte. Zero is unreachable.

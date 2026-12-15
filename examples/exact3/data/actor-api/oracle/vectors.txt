@@ -36,6 +36,74 @@ pub fn test_actor_capacity_and_utf8() -> bool:
 	if actor_budget_error(edit dst: m.as_mut_slice(), field: b"\xc0", value: 1, limit: 0)!=98: return false
 	return m[0]==24
 
+// Test exact space and exhaustion before any validation callback.
+pub fn test_actor_space() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 44]=fixed_new()
+	var q: FixedArray[u64, 22]=fixed_new()
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q[0]=1
+	q[13]=1
+	q[14]=2
+	if actor_door(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q[0]=6
+	q[5]=2
+	q[7]=0
+	q[11]=2
+	if actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"a", payload: b"")!=25: return false
+	q[7]=1
+	if actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"ab", payload: b"")!=99: return false
+	if actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"a", payload: b"")!=40: return false
+	q[0]=7
+	if actor_reset(edit m: m.as_mut_slice(), edit q: q.as_mut_slice())!=0 or m[30]!=0: return false
+	q[2]=18446744073709551615
+	return actor_reset(edit m: m.as_mut_slice(), edit q: q.as_mut_slice())==0 and m[30]==1
+
+pub fn test_actor_frame_reuse() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 64]=fixed_new()
+	m[0]=49
+	m[8]=43
+	m[44]=1
+	if actor_hold(edit m: m.as_mut_slice(), p: 24, c: 40, seq: 1, payload: b"ab")!=3: return false
+	if m[8]!=43 or m[35]!=49 or m[55]!=98: return false
+	if actor_hold(edit m: m.as_mut_slice(), p: 24, c: 40, seq: 2, payload: b"x")!=3: return false
+	return m[8]==0 and m[36]==43 and m[49]==43 and m[48]==120 and m[0]==56
+
+pub fn test_actor_grow_fit() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 40]=fixed_new()
+	m[0]=25
+	m[1]=16
+	m[2]=8
+	if actor_grow(edit m: m.as_mut_slice()): return false
+	m[0]=24
+	return actor_grow(edit m: m.as_mut_slice()) and m[0]==40 and m[2]==16
+
+pub fn test_actor_predicate_guards() -> bool:
+	facets no_gc, fuel
+	let data: Slice[u8]=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
+	if actor_lookup(data:, fields: b"\x01\x00\x00\x00b", offset: 0)!=data.len: return false
+	if actor_lookup(data:, fields: b"\x06\x00\x00\x00a\x00\x00\x00\x00x", offset: 0)!=data.len: return false
+	var buf: FixedArray[u8, 3]=fixed_new()
+	if actor_text(edit dst: buf.as_mut_slice(), start: 0, text: b"abc")!=3: return false
+	if actor_text(edit dst: buf.as_mut_slice(), start: 3, text: b"")!=3: return false
+	if actor_text(edit dst: buf.as_mut_slice(), start: 4, text: b"")!=4294967295: return false
+	if actor_text(edit dst: buf.as_mut_slice(), start: 2, text: b"xy")!=4294967295: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"\xff", request: b"", lhs: b"", reply: b"", rhs: b"")!=4294967295: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"\xff", lhs: b"", reply: b"", rhs: b"")!=4294967295: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"\xff", reply: b"", rhs: b"")!=4294967295: return false
+	if actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"", reply: b"\xff", rhs: b"")!=4294967295: return false
+	return actor_reason(edit dst: dst.as_mut_slice(), name: b"", request: b"", lhs: b"", reply: b"", rhs: b"\xff")==4294967295
+
+pub fn test_actor_short_errors() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 2]=fixed_new()
+	if actor_budget_error(edit dst: dst.as_mut_slice(), field: b"x", value: 2, limit: 1)!=99: return false
+	var s: FixedArray[u64, 3]=fixed_new()
+	return actor_strict(edit s: s.as_mut_slice(), event: 0, arg: 42)==99 and s[1]==0
+
 pub fn test_actor_trace_0() -> bool:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 1024]=fixed_new()

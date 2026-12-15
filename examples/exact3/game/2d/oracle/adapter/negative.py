@@ -21,8 +21,22 @@ def check(run,work,tree,src):
     (work/'reference_sort.rs').write_bytes((original/'sort.rs').read_bytes())
     for name,rect,clip in [('Live',hud,hud),('Fallback',hud,rust_hud),('Rust',rust_hud,rust_hud)]:
         code+='\nstruct '+name+'; impl '+name+' {\n'+method(rect,'validate_rect')+'\n'+method(clip,'validate_clip')+'\n}\n'
+    # Use the actual public method and a seeded version that calls K
+    # but returns the Rust calculation. Keep the original enum order.
+    variants=rust_hud.split('pub enum HudAnchor {',1)[1].split('}',1)[0]
+    names=[v.strip() for v in variants.split(',') if v.strip()]
+    def place(source):
+        return re.search(r'^    pub fn place\(self, view_size: Size,.*?^    }',source,re.M|re.S)[0]
+    original=place(rust_hud)
+    method=place(hud)
+    fallback=method[:method.index('.unwrap();')+len('.unwrap();')]+'\n        let _ = v;'+original.split('{',1)[1]
+    for module,body in [('anchor',method),('discard',fallback),('control',original)]:
+        code+='\nmod '+module+' { use super::*; #[derive(Clone,Copy)] pub enum HudAnchor {'+variants+'}\n'
+        code+='impl HudAnchor {\n'+body+'\n}\npub const ALL:[HudAnchor;'+str(len(names))+']=['
+        code+=','.join('HudAnchor::'+v for v in names)+']; }\n'
     (work/'negative.rs').write_text(code)
     run('rustc','--edition=2021','--cfg','probe','-O','negative.rs','-Lnative=.','-lstatic=g2','-o','negative')
     totals=list(map(int,run('./negative').split()))
-    assert len(totals)==5 and min(totals)>0
-    return dict(zip(['rekey_calls','hud_calls','removed_rejected','nonnegative_rejected','clip_rejected'],totals))
+    assert len(totals)==9 and min(totals)>0
+    return dict(zip(['rekey_calls','hud_calls','removed_rejected','nonnegative_rejected','clip_rejected',
+                     'anchor_calls','discard_rejected','rekey_result','validation_result'],totals))

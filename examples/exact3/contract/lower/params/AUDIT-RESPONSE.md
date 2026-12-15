@@ -59,7 +59,22 @@ the subsequent ports. See REPORT.md for the current evidence.
 
 The reviewer also tried keeping a K call and discarding its output.
 The ordinary receipts alone cannot distinguish that from correct use.
-The committed adapter forwards the result. No params path is listed
+The generated check now changes a returned token byte after the real
+call. It requires this change to reach the comparison. I repeated F-B
+in a scratch adapter that returned Rust's answer after calling K. The
+ordinary control passed and the negative control stopped with
+“Adapter ignored the altered token name”. This experiment is specific
+to token_name. The inventory rejects 54 single-site removals and the
+runtime checks reject 51 successful early returns.
+
+After the review I moved column substitution, shadow splitting and
+reply formatting, expanded reads, fallback names and motion helper
+literals into K. The 18-file mutation sample has 693 refusals, 16
+timeouts and 11 equivalent survivors. Each survivor has a reason in
+mutation-survivors.tsv. See research.md for the initial failures and
+REPORT.md for the current checks and remaining Rust work.
+
+No params path is listed
 in STALE-BASE.tsv. All 18 shared base sources match snapshot 006
 and all six private numeric sources match the shared package.
 

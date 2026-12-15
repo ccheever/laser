@@ -97,7 +97,7 @@ def harvest(bench):
         if not os.environ.get("GV_BLESS"):
             sys.exit("oracle/vectors.jsonl differs from what the pinned Rust records; rerun with GV_BLESS=1 and review the diff")
         Path("oracle/vectors.jsonl").write_text(data)
-    return list(map(json.loads, data.splitlines()))
+    return list(map(json.loads, data.split("\n")[:-1]))
 
 def tests(rows):
     test = """

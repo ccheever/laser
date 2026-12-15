@@ -37,7 +37,7 @@ pub(crate) fn record(
 pub(crate) mod ca_input;
 use crate::{tasks, Ref, Scope, Sink};
 use contract_syntax::{Component, IdCarrier, Sequence, Task, TaskKind};
-fn site(i: u32) -> Span {
+pub(crate) fn site(i: u32) -> Span {
     Span::at(i, 1, i, i + 1)
 }
 fn app() -> Component {
@@ -94,6 +94,7 @@ pub fn run() {
     inv::run();
     bind_cases::run();
     flows::run();
+    actions_cases::run();
 }
 fn schedule() {
     let sh = Shapes::default();
@@ -233,3 +234,8 @@ pub(crate) mod inv;
 mod bind_cases;
 #[path = "flow_cases.rs"]
 pub(crate) mod flows;
+
+#[path = "act_input.rs"]
+pub(crate) mod act_input;
+#[path = "action_cases.rs"]
+pub(crate) mod actions_cases;

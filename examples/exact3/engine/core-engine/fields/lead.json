@@ -10,12 +10,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 7089,
-        "residual": 4482
+        "approved": 7151,
+        "residual": 4500
       },
       "wasm32": {
-        "approved": 7089,
-        "residual": 4482
+        "approved": 7151,
+        "residual": 4500
       }
     },
     "2": {
@@ -57,6 +57,10 @@
     "fields/vendor/engine/core-plan/native/words.lsrk",
     "native/vendor/schema/rom.lsrk",
     "native/vendor/schema/rows.lsrk",
+    "viewport/vendor/core/types.lsrk",
+    "viewport/vendor/core/fonts/range.lsrk",
+    "viewport/vendor/core/geometry/env.lsrk",
+    "viewport/sample.lsrk",
     "fields/oracle/join.py (shared providers)",
     "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
     "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
@@ -105,7 +109,7 @@
     "vendor/engine/core-data/kept.lsrk (cd_kept_declared)",
     "vendor/engine/core-route/declarations.lsrk (with location)"
   ],
-  "sha256": "479e3db2075eb3a1cde6c84b5b1b6b600532380a60da2e834a1697f70b8fb653",
+  "sha256": "3bab93fa470cc7ecc43e1c067e521d13f52aa9d7ba7c37ff02419080b008aa9d",
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "binary_sha256": "1a39d457473124e5f1f3feab552aec554580da9fea73f7e029a8b5a78f8ce88e"
 }

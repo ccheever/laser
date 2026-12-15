@@ -31,7 +31,7 @@ pub fn parse_checkpoint(id: &str) -> Option<(u64, u64)> {
         .then_some((pair[0], pair[1]))
 }
 pub fn send<T: Serialize>(to: &mut impl io::Write, record: &T) -> io::Result<()> {
-    let payload = wire::<T>(&serde_json::to_vec(record)?)?;
+    let payload = encode::<T>(&serde_json::to_vec(record)?, true)?;
     let limit = || io::Error::other("session output exceeds storage limit");
     let size = u32::try_from(payload.len())
         .ok()
@@ -130,7 +130,11 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
             Err(e) if status == -2 && e.kind() == io::ErrorKind::InvalidData => {
                 Ok(Some(serde_json::from_slice(&line)?))
             }
-            Ok(bytes) => Ok(Some(serde_json::from_slice(&bytes)?)),
+            Ok(bytes) => match serde_json::from_slice(&bytes) {
+                Ok(item) => Ok(Some(item)),
+                // Foreign visitors must report positions in the original frame.
+                Err(_) => Ok(Some(serde_json::from_slice(&line)?)),
+            },
             Err(e) if e.kind() == io::ErrorKind::InvalidData => {
                 let _ = serde_json::from_slice::<T>(&line)?;
                 Err(e)
@@ -147,6 +151,10 @@ pub fn receive<T: DeserializeOwned>(from: &mut impl BufRead) -> io::Result<Optio
 // Convert the foreign Serde representation to the local record schema.
 // Types outside this crate have no session-specific policy.
 fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
+    encode::<T>(src, false)
+}
+
+fn encode<T>(src: &[u8], outbound: bool) -> io::Result<Vec<u8>> {
     let name = std::any::type_name::<T>();
     let kind = if name.starts_with("exact_session_api::") {
         match name.rsplit("::").next().unwrap() {
@@ -188,6 +196,7 @@ fn wire<T>(src: &[u8]) -> io::Result<Vec<u8>> {
     } else {
         0
     };
+    let kind = if outbound { kind | (1 << 31) } else { kind };
     let capacity = u32::try_from(src.len())
         .ok()
         .and_then(|n| n.checked_add(32))
