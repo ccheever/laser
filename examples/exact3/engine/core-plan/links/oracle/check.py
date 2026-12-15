@@ -119,6 +119,11 @@ def suite(group="all",seed=None):
 
 def main():
     args=sys.argv[1:]
+    base=Path(os.environ.get("CP_BASE_DIR",types.parents[2]/"base")).resolve()
+    snapshots=subprocess.check_output([sys.executable,"-B",str(base/"refresh.py"),"vendor/base"],text=True)
+    snapshots=snapshots.replace(str(root)+os.sep,"")
+    print(snapshots,flush=True,end="")
+    evidence["base_snapshots"]=dict(line.split("\t") for line in snapshots.splitlines() if "\t" in line)
     if args[:1]==["replay"]:
         suite(*args[1:])
         return

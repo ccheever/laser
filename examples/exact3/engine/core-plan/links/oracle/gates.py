@@ -69,9 +69,9 @@ def check(args,source,c):
                       rows=len(data.splitlines()),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                       vectors_sha256=hashlib.sha256(data.encode()).hexdigest())
     shutil.copy(c.types,work/"types.lsrk")
-    for f in Path('vendor/base/004').glob('*.lsrk'):
+    for f in Path('vendor/base').glob('*.lsrk'):
         shutil.copy(f,work)
-    shutil.copy("vendor/base/005/libm/integral.lsrk",work)
+    shutil.copy("vendor/base/libm/integral.lsrk",work)
     for name in ["links","columns"]:
         shutil.copy(name+".lsrk",work)
         run(1,laser,"build",name+".lsrk","--release","--lean","--emit-abi",name+"_abi",
