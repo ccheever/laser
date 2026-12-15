@@ -478,3 +478,21 @@ without retaining a Rust Checked. Resolve expressions by occurrence
 and scope, then read their kind and index. Use `ct_shape_find`,
 `ct_shape_field` and `ct_shape_lookup` for the checked shape map.
 The waiting rows are expr, origin and var_tokens (3,146 lines).
+
+### contract/lower ternaries
+
+Vendor `shared/ternaries.lsrk` for `expr.rs` (1,352 lines). In
+`compile_ternary` replace the address-keyed `ternary_types` with
+a slot from the outer walk. Pass the syntax occurrence and active
+scope when recording. Read `ct_ternary_at`, then `ct_ty_find` and
+`ct_ty_coercion` for the arm boundary. Keep failures in the memo
+until the outer call ends. A failed visit must never trigger a new
+outer inference.
+
+### driver shared reads
+
+The lexical, checked and ternary modules expose the storage and
+publication operations needed by `lib.rs`. The existing driver
+still needs to populate them from inference. The checked-file lease
+must be closed before releasing the syntax and type generations.
+Publication alone changes no coverage status.

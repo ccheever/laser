@@ -1535,3 +1535,18 @@ removed it. I stopped those cases and the first sweep at case 12
 (exit 143). Neither is a passing rejection. The reader now bounds
 the walk by the number of frames as well as checking each parent.
 The published signature and layouts are unchanged.
+
+For `08b8819ec6`, `./check.sh joined` passed. On both targets Lean
+approved 7,919 sites and kept 7,170 checks. Direct Wasm replay
+covered 50,570 group vectors plus 337 surface answers. The paired
+applications matched one million generated cases per entry, two
+accepted and sixteen refused refinement programs, 78 types tests,
+two analyzer tests and 205 lower tests with three ignored. The
+check detected 42 suppressed bindings and a substituted type, and
+rejected all fourteen boundary variants. This result covers the
+joined application. The separate all-group run was interrupted.
+
+The ternary recorder passed two sibling tests on native O3,
+ASan/UBSan, Pilot and Wasm (44 sites approved and 40 retained on
+Wasm). The five entries in the downstream request list count 13
+distinct consumer files. No consumer adoption is claimed.

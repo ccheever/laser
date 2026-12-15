@@ -159,3 +159,37 @@ through the file interface and never publishes its shapes. Read
 `CtCheckedExpr.kind` and `index` for resolved references and
 `CtFileLease.file` for the authored document. See
 [test_checked_shapes.lsrk](shared/test_checked_shapes.lsrk).
+
+## Ternary memo for contract/lower
+
+Vendor [shared/ternaries.lsrk](shared/ternaries.lsrk) unchanged.
+The file has no dependencies. Use 3 + 4 × visits words, with one
+buffer per outer inference on the active file generation. The
+syntax lease supplies occurrence IDs, never pointer values. Distinct
+syntax occurrences may have the same coordinates.
+
+1. Call `ct_ternary_create` on entry to the outermost ternary. The
+   outer slot is 0. Retain its occurrence and lexical scope.
+2. Call `ct_ternary_visit` once for each visited nested ternary,
+   passing the still-open parent slot, occurrence and current scope.
+   Keep its returned slot. Grow and retry on 4294967295. Invalid
+   state or input returns 4294967293.
+3. On nested return use `ct_ternary_edit` once with the resulting
+   inferred ID or 4294967294 for failure. End the outer call with
+   `ct_infer_recording_ternaries` and the outer result ID. It returns
+   the visit count, or zero for an invalid close. An outer failure
+   marks open ancestors failed. Completed siblings retain their
+   individual IDs. No unvisited branch acquires an entry.
+4. Read `ct_ternary_at` in slot order. Every result is a
+   `CtTernaryEntry` of seven u32s, `generation, status, slot, parent,
+   occurrence, scope, ty`. Status 2 has an ID, 1 records failed
+   inference, 0 is absent and 3 invalid. The root has parent
+   4294967295. Use slots for a linear traversal. `ct_ternary_find`
+   scans by occurrence and scope for isolated queries.
+   `ct_ternary_results` counts failures or successes using the
+   supplied boolean to choose one of two named K predicates.
+
+The recorder consumes the inference walk's visit and return events.
+It replaces the pointer-keyed memo. The checker remains responsible
+for computing the condition, unification and branch type. See
+[test_ternaries.lsrk](shared/test_ternaries.lsrk).
