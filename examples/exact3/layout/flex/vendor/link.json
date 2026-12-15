@@ -1,7 +1,14 @@
 {
   "assignments": {
-    "groups": 12,
-    "files": 22
+    "core": 1030,
+    "item": 1072,
+    "fast": 1381,
+    "measure": 1066,
+    "layout": 2410,
+    "support": 1856,
+    "patch": 1469,
+    "simple": 1467,
+    "frame": 1787
   },
   "targets": {
     "native64": {
@@ -81,5 +88,52 @@
       "total": 1366,
       "residual": 538
     }
-  }
+  },
+  "imports": {
+    "command": "laser run reader.lsrk --entry main --release",
+    "records": [
+      "FxAlignment",
+      "FxPair",
+      "FxAxes",
+      "FxBoxMetrics",
+      "FxContainer",
+      "FxSourceOrder",
+      "FxItem",
+      "FxTarget",
+      "FxShares",
+      "FxResolution",
+      "FxProgress",
+      "FxStack",
+      "FxExit",
+      "FxAdmission",
+      "FxBases",
+      "FxLine",
+      "FxIntrinsic",
+      "FxResume",
+      "FxResumeResult",
+      "FxExtras",
+      "FxScratch",
+      "FxLayout",
+      "FxFrame",
+      "FxSubtree",
+      "FxSimpleItem",
+      "FxSimpleLine",
+      "FxContainerMetrics",
+      "FxPrebuilt",
+      "FxChildRequest",
+      "FxColdResult"
+    ],
+    "fields": 287,
+    "test": "laser test tests.lsrk --json",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 1,
+    "sum": 3122,
+    "sha256": "04a7aead15ac206861c8bc352bba5c153bf6e5a1ef058442467da14e65c40885"
+  },
+  "checks": {},
+  "failed": []
 }

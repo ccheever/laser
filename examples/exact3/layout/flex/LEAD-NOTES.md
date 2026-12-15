@@ -6,7 +6,7 @@ check, coverage rows and adapter fragment there. Keep the original Rust
 tests as the reference. Use the root schema unchanged. Give the lead
 your production file order and any required schema changes in NOTES.md.
 
-The core group is ready. Use shared.lsrk once, core/alignment.lsrk,
+Alignment and distribution in core are ready. The lead is adding geometry. Use shared.lsrk once, core/alignment.lsrk,
 then core/distribution.lsrk. Drop the sibling import of shared.lsrk
 when joining. For a direct native build, stage distribution.lsrk and
 shared.lsrk as siblings. No vendor library is needed by these three files.
@@ -27,3 +27,19 @@ shared.lsrk as siblings. No vendor library is needed by these three files.
 The root gate currently links the two core bodies. The remaining flex groups
 are absent. The upstream snapshot includes partial services. See the
 dependency section in research.md for the available pieces and limits.
+
+
+## Combined checks
+
+At the first steering merge a4758abd no other group had landed and there
+were no schema requests. Core now includes geometry. Layout includes
+resume and frame includes both edge files. All eight open groups can
+start against the frozen interface. See PLAN.md for SOURCES conventions.
+The root driver runs each landed check.sh from its own group directory,
+then compiles the available production sources together. Keep group
+coverage.csv local to your group. Use a heading named "For the lead" in
+NOTES.md for shared declaration requests.
+
+All 30 shared records import as siblings. Native tests may import them
+directly without --target. Join record-valued callers and explicit-target
+builds. All schema field names and layouts are unchanged.

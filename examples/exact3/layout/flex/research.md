@@ -248,3 +248,26 @@ K at 1,332,750 ns versus 193,791 stock and 699,625 matched, or +587.83%
 generated FFI call. Process startup and shared-machine load mask small
 effects. The matched comparison also fails to establish integrated
 parity. Retain shipping Rust and repeat after full K frame integration.
+
+
+## Shared schema and group builds
+
+[observed] On dc92ac9b a [generated reader](oracle/schema.py) consumed
+the unchanged sibling shared.lsrk, constructed every one of its 30
+records and read 287 fields. Native release returned 3,122. The same
+reader passed an imported test on optimized native, sanitizer and Pilot
+without --target. A minimal record argument or edit at an imported call
+gives LSR0203. Both explicit targets reject a multi-file input. Use
+direct schema imports for native groups and tests that need no such
+call boundary. Join the aggregate in manifest order. The driver checks
+duplicate definitions and missing prefixed calls before compilation.
+See [link results](vendor/link.json). The assignment probe now checks
+nine groups against all 22 rows and the specified size range.
+
+## Geometry measurement plan
+
+[inferred] Use mixed axes and alignment, source-order promotion and reuse,
+box construction and placement as geometry workloads. Compare the original
+Rust operations and K with equivalent storage and dispatch where possible.
+Keep the full edge example as an integrated check. Retain paired samples,
+the duplicate Rust control and the same decision rule as the earlier slices.

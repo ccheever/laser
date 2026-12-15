@@ -12,12 +12,15 @@ research and exclude it from the integrated link. No second types file.
 `shared.lsrk` v1 SHA-256
 `04a7aead15ac206861c8bc352bba5c153bf6e5a1ef058442467da14e65c40885`
 is the only source of flex exchange records and tagged unions. It has no
-functions. Stage as siblings for native builds. For example,
-`from "shared.lsrk" import FxTarget, FxResolution`. A native consumer
-can manipulate these integer records locally. The current compiler still
-restricts calls across files to scalars and slices. Join functions taking,
-editing or returning records, sums or arenas, the nested La types, owner
-implementations with their methods, and single-file test and Wasm inputs.
+functions. Stage shared.lsrk unchanged as a sibling for native consumers.
+Use direct imports such as `from "shared.lsrk" import FxTarget, FxResolution`
+and omit --target. The native build and three-arm tests can import all
+30 records, including all 287 fields. See [the probe](oracle/schema.py).
+Keep a record and its operations in the consumer if its callers use scalars
+or slices. Join a producer with any caller passing, editing or returning
+a record across the call. Join nested La types, owners and their callers.
+Explicit targets, including Wasm, require a standalone source. The root
+checks both an imported native build and the joined targets.
 Include each dependency once, in order
 
 1. vendor/layout/api/shared.lsrk, vendor/layout/unit/{types,lib,distribution}.lsrk
@@ -28,6 +31,13 @@ Include each dependency once, in order
    owner entry points independently. No process-global stores.
 3. The chosen test or adapter exports. Compare replay and adapter behavior
    before replacing a stand-in.
+
+The combined driver reads GROUPS.tsv in order. In each group put one
+relative production filename per line in SOURCES, in dependency order.
+A target-specific SOURCES.wasm32 or SOURCES.native64 takes precedence.
+Without a manifest the driver uses sorted K files outside oracle, tests,
+fixtures and vendor, omitting test and bench modules. Exclude stand-ins
+from the production list. Only list files inside your own group.
 
 Use Fx types, fx_ functions, FX_ constants, test_fx_ tests. Unless named
 below, use fx_module_function or fx_receiver_method in snake case with Rust
