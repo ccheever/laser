@@ -49,11 +49,34 @@ def production():
         files.extend(sources(name))
     return files
 
+# The crate's published K (shared/, ../EXPORTS.md): every unit that joins
+# types.lsrk joins these first, once.
+SHARED=["shared/style"]
+
+def k_source(stem, private=False):
+    """One file's K. types.lsrk comes after the shared K it uses. A shared
+    `pub fn` is a global symbol in native code, so a second unit linked
+    beside one that already holds the shared K takes it private: no `pub`
+    on its functions and no ABI export."""
+    text=(src/(stem+".lsrk")).read_text()
+    if stem=="types":
+        shared="".join((src/(s+".lsrk")).read_text() for s in SHARED)
+        if private:
+            shared=re.sub(r"^@export_abi\n","",shared,flags=re.M)
+            shared=re.sub(r"^pub fn ","fn ",shared,flags=re.M)
+        text=shared+text
+    return text
+
 def join(files, previous=""):
     declared={name:"previous join" for name in re.findall(
         r"^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)",previous,re.M)}
     pieces=[]
+    expanded=[]
     for stem in files:
+        if stem=="types" and "pub record CoreStyleValue:" not in previous:
+            expanded+=[s for s in SHARED if s not in files and s not in expanded]
+        expanded.append(stem)
+    for stem in expanded:
         text=(src/(stem+".lsrk")).read_text().rstrip()+"\n"
         for lineno,line in enumerate(text.splitlines(),1):
             ident=re.match(r"^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)",line)
