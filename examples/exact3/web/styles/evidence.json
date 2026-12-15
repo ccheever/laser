@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
@@ -23,7 +23,7 @@
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "1872481b618935beab9cbf762546608efe0c1b4a55860dde3814716f9e692f25",
+  "source_sha256": "cd6073853215645fffa578b41d37476a729d5940be502d2d6df693be1036d77f",
   "rung2": {
     "commands": [
       "rustc --edition=2021 -O oracle/compare.rs -L $TMPDIR -lstatic=webstyles -o $TMPDIR/compare",
