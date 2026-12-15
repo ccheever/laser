@@ -23,6 +23,8 @@ for row in groups:
     assert re.fullmatch(r"[a-z0-9_]+",name) and name not in seen
     assert row["needs"]=="-" or set(row["needs"].split(","))<=seen
     seen.add(name)
+    if len(sys.argv)>2 and name not in sys.argv[2:]:
+        continue
     group = src/name
     if not group.is_dir():
         continue
