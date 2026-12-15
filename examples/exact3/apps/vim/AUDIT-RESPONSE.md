@@ -80,6 +80,30 @@ row, slices past a line or splits a character. The adapter's assertion
 then panics as Rust does. The scripts mark each of these calls, 596 in
 total, and require K to refuse.
 
+### K trapped or looped where Rust answers: public view sizes below the minimum
+
+A kmutate survivor in `vim_cursor` led here. `VimHost.view_cols` and
+`view_rows` are public. The constructor and `on_resize` clamp them to at
+least 10 and 4, but a caller can assign smaller values. Rust then still
+answers: `text_rows` is `max(view_rows-2, 1)` and the cursor and command
+row saturate. K did not:
+
+- `vim_cursor` and `vim_top` subtracted 3 and 2 from the row count and
+  trapped below 3 rows;
+- `vim_frame` refused fewer than 10 columns or 4 rows, so the adapter's
+  grow-and-retry loop never ended;
+- the adapter passed `view_rows - 2` to the reducer.
+
+The failing vectors came first. Cursors with the first visible row far
+above the cursor and with 3, 2 and 0 rows, views at 9×3, 1×2 and 0×0, and
+seeded walks at 9×3, 12×2 and 5×0 failed 162 vectors against the old
+K. `vim_text_rows` in `lib.lsrk` now gives Rust's row count to all
+three, and the adapter calls it for the reducer. `calls.tsv` requires it
+from `process_key`. `test_frame_bounds` had asserted the old refusal; it
+now requires a frame at 9 columns and at 3 rows.
+
+`lib.lsrk` was sampled again under 335a4d45 after the fix.
+
 ## Every implementation file under kmutate (STEER 2)
 
 `kmutate` ran on `lib`, `buffer`, `message` and `wire` with every

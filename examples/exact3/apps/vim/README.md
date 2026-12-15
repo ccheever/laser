@@ -57,9 +57,9 @@ program. Its last output is oracle/rechecked.tsv. A Node time limit
 refuses a nonterminating mutant. The vendored base, libm and Markdown
 files are shared copies and are not mutated here.
 
-The lib sample ran under compiler 91ed8193, before Update 6 of
-COMPILER.md. The buffer, message and wire samples and the recheck in
-oracle/rechecked.tsv ran under 335a4d45.
+All four samples and the recheck in oracle/rechecked.tsv ran under
+compiler 335a4d45. The first lib sample, under 91ed8193, was replaced
+after the view-size fix changed lib.lsrk.
 
 ## Archived checkout
 
