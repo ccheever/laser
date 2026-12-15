@@ -120,7 +120,7 @@ impl ModuleDoor {
         slice: &str,
         options: &BTreeMap<String, String>,
     ) -> DeclaredSupportStatus {
-        let k = &self.leases.0;
+        let k = &self.session;
         let wire = k.load(k.get(k.nth(127, 0), 0));
         let input = (Wire(&wire), (pkg, provider, slice, self.target), options).ms_bytes();
         match call(k::ms_host_support_table_evaluate_declared_support, &input) {

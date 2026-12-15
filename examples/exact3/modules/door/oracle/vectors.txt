@@ -1,4 +1,10 @@
 observe Some("[module.schema.id] package_id: invalid package_id \"no namespace\" (fix: use '@exact/<slug>' for first-party packages or 'local/<slug>' for app-local modules); [module.schema.operation] operations.outerRetained: operation name must be a unique identifier (fix: rename duplicate or invalid operation names)")
+observe Some(PackageSessionBinding { provider: "default", binding: Real, linked_slices: {"core"}, runtime_ready: true, permission: Granted })
+observe Ok((CallContext { session_id: 29, generation: 17, owner: 0, request_id: 1, origin: App, user_activation: false, foreground: false, parent_lease: None, presentation_id: None }, Acquired(LeaseId(1))))
+observe 1
+observe Some(CallbackAuthority { session_id: 29, generation: 17, owner: 0, request_id: 1, lease_id: None })
+observe []
+observe [CallAdmitted { request_id: 1, package_id: "@exact/demo", operation: "innerAllowed", binding: Real, inherited_lease: false }, CallCancelled { request_id: 1 }]
 observe Err(InvalidArgument { field: "operation", reason: "unknown operation \"bad\" in @exact/demo" })
 observe Ok((CallContext { session_id: 1, generation: 1, owner: 0, request_id: 2, origin: App, user_activation: false, foreground: false, parent_lease: None, presentation_id: None }, Acquired(LeaseId(1))))
 observe Err(ProviderFallbackRefused { package_id: "@exact/demo", reason: "package binding is atomic per session and cannot change mid-session" })

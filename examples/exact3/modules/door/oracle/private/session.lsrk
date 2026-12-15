@@ -39,4 +39,36 @@ pub fn test_session_boundaries() -> bool:
 	let at=door_durable(edit r:,x: x.as_slice())
 	if at==0: return false
 	let got=r.at(as_u32(at))
-	return got.b==20 and got.a==11
+	if got.b!=20 or got.a!=11: return false
+	return door_test_lease_copy()
+
+fn door_test_lease_copy() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	var x: FixedArray[u64,12]=fixed_new()
+	let zero=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	for i in 51..<60:
+		let item=door_put(edit r:,v: door_row(t: i,a: 1,b: 2))
+	let reset=door_step(edit r:,op: 116,x: x.as_slice())
+	if door_count(r:,t: 51)!=1 or door_count(r:,t: 59)!=1: return false
+	for i in 52..<59:
+		if door_count(r:,t: i)!=0: return false
+	x[8]=52
+	x[0]=7
+	let key=door_step(edit r:,op: 116,x: x.as_slice())
+	x[8]=54
+	x[0]=3
+	let lease=door_step(edit r:,op: 116,x: x.as_slice())
+	x[8]=56
+	x[1]=7
+	if door_step(edit r:,op: 116,x: x.as_slice())!=0: return false
+	x[9]=55
+	if door_step(edit r:,op: 116,x: x.as_slice())!=0: return false
+	x[9]=54
+	let edge=door_step(edit r:,op: 116,x: x.as_slice())
+	let resource=r.at(as_u32(edge))
+	if resource.a!=lease or resource.c!=key: return false
+	x[8]=57
+	let op=door_step(edit r:,op: 116,x: x.as_slice())
+	let name=r.at(as_u32(op))
+	return name.a==lease and name.b==7 and name.c==0

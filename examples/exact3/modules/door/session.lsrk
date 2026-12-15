@@ -198,6 +198,27 @@ fn door_session(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 		if p==0: return 0
 		let pending=r.at(p)
 		return door_bit(pending.d!=0 and pending.d==x[1])
+	if op==116: return door_lease_loan(edit r:,x:)
 	if op==117: return door_grant(r:,spec: door_input(t: 88,x:),args: x[4])
 	if op==118: return door_event(edit r:,kind: x[0],id: x[1],pkg: x[2],name: x[3],detail: 0)
 	return as_u64(door_put(edit r:,v: door_input(t: op,x:)))
+
+// LeaseManager is a replaceable public field. A session borrows its
+// live rows during a transaction. Logical lease and waiter ids survive
+// the copy, while resource and edge indices belong to the receiving arena.
+fn door_lease_loan(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let t=as_u32(x[8])
+	if t==0:
+		for i in 1..<r.len:
+			let row=r.at(i)
+			if row.t>=52 and row.t<=58: r[i].t=0
+		return 0
+	var row=door_input(t:,x:)
+	if t==56 or t==57:
+		if x[9]==0: return 0
+		let parent=door_first(r:,t: as_u32(x[9]),a: row.a)
+		if parent==0: return 0
+		row.a=as_u64(parent)
+		if t==56: row.c=as_u64(door_first(r:,t: 52,a: row.b))
+	return as_u64(door_put(edit r:,v: row))

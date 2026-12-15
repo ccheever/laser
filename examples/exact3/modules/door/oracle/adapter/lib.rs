@@ -162,6 +162,7 @@ pub struct ModuleDoor {
     pub target: Target,
     pub active_prewarm: bool,
     pub leases: LeaseManager,
+    session: Store,
     pub views: ViewCommandGate,
     pub snapshots: PublishedSnapshots,
     pub handles: HandleTable,
@@ -183,7 +184,8 @@ impl ModuleDoor {
         active_prewarm: bool,
     ) -> Result<Self, String> {
         let leases = LeaseManager::default();
-        let k = &leases.0;
+        let session = Store::default();
+        let k = &session;
         k.call(
             80,
             &[session_id, generation, target as u64, active_prewarm as u64],
@@ -199,6 +201,7 @@ impl ModuleDoor {
             target,
             active_prewarm,
             leases,
+            session,
             views: Default::default(),
             snapshots: Default::default(),
             handles: Default::default(),
@@ -212,7 +215,7 @@ impl ModuleDoor {
     }
     // Mirror public fields, including direct writes by the caller.
     fn import_fields(&self) {
-        self.leases.0.call(
+        self.session.call(
             129,
             &[
                 self.session_id,
@@ -242,7 +245,7 @@ impl ModuleDoor {
         permission: PermissionState,
     ) -> Result<(), DoorError> {
         self.import_fields();
-        let k = &self.leases.0;
+        let k = &self.session;
         let pkg = k.name(package_id);
         for name in &linked_slices {
             k.call(84, &[pkg, k.name(name)]);
@@ -288,7 +291,7 @@ impl ModuleDoor {
         })
     }
     pub fn binding_of(&self, package_id: &str) -> Option<&PackageSessionBinding> {
-        let k = &self.leases.0;
+        let k = &self.session;
         let pkg = k.name(package_id);
         (k.first(85, pkg) != 0).then(|| &self.bindings[&pkg])
     }
@@ -299,7 +302,7 @@ impl ModuleDoor {
         options: &BTreeMap<String, String>,
     ) -> AvailabilityState {
         self.import_fields();
-        let k = &self.leases.0;
+        let k = &self.session;
 
         let bound = k.call(86, &[k.name(pkg), k.name(slice), 0, self.seed()]);
         let declared_support = if bound == 0 {
@@ -397,9 +400,9 @@ impl ModuleDoor {
         presentation: Option<u64>,
     ) -> Result<(CallContext, Admission), DoorError> {
         self.import_fields();
-        let k = &self.leases.0;
+        let k = &self.session;
         let input = k.arguments(args, bytes.unwrap_or(&[]));
-        let code = k.transaction(
+        let code = self.lease_transaction(
             reg,
             if bytes.is_some() { 119 } else { 91 },
             &[
@@ -503,7 +506,7 @@ impl ModuleDoor {
     }
     pub fn run_opted_in_activations(&mut self, roots: &[(String, String)]) {
         self.import_fields();
-        let k = &self.leases.0;
+        let k = &self.session;
         for (pkg, name) in roots {
             k.call(97, &[k.name(pkg), k.name(name)]);
         }
@@ -511,7 +514,7 @@ impl ModuleDoor {
     }
     pub fn end_prewarm(&mut self) -> Vec<(String, String)> {
         self.import_fields();
-        let k = &self.leases.0;
+        let k = &self.session;
         k.call(100, &[]);
         self.active_prewarm = k.get(1, 3) != 0;
         let result = k
@@ -522,22 +525,22 @@ impl ModuleDoor {
         result
     }
     pub fn is_activation_started(&self, pkg: &str, name: &str) -> bool {
-        let k = &self.leases.0;
+        let k = &self.session;
         k.call(99, &[k.name(pkg), k.name(name)]) != 0
     }
     pub fn begin_busy(&mut self, label: impl Into<String>) -> u64 {
-        let k = &self.leases.0;
+        let k = &self.session;
         let token = k.call(101, &[k.name(&label.into())]);
         self.sync_events(None, None);
         token
     }
     pub fn end_busy(&mut self, token: u64) -> bool {
-        let ok = self.leases.0.call(102, &[token]) != 0;
+        let ok = self.session.call(102, &[token]) != 0;
         self.sync_events(None, None);
         ok
     }
     pub fn has_runnable_busy_work(&self) -> bool {
-        self.leases.0.call(103, &[]) != 0
+        self.session.call(103, &[]) != 0
     }
     pub fn settle_durable(
         &mut self,
@@ -545,7 +548,7 @@ impl ModuleDoor {
         key: impl Into<String>,
         completion: DurableCompletion,
     ) {
-        let k = &self.leases.0;
+        let k = &self.session;
         use exact_engine_api::{DurableFailure, DurableFailureKind};
         let (payload, kind) = match &completion.outcome {
             Ok(b) => (k.save(b), 0),
@@ -593,13 +596,14 @@ impl ModuleDoor {
         self.sync_events(None, None);
     }
     pub fn lookup_durable(&self, key: &str) -> Option<&DurableCompletion> {
-        let k = &self.leases.0;
+        let k = &self.session;
         let id = k.call(104, &[k.name(key)]);
         (id != 0).then(|| &self.completions[&id])
     }
     pub fn issue_callback_authority(&self, request_id: u64) -> Option<CallbackAuthority> {
         self.import_fields();
-        let k = &self.leases.0;
+        self.leases.0.lend_leases(&self.session);
+        let k = &self.session;
         if k.call(109, &[request_id]) == 0 {
             return None;
         }
@@ -618,7 +622,8 @@ impl ModuleDoor {
         name: &str,
     ) -> Result<(), DoorError> {
         self.import_fields();
-        let k = &self.leases.0;
+        self.leases.0.lend_leases(&self.session);
+        let k = &self.session;
         let valid = k.call(
             110,
             &[
@@ -637,12 +642,12 @@ impl ModuleDoor {
     }
     pub fn publish_value(&mut self, pkg: &str, name: &str, value: Json) {
         self.snapshots.publish(pkg, name, value);
-        let k = &self.leases.0;
+        let k = &self.session;
         k.call(118, &[7, 0, k.name(pkg), k.name(name)]);
         self.sync_events(None, None);
     }
     fn view_event(&mut self, tag: u64, id: u64, name: &str) {
-        let k = &self.leases.0;
+        let k = &self.session;
         k.call(118, &[tag, id, 0, k.name(name)]);
         self.sync_events(None, None);
     }
@@ -681,34 +686,34 @@ impl ModuleDoor {
     }
     pub fn advance_generation(&mut self) {
         self.import_fields();
-        self.generation = self.leases.0.call(107, &[]);
+        self.generation = self.session.call(107, &[]);
     }
     pub fn destroy(&mut self, reg: &mut HostCoordinatorRegistry) -> Vec<HandleId> {
         self.import_fields();
-        self.leases.0.transaction(reg, 108, &[self.session_id]);
+        self.lease_transaction(reg, 108, &[self.session_id]);
         self.calls.clear();
         let ids = self.handles.destroy_session(self.session_id);
         self.sync_events(None, None);
         ids
     }
     pub fn is_destroyed(&self) -> bool {
-        self.leases.0.get(1, 4) != 0
+        self.session.get(1, 4) != 0
     }
     pub fn pending_call_count(&self) -> usize {
-        self.leases.0.count(92)
+        self.session.count(92)
     }
     pub fn pending_call(&self, req: u64) -> Option<&PendingCall> {
-        (self.leases.0.first(92, req) != 0).then(|| &self.calls[&req])
+        (self.session.first(92, req) != 0).then(|| &self.calls[&req])
     }
     pub fn holds_grant(&self, req: u64, lease: LeaseId) -> bool {
-        self.leases.0.call(111, &[req, lease.0]) != 0
+        self.session.call(111, &[req, lease.0]) != 0
     }
     pub fn trace(&self) -> &[DoorTraceEvent] {
         &self.events
     }
     fn sync_events(&mut self, error: Option<String>, auth: Option<CallbackAuthority>) {
         use DoorTraceEvent::*;
-        let k = &self.leases.0;
+        let k = &self.session;
         for i in self.events.len()..k.count(96) {
             let p = k.nth(96, i);
             let tag = k.get(p, 0);

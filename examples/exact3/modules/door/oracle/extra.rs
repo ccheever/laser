@@ -21,6 +21,30 @@ fn extra() {
         )
         .err(),
     );
+    let (mut swapped, mut registry) = fixture();
+    swapped.leases = Default::default();
+    swapped.generation = 17;
+    swapped.session_id = 29;
+    observe(swapped.binding_of("@exact/demo"));
+    observe(swapped.admit_call(
+        &mut registry,
+        "@exact/demo",
+        "innerAllowed",
+        &BTreeMap::new(),
+        0,
+        CallOrigin::App,
+        false,
+        false,
+        false,
+        None,
+        None,
+    ));
+    let active = std::mem::take(&mut swapped.leases);
+    observe(swapped.pending_call_count());
+    observe(swapped.issue_callback_authority(1));
+    swapped.leases = active;
+    observe(swapped.cancel_call(&mut registry, 1));
+    observe(swapped.trace());
     let (mut d, mut reg) = fixture();
     for (name, origin) in [("bad", CallOrigin::Tool), ("innerAllowed", CallOrigin::App)] {
         observe(d.admit_call(
