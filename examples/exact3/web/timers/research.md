@@ -36,7 +36,7 @@ The 153 additional vectors include all admission errors, individual and whole
 resource reads, an unknown field, out-of-range field access, two resource
 declarations, both baked enabled states, empty through three gates, a local
 clock and locale fallback. The fixtures use the unmodified web modules in a
-scratch Cargo test with a private test harness. 383 vectors passed across
+scratch Cargo test with a private test harness. The first 383 vectors passed across
 optimized native, ASan/UBSan and Pilot, then again in WebAssembly.
 
 ## Baseline
@@ -52,7 +52,7 @@ RSS. K allocates no internal heap for this writer. The much slower K samples
 do not support replacement. They include scalar UTF-8 validation, scans,
 copying, checks and the ABI. The host was running concurrent builds.
 
-The paired medians were 5.41 ms for Rust and 76.74 ms for K per 2,000
+The paired medians were 4.91 ms for Rust and 75.30 ms for K per 2,000
 outputs. The run measures one hook in an existing runtime. It says little
 about whole-page cost, maximum clock arena size or browser scheduling.
 
@@ -76,7 +76,7 @@ residual sites including unused shared number operations.
 
 ## Test boundaries
 
-The committed answers cover 36 instrumentation, 194 clock and 153 wall
+The committed answers cover 36 instrumentation, 201 clock and 153 wall
 cases. The clock fixture, tabs, frame, root repeat and wall contracts
 are compiled in the original crate with a private test harness. The
 counter test compiles the original module with its original replacement
@@ -90,7 +90,10 @@ row offsets. Admission flags and cached field masks repeat. Sampling
 and events draw from 128 masks and modes, and reads draw from a bounded
 set of decoded sequences. This is not a million independent plans.
 Malformed inputs are detected with Rust's UTF-8 check before calling
-the K boundary. The generated stream uses an empty clock table. Complex
+the K boundary. Every sixteenth iteration appends one byte from 0x80
+through 0xff in rotation. It checks each turn kind, interval, preflight,
+clock and all five wall operations for the malformed UTF-8 result.
+The generated stream uses an empty clock table. Complex
 frame, keyed and handoff output is tested by the committed cases.
 
 The timer writers are synchronous. Capacity refusal discards scratch
@@ -122,7 +125,7 @@ control passes. The separate kmutate sample uses seed 1172 and a limit
 of 40 per implementation file. Mutant modules include the called base
 definitions verbatim. Full unmutated replay uses actual module imports.
 
-All 27 targeted changes failed their assertions. Of 150 sampled edits,
+In the first run all 27 targeted changes failed their assertions. Of 150 sampled edits,
 146 were refused and four had equivalent behavior for all reachable
 calls. The repeat run agreed with [the review](mutation-survivors.tsv).
 All 30 instrumentation edits were tried. The sample covered 40 of 642
@@ -178,7 +181,7 @@ checkout comment. Lean approved and residual counts were unchanged
 for both the group and its dependency graph. The byte comparison
 allows the running package tests to finish against the same K code.
 
-## Complete package results
+## Earlier package results
 
 The assigned pair runs first, then the routes dependent, then the web
 library, 86 integration targets and the doctest. Linux uses stripped
@@ -225,3 +228,23 @@ The final repository gate hit its 60-second limit (60.05 seconds).
 The same subcommands run separately passed the seven budget categories,
 22 cap tests, issue format and the reference check (310 LLPs, 2,089
 references in 47,007 files, zero errors and zero unchecked).
+
+## Hook comparison and fresh audit
+
+The scan found one variable needle passed to eq_at. The current compiler
+supports that call. To remove the dependence on that fix, the replacement
+loop bounds the remaining suffix before comparing exactly the hook length
+with base_compare. The test for a match with zero output remains in the
+Wasm harness. All 383 original answers stayed identical. The seven added
+answers cover same-length near matches, truncation, an exact suffix,
+adjacent removals beside Unicode, every hook kind and a prepare hook
+formed when an entry disappears. One targeted mutation accepts any
+sufficiently long suffix to simulate the earlier faulty comparison.
+
+The joined timer sources have 56 unique top-level declarations. The check
+now rejects duplicates before verification. The two small local arrays
+are 20 and 32 bytes. No exported arena, signed 64-bit slice, floating-point
+arithmetic or unknown callee appeared. All three unchanged base modules
+matched snapshot 006. The Rust harvest removes its previous answers before
+execution. The bypass check counts actual adapter declarations and
+requires a distinct early-return probe for each.
