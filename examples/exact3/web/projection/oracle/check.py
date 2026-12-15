@@ -16,7 +16,7 @@ def run(*args, reject=False):
     stage["commands"].append(command)
     print(command, flush=True)
     r = subprocess.run(args, capture_output=True, text=True)
-    if bool(r.returncode) != reject:
+    if bool(r.returncode) != reject or (reject and not r.stdout.strip()):
         raise RuntimeError((r.stdout+r.stderr)[-2400:])
     return r.stdout
 
@@ -25,6 +25,20 @@ def reference():
     report["rustc"] = run("rustc","--version").strip()
     assert report["rustc"].split()[1] in (rust/"rust-toolchain.toml").read_text()
     body = (rust/"web/src/projection.rs").read_text()
+    asset=(rust/"web/src/slider.js").read_bytes()
+    text=re.search(r'WEB_PROJECTION_SLIDER: Slice\[u8\]=b(.*)',Path("document.lsrk").read_text())[1]
+    assert bytes(text[1:-1],"ascii").decode("unicode_escape").encode()==asset
+    stage["slider_bytes"]=len(asset)
+    cold=body[body.index("    let text_reader ="):body.index("    let reset = if pressable")]
+    mount=body[body.index("    if *live && matches!(node.node_type"):body.index("    let mut attrs = if *live")]
+    env["COLD_REFERENCE"]=str(work/"cold_reference.rs")
+    Path(env["COLD_REFERENCE"]).write_text("{"+cold+mount+"}")
+    run("rustc","--edition=2021","-O","oracle/controls.rs","-o",work/"controls")
+    cases=run(work/"controls")
+    path=Path("oracle/controls.tsv")
+    if mode in ("harvest","capture"): path.write_text(cases)
+    assert path.read_text()==cases
+    stage["control_cases"]=len(cases.splitlines())
     start=body.index("pub(crate) fn enclosing_arm(")
     stop=body.index("#[cfg(test)]",start)
     env["ROUTE_REFERENCE"]=str(work/"route_reference.rs")
@@ -74,6 +88,10 @@ def replay():
         tests.append(f"pub fn test_web_projection_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar buf: FixedArray[u8, 512]=fixed_new()")
         tests.extend("\t"+x for x in checks[i:i+16])
         tests.append("\treturn true\n")
+    import struct
+    controls=b"".join(struct.pack("<BBBHH",*map(int,line.split())) for line in Path("oracle/controls.tsv").read_text().splitlines())
+    assert controls
+    tests.append("pub fn test_web_projection_controls() -> bool:\n\tfacets no_gc, fuel\n\treturn web_projection_control_rows("+literal(controls.hex())+")")
     rows=bytes(map(int,Path("oracle/routes.tsv").read_text().split()))
     assert len(rows)%8==0 and rows
     tests.append("pub fn test_web_projection_route_rows() -> bool:\n\tfacets no_gc, fuel\n\treturn web_projection_route_cases("+literal(rows.hex())+")")
@@ -86,8 +104,17 @@ def prepare():
     stage["base"]=version
     shutil.copy(base,work/"text.lsrk")
     shutil.copy("../types.lsrk",work/"types.lsrk")
+    nodes=Path("../nodes")
+    for dep in (nodes/"vendor/base"/version).glob("*.lsrk"):
+        assert dep.read_bytes()==Path("../../base/snapshot",version,dep.name).read_bytes()
+        shutil.copy(dep,work/dep.name)
+    shutil.copy("../sanitize/sanitize.lsrk",work/"sanitize.lsrk")
+    for dep in (nodes/"vendor/contract").glob("*.lsrk"):
+        shutil.copy(dep,work/dep.name)
+    (work/"webnodes.lsrk").write_text("\n".join(f.read_text() for f in sorted(nodes.glob("*.lsrk"))))
     src = work/"projection.lsrk"
-    src.write_text("\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk"))))
+    lines=[line for p in sorted(Path(".").glob("*.lsrk")) for line in p.read_text().splitlines()]
+    src.write_text("\n".join(sorted(lines,key=lambda line:not line.startswith("from ")))+"\n")
     return src
 
 def test(src, reject=False):
@@ -103,16 +130,26 @@ def test(src, reject=False):
 def check():
     global stage
     src = prepare()
-    if mode not in ("replay","k"):
+    if mode=="probe":
+        print(run(laser,"check",src))
+        return
+    if mode not in ("replay","k","stage","faults"):
         reference()
+    if mode=="capture": return
     combined = work/"replay.lsrk"
     fixtures = replay()+"\n"+"\n".join(p.read_text() for p in sorted(Path("oracle").glob("*.lsrk")))
     combined.write_text(src.read_text()+"\n"+fixtures)
+    if mode=="stage": return
+    if mode=="faults":
+        from faults import seeded
+        print(seeded(laser,run,work,src.read_text(),fixtures))
+        return
     if mode in ("harvest","replay"):
         test(combined)
         return
     for target in ("native64","wasm32"):
         r = json.loads(run(laser,"verify",src,"--target="+target,"--lean","--json"))
+        assert r["ok"] and r["verification_mode"]=="lean4"
         a = r["lean_approved_sites"]
         stage[target]=dict(approved=a,residual=r["lean_total_sites"]-a)
     run(laser,"build",src,"--release","--lean","--emit-abi",work,"--static-lib",work/"libprojection.a")
@@ -130,6 +167,8 @@ def check():
         assert stage["generated_per_writer"]>=1_000_000
     stage["wasm_calls"]=int(run("node","oracle/wasm.mjs",work/"projection.wasm"))
     test(combined)
+    from faults import seeded
+    stage["mutation_witnesses"]=seeded(laser,run,work,src.read_text(),fixtures)
 
 try:
     check()

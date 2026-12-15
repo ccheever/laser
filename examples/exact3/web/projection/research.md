@@ -56,3 +56,19 @@ the Rust fixture. The resulting 810 Rust comparisons and the page and
 document checks passed in a 19-test replay. The raw script asset is
 checked against web/src/slider.js. The combined native and Wasm graphs
 both built, and the text writer checks still passed.
+
+## Readers and control admission
+
+The Rust harness includes the two cold-control blocks unchanged in a
+fixture exposing handler, property and binding facts. A seeded sequence
+covers 768 combinations. The Rust masks matched K with 25 total tests
+on each arm. Ordered site publication and admission hook execution still
+require census and control producers. After a merge brought in new
+webnodes imports, the first mutation command returned no JSON. Running
+the checker gave "sanitize.lsrk: No such file or directory (os error 2)".
+Stage the node owner's contract, sanitize and base modules as it does.
+A compile error is never counted as a named seeded test failure.
+
+The second kmutate run with the expanded 810-case route oracle refused
+all four sampled route faults including the earlier survivor. The eight
+sampled byte faults were also refused. These samples are not exhaustive.
