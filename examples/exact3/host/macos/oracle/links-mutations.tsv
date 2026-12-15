@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-links.lsrk	10	1	!=	==	refused	3	let field=flags[21]!=0
-links.lsrk	49	1	header	false	refused	4	if header:
-links.lsrk	110	1	not header	false	refused	4	if not header:
-links.lsrk	116	1	development	false	refused	4	if development:
-links.lsrk	138	1	!=	==	refused	4	let field=flags[21]!=0
-links.lsrk	144	1	!=	==	refused	5	let dialog_commands=flags[45]!=0
-links.lsrk	146	1	!=	==	refused	3	let hover=flags[70]!=0
-links.lsrk	160	1	native_hints	false	refused	4	if native_hints:
-links.lsrk	166	1	clock	true	refused	4	if clock:
+links.lsrk	10	1	!=	==	refused	2	let field=flags[21]!=0
+links.lsrk	49	1	header	false	refused	2	if header:
+links.lsrk	110	1	not header	false	refused	3	if not header:
+links.lsrk	116	1	development	false	refused	2	if development:
+links.lsrk	138	1	!=	==	refused	2	let field=flags[21]!=0
+links.lsrk	144	1	!=	==	refused	3	let dialog_commands=flags[45]!=0
+links.lsrk	146	1	!=	==	refused	2	let hover=flags[70]!=0
+links.lsrk	160	1	native_hints	false	refused	3	if native_hints:
+links.lsrk	166	1	clock	true	refused	2	if clock:
 links.lsrk	168	1	native_hints	true	refused	3	if native_hints:
-links.lsrk	178	1	worker_engine	true	refused	2	if worker_engine:
+links.lsrk	178	1	worker_engine	true	refused	3	if worker_engine:
 links.lsrk	179	1	header	true	refused	3	if header:
-links.lsrk	183	1	viewport	false	refused	4	if viewport:
-links.lsrk	183	1	viewport	true	refused	4	if viewport:
-links.lsrk	189	1	route_sheets	false	refused	5	if route_sheets:
-links.lsrk	197	1	styled_measure	false	refused	4	if styled_measure:
-links.lsrk	198	1	header	false	refused	4	if header:
-links.lsrk	227	1	and	or	refused	5	if worker_engine and dialogs:
-links.lsrk	257	1	header	false	refused	5	if header:
-links.lsrk	280	1	not header	false	refused	2	if not header:
-links.lsrk	289	1	inputs	false	refused	4	if inputs:
-links.lsrk	322	1	custom_fonts	false	refused	6	if custom_fonts:
-links.lsrk	350	1	!=	==	refused	4	let transport=flags[30]!=0
-links.lsrk	358	1	header	true	refused	4	if header:
-links.lsrk	383	1	clock	true	refused	4	if clock:
-links.lsrk	443	1	!=	==	refused	5	let snap=flags[8]!=0
+links.lsrk	183	1	viewport	false	refused	2	if viewport:
+links.lsrk	183	1	viewport	true	refused	2	if viewport:
+links.lsrk	189	1	route_sheets	false	refused	2	if route_sheets:
+links.lsrk	197	1	styled_measure	false	refused	3	if styled_measure:
+links.lsrk	198	1	header	false	refused	2	if header:
+links.lsrk	227	1	and	or	refused	2	if worker_engine and dialogs:
+links.lsrk	257	1	header	false	refused	2	if header:
+links.lsrk	280	1	not header	false	refused	3	if not header:
+links.lsrk	289	1	inputs	false	refused	3	if inputs:
+links.lsrk	322	1	custom_fonts	false	refused	3	if custom_fonts:
+links.lsrk	350	1	!=	==	refused	3	let transport=flags[30]!=0
+links.lsrk	358	1	header	true	refused	2	if header:
+links.lsrk	383	1	clock	true	refused	2	if clock:
+links.lsrk	443	1	!=	==	refused	3	let snap=flags[8]!=0
 links.lsrk	461	1	native_hints	false	refused	2	if native_hints:
-links.lsrk	466	1	scene_admission	true	refused	4	if scene_admission:
+links.lsrk	466	1	scene_admission	true	refused	2	if scene_admission:
 links.lsrk	471	1	appearance	true	refused	3	if appearance:
-links.lsrk	481	1	scroll_indicators	true	refused	4	if scroll_indicators:
-links.lsrk	491	1	scroll	true	refused	3	if scroll:
-links.lsrk	531	1	multi_window	false	refused	3	if multi_window:
+links.lsrk	481	1	scroll_indicators	true	refused	3	if scroll_indicators:
+links.lsrk	491	1	scroll	true	refused	2	if scroll:
+links.lsrk	531	1	multi_window	false	refused	2	if multi_window:
 links.lsrk	541	1	native_hints	false	refused	2	if native_hints:
-links.lsrk	565	1	and	or	refused	4	if snap and scroll:
-links.lsrk	581	1	!=	==	refused	4	let tier2=flags[85]!=0
+links.lsrk	565	1	and	or	refused	3	if snap and scroll:
+links.lsrk	581	1	!=	==	refused	3	let tier2=flags[85]!=0
 links.lsrk	601	1	markdown_editor	false	refused	2	if markdown_editor:
 links.lsrk	608	1	tier2	true	refused	3	if tier2:
 links.lsrk	636	1	image_edges	true	refused	3	if image_edges:
 links.lsrk	739	1	captured	false	refused	3	else if captured:
-links.lsrk	782	1	status_items	true	refused	4	if status_items:
+links.lsrk	782	1	status_items	true	refused	2	if status_items:
