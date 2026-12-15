@@ -218,6 +218,9 @@ pub enum IrStmt {
         base: LocalId,
         record: RecordId,
         field_idx: u32,
+        /// Further (parent type, field index) pairs in traversal order.
+        /// Ownership checks conservatively lock the first field.
+        nested: Vec<(RecordId, u32)>,
         value: PureExpr,
         span: Span,
     },

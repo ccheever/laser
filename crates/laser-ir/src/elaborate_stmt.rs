@@ -112,6 +112,83 @@ impl<'a, 'b> FnElab<'a, 'b> {
         out
     }
 
+    // @ref LLP 0043.003#commit-point — resolving names and types does not
+    // borrow the root. The RHS may edit it before the final leaf store.
+    fn nested_store(
+        &mut self,
+        target: &Expr,
+        value: &Expr,
+        span: Span,
+        out: &mut Vec<IrStmt>,
+    ) -> Result<(), String> {
+        let mut fields = Vec::new();
+        let mut root = target;
+        while let Expr::Field { base, field, .. } = root {
+            fields.push(field);
+            root = base;
+        }
+        let Expr::Ident(name, _) = root else {
+            return Err("nested writes require a local record or edit parameter".into());
+        };
+        let id = self
+            .lookup(name)
+            .ok_or_else(|| format!("unknown record binding `{name}`"))?;
+        let binding = &self.locals[id.0 as usize];
+        if !binding.is_mut
+            || binding.is_project
+            || (binding.is_param && binding.mode != ParamMode::InOut)
+        {
+            return Err(format!(
+                "nested write requires a var or edit record `{name}`"
+            ));
+        }
+        let mut ty = binding.ty;
+        let mut path = Vec::new();
+        for field in fields.into_iter().rev() {
+            let Ty::Record(rid) = ty else {
+                return Err(format!("expected a record before `{field}`"));
+            };
+            let record = &self.elab.records[rid.0 as usize];
+            if record.ownership != OwnershipKind::Copy
+                || record.layout_kind != LayoutKind::Default
+                || record.size == 0
+            {
+                return Err(format!(
+                    "nested write through `{}` requires an ordinary Copy record",
+                    record.name
+                ));
+            }
+            let (index, child) = self
+                .find_field(rid, field)
+                .ok_or_else(|| format!("no field `{field}` on `{}`", record.name))?;
+            path.push((rid, index));
+            ty = child;
+        }
+        if !matches!(ty, Ty::Scalar(_) | Ty::Record(_))
+            || self.elab.type_defs().ownership(ty) != OwnershipKind::Copy
+        {
+            return Err("nested writes require a scalar or Copy record leaf".into());
+        }
+        let rhs = self.lower_expr_to_pure(value, Some(ty), out);
+        let checked = self.check_type(rhs, ty);
+        let tmp = self.fresh_tmp(ty, span);
+        out.push(IrStmt::Let {
+            dst: tmp,
+            value: checked,
+            span,
+        });
+        let (record, field_idx) = path.remove(0);
+        out.push(IrStmt::FieldAssign {
+            base: id,
+            record,
+            field_idx,
+            nested: path,
+            value: PureExpr::Local(tmp, ty, span),
+            span,
+        });
+        Ok(())
+    }
+
     fn lower_stmt(&mut self, stmt: &Stmt, out: &mut Vec<IrStmt>) {
         match stmt {
             Stmt::Binding {
@@ -303,6 +380,7 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                         };
                                         let val = self.apply_assign_op(cur, *op, rhs, fty, *span);
                                         out.push(IrStmt::FieldAssign {
+                                            nested: Vec::new(),
                                             base: bid,
                                             record: rid,
                                             field_idx: fidx,
@@ -313,6 +391,15 @@ impl<'a, 'b> FnElab<'a, 'b> {
                                     }
                                 }
                             }
+                        }
+                        if self.elab.k_imports
+                            && *op == AssignOp::Eq
+                            && matches!(base.as_ref(), Expr::Field { .. })
+                        {
+                            if let Err(message) = self.nested_store(target, value, *span, out) {
+                                self.elab.err("LSR0104", target.span(), message, None);
+                            }
+                            return;
                         }
                         self.elab.err("LSR0104", *span, "invalid assignment target", None);
                     }

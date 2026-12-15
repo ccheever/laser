@@ -99,11 +99,18 @@ impl<'a> CEmitter<'a> {
                 IrStmt::FieldAssign {
                     base,
                     record,
+                    nested,
                     field_idx,
                     value,
                     ..
                 } => {
-                    let fname = &self.module.record(*record).fields[*field_idx as usize].name;
+                    let mut fname = self.module.record(*record).fields[*field_idx as usize]
+                        .name
+                        .clone();
+                    for &(parent, i) in nested {
+                        fname.push('.');
+                        fname.push_str(&self.module.record(parent).fields[i as usize].name);
+                    }
                     let tmp = self.emit_checked_expr(value, f, indent);
                     if self.is_ptr_param(*base, f) {
                         let _ = writeln!(self.c, "{pad}l_{}->{fname} = {tmp};", base.0);

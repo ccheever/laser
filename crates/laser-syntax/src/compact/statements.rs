@@ -270,6 +270,16 @@ impl<'a> Emitter<'a> {
                     [id, ".", field] if name(id) && name(field) => {
                         format!("{id}.{field} {op} {rhs}")
                     }
+                    [id, path @ ..]
+                        if name(id)
+                            && op == "="
+                            && path.len() >= 4
+                            && path
+                                .chunks(2)
+                                .all(|pair| matches!(pair,[".",field] if name(field))) =>
+                    {
+                        format!("{id}{} = {rhs}", path.concat())
+                    }
                     [id] if name(id) => format!("{id} {op} {rhs}"),
                     _ => return Err("invalid assignment target".into()),
                 }

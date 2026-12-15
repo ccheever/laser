@@ -363,6 +363,7 @@ impl<'a> PilotState<'a> {
                 IrStmt::FieldAssign {
                     base,
                     field_idx,
+                    nested,
                     value,
                     ..
                 } => {
@@ -371,11 +372,18 @@ impl<'a> PilotState<'a> {
                     } else {
                         self.eval_pure(value, f, env, None)?
                     };
-                    if let Val::Record(_, fields) = &mut env[base.0 as usize] {
-                        if let Some(slot) = fields.get_mut(*field_idx as usize) {
-                            *slot = v;
-                        }
+                    let mut slot = &mut env[base.0 as usize];
+                    for &index in std::iter::once(field_idx).chain(nested.iter().map(|(_, i)| i)) {
+                        let Val::Record(_, fields) = slot else {
+                            return Err(PilotTrap::Unsupported(
+                                "field assignment requires a record".into(),
+                            ));
+                        };
+                        slot = fields
+                            .get_mut(index as usize)
+                            .ok_or_else(|| PilotTrap::Unsupported("invalid field path".into()))?;
                     }
+                    *slot = v;
                 }
                 IrStmt::SliceLoad {
                     dst,
