@@ -21,17 +21,18 @@ assert receipt["rung2"]["isolated_bounds_mutations"]==4
 receipt["rung2"]["additional_commands"]=[
     "node oracle/wasm.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
+    "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
     "laser test bounds0.lsrk through bounds4.lsrk"]
 seed,*series=Path("generated.count").read_text().splitlines()
 assert seed.startswith('seed ')
 receipt['rung2']['generated_seed']=seed.split()[1]
 counts={}
-for line in series:
+for line in series+Path("codecs.count").read_text().splitlines():
     key,total,accepted=line.split()
     assert int(total)>=1000000 and 0<int(accepted)<int(total)
     counts[key]=dict(total=int(total),accepted=int(accepted),refused=int(total)-int(accepted))
-assert {'command_value','look_read','look_decode'}<=counts.keys()
+assert {'command_value','look_read','look_decode','codec','declared'}<=counts.keys()
 receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
 assert '*' in skips and len(skips)>=8
