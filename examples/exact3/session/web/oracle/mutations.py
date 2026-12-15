@@ -45,6 +45,8 @@ def mutations():
 # source anchors where the same predicate occurs in other modules.
 def reviewer_faults():
     return [
+        ('a11 nested digest','depth==3 and browser','depth>=3 and browser'),
+        ('b8 reset pending digest','if waiting:\n\t\t\twaiting=false','if waiting:'),
         ('m1 upper F','not pin and c>=65 and c<=70','not pin and c>=65 and c<=69'),
         ('m2 digit nine','if c>=48 and c<=57: continue\n\t\tif c>=97','if c>=48 and c<57: continue\n\t\tif c>=97'),
         ('m3 hex refusal','c<=70: continue\n\t\treturn false','c<=70: continue\n\t\tcontinue'),
