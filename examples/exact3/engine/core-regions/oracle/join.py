@@ -25,11 +25,43 @@ def join():
 def replay(raw):
     return raw+Path("oracle/private.lsrk").read_text()+"\n"+Path("oracle/vectors.lsrk").read_text()
 
+def focused(source, file):
+    # Slice at whole declarations only. Include every test reaching a
+    # declaration in the target file, even through other modules. Keep
+    # a generated Rust case for files tested solely by private probes.
+    import re
+    assert file in Path("order").read_text().split()
+    decl=r"^(?:pub )?(?:fn|record|sum|const) (\w+)"
+    parts={}
+    for body in re.split(r"(?m)(?=^(?:pub )?(?:fn|record|sum|const) )",source.replace("@export_abi\n","")):
+        m=re.match(decl,body)
+        if m:
+            assert m[1] not in parts
+            parts[m[1]]=body
+    deps={name:set(re.findall(r"\b\w+\b",body)) & parts.keys() for name,body in parts.items()}
+    touched=set(re.findall(decl,Path(file).read_text(),re.M))
+    assert touched and touched<=parts.keys()
+    while True:
+        callers={name for name,uses in deps.items() if uses & touched}
+        if callers<=touched: break
+        touched.update(callers)
+    tests={name for name in touched if name.startswith("test_")}
+    assert tests,file
+    tests.add("test_cr_gates")
+    keep=set(re.findall(decl,Path(file).read_text(),re.M)) | tests
+    while True:
+        need=set().union(*(deps[name] for name in keep))
+        if need<=keep: break
+        keep.update(need)
+    return "\n".join(body for name,body in parts.items() if name in keep)
+
 if __name__=="__main__":
-    import os, subprocess, json, tempfile
+    import os, subprocess, json, tempfile, sys
     with tempfile.TemporaryDirectory() as directory:
         test=Path(directory)/"regions.lsrk"
         source=replay(join())
+        if len(sys.argv)>1:
+            source=focused(source,sys.argv[1])
         test.write_text(source)
         result=subprocess.run([os.environ["LASER"],"test",test,"--json"],capture_output=True,text=True)
         if result.returncode:
