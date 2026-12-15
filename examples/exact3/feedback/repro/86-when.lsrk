@@ -1,0 +1,2 @@
+pub fn region(when: u32) -> u32:
+	return when

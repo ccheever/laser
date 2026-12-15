@@ -1,0 +1,5 @@
+fn select(rows: Slice[u32]) -> u32:
+	return rows.len
+pub fn count() -> u32:
+	var rows: Arena[u32]=arena_new(0)
+	return select(rows.as_slice())

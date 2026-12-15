@@ -216,6 +216,10 @@ wasm invocation. Keep the borrowing function internal to the graph.
 Either `--wasm-shim` or `--wasm-ld-arg` on [this graph](repro/10-arena/app.lsrk)
 gives `Wasm arena loans between modules exclude custom shims and linker arguments`.
 For that combination keep the private helper in the calling file.
+[Read](repro/83-read.lsrk) and [edit](repro/83-edit.lsrk) views of
+`Arena[u32]` get ``[LSR0107] unknown Arena method `as_slice` `` and
+``[LSR0107] unknown Arena method `as_mut_slice` ``. Pass the arena to the
+helper directly as in [web/history](../web/history/BLOCKERS.md).
 
 K refuses [`use std.sha256`](repro/10-std-import.lsrk). In Beam, use
 [the direct import](repro/10-std-import-target.lsr) with `--std-dir "$STD"`.
@@ -452,6 +456,7 @@ result is a scalar.
 
 | Refused form | Diagnostic |
 |---|---|
+| [Public callback input](repro/15-wake.lsrk) | `[LSR0105] function parameters require a private function. Export a wrapper with a concrete target` |
 | [No caller](repro/15-function-parameter.lsrk) | ``[LSR0105] `cb_apply` needs a concrete call with a named K function`` |
 | [`let later=accept`](repro/15-save.lsrk) | ``[LSR0102] unknown identifier `accept` `` |
 | [A field](repro/72-callable-field.lsrk) | `expected one typed field per line` |
@@ -1120,10 +1125,11 @@ the body of `test_root` read `return test_one()`.
 
 ### 81. Guard a wide index or extent before narrowing
 
-A [`u64` subscript](../session/archive/repro/wide_loan.lsrk) or
-`bytes.tail(index)` with `index: u64` gets LSR0105 even after a range
+A [`u64` subscript](repro/81-wide-index.lsrk) or
+[`bytes.tail(n)` with `n: u64`](repro/81-wide-extent.lsrk) gets LSR0105 even after a range
 check. The message is ``storage index or extent: expected `u32`, found `u64` ``.
-Compare in `u64` first. An index must be below the length. An extent
+Compare in `u64` first as in [the archive](../session/archive/repro/wide_loan.lsrk).
+An index must be below the length. An extent
 can equal it. Narrowing first can turn 4,294,967,296 into zero.
 
 ```
