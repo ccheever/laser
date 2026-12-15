@@ -131,6 +131,8 @@ impl Cases {
     }
 }
 
+include!("generated.rs");
+
 fn main() {
     let mut cases=Cases::default();
     let mut selected=0;
@@ -156,5 +158,5 @@ fn main() {
     let mut out=(cases.seen.len() as u32).to_le_bytes().to_vec();
     out.extend(cases.trace);
     std::fs::write("admit.bin",out).unwrap();
-    println!("[{selected},{distinct},{:?},{}]",cases.counts,cases.seen.len());
+    println!("[{selected},{distinct},{:?},{},{:?}]",cases.counts,cases.seen.len(),generated(&data));
 }

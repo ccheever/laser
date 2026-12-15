@@ -169,17 +169,19 @@ env['ADMIT_BINDINGS']=str(work/'admitabi/admit.rs')
 run(rustc,'--edition=2021','-O','-Cpanic=abort',oracle/'admit.rs',
     '--extern','exact_plan='+str(target/'libexact_plan.rlib'),*flags,
     '-L.','-lstatic=admit','-o','admit')
-calls,unique,counts,samples=json.loads(run('./admit'))
+calls,unique,counts,samples,generated=json.loads(run('./admit'))
+assert len(generated)==4 and all(sum(row)>=1000000 and all(row[:3]) for row in generated)
 assert calls==captured==472 and unique==distinct and sum(counts)==calls+4*unique
 assert all(counts) and samples>=20
 sample=work/'admit.bin'
-evidence['admit']=dict(selected=calls,distinct=unique,counts=counts,samples=samples,sha256=sha(sample))
+evidence['admit']=dict(selected=calls,distinct=unique,counts=counts,samples=samples,
+                       generated=generated,sha256=sha(sample))
 trace=literal(sample.read_bytes())
 body=source('const PLAN_ADMIT_TRACE: Slice[u8]='+trace+'\n'+entry+'\n'+(oracle/'admit_test.lsrk').read_text())
 test('admit_trace',body,[
     ('_patch','body[at]=PLAN_COLLECTION_EACH','body[at]=PLAN_COLLECTION_ORDINARY_EACH'),
     ('_digest','v: digest): return false','v: 0): return false'),
-    ('_counted','return visits\n\nfn plan_collection_plan_argument_instruction_visits','return 0\n\nfn plan_collection_plan_argument_instruction_visits'),
+    ('_counted','edit instructions:)!=0: return PLAN_NONE\n\treturn visits','edit instructions:)!=0: return PLAN_NONE\n\treturn 0'),
     ('_normalize','normalized[at]=PLAN_COLLECTION_ORDINARY_EACH','normalized[at]=PLAN_COLLECTION_EACH'),
     ('_direction','descending: (order>>32)==1','descending: (order>>32)!=1'),
     ('_virtual','if not virtualized or repeat.arm!=list.arm','if virtualized or repeat.arm!=list.arm'),
