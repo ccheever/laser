@@ -112,6 +112,35 @@ pub fn cases() -> String {
             list.len()
         });
     }
+    for (n, count) in [
+        (33, 64),
+        (40, 64),
+        (70, 96),
+        (5, 32),
+        (70, 200),
+        (5, usize::MAX),
+        (3, 32),
+        (0, 40),
+        (3, 3),
+        (3, 4),
+        (40, 32),
+        (70, 64),
+        (70, 71),
+        (33, 33),
+        (33, 40),
+        (5, 33),
+    ] {
+        let mut list = ChildList::default();
+        for _ in 0..n {
+            list.push(&a, v);
+        }
+        record(&mut out, &format!("prefix {n}/{count}"), || {
+            let prefix = list.clone_prefix(&a, count);
+            assert_eq!(prefix.iter().count(), n.min(count));
+            assert!(prefix.get(n).is_none());
+            prefix.len()
+        });
+    }
     record(&mut out, "lane", || {
         lanes.set(5, item);
         lanes.len()
