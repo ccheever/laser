@@ -37,10 +37,10 @@ def install(work, rust, crate, root):
     (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(work)+'");println!("cargo:rustc-link-lib=static=store");println!("cargo:rustc-link-lib=static=dependency");}\n')
     for test in ('tests.rs','bytes_tests.rs'):
         assert (src/test).read_bytes()==(orig/test).read_bytes()
-    skipped_dispatch(work, crate, root)
+    return skipped_dispatch(work, crate)
 
 
-def skipped_dispatch(work, crate, root):
+def skipped_dispatch(work, crate):
     """A second control bypasses the common K command channel in the binding."""
     import json
     import subprocess
@@ -59,5 +59,5 @@ def skipped_dispatch(work, crate, root):
     assert control.returncode and any('typed_buffer' in n for n in failed) and any(
         'l1_durable' in n for n in failed),control.stdout+control.stderr
     result=dict(command=' '.join(args),edit=step+' -> 0',failed=failed)
-    (root/'oracle/skip.json').write_text(json.dumps(result,indent=2)+'\n')
     print('skipped K dispatch rejected by',len(failed),'tests',flush=True)
+    return json.dumps(result,indent=2)+'\n'

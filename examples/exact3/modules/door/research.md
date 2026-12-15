@@ -9,22 +9,22 @@ differential uses the pinned Rust crate. The two original test modules
 are byte-identical in the integrated build. Both the reference and the
 adapter are built in a disposable copy with Cargo offline and locked.
 
-The [vector file](oracle/vectors.txt) records 55 stateful cases with
-1,724 steps. Each step carries an operation number, expected result and
+The [vector file](oracle/vectors.txt) records 56 stateful cases with
+1,750 steps. Each step carries an operation number, expected result and
 arguments. The projected rows have local dictionary slots and indices.
 Some expected values check internal row placement, which is more brittle
 and less independent than checking only public results. The 73 portable
 tests cover five origins, seven paths, eleven URLs and eleven distinct
 error messages plus 39 fixed diagnostic boundaries. Repeated reasons
-share one test. Twelve additional K tests inspect private state and ABI
-limits. All 140 run under native optimization, native ASan/UBSan and Pilot.
+share one test. Thirteen additional K tests inspect private state and ABI
+limits. All 142 run under native optimization, native ASan/UBSan and Pilot.
 Node runs the portable subset in a freestanding Wasm instance.
 
-The Rust harness also compares 117 complete Debug observations, including
+The Rust harness also compares 118 complete Debug observations, including
 nested values, rejection text, clone isolation, duplicate durable keys,
 a failed completion, two predicate registrations after a non-admission
 rule and full traces. Those comparisons run on the native adapter. Its
-entire 1,932-line output must match Rust. The hand-projected differential
+entire 1,960-line output must match Rust. The hand-projected differential
 cases cover representative paths through the original fixtures. Some
 test sequences only run in their exact original form in the integrated
 suite. The 15 door tests include two tests of intentionally defective
@@ -45,7 +45,8 @@ or every dependent's compatibility.
 A line-count check using splitlines() failed on bytes.rs with
 `AssertionError: bytes.rs`. The brief counts the final empty field of
 a newline split. All nine lengths agree by that convention, totaling
-3,991. Ordinary wc -l counts 3,982. Adapter and harness sizes use wc -l.
+3,991. The audit now uses wc -l for every row and for the adapter
+and harness sizes. The nine Rust files total 3,982 lines.
 
 ## Allocation, validation and ordering
 
@@ -140,9 +141,9 @@ sites.
 
 [Seven pairs](oracle/baseline.json) use a release executable, one warmup
 per arm and alternating order. Each arm asks all five origins one million
-times and checks two million positive results. The medians were 20.124 ms
-Rust and 32.770 ms K. Ranges were 6.670 to 28.698 ms and 16.137 to 53.744 ms.
-Median process peak RSS was 1,536 KiB in both arms. The K arm pays for a
+times and checks two million positive results. The medians were 17.209 ms
+Rust and 30.063 ms K. Ranges were 11.646 to 25.692 ms and 15.056 to 58.759 ms.
+Median peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. The K arm pays for a
 generated ABI call per query. Shared-machine noise and process-wide RSS
 limit precision. This is a scalar baseline. Integrated throughput and
 long-session memory growth are unmeasured.
@@ -261,7 +262,7 @@ rows occupy arena space until the owner is dropped.
 
 I stopped a check built from the earlier combined owner during its
 mutation loop after finding the replacement issue. The new driver
-builds the 37 directed mutations as isolated renamed call chains.
+builds the 38 directed mutations as isolated renamed call chains.
 Each copied chain has a positive control before the single edit. The
 original portable and owner tests still run unchanged. A compiler
 diagnostic cannot substitute for a failed test.
@@ -291,7 +292,7 @@ schema row with explicit refusal. Each now has a boundary case.
 The default sample uses seed 1 and at most 40 changes per local
 implementation file. The report counts a nonzero command exit as a
 refusal under kmutate's rules. This may include a build rejection or
-a trapped or nonadvancing program. Only the separate 37 directed tests
+a trapped or nonadvancing program. Only the separate 38 directed tests
 require a compiled test failure for each edit. The message-size survivor
 was checked separately by testing that as_u32(-1) equals 4294967295
 under the Pilot, optimized native build and sanitizer build.
@@ -333,8 +334,69 @@ with Rust Debug for every valid Unicode scalar. The generated inputs
 check scope decisions. Fixed observations also check public errors.
 
 The [mutation report](oracle/mutations-report.tsv) covers all 16 local
-implementation files. These samples span the compiler rollout. Each
+implementation files. The current samples use the Update 3 compiler. Each
 line includes the tested implementation digest. There were 595 edits,
 592 refusals, no timeouts in the final samples and three equivalent
 edits documented in [the survivor table](mutation-survivors.tsv).
 The sample does not establish exhaustive mutation or branch coverage.
+
+
+## Independent checkout audit
+
+The driver compares new reference output with the committed fixtures
+and writes only into build storage. The K-only path skips all reference
+discovery. The disposable Rust integration first runs without probes.
+A second pass inserts per-method scopes into the adapter copy. The
+thread-local counter advances after a generated K call returns. A
+method is recorded only if a return occurs during its scope. The check
+discovers the expected names from the public inherent methods in the
+original source and requires every name. This measures reachability.
+The uninstrumented comparisons and the two negative controls check
+results and whether the suites depend on the linked code.
+
+The checked generation trace catches the Rust panic at u64::MAX and
+reads the counter after unwind. A release comparison checks the wrap
+and the following increment. Private tests set the handle and lease
+counts just below u32::MAX. Session mismatch and edge refusal still
+take precedence. Rust-to-K slice conversions are checked by the
+generated bindings. Rust uses checked conversions on returned counts
+and indices. Native owner loans above i32::MAX cannot cross this ABI.
+The tag and field protocol uses u64 for buffer lengths and batch maxima.
+
+The first development run mixed a previously joined store with newly
+added handle and lease tests. The result was `"passed":138,"failed":2`.
+Rejoining all sources passed the expanded suite. Three later lease
+mutants survived until the replay checked the untouched response for
+a missing holder, absence of an epoch snapshot on ordinary release
+and coordinator state after suspension. The first new trace queried
+the coordinator before reading the suspension result and the unchanged
+copy reported `epochs trap=0 mismatch=10`. Reading the response before
+the next dispatch fixed the trace. Both assertions remain.
+
+
+The snapshot projection checks the number of frozen keys in K before
+returning a borrowed map. Borrowed histories use the count from K and
+the stream error query reads the terminal tag. The first reachability
+probe omitted the extracted declarations in a disposable copy and
+failed with `use of undeclared type StreamRefusal`. Running the normal
+adapter installer fixed it. The probe then reached 90 methods. Direct
+registry teardown was missing even though the lease teardown invoked
+its K helper. A new coordinator trace destroys two distinct sessions
+and repeats the first destruction to check idempotence.
+
+Two retired-view mutations also survived. The private test now checks
+that restore still includes a replayable command after retirement and
+that even a stale pending bit cannot reactivate delivery to that target.
+
+Four session edits exposed missing assertions. The private replay now
+checks availability through command 86, activation with only one
+condition missing, a stale parent that must publish no context or
+pending call, and callback authority both with and without retention.
+The precedence sequence goes from grant denial to user activation,
+foreground, stale parent, then successful admission.
+
+A trial timer using os.wait4 reported 21,504 KiB for every process.
+The Python parent's pre-exec footprint inflated the Linux measurement.
+The external timer reported 1,536 KiB on the same binary. The benchmark
+now reads GNU time's KiB value on Linux or the maximum resident set
+size in bytes from BSD time on macOS, converting to KiB.
