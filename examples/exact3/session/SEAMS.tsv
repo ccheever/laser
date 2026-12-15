@@ -13,7 +13,7 @@ SelectedSite	payload	session/src/edit.rs	1442	published
 StyleTarget	object	session/src/edit.rs	1442	published
 Targets.name	callback	session/src/edit.rs	1442	published
 compile.compiler	callback	session/src/edit.rs	1442	published
-Abandoned	payload	session/src/abandoned.rs	980	open
+Abandoned	payload	session/src/abandoned.rs	980	published
 AbandonedStore.borrows	storage	session/src/abandoned.rs	980	open
 SpillHandle	object	session/src/abandoned.rs	980	open
 Shift	payload	session/src/authored.rs	687	open

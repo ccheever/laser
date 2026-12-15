@@ -436,3 +436,13 @@ ses_compile_mapped for mapped_with_design from shared/compile_request.lsrk.
 These calls select the two named operations and prepare the final overlays
 at the original entry. Hand the request to Contract, including omissions
 for the mapped operation. Its compiler and diagnostics are still needed.
+
+## archive
+
+For Abandoned in abandoned.rs use SesAbandoned from types.lsrk and
+SesArchivePages, SesArchivePage, ses_pages_begin, ses_pages_extend
+and ses_pages_address from shared/abandoned.lsrk. On the wide and foreign
+routes of ses_archive_receive, retain the two positional tape channels
+in pages and index each through K. Keep the compact spill header on the
+wide route. The session API still needs to project a paged Requested and
+the engine must lend the capability. No local redeclaration is needed.

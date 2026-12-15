@@ -167,3 +167,14 @@ Both retain unedited overlays in order, omit every old copy of the
 edited file and append the replacement. On success the five output
 words give the compile operation (1 plain, 2 mapped), entry, edited
 path, optional design and pair count. Discard partial pairs on failure.
+
+## Abandoned payloads
+
+Import SesAbandoned from `types.lsrk` and
+SesArchivePages(value, words, bytes, head, count) and
+SesArchivePage(first, page, size, channel) from `shared/abandoned.lsrk`.
+ses_pages_begin starts at the current page count. ses_pages_extend
+adds one immutable page in word channel 0 or byte channel 1.
+ses_pages_address resolves a logical u64 index to a nonzero page handle
+in the high word and offset in the low word. A missing address is zero.
+Keep backing pages with the entry through displacement and spill.
