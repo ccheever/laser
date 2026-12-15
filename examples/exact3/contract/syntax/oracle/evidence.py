@@ -175,6 +175,20 @@ def combined():
     assert branches==(40,47) and matches==(36,55)
     native,=numbers("actions.log",r"(\d+) native statement traces matched")
     assert native==115+sum(branches)+sum(matches)
+    doc_tests,doc_total=numbers("document.log",r"(\d+)/(\d+) passed")
+    probes={kind:numbers("document.log",r"(\d+) Wasm "+kind+" leases matched")[0]
+            for kind in ("expression","attribute","file")}
+    assert doc_tests==doc_total and doc_tests>=4
+    assert probes["expression"]>=5 and probes["attribute"]>=4 and probes["file"]>=10
+    assert graph["sha256"]["document.lsrk"]==digest(src/"shared/document.lsrk")
+    assert "document.lsrk" in graph["modules"]
+    loans,stmts,exprs=numbers("actions.log",r"(\d+) Wasm syntax leases, (\d+) statements, (\d+) expressions")
+    assert (loans,stmts,exprs)==(120,279,256)
+    assert (loans,)==numbers("actions.log",r"(\d+) native syntax leases matched")
+    assert loans==roots+branches[0]+matches[0]
+    graph["document"]=dict(command="bash shared/document-check.sh",tests=doc_tests,
+                           wasm=probes,live=loans,statements=stmts,expressions=exprs,
+                           trace_sha256=digest("leased.bin"))
     graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
                           rows=roots,refusals=refusals,requests=controls,native=native,
                           branches=dict(rows=branches[0],refusals=branches[1]),
