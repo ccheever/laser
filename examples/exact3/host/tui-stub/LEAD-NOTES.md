@@ -107,6 +107,7 @@ not free the rest of a source file.
 | ReloadStatus | reload_status.lsrk | tui_reload_status | reload.rs |
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | reload.rs |
 | PropertyRequest | property_request.lsrk | tui_property_request | reload.rs |
+| CapturedLogs | captured_logs.lsrk | tui_captured_logs | reload.rs |
 
 ### surface
 
@@ -115,6 +116,7 @@ not free the rest of a source file.
 | RootFrame | root_frame.lsrk | tui_root_frame | wire.rs, surface_js.rs |
 | WakeCallback | wake_callback.lsrk | tui_wake_callback | surface_js.rs |
 | PropertyRequest | property_request.lsrk | tui_property_request | wire.rs, surface_js.rs |
+| CapturedLogs | captured_logs.lsrk | tui_captured_logs | surface_js.rs |
 
 ### serve
 
@@ -152,6 +154,7 @@ not free the rest of a source file.
 | ReloadResult | reload_result.lsrk | tui_reload_result | worker.rs |
 | ReloadStatus | reload_status.lsrk | tui_reload_status | worker.rs |
 | WorkerReloadEvent | worker_reload_event.lsrk | tui_worker_reload_event | worker.rs |
+| CapturedLogs | captured_logs.lsrk | tui_captured_logs | worker.rs |
 
 ### driver
 
