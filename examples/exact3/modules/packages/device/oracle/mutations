@@ -18,3 +18,5 @@ limits	if n==0: return 1	if true: return 1
 limits	if v<0.0: return 0.0	if v<=0.0: return 0.0
 limits	if op==4: return s[3]	if false: return s[3]
 limits	if op==5 or op==6:	if true:
+single_slot	if q.len<4 or q[0]>q[1]	if q.len<=4 or q[0]>q[1]
+single_slot	if op==1:	if false:
