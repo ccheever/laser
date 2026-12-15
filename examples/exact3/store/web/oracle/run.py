@@ -4,9 +4,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from adapter.overlay import install
 import platform
 import re
-import resource
 import shlex
 import subprocess as sp
 import sys
@@ -21,7 +21,7 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/format", "A/header", "A/manifest"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
 src = d / "web.lsrk"
 src.write_text(raw)
@@ -45,7 +45,11 @@ for path,src_file in [(private/"mod.rs","format.rs"),(private/"native.rs","forma
     path.symlink_to(rust / "src" / src_file)
 later=(rust/"tests/checks/headers.rs").read_text().split("const LATER:",1)[1].split("];",1)[0]
 (d/"private.rs").write_text(f'#[path="{private}/mod.rs"] mod format;\nconst LATER:{later}];\n')
-env.update(SW_PRIVATE=str(d/"private.rs"))
+heads=(rust/"src/native/heads_tests.rs").read_text()
+(d/"heads.rs").write_text(heads[heads.index("const STORE"):heads.index("fn read(")])
+layout=(rust/"tests/native_parts/layout.rs").read_text()
+(d/"layout.rs").write_text(layout[layout.index("fn layout("):layout.index("#[test]")])
+env.update(SW_PRIVATE=str(d/"private.rs"), SW_HEADS=str(d/"heads.rs"), SW_LAYOUT=str(d/"layout.rs"))
 
 
 def run(section, *args, mutant=False, **kwargs):
@@ -77,6 +81,12 @@ def check():
     tests=d/"replay.lsrk"
     (d/"vectors.lsrk").write_text(vectors)
     tests.write_text(raw+"\n"+vectors)
+    program=re.sub(r'//.*|b"[^"]*"','',tests.read_text())
+    calls=set(re.findall(r'(?<![.\w])(\w+)\(',program))
+    defined=set(re.findall(r'(?:fn|record|sum) (\w+)',program))
+    unknown=calls-defined-{"as_u8","as_u32","as_u64","fixed_new"}
+    assert not unknown,unknown
+    proof["rung1"]["named_calls_checked"]=len(calls)
     count=vectors.count("pub fn test_sw_")
     result=json.loads(run("rung2",laser,"test",tests,"--json"))
     assert result["ok"] and result["passed"]==count>0
@@ -102,6 +112,22 @@ def check():
     assert wasm==count
     proof["wasm32"]["passed"]=wasm
     print("Wasm",wasm,flush=True)
+    env.update(SW_LIB=str(d))
+    tree=install(lane,d)
+    for path in list(rust.glob("tests/**/*.rs"))+list(rust.glob("src/**/*tests.rs")):
+        assert path.read_bytes()==(tree/"store/web"/path.relative_to(rust)).read_bytes()
+    info=proof["rung3"]
+    info.update(workspace="$LANE_ROOT/scratch/web/overlay",adapter="oracle/adapter",
+                scope="Partial codec forwarding only. All other Rust paths remain.")
+    log=run("rung3","cargo","test","--offline","--locked","--release","-p",
+            "exact-store-web","-p","exact-store-web-host","--","--test-threads=2",cwd=tree)
+    (d/"integrated.log").write_text(log)
+    results=re.findall(r"test result: ok. (\d+) passed; 0 failed; (\d+) ignored",log)
+    assert len(results)==4 and all(int(n)>0 for n,_ in results[:3]),results
+    info["targets"]={k:dict(passed=int(n),ignored=int(i)) for k,(n,i) in
+                     zip(["store","allocations","web_host","docs"],results)}
+    info["passed"]=sum(int(n) for n,_ in results)
+    print("Integrated",info["targets"],flush=True)
 
 
 if bench:

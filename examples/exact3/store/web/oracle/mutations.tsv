@@ -22,3 +22,25 @@ manifest	shown	first: 1, epoch:	first: 2, epoch:
 manifest	manifest_logs	next: b.read_u32_le(32)	next: b.read_u32_le(28)
 manifest	manifest_with	n: epoch)	n: first)
 manifest	manifest_files	fields[5-logs+i]	fields[4-logs+i]
+limits	fits	files<=as_u64(SW_SLOT_FILES)	files<as_u64(SW_SLOT_FILES)
+limits	length	length==24576	length==24575
+limits	log_name	dst[0]=108	dst[0]=109
+limits	slots_version	version!=SW_VERSION	version==SW_VERSION
+layout	values	stated|SW_VALUES	stated|as_u64(0)
+layout	file_id	fields[j+1]=sw_u64_at(b:, pos: p+4)	fields[j+1]=sw_u64_at(b:, pos: p+8)
+layout	overflow	if fields[7]==0: return SW_NONE	if fields[7]!=0: return SW_NONE
+layout	frame	r.frame%4096==0	r.frame%1==0
+layout	flags	b.read_u32_le(52)>allowed	b.read_u32_le(52)>99
+layout	count	n>SW_SLOT_FILES: return 0	n>=SW_SLOT_FILES: return 0
+layout	counters	r.log>=next or r.file>=next	r.log>next or r.file>next
+heads	twins	rule!=1 and sw_same_generation	rule==1 and sw_same_generation
+heads	third	rule==2 and i!=3	rule==0 and i!=3
+heads	above	newest!=SW_NONE and rule!=3	newest!=SW_NONE and rule==3
+heads	anchor	g[i]<=best	g[i]>=best
+heads	epoch	epoch==SW_MAX	epoch==0
+heads	max_commit	pos: 144)==SW_MAX	pos: 144)==0
+heads	max_file	b.read_u32_le(48)==SW_NONE	b.read_u32_le(48)==0
+heads	roots	if wrong or sw_same_generation	if false or sw_same_generation
+heads	durable	durable!=0 and found==SW_NONE	durable==0 and found==SW_NONE
+heads	oldest	g[i]<g[oldest]	g[i]>g[oldest]
+heads	ends	return SW_UNEQUAL_ENDS	return 0

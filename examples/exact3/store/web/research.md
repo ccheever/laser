@@ -39,3 +39,34 @@ crate. The 16-table Castagnoli update consumes one 16 KiB work area per
 active builder, with scalar tails. No separate performance claim.
 The compiler's integer field imports cannot transport SwSlot with its
 nested references, boolean fields or the signatures of the providers.
+
+## Slot selection and integration
+
+[observed] The native root and head fixtures come directly from
+heads_tests.rs and tests/native_parts/layout.rs. The differential checks
+exercise all six named tests in those files, including the three defective
+read rules, a damaged root and resealed count 137. Added cases cover
+tie rejection, missing durable generations, equal-end classes, maximum
+counters, unhydrated list references and two files for two segments.
+The ABI exposes a seven-word decision and optionally all decoded slots.
+An ordinary failure leaves output private. K checks the slot before
+trusting the nested layout, preflights inline counts and emits the
+little-endian fields and both sums. The list provider supplies sorted
+overflow numbers. Cases with arbitrary malformed hydrated trees remain
+outside the contract.
+
+[observed] A combined sw_read_layout missed a Lean cutpoint. Moving
+the three output regions into two helpers after the length tests
+fixed verification. The narrow import trial cannot replace this join.
+An unrelated probe for a CRC intrinsic exposed silent zero emission for
+an undeclared call. The replay now checks bare calls against declarations
+and the four builtins used here. Both issues are recorded in lane
+BLOCKERS.md. No compiler files changed.
+
+[observed] The integrated test overlay is a copy in scratch. The
+adapter replaces selected bodies before Cargo compiles either target.
+It allocates ABI loans and Rust result vectors, maps reason strings and
+projects fields. The original directory and jobs still run. The same
+350 web and 106 web-host checks passed before and after the first
+codec substitution. The 141 ignored cases include hourly workloads.
+These comparisons cannot certify the full store or production speed.

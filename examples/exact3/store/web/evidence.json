@@ -13,17 +13,21 @@
     "A/crc",
     "A/format",
     "A/header",
-    "A/manifest"
+    "A/manifest",
+    "A/layout",
+    "A/slot",
+    "A/heads"
   ],
-  "sha256": "73f10533fa1cec9e75a122516e33d16e770f6c7d83ab2b0101fa33002369aed9",
+  "sha256": "bda164b66d348b066512ebe8c60f9065b52792dccc7ea06e4de7ce562db3e4d5",
   "rung1": {
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/web/web.lsrk --lean --target=native64 --json",
       "$LASER build $LANE_ROOT/scratch/web/web.lsrk --target=native64 --release --lean --emit-abi $LANE_ROOT/scratch/web --static-lib $LANE_ROOT/scratch/web/libweb.a"
     ],
-    "approved": 228,
-    "residual": 100,
-    "functions": 41
+    "named_calls_checked": 303,
+    "approved": 414,
+    "residual": 244,
+    "functions": 54
   },
   "rung2": {
     "commands": [
@@ -53,15 +57,37 @@
       "$LASER test $LANE_ROOT/scratch/web/shown.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/manifest_logs.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/web/manifest_with.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/web/manifest_files.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/web/manifest_files.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/fits.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/log_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/slots_version.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/values.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/file_id.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/overflow.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/frame.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/flags.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/count.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/counters.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/twins.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/third.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/above.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/anchor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/epoch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/max_commit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/max_file.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/roots.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/durable.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/oldest.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/web/ends.lsrk --json"
     ],
-    "tests": 153,
+    "tests": 186,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "c760bcf8fb6893b4e65813750452d16e7a845c2c04ac523fbc821c359a260a0c",
+    "vectors_sha256": "2fcf5b934151f693c815666e25a5e3ac2e2de6f6d6e326d9b62085c26eaa3337",
     "rejected": [
       {
         "name": "IEEE",
@@ -158,6 +184,94 @@
       {
         "name": "manifest_files",
         "failed": 3
+      },
+      {
+        "name": "fits",
+        "failed": 1
+      },
+      {
+        "name": "length",
+        "failed": 1
+      },
+      {
+        "name": "log_name",
+        "failed": 1
+      },
+      {
+        "name": "slots_version",
+        "failed": 1
+      },
+      {
+        "name": "values",
+        "failed": 3
+      },
+      {
+        "name": "file_id",
+        "failed": 3
+      },
+      {
+        "name": "overflow",
+        "failed": 1
+      },
+      {
+        "name": "frame",
+        "failed": 1
+      },
+      {
+        "name": "flags",
+        "failed": 1
+      },
+      {
+        "name": "count",
+        "failed": 2
+      },
+      {
+        "name": "counters",
+        "failed": 1
+      },
+      {
+        "name": "twins",
+        "failed": 2
+      },
+      {
+        "name": "third",
+        "failed": 12
+      },
+      {
+        "name": "above",
+        "failed": 2
+      },
+      {
+        "name": "anchor",
+        "failed": 4
+      },
+      {
+        "name": "epoch",
+        "failed": 1
+      },
+      {
+        "name": "max_commit",
+        "failed": 17
+      },
+      {
+        "name": "max_file",
+        "failed": 1
+      },
+      {
+        "name": "roots",
+        "failed": 1
+      },
+      {
+        "name": "durable",
+        "failed": 10
+      },
+      {
+        "name": "oldest",
+        "failed": 1
+      },
+      {
+        "name": "ends",
+        "failed": 1
       }
     ]
   },
@@ -167,13 +281,36 @@
       "$LASER build $LANE_ROOT/scratch/web/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/web/web.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/web/web.wasm"
     ],
-    "approved": 228,
-    "residual": 100,
-    "functions": 41,
-    "passed": 153
+    "approved": 414,
+    "residual": 244,
+    "functions": 54,
+    "passed": 186
   },
   "rung3": {
-    "commands": [],
-    "passed": 0
+    "commands": [
+      "cargo test --offline --locked --release -p exact-store-web -p exact-store-web-host -- --test-threads=2"
+    ],
+    "passed": 456,
+    "workspace": "$LANE_ROOT/scratch/web/overlay",
+    "adapter": "oracle/adapter",
+    "scope": "Partial codec forwarding only. All other Rust paths remain.",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      }
+    }
   }
 }

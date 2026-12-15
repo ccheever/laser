@@ -146,4 +146,25 @@ u64`, `cleanings: u64`, `emptied: u64`, `left_publications: u64`, `streams: [u64
 u64`, `building: bool`, `returned: u64`
 
 
-The differential Rust harness has 355 lines, benchmark 32, adapter 0.
+## Joined boundary
+
+The adapter in oracle/adapter/overlay.py substitutes Rust bodies in a
+scratch copy only. Its replacement list is the executable inventory.
+The slot array has 25 u64 words in SwSlot declaration order with each
+nested record flattened. The layout array carries IDs, commit, table
+count, list reference and count, file count, six triples and five words
+per inline file. For a hydrated list the writer also receives the sorted
+overflow numbers. A seven-word result gives the root and anchor indices,
+the optional durable, newest and oldest head indices, the current head
+generation and a valid-slot mask. A 182-word result also contains each
+valid descriptor. Only status zero publishes a selection.
+
+For public native readers and writers, K owns validation, field ordering,
+bounds, checksums and selection. Rust supplies result Vec storage,
+projects the return types, retains observation and handles actual file
+calls. The private word readers, CPU detection and instruction path,
+and diagnostic integration remain Rust. The adapter does not replace
+all store logic. Native read_root uses sw_read_slot with head false
+and head_layout uses sw_read_layout with head true.
+
+Differential Rust harness 758 lines, benchmark 32, adapter 334 including the overlay script.
