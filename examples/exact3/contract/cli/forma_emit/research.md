@@ -246,7 +246,7 @@ existing borrowed-word interface works, and no syntax change is required.
 The adoption decision needs a separate integrated comparison, ownership
 and passing tests. No language change is proposed in this pass.
 
-### Mutation results at the current pin
+### Mutation results at 335a4d45
 
 [observed] The nine new or edited implementation files each received
 two seed-1 changes. See oracle/audit/{projection,cascade_rows,cascade,
@@ -289,3 +289,98 @@ message between the test name and FAILED. The revised parser allows
 that intervening line and requires both the exact names and the totals.
 It does not treat a crash, a compile failure or an unrelated red suite
 as evidence that the call was made.
+
+## Audit and shared interfaces on Update 7
+
+The sections above record earlier checkpoints. This section and REPORT.md
+give the current measurements for 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The Rust toolchain is 1.100.1. No row changes rung during this pass.
+
+### What the new calls own
+
+[observed] The shared app parameter table can hold the loader's report
+without a second table in Rust. The generation call applies updates by
+path ID, then reads the requested path. It considers the supplied
+design first, recovers app.forma only for a package root or its contract
+and uses an empty app only after a read failure for an absent file
+with packages. A present unreadable file still fails. IDs in this
+adapter are occupancy indicators, not tokens that K could dereference.
+A loader must keep the checked values alive through eventual use.
+
+[observed] The CSS consumer stages a design, enters a fresh compile
+session, chooses overlay or isolation and releases its context. A
+completion reconstructs the short-lived request from its immutable
+input. The actual producer in Rust returns a unit result or errors.
+The local success handle therefore cannot serve another Plan consumer.
+K checks the outstanding operation, records diagnostics and selects
+the next tokens. It keeps errors from other files separate and removes
+a fixed mark on a scheme refusal before dropping the token. The caller
+owns the real paths and compiler. The session cannot outlive this call.
+The shared records, editable arena arguments and explicit status values
+suffice. There is no reason to replace a working sentinel with a private
+sum at this ABI. No new language feature is proposed.
+
+[observed] oracle/seams.rs compares a million inputs per operation for
+generation selection, CSS dispatch and retry. The generator varies
+duplicate IDs, load status, root and path observations, tokens, prior
+marks, diagnostics in other files, repeated errors and line numbers near
+u32::MAX. It uses expressions extracted by oracle/sweep.py from the
+pinned commands with controlled loader and filesystem observations.
+It also checks host failures with empty and nonempty messages. These
+are comparisons of decisions on supplied values. They do not execute
+the compiler a million times. A separate capture checks the CLI fixtures.
+
+### Mutations and reproducibility
+
+[observed] The older tables from ae9d26e367 and f79daca96d correspond
+to the checkpoints with compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+The new seed-1 export sample refused four of five. With the timestamp
+span regression installed it refused all five. The first attempt to
+repeat could not run its unmodified copy during dependency staging.
+The clean repeat is in stems-repeat.tsv. app_design refused all three
+changes. admission refused three of five. The unobservable session
+write and unreachable zero cursor are listed in mutation-survivors.tsv.
+These three sets ran at 3214567e. The M4 one-byte stem mutation is
+independent of the sample. It fails the four new answers. The first
+diagnostic deletion left an unused import and got LSR0202. The corrected
+deletion removes that import, compiles and fails 55 of 196 cases.
+Changing only the ID fails 34. An expected-panic case in the recovery
+probe also exposed a missing Rust result suffix. The suite comparison
+now checks this spelling before starting Cargo.
+
+### Paired comparison after the audit
+
+[observed] samples.txt contains 15 pairs per workload plus the Rust
+control after each pair. The intervals are 95% bootstrap intervals of
+the median paired ratio, computed by oracle/bench.py. The name and
+cascade workloads retain the earlier protocol. The new retry workload
+runs 100 passes over 0, 2, 8 and 32 tokens. Both arms construct the same
+owned data. Rust executes the original drop, unmark and retention code
+without serializing a response. K pays the trial adapter's input packet,
+output allocation, session completion and conversion back to owned
+tokens. The harness verifies the action, all token fields, refusals
+and outside messages before timing. Producer execution, I/O, real file
+identities and application compilation are excluded.
+
+| Operation | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 4.959 | 5.476 | 1.381 (0.722 to 1.541) | 0.921 (0.296 to 1.255) | 1600/4731 | 64/153 |
+| screaming | 8.468 | 11.837 | 1.761 (0.672 to 2.205) | 0.865 (0.331 to 2.328) | 1720/4731 | 64/153 |
+| cascade | 0.404 | 1.437 | 3.039 (2.026 to 4.802) | 1.003 (0.934 to 1.116) | 784/1536 | 556/512 |
+| retry | 0.400 | 1.560 | 2.726 (2.469 to 7.355) | 0.982 (0.472 to 1.005) | 4725/4662 | 3526/3362 |
+
+[observed] The time columns are arm medians. Capacity is in bytes per
+corpus pass. For retry this includes result vector capacities times
+row sizes plus capacities of the owned result strings. It excludes
+intermediate allocations, K arenas and the temporary wire buffers.
+Cascade also requires 28(N+1) bytes of host scratch per N-byte sheet.
+No peak RSS or end-to-end command cost was measured. The shared machine
+showed wide variation even in equivalent Rust repetitions.
+
+[inferred] Keep shipping Rust. Neither name result establishes parity.
+The two CSS workloads regress. A future integrated profile should
+measure conversion of retained tokens into new strings against keeping
+the original input loan and returning indices, plus scratch re-use on
+both arms. The current design buys explicit lifetimes and visible
+failure statuses but still pays for two copies of the retained strings.
+No adoption or claim about the speed of the complete crate follows.
