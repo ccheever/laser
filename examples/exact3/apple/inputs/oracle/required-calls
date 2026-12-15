@@ -6,3 +6,4 @@ ai_recovery ai_retire ai_retry ai_sample ai_scroll ai_signal ai_take
 ai_translate ai_turn ai_wait ai_wake ai_wake_reply apple_links_create ea_scroll
 ai_batch ai_byte_loan ai_next
 ai_progress ai_woken
+ai_location

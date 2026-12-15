@@ -5,6 +5,13 @@ def stage(root):
     for src in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(src,root/src.name)
     lines=(Path('fixture.lsrk').read_text()+'\n'+Path('debug.lsrk').read_text()).splitlines()
+    session=Path('vendor/apple/session')
+    for name in ['store','url']:
+        # The location lane uses two spaces. Normalize indentation only.
+        for line in (session/'vendor/location'/(name+'.lsrk')).read_text().splitlines():
+            lines.append(re.sub('^(  )+',lambda m:'\t'*(len(m[0])//2),line))
+    lines.extend((session/'policy.lsrk').read_text().splitlines())
+    lines.extend(Path('location.lsrk').read_text().splitlines())
     api=Path('vendor/engine/api')
     lines.append('from "number.lsrk" import base_display')
     for name in ['types','model','scene','arrival']:
@@ -60,7 +67,19 @@ def cases():
         r.append(f'if {call})!={n}: return false')
         r.append(f'return dst.as_slice().eq_at(0,{literal(expected)})')
         result+=f'pub fn test_ai_debug_{i}() -> bool:\n\t'+'\n\t'.join(r)+'\n'
-    return result+'''pub fn test_ai_debug_packet() -> bool:
+    return result+'''pub fn test_ai_location() -> bool:
+	facets fuel
+	var words: FixedArray[u32,256]=fixed_new()
+	if ai_location(edit words: words.as_mut_slice(), raw: b"\\xff")!=-1: return false
+	if ai_location(edit words: words.as_mut_slice().take_mut(31), raw: b"x")!=0: return false
+	if ai_location(edit words: words.as_mut_slice().take_mut(32), raw: b"x")!=0: return false
+	let root=ai_location(edit words: words.as_mut_slice(), raw: b"")
+	if root<=0 or words[as_u32(root)]!=1 or words[as_u32(root)+1]!=47: return false
+	let path=ai_location(edit words: words.as_mut_slice(), raw: b"exact3:///x")
+	if path<=0 or words[as_u32(path)]!=2 or words[as_u32(path)+2]!=120: return false
+	let http=ai_location(edit words: words.as_mut_slice(), raw: b"HtTpS://a")
+	return http>0 and words[as_u32(http)]==9 and words[as_u32(http)+1]==72
+pub fn test_ai_debug_packet() -> bool:
 	facets fuel
 	var ends: FixedArray[u32,4]=fixed_new()
 	var packet: FixedArray[u8,256]=fixed_new()
@@ -127,10 +146,11 @@ def compare(tree,root,run,flags,libs):
     prepare(tree,root)
     run('rustc','--extern','exact_model='+libs['exact_model'],'--edition=2021','--cfg','linked','-O',root/'query.rs','-L',root,
         '-lstatic=fixture','-lstatic=inputs',*flags,'--extern','serde_json='+libs['serde_json'],
+        '--extern','exact_apple_session='+libs['exact_apple_session'],
         '--extern','exact_engine_api='+libs['exact_engine_api'],'--extern','exact_loader='+libs['exact_loader'],
         '-o',root/'query')
     assert run(root/'query','debug')==Path('oracle/debug.tsv').read_text()
     assert run(root/'query','0')==Path('oracle/fixture.tsv').read_text()
     total,valid,offsets=map(int,run(root/'query','1000000').split())
     assert total>=1000000 and offsets>=1000000
-    return dict(documents=total,accepted=valid,field=offsets,image=offsets)
+    return dict(documents=total,accepted=valid,field=offsets,image=offsets,location=offsets)
