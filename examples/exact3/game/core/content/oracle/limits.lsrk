@@ -195,3 +195,23 @@ pub fn test_gc_content_private_capacity() -> bool:
 	if same.code!=0: return false
 	let extra=gc_content_add_seeded(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 1, used: 1, digest: 2, bytes: b"")
 	return extra.code==8 and rows[0]==1 and storage[0]==107
+
+// The source limit precedes decoding and its scratch checks. The store
+// deliberately omits the large payload so reaching the reader returns 8.
+pub fn test_gc_content_private_setup_limit() -> bool:
+	var session=GcContentSession(active: 0, pending: 0, sealed: 0, supplied: false, work: gc_content_empty_work())
+	var rows: FixedArray[u64, 6]=fixed_new()
+	var plan: FixedArray[u64, 6]=fixed_new()
+	var table: FixedArray[u64, 5]=fixed_new()
+	var starts: FixedArray[u64, 2]=fixed_new()
+	var seen: FixedArray[u8, 1]=fixed_new()
+	var computed: FixedArray[u8, 1]=fixed_new()
+	var temp: FixedArray[u8, 1]=fixed_new()
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 5, slot: 1, codec: 3, resolver: 0): return false
+	starts[0]=5
+	rows[4]=GC_CONTENT_LIMIT
+	let exact=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: b"", args_type: 0, arg_count: 0, source: true, duplicate: false, starts: starts.as_slice(), restored: starts.as_slice().take(0), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	if exact.code!=8 or seen[0]!=1: return false
+	rows[4]=GC_CONTENT_LIMIT+1
+	let over=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: b"", args_type: 0, arg_count: 0, source: true, duplicate: false, starts: starts.as_slice(), restored: starts.as_slice().take(0), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	return over.code==121 and session.work.resolutions==0 and seen[0]==0

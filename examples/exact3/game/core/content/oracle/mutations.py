@@ -155,3 +155,4 @@ faults.extend([
     (['gc_content_pending'],'return 495','return 496',434),
     (['gc_content_charge'],'work.encoded+size','work.encoded+1',434),
 ])
+faults.append(([init],'if source and session.supplied:', 'if false:',436))
