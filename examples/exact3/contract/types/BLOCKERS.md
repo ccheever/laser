@@ -508,3 +508,26 @@ succeeded in isolation. The root runner now holds an advisory lock
 from the start of the release build through copying the six selected
 archives to the invocation directory. The original cause remains
 unconfirmed. No K source or verification rule changed.
+
+### Bit packing for refinement facts
+
+The expression `param==p[6]>>1` produced LSR0010 on both targets.
+The accepted spelling is `param==(p[6]>>1)`. I would keep the
+explicit grouping and include the two competing subexpressions
+in the diagnostic. Negative and positive zero compare equal as
+numbers. Interval equality compares their bits. The local minimum
+and maximum implement the signed-zero tie rules explicitly.
+
+### Mutable windows and local format choices
+
+`edit dst: dst.as_mut_slice().take(3)` yielded LSR0105 and
+LSR1003. The short and exact capacity tests now use different
+arrays. An explicit checked `take_mut` would state the intended
+loan. Assigning one of four constant byte strings to `var label`
+hit LSR1013. The formatter now passes the literal in each branch
+and saves the returned length. A branch expression producing a
+single immutable slice would avoid repeating the format call.
+
+`var out: FixedArray[u8,8]=fixed_new()` produced LSR0002. The
+test now uses `buffer`. A diagnostic that names `out` as reserved
+would distinguish this from a missing binding name.

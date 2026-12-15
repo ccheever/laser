@@ -315,6 +315,9 @@ def integrated_bench(joined=False):
         *link,"-o",lib,cwd=rust)
     args=["-Ldependency="+str(work),"--extern",f"adapted_types={lib}",*linked[:2]]
     compile_rust("checker",*args)
+    if joined:
+        outputs=run("./checker",rust/"contract/cli/tests/vnext/llp1223_002.rs").splitlines()
+        print("Refinement API",outputs.count("ok"),"accepted",outputs.count("refused"),"refused")
     summarize("joined-checker-actions-32" if joined else "checker-actions-32",run("./checker"),64)
     compile_rust("checker",*args,"--cfg","trace")
     print(run("./checker"),end="")
@@ -378,6 +381,16 @@ def integrated_bench(joined=False):
             "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/"components_probe",cwd=rust)
         for mode in ("checker-components",):
             out=run("./components_probe",mode)
+            if trace:print(out,end="")
+            else:summarize("joined-"+mode,out,64)
+
+    shutil.copy(root/"facts/oracle/bench.rs",work/"facts_probe.rs")
+    for trace in (False,True):
+        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/"facts_probe.rs",
+            *dependencies(),"--extern",external("contract_types"),"--extern",f"adapted={lib}",
+            "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/"facts_probe",cwd=rust)
+        for mode in ("checker-facts",):
+            out=run("./facts_probe",mode)
             if trace:print(out,end="")
             else:summarize("joined-"+mode,out,64)
 

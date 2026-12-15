@@ -1,0 +1,67 @@
+// One column per name already in scope. A missing arm value arrives
+// as top. Zero arms means retain the previous binding.
+@export_abi
+pub fn ct_facts_merge(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p.len==0: return 0
+	var iv=ct_fa_get(p:,i: 0)
+	var seq=p[0]>>1
+	let count=p.len/5
+	for i in 1..<count:
+		iv=ct_fa_combine(op: 4,x: iv,y: ct_fa_get(p:,i: 5*i))
+		if seq!=(p[5*i]>>1): seq=0
+	return ct_fa_emit(x: iv,seq:,edit dst:)
+
+// The host applies the selected operation to the matching syntax
+// handle. A helper call and a local write invalidate different sets.
+fn ct_fa_binding(op,t,flags: u32,key: Slice[u8]) -> u32:
+	// 0 unchanged, 1 declared, 2 type, 3 unknown, 4 evaluate,
+	// 5 payload, 6 index. Bit 3 extends the scope as well.
+	if op==0 or op==1:
+		if (flags&1)!=0: return 1
+		if op==1: return 4
+		return 2
+	if op==2 or op==3:
+		if (flags&2)!=0: return 0
+		if op==3: return 3
+		if (flags&1)!=0: return 1
+		return 2
+	if op==4:
+		if ct_ag_eq(a: key,b: b"_"): return 0
+		return 11
+	if op==5: return 11
+	if op==6 or op==7:
+		if t==7: return 13
+		if op==7: return 3
+		return 0
+	if op==8:
+		if t==8 or t==9: return 13
+		return 0
+	if op==9: return 14
+	if (flags&4)!=0: return 12
+	return 4
+
+// p[0] 0 asks for a binding, 1 advances the fixed-point pass,
+// 2 requests the next statement effects. Changes do not escape
+// a helper action or a branch before K invalidates or joins them.
+@export_abi
+pub fn ct_facts_flow(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0: return ct_ag_result(code: ct_fa_binding(op: p[1],t: p[2],flags: p[3],key: a),n: 0)
+	if p[0]==1:
+		if p[2]==0 or (p[3]!=0 and p[2]<64 and p[2]<p[1]): return 0x100000000
+		return 0
+	// Effects are in execution order. Each byte names a host loan:
+	// E expressions, V target arguments, S state invariant, W write,
+	// D clear derives, R reset state, B body, T/F narrowed branches,
+	// M option arms, A pattern arms, J join visible names.
+	let k=p[1]
+	if k==1: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"ESWD"))
+	if k==2: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"EL"))
+	if k==3: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"EVBRD"))
+	if k==4:
+		if p[2]!=0: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"EVRD"))
+		return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"EV"))
+	if k==5: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"E"))
+	if k==6: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"ETFJ"))
+	if k==7: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"EMJ"))
+	if k==8: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"EAJ"))
+	return 0

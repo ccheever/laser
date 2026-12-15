@@ -330,3 +330,19 @@ Committed the component gate at a8384ce8a. Merging local origin at
 a clean archive of a8384ce8a on 91ed8193 with snapshot 006. No
 incoming facts directory. Its dependencies algebra and components
 are both done. Claim only facts.
+
+## 11:50 Pacific
+
+Update 6 interrupted the nine-group archive during data. Merged
+b6a8643bd at fccff79f0, checked COMPILER.md and snapshot 006,
+and started the ten-group archive on 335a4d45. Keep the old
+ten-group archive separate. Facts remains the only current claim.
+
+## 12:25 Pacific
+
+The first ten-group archive crossed update 6 in algebra. The new
+one passed algebra and moved on to events. Facts is the only lead
+claim. Direct Wasm matched the three reference modules. The new
+store publishes complete snapshots and the generator observes
+all twelve exports per iteration. Use the later integrated timing
+after the store change for the adoption comparison.

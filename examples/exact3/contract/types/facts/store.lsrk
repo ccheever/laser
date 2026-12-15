@@ -1,0 +1,38 @@
+// A snapshot is a sorted sequence of (key byte count, UTF-8 key,
+// flags, low bits, high bits). The input comes from a previous
+// successful publication or the empty snapshot. The caller discards
+// a short candidate and never has to roll back an edited ancestor.
+fn ct_fa_publish(p: Slice[u32],s,key: Slice[u8],at,after: u32,edit dst: Slice[u8]) -> u64:
+	var pos=ct_ag_put(edit dst:,pos: 0,s: s.take(at))
+	pos=ct_ca_selector(n: pos,k: key.len,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: key)
+	var changed: u32=0
+	if at==after: changed=1
+	for i in 0..<5:
+		let v=p[i+1]
+		if changed==0 and ct_data_read(src: s,pos: after-20+4*i)!=v: changed=1
+		pos=ct_ca_selector(n: pos,k: v,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: s.tail(after))
+	return ct_ag_result(code: changed,n: pos)
+
+@export_abi
+pub fn ct_facts_store(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var at: u32=0
+	var names: u32=0
+	while at<a.len:
+		let n=ct_data_read(src: a,pos: at)
+		let value=at+4+n
+		let after=value+20
+		if p[0]==2:
+			names=ct_ag_put(edit dst:,pos: names,s: a.tail(at).take(n+4))
+		else:
+			let order=base_compare(a: a.tail(at+4).take(n),b:)
+			if order==0:
+				if p[0]==0: return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: 0,s: a.tail(value).take(20)))
+				return ct_fa_publish(p:,s: a,key: b,at:,after:,edit dst:)
+			if order>0:
+				if p[0]==0: return 0
+				return ct_fa_publish(p:,s: a,key: b,at:,after: at,edit dst:)
+		at=after
+	if p[0]==1: return ct_fa_publish(p:,s: a,key: b,at:,after: at,edit dst:)
+	return ct_ag_result(code: 0,n: names)

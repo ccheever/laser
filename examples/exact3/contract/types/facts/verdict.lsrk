@@ -1,0 +1,46 @@
+// Code 1 rejects the declaration. A checked value can be proved
+// (0), refuted (2) or unproved (3). Contradictions are checked in
+// Rust's original order, before either disjointness test.
+fn ct_fa_admits(kind,ty: u32) -> bool:
+	if kind==1: return ty==3
+	return ty==4 or ty==8 or ty==9
+
+fn ct_fa_unproved(a,b,c: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let pos=ct_ag_msg(code: 0,fmt: b"cannot prove `$a` satisfies `$b` (inferred `$c`): clamp with `max(",a:,b:,c:,d: b"",edit dst:)
+	if pos>as_u64(dst.len): return 0xffffffffffffffff
+	let split=as_u32(base_find(s: b,needle: b"..",start: 0))
+	let tail=ct_ag_msg(code: 3,fmt: b"$a, min($b, \xe2\x80\xa6))` or guard with `if x >= $a && x <= $b`",a: b.take(split),b: b.tail(split+2),c: b"",d: b"",edit dst: dst.tail_mut(as_u32(pos)))
+	if tail==0xffffffffffffffff: return tail
+	return tail+pos
+
+fn ct_fa_ingress_error(kind: u32,a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var pos: u64=0
+	if kind==1: pos=ct_ag_msg(code: 0,fmt: b"collection `$a`",a:,b:,c:,d:,edit dst:)
+	else if kind==2: pos=ct_ag_msg(code: 0,fmt: b"resource `$a.$b`",a:,b:,c:,d:,edit dst:)
+	else if kind==3: pos=ct_ag_msg(code: 0,fmt: b"mutation `$a.$b`",a:,b:,c:,d:,edit dst:)
+	else: pos=ct_ag_msg(code: 0,fmt: b"source `$a`",a:,b:,c:,d:,edit dst:)
+	if pos>as_u64(dst.len): return 0xffffffffffffffff
+	let tail=ct_ag_msg(code: 4,fmt: b" decodes `$c` (`where $d`) from untrusted external data, which is not validated against `where` refinements: decode into an unrefined wire shape and validate or clamp at the boundary",a:,b:,c:,d:,edit dst: dst.tail_mut(as_u32(pos)))
+	if tail==0xffffffffffffffff: return tail
+	return pos+tail
+
+@export_abi
+pub fn ct_facts_verdict(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		if ct_fa_admits(kind: p[1],ty: p[2]): return 0
+		return ct_ag_msg(code: 1,fmt: b"`$a` has type `$c`, which does not admit `where $b`",a:,b:,c:,d:,edit dst:)
+	if p[0]==3: return ct_fa_ingress_error(kind: p[1],a:,b:,c:,d:,edit dst:)
+	if p[11]!=0: return 0
+	if p[0]==2:
+		let seq=p[1]>>1
+		if seq==2: return 0
+		if seq==1: return ct_ag_msg(code: 2,fmt: b"`$a` requires `!isEmpty`, got empty value",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 3,fmt: b"cannot prove `$a` is `!isEmpty`: guard with `if !x.isEmpty()` before passing",a:,b:,c:,d:,edit dst:)
+	let x=ct_fa_get(p:,i: 1)
+	let y=ct_fa_get(p:,i: 6)
+	let lo=f64_from_bits(y.lo)
+	let hi=f64_from_bits(y.hi)
+	if ct_fa_finite(x:) and f64_from_bits(x.lo)>=lo and f64_from_bits(x.hi)<=hi: return 0
+	if x.not_nan!=0 and (f64_from_bits(x.hi)<lo or f64_from_bits(x.lo)>hi):
+		return ct_ag_msg(code: 2,fmt: b"`$a` requires `$b`, got `$c`",a:,b:,c:,d:,edit dst:)
+	return ct_fa_unproved(a:,b:,c:,edit dst:)

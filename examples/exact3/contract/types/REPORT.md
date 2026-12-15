@@ -7,9 +7,9 @@ evidence.
 
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 8 | 6,886 |
-| 1 | 0 | 0 |
-| 2 | 0 | 0 |
+| 0 | 5 | 4,809 |
+| 1 | 1 | 1,080 |
+| 2 | 2 | 997 |
 | 3 | 59 | 19,837 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -1151,3 +1151,92 @@ sampled mutations, 712 failed checks, 1 timed out in Wasm and
 
 Two concurrent invocations of the repaired Cargo reference step each
 selected six private archives. Their SHA-256 digests agreed byte for byte.
+
+## Refinement domain
+
+Claimed facts at 3b154389b after both dependencies reached rung 3.
+The initial attempt to select the formatter requested num_ascii
+from writer.lsrk. The vendored declaration is in text.lsrk.
+The first interval verification failed LSR0010 on the combined
+shift and comparison. Both targets accepted the explicit parentheses.
+Wasm then failed interval vector 285. Multiplication of [-2, 4] by
+negative zero gave two positive zeros instead of opposite bounds.
+The minimum now preserves negative zero on ties and the maximum
+preserves positive zero. All 3,324 initial vectors matched.
+A review found two cases outside that first set. Scalar steps must
+preserve the NaN class. Negating a contradictory guard's inverted
+range must preserve its inversion. The new fixture includes both.
+
+The post-component npm check also exceeded its shared budget
+(4 checks reported failed in 60.15 seconds). The successful
+individual commands above used the same production code.
+
+The nine-group root rerun from a5df3e452 passed the data tests
+(78 types and 2 analyzer) before the shared compiler changed.
+It stopped at data/oracle/check.py line 206 with
+`assert ctx.sha(Path(ctx.laser))==report["compiler_sha256"]`
+and `AssertionError`. Discarded the partial aggregate. Merged
+b6a8643bd and started another ten-group run from fccff79f0
+on 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+
+For facts, the first capacity test tried to lend `take(3)` for
+writing and failed with LSR0105 and LSR1003. Two fixed arrays
+now test one byte short and an exact fit. A guard first returned
+numeric action 17 for a string literal (vector 3461 expected 0).
+The literal now leaves the numeric fact alone. The 5,399 cases
+passed 902 tests per native, sanitizer and Pilot arm before the
+directed mutation checker reported `AssertionError: member-name`.
+The table now includes the byte string prefix. Direct Wasm passed
+6,281 vectors and the domain and evaluator overlay passed 78+2
+tests. A test build that also included the verdict renderer
+failed with LSR1013 on `var label`. Each label now has its own
+format call.
+
+The corrected evaluator check passed 6,281 vectors, 1,049 tests
+per arm including Wasm and 78 directed faults. Domain and eval
+are at rung 2 until the complete group bypass and generator run.
+
+The first ten-group archive a8384ce8a stopped in algebra on the same
+compiler equality assertion after 78+2 tests. Its build straddled
+update 6. Keep the new archive separate.
+
+In facts, the first checker fixture failed to compile with E0271
+and E0308. The span inputs now use u32 and the graph key borrows
+str. Ingress vectors 6659 and 6661 expected four bytes but K
+returned sixteen. The sink keeps one error per ID and span. Rerunning
+the Rust reference with each reported target removed recovers all
+four selectors. Both a direct replay and the adapted executable
+matched the corrected 6,685 lines. An earlier bypass comparison
+caught a harness edit during compilation at lines 6659 and 6661.
+The first generated suite stopped at iteration 3, reporting
+`["ct_facts_narrow"]`. Every iteration now also compares a second
+bound in an ordered test. A scratch mutation subset omitted a private
+retry probe because the following helper required another module.
+Rerun survivors on the whole suite.
+
+The next probe failed to compile with `LSR0002 expected binding
+name; found out`. Renaming the local to `buffer` made the full
+control pass. Replaying the two evaluator edits refused both faulty
+programs. A continuation byte of 0x80 distinguishes the UTF-16
+counting rule. A 17-byte serialized list with a 16-byte scratch
+loan distinguishes a retry from an imprecise fallback.
+
+The first million-case pass used eleven exports. The ownership
+pass moved the ordered environment and function summary table
+to K. Both get and replace operate on a sorted image. All twelve
+exports ran in each of another million comparisons, with no
+mismatch. The revised direct Wasm replay passed 6,854 vectors.
+
+The first complete facts gate detected an accepted directed change
+in `ct_facts_merge` (`fault104_`, unexpected exit 0). Case generation
+had introduced an absent branch before the second finite input.
+Top hid the difference between join and minimum. Added disjoint
+finite pairs and both zero signs before introducing absent values.
+
+The new finite-pair comparison rejects the earlier merge fault at
+vector 6658. Its 6,857-case run passed 1,152 tests in each of
+native, sanitized native, Pilot and Wasm. All 113 directed faults
+and all twelve suppression probes changed the result. K now also
+schedules expression and view scopes from a preorder projection.
+Direct Wasm matched 6,867 vectors with that thirteenth export.
+The expanded gate is running separately.
