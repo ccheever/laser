@@ -21,8 +21,10 @@ Use `./check.sh build` for just the two Lean gates and release builds,
 `./check.sh bench` for the paired scan samples and `./oracle/audit.sh`
 for a separate kmutate pass. The audit samples two generated faults from
 each implementation file and each K file in oracle/adapter. Increase
-TREE_FAULTS for a wider sample.
-A content hash avoids rerunning an identical passing replay within the
+TREE_FAULTS for a wider sample. The audit preserves kmutate's nonzero
+exit on any survivor, including the equivalent free-list comparison
+listed in mutation-survivors.tsv. Compare the sampled sites and results
+with oracle/audit.tsv. A content hash avoids rerunning an identical passing replay within the
 audit. The main gate always regenerates Rust observations and compares
 them with the committed vectors. It writes answers.txt, reach.tsv and
 evidence.json under `$CARGO_TARGET_DIR/layout-tree`. Compare these outputs

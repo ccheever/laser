@@ -1,16 +1,37 @@
 file	line	class	was	became	result
-scan.lsrk	45	1	checkpoint[1]==identity and checkpoint[2]==as_u64(index) and checkpoint[3]==as_u64(generation) and checkpoint[4]==address and checkpoint[5]==as_u64(text.len) and checkpoint[6]==version and checkpoint[7]==as_u64(rule) and checkpoint[8]==present and checkpoint[0]<=as_u64(text.len)	true	refused
-children.lsrk	35	1	false	true	refused
-storage.lsrk	4	1	value	true	refused
-heap.lsrk	28	1	==	!=	refused
-job_tree.lsrk	56	1	==	!=	refused
-bitmap.lsrk	85	1	not refused and as_u64(i)==m[r+18]	false	refused
-order.lsrk	145	1	!=	==	refused
-style.lsrk	224	1	table.compare and la_lengths_infinite(e.fraction)	false	refused
-admission.lsrk	47	1	size!=0	false	refused
-tree.lsrk	13	1	not la_simple_tree_contains(m:, key: node)	false	refused
-proofs.lsrk	59	1	==	!=	refused
-edit.lsrk	174	1	m[6]!=0 and total+m[7]>as_u64(removed.len)	true	refused
-fields.lsrk	105	1	not	(removed)	refused
-undo.lsrk	99	1	false	true	refused
-state.lsrk	8	1	>	>=	refused
+scan.lsrk	45	1	and	or	refused
+scan.lsrk	48	1	status==2	true	refused
+children.lsrk	27	1	true	false	refused
+children.lsrk	44	1	walk.len<5 or walk[0]==0	true	refused
+storage.lsrk	352	1	!=	==	refused
+storage.lsrk	355	1	false	true	refused
+heap.lsrk	49	1	<	<=	SURVIVED
+heap.lsrk	55	1	!=	==	refused
+job_tree.lsrk	28	1	false	true	refused
+job_tree.lsrk	108	1	not la_tree_writable(m:, key:)	true	refused
+bitmap.lsrk	113	1	marked	true	refused
+bitmap.lsrk	135	1	left==0	true	refused
+order.lsrk	178	1	!=	==	refused
+order.lsrk	231	1	a==z and (a-first.start<64 or end-z<64)	true	refused
+style.lsrk	147	1	or	and	refused
+style.lsrk	196	1	false	true	refused
+admission.lsrk	16	1	class==0	true	refused
+admission.lsrk	64	1	display==14	false	refused
+tree.lsrk	7	1	la_node_key_is_anonymous_text(node)	true	refused
+tree.lsrk	67	1	id==0	false	refused
+proofs.lsrk	23	1	!=	==	refused
+proofs.lsrk	135	1	attach	false	refused
+edit.lsrk	68	1	m[2]==0 and m[1]>=as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW)	false	refused
+edit.lsrk	106	1	true	false	refused
+fields.lsrk	35	1	not	(removed)	refused
+fields.lsrk	56	1	i%8==0	true	refused
+undo.lsrk	180	1	!=	==	refused
+undo.lsrk	275	1	done==0	true	refused
+state.lsrk	133	1	==	!=	refused
+state.lsrk	183	1	not present	true	refused
+oracle/adapter/admission.lsrk	53	1	w.mark	true	refused
+oracle/adapter/admission.lsrk	53	1	w.mark	false	refused
+oracle/adapter/order.lsrk	30	1	!=	==	refused
+oracle/adapter/order.lsrk	105	1	<	<=	refused
+oracle/adapter/reads.lsrk	115	1	not la_simple_tree_new(edit m:, edit h:, identity: 1)	false	refused
+oracle/adapter/reads.lsrk	117	1	not k.present	true	refused

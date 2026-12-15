@@ -216,3 +216,15 @@ so a complete writer also needs access to the full nested fields and
 the formatter for every type reached through them. The 35-line file
 stays partial. The stable pointer vectors in oracle/tree.rs and the
 public trace in oracle/adapter/calls.rs check the current division.
+
+### Update 5 probe results
+
+On 91ed8193 the stored slice, callback and imported boolean record
+still fail with exit codes 1, 2 and 2. The stored view now also emits
+LSR0105 at line 7, followed by LSR1001 at line 2. The import diagnostic
+now permits f32 and f64 alongside fixed-width integers. The boolean
+probe still fails with the diagnostic below.
+
+```
+consumer.lsrk: K line 1: $SCRATCH/repros/fields.lsrk: K line 2: public record fields require a fixed-width integer, f32 or f64
+```

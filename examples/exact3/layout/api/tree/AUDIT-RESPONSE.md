@@ -104,3 +104,20 @@ decision. The transaction provider still owns saved payloads in
 style/undo.rs. The state writer delegates Debug formatting for
 dependencies, keyword counts, refusal, text, box style and text style.
 The state coverage row stays partial for that reason.
+
+## Additional mutation checks
+
+The audit script uses two seeded changes per file. It joins the copy
+of the changed source with the committed vectors and private boundary
+tests. The 15 production files and three K adapter files are listed in
+oracle/audit.tsv. Tests added for accepted changes cover checkpoint
+clearing, column flags, short loans, sibling group repair, grid tracks,
+import guards, keyword ownership, shared style capacity, crossing
+reports and packed text. A stalled bitmap shift now fails a progress
+assertion. The script also checks the projections for admission, order
+and borrowed reads. See research.md for the initial failures.
+
+The sole equivalent change in mutation-survivors.tsv relaxes a strict
+comparison while inserting a released block. A live block cannot already
+be in the free list on its final release. The equality case is unreachable.
+The sample is bounded and does not establish exhaustive branch coverage.

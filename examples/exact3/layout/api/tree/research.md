@@ -547,3 +547,62 @@ my temporary mutant copy. I excluded that attempt from the result.
 The updated fixture fails if an incomplete shift leaves credit unused.
 It also retains the original comparison of words written and credits
 spent. The same change is retried in an independent mutation run.
+
+The subsequent order fixture moves the first item across two groups
+of 65. It checks lengths 64 and 66, the permutation and the number
+of ordinal writes. Tests of calculation-table import reject a short
+input and two occupied states, then accept the same input in an empty
+session. Grid contributions now distinguish all eight track tags.
+Tests distinguish the contents keyword bucket from flex, block and
+out-of-flow uses and the anonymous key from its owner. A shared style
+cannot consume a reference while the row loan is full. A local text
+change that crosses a refusal boundary must report its ancestor once
+and preserve eleven bytes across two words.
+
+## Update 5 reproduction
+
+The first archive at 57a646087 used a fresh compiler cache and target.
+The K build passed with the Rust tree, lane name and base override
+unset. The complete Linux check then passed with 161 main and 14
+boundary cases, 349 of 349 production entries and the stock suites.
+The two manifests matched across all 49,098 files.
+
+I also replaced the local text file in a disposable copy with the old
+snapshot. My first direct probe passed an unresolved relative parent
+in TREE_API. Its lookup of api/base/snapshot failed with FileNotFoundError.
+The audit script supplies an absolute parent from pwd. With that path,
+the snapshot check rejected the old copy with this diagnostic.
+
+```
+AssertionError: (PosixPath('$COPY/vendor/base/002/text.lsrk'), '006', ['001', '002'])
+```
+
+Restoring 006 passed the check of all seven base modules. The main
+check and the K-only build run the same guard. All ten Python files
+parsed using the Python 3.9 grammar under Linux. This does not verify
+the system linker or SDK on Darwin.
+
+## Adapter checks and audit runner
+
+I added direct checks of the K functions used to marshal the adapter.
+They cover all four refusal-walk results, all replacement masks, search
+sentinels, a shift with a carry across a word boundary and the second
+poll of that shift. They also cover missing capacity at initialization,
+an undersized output, invalid text, node projections, writable versus
+read-only anonymous keys, ages, paragraph limits and proof changes.
+The separate diagnostic build observed 349 production entries and
+24 entries from the three adapter K files.
+
+I edited the audit loop to include those three K files while a running
+shell was reading the previous version. The ten production rechecks
+wrote all 20 results and then that shell exited 2 with this error.
+
+```
+./oracle/audit.sh: line 16: unexpected EOF while looking for matching `"'
+```
+
+The revised script passed bash -n and the separate three-file run.
+For the combined sample I used the script and sources from a single
+unchanging archive. The audit is separate from the 29 deterministic
+mutations in check.sh. It leaves every survivor visible even when the
+change is equivalent.

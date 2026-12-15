@@ -54,8 +54,8 @@ when requested and consume the slot with la_layout_tree_retire_slot.
 Once slots are gone, send LA_LEAF_RETIRE until the saved stack is empty.
 Return drained=true at that point. All loans can then be released.
 
-The combined build already receives base 002 text from the text group.
-Keep that source ahead of tree and include it once. No new shared
+The combined build receives its text module from the text group.
+Refresh that module to 006 and keep it ahead of tree in the join. No new shared
 records are requested.
 
 ## Integrated test handoff
