@@ -85,3 +85,13 @@ includes x equal to 1 and x equal to negative 1 at boot with x initially
 zero. These fail in opposite halves of the proof. A two-column invariant
 also distinguishes the actual weights on the two successful obligations.
 The mutation still replaces the first less-or-equal with greater-or-equal.
+
+## Final differential results
+
+The final build matched the 100 vectors on all three laser test arms
+and Wasm. Two additional K-only tests cover unpublished cache appends
+and invalid UTF-8. Both Lean targets reported 1,883 approved sites and
+1,772 residual checks. The native run passed 1,000 short-workspace probes
+and detected all 25 source mutations, including the shared nonlinear
+message and the reversed inequality. See evidence.json for the first
+distinguishing input of each mutation.
