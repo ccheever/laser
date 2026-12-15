@@ -76,3 +76,77 @@ target combinations, wrong hosts and hash, size and file-set
 boundaries. The mutation runner pins previously observed failures
 to the input's SHA-256 and checks the assertion number after lookup.
 The unmodified three-build and Wasm runs always replay every row.
+
+## Optional-part installation
+
+Start `xtc_parts_install` with action 0, a zeroed twelve-word u64
+job, the API usage and requested count and 80 bytes for a reason.
+Keep the request, core and launch inputs fixed until the job ends.
+Resume with action 1 and four u64 reply words holding the ticket,
+success bit and up to two observations. Use 2 to cancel between
+operations. Unknown operations, changed usage or count and stale
+or duplicate replies return 255. A zero operation ends the job.
+
+| Op | Requested observation |
+|---|---|
+| 1 | Requested name at index job[4] |
+| 2 | Manifest validation result and component |
+| 3 | Whether this name is pinned and its declared archive size |
+| 4 | App and airgap variable presence, plus airgap and origin bytes |
+| 5 | Install the part with the selected app, shared deadline and pinned size |
+| 6 | Read its manifest and return component and both commit strings |
+| 7 | Read the installed archive size from its marker |
+| 8 | Log the completed transfer and retain the result for publication |
+
+Job words 0 and 1 give the next request and ticket. Word 2 is the
+terminal tag. Words 3 through 5 hold count, index and usage. Words 6
+through 9 hold the two accepted component IDs then the two sizes.
+Word 10 selects the named app and airgap in bits 0 and 1. Word 11
+gives the reason length. Tags 1 through 4 select unused part, wrong
+manifest, unpinned part and mismatch. Tags 5 and 6 preserve a child
+error or request its cache-entry context. Tag 99 cancels. Only tag
+0 publishes the returned collection. A previously installed cache
+entry can survive a later failure. The driver drops its private
+result and retained deadline at the end.
+
+The oracle runs the original install_parts body with deterministic
+install, manifest read and marker results and compares the ordered
+calls and final result with the same operations driven from K. The
+full crate gate uses the real operations. Cases that finish without
+installing anything also compare the exported Rust entry directly.
+The generated comparisons cover preflight decisions only. The log
+comparison checks name, count and the presence of elapsed time.
+Elapsed time itself stays out of the saved vectors.
+
+## Bootstrap dispatch
+
+Pass raw argument bytes, exclusive u32 ends, host support, Windows,
+OS and architecture to `xtc_bootstrap`. Supply four plan words and
+space for a diagnostic. K validates each argument as UTF-8 before
+checking the host and then deciding which command to run.
+
+| Result | Dispatch |
+|---|---|
+| 1, 2, 3 | target, verify-payload, pack |
+| 4, 5, 6 | releases, trust-root, launch |
+| 7, 8, 9 | update, check, core-only |
+| 10 | Resolve origin and app first, then report incorrect update usage |
+| 11, 12, 13 | Encoding, unsupported host, usage |
+| 255 | Invalid storage or offsets |
+
+Plan word 0 gives the message length. Word 1 packs airgap, verification,
+JSON and all pages in bits 0 through 3. Word 2 gives the pack base,
+first release operand or launch separator. Word 3 gives the second
+release operand. K does not retain either loan. The selectors in the
+Rust oracle stop just before command execution. In the integrated
+run the command bodies keep their original effects and argument bytes.
+
+## Application pins
+
+`xtc_archive_pin` borrows decoded top-level keys and their string
+values. Pass two exclusive byte ends per key and one string-type
+byte per value. Use no rows for a non-object. K chooses the exact
+toolchain key and checks the prefix, hash length and lowercase digits.
+Zero writes 64 hash bytes. A short positive length gives the refusal
+message, and 255 signals an invalid loan. The host still decodes JSON
+and handles duplicate keys before this interface.

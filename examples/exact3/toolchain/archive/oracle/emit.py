@@ -14,6 +14,25 @@ def check_case(row):
     if k=='entry':
         c,t,value=args
         return f'return xtc_test_entry(c: {c},target: {lit(t)},expected: {lit(value)})'
+    if k=='pin':
+        fields,valid,text=args
+        strings=[s.encode() for key,value in fields for s in [key,value or '']]
+        return (f'return xtc_test_pin(data: {lit(b"".join(strings))},lengths: {lit(list(map(len,strings)))},'
+                f'strings: {lit([int(v is not None) for k,v in fields])},valid: {str(valid).lower()},expected: {lit(text)})')
+    if k=='boot':
+        words,host,win,op,flags,i,j,reason=args
+        parts=[bytes.fromhex(s) for s in words]
+        return (f'return xtc_test_boot(words: {lit(b"".join(parts))},lengths: {lit(list(map(len,parts)))},'
+                f'supported: {str(host).lower()},windows: {str(win).lower()},op: {op},flags: {flags},first: {i},last: {j},'
+                f'expected: {lit(reason)})')
+    if k=='transaction':
+        u,count,trace,result,effects=args
+        data=bytearray()
+        for name,a,b,reply,op,i,flags,tag,reason in trace:
+            values=[name.encode(),bytes.fromhex(a),bytes.fromhex(b),bytes.fromhex(reason)]
+            data.extend([*reply,op,i,flags,tag,*map(len,values)])
+            for v in values:data.extend(v)
+        return f'return xtc_test_parts_trace(usage: {u},count: {count},steps: {len(trace)},data: {lit(data)})'
     if k=='manifest':
         v,c,t,host,commit,names,parts,error=args
         lengths=b''.join(len(name.encode()).to_bytes(2,'little') for name in names)

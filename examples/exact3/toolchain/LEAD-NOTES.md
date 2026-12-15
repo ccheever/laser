@@ -111,3 +111,12 @@ component entry and part pins. All 96 crate tests passed with the
 three new calls. Consumers can use the checked order in archive/README.md.
 A caller with encoded JSON still needs a decoder. There were no new
 group requests at the 16:51 UTC synchronization.
+
+### 91ed8193 rollout
+
+At 17:17 UTC 0b618a2e6 included archive and no further group or
+type request. The changed compiler rejected unchanged base code
+until the matching checker was installed at 17:20 UTC. The full
+number module and both reductions then passed. No vendor edits or
+shared record changes are needed. Rebuild any comparison spanning
+the change of checker.

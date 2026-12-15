@@ -883,3 +883,49 @@ structure checks and 33 Windows table validations. All 82 omission
 controls, the full bypass and the stale executable probe were caught.
 The audit still exited with the same three required paths uncalled.
 There was no native Windows system call comparison.
+
+### Optional parts, bootstrap and application pins
+
+K checks usage, order, all requested pins and core identity before
+any part installation. It selects the app and airgap mode, orders
+calls under a shared deadline and checks the installed component,
+commit and marker size. A failure can leave earlier cache entries.
+The returned collection remains private on failure. The original
+install_parts algorithm and the K driver see the same scripted
+installer observations. A separate comparison calls the unmodified
+export directly for preflight. The 135 traces include 50 pairs of
+transfer logs. Both sides matched on name and byte count. The first
+harvest included variable timings in the vector stream. The harness
+now checks each timing field separately and keeps only deterministic
+data in the vectors.
+
+The bootstrap selector checks every argument before checking the host.
+It accepts the leading or trailing pack verification flag and returns
+both release operand indices. Invalid update flags remain deferred
+until after origin and app checks. The 157 selector inputs compare
+against the selection blocks from the pinned command with external
+operations removed. All command effects remain in the integrated
+run. The pin selector compares decoded application fields and writes
+the hash or complete reason. A sampled guard change survived when an
+unrelated end check also rejected the case. A malformed key end with
+a matching final offset now isolates that guard.
+
+On 9d7587d8, installation passed 1,025 fixed replays and 106 targeted
+edits. The subsequent bootstrap and pin checks matched 1,249 fixed
+replays and nine million generated inputs, with 96 passing crate tests
+and 70,618 calls over 82 of 85 entries. The latter run reached the
+bootstrap 22 times, the installer 82 and the pin selector 27. The new
+compiler arrived before completion of the remaining mutation runs.
+
+### Compiler and checker deployment
+
+The toolchain changed during the combined gate. On the first attempt
+signing mutation 13 and the separate bootstrap mutation 75 failed
+to build the unchanged base number module. At 17:17 UTC the coordinated
+branch reached 0b618a2e6. The new compiler 91ed8193 and the previous
+checker rejected the constant remainder examples in BLOCKERS.md.
+After a fresh merge, all four standalone groups and the joined check
+failed Lean. These failures do not count as mutation refusals. The
+checker changed at 17:20 UTC. Both reductions and the complete base
+number module passed again. The scratch workaround was discarded.
+Rerunning on the matched pair is required for current evidence.

@@ -11,9 +11,16 @@ use std::{
     os::unix::{ffi::OsStrExt, fs::PermissionsExt},
     path::Path,
 };
+mod bootstrap;
 mod driver;
 mod generated;
 mod manifest;
+mod pin;
+use exact_toolchain::{parts_for, Installed, AIRGAPPED_ORIGIN};
+use std::path::PathBuf;
+mod transaction;
+use transaction::{cache, install_as, manifest_for};
+mod participants;
 use exact_toolchain::component_entry;
 #[allow(dead_code, unused_imports)]
 mod xtc;
@@ -232,6 +239,9 @@ fn fixed() {
     directories();
     windows_fixed();
     manifest::fixed();
+    transaction::fixed();
+    bootstrap::fixed();
+    pin::fixed();
     for c in std::iter::once(Component::Core).chain(
         ALLOWED_PARTS
             .iter()

@@ -167,3 +167,70 @@ pub(crate) fn validate(m: &crate::Manifest, host: Option<&str>) -> Result<()> {
         Err(mismatch(&reason[..n], n))
     }
 }
+
+pub fn bootstrap(
+    raw: Vec<std::ffi::OsString>,
+    target: &str,
+    windows: bool,
+    os: &str,
+    arch: &str,
+) -> Result<(u32, [u32; 4], Vec<String>, String)> {
+    let mut args = Vec::new();
+    let mut ends = Vec::with_capacity(raw.len());
+    for arg in &raw {
+        args.extend_from_slice(arg.as_encoded_bytes());
+        ends.push(u32::try_from(args.len()).unwrap());
+    }
+    let mut plan = [0; 4];
+    let mut text = vec![0; 384 + os.len() + arch.len()];
+    let op = xtc::xtc_bootstrap(
+        &args,
+        &ends,
+        !target.is_empty(),
+        windows,
+        os.as_bytes(),
+        arch.as_bytes(),
+        &mut plan,
+        &mut text,
+    )
+    .unwrap();
+    text.truncate(plan[0] as usize);
+    let message = String::from_utf8(text).unwrap();
+    let code = match op {
+        1..=10 => {
+            let decoded = raw.into_iter().map(|s| s.into_string().unwrap()).collect();
+            return Ok((op, plan, decoded, message));
+        }
+        11 => "toolchain.argument-encoding",
+        12 => "toolchain.unsupported-host",
+        13 => "toolchain.usage",
+        _ => panic!("bad bootstrap ABI"),
+    };
+    Err(Refusal::new(code, message))
+}
+
+pub(crate) fn pin(manifest: &serde_json::Value) -> Result<String> {
+    let mut data = Vec::new();
+    let mut ends = Vec::new();
+    let mut strings = Vec::new();
+    if let Some(map) = manifest.as_object() {
+        for (k, v) in map {
+            let string = v.as_str();
+            strings.push(u8::from(string.is_some()));
+            for s in [k.as_str(), string.unwrap_or_default()] {
+                data.extend_from_slice(s.as_bytes());
+                ends.push(u32::try_from(data.len()).unwrap());
+            }
+        }
+    }
+    let mut dst = [0; 64];
+    let n = xtc::xtc_archive_pin(&data, &ends, &strings, &mut dst).unwrap() as usize;
+    match n {
+        0 => Ok(String::from_utf8(dst.to_vec()).unwrap()),
+        255 => panic!("bad app manifest loan"),
+        _ => Err(Refusal::new(
+            "toolchain.pin-invalid",
+            std::str::from_utf8(&dst[..n]).unwrap(),
+        )),
+    }
+}

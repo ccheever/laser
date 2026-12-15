@@ -3,3 +3,6 @@ layout
 size
 windows
 manifest
+participant
+bootstrap
+pin

@@ -10,7 +10,7 @@ pub fn run() {
     };
     let bits = modes();
     let alphabet = b"0123456789abcdefABCDEF./:\0\\_ xyz";
-    let mut hits = [0; 6];
+    let mut hits = [0; 9];
     let mut bytes = [0; 129];
     for i in 0..1_000_000 {
         let n = next() as usize % bytes.len();
@@ -75,10 +75,23 @@ pub fn run() {
         let start = next() as usize % 4;
         hits[4] += super::windows_case(&mix[start..], false) as usize;
         hits[5] += super::manifest::random(&mut next) as usize;
+        hits[6] += super::transaction::random(&mut next) as usize;
+        hits[7] += super::bootstrap::random(&mut next) as usize;
+        hits[8] += super::pin::random(&mut next) as usize;
     }
-    for (kind, ok) in ["path", "hex", "mode", "digest", "windows", "manifest"]
-        .into_iter()
-        .zip(hits)
+    for (kind, ok) in [
+        "path",
+        "hex",
+        "mode",
+        "digest",
+        "windows",
+        "manifest",
+        "participants",
+        "bootstrap",
+        "pin",
+    ]
+    .into_iter()
+    .zip(hits)
     {
         assert!(ok > 0 && (kind == "digest" || ok < 1_000_000));
         println!(
