@@ -148,3 +148,12 @@ median K writer time of 11.58 ms on 4000 shapes and 94.89 ms integrated.
 The paired median ratios were 2.83 and 9.84 respectively. Rebuilding
 the index after a short output buffer still costs time. Preserve shipping
 Rust. No performance parity or independent confirmation is claimed.
+
+The full command exited 1 for the two suites and initial mutation
+findings. Commit fea6ec8c6 preserves its first report and TSV. The
+subsequent replays resolved those mutation findings. Stock and adapted
+Rust each passed 2295 tests and failed the same 116. All 21 assigned
+and 19 dependent cases passed. The two live runs each compared 3032
+answers or batches. All 3032 skipped-call controls were rejected.
+Coverage stays at rung 2 or below. The two remaining test-file gaps
+are described in [blockers](BLOCKERS.md).
