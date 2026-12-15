@@ -95,4 +95,5 @@ python3 oracle/audit.py "$dir" boundaries
 sed 's/if kind==3: edge=/if kind!=3: edge=/' "$dir/boundaries.lsrk" >"$dir/cycle_mutant.lsrk"
 if "$LASER" test "$dir/cycle_mutant.lsrk" >"$dir/cycle_mutant.log" 2>&1; then exit 1; fi
 grep 'FAIL test_space_root_schedule' "$dir/cycle_mutant.log"
+bash -eu -o pipefail oracle/refused_query.sh
 python3 oracle/evidence.py "$dir"

@@ -1,3 +1,4 @@
 file	line	change	reason
 front.lsrk	187	budget>n to budget>=n	The initial remaining credit is zero. At equality the extra assignment writes budget minus n, also zero. No other input changes branches.
 roots.lsrk	14	check of root plus three to false	This private self-check starts from the correctly rounded restoring root. Adding three makes the estimate too large for either one-step correction, so the function falls back to that same restoring root. Removing this redundant comparison cannot change this driver's result.
+shape.lsrk	77	upper-%high==borrow and left<=(r<<1) to false	For a normalized significand and exponent parity, the successful comparison proves 0 <= input - r squared <= 2r. The floor root is r and rounding adds one exactly when the remainder exceeds r. Disabling this shortcut computes the identical rounded value by restoring division.

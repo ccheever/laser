@@ -455,3 +455,62 @@ pub fn test_space_grid_and_key_edges() -> bool:
 	let b=SpaceGridKey(x: 0, y: 1, z: 1)
 	let c=SpaceGridKey(x: -1, y: 2, z: 2)
 	return bad.error==1 and ok.error==0 and game_space_earlier(a:, b:) and not game_space_earlier(a: b, b: a) and game_space_same_key(a:, b: a) and not game_space_same_key(a:, b: c)
+
+// Single-cell members never consume the duplicate-suppression stamp.
+// A spread member does, even if the filter subsequently excludes it.
+pub fn test_space_visit_stamps() -> u32:
+	facets no_gc
+	var raw: FixedArray[u8, 52]=fixed_new()
+	raw[36]=1
+	let q=game_space_request(data: raw.as_slice(), at: 0)
+	var index=game_space_register(size: 2.0, coarse: 8, offsets: false)
+	var rows: Arena[SpaceRow]=arena_new(0)
+	var links: Arena[SpaceMember]=arena_new(0)
+	var seen: Arena[u32]=arena_new(0)
+	var picks: Arena[SpacePick]=arena_new(0)
+	var far: Arena[f64]=arena_new(0)
+	let z=game_space_zero()
+	let row=game_space_row(id: 1, generation: 0, mask: 1, box: SpaceBox3(lo: z, hi: z), index:)
+	if not rows.push(row) or not seen.push(0): return 1
+	let key=SpaceGridKey(x: 0, y: 0, z: 0)
+	let cell=SpaceCell(key:, first: 1, count: 1, mask: 1, next: 0)
+	var m=SpaceMember(row: 0, cell: 0, next: 0, prev: 0, other: 0, sides: 0)
+	if not links.push(m): return 2
+	if not game_space_visit(edit index:, q:, rows:, cell:, links:, edit seen:, stamp: 7, edit picks:, edit far:): return 3
+	if seen.at(0)!=0 or picks.len!=1: return 4
+	m.sides=1
+	links[0]=m
+	for i in 0..<2:
+		if not game_space_visit(edit index:, q:, rows:, cell:, links:, edit seen:, stamp: 7, edit picks:, edit far:): return 5
+	if seen.at(0)!=7 or picks.len!=2: return 6
+	return 0
+
+pub fn test_space_publish_exact() -> u32:
+	facets no_gc
+	var row: FixedArray[u8, 36]=fixed_new()
+	var request: FixedArray[u8, 52]=fixed_new()
+	var dst: FixedArray[u32, 3]=fixed_new()
+	row[0]=2
+	row[4]=7
+	row[8]=1
+	request[36]=1
+	let short=game_space_batch(data: row.as_slice(), requests: request.as_slice(), size: 2.0, coarse: 8, edit dst: dst.as_mut_slice().take_mut(2))
+	if short.error!=10 or short.done!=0 or short.written!=0: return 1
+	let ok=game_space_batch(data: row.as_slice(), requests: request.as_slice(), size: 2.0, coarse: 8, edit dst: dst.as_mut_slice())
+	if ok.error!=0 or ok.done!=1 or ok.written!=3 or ok.remaining!=0: return 2
+	if dst[0]!=1 or dst[1]!=2 or dst[2]!=7: return 3
+	return 0
+
+pub fn test_space_unshifted_negative_zero() -> bool:
+	facets no_gc
+	let z=SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	let minus=f64_from_bits(0x8000000000000000)
+	let axis=game_space_place_axis(t: minus, a: 1.0, b: 0.0, c: 0.0, offset: z, half: z, round: 0)
+	return f32_to_bits(axis.low)==0x80000000 and f32_to_bits(axis.high)==0
+
+pub fn test_space_spare_threshold() -> bool:
+	facets no_gc
+	var budget=SpaceRunBudget(active: 4, spares: 1)
+	var cost=SpaceCost(error: 0, at: 0, compared: 0, moved: 0, growth: 0, allocations: 0, masks: false)
+	let ok=game_space_reserve_masks(edit budget:, edit cost:, active: 2, empty: true, linear: false)
+	return ok and budget.spares==3 and budget.active==4 and cost.allocations==1

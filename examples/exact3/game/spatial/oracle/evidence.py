@@ -149,16 +149,20 @@ assert read('sqrt.log').startswith('sqrt, 400000 exact libm matches, ')
 checks['commands']+=['bash oracle/sqrt.sh','laser test boundaries.lsrk --target=native64']
 checks['sqrt']=read('sqrt.log').strip()
 checks['additional_boundary_tests']=parity('boundaries.log')
+assert parity('refused.log')==1 and 'FAIL test_space_overlap_query_refused' in read('refusal_mutant.log')
+checks['commands'].append('bash oracle/refused_query.sh')
+checks['fault_injection_controls']=parity('refused.log')
+checks['refused_query_mutant_rejected']=1
 checks['cycle_mutant_rejected']=1
 checks['total_three_arm_tests_excluding_controls']=sum([checks['additional_boundary_tests'],
     checks['three_arm_tests'],checks['portable_three_arm_tests'],checks['script']['ticks'],
     checks['script']['hash'],checks['extra_checks'],checks['example_checks'],
     checks['members']['grouped'],checks['narrowing']['three_arm_tests'],checks['persistent_graph']['three_arm_tests'],checks['cell_table']['three_arm_tests'],checks['search']['three_arm_tests'],checks['front']['three_arm_tests'],checks['meter']['three_arm_tests'],checks['exact']['three_arm_tests'],checks['swarm']['three_arm_tests'],checks['policy']['three_arm_tests'],checks['laws']['three_arm_tests']])
-checks['total_mutations_rejected']=sum([checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
+checks['total_mutations_rejected']=sum([checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
-assert checks['total_mutations_rejected']==55
+assert checks['total_mutations_rejected']==56
 assert 'test capture::graph ... ok' in read('graph-integration.log')
 assert 'test work::a_refresh_reads_what_moved_and_a_query_what_it_reaches ... ok' in read('meter-work.log')
 for name,prefix in [('exact','extremes'),('swarm','digest')]:
@@ -184,8 +188,7 @@ def cases(log, control=False):
         target=re.search(r'/build/exact-game-([a-z0-9-]+)/',block)[1].replace('-','_')
         binary=block.split(' (',1)[0].strip()
         marked=set()
-        for name,body in re.findall(r'^---- (.+?) stdout ----
-(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
+        for name,body in re.findall(r'^---- (.+?) stdout ----\n(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
             if 'K entry disabled by port test' in body and re.search(r'^skipped game_',body,re.M):
                 marked.add(name)
         for name,outcome in re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',block,re.M):

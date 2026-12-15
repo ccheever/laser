@@ -1,0 +1,12 @@
+// The test join forces a query storage refusal after an envelope edit.
+// No request may commit or overwrite that refusal.
+pub fn test_space_overlap_query_refused() -> bool:
+	facets no_gc
+	var requests: FixedArray[u8, 104]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	requests[0]=9
+	requests[4]=1
+	requests[12]=1
+	requests[52]=10
+	let r=game_space_batch(data: b"", requests: requests.as_slice(), size: 2.0, coarse: 8, edit dst: dst.as_mut_slice())
+	return r.error==9 and r.done==0 and r.written==0 and r.remaining==4

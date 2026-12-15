@@ -88,8 +88,7 @@ def cases(log, control=False):
         target=re.search(r'/build/exact-game-([a-z0-9-]+)/',block)[1].replace('-','_')
         binary=block.split(' (',1)[0].strip()
         marked=set()
-        for name,body in re.findall(r'^---- (.+?) stdout ----
-(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
+        for name,body in re.findall(r'^---- (.+?) stdout ----\n(.*?)(?=^---- |^failures:|\Z)',block,re.M|re.S):
             if 'K entry disabled by port test' in body and re.search(r'^skipped game_',body,re.M):
                 marked.add(name)
         for name,outcome in re.findall(r'^test (.+?) \.\.\. (ok|FAILED)$',block,re.M):
