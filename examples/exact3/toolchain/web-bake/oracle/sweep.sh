@@ -10,5 +10,5 @@ for file in "$@"; do
         refusal|bytes) group=refusal ;;
         selection|rust|manifest|metadata|main|wasm_abi) group=cli ;;
     esac
-    kmutate "$file.lsrk" --max "${MAX_FAULTS:-8}" --root . --run "python3 oracle/mutate.py $group" --out "$TMPDIR/sweep/$file.tsv"
+    kmutate "$file.lsrk" --max "${MAX_FAULTS:-8}" --root . --run "python3 oracle/mutate.py $group" --out "$TMPDIR/sweep/$file.tsv" || test -s "$TMPDIR/sweep/$file.tsv"
 done

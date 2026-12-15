@@ -45,3 +45,90 @@ pub fn test_wb_span() -> bool:
 	if wb_span(span: 0x0100000100000000, limit: 16777217)!=14: return false
 	if wb_span(span: 0x00000001ffffffff, limit: 4294967295)!=15: return false
 	return wb_span(span: 0x00000001ffffffff, limit: 4294967296)==0
+
+pub fn test_wb_binary_boundaries() -> bool:
+	var p: u32=0
+	if wb_nat(s: b"\xff\xff\xff\xff\x0f", edit p:)!=0xffffffff or p!=5: return false
+	p=0
+	let bad=wb_nat(s: b"\x80\x80\x80\x80\x10", edit p:)
+	if p!=WB_BAD: return false
+	var msg: FixedArray[u8,32]=fixed_new()
+	return wb_admit(s: b"\x00asm\x01\x00\x00\x00\x0e\x00", edit msg: msg.as_mut_slice())==1
+
+pub fn test_wb_private_bad_code() -> bool:
+	facets fuel
+	var idx: FixedArray[u32,128]=fixed_new()
+	var err: FixedArray[u8,96]=fixed_new()
+	if wb_error(code: 1, x: 0, y: 0, edit dst: err.as_mut_slice())==0: return false
+	if not err.as_slice().eq_at(0,b"Invalid bake WebAssembly:"): return false
+	if wb_body(s: b"\x00\x10\x00\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 4): return false
+	var p: u32=0
+	if wb_export(s: b"\x01x\x00\x00", edit index: idx.as_mut_slice(), edit p:): return false
+	if wb_compile(s: b"\x00asm\x01\x00\x00\x00\x05\x04\x01\x01\x01\x01\x0c\x02\x00\x00", edit index: idx.as_mut_slice(), edit msg: err.as_mut_slice())==0: return false
+	if wb_compile(s: b"\x00asm\x01\x00\x00\x00\x05\x04\x01\x01\x01\x01\x0c\x01\x01", edit index: idx.as_mut_slice(), edit msg: err.as_mut_slice())==0: return false
+	return true
+
+fn wb_empty_machine() -> WbMachine:
+	return WbMachine(pc: 0, sp: 0, fp: 0, fuel: 1, pages: 1, depth: 0)
+
+pub fn test_wb_private_stack() -> bool:
+	facets fuel
+	var stack: Arena[u64]=arena_new(0)
+	var frames: Arena[WbFrame]=arena_new(0)
+	var m=wb_empty_machine()
+	if not frames.push(WbFrame(kind: 2, start: 2, end: 8, base: 0, locals: 0, results: 1)): return false
+	if wb_jump(edit stack:, edit frames:, edit m:, depth: 0, branch: true): return false
+	if not wb_push(edit stack:, edit m:, v: 0x80000000): return false
+	if not wb_push(edit stack:, edit m:, v: 0xffffffff): return false
+	if wb_numeric(edit stack:, edit m:, op: 109): return false
+	return true
+
+pub fn test_wb_private_memory() -> bool:
+	facets fuel
+	var stack: Arena[u64]=arena_new(0)
+	var m=wb_empty_machine()
+	var mem: FixedArray[u8,128]=fixed_new()
+	mem[0]=128
+	if not wb_push(edit stack:, edit m:, v: 0): return false
+	if not wb_access(edit mem: mem.as_mut_slice(), edit stack:, edit m:, op: 48, offset: 0): return false
+	if stack.at(0)!=0xffffffffffffff80: return false
+	stack[0]=64
+	if not wb_push(edit stack:, edit m:, v: 0): return false
+	if not wb_push(edit stack:, edit m:, v: 64): return false
+	if not wb_bulk(edit mem: mem.as_mut_slice(), stack:, edit m:, kind: 10): return false
+	if mem[64]!=128 or m.fuel!=0: return false
+	var idx: FixedArray[u32,16]=fixed_new()
+	var st: FixedArray[u64,3]=fixed_new()
+	idx[8]=1
+	if wb_initialize(s: b"\x00\x01\x00\x41\x00\x0b\x01x", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice()): return false
+	var buf: FixedArray[u8,4]=fixed_new()
+	var ctx: FixedArray[u64,1]=fixed_new()
+	return wb_evaluate(s: b"", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), fresh: true, input: b"", edit reply: buf.as_mut_slice(), edit ctx: ctx.as_mut_slice())==99
+
+pub fn test_wb_invalid_operands() -> bool:
+	facets fuel
+	var stack: Arena[u64]=arena_new(0)
+	var frames: Arena[WbFrame]=arena_new(0)
+	var m=wb_empty_machine()
+	var idx: FixedArray[u32,16]=fixed_new()
+	var mem: FixedArray[u8,8]=fixed_new()
+	var st: FixedArray[u64,4]=fixed_new()
+	if wb_instruction(s: b"\x40\x00", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:): return false
+	m.pc=0
+	return not wb_instruction(s: b"\x23\x00", index: idx.as_slice(), edit state: st.as_mut_slice(), edit mem: mem.as_mut_slice(), edit stack:, edit frames:, edit m:)
+
+pub fn test_wb_index_limits() -> bool:
+	facets fuel
+	var idx: FixedArray[u32,192]=fixed_new()
+	var msg: FixedArray[u8,96]=fixed_new()
+	if wb_body(s: b"\x00\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 1): return false
+	if wb_body(s: b"\x00\xfc\x0c", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
+	if wb_body(s: b"\x00\xff\x0b", edit index: idx.as_mut_slice(), ends: 16, start: 0, stop: 3): return false
+	let s=b"\x00asm\x01\x00\x00\x00\x01\x07\x02\x60\x00\x00\x60\x00\x00\x05\x04\x01\x01\x02\x04"
+	if wb_compile(s:, edit index: idx.as_mut_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	return idx[11]==2 and idx[0]==2 and idx[1]==4
+
+pub fn test_wb_signed_remainder() -> bool:
+	if wb_cmp(op: 73, a: 0, b: 0)!=0: return false
+	let r=wb_binary(code: 111, a: 0x80000000, b: 0xfffffffd, bits: 32)
+	return wb_unsigned(x: r, narrow: true)==0xfffffffe

@@ -1,0 +1,144 @@
+// Cargo metadata and app.json share the base pull decoder. Link container
+// events after the closing delimiter. Never publish before root completion.
+fn wb_token(a, b, next, kind: u32) -> WbToken:
+	return WbToken(start: a, stop: b, next:, kind:)
+
+fn wb_close(edit tokens: Arena[WbToken], edit groups: Arena[u32], end: u32) -> bool:
+	if groups.len==0: return false
+	let first=groups.at(groups.len-1)
+	groups.pop()
+	var tok=tokens.at(first)
+	tok.next=end
+	tokens[first]=tok
+	return true
+
+fn wb_json(s: Slice[u8], edit tokens: Arena[WbToken]) -> bool:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var groups: Arena[u32]=arena_new(0)
+	while true:
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event==0: return tokens.len!=0
+		if event>=16: return false
+		if event==2 or event==4:
+			if not wb_close(edit tokens:, edit groups:, end: tokens.len): return false
+			continue
+		if event==1 or event==3:
+			if not groups.push(tokens.len): return false
+		let t=wb_token(a: st[3], b: st[4], next: tokens.len+1, kind: event)
+		if not tokens.push(t): return false
+	return false
+
+fn wb_read_json(s: Slice[u8], tokens: Arena[WbToken], i: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if i>=tokens.len: return WB_BAD
+	let t=tokens.at(i)
+	if t.kind!=5 and t.kind!=6: return WB_BAD
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s:, start: t.start, edit next: next.as_mut_slice(), edit dst:)
+	if n<0: return WB_BAD
+	return as_u32(n)
+
+fn wb_json_eq(s: Slice[u8], tokens: Arena[WbToken], i: u32, value: Slice[u8], dash: bool) -> bool:
+	facets fuel
+	if i>=tokens.len: return false
+	let t=tokens.at(i)
+	if t.kind!=5 and t.kind!=6: return false
+	var buf: Arena[u8]=arena_new(0)
+	if not buf.fill(t.stop-t.start,0): return false
+	let n=wb_read_json(s:, tokens:, i:, edit dst: buf.as_mut_slice())
+	if n!=value.len: return false
+	for j in 0..<n:
+		let c=buf.at(j)
+		if dash and c==45 and value[j]==95: continue
+		if c!=value[j]: return false
+	return true
+
+fn wb_field(s: Slice[u8], tokens: Arena[WbToken], obj: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	if obj>=tokens.len or tokens.at(obj).kind!=3: return WB_BAD
+	let end=tokens.at(obj).next
+	var i=obj+1
+	var found=WB_BAD
+	while i<end:
+		if wb_json_eq(s:, tokens:, i:, value: key, dash: false): found=i+1
+		i=tokens.at(i+1).next
+	return found
+
+@export_abi
+pub fn wb_package(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var tokens: Arena[WbToken]=arena_new(0)
+	if not wb_json(s:, edit tokens:): return WB_BAD
+	let rust=wb_field(s:, tokens:, obj: 0, key: b"rust")
+	let module=wb_field(s:, tokens:, obj: rust, key: b"module")
+	let pkg=wb_field(s:, tokens:, obj: module, key: b"package")
+	if pkg==WB_BAD or tokens.at(pkg).kind!=6: return 0
+	let n=wb_read_json(s:, tokens:, i: pkg, edit dst:)
+	if n==WB_BAD: return n
+	return n+1
+
+fn wb_find_row(s: Slice[u8], tokens: Arena[WbToken], list: u32, name: Slice[u8], dep: bool) -> u32:
+	facets fuel
+	if list>=tokens.len or tokens.at(list).kind!=1: return WB_BAD
+	let end=tokens.at(list).next
+	var i=list+1
+	while i<end:
+		var key=wb_field(s:, tokens:, obj: i, key: b"name")
+		if dep:
+			let alias=wb_field(s:, tokens:, obj: i, key: b"rename")
+			if alias<tokens.len and tokens.at(alias).kind==6: key=alias
+		if wb_json_eq(s:, tokens:, i: key, value: name, dash: dep): return i
+		i=tokens.at(i).next
+	return WB_BAD
+
+fn wb_library(s: Slice[u8], tokens: Arena[WbToken], list: u32, data: bool) -> u32:
+	facets fuel
+	if list>=tokens.len or tokens.at(list).kind!=1: return WB_BAD
+	let end=tokens.at(list).next
+	var i=list+1
+	while i<end:
+		let kinds=wb_field(s:, tokens:, obj: i, key: b"kind")
+		if kinds>=tokens.len or tokens.at(kinds).kind!=1: return WB_BAD
+		let stop=tokens.at(kinds).next
+		var j=kinds+1
+		while j<stop:
+			var ok=wb_json_eq(s:, tokens:, i: j, value: b"cdylib", dash: false)
+			if data: ok=wb_json_eq(s:, tokens:, i: j, value: b"lib", dash: false) or wb_json_eq(s:, tokens:, i: j, value: b"rlib", dash: false)
+			if ok: return wb_field(s:, tokens:, obj: i, key: b"src_path")
+			j=tokens.at(j).next
+		i=tokens.at(i).next
+	return WB_BAD
+
+// Modes select logic, data, dependency (real name and path), workspace.
+@export_abi
+pub fn wb_metadata(s, name, alias: Slice[u8], mode: u32, edit a: Slice[u8], edit b: Slice[u8], edit lengths: Slice[u32]) -> u32:
+	facets fuel
+	var tokens: Arena[WbToken]=arena_new(0)
+	if lengths.len<2 or not wb_json(s:, edit tokens:): return 1
+	var first=wb_field(s:, tokens:, obj: 0, key: b"workspace_root")
+	var second=WB_BAD
+	if mode!=3:
+		let list=wb_field(s:, tokens:, obj: 0, key: b"packages")
+		let row=wb_find_row(s:, tokens:, list:, name:, dep: false)
+		if row==WB_BAD: return 2
+		if mode==2:
+			let deps=wb_field(s:, tokens:, obj: row, key: b"dependencies")
+			let dep=wb_find_row(s:, tokens:, list: deps, name: alias, dep: true)
+			if dep==WB_BAD: return 3
+			first=wb_field(s:, tokens:, obj: dep, key: b"name")
+			second=wb_field(s:, tokens:, obj: dep, key: b"path")
+			if second>=tokens.len or tokens.at(second).kind!=6: return 4
+		else:
+			let targets=wb_field(s:, tokens:, obj: row, key: b"targets")
+			first=wb_library(s:, tokens:, list: targets, data: mode==1)
+			if first==WB_BAD: return 5
+			second=wb_field(s:, tokens:, obj: row, key: b"edition")
+	let n=wb_read_json(s:, tokens:, i: first, edit dst: a)
+	if n==WB_BAD: return 1
+	lengths[0]=n
+	if mode!=3:
+		let m=wb_read_json(s:, tokens:, i: second, edit dst: b)
+		if m==WB_BAD: return 1
+		lengths[1]=m
+	return 0

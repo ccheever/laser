@@ -2,7 +2,8 @@
 // incoming arguments followed by the zero-initialized declarations.
 fn wb_enter(s: Slice[u8], index: Slice[u32], edit stack: Arena[u64], edit frames: Arena[WbFrame], edit m: WbMachine, id: u32) -> bool:
 	facets fuel
-	if id>=index[12]: return false
+	if id>=index[12] or m.depth>=1000: return false
+	m.depth+=1
 	let ty=index[WB_HDR+s.len+id]
 	let sig=index[WB_HDR+ty]
 	let count=sig&65535
@@ -40,7 +41,9 @@ fn wb_jump(edit stack: Arena[u64], edit frames: Arena[WbFrame], edit m: WbMachin
 		stack[f.base]=stack.at(m.sp-1)
 	m.sp=f.base+f.results
 	m.pc=f.end
-	if f.kind==16: m.fp=f.locals
+	if f.kind==16:
+		m.fp=f.locals
+		m.depth-=1
 	frames.pop()
 	return true
 
@@ -187,7 +190,7 @@ fn wb_call(s: Slice[u8], index: Slice[u32], edit state: Slice[u64], edit mem: Sl
 	facets fuel
 	var stack: Arena[u64]=arena_new(0)
 	var frames: Arena[WbFrame]=arena_new(0)
-	var m=WbMachine(pc: 0, sp: 0, fp: 0, fuel: state[2], pages: as_u32(state[0]))
+	var m=WbMachine(pc: 0, sp: 0, fp: 0, fuel: state[2], pages: as_u32(state[0]), depth: 0)
 	if slot==6 and not wb_push(edit stack:, edit m:, v: state[1]): return 99
 	if slot>=5 and not wb_push(edit stack:, edit m:, v: as_u64(ptr)): return 99
 	if slot>=4 and not wb_push(edit stack:, edit m:, v: as_u64(len)): return 99

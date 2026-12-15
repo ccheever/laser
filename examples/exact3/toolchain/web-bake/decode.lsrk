@@ -109,6 +109,8 @@ pub fn wb_compile(s: Slice[u8], edit index: Slice[u32], edit msg: Slice[u8]) -> 
 	var pos: u32=8
 	var seen: u32=0
 	var bodies: u32=0
+	var expected=WB_BAD
+	var segments: u32=0
 	while pos<n:
 		let tag=wb_byte(s:, edit p: pos)
 		let len=wb_nat(s:, edit p: pos)
@@ -124,12 +126,16 @@ pub fn wb_compile(s: Slice[u8], edit index: Slice[u32], edit msg: Slice[u8]) -> 
 			index[13]=count
 			continue
 		if tag==11:
+			segments=count
 			index[8]=pos-len
 			continue
 		if tag==9:
 			index[9]=pos-len
 			continue
-		if tag==12: continue
+		if tag==12:
+			if p!=pos: return 1
+			expected=count
+			continue
 		if tag==1: index[11]=count
 		if tag==3: index[12]=count
 		if tag==10: bodies=count
@@ -163,5 +169,5 @@ pub fn wb_compile(s: Slice[u8], edit index: Slice[u32], edit msg: Slice[u8]) -> 
 				if not wb_body(s:, edit index:, ends: WB_HDR+n*3, start: pc, stop: p): return 1
 			if p>pos: return 1
 		if p!=pos: return 1
-	if bodies!=index[12]: return 1
+	if bodies!=index[12] or (expected!=WB_BAD and expected!=segments): return 1
 	return 0

@@ -1,6 +1,6 @@
-import json,os,sys,re,subprocess,platform,shlex,hashlib
+import tempfile,json,os,sys,re,subprocess,platform,shlex,hashlib
 from pathlib import Path
-from sources import sections
+from sources import sections,join as assemble
 env=os.environ
 root=Path.cwd()
 oracle=root/'oracle'
@@ -29,7 +29,7 @@ def run(rung,*args,cwd=work,negative=False,extra=None,quiet=False):
     return p.stdout
 
 def join(files):
-    return '\n'.join(re.sub(r'^from .* import .*$', '', (root/(f+'.lsrk')).read_text(),flags=re.M) for f in files)
+    return assemble(files,root)
 
 def build(unit,body):
     path=unit+'.lsrk'
@@ -68,7 +68,7 @@ def libraries():
     return libs,['-Ldependency='+p for p in sorted(paths)]
 
 def compile_rs(name,source,deps,flags=(),rung=2,extra=None):
-    args=['rustc','--edition=2021',source,*paths]
+    args=['rustc','--edition=2021','-Cstrip=symbols',source,*paths]
     for dep in deps.split():
         args+=['--extern',dep+'='+libs[dep]]
     # Build directories vary across machines. Keep resolved paths out of the receipt.
@@ -77,7 +77,8 @@ def compile_rs(name,source,deps,flags=(),rung=2,extra=None):
     evidence['commands'][-1].update(source=Path(source).name,dependencies=deps)
 
 def vectors(name,*args):
-    data=run(2,'./vectors',crate/'tests/refusals.rs',*args,quiet=True)
+    if name=='publication': data=run(2,'./cli_oracle',quiet=True)
+    else: data=run(2,'./vectors',crate/'tests/refusals.rs',*args,quiet=True)
     path=oracle/(name+'.lsrk')
     if mode==['harvest']: path.write_text(data)
     assert data==path.read_text(),name
@@ -85,8 +86,10 @@ def vectors(name,*args):
     return data
 
 run(1,'python3',root/'../../base/refresh.py',root/'vendor/base/006')
-core=join(dict.fromkeys(sections['interp']+sections['refusal']))
+core=join(dict.fromkeys(sections['interp']+sections['cli']))
 build('wb',core)
+build('guest',join(sections['guest']))
+run(1,'clang','--target=wasm32-unknown-unknown','-ffreestanding','-ffp-contract=off','-DLASER_FREESTANDING','-Oz','-ffunction-sections','-c','abi/guest.c','-o','guest.o')
 if mode==['build']: sys.exit()
 evidence['rustc']=run(2,'rustc','--version').strip()
 libs,paths=libraries()
@@ -100,6 +103,30 @@ def adapter():
     libs['exact_web_bake']=str(work/'libexact_web_bake.rlib')
     for name,deps in [('refusals','exact_web_bake exact_plan wat wasmparser contract serde_json tempfile'),('cargo_reuse','exact_plan contract serde_json tempfile')]:
         compile_rs(name,crate/('tests/'+name+'.rs'),deps,['--test'],3)
+    for f in ['main.rs','selection.rs','guest.rs']:
+        source=(oracle/'adapter'/f).read_text()
+        if f!='guest.rs':
+            original=(crate/'src'/f).read_text()
+            blocks=re.findall(r'(?ms)^#\[test\]\nfn .*?^}\n',original)
+            assert len(blocks)==original.count('#[test]')
+            source+='\n'+'\n'.join(blocks)
+        Path(f).write_text(source)
+    deps='exact_web_bake exact_static_web exact_plan contract tempfile'
+    compile_rs('bake','main.rs',deps,[],3)
+    compile_rs('unit','main.rs',deps,['--test'],3)
+
+def integrated():
+    for name in ['unit','refusals','cargo_reuse']:
+        log=run(3,'./'+name,'--nocapture')
+        evidence['tests'][name]=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
+    product=tempfile.mkdtemp(dir=work)
+    log=run(3,'cargo','test','--offline','--locked','-p','exact-static-web','--lib','--','--ignored','--test-threads=1','rust_app_data','--nocapture',cwd=rust,extra={'EXACT_WEB_BAKE':str(work/'bake'),'EXACT_APP_DATA_PRODUCT':product})
+    evidence['tests']['publisher']=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
+    assert evidence['tests']['publisher']>=3
+if mode==['integrate']:
+    adapter()
+    integrated()
+    sys.exit()
 if mode==['adapter']:
     adapter()
     run(3,'./refusals','seeded_module','seeded_preview','--nocapture')
@@ -120,4 +147,9 @@ fmt=join(sections['refusal']+['oracle/format'])+vectors('errors','refusal')
 replay('refusal',fmt,[('if present:', 'if not present:'),('fields[2]=1','fields[2]=0')])
 vm=join(sections['interp']+['oracle/evaluate'])+vectors('modules','vm')
 replay('vm',vm,[('high>WB_TABLE-elements','high>=WB_TABLE-elements'),('if tag==8:', 'if tag==15:'),('return 18','return 0'),('if code==106:', 'if code==107:')])
+adapter()
+compile_rs('cli_oracle',oracle/'cli.rs','sha2 tempfile contract')
+cli=join(sections['cli']+['oracle/cli_cases'])+vectors('publication')
+replay('cli',cli,[('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed')])
+integrated()
 (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

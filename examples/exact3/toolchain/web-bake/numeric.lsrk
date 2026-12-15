@@ -50,7 +50,10 @@ fn wb_binary(code: u32, a, b: u64, bits: u32) -> u64:
 	if code==115: return a^b
 	let n=as_u32(b)&(bits-1)
 	if code==116: return a<<n
-	if code==117: return wb_extend(x: a, bits:)>>n
+	if code==117:
+		if n==0: return a
+		if (a&(as_u64(1)<<(bits-1)))==0: return a>>n
+		return (a>>n)|((~as_u64(0))<<(bits-n))
 	if code==118: return a>>n
 	if n==0: return a
 	if code==119: return (a<<n)|(a>>(bits-n))
@@ -58,6 +61,7 @@ fn wb_binary(code: u32, a, b: u64, bits: u32) -> u64:
 
 fn wb_push(edit stack: Arena[u64], edit m: WbMachine, v: u64) -> bool:
 	let i=m.sp
+	if i>=125000: return false
 	if i==stack.len:
 		if not stack.push(v): return false
 	else:

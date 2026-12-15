@@ -19,6 +19,21 @@
       "exit": 0
     },
     {
+      "rung": 1,
+      "command": "$LASER build guest.lsrk --lean --release --emit-abi abi --static-lib libguest.a",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "$LASER build guest.lsrk --lean --release --target=wasm32 -o guest.wasm",
+      "exit": 0
+    },
+    {
+      "rung": 1,
+      "command": "clang --target=wasm32-unknown-unknown -ffreestanding -ffp-contract=off -DLASER_FREESTANDING -Oz -ffunction-sections -c abi/guest.c -o guest.o",
+      "exit": 0
+    },
+    {
       "rung": 2,
       "command": "rustc --version",
       "exit": 0
@@ -109,23 +124,133 @@
       "rung": 2,
       "command": "$LASER test mutant.lsrk",
       "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "node $SRC/oracle/limits.js",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "rustc @link.args --crate-name exact_web_bake --crate-type rlib -L. -lstatic=wb -o libexact_web_bake.rlib",
+      "exit": 0,
+      "source": "lib.rs",
+      "dependencies": "serde"
+    },
+    {
+      "rung": 3,
+      "command": "rustc @link.args --test -o refusals",
+      "exit": 0,
+      "source": "refusals.rs",
+      "dependencies": "exact_web_bake exact_plan wat wasmparser contract serde_json tempfile"
+    },
+    {
+      "rung": 3,
+      "command": "rustc @link.args --test -o cargo_reuse",
+      "exit": 0,
+      "source": "cargo_reuse.rs",
+      "dependencies": "exact_plan contract serde_json tempfile"
+    },
+    {
+      "rung": 3,
+      "command": "rustc @link.args -o bake",
+      "exit": 0,
+      "source": "main.rs",
+      "dependencies": "exact_web_bake exact_static_web exact_plan contract tempfile"
+    },
+    {
+      "rung": 3,
+      "command": "rustc @link.args --test -o unit",
+      "exit": 0,
+      "source": "main.rs",
+      "dependencies": "exact_web_bake exact_static_web exact_plan contract tempfile"
+    },
+    {
+      "rung": 2,
+      "command": "rustc @link.args -o cli_oracle",
+      "exit": 0,
+      "source": "cli.rs",
+      "dependencies": "sha2 tempfile contract"
+    },
+    {
+      "rung": 2,
+      "command": "./cli_oracle",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test cli_test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test mutant.lsrk",
+      "exit": 1
+    },
+    {
+      "rung": 3,
+      "command": "./unit --nocapture",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "./refusals --nocapture",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "./cargo_reuse --nocapture",
+      "exit": 0
+    },
+    {
+      "rung": 3,
+      "command": "cargo test --offline --locked -p exact-static-web --lib -- --ignored --test-threads=1 rust_app_data --nocapture",
+      "exit": 0
     }
   ],
   "lean": {
     "wb_native": {
-      "approved": 25,
-      "residual": 25772
+      "approved": 52,
+      "residual": 0
     },
     "wb_wasm32": {
-      "approved": 1252,
-      "residual": 755
+      "approved": 1732,
+      "residual": 971
+    },
+    "guest_native": {
+      "approved": 78,
+      "residual": 0
+    },
+    "guest_wasm32": {
+      "approved": 69,
+      "residual": 45
     }
   },
   "tests": {
     "wasm": 2,
     "work": 16,
-    "refusal": 17,
-    "vm": 36
+    "refusal": 18,
+    "vm": 52,
+    "cli": 10,
+    "unit": 3,
+    "refusals": 3,
+    "cargo_reuse": 1,
+    "publisher": 4
   },
   "mutations": [
     [
@@ -167,6 +292,26 @@
       "vm",
       "if code==106:",
       "if code==107:"
+    ],
+    [
+      "cli",
+      "if mode==0: return 1",
+      "if mode==0: return 2"
+    ],
+    [
+      "cli",
+      "if len>input.len-15",
+      "if len>=input.len-15"
+    ],
+    [
+      "cli",
+      "if fallback!=1",
+      "if fallback==1"
+    ],
+    [
+      "cli",
+      "if step==6 and packed",
+      "if step==5 and packed"
     ]
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -180,8 +325,12 @@
       "sha256": "2c9ae216afd404969fc20c9a4ae46e85f1c92f756878d2ea42df0aeffd26e8ca"
     },
     "modules": {
-      "count": 34,
-      "sha256": "dd9bdb8171dbfe37213ee5ea55dac0e9155b93f2f616917faee2bc4be1e103c4"
+      "count": 44,
+      "sha256": "b2ada765ed75053e9b18112df3446a3f055c1b4f75ee430ff3244174cbd751dd"
+    },
+    "publication": {
+      "count": 8,
+      "sha256": "f83275ad9ae6bf3b47c3a0320e548622759507d3901e6f50144a8db4bf5d1a1a"
     }
   }
 }

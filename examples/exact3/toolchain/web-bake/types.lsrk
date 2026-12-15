@@ -14,3 +14,11 @@ record WbMachine:
 	fp: u32
 	fuel: u64
 	pages: u32
+	depth: u32
+
+// next skips a whole group. Byte ranges borrow a single input.
+record WbToken:
+	start: u32
+	stop: u32
+	next: u32
+	kind: u32

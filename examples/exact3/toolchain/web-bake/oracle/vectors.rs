@@ -182,6 +182,19 @@ fn module_cases(tests: &str, reply: &str) {
     ] {
         case(&reply.replace("BODY", body), Some(&req));
     }
+    case(&clean.replace("(export \"memory\")", ""), Some(&req));
+    for body in [
+        "i32.const 1 i32.const 2 i32.const 7 i32.const 0 select i32.store8 i64.const 8589934592",
+        "block nop end i32.const 1 i32.const 0 i32.const 1 memory.copy i64.const 8589934592",
+        "i32.const 1 i32.const 11 i32.const 2 i32.div_s i32.store8 i64.const 8589934592",
+        "i32.const 1 i32.const 257 i32.const 3 i32.rotl i32.store8 i64.const 8589934592",
+        "i32.const 1 i32.const 8 i32.clz i32.store8 i64.const 8589934592",
+        "i32.const 1 i32.const 9 i32.popcnt i32.store8 i64.const 8589934592",
+        "i32.const 1 i64.const 7 i64.clz i64.store8 i64.const 8589934592",
+        "i32.const 1 i32.const 65535 i32.extend16_s i32.const 20 i32.shr_u i32.store8 i64.const 8589934592",
+    ] {case(&reply.replace("BODY",body),Some(&req));}
+    let indirect=reply.replace("(table 1 1 funcref)", "(type $t (func (result i64))) (table 1 1 funcref) (elem (i32.const 0) $f) (func $f (type $t) i64.const 8589934592)").replace("BODY","i32.const 0 call_indirect (type $t)");
+    case(&indirect,Some(&req));
     for b in [
         vec![],
         vec![0],
