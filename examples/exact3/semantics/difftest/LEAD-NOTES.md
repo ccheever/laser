@@ -43,18 +43,21 @@ Each import removes only the named dependency.
 
 Import `shared/strings.lsrk` for `gen/action.rs`, `gen/expr.rs`, `gen/mod.rs`, `gen/reads.rs`, `gen/root.rs`, `gen/ty.rs`, `gen/view.rs`. Use include for slots and snapshots, find for stale roots, next for branch unions, push and close for per-name read lists. The reads row now uses these calls via generate/imports. The other rows can migrate send lists, literals, parameters and target IDs. The short operation names here have the `dt_strings_` prefix.
 * For `gen/mod.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
+* For `gen/mod.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 
 ### driver
 
 Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next for ordered observations, trace lines, source lists and transcript labels. Keep repeated outputs. The short operation names here have the `dt_strings_` prefix.
 * For `oracle.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `observe.rs`, `oracle.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
+* For `observe.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 
 ### scripts
 
 Import `shared/strings.lsrk` for `script.rs`, `settle.rs`. Use push and next for expectation lists, settlement observations and expanded steps. Use find for state membership. The short operation names here have the `dt_strings_` prefix.
 * For `script.rs`, `settle.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `script.rs`, `settle.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
+* For `script.rs`, `settle.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 
 ### properties
 
@@ -72,18 +75,21 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 Import `shared/strings.lsrk` for `lib.rs`, `property_corpus.rs`, `gate.rs`. Use push and next for corpus keys, omitted paths, runner and Lean lines, gate records and diagnostics. Close per-script lists before batching. The short operation names here have the `dt_strings_` prefix.
 * For `lib.rs`, `property_corpus.rs`, `gate.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `lib.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
+* For `lib.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 
 ### validation
 
 Import `shared/strings.lsrk` for `lowering.rs`, `expansion.rs`. Use push and next for projected lines, opcode labels, categories and batch diagnostics. Keep first divergence order. The short operation names here have the `dt_strings_` prefix.
 * For `lowering.rs`, `expansion.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `lowering.rs`, `expansion.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
+* For `lowering.rs`, `expansion.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 
 ### verification
 
 Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push and next for observation prefixes, receipt lines and walk inputs. Use include for first-seen rendered labels only. The short operation names here have the `dt_strings_` prefix.
 * For `walk.rs`, `verify.rs`, replace `script::Case` with `DtCase` via `shared/cases.lsrk`. Use `dt_case_` with add, find, events, variant. Retain the original seed on stored variants, keep the event list editable and refuse a second prerender.
 * For `walk.rs`, `verify.rs`, replace `oracle::Oracle` with `DtOracle` via `shared/oracles.lsrk`. Use `dt_oracle_row_` with add, find, set, bind. Attach a case to an oracle, preserving shared fact and transcript handles.
+* For `walk.rs`, `verify.rs`, replace `script::Event` with `DtEvent` via `shared/cases.lsrk`. Use `dt_event_row_` with add, find, set. Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged.
 
 ### commands
 
