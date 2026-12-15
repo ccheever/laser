@@ -330,3 +330,26 @@ remain local to the joined source. The designated Rust toolchain
 is 1.100.1. The oracle compares all ten words after admission and
 interpolation, including signed zero, negative quaternion signs and
 differences which would overflow ordinary interpolation.
+
+## Mutation audit at 378c10b8
+
+[observed] The coordinator's kmutate sampled 40 changes in each of
+12 implementation files. Each command rebuilt the changed K with
+--release --lean for WebAssembly and ran the checked-in vector replay
+through Node. The 480 results in oracle/kmutate.tsv include compile
+refusals. Of these, 424 were refused and 56 survived. Each remaining
+change has an explanation in mutation-survivors.tsv. The private
+0xfffffffe dirty limit is equivalent at the publication boundary
+only. An extra word in uncommitted scratch is never consumed.
+The handwritten mutations require an actual failed test and are
+counted separately.
+
+[observed] Additional checks now cover a two-element heap, nested
+intervals, a single changed pose buffer, partial strides, malformed
+edit plans, allocation conversion, stale slots, a full directory,
+a zero-length write at the logical end, and the last camera. The
+maximum valid directory needs an eight MiB loan. The extra check runs
+directly through the generated Wasm export in storage/oracle/wasm.js.
+The first combined run after changing mirror fill failed because the
+new_cells mutation still referenced the removed loop variable i.
+Its replacement now uses cursor and must fail by replay.

@@ -681,3 +681,22 @@ The complete payload layouts are in types.lsrk.
 | `SnippetField` | `name, blend` | name, blend |
 | `StepPipeline` | `color_only, filter_binding` | color_only, filter_binding |
 | `Totals` | `records, draws, passes, bytes_uploaded` | records, draws, passes, bytes_uploaded |
+
+## Mutation audit
+
+Use the latest successful combined check's scratch folder to replay
+the fault sample. Set WORK to the printed build directory, or for
+storage use the directory printed at the start of WORK/storage.log.
+From the crate directory, pass one implementation file to kmutate.
+For example, the schedule probe uses the following command with the
+absolute WORK directory inherited by child processes.
+
+```sh
+kmutate schedule/projection.lsrk --root . --jobs 1 --run 'python3 oracle/mutate.py schedule "$WORK"'
+```
+
+The storage equivalent passes storage as the first Python argument.
+Keep the same seed and 40 changes per file for comparison. The
+ordinary combined check independently runs targeted K mutations,
+including in all native modes. See [the survivor log](mutation-survivors.tsv)
+for every passing change and its equivalent behavior.

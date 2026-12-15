@@ -14,7 +14,7 @@ edits = [
  ('fixed','held[i]=0','held[i]=1'),
  ('required','if count>0xffffffff-start: return -1','if count>0xffffffff-start: return 0'),
  ('product','end>0xffffffff/stride: return -1','end>0xffffffff/stride: return 0'),
- ('new_cells','data[cursor]=fill[k]','data[i]=0'),
+ ('new_cells','data[cursor]=fill[k]','data[cursor]=0'),
  ('zero','data[i]=0','data[i]=1'),
  ('reserve','need>as_i64(data.len)','need>=as_i64(data.len)'),
  ('mark','if ticket.first>ticket.end or ticket.end>m.elements: return -1','if ticket.first>ticket.end or ticket.end>m.elements: return -2'),
