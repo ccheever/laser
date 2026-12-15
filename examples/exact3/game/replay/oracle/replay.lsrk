@@ -53,6 +53,11 @@ fn gr_check_search(row: Slice[u8]) -> bool:
 	return as_u64(q.frames)==row.read_u64_le(72)
 
 fn gr_check_structure(row: Slice[u8]) -> bool:
+	if gr_next(src: b"X\x01\x00\x02", at: 1, suffix: false, unchecked: false).detail!=1: return false
+	if gr_next(src: b"X\x01\x00", at: 1, suffix: false, unchecked: false).detail!=0: return false
+	let short=b"12345678\x01\x00\x00\x00"
+	if gr_frame_open(src: short, trust: false).code!=929: return false
+	if gr_frame_open(src: short, trust: true).code!=0: return false
 	return gr_structure(row.tail(4))==row.read_u32_le(0)
 
 fn gr_check_encode(row: Slice[u8]) -> bool:
@@ -662,7 +667,20 @@ fn gr_check_shape(row: Slice[u8]) -> bool:
 	if diff.code!=row.read_u32_le(0): return false
 	return diff.code==0 or diff.id==row.read_u64_le(4)
 
+// Parse accepts either sign and every payload in the NaN class.
+fn gr_atom_matches(kind: u32, actual, expected: Slice[u8]) -> bool:
+	if kind==9 and expected.len==4:
+		if (expected.read_u32_le(0)&2147483647)>2139095040:
+			return (actual.read_u32_le(0)&2147483647)>2139095040
+	if kind==10 and expected.len==8:
+		if (expected.read_u64_le(0)&9223372036854775807)>9218868437227405312:
+			return (actual.read_u64_le(0)&9223372036854775807)>9218868437227405312
+	return gd_match(src: actual, pat: expected, at: 0)
+
 fn gr_check_atom(row: Slice[u8]) -> bool:
+	let nan=b"\x00\x00\xc0\x7f"
+	if not gr_atom_matches(kind: 9, actual: b"\x01\x00\x80\xff", expected: nan): return false
+	if gr_atom_matches(kind: 9, actual: b"\x00\x00\x80\x7f", expected: nan): return false
 	var dst: FixedArray[u8, 8]=fixed_new()
 	var text: FixedArray[u8, 512]=fixed_new()
 	let kind=row.read_u32_le(0)
@@ -672,7 +690,7 @@ fn gr_check_atom(row: Slice[u8]) -> bool:
 	let expected=s.tail(n+4)
 	let count=gr_atom_read(edit dst: dst.as_mut_slice(), kind:, word: s.take(n))
 	if k==0: return count==GD_NONE
-	if k!=count or not gd_match(src: dst.as_slice(), pat: expected.take(k), at: 0): return false
+	if k!=count or not gr_atom_matches(kind:, actual: dst.as_slice(), expected: expected.take(k)): return false
 	let len=gr_atom_text(edit dst: text.as_mut_slice(), kind:, src: expected.take(k))
 	return len==expected.len-k and gd_match(src: text.as_slice(), pat: expected.tail(k), at: 0)
 

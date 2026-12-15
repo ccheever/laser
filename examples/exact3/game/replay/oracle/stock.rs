@@ -93,6 +93,7 @@ fn main() {
     for (tag, required) in [(30,true),(42,true),(42,false),(41,false),(40,false),(20,false),(22,false)] {
         structure(&cases::extra_tag(&data,tag,required));
     }
+    for bytes in cases::boundary_parts(&data) {structure(&bytes);}
     view_vectors();
     codec_rows();
     archive::sample();

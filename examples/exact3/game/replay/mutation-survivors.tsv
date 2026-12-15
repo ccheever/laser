@@ -1,2 +1,3 @@
 file	line	was	became	equivalence
 cause.lsrk	27	>	>=	The preceding unconditional return for kind 5 removes the sole difference.
+codec.lsrk	177	at==src.len	false	The envelope has already verified a final tag 255. The loop breaks at that tag before a subsequent iteration can start at EOF.
