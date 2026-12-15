@@ -118,3 +118,7 @@ path. at_building_find locates a live guard in Arena[AtBuilding].
 at_building_release returns the original path exactly once, then
 4294967295. Cleanup ignores its own failure and preserves the primary
 result, including after a successful rename.
+
+### File lock
+
+`shared/lock.lsrk` publishes `AtStoreLock(path, file, held)` and `at_lock_new`, `at_lock_opened`, `at_lock_acquired`, `at_lock_take`, `at_lock_find`. The missing file is `u32::MAX`. Opened files stay with the host until K requests close or ownership transfer. Taking the slot twice yields the missing value on the second call.

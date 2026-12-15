@@ -33,4 +33,5 @@ fn main() {
     store_cases();
     prune_cases();
     machine_cases();
+    file_cases::replay();
 }

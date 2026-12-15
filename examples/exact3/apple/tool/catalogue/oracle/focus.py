@@ -19,7 +19,7 @@ def focused(unit):
     elif unit == "store_io.lsrk":
         import io_tests as tests
         kind = "io"
-        inputs = [unit]
+        inputs = ["../shared/lock.lsrk",unit]
     else:
         raise ValueError(unit)
     rows = [json.loads(row) for row in vectors.read_bytes().splitlines()]

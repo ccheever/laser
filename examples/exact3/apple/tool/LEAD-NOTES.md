@@ -127,6 +127,8 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Import `shared/lock.lsrk` for the `catalogue_store.rs` lock and its `catalogue.rs` publication caller (311 + 1,439 lines). `at_lock_new` reserves the path, `at_lock_opened` attaches the opaque file, `at_lock_acquired` marks it held, `at_lock_take` clears the slot on close or transfer, and `at_lock_find` locates it. `catalogue/store_io.lsrk` drives the host operations, including closing a file after a failed lock while keeping the first error. The row still needs the lifecycle check.
+
 Import AtBuilding from types.lsrk and at_building_new, at_building_find
 and at_building_release from shared/building.lsrk. Replace the pending
 guard created after create_dir succeeds in Store::install and the

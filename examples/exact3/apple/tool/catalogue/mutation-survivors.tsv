@@ -19,3 +19,11 @@ catalogue/machine.lsrk	80	3	4	Both 3 and 4 are nonzero suffixes other than 1 or 
 catalogue/machine.lsrk	81	2	3	An explicit cache has already returned. The added low bit is always clear at this branch.
 catalogue/machine.lsrk	87	<=	<	Environment names are nonempty, and a final path or diagnostic has a tag plus at least one byte. The result can never be zero or one.
 catalogue/machine.lsrk	87	0	1	Environment names are nonempty, and a final path or diagnostic has a tag plus at least one byte. The result can never be zero or one.
+catalogue/store_io.lsrk	35	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.
+catalogue/store_io.lsrk	37	1	0	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	37	1	2	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	42	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.
+catalogue/store_io.lsrk	46	0	1	On success the acquired bit becomes one either way. On failure take resets it without reading it. Both return the original file.
+catalogue/store_io.lsrk	46	1	0	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	46	1	2	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	47	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.

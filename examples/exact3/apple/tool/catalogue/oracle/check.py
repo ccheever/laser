@@ -19,6 +19,7 @@ import recipe_tests
 import store_tests
 import prune_tests
 import machine_tests
+import io_tests
 
 work = Path(os.environ["AT_WORK"]).resolve()
 tree = work / "exact3"
@@ -43,6 +44,8 @@ def source():
     # the root would also be exposed to the Wasm host.
     parts = [Path(x).read_text() for x in Path("order").read_text().splitlines()
              if not x.startswith("../shared/")]
+    parts.insert(0,selected((root/"shared/lock.lsrk").read_text(),
+                            "AtStoreLock at_lock_new at_lock_opened at_lock_acquired at_lock_take"))
     parts.insert(0,'from "store_rows.lsrk" import at_store_row, at_store_try_disable')
     body="\n".join(parts)
     pattern=r'^from "types\.lsrk" import ([^\n]+)\n'
@@ -58,6 +61,9 @@ def cases():
     assert {r["entry"] for r in rows if "entry" in r} == set(range(5))
     result = []
     for i, r in enumerate(rows):
+        if r.get("store")=="io":
+            result.append(io_tests.case(i,r))
+            continue
         if r.get("store")=="root":
             result.append(machine_tests.case(i,r))
             continue
@@ -105,6 +111,7 @@ def cases():
     result.extend(store_tests.boundaries())
     result.extend(prune_tests.boundaries())
     result.extend(machine_tests.boundaries())
+    result.extend(io_tests.boundaries())
     return "\n".join(result), len(result)
 
 
@@ -203,6 +210,14 @@ def rust(linked):
             original += limit+fields+"impl Store {\n"+body+"}\n"
             original += "pub fn get()->Result<(PathBuf,u64)> { Store::machine().map(|s|(s.root,s.bytes)) } }\n"
         original += 'fn machine_location(mac:bool)->Result<(PathBuf,u64)> {if mac==cfg!(target_os="macos"){local::get()}else{other::get()}}\n'
+    original += "mod file_cases {\n"+Path("oracle/store_io.rs").read_text()
+    activate=store[store.index("pub(super) fn activate_catalogue("):store.index("pub(super) fn build_into(")]
+    if linked:
+        original += "use crate::at_bridge;\n"+Path("oracle/adapter/io.rs").read_text()
+        original += activate.replace("fs::rename(pending, publication)", "rename_store(pending, publication)")
+    else:
+        original += store[store.index("pub(super) fn lock(path:"):]+activate
+    original += "\n}\n"
     target.write_text(original)
     cmd = ["cargo","rustc","--offline","--locked","-p","exact-apple-tool","--example",name,
            "--message-format=json","--","-C","opt-level=3","-C","debug-assertions=no"]
@@ -255,7 +270,7 @@ def fingerprint(unit):
     bodies = [b for b in blocks if any(c+"(" in b for c in calls)]
     assert bodies,unit
     return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
-                tests_sha256=hashlib.sha256("".join(bodies).encode()).hexdigest(),
+                tests_sha256=hashlib.sha256("\n".join(b.rstrip("\n") for b in bodies).encode()).hexdigest(),
                 comparisons=len(bodies))
 
 
@@ -335,7 +350,7 @@ def main():
     matrix = mutations()
     compiler_guard.verify(pin)
     results = dict(**pin, exact3_pin=env["EXACT3_PIN"],
-                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction and machine cache resolution. No application build.",
+                   scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction machine cache resolution and file operations. No application build.",
                    library=lib, wasm=wasm, commands=[ref, adapter, "laser test catalogue_test.lsrk",
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
                    sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n,

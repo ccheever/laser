@@ -9,7 +9,7 @@ catalogue_store::Store	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/
 catalogue_store::Publication	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
 catalogue_store::restore(build)	callback	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
 prebuilt::Building	object	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
-catalogue_store::lock(File)	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	open
+catalogue_store::lock(File)	storage	apple/tool/src/build/catalogue.rs,apple/tool/src/build/catalogue_store.rs	1750	published
 world::build_archive_with_options(product)	storage	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	open
 world::build_archive_with_options(lock)	object	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	open
 world::build_archive_with_options(staging)	object	apple/tool/src/build/world.rs,apple/tool/src/build/world_tests.rs	1688	open

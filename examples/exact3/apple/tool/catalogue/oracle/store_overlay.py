@@ -25,6 +25,8 @@ def install(folder, library, joined=False):
     a=body.index("    fn prune(&self,")
     b=body.index("\n}",a)
     body=body[:a]+(here/"adapter/prune.rs").read_text()+body[b:]
+    body=body[:body.index("pub(super) fn lock(path:")]+(here/"adapter/io.rs").read_text()
+    body=body.replace("fs::rename(pending, publication)", "rename_store(pending, publication)")
     bridge="at_bridge" if joined else "at_catalogue"
     body=body.replace("use sha2::{Digest, Sha256};",f"use crate::{bridge} as at_bridge;")
     assert "Sha256" not in body

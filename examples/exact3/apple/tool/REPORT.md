@@ -920,3 +920,7 @@ and all 14 mutations were rejected. Both 336-source builds passed with
 13,385 approvals and 7,542 residuals. Five Wasm calls passed. The
 1,750 waiting lines still need lifecycle integration. See
 joined-building.json.
+
+## File lock and store I/O
+
+The 1,750 waiting lines remain partial. Both shared cases passed natively and on Wasm. All 40 lock mutations were rejected. The store I/O sweep rejected 209 of 217 changes, including three on directed rerun. Eight equivalent changes are documented. The first simulated lock-failure fixture expected the close error. The original operation retains the lock error, so the fixture was corrected. The standalone check passed 251 native and Wasm cases, 235 linked comparisons and 10 regular Rust tests plus one explicit capacity test. Both 338-source joined builds recorded 13,423 approvals and 7,546 residuals and five Wasm calls passed. See `joined-store-lock.json`. The separate group failures recorded above remain open.

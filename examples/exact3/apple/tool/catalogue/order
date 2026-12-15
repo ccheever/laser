@@ -15,3 +15,5 @@ machine.lsrk
 ../shared/publication.lsrk
 ../shared/restore.lsrk
 ../shared/building.lsrk
+../shared/lock.lsrk
+store_io.lsrk
