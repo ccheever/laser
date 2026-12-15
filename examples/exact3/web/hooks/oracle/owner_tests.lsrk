@@ -1,0 +1,148 @@
+
+pub fn test_web_hooks_site_selection() -> bool:
+	facets fuel
+	var sites: FixedArray[u32,7]=fixed_new()
+	var binding: FixedArray[u32,3]=fixed_new()
+	var offsets: FixedArray[u32,2]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	var result: FixedArray[u64,3]=fixed_new()
+	var d: FixedArray[u8,20]=fixed_new()
+	sites[0]=2
+	sites[2]=5
+	sites[3]=5
+	sites[4]=2
+	sites[6]=3
+	binding[0]=1
+	binding[2]=5
+	offsets[1]=17
+	for i in 0..<3:
+		var doc: u32=8
+		if i==1: doc=264
+		if i==2: sites[0]=3
+		let n=web_hooks_project(doc:, properties: b"", sites: sites.as_slice(), view: b"range\x02\x01", bindings: binding.as_slice(), code: b"\x02\x00\x00\x00\x00", offsets: offsets.as_slice(), pool: b"exact-slider-fill", fields: fields.as_slice(), edit result: result.as_mut_slice(), edit dst: d.as_mut_slice())
+		if n!=15 or result[2]!=11 or not d.as_slice().eq_at(0,b"[data-k=n0]'n0'"): return false
+		if ((result[0]&64)!=0)!=(i!=0): return false
+		if i!=0 and ((result[0]&152)!=152): return false
+	return result[1]==5
+
+pub fn test_web_hooks_dataset_bounds() -> bool:
+	facets fuel
+	var offsets: FixedArray[u32,2]=fixed_new()
+	var e: FixedArray[u32,3]=fixed_new()
+	let code=b"\x02\x00\x00\x00\x00"
+	if web_hooks_dataset(code: code.take(4), offsets: offsets.as_slice(), pool: b"")!=0: return false
+	if web_hooks_dataset(code: b"\xff", offsets: offsets.as_slice(), pool: b"")!=0: return false
+	if web_hooks_dataset(code:, offsets: offsets.as_slice().take(1), pool: b"")!=-3: return false
+	if web_hooks_dataset(code: b"\x02\xff\xff\xff\xff", offsets: offsets.as_slice(), pool: b"")!=-3: return false
+	offsets[0]=1
+	if web_hooks_dataset(code:, offsets: offsets.as_slice(), pool: b"")!=-3: return false
+	offsets[0]=0
+	offsets[1]=1
+	if web_hooks_dataset(code:, offsets: offsets.as_slice(), pool: b"")!=-3: return false
+	if web_hooks_dataset(code:, offsets: offsets.as_slice(), pool: b"\xff")!=-2: return false
+	if web_hooks_dataset(code: b"\x03\x02\x00\x00\x00\x00", offsets: offsets.as_slice(), pool: b"x")!=0: return false
+	if web_hooks_binding_scan(entries: e.as_slice().take(1), code:, offsets: offsets.as_slice(), pool: b"x")!=-3: return false
+	e[2]=6
+	if web_hooks_binding_scan(entries: e.as_slice(), code:, offsets: offsets.as_slice(), pool: b"x")!=0: return false
+	e[0]=2
+	if web_hooks_binding_scan(entries: e.as_slice(), code:, offsets: offsets.as_slice(), pool: b"x")!=-3: return false
+	e[0]=1
+	if web_hooks_binding_scan(entries: e.as_slice(), code:, offsets: offsets.as_slice(), pool: b"x")!=-3: return false
+	e[1]=6
+	e[2]=0
+	return web_hooks_binding_scan(entries: e.as_slice(), code:, offsets: offsets.as_slice(), pool: b"x")==-3
+
+pub fn test_web_hooks_draft() -> bool:
+	facets fuel
+	var d: FixedArray[u8,32768]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	var m: FixedArray[u32,13]=fixed_new()
+	spans[1]=3
+	if web_hooks_patch(present: false, controlled: true, rebind: true, f: 1, start: 1, page: b"abc", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-4: return false
+	if web_hooks_patch(present: false, controlled: false, rebind: false, f: 0, start: 1, page: b"abc", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	let n=web_hooks_activation(f: 1, adopting: true, edit dst: d.as_mut_slice())
+	if n<=0: return false
+	for i in 0..<3:
+		var size=as_u32(n)+3
+		if i==0: size=0
+		if i==1: size=as_u32(n)
+		if web_hooks_patch(present: true, controlled: true, rebind: true, f: 1, start: 1, page: b"abc", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(size))!=-1: return false
+		if spans[0]!=0 or spans[1]!=3: return false
+	if web_hooks_patch(present: true, controlled: true, rebind: true, f: 1, start: 1, page: b"abc", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())<=n+3: return false
+	if spans[0]!=as_u64(n) or spans[1]!=as_u64(n)+3 or m[0]!=2 or m[1]!=1 or m[2]!=as_u32(n)+1 or m[3]!=as_u32(n)+3: return false
+	spans[1]=18446744073709551615
+	if web_hooks_patch(present: true, controlled: true, rebind: false, f: 1, start: 0, page: b"", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	if spans[0]!=as_u64(n): return false
+	if web_hooks_row_batch(f: 0, reader: 6, conditional: 0, retire: b"", edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	if web_hooks_row_batch(f: 0, reader: 5, conditional: 0, retire: b"\xff", edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-2: return false
+	if web_hooks_row_batch(f: 0, reader: 5, conditional: 1, retire: b"end", edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(0))!=-1: return false
+	let size=web_hooks_row_batch(f: 0, reader: 5, conditional: 1, retire: b"end", edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())
+	if size<=0 or m[8]!=as_u32(size) or m[0]!=0 or m[10]!=0 or m[11]!=0 or m[12]!=0: return false
+	let short=web_hooks_action(f: 2, shaped: false, multiple: false, extended: b"\x00", edit dst: d.as_mut_slice())
+	return short>0 and web_hooks_action(f: 2, shaped: false, multiple: false, extended: b"\x00\x01", edit dst: d.as_mut_slice())>short
+
+pub fn test_web_hooks_bad_site() -> bool:
+	facets fuel
+	var site: FixedArray[u32,7]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	var m: FixedArray[u32,13]=fixed_new()
+	var d: FixedArray[u8,24]=fixed_new()
+	for i in 0..<9:
+		var doc: u32=0
+		var size: u32=7
+		var room: u32=3
+		site[0]=3
+		site[2]=5
+		site[3]=5
+		site[4]=0
+		site[6]=0
+		if i==0: size=6
+		if i==1: doc=512
+		if i==2: room=2
+		if i==3: site[0]=512
+		if i==4: site[2]=6
+		if i==5: site[3]=6
+		if i==6: site[4]=1
+		if i==7: site[6]=8
+		if i==8:
+			site[0]=1
+			site[2]=6
+		let n=web_hooks_project(doc:, properties: b"", sites: site.as_slice().take(size), view: b"range", bindings: site.as_slice(), code: b"", offsets: site.as_slice(), pool: b"", fields: site.as_slice(), edit result: spans.as_mut_slice().take_mut(room), edit dst: d.as_mut_slice())
+		if i<8 and n!=-3: return false
+		if i==8 and n!=0: return false
+	if web_hooks_project(doc: 8, properties: b"", sites: site.as_slice(), view: b"", bindings: site.as_slice(), code: b"", offsets: site.as_slice(), pool: b"", fields: site.as_slice().take(1), edit result: spans.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(12))!=-1: return false
+	if web_hooks_row_batch(f: 0, reader: 0, conditional: 0, retire: b"", edit meta: m.as_mut_slice().take_mut(12), edit dst: d.as_mut_slice())!=-3: return false
+	if web_hooks_patch(present: true, controlled: false, rebind: true, f: 0, start: 0, page: b"", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=-3: return false
+	if web_hooks_patch(present: true, controlled: false, rebind: false, f: 0, start: 0, page: b"", edit spans: spans.as_mut_slice().take_mut(2), edit meta: m.as_mut_slice().take_mut(3), edit dst: d.as_mut_slice())!=-3: return false
+	return web_hooks_patch(present: true, controlled: false, rebind: false, f: 0, start: 1, page: b"", edit spans: spans.as_mut_slice().take_mut(2), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())==-3
+
+pub fn test_web_hooks_focus_tags() -> bool:
+	facets fuel
+	if web_hooks_retain_focus(b"\x00\x01\x02\x04\x06"): return false
+	return web_hooks_retain_focus(b"\x05") and web_hooks_retain_focus(b"\x07")
+
+pub fn test_web_hooks_control_types() -> bool:
+	facets fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	var r: FixedArray[u64,2]=fixed_new()
+	w[0]=1
+	for i in 0..<5:
+		w[1]=i*8192
+		if web_control_hooks(initial: 0, nodes: w.as_slice(), edit result: r.as_mut_slice())!=2: return false
+		if ((r[0]&WEB_HOOKS_CHECKED)!=0)!=(i==1): return false
+		if ((r[0]&WEB_HOOKS_CALENDAR)!=0)!=(i==2): return false
+		if ((r[0]&WEB_HOOKS_RANGE)!=0)!=(i==3): return false
+		if ((r[0]&WEB_HOOKS_SELECT)!=0)!=(i==4): return false
+	return true
+
+// Pinned Rust control 8, mask 513 gives 2020 adopting and 1289 continuing
+// bytes. A zero-length continuation is still an edit.
+pub fn test_web_hooks_continuing() -> bool:
+	facets fuel
+	var d: FixedArray[u8,8192]=fixed_new()
+	var m: FixedArray[u32,4]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	if web_hooks_patch(present: true, controlled: false, rebind: true, f: 0, start: 1, page: b"x", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=1 or m[0]!=2: return false
+	if web_hooks_patch(present: true, controlled: true, rebind: false, f: 513, start: 1, page: b"x", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())!=2021 or m[0]!=1: return false
+	let n=web_hooks_patch(present: true, controlled: true, rebind: true, f: 513, start: 1, page: b"x", edit spans: spans.as_mut_slice(), edit meta: m.as_mut_slice(), edit dst: d.as_mut_slice())
+	return n==3310 and m[0]==2 and m[3]==2021 and spans[0]==4040
