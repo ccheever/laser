@@ -61,3 +61,35 @@ pub fn test_plan_codec_expired() -> bool:
 	var scratch: FixedArray[u32,1]=fixed_new()
 	let failure=plan_decode_static(data: b"", admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit scratch: scratch.as_mut_slice())
 	return failure.tag==PLAN_INVALID and pool.id==0 and tables.len==0
+
+pub fn test_plan_codec_owned_expired() -> bool:
+	facets no_gc, fuel
+	var session=PlanSession(last: PLAN_NONE)
+	var pool=plan_strings_new(edit session:)
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	var scratch: FixedArray[u32,1]=fixed_new()
+	let error=plan_decode(data: b"", admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", edit view:, edit pool:, edit spans:, edit tables:, edit cells:, edit labels:, edit text:, edit bytes:, edit code:, edit scratch: scratch.as_mut_slice())
+	return error.tag==PLAN_INVALID and pool.id==0 and pool.count==0 and tables.len==0
+
+pub fn test_plan_codec_exact_text() -> bool:
+	facets no_gc, fuel
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	if not text.push(65): return false
+	var one: FixedArray[u8,1]=fixed_new()
+	var two: FixedArray[u8,2]=fixed_new()
+	var h=plan_codec_empty_header()
+	var loan=plan_codec_empty_header()
+	if not plan_codec_owned_text(header: h, labels:, text:, edit dst: one.as_mut_slice(), edit loan:): return false
+	if one[0]!=65 or loan.app_id.offset!=1: return false
+	if not labels.push(66): return false
+	h.app_id=PlanText(offset: 0, len: 1, lent: false)
+	if not plan_codec_owned_text(header: h, labels:, text:, edit dst: two.as_mut_slice(), edit loan:): return false
+	return two[0]==65 and two[1]==66 and loan.app_id.offset==1 and loan.app_id.len==1
