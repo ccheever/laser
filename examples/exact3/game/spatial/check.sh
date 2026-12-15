@@ -14,7 +14,7 @@ export TMPDIR="$dir" PATH="$PWD/oracle:$dir/bin:$PATH" LASER_WASM_CC="$PWD/oracl
 export K_BINDINGS="$dir/abi/spatial.rs"
 if [[ ${1:-} == k-only ]]; then
   mkdir -p "$dir/standalone"
-  cat $(cat modules) vendor/data/text.lsrk vendor/data/digest.lsrk digest.lsrk examples.lsrk >"$dir/standalone/spatial.lsrk"
+  cat $(cat modules) vendor/data/digest.lsrk digest.lsrk >"$dir/standalone/spatial.lsrk"
   python3 oracle/audit.py "$dir/standalone" spatial
   "$LASER" build "$dir/standalone/spatial.lsrk" --lean --release --target=native64 --emit-abi "$dir/standalone/abi" --static-lib "$dir/standalone/libspatial.a"
   exit
@@ -33,6 +33,9 @@ if [[ ${1:-} == bench ]]; then driver=bench; fi
 if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
 source oracle/examples.sh
+source oracle/rounds.sh
+source oracle/front.sh
+source oracle/meter.sh
 bash -eu -o pipefail oracle/graph_store.sh
 bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
@@ -64,5 +67,5 @@ bash -eu -o pipefail oracle/portable.sh && bash -eu -o pipefail oracle/mutations
 wait "$supplement" || status=1
 if [[ $status != 0 ]]; then exit 1; fi
 bash -eu -o pipefail oracle/integrate.sh 2>&1 | tee "$dir/integration.log"
-python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check
+python3 oracle/audit.py "$dir" spatial examples runs group0 group1 digest ticks0 ticks1 portable additional narrow persistent table_check rounds_check front_check meter_check
 python3 oracle/evidence.py "$dir"
