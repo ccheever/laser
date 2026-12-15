@@ -53,7 +53,7 @@ for crate in ['exact-game-core','exact-game-drift']:
         sys.exit(1)
     required = (registry | (engine-derived)) if crate=="exact-game-core" else {"gc_schema_new"}
     observed[crate] = require(calls,required)
-    controls[crate]=skip_entries(calls,required,None,work/"integrated/game"/crate.removeprefix("exact-game-"))
+    controls[crate]=skip_entries(calls,required,None,work/"integrated/game"/("core" if crate=="exact-game-core" else "fixtures/drift"))
     matches = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;',text)
     assert matches
     counts[crate] = dict(passed=sum(int(p) for p,_ in matches),ignored=sum(int(i) for _,i in matches))
