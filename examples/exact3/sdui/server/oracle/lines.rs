@@ -30,16 +30,16 @@ fn lines() {
     for file in [
         include_str!(env!("WIDGETS")),
         include_str!(concat!(
-            env!("LANE_ROOT"),
-            "/rust/sdui/server/tests/charts.rs"
+            env!("RUST_TREE"),
+            "/sdui/server/tests/charts.rs"
         )),
         include_str!(concat!(
-            env!("LANE_ROOT"),
-            "/rust/sdui/server/tests/math_and_diagram.rs"
+            env!("RUST_TREE"),
+            "/sdui/server/tests/math_and_diagram.rs"
         )),
         include_str!(concat!(
-            env!("LANE_ROOT"),
-            "/rust/sdui/server/tests/agent_eval.rs"
+            env!("RUST_TREE"),
+            "/sdui/server/tests/agent_eval.rs"
         )),
     ] {
         for line in file

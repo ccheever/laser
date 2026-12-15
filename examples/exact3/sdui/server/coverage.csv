@@ -9,8 +9,8 @@ sdui/server/src/jsonl.rs,1417,src,partial,2,jsonl.lsrk,JSON parsing and admissio
 sdui/server/src/lib.rs,39,src,untouched,0,,Rust reference
 sdui/server/src/math.rs,471,src,partial,2,math.lsrk types.lsrk,TeX parser and encoding and rules. Error details and arbitrary matrices not covered
 sdui/server/src/push.rs,460,src,partial,2,push.lsrk,Replay and epoch and eviction decisions. Rust owns queues and locking
-sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk template.lsrk,URL and init and slot delta. Manifest and node builder remain Rust
-sdui/server/src/template.rs,1095,src,partial,2,template.lsrk,Session state and checkpoints and stream framing and presets. Rust owns tree lowering
+sdui/server/src/sdk.rs,641,src,partial,2,sdk.lsrk template.lsrk manifest.lsrk,URL and digest and TS and init and delta. Rust owns from_plan and builder
+sdui/server/src/template.rs,1095,src,partial,2,template.lsrk lower.lsrk manifest.lsrk,Tree lowering and slots and sessions and streams. Rust retains DSL and error text
 sdui/server/tests/agent_eval.rs,794,test,untouched,0,,Rust reference
 sdui/server/tests/charts.rs,151,test,untouched,0,,Rust reference
 sdui/server/tests/first_party.rs,699,test,untouched,0,,Rust reference

@@ -193,3 +193,52 @@ fn ss_check_query(s: Slice[u8],n: u32,pairs,site: Slice[u8]) -> bool:
 	if c.p!=pairs.len: return false
 	let length=ss_site_file(path: s.take(n),edit dst: dst.as_mut_slice())
 	return length==site.len and sw_eq(b: dst.as_slice(),p: 0,text: site)
+
+fn ss_check_manifest(s,wire: Slice[u8],hash: u64,ts,constants: Slice[u8]) -> bool:
+	var used: FixedArray[u64,100]=fixed_new()
+	var tape: FixedArray[u64,512]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let size=wire.len/8
+	var c=sw_io()
+	for i in 0..<size:
+		tape[i]=sw_read(b: wire,edit c:,n: 8)
+	let m=tape.as_slice().take(size)
+	let r=ss_envelope_manifest(s:,m:,emit_ts: true,edit used: used.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if r!=(as_u64(ts.len)<<32) or used[0]!=hash: return false
+	if not sw_eq(b: dst.as_slice(),p: 0,text: ts): return false
+	if constants.len==0: return true
+	let slots=m.tail(as_u32(m[5])).take(as_u32(m[6]-m[5]))
+	let n=ss_compiled_screen_generate_rust_slot_constants(s:,slots:,edit used: used.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==(as_u64(constants.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: constants)
+
+fn ss_check_tree(s,input: Slice[u8],code: u64,skeleton,done,slots: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,1024]=fixed_new()
+	var tape: FixedArray[u64,2048]=fixed_new()
+	var names: FixedArray[u64,256]=fixed_new()
+	var pool: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var c=sw_io()
+	let _=sw_text(edit b: pool.as_mut_slice(),edit c:,t: s)
+	c.p=0
+	let n=input.len/8
+	for j in 0..<n:
+		rows[j]=sw_read(b: input,edit c:,n: 8)
+	let result=ss_screen_template_compile(edit pool: pool.as_mut_slice(),used: s.len,rows: rows.as_slice().take(n),roots: 1,version: 17,digest: 123,edit t: tape.as_mut_slice(),edit slots: names.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if code!=0: return result==code
+	if result!=(as_u64(skeleton.len)<<32) or not sw_eq(b: dst.as_slice(),p: 0,text: skeleton): return false
+	let end=ss_screen_done(id: tape[1],sandbox: false,edit dst: dst.as_mut_slice())
+	if end!=(as_u64(done.len)<<32) or not sw_eq(b: dst.as_slice(),p: 0,text: done): return false
+	c.p=0
+	var count: u32=0
+	let total=n/12
+	for j in 0..<total:
+		if names[j*2]!=0xffffffffffffffff: count+=1
+	while c.p<slots.len:
+		let i=sw_get(b: slots,edit c:,n: 2)
+		let name=ss_string(s: slots,edit c:,optional: false)
+		if c.err!=0 or count==0 or i>=total: return false
+		if sw_len(name)!=sw_len(names[2*i]): return false
+		if not sw_eq(b: s,p: as_u32(names[2*i]),text: slots.tail(as_u32(name)).take(sw_len(name))): return false
+		count-=1
+	return count==0

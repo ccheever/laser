@@ -1,0 +1,282 @@
+// Section offsets 0..6 delimit primitive spans, token spans, component
+// rows, action spans, parameter rows and named slot spans. Variable data
+// follows the directory. A component row is name/hash/start/props/slots.
+// A parameter row is name/start/count. Property lists contain key/type pairs.
+fn ss_manifest_valid(s: Slice[u8],m: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if m.len<7 or m[0]!=7: return false
+	for j in 0..<6:
+		if m[j]>m[j+1] or m[j+1]>as_u64(m.len): return false
+	for j in 0..<6:
+		let a=as_u32(m[j])
+		let b=as_u32(m[j+1])
+		if j!=2 and j!=4:
+			for k in a..<b:
+				if not sw_utf8(b: s,s: m[k]): return false
+			continue
+		var i=a
+		while i<b:
+			if not sw_utf8(b: s,s: m[i]): return false
+			var extra: u64=0
+			if j==2:
+				if b-i<5: return false
+				extra=m[i+4]
+				i+=1
+			if b-i<3: return false
+			let p=m[i+1]
+			let n=m[i+2]
+			let len=as_u64(m.len)
+			if n>len or p<m[6] or p>len or extra>len or p+n*2+extra>len: return false
+			let end=as_u32(p+n*2+extra)
+			for k in as_u32(p)..<end:
+				if not sw_utf8(b: s,s: m[k]): return false
+			i+=3
+			if j==2: i+=1
+	return true
+
+fn ss_manifest_hash(s: Slice[u8],m: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> u64:
+	facets no_gc, fuel
+	for j in 0..<5:
+		var i=as_u32(m[j])
+		let end=as_u32(m[j+1])
+		while i<end:
+			if j==0:
+				let _=sw_text(edit b: dst,edit c:,t: b"P:")
+			if j==1:
+				let _=sw_text(edit b: dst,edit c:,t: b"T:")
+			if j==2:
+				let _=sw_text(edit b: dst,edit c:,t: b"C:")
+			if j==3:
+				let _=sw_text(edit b: dst,edit c:,t: b"A:")
+			if j==4:
+				let _=sw_text(edit b: dst,edit c:,t: b"AP:")
+			let _=sw_copy(edit b: dst,edit c:,src: s,s: m[i])
+			i+=1
+			if j==2 or j==4:
+				var sep: u32=58
+				var slots: u32=0
+				if j==2:
+					let _=sw_put(edit b: dst,edit c:,x: m[i],n: 8)
+					i+=1
+					slots=as_u32(m[i+2])
+				else:
+					let _=sw_byte(edit b: dst,edit c:,v: 58)
+					sep=61
+				var at=as_u32(m[i])
+				let n=as_u32(m[i+1])
+				i+=2
+				for k in 0..<n:
+					let _=sw_copy(edit b: dst,edit c:,src: s,s: m[at])
+					let _=sw_byte(edit b: dst,edit c:,v: sep)
+					let _=sw_copy(edit b: dst,edit c:,src: s,s: m[at+1])
+					let _=sw_byte(edit b: dst,edit c:,v: 59)
+					at+=2
+				if j==2:
+					i+=1
+					for k in 0..<slots:
+						let _=sw_text(edit b: dst,edit c:,t: b"S:")
+						let _=sw_copy(edit b: dst,edit c:,src: s,s: m[at+k])
+						let _=sw_byte(edit b: dst,edit c:,v: 0)
+					continue
+			let _=sw_byte(edit b: dst,edit c:,v: 0)
+	return sw_skeleton_id(dst.take(c.p))
+
+fn ss_digits(edit dst: Slice[u8],edit c: SwIO,x: u64) -> unit:
+	let n=base_digits(bits: x,is_signed: false,edit dst: dst.tail_mut(c.p))
+	if n<0:
+		c.err=5
+	else:
+		c.p+=as_u32(n)
+
+fn ss_quote(edit dst: Slice[u8],edit c: SwIO,s: Slice[u8]) -> unit:
+	let n=base_quote(s:,edit dst: dst.tail_mut(c.p))
+	if n<0:
+		c.err=5
+	else:
+		c.p+=as_u32(n)
+
+// mode 0 generates a TS identifier, 1 a Rust constant suffix and 2
+// a contract slot. Used spans refer to identifiers already emitted.
+fn ss_unique(s: Slice[u8],mode: u32,used: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> u64:
+	facets no_gc, fuel
+	let start=c.p
+	if mode==0 and (s.len==0 or ss_digit(as_u32(s[0]))):
+		let _=sw_byte(edit b: dst,edit c:,v: 95)
+	if mode==2 and s.len==0:
+		let _=sw_text(edit b: dst,edit c:,t: b"slot")
+	var i: u32=0
+	while i<s.len:
+		let pair=base_scalar(s:,at: i)
+		i=as_u32(pair>>32)
+		var x=as_u32(pair)
+		if not ss_digit(x) and not ss_alpha(x) and not (mode==2 and x==45): x=95
+		if mode==1 and x>=97 and x<=122: x-=32
+		let _=sw_byte(edit b: dst,edit c:,v: x)
+	let end=c.p
+	let attempts=used.len+1
+	for k in 0..<attempts:
+		c.p=end
+		if k!=0:
+			let _=sw_byte(edit b: dst,edit c:,v: 95)
+			let _=ss_digits(edit dst:,edit c:,x: as_u64(k)+1)
+		if c.err!=0: return 0
+		let name=sw_span(p: start,n: c.p-start)
+		var hit=false
+		for j in 0..<used.len:
+			if sw_same(b: dst,a: name,d: used[j]):
+				hit=true
+				break
+		if not hit: return name
+	c.err=5
+	return 0
+
+fn ss_ts_union(s: Slice[u8],m: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> unit:
+	for j in 0..<m.len:
+		if j!=0:
+			let _=sw_text(edit b: dst,edit c:,t: b" | ")
+		let _=ss_quote(edit dst:,edit c:,s: s.tail(as_u32(m[j])).take(sw_len(m[j])))
+
+fn ss_ts_style(names: Slice[u8],edit dst: Slice[u8],edit c: SwIO) -> unit:
+	var start: u32=0
+	for i in 0..<names.len:
+		if names[i]!=124: continue
+		if start!=0:
+			let _=sw_text(edit b: dst,edit c:,t: b" | ")
+		let _=ss_quote(edit dst:,edit c:,s: names.tail(start).take(i-start))
+		start=i+1
+
+fn ss_ts_fields(s: Slice[u8],m: Slice[u64],at,n: u32,edit dst: Slice[u8],edit c: SwIO) -> unit:
+	for j in 0..<n:
+		if j!=0:
+			let _=sw_text(edit b: dst,edit c:,t: b"; ")
+		let key=m[at+2*j]
+		let ty=m[at+2*j+1]
+		let name=s.tail(as_u32(key)).take(sw_len(key))
+		var ident=name.len!=0
+		for k in 0..<name.len:
+			let x=as_u32(name[k])
+			if not ss_alpha(x) and not (k>0 and ss_digit(x)) and x!=95 and x!=36: ident=false
+		if ident:
+			let _=sw_text(edit b: dst,edit c:,t: name)
+		else:
+			let _=ss_quote(edit dst:,edit c:,s: name)
+		let kind=sw_lookup(t: b"number|i64|f64|u32|bool|boolean|",name: s.tail(as_u32(ty)).take(sw_len(ty)))
+		if kind<4:
+			let _=sw_text(edit b: dst,edit c:,t: b": number")
+		else if kind<6:
+			let _=sw_text(edit b: dst,edit c:,t: b": boolean")
+		else:
+			let _=sw_text(edit b: dst,edit c:,t: b": string")
+
+fn ss_ts_components(s: Slice[u8],m: Slice[u64],edit used: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> unit:
+	let count=as_u32(m[3]-m[2])/5
+	if count>used.len:
+		c.err=5
+		return
+	for j in 0..<count:
+		let i=as_u32(m[2])+5*j
+		let name=s.tail(as_u32(m[i])).take(sw_len(m[i]))
+		let _=sw_text(edit b: dst,edit c:,t: b"export interface ")
+		let id=ss_unique(s: name,mode: 0,used: used.take(j),edit dst:,edit c:)
+		if c.err!=0: return
+		used[j]=id
+		let _=sw_text(edit b: dst,edit c:,t: b"Props { ")
+		let at=as_u32(m[i+2])
+		let n=as_u32(m[i+3])
+		let _=ss_ts_fields(s:,m:,at:,n:,edit dst:,edit c:)
+		if m[i+4]!=0:
+			let _=sw_text(edit b: dst,edit c:,t: b"; slot?: ")
+			let _=ss_ts_union(s:,m: m.tail(at+n*2).take(as_u32(m[i+4])),edit dst:,edit c:)
+		let _=sw_text(edit b: dst,edit c:,t: b" }\nexport function island")
+		for k in 0..<2:
+			if k==1:
+				let _=sw_text(edit b: dst,edit c:,t: b"(props: ")
+			let size=sw_len(id)
+			for q in 0..<size:
+				let x=as_u32(dst[as_u32(id)+q])
+				let _=sw_byte(edit b: dst,edit c:,v: x)
+		let _=sw_text(edit b: dst,edit c:,t: b"Props, fallbackId?: number) {\n  return { kind: \"ComponentIsland\" as const, componentId: ")
+		let _=ss_quote(edit dst:,edit c:,s: name)
+		let _=sw_text(edit b: dst,edit c:,t: b", schemaHash: ")
+		let _=ss_digits(edit dst:,edit c:,x: m[i+1])
+		let _=sw_text(edit b: dst,edit c:,t: b"n, props, fallbackId };\n}\n")
+
+fn ss_generate_ts(s: Slice[u8],m: Slice[u64],hash: u64,edit used: Slice[u64],edit dst: Slice[u8],edit c: SwIO) -> unit:
+	let _=sw_text(edit b: dst,edit c:,t: b"// Generated by exact-sdui-server from .contract EnvelopeManifest.\nexport const ENVELOPE_DIGEST = ")
+	let _=ss_digits(edit dst:,edit c:,x: hash)
+	let _=sw_text(edit b: dst,edit c:,t: b"n;\n")
+	if m[2]>m[1]:
+		let _=sw_text(edit b: dst,edit c:,t: b"export type FormaToken = ")
+		let _=ss_ts_union(s:,m: m.tail(as_u32(m[1])).take(as_u32(m[2]-m[1])),edit dst:,edit c:)
+		let _=sw_text(edit b: dst,edit c:,t: b";\n")
+	let _=sw_text(edit b: dst,edit c:,t: b"export interface StylePreset { surface?: ")
+	let _=ss_ts_style(names: SW_SURFACE,edit dst:,edit c:)
+	let _=sw_text(edit b: dst,edit c:,t: b"; tone?: ")
+	let _=ss_ts_style(names: SW_TONE,edit dst:,edit c:)
+	let _=sw_text(edit b: dst,edit c:,t: b"; emphasis?: ")
+	let _=ss_ts_style(names: SW_EMPHASIS,edit dst:,edit c:)
+	let _=sw_text(edit b: dst,edit c:,t: b"; padding?: ")
+	let _=ss_ts_style(names: SW_SPACING,edit dst:,edit c:)
+	let _=sw_text(edit b: dst,edit c:,t: b"; gap?: ")
+	let _=ss_ts_style(names: SW_SPACING,edit dst:,edit c:)
+	let _=sw_text(edit b: dst,edit c:,t: b"; align?: ")
+	let _=ss_ts_style(names: SW_ALIGN,edit dst:,edit c:)
+	let _=sw_text(edit b: dst,edit c:,t: b"; }\n")
+	if m[4]>m[3]:
+		let _=sw_text(edit b: dst,edit c:,t: b"export type ServerActionName = ")
+		let _=ss_ts_union(s:,m: m.tail(as_u32(m[3])).take(as_u32(m[4]-m[3])),edit dst:,edit c:)
+		let _=sw_text(edit b: dst,edit c:,t: b";\nexport interface ActionPayloads {\n")
+		let end=as_u32(m[4])
+		let groups=as_u32(m[5]-m[4])/3
+		for i in as_u32(m[3])..<end:
+			let _=sw_text(edit b: dst,edit c:,t: b"  ")
+			let _=ss_quote(edit dst:,edit c:,s: s.tail(as_u32(m[i])).take(sw_len(m[i])))
+			var found=false
+			for j in 0..<groups:
+				let at=end+3*j
+				if not sw_same(b: s,a: m[i],d: m[at]): continue
+				let _=sw_text(edit b: dst,edit c:,t: b": { ")
+				let _=ss_ts_fields(s:,m:,at: as_u32(m[at+1]),n: as_u32(m[at+2]),edit dst:,edit c:)
+				let _=sw_text(edit b: dst,edit c:,t: b" };\n")
+				found=true
+				break
+			if not found:
+				let _=sw_text(edit b: dst,edit c:,t: b": Record<string, never>;\n")
+		let _=sw_text(edit b: dst,edit c:,t: b"}\n")
+	if m[6]>m[5]:
+		let _=sw_text(edit b: dst,edit c:,t: b"export type SlotName = ")
+		let _=ss_ts_union(s:,m: m.tail(as_u32(m[5])).take(as_u32(m[6]-m[5])),edit dst:,edit c:)
+		let _=sw_text(edit b: dst,edit c:,t: b";\n")
+	let _=ss_ts_components(s:,m:,edit used:,edit dst:,edit c:)
+
+@export_abi
+pub fn ss_envelope_manifest(s: Slice[u8],m: Slice[u64],emit_ts: bool,edit used: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if not ss_manifest_valid(s:,m:) or used.len==0: return 4
+	var c=sw_io()
+	let hash=ss_manifest_hash(s:,m:,edit dst:,edit c:)
+	if c.err!=0: return as_u64(c.err)
+	c.p=0
+	if emit_ts:
+		let _=ss_generate_ts(s:,m:,hash:,edit used:,edit dst:,edit c:)
+		if c.err!=0: return as_u64(c.err)
+	used[0]=hash
+	return as_u64(c.p)<<32
+
+@export_abi
+pub fn ss_compiled_screen_generate_rust_slot_constants(s: Slice[u8],slots: Slice[u64],edit used: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if slots.len>used.len: return 5
+	var c=sw_io()
+	let _=sw_text(edit b: dst,edit c:,t: b"// Generated slot constants from ScreenTemplate.\n")
+	for i in 0..<slots.len:
+		let key=slots[i]
+		if not sw_utf8(b: s,s: key): return 13
+		let name=s.tail(as_u32(key)).take(sw_len(key))
+		let _=sw_text(edit b: dst,edit c:,t: b"pub const SLOT_")
+		let ident=ss_unique(s: name,mode: 1,used: used.take(i),edit dst:,edit c:)
+		if c.err!=0: return as_u64(c.err)
+		used[i]=ident
+		let _=sw_text(edit b: dst,edit c:,t: b": &str = ")
+		let _=ss_quote(edit dst:,edit c:,s: name)
+		let _=sw_text(edit b: dst,edit c:,t: b";\n")
+	if c.err!=0: return as_u64(c.err)
+	return as_u64(c.p)<<32

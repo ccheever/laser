@@ -82,6 +82,8 @@ include!("state.rs");
 include!("formula.rs");
 include!("lines.rs");
 include!("example.rs");
+include!("manifest.rs");
+include!("lower.rs");
 fn main() {
     urls();
     diagrams();
@@ -90,5 +92,7 @@ fn main() {
     state_cases();
     formula_cases();
     lines();
+    manifests();
+    lower::cases();
     example::cases();
 }
