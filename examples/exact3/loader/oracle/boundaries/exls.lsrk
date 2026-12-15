@@ -944,3 +944,31 @@ pub fn test_loader_exls_messages() -> bool:
 	n=loader_exls_message(tag: 23, n: 0, quoted: b"", edit dst: dst.as_mut_slice())
 	if not loader_eq(s: dst.as_slice().take(n), pat: b"exls: insufficient space"): return false
 	return true
+
+pub fn test_loader_wire_caps() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32, 572]=fixed_new()
+	// The join expands this marker to a 65,537-byte data segment off the wasm stack.
+	let over=b"EXLS_OVERSIZE_VECTOR"
+	if over.len!=65537: return false
+	if loader_decode(s: over, plan: b"", check: false, clear: false, edit m: m.as_mut_slice())!=2: return false
+	if loader_decode(s: over.take(65536), plan: b"", check: false, clear: false, edit m: m.as_mut_slice())!=3: return false
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var short: FixedArray[u32, 3]=fixed_new()
+	if loader_encode(s: b"", digest: 0, edit m: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=23: return false
+	var cut: FixedArray[u32, 10]=fixed_new()
+	cut[1]=1
+	if loader_encode(s: b"", digest: 0, edit m: cut.as_mut_slice(), edit dst: dst.as_mut_slice())!=23: return false
+	m[1]=8
+	for i in 0..<8:
+		let p=4+i*7
+		m[p+2]=3
+		m[p+3]=3
+		m[p+4]=9
+	if loader_encode(s: b"GEThttps://a", digest: 0, edit m: m.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if m[2]!=185 or dst[16]!=8: return false
+	if loader_decode(s: dst.as_slice().take(185), plan: b"", check: false, clear: false, edit m: m.as_mut_slice())!=0: return false
+	if not loader_plan_flags(count: 8, guards: 1, edit flags: m.as_mut_slice()) or m[0]!=1: return false
+	if not loader_plan_row(safe: true, method: b"POST", headers: 16, size: 32768, edit flags: m.as_mut_slice()): return false
+	if loader_plan_row(safe: false, method: b"GET", headers: 0, size: 0, edit flags: m.as_mut_slice()): return false
+	return m[0]==3

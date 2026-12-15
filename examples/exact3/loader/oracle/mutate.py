@@ -33,6 +33,9 @@ paths += [f'oracle/boundaries/{name}.lsrk']
 with tempfile.TemporaryDirectory() as work:
     src = Path(work)/"trial.lsrk"
     source=focus(paths)
+    if name == "exls":
+        assert source.count("EXLS_OVERSIZE_VECTOR")==1
+        source=source.replace("EXLS_OVERSIZE_VECTOR","x"*65537)
     src.write_text(source.expandtabs(2) if launch else source)
     wasm = src.with_suffix(".wasm")
     subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--lean','-o',wasm],check=True)
