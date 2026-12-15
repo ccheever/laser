@@ -17,26 +17,32 @@ assigned paths and all 2,464 source and test lines.
 The [evidence](evidence.json) records both pins, commands, failure
 excerpts and per-test K calls. The [study](research.md) covers the
 ownership boundary, early failures, mutation misses and performance.
-Checks were run by stage. The complete check must exit nonzero while
-integration tests fail.
+Compiler 335a4d45 and Rust 1.100.1 ran the full gate. The gate remains
+red. The final ledger combines these results with a separate expanded
+reader check and three additional executable loop changes on the same K
+sources. Run `./check.sh` for the combined gate.
 
-* Native and wasm32 release builds each had 2,053 Lean approvals and
-  1,333 residual checks. The lead's eight-group build passed on both
-  targets with all 232 exports including 13 from split.
-* Four Rust harvest tests supplied selector, library, arm, boot and
-  publication vectors. Together with loader examples and K limits,
-  all 134 tests passed on optimized native, ASan/UBSan, Pilot and wasm32.
-  Eight direct wasm ABI checks passed.
-* One million native differential cases passed. The final tests caught
-  all 18 sampled mutations and the direct bypass of each split export.
-* All 16 unmodified split tests passed. Fourteen reached split directly
-  and two used the regions eligibility provider in the trace run.
-  The partial build matched all 52 published files and 833,455 bytes
+* Native and wasm32 each had 2,198 Lean approvals and 1,478 residual
+  checks. The nine-group lead join exported all 264 functions, including
+  17 from split. Both targets had 6,418 approvals and 3,845 residuals.
+* Five Rust harvest tests and the loader yielded 168 vectors. With 16
+  additional boundary cases, all 184 passed on optimized native,
+  ASan/UBSan, Pilot and wasm32. Eight direct wasm ABI checks passed.
+* Four million generated cases matched Rust. All 1,112,064 Unicode
+  scalars agreed as both left and right word neighbors.
+* All 24 sampled mutations were refused. Three produced invalid syntax.
+  Three additional executable changes at those sites failed the vectors
+  on each test arm. No exhaustive mutation claim is made.
+* All 16 original split tests passed. Fourteen reached split directly
+  and two used the regions eligibility provider. Each of the 17 direct
+  K bypasses failed a vector. Skipping any of 18 Rust bindings failed
+  a test that passed after restoration. The loader uses an extra test.
+* The partial build matched all 52 published files and 833,455 bytes
   across Notes, the routed fixture, read routes, stack routes and Shop.
 
 | Rust suite | Passed | Failed | Ignored |
 |---|---:|---:|---:|
-| Full web through partial adapter | 1039 | 45 | 250 |
+| Full web through partial adapter | 1041 | 43 | 250 |
 | Web library alone, both builds | 455 | 0 | 117 |
 | SDUI server dependent through partial adapter | 40 | 0 | 0 |
 | Routes dependent, both builds | 86 | 5 | 21 |
@@ -53,11 +59,13 @@ redirected the known Node scratch prefix without editing assertions.
 
 ## Blockers and next work
 
-1. The Oxc parser, scope resolution, inertness classification, diagnostics
+1. The Oxc parser, scope resolution, diagnostics
    and reparse checks remain in Rust. See [provider request](NOTES.md).
 2. The adapter still supplies route matching, source map and plan facts,
-   resolved tabs, SDUI rewriting, sequencing and the final census and
-   file commit. No complete K ownership proof exists for these paths.
+   resolved tabs, literals and headers. K handles style rewriting,
+   initializer classification and census JSON. Rust still sequences the
+   publication, converts to serde_json::Value and commits files.
+   Full ownership remains unverified.
 3. The pinned startup contract has `&& marks != 0:` where the original
    cold-scroll test requires `and marks != 0` followed by a newline.
    Line 28 reports zero matches instead of one before any build.
@@ -66,35 +74,40 @@ redirected the known Node scratch prefix without editing assertions.
 4. Browser dependencies are missing. The routes dependent has identical
    failures on Rust and K, including missing records, release byte delta,
    keyboard seed and source size. Rust reproduces the web snapshot,
-   Notes and route size failures listed separately above. Other full
-   web failures remain unclassified. Keep the original fixtures and
+   Notes and route size failures listed separately above. These and
+   cold-scroll account for four of 43 web failures. The other 39
+   remain unclassified. Keep the original fixtures and
    byte limits until the owners reconcile them.
 5. The loader lost all 14 paired samples with median K/Rust ratios of
-   9.68 without a library and 12.38 with one. Peak combined RSS was
-   2,588,672 bytes. Integrated performance remains unmeasured. Revisit
+   9.46 without a library and 11.85 with one. Peak combined RSS was
+   2,605,056 bytes. Integrated performance remains unmeasured. Revisit
    after the ownership and integration blockers, before any adoption.
 
-Run `./check.sh` for the complete gate and `./check.sh bench` for the
-loader baseline with the pinned lane environment. Compiler friction
-and the mutable word arena reproducer are in the lane's BLOCKERS.md.
+Run `./check.sh bench` for the pinned loader baseline. Compiler friction
+and the affected line counts are in [BLOCKERS.md](BLOCKERS.md).
+The short-suffix example traps only on Pilot. Production uses guarded
+windows. Lending a mutable word arena as a slice still reports LSR0107.
 
 ## Repository checks
 
 The fresh K-only check passed with an absent Rust tree. The repository
 budget check passed seven categories, the caps suite passed 22 of 22
 and issue formatting passed. The separate `python3 -B ref-check` run
-checked 310 LLP documents and 2,091 references in 47,049 files with zero
-errors and zero unchecked. The combined `npm run check` timed out twice.
-Its first run timed out in reference validation. On retry the timeout
-also affected caps tests and issues.
+checked 328 LLP documents and 2,169 references in 49,118 files with zero
+errors and zero unchecked. The combined `npm run check` timed out on the shared machine.
+The latest attempt timed out on caps tests, issues and references.
 
 ```
 LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 2 check(s) failed in 60.02s.
 4 check(s) failed in 60.04s.
+5 check(s) failed in 60.08s.
+4 check(s) failed in 60.03s.
 ```
 
-The Rust totals count the last summary per harness. Two nested browser
-results and one nested dimensions result were excluded. All 45 web
-failures have entries in evidence.json across 24 failing targets.
+The Rust totals count the last summary per harness. The full run produced
+90 summaries across 88 harnesses. All 43 web failures have entries in
+evidence.json across 23 failing targets. Two earlier failures passed on
+this run, in mechanism_matrix and mode_pins. There were no newly failing
+web tests. The comparison does not attribute those changes to K.

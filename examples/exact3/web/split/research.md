@@ -201,7 +201,8 @@ authoring friction only. The lane blocker file records the arena reproducer.
 after one discarded warm-up pair for each input. Both allocate and compare
 every byte to the same answer. Rust uses the pinned format expression.
 K uses the generated ABI with a zeroed destination and checked conversion
-back into a String. Both implementations run in one process. Peak resident memory was 2,605,056 bytes. The [raw pairs](baseline.json)
+back into a String. Both implementations run in one process.
+Peak resident memory was 2,605,056 bytes. The [raw pairs](baseline.json)
 give these batch medians and observed ranges in milliseconds.
 
 | Input | Rust median [range] | K median [range] | Median paired K/Rust |
@@ -211,7 +212,8 @@ give these batch medians and observed ranges in milliseconds.
 
 [observed] K lost all 14 pairs. This is one loader microbenchmark on a
 shared host while other checks were active. Paired ratios ranged from
-6.00 to 11.91 without a library and 4.27 to 16.26 with one. Seven pairs per input and one combined RSS cannot establish
+6.00 to 11.91 without a library and 4.27 to 16.26 with one. Seven pairs
+per input and one combined RSS cannot establish
 uncertainty for a full build or memory by implementation. No integrated
 optimized comparison was run. An earlier run without RUST_TREE raised
 KeyError. The launcher now uses the reference under LANE_ROOT when present.
@@ -231,6 +233,14 @@ the regions owner's data_eligible conversion. The generated safe binding
 records only a completed call and associates it with the Rust test thread.
 The loader is called inside the publication graph. The trace sees calls
 from Rust to K, so it does not count that internal edge separately.
+
+[observed] The trace then forced a return of zero in each generated Rust
+binding before entering K. For each of 18 entries the selected test had
+to reach the injected return and fail, then complete the real K call and
+pass on restoration. Seventeen use an original test. One additional loader
+assertion compares runtime(None) with its pinned bytes. This exercise
+detects skipped calls. It cannot establish that Rust has no remaining
+role in a result.
 
 [observed] The first routes run had 84 passes and seven failures. Two
 tried to create files under a missing workspace target directory while
@@ -256,7 +266,21 @@ The first web invocation was also stopped during compilation to address
 a hardcoded temporary directory. For the completed run a Node preload
 redirects only the literal /tmp/exact-p2-sh- prefix to scratch. This
 preserves file I/O and leaves the test source and assertions unchanged.
-The two Rust files assigned to this group are checked against the pin
+The two Rust test files assigned to this group are checked against the pin
 before use. The full suite still fails. No snapshot or byte ceiling was
 updated. See [evidence.json](evidence.json) for the failures and the
 selected comparisons with unmodified Rust.
+
+
+[observed] The final full gate exited 1. It recorded 1,041 web passes,
+43 failures and 250 ignored tests across 88 harnesses. The separate
+reference reproduced cold-scroll, the authored-data snapshot, Notes and
+the route-request size limit. Both route-request outputs measured 52,523
+bytes with a 51,231-byte ceiling. Their scratch prefixes differed. The
+routes dependent failed the same five tests with the same messages on
+both builds. The remaining 39 web failures have no paired reference run.
+The two additional checks were combined with the gate via
+`python3 -B oracle/report.py`. The rerun preserved every integration
+result and failure. It added the style and scalar differentials and
+the three valid range mutations. The standalone verification reproduced
+the same K source, replay unit and wasm binaries byte for byte.
