@@ -104,8 +104,8 @@ K. Native scene tests alone are recorded at rung 1. The diagnostic log
 the sorted K operations seen in that case. It covers a subset of the
 Cargo run. A nonempty list does not imply that K owns the whole step.
 
-The oracle and test drivers have 2,148 source lines. The adapter has
-549 lines, excluding the generated bindings. Neither is counted as a
+The oracle and test drivers have 2,222 source lines. The adapter has
+551 lines, excluding the generated bindings. Neither is counted as a
 port. The original Rust pin fails one default saved-world test and the
 ignored clamp and drawn controls. See [the results](evidence.json) for
 the observed assertions. Run `python3 repro/run.py` to inspect the shared

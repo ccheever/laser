@@ -293,3 +293,21 @@ whose values K would discard. The adapter now reads rigid membership
 before asking for a parent and fetches a pose only along a traversed
 edge. The cursor still chooses the result, continuation and error. No
 probe counter, test or limit changed.
+
+The rerun at 8 and 64 retained roots measured 236 probes for spawn
+and 145 for replace in the isolated unmodified cost test. Both limits
+held. The default adapter run returned to the same 305 passes, one
+failure and 119 ignored cases as the stock planar suite. All 20 Wharf
+cases passed. An intermediate driver failed before the isolated runs
+with UnboundLocalError for exercise. Renaming the stage runner separated
+it from the local single-test import.
+
+After the next integration merge, the 308 game files in vendor include
+additional specialized storage and source interfaces. The declarations
+selected for the full build did not change. Core/world now selects
+registered columns but retains generic storage and callback execution in
+Rust. The Drift fixture pages store four numbers per body. The missing
+planar owner spans stored body columns, derived proxy state, retained joint
+and manifold maps and atomic publication. Source hooks can now select
+requests in K. The provider's spatial callback, world loans and proxy
+buffers still live outside it.
