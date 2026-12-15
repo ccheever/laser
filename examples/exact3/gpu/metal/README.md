@@ -85,13 +85,13 @@ CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE names
 the pinned Exact3 root. Use its pinned toolchain and the locked offline
 GPU workspace. Only scratch copies receive the test sibling, generated
 bindings and adapter. The original crate and all upstream test files
-stay unchanged. The script checks the file inventory and the 41 vendored
+stay unchanged. The script checks the file inventory and the 44 vendored
 blobs. It records the host, pins, commands, counts, Lean results and
 negative controls in [evidence.json](evidence.json) after success.
 
 * `./check.sh build` builds the release libraries with Lean and no Rust
   sources. K directly imports the frozen integer records and the unchanged
-  base 005 integral provider.
+  base 006 integral provider.
 * `./check.sh replay` runs committed vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.

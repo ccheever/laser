@@ -134,7 +134,7 @@ def harvest():
 
 def stage():
     files = Path("reports/join.txt").read_text().splitlines()
-    for path in [Path("shared.lsrk"), Path("vendor/base/005/libm/integral.lsrk"),
+    for path in [Path("shared.lsrk"), Path("vendor/base/006/libm/integral.lsrk"),
                  *(Path("reports", file) for file in files)]:
         shutil.copyfile(path, S / path.name)
     return files

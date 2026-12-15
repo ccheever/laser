@@ -73,7 +73,7 @@ def joined(work, run, test):
         assert info["tests"] == info["records"]
     run([laser, "build", path/"schema_test.lsrk", "--release", "--lean",
          "--static-lib", path/"libschema.a"], "schema-lean.log")
-    shutil.copyfile("vendor/base/005/libm/integral.lsrk", path/"integral.lsrk")
+    shutil.copyfile("vendor/base/006/libm/integral.lsrk", path/"integral.lsrk")
     expected, imports, calls, order = [], [], [], []
     for row, folder in groups():
         manifest = folder / "join.txt"
