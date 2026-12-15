@@ -1,12 +1,15 @@
 # Render core group handoff
 
-The lead is writing **schedule**. The other eleven groups below can start
-independently against the frozen schema in commit 5e03c9cd. Assign one
-writer per group. The lead integrates and owns this file, types.lsrk,
-README.md, vendor/, the top-level check, evidence and research. Put group
-sources and their build order in <group>/, tests, vectors and adapters in
-oracle/<group>/, and findings in <group>/research.md. Edit only your
-assigned rows in coverage.csv. The frame writer owns the Rust lib.rs
+The lead completed **schedule** and is porting **storage**. The eleven
+open groups can start against the frozen schema in commit 5e03c9cd.
+Assign one writer per group. The lead owns all root files, types.lsrk,
+vendor/ and the original schedule oracle. Each new group writes only
+inside its own `<group>/` directory. Keep sources and sources.order there,
+with a local check.sh, coverage.csv, evidence.json and research.md.
+Use `<group>/oracle/` for tests, vectors and adapters. Request changes
+under `## For the lead` in `<group>/NOTES.md`. Read LEAD-NOTES.md
+at each merge. The coordinator takes the strongest rung for each path.
+The frame writer owns the Rust lib.rs
 facade and suite wiring. Cross-module impls belong to the writer of the
 Rust file that defines the method. Leave all Rust originals in place.
 
@@ -110,7 +113,8 @@ earns no provider coverage. Split cyclic calls at the stated data boundary.
 | 2 records | storage, spatial, assets | rc_store_set/remove consume scope, owner, part and RcDraw, emit RcRecord edits and wake spans. rc_records_alloc_clip and counted membership own checks before publication. |
 | 3 producer | schedule, values, keys, records | rc_producer_register, sync, fit, frame, draw and report dispatch typed loans. rc_rows_push builds ordered changes. rc_registrar_displayed_tick installs the time writer. Return declarations, edits and requests to the session. |
 | 4 device | assets, keys, producer | rc_gpu_prepare, emit, rebuild and retire consume checked batches, writer and attachment descriptors. rc_frame_data_write fills view-local bytes. Return command spans and retired handles. |
-| 4 sync | producer, storage, records | rc_renderer_new, add, advance, sync and forget own the session and seat transaction. rc_renderer_pending_scopes returns waiting scopes. Emit invalidations and retire requests to device. |
+| 4 arrival | producer, records | rc_records_wait_for_ready and cancel_wait own the shelf queues. rc_renderer_pending_scopes reports waits. Return invalidation rows to sync and never publish before a scope is ready. |
+| 5 sync | producer, storage, records, arrival | rc_renderer_new, add, advance, sync and forget own the session and seat transaction. Emit invalidations and retire requests to device. |
 | 5 passes | device, schedule, values, records | rc_pass_draw queues checked batches. rc_phases_plan orders them. rc_pixel_prepare and rc_post_schedule return viewport and merged schedules. Lit owns view lighting admission. |
 | 6 frame | all above | rc_renderer_frame, frame_scheduled and report own preparation, publication and report totals. Join Rust facade, real provider requests and dependent integration with lead. |
 
@@ -128,7 +132,7 @@ memory, failure and ownership evidence.
 [GROUPS.tsv](GROUPS.tsv) gives the same partition with full paths for
 dispatch. The needs column names in-crate integration dependencies.
 A ready group can start on the schema and its own oracle immediately.
-The schedule row is already owned by this lane. Open designates a
+The 777-line schedule slice is complete and stays together. Storage is reserved for the lead. Open designates a
 coordinator seat, with assignments tracked by the coordinator. External
 providers appear in the wave table above.
 
@@ -146,7 +150,8 @@ suffix. Counts include the terminal empty line as in the brief.
 | records | records, records/seams, clip, counted | lifetimes, counted, unit/counted_membership, unit/reaches, order_pose, scopes3 | 10 | 3537 |
 | producer | adding, producer, producer/registrar, producer/sync, rows, time | changed_looks, producer_time, displayed_tick, pose_reads, refusals, model_limit | 12 | 3010 |
 | device | gpu, gpu/emit, gpu/named, gpu/pipelines, gpu/msaa, zero_base, buffers | common/device, frame_buffers, gpu, lazy_pipelines, schedule2, zero_base | 13 | 5399 |
-| sync | renderer, renderer/pose_map, renderer/sync, renderer/world, arrival | shelf_model/constructors, shelf_model/mod, shelf_model/pictures, shelf_model/reference, shelf_ready, shelf_waits, marked2, pose_filter, pose_remove_order, notification_cost, restarts, lifetime_and_unwind, render_lens, told_pose | 19 | 6386 |
+| arrival | arrival | shelf_model/constructors, shelf_model/mod, shelf_model/pictures, shelf_model/reference, shelf_ready, shelf_waits | 7 | 2509 |
+| sync | renderer, renderer/pose_map, renderer/sync, renderer/world | marked2, pose_filter, pose_remove_order, notification_cost, restarts, lifetime_and_unwind, render_lens, told_pose | 12 | 3877 |
 | passes | batch, phases, pixel, post, lit | passes, passes/attachments, post_baseline, round3, unit/blended_depth | 10 | 4801 |
 | frame | lib, frame, frame/plan, frame/report, report | common/mod, common/motion, common/yard, suite, suite/registered, arena, defects, hostless, mesh, round2_mesh, measure, steady_alloc, steady_alloc_all | 18 | 5670 |
 | Total | 53 sources | 75 tests and fixtures | 128 | 41416 |
