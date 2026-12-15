@@ -285,6 +285,13 @@ accounting and conversion into the Rust scene container. See
 * ce_paint borrows 44 input words and 31 result words. Read bits 0
   and 1 of a successful result for paint and role presence. Values 4
   and 5 refuse colour roles and 6 refuses malformed storage.
+* ce_vector_next retains one twelve-word row, starting with the
+  header, current fill and current stroke. Lend a separate six-word
+  parent row and pass cursor zero with parent availability. Requests
+  1, 2 and 3 obtain the parent, its site and its paint. Return presence
+  after each operation. Request 4 advances the parent cursor and
+  5 resolves the retained channels with ce_vector. ce_paint_failure
+  renders border, vector or tint refusals in a fresh UTF-8 loan.
 * ce_stack_put edits a counted sorted map. Supply one zero word for
   empty. A positive response requests a new word count. Retry on the
   same contents after growth. The u32 maximum signals invalid storage.
@@ -315,6 +322,9 @@ Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
 CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
 for the joined Rust adapter. Its lock covers the entire package check.
 The generated build script tracks both static archives as inputs.
+The root serializes group checks across runs because groups share
+Cargo's default artifact directory. The lead probes and integrated
+fixture comparison use a separate stock target.
 
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
@@ -324,13 +334,17 @@ mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 3,192 lines of lead oracle code, 1,529 lines under
-engine/oracle and 2,050 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
+Scaffolding includes 3,626 lines of lead oracle code, 1,901 lines under
+engine/oracle and 2,141 adapter lines. The lead and engine check.sh scripts add 15 and 10 lines.
 Data files and generated bindings are excluded.
 
 The combined graph uses each group's join.list and shares identical
-vendor files by content hash. Windows supplies checksum and fields
-supplies digest. The evaluator span stays private. One engine types.lsrk
+vendor files by content hash. The root selects base 006 for text,
+number, radix, fields, pull, checksum, digest and libm. Each run compares
+the original vendored copies with every published snapshot and refuses
+a source that matches none. CE_BASE_SNAPSHOTS defaults to the checkout's
+examples/exact3/base/snapshot directory. When testing an isolated copy
+point it at that same directory. The evaluator span stays private. One engine types.lsrk
 precedes all group implementations. Run `python3 -B oracle/inventory.py`
 for crate totals. The inventory in oracle/inventory.tsv fixes all 116
 paths and the brief's line counts. A group without a directory contributes
@@ -344,7 +358,7 @@ external fixture. It gives no coverage credit by itself. Verify which
 functions reach K, vectorize their inputs, and retain mutation checks.
 
 The colour transfer check generates the 256 binary32 words in Wasm with
-the vendored base 005 libm. It checks every word against the locked
+the vendored base 006 libm. It checks every word against the locked
 Rust libm 0.2.16 reference and reports platform powf differences in ULPs.
 The production lookup table has no Rust or libm build dependency.
 Use `./check.sh joined` for the joined archive, paint and URL suites and scratch

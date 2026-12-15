@@ -13,18 +13,6 @@ fn ce_feature_error(edit dst: Slice[u8], name: Slice[u8], sparse: bool) -> bool:
 	n=sc_copy(edit dst:,pos:n,s:b" to its selection")
 	return ce_error_seal(edit dst:,stop:n)
 
-fn ce_error_number(edit dst: Slice[u8], pos, number: u32) -> u32:
-	facets no_gc, fuel
-	var value=number
-	var scale: u32=1000000000
-	var n=pos
-	for i in 0..<10:
-		if scale<=number or scale==1:
-			n=sc_byte(edit dst:,pos:n,c:as_u8(48+value/scale))
-			value=value%scale
-		scale=scale/10
-	return n
-
 fn ce_error_label(edit dst: Slice[u8], pos, tag: u32) -> u32:
 	facets no_gc, fuel
 	if tag==16: return sc_copy(edit dst:,pos:,s:b"EOF while parsing a list")

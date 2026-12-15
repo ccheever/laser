@@ -8,7 +8,7 @@ export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"
 export TMPDIR="$CARGO_TARGET_DIR/core-engine/mutations"
 mkdir -p "$TMPDIR"
 if [[ $# == 0 ]]; then
-    set -- channel linear inset packing stacking_absent catalogue build_errors sides border diagnostics index stacking lib lifecycle session queue launch run revision product measure clock
+    set -- channel linear inset packing stacking_absent catalogue build_errors sides border diagnostics ancestry decimal index stacking lib lifecycle session queue launch run revision product measure clock
 fi
 for name in "$@"; do
     dir=paint

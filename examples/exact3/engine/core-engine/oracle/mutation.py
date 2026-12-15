@@ -30,7 +30,7 @@ def source(group):
         return linear.source_code() + linear.channel_cases(words)
     if group in ('inset', 'linear'):
         return join.inset + check.inset_cases(Path('oracle/inset.tsv').read_text().splitlines())
-    if group in ('border', 'diagnostics'):
+    if group in ('border', 'diagnostics', 'ancestry', 'decimal'):
         paint.replay(case, join.paint, Path('oracle/paint.jsonl').read_text())
         palette.replay(case, join.paint, Path('oracle/palette.jsonl').read_text())
         return join.paint + '\n'.join(case.parts)

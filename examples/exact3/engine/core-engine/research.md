@@ -928,3 +928,22 @@ The 20 border checks on native and Wasm include all 256 role bytes,
 with three targeted changes refused. The lifecycle sample also missed
 a truncated queue and an empty progress token. The added assignment at
 the outstanding count tie has no effect. Seeded reruns are pending.
+
+## Vector paint parent chain
+
+[observed] The old bridge retained six more words for every parent
+and ce_parent rescanned the prefix after each lookup. The live K
+request loop now retains a twelve-word header and two channels, with
+six incoming words reused for every step. Once a channel is present,
+more distant rows cannot overwrite it. Failure to find a site advances
+to the next row. Failure to find the parent ends the walk. The Rust
+reader still supplies the node, site and paint on request.
+
+The oracle compiles the original resolve_vector_paint and the adapter
+against the same synthetic reader. It records reader calls in base four
+and compares call order, the exact refusal or all eleven result words
+on 256 four-edge chains. The first K replay used the reserved name out
+and failed with LSR0002. Naming the output resolved fixed the parse.
+The K failure formatter uses base 006 base_digits for tint roles and
+catalogue line and column numbers. Repeating the generated catalogue
+comparison matched 585,410 visitors and 414,590 refusal messages.
