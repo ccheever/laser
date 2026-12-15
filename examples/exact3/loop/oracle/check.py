@@ -31,6 +31,9 @@ vectors = Path('oracle/vectors.jsonl')
 def cargo_env(kind, **extra):
     # All three workspaces have the same Cargo package ID and source-relative
     # paths. A shared target can silently run the preceding overlay's binary.
+    # The stock hourly runner checks the actual free space on the repo volume.
+    if kind in ('stock', 'capture', 'adapter') and os.environ.get('LOOP_FIXTURE_DIR'):
+        extra['TMPDIR'] = str(Path(os.environ['LOOP_FIXTURE_DIR']).resolve(strict=True))
     return dict(os.environ, CARGO_TARGET_DIR=str(work / 'targets' / kind),
                 CARGO_PROFILE_TEST_DEBUG='0', **extra)
 

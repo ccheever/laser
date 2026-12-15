@@ -96,6 +96,12 @@ audit, RUST_TREE takes priority over EXACT3_BASE and missing output and cache
 directories default to temporary storage. The benchmark and checks share
 scratch directories. Run them sequentially.
 
+The unmodified hourly test requires 32 GiB free on the filesystem of
+its temporary repository. Set LOOP_FIXTURE_DIR to an existing writable
+directory on a volume with enough room if the default temporary path
+has less. The three scheduler test stages use it for temporary files.
+Cargo artifacts and Laser caches keep their configured locations.
+
 ```bash
 bash check.sh
 bash check.sh bench

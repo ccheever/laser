@@ -31,8 +31,8 @@ record default for rerunning the lead overlay once the dispatch group lands.
 ## Units
 
 The lead owns this group. See units/README.md for the nine portable
-queries. Catalog discovery, validation, selection and the budget sweep
-remain in progress. The two stock failures in units/oracle/stock-failures.log
+queries and the active budget sweep. Discovery, validation, selection
+and the rest of the budget report remain in progress. The two stock failures in units/oracle/stock-failures.log
 are present before K. They are separate from group integration failures.
 
 ## Compiler update 4

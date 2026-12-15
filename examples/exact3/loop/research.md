@@ -266,3 +266,19 @@ The old workaround for typed row slices changed. The previously rejected
 local Slice[LoEntry] now builds. Imported LoJob fails as either a Slice
 or SlabView with LSR1003. A one-field imported row reproduces it. All 89
 record parameters and results still succeed. Keep the existing projections.
+
+## Stock fixture volume
+
+After merging 3b5476346, the unmodified scheduler suite stopped at
+hourly/schedule_tests.rs:127 in the case
+real_shell_resources_quiet_failure_and_tree_writes_use_the_same_runner.
+Its second run dispatches through the normal free-space check.
+This occurred before the adapter or replay. The relevant output was
+
+```
+called `Result::unwrap()` on an `Err` value: "hourly-disk-space: 29463003136 bytes available on the volume for target/hourly. To dispatch, free disk space until 34359738368 bytes are available and retry scripts/hourly."
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 495 filtered out; finished in 21.23s
+```
+
+LOOP_FIXTURE_DIR allows the temporary test repositories to use the
+larger local volume. The disk test and the fixture are unchanged.
