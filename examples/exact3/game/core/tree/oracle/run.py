@@ -182,6 +182,7 @@ edits=[
     ("word","bits=bits&(links|poses|matrices)","bits=bits&(links|matrices)"),
     ("last","start>0xffffffc0","start>=0xffffffc0"),
     ("page","page<matrices","page<=matrices"),
+    ("sortspace","pairs.len%2!=0 or scratch.len<pairs.len","pairs.len%2!=0 and scratch.len<pairs.len"),
     ("stable","if prior!=value:","if true:"),
     ("merge","right=b[j]<=a[i]","right=b[j]<a[i]"),
     ("short","if r.count==dst.len:", "if r.count==dst.len or r.count==1:"),

@@ -94,8 +94,8 @@ Bun are needed for the full check.
   the native library via the unchanged core and camera tests. It writes
   evidence.json in the printed work directory after success. The
   [committed receipt](evidence.json) is a snapshot of a successful run.
-  The separate hierarchy
-  run includes normally ignored cases and overlaps the core count.
+  The separate hierarchy run includes normally ignored cases and
+  overlaps the core count.
   The check also generates one million single-row and one million
   multi-run inputs, comparing result, error, reader progress and work.
   It compares public reads and all 17 load vectors against both crates. Each ABI entry
@@ -132,8 +132,8 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 | Tree K including the private index declaration | 1,516 |
 | Vendored game/data and game/math snapshots | 1,395 |
 | Rust harness and benchmark in oracle | 583 |
-| Private K probes and vector drivers in oracle | 770 |
-| Python, Node and shell harness including check.sh | 507 |
+| Private K probes and vector drivers in oracle | 782 |
+| Python, Node and shell harness including check.sh | 508 |
 | Rust transport and generic store drivers in oracle/adapter | 828 |
 | Python overlay and integration runner in oracle/adapter | 453 |
 
