@@ -19,10 +19,12 @@ outer pass. The native checker retains residual bounds checks, including
 the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
-validation. Checksums all equal 734000. The five RSS readings per side
-were 9216 KiB including startup and fixture compilation. Rust took
-6.63–11.88 ms and K took 4.71–9.76 ms. The order flipped twice. These
-data do not support a replacement claim. The first link attempt using
+validation. Checksums all equal 734000. Across five pairs,
+median wall times were 38.53 ms in Rust and 18.93 ms in K. Observed
+ranges were 26.41–44.01 ms and 17.63–26.27 ms. Peak process RSS was
+9,216 KiB for all Rust runs and 9,216–9,984 KiB for K, including
+startup and fixture compilation. This measures only the segment
+validator on a busy shared host. The first link attempt using
 release/deps produced E0463 "can't find crate". Reading Cargo's JSON
 artifact list fixed it. kmutate refused 40 of 40 faults on segment.lsrk.
 
