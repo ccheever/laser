@@ -53,10 +53,14 @@ def compile_rs(path,dest,crates,*args):
     for c in crates: cmd+=['--extern',c+'='+libs[c]]
     run(3 if 'adapter' in str(path) or '--test' in args else 2,*cmd)
 deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
+deps+=['exact_terminal','exact_plan','png']
+for key in ['ANTHROPIC_API_KEY','OPENROUTER_API_KEY','OPENAI_API_KEY','OLLAMA_HOST']: os.environ.pop(key,None)
+refdeps=deps.copy()
 compile_rs(root/'oracle/ref.rs','reference',deps)
 vectors=run(2,'./reference')
 Path('oracle/vectors.txt').write_text(vectors)
 base=Path('vendor/base/002/text.lsrk').read_text()
+base+='\n'+Path('vendor/base/003/checksum.lsrk').read_text()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in Path('order').read_text().split())
 src=base+'\n'+body
 (work/'app.lsrk').write_text(src)
@@ -68,12 +72,16 @@ if bench:
     compile_rs(root/'oracle/bench.rs','bench',deps,'-L','.','-lstatic=app')
     print(run(2,'./bench'))
     sys.exit()
-test='\npub fn test_vectors() -> bool:\n'+''.join('\tif not ('+line+'): return false\n' for line in vectors.splitlines())+'\treturn true\n'
+test='\npub fn test_vectors() -> bool:\n'
+for i,line in enumerate(vectors.splitlines()):
+    if i<2: test+='\tif not ('+line+'): return false\n'
+    else: test+=f'\npub fn test_case_{i}() -> bool:\n\treturn '+line+'\n'
+test=test.replace('\n\npub fn test_case_2()', '\n\treturn true\n\npub fn test_case_2()')
 e['vectors']=len(vectors.splitlines())
 if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
 (work/'tests.lsrk').write_text(src+test)
 run(2,laser,'test','tests.lsrk')
-run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-export','laser_test_vectors')
+run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32')
 run(2,'node',root/'oracle/wasm.js')
 for line in Path('oracle/mutations').read_text().splitlines():
     before,after=line.split('|')
@@ -81,4 +89,43 @@ for line in Path('oracle/mutations').read_text().splitlines():
     (work/'mut.lsrk').write_text(base+'\n'+body.replace(before,after,1)+test)
     run(2,laser,'test','mut.lsrk',refuse=True)
 e['mutations']=len(Path('oracle/mutations').read_text().splitlines())
+save()
+
+# Compile the unchanged suites with just this library replaced, using the
+# locked Cargo build's exact dependency artifacts and generated product links.
+app=rust/'apps'/('caltrain/data' if name=='data' else name)
+os.environ.update(CARGO_MANIFEST_DIR=str(app),TEST_DIR=str(work))
+adapter=root/'oracle/adapter/lib.rs'
+def tests(src,crates,*args):
+    compile_rs(src,'suite',crates,'--test',*args)
+    run(3,'./suite','--test-threads=1')
+def replace(crate,source,crates,*args):
+    dest='lib'+crate+'.rlib'
+    compile_rs(source,dest,crates,'--crate-name',crate,'--crate-type=rlib',*args)
+    libs[crate]=str(work/dest)
+    (depdir/dest).symlink_to(work/dest)
+link=['-L','.','-lstatic=app']
+mdfiles="offsets video unicode base block dest inline url segment style json atoms pieces reply wire values edit newline selection entry"
+(work/'md.lsrk').write_text('\n'.join(Path('vendor/markdown/'+x+'.lsrk').read_text() for x in mdfiles.split()))
+md=json.loads(run(1,laser,'build','md.lsrk','--release','--lean','--emit-abi','md','--static-lib','libmd.a','--json'))
+e['markdown']=dict(approved=md['lean_approved'],residual=md['lean_total']-md['lean_approved'])
+os.environ['MD_BINDINGS']=str(work/'md/md.rs')
+link+=['-lstatic=md']
+for a in artifacts:
+    if a['reason']=='build-script-executed' and (Path(a['out_dir'])/'terminal_links.rs').exists() and pkg in a['package_id']:
+        os.environ['OUT_DIR']=a['out_dir']
+deps=['exact_plan','exact_terminal','contract']
+crate=pkg.replace('-','_')
+replace(crate,adapter,deps,*link)
+tests(next((app/'tests').glob('*.rs')),deps+[crate])
+
+compile_rs(app/'src/main.rs','interactive',deps+[crate],'-L','.')
+
+# Repeat the same Rust input generator through the integrated public API.
+compile_rs(root/'oracle/ref.rs','through_k',refdeps,'-L','.')
+actual=run(3,'./through_k')
+if actual!=vectors:
+    import difflib
+    raise SystemExit(''.join(difflib.unified_diff(vectors.splitlines(True),actual.splitlines(True)))[:1600])
+e['adapter_vectors']=len(actual.splitlines())
 save()

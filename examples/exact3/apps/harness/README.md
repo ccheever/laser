@@ -22,3 +22,9 @@ Indices are u32 and portable byte totals are u64.
 Set RUST_TREE to the pinned workspace and supply LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR and CARGO_TARGET_DIR. Run ./check.sh for evidence or
 ./check.sh bench for raw paired samples.
+
+The Rust oracle and benchmark contain 267 lines. The adapter contains 660
+Rust lines. It provides public shapes, environment and file access, storage
+loans, retry, locking and conversion to terminal values. ha_update, ha_has
+and ha_list own the sorted key store. ha_png emits a standalone RGB image.
+ha_complete consumes the result of a requested image or key write.
