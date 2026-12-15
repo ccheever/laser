@@ -349,3 +349,24 @@ when reproduced in isolation. The driver now separates the test preamble,
 checks declaration uniqueness and surfaces compiler errors even when
 there is no JSON. The repaired cache fault failed two of its three groups.
 All 59 focused formatter edits were also rejected directly by Pilot.
+
+## Updated evidence
+
+The [recorded check](evidence.json) used compiler 378c10b8 and
+Rust 1.100.1. Each suite verified and built with Lean on both targets.
+The native counts describe the library. The Wasm counts include tests.
+
+| Suite | Groups per arm | Rejected edits | Lean native approved / residual | Lean Wasm approved / residual |
+|---|---:|---:|---:|---:|
+| Blob and fallback | 23 | 20 | 282 / 248 | 589 / 280 |
+| Decimal and options | 30 | 11 | 168 / 159 | 257 / 159 |
+| Full formatter | 128 | 59 | 1,386 / 1,528 | 2,687 / 1,747 |
+
+All 181 groups passed on each of native O3, native ASan/UBSan,
+Pilot and Node Wasm32. Each of the 90 targeted changes produced
+a test failure. The four original catalogue tests and the dependent
+collator test passed on the Rust reference and through K. The two
+native consumers matched byte for byte on 4,587 public results and
+8,400 calendar results. The full formatter includes the provider
+and decimal functions, so adding the proof counts would double count
+shared code.
