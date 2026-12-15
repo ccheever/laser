@@ -187,6 +187,9 @@ fn audit_scene_wire() -> bool:
 	if idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=32: return false
 	if idp_scene_wire(c:, s:, ops: b"", shader: b"x", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
 	if idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"x", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
+	s.prepared=536870912
+	if idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())!=0: return false
+	s.prepared=0
 	s.status=2
 	return idp_scene_wire(c:, s:, ops: b"", shader: b"", payload: b"", rows: rows.as_slice(), edit dst: wire.as_mut_slice())==0
 
@@ -232,6 +235,8 @@ fn audit_wire_limits() -> bool:
 	if idp_upload_credit(357913940)!=4294967292 or idp_upload_credit(357913941)!=0: return false
 	var s=IdpFrame(next: 0, offset: 4294967263, commands: 0, prepared: 0, status: 0)
 	if idp_wire_credit(s)!=4294967295: return false
+	s.offset+=1
+	if idp_wire_credit(s)!=0: return false
 	s.offset+=1
 	if idp_wire_credit(s)!=0: return false
 	let d=idp_draw(first: 0, vertices: 214748364, indices: 1073741823, masked: false)
