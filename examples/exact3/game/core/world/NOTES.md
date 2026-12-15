@@ -178,3 +178,14 @@ coverage through this recorder. Both three-arm tests and the Wasm trace
 matched. All 16 edits failed tests. In the first draft the compiler
 rejected a mixed shift and equality with LSR0010. Explicit grouping
 fixed the expression. No change to the expected trace.
+
+## Scratch callback fixtures
+
+[observed] Linking unmodified debug exact_game_core and observing copies
+of tests/scratch.rs and tests/scratch_boundaries.rs gives 189 events.
+Nine tests passed including the seed. One proof attribution case was
+ignored upstream. The recorder observes four original cost runs,
+ten seeded cost runs, each resize, both caught failures, the lengths
+before clearing, and each retry. A callback panic leaves one element
+for the retry to clear. A clear panic leaves the flag reset. The first
+capture alone earns no coverage.
