@@ -1,0 +1,10 @@
+file	seeded	refused	timed_out	survived	follow_up
+api.lsrk	40	37	0	3	oracle/private/api.lsrk oracle/vectors mutation-survivors.tsv
+parse.lsrk	40	31	0	9	oracle/private/parse.lsrk mutation-survivors.tsv
+paths.lsrk	40	27	0	13	oracle/private/paths.lsrk
+pool.lsrk	40	33	0	7	oracle/private/pool.lsrk mutation-survivors.tsv
+revision.lsrk	40	36	0	4	oracle/vectors mutation-survivors.tsv
+rows.lsrk	40	35	0	5	oracle/private/rows.lsrk oracle/vectors
+source.lsrk	40	28	1	11	oracle/private/source.lsrk
+text.lsrk	23	15	0	8	oracle/private/text.lsrk
+types.lsrk	0	0	0	0	-
