@@ -305,7 +305,7 @@ def main():
 def audit(body):
     generated()
     guard=work/'guard.lsrk'
-    guard.write_text(focus(body+Path('oracle/audit.lsrk').read_text(),'guard'))
+    guard.write_text(focus(joined(['gd_fields'])+Path('oracle/audit.lsrk').read_text(),'guard'))
     total=guard.read_text().count("pub fn test_")
     assert total>0 and f'{total}/{total} passed' in run(laser,'test',guard)
     wasm=work/'guard.wasm'

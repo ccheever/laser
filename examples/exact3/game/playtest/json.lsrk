@@ -55,11 +55,8 @@ pub fn pt_unhex(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	for i in 0..<n:
 		let pair=s.tail(2*i)
 		if base_validate(pair.take(2))!=2: return -3
-		var hi=base_nibble(as_u32(pair[0]))
-		if pair[0]==43: hi=0
-		let lo=base_nibble(as_u32(pair[1]))
-		if hi==16 or lo==16: return -4
-		dst[i]=as_u8(hi*16+lo)
+		let bytes=dst.tail_mut(i)
+		if base_unhex(s: pair.take(2),edit dst: bytes)!=1: return -4
 	return as_i64(n)
 
 // Each batch lives in eight words of the caller's stack. Keep tape

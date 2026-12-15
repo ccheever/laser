@@ -104,8 +104,8 @@ predicate	if t[p]!=1: return 4	if t[p]==1: return 4
 predicate	dst[2]=as_u64(op-1)	dst[2]=as_u64(op)
 predicate	if value==0: return 11	if value==0: return 12
 predicate	if p==0: return 14	if p==0: return 15
-unhex	if pair[0]==43: hi=0	if pair[0]==43: hi=1
-unhex	if hi==16 or lo==16	if hi==16 and lo==16
+unhex	if s[i*2]==43: a=0	if s[i*2]==43: a=1
+unhex	if a>=16 or b>=16	if a>=16 and b>=16
 directory	return exists or count<limit	return count<limit
 directory	if cmp!=2:	if cmp==2:
 directory	info[1]=s.read_u64_le(at)	info[1]=0
