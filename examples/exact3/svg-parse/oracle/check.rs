@@ -22,7 +22,7 @@ fn hex() {
 fn compare_hex(s: &str) {
     assert_eq!(k::svg_parse_hex(s.as_bytes()).unwrap(), r::parse_hex(s).map_or(0, |v| (1<<32)|u64::from(v)), "{s}");
 }
-fn main() { colours(); ids(); hex(); }
+fn main() { boxes(); colours(); ids(); hex(); }
 
 fn ids(){
     for v in 0..=255u8 {
@@ -75,4 +75,35 @@ fn colours(){
     }
     std::thread::Builder::new().stack_size(512*1024).spawn(||colour(&"url(#a)".repeat(50000))).unwrap().join().unwrap();
     println!("{} paint, colour, srgb and comma cases",cases.len()+2049);
+}
+
+fn matrix(m:k::SvgAffine) -> Option<[u32;6]> {
+    m.ok.then(||[m.a,m.b,m.c,m.d,m.e,m.f].map(bits))
+}
+fn bits(v:f32)->u32 {if v.is_nan(){f32::NAN.to_bits()}else{v.to_bits()}}
+fn boxes(){
+    let mut cases:Vec<String>=["0 0 24 24","0 0 -10 10","","0 0 0 0","1 2 3 4 5","NaN 2 3 4","-0,+0,1e-40,2","1. 2 .3 4",",,1,,2 3 4,,","1 2 3 1e40","1 2 3 4\u{a0}"].map(String::from).to_vec();
+    let mut seed=42;
+    for _ in 0..512 {
+        let [a,b,c,d]=next(&mut seed).to_be_bytes();
+        cases.push(format!("-{a} {b} {c}.2 {d}"));
+    }
+    for s in &cases{
+        let v=k::svg_parse_view_box(s.as_bytes()).unwrap();
+        let b=r::parse_view_box(s);
+        assert_eq!(v.ok.then(||[v.x,v.y,v.width,v.height].map(bits)),b.map(|m|[m.x,m.y,m.width,m.height].map(bits)),"{s}");
+        for word in ["","none","xMidYMid meet","xMaxYMin slice"," xMinYMax\u{2003}slice","xMaxxMidYMid meet","xMidYMax slice extra"] {
+            let m=k::svg_view_box_transform(&v,word.as_bytes(),48.,48.).unwrap();
+            let a=r::view_box_transform(b,Some(word),48.,48.);
+            assert_eq!(matrix(m),a.map(|x|x.map(bits)),"{s} {word}");
+            if let Some(a)=a {
+                assert_eq!(k::svg_is_identity(&m).unwrap(),r::is_identity(a));
+                assert_eq!(matrix(k::svg_invert(&m).unwrap()),r::invert(a).map(|x|x.map(bits)));
+                let p=k::svg_apply(&m,5.,-6.).unwrap();
+                let (x,y)=r::apply(a,(5.,-6.));
+                assert_eq!([p.x,p.y].map(bits),[x,y].map(bits));
+            }
+        }
+    }
+    println!("{} view boxes x 7 mappings",cases.len());
 }

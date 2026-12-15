@@ -26,3 +26,4 @@ hue by powers of two. 2,277 cases compared four APIs including 50,000
 adjacent URLs on a 512 KiB thread. URL ranges borrow original text and
 save the String allocation. A consumer keeping a URL must copy its bytes
 or keep the original input alive.
+View boxes. 522 strings with seven preserve values agreed, including signed zeros, empty boxes, unicode separators, inversion and application. Intermediate components and vectors fit fixed K stack storage.
