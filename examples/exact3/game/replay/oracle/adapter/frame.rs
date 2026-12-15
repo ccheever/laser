@@ -11,7 +11,7 @@ impl Frame {
             kind,
             player,
             0,
-            self.events().len() as u32,
+            grbindings::width(self.events().len()),
         )
         .unwrap()
     }
@@ -73,9 +73,9 @@ pub(crate) fn schema(d: &Description) -> Vec<u8> {
         &cols,
         &res,
         &ids,
-        d.columns.len() as u32,
-        d.resources.len() as u32,
-        d.content.len() as u32,
+        grbindings::width(d.columns.len()),
+        grbindings::width(d.resources.len()),
+        grbindings::width(d.content.len()),
     )
     .unwrap();
     assert!(size as usize <= dst.len());

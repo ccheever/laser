@@ -52,11 +52,20 @@ impl<E: CoreLifecycle, P: LifecyclePublisher<E>> SessionLifecycle for Lifecycle<
     }
 
     fn post_viewport(&mut self, viewport: Viewport) -> Verdict {
-        let valid = matches!(sample(viewport), Ok(Some(_)));
+        match k::ce_lifecycle_admit_viewport(
+            &self.queue,
+            viewport.width.to_bits(),
+            viewport.height.to_bits(),
+            viewport.font.to_bits(),
+        ).unwrap() {
+            0 => {}
+            4 => return Verdict::QueueFull,
+            5 => return Verdict::AppRefused,
+            other => panic!("bad viewport storage {other}"),
+        }
         let pending = self.pending();
         match k::ce_lifecycle_post_viewport(
             &mut self.queue,
-            valid,
             pending,
             viewport.width.to_bits(),
             viewport.height.to_bits(),

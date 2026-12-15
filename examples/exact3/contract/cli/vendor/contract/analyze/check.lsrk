@@ -8,6 +8,8 @@ fn ca_check_all(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
 		p=ca_text(edit d:, p:, s: b"a file needs a component")
 		p=ca_byte(edit d:, p:, v: 0)
 		return p
+	p=ca_type_tables(x:, edit d:)
+	if p!=0: return p
 	p=ca_check_routes_root(x:, root: true, edit d:)
 	p=ca_capabilities(x:, edit w:, edit d:, pos: p)
 	if ca_first(x:, root: first, tag: CA_PROP)!=0:
@@ -30,12 +32,15 @@ fn ca_check_all(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
 		c=ca_next(x:, i: c)
 	p=ca_controls(x:, c: root, edit d:, pos: p)
 	p=ca_arity(x:, edit w:, edit d:, pos: p)
+	if p==CA_FULL-3:
+		let marker=ca_byte(edit d:, p: 0, v: 255)
+		return ca_text(edit d:, p: marker, s: b"no entry found for key")
 	return ca_read_after_assign(x:, edit w:, edit d:, start: p)
 
 fn ca_check(x: Slice[u8], edit w: Slice[u32], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let n=ca_check_all(x:, edit w:, edit d:)
-	if n>d.len or n==0: return n
+	if n>d.len or n==0 or d[0]==255: return n
 	var i: u32=0
 	while i<n:
 		let message=ca_skip_string(d:, pos: i, limit: n)+4

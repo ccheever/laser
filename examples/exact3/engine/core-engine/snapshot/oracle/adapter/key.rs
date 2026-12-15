@@ -19,4 +19,3 @@
             (String::from_utf8(text[..n as usize].to_vec()).unwrap(),Value::Number(index as f64))
         }
     }
-

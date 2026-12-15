@@ -16,14 +16,14 @@
       },
       "state_k": {
         "native64": {
-          "approved": 525,
-          "residual": 303,
-          "functions": 149
+          "approved": 724,
+          "residual": 358,
+          "functions": 176
         },
         "wasm32": {
-          "approved": 525,
-          "residual": 303,
-          "functions": 149
+          "approved": 724,
+          "residual": 358,
+          "functions": 176
         }
       }
     },
@@ -44,10 +44,22 @@
         ]
       },
       "refusal": {
-        "tests": 29,
-        "wasm": 29,
-        "vectors": 24,
+        "tests": 150,
+        "wasm": 150,
+        "vectors": 142,
         "refused": [
+          [
+            "if y>=92:",
+            "if y>=91:"
+          ],
+          [
+            "if key>=14:",
+            "if key>=13:"
+          ],
+          [
+            "if at<=c:",
+            "if at<c:"
+          ],
           [
             "core==0 or core==1",
             "core==1"
@@ -90,9 +102,9 @@
         ]
       },
       "state": {
-        "tests": 72,
-        "wasm": 72,
-        "vectors": 62,
+        "tests": 81,
+        "wasm": 81,
+        "vectors": 67,
         "refused": [
           [
             "header[2]=as_u64(kept)",
@@ -113,13 +125,29 @@
           [
             "if indices[mid]<turn",
             "if indices[mid]<=turn"
+          ],
+          [
+            "w.in_flight=0",
+            "w.in_flight=1"
+          ],
+          [
+            "if tag>11:",
+            "if tag>=11:"
+          ],
+          [
+            "if op==1: answer=handle",
+            "if op==1: answer=0"
+          ],
+          [
+            "if modal or not parent:",
+            "if modal and not parent:"
           ]
         ]
       },
       "clock_arm": {
-        "tests": 29,
-        "wasm": 29,
-        "vectors": 42,
+        "tests": 39,
+        "wasm": 39,
+        "vectors": 46,
         "refused": [
           [
             "return serial+1",
@@ -136,6 +164,14 @@
           [
             "if live or halted:",
             "if live and halted:"
+          ],
+          [
+            "row[1]=row[0]",
+            "row[1]=row[0]+1"
+          ],
+          [
+            "slots[2]=released",
+            "slots[2]=0"
           ]
         ]
       },
@@ -203,7 +239,7 @@
     "$LASER verify $TMPDIR/clock.lsrk --lean --target=native64 --json",
     "$LASER build $TMPDIR/clock.lsrk --lean --target=native64 --release --emit-abi $TMPDIR --static-lib $TMPDIR/libclock.a",
     "$LASER verify $TMPDIR/clock.lsrk --lean --target=wasm32 --json",
-    "$LASER build $TMPDIR/clock.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock.wasm",
+    "$LASER build $TMPDIR/clock.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "rustc --edition=2021 -O $TMPDIR/clamp.rs -L $TMPDIR -lstatic=clock -o $TMPDIR/clamp",
     "$TMPDIR/clamp",
     "$LASER test $TMPDIR/clock_tests.lsrk",
@@ -214,10 +250,17 @@
     "$LASER verify $TMPDIR/state_k.lsrk --lean --target=native64 --json",
     "$LASER build $TMPDIR/state_k.lsrk --lean --target=native64 --release --emit-abi $TMPDIR --static-lib $TMPDIR/libstate_k.a",
     "$LASER verify $TMPDIR/state_k.lsrk --lean --target=wasm32 --json",
-    "$LASER build $TMPDIR/state_k.lsrk --lean --target=wasm32 --release -o $TMPDIR/state_k.wasm",
+    "$LASER build $TMPDIR/state_k.lsrk --lean --target=wasm32 --release -o $TMPDIR/state_k.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+    "rustc --edition=2021 -O $TMPDIR/escape.rs -o $TMPDIR/unicode_table",
+    "$TMPDIR/unicode_table",
+    "rustc --edition=2021 -O --cfg compare $TMPDIR/escape.rs -o $TMPDIR/cmpescape -L $TMPDIR -lstatic=state_k",
+    "$TMPDIR/cmpescape",
     "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER build $TMPDIR/refusal_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/refusal_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/refusal_tests.wasm",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
+    "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER test $TMPDIR/refusal_tests.lsrk",
     "$LASER test $TMPDIR/refusal_tests.lsrk",
@@ -237,15 +280,21 @@
     "$LASER test $TMPDIR/state_tests.lsrk",
     "$LASER test $TMPDIR/state_tests.lsrk",
     "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
+    "$LASER test $TMPDIR/state_tests.lsrk",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk",
     "$LASER build $TMPDIR/clock_arm_tests.lsrk --lean --target=wasm32 --release -o $TMPDIR/clock_arm_tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
     "node oracle/wasm.js $TMPDIR/clock_arm_tests.wasm",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk",
+    "$LASER test $TMPDIR/clock_arm_tests.lsrk",
     "$LASER test $TMPDIR/clock_arm_tests.lsrk"
   ],
-  "joined_sha256": "7e0b5273f09e2e79a1fc1e31c313efe9950f332bb214a24049a08a636b985a95",
+  "joined_sha256": "9ac195961108ef507461da141f73dc8c3952950a74c53a572110f63823bf8140",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
@@ -259,10 +308,11 @@
   "files": 4,
   "lines": 1434,
   "ceilf_scaled": {
-    "samples": 8,
+    "samples": 11,
     "libm": "0.2.16",
     "platform_differences": 0,
     "max_ulp": 0
   },
+  "debug_escape_scalars": 1112064,
   "rung": 2
 }

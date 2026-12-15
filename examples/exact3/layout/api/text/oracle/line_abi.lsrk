@@ -15,6 +15,14 @@ pub fn la_text_hash(op: u32, edit s: Slice[u32], data: Slice[u32]) -> u64:
 	var left=s[5]
 	if op==0: h=la_lines_hash_default()
 	if op==1: h=la_lines_hash_of(data:, start: 0, count: left)
+	if op==5: return as_u64(la_lines_hash_lines(h))
+	if op==6:
+		if not la_line_valid(data:, count: left): return 0
+		let expected=la_lines_hash_of(data:, start: 0, count: left)
+		return as_u64(la_text_bit(la_line_intern_hash_matches(hash: h, expected:)))
+	if op==2 or op==3:
+		s[6]=la_lines_hash_refusal(state: h, glyphs: data[16], part: op==3)
+		if s[6]!=0: return la_lines_hash_finish(h)
 	if op==2:
 		let added=la_lines_hash_add_glyphs(edit state: h, data:, at: 0, edit left:)
 	if op==3:
@@ -82,6 +90,10 @@ pub fn la_text_line_op(op, id: u32, edit tree: Slice[u32], edit store: Slice[u32
 		let retired=la_line_intern_drop(edit job:, edit store:, arena:)
 		let saved=la_text_save_lookup(edit s:, q: job)
 		return retired
+	if op==8:
+		let job=la_line_intern_of(0)
+		let saved=la_text_save_lookup(edit s:, q: job)
+		return 0
 	if op==6: return la_interned_lines_read(tree:, edit store:, id:)
 	if op==7: return la_text_bit(la_interned_lines_end_read(edit store:, p: id))
 	return 0
@@ -109,6 +121,9 @@ pub fn la_text_line_value(op: u32, v: Slice[u32], edit dst: Slice[u32]) -> bool:
 		job.bound=v[0]!=0
 		job.arena=la_text_wide(lo: v[1], hi: v[2])
 		return la_line_intern_began_in(edit job:, arena: la_text_wide(lo: v[3], hi: v[4]))
+	if op==5:
+		var job=la_line_intern_of(v[0])
+		return la_line_intern_into_records(edit job:)!=0
 	if op==4:
 		var slot=LaInlineCacheSlot(present: v[0]!=0, table: LaInlineCacheTable(kind: as_u64(v[1]), handle: 1))
 		if v[2]==0:

@@ -1,0 +1,49 @@
+@export_abi
+pub fn test_g2_text_builders() -> bool:
+	var row: FixedArray[u32, 9]=fixed_new()
+	var v: FixedArray[u32, 2]=fixed_new()
+	v[0]=0x40000000
+	v[1]=0xff654321
+	if g2_text_edit(op: 0, value: v.as_slice().take(1), edit row: row.as_mut_slice()): return false
+	if g2_text_edit(op: 0, value: v.as_slice(), edit row: row.as_mut_slice().take_mut(8)): return false
+	if not g2_text_edit(op: 0, value: v.as_slice(), edit row: row.as_mut_slice()): return false
+	if row[0]!=v[0] or row[1]!=v[1] or row[3]!=1 or row[5]!=1: return false
+	for i in 1..<9:
+		v[0]=i+5
+		if i==4:
+			if not g2_text_edit(op: i, value: v.as_slice(), edit row: row.as_mut_slice()): return false
+			if row[3]!=9 or row[4]!=v[1]: return false
+		else:
+			if not g2_text_edit(op: i, value: v.as_slice().take(1), edit row: row.as_mut_slice()): return false
+			var j=i
+			if i<4: j=i-1
+			if row[j]!=v[0]: return false
+	if g2_text_source(active: false, id: 5)!=0: return false
+	if g2_text_source(active: true, id: 0)!=1: return false
+	return g2_text_source(active: true, id: 5)==2
+
+@export_abi
+pub fn test_g2_text_records() -> bool:
+	var c: FixedArray[u32, 4]=fixed_new()
+	var w: FixedArray[u32, 7]=fixed_new()
+	c[0]=1
+	c[1]=2
+	c[2]=3
+	c[3]=6
+	if not g2_old_part(part: 5, live: c.as_slice()) or g2_old_part(part: 6, live: c.as_slice()): return false
+	if g2_text_record(size: 0, line: 0, aw: 4, ah: 8, replacement: true, cell: c.as_slice().take(3), edit words: w.as_mut_slice()): return false
+	if g2_text_record(size: 0, line: 0, aw: 4, ah: 8, replacement: true, cell: c.as_slice(), edit words: w.as_mut_slice().take_mut(6)): return false
+	for i in 0..<2:
+		if not g2_text_record(size: 0x40000000, line: 0x40800000, aw: 4, ah: 8, replacement: i==1, cell: c.as_slice(), edit words: w.as_mut_slice()): return false
+		if w[0]!=0x3e800000 or w[1]!=0x3e800000 or w[2]!=0x3f800000 or w[3]!=0x3f800000: return false
+		if w[4]!=0x3fc00000 or w[5]!=0x40400000 or w[6]!=128*i: return false
+	c[0]=0xffffffff
+	if g2_text_record(size: 0, line: 0, aw: 4, ah: 8, replacement: false, cell: c.as_slice(), edit words: w.as_mut_slice()): return false
+	c[0]=0xbf800000
+	c[1]=0x40000000
+	c[2]=0x3f800000
+	c[3]=0x40400000
+	if g2_text_meta(chars: 1, lines: 2, replaced: 3, rect: c.as_slice().take(3), edit words: w.as_mut_slice().take_mut(5)): return false
+	if g2_text_meta(chars: 1, lines: 2, replaced: 3, rect: c.as_slice(), edit words: w.as_mut_slice()): return false
+	if not g2_text_meta(chars: 1, lines: 2, replaced: 3, rect: c.as_slice(), edit words: w.as_mut_slice().take_mut(5)): return false
+	return w[0]==0x030201 and w[1]==0x40000000 and w[2]==0x3f800000 and w[3]==c[0] and w[4]==c[1]

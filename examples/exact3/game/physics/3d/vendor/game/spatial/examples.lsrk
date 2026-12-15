@@ -1,0 +1,100 @@
+// Plane and Field share the same regular lattice. Clustered requests put
+// sixteen entities in a cell with four offsets along each axis.
+fn game_space_width(n: u32) -> u32:
+	facets no_gc
+	var lo: u32=0
+	var hi: u32=65536
+	for i in 0..<17:
+		let mid=(lo+hi)/2
+		if as_u64(mid)*as_u64(mid)<as_u64(n): lo=mid+1
+		else: hi=mid
+	return hi
+
+fn game_space_example_point(n, id, moved: u32, clustered: bool) -> SpacePoint3:
+	facets no_gc
+	var per: u32=1
+	if clustered: per=16
+	let width=game_space_width(n: n/per)
+	if width==0: return game_space_zero()
+	let cell=id/per
+	let two: f32=2.0
+	let x=f64_to_f32(u32_to_f64((cell%width+(moved%width)*3)%width))*two
+	let y=f64_to_f32(u32_to_f64(cell/width))*two
+	let three: f32=0.3
+	let first: f32=0.4
+	let base: f32=0.6
+	if clustered:
+		return SpacePoint3(x: x+first+f64_to_f32(u32_to_f64(id%4))*three, y: y+first+f64_to_f32(u32_to_f64((id/4)%4))*three, z: 1.0)
+	let wiggle=base+three*f64_to_f32(u32_to_f64(id%3))
+	return SpacePoint3(x: x+wiggle, y: y+wiggle, z: 1.0)
+
+fn game_space_roll(edit state: u64) -> u64:
+	facets no_gc
+	state=state+%0x9e3779b97f4a7c15
+	let a=(state^(state>>30))*%0xbf58476d1ce4e5b9
+	let b=(a^(a>>27))*%0x94d049bb133111eb
+	return b^(b>>31)
+
+fn game_space_next(edit state: u64) -> u32:
+	facets no_gc
+	state=state*%6364136223846793005+%1
+	return as_u32(state>>32)
+
+fn game_space_center(edit state: u64, n: u32, clustered: bool) -> SpacePoint3:
+	facets no_gc
+	if n==0: return game_space_zero()
+	let id=game_space_next(edit state:)%n
+	let p=game_space_example_point(n:, id:, moved: 0, clustered:)
+	let x=game_space_next(edit state:)%1024
+	let y=game_space_next(edit state:)%1024
+	return SpacePoint3(x: p.x+f64_to_f32(u32_to_f64(x)/1024.0-0.5), y: p.y+f64_to_f32(u32_to_f64(y)/1024.0-0.5), z: p.z)
+
+fn game_space_line(src: Slice[u8], start: u32, sep: u8) -> u32:
+	facets no_gc
+	for i in start..<src.len:
+		if src[i]==sep: return i
+	return src.len
+
+// The checked-in measurement fixture uses nonnegative thousandths of ms.
+fn game_space_millis(src: Slice[u8], start, end: u32) -> f64:
+	facets no_gc
+	if end<start+5 or end-start>10: return -1.0
+	var n: u32=0
+	for i in start..<end:
+		let c=as_u32(src[i])
+		if i==end-4:
+			if c!=46: return -1.0
+		else:
+			if c<48 or c>57: return -1.0
+			n=n*10+(c-48)
+	return u32_to_f64(n)/1000.0
+
+fn game_space_name(src, cell: Slice[u8], start: u32) -> bool:
+	facets no_gc
+	for i in 0..<cell.len:
+		if cell[i]!=src[start+i]: return false
+	return true
+
+fn game_space_reading(src, cell: Slice[u8], ms: f64) -> SpaceReading:
+	facets no_gc, fuel
+	var answer=SpaceReading(base: 0.0, last: 0.0, base_ratio: 0.0, last_ratio: 0.0, slower: false, found: false)
+	if not gd_utf8(src:) or not gd_utf8(src: cell): return answer
+	var at: u32=0
+	while at<src.len:
+		let end=game_space_line(src:, start: at, sep: 10)
+		let start=at
+		at=end
+		if at<src.len: at+=1
+		if end-start<=cell.len or src[start]==35: continue
+		let key=start+cell.len
+		if src[key]!=32: continue
+		if not game_space_name(src:, cell:, start:): continue
+		let mid=game_space_line(src:, start: key+1, sep: 32)
+		if mid>=end: return answer
+		let base=game_space_millis(src:, start: key+1, end: mid)
+		let last=game_space_millis(src:, start: mid+1, end:)
+		if base<0.0 or last<0.0: return answer
+		let b=ms/base
+		let l=ms/last
+		return SpaceReading(base:, last:, base_ratio: b, last_ratio: l, slower: b>1.1 or l>1.1, found: true)
+	return answer

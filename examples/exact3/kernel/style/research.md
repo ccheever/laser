@@ -192,7 +192,7 @@ their own checks and from another combined run after assembly.
 
 ## Repeat baseline
 
-[observed] The [repeat](baseline.json) used the same 7,000 warmup
+[observed] The [repeat](oracle/second-baseline.json) used the same 7,000 warmup
 and 140,000 timed calls per process with the final K formatting code.
 All 27 processes agreed on the seven results and the checksum. Median
 durations were 17.203 ms for stock, 11.415 ms for the K overlay and
@@ -495,3 +495,317 @@ code. The next invocation runs the script as the last command.
 files. Copied them unchanged. The other 132 vendored files still
 match. There were no style writer directories or requests. Compiler
 update 2 still applies.
+
+## Patch storage and selection
+
+[observed] The first overlay replaces apply_patch, clear,
+clear_authored, cleared_mask and copy_rows. In scratch, 170 mask
+cases and 416 transfer cases agreed with the original methods. The
+first set checks both masks and representative values. The second
+includes a singleton selection for each of 256 IDs plus 160 cases
+crossing both ends' rare and cold states. K decides whether a block
+can remain absent, selects IDs and orders the assignments. The Rust
+boundary retains typed fields and the original relative-value copier.
+The overlay reuses K-emitted field assignments by ID and rewrites only
+the compilation copy of schema.rs.
+
+[observed] Adding a raw u8 row to the oracle without its required
+metadata failed first with ``schema: style `u` default must be a number``
+at build/codec.rs:88 and then with `schema: u8 rows need keywords` at
+driver.inc:306. These were invalid positive fixtures. Added a numeric
+default and keyword name to the valid row. The invalid keyword-type
+case still expects a refusal. The first scratch replay of the column
+boundary test also failed with ``expected binding name; found `out` ``
+and then `LSR1003 aliasing conflict on image`. Use a named buffer
+and a second private image for the next parse.
+
+[observed] At the five-method checkpoint the combined check passed
+4,624 vectors in 237 tests on the three arms and Wasm. All 184
+seeded changes failed. The stock and adapted packages each passed 153
+style and 30 SVG tests. The adapter matched 3,070 runtime cases and
+1,549 generator cases and preserved the generated file byte for byte.
+
+## Row blocks and changed_mask
+
+[observed] The K block table ran six fixed schedules for each of
+Ordinary, Rare and Cold. The 18 traces contain 864 edits. After each
+edit the Rust harness reads two fields of each owner, records Arc
+pointer equality across the owners and checks the strong counts.
+K reads the same values and checks slot identity and reference counts.
+The schedule includes release and reuse, self-assignment, the first
+write, a write through an alias, negative zero and a fixed NaN word
+copied without arithmetic. Private misuse tests cover invalid IDs,
+inactive slots, overflow, full capacity and a refused detach.
+The initial shared parameter spelling drew
+`LSR1003 cannot .set(...) on read-only in Slice`. Repeated edit and
+the slice type separately on each mutable parameter.
+
+[observed] A further 800 changed_mask probes include all 16 combinations
+of value presence and authorship on both styles, six comparisons of
+relative units and factors and three payloads. Another 512 single-ID
+probes reverse the direction of the comparison. K first asks which
+relative values differ and then which payloads differ. It commits
+the resulting mask. Relative and payload equality itself remains on
+the Rust side in this adapter. The block table has separate rung 2
+evidence. No claim here replaces the full storage of typed rows.
+
+## Mutation audit
+
+[observed] Ran kmutate on all 27 root K files with committed inputs
+and a fresh unchanged-copy test in each invocation. Constant and type
+files with no eligible fault have a zero in [the ledger](oracle/sweeps.tsv).
+The tool seeded 852 changes. The first runs rejected 789, timed out on
+six and accepted 57. Replaying the affected cases with extra witnesses
+rejected 48 of those 57. See [equivalences](mutation-survivors.tsv)
+for the remaining nine. All six timeouts are loop edits. The affected
+code was the scalar skip in words (three edits), binary search in debug,
+trailing whitespace in generated and bit iteration in transfer. They
+are excluded from the refused total.
+
+[observed] Follow-up inputs include mixed-case ASCII boundaries,
+a naked length suffix, exponents, Debug escapes, invalid UTF-8, short
+row headers and payloads, the last permitted column byte, the largest
+schema version, an enum decoder argument with underscores, duplicate
+keys, an invalid text weight, malformed leading arrays and an explicit
+null image hint. A saturated reference count distinguishes sharing
+an existing hold from acquiring another. The original block case
+passed four tests. Removing the self-bind guard then passed three and
+failed one. When reapplying operator changes we checked each possible
+operator position on the line. A first scratch script also matched
+the letters or inside color and keywords, emitting invalid identifiers.
+Only operator tokens count. A repeated source line in the dimension
+and enum branches also required using the reported line number.
+
+## Combined builds at d45a2a5d3
+
+[observed] No group directories or type requests had landed. Copied
+the new motion engine and gesture files and refreshed both schema
+files. All 165 vendored files matched their providers. The root
+consumes text from base snapshot 005. The first join with the old
+list of selected functions stopped with this diagnostic.
+
+```text
+ValueError: unresolved K calls base_flags
+```
+
+[observed] Snapshot 005 implements whitespace with a lookup in its
+Unicode flags and pages. Include the whole text provider in the
+combined source. The pinned Rust compiler also regenerates the
+Debug escape ranges on each full run. The standalone K build has
+no dependency on that Rust tool.
+
+[observed] Focused mutation replays retain the complete implementation
+and transitively used definitions in declaration order. Each group
+first runs an unchanged control. The positive joined replay is still
+the full module. The first attempt selected declarations using only
+the positive side. The length_doubleRound fault changes num_css_f64
+to num_css_f32. It failed to compile, leaving the JSON reader empty.
+
+```text
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+[LSR0102] unknown K function `num_css_f32`
+```
+
+[observed] Include the callees of every replacement too. A repeat
+ran both length tests with the fault and reported one failed and one
+passed on all three arms. A scratch filename with a hyphen had also
+produced `error: expected ';' after top level declarator` in the
+clang link. A byte constant alone reproduces it in rom-name.lsrk.
+See the lane's BLOCKERS.md. Emit identifiers as file stems.
+
+## Repeat measurement with base 005
+
+[observed] `./check.sh bench` with compiler 378c10b8 and rustc 1.100.1
+used the same joined production digest as the new check. The outputs
+of the seven inputs and the checksum of 4,200,000 matched in each
+of nine rotating triples. The workload remains 140,000 calls after
+7,000 warmups for position-try fallback parsing, canonical writing
+and drop. [Raw samples](oracle/storage-baseline.json) preserve the host, commands,
+answers and each whole-process maximum RSS. [Earlier repeat](oracle/second-baseline.json)
+preserves the measurement discussed above.
+
+| Process | Median ms | Range ms | Median maximum RSS in bytes |
+|---|---:|---:|---:|
+| Stock | 46.128 | 33.158–106.713 | 2,392,064 |
+| Integrated | 32.930 | 16.595–81.506 | 2,277,376 |
+| Repeat stock | 39.963 | 27.334–48.054 | 2,392,064 |
+
+[observed] The median paired change was −34.39%. The eighth pair
+regressed by 73.26%. Repeat stock compared with stock had a median
+paired change of −19.80%. A preliminary run before switching the text
+provider had a −57.46% paired change and +24.67% for repeat stock.
+
+[inferred] Shared-machine variability is large relative to the
+differences of interest. This checks the measurement path and gives
+a memory baseline. It does not establish a speedup for the port.
+
+## Typed error operations
+
+[observed] The Rust probe for hexadecimal options produced the following
+diagnostics under the pinned compiler.
+
+```text
+error[E0658]: use of unstable library feature `formatting_options`
+let options = f.options();
+let value = options.get_debug_as_hex();
+```
+
+[observed] K emits a request for each primitive integer, so the
+boundary can call std::fmt::Debug with the borrow of the actual
+Formatter. Compact Display still writes decimal digits in K. Quoted
+strings in the program cannot contain literal request bytes. A probe
+including those three controls, a quote, escaped backslash and braces
+verified the distinction. A long message exercises both buffer retries.
+A first test literal ended with an unescaped backslash, producing
+`error[E0765]: unterminated double quote string`. The corrected literal
+keeps the backslash before trailing text.
+
+[observed] The release build initially stopped at
+`Lean certify gate failed on style (605 residual site(s)): function
+227 failed Lean cutpoint check`. A loop over 0..<as_u32(count)
+had passed laser check. The existing ks_append copies the same complete
+byte slice with its own checked bound. Replacing the loop let Lean
+certify the library. The scratch Rust overlay then matched all 955 cases
+byte for byte. These cover 874 formatting cases and 81 pairs for
+equality. Rust supplied the compact, alternate, lower hexadecimal and
+alternate upper hexadecimal answers. K compared every byte using a
+test-only primitive callback for the hexadecimal fields. The integrated
+example invokes the real formatter. No Rust enum formatter or derived
+equality body is used for these three types. Their typed carriers keep
+the clone derives for plain values and static borrows.
+
+[observed] A separate run of check.sh build without RUST_TREE,
+LANE_ROOT or EXACT3_PIN produced a 327,968-byte static library and
+310,930-byte Wasm file at the row-storage checkpoint. Its K source
+matched the full run byte for byte. A disposable integration probe
+with two synthetic groups selected the manifest and default sources
+in dependency order. Both checks ran on copies. The join passed all
+three test arms. Two negative probes reported
+`duplicate K declaration KsSpan` and
+`unresolved K calls ks_does_not_exist`. These probes earn no group
+coverage.
+
+## Integration at 57ddbe47c
+
+[observed] The merge contained no style writer directories or
+type requests. Refreshed 24 files from color, schema, motion and
+SVG parsing, checked all 169 vendor files byte for byte and kept
+the original shared types. The provider now supplies sc_fits and a
+capacity test in common.lsrk. The Wasm driver runs exports prefixed
+laser_test_ so it also runs that test. The previous replay still
+ran its 264 exports under the broader selection.
+
+[observed] The error trait sweep first accepted changing the maximum
+byte count test from greater-than to greater-than-or-equal. An exact
+u32-sized buffer must remain valid. Extracting ks_error_too_large
+permits checking 4,294,967,295 and 4,294,967,296 without a multi-GB
+allocation. Repeating the sweep on that file rejected all 40 changes.
+This repeat is separate from the first-pass totals in oracle/sweeps.tsv.
+
+[observed] The row call counters in the earlier combined pass reused
+the name rows for the regular-expression results from the first
+package. After 264 replay tests and 199 rejected faults the runner
+failed while recording the second package.
+
+```text
+File "oracle/integrate.py", line 87, in suites
+    rows[package] = {key:log.count("ks-entry-"+key+"!") for key in row_entries}
+TypeError: list indices must be integers or slices, not str
+```
+
+[observed] The counter is now row_counts. Repeating both Cargo suites
+for that checkpoint gave 153 and 30 passes each in the stock and
+integrated workspaces. The style tests entered apply_patch four times
+and copy_rows sixteen times. The SVG file tests entered them twice and
+four times. The dedicated examples exercise the other mask methods.
+The ordinary suites alone would miss those bodies.
+
+## Measurement with error traits
+
+[observed] [Raw triples](baseline.json) use the same 140,000 calls,
+7,000 warmups and nine rotating process orders. The production digest
+matched the combined source. All seven output strings and the checksum
+agreed. Peak RSS measures a whole process.
+
+| Process | Median ms | Range ms | Median maximum RSS in bytes |
+|---|---:|---:|---:|
+| Stock | 38.307 | 32.531–47.136 | 2,392,064 |
+| Integrated | 20.996 | 13.949–29.569 | 2,244,608 |
+| Repeat stock | 26.676 | 18.313–45.626 | 2,359,296 |
+
+[observed] Paired time differences ranged from −64.74% to −24.04%
+with median −54.46%. The median repeat-stock difference was −29.84%.
+[inferred] The repeat-stock change alone is large. Use these as
+baseline samples for this fallback-list workload only.
+
+## Schema reader boundary
+
+[observed] An isolated Cargo example supplied the pinned schema
+to the original build.rs definitions and the integrated raw input
+adapter. Immediately after the first brace it inserted an extra
+member whose key is "extra", with n arrays around the scalar 0.
+The Rust reader ignores this member. The K provider constructs an
+image for all fields before selecting the ones the generator uses.
+An initial direct rustc experiment with an existing archive gave
+``error[E0514]: found crate `serde` compiled by an incompatible version of rustc``.
+The probe used a fresh target, Cargo offline and locked with rustc
+1.100.1 and the K library from the benchmark.
+
+```text
+0 nested arrays: Rust Ok(211712), K Some(211712), same true
+62 nested arrays: Rust Ok(211712), K Some(211712), same true
+63 nested arrays: Rust Ok(211712), K Some(211712), same true
+64 nested arrays: Rust Ok(211712), K None, same false
+65 nested arrays: Rust Ok(211712), K None, same false
+126 nested arrays: Rust Ok(211712), K None, same false
+127 nested arrays: Rust Ok(211712), K None, same false
+128 nested arrays: Rust Ok(211712), K None, same false
+{: Some(Error("EOF while parsing an object", line: 1, column: 1)) K None
+{}: Some(Error("missing field `schemaVersion`", line: 1, column: 2)) K None
+{"schemaVersion":null}: Some(Error("invalid type: null, expected u32", line: 1, column: 21)) K None
+```
+
+[observed] The 64-slot stack includes the root object. Both
+implementations reject the three malformed schemas, but only Rust
+returns the reason and position. This out-of-suite probe is a known
+disagreement. It is excluded from the passing vector count. Leave
+build.rs partial until the shared reader supports those inputs and
+diagnostics. No changes were made to the vendored parser.
+
+## Combined check with row diffs and error traits
+
+[observed] At integration ref 57ddbe47c, `./check.sh` completed
+with no failed checks. The lead compiled with 378c10b84def and
+harvested the pinned Rust sources with rustc 1.100.1. Native64 and
+Wasm each had 1,416 approved and 593 residual sites. The standalone
+record probe constructed and read 125 records and 424 fields. Its
+changed expectation failed on all three arms.
+
+[observed] The 3,971 runtime inputs, 1,557 generator examples and
+five build operation traces give 5,533 vectors. All 279 tests passed
+on native O3, forced checks with ASan and UBSan, Pilot and Node Wasm.
+All 211 seeded changes were refused by laser test. The Wasm count
+includes test_sc_capacity. Stock and integrated builds each passed
+153 style tests and 30 exact-svg-file tests. Patch and copy entry
+counts were again 4 and 16 for style and 2 and 4 for SVG. The other
+four mask methods depend on the dedicated examples for direct coverage.
+The original schema and the adapter output both have 211,712 bytes
+and SHA-256 9242c309f80051a0e40a8e45a60e17dcf48aea67e5d2df7511eb065cf31cab29.
+
+[observed] The production source SHA-256 in the full check,
+benchmark and Rust-free build is
+9bc11d789e076bbbcebd6a55c4faf69d3caeab60d8406f12164d949b2c310f60.
+The standalone build wrote a 331,056-byte archive and a 314,203-byte
+Wasm module. Its Wasm bytes matched those of the full run. The
+offline repository check passed 22 of 22 budget tests, issue format
+and 1,538 references across 271 LLP documents.
+
+[observed] The ledger matches all 80 paths, kinds and listed line
+counts in the assignment. Rung 3 covers eight complete files (1,553
+listed lines) and three partial files (1,572). Rung 2 covers one
+partial file (67). The 68 untouched files account for 22,504 lines.
+No complete test-file replay or crate-wide integration is claimed.
+The remaining 15 groups have published interfaces and no landed
+directories here. The generated methods need their typed row operations,
+storage lifetimes and relative values. Full diagnostic and grammar
+coverage still needs the reexports and unported CSS parsers.

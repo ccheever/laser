@@ -1,0 +1,13 @@
+// The adjacent grid points are exact dyadics. At and above 2^52 units
+// binary64 cannot encode any fractional part.
+@export_abi
+pub fn cc_grid(core, reference: f64) -> u32:
+	if core==reference and f64_to_bits(core)==f64_to_bits(reference) and (f64_to_bits(core)&0x7fffffffffffffff)<0x7ff0000000000000: return 0
+	let units=reference*64.0
+	if not (units > -4503599627370496.0 and units < 4503599627370496.0): return 2
+	let whole=i64_to_f64(f64_to_i64_sat(units))
+	if whole==units: return 2
+	var adjacent=whole+1.0
+	if units<whole: adjacent=whole-1.0
+	if core==whole/64.0 or core==adjacent/64.0: return 1
+	return 2

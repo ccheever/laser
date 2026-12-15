@@ -1,4 +1,16 @@
 impl Graph {
+    fn containers(&self) -> Vec<NodeKey> {
+        let mut keys = vec![0; self.columns.len() / 5];
+        let used = k::la_graph_containers(&self.columns, &mut keys).unwrap();
+        assert_ne!(used, u32::MAX);
+        keys[..used as usize]
+            .iter()
+            .map(|w| NodeKey {
+                index: *w as u32,
+                generation: (w >> 32) as u32,
+            })
+            .collect()
+    }
     fn columns_call(&mut self, args: &[u64], fresh: &[u32], old: &[u32]) -> u64 {
         k::la_graph_columns(
             &mut self.slots,
@@ -19,7 +31,9 @@ impl Graph {
         let old = self.column(node);
         let ids = |r: &ColumnRecord| r.ids().map(|id| id.0).collect::<Vec<_>>();
         let fresh = record.as_ref().map(&ids).unwrap_or_default();
-        let held = old.map(|h| ids(&self.records[&h])).unwrap_or_default();
+        let held = old
+            .map(|h| ids(self.records.get(&h).unwrap()))
+            .unwrap_or_default();
         let mut args = [1, key(node), 0, 0, 0, 0, 0];
         let handle = self.handle();
         if let Some(r) = &record {

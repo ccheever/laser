@@ -4,7 +4,7 @@ from pathlib import Path
 import fixtures
 group=Path(__file__).resolve().parent.parent
 work=Path(sys.argv[1]).resolve()
-lib=(work/'looks.lsrk').read_text()
+lib=(work/'replay_lib.lsrk' if (work/'replay_lib.lsrk').exists() else work/'looks.lsrk').read_text()
 raw=(work/'testlooks.lsrk').read_text()
 assert raw.startswith(lib) and (work/'vectors.txt').read_bytes()==(group/'oracle/vectors.txt').read_bytes()
 tests=raw[len(lib):]
@@ -24,7 +24,7 @@ def join(file):
             if file!=other: base+=(group/(other+'.lsrk')).read_text()
         base+=(group/'oracle/row_tests.lsrk').read_text()+(group/'oracle/proof_tests.lsrk').read_text().split('pub fn test_gc_looks_proof')[0]
         base+='fn gc_looks_test_retirement'+(group/'oracle/proof_tests.lsrk').read_text().split('fn gc_looks_test_retirement')[1].split('pub fn test_gc_looks_abort')[0]
-        base+=extra.split('// A no-decoder')[0]+extra[extra.index('fn gc_looks_fixture_edit'):].split('pub fn test_gc_looks_mismatch')[0]
+        base+=(group/'oracle/retirement.lsrk').read_text()+extra.split('// A no-decoder')[0]+extra[extra.index('fn gc_looks_fixture_edit'):].split('pub fn test_gc_looks_mismatch')[0]
     if file=='publish':
         for other in ['name_work','limit','decisions','rows']:
             base+=(group/(other+'.lsrk')).read_text()
