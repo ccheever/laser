@@ -12,10 +12,10 @@ The release harness uses the unmodified crate. Its inputs include the
 64 by 24 level, layer test coordinates, the one-way threshold and adjacent
 doubles, non-BMP text, CRLF, both signed limits, extreme ray directions
 and deterministic random edits and sweeps. The debug oracle measures work.
-The 90 generated tests include 52 contact cases that compare the hit cell,
-exactness and every published float bit. Another 28 K tests exercise
+The 98 generated tests include 52 contact cases that compare the hit cell,
+exactness and every published float bit. Another 36 K tests exercise
 private states, invalid inputs, callbacks, retry, capacity and identity.
-All 118 pass on optimized native, forced checks with ASan and UBSan, Pilot
+All 134 pass on optimized native, forced checks with ASan and UBSan, Pilot
 and wasm32 under Node. The wasm32 replay covers K with recorded host data.
 The full engine tests run natively.
 
@@ -29,7 +29,7 @@ loads the stopping save and checks position.
 
 The [manifest](modules) lists the joined sources and selected declarations.
 All 64 vendored files match the merged tree byte for byte, including the
-license, base snapshot 004 text helper and base libm integral routines.
+license, base snapshot 006 text helper and base libm integral routines.
 Unused 2D, render-core and core files document the available dependency
 surface and stay outside the verified join. No shared types were forked.
 
@@ -68,10 +68,20 @@ assertion `left == right` failed: 1,024 cells
  right: [9, 1, 5, 0, 17]
 ```
 
-The adapter now mirrors each published row into the engine map for the
-public typed reference and requests sparse candidates from it. K compares
-the indicated rows. The dependent passes. Pruning remains an engine
-operation and the mirror increases storage.
+The engine retains a typed map mirror for the public borrow. The first
+adapter delegated candidate collection to PagedMap::changes. The audit
+showed that it had already compared bytes before calling K. The current
+adapter exposes unshared page keys. K detects changed physical slots,
+orders and deduplicates candidates, compares canonical rows and returns
+the probe count and output length. The mirror still costs storage.
+K also supplies both values of a paged difference. Cell and Layer
+payloads now use K codecs with handwritten engine schema metadata.
+The host retains record framing and field location for schema changes.
+
+The [generated comparison](AUDIT-RESPONSE.md#5-generated-differential-inputs)
+checks at least one million inputs per decoder. This includes malformed
+inputs and all raw flag values. The fixed vectors independently exercise
+the last word of a newly inserted chunk and wrapping hash addition.
 
 ### Queries
 
@@ -106,6 +116,10 @@ order of cell writes, frame writes and pending synchronization. The
 generic look projection, typed snapshots, asset shelf, sprite backend
 and borrowed renderer layers remain external engine resources. The
 vendored 2D modules lack the live Sprites API.
+
+The audit exposed a signed-zero tie in report grouping. Both zero orders
+failed before the fix. On this host the stock runtime selects the second
+operand on equality. K now does the same. Vectors compare NaNs by class.
 
 The example supplies instance, camera, view, picture and resource
 arguments from K. K selects the setup commands, simulation callbacks,
@@ -142,11 +156,9 @@ survey exposed missing checks for an undersized iterator, unequal
 snapshot lengths and the independent byte and word limits of a scope.
 All have dedicated tests and deliberate fault substitutions.
 
-Lean verified 193 functions with 1,118 approved sites and 525 residual
-checks. All 73 deliberate faults failed tests. The automatic survey
-refused 372 of 375 edits with no timeout. The remaining three are
-equivalent. The raw survey exit is 1 because kmutate reports those
-three survivors. The ledger check passes.
+A new wire test initially passed the three arms but failed the wasm
+Lean cutpoint check. Listing adjacent lengths explicitly kept the same
+boundary cases and allowed the proof to pass.
 
 The three-arm fault pass uses the affected call graph and requires an
 actual failing test. The additional kmutate survey runs the committed
@@ -160,8 +172,8 @@ for the per-file results and separate command statuses.
 
 The [paired samples](oracle/baseline.txt) alternate which implementation
 runs first across eleven repetitions. Both process 930,000 calls and
-report 310,000 crossings each time. Median elapsed time was 2,387,912 ns
-in Rust and 4,271,139 ns through the native K ABI. The shared input
+report 310,000 crossings each time. Median elapsed time was 10,470,122 ns
+in Rust and 23,195,823 ns through the native K ABI. The shared input
 takes 2,232 bytes. Neither side allocates per crossing. These shared-host
 measurements include scalar ABI overhead. They give no evidence of
 integrated speed or memory savings. The allocation tests cover particular
