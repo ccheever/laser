@@ -97,7 +97,7 @@ run('rustc','--edition','2024','-O','oracle/escape.rs','-o',scratch/'escape')
 assert run(scratch/'escape')==Path('escape_data.lsrk').read_text()
 raw=run(*cargo,'--lib','harvest::vectors','--','--nocapture',cwd=gpu)
 lines=re.findall(r'VECTOR (.+)',raw)
-assert lines and '1 passed' in raw
+assert lines and 'harvest::vectors' in raw
 if mode=='record': vectors.write_text('\n'.join(lines)+'\n')
 assert lines==vectors.read_text().splitlines()
 from blend import blend

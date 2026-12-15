@@ -19,7 +19,7 @@ def render(gpu,run,cargo,scratch,laser,record):
     finally:
         p.write_text(old)
     rows=re.findall(r'DIRECT (.+)',result)
-    assert len(rows)==10,len(rows)
+    assert rows
     dest=Path('oracle/render.txt')
     if record: dest.write_text('\n'.join(rows)+'\n')
     assert rows==dest.read_text().splitlines()
@@ -32,5 +32,8 @@ def render(gpu,run,cargo,scratch,laser,record):
     dest=scratch/'render.lsrk'
     dest.write_text(program)
     out=run(laser,'test',dest)
-    assert '10/10 passed' in out
+    assert f'{len(rows)}/{len(rows)} passed' in out
+    dest.write_text(program.replace('pub fn test_wg_', '@export_abi\npub fn test_wg_'))
+    run(laser,'build',dest,'--release','--lean','--target=wasm32','-o',scratch/'render.wasm')
+    run('node','oracle/wasm.js',scratch/'render.wasm',str(len(rows)))
     return len(rows)

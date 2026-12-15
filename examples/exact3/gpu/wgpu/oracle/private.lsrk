@@ -1,3 +1,15 @@
+fn bytes_match(buf, expected: Slice[u8]) -> bool:
+	facets fuel
+	if buf.len<expected.len: return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+pub fn test_wg_bytes_match() -> bool:
+	if bytes_match(buf: b"ab", expected: b"ac"): return false
+	if bytes_match(buf: b"a", expected: b"ab"): return false
+	return bytes_match(buf: b"ab", expected: b"ab")
+
 // Lost and outdated swapchains cannot be injected into a real window.
 pub fn test_wg_swapchain() -> bool:
 	if wg_acquire(got: 0, lost: true)!=0 or wg_acquire(got: 1, lost: false)!=0: return false
@@ -238,12 +250,12 @@ fn wg_check_reason(code, id: u32, name, expected: Slice[u8]) -> bool:
 	var small: FixedArray[u8, 1]=fixed_new()
 	if wg_surface_reason(code:, id:, name:, edit dst: small.as_mut_slice())!=expected.len: return false
 	if wg_surface_reason(code:, id:, name:, edit dst: buf.as_mut_slice())!=expected.len: return false
-	return buf.as_slice().eq_at(0,expected)
+	return bytes_match(buf: buf.as_slice(), expected:)
 
 fn wg_check_setup(format, space, mode: Slice[u8], latency: u32, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 160]=fixed_new()
 	if wg_setup(format:, space:, mode:, latency:, edit dst: buf.as_mut_slice())!=expected.len: return false
-	return buf.as_slice().eq_at(0,expected)
+	return bytes_match(buf: buf.as_slice(), expected:)
 
 pub fn test_wg_attachment() -> bool:
 	var buf: FixedArray[u8, 2]=fixed_new()
@@ -268,12 +280,12 @@ pub fn test_wg_exact_capacity() -> bool:
 fn wg_check_diagnostic(source, message, name: Slice[u8], named: bool, prelude, location: u64, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 768]=fixed_new()
 	let n=wg_diagnostic(index: 4, source:, message:, name:, named:, prelude:, location:, edit dst: buf.as_mut_slice())
-	return n==expected.len and buf.as_slice().eq_at(0,expected)
+	return n==expected.len and bytes_match(buf: buf.as_slice(), expected:)
 
 fn wg_check_quote(text: Slice[u8], standalone: bool, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8, 128]=fixed_new()
 	let n=wg_quote(text:, standalone:, edit dst: buf.as_mut_slice())
-	return n==expected.len and buf.as_slice().eq_at(0,expected)
+	return n==expected.len and bytes_match(buf: buf.as_slice(), expected:)
 
 pub fn test_wg_bad_message() -> bool:
 	var dst: FixedArray[u8, 1]=fixed_new()
