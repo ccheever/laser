@@ -25,6 +25,11 @@ pub fn test_at_help() -> bool:
 	if at_packages_cache_flags(b"-pch-output-dir -cache-compile-job -cas-pathx -explicit-module-build"): return false
 	if not at_packages_clock_object(b"--fcache-compile-job -fcas-path="): return false
 	if at_packages_clock_object(b"-fcache-compile-job"): return false
+	if at_packages_clock_object(b"\xff"): return false
+	if at_packages_same_path(a: b"./out", b: b"out"): return false
+	if at_packages_same_path(a: b"/.out", b: b"/out"): return false
+	if at_packages_same_path(a: b"out", b: b"/out"): return false
+	if not at_packages_same_path(a: b"./out", b: b".//out///."): return false
 	if at_packages_framework_name(b"") or at_packages_framework_name(b"two-words"): return false
 	if not at_packages_framework_name(b"Tiles_2"): return false
 	if not at_packages_nested(b"framework") or at_packages_nested(b"bundle"): return false
