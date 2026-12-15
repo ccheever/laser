@@ -292,3 +292,23 @@ its complete permutation, the sequence of IDs from zero and the expected
 contact validation. It repeats the same sizes on every full check.
 The ordered-index trial still checks one million generated inputs through
 the Rust encoder and decoder. Its verdict concerns already decoded rows.
+
+The native scaling samples below are milliseconds from the recorded full
+run. Each row is one observation. They describe this host and input order.
+
+| Rows | Order | Pairs | Unique | Intern all | Validate |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 200 | 0.009 | 0.009 | 0.003 | 0.004 | 0.024 |
+| 1,000 | 0.052 | 0.053 | 0.017 | 0.019 | 0.152 |
+| 4,000 | 0.255 | 0.263 | 0.079 | 0.068 | 0.799 |
+| 16,000 | 1.981 | 2.237 | 0.486 | 0.747 | 4.075 |
+
+The full check from the Git export reproduced the package totals in the
+table above, including identical operands on all three failed assertions.
+It rejected all 72 named faults. The last nine each exercise a survivor
+from the fresh sample. The complete run and the no-Rust run used the same
+joined source and vectors. Two subsequent harness-only changes derive
+kernel and hook counts from the actual fixtures and parse the timing
+columns without Python 3.10's strict zip. I reran the harvest and native
+probe with both changes. They reproduced all 1,162 rows, both kernel and
+both hook observations, and all one million ordered-index outcomes.

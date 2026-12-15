@@ -95,3 +95,21 @@ after refusal. The ten result-preserving changes have individual entries
 in `mutation-survivors.tsv`. Rebuilding an unchanged hash directory
 preserves its contents but costs additional time. The original sampling
 records are retained, including all 19 initial survivors.
+
+## Result of the complete check
+
+On compiler 91ed8193 and rustc 1.100.1, all 158 tests passed in native,
+sanitizer, Pilot and wasm. All 72 named faults failed a specific test.
+The three corner edits first failed batches 256, 320 and 256 respectively.
+All 33 linked skip checks and the window bypass probe detected the
+injected change. The million generated stores produced 313,523 accepts
+and 686,477 refusals with no disagreement.
+
+The two source-package tests and two additional wide draws passed.
+Each full consumer run recorded 764 passes, 284 ignored cases and three
+failures. All 1,051 outcomes and all failed assertion operands matched.
+The stock failure in earlier_rows concerns reserved body flags. The first
+byte differences in durable_save and observe were 1,788 and 882. Both
+Cargo runs exited 101. The outer command exited 1, so rung 3 stays open.
+See `research.md` for the per-tier breakdown and `evidence.json` for
+the recorded commands, digests, failures, skips and timings.
