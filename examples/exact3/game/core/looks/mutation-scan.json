@@ -17,6 +17,21 @@
       ],
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
     },
+    "declaration.lsrk": {
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_sha256": "aec47f61d0bd8f3c573880ab4bdebd8855da9881ff028d07d6f3bef567346905",
+      "tests_sha256": "6142052610e83b2568d0eaebaf030c3f4acf0a62d3bb5ca35964363f9c131155",
+      "sample_sha256": "b71cfec2814947dded6fbab622f11b73ac364793e6d7f5a8777eccce92b915e7",
+      "seeded": 40,
+      "refused": 39,
+      "survived": [
+        [
+          "38",
+          ">=",
+          ">"
+        ]
+      ]
+    },
     "directory.lsrk": {
       "source_sha256": "34a733a3b6d5c0db49a626b61c6e9fee185b72668af2b52d345c4ccb30e8b90e",
       "tests_sha256": "c2d181e0f8e279382d63df7b3a6f6a8ef5bf780ad1b86f8904dc90a09fbaec4d",
@@ -89,19 +104,19 @@
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
     },
     "publish.lsrk": {
-      "source_sha256": "8609452d391a3d7f917c5e612887402beb114b958e74d778a32ae20bdc0cbb37",
-      "tests_sha256": "920b8aa7ee1a00978431b5b14013638760ba63e2d73fb86ab6a66063ef32896d",
-      "sample_sha256": "523cfd4c60355286dd548b42393704308473b9509439fc7ac36ab14a56a56647",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_sha256": "69cbed8c31a1d9d21fc85cdda1c6e4474882a4d29e859b076c57504c59194f30",
+      "tests_sha256": "9a9a4c72f43da18ac7b184a1a59474505fc08cd0ed6f23a4555b9443bdd03f01",
+      "sample_sha256": "9be287ff5f7abd5a92f939ff3702d2fab62e8440faf8d843ac826f81e4bbf78c",
       "seeded": 40,
       "refused": 39,
       "survived": [
         [
-          "125",
-          "<",
-          "<="
+          "144",
+          ">=",
+          ">"
         ]
-      ],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+      ]
     },
     "restarts.lsrk": {
       "source_sha256": "aa238e03154f2dca3e8f5a21c2d079f55c3bbd52a96d5ebb6ecddc0ccaa45bd8",

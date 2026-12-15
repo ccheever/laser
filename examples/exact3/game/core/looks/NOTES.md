@@ -43,8 +43,14 @@ now consume these records from the generated ABI. Keep the PLAN join
 for integration. oracle/graph.lsrk imports the records by name to
 exercise the same public types across files.
 
-The ff3c572c and d45a2a5d3 handoffs accept this contract. No shared
-record changes requested. Frames now supplies a stable
+Content also needs a per-declaration provider for Data::shape,
+Data::encode and Data::decode plus a means to return owned T. Please
+expose a stable type handle and operations when those exist in shared/.
+The group now compares the actual shape rows, including names. A
+wire shape omits names, so it cannot substitute for the live declaration.
+
+The ff3c572c and d45a2a5d3 handoffs cover immutable values.
+Frames supplies a stable
 interned u64 token for immutable values with one claim per declaration and releases the
 returned token after each gc_looks_retire. The current specialization
 compares tokens. A producer whose equality can change under a shared
@@ -63,9 +69,8 @@ gc_looks_projection_step with eight-word descriptors and a bounded
 text loan. It supports a compact birth table as well. A failed
 prepared edit abandons the candidate.
 
-The audit found that the lead's vendor/game/data/text.lsrk and
-digest.lsrk differ from game/data. Their hashes still differ at
-9f4afdc09. Please review these two files when updating base/join.
+The lead confirmed the paired vendor/game/data/text.lsrk and
+digest.lsrk snapshot at cbfeab835 for the standalone definitions.
 Looks has no private vendor directory or STALE-BASE.tsv entry.
 
 For consecutive integer keys, lend gc_looks_index_batch a zeroed
@@ -97,3 +102,27 @@ last serial. For expiry, bound is the new presentation serial. Preserve
 the same log and bound until the probe finishes. The checked reader
 entry is gc_looks_cursor. The low-level gc_looks_starts_over predicate
 assumes a cursor for which adding two is representable.
+
+
+## Native state and loans on Update 6
+
+Keep one GcLooksStamp per slot. Zero is the absent scope tag, including
+an overlay claim in the current epoch. A retained key without a claim
+leaves its stamp alone. A matching right neighbour takes precedence
+even if its scope is absent. K updates the GcLooksLife candidate on
+commit. The adapter installs it after the requested payload exchange,
+preserving the order around a seeded late clone failure.
+
+Begin each publication batch with an empty GcLooksBatch. Lend one
+initialized GcLooksPending per enqueue. Action 1 stores a value slot,
+action 2 indexes the separately retained static names. Feed successive
+windows of the same rows to gc_looks_dequeue with their absolute base.
+Action 3 resets the batch and permits release of both buffers. Invalid
+windows leave the cursor in place. The pending index is u64 even when
+the loan does not span the entire queue.
+
+Each GcLooksField identifies its field and type names in the concatenated
+name bytes. The field begins at first and the type follows it. A variant
+stores its name as the type and its discriminant in the node argument.
+The record or enum ID and the field tag remain distinct. The declaration
+lives through comparison and refusal formatting only.
