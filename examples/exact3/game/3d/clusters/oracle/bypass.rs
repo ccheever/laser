@@ -114,6 +114,22 @@ fn check_grid() {
 }
 
 fn check_admission() {
+    let mut state = [0; 7];
+    assert_eq!(k::g3_room_begin(3, 2, 1, &mut state).unwrap(), 1);
+    assert_eq!(k::g3_room_complete(1, 0, &mut state).unwrap(), 2);
+    assert_eq!(k::g3_room_capacity(0, 132).unwrap(), 1096);
+    let mut frame = [0; 132];
+    frame[0] = 132;
+    frame[1] = 128;
+    frame[128] = 130;
+    frame[129] = 131;
+    let mut wire = [0; 1096];
+    assert_eq!(k::g3_room_frame(0, &mut frame, &mut wire).unwrap(), 40);
+    assert_eq!(&wire[..4], &36u32.to_le_bytes());
+    assert_eq!(
+        k::g3_room_stream(0, 1, &mut state, &mut frame, &mut wire).unwrap(),
+        1
+    );
     assert_eq!(k::g3_lamp_registration(0).unwrap(), 127);
     let mut buf = [0; 9];
     assert_eq!(k::g3_lamp_name(1, &mut buf).unwrap(), 4);
@@ -122,7 +138,8 @@ fn check_admission() {
     let mut ids = [0; 3];
     assert_eq!(k::g3_lamp_view(8, false, &mut ids).unwrap(), 0);
     assert_eq!(ids, [1, 8, 0]);
-    let fault = k::G3ClusterFault { tag: 2 };
+    let fault = k::g3_lamp_seed(true, 2).unwrap();
+    assert_eq!(fault.tag, 2);
     assert_eq!(k::g3_lamp_plan(fault, false).unwrap(), 1);
     assert_eq!(k::g3_lamp_limit(301).unwrap(), 256);
     assert_eq!(

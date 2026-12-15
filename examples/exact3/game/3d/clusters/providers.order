@@ -10,3 +10,6 @@
 ../vendor/game/render-core/values/view.lsrk
 ../vendor/game/render-core/values/project.lsrk
 ../vendor/game/data/text.lsrk
+../vendor/base/006/checksum.lsrk
+../vendor/gpu/device/schema.lsrk
+../vendor/gpu/device/wire.lsrk

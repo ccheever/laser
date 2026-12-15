@@ -5,12 +5,12 @@ The lead also owns the active clusters group (22 files, 3,386 lines).
 The frozen layout and 13-way assignment cover 142 files. The two
 implemented groups have 13 files and 2,963 of 37,373 physical Rust
 lines. The root ledger holds values. The sun ledger holds the other
-seven paths. The cluster ledger records two complete sources, six replayed tests and one partial source.
+seven paths. The cluster ledger records two complete sources, six replayed tests and a partial source and example.
 Each Rust file appears in one assignment.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| No evidence in this lane | 120 | 32,520 | 32 sources, 80 tests and eight examples |
+| Awaiting evidence | 120 | 32,520 | 32 sources, 80 tests and eight examples |
 | 1 only | 1 | 422 | Lamp owner and callbacks pending full gate |
 | 2 only | 0 | 0 | |
 | 3, integrated | 21 | 4,431 | Eight complete sources (1,820) and 13 replayed test files (2,611) |
@@ -23,7 +23,7 @@ evidence.json. All build output is in scratch. No reference source,
 shipping code or compiler was edited.
 
 * The 142 paths, file counts, 13 groups, dependency order, single-writer
-  rule, three coverage ledgers, 309 vendor checksums and frozen schema passed
+  rule, three coverage ledgers, 310 vendor checksums and frozen schema passed
   validation. The 91 record tests read all 502 fields on native optimized,
   sanitizer and Pilot builds. The independent multi-file test also passed
   on all three builds and Wasm. A separate build with RUST_TREE set
@@ -145,11 +145,11 @@ probe passed all eight lamp unit tests and both ignored cluster
 cases in isolation. Their additional 3,007 frames matched stock. The first batch harness needed an explicit iterator
 lifetime (E0700). A short writable slice needed take_mut (LSR0105).
 The separate native fault probe rejected early returns in all 87
-current lead bindings.
+then-current lead bindings.
 
 ## Latest integration probes
 
-The combined receipt above predates the complete lamp adapter. Its
+The combined receipt above predates the current lamp adapter. Its
 replacement is running. The separate callback build verified on native64
 and wasm32 with 863 approved sites and 470 residual checks on each.
 It passed 232 active 3D tests and five sky tests in release, four terrain
@@ -162,6 +162,19 @@ The tolerance harness matched 185 lights and 3,844 samples on Wasm.
 The first frame mutation sweep reported `40 seeded, 35 refused, 0 timed
 out, 5 SURVIVED`. Additional malformed and exact-boundary loans exercise
 the missed tile checks. A fresh sweep is running.
+
+The independent 43-batch cluster run passed all three native arms
+and Wasm with 55 directed faults refused. A later 50-batch build
+also passed its clean native and Wasm tests. Its batched fault
+experiment hit the documented filename issue with `faults-0.lsrk`.
+Clang reported `expected ';' after top level declarator`. The regular
+gate uses the valid name `bad.lsrk`.
+
+The browser example matched 116,055 bytes, two frames and five real
+CPU loop totals. The K device encoder also matched all 147 recorded
+revision and slice frames. With explicit stream retry and the seed
+setter, both targets verified with 989 approved and 605 residual sites.
+The separate binding probe rejected all 108 early returns.
 
 ## Remaining work
 

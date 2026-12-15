@@ -66,6 +66,13 @@ pub fn g3_lamp_view(view: u32, forget: bool, edit ids: Slice[u32]) -> u32:
 	ids[0]=n+1
 	return n
 
+// A disabled producer cannot accept development seeds. Tag zero
+// represents no seed and is also the refusal from this setter.
+@export_abi
+pub fn g3_lamp_seed(enabled: bool, tag: u32) -> G3ClusterFault:
+	if not enabled or tag>7: return G3ClusterFault(tag: 0)
+	return G3ClusterFault(tag:)
+
 // Bits signal a fresh pose request, endpoint override, forced device
 // refresh and the development instance walk. Release passes tag zero.
 @export_abi

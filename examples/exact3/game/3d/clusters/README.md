@@ -14,8 +14,10 @@ root types.lsrk without changing their layouts.
 | lamps::list | g3_lamp_list supplies the look registry in Lamp and Spot order |
 | Lamps, Hooks, HOOKS, Solids::lamps, Solids::socket_lamps | g3_lamp_hooks selects ordinary or socket callbacks. Per-producer state owns sorted keys, live rows, retained poses, tiles and per-view grids. Registration exposes only requests to the renderer |
 | Lamps::sync, frame, frame_with | g3_lamp_sync validates a complete batch before changing rows. g3_lamp_visit, g3_lamp_plan and g3_lamp_pose select rows and request poses for g3_lamp_socket and g3_lamp_tile |
-| ClusterFault, Solids::cluster_seed | G3ClusterFault selects a development fault. The release path uses no fault |
+| ClusterFault, Solids::cluster_seed | g3_lamp_seed checks the producer and returns its G3ClusterFault. The release path uses no fault |
 | ClusterWork, Solids::cluster_work and clear_cluster_work | g3_lamp_work reads, accumulates and resets all seven G3ClusterWork counts |
+| clusters_wasm::lit3d_frames | g3_room_stream selects a frame loan. g3_room_capacity and g3_room_frame size and serialize the GPU frame, then publish the completed prefix |
+| clusters_wasm::cluster_cpu | g3_room_begin and g3_room_complete issue the prepare and draw requests, track the phase and accumulate byte totals |
 | Light, Projection, Grid, nearest | g3_cluster_light packs 16 words. g3_cluster_bounds, g3_cluster_score and g3_cluster_nearest handle projection, clipping and stable ranking. g3_grid_update maintains the masks and emits ordered buffer writes |
 
 The grid owner retains each view until the producer forgets it. It owns
@@ -111,3 +113,29 @@ on release. The host binds a grid to the returned index, retaining each
 view's bank across frames. A forget miss is 0xffffffff. A short or
 invalid loan returns 0xfffffffe. g3_lamp_plan selects pose refresh, tick,
 buffer refresh and work sampling. g3_lamp_limit caps the nearest list.
+
+## Browser room
+
+The K interface uses caller loans in place of a leaked native pointer.
+Start g3_room_stream with kind zero, the number of frames provided by
+the room and three state words. Status 1 requests the frame at state[0].
+The host lends its device session words, including the 128-word session
+prefix, and provides g3_room_capacity(state[2], words) output bytes.
+Complete with kind 1 and the requested index. Keep the published prefix
+on refusal and retry the same request. Status 2 publishes state[2] bytes,
+starting with a little-endian length and one length per encoded frame.
+The caller releases the storage. An empty sequence publishes four zeros.
+
+The CPU owner uses seven words. Its responses are 1 for prepare, 2
+for the warm-up, 3 for a timed draw and 4 for completion. Supply the
+actual frame byte count to g3_room_complete after each draw. The last
+word contains the wrapping u32 total. The first draw has no charge.
+A zero response refuses a short loan or a completion out of order.
+
+The native harness uses the stock room fixture. The device oracle's
+unchanged Flat trait source and two macro templates live under
+oracle/device. The installer selects just the value conversions and adds
+them to a temporary device crate. It retains the original wire encoder
+for comparison. The K path uses the device provider's gd_encode and
+the base checksum. The full suite also supplies the recorded frames
+from the revision and depth-slice cases.

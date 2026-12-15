@@ -16,6 +16,7 @@ def harvest(run,work,src,flags,update):
     assert rows==bytes.fromhex(path.read_text()),'stock illuminance drift'
 
     slack_reference(run,work,src,flags,update)
+    page_reference(run,work,src,flags,update)
     grid_reference(run,work,src,flags,update)
     batch_reference(run,work,src,flags,update)
 
@@ -37,6 +38,26 @@ def slack_reference(run,work,src,flags,update):
     path=base/'slack.hex'
     if update: path.write_text(''.join(raw[i:i+128].hex()+'\n' for i in range(0,len(raw),128)))
     assert raw==bytes.fromhex(path.read_text()),'stock tolerance drift'
+
+def exports(src):
+    text=(src.parent/'examples/clusters_wasm.rs').read_text()
+    # Native pointers are wider. Observe the owned bytes immediately
+    # before the Wasm-specific leak, preserving both framing loops.
+    text=text[text.index('#[no_mangle]'):]
+    text=text.replace('pub extern "C" fn lit3d_frames() -> u32','fn lit3d_frames() -> Vec<u8>')
+    text=text.replace('Box::leak(out.into_boxed_slice()).as_ptr() as usize as u32','out')
+    return text.replace('#[no_mangle]','')
+
+def page_reference(run,work,src,flags,update):
+    (work/'original_page.rs').write_text(exports(src))
+    shutil.copy(base/'page.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'page.rs','-o','page')
+    run('./page')
+    for name in ('readings','framing'):
+        raw=(work/(name+'.bin')).read_bytes()
+        path=base/(name+'.hex')
+        if update: path.write_text(''.join(raw[i:i+80].hex()+'\n' for i in range(0,len(raw),80)))
+        assert raw==bytes.fromhex(path.read_text()),'stock '+name+' drift'
 
 def grid_reference(run,work,src,flags,update):
     grid=(src/'clusters.rs').read_text()
@@ -130,6 +151,10 @@ pub fn test_g3_pose_{i}() -> bool:
     assert len(raw)==185*128
     info['vectors'].update(slack_lights=185,slack_samples=183*21+1)
     code+='\n'+literal('G3_LOSS',raw)+(base/'slack.lsrk').read_text()
+    for name in ('readings','framing'):
+        code+='\n'+literal('G3_'+name.upper(),bytes.fromhex((base/(name+'.hex')).read_text()))
+    info['vectors'].update(cpu_loops=5,framed_outputs=2)
+    code+=(base/'page.lsrk').read_text()
     return code
 
 mutations=[
@@ -283,3 +308,16 @@ mutations.extend([
 ])
 
 mutations.append(('return g3_cluster_max(a: one-ratio*ratio, b: zero)', 'return g3_cluster_max(a: one-ratio, b: zero)'))
+
+
+mutations.extend([
+    ('s[5]=0x3f800000', 's[5]=0x3f000000'),
+    ('s[6]=s[6]+%bytes', 's[6]=bytes'),
+    ('g3_cluster_float(s[4]%100)', 'g3_cluster_float(s[4]%99)'),
+    ('if prior==0: used=4', 'if prior==0: used=8'),
+    ('dst[i]=as_u8((end-4)', 'dst[i]=as_u8((end-3)'),
+])
+
+mutations.append(('s[0]=value+1', 's[0]=value'))
+
+mutations.append(('if not enabled or tag>7', 'if not enabled or tag>=7'))

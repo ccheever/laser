@@ -104,6 +104,9 @@ def admission(src,registry):
     i=stock.index('pub(crate) static HOOKS:')
     j=stock.index('impl<M: crate::producer::models::Moving>',i)
     stock=stock[:i]+(here/'manager.rs').read_text()+stock[j:]
+    stock=stock.replace('self.lamps.as_mut().expect("enable lamps").0.seed = Some(seed);',
+        'let value=install_seed(self.lamps.is_some(),seed); self.lamps.as_mut().unwrap().0.seed=Some(value);')
+    assert 'let value=install_seed(' in stock
     stock=stock.replace('l.0.work = ClusterWork::default();','l.0.work = counters(l.0.work,ClusterWork::default(),0,true);')
     stock=stock.replace('.map_or(ClusterWork::default(), |l| l.0.work)', '.map_or_else(|| counters(Default::default(),Default::default(),0,true), |l| l.0.work)')
     stock=stock.replace('            let mut tiles=', '            let plan=k::g3_lamp_plan(self.fault(),out.fresh()).unwrap();\n            let mut tiles=')
@@ -168,3 +171,54 @@ def extras(run,work,game):
     assert len(tests)==8 and all(hits.values()),hits
     result['lamp_unit_tests']={name:sorted(hits[name]) for name in sorted(hits)}
     return result
+
+def recordings(run,work,game):
+    # Two tests record a shared fixture name. Run these observers in
+    # series after the normal two-thread suite, without changing a test.
+    import re
+    directory=work/'device-records'
+    raw=run('env','CLUSTER_REVISION_RECORD='+str(directory),
+            'cargo','test','--offline','--locked','-p','exact-game-3d','--test','suite','--',
+            'cluster_slices::','cluster_revision::','--test-threads=1',cwd=game,merged=True)
+    assert len(re.findall(r'(?m)^test cluster_(slices|revision)::.*? \.\.\. ok$',raw))==10
+    return collect(directory,work/'device-frames.bin')
+
+def collect(directory,stream):
+    import json
+    files={}
+    with stream.open('wb') as out:
+        for path in sorted(directory.glob('*.json')):
+            rows=json.loads(path.read_text())
+            files[path.stem]=len(rows)
+            for row in rows:
+                data=bytes.fromhex(row['frame'])
+                assert len(bytes.fromhex(row['picture']))==33*33*4
+                out.write(len(data).to_bytes(4,'little'))
+                out.write(data)
+    assert sorted(files.values())==[1,1,1,1,2,3,46,46,46]
+    return files
+
+def page(run,work,game):
+    from clusters.oracle.driver import exports
+    # Add just the upstream device team's typed pack/unpack traits in
+    # the disposable workspace. Preserve stock Wire and encode, which
+    # produce the example's independent output bytes.
+    helpers=here.parent/'device'
+    device=game.parent/'gpu/device/src'
+    flat=(helpers/'flat.rs').read_text().split('pub fn encode<')[0]
+    (device/'flat.rs').write_text(flat.replace('use gd_api::ffi as k;', ''))
+    lib=device/'lib.rs'
+    lib.write_text(lib.read_text()+'\npub mod flat;\n')
+    wire=device/'wire.rs'
+    anchor='impl crate::wire::Wire for $name {'
+    a,b,c=wire.read_text().split(anchor)
+    wire.write_text(a+(helpers/'record.in').read_text()+anchor+b+(helpers/'variants.in').read_text()+anchor+c)
+    examples=game/'3d/examples'
+    # Cargo auto-discovers every example source file. Keep the observed
+    # Rust functions in an include fragment.
+    (examples/'original_page.inc').write_text(exports(game/'3d/src'))
+    (examples/'g3_local_page.rs').write_text((here/'page.rs').read_text().replace('original_page.rs','original_page.inc'))
+    out=run('cargo','run','--release','--offline','--locked','-p','exact-game-3d','--example','g3_local_page','--',work/'device-frames.bin',cwd=game)
+    frames,size,recipes,replayed=map(int,out.split())
+    assert frames==2 and size>12 and recipes==5 and replayed==147
+    return dict(frames=frames,bytes=size,cpu_comparisons=recipes,encoded_records=replayed)

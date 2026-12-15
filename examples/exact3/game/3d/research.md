@@ -176,21 +176,21 @@ wrong replacement in the final slot. A pair of weak late arrivals now
 distinguishes it. Isolated changes of the camera origin and exactly
 15 candidates exercise separate branches from resizing and overflow.
 
-The overlay replaces clusters.rs and lamps/illuminance.rs. The test
+The overlay replaces clusters.rs, lamps.rs and lamps/illuminance.rs. The test
 observer logs frame inputs, completed work counters and writes, plus
 the visible permutation for oversized light sets. A separate stock
 process replayed 3,524 frames and 403 selections. It agreed on all
 75,130 writes and 66,728,720 bytes. Of 41 development tests, 38
-actually invoked the grid. One rejection exercised only K values
-and two shader-error-bound cases used their own arithmetic. Those
-three do not establish any additional grid coverage. The camera and
-ordered-write experiment makes no claim on the remaining lamp owner.
+actually invoked the grid. One rejection now reaches the K lamp admission
+pass. The two independent slack tests exercise their own arithmetic
+and have separate differential vectors. Those three cases do not issue
+grid writes.
 
 The lamp oracle compiles the original private sync method with typed
 change and record collectors, retaining the actual Lamp, Spot, Owner,
 Draw and FramePosePair definitions. The 126 validation batches include
 signed zero, NaNs, the adjacent floats at a right angle and invalid
-values alongside a reversed cone. The ordered owner trace adds 13
+values alongside a reversed cone. The ordered owner trace adds 16
 batches with shared key prefixes, generation changes, global and scoped
 rows, stable replacements and the 64-slot and quarter-live thresholds.
 The Rust overlay keeps opaque pose loans and the callback signatures.
@@ -226,3 +226,23 @@ negative control. The gap to that control is larger than one ulp.
 The first independent frame sweep missed five mutations of the tile
 loan checks. The new tests isolate the live slot, physical row capacity,
 zero token, light capacity, pool end and valid empty key boundaries.
+
+## Browser frame transport
+
+The page example originally returns a pointer truncated to u32. The
+native oracle captures its Vec just before Box::leak. That preserves
+the exact two nested lengths without exposing a truncated native
+address. The first native probe compared all 116,055 bytes of two
+frames from the real room and five CPU loop totals. The recorded suite
+contributed another 147 encoded frames across nine sequences. The
+processor's original encoder and decoder remain available in the
+temporary device crate. Its Flat implementations only marshal typed
+data into device provider loans.
+
+Both game-data and GPU device use the prefix gd_. Five identifiers
+overlap. The join qualifies put, word, utf8, read and error in the
+generated device unit. The provider files remain byte-identical.
+The portable state machine publishes the size only on successful
+encoding. An undersized destination can be grown and retried with
+the same index. This tests byte order and caller-owned storage. Browser rendering
+and GPU performance are outside the measurement.

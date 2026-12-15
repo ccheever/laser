@@ -1,13 +1,15 @@
 fn g3_test_manager_work(trace: Slice[u8]) -> bool:
 	facets fuel
 	var total=g3_grid_work()
+	if g3_lamp_seed(enabled: true, tag: 8).tag!=0: return false
 	for i in 0..<8:
 		var want: u32=0
 		if i==1: want=4
 		if i==2: want=1
 		if i==3: want=8
 		if i==4: want=2
-		let f=G3ClusterFault(tag: i)
+		let f=g3_lamp_seed(enabled: true, tag: i)
+		if f.tag!=i or g3_lamp_seed(enabled: false, tag: i).tag!=0: return false
 		if g3_lamp_plan(seed: f, fresh: false)!=want or g3_lamp_plan(seed: f, fresh: true)!=(want|4): return false
 		let delta=G3ClusterWork(visited: as_u64(i+1), reached: 2, written: 3, bytes: 4, candidates: 5, allocations: 6, writes: 7)
 		var extra: u64=0

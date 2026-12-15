@@ -3,19 +3,39 @@
 use g3_native as k;
 include!("lamp_class.rs");
 
+#[cfg(debug_assertions)]
+fn seed_tag(seed: ClusterFault) -> u32 {
+    use ClusterFault::*;
+    match seed {
+        EveryFrame => 1,
+        AdmitEveryFrame => 2,
+        Instances => 3,
+        TickPose => 4,
+        NoFalloff => 5,
+        NoCone => 6,
+        IntensitySquared => 7,
+    }
+}
+#[cfg(debug_assertions)]
+fn install_seed(enabled: bool, seed: ClusterFault) -> ClusterFault {
+    use ClusterFault::*;
+    match k::g3_lamp_seed(enabled, seed_tag(seed)).unwrap().tag {
+        1 => EveryFrame,
+        2 => AdmitEveryFrame,
+        3 => Instances,
+        4 => TickPose,
+        5 => NoFalloff,
+        6 => NoCone,
+        7 => IntensitySquared,
+        0 => panic!("enable lamps"),
+        _ => unreachable!(),
+    }
+}
+
 impl Lamps {
     fn fault(&self) -> k::G3ClusterFault {
         #[cfg(debug_assertions)]
-        let tag = match self.seed {
-            None => 0,
-            Some(ClusterFault::EveryFrame) => 1,
-            Some(ClusterFault::AdmitEveryFrame) => 2,
-            Some(ClusterFault::Instances) => 3,
-            Some(ClusterFault::TickPose) => 4,
-            Some(ClusterFault::NoFalloff) => 5,
-            Some(ClusterFault::NoCone) => 6,
-            Some(ClusterFault::IntensitySquared) => 7,
-        };
+        let tag = self.seed.map_or(0, seed_tag);
         #[cfg(not(debug_assertions))]
         let tag = 0;
         k::G3ClusterFault { tag }

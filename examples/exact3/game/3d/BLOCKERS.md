@@ -2,10 +2,10 @@
 
 ## Other groups
 
-The lead owns the contract, values and sun. No implementation of
-geometry, clusters, sky, effects, visibility, atlas, models, maps,
+The lead owns the contract, values, sun and clusters. No implementation of
+geometry, sky, effects, visibility, atlas, models, maps,
 animation, sockets or producer was present at the last merge. Those
-11 groups have 129 paths and 34,410 Rust lines. Their assignments are
+10 groups have 107 paths and 31,024 Rust lines. Their assignments are
 fixed in GROUPS.tsv. The mixed test workspace still executes their
 original bodies. No whole-crate claim is made.
 
@@ -170,3 +170,23 @@ to skip each variable-sized row list. The compiler reported
 local loop bounds. g3_lamp_trace_end keeps the same checked progression.
 A direct loop over the borrowed length would keep that logic together.
 This is resolved in K and does not require a Rust fallback.
+
+### Byte constants in generated test filenames
+
+The combined fault experiment used a temporary unit called
+`faults-0.lsrk`. Its byte constants generated C identifiers such as
+`laser_rom_faults-0_gd_repair`. Clang reported
+`<stdin>:2487:38: error: expected ';' after top level declarator`
+and stopped after twenty errors. This is the documented item 33. A
+small example for the same filename is below.
+
+```k
+const ROW: Slice[u8]=b"frame"
+
+@export_abi
+pub fn test_row() -> bool:
+	return ROW[0]==102
+```
+
+An underscore in the generated basename avoids this issue. The desired
+compiler behaviour is to escape punctuation in generated C names.

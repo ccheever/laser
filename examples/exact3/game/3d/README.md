@@ -88,6 +88,7 @@ padding, pointers or TypeId values cross the boundary.
 | Emitter3D (burst, stream, life, spawn, velocity, accel, drag, turbulence, colour, size, stretch, shape, blend, world_space, tick_hz), SpawnShape, ParticleShape, ParticleBlend | g3_emitter_3d_*, G3SpawnShape, G3ParticleShape, G3ParticleBlend | Scope owns emitter values |
 | Particles3D (new, Producer register, until, forget_view, sync, draw, report), particles_list | g3_particles_3d_*, g3_particles_list | Particle owner retains live emitters, counts, geometry and pipelines |
 | Lamp, Spot (both new and illuminance), lamp_list | g3_lamp_*, g3_spot_*, g3_lamp_list | Scope owns input, lamps own posed rows and view grids |
+| clusters_wasm::lit3d_frames, cluster_cpu | g3_room_stream, g3_room_frame, g3_room_begin, g3_room_complete | K orders the requests, writes the frame stream and owns the CPU loop. The room lends typed frames |
 | ClusterWork, ClusterFault | G3ClusterWork, G3ClusterFault | Grid counters and development seed |
 | LampShadow, LocalShadows (new, default, atlas_size, tile_size, max_tiles, bias, normal_bias), local_shadow_list, MAX_SPOT_OUTER | G3LampShadow, g3_local_shadows_*, g3_local_shadow_list, G3_MAX_SPOT_OUTER | Atlas owner allocates view tiles and dirty bytes |
 | LocalShadowWork, LocalShadowFault | G3LocalShadowWork, G3LocalShadowFault | Atlas accounting and seed |
@@ -147,10 +148,10 @@ development-profile failure.
 ## Scaffolding
 
 The shared schema has 705 lines. The values implementation has 586
-and the sun implementation has 348. Local lights currently add 998.
-The root, sun and cluster oracles outside the adapters contain 3,303
-Rust, 1,031 Python, 972 K and 14 JavaScript lines. The adapters contain
-1,473 Rust and 441 Python lines including templates and observers.
+and the sun implementation has 348. Local lights currently add 1,088.
+The root, sun and cluster oracles outside the adapters contain 3,379
+Rust, 1,074 Python, 1,050 K and 14 JavaScript lines. The adapters contain
+1,787 Rust and 498 Python lines including templates and observers.
 The three shell drivers have 31 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.
