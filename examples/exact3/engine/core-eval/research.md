@@ -109,7 +109,8 @@ The reference produces 26,824 rows across 46 files, 7,749,884 bytes
 excluding the locale data files. Of these, 615 exercise calls, mapping
 and arithmetic, 82 exercise routes and 160 exercise error messages.
 The 896 link comparisons include 880 successful Rust literals, each
-also type-checked against the adapter. The evaluator exports 12 embedded tests,
+also type-checked against the adapter. The full replay passed 413 of 413
+three-arm tests. The evaluator exports 12 embedded tests,
 including the largest-finite-number formatter, callback rebase,
 context and copied-handle checks. The redirect module has two tests.
 All 14 pass on native, ASan/UBSan, Pilot and Wasm. The Wasm modules
@@ -121,8 +122,9 @@ evidence.
 
 The depth fault on the inner walk survived (11/11 passed) because the
 outer container rejected that same depth. The replacement at parent
-aggregation failed at row 64. The current mutation list and results
-are in oracle/mutate.py and evidence.json. The focused compiler input removes unreachable helper functions
+aggregation failed at row 64. All 39 retained mutations were rejected.
+The list and results are in oracle/mutate.py and evidence.json. The focused compiler input
+removes unreachable helper functions
 and unrelated cases of the test interpreter. The unmodified run always
 executes the complete interpreter. Earlier strings tests predate the
 change in replay policy. Later K tests target private bookkeeping.
@@ -131,9 +133,9 @@ The isolated workspace uses the original integration tests by path and
 the inline test modules verbatim. The reference's host trait declarations
 and enum layouts come from the pinned file. The first adapter build
 failed with E0425 for escape_html. Adding its K forwarding function
-restored all six assertions. The adapter tests the 12 inline and
+restored all six assertions. The adapter passed 12 inline and
 13 integration cases plus ten core-data cases. Eight additional ABI
-tests run in both the reference and adapter. Actual scope implementations
+tests passed in both the reference and adapter. Actual scope implementations
 and host effects remain external. The Rust side contains the signatures
 and symbol table for generated code. Every selected opcode runs in K.
 
@@ -184,7 +186,10 @@ A release build that selected only the oracle crate exposed E0463
 for exact_core_eval and exact_plan. Cargo placed dependencies in
 separate build directories. The harness now passes rustc all output
 directories from Cargo's JSON records. The native comparison then
-matched all formatter, number, string and order samples.
+matched all formatter, number, string and order samples. A standalone
+archive of this crate passed check.sh build from a different directory
+with RUST_TREE and all lane variables unset. It produced both Wasm
+modules and ran the 14 exported tests.
 The two vendored location files codec.lsrk and model.lsrk have a
 trailing blank line in their published versions. They remain byte
 identical to their sources.
