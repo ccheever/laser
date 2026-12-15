@@ -41,7 +41,14 @@ def install():
             f.write('#[cfg(test)] #[allow(dead_code)] mod '+m+';\n')
     binding=(work/'webderives.rs').read_text()
     def observe(m):
-        return m[0]+'\n    if std::env::var_os("DERIVES_TRACE").is_some(){eprintln!("DERIVES_CALL {} '+m[1]+'",std::thread::current().name().unwrap_or("-"));}'
+        return m[0]+r"""
+    if std::env::var_os("DERIVES_TRACE").is_some(){
+        if std::env::var("DERIVES_SKIP").as_deref()==Ok("SYMBOL"){
+            eprintln!("DERIVES_BYPASS SYMBOL");
+            return Ok(Default::default());
+        }
+        eprintln!("DERIVES_CALL {} SYMBOL",std::thread::current().name().unwrap_or("-"));
+    }""".replace('SYMBOL',m[1])
     (work/'observed.rs').write_text(re.sub(r'(?m)^pub fn (web_\w+)\([^\n]+\{',observe,binding))
     subprocess.run(['rustc','--edition=2021','--crate-name','derives_k','--crate-type=rlib','-O',
                     '-L','native='+str(work),'-l','static=webderives',work/'observed.rs',
@@ -111,6 +118,7 @@ def run(name,package,*args,stock=False):
     run_env = dict(env)
     if name in ['focused','fixtures','dependent']:
         run_env['DERIVES_TRACE']='1'
+        if name!='dependent':run_env['RUST_TEST_THREADS']='1'
     if name=='stock-routes':
         run_env['CARGO_TARGET_DIR']=str(Path(env['CARGO_TARGET_DIR'])/'control')
     with (work/(name+'.log')).open('w') as f:

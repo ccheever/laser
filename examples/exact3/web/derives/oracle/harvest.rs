@@ -18,6 +18,7 @@ fn hex(text: &str) -> String {
 }
 
 fn main() {
+    if std::env::args().any(|arg| arg == "generated") { return generated(); }
     let bench = std::env::args().any(|arg| arg == "bench");
     if bench && std::env::var_os("DERIVES_MEMORY").is_some() {
         measure();

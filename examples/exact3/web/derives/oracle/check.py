@@ -62,7 +62,7 @@ def harvest():
     code += extract.leaf(src, w)
     code += extract.visit(root)
     code += extract.validation(derive)
-    code += Path('oracle/bench.rs').read_text()
+    code += Path('oracle/bench.rs').read_text()+Path('oracle/generated.rs').read_text()
     (w/'oracle.rs').write_text(code + Path('oracle/harvest.rs').read_text())
     run('rustc', '--edition=2021', '-O', w/'oracle.rs', '-L', w, '-lstatic=webderives',
         '-o', w/'oracle', env=dict(env, ABI=str(abi)))
@@ -84,19 +84,45 @@ def harvest():
                 info[lang+'_peak_rss_bytes']=[int(run('python3','-B','oracle/memory.py',w/'oracle',name+'/'+lang)) for _ in range(3)]
         Path('baseline.json').write_text(json.dumps(dict(host=data['host'],compiler_pin=env['K_PIN'],rust_pin=env['EXACT3_PIN'],rustc=data['rustc'],results=summary),indent=2)+'\n')
         return
+    counts=list(map(int,run(w/'oracle','generated').split()))
+    assert counts[0]>=1_000_000 and counts[1]>0 and counts[2]>0
+    stage['generated']=dict(zip(('per_entry','invalid_utf8','hook_refusals'),counts))
+    stage['generated']['entries']=['field','first_sensitive','project','inputs','leaf_updates_emit']
+    print(stage['generated'],flush=True)
     result = run(w/'oracle')
-    body=Path('oracle/calls.rs').read_text()+'\n'+extract.function(derive,'field_view')+'\n'+extract.function(derive,'call')
-    (w/'calls.rs').write_text(body)
-    run('rustc','--edition=2021','-O',w/'calls.rs','-o',w/'calls')
-    result+=run(w/'calls')
+    result+=writers(derive)
     path = Path('oracle/vectors.tsv')
     if mode == 'harvest':
         path.write_text(result)
     assert path.read_text() == result, 'Rust vectors changed'
 
 
+def writers(derive):
+    import extract
+    body=Path('oracle/calls.rs').read_text()+'\n'+extract.function(derive,'field_view')+'\n'+extract.function(derive,'call')
+    (w/'calls.rs').write_text(body)
+    run('rustc','--edition=2021','-O',w/'calls.rs','-o',w/'calls')
+    reference=run(w/'calls')
+    # Keep the invocation and definition vectors independent of the K link.
+    epilogue=derive[derive.index('    if !boot_ranges'):derive.index('pub(crate) fn dependencies')]
+    (w/'validation_body.rs').write_text(Path('oracle/derive.rs').read_text()+epilogue)
+    (w/'writers.rs').write_text(body+'\n'+Path('oracle/writers.rs').read_text())
+    start=len(stage['commands'])
+    run('rustc','--edition=2021','-O','--cfg','writers',w/'writers.rs','-L',w,'-lstatic=webderives',
+        '-o',w/'writers',env=dict(env,ABI=str(abi)))
+    counts=list(map(int,run(w/'writers','generated').split()))
+    assert counts[0]>=1_000_000 and counts[1]>0
+    report=dict(per_entry=counts[0],invalid_utf8=counts[1],compiler_pin=env['K_PIN'],
+                rust_pin=env['EXACT3_PIN'],commands=stage['commands'][start:],
+                entries=['call','definition','validation'])
+    Path('oracle/writers.json').write_text(json.dumps(report,indent=2)+'\n')
+    return reference
+
+
 def literal(s):
-    return 'b'+json.dumps(bytes.fromhex(s).decode())
+    # K byte strings take byte escapes. JSON's unicode escapes are different.
+    return 'b"'+''.join(json.dumps(chr(b))[1:-1] if 32<=b<127
+                         else f'\\x{b:02x}' for b in bytes.fromhex(s))+'"'
 
 
 def cases():
@@ -211,19 +237,23 @@ def main():
     stage['wasm_calls']=int(run('node','oracle/wasm.mjs',w/'webderives.wasm'))
     from collections import Counter
     stage['vectors']=dict(Counter(row.split('\t')[0] for row in Path('oracle/vectors.tsv').read_text().splitlines()))
+    stage['wasm_bypasses_refused']=json.loads(run('node','oracle/wasm.mjs',w/'webderives.wasm','skip'))
+    assert set(stage['wasm_bypasses_refused'])==set(re.findall(r'(?m)^pub fn (web_\w+)',k.read_text()))
     if mode=='k':return
     mutations()
     stage=data['joined']=dict(commands=[])
     joined()
     failures=[]
     if mode=='check':
-        import integrate,results,compare,stock_vectors
+        (w/'stages.json').write_text(json.dumps(data,indent=2)+'\n')
+        import integrate,results,compare,stock_vectors,bypass
         for name in ('results.json','full.json','stock.json'):
             (w/name).unlink(missing_ok=True)
         data['rung2']['stock_crate']=stock_vectors.collect()
         integrate.install()
         result=integrate.suite()
         if not result['focused']['exit']:
+            data['native_bypasses']=bypass.verify(result)
             compare.collect('stock-pages')
             compare.collect('linked-pages')
             data['publications']=compare.verify()

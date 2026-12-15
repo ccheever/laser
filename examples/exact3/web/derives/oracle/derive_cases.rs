@@ -115,3 +115,18 @@ mod exact_plan {
         }
     }
 }
+
+pub fn projection(value: &str, ops: &[u32]) -> String {
+    let decoded = ops
+        .chunks_exact(2)
+        .map(|p| Instruction {
+            op: match p[0] {
+                12 => Opcode::Field,
+                33 => Opcode::Call,
+                _ => Opcode::LoadSlot,
+            },
+            args: [p[1] as u64, 0, 0],
+        })
+        .collect::<Vec<_>>();
+    projected(&decoded, value.to_owned())
+}

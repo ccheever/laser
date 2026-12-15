@@ -32,7 +32,8 @@ def collect(work):
             trace.write_text(json.dumps(calls,indent=2,sort_keys=True)+'\n')
             entry['trace']=str(trace)
             if name in ('focused','fixtures'):
-                tests=set(re.findall(r'(?m)^test (\S+) \.\.\. ok$',log))
+                tests=set(re.findall(r'(?m)^test (\S+) \.\.\. ',log))
+                assert len(tests)==entry['passed'] and entry['ignored']==0,(name,tests)
                 entry['no_direct_call']=sorted(tests-set(calls))
             entry['observed']=len(calls)
             entry['invocations']=sum(sum(row.values()) for row in calls.values())
@@ -45,7 +46,7 @@ def verify(summary):
     for name in ['focused','fixtures']:
         calls=json.loads(Path(summary[name]['trace']).read_text())
         if name=='focused':
-            assert summary[name]['passed']==16 and summary[name]['no_direct_call']==[
+            assert summary[name]['no_direct_call']==[
                 'derive::tests::cache_leaves_distinguish_signed_zero_and_retain_nan',
                 'leaf_updates::tests::only_passive_resource_items_elide_scopes_in_release']
             expected={
@@ -58,7 +59,7 @@ def verify(summary):
             }
             for test,fn in expected.items():assert calls[test][fn]>0,(test,fn)
         else:
-            assert summary[name]['passed']==4 and summary[name]['no_direct_call']==[
+            assert summary[name]['no_direct_call']==[
                 'runner_refuses_the_derive_before_releasing_a_command']
             for case in ['modal_and_root_numeric_derive_publish','initializer_helper_bytes_are_selected_only_with_activation_inputs','activation_initializers_publish_in_runner_order']:
                 assert calls[case],case
