@@ -1,1 +1,10 @@
 text-scan	code==62	code==63
+magic	0x44324345	0x44324344
+operand-limit	limit: 26	limit: 0
+object	ids[used]=canvas_id(x)	ids[used]=0
+append	at: pos,v: code	at: pos,v: 0
+padding	bits==6	bits==4
+surrogate	return 65533	return 63
+pair	lo>=56320	lo>=57344
+array	write+=4+size	write+=4
+frame	frame=1	frame=0

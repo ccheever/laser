@@ -12,12 +12,12 @@
       ],
       "sites": {
         "native64": {
-          "approved": 169,
-          "residual": 34
+          "approved": 682,
+          "residual": 170
         },
         "wasm32": {
-          "approved": 169,
-          "residual": 34
+          "approved": 682,
+          "residual": 170
         }
       }
     },
@@ -31,16 +31,29 @@
         "laser test mutant.lsrk --target=native64"
       ],
       "vectors": {
+        "list": 246,
+        "write": 55,
+        "reply": 63,
+        "base64": 10,
         "scan": 99
       },
-      "vectors_sha256": "40485ab3656fc17022f40124f0d1344873f17bf2f3c706dc4f7ce60baa10f811",
-      "three_arm_tests": 12,
-      "wasm_tests": 12,
+      "vectors_sha256": "f9ee985cecc4e723d68a34d9bd6a757a312b9ef0f66556d2c4105791a64db10e",
+      "three_arm_tests": 43,
+      "wasm_tests": 43,
       "native_differential": [
         "4096 text scans"
       ],
       "mutations_refused": [
-        "text-scan"
+        "text-scan",
+        "magic",
+        "operand-limit",
+        "object",
+        "append",
+        "padding",
+        "surrogate",
+        "pair",
+        "array",
+        "frame"
       ]
     },
     "3": {

@@ -24,3 +24,10 @@ Harness bring-up failures included `expected item after doc comment`,
 `cannot find struct, variant or union type Row`, `use of undeclared type Dynamic`
 and `requires panic strategy abort`. Trimming at a declaration boundary,
 importing the two types and matching the release panic strategy fixed them.
+
+The first seam replay failed test_canvas_vectors_204 and _216 on all
+three arms (pilot=Ok(0)). Spelling the literal backslash as \x5c fixed the
+surrogate pair and diagnostic. Each mutable argument needs its own edit.
+Canvas allows missing and interior base64 padding and a final one-digit
+chunk, so seam.lsrk has its own decoder. List refusals compare categories
+and final ID sequences. They do not yet compare rendered diagnostics.

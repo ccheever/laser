@@ -1,0 +1,5 @@
+record canvas_Cursor:
+	at: u32
+	used: u32
+	err: u32
+	detail: u32

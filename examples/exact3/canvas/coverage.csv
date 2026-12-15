@@ -5,8 +5,8 @@ canvas/src/context.rs,1372,src,untouched,0,,Rust reference
 canvas/src/font.rs,667,src,untouched,0,,Rust reference
 canvas/src/geom.rs,410,src,untouched,0,,Rust reference
 canvas/src/lib.rs,193,src,untouched,0,,Rust reference
-canvas/src/list.rs,628,src,partial,2,list.lsrk,Only draws_text. Rust owns the rest.
+canvas/src/list.rs,628,src,partial,2,list.lsrk codes.lsrk,List writer and scanner and validation. Rust retains formatting and record views.
 canvas/src/outline.rs,158,src,untouched,0,,Rust reference
 canvas/src/path2d.rs,846,src,untouched,0,,Rust reference
-canvas/src/seam.rs,250,src,untouched,0,,Rust reference
+canvas/src/seam.rs,250,src,complete,2,seam.lsrk types.lsrk utf8.lsrk,Reply decoder with caller scratch and UTF-8 checks.
 canvas/tests/cases.rs,708,test,untouched,0,,Rust reference
