@@ -34,6 +34,19 @@ fn main() {
     layer.set([-9, 3], Cell::EMPTY);
     layer.set([17, -2], c);
     let bytes = data::encode(&layer);
+    // A previous save stored flags before tile in every Cell.
+    let mut wire = data::Wire::default();
+    wire.record(data::fnv1a(b"Cell"), &[1, 0]);
+    let mut swapped = bytes.clone();
+    for row in swapped[4..].chunks_exact_mut(200) {
+        for cell in row[8..].chunks_exact_mut(3) {
+            cell.rotate_right(1);
+        }
+    }
+    let mut reader = data::Reader::evolving(&swapped, &wire);
+    let restored = <Layer as data::Data>::decode(&mut reader).unwrap();
+    reader.finish().unwrap();
+    println!("evolved {:?}", data::encode(&restored));
     let load = data::decode::<Layer>(&bytes).unwrap();
     println!(
         "layer {} {} {} {} {:?} {:?} {:?}",

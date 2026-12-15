@@ -38,17 +38,14 @@ impl Data for Cell {
         w.raw(&bytes)
     }
     fn decode(r: &mut Reader) -> Result<Self, DecodeError> {
-        if r.saved_fields(Self::WIRE_ID).is_some() {
-            let mut cursor = data::Cursor::default();
-            cursor.plan(r, Self::WIRE_ID, Self::SLOTS)?;
-            let cell = Self {
-                tile: cursor.field(r)?,
-                flags: cursor.field(r)?,
-            };
-            cursor.finish(r);
-            return Ok(cell);
-        }
-        Ok(Self::unpack(k::gt_cell_from(r.take(3)?).unwrap()))
+        let migrated;
+        let src = if r.saved_fields(Self::WIRE_ID).is_some() {
+            migrated = crate::wire::evolved_cell(r)?;
+            &migrated[..]
+        } else {
+            r.take(3)?
+        };
+        Ok(Self::unpack(k::gt_cell_from(src).unwrap()))
     }
     fn shape() -> data::Shape {
         Self::record()
