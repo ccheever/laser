@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apps/caltrain/data/src/lib.rs,447,src,untouched,0,,pending
-apps/caltrain/data/src/map.rs,158,src,untouched,0,,pending
+apps/caltrain/data/src/map.rs,158,src,partial,2,map.lsrk,single train progress only
 apps/caltrain/data/src/widget.rs,95,src,untouched,0,,pending
