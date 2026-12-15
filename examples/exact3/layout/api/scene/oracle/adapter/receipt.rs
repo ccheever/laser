@@ -12,7 +12,7 @@ fn patches(live: &PatchedLive, above: Option<&Pages<u32>>) -> Vec<u64> {
     if let Some(a) = above {
         input.extend(a.nodes().flat_map(|(n, _)| [w::node(n), 0, 1]));
     }
-    let mut table = vec![0; input.len() * 4];
+    let mut table = vec![0; w::words(input.len(), 4)];
     assert!(k::la_scene_patch_table(&input, &mut table).unwrap());
     table
 }
@@ -44,7 +44,7 @@ struct Workspace {
 #[cfg(test)]
 impl Workspace {
     fn len(&self) -> usize {
-        self.state[5] as usize
+        usize::try_from(self.state[5]).unwrap()
     }
     fn directory_chunks(&self) -> usize {
         k::la_scene_directory_blocks(&self.meta).unwrap() as usize
@@ -61,22 +61,23 @@ impl ReceiptDiffJob {
     pub fn new(arena: &FragmentArena, base: Option<FragmentId>, root: FragmentId) -> Self {
         let mut state = [0; 22];
         k::la_scene_job(&mut state, 0, base.map_or(w::NONE, |v| v.0), root.0).unwrap();
-        for &id in &state[..2] {
-            if id != w::NONE as u64 {
-                arena.retain(FragmentId(id as u32))
-            }
-        }
         let (rows, edges) = w::view(arena);
+        for id in base.into_iter().chain([root]) {
+            assert!(k::la_scene_live(&rows, id.0).unwrap(), "unknown fragment");
+            arena.retain(id)
+        }
         let n = 2 + edges.len() / 3;
+        let pool = k::la_scene_page_words(&rows).unwrap();
+        assert_ne!(pool, 0, "scene page loan exceeds u32");
         let unmatched = Workspace {
             state,
-            stack: vec![0; n * 4],
-            meta: vec![0; 81 + n * 16],
-            pool: vec![0; k::la_scene_page_words(&rows).unwrap() as usize],
-            pending: vec![0; n * 8],
-            heap: vec![0; n * 2],
-            ops: vec![0; n * 22 * 4],
-            consumed: vec![0; n * 2],
+            stack: vec![0; w::words(n, 4)],
+            meta: vec![0; w::words(81usize.checked_add(w::words(n, 16)).unwrap(), 1)],
+            pool: vec![0; pool as usize],
+            pending: vec![0; w::words(n, 8)],
+            heap: vec![0; w::words(n, 2)],
+            ops: vec![0; w::words(n, 88)],
+            consumed: vec![0; w::words(n, 2)],
         };
         Self {
             arena: arena.clone(),
@@ -99,7 +100,7 @@ impl ReceiptDiffJob {
         let m = &diff.unmatched;
         (
             receipt,
-            m.consumed[..m.state[11] as usize]
+            m.consumed[..usize::try_from(m.state[11]).unwrap()]
                 .iter()
                 .copied()
                 .map(w::key)
@@ -127,23 +128,24 @@ impl ReceiptDiffJob {
             &mut m.consumed,
         )
         .unwrap();
-        budget.remaining = m.state[12] as u32;
-        budget.spent = m.state[13] as u32;
+        budget.remaining = u32::try_from(m.state[12]).unwrap();
+        budget.spent = u32::try_from(m.state[13]).unwrap();
         assert_eq!(m.state[16], 0, "scene storage refused");
         if done {
             m.retire_directory(&self.arena);
         }
-        done.then(|| self.receipt())
+        done.then(|| self.receipt(self.unmatched.state[7]))
     }
-    fn receipt(&self) -> LayoutReceipt {
+    fn receipt(&self, count: u64) -> LayoutReceipt {
         let m = &self.unmatched;
         LayoutReceipt {
-            base_root: (m.state[0] != w::NONE as u64).then_some(FragmentId(m.state[0] as u32)),
-            new_root: FragmentId(m.state[1] as u32),
+            base_root: (m.state[0] != w::NONE as u64)
+                .then_some(FragmentId(u32::try_from(m.state[0]).unwrap())),
+            new_root: FragmentId(u32::try_from(m.state[1]).unwrap()),
             ops: m
                 .ops
                 .chunks_exact(22)
-                .take(m.state[7] as usize)
+                .take(count.try_into().unwrap())
                 .map(w::decode)
                 .collect(),
         }
@@ -157,7 +159,7 @@ impl ReceiptDiffJob {
     }
     pub(crate) fn kept(&mut self) -> LayoutReceipt {
         k::la_scene_job(&mut self.unmatched.state, 2, 0, 0).unwrap();
-        self.receipt()
+        self.receipt(self.unmatched.state[14])
     }
 }
 fn retire(arena: &FragmentArena, data: Vec<u64>, blocks: u32) {
@@ -176,16 +178,16 @@ impl Workspace {
         retire(
             arena,
             core::mem::take(&mut self.pool),
-            self.state[18] as u32,
+            u32::try_from(self.state[18]).unwrap(),
         );
         retire(
             arena,
             core::mem::take(&mut self.pending),
-            self.state[19] as u32,
+            u32::try_from(self.state[19]).unwrap(),
         );
-        let mode = self.state[21] as u32;
+        let mode = u32::try_from(self.state[21]).unwrap();
         if mode != 0 {
-            arena.retire_values((0..self.state[20] as usize).map(move |_| {
+            arena.retire_values((0..usize::try_from(self.state[20]).unwrap()).map(move |_| {
                 assert_eq!(k::la_pages_release(&mut meta, &[], mode).unwrap(), 1);
             }));
         }
@@ -198,7 +200,7 @@ impl Drop for ReceiptDiffJob {
         retire(
             &self.arena,
             core::mem::take(&mut m.stack),
-            m.state[17] as u32,
+            u32::try_from(m.state[17]).unwrap(),
         );
         m.retire_directory(&self.arena);
         retire(&self.arena, core::mem::take(&mut m.ops), blocks);
@@ -227,19 +229,20 @@ pub fn apply_receipt(
         .collect();
     let ops: Vec<_> = receipt.ops.iter().flat_map(w::operation).collect();
     let n = scene.records.len() + receipt.ops.len();
-    records.resize(n * 22, 0);
-    match k::la_apply_receipt(&mut state, &mut records, &mut vec![0; n * 2], &ops).unwrap() {
+    records.resize(w::words(n, 22), 0);
+    match k::la_apply_receipt(&mut state, &mut records, &mut vec![0; w::words(n, 2)], &ops).unwrap()
+    {
         0 => {
             scene.root = w::some(state[0]).map(FragmentId);
             scene.records = records
                 .chunks_exact(22)
-                .take(state[3] as usize)
+                .take(usize::try_from(state[3]).unwrap())
                 .map(w::read)
                 .collect();
             Ok(())
         }
         1 => Err(SnapshotRequired),
-        _ => panic!("invalid scene edit"),
+        _ => panic!("called `Option::unwrap()` on a `None` value"),
     }
 }
 pub fn fresh_walk(arena: &FragmentArena, root: FragmentId) -> SceneModel {
