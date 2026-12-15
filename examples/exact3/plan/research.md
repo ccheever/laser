@@ -79,3 +79,33 @@ test inspects the preceding field, retries, then checks a short export
 and a successful export with a sentinel. Arena has no slice loan on
 this pin. Extraction copies to a measured destination. Wasm compilation
 of an allocating entry fails on the missing LaserArena runtime.
+
+## Strings
+
+336 vectors include all four pool cases, both lending modes, every
+truncation of the mixed-width fixture, nonempty enforcement, Unicode
+escapes, pushes, clones and edits. The harness compiles the original
+pool.rs by path with test visibility and links the release Reader and
+Writer. Checking snapshots after each edit catches shifts in ID order.
+K uses the same offset into a static input or a single owned copy.
+It gives every store a session key in place of a pointer. It invalidates
+the key on pooled edits. Keys do not model allocator address reuse.
+There is no stable key guarantee between different sessions. Five
+three-arm tests pass, 14 mutations fail, Lean approved 172/259 sites.
+Capacity tests inspect unpublished state after refusal and retry.
+Staging a replacement copies all owned text and raises peak storage.
+No attempt to tune it.
+
+The local UTF-8 helper substitutes for simdutf8. debug.lsrk freezes
+the Unicode escape boundaries of the pinned standard library. The gate
+regenerates and compares that property over all Unicode scalars. K
+decodes, quotes and formats each scalar. No numbered base snapshot
+has supplied these helpers. This group needs no exact-num operations.
+
+Compiler dc92ac9b adds imports of public flat integer records. A shared
+PlanText has a bool and PlanReader has a nested error. The owner API
+also passes record arguments. Testing an import of PlanText returned
+`public record fields require a fixed-width integer`. No source join
+could be removed. The compiler changed during a check. Discarded that
+run and added an end-of-run pin check. The new clean run still reports
+`use of undeclared identifier 'LaserArena'` for Wasm owned storage.

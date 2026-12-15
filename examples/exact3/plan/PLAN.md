@@ -25,7 +25,7 @@ u32s. K type privacy applies at the joined module boundary.
 
 Join sources into **one** scratch .lsrk in the order below. K sibling
 imports do not carry records. Begin with types.lsrk then the lead's
-entry.lsrk, reader.lsrk, writer.lsrk and pool.lsrk. Add only the group
+entry.lsrk, reader.lsrk, writer.lsrk, debug.lsrk and pool.lsrk. Add only the group
 dependencies needed, with constructors before callers. Put tests last.
 Every declaration starts with Plan, PLAN_ or plan_ (test_plan_ for the
 test runner). Private helpers include the group name. Use explicit

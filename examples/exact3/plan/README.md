@@ -772,7 +772,7 @@ the four embedded pool cases through the pinned source file because its
 decoder has crate visibility. The other drivers link the release crate.
 Temporary streams and K test literals stay in scratch. Their hashes are
 in evidence.json. Run `./check.sh bench` separately for paired entry
-timings. Scaffolding currently totals 895 lines in oracle/ excluding raw
+timings. Scaffolding currently totals 1306 lines in oracle/ excluding raw
 timings and 7 lines in check.sh. No adapter yet.
 
 Create a Writer with `var dst: Arena[u8]=arena_new(0)`. Append methods
@@ -782,3 +782,25 @@ a measured destination. Success clears the buffer, failure changes
 neither side. plan_reader_string appends the validated bytes to its
 destination and returns a span there. On capacity refusal it restores
 the reader position. The owning scope releases the arenas on exit.
+
+## String store
+
+Join debug.lsrk before pool.lsrk. Start one PlanSession(last: 0) per
+key space and issue every store with plan_strings_new. An id of zero
+means exhausted. Each store owns its PlanStrings, Arena[PlanText] and
+Arena[u8]. Decode into an empty store. Supply the same immutable data
+for every loan, even after cloning. A non-lent decode copies the encoded
+records once. Decode publishes on success only. A capacity refusal
+restores the original position, a wire error reports progress through
+the offending field. Use the span from plan_strings_get only after
+checking len against PLAN_NONE. Use plan_text_byte for indexed access.
+Consume plan_strings_iter with next or next_back until PLAN_NONE, with
+back minus front IDs remaining. Extend accepts an iterator over another
+store. For an external producer push one string per yield.
+
+A pooled replacement materializes loans, preserves IDs and changes
+the cache key. Replacing an extra leaves the key and pooled loans
+alone. Compare keys only within one session. The K key represents
+storage identity without exposing an address. Clone has its own key.
+Equality uses exact UTF-8 bytes. Debug appends a quoted list to a
+writer. The owning scope releases the arenas on cancellation or exit.

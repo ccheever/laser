@@ -107,8 +107,20 @@ def bench():
 def main():
     run(2,'bash',oracle/'harvest.sh',work,output='harvest.log')
     evidence['vectors_sha256'] = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(work.glob('*.bin'))}
-    expected = {'entry':10521,'reader':14077,'pool':334,'write':269}
+    expected = {'entry':10521,'reader':14077,'pool':336,'write':269}
     assert evidence['rungs']['2'][-1]['vectors'] == expected
+    probe = ['build','arena_probe.lsrk','--target=wasm32','--release','--lean','-o','arena_probe.wasm']
+    join('arena_probe',['oracle/arena_probe'])
+    check = subprocess.run([laser,*probe],cwd=work,capture_output=True,text=True)
+    log = check.stdout+check.stderr
+    (work/'wasm-storage.log').write_text(log)
+    evidence['wasm_storage_probe'] = dict(command=shlex.join([laser,*probe]),exit=check.returncode,
+                                          diagnostic=log[:500])
+    if check.returncode:
+        assert "undeclared identifier 'LaserArena'" in log, log[:500]
+        print('Wasm storage blocked:', log[:200])
+    else:
+        raise RuntimeError('Arena probe passed. Enable allocating Wasm coverage.')
     portable = ['types','entry','reader','oracle/types_test','oracle/entry_test','oracle/read_test']
     replay('portable_vectors',portable+['oracle/replay'],['entry','read'])
     join('read',portable)
@@ -125,8 +137,15 @@ def main():
     join('write',writer)
     run(2,'python3',oracle/'mutate.py','write_vectors')
     build('write')
+    run(2,env['PLAN_RUSTC'],'--edition=2021','-O',oracle/'debug_table.rs','-o','table')
+    assert run(2,'./table') == (src/'debug.lsrk').read_text()
+    pool = ['types','reader','writer','debug','pool','oracle/pool_test']
+    replay('pool_vectors',pool,['pool'])
+    join('pool',pool)
+    run(2,'python3',oracle/'mutate.py','pool_vectors')
+    build('pool')
     run(2,'cargo','test','--offline','--locked','--release','-p','exact-plan',cwd=root/'rust',output='stock.log')
-    evidence['files'] = {'plan/src/entry.rs':2,'plan/src/bytes.rs':2,'plan/src/lib.rs':1}
+    evidence['files'] = {'plan/src/entry.rs':2,'plan/src/bytes.rs':2,'plan/src/lib.rs':1,'plan/src/pool.rs':2}
     with (src/'coverage.csv').open() as f:
         rows = list(csv.DictReader(f))
     assert len({r['rust_path'] for r in rows}) == len(rows) == 41
@@ -134,6 +153,7 @@ def main():
         path = row['rust_path']
         assert len((root/'rust'/path).read_bytes().split(b'\n')) == int(row['rust_lines'])
         assert int(row['rung']) == evidence['files'].get(path, 0), path
+    assert evidence['compiler_pin'] == (pins/'compiler-pin').read_text().strip(), 'Compiler changed during run'
     evidence['ok'] = True
 
 if sys.argv[1:] == ['bench']:
