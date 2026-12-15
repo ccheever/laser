@@ -105,3 +105,4 @@ beside each source shows exact call labels and imports.
 | `verify::Located` | [receipts](shared/receipts.lsrk) | `DtLocated` | `dt_located_row_` | add, find, set | Retain path and span pairs for each delivered step. |
 | `Oracle.facts` | [oracles](shared/oracles.lsrk) | `DtHostFact` | `dt_host_fact_` | add, find, set | Keep ordered source names and typed boot answers separate from stored values. |
 | `gen::Child` | [generator](shared/generator.lsrk) | `DtGenChild` | `dt_gen_child_` | add, find, set | Retain ordered props, optional callback signature, initializer names and control suffixes. |
+| `gen::expr.item` | [visitors](shared/visitors.lsrk) | `DtListItem` | `dt_list_item_` | next | Choose leaf or recursive expression requests, carry the environment and pin every element after the first. |

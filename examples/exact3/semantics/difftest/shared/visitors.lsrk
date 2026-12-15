@@ -93,3 +93,39 @@ pub fn dt_holds_test(target: DtPredicate, rows: Arena[DtPredicate]) -> bool:
 	requires target.tag<=1
 	if target.tag==0: return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Property)
 	return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Refusal)
+
+pub record DtListItem:
+	tag: u32
+	env: u32
+	ty: u32
+	depth: u32
+	pinned: u32
+	index: u32
+
+sum DtItemBody:
+	Leaf
+	Expr
+
+fn dt_list_leaf(depth: u32) -> u32:
+	return 0
+
+fn dt_list_expr(depth: u32) -> u32:
+	return depth
+
+fn dt_list_request(edit item: DtListItem, choose: fn(u32) -> u32) -> bool:
+	item.depth=choose(item.depth)
+	if item.index!=0: item.pinned=1
+	item.index+=1
+	return true
+
+fn dt_list_dispatch(edit item: DtListItem, kind: DtItemBody) -> bool:
+	match kind:
+		DtItemBody.Leaf: return dt_list_request(edit item:, choose: dt_list_leaf)
+		DtItemBody.Expr: return dt_list_request(edit item:, choose: dt_list_expr)
+
+pub fn dt_list_item_next(edit item: DtListItem, count: u32) -> bool:
+	requires item.pinned<=1 and count<=3
+	if item.index>=count: return false
+	if item.tag==0: return dt_list_dispatch(edit item:, kind: DtItemBody.Leaf)
+	if item.tag==1: return dt_list_dispatch(edit item:, kind: DtItemBody.Expr)
+	return false
