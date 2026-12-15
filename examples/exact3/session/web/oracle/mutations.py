@@ -1,5 +1,14 @@
 def mutations():
     return [
+        ('invalid syntax before declaration storage','if (parsed>>32)!=0: return -1','if false: return -1'),
+        ('distinct role spelling','size==n and roles.eq_at(at+5,roles.tail(i+5).take(n))','size==n'),
+        ('restored declaration','let i=as_u32(resolved)*8','let i=0'),
+        ('restored token kind','if not forma_edit_is_dial(rows[i+3])','if forma_edit_is_dial(rows[i+3])'),
+        ('manifest starts outside parts','var parts=false','var parts=true'),
+        ('manifest waits for sha256','var waiting=false','var waiting=true'),
+        ('adjacent root key','if parts: valid=false','if true: valid=false'),
+        ('stalled pull','if event==0: break\n\t\tif st[0]<=cursor','if false: break\n\t\tif st[0]<=cursor'),
+        ('manifest refusal repair','if op==6:\n\t\tlet repair','if op!=6:\n\t\tlet repair'),
         ('binary source digest','if pool.eq_at(t[at+6],hash.as_slice()): return 0','if true: return 0'),
         ('overlay substitution','if index==replace: rows[2*i+1]=0','if index!=replace: rows[2*i+1]=0'),
         ('source path equality','a.len==b.len and a.eq_at(0,b)','a.len==b.len'),
@@ -30,4 +39,20 @@ def mutations():
         ('stale completion','id!=state[1]','id==state[1]'),
         ('replay discard','if last<7: return 12','if last<=7: return 12'),
         ('failed spawn','last==7 or last==10','last==7 and last==10'),
+    ]
+
+# The non-equivalent changes from the independent review. Use full
+# source anchors where the same predicate occurs in other modules.
+def reviewer_faults():
+    return [
+        ('m1 upper F','not pin and c>=65 and c<=70','not pin and c>=65 and c<=69'),
+        ('m2 digit nine','if c>=48 and c<=57: continue\n\t\tif c>=97','if c>=48 and c<57: continue\n\t\tif c>=97'),
+        ('m3 hex refusal','c<=70: continue\n\t\treturn false','c<=70: continue\n\t\tcontinue'),
+        ('m4 exact space','keys.len-size<previous','keys.len-size<=previous'),
+        ('m5 zero timing','if op==3: steps[6]=1','if op==2: steps[6]=1'),
+        ('m6 page name','host_copy(s: b"page",','host_copy(s: b"Page",'),
+        ('m7 relaunch key','if op==2:\n\t\t\tkeys[i]','if op>=2:\n\t\t\tkeys[i]'),
+        ('m9 port limit','port<=65535','port<65535'),
+        ('m10 hash id','c!=95 and c!=35','c!=95'),
+        ('m12 key space','if dst.len<64: return 0','if dst.len<63: return 0'),
     ]

@@ -1,0 +1,136 @@
+comments	comment_space	text[p]=32	text[p]=33
+comments	comment_end	star and s[i]==47	star and s[i]==46
+comments	comment_lines	if s[i]==10: line+=1	if s[i]==10: line+=2
+comments	marker_bracket	c==40 or c==91	c==40
+comments	marker_escape	else if c==92: escaped=true	else if c==88: escaped=true
+blocks	block_size	copied+cost>8388608	copied+cost>=8388608
+blocks	block_depth	f>=320 or b-a>FORMA_VALUE_BYTES	f>=315 or b-a>FORMA_VALUE_BYTES
+blocks	block_name	b-a>256	b-a>=256
+blocks	block_value	if d-c>FORMA_VALUE_BYTES:	if d-c>=FORMA_VALUE_BYTES:
+blocks	block_own	forma_xcontains(s: pre,c: 58)	forma_xcontains(s: pre,c: 59)
+blocks	block_theme	b"@theme"	b"!theme"
+blocks	block_cut	end: deep[row+1],n: 80	end: deep[row+1],n: 79
+blocks	block_order	stack[f+3]==as_u32(state)	stack[f+3]!=as_u32(state)
+blocks	block_nest	nested past 64 rules	nested past 63 rules
+spelling	import_digit	b"s"	b"z"
+spelling	import_dot	b"."	b":"
+spelling	import_space	if space: p=forma_add	if not space: p=forma_add
+spelling	import_escape	c==92	c==91
+spelling	import_count	mapped+reported==source	mapped+reported!=source
+spelling	import_error	an importer drops nothing	an importer drops values
+spelling	import_value	value.len>FORMA_VALUE_BYTES	value.len>=FORMA_VALUE_BYTES
+spelling	import_depth	high<=FORMA_VALUE_DEPTH	high<FORMA_VALUE_DEPTH
+spelling	import_tag	b"forma-value-depth"	b"forma-value-size"
+literal	literal_current	parsed.tag==3	parsed.tag==2
+literal	literal_word	word: b"none"	word: b"noop"
+literal	literal_zero	s: b"0"	s: b"1"
+literal	literal_probe	probe = "	probes = "
+literal	literal_index	tab[slot+2]=row	tab[slot+2]=0
+literal	literal_reason	op==2: p=forma_string	op==3: p=forma_string
+json	json_prefix	not JSON: "	bad JSON: "
+json	json_offset	col+=1	col+=2
+json	json_line	line+=1	line+=2
+json	json_key	tag=5	tag=6
+json	json_array	tag=1 // array	tag=2 // array
+json	json_number	number[6]	number[5]
+json	json_false	tag=12	tag=8
+json	json_quote	tag=6	tag=5
+json	json_strings	else if tag==1 or tag==3:	else if tag==1:
+json	json_walk	stack[top+j]=3*(nodes[i+1]+count-j-1)	stack[top+j]=3*(nodes[i+1]+j)
+reconcile	rec_axis	tag: 11	tag: 12
+reconcile	rec_set	tag: 22	tag: 24
+reconcile	rec_first	last: false	last: true
+reconcile	rec_default	if diff!=0:	if diff==0:
+reconcile	rec_owned	both: true): continue	both: false): continue
+index	rec_count	n!=forma_count(s:,field: b)	n==forma_count(s:,field: b)
+index	rec_pair	a: x+4,b: y+4	a: x+4,b: y
+selectors	compound_bracket	compound and i>start	compound and i>start+1
+selectors	reference_fallback	forma_xcontains(s: name,c: 44)	forma_xcontains(s: name,c: 43)
+selectors	target_root	b":root"	b":roots"
+selectors	target_dark	b".dark "	b".light "
+selectors	nested_count	if n==1024:	if n==1023:
+selectors	nested_space	s: b" "	s: b"."
+selectors	nested_copy	if alt[i]==38: p=	if alt[i]==37: p=
+bare	kind_shadow	b"box-shadow"	b"shadow"
+bare	kind_easing	b"easing"	b"ease"
+bare	bare_comma	c: 44	c: 43
+bare	bare_close	has a `var(`	has a `VAR(`
+bare	bare_quote	c==34 or c==39	c==34
+bare	bare_missing	makes no token	makes one token
+bare	fold_empty	has no value	has a value
+bare	fold_probe	b"forma probe	b"forma test
+winners	first_id	dst[i]=tab[slot+2]-1	dst[i]=tab[slot+2]
+winners	name_aux	dst[i]=FORMA_SHORT	dst[i]=0
+winners	first_win	if s.read_u32_le(row+12)!=0: continue	if s.read_u32_le(row+12)==0: continue
+winners	win_cmp	return side>0	return side<0
+winners	no_theme	if s.read_u32_le(field)==0: return dark	if s.read_u32_le(field)==0: return 0
+aliases	alias_limit	w[4]>256	w[4]>=256
+aliases	alias_dark	if dark!=0: return dark	if dark!=0: return 0
+aliases	alias_light	if light!=0: return light	if light!=0: return 0
+aliases	alias_links	w[2]+=1	w[2]+=2
+aliases	alias_aux	s.read_u32_le(target+20)==0	s.read_u32_le(target+20)!=0
+aliases	alias_cut	w[2]=FORMA_SHORT	w[2]=256
+aliases	alias_memo	if w[p]==w[3]+1:	if w[p]==w[3]+2:
+cycles	cycle_member	if cyclic: g[10*w+5]=1	if cyclic: g[10*w+5]=0
+cycles	cycle_literal	if g[a+5]!=0: tab[p+4]=0	if g[a+5]==0: tab[p+4]=0
+cycles	failed_order	b: tab[earlier+1])<0	b: tab[earlier+1])>0
+cycles	propagated	g[at+7]=g[at+8]	g[at+7]=0
+assemble	side_pair	b"light-dark("	b"dark-light("
+assemble	side_missing	if b==0: b=a	if b==0: b=dark
+assemble	side_default	if a==0: a=light	if a==0: a=dark
+assemble	theme_same	if not forma_hsame(	if forma_hsame(
+assemble	fate_aux	pos:,v: 4)	pos:,v: 3)
+assemble	fate_collided	pos:,v: 1)	pos:,v: 2)
+assemble	fate_hidden	var tag: u32=2	var tag: u32=3
+assemble	fate_failed	pos:,v: 6)	pos:,v: 5)
+reach	word_dot	c==46	c==47
+reach	word_dash	c==45	c==43
+reach	rebound	tab[p]=2	tab[p]=1
+reach	varying	if branches!=0: tab[p+5]=1	if branches==0: tab[p+5]=1
+reach	discover	if seeds[i]!=0:	if seeds[i]==0:
+reach	split_note	a role has one value	a role has two values
+reach	alias_exists	if m!=0: return true	if m!=0: return false
+dials	dial_reader	var flag: u32=2	var flag: u32=1
+dials	dial_only	if tab[base+i]==1:	if tab[base+i]==2:
+dials	dial_selected	if i==selected:	if i!=selected:
+proposals	valid_filter	if typed and	if not typed and
+proposals	infer_text	would make it	would turn it
+proposals	infer_changed	if changed!=0:	if changed==0:
+proposals	keep_charge	as_u64(1)<<32	as_u64(2)<<32
+proposals	skip_invalid	tab[k]=2	tab[k]=1
+probe	probe_axes	b"axes\n"	b"axis\n"
+probe	probe_a	b" | "	b" , "
+probe	probe_colon	b"="	b":"
+probe	probe_when	b"    when "	b"    on "
+probe	probe_kind	if not infer and	if infer and
+probe	probe_error	tab[k+6]=d+12	tab[k+6]=d+8
+probe	probe_retry	if refused: return 1	if refused: return 0
+probe	line_equal	if line<tab[k+2]	if line<=tab[k+2]
+landing	prune_line	s.read_u32_le(row+4)) or	s.read_u32_le(row+4)+1) or
+landing	lay_charge	bytes/16	bytes/15
+landing	landing_color	b"color"	b"colour"
+landing	kind_annotated	if s.read_u32_le(row+24)==0: continue	if s.read_u32_le(row+24)>=0: continue
+layout	axis_line	FORMA_LAID-1	FORMA_LAID-2
+layout	axis_seen	if forma_laxis_seen(	if not forma_laxis_seen(
+layout	retain_kept	if forma_xkept(	if not forma_xkept(
+layout	lay_line	tag: 3,i:,j: FORMA_LAID+i	tag: 3,i:,j: FORMA_LAID+i+1
+layout	omit_one	if mode==2: return i==current	if mode==2: return i!=current
+narrow	match_issue	return true	return false
+narrow	charge_direct	tag: 4,field: d+12	tag: 7,field: d+12
+narrow	owner_branch	as_u64(w)<<32	as_u64(0)<<32
+narrow	narrow_calls	tab[h+14]=2	tab[h+14]=3
+reasons	colour_label	b"colour"	b"color"
+reasons	refused_dependency	this import does not set	this import sets
+reasons	refused_dial	would be left unused	would be used
+reasons	refused_owner	would not fold once it lands	would fold once it lands
+reasons	refused_kind	b" token, not a "	b" token, not the "
+reads	text_charge	tab[h+21]=1	tab[h+21]=2
+reads	reader_mark	buf[id-1]=1	buf[id-1]=0
+reads	dial_blame	tag: 6,field:	tag: 5,field:
+refusals	quoted_names	c==34 or c==39	c==34
+refusals	reverse_spend	tab[h+19]+=1	tab[h+19]+=2
+refusals	alias_message	tag: 8,field:	tag: 1,field:
+refusals	round_charge	state: work,amount: 1)!=0: return 2	state: work,amount: 2)!=0: return 2
+settle	source_derived	b"(derived)"	b"derived"
+settle	moved_sources	moved+=1	moved+=2
+settle	source_entry	pos: p,v: k)	pos: p,v: j)

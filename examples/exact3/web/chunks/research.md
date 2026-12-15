@@ -15,7 +15,10 @@ comparison to keep the threshold exact for all u64 denominators.
 Base snapshot 006 supplies constant-space SHA-256, canonical base64 decoding,
 encoding and UTF-8. K maps the two URL digits and removes padding. Keeping
 the validator tied to a decoded length of 32 rejects alternate spellings.
-The K origin set is a scan of preceding rows, quadratic for many grants.
+K sorts origin keys by bytes and ordinal, then scans the original list
+with a duplicate mask. This preserves first-use order without scanning
+every earlier row. The same heapsort orders document keys, where the last
+row wins. Both paths use linear scratch and O(n log n) key comparisons.
 Reference tests drive the recording entry points in oracle/vectors.rs.
 All three builds compare bytes and refusals, including a one-byte-short
 destination before each successful write. The browser does no work here.
@@ -27,7 +30,12 @@ document. Map contents are opaque. The two surrounding slices validate
 independently. Publication checks each document in supplied order, then
 sorts the output index by filename and replaces prior entries of the same
 name. The adapter converts that table to the existing Rust Value type.
-No JSON parser or serializer runs in the adapter.
+No JSON parser or serializer runs in the adapter. Each K call receives
+one page. The uncommitted Rust map holds successful results from earlier
+pages and is dropped on error. Per-page indexes use three u32 words per
+row. The host's script output starts at 128 bytes and grows to the count
+K requests on overflow. A sparse 8 MiB document previously reserved
+32 MiB for spans. The K lowercasing copy remains proportional to input.
 
 Five early refusal replays ran out of output space writing the first valid
 document before they could reach a malformed second one. The replay now
@@ -55,7 +63,7 @@ a conflict between the regex scanner and /=. Keeping the assignment token
 in that case fixed the lexer position test. The binder now accepts a
 destructured arrow parameter that previously returned -12. A new Rust
 vector checks that exact input and a malformed pattern still fails.
-General ECMAScript syntax checking, complete scope rules, escaped names,
+General ECMAScript syntax checking, complete scope rules, Unicode names,
 regex disambiguation and Oxc diagnostics remain incomplete. Some unsupported inputs return -12, others can produce
 a different result. It cannot safely replace Oxc for arbitrary modules.
 The million generated cases vary names, reads, writes and template bodies in
@@ -72,8 +80,7 @@ subprocesses emitted extra summaries. Counting unfiltered top-level
 summaries gives 1,036 passing web tests, 47 failing and 250 ignored.
 The untouched tree failed all 47 selected names on rerun. The routes
 dependent reported the same seven failures with and without the adapter.
-See [evidence.json](evidence.json) for the failing names and diagnostic
-excerpts. The web-bake dependent passed all seven tests. These controls
+The full run records each failing name and diagnostic excerpt. The web-bake dependent passed all seven tests. These controls
 do not establish a passing integrated crate.
 
 The first library-only run had one additional failure because a symlink
@@ -99,7 +106,8 @@ now let the base files and shared types keep their own indentation. The
 Wasm linker expects the generated laser_ prefix. The test arms differ on
 nontermination. A lexer fault caused native binaries to spin even though
 Pilot has fuel. The per-site campaign now limits process CPU time and
-counts that rejection separately from ordinary failing assertions.
+rejects a mutant binary that exceeds the execution budget. A timeout
+from kmutate itself is an unexplained finding.
 
 A [repeat with sibling imports](oracle/import-bench.csv) under concurrent
 load measured medians of 27,666,620 ns in Rust and 33,361,278 ns in K.
@@ -115,12 +123,12 @@ Additional malformed row and flag tests caught three more on individual
 replay. Lexer tests refused 38/40 including one by CPU limit. Closure
 tests refused 33/40 initially. Testing each output capacity, odd helper
 tables and malformed error names caught all seven on individual replay.
-The four [equivalences](mutation-survivors.tsv) remain documented. The
+The [equivalences](mutation-survivors.tsv) include earlier samples. The
 campaign sampled only 40 sites in each file except chunk_api. The
 separate fast check injects eleven changes together and requires failures
 in the affected test families. Eight adapter bypasses are also probed.
 
-## STEER audit
+## Earlier compiler audit
 
 The integration checkout and the check environment already used update 4.
 The silent-findings list had no group hit. A scan of group sources with
@@ -142,101 +150,58 @@ panic class for an invalid range or a missing key reached by the original.
 The native generator compares five panic/error-order probes with Rust
 and varies both map cuts and digest validity.
 
-The [reproducer](repro/escaped.lsrk) uses the escaped spelling of n and
-then increments n. The [Rust control](repro/reference.rs) resolves both
-to the same binding. K returns -12. The three K comparisons fail. The
-direct consumers of Oxc and the module loader span 77 of 183 source
-lines. These are lines 8–18, 22–41, 48–78 and 169–183 in the reference.
-The whole closure module stays in Rust for integration.
+At that point the escaped spelling of n and an unescaped write failed
+all three K comparisons. The [Rust control](repro/reference.rs) resolves
+both to the same binding. See the new results below.
 
-The group module alone verifies with 379 approved and 275 residual sites
-on both native64 and wasm32. These are counts from laser verify on the
-group root, excluding the sibling imports. The earlier group root alone
-had 367 approved of 586. The extra parser paths and index guards added
-68 sites, of which 12 additional sites are approved and 56 retain their
-checks. The build figures in evidence.json also include the sibling
-modules. No check was disabled.
+The [earlier timing repeat](oracle/steer-bench.csv) measured medians of
+52,201,065 ns in Rust and 47,991,414 ns in K with all checksums equal to
+9,050,000. Concurrent load makes a performance conclusion premature.
 
-The [STEER repeat](oracle/steer-bench.csv) measured medians of 52,201,065 ns
-in Rust and 47,991,414 ns in K with all checksums equal to 9,050,000.
-As in the earlier runs, the order alternates and both sides use prepacked
-inputs. The variability and concurrent machine load make a performance
-conclusion premature.
+An earlier aggregate runner stopped mutation collection at an equivalent
+ratchet edit. The tool returns 1 for any survivor. The harness now deletes
+stale per-file output, checks tool status against fresh rows, and rejects
+every unexplained survivor. Each site uses the affected replay family
+in a checked native build with Lean and forced runtime checks. The clean
+and combined fault checks also exercise the three laser test arms.
 
-The aggregate runner originally stopped mutation collection at the
-equivalent ratchet edit. A small isolated check confirmed that kmutate
-returns 1 when even one change survives. The harness now discards the
-old per-file TSV before each run, checks tool status against the fresh
-rows, rejects any unexplained survivors and records the passed stages
-before requesting the campaign result. Each mutant receives the Rust
-replay family that exercises its module. The checked native probe builds
-with Lean and forced runtime checks and calls the generated ABI for
-each fixture. A timeout also rejects a mutant. The clean and combined
-fault checks still exercise all three laser test arms.
+## Independent audit follow-up
 
-## Additional group assembly
+[The response](AUDIT-RESPONSE.md) records the counterexample to the old
+probe and the runtime checks added for all eight adapter entries. Recording
+a successful call at the ABI return distinguishes correct forwarding from
+a Rust answer with the same bytes. Changing the result word also checks
+that the adapter consumes it. The generated totals now require both a
+matching result and a completed call for each case. The extra instrumentation
+is absent from the Cargo integration build.
 
-Using the web lead's join.build with embed, chunks, facts, images, styles
-and modes gave 1,798 approvals and 1,040 residuals on each target.
-The 264,782-byte Wasm module passed 189 embed calls. The ten-group,
-nine-group and eight-group failures are in [NOTES.md](NOTES.md).
-These wider assembly probes are separate from check.sh.
+The new closure cases cover both ECMAScript Unicode escape spellings for
+ASCII names. Each source row has a parallel byte store for canonical
+spellings. Token starts retain their original positions. References and
+shadowing compare canonical bytes. Rendering copies the raw template and
+inserts prefixes at source offsets. This needs one extra byte per input
+byte plus the existing token arena. A destructuring error initially
+included only the first raw byte of an escaped spelling. Returning the
+whole raw span lets K decode the name when writing the diagnostic.
 
-The first STEER integration with the sibling assembly passed 1,037 web
-tests including the previously separate doctest. The 47 failures and
-250 ignored tests were unchanged. The set of failures matched the
-original Rust reruns exactly. All seven chunk tests and all seven bake
-tests passed. The routes result was 84 passed, seven failed and 21
-ignored. Those seven failures matched the original control too.
-Cargo ran every suite even though the mutation worker later propagated
-the equivalent-edit exit status when the driver collected its result.
+The first seven new differences are fixed. The original escaped-binding
+reproducer passes. The new [diagnostic reproducer](repro/diagnostic.lsrk)
+still fails for an unclosed function. Oxc returns a formatted diagnostic
+including primary and secondary source labels. K returns -12 and has no
+diagnostic text for it. The module loader and direct consumers of Oxc
+span 77 of 183 source lines, at lines 8–18, 22–41, 48–78 and 169–183.
+The remaining functions depend on that analysis. The whole source stays
+partial, and the integration run leaves the whole Rust module in place.
 
-The new JS sample initially left eleven changes undetected. Exact slash
-and compound token spans, arrow scope ends and parameter refusals caught
-all eleven in a fresh campaign. The current unmodified test inputs are
-recorded in 316 Rust rows, including the constant tuple, and the original
-source ceiling is checked separately.
+The update 5 build including sibling modules approved 685 sites and retained
+394 runtime checks. The earlier totals were 633 and 376. The change includes
+the sort, retry and escape code as well as a different checker. Indexing
+the heaps, cursor updates and slice boundaries still rely on runtime checks.
+No safety check was turned off. The release Wasm module is 101,305 bytes.
 
-## Final differential rerun
-
-The corrected aggregate run reproduced 316 Rust rows and passed 331
-tests on native O3, ASan/UBSan, Pilot and wasm32 without exhausting fuel.
-The release build including the sibling modules approved 633 sites and
-retained 376 runtime checks. The Wasm binary was 92,946 bytes. The eleven
-simultaneous mutations caused 102 failing tests. All eight early-return
-bypasses disagreed with the Rust oracle. The native generators matched
-one million ratchet calls, seven million policy calls and three million
-closure calls. Closure results apply only to the supported fragment.
-
-The aggregate mutation pass rejected 65 of 66 ratchet seeds and all 40
-each in closure, documents, JS and policy, for 225 of 226 total. The
-tool reported zero timeouts. The remaining ratchet expression is
-equivalent because both the scaled byte count and denominator constant
-are multiples of 25. The other three entries in mutation-survivors.tsv
-describe earlier samples. Line numbers for the lexer were updated after
-its extension.
-
-## Integration refresh
-
-During the Cargo rerun the integration merge at 74a884c05 changed the
-lead's join script. No group K, shared types or Rust sources changed.
-The aggregate evidence records the two-group assembly it actually ran
-before that merge. [The latest join report](oracle/joined.json) records
-the new script's pair and seven-group checks. The new pair verifies
-1,100 sites and retains 736. The wider build approves 5,012 and retains
-2,546. Each native and Wasm export table contains the 13 chunk functions.
-The 34-group assembly still fails in other groups as documented in NOTES.
-
-## Final integration result
-
-The corrected aggregate command completed all stages and exited 1. Its
-88 unfiltered web summaries include the passing doctest. The result was
-1,037 passed, 47 failed and 250 ignored with all seven chunk tests passing.
-The bake dependent passed seven tests. Routes passed 84, failed seven
-and ignored 21. A set comparison of the final failures with the earlier
-unmodified Rust logs found no additions or omissions for either package.
-The original web control selected only those 47 names. Its exact invocation
-and the route control are preserved in the earlier evidence at 54f13b643.
-The current [evidence](evidence.json) contains the freshly measured results,
-including each failing name and diagnostic excerpt. The group remains at
-rung 2. The repository checks passed, including 22 budget tests.
+The combined release build with embed approved 1,153 sites and retained
+753 on each target. [The seven-group build](oracle/joined.json) approved
+6,098 and retained 3,119 on each target. Both exported the 13 public K
+functions and passed 189 embed calls in Wasm. Assembly of all 41 groups
+with top-level K files still stops on NumWidth in the edits and modes
+vendor units. See [the note to the lead](NOTES.md).

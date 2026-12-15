@@ -58,6 +58,21 @@ fn main() {
         print_help();
         return;
     }
+    // @ref LLP 0043#compiler-identity-during-the-port — the caller's
+    // checkout can be different or have no Git metadata at all.
+    if args[0] == "--version" {
+        if args.len() != 1 {
+            eprintln!("laser --version takes no arguments");
+            process::exit(2);
+        }
+        println!(
+            "laser {} git={} source={}",
+            env!("CARGO_PKG_VERSION"),
+            env!("LASER_BUILD_REVISION"),
+            laser_sunfish::COMPILER_SRC_FINGERPRINT,
+        );
+        return;
+    }
     let mut options = &args[1..];
     if args[0] == "run" && let Some(end) = options.iter().position(|v| v == "--") {
         options = &options[..end];
@@ -161,6 +176,7 @@ fn print_help() {
         "laser v2 (Beam syntax + TypedIR + Octagon/Farkas + Pilot + C11 + Sunfish + Lean 4)\n\n\
          Standalone usize: check, verify, build --target=native32|native64|wasm32 (test: native only).\n\
          Usage:\n\
+           laser --version\n\
            laser check <file.lsr|file.lsrk|dir> [--k-modules] [--std-dir <dir>] [--json]\n\
            laser check <file.lsrk|file.ts> [--entry <fn>] [--buffers=snapshot|--buffers=loan] [--guard-sums] [--json]\n\
            laser verify <file.lsr> [--std-dir <dir>] [--lean|--tier1-only] [--explain] [--json]\n\

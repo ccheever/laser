@@ -172,14 +172,16 @@ impl AppleGestureSession {
         }
     }
     fn height(&self, node: u64) -> bool {
-        self.runtime.height_program_nodes().contains(&node)
+        apple_gesture_height(&self.runtime.height_program_nodes(), node).unwrap()
     }
     pub fn observe_when_idle(&mut self, node: u64, p: Property, v: Value, t: f64) -> bool {
+        let target = self.engine.target(node, p);
+        let old = target.unwrap_or(Value::new(0., 0.));
         apple_gesture_observe_when_idle(
             p == Property::Height,
             self.height(node),
             self.engine.is_held(node, p),
-            self.engine.target(node, p) == Some(v),
+            apple_gesture_same_target(target.is_some(), v.x, v.y, old.x, old.y).unwrap(),
         )
         .unwrap()
             && self.observe(node, p, v, t)
@@ -248,7 +250,13 @@ impl AppleGestureSession {
             mask,
             self.height(node),
             self.engine.settle_time().is_some(),
-            Property::ALL.iter().any(|p| self.engine.is_held(node, *p)),
+            apple_gesture_held(
+                &Property::ALL
+                    .iter()
+                    .map(|p| self.engine.is_held(node, *p) as u8)
+                    .collect::<Vec<_>>(),
+            )
+            .unwrap(),
             &mut v,
         )
         .unwrap();

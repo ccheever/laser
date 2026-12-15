@@ -30,7 +30,7 @@
       "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
       "webjoined.lsrk": "a1ce3695bc85806229905428c59e73d6907432a09d7448d80314a980ba070e53"
     },
@@ -46,12 +46,16 @@
   "lead": {
     "groups": [
       "embed",
+      "sanitize",
       "facts",
       "events"
     ],
     "sources": [
+      "sanitize/vendor/contract/shared.lsrk",
+      "sanitize/vendor/contract/url.lsrk",
       "embed/route_embed.lsrk",
       "embed/windows.lsrk",
+      "sanitize/sanitize.lsrk",
       "facts/vendor/base/006/text.lsrk",
       "facts/vendor/plan/types.lsrk",
       "facts/vendor/plan/entry.lsrk",
@@ -69,6 +73,7 @@
       "facts/vendor/base/006/pull.lsrk",
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
+      "facts/list_hint.lsrk",
       "events/arguments.lsrk",
       "events/bytes.lsrk",
       "events/commands.lsrk",
@@ -89,21 +94,22 @@
       "events/tooltip.lsrk"
     ],
     "sha256": {
+      "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
       "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-      "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
       "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-      "webjoined.lsrk": "fec3a9ac10674b759fc2dda5a27a9eb283655244387f37439bdb9e2bbdd8fb5e"
+      "webjoined.lsrk": "90298816b711fb21c7ba20b019a6c0dd663cb72cc8cc5ce6b0d4c1fdbe87a267"
     },
     "native64": {
-      "approved": 2020,
-      "residual": 868
+      "approved": 2560,
+      "residual": 1172
     },
     "wasm32": {
-      "approved": 2020,
-      "residual": 868
+      "approved": 2560,
+      "residual": 1172
     }
   },
   "all": {
@@ -146,10 +152,12 @@
       "regions",
       "split",
       "transaction",
+      "projection",
       "output",
-      "publication"
+      "publication",
+      "design"
     ],
-    "error": "records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk"
+    "error": "edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk"
   },
   "without_events": {
     "groups": [
@@ -190,9 +198,11 @@
       "regions",
       "split",
       "transaction",
+      "projection",
       "output",
-      "publication"
+      "publication",
+      "design"
     ],
-    "error": "records/linked/private.lsrk: duplicate dg_boundary also defined in records/vendor/diag/record.lsrk"
+    "error": "edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk"
   }
 }

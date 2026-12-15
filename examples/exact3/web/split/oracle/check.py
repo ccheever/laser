@@ -29,6 +29,8 @@ def literal(s):
 def stage_k():
     parent = Path(env.get('WEB_PARENT','..')).resolve()
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
+    import siblings
+    siblings.stage(parent,work)
     for p in Path('vendor/base').glob('*/*.lsrk'):
         assert p.read_bytes()==(parent.parent/'base/snapshot'/p.parent.name/p.name).read_bytes()
         shutil.copyfile(p,work/p.name)
@@ -56,7 +58,9 @@ def harvest():
     assert rows==path.read_text()
 
 def replay(src):
-    tests=Path('oracle/runtime_tests.lsrk').read_text()
+    import replay as fixtures
+    tests='\n'.join(p.read_text() for p in sorted(Path('oracle').glob('*.lsrk')))
+    tests+=''.join(fixtures.cases())
     for i,row in enumerate(Path('oracle/runtime.tsv').read_text().splitlines()):
         present,library,expected=row.split('\t')
         n=len(expected.encode())

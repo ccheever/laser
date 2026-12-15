@@ -1,7 +1,9 @@
 from pathlib import Path as P
+import script, regions
 import os, sys, json, platform, subprocess, shutil, re, shlex
 env=os.environ
 work=P(env['TMPDIR'])
+web=P(env.get('WEB_RESOURCES_ORIGIN','.')).resolve().parent
 laser=env['LASER']
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 stage={'commands':[]}
@@ -62,13 +64,31 @@ def tests():
 
 def main():
     global stage
-    for p in P('vendor/base/006').glob('*.lsrk'): shutil.copy(p,work)
+    base=P('vendor/base/006')
+    for p in base.glob('*.lsrk'):
+        assert p.read_bytes()==(web.parent/'base/snapshot/006'/p.name).read_bytes()
+        shutil.copy(p,work)
+    shutil.copy(web/'types.lsrk',work)
+    shutil.copy(web/'routing/bytes.lsrk',work)
+    shutil.copy(web/'expressions/number_rows.lsrk',work)
+    sanitize=(web/'sanitize/sanitize.lsrk').read_text()
+    start=sanitize.index('fn web_sanitize_append(')
+    end=sanitize.index('@export_abi\npub fn web_escape_inline_style')
+    (work/'sanitize.lsrk').write_text('from "text.lsrk" import base_validate\n'+sanitize[start:end])
+    form=(web/'expressions/expr_print.lsrk').read_text().split('@export_abi\npub fn web_expr_conditional')[0]
+    put=(web/'expressions/number_rows.lsrk').read_text()
+    put=put[put.index('fn web_expressions_put'):put.index('fn web_expressions_hook')]
+    (work/'expr_print.lsrk').write_text('from "text.lsrk" import base_validate\n'+form+put)
     src=work/'webresources.lsrk'
     body='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk')))
+    lines=body.splitlines()
+    body='\n'.join([s for s in lines if s.startswith('from ')]+[s for s in lines if not s.startswith('from ')])+'\n'
     src.write_text(body)
-    if mode in ('check','harvest','bench'):
+    if mode!='replay':
         report['rustc']=run('rustc','--version').strip()
         harvest()
+        script.harvest(work,run,mode)
+        regions.harvest(work,run,mode)
     if mode!='replay':
         for target in ['native64','wasm32']:
             result=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -77,6 +97,8 @@ def main():
             stage[target]=dict(approved=approved,residual=result['lean_total_sites']-approved)
         run(laser,'build',src,'--release','--lean','--emit-abi',work,'--static-lib',work/'libresources.a')
         run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'resources.wasm')
+    if mode!='replay':
+        stage['wasm_runtime']=json.loads(run('node','oracle/wasm.mjs',work/'resources.wasm'))
     if mode=='bench':
         shutil.copy('oracle/bench.rs',work)
         run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=resources','-o',work/'bench')
@@ -84,9 +106,15 @@ def main():
         print(samples)
         P('baseline.txt').write_text(samples)
         return
+    if mode=='integrate':
+        stage=report['integration']={'commands':[]}
+        try:
+            run('python3','-B','oracle/adapter/install.py')
+        finally:
+            if P('integration.json').exists(): stage.update(json.loads(P('integration.json').read_text()))
     stage=report['rung2']={'commands':[]}
     replay=work/'replay.lsrk'
-    cases=list(tests())
+    cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))
     for file in sorted(P('oracle').glob('*.lsrk')):
         cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
     replay.write_text(body+'\n'+'\n'.join(cases))
@@ -96,9 +124,19 @@ def main():
     print(result,flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
-    bad.write_text(body.replace('hit!=n','hit==n',1)+'\n'+cases[3])
-    assert not json.loads(run(laser,'test',bad,'--json','--pilot-fuel','200000000',reject=True))['ok']
-    stage['mutations_refused']=1
+    faults=[('code==6:', 'code==16:', 'decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
+            ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[prev]<=order[i]','order[prev]<order[i]','view_rows')]
+    changed=body
+    selected=[]
+    for old,new,case in faults:
+        assert old in changed
+        changed=changed.replace(old,new,1)
+        selected.append(next(t for t in cases if 'test_web_resources_'+case+'(' in t or 'test_web_resources_'+case+' ->' in t))
+    bad.write_text(changed+'\n'+'\n'.join(selected))
+    rejected=json.loads(run(laser,'test',bad,'--json','--pilot-fuel','200000000',reject=True))
+    assert not rejected['ok'] and rejected['failed']==len(faults),rejected
+    stage['mutations_refused']=len(faults)
+    stage['faults']=faults
 
 try:
     main()
@@ -106,4 +144,4 @@ except Exception as e:
     report['failure']=str(e)
     raise
 finally:
-    if mode in ('check','harvest'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    if mode in ('check','harvest','integrate'): P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

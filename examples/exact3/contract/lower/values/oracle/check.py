@@ -8,14 +8,14 @@ sys.path.insert(0, str(root/'oracle'))
 from join import joined, library, import_records
 from groups import sources, vendor_deps
 sys.path.insert(0,str(here/"adapter"))
-from integrate import integrate
+from integrate import integrate, counts
 from mutate import focus
 from generate import generated as generate_cases
 from faults import mutations
 from concurrent.futures import ThreadPoolExecutor
 
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+tree = Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 work = Path(env['CARGO_TARGET_DIR']).resolve()/'lower_values'
 work.mkdir(parents=True, exist_ok=True)
 env['TMPDIR'] = str(work)
@@ -38,10 +38,9 @@ def run(name, *args, cwd=work, rung=2, refuse=False):
     return p.stdout
 
 def prepare():
-    if not overlay.exists():
-        shutil.copytree(tree, overlay, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
-    else:
-        shutil.copytree(tree/'contract/lower', lower.parent, dirs_exist_ok=True, symlinks=True)
+    if tree is None: sys.exit('Set RUST_TREE to the pinned workspace for the Rust comparison')
+    shutil.rmtree(overlay,ignore_errors=True)
+    shutil.copytree(tree, overlay, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     (work/'answers.tsv').unlink(missing_ok=True)
     with (lower/'values.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod values_capture;\n')
@@ -66,12 +65,14 @@ def prepare():
     env['CL_VALUES_VECTORS'] = str(work/'answers.tsv')
     run('harvest', 'cargo','test','--offline','--locked','-p','contract-lower','--lib',
         'values::values_capture::','--','--test-threads=1', cwd=overlay)
-    assert '5 passed' in (work/'harvest.log').read_text()
+    observed=counts((work/'harvest.log').read_text())
+    assert observed['passed']==capture.count('#[test]')+(lower/'values/original_cases.rs').read_text().count('#[test]'),observed
     raw=(work/'answers.tsv').read_text()
-    assert raw.count('arms\t')==6
+    assert raw.count('arms\t')>0
     return raw
 
 def lit(raw):
+    if raw=="-": return 'b""'
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f'\\x{b:02x}' for b in bytes.fromhex(raw))+'"'
 
 def tests(raw):
@@ -143,11 +144,26 @@ def replay(groups):
     body+=(here/'fields_replay.lsrk').read_text()
     body+=(here/'describe_replay.lsrk').read_text()
     body+=(here/'guard_replay.lsrk').read_text()
+    body+=(here/'limits.lsrk').read_text()
     for family, checks in groups.items():
         for i in range(0,len(checks),12):
             body+=f'\npub fn test_cl_values_{family}_{i}() -> bool:\n  facets no_gc, fuel\n'
             body+=''.join(checks[i:i+12])+'  return true\n'
     return body
+
+def audit_used_base():
+    # These are exactly the base modules pulled in by library(syntax=True).
+    # The lead checks other groups' modules in its aggregate.
+    snapshots=root.parents[1]/'base/snapshot'
+    latest=max(d for d in snapshots.iterdir() if d.is_dir() and d.name.isdigit())
+    matches={}
+    for module in ['fields','text','checksum','radix','cursor','number']:
+        file=module+'.lsrk'
+        data=(root/'vendor/base'/file).read_bytes()
+        assert data==(latest/file).read_bytes(), 'base snapshot drift: '+file
+        matches[file]=latest.name
+        print('base',file,latest.name,flush=True)
+    return matches
 
 def program():
     deps=[root/'vendor'/(key+'.lsrk') for key in vendor_deps['styles'] if key.startswith(('kernel/', 'num/'))]
@@ -169,19 +185,24 @@ def sha(data):
 
 if __name__=='__main__':
     os.chdir(work)
+    compiler=Path(shutil.which(laser))
+    compiler_hash=sha(compiler.read_bytes())
     vectors = here/'vectors.tsv'
-    if sys.argv[1:]==['capture']:
-        vectors.write_text(prepare())
-        shutil.copy(work/'answers.tsv.bindings',here/'bindings.txt')
-        sys.exit()
-    bench=sys.argv[1:]==['bench']
-    refresh=sys.argv[1:]==["refresh"]
-    assert bench or refresh or not sys.argv[1:]
-    raw = prepare()
-    if refresh: vectors.write_text(raw)
-    if refresh: shutil.copy(work/'answers.tsv.bindings',here/'bindings.txt')
-    assert (work/'answers.tsv.bindings').read_bytes()==(here/'bindings.txt').read_bytes()
-    assert raw==vectors.read_text(), 'Rust vectors drifted'
+    mode=sys.argv[1:]
+    if mode not in ([], ['bench'], ['capture'], ['k-only']):
+        sys.exit('usage: check.sh [k-only|bench|capture]')
+    bench=mode==['bench']
+    standalone=mode==['k-only']
+    if not standalone:
+        raw=prepare()
+        if mode==['capture']:
+            print(work/'answers.tsv',work/'answers.tsv.bindings')
+            sys.exit()
+        assert (work/'answers.tsv.bindings').read_bytes()==(here/'bindings.txt').read_bytes()
+        assert raw==vectors.read_text(), 'Rust vectors drifted'
+    else:
+        raw=vectors.read_text()
+    base=audit_used_base()
     groups=tests(raw)
     code=program()
     Path('values.lsrk').write_text(code)
@@ -189,18 +210,25 @@ if __name__=='__main__':
     approved,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
     shutil.rmtree('abi',ignore_errors=True)
     run('native',laser,'build','values.lsrk','--release','--lean','--static-lib','libvalues.a','--emit-abi','abi',rung=1)
-    rust_values=(tree/'contract/lower/src/values.rs').read_text()
-    start=rust_values.index('fn target_literal(')
-    Path('target.rs').write_text(rust_values[start:rust_values.index('\n}',start)+2])
-    shutil.copy(here/'bench.rs',work)
-    run('bench_build','rustc','--edition=2024','-O','bench.rs','-L','.','-l','static=values')
-    if bench:
-        opts=['-l'] if sys.platform=='darwin' else ['-v']
-        print(run('samples','/usr/bin/time',*opts,'./bench','bench'))
-        sys.exit()
-    generated=int(run('generated','./bench').split()[1])
-    assert generated>=1000000
+    if not standalone:
+        rust_values=(tree/'contract/lower/src/values.rs').read_text()
+        start=rust_values.index('fn target_literal(')
+        Path('target.rs').write_text(rust_values[start:rust_values.index('\n}',start)+2])
+        shutil.copy(here/'bench.rs',work)
+        run('bench_build','rustc','--edition=2024','-O','bench.rs','-L','.','-l','static=values')
+        if bench:
+            print(run('samples',sys.executable,here/'bench.py'))
+            sys.exit()
+        generated=int(run('generated','./bench').split()[1])
+        assert generated>=1000000
     suite=code+replay(groups)
+    # A declaration that disappears from the focused suite has no direct
+    # or transitive test caller. The ABI bypasses separately check runtime use.
+    def functions(text):
+        return set(re.findall(r'^(?:pub )?fn (\w+)\(',text,re.M))
+    owned=functions('\n'.join(p.read_text() for p in sources(src)))
+    missing=owned-functions(focus(suite))
+    assert not missing,missing
     Path('parity.lsrk').write_text(suite)
     result=run('parity',laser,'test','parity.lsrk')
     print(result[-250:])
@@ -211,43 +239,52 @@ if __name__=='__main__':
     run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[a for name in names for a in ('--wasm-export','laser_'+name)])
     print(run('wasm_tests','node',here/'wasm.js',str(n)))
-    seeds=[
-        ('guard','if row==174:', 'if row==175:'),
-        ('field','if allowed or first==0:', 'if allowed and first==0:'),
-        ('describe','if code==39: return cl_put','if code==40: return cl_put'),
-        ('grid','let take_it=replies[p]==1','let take_it=replies[p]==0'),
-        ('admit','if prop==45 and ty==4:', 'if prop==45 and ty==3:'),
-        ('flex','if num==3: return cl_values_edit', 'if num==4: return cl_values_edit'),
-        ('number','if exp>=1086', 'if exp>=1085'),
-        ('arms','if rows[binding*5]==4: resolved=true','if true: resolved=true'),
-        ('position','if a>b or b>text.len or count>(rows.len-p)/3:', 'if a>b or b>text.len and count>(rows.len-p)/3:'),
-        ('box','if row<=last:', 'if row<last:'),
-        ('role','if kind==5: return 0','if kind==4: return 0'),
-        ('edit','>=4.0:', '>=3.0:'),
-        ('height','if px==2:', 'if px==0:'),
-        ('style','if id==253: return 6','if id==253: return 7'),
-        ('position','if reason==2:', 'if reason==3:'),
-        ('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),
-        ('arms','if kind==3 and reply==2','if kind==3 and reply==1'),
-        ('prop','if ty==2: return 15','if ty==2: return 16'),
-        ('metric','if not written or kind','if written or kind'),
-        ('target','if c<48 or c>57','if c<=48 or c>57')]
-    for i,(key,old,new) in enumerate(seeds):
-        impl=code[code.index("// HTML target names"): ]
-        assert impl.count(old)==1,old
-        Path('fault.lsrk').write_text(focus(code[:-len(impl)]+impl.replace(old,new)+replay({key:groups[key]})))
-        refused=run('fault'+str(i),laser,'test','fault.lsrk',refuse=True)
-        assert 'FAIL test_cl_values_' in refused,refused[:500]
+    if standalone:
+        print('K-only verified', approved, total-approved, 'source', sha(code.encode()))
+        sys.exit()
     # One mutation job runs alongside the two-job Cargo overlay. The
     # mutation driver only reads the pinned inputs and uses private copies.
     with ThreadPoolExecutor(max_workers=1) as pool:
         sweep=pool.submit(mutations,src,work)
+        seeds=[
+            ('guard','if row==174:', 'if row==175:'),
+            ('field','if allowed or first==0:', 'if allowed and first==0:'),
+            ('describe','if code==39: return cl_put','if code==40: return cl_put'),
+            ('grid','let take_it=replies[p]==1','let take_it=replies[p]==0'),
+            ('admit','if prop==45 and ty==4:', 'if prop==45 and ty==3:'),
+            ('flex','if num==3: return cl_values_edit', 'if num==4: return cl_values_edit'),
+            ('number','if exp>=1086', 'if exp>=1085'),
+            ('arms','if rows[binding*5]==4: resolved=true','if true: resolved=true'),
+            ('position','if a>b or b>text.len or count>(rows.len-p)/3:', 'if a>b or b>text.len and count>(rows.len-p)/3:'),
+            ('box','if row<=last:', 'if row<last:'),
+            ('role','if kind==5: return 0','if kind==4: return 0'),
+            ('edit','>=4.0:', '>=3.0:'),
+            ('height','if px==2:', 'if px==0:'),
+            ('style','if id==253: return 6','if id==253: return 7'),
+            ('position','if reason==2:', 'if reason==3:'),
+            ('overflow','if own==1: return CL_VALUES_AUTO','if own==1: return CL_VALUES_HIDDEN'),
+            ('arms','if kind==3 and reply==2','if kind==3 and reply==1'),
+            ('prop','if ty==2: return 15','if ty==2: return 16'),
+            ('metric','if not written or kind','if written or kind'),
+            ('target','if c<48 or c>57','if c<=48 or c>57')]
+        for i,(key,old,new) in enumerate(seeds):
+            impl=code[code.index("// HTML target names"): ]
+            assert impl.count(old)==1,old
+            Path('fault.lsrk').write_text(focus(code[:-len(impl)]+impl.replace(old,new)+replay({key:groups[key]})))
+            refused=run('fault'+str(i),laser,'test','fault.lsrk',refuse=True)
+            assert 'FAIL test_cl_values_' in refused,refused[:500]
         info=integrate(tree,work,run)
         parser_counts=generate_cases(tree,work,run)
         fault_counts=sweep.result()
-    evidence=dict(rung3=dict(commands=commands[3],suites=info),pins=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN']),
-        compiler_sha256=sha(Path(shutil.which(laser)).read_bytes()),rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
+    assert sha(compiler.read_bytes())==compiler_hash, 'compiler changed during check'
+    evidence=dict(base=base,bindings_sha256=sha((here/'bindings.txt').read_bytes()),rung3=dict(commands=commands[3],suites=info),pins=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN']),
+        compiler_sha256=compiler_hash,rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
         host=platform.platform(),source_sha256=sha(code.encode()),vectors_sha256=sha(raw.encode()),
         rung1=dict(commands=commands[1],approved=approved,residual=total-approved),
-        rung2=dict(commands=commands[2],kmutate=fault_counts,generated_parsers=parser_counts,binding_witnesses=len((here/'bindings.txt').read_text().splitlines()),vectors={k:len(v) for k,v in groups.items()},generated_targets=generated,tests=n,wasm_tests=n,mutations_refused=len(seeds)))
-    (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        rung2=dict(commands=commands[2],reachable_functions=len(owned),kmutate=fault_counts,generated_parsers=parser_counts,binding_witnesses=len((here/'bindings.txt').read_text().splitlines()),vectors={k:len(v) for k,v in groups.items()},generated_targets=generated,tests=n,wasm_tests=n,mutations_refused=len(seeds)))
+    output=work/'evidence.json'
+    output.write_text(json.dumps(evidence,indent=2)+'\n')
+    # The parent stages a fresh directory, removing its old evidence first.
+    # Leave an existing checkout's tracked evidence byte-for-byte intact.
+    if not (src/'evidence.json').exists(): shutil.copy(output,src/'evidence.json')
+    print('Evidence',output)

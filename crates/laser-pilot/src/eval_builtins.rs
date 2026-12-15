@@ -7,10 +7,9 @@ use laser_ir::*;
 
 use crate::{ExecOutcome, Flow, PilotState, PilotTrap, Val, ViewAliasMap};
 
-// @ref LLP 0040.001.000#calls-with-an-explicit-shared-declaration
-// K imports carry flat integer records. Their fields already have the
-// right values, but their tags are local to the module that made them.
-fn cross_record(
+// @ref LLP 0043.017#revised-comparison — every occurrence carries a
+// module-local tag, even two identical children of a single value.
+pub(super) fn cross_record(
     value: &mut Val,
     from: &IrModule,
     from_ty: Ty,
@@ -21,27 +20,107 @@ fn cross_record(
         return Ok(());
     }
     let invalid = || PilotTrap::Unsupported("inconsistent imported record".into());
-    match (value, from_ty, to_ty) {
-        (Val::Record(tag, fields), Ty::Record(a), Ty::Record(b)) if *tag == a => {
+    // @ref LLP 0043.021#separate-decisions — translate only the private
+    // argument copy, including every element retained on a false return.
+    match (from_ty, to_ty) {
+        // @ref LLP 0043.025.003#across-a-call — an edit carries all
+        // initialized rows, including the suffix untouched by the callee.
+        (Ty::RowEdit(a), Ty::RowEdit(b)) => {
+            // A shared input may never become editable. RowEdit is the
+            // original exclusive parameter, never a window or derived view.
+            let Val::Slice(items) = value else { return Err(invalid()) };
+            check_row(from, a, to, b)?;
+            // @ref LLP 0043.025.004#validation — each successful row
+            // drains this stack. A failed row abandons the entire call.
+            let mut todo = Vec::new();
+            for item in items {
+                translate_fields(item, from, Ty::Record(a), to, Ty::Record(b), &mut todo)?;
+            }
+            return Ok(());
+        }
+        (Ty::SlabView(_) | Ty::RowEdit(_), _) | (_, Ty::SlabView(_) | Ty::RowEdit(_)) => {
+            return Err(invalid());
+        }
+        (Ty::Arena(a), Ty::Arena(b)) => {
+            let Val::Arena { items, elem_bytes, .. } = value else { return Err(invalid()) };
             let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
             let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
-            if x.origin(&from.name) != y.origin(&to.name)
-                || x.name != y.name
-                || x.size != y.size
-                || x.align != y.align
-                || fields.len() != x.fields.len()
-                || x.fields.len() != y.fields.len()
-                || x.fields
-                    .iter()
-                    .zip(&y.fields)
-                    .any(|(u, v)| u.name != v.name || u.ty != v.ty || u.offset != v.offset)
+            if x.origin(&from.name) != y.origin(&to.name) || x.name != y.name
+                || x.size != y.size || x.align != y.align || x.size as usize != *elem_bytes
             {
                 return Err(invalid());
             }
-            *tag = b;
+            for item in items {
+                cross_record(item, from, Ty::Record(a), to, Ty::Record(b))?;
+            }
+            return Ok(());
         }
-        (_, Ty::Record(_), _) | (_, _, Ty::Record(_)) => return Err(invalid()),
-        _ => {}
+        (Ty::ArenaScalar(a), Ty::ArenaScalar(b)) if a == b => {
+            return match value {
+                Val::Arena { elem_bytes, .. } if *elem_bytes == a.size_align().0 as usize => Ok(()),
+                _ => Err(invalid()),
+            };
+        }
+        (Ty::Arena(_) | Ty::ArenaScalar(_), _) | (_, Ty::Arena(_) | Ty::ArenaScalar(_)) => {
+            return Err(invalid());
+        }
+        (Ty::Record(_), _) | (_, Ty::Record(_)) => {}
+        _ => return Ok(()),
+    }
+    translate_fields(value, from, from_ty, to, to_ty, &mut Vec::new())
+}
+
+fn translate_fields<'v>(
+    value: &'v mut Val,
+    from: &IrModule,
+    from_ty: Ty,
+    to: &IrModule,
+    to_ty: Ty,
+    todo: &mut Vec<(&'v mut Val, Ty, Ty)>,
+) -> Result<(), PilotTrap> {
+    let invalid = || PilotTrap::Unsupported("inconsistent imported record".into());
+    let mut next = Some((value, from_ty, to_ty));
+    while let Some((value, src, dst)) = next {
+        let (Ty::Record(a), Ty::Record(b)) = (src, dst) else { return Err(invalid()) };
+        let Val::Record(tag, fields) = value else { return Err(invalid()) };
+        let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
+        let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
+        if *tag != a || x.origin(&from.name) != y.origin(&to.name)
+            || x.name != y.name || x.size != y.size || x.align != y.align
+            || fields.len() != x.fields.len() || x.fields.len() != y.fields.len()
+        {
+            return Err(invalid());
+        }
+        for ((u, v), item) in x.fields.iter().zip(&y.fields).zip(fields) {
+            if u.name != v.name || u.offset != v.offset {
+                return Err(invalid());
+            }
+            match (u.ty, v.ty) {
+                (Ty::Record(_), Ty::Record(_)) => todo.push((item, u.ty, v.ty)),
+                (Ty::Scalar(a), Ty::Scalar(b)) if a == b && match a {
+                    ScalarTy::Bool => matches!(item, Val::Bool(_)),
+                    ScalarTy::F32 | ScalarTy::F64 => matches!(item, Val::Float(_)),
+                    _ => matches!(item, Val::Int(_)),
+                } => {}
+                _ => return Err(invalid()),
+            }
+        }
+        *tag = b;
+        next = todo.pop();
+    }
+    Ok(())
+}
+
+// Check the descriptor even for empty loans. The type checker has
+// compared the declaration graph. Each accessed value checks its tags.
+fn check_row(from: &IrModule, a: RecordId, to: &IrModule, b: RecordId) -> Result<(), PilotTrap> {
+    let invalid = || PilotTrap::Unsupported("inconsistent imported row".into());
+    let x = RecordDef::resolved(&from.records, a).ok_or_else(invalid)?;
+    let y = RecordDef::resolved(&to.records, b).ok_or_else(invalid)?;
+    if x.origin(&from.name) != y.origin(&to.name)
+        || x.name != y.name || x.size != y.size || x.align != y.align
+    {
+        return Err(invalid());
     }
     Ok(())
 }
@@ -246,6 +325,49 @@ pub(crate) fn eval_pure_builtin(name: &str, vals: &[Val]) -> Option<Val> {
     }
 }
 
+// @ref LLP 0043.025.005#one-suspended-local — suspend one exclusive
+// parameter only across a suffix whose evaluation AND translation are total.
+// In particular a later length must still observe the original argument.
+fn transferable(
+    i: usize,
+    local: LocalId,
+    args: &[(laser_syntax::ParamMode, PureExpr)],
+    caller: &IrFunction,
+    import: &ImportedFnMeta,
+    callee: &IrFunction,
+) -> bool {
+    use laser_syntax::ParamMode::{In, InOut};
+    let source = &caller.locals[local.0 as usize];
+    if !source.is_param || source.mode != InOut || source.is_project {
+        return false;
+    }
+    for (j, (mode, actual)) in args.iter().enumerate() {
+        let (_, expected, ty, projected) = &import.params[j];
+        let target = &callee.locals[callee.params[j].0 as usize];
+        if *projected || target.is_project || mode != expected || *mode != target.mode {
+            return false;
+        }
+        if i == j {
+            if *mode != InOut || *ty != source.ty || *ty != actual.ty()
+                || !matches!(target.ty, Ty::RowEdit(_))
+            {
+                return false;
+            }
+            continue;
+        }
+        if *mode != In || matches!(actual, PureExpr::Local(id, _, _) if *id == local) {
+            return false;
+        }
+        if j > i && (!matches!(ty, Ty::Scalar(_)) || *ty != target.ty || *ty != actual.ty()
+            || !matches!(actual, PureExpr::Local(..) | PureExpr::Int(..) | PureExpr::Float(..)
+                | PureExpr::Byte(..) | PureExpr::Bool(..) | PureExpr::SliceLen { .. }))
+        {
+            return false;
+        }
+    }
+    true
+}
+
 impl<'a> PilotState<'a> {
     pub(crate) fn exec_builtin_call(
         &mut self,
@@ -295,54 +417,69 @@ impl<'a> PilotState<'a> {
                 )));
             }
             let mut cvals = Vec::with_capacity(args.len());
+            let mut moved = None;
             for (i, (_, a)) in args.iter().enumerate() {
+                if let PureExpr::Local(id, Ty::RowEdit(_), _) = a
+                    && self.trace.is_none() && self.module.closed_calls && target_mod.closed_calls
+                    && matches!(env[id.0 as usize], Val::Slice(_)) && !aliases.contains_key(id)
+                    && transferable(i, *id, args, f, imp, target_fn)
+                {
+                    moved = Some((i, *id));
+                    cvals.push(Val::Unit);
+                    continue;
+                }
                 let mut v = self.eval_pure(a, f, env, None)?;
                 let parameter = &target_fn.locals[target_fn.params[i].0 as usize];
-                cross_record(
-                    &mut v,
-                    self.module,
-                    imp.params[i].2,
-                    target_mod,
-                    parameter.ty,
-                )?;
+                let ty = imp.params[i].2;
+                if let (Ty::SlabView(src), Ty::SlabView(dst)) = (ty, parameter.ty)
+                    && self.module.closed_calls && target_mod.closed_calls
+                {
+                    check_row(self.module, src, target_mod, dst)?;
+                    v.forward_rows(src, || mods.iter().position(|m| m.name == self.module.name))?;
+                } else {
+                    cross_record(&mut v, self.module, ty, target_mod, parameter.ty)?;
+                }
                 cvals.push(v);
             }
-            match self.eval_fn_in_module(target_mod, target_fn.id, &mut cvals) {
-                ExecOutcome::Return(mut rv) => {
-                    cross_record(
-                        &mut rv,
-                        target_mod,
-                        target_fn.ret_ty,
-                        self.module,
-                        imp.ret_ty,
-                    )?;
-                    for (i, (m, a)) in args.iter().enumerate() {
-                        if matches!(
-                            m,
-                            laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
-                        ) {
-                            if let PureExpr::Local(lid, _, _) = a {
-                                env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                                crate::slice_views::writeback(*lid, f, env, aliases, None)?;
-                            }
-                        }
+            // The public entry owns a private copy. Every trap, including
+            // a translation error, unwinds through that entry without
+            // resuming the suspended caller or publishing its edits.
+            if let Some((i, id)) = moved {
+                std::mem::swap(&mut cvals[i], &mut env[id.0 as usize]);
+                let target = &target_fn.locals[target_fn.params[i].0 as usize];
+                cross_record(&mut cvals[i], self.module, imp.params[i].2, target_mod, target.ty)?;
+            }
+            let mut outcome = self.run_frame(target_mod, target_fn.id, &mut cvals, moved.as_slice());
+            if let ExecOutcome::Return(rv) = &mut outcome {
+                cross_record(rv, target_mod, target_fn.ret_ty, self.module, imp.ret_ty)?;
+            }
+            // @ref LLP 0043.019#revised-writeback — restore all caller
+            // identities before publishing the first edit. Traps unwind.
+            if !matches!(outcome, ExecOutcome::Trap(_)) {
+                let edits = args.iter().enumerate().filter(|(_, (mode, _))| {
+                    matches!(mode, laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out)
+                });
+                for (i, (_, arg)) in edits.clone() {
+                    if self.module.closed_calls && !matches!(arg, PureExpr::Local(..)) {
+                        return Err(PilotTrap::Unsupported(format!("missing edit place for {target_name}")));
                     }
+                    let param = &target_fn.locals[target_fn.params[i].0 as usize];
+                    cross_record(&mut cvals[i], target_mod, param.ty, self.module, imp.params[i].2)?;
+                }
+                for (i, (_, arg)) in edits {
+                    if let PureExpr::Local(lid, ..) = arg {
+                        env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
+                        crate::slice_views::writeback(*lid, f, env, aliases, None)?;
+                    }
+                }
+            }
+            match outcome {
+                ExecOutcome::Return(rv) => {
                     if let Some(d) = dst {
                         env[d.0 as usize] = rv;
                     }
                 }
                 ExecOutcome::Fail(ev) => {
-                    for (i, (m, a)) in args.iter().enumerate() {
-                        if matches!(
-                            m,
-                            laser_syntax::ParamMode::InOut | laser_syntax::ParamMode::Out
-                        ) {
-                            if let PureExpr::Local(lid, _, _) = a {
-                                env[lid.0 as usize] = std::mem::replace(&mut cvals[i], Val::Unit);
-                                crate::slice_views::writeback(*lid, f, env, aliases, None)?;
-                            }
-                        }
-                    }
                     for &lid in on_err_drops {
                         env[lid.0 as usize] = Val::Unit;
                     }

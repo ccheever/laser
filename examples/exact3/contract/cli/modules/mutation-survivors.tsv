@@ -1,0 +1,3 @@
+file	line	was	became	reason
+calls.lsrk	147	false	true	cli_m_argument creates one entry per platform only on a failed lookup and reuses it thereafter. The final lookup has at most one match in either direction.
+lists.lsrk	16	>=	>	For the first comparison only, n == available makes the second test n >= available - n true even at zero. Larger n still short circuits the subtraction.

@@ -49,7 +49,9 @@ pub fn web_modes_compose(plan: Slice[u8], enabled: u32, frames: Slice[u32], pool
 	facets no_gc, fuel
 	if frames.len%3!=0 or values.len%2!=0: return -3
 	let levels=frames.len/3
-	let total=kh_tuples(plan)
+	let product=kh_tuples(plan)
+	if product>4294967295: return -3
+	let total=as_u32(product)
 	if dst.len<total: return -1
 	for i in 0..<total:
 		dst[i]=0
@@ -117,7 +119,7 @@ pub fn web_modes_compose(plan: Slice[u8], enabled: u32, frames: Slice[u32], pool
 			if values[idx*2]>pool.len or len>pool.len-values[idx*2]: return -3
 			let pin=pool.tail(values[idx*2]).take(len)
 			let next=kh_window_with(p:plan,base:f.base,pins:pin,pairs:false,edit digits:)
-			if next==0: return -4
+			if (next>>32)!=1: return -4
 			f.pos+=width+9
 			stack[top]=f
 			if not stack.push(web_modes_frame(level:f.level+1,base:as_u32(next))): return -1

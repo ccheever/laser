@@ -145,17 +145,19 @@ def differential(raw,exe):
 
 def integration():
     global section
-    from integrate import install,suite,skip_controls
+    from integrate import install,suite,skip_controls,comparison
+    import runpy
+    # Share the session lead's offline package lookup with both controls.
+    helper=Path("../checks/oracle/adapter/browser.py")
+    report["browser"]=runpy.run_path(str(helper))["browser"](ws) if helper.is_file() else "unavailable"
+    print("browser",report["browser"],flush=True)
     for stock in (True,False):
         section=report["stock" if stock else "rung3"]={}
         if not stock: install(ws,work,abi)
         suite(run,ws,work,section,stock)
     skip_controls(ws,work,section)
-    for name in ("exact-session","exact-session-host-engine"):
-        ctrl=report["stock"][name]
-        tested=report["rung3"][name]
-        tested["only_with_k"]=sorted(set(tested["failures"])-set(ctrl["failures"]))
-        tested["only_in_stock"]=sorted(set(ctrl["failures"])-set(tested["failures"]))
+    report["comparison"]=comparison(report)
+    print("comparison",report["comparison"],flush=True)
 
 def main():
     global section
@@ -165,19 +167,21 @@ def main():
             replay(raw+"".join(Path("oracle",name+".lsrk").read_text() for name in
                 ("trace","vectors","private","pool","bulk")),Path(tmp)/"test.lsrk")
         return
-    assert mode in (["all"],["build"],["bench"],["harvest"],["differential"])
+    assert mode in (["all"],["compare"],["build"],["bench"],["harvest"],["differential"])
     build(raw)
     if mode==["build"]: return
     section=report["rung2"]={}
     exe=oracle()
     if mode==["bench"]: return bench(exe)
     differential(raw,exe)
-    if mode!=["all"]: return
+    if mode not in (["all"],["compare"]): return
     try:
         integration()
     finally:
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-    if not report["stock"]["ok"] or not report["rung3"]["ok"]:
+    if not report["comparison"]["ok"]:
+        sys.exit(2)
+    if mode==["all"] and (not report["stock"]["ok"] or not report["rung3"]["ok"]):
         sys.exit(1)
 
 if __name__=="__main__":

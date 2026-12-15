@@ -142,3 +142,47 @@ pub fn test_kb_cascade() -> bool:
 	if kb_wake(edit queued: q.as_mut_slice(),ready: ready.as_slice().take(3),edit cursor: cursor.as_mut_slice())!=2: return false
 	if kb_wake(edit queued: q.as_mut_slice(),ready: ready.as_slice(),edit cursor: cursor.as_mut_slice())!=4: return false
 	return kb_wake(edit queued: q.as_mut_slice(),ready: ready.as_slice(),edit cursor: cursor.as_mut_slice())==0 and q[0]==0
+
+pub fn test_kb_slots() -> bool:
+	facets fuel
+	var q: FixedArray[u64,3]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	var r: FixedArray[u64,2]=fixed_new()
+	if kb_slots(edit ids: q.as_mut_slice(),id: 1,insert: true,edit change: state.as_mut_slice().take_mut(1))!=0: return false
+	if kb_slots(edit ids: q.as_mut_slice().take_mut(0),id: 1,insert: true,edit change: state.as_mut_slice())!=0: return false
+	if kb_slots(edit ids: q.as_mut_slice(),id: 1,insert: true,edit change: state.as_mut_slice())!=1 or state[0]!=0 or state[1]!=0: return false
+	if kb_slots(edit ids: q.as_mut_slice(),id: 2,insert: true,edit change: state.as_mut_slice())!=1 or state[0]!=1 or state[1]!=1: return false
+	if kb_slots(edit ids: q.as_mut_slice(),id: 1,insert: true,edit change: state.as_mut_slice())!=2: return false
+	if kb_slots(edit ids: q.as_mut_slice(),id: 3,insert: true,edit change: state.as_mut_slice())!=0: return false
+	if kb_slots(edit ids: q.as_mut_slice(),id: 1,insert: false,edit change: state.as_mut_slice())!=3 or state[0]!=2 or state[1]!=0 or q[1]!=2: return false
+	if kb_slots(edit ids: q.as_mut_slice(),id: 1,insert: false,edit change: state.as_mut_slice())!=0: return false
+	r[0]=1
+	if kb_close(edit pending: q.as_mut_slice().take_mut(0),edit resumed: r.as_mut_slice()): return false
+	if kb_close(edit pending: q.as_mut_slice(),edit resumed: r.as_mut_slice().take_mut(0)): return false
+	if not kb_close(edit pending: q.as_mut_slice(),edit resumed: r.as_mut_slice()): return false
+	return q[0]==0 and r[0]==0
+
+pub fn test_kb_fixture() -> bool:
+	var m: FixedArray[u32,6]=fixed_new()
+	if kb_fixture(edit metric: m.as_mut_slice().take_mut(5)): return false
+	if not kb_fixture(edit metric: m.as_mut_slice()): return false
+	return m[0]==10 and m[1]==1 and m[2]==312 and m[3]==250 and m[4]==2 and m[5]==8
+
+pub fn test_kb_budget() -> bool:
+	facets fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	if kb_stream(edit s: s.as_mut_slice(),op: 21,now: 9,budget: 1): return false
+	if kb_stream(edit s: s.as_mut_slice(),op: 21,now: 9,budget: 80): return false
+	if s[2]!=0: return false
+	return kb_stream(edit s: s.as_mut_slice(),op: 21,now: 9,budget: 256) and s[2]==1
+
+pub fn test_kb_refuse_publication() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	if not kb_op(edit s: s.as_mut_slice(),op: 0,now: 1,h: 0): return false
+	if not kb_op(edit s: s.as_mut_slice(),op: 1,now: 7,h: 312): return false
+	if kb_transition(edit s: s.as_mut_slice(),op: 1,now: 9,visible: false,height: 4,duration: 10,curve: 0,focus: 0,budget: 80): return false
+	if kb_transition(edit s: s.as_mut_slice(),op: 6,now: 10,visible: false,height: 0,duration: 0,curve: 0,focus: 0,budget: 1): return false
+	if kb_transition(edit s: s.as_mut_slice(),op: 2,now: 11,visible: false,height: 0,duration: 0,curve: 0,focus: 0,budget: 80): return false
+	if s[2]!=1 or s[3]!=23 or s[5]!=312 or s[10]!=0: return false
+	return kb_op(edit s: s.as_mut_slice(),op: 2,now: 0,h: 0) and s[5]==312

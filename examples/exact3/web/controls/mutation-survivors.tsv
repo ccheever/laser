@@ -1,3 +1,10 @@
 file	line	class	was	became	reason
 admission.lsrk	90	1	and	or	The preceding branches consume tags 1 2 and 4. Tags 3 6 7 and 8 reference a slot in the event word. Tag 5 with zero references the header. Only action rows read this scratch column as a trigger. Extra stores into header and slot column 3 are dead.
 needs.lsrk	60	1	>	>=	2047 has kind 15. The second comparison already rejects every kind above 8.
+report.lsrk	6	1	<	<=	base_quote returns -2 or -1 on failure and at least 2 on success because both quotes are included. Zero cannot occur.
+report.lsrk	8	1	>=	>	A negative cursor returns early. base_quote leaves either a negative failure or an advance of at least two. The final cursor cannot be zero.
+report.lsrk	50	1	>=	>	Labels always writes both brackets on success and leaves a negative cursor on failure. The final cursor cannot be zero.
+report.lsrk	63	1	>=	>	The decision starts with a nonempty literal and ends with a closing brace and comma. Successful writes advance the cursor and failures stick below zero.
+rows.lsrk	37	1	>=	>	The text record always emits the nonempty node._control prefix or retains a failed negative cursor. The final cursor cannot be zero.
+rows.lsrk	52	1	false	true	The inline path requires split to be false. That implies early is false. Only the early branch of web_controls_text_record inspects retained.
+writer.lsrk	19	1	>	>=	Every u32 has at most ten decimal digits. Division by ten gives zero by the tenth step and breaks before the loop can retest at zero. The maximum u32 has a location test.

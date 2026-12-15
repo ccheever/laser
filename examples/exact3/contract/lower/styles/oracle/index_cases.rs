@@ -103,6 +103,30 @@ fn index_sample(pattern: &str, prior: &[&str], capture: bool) {
         cx.styles.writes.len() as u64,
         &expected,
     );
+
+    // Project the pinned implementation's actual table writes and final
+    // values independently of the declaration plan and diagnostic bytes.
+    fn event(bytes: &mut Vec<u8>, name: &str, line: Option<u32>, omitted: bool) {
+        bytes.push(u8::try_from(name.len()).unwrap());
+        bytes.extend(name.as_bytes());
+        bytes.push(u8::try_from(line.unwrap_or_default()).unwrap());
+        bytes.push(1 + u8::from(omitted));
+    }
+    let mut writes = Vec::new();
+    for &name in prior {
+        event(&mut writes, name, None, true);
+    }
+    for ((name, line), (_, omitted)) in cx.styles.writes.iter().zip(&cx.omitted_styles.writes) {
+        event(&mut writes, name, *line, omitted.is_some());
+    }
+    let mut final_rows = Vec::new();
+    for (name, attrs) in &cx.styles.entries {
+        let line = attrs.first().map(|a| a.span.line);
+        let omitted = cx.omitted_styles.entries.contains_key(name);
+        event(&mut final_rows, name, line, omitted);
+    }
+    emit("class_store", "", &writes, cx.omitted_styles.len() as u64, &final_rows);
+
 }
 
 pub fn indices() {

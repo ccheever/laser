@@ -181,3 +181,22 @@ pub fn web_routespec_guard_expr(d: Slice[u8], edit buf: Slice[u8], edit dst: Sli
 	if stack.len!=0: return -3
 	return web_routespec_done(w)
 
+
+// A failed expression is reported only for a guard with both endpoints.
+// Return the byte range of the first such expression's error, if any.
+@export_abi
+pub fn web_routespec_guard_failure(d: Slice[u8], edit span: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if span.len<2: return -1
+	var rows: Arena[WebRoutespecRow]=arena_new(0)
+	let err=web_routespec_decode(d:, edit rows:)
+	if err!=0: return err
+	for i in 0..<rows.len:
+		let g=rows.at(i)
+		if g.tag!=7 or g.z==0: continue
+		if web_routespec_find(rows:, tag: 1, x: g.x)==rows.len: continue
+		if web_routespec_find(rows:, tag: 1, x: g.y)==rows.len: continue
+		span[0]=g.b
+		span[1]=g.c-g.b
+		return 1
+	return 0

@@ -1,0 +1,138 @@
+const FORMA_AXIS_MOVED: Slice[u8]=b"its values have moved since; reverting would leave them in another order"
+
+fn forma_hval(s: Slice[u8],axis,i: u32) -> u32:
+	return s.read_u32_le(axis+16)+4+4*i
+
+fn forma_hhas(s: Slice[u8],axis,key: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: axis+16)
+	let name=s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key))
+	for j in 0..<n:
+		let value=forma_hval(s:,axis:,i: j)
+		if forma_equal(a: name,b: s.tail(s.read_u32_le(value)+4).take(forma_count(s:,field: value))): return true
+	return false
+
+fn forma_hshared(s: Slice[u8],a,b: u32) -> bool:
+	facets no_gc, fuel
+	let n=forma_count(s:,field: a+16)
+	let m=forma_count(s:,field: b+16)
+	var j: u32=0
+	for i in 0..<n:
+		let first=forma_hval(s:,axis: a,i:)
+		if not forma_hhas(s:,axis: b,key: first): continue
+		while j<m and not forma_hhas(s:,axis: a,key: forma_hval(s:,axis: b,i: j)):
+			j+=1
+		if j==m: return false
+		let next=forma_hval(s:,axis: b,i: j)
+		if not forma_equal(a: s.tail(s.read_u32_le(first)+4).take(forma_count(s:,field: first)),b: s.tail(s.read_u32_le(next)+4).take(forma_count(s:,field: next))): return false
+		j+=1
+	while j<m:
+		if forma_hhas(s:,axis: a,key: forma_hval(s:,axis: b,i: j)): return false
+		j+=1
+	return true
+
+fn forma_haxis_add(s: Slice[u8],c: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let axis=c[1]
+	var p=forma_hop_name(s:,c:,tag: 10,edit dst:,pos:)
+	p=forma_write(edit dst:,pos: p,v: s.read_u32_le(axis+12))
+	let n=forma_count(s:,field: axis+16)
+	p=forma_write(edit dst:,pos: p,v: n)
+	for i in 0..<n:
+		let field=forma_hval(s:,axis:,i:)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(field)+4).take(forma_count(s:,field: field)))
+	return forma_diag_close(edit dst:,size: pos,pos: p)
+
+fn forma_hbefore(s: Slice[u8],a,now,i,n: u32) -> u32:
+	facets no_gc, fuel
+	var before: u32=0
+	let first=i+1
+	for j in first..<n:
+		let next=forma_hval(s:,axis: a,i: j)
+		if forma_hhas(s:,axis: now,key: next):
+			before=next
+			break
+	return before
+
+fn forma_hinsert(s: Slice[u8],before,used,key: u32,edit scratch: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var at=used
+	if before!=0:
+		for j in 0..<used:
+			let item=scratch[j]
+			if forma_equal(a: s.tail(s.read_u32_le(before)+4).take(forma_count(s:,field: before)),b: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item))):
+				at=j
+				break
+	var j=used
+	while j>at:
+		scratch[j]=scratch[j-1]
+		j-=1
+	scratch[at]=key
+	return used+1
+
+fn forma_hsequence(s: Slice[u8],a,n,used: u32,scratch: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var seen: u32=0
+	for i in 0..<used:
+		let item=scratch[i]
+		if not forma_hhas(s:,axis: a,key: item): continue
+		if seen>=n: return false
+		let wanted=forma_hval(s:,axis: a,i: seen)
+		if not forma_equal(a: s.tail(s.read_u32_le(wanted)+4).take(forma_count(s:,field: wanted)),b: s.tail(s.read_u32_le(item)+4).take(forma_count(s:,field: item))): return false
+		seen+=1
+	if seen!=n: return false
+	return true
+
+fn forma_haxis_back(s: Slice[u8],c: Slice[u32],edit scratch: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let a=c[1]
+	let b=c[2]
+	let now=c[3]
+	let n=forma_count(s:,field: a+16)
+	var used: u32=0
+	var p=pos
+	// Filter out additions which the inverse removes. Other later
+	// additions keep their order, including a new default.
+	let rows0=forma_count(s:,field: now+16)
+	for j in 0..<rows0:
+		let key=forma_hval(s:,axis: now,i: j)
+		if forma_hhas(s:,axis: b,key:) and not forma_hhas(s:,axis: a,key:): continue
+		scratch[used]=key
+		used+=1
+	for i in 0..<n:
+		let key=forma_hval(s:,axis: a,i:)
+		if forma_hhas(s:,axis: b,key:) or forma_hhas(s:,axis: now,key:): continue
+		let before=forma_hbefore(s:,a:,now:,i:,n:)
+		used=forma_hinsert(s:,before:,used:,key:,edit scratch:)
+		let size=p
+		p=forma_hop_name(s:,c:,tag: 11,edit dst:,pos: p)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)))
+		if before==0: p=forma_write(edit dst:,pos: p,v: FORMA_SHORT)
+		else: p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(before)+4).take(forma_count(s:,field: before)))
+		p=forma_diag_close(edit dst:,size:,pos: p)
+	if not forma_hsequence(s:,a:,n:,used:,scratch:): return 0
+	let rows1=forma_count(s:,field: b+16)
+	for i in 0..<rows1:
+		let key=forma_hval(s:,axis: b,i:)
+		if forma_hhas(s:,axis: a,key:) or not forma_hhas(s:,axis: now,key:): continue
+		let size=p
+		p=forma_hop_name(s:,c:,tag: 31,edit dst:,pos: p)
+		p=forma_string(edit dst:,pos: p,s: s.tail(s.read_u32_le(key)+4).take(forma_count(s:,field: key)))
+		p=forma_diag_close(edit dst:,size:,pos: p)
+	return p
+
+fn forma_haxis(s,text: Slice[u8],c: Slice[u32],edit scratch: Slice[u32],edit dst: Slice[u8],pos: u32) -> u32:
+	if forma_hsame(s: text,x: 0,y: c[8]): return forma_halready(s:,text:,c:,edit dst:,pos:)
+	let a=c[1]
+	let b=c[2]
+	let now=c[3]
+	if a!=0 and b==0 and now==0: return forma_haxis_add(s:,c:,edit dst:,pos:)
+	if a==0: return forma_hconflict(s:,text:,c:,why: b"no operation removes an axis",edit dst:,pos:)
+	if b==0 or now==0: return forma_hconflict(s:,text:,c:,why: FORMA_LATER,edit dst:,pos:)
+	if not forma_hshared(s:,a:,b:): return forma_hconflict(s:,text:,c:,why: b"no operation reorders an axis's values (the first is its default)",edit dst:,pos:)
+	let dark=s.read_u32_le(b+12)
+	if s.read_u32_le(a+12)!=dark or s.read_u32_le(now+12)!=dark: return forma_hconflict(s:,text:,c:,why: b"no operation changes an axis's `under`",edit dst:,pos:)
+	if forma_hshared(s:,a: b,b: now):
+		let p=forma_haxis_back(s:,c:,edit scratch:,edit dst:,pos:)
+		if p!=0: return p
+	return forma_hconflict(s:,text:,c:,why: FORMA_AXIS_MOVED,edit dst:,pos:)

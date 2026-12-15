@@ -1,33 +1,41 @@
 {
   "roles.lsrk": {
-    "refused": 8
-  },
-  "packet.lsrk": {
-    "refused": 8
-  },
-  "document.lsrk": {
-    "refused": 8
-  },
-  "declarations.lsrk": {
-    "refused": 8
-  },
-  "params.lsrk": {
-    "refused": 8
-  },
-  "tokens.lsrk": {
-    "refused": 8
-  },
-  "rename.lsrk": {
-    "refused": 7,
+    "refused": 39,
     "SURVIVED": 1
   },
+  "packet.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "document.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "declarations.lsrk": {
+    "refused": 38,
+    "SURVIVED": 2
+  },
+  "params.lsrk": {
+    "refused": 36,
+    "SURVIVED": 4
+  },
+  "tokens.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "rename.lsrk": {
+    "refused": 36,
+    "SURVIVED": 4
+  },
   "batch.lsrk": {
-    "refused": 8
+    "refused": 39,
+    "SURVIVED": 1
   },
   "edit.lsrk": {
-    "refused": 8
+    "refused": 40
   },
   "loans.lsrk": {
-    "refused": 8
+    "SURVIVED": 1,
+    "refused": 39
   }
 }

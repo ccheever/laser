@@ -90,7 +90,8 @@ def integrate(c,tree):
                 outcomes[package]=tests
             else:
                 row["early_returns_refused"]=sorted(p.name for p in audit.iterdir())
-                if package=="exact-core-plan" and not row["early_returns_refused"]:
+                if package=="exact-core-plan" and "binding" not in row["early_returns_refused"]:
+                    row["missing_trace"]="binding"
                     failed=True
                 row["same_outcomes"]=tests==outcomes[package]
                 if package=="exact-core-plan":
@@ -102,4 +103,39 @@ def integrate(c,tree):
                 if not passed: print(text[-1800:],flush=True)
             print(row,flush=True)
             c.rungs["3"].append(row)
+    reject_binding_bypass(c,tree,abi)
     if failed: raise SystemExit("integration failed, see rung 3 in evidence.json")
+
+
+def reject_binding_bypass(c,tree,abi):
+    """Repeat the independent fault with the real Rust callback in scratch."""
+    rel=Path("engine/core-plan/src/regions.rs")
+    original=(c.rust/rel).read_text()
+    path=tree/rel
+    clean=path.read_text()
+    rust_body=original.split("        |b| {",1)[1].split("\n        },\n    )",1)[0]
+    marker="crate::cp_port::binding(|b| {"
+    start=clean.index(marker)+len(marker)
+    end=clean.index("\n        }),\n    )",start)
+    mutant=clean[:start]+rust_body+clean[end:]
+    assert "k::cp_links_components(" in mutant and "k::cp_links_shape(" not in mutant
+    cmd=["cargo","test",*c.cargo,"-p","exact-core-plan","--lib","--","--test-threads=2"]
+    env=dict(os.environ,CP_ABI=str(abi),CARGO_TARGET_DIR=str(c.work/"adapted-target"))
+    log=c.work/"binding-bypass.log"
+    try:
+        path.write_text(mutant)
+        with log.open("w") as out:
+            result=subprocess.run(cmd,cwd=tree,env=env,stdout=out,stderr=subprocess.STDOUT)
+    finally:
+        path.write_text(clean)
+    output=log.read_text()
+    message="adapter binding skipped K"
+    failures=re.findall(r"^test (.+?) \.\.\. FAILED",output,re.M)
+    refused=bool(result.returncode and failures and message in output)
+    row=dict(command=cmd,exit=result.returncode,cwd="$BUILD/overlay",fault="Rust binding with K scopes",
+             CARGO_TARGET_DIR="$BUILD/adapted-target",refused=refused,failed_tests=len(failures),
+             skipped_call_panics=output.count(message))
+    c.rungs["3"].append(row)
+    print(row,flush=True)
+    if not refused:
+        raise RuntimeError("binding bypass did not trigger the guard\n"+output[-1200:])

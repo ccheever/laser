@@ -1,8 +1,13 @@
 fn main() {
     let src = std::path::PathBuf::from(std::env::var_os("RUST_TREE").unwrap());
-    let app = std::fs::read(src.join("tools/browser/app.schema.json")).unwrap();
-    let apple = std::fs::read(src.join("apple/app.schema.json")).unwrap();
-    let admission = std::fs::read(src.join("engine/core-plan/tables/admission.in")).unwrap();
+    let app = std::fs::read_to_string(src.join("tools/browser/app.schema.json"))
+        .expect("read tools/browser/app.schema.json")
+        .into_bytes();
+    let apple = std::fs::read_to_string(src.join("apple/app.schema.json"))
+        .expect("read apple/app.schema.json")
+        .into_bytes();
+    let admission = std::fs::read(src.join("engine/core-plan/tables/admission.in"))
+        .expect("read engine/core-plan/tables/admission.in");
     let cap = app.len().max(apple.len());
     let generate = |dst: &mut [u8]| {
         ast::ast_generate(
@@ -17,7 +22,16 @@ fn main() {
         )
         .unwrap()
     };
-    let mut data = vec![0; usize::try_from(generate(&mut [])).unwrap()];
+    let mut header = [0; 4];
+    let length = generate(&mut header);
+    if length < 0 {
+        let size = u32::from_le_bytes(header) as usize;
+        assert!(size >= 4, "schema generation exceeds u32");
+        let mut message = vec![0; size];
+        assert_eq!(generate(&mut message), length);
+        panic!("{}", std::str::from_utf8(&message[4..]).unwrap());
+    }
+    let mut data = vec![0; usize::try_from(length).unwrap()];
     assert_eq!(generate(&mut data), data.len() as i64);
     if std::env::args().len() > 1 {
         std::fs::write(std::env::args_os().nth(1).unwrap(), &data).unwrap();

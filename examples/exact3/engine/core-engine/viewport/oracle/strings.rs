@@ -29,6 +29,10 @@ fn strings(){
                 bytes.extend_from_slice(atoms[next()%atoms.len()].as_bytes());
             },
             5=>for _ in 0..next()%96 {bytes.push((next()>>16) as u8)},
+            6 if !bytes.is_empty()=>{
+                let at=next()%bytes.len();
+                bytes[at]^=1+(next()%255) as u8;
+            },
             _=>{}
         }
         let h=next()%3;

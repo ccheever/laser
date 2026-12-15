@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [],
@@ -9,12 +9,12 @@
       "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
     ],
     "native64": {
-      "approved": 1045,
-      "residual": 601
+      "approved": 1504,
+      "residual": 871
     },
     "wasm32": {
-      "approved": 1045,
-      "residual": 601
+      "approved": 1504,
+      "residual": 871
     }
   },
   "rung2": {
@@ -41,6 +41,13 @@
       "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
       "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
       "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
     ],
     "roster": 63,
@@ -49,7 +56,7 @@
       "valid": 1100000,
       "invalid": 100000
     },
-    "passed": 543,
+    "passed": 575,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -90,7 +97,7 @@
         "file": "expr_analysis",
         "original": "if read or end!=0",
         "fault": "if read and end!=0",
-        "failed": 12
+        "failed": 13
       },
       {
         "file": "expr_alternatives",
@@ -138,6 +145,48 @@
         "file": "lower_print",
         "original": "b\"e.target.value\"",
         "fault": "b\"e.value\"",
+        "failed": 1
+      },
+      {
+        "file": "witness_build",
+        "original": "if i<derives:",
+        "fault": "if i<=derives:",
+        "failed": 1
+      },
+      {
+        "file": "lower_stage",
+        "original": "b\"}else{\"",
+        "fault": "b\"}{\"",
+        "failed": 1
+      },
+      {
+        "file": "finite_visit",
+        "original": "if dimension and direction==0:",
+        "fault": "if false:",
+        "failed": 1
+      },
+      {
+        "file": "finite_visit",
+        "original": "s: b\"?\"",
+        "fault": "s: b\":\"",
+        "failed": 3
+      },
+      {
+        "file": "web_decode",
+        "original": "raw=as_u64(lengths[as_u32(arg)])",
+        "fault": "raw=arg",
+        "failed": 1
+      },
+      {
+        "file": "alternative_values",
+        "original": "b\"===\"",
+        "fault": "b\"==\"",
+        "failed": 2
+      },
+      {
+        "file": "witness_plan",
+        "original": "let action=i>=derives",
+        "fault": "let action=i>derives",
         "failed": 1
       }
     ],

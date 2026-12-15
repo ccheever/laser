@@ -887,3 +887,46 @@ before the full campaign. The K sources from base are still snapshot
 transitive implementations for all 75 schema exports. The frozen
 Plan lookup is unchanged in the portion used by the port. The three
 host files remain partial because filesystem operations run in Rust.
+
+The first clean archive of the new decoder passed all three replay
+arms. All 52 kmutate samples failed tests. The named mutation runner
+then stopped at entry 178 with “AssertionError: if s[start]>=128:”.
+That expression had changed in the Contract fix. I retained the old
+non-ASCII fault by changing the new comparison to equality with DEL,
+preserving the separate control-character branch. Three comparisons
+failed on that fault. The runner now checks every named substitution
+for a matching source and a different replacement before starting
+the expensive stages.
+
+## Final clean comparison on compiler update 5
+
+The installed pin moved to 91ed8193 before both clean archive runs.
+The successful one used 8040d137c, Rust 1.100.1 and Exact3 fa6a2bcc
+on Darwin arm64. The integration merge at 0413b23bf brought in the
+matching compiler crates and changed no schema files. A diff of
+crates/ against the compiler pin was empty. The ten vendored base
+files and two snapshot markers matched 006, including all seven old
+entries in STALE-BASE.tsv.
+
+The check and benchmark preserved all 122 archived crate paths and
+hashes. Fresh Rust vectors were byte-identical to the committed 1,993.
+Both native builds, Pilot and Wasm each passed those and 14 boundary
+tests. A separate build with no Rust environment produced identical
+joined K and the same Lean result for both targets. Lean approved
+6,135 of 9,149 sites per target. The other 3,014 retain runtime checks.
+
+All 223 named and 52 sampled faults failed real tests. All 12 million
+generated comparisons and 1,112,064 Unicode scalar checks passed.
+The private publication transport accounted for 878,423 typed
+comparisons and 121,577 unsupported-tag refusals. Native replay called
+all 75 bindings. Its instrumented C copy entered all 441 schema
+functions. The independent adapter processes matched 56 surface
+outputs and passed 34 schema and six receipts tests. Each of the
+47, 44 and four observed markers respectively was required. Both
+Rust fallback controls were refused, including the original export
+file restored over a passing suite.
+
+On the seven alternating pairs of 500,000 Pascal slugs, median Rust
+elapsed time was 42,624,542 ns and peak RSS was 2,179,072 bytes. K
+through the binding took 25,203,625 ns and 2,162,688 bytes. This
+measures the naming operation alone.

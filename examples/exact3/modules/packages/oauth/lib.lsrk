@@ -12,7 +12,7 @@ pub fn oa_client(edit state: Slice[u64], op: u32, flag, present: bool) -> u32:
   if state.len<3: return 5
   if op==1:
     state[0]=1
-    state[1]=state[1]+1
+    state[1]=state[1]+%1
     state[2]=0
   if op==2:
     if not flag: return 1
@@ -33,14 +33,15 @@ fn oa_number(edit dst: Slice[u8], p: u32, n: u64) -> u32:
   return p+as_u32(size)
 
 @export_abi
-pub fn oa_reduce(op: Slice[u8], epoch, now: u64, refresh, initial: bool, edit dst: Slice[u8]) -> i64:
+pub fn oa_reduce(op: Slice[u8], epoch, now: u64, refresh, initial, checked: bool, edit dst: Slice[u8]) -> i64:
   facets fuel
   if initial: return oa_text(s: b"[{\x22epoch\x22:0},{\x22hasRefresh\x22:false}]", edit dst:)
   let login=base_compare(a: op, b: b"signIn")==0
   if not login:
     if base_compare(a: op, b: b"refresh")!=0: return 0
     if not refresh: return oa_text(s: b"\x22NoRefreshToken\x22", edit dst:)
-  let next=epoch+1
+  if checked and epoch==18446744073709551615: return -3
+  let next=epoch+%1
   var p=oa_append(edit dst:, p: 0, value: b"[")
   p=oa_number(edit dst:, p:, n: next)
   if login: p=oa_append(edit dst:, p:, value: b",true")
@@ -64,3 +65,37 @@ pub fn oa_pending(state, verifier, challenge, url, nonce: Slice[u8], present: bo
   p=oa_put(edit dst:, p:, value: url)
   if present: p=oa_put(edit dst:, p:, value: nonce)
   return oa_size(p)
+
+// A token image starts with presence bits, expiry and rotation. The fields
+// follow in access, refresh, identity order. An empty token is still present.
+// Only a successful write publishes a new rotation, even on buffer retry.
+@export_abi
+pub fn oa_tokens(edit state: Slice[u64], access, refresh, identity: Slice[u8], flags: u32, expires: u64, checked: bool, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if state.len<3 or flags>3: return -2
+  if checked and state[1]==18446744073709551615: return -3
+  if dst.len<17: return -1
+  var p=oa_put(edit dst:, p: 17, value: access)
+  if (flags&1)!=0: p=oa_put(edit dst:, p:, value: refresh)
+  if (flags&2)!=0: p=oa_put(edit dst:, p:, value: identity)
+  if p==OA_FULL: return -1
+  if oa_client(edit state:, op: 1, flag: false, present: false)!=0: return -2
+  dst[0]=as_u8(flags)
+  for i in 0..<8:
+    let shift: u32=i*8
+    dst[i+1]=as_u8((expires>>shift)&255)
+    dst[i+9]=as_u8((state[1]>>shift)&255)
+  return as_i64(p)
+
+@export_abi
+pub fn oa_refresh_token(image: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  if image.len==0: return -3
+  if image.len<17 or image[0]>3: return -2
+  let fields=image.tail(17)
+  if not oa_valid(fields): return -2
+  if (image[0]&1)==0: return -3
+  let at=oa_skip(s: fields, at: 0, count: 1)
+  if at>=fields.len: return -2
+  let n=oa_copy(edit dst:, p: 0, s: fields, at:)
+  return oa_size(n)

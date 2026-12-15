@@ -53,12 +53,20 @@ fn web_routespec_name_list(d: Slice[u8], rows: Arena[WebRoutespecRow], mode: u32
 @export_abi
 pub fn web_routespec_names(d: Slice[u8], mode: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if mode>3: return -3
+	if mode>7: return -3
 	var rows: Arena[WebRoutespecRow]=arena_new(0)
 	let err=web_routespec_decode(d:, edit rows:)
 	if err!=0: return err
 	var w=web_routespec_writer()
-	let _=web_routespec_name_list(d:, rows:, mode:, edit w:, edit dst:)
+	if mode>=4:
+		var names: Arena[WebSpan]=arena_new(0)
+		if not web_routespec_collect(d:, rows:, mode: mode-4, edit names:): return -1
+		for i in 0..<names.len:
+			let name=names.at(i)
+			let _=web_routespec_word(edit w:, edit dst:, v: name.start)
+			let _=web_routespec_word(edit w:, edit dst:, v: name.count)
+	else:
+		let _=web_routespec_name_list(d:, rows:, mode:, edit w:, edit dst:)
 	return web_routespec_done(w)
 
 fn web_routespec_compare(d: Slice[u8], a, b: WebRoutespecRow) -> i32:
@@ -78,8 +86,9 @@ fn web_routespec_next_key(d: Slice[u8], rows: Arena[WebRoutespecRow], prev, rout
 		if pick==rows.len or web_routespec_compare(d:, a: r, b: rows.at(pick))<=0: pick=i
 	return pick
 
-fn web_routespec_type(d: Slice[u8], q: WebRoutespecRow, edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
+fn web_routespec_type(d: Slice[u8], rows: Arena[WebRoutespecRow], pick: u32, edit w: WebRoutespecWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	let q=rows.at(pick)
 	if q.y==1:
 		let _=web_routespec_put(edit w:, edit dst:, s: b"\"u\"")
 	else if q.y==2:
@@ -88,17 +97,14 @@ fn web_routespec_type(d: Slice[u8], q: WebRoutespecRow, edit w: WebRoutespecWrit
 		let _=web_routespec_put(edit w:, edit dst:, s: b"\"b\"")
 	else:
 		let _=web_routespec_put(edit w:, edit dst:, s: b"[")
-		let values=d.tail(q.c).take(q.end-q.c)
-		var p: u32=0
-		var more=false
-		while p<values.len:
-			let part=web_routespec_segment(s: values, start: p, delim: 44)
-			if part.count>0:
-				if more:
-					let _=web_routespec_put(edit w:, edit dst:, s: b",")
-				let _=web_routespec_quote(edit w:, edit dst:, s: values.tail(p).take(part.count))
-				more=true
-			p+=part.count+1
+		var p=pick+1
+		while p<rows.len:
+			let item=rows.at(p)
+			if item.tag!=13: break
+			if p>pick+1:
+				let _=web_routespec_put(edit w:, edit dst:, s: b",")
+			let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(item.a).take(item.b-item.a))
+			p+=1
 		let _=web_routespec_put(edit w:, edit dst:, s: b"]")
 	return w.err==0
 
@@ -118,7 +124,7 @@ fn web_routespec_keys(d: Slice[u8], rows: Arena[WebRoutespecRow], route: u32, ty
 		let _=web_routespec_quote(edit w:, edit dst:, s: d.tail(q.a).take(q.b-q.a))
 		if types:
 			let _=web_routespec_put(edit w:, edit dst:, s: b":")
-			let _=web_routespec_type(d:, q:, edit w:, edit dst:)
+			let _=web_routespec_type(d:, rows:, pick:, edit w:, edit dst:)
 		more=true
 		pick=web_routespec_next_key(d:, rows:, prev: pick, route:, types:)
 	if types:

@@ -19,6 +19,7 @@ def generated(tree,work,run):
     source=data[:data.index("impl crate::Lowerer<'_>")]+data[data.index("pub(crate) fn check_style_value("):]
     source=source[:source.index('#[cfg(test)]\nmod tests;')]
     source=source.replace('use crate::{edits, err,','use super::edits; use crate::{err,')
+    source=source.replace('fn constant_text(', 'pub(super) fn constant_text(')
     source+='\nuse super::super::tests;\n'
     (test/'reference.rs').write_text(source)
     (test/'reference').mkdir(exist_ok=True)
@@ -33,7 +34,8 @@ def generated(tree,work,run):
     os.environ.pop('CL_VALUES_TRACE',None)
     log=run('generated_parsers','cargo','test','--offline','--locked','-p','contract-lower','--lib',
         'values::generated::cross_check','--','--nocapture','--test-threads=1',cwd=overlay,rung=2)
-    assert '1 passed' in log
+    assert 'test result: ok.' in log
     results={k:int(n) for k,n in re.findall(r'compared (\w+) (\d+)',log)}
-    assert len(results)==20 and min(results.values())>=1000000,results
+    listed=(here/'generated.rs').read_text().split('for name in [')[-1].split(']')[0]
+    assert set(results)==set(re.findall(r'"(\w+)"',listed)) and min(results.values())>=1000000,results
     return results

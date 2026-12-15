@@ -32,7 +32,7 @@ use exact_gpu_device::{
     Command, Device, PresentTarget, Presentation, Reply, ReplyBody, SubmissionId, SurfaceId,
 };
 
-use std::{thread, time::Duration};
+use std::time::Duration;
 /// Arguments and envelope are borrowed only while constructing the world.
 pub struct Launch<'a, M, W> {
     pub make: M,
@@ -104,9 +104,29 @@ fn emit(s: &[u64], mut output: impl FnMut(Reading)) {
         })
     }
 }
-fn encode(batch: &[Reply], words: &mut Vec<u64>) {
+// K chooses every probe, including the fallback before the first run.
+fn drawn_for(runs: &[u64], id: SubmissionId, current: SurfaceId) -> SurfaceId {
+    let mut q = [
+        0,
+        u64::try_from(runs.len() / 2).unwrap(),
+        current.0.into(),
+        0,
+        0,
+    ];
+    loop {
+        let start = usize::try_from(q[3]).unwrap() * 2;
+        let len = usize::try_from(q[4]).unwrap() * 2;
+        if gm_lookup(&mut q, &runs[start..start + len], id.0).unwrap() {
+            return SurfaceId(q[2].try_into().unwrap());
+        }
+        assert_ne!(q[4], 0, "missing run loan");
+    }
+}
+
+fn encode(batch: &[Reply], words: &mut Vec<u64>, runs: &[u64], current: SurfaceId) {
     words.clear();
     for reply in batch {
+        let mut drawn = 0;
         let (kind, arg) = match &reply.body {
             ReplyBody::Committed => (1, 0),
             ReplyBody::Presentation(p) => {
@@ -114,7 +134,10 @@ fn encode(batch: &[Reply], words: &mut Vec<u64>) {
                 (g + 1, t)
             }
             #[cfg(not(target_arch = "wasm32"))]
-            ReplyBody::PresentSkipped { surface } => (5, surface.0 as u64),
+            ReplyBody::PresentSkipped { surface } => {
+                drawn = drawn_for(runs, reply.submission, current).0.into();
+                (5, surface.0 as u64)
+            }
             ReplyBody::Fault { command_index, .. } => {
                 (6, command_index.map_or(0, |i| i as u64 + 1))
             }
@@ -123,7 +146,13 @@ fn encode(batch: &[Reply], words: &mut Vec<u64>) {
             ReplyBody::Readback { .. } => (9, 0),
             _ => (0, 0),
         };
-        words.extend([reply.submission.0, reply.generation.into(), kind, arg, 0]);
+        words.extend([
+            reply.submission.0,
+            reply.generation.into(),
+            kind,
+            arg,
+            drawn,
+        ]);
     }
 }
 fn failure(code: u64) -> Failed {
@@ -136,7 +165,6 @@ fn failure(code: u64) -> Failed {
             6 => "return the live input count and the remaining queue occupancy",
             7 => "device generation exhausted; remount",
             8 => "open the replacement device at the requested generation",
-            9 => "mount transport capacity exceeded",
             _ => unreachable!(),
         }
         .into(),
@@ -280,7 +308,7 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
         let mut record = exact_game_host::RecordAnswer::default();
         self.state[BOUND_F] = crate::forecast::nanos(bound, false, false).unwrap();
         loop {
-            let op = ffi::gm_step(&mut *self.state, &mut self.runs, &mut words, action)
+            let op = ffi::gm_step(&mut *self.state, &mut words, action)
                 .unwrap_or_else(|e| panic!("{e:?} at pc {}", self.state[PC_F]));
             action = 0;
             match op {
@@ -435,7 +463,10 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         .as_mut()
                         .unwrap()
                         .submit(SubmissionId(s[SERIAL_F]), &frame),
-                    GROW_OP => self.runs.resize(usize::try_from(s[V_F]).unwrap(), 0),
+                    GROW_OP => {
+                        self.runs.truncate(2 * usize::try_from(s[V_F]).unwrap());
+                        self.runs.extend([s[SERIAL_F], s[SURFACE_F]]);
+                    }
                     CONSUME_OP => {
                         shared.op(2, s[V_F], s[X_F]);
                     }
@@ -666,12 +697,19 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         } else {
                             self.host.executor().close_retained_generation()
                         };
-                        if gm_batch_fits(batch.len().try_into().unwrap()).unwrap() {
-                            encode(&batch, &mut words);
-                        } else {
-                            words.clear();
-                            s[FAILED_F] = 9;
-                        }
+                        s[TOTAL_F] = batch.len().try_into().unwrap();
+                        words.clear();
+                    }
+                    PAGE_OP => {
+                        let base = usize::try_from(s[BASE_F]).unwrap();
+                        let len = usize::try_from(s[PAGE_LEN_F]).unwrap();
+                        let n = usize::try_from(s[RUNS_F]).unwrap();
+                        encode(
+                            &batch[base..base + len],
+                            &mut words,
+                            &self.runs[..2 * n],
+                            SurfaceId(s[SURFACE_F].try_into().unwrap()),
+                        );
                     }
                     CLOSE_DEVICE_OP => {
                         if let Some(d) = self.device.as_mut() {
@@ -698,7 +736,9 @@ impl<E, D: Device, H: FrameHost<D>> Mount<E, D, H> {
                         )
                     }
                     REPLY_OP | REPLY_ERROR_OP => {
-                        let reply = &batch[usize::try_from(s[POS_F]).unwrap() / 5 - 1];
+                        let reply = &batch[usize::try_from(s[BASE_F]).unwrap()
+                            + usize::try_from(s[POS_F]).unwrap() / 5
+                            - 1];
                         if op == REPLY_OP {
                             self.world
                                 .as_mut()

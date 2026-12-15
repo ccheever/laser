@@ -1,8 +1,9 @@
 # Module group report
 
 K owns the three assigned source files. The two test files remain
-Rust fixtures. All five paths have been replayed or ported. The pinned
-contract suite has 116 failures even with no adapter, blocking rung 3.
+Rust fixtures. All five paths have been replayed or ported. A stock
+contract suite failure outside the group blocks rung 3. See the
+[audit response](AUDIT-RESPONSE.md) for the fixes and regression cases.
 
 ## Coverage by highest rung
 
@@ -20,47 +21,76 @@ claimed for either Rust fixture.
 
 ## Checks
 
-* Release native Lean approved 1,944 of 2,474 sites and kept 530
-  runtime checks. Wasm including tests approved 2,278 of 2,857
-  sites and kept 579 checks.
-* All 207 Rust vectors plus seven private tests passed on optimized
+* Release native Lean approved 1,948 of 2,515 sites and kept 567
+  runtime checks. Wasm including tests approved 2,376 of 3,016
+  sites and kept 640 checks.
+* All 241 Rust vectors plus twelve private tests passed on optimized
   native, ASan/UBSan, Pilot and Wasm. Native adapter checks passed
-  for 134 applicable vectors and all 40 shape-cycle inputs. All
-  three runtime bypass probes failed as expected.
+  for 166 applicable vectors and all 40 shape-cycle inputs. All
+  three skipped calls failed as expected. Substituting Rust's written
+  answer reproduced the 241 rows exactly and failed both call probes.
 * Each native generator compared a million inputs with Rust. JSON
   rejected 219,293, UTF-8 rejected 76,943 and color parsing rejected
   282,128. JSON and UTF-8 share the same inputs. Unicode debug
   formatting matched Rust for all 1,112,064 scalar values.
-* The check recorded test failures for 17 targeted mutations and
-  one kmutate sample per implementation file. The API sample failed
-  the arity test. This is a sample of the possible faults.
+* All 30 targeted faults caused named test failures. Of 90 samples
+  from kmutate, 81 failed a replay, seven were rejected at compile
+  time and two were equivalent. The reasons are in
+  [mutation-survivors.tsv](mutation-survivors.tsv).
+* Descending substitute objects with 10,000, 20,000 and 40,000 keys
+  matched Rust after sorting and duplicate replacement. In the full
+  run the K adapter took 25.93, 49.77 and 92.60 ms respectively.
 * The audit checked for duplicate names, compiled the joined K with
   zero diagnostics and verified all vendored base files against
   snapshot 006. The full run is recorded in evidence.json.
-* The seven-pair written-type benchmark took a median 8.25 ms in Rust
-  and 28.36 ms via the K adapter per 10,000 calls. The retained output
+* The seven-pair written-type benchmark took a median 8.53 ms in Rust
+  and 25.40 ms via the K adapter per 10,000 calls. The retained output
   sizes were 76 bytes of Rust string capacity and 2,176 bytes of K loans.
   This measures a small query and excludes peak allocation.
 
 ## Integration blocker
 
 Both copies ran the full unfiltered, offline, locked contract and
-exact-agent-mcp tests. Each contract run had 2,275 passes, 116 failures
-and four ignored. All ten tests from assigned paths passed, as did
-all 19 dependent tests. Failure names matched. This comparison alone
-cannot establish that every failing execution behaved identically.
+exact-agent-mcp tests. All ten tests from assigned paths passed, as
+did all 19 dependent tests. Both Rustdoc targets completed. The
+unmodified suite reached operations 0, 2, 3 and 6 through the installed
+adapter. A separate probe compared generated records against Rust
+and recorded a completed K call for operation 4.
 
-Both Cargo invocations exited 101. The complete failed names are in
-evidence.json. The five failing targets reported the following counts
-in the same order in both runs.
+| Run | Contract passed | Failed | Ignored | Cargo exit |
+|---|---:|---:|---:|---:|
+| Stock | 2,275 | 116 | 4 | 101 |
+| Adapter | 2,274 | 117 | 4 | 101 |
+
+All 116 stock failures recurred. The adapter run additionally failed
+`llp1223_003::llp1223_multifile_why_and_verified_previews`. Its result
+check passed, followed by this timing assertion.
 
 ```
-it             test result: FAILED. 1820 passed; 108 failed; 1 ignored
-llp1248_wave1  test result: FAILED. 1 passed; 1 failed; 0 ignored
-pages          test result: FAILED. 11 passed; 1 failed; 0 ignored
-ported         test result: FAILED. 7 passed; 2 failed; 0 ignored
-vnext          test result: FAILED. 17 passed; 4 failed; 0 ignored
+hostless preview verification should take < 200 ms, took 208 ms
 ```
+
+Three isolated reruns of the same adapter test binary passed. This
+does not establish the cause of the timing difference. The check
+preserves both exits and the full failure sets. The timing classifier
+was rerun on the retained logs after adding the preview assertion.
+It checked the original suite summaries before classifying the difference. The five
+failing targets reported the following counts.
+
+| Target | Stock passed / failed / ignored | Adapter passed / failed / ignored |
+|---|---|---|
+| it | 1,820 / 108 / 1 | 1,820 / 108 / 1 |
+| llp1248_wave1 | 1 / 1 / 0 | 1 / 1 / 0 |
+| pages | 11 / 1 / 0 | 11 / 1 / 0 |
+| ported | 7 / 2 / 0 | 7 / 2 / 0 |
+| vnext | 17 / 4 / 0 | 16 / 5 / 0 |
+
+An earlier adapter run failed a different extra test. At
+`forma_check.rs:470` it printed `broken again: the newest build fails`.
+That test passed three isolated reruns and the final full run.
+The earlier dependent Rustdoc command also reported
+`error[E0463]: can't find crate for contract`. Giving Rustdoc the
+same dependency search path as rustc resolved that failure.
 
 For example, the stock and adapted runs both reported
 

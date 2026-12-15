@@ -32,6 +32,8 @@ for table in sys.argv[1:]:
             lines=src.splitlines(keepends=True)
             # Preserve the first campaign verbatim and relocate the affected
             # expressions when repeating it on the post-audit sources.
+            if name.stem=="paint" and 59<=line<=82 and old not in lines[line-1]:
+                line+=1  # decoder progress check
             if Path(table).name=="mutation-results.tsv":
                 if name.stem=="grid" and line in (40,95,98,100,179):
                     line+=34

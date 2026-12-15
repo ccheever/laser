@@ -30,11 +30,16 @@ Routing borrows the six-word instruction projection and calls web_stores_live
 twice only for a block that can store the router. The lead already includes
 history. No extra copy is needed in the integrated source.
 
-The two unresolved imports in repro/ are isolated provider probes, outside
-the production join. Routing needs web_mutation_request for each first
-selected fetch and web_route_codec_emit for each missing URL prelude.
-These names come from the groups' published interfaces. The probe argument
-lists are proposals. For mutation the caller needs the selected fetch index,
-a draft plan that records demanded helpers, and a byte writer with refusal.
-For the codec the caller needs a plan generation, an optional retained
-route list, and the same writer contract. No shared record edit requested.
+The two unresolved calls under repro/ come from the mutation interface.
+Routing needs web_mutation_request on first use of a source and
+web_mutation_emit before modal and navigation helpers on stateful pages.
+The proposed handle layouts are provisional. The selected plan, page
+and census owner must return the unpublished activation bytes, helper
+demand, href observations and any refusal before routing can publish.
+No shared record edit requested.
+
+The extended provider probe consumes web_route_codec_emit from the
+routespec update at 0b618a2e6 and web_kept_session from history at
+513a16a27. Its route table, fingerprint and app key inputs still come
+from the Rust projections. The main package run uses the Rust providers
+except for history's live-store proof.

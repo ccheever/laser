@@ -12,15 +12,15 @@ def evaluator():
         "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
                    "ce_writer ce_byte ce_copy ce_put ce_match",
         "numbers": "CE_NAN CE_INF CE_ABS",
-        "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_check_value",
+        "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp ce_checked_length ce_check_value",
         "locale": "ce_is",
         "bounds": "ce_container ce_add ce_size ce_add_value",
         "wire": "CE_WIDTH CE_ARITY ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
         "handles": "ce_alias",
         "lib": "CE_WORDS ce_frame ce_init ce_merge",
         "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
-                       "ce_collect ce_nth ce_compare ce_wire ce_branch ce_expression",
-        "callback": "ce_begin ce_callback",
+                       "ce_collect ce_nth ce_compare ce_equal ce_wire ce_cursor ce_callback_end ce_branch ce_expression",
+        "callback": "CE_CALLBACK_WORDS ce_begin ce_callback",
     }
     chunks = []
     for module, names in selections.items():
@@ -34,16 +34,10 @@ def evaluator():
 
 def clock_helpers(root):
     """Use the same clock declarations as the whole-plan join."""
-    import re
-    source = (root / "../clocks/timers.lsrk").read_text()
-    integral = (root / "../vendor/base/libm/integral.lsrk").read_text()
-    blocks = re.split(r"(?=^(?:pub )?fn )", integral, flags=re.M)
-    selected = []
-    for name in ("base_m_integral", "base_floor"):
-        block, = [b for b in blocks if re.match(r"(?:pub )?fn " + name + r"\b", b)]
-        selected.append(block.replace("@export_abi\n", ""))
-    selected.append(source)
-    return "\n".join(selected)
+    paths = ["vendor/base/libm/integral", "vendor/base/libm/remainder",
+             "vendor/num/records", "vendor/num/writer", "vendor/num/date",
+             "clocks/timers", "clocks/format", "clocks/live_time"]
+    return "\n".join((root.parent / (name + ".lsrk")).read_text() for name in paths)
 
 
 def mounted_regions():
@@ -64,11 +58,22 @@ def mounted_regions():
     return "\n".join(chunks)
 
 
+def unit_declarations():
+    source = (Path(__file__).resolve().parents[2] / "vendor/engine/core/geometry/env.lsrk").read_text()
+    import re
+    for name in ("core_env_dimension", "core_env_units"):
+        block, = re.findall(r"^(?:pub )?fn " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+        yield block
+
+
 def region_declarations():
+    for block in unit_declarations():
+        yield "vendor/engine/core/geometry/env.lsrk", block
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor"
     for path, name in [
         ("engine/core-regions/mounted.lsrk", "cr_handler"),
+        ("engine/core/geometry/points.lsrk", "core_point_value"),
         ("engine/core-regions/template.lsrk", "cr_next"),
         ("plan/reader.lsrk", "plan_utf8"),
     ]:
@@ -81,14 +86,16 @@ def data_declarations():
     import re
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core-data"
     for module, names in [
+        ("lib", "CD_PAGE_CELLS cd_cell"),
         ("types", "CdField"),
         ("fields", "cd_eq cd_empty_field cd_field"),
         ("host_facts", "cd_host_reads_window"),
+        ("viewport", "cd_viewport_with_host_body cd_viewport_from_points cd_viewport_from_env cd_viewport_resize"),
     ]:
         path = vendor / (module + ".lsrk")
         source = path.read_text()
         for name in names.split():
-            block, = re.findall(r"^(?:pub )?(?:fn|record) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            block, = re.findall(r"^(?:pub )?(?:fn|record|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             yield "vendor/engine/core-data/" + path.name, block
 
 
@@ -115,6 +122,21 @@ def implementation():
     chunks.append(evaluator())
     order = (root / "../vendor/base/order.lsrk").read_text()
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
+    links = (root.parent / "links/links.lsrk").read_text().splitlines()
+    for flag in ["CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS"]:
+        line, = [v for v in links if v.startswith("const " + flag + ":")]
+        chunks.append(line)
+    # The full join already contains the lists helpers. The session
+    # fixture only needs the binding predicate and its table offsets.
+    import re
+    for module, names in [
+        ("keys", "CP_LISTS_VIRTUALIZED"),
+        ("options", "cp_lists_node cp_lists_binding cp_lists_first cp_lists_end cp_lists_true cp_lists_enabled"),
+    ]:
+        source = (root.parent / "lists" / (module + ".lsrk")).read_text()
+        for name in names.split():
+            block, = re.findall(r"^(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
+            chunks.append(block)
     chunks.extend(runner_declarations())
     chunks.extend(code for _, code in data_declarations())
     chunks.append((root / "../bytecode/scan.lsrk").read_text())

@@ -25,11 +25,17 @@ pub fn string_field(body: &str, key: &str) -> Option<Option<String>> {
     let n = k::panel_field(body.as_bytes(), key.as_bytes(), &mut b).unwrap();
     field(b, n)
 }
+fn message(code: u32, request: &[u8], detail: &str) -> String {
+    let mut buf = vec![0; 128 + request.len() + detail.len()];
+    let n = k::panel_message(code, request, detail.as_bytes(), &mut buf).unwrap() as usize;
+    String::from_utf8(buf[..n].to_vec()).unwrap()
+}
 pub fn socket() -> Result<PathBuf, String> {
-    let var = std::env::var_os("FLIPCTL_SOCKET");
+    let var = std::env::var_os(message(0, &[], ""));
     match k::panel_host(4, var.is_some()).unwrap() {
         5 => Ok(var.unwrap().into()),
-        _ => Err("FLIPCTL_SOCKET is not set: the app runs outside the system interface".into()),
+        6 => Err(message(1, &[], "")),
+        _ => unreachable!(),
     }
 }
 pub fn on_the_panel<C: Calls>(host: &mut Host<C>) {
@@ -43,13 +49,19 @@ pub fn on_the_panel<C: Calls>(host: &mut Host<C>) {
                 let (title, text) = (title.to_owned(), text.to_owned());
                 std::thread::spawn(move || {
                     let reply = socket().and_then(|s| type_text(&s, &title, &text));
-                    typed.give(reply.unwrap_or_else(|why| {
-                        eprintln!("exact: {why}");
-                        None
-                    }));
+                    match k::panel_callback(true, reply.is_ok()).unwrap() {
+                        1 => typed.give(reply.unwrap()),
+                        2 => {
+                            eprintln!("{}", message(5, &[], &reply.unwrap_err()));
+                            typed.give(None)
+                        }
+                        _ => unreachable!(),
+                    }
                 });
             })),
-            3 => host.leave_with(Box::new(|| socket().and_then(|s| leave(&s)).is_ok())),
+            3 => host.leave_with(Box::new(|| {
+                k::panel_callback(false, socket().and_then(|s| leave(&s)).is_ok()).unwrap() == 3
+            })),
             _ => unreachable!(),
         }
     }
@@ -64,15 +76,10 @@ fn post(socket: &Path, keyboard: bool, title: &str, text: &str) -> Result<Option
     let mut request = vec![0; 128 + 3 * (title.len() + text.len())];
     let n = k::panel_request(keyboard, title.as_bytes(), text.as_bytes(), &mut request).unwrap();
     request.truncate(n.try_into().unwrap());
-    let path = std::str::from_utf8(&request)
-        .unwrap()
-        .split(' ')
-        .nth(1)
-        .unwrap();
     let (mut status, mut header, mut body) = (String::new(), String::new(), String::new());
     let mut io: Option<BufReader<UnixStream>> = None;
-    let mut step = 1;
-    let mut error = None;
+    let mut step = k::panel_post(0, true, &[]).unwrap();
+    let mut error: Option<std::io::Error> = None;
     loop {
         let operation = match step {
             1 => UnixStream::connect(socket).map(|s| io = Some(BufReader::new(s))),
@@ -84,12 +91,8 @@ fn post(socket: &Path, keyboard: bool, title: &str, text: &str) -> Result<Option
             }
             5 => io.as_mut().unwrap().read_line(&mut body).map(drop),
             6 => break,
-            _ => {
-                return Err(format!(
-                    "the system interface did not take POST {path}: {}",
-                    error.unwrap()
-                ))
-            }
+            7 => return Err(message(2, &request, &error.unwrap().to_string())),
+            _ => unreachable!(),
         };
         error = operation.err();
         step = k::panel_post(step, error.is_none(), header.as_bytes()).unwrap();
@@ -97,15 +100,7 @@ fn post(socket: &Path, keyboard: bool, title: &str, text: &str) -> Result<Option
     let mut b = vec![0; body.len()];
     let n = k::panel_reply(keyboard, status.as_bytes(), body.as_bytes(), &mut b).unwrap();
     if n == -5 {
-        return Err(format!(
-            "the system interface answered POST {path} with `{}`",
-            status.trim()
-        ));
+        return Err(message(3, &request, &status));
     }
-    field(b, n).ok_or_else(|| {
-        format!(
-            "the system interface answered the keyboard with `{}`",
-            body.trim_end()
-        )
-    })
+    field(b, n).ok_or_else(|| message(4, &request, &body))
 }

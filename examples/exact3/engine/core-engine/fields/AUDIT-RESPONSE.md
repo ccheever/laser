@@ -79,8 +79,9 @@ merge, including an empty incoming table.
 The audit observed 17 worker, 25 default library and 37 native
 library returns. The check requires those names plus the new map
 calls and native probe entries. It removes each required name from
-a successful trace and verifies rejection. The live negative
-runs still bypass every binding or supply stock answers to four
+a successful trace and verifies rejection. On 91ed8193 that covered
+all 20 worker, 29 default library and 47 native library names. The live
+negative runs bypass every binding or supply stock answers to four
 comparisons. The extra native adapter test also checks its printed
 rows against the stock answers. See oracle/adapter/probes.py and
 oracle/native.py. Return traces detect a missing call. They cannot
@@ -163,8 +164,8 @@ at the end of the chord. Rendering a node ID always emits at least one
 digit or reports failure. The archived TSV files and column replays
 are in oracle/mutations. Under compiler 9d7587d8 the updated Markdown
 file rejected all 40 new trials. The eight unchanged implementations
-retain their original samples. I reran each of the 18 candidate
-positions under the new compiler. Only the two equivalents remain.
+retain their original samples. I reran all 18 candidate positions
+under both 9d7587d8 and 91ed8193. Only the two equivalents remain.
 
 ## Ownership and scope
 

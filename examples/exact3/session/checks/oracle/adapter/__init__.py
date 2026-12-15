@@ -37,18 +37,16 @@ def integrated(run,tree,dest,report,stock=False):
     counts={}
     for package in ["exact-session","exact-session-verify"]:
         p=run("cargo","test","--offline","--locked","--no-fail-fast","-p",package,cwd=tree,expect=False)
-        sums=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;",p.stdout)
-        values=list(map(sum,zip(*(map(int,row) for row in sums))))
-        counts[package]=dict(zip(["passed","failed","ignored"],values))
+        from counts import totals
+        counts[package]=totals(p.stdout)
         counts[package]["exit"]=p.returncode
-        counts[package]["cases_failed"]=sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",p.stdout,re.M))
         counts[package]["fault_cases"]=re.findall(r"^test (.*test_faults.*) \.\.\. ok$",p.stdout,re.M)
         counts[package]["driver_cases"]=re.findall(r"^test (test_driver::tests::.*?) \.\.\. ok$",p.stdout,re.M)
         counts[package]["edit_cases"]=re.findall(r"^test (edit::.*?) \.\.\. ok$",p.stdout,re.M)
         counts[package]["archive_cases"]=re.findall(r"^test (abandoned::.*?) \.\.\. ok$",p.stdout,re.M)
         counts[package]["pinned_cases"]=re.findall(r"^test (a_checkout_pin_is_outside_.*) \.\.\. ok$",p.stdout,re.M)
-        print(package,"including nested summaries",counts[package],flush=True)
-        if p.returncode or not values:
+        print(package,"unfiltered totals",counts[package],flush=True)
+        if p.returncode or not counts[package]["passed"]:
             failures=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",p.stdout,re.S)
             detail=("\n".join(failures) or p.stderr[-3500:])
             print(detail[-3500:],flush=True)

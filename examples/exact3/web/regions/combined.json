@@ -33,8 +33,13 @@
     "routing/scripts.lsrk",
     "routing/session.lsrk",
     "routing/startup.lsrk",
+    "routing/tables.lsrk",
     "routing/transport.lsrk",
+    "pages/common.lsrk",
+    "pages/head.lsrk",
+    "pages/native_route.lsrk",
     "pages/root.lsrk",
+    "pages/static_pages.lsrk",
     "regions/bytes.lsrk",
     "regions/cold.lsrk",
     "regions/continuation.lsrk",
@@ -58,26 +63,26 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "621bc76ed77d6c491f69815f544d09891a6b7d03481492f7d3163dc46dcc6371"
+    "webjoined.lsrk": "2386afefdfeea78c70be83df32deadf21c7fbd724faaff00d33ce0ac528181d5"
   },
   "native64": {
-    "approved": 3373,
-    "residual": 1598
+    "approved": 3646,
+    "residual": 1735
   },
   "wasm32": {
-    "approved": 3373,
-    "residual": 1598
+    "approved": 3646,
+    "residual": 1735
   },
   "public_functions": {
     "embed": 10,
     "chunks": 13,
     "sanitize": 16,
-    "routing": 43,
-    "pages": 1,
+    "routing": 53,
+    "pages": 38,
     "regions": 66
   },
   "embed": {
     "calls": 189,
-    "bytes": 441956
+    "bytes": 461404
   }
 }

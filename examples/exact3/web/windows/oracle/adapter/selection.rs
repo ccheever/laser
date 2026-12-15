@@ -78,33 +78,45 @@ impl Selection {
         [self.mask() as u64, tag as u64, a, b]
     }
     fn assign(&mut self, [mask, tag, a, b]: [u64; 4]) {
-        let f = |i: u32| mask & (1u64 << i) != 0;
+        let shared = k::web_window_selection(mask as u32).unwrap();
+        // One borrowed selection and at most one borrowed margin.
+        let extra = k::web_window_runtime_fields(1, mask as u32, u32::from(tag != 0)).unwrap();
+        assert_eq!(extra.window, 1);
         *self = Self {
-            document: f(0),
-            element: f(1),
-            proven: f(2),
-            estimated: f(3),
-            measured_document: f(4),
-            measured_element: f(5),
-            pins: f(6),
-            unpinned: f(7),
-            reach: f(8),
-            measured_reach: f(9),
-            measured_end: f(10),
-            start: f(11),
-            end: f(12),
-            scroll: f(13),
-            fragments: f(14),
-            patch_items: f(15),
-            literal_items: f(16),
-            fragment_children: f(17),
-            edge_margin: f(18),
-            no_edge_margin: f(19),
-            lazy: f(20),
-            recycle: f(21),
-            no_recycle: f(22),
-            page_items_indexed: f(23).then_some(f(24)),
-            margin: unpack(tag as u32, a, b),
+            document: shared.document != 0,
+            element: shared.element != 0,
+            proven: extra.proven != 0,
+            estimated: extra.estimated != 0,
+            measured_document: shared.measured_document != 0,
+            measured_element: shared.measured_element != 0,
+            pins: shared.pins != 0,
+            unpinned: extra.unpinned != 0,
+            reach: shared.reach != 0,
+            measured_reach: extra.measured_reach != 0,
+            measured_end: extra.measured_end != 0,
+            start: extra.start != 0,
+            end: extra.end != 0,
+            scroll: extra.scroll != 0,
+            fragments: shared.fragments != 0,
+            patch_items: extra.patch_items != 0,
+            literal_items: extra.literal_items != 0,
+            fragment_children: extra.fragment_children != 0,
+            edge_margin: extra.edge_margin != 0,
+            no_edge_margin: extra.no_edge_margin != 0,
+            lazy: shared.lazy != 0,
+            recycle: shared.recycle != 0,
+            no_recycle: extra.no_recycle != 0,
+            page_items_indexed: match extra.page_items_indexed {
+                0 => None,
+                1 => Some(false),
+                2 => Some(true),
+                _ => unreachable!(),
+            },
+            margin: if extra.margin == 0 {
+                None
+            } else {
+                unpack(tag as u32, a, b)
+            },
         };
     }
     pub(crate) fn include(&mut self, w: Window) {

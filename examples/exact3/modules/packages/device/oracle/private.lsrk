@@ -72,3 +72,104 @@ pub fn test_events() -> bool:
 	var published: FixedArray[u64,2]=fixed_new()
 	if dev_event(edit published: published.as_mut_slice(), op: 1, incoming: 9)!=1: return false
 	return dev_event(edit published: published.as_mut_slice(), op: 2, incoming: 0)==1
+
+pub fn test_depth() -> bool:
+	var nested: FixedArray[u8,513]=fixed_new()
+	for i in 0..<256:
+		nested[i]=91
+		nested[512-i]=93
+	nested[256]=48
+	if not dev_valid(nested.as_slice()): return false
+	nested[512]=125
+	if dev_valid(nested.as_slice()): return false
+	nested[512]=255
+	return not dev_valid(nested.as_slice())
+
+pub fn test_compact() -> bool:
+	let s=b"{\"z\":[\"\\\"\",{},[3]],\"value\":42}"
+	let i=dev_field(s:, start: 0, key: b"value")
+	if i>=s.len or s[i]!=52: return false
+	if dev_field(s:, start: s.len, key: b"z")!=s.len: return false
+	if dev_field(s:, start: 1, key: b"z")!=s.len: return false
+	if dev_field(s:, start: 0, key: b"missing")!=s.len: return false
+	if dev_field(s: b"{\"z\"", start: 0, key: b"z")!=4: return false
+	if dev_field(s: b"{\"z\"x", start: 0, key: b"z")!=5: return false
+	if dev_end(s: b"1,2", at: 0)!=1 or dev_end(s: b"1]", at: 0)!=1: return false
+	if dev_end(s: b"\"\\\"\"!", at: 0)!=4: return false
+	if dev_end(s: b"[1,2]", at: 0)!=5: return false
+	if dev_end(s: b"[]!", at: 0)!=2 or dev_end(s: b"\"\"!", at: 0)!=2: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if dev_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: s.len)!=4: return false
+	if not dst.as_slice().eq_at(0,b"null"): return false
+	if dev_copy(edit dst: dst.as_mut_slice(), at: 0, s:, pos: i)!=2: return false
+	if dst[0]!=52 or dst[1]!=50: return false
+	if dev_put(edit dst: dst.as_mut_slice(), at: 4, v: b"x")!=4294967295: return false
+	if dev_num(edit dst: dst.as_mut_slice(), at: 0, x: 9999)!=4: return false
+	if dev_num(edit dst: dst.as_mut_slice(), at: 0, x: 10000)!=4294967295: return false
+	if dev_reply(edit dst: dst.as_mut_slice(), at: 0, id: 13, err: true)!=4294967295: return false
+	var msg: FixedArray[u8,64]=fixed_new()
+	let n=dev_reply(edit dst: msg.as_mut_slice(), at: 0, id: 13, err: true)
+	return n<64 and msg.as_slice().eq_at(0,b"{\"Reply\":{\"request_id\":13,\"result\":{\"Err\":")
+
+pub fn test_suspended() -> bool:
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 2, completion: 0)!=1: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 2, completion: 1)!=5: return false
+	if q[0]!=1 or a[0]!=0: return false
+	f[0]=0
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 3, completion: 0)!=3: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 3, completion: 1)!=5: return false
+	if q[0]!=0 or a[0]!=1: return false
+	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice(), ready: false)!=0: return false
+	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice().tail_mut(1), ready: true)!=2: return false
+	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice(), ready: true)!=1: return false
+	if a[0]!=0 or q[0]!=1 or q[1]!=7: return false
+	f[0]=0
+	for i in 0..<3:
+		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 4, completion: 0)!=8+i: return false
+	return a[0]==0 and q[0]==0
+
+pub fn test_limits() -> bool:
+	if dev_logical_cpus(17)!=17: return false
+	var flags: FixedArray[u8,2]=fixed_new()
+	let neg=dev_battery(level: f64_from_bits(9223372036854775808), charging: false, low: false, edit flags: flags.as_mut_slice())
+	if f64_to_bits(neg)!=9223372036854775808: return false
+	var s: FixedArray[u64,11]=fixed_new()
+	if dev_monitor(edit s: s.as_mut_slice(), op: 0, now: 0, value: 1, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 1, now: 0, value: 7, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 4, now: 0, value: 0, flags: 0)!=1: return false
+	if dev_monitor(edit s: s.as_mut_slice(), op: 10, now: 16, value: 0, flags: 0)!=0: return false
+	return s[7]==1
+
+pub fn test_single_slot() -> bool:
+	var q: FixedArray[u64,4]=fixed_new()
+	if dev_wakes(edit q: q.as_mut_slice(), push: true, id: 8, lease: 9)!=0: return false
+	if dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)!=2: return false
+	if q[2]!=8 or q[3]!=9: return false
+	var one: FixedArray[u64,3]=fixed_new()
+	if dev_queue(edit q: one.as_mut_slice(), op: 1, id: 0, action: 8)!=0: return false
+	if one[0]!=1 or one[2]!=8: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 1, id: 0, action: 7)!=8: return false
+	if one[2]!=7: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 5, id: 0, action: 9)!=7: return false
+	if one[0]!=1: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 1, id: 1, action: 3)!=18446744073709551615: return false
+	if dev_queue(edit q: one.as_mut_slice(), op: 4, id: 0, action: 0)!=0: return false
+	return one[0]==0
+
+pub fn test_empty_field() -> bool:
+	return dev_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_wait_capacity() -> bool:
+	if dev_scenario(2)!=26 or dev_scenario(3)!=18: return false
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	f[0]=3
+	f[1]=17
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice().tail_mut(2), id: 17, action: 2, completion: 1)!=11: return false
+	if f[0]!=3 or a[2]!=0: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 17, action: 2, completion: 1)!=5: return false
+	return a[0]==1 and a[1]==17

@@ -22,6 +22,8 @@ def harvest():
     (work/'attach.rs').write_text(next(l for l in ref.splitlines() if l.startswith('const DELIVERY_JS'))+'\n'+ref[start:])
     shutil.copy(rust/'delivery.js',work)
     shutil.copy('oracle/harvest.rs',work)
+    shutil.copy('oracle/local.rs',work)
+    for name in ['local_delivery.rs','mutation.js']: shutil.copy(rust/name,work)
     report['rustc']=run('rustc','--version').strip()
     run('rustc','--edition=2021','-O',work/'harvest.rs','-o',work/'harvest')
     data=run(work/'harvest')
@@ -37,6 +39,14 @@ def tests():
     report['vectors']=len(rows)
     for i,line in enumerate(rows):
         kind,*args=line.split(' ')
+        if kind=='local':
+            a,c=map(literal,args)
+            yield f'''pub fn test_web_output_{i}() -> bool:
+\tvar dst: FixedArray[u8,128]=fixed_new()
+\tlet n=web_local_delivery_check(script: {a}, edit dst: dst.as_mut_slice())
+\treturn n=={len(args[-1])//2} and dst.as_slice().eq_at(0,{c})
+'''
+            continue
         a,b,c=map(literal,args)
         yield f'''pub fn test_web_output_{i}() -> bool:
 \tvar dst: FixedArray[u8,256]=fixed_new()

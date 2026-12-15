@@ -1,13 +1,13 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "exact-core-regions",
   "rung2": {
     "commands": [
       "cd $COPIES/reference && rustc --version",
-      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_reference_031925d5260993a1a96d3084b15a30372349af0b97083324efe55afba6de50d3",
+      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_reference_969a39f4af79e96260f9fecf825b93d252bd5f6bec229e8ae5395ec898d51221",
       "$CARGO_TARGET_DIR/debug/examples/vectors",
       "$LASER test $WORK/test.lsrk --json",
       "$LASER test $WORK/mutant0.lsrk --json",
@@ -102,11 +102,20 @@
       "$LASER test $WORK/mutant89.lsrk --json",
       "$LASER test $WORK/mutant90.lsrk --json",
       "$LASER test $WORK/mutant91.lsrk --json",
+      "$LASER test $WORK/mutant92.lsrk --json",
+      "$LASER test $WORK/mutant93.lsrk --json",
+      "$LASER test $WORK/mutant94.lsrk --json",
+      "$LASER test $WORK/mutant95.lsrk --json",
+      "$LASER test $WORK/mutant96.lsrk --json",
+      "$LASER test $WORK/mutant97.lsrk --json",
+      "$LASER test $WORK/mutant98.lsrk --json",
+      "$LASER test $WORK/mutant99.lsrk --json",
+      "$LASER test $WORK/mutant100.lsrk --json",
       "python3 oracle/recheck.py"
     ],
-    "vectors_sha256": "60c4325ca4f8fde76b3a95b96222fab649296cd1feebdb03a8cc24470727553e",
-    "comparisons": 966,
-    "tests": 90,
+    "vectors_sha256": "cad6b25028bd7ccd4bbc8820cbb4e401fd3fccce7622219bfad4a6d7419907bf",
+    "comparisons": 1044,
+    "tests": 104,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -151,8 +160,8 @@
       ],
       [
         "scopes_1",
-        "work[uses[j*2]]==0",
-        "work[uses[j*2]]!=0",
+        "work[through]==CR_NONE",
+        "work[through]!=CR_NONE",
         1
       ],
       [
@@ -664,27 +673,87 @@
         "if prior>ordinal: return 0",
         "if prior>=ordinal: return 0",
         1
+      ],
+      [
+        "cursor",
+        "if n>size: return 0",
+        "if n>size+1: return 0",
+        1
+      ],
+      [
+        "cut_max",
+        "region==4294967296",
+        "region==4294967295",
+        1
+      ],
+      [
+        "release_keys",
+        "if n[0]==18446744073709551615: return 0",
+        "if n[0]==18446744073709551615: return -4",
+        1
+      ],
+      [
+        "decisions",
+        "if text: return 2",
+        "if true: return 0",
+        1
+      ],
+      [
+        "decisions",
+        "if region==4294967296: return outer",
+        "if true: return 0",
+        1
+      ],
+      [
+        "decisions",
+        "if links.len%2!=0: return CR_NONE",
+        "if true: return 0",
+        1
+      ],
+      [
+        "shape_1",
+        "if kind==5: tag=JV_OPTION",
+        "if kind==5: tag=JV_NULL",
+        1
+      ],
+      [
+        "shape_2",
+        "name: fields[3*i+1]",
+        "name: 0",
+        1
+      ],
+      [
+        "shape_0",
+        "if jv_build(edit types: ts",
+        "if true or jv_build(edit types: ts",
+        1
       ]
     ],
     "kmutate": {
       "sample_sha256": "3c4c3517e2b33f9881fdfb407a03fe7df6aca64c21c9aa84bdcb82484f3d3e68",
-      "reasons_sha256": "b55e3173389c744e6defd97c5d7cf71f733af196472ba6fb4d2db64493aac17f",
+      "reasons_sha256": "d85fbb2fe0383b4527b77e5c2fa6cc6990d86c96505fc8b507cb4182b5cb65da",
       "reaudit_sha256": "89809529b48b0d1e456d178475d0a353b44892be44ad073b439f6c62575ac0cb",
       "reaudit": {
         "refused": 538,
         "timeout": 2,
         "SURVIVED": 20
       },
-      "current_sha256": "bf773aa9a32c60a22f44cbdff7bc155ae760bbfd28746b552635a52026066194",
-      "current": {
+      "third_sha256": "bf773aa9a32c60a22f44cbdff7bc155ae760bbfd28746b552635a52026066194",
+      "third": {
         "refused": 533,
         "timeout": 1,
         "SURVIVED": 26
       },
+      "current_sha256": "fd511e234b719191436af7e94593e65b9a00efb9843b65ffd8f265dfd278adfb",
+      "current": {
+        "refused": 531,
+        "SURVIVED": 29
+      },
       "equivalent_per_run": [
         15,
         17,
-        16
+        16,
+        15
       ],
       "original": {
         "SURVIVED": 111,
@@ -692,10 +761,26 @@
         "timeout": 2
       },
       "files": 14,
-      "equivalent": 19,
-      "newly_rejected": 109,
-      "token_replays": 119
+      "equivalent": 22,
+      "newly_rejected": 123,
+      "token_replays": 134
     }
+  },
+  "dependency_sha256": {
+    "vendor/core/types.lsrk": "059debc8fea7a789eb85ac1dc21bf7331ab360bbf0b517469478616e703899f2",
+    "vendor/core-eval/strings.lsrk": "c6e4266bfad4d47b4e9cc7bb4aadd8a12f278d1ccd42c6b7d497567042576924",
+    "vendor/core-eval/wire.lsrk": "f9a002dbd61b6a6e9c49baecd15ec3539fb95ae9be63fd9f8dba769c8423dbfd",
+    "vendor/js-value/decode.lsrk": "4f8fb12300771b5dc3c5dd1222e47681718f76655dc1211df2515c54db3fc431",
+    "vendor/js-value/plan.lsrk": "9dad6b24824fdf4110ba43b2ddce3f07a462db670f12031ce099bd2c798a9d5a",
+    "vendor/js-value/store.lsrk": "2986efa4b921f92bf231e3d086f411c858c02d7e001bc25cce41ed1e0b597b32",
+    "vendor/js-value/types.lsrk": "c2fee8c30481075bc4982ec847539804ae4bdcadcb2e902572247e01f88feea3",
+    "vendor/num/decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
+    "vendor/num/digits.lsrk": "9f7df10165ba1649605b4c3d125c5059c5ee9e22910b2cb9a2c7131049ddf5ce",
+    "vendor/num/records.lsrk": "e38f415148978d37c45387b1d09456773c8db823ccb1ec10a37ded417dc12650",
+    "vendor/num/text.lsrk": "7bf4f7191bc6653c1c9744fddb94b34690c4de9321bd162b94d956fe452f6225",
+    "vendor/num/writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85",
+    "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+    "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6"
   },
   "base_snapshots": {
     "fields.lsrk": "006",
@@ -707,14 +792,16 @@
     "table.lsrk": "006",
     "text.lsrk": "006"
   },
-  "source_sha256": "48335b5d91e998beba7ab1c382df8f5c6fda1be029d62fd8e737db01d7b48985",
+  "source_sha256": "3e368a5b5dc9cc590a615d0dfa8a85da0e02ad13438a127f8690099f3084e30e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "audit": {
-    "names": 291,
-    "calls": 301,
+    "names": 322,
+    "calls": 325,
     "methods": [
       "as_mut_slice",
       "as_slice",
+      "pop",
+      "push",
       "read_u16_le",
       "read_u32_le",
       "read_u64_le",
@@ -730,16 +817,18 @@
       "$LASER verify $WORK/regions.lsrk --lean --json",
       "$LASER build $WORK/regions.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libregions.a"
     ],
-    "approved": 961,
-    "residual": 892
+    "approved": 988,
+    "residual": 916
   },
   "generated": {
     "commands": [
-      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --release --example generated -- -L $WORK/abi --cfg regions_generated_c77ea993096521d22f6575cc496fa86a9743e0e02048c25e4661a889a3b8e25d",
+      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --release --example generated -- -L $WORK/abi --cfg regions_generated_e67fd7e17e0cd6d51f10beb0573d3ef234164416c1e7400bbf274c2f02b9cdeb",
       "$CARGO_TARGET_DIR/release/examples/generated"
     ],
+    "chains": 16,
+    "release_counts": 5,
     "seed": 3800449883794012601,
-    "generator_sha256": "2654f05d068b50bb28f3cbe976f0a84c6d40639e9194ac36ac47b6701a69d861",
+    "generator_sha256": "153b6fe920f61bff1fe0c435ed0275645b77af052f909667889ad9ff9a407952",
     "comparisons": {
       "cr_own(index=true)": 2000000,
       "cr_own(index=false)": 2000000,
@@ -759,7 +848,7 @@
       "$LASER build $WORK/test.lsrk --target=wasm32 --lean --release -o $WORK/regions.wasm",
       "node oracle/wasm.js $WORK/regions.wasm"
     ],
-    "passed": 90
+    "passed": 104
   },
   "rung3": {
     "scope": "partial adapter",
@@ -769,7 +858,7 @@
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-regions",
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-products",
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-plan --lib",
-      "cd $COPIES/exact && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_adapter_031925d5260993a1a96d3084b15a30372349af0b97083324efe55afba6de50d3",
+      "cd $COPIES/exact && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_decisions --cfg regions_adapter_969a39f4af79e96260f9fecf825b93d252bd5f6bec229e8ae5395ec898d51221",
       "$CARGO_TARGET_DIR/debug/examples/vectors"
     ],
     "completed_calls": {
@@ -899,6 +988,7 @@
         "cr_argument",
         "cr_arm",
         "cr_arm_effect",
+        "cr_binding",
         "cr_branch",
         "cr_charge",
         "cr_child_path",
@@ -906,10 +996,12 @@
         "cr_component_scopes",
         "cr_contains",
         "cr_control_id",
+        "cr_cut",
         "cr_delivered",
         "cr_end_probe",
         "cr_extent",
         "cr_external",
+        "cr_fill",
         "cr_fill_callers",
         "cr_fresh",
         "cr_gate",
@@ -940,6 +1032,7 @@
         "cr_run_piece",
         "cr_runs",
         "cr_shape",
+        "cr_shapes",
         "cr_sites_mount",
         "cr_sole",
         "cr_target",
@@ -951,9 +1044,14 @@
     "exact-core-regions": 3,
     "exact-core-products": 21,
     "exact-core-plan": 195,
-    "adapter_oracle_comparisons": 966,
-    "observed_exports": 70,
+    "adapter_oracle_comparisons": 1044,
+    "observed_exports": 71,
     "unobserved_exports": [],
+    "silent_defaults_rejected": {
+      "cr_binding": 101,
+      "cr_cut": 101,
+      "cr_fill": 101
+    },
     "early_returns_rejected": {
       "cr_address": [
         "app-modules",
@@ -976,8 +1074,8 @@
         101
       ],
       "cr_binding": [
-        "exact-core-products",
-        "a_computed_clear_restores_the_implied_description_margin",
+        "app-modules",
+        "main",
         101
       ],
       "cr_branch": [
@@ -987,7 +1085,7 @@
       ],
       "cr_call": [
         "exact-core-products",
-        "display_slot_fill_keeps_the_callers_item_without_local_state",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
         101
       ],
       "cr_charge": [
@@ -1026,8 +1124,8 @@
         101
       ],
       "cr_cut": [
-        "exact-core-plan",
-        "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+        "app-modules",
+        "main",
         101
       ],
       "cr_decimal": [
@@ -1066,8 +1164,8 @@
         101
       ],
       "cr_fill": [
-        "exact-core-products",
-        "display_slot_fill_keeps_the_callers_item_without_local_state",
+        "app-modules",
+        "main",
         101
       ],
       "cr_fill_callers": [
@@ -1260,6 +1358,11 @@
         "main",
         101
       ],
+      "cr_shapes": [
+        "app-modules",
+        "main",
+        101
+      ],
       "cr_sites_mount": [
         "app-modules",
         "main",
@@ -1308,8 +1411,9 @@
     }
   },
   "function_rungs": {
-    "2": 19,
-    "3": 64
+    "1": 1,
+    "2": 25,
+    "3": 59
   },
   "rust_lines": {
     "engine/core-regions/src/mounted.rs": 166,
@@ -1335,7 +1439,7 @@
     "oracle/adapter/lib.rs": 71,
     "oracle/adapter/matching.rs": 258,
     "oracle/adapter/mounted.rs": 134,
-    "oracle/adapter/named.rs": 103,
+    "oracle/adapter/named.rs": 105,
     "oracle/adapter/overlay.py": 171,
     "oracle/adapter/plan.rs": 24,
     "oracle/adapter/projection.rs": 20,
@@ -1345,18 +1449,20 @@
     "oracle/adapter/visit.rs": 22,
     "oracle/adapter/walk.py": 39,
     "oracle/adapter/walk.rs": 43,
-    "oracle/audit.py": 29,
-    "oracle/bench.rs": 70,
-    "oracle/generated.rs": 386,
+    "oracle/audit.py": 31,
+    "oracle/bench.rs": 72,
+    "oracle/generated.rs": 419,
+    "oracle/harvest/scaling.rs": 99,
+    "oracle/harvest.py": 57,
     "oracle/integrate.py": 49,
     "oracle/join.py": 75,
-    "oracle/mutations.tsv": 92,
-    "oracle/private.lsrk": 808,
-    "oracle/recheck.py": 104,
-    "oracle/run.py": 244,
-    "oracle/runtime.py": 155,
-    "oracle/vectors.lsrk": 1616,
-    "oracle/vectors.rs": 1167,
-    "oracle/wasm.js": 11
+    "oracle/mutations.tsv": 101,
+    "oracle/private.lsrk": 925,
+    "oracle/recheck.py": 131,
+    "oracle/run.py": 262,
+    "oracle/runtime.py": 171,
+    "oracle/vectors.lsrk": 1900,
+    "oracle/vectors.rs": 1245,
+    "oracle/wasm.js": 12
   }
 }

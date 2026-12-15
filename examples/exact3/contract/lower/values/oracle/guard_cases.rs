@@ -39,7 +39,16 @@ fn guard_cases(buf: &mut String) {
             Expr::Bool(b, _) => (2 + *b as u32, "", 0),
             _ => unreachable!(),
         };
-        let expected = if let Err(StyleValueError::WrongKind { expected, .. }) =
+        let property;
+        let expected = if row == StyleId::Transition {
+            let Err(exact_motion::ParseError::UnknownProperty(p)) =
+                exact_motion::Transitions::parse(s)
+            else {
+                panic!("expected an unknown transition property")
+            };
+            property = p;
+            property.as_str()
+        } else if let Err(StyleValueError::WrongKind { expected, .. }) =
             StyleProps::default().set_dynamic(row, &StyleValue::Text(s.into()))
         {
             expected
@@ -60,6 +69,7 @@ fn guard_cases(buf: &mut String) {
     use StyleId::*;
     for (row, v) in [
         (PositionArea, "unknown"),
+        (Transition, "not-a-real-property 1s"),
         (FlexBasis, "content"),
         (FlexBasis, "max-content"),
         (FlexBasis, " min-content "),

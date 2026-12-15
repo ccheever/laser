@@ -27,13 +27,19 @@ fn web_modes_word(edit dst: Slice[u8], edit p: i64, plan: Slice[u8], i, digit: u
 fn web_modes_tuple(edit dst: Slice[u8], edit p: i64, plan: Slice[u8], tuple: u32, quoted: bool) -> unit:
 	facets no_gc, fuel
 	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
-	var stride=kh_tuples(plan)
+	// Extract low digits first. A single tuple needs no axis product.
 	let count=kh_count(p:plan,t:14)
+	var digits: Arena[u32]=arena_new(0)
+	var rest=tuple
+	for j in 0..<count:
+		let radix=kh_radix(p:plan,i:count-1-j)
+		if not digits.push(rest%radix):
+			p=-1
+			return
+		rest=rest/radix
 	for i in 0..<count:
-		let radix=kh_radix(p:plan,i:)
-		stride=stride/radix
 		if i!=0: web_modes_put(edit dst:, edit p:, s:b" ")
-		web_modes_word(edit dst:, edit p:, plan:, i:, digit:tuple/stride%radix, quoted:)
+		web_modes_word(edit dst:, edit p:, plan:, i:, digit:digits.at(count-1-i), quoted:)
 	if quoted: web_modes_put(edit dst:, edit p:, s:b"\"")
 
 @export_abi

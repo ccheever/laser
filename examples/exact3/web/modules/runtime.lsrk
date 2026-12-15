@@ -1,0 +1,67 @@
+
+// Pairs in BTreeMap order. Each consecutive pair is extension then path.
+@export_abi
+pub fn web_modules_runtime(routes, embed, fragment, has_views: u8, loaders: Slice[u8], ends: Slice[u32], configs, views, grants: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len==0: return 0
+	if ends.len%2!=0: return -3
+	if not web_modules_table(data: loaders, ends:) or not web_modules_valid(configs) or not web_modules_valid(views) or not web_modules_valid(grants): return -2
+	let routed=routes!=0 and embed==0 and fragment==0
+	var pos: u32=0
+	if not web_modules_put(edit dst:, edit pos:, s: b"let $modHost=null;const $modReady=import(\""): return -1
+	if not routed:
+		if not web_modules_put(edit dst:, edit pos:, s: b"."): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"/exact-modules.mjs\").then(m=>{const pinned=m.pinned;$modHost=m.modules({},{"): return -1
+	let pairs=ends.len/2
+	for i in 0..<pairs:
+		if i!=0:
+			if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+		let ext=web_modules_span(ends:, index: i*2)
+		let path=web_modules_span(ends:, index: i*2+1)
+		let n=web_modules_loader(ext: loaders.tail(ext.start).take(ext.count), path: loaders.tail(path.start).take(path.count), routed:, edit dst: dst.tail_mut(pos))
+		if n<0: return n
+		pos+=as_u32(n)
+	if not web_modules_put(edit dst:, edit pos:, s: b"},"): return -1
+	if not web_modules_script(edit dst:, edit pos:, s: views): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",{},{configs:"): return -1
+	if not web_modules_script(edit dst:, edit pos:, s: configs): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b",grants:"): return -1
+	if not web_modules_quote(edit dst:, edit pos:, s: grants): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"});$modHost(r);return $modHost;});"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"function moduleCommand([ext,op,args]){$modReady.then(h=>h?.command(ext,op,args),()=>{});}function moduleSend(idx,ext,op,args,command){send(idx,[ext,op,command],args);}function moduleRequest(ext,op,args){return {module:[ext,op],args};}function moduleSample(entry,v){const row=resources[entry.resource];if(hidden||entry.status!=='Pending'||row?.active!==entry)throw Error('module-cancelled');const value=row.decode(v);if(turn(()=>{row.value=value;row.pending=false;row.failed=false;row.failure=null;})!=='Accepted')throw Error('module sample refused');}function moduleStart(entry){const {module:[ext,op,command],args}=entry.request,{capability}=entry;const signal=(entry.controller??=new AbortController()).signal;$modReady.then(h=>h.call(ext,op,args,signal,command,v=>moduleSample(entry,v))).then(v=>{if(!signal.aborted)complete(capability,{status:200,body:JSON.stringify(v??null)});}).catch(e=>{if(!signal.aborted)complete(capability,{kind:'Refused',message:String(e?.message??e)});});}"): return -1
+	if has_views!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"function $modDispatch(node,name,payload){const h=node._modEvents?.[name];if(h){const args=h.moduleArgs?$modHost.decode(payload,h.moduleArgs):null;if(h.moduleArgs&&!args)return;h({args,target:node,key:payload,data:payload,value:payload,payload,type:name==='hover'?(payload?'pointerenter':'pointerleave'):name,stopPropagation(){}});}}function $modMountView(node,spec){if(!spec)return;const [tag,props]=spec;node._modSpec=spec;const emit=(n,p)=>$modDispatch(node,n,p);if($modHost){$modHost.mountView(node,tag,props,emit);}else{$modReady.then(h=>{if(!hidden&&node.isConnected&&node._modSpec)h.mountView(node,node._modSpec[0],node._modSpec[1],emit);},()=>{});}}function $modUnmountView(node){if(node._modSpec)delete node._modSpec;$modHost?.unmountView(node);if(node.children)for(const c of node.children)$modUnmountView(c);}"): return -1
+	if not web_modules_put(edit dst:, edit pos:, s: b"addEventListener('pagehide',e=>{if(!e.persisted)$modHost?.destroy();});"): return -1
+	return as_i64(pos)
+
+@export_abi
+pub fn web_world_runtime(enabled, metrics, scale, shortcuts, development, sending, cursor: u8, bundles: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if enabled==0: return 0
+	if ends.len%2!=0: return -3
+	if not web_modules_table(data: bundles, ends:): return -2
+	var pos: u32=0
+	if ends.len!=0:
+		if not web_modules_put(edit dst:, edit pos:, s: b"const gameBundles=new Map(["): return -1
+		let pairs=ends.len/2
+		var late=false
+		for i in 0..<pairs:
+			let key=web_modules_span(ends:, index: i*2)
+			let value=web_modules_span(ends:, index: i*2+1)
+			let url=bundles.tail(value.start).take(value.count)
+			if url.len>=5 and url.eq_at(url.len-5,b".json"): late=true
+			if i!=0:
+				if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+			if not web_modules_put(edit dst:, edit pos:, s: b"["): return -1
+			if not web_modules_quote(edit dst:, edit pos:, s: bundles.tail(key.start).take(key.count)): return -1
+			if not web_modules_put(edit dst:, edit pos:, s: b","): return -1
+			if not web_modules_quote(edit dst:, edit pos:, s: url): return -1
+			if not web_modules_put(edit dst:, edit pos:, s: b"]"): return -1
+		if not web_modules_put(edit dst:, edit pos:, s: b"]);"): return -1
+		let n=web_modules_mount(metrics: metrics!=0, scale: scale!=0, shortcuts: shortcuts!=0, late:, frames: development!=0, send: sending!=0, edit dst: dst.tail_mut(pos))
+		if n<0: return n
+		pos+=as_u32(n)
+	let n=web_modules_world_js(bundle: ends.len!=0, cursor: cursor!=0, edit dst: dst.tail_mut(pos))
+	if n<0: return n
+	return as_i64(pos)+n
+

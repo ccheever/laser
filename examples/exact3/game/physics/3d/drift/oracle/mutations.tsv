@@ -1,0 +1,30 @@
+force@impact	force or pc_strikes	force and pc_strikes
+bounce@impact	vn< -threshold	vn> -threshold
+divide@impact	*vn/k	*vn*k
+finite@impact	not gm_finite(raw)	gm_finite(raw)
+slow@impact	vn>= -threshold	vn> -threshold
+pushed@impact	and impulse>0.0	and impulse<0.0
+clamped@impact	if clamped: return v	if not clamped: return v
+low@impact	if low: j=gm_v3_neg(push)	if not low: j=gm_v3_neg(push)
+arm@impact	a: arm, b: j	a: j, b: arm
+delta@impact	k: mass	k: 1.0
+slide@impact	if slow:	if not slow:
+friction@impact	if limit>0.0:	if limit<0.0:
+bound@impact	v: raw, limit:	v: raw, limit: 0.0
+rhs@impact	rhs0: -gm_v3_dot	rhs0: gm_v3_dot
+relative@impact	v: va, spin: wa	v: va, spin: wb
+mix@impact	a: t, k: j.x	a: t, k: j.y
+kick@impact	a: push, b: gm_v3_add	a: gm_v3_zero(), b: gm_v3_add
+writable@schedule	a.dynamic and not a.clamped	a.dynamic and a.clamped
+refused@schedule	let fixed=refused or	let fixed=false or
+still@schedule	let still=not	let still=
+max@schedule	b.advances>used	b.advances<used
+cap@schedule	budget-used	budget+used
+limit@schedule	if found: limit=best	if not found: limit=best
+earlier@schedule	t<best	t<=best
+spent@schedule	count>=policy.cap	count>policy.cap
+clock@schedule	clock+dt	clock-dt
+held@schedule	next==h	next!=h
+plane@schedule	next<h and not legal	next<h and legal
+least@schedule	(clock-start)*0.125	(clock-start)*0.25
+round@schedule	+%1	+%2

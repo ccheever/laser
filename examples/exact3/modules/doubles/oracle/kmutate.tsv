@@ -1,25 +1,241 @@
-file	line	class	was	became	first	final	source
-defaults.lsrk	52	1	e<s.len	true	refused	refused	if e<s.len:
-defaults.lsrk	59	1	top>=stack.len	true	refused	refused	if top>=stack.len: return -4
-defaults.lsrk	103	1	not quoted and (c==93 or c==125)	false	refused	refused	if not quoted and (c==93 or c==125):
-defaults.lsrk	111	1	quoted	false	refused	refused	if quoted:
-schedules.lsrk	16	1	i==b	false	refused	refused	if i==b: index=a
-schedules.lsrk	48	1	<	<=	refused	refused	for i in 0..<times.len:
-schedules.lsrk	50	1	n>=indices.len	false	SURVIVED	refused	if n>=indices.len: return -1
-schedules.lsrk	68	1	or	and	refused	refused	if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
-session.lsrk	42	1	phase==0	false	SURVIVED	refused	if phase==0: return 3
-session.lsrk	43	1	==	!=	SURVIVED	refused	if phase==1 and fork<length: return 4
-session.lsrk	45	1	==	!=	refused	refused	if phase==0 and cursor==fork: return 2
-session.lsrk	144	1	not first	false	refused	refused	"if not first: p=db_append(edit dst:, p:, value: b"","")"
-snapshot.lsrk	30	1	==	!=	refused	refused	"if group==1: p=db_append(edit dst: work, p:, value: b""],\x22pending_wakes\x22:{"")"
-snapshot.lsrk	56	1	not	(removed)	refused	refused	"if not db_is(s:, at:, word: b""""): return -2"
-snapshot.lsrk	58	1	at!=s.len	false	SURVIVED	refused	if at!=s.len: return -2
-snapshot.lsrk	58	1	!=	==	refused	refused	if at!=s.len: return -2
-table.lsrk	27	1	op==6	false	SURVIVED	refused	if op==6: return db_text(s: item, edit dst:)
-table.lsrk	28	1	==	!=	SURVIVED	refused	if op==2 and cmp==0: return db_text(s: old.tail(data+4).take(m), edit dst:)
-table.lsrk	43	1	==	!=	SURVIVED	refused	if op==4 or op==7 or (op==0 and not inserted):
-table.lsrk	43	1	or	and	SURVIVED	refused	if op==4 or op==7 or (op==0 and not inserted):
-wire.lsrk	8	1	p<s.len	false	SURVIVED	refused	while p<s.len:
-wire.lsrk	27	1	false	true	refused	refused	if at>=s.len: return false
-wire.lsrk	27	1	>=	>	refused	refused	if at>=s.len: return false
-wire.lsrk	100	1	p>dst.len or value.len>dst.len-p	false	SURVIVED	refused	if p>dst.len or value.len>dst.len-p: return DB_FULL
+file	line	class	was	became	final	source
+defaults.lsrk	18	1	<	<=	SURVIVED	if n<0: return DB_FULL
+defaults.lsrk	18	1	n<0	true	refused	if n<0: return DB_FULL
+defaults.lsrk	23	1	db_is(s:, at: tag, word: b"Bool")	false	refused	if db_is(s:, at: tag, word: b"Bool"): return db_append(edit dst:, p:, value: b"false")
+defaults.lsrk	30	1	!=	==	refused	if s.read_u32_le(arg)!=0: return db_copy(edit dst:, p:, s:, at: arg)
+defaults.lsrk	31	1	float_type	false	refused	if float_type: return db_append(edit dst:, p:, value: b"0.0")
+defaults.lsrk	49	1	db_is(s:, at: tag, word: b"Handle")	true	refused	if db_is(s:, at: tag, word: b"Handle"): return db_put(edit dst:, p:, value: b"I0")
+defaults.lsrk	51	1	db_is(s:, at: tag, word: b"Float")	true	refused	if db_is(s:, at: tag, word: b"Float"):
+defaults.lsrk	51	1	db_is(s:, at: tag, word: b"Float")	false	refused	if db_is(s:, at: tag, word: b"Float"):
+defaults.lsrk	53	1	base_compare(a: data, b: b"null")==0	false	refused	if base_compare(a: data, b: b"null")==0: return db_put(edit dst:, p:, value: b"N")
+defaults.lsrk	55	1	db_is(s:, at: tag, word: b"Int")	false	refused	if db_is(s:, at: tag, word: b"Int"):
+defaults.lsrk	89	1	typed	false	refused	if typed: p=db_emit(edit dst:, p:, tag: b"S", data: s.tail(member+4).take(s.read_u32_le(member)))
+defaults.lsrk	93	1	==	!=	refused	if shape==s.len:
+defaults.lsrk	94	1	typed	false	refused	if typed: p=db_put(edit dst:, p:, value: b"N")
+defaults.lsrk	97	1	>=	>	refused	if top>=stack.len: return -4
+defaults.lsrk	97	1	top>=stack.len	false	refused	if top>=stack.len: return -4
+defaults.lsrk	116	1	>=	>	refused	if key>=s.len: return -2
+defaults.lsrk	120	1	db_is(s:, at: last, word: b"F")	false	refused	if db_is(s:, at: last, word: b"F"): p=db_append(edit dst:, p:, value: b",")
+defaults.lsrk	144	1	false	true	refused	var quoted=false
+defaults.lsrk	148	1	or	and	refused	if not quoted and (c==93 or c==125):
+defaults.lsrk	149	1	==	!=	refused	if depth==0: return -2
+defaults.lsrk	151	1	!=	==	refused	if i!=0 and payload[i-1]!=91 and payload[i-1]!=123:
+defaults.lsrk	151	1	i!=0 and payload[i-1]!=91 and payload[i-1]!=123	true	refused	if i!=0 and payload[i-1]!=91 and payload[i-1]!=123:
+defaults.lsrk	151	1	i!=0 and payload[i-1]!=91 and payload[i-1]!=123	false	refused	if i!=0 and payload[i-1]!=91 and payload[i-1]!=123:
+defaults.lsrk	153	1	p>=dst.len	true	refused	if p>=dst.len: return -1
+defaults.lsrk	156	1	quoted	true	refused	if quoted:
+defaults.lsrk	159	1	==	!=	refused	if c==92: escaped=true
+defaults.lsrk	159	1	true	false	refused	if c==92: escaped=true
+defaults.lsrk	159	1	c==92	false	refused	if c==92: escaped=true
+defaults.lsrk	160	1	c==34	false	refused	if c==34: quoted=false
+defaults.lsrk	162	1	==	!=	refused	if c==34: quoted=true
+defaults.lsrk	163	1	c==58	true	refused	if c==58: p=db_append(edit dst:, p:, value: b" ")
+defaults.lsrk	165	1	c==91 or c==123	false	refused	if c==91 or c==123:
+defaults.lsrk	165	1	==	!=	refused	if c==91 or c==123:
+defaults.lsrk	167	1	<	<=	refused	if i+1<payload.len and payload[i+1]!=93 and payload[i+1]!=125:
+defaults.lsrk	178	1	<	<=	timeout	while at<keys.len:
+defaults.lsrk	189	1	!=	==	refused	if outcome==1 or (outcome!=0 and declaration==0): return -1
+defaults.lsrk	189	1	==	!=	refused	if outcome==1 or (outcome!=0 and declaration==0): return -1
+defaults.lsrk	189	1	==	!=	refused	if outcome==1 or (outcome!=0 and declaration==0): return -1
+defaults.lsrk	190	1	!=	==	refused	if declaration!=0: return as_i64(declaration)
+defaults.lsrk	192	1	<	<=	SURVIVED	if index<0: return 0
+schedules.lsrk	6	1	<	<=	refused	let duplicate=a==b and a<n
+schedules.lsrk	7	1	p>=dst.len or n>=dst.len-p	true	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
+schedules.lsrk	7	1	or	and	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
+schedules.lsrk	9	1	duplicate	true	refused	if duplicate: size=size+1
+schedules.lsrk	10	1	size>=dst.len-p	true	refused	if size>=dst.len-p: return DB_FULL
+schedules.lsrk	10	1	size>=dst.len-p	false	refused	if size>=dst.len-p: return DB_FULL
+schedules.lsrk	15	1	i==a	false	refused	if i==a: index=b
+schedules.lsrk	16	1	==	!=	refused	if i==b: index=a
+schedules.lsrk	19	1	duplicate and i==a	true	refused	if duplicate and i==a:
+schedules.lsrk	29	1	checked and n>0 and bound>18446744073709551615-as_u64(n-1)	true	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
+schedules.lsrk	29	1	>	>=	refused	if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
+schedules.lsrk	31	1	==	!=	refused	if p==DB_FULL: return -1
+schedules.lsrk	32	1	bound==0	true	refused	if bound==0: return as_i64(p)
+schedules.lsrk	32	1	==	!=	refused	if bound==0: return as_i64(p)
+schedules.lsrk	33	1	<	<=	refused	for i in 0..<n:
+schedules.lsrk	36	1	last<as_u64(n)	true	refused	if last<as_u64(n): end=as_u32(last)+1
+schedules.lsrk	36	1	<	<=	refused	if last<as_u64(n): end=as_u32(last)+1
+schedules.lsrk	38	1	<	<=	refused	while j<end:
+schedules.lsrk	40	1	p==DB_FULL	true	refused	if p==DB_FULL: return -1
+schedules.lsrk	43	1	>=	>	refused	if as_u64(i)>=bound: break
+schedules.lsrk	45	1	p==DB_FULL	false	refused	if p==DB_FULL: return -1
+schedules.lsrk	45	1	==	!=	refused	if p==DB_FULL: return -1
+schedules.lsrk	52	1	<	<=	refused	for i in 0..<times.len:
+schedules.lsrk	53	1	>	>=	refused	if times[i]>since and times[i]<=now:
+schedules.lsrk	53	1	and	or	refused	if times[i]>since and times[i]<=now:
+schedules.lsrk	53	1	times[i]>since and times[i]<=now	false	refused	if times[i]>since and times[i]<=now:
+schedules.lsrk	53	1	<=	<	refused	if times[i]>since and times[i]<=now:
+schedules.lsrk	53	1	times[i]>since and times[i]<=now	true	refused	if times[i]>since and times[i]<=now:
+schedules.lsrk	54	1	n>=indices.len	true	refused	if n>=indices.len: return -1
+schedules.lsrk	54	1	n>=indices.len	false	refused	if n>=indices.len: return -1
+schedules.lsrk	64	1	!=	==	refused	if ids.len!=times.len: return -2
+schedules.lsrk	64	1	ids.len!=times.len	true	refused	if ids.len!=times.len: return -2
+schedules.lsrk	67	1	<=	<	refused	if times[i]<=now:
+schedules.lsrk	67	1	times[i]<=now	false	refused	if times[i]<=now:
+schedules.lsrk	68	1	n>=dst.len	true	refused	if n>=dst.len: return -1
+schedules.lsrk	68	1	n>=dst.len	false	refused	if n>=dst.len: return -1
+schedules.lsrk	68	1	>=	>	refused	if n>=dst.len: return -1
+schedules.lsrk	70	1	j>0	false	refused	while j>0:
+schedules.lsrk	72	1	times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i])	true	refused	if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
+schedules.lsrk	72	1	or	and	refused	if times[last]<times[i] or (times[last]==times[i] and ids[last]<=ids[i]): break
+session.lsrk	10	1	input==9	true	refused	if input==9: return 1
+session.lsrk	10	1	input==9	false	refused	if input==9: return 1
+session.lsrk	12	1	input==10	true	refused	if input==10: return 3
+session.lsrk	38	1	not equal	true	refused	if not equal:
+session.lsrk	41	1	cursor==length	false	refused	if cursor==length:
+session.lsrk	42	1	phase==0	false	refused	if phase==0: return 3
+session.lsrk	43	1	==	!=	refused	if phase==1 and fork<length: return 4
+session.lsrk	43	1	phase==1 and fork<length	false	refused	if phase==1 and fork<length: return 4
+session.lsrk	45	1	==	!=	refused	if phase==0 and cursor==fork: return 2
+session.lsrk	45	1	phase==0 and cursor==fork	false	refused	if phase==0 and cursor==fork: return 2
+session.lsrk	51	1	tag>13	false	refused	if tag>13: return 0
+session.lsrk	51	1	tag>13	true	refused	if tag>13: return 0
+session.lsrk	62	1	base_validate(pkg)!=as_u64(pkg.len) or base_validate(version)!=as_u64(version.len)	true	refused	if base_validate(pkg)!=as_u64(pkg.len) or base_validate(version)!=as_u64(version.len): return -2
+session.lsrk	63	1	==	!=	refused	if binding==0:
+session.lsrk	71	1	==	!=	refused	if binding==1: return db_size(db_append(edit dst:, p:, value: b" (double)"))
+session.lsrk	78	1	not	(removed)	refused	if not db_valid(reached) or not db_valid(modeled): return -2
+session.lsrk	84	1	>=	>	refused	if p>=dst.len: return -1
+session.lsrk	88	1	db_is(s: modeled, at: b, word: reached.tail(a+4).take(reached.read_u32_le(a)))	false	refused	if db_is(s: modeled, at: b, word: reached.tail(a+4).take(reached.read_u32_le(a))):
+session.lsrk	92	1	dst[p]==0	true	refused	if dst[p]==0: dst[0]=0
+session.lsrk	92	1	==	!=	refused	if dst[p]==0: dst[0]=0
+session.lsrk	101	1	and	or	refused	if tag==1 and phase<3: return phase+1
+session.lsrk	101	1	==	!=	refused	if tag==1 and phase<3: return phase+1
+session.lsrk	104	1	<	<=	refused	if available and phase<3: return 7+phase
+session.lsrk	105	1	!=	==	refused	if phase!=0: return 0
+session.lsrk	110	1	tag==7	true	refused	if tag==7: return 11
+session.lsrk	112	1	available	true	refused	if available: return 12
+session.lsrk	118	1	tag<=3	true	refused	if tag<=3:
+session.lsrk	118	1	<=	<	refused	if tag<=3:
+session.lsrk	119	1	db_eq(a: name, b: b"package_id") or db_eq(a: name, b: b"operation")	false	refused	if db_eq(a: name, b: b"package_id") or db_eq(a: name, b: b"operation"): return true
+session.lsrk	120	1	==	!=	refused	return tag==1 and db_eq(a: name, b: b"inherited_lease")
+session.lsrk	121	1	tag==5 or tag==6	true	refused	if tag==5 or tag==6: return db_eq(a: name, b: b"callback_name")
+session.lsrk	122	1	tag==7	false	refused	if tag==7: return db_eq(a: name, b: b"package_id") or db_eq(a: name, b: b"name")
+session.lsrk	122	1	or	and	refused	if tag==7: return db_eq(a: name, b: b"package_id") or db_eq(a: name, b: b"name")
+session.lsrk	132	1	not	(removed)	refused	if not db_valid(s) or s.len<4: return -2
+session.lsrk	133	1	tag==4 or tag==13	false	refused	if tag==4 or tag==13:
+session.lsrk	133	1	or	and	refused	if tag==4 or tag==13:
+session.lsrk	142	1	==	!=	refused	if value==s.len: return -2
+session.lsrk	143	1	db_keep(tag:, name: s.tail(at+4).take(s.read_u32_le(at)))	false	refused	if db_keep(tag:, name: s.tail(at+4).take(s.read_u32_le(at))):
+session.lsrk	144	1	not first	false	refused	if not first: p=db_append(edit dst:, p:, value: b",")
+session.lsrk	144	1	not first	true	refused	if not first: p=db_append(edit dst:, p:, value: b",")
+snapshot.lsrk	12	1	db_is(s:, at:, word: b"1")	false	refused	if db_is(s:, at:, word: b"1"): p=db_append(edit dst:, p:, value: b"\x22double\x22")
+snapshot.lsrk	12	1	db_is(s:, at:, word: b"1")	true	refused	if db_is(s:, at:, word: b"1"): p=db_append(edit dst:, p:, value: b"\x22double\x22")
+snapshot.lsrk	13	1	db_is(s:, at:, word: b"2")	false	refused	else if db_is(s:, at:, word: b"2"): p=db_append(edit dst:, p:, value: b"\x22fixture\x22")
+snapshot.lsrk	13	1	db_is(s:, at:, word: b"2")	true	refused	else if db_is(s:, at:, word: b"2"): p=db_append(edit dst:, p:, value: b"\x22fixture\x22")
+snapshot.lsrk	29	1	group==0	true	refused	if group==0: p=db_append(edit dst: work, p:, value: b",\x22pending_requests\x22:[")
+snapshot.lsrk	32	1	group==3	false	refused	if group==3: p=db_append(edit dst: work, p:, value: b"},\x22pending_gaps\x22:{")
+snapshot.lsrk	32	1	==	!=	refused	if group==3: p=db_append(edit dst: work, p:, value: b"},\x22pending_gaps\x22:{")
+snapshot.lsrk	32	1	group==3	true	refused	if group==3: p=db_append(edit dst: work, p:, value: b"},\x22pending_gaps\x22:{")
+snapshot.lsrk	33	1	group==4	true	refused	if group==4: p=db_append(edit dst: work, p:, value: b"},\x22active_callbacks\x22:[")
+snapshot.lsrk	33	1	==	!=	refused	if group==4: p=db_append(edit dst: work, p:, value: b"},\x22active_callbacks\x22:[")
+snapshot.lsrk	37	1	not	(removed)	refused	if not first: p=db_append(edit dst: work, p:, value: b",")
+snapshot.lsrk	38	1	false	true	refused	first=false
+snapshot.lsrk	42	1	group==4	true	refused	else if group==4:
+snapshot.lsrk	56	1	not	(removed)	refused	if not db_is(s:, at:, word: b""): return -2
+snapshot.lsrk	56	1	not db_is(s:, at:, word: b"")	false	refused	if not db_is(s:, at:, word: b""): return -2
+snapshot.lsrk	58	1	!=	==	refused	if at!=s.len: return -2
+snapshot.lsrk	60	1	p==DB_FULL or dst.len<32	false	refused	if p==DB_FULL or dst.len<32: return -1
+snapshot.lsrk	60	1	p==DB_FULL or dst.len<32	true	refused	if p==DB_FULL or dst.len<32: return -1
+snapshot.lsrk	60	1	or	and	refused	if p==DB_FULL or dst.len<32: return -1
+snapshot.lsrk	68	1	not	(removed)	refused	if s.len-at<4 or not s.eq_at(at, b"-0.0"): return false
+snapshot.lsrk	68	1	s.len-at<4 or not s.eq_at(at, b"-0.0")	true	refused	if s.len-at<4 or not s.eq_at(at, b"-0.0"): return false
+snapshot.lsrk	68	1	<	<=	refused	if s.len-at<4 or not s.eq_at(at, b"-0.0"): return false
+snapshot.lsrk	68	1	false	true	refused	if s.len-at<4 or not s.eq_at(at, b"-0.0"): return false
+snapshot.lsrk	69	1	==	!=	refused	if s.len-at==4: return true
+snapshot.lsrk	69	1	s.len-at==4	false	refused	if s.len-at==4: return true
+snapshot.lsrk	71	1	==	!=	refused	return next==44 or next==93 or next==125
+snapshot.lsrk	71	1	or	and	refused	return next==44 or next==93 or next==125
+snapshot.lsrk	79	1	false	true	refused	var escaped=false
+snapshot.lsrk	80	1	<	<=	refused	while i<a.len and j<b.len:
+snapshot.lsrk	80	1	<	<=	refused	while i<a.len and j<b.len:
+snapshot.lsrk	81	1	not	(removed)	refused	if not quoted:
+snapshot.lsrk	81	1	not quoted	false	refused	if not quoted:
+snapshot.lsrk	83	1	b[j]==45 and db_negative_zero(s: b, at: j)	true	refused	if b[j]==45 and db_negative_zero(s: b, at: j): j=j+1
+snapshot.lsrk	83	1	b[j]==45 and db_negative_zero(s: b, at: j)	false	refused	if b[j]==45 and db_negative_zero(s: b, at: j): j=j+1
+snapshot.lsrk	84	1	!=	==	refused	if a[i]!=b[j]: return false
+snapshot.lsrk	85	1	escaped	true	refused	if escaped: escaped=false
+snapshot.lsrk	86	1	a[i]==34	true	refused	else if a[i]==34: quoted=not quoted
+snapshot.lsrk	87	1	==	!=	refused	else if quoted and a[i]==92: escaped=true
+snapshot.lsrk	87	1	quoted and a[i]==92	false	refused	else if quoted and a[i]==92: escaped=true
+snapshot.lsrk	90	1	and	or	refused	return i==a.len and j==b.len
+table.lsrk	9	1	op==8	false	refused	if op==8: return 0
+table.lsrk	18	1	old.len-at<4	false	refused	if old.len-at<4: return -2
+table.lsrk	18	1	old.len-at<4	true	refused	if old.len-at<4: return -2
+table.lsrk	18	1	<	<=	SURVIVED	if old.len-at<4: return -2
+table.lsrk	20	1	n>old.len-at-4	true	refused	if n>old.len-at-4: return -2
+table.lsrk	23	1	<	<=	refused	if old.len-data<4: return -2
+table.lsrk	25	1	>	>=	refused	if m>old.len-data-4: return -2
+table.lsrk	28	1	==	!=	refused	if op==11:
+table.lsrk	28	1	op==11	false	refused	if op==11:
+table.lsrk	33	1	==	!=	refused	if op==6: return db_text(s: item, edit dst:)
+table.lsrk	33	1	op==6	true	refused	if op==6: return db_text(s: item, edit dst:)
+table.lsrk	34	1	and	or	refused	if op==2 and cmp==0: return db_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	34	1	op==2 and cmp==0	false	refused	if op==2 and cmp==0: return db_text(s: old.tail(data+4).take(m), edit dst:)
+table.lsrk	35	1	op==3	false	refused	if op==3: p=db_put(edit dst:, p:, value: item)
+table.lsrk	35	1	op==3	true	refused	if op==3: p=db_put(edit dst:, p:, value: item)
+table.lsrk	36	1	==	!=	refused	if op==9: p=db_put(edit dst:, p:, value: old.tail(data+4).take(m))
+table.lsrk	37	1	and	or	refused	if op==0 and cmp>=0 and not inserted:
+table.lsrk	37	1	not	(removed)	refused	if op==0 and cmp>=0 and not inserted:
+table.lsrk	37	1	and	or	refused	if op==0 and cmp>=0 and not inserted:
+table.lsrk	37	1	==	!=	refused	if op==0 and cmp>=0 and not inserted:
+table.lsrk	37	1	op==0 and cmp>=0 and not inserted	true	refused	if op==0 and cmp>=0 and not inserted:
+table.lsrk	41	1	and	or	refused	if op==1 and cmp==0: inserted=true
+table.lsrk	41	1	op==1 and cmp==0	false	refused	if op==1 and cmp==0: inserted=true
+table.lsrk	42	1	!=	==	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
+table.lsrk	42	1	!=	==	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
+table.lsrk	42	1	or	and	refused	if (op<=1 and cmp!=0) or (op==10 and at!=0):
+table.lsrk	46	1	op==6 or op==2 or (op==1 and not inserted)	true	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	46	1	==	!=	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	46	1	not	(removed)	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	46	1	op==6 or op==2 or (op==1 and not inserted)	false	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	46	1	or	and	refused	if op==6 or op==2 or (op==1 and not inserted): return -3
+table.lsrk	48	1	op==4 or op==7	true	refused	if op==4 or op==7: p=db_append(edit dst:, p:, value: old)
+table.lsrk	48	1	==	!=	refused	if op==4 or op==7: p=db_append(edit dst:, p:, value: old)
+table.lsrk	49	1	not	(removed)	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	49	1	==	!=	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	49	1	and	or	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	49	1	or	and	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	49	1	op==4 or op==7 or (op==0 and not inserted)	true	refused	if op==4 or op==7 or (op==0 and not inserted):
+table.lsrk	52	1	op==11	false	refused	if op==11: p=db_append(edit dst:, p:, value: b"}")
+table.lsrk	52	1	==	!=	refused	if op==11: p=db_append(edit dst:, p:, value: b"}")
+wire.lsrk	9	1	s.len-p<4	false	refused	if s.len-p<4: return false
+wire.lsrk	9	1	false	true	refused	if s.len-p<4: return false
+wire.lsrk	9	1	<	<=	refused	if s.len-p<4: return false
+wire.lsrk	12	1	n>s.len-p	false	refused	if n>s.len-p: return false
+wire.lsrk	13	1	!=	==	refused	if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+wire.lsrk	21	1	>=	>	refused	if p>=s.len: return s.len
+wire.lsrk	21	1	p>=s.len	true	refused	if p>=s.len: return s.len
+wire.lsrk	21	1	p>=s.len	false	refused	if p>=s.len: return s.len
+wire.lsrk	27	1	false	true	refused	if at>=s.len: return false
+wire.lsrk	32	1	b>=s.len	true	refused	if b>=s.len: return false
+wire.lsrk	32	1	>=	>	refused	if b>=s.len: return false
+wire.lsrk	32	1	false	true	refused	if b>=s.len: return false
+wire.lsrk	32	1	b>=s.len	false	refused	if b>=s.len: return false
+wire.lsrk	37	1	>	>=	refused	if p>dst.len or value.len>dst.len-p: return DB_FULL
+wire.lsrk	37	1	p>dst.len or value.len>dst.len-p	true	refused	if p>dst.len or value.len>dst.len-p: return DB_FULL
+wire.lsrk	37	1	>	>=	refused	if p>dst.len or value.len>dst.len-p: return DB_FULL
+wire.lsrk	37	1	or	and	refused	if p>dst.len or value.len>dst.len-p: return DB_FULL
+wire.lsrk	44	1	<	<=	refused	if p==DB_FULL or mark>p or p-mark<4 or p>dst.len: return DB_FULL
+wire.lsrk	44	1	>	>=	SURVIVED	if p==DB_FULL or mark>p or p-mark<4 or p>dst.len: return DB_FULL
+wire.lsrk	44	1	or	and	refused	if p==DB_FULL or mark>p or p-mark<4 or p>dst.len: return DB_FULL
+wire.lsrk	44	1	p==DB_FULL or mark>p or p-mark<4 or p>dst.len	true	refused	if p==DB_FULL or mark>p or p-mark<4 or p>dst.len: return DB_FULL
+wire.lsrk	44	1	p==DB_FULL or mark>p or p-mark<4 or p>dst.len	false	refused	if p==DB_FULL or mark>p or p-mark<4 or p>dst.len: return DB_FULL
+wire.lsrk	51	1	>	>=	SURVIVED	if p>DB_FULL-4: return DB_FULL
+wire.lsrk	61	1	>=	>	refused	if at>=s.len: return DB_FULL
+wire.lsrk	61	1	at>=s.len	true	refused	if at>=s.len: return DB_FULL
+wire.lsrk	65	1	p==DB_FULL	true	refused	if p==DB_FULL: return -1
+wire.lsrk	65	1	==	!=	refused	if p==DB_FULL: return -1
+wire.lsrk	69	1	>=	>	refused	if c>=65 and c<=90: return c+32
+wire.lsrk	69	1	c>=65 and c<=90	true	refused	if c>=65 and c<=90: return c+32
+wire.lsrk	74	1	!=	==	refused	if a.len!=b.len: return false
+wire.lsrk	74	1	a.len!=b.len	false	refused	if a.len!=b.len: return false
+wire.lsrk	74	1	a.len!=b.len	true	refused	if a.len!=b.len: return false
+wire.lsrk	75	1	<	<=	refused	for i in 0..<a.len:
+wire.lsrk	76	1	db_lower(a[i])!=db_lower(b[i])	false	refused	if db_lower(a[i])!=db_lower(b[i]): return false
+wire.lsrk	76	1	db_lower(a[i])!=db_lower(b[i])	true	refused	if db_lower(a[i])!=db_lower(b[i]): return false
+wire.lsrk	76	1	!=	==	refused	if db_lower(a[i])!=db_lower(b[i]): return false
+wire.lsrk	76	1	false	true	refused	if db_lower(a[i])!=db_lower(b[i]): return false
+wire.lsrk	77	1	true	false	refused	return true
+wire.lsrk	85	1	or	and	refused	if p>dst.len or value.len>dst.len-p: return DB_FULL
+wire.lsrk	86	1	<	<=	refused	for i in 0..<value.len:

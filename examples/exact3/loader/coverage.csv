@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loader/src/cache.rs,757,src,complete,3,cache.lsrk headers.lsrk url.lsrk payload.lsrk common.lsrk types.lsrk,Key pool and LRU book plus K-packed response loans. Host provides backing allocations
+loader/src/cache.rs,757,src,complete,3,cache.lsrk headers.lsrk url.lsrk payload.lsrk common.lsrk types.lsrk,K owns key storage and LRU links plus validator selection and saturating deadlines. Host supplies backing allocations for K-packed response loans
 loader/src/cases_tests.rs,161,test,replayed,3,faults.lsrk,All copied cases.toml rows and order through the integrated transport
 loader/src/core.rs,826,src,complete,3,core.lsrk cache.lsrk common.lsrk,K token state and dispatch and waiter slabs and failures. Host executes requested callbacks and preserves opaque capabilities and original allocations
 loader/src/exls.rs,662,src,complete,3,digest.lsrk exls.lsrk common.lsrk plan.lsrk debug.lsrk tables/unicode.lsrk vendor/plan/codec/owned.lsrk derive.lsrk terms.lsrk query.lsrk vendor/plan/semantics/lookups.lsrk launch.lsrk top.lsrk,K owns the EXLS codec digest refusals and encode_for_plan filtering. K decodes EXPL and derives launch rows on native64 and wasm32

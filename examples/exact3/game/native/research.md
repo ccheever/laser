@@ -255,3 +255,61 @@ twenty-module adapter. After building the example programs, all 123
 cases in durable, relative_store, default_store, reload_stdio (debug),
 turns, hostless, arrival, live and session passed. This was a diagnostic
 during the build. Only the Cargo runs are eligible integration evidence.
+
+## Differential and integration boundaries
+
+The joined update 4 replay exercised 2,335 recorded answers and 23
+private K checks. The second Rust pass linked the pinned native crate
+and matched 417 records. It included 24 metrics, 97 script, 148 command,
+57 store and 91 codec records. Of the codecs only 14 PNGs used the
+public API. The 77 save-envelope cases still call a private body in
+that binary. Many of the other oracles use original source spans with
+substitute receivers to reach failure cases. Those spans can miss a
+change in receiver behavior. The host test pass checks a different
+property and alone cannot give full vector coverage.
+
+The 21-module adapter passed 241 native tests and ignored 22. The
+additional native-sound run passed 33 and ignored one. Each of its four
+quiet tests failed at the unmodified 60-second watchdog. In a separate
+one-test run, both the original Rust host and the adapter failed the
+unseeded case with less than a second of CPU time each. Only the start
+of the session crossed K in that run. The scheduling explanation is
+plausible but unproven. See BLOCKERS.md for the paired timings.
+
+The native runtime trace records the first call per binding and thread.
+Repeated calls on the same thread collapse into one entry. Replaying
+a test alone lets us also attribute calls without a named thread.
+This proves a runtime crossing for that case. It does not show how
+much of the test's result depends on K, or how much of its Rust file
+is still required. Only the entries in oracle/scope.tsv are candidates
+for runtime credit. Isolated decisions stay at build credit unless
+the corresponding bodies were installed and observed.
+
+## Compiler update 5
+
+The full verification attempt under 91ed8193 rejected 17 functions,
+starting in base_scale10. The two installed checker files compared
+equal by SHA-256 even though the compiler announcement calls for
+a changed checker. The remainder-loop reproducer is in repro/rem.lsrk.
+The measurements for 9d7587d8 remain attributed to that pin.
+
+At 09:59 Pacific the installed checker digest changed. The original
+seven-line reproducer then verified. The unchanged 21-module join
+built for native and wasm32 with 1,081 approvals and 626 residual
+sites. A standalone three-arm replay passed all 2,358 tests.
+The [update 5 benchmark](oracle/bench_update5.csv) had 11 matching
+pairs. Median time in milliseconds per batch was 234.8 Rust,
+1,556.5 K and 242.6 in the second Rust timing.
+
+## Guide and native runtime calls
+
+On 9d7587d8, all 22 exact-game-guide tests passed. The guide linked
+the same overlay and reached six bindings. Its end-to-end game called
+gn_capture. The native tests entered all 60 distinct bindings required
+in oracle/scope.tsv. A second pass over 22 tests used a separate trace
+directory per test, so a child running Drift or resolving a default
+store could be matched to its parent. Only ten test files, comprising
+99 cases, have evidence of a call in every case. The 13 source and
+example rows with runtime evidence are all partial. The remaining
+17 partial rows have build credit only. The failure in native-sound
+is preserved separately.

@@ -1,6 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "duo-lab-data",
   "commands": [
@@ -14,6 +15,14 @@
     ],
     [
       "clang -O3 -ffp-contract=off -c app.c -o app.o",
+      0
+    ],
+    [
+      "rustc --edition=2021 -O -L $WORK/deps $APP/oracle/generated.rs -o $WORK/generated --extern exact_logic_abi=$CARGO_TARGET_DIR/debug/build/exact-logic-abi/c71a7002a7bc6904/out/libexact_logic_abi-c71a7002a7bc6904.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/0a8c4da93d0ee590/out/libexact_data_seam-0a8c4da93d0ee590.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/d1c3cdc91c41cbae/out/libsha2-d1c3cdc91c41cbae.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/c16ebf0f847f89ac/out/libserde_json-c16ebf0f847f89ac.rlib -C link-arg=$WORK/app.o",
+      0
+    ],
+    [
+      "./generated",
       0
     ],
     [
@@ -73,7 +82,7 @@
       0
     ],
     [
-      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z,stack-size=1048576 -o app.wasm",
+      "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o app.wasm",
       0
     ],
     [
@@ -182,20 +191,58 @@
     "status": "open",
     "adapter": 5
   },
+  "base": {
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/logic/abi/vendor/base/text.lsrk": "006"
+  },
   "rust_tests": 5,
+  "joined_sha256": "465d751e9ed2cececdfeb85932db59edb23389ee0889b5cc7aa64ebc8bd40cf7",
   "rung1": {
-    "approved": 169,
-    "sites": 262,
-    "residual": 93
+    "approved": 189,
+    "sites": 294,
+    "residual": 105
+  },
+  "generated": {
+    "duo_answer": [
+      689146,
+      1066,
+      201421,
+      108367
+    ],
+    "duo_query": [
+      689146,
+      1066,
+      201421,
+      108367
+    ]
   },
   "vectors_sha256": "3fdc78ae253333a040b232eeb96f5b7691d512f11d82a2a505a0601a2548466a",
-  "integrated_lean": "896/1070",
+  "integrated_lean": "1323/1640",
+  "bypass": {
+    "duo_loan": [
+      "module",
+      0
+    ],
+    "duo_answer": [
+      "module",
+      -6
+    ],
+    "duo_bad_arguments": [
+      "module",
+      0
+    ],
+    "duo_query": [
+      "suite",
+      101
+    ]
+  },
   "export_requests": 10,
   "session_bytes": 115315,
   "session_sha256": "d2815632a3296b42052420c3900f38ce0dc6fa25629e524d6f85516a7bcd1ef7",
   "rung2": {
-    "native_sanitized_pilot": 36,
-    "wasm": 36,
+    "native_sanitized_pilot": 39,
+    "wasm": 39,
     "refused": [
       "w.seed=1076",
       "w.seed=951",

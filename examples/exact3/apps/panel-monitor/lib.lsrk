@@ -238,3 +238,23 @@ pub fn panel_call(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	p=panel_copy(edit dst:, pos: p, text: b"\x60; it answers \x60stats\x60")
 	if p==0xffffffff: return -1
 	return as_i64(p)
+
+// A completion carries the next file index and a flag to substitute the
+// empty string on any read failure, including invalid UTF-8.
+@export_abi
+pub fn panel_read(index: u32, ok: bool) -> u32:
+	if index>=7: return 0
+	if not ok: return (index+1)|256
+	return index+1
+
+// Positions 0..5 are string ends, 6..8 are numeric words. The host only
+// projects the field selected by K into the foreign Value representation.
+@export_abi
+pub fn panel_slot(index: u32) -> u32:
+	let slots=b"\x00\x06\x01\x07\x02\x03\x08\x04\x05"
+	if index>=slots.len: return 9
+	return as_u32(slots[index])
+
+@export_abi
+pub fn panel_dimensions() -> u32:
+	return (240<<16)+26

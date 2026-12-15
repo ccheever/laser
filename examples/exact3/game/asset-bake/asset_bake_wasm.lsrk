@@ -24,3 +24,17 @@ pub fn ab_astc_z1_digest() -> u64:
 	let _=ab_encode_image_4x4(rgba:rgba.as_slice(), width:8, height:8, edit dst:blocks.as_mut_slice())
 	let state=gd_hash_bytes(v:gd_hasher(), data:blocks.as_slice(), rounds:1)
 	return gd_finish(v:state, rounds:1, final_rounds:3)
+
+// Catalogue, facts, paths, then the records in their published order.
+@export_abi
+pub fn ab_outputs(data: Slice[u8], ends: Slice[u32]) -> u64:
+	if ends.len<3: return 0
+	var h=gd_hasher()
+	var at: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>data.len: return 0
+		h=gd_hash_bytes(v:h, data:data.tail(at).take(end-at), rounds:1)
+		at=end
+	if at!=data.len: return 0
+	return gd_finish(v:h, rounds:1, final_rounds:3)

@@ -111,6 +111,9 @@ fn filesystem() {
                 .map(|k| (k.to_string(), "text".into()))
                 .collect(),
         );
+        for locale in ["de", "de-CH-extra", "en"] {
+            t.tables.entry(locale.into()).or_default().insert("purpose.midi".into(), "other".into());
+        }
         tables.push(t);
     }
     let mut files = vec![

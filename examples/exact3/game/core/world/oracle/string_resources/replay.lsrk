@@ -1,0 +1,60 @@
+fn gc_str_resource_step(edit s: GcResourceSlot, edit pool, edit loans: Slice[u64], edit heap, edit tmp: Slice[u8], edit one, edit two: GcResourceCapture, op: u8, value: Slice[u8], revision: u64) -> bool:
+	facets no_gc, fuel
+	if op==0: return true
+	if op==1: return gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value:, ticket: 0, revision:)
+	if op==2:
+		let writer=gc_world_resource_mut(edit s:, edit loans:, frozen: false)
+		if writer.status!=0: return false
+		if not gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value: b"intermediate", ticket: writer.ticket, revision:): return false
+		if not gc_string_resource_put(edit s:, edit pool:, edit heap:, edit scratch: tmp, value:, ticket: writer.ticket, revision: revision+1): return false
+		if s.revision!=revision or s.cached: return false
+		return gc_resource_return(edit s:, edit loans:, loan: writer)
+	if op==3: return gc_resource_capture(s:, edit pool:, edit saved: one)
+	if op==4: return gc_resource_capture(s:, edit pool:, edit saved: two)
+	if op==5: return gc_resource_restore(edit s:, edit pool:, saved: one, revision:)
+	if op==6: return gc_resource_restore(edit s:, edit pool:, saved: two, revision:)
+	return false
+
+fn gc_str_resource_check(edit s: GcResourceSlot, pool: Slice[u64], heap: Slice[u8], edit tmp: Slice[u8], wire: Slice[u8], digest: u64) -> bool:
+	facets no_gc, fuel
+	let size=gc_string_resource_encode(s:, pool:, heap:, edit dst: tmp)
+	if size!=wire.len or not gd_match(src: tmp, pat: wire, at: 0): return false
+	let first=gc_string_resource_hash(edit s:, pool:, heap:, edit scratch: tmp, cached: true)
+	if not first.valid or first.digest!=digest: return false
+	let memo=gc_string_resource_hash(edit s:, pool:, heap:, edit scratch: tmp.take_mut(0), cached: true)
+	if not memo.valid or memo.publish or memo.digest!=digest or memo.charged!=0: return false
+	let fresh=gc_string_resource_hash(edit s:, pool:, heap:, edit scratch: tmp, cached: false)
+	return fresh.valid and fresh.publish and fresh.digest==digest and fresh.charged==as_u64(size)
+
+@export_abi
+pub fn gc_str_resource_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var backing: FixedArray[u64,12]=fixed_new()
+	var holds: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u8,72]=fixed_new()
+	var temp: FixedArray[u8,72]=fixed_new()
+	let pool=backing.as_mut_slice()
+	let loans=holds.as_mut_slice()
+	let heap=data.as_mut_slice()
+	let tmp=temp.as_mut_slice()
+	var s=gc_resources_new(false)
+	var one=gc_resource_current(s)
+	var two=gc_resource_current(s)
+	var at: u32=0
+	for i in 0..<192:
+		if input.len-at<11: return 1
+		let op=input[at]
+		let n=as_u32(input[at+1])
+		let len=as_u32(input[at+2])
+		if input.len-at-11<n+len: return 2
+		let value=input.tail(at+3).take(n)
+		if not gc_str_resource_step(edit s:, edit pool:, edit loans:, edit heap:, edit tmp:, edit one:, edit two:, op:, value:, revision: as_u64(i)+1): return 100+i
+		at+=3+n
+		if not gc_str_resource_check(edit s:, pool:, heap:, edit tmp:, wire: input.tail(at).take(len), digest: input.read_u64_le(at+len)): return 500+i
+		at+=len+8
+	if at!=input.len: return 3
+	if not gc_resource_release(edit pool:, handle: one) or not gc_resource_release(edit pool:, handle: two): return 4
+	if not gc_resource_release(edit pool:, handle: gc_resource_current(s)): return 5
+	for i in 0..<4:
+		if pool[i*3]!=0: return 6
+	return 0

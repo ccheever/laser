@@ -1,0 +1,342 @@
+fn ms_name_ok(s: Slice[u8], name: u32, slug: bool) -> bool:
+	facets no_gc, fuel
+	let text=s.tail(name+5).take(s.read_u32_le(name)-1)
+	if slug: return ms_slug_valid(v: text, segments: false)
+	return ms_ident(text)
+
+fn ms_known(s: Slice[u8], schema, col, key: u32, slug: bool) -> bool:
+	facets no_gc, fuel
+	if not ms_name_ok(s:, name: key, slug:): return false
+	return ms_find(s:, list: ms_at(s:, p: schema, i: col), key:, field: 0)!=MS_NONE
+
+fn ms_duplicate(s: Slice[u8], list, p: u32) -> bool:
+	facets no_gc, fuel
+	return ms_find(s:, list:, key: p+5, field: 0)!=p
+
+fn ms_validate_type(s: Slice[u8], schema, ty: u32, path: Slice[u8], a, b, c: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var t=ty
+	while t<s.len:
+		let kind=ms_variant(s:, p: t)
+		let lo=ms_at(s:, p: t, i: 1)
+		if kind==6 or kind==7:
+			t=lo
+			continue
+		if kind==9:
+			if ms_known(s:, schema:, col: 6, key: lo, slug: false) or ms_known(s:, schema:, col: 7, key: lo, slug: false): return true
+			if not ms_field(s:, fmt: b"module.schema.unknown-type", a:, b:, c:, d: 0, edit dst:, edit n:): return false
+			if not ms_field(s:, fmt: path, a:, b:, c:, d: 0, edit dst:, edit n:): return false
+			if not ms_field(s:, fmt: b"unknown named type %0", a: lo, b:, c:, d: 0, edit dst:, edit n:): return false
+			return ms_field(s:, fmt: b"declare the shape or enum in the same schema", a:, b:, c:, d: 0, edit dst:, edit n:)
+		if kind!=2 and kind!=3: return true
+		let hi=ms_next(s:, p: lo)
+		let has_lo=s[lo+4]!=0
+		let has_hi=s[hi+4]!=0
+		let finite=kind==2 or ((not has_lo or ms_numeric(s:, p: lo)) and (not has_hi or ms_numeric(s:, p: hi)))
+		if finite:
+			if not has_lo or not has_hi: return true
+			if kind==2:
+				if as_i64(ms_num(s:, p: lo))<=as_i64(ms_num(s:, p: hi)): return true
+			else:
+				if ms_number(s:, p: lo)<=ms_number(s:, p: hi): return true
+		if not ms_field(s:, fmt: b"module.schema.range", a:, b:, c:, d: 0, edit dst:, edit n:): return false
+		if not ms_field(s:, fmt: path, a:, b:, c:, d: 0, edit dst:, edit n:): return false
+		if not finite:
+			if not ms_field(s:, fmt: b"float bounds must be finite", a:, b:, c:, d: 0, edit dst:, edit n:): return false
+			return ms_field(s:, fmt: b"use finite min/max values", a:, b:, c:, d: 0, edit dst:, edit n:)
+		if kind==2:
+			if not ms_field(s:, fmt: b"integer min ($0) exceeds max ($1)", a: lo, b: hi, c:, d: 0, edit dst:, edit n:): return false
+		else:
+			if not ms_field(s:, fmt: b"float min ($0) exceeds max ($1)", a: lo, b: hi, c:, d: 0, edit dst:, edit n:): return false
+		return ms_field(s:, fmt: b"ensure min <= max", a:, b:, c:, d: 0, edit dst:, edit n:)
+	return false
+
+fn ms_fields_valid(s: Slice[u8], schema, list: u32, path: Slice[u8], a, b: u32, unique: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	while p<end:
+		let name=p+5
+		if unique and (not ms_name_ok(s:, name:, slug: false) or ms_duplicate(s:, list:, p:)):
+			if not ms_issue(s:, issue: 5, a:, b: name, c: 0, edit dst:, edit n:): return false
+		if not ms_validate_type(s:, schema:, ty: ms_next(s:, p: name), path:, a:, b:, c: name, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	return true
+
+fn ms_types_valid(s: Slice[u8], schema: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let shapes=ms_at(s:, p: schema, i: 6)
+	let enums=ms_next(s:, p: shapes)
+	let end=ms_next(s:, p: enums)
+	var p=enums+5
+	while p<end:
+		let a=p+5
+		if not ms_name_ok(s:, name: a, slug: false) or ms_duplicate(s:, list: enums, p:):
+			if not ms_issue(s:, issue: 1, a:, b: 0, c: 0, edit dst:, edit n:): return false
+		let members=ms_next(s:, p: a)
+		let limit=ms_next(s:, p: members)
+		var q=members+5
+		if q==limit:
+			if not ms_issue(s:, issue: 2, a:, b: 0, c: 0, edit dst:, edit n:): return false
+		while q<limit:
+			if s.read_u32_le(q)==1 or ms_find(s:, list: members, key: q, field: MS_NONE)!=q:
+				if not ms_issue(s:, issue: 3, a:, b: q, c: 0, edit dst:, edit n:): return false
+			q=ms_next(s:, p: q)
+		p=ms_next(s:, p:)
+	p=shapes+5
+	while p<enums:
+		let a=p+5
+		if not ms_name_ok(s:, name: a, slug: false) or ms_duplicate(s:, list: shapes, p:) or ms_find(s:, list: enums, key: a, field: 0)!=MS_NONE:
+			if not ms_issue(s:, issue: 4, a:, b: 0, c: 0, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	p=shapes+5
+	while p<enums:
+		if not ms_fields_valid(s:, schema:, list: ms_next(s:, p: p+5), path: b"shapes.$0.$2", a: p+5, b: 0, unique: true, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	return true
+
+fn ms_names_valid(s: Slice[u8], list, issue: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	if p==end and issue==7:
+		if not ms_issue(s:, issue: 6, a: 0, b: 0, c: 0, edit dst:, edit n:): return false
+	while p<end:
+		if not ms_name_ok(s:, name: p+5, slug: true) or ms_duplicate(s:, list:, p:):
+			if not ms_issue(s:, issue:, a: p+5, b: 0, c: 0, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	return true
+
+fn ms_missing(s: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	if s[p+4]==0: return true
+	return ms_blank(s.tail(p+5).take(s.read_u32_le(p)-1))
+
+fn ms_unknown_slice(s: Slice[u8], slices, values: u32) -> bool:
+	facets no_gc, fuel
+	var v=values+5
+	let end=ms_next(s:, p: values)
+	while v<end:
+		if ms_find(s:, list: slices, key: v, field: 0)==MS_NONE: return true
+		v=ms_next(s:, p: v)
+	return false
+
+fn ms_targets_valid(s: Slice[u8], slices, a, targets: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var seen: u32=0
+	var p=targets+5
+	let end=ms_next(s:, p: targets)
+	while p<end:
+		let b=p+5
+		let mask=as_u32(1)<<ms_ord(s:, p: b)
+		if (seen&mask)!=0:
+			if not ms_issue(s:, issue: 12, a:, b:, c: 0, edit dst:, edit n:): return false
+		seen=seen|mask
+		let refusal=ms_missing(s:, p: ms_at(s:, p:, i: 3))
+		let preds=ms_at(s:, p:, i: 5)
+		var q=preds+5
+		let limit=ms_next(s:, p: preds)
+		while q<limit:
+			if ms_is(s:, p: q+5, text: MS_SLICE_PREDICATE):
+				if refusal or ms_unknown_slice(s:, slices:, values: ms_next(s:, p: q+5)):
+					if not ms_issue(s:, issue: 13, a:, b:, c: 0, edit dst:, edit n:): return false
+			q=ms_next(s:, p: q)
+		if s[ms_next(s:, p: b)+5]==1:
+			if ms_missing(s:, p: ms_at(s:, p:, i: 4)):
+				if not ms_issue(s:, issue: 14, a:, b:, c: 0, edit dst:, edit n:): return false
+		else if refusal:
+			if not ms_issue(s:, issue: 15, a:, b:, c: 0, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	for i in 0..<7:
+		if (seen&(as_u32(1)<<i))==0:
+			if not ms_issue(s:, issue: 16, a:, b: MS_NONE-i-1, c: 0, edit dst:, edit n:): return false
+	return true
+
+fn ms_providers_valid(s: Slice[u8], slices: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let list=ms_next(s:, p: slices)
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	if p==end: return ms_issue(s:, issue: 9, a: 0, b: 0, c: 0, edit dst:, edit n:)
+	var defaults: FixedArray[u32,7]=fixed_new()
+	while p<end:
+		let a=p+5
+		if not ms_name_ok(s:, name: a, slug: true) or ms_duplicate(s:, list:, p:):
+			if not ms_issue(s:, issue: 10, a:, b: 0, c: 0, edit dst:, edit n:): return false
+		let choices=ms_next(s:, p: a)
+		let targets=ms_next(s:, p: choices)
+		var b=choices+5
+		while b<targets:
+			let key=ms_ord(s:, p: b)
+			let old=defaults[key]
+			if old!=0:
+				if not ms_issue(s:, issue: 11, a:, b:, c: old, edit dst:, edit n:): return false
+			defaults[key]=a
+			b=ms_next(s:, p: b)
+		if not ms_targets_valid(s:, slices:, a:, targets:, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	return true
+
+fn ms_valid_callbacks(s: Slice[u8], schema, op: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let callbacks=ms_at(s:, p: op, i: 11)
+	let end=ms_next(s:, p: callbacks)
+	let a=op+5
+	var p=callbacks+5
+	while p<end:
+		let b=p+5
+		let args=ms_next(s:, p: b)
+		let result=ms_next(s:, p: args)
+		if ms_ord(s:, p: ms_next(s:, p: result))==0:
+			if not ms_issue(s:, issue: 21, a:, b:, c: 0, edit dst:, edit n:): return false
+		if not ms_fields_valid(s:, schema:, list: args, path: b"operations.$0.callbacks.$1.args.$2", a:, b:, unique: false, edit dst:, edit n:): return false
+		if not ms_validate_type(s:, schema:, ty: result, path: b"operations.$0.callbacks.$1.result", a:, b:, c: 0, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	return true
+
+fn ms_valid_operation(s: Slice[u8], schema, op: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let a=op+5
+	let affinity=ms_at(s:, p: op, i: 2)
+	if ms_ord(s:, p: affinity)==0 and s[ms_next(s:, p: affinity)+5]==1:
+		if not ms_issue(s:, issue: 19, a:, b: 0, c: 0, edit dst:, edit n:): return false
+	let coords=ms_at(s:, p: op, i: 8)
+	let end=ms_next(s:, p: coords)
+	var b=coords+5
+	while b<end:
+		if not ms_known(s:, schema:, col: 5, key: b, slug: true):
+			if not ms_issue(s:, issue: 20, a:, b:, c: 0, edit dst:, edit n:): return false
+		b=ms_next(s:, p: b)
+	let args=ms_at(s:, p: op, i: 4)
+	if not ms_fields_valid(s:, schema:, list: args, path: b"operations.$0.args.$2", a:, b: 0, unique: false, edit dst:, edit n:): return false
+	if not ms_validate_type(s:, schema:, ty: ms_next(s:, p: args), path: b"operations.$0.result", a:, b: 0, c: 0, edit dst:, edit n:): return false
+	return ms_valid_callbacks(s:, schema:, op:, edit dst:, edit n:)
+
+fn ms_valid_view(s: Slice[u8], schema, view: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let a=view+5
+	let props=ms_at(s:, p: view, i: 2)
+	if not ms_fields_valid(s:, schema:, list: props, path: b"views.$0.props.$2", a:, b: 0, unique: false, edit dst:, edit n:): return false
+	for col in 3..<5:
+		let list=ms_at(s:, p: view, i: col)
+		var p=list+5
+		let end=ms_next(s:, p: list)
+		while p<end:
+			let b=p+5
+			if not ms_name_ok(s:, name: b, slug: false) or ms_duplicate(s:, list:, p:):
+				if not ms_issue(s:, issue: 30+col, a:, b:, c: 0, edit dst:, edit n:): return false
+			let payload=ms_next(s:, p: b)
+			if col==3:
+				if not ms_fields_valid(s:, schema:, list: payload, path: b"views.$0.commands.$1.args.$2", a:, b:, unique: false, edit dst:, edit n:): return false
+			else:
+				if not ms_validate_type(s:, schema:, ty: payload, path: b"views.$0.events.$1.payload", a:, b:, c: 0, edit dst:, edit n:): return false
+			p=ms_next(s:, p:)
+	return true
+
+fn ms_valid_row(s: Slice[u8], schema, p, col: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if col==10: return ms_valid_operation(s:, schema:, op: p, edit dst:, edit n:)
+	if col==13: return ms_valid_view(s:, schema:, view: p, edit dst:, edit n:)
+	if col==14: return true
+	let ty=ms_at(s:, p:, i: 2)
+	let a=p+5
+	if col==11: return ms_validate_type(s:, schema:, ty:, path: b"published_values.$0", a:, b: 0, c: 0, edit dst:, edit n:)
+	let contract=ms_next(s:, p: ty)
+	if ms_ord(s:, p: ms_at(s:, p: contract, i: 1))==0:
+		var issue: u32=30
+		if ms_variant(s:, p: contract)==0: issue=29
+		if not ms_issue(s:, issue:, a:, b: 0, c: 0, edit dst:, edit n:): return false
+	return ms_validate_type(s:, schema:, ty:, path: b"streams.$0.item", a:, b: 0, c: 0, edit dst:, edit n:)
+
+fn ms_op_target(s: Slice[u8], ops, key: u32) -> u32:
+	facets no_gc, fuel
+	if not ms_name_ok(s:, name: key, slug: false): return MS_NONE
+	var target=MS_NONE
+	var p=ops+5
+	let end=ms_next(s:, p: ops)
+	while p<end:
+		if ms_equal(s:, a: p+5, b: key): target=p
+		p=ms_next(s:, p:)
+	return target
+
+fn ms_edges_valid(s: Slice[u8], schema, ops, op: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let retain=ms_at(s:, p: op, i: 10)
+	let callbacks=ms_next(s:, p: retain)
+	let end=ms_next(s:, p: callbacks)
+	var cb=callbacks+5
+	while cb<end:
+		let allowed=ms_at(s:, p: cb, i: 4)
+		let limit=ms_next(s:, p: allowed)
+		var c=allowed+5
+		while c<limit:
+			var issue: u32=0
+			if s[retain+5]==0:
+				issue=22
+			else:
+				let target=ms_op_target(s:, ops:, key: c)
+				if target==MS_NONE:
+					issue=23
+				else if not ms_subset(s:, package: schema+5, outer: op, inner: target):
+					issue=24
+			if issue!=0:
+				if not ms_issue(s:, issue:, a: op+5, b: cb+5, c:, edit dst:, edit n:): return false
+			c=ms_next(s:, p: c)
+		cb=ms_next(s:, p: cb)
+	return true
+
+fn ms_valid_column(s: Slice[u8], schema, col, issue: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let list=ms_at(s:, p: schema, i: col)
+	let end=ms_next(s:, p: list)
+	var p=list+5
+	while p<end:
+		let a=p+5
+		let b=ms_next(s:, p: a)
+		var valid=ms_name_ok(s:, name: a, slug: col==14)
+		if not valid and col==13 and ms_ord(s:, p: ms_at(s:, p: schema, i: 1))==1:
+			if ms_name_ok(s:, name: a, slug: true):
+				valid=base_find(s: s.tail(a+5).take(b-a-5), needle: b"-", start: 0)>=0
+		if not valid or ms_duplicate(s:, list:, p:):
+			if not ms_issue(s:, issue:, a:, b:, c: 0, edit dst:, edit n:): return false
+		if not ms_known(s:, schema:, col: 8, key: b, slug: true):
+			if not ms_issue(s:, issue: issue+1, a:, b:, c: 0, edit dst:, edit n:): return false
+		if not ms_valid_row(s:, schema:, p:, col:, edit dst:, edit n:): return false
+		p=ms_next(s:, p:)
+	if col==10:
+		p=list+5
+		while p<end:
+			if not ms_edges_valid(s:, schema:, ops: list, op: p, edit dst:, edit n:): return false
+			p=ms_next(s:, p:)
+	return true
+
+fn ms_validate(s: Slice[u8], schema: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let id=schema+5
+	let kind=ms_next(s:, p: id)
+	let text=s.tail(id+5).take(kind-id-5)
+	var valid=false
+	if ms_ord(s:, p: kind)==0:
+		valid=text.len>7 and text.eq_at(0,b"@exact/") and ms_slug_valid(v: text.tail(7), segments: false)
+	else:
+		valid=text.len>6 and text.eq_at(0,b"local/") and ms_slug_valid(v: text.tail(6), segments: false)
+	if not valid:
+		if not ms_issue(s:, issue: 0, a: id, b: 0, c: 0, edit dst:, edit n:): return false
+	if not ms_types_valid(s:, schema:, edit dst:, edit n:): return false
+	let slices=ms_at(s:, p: schema, i: 8)
+	if not ms_names_valid(s:, list: slices, issue: 7, edit dst:, edit n:): return false
+	if not ms_names_valid(s:, list: ms_at(s:, p: schema, i: 5), issue: 8, edit dst:, edit n:): return false
+	if not ms_providers_valid(s:, slices:, edit dst:, edit n:): return false
+	if not ms_valid_column(s:, schema:, col: 10, issue: 17, edit dst:, edit n:): return false
+	if not ms_valid_column(s:, schema:, col: 11, issue: 25, edit dst:, edit n:): return false
+	if not ms_valid_column(s:, schema:, col: 12, issue: 27, edit dst:, edit n:): return false
+	if not ms_valid_column(s:, schema:, col: 13, issue: 31, edit dst:, edit n:): return false
+	return ms_valid_column(s:, schema:, col: 14, issue: 35, edit dst:, edit n:)
+
+@export_abi
+pub fn ms_module_schema_validate(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=27: return -2
+	var n: u32=0
+	if not ms_validate(s:, schema: 0, edit dst:, edit n:): return -1
+	return as_i64(n)

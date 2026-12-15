@@ -14,6 +14,7 @@ fn check(s: &str) {
 
 pub fn run() {
     for s in [
+        "-exact-system-fill", "-apple-system-not-a-role", "underline -exact-misspelled",
         "", " \t\r\n\x0c", "\u{b}", "\0", "underline-line-through",
         "UNDERLINE-Line-through", "underline solid AUTO currentColor line-through",
         "line-through none underline", "underline\u{a0}line-through", "none()", ") (",

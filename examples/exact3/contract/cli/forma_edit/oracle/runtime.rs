@@ -33,6 +33,10 @@ let req=json!({"pairs":[{"file":"f.contract","before":a,"after":b}]});
 let k=("S".into(),"hover".into(),"opacity".into());
 out!(compare(&req),revert_plan(&req,&[("f.contract".into(),b.into(),"digest".into())]));
 out!(overlap("border","border-left"),scan("x=( //"),commented("style S\n  :hover\n    opacity=0.3 // keep\n",&k,&[k.clone()]));
+let old="forma x\n\ntheme\n  a = 1px\n";
+let new="forma x\n\ntheme\n  a = 2px\n";
+let change=json!({"pairs":[{"file":"x.forma","before":old,"after":new}]});
+out!(compare(&change),revert_plan(&change,&[("x.forma".into(),new.into(),"d".into())]));
 // MODULE rows
 let text="style S\n  color=\"red\"\n  opacity=0.5\n";
 let parsed=contract_syntax::parse(text).unwrap();

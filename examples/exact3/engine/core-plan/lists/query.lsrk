@@ -20,6 +20,32 @@ fn cp_lists_domain_ok(d:Slice[u32],s:Slice[u8],start,count:u32) -> bool:
 		if not cp_lists_value_ok(d:,s:,v:start+5*i): return false
 	return true
 
+// Enclosing ids can point either way. When declarations are already in
+// parent-first order every edge strictly decreases, which proves acyclicity.
+// Otherwise each path is marked active, then complete, in two linear walks.
+fn cp_lists_paths(d:Slice[u32],edit marks:Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<marks.len:
+		var p=i
+		while p!=CP_LISTS_VIEW:
+			if marks[p]==1: return false
+			if marks[p]==2: break
+			marks[p]=1
+			p=cp_lists_parent(d:,id:p)
+		p=i
+		while p!=CP_LISTS_VIEW:
+			if marks[p]==2: break
+			marks[p]=2
+			p=cp_lists_parent(d:,id:p)
+	return true
+
+fn cp_lists_acyclic(d:Slice[u32]) -> bool:
+	facets fuel
+	var marks:Arena[u8]=arena_new(0)
+	for i in 0..<d[0]:
+		if not marks.push(0): return false
+	return cp_lists_paths(d:,edit marks:marks.as_mut_slice())
+
 fn cp_lists_valid(d:Slice[u32],s:Slice[u8]) -> bool:
 	facets fuel
 	if d.len<18: return false
@@ -28,17 +54,17 @@ fn cp_lists_valid(d:Slice[u32],s:Slice[u8]) -> bool:
 	if d[7]>1 or d[8]>1 or d[9]>1: return false
 	for i in 13..<18:
 		if d[i]>1: return false
+	var forward=false
 	for i in 0..<d[0]:
 		let n=cp_lists_node(i)
 		if d[n]>255 or d[n+9]>1: return false
 		if not cp_lists_optional(id:d[n+1],n:d[0]) or not cp_lists_optional(id:d[n+2],n:d[3]) or not cp_lists_optional(id:d[n+3],n:d[0]): return false
 		if not cp_lists_span(start:d[n+5],count:d[n+6],n:d[1]) or not cp_lists_span(start:d[n+7],count:d[n+8],n:d.len): return false
-		var p=d[n+4]
-		var steps:u32=0
-		while p!=CP_LISTS_VIEW:
-			if p>=d[0] or steps>=d[0]: return false
-			steps+=1
-			p=cp_lists_parent(d:,id:p)
+		let p=d[n+4]
+		if p!=CP_LISTS_VIEW:
+			if p>=d[0]: return false
+			if p>=i: forward=true
+	if forward and not cp_lists_acyclic(d): return false
 	for i in 0..<d[1]:
 		let b=cp_lists_binding(d:,id:i)
 		if d[b]>131071 or d[b+1]>1: return false

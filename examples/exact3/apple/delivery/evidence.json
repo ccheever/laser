@@ -1,5 +1,5 @@
 {
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -138,6 +138,14 @@
     {
       "command": "./mixed_test --test-threads=1",
       "status": 0
+    },
+    {
+      "command": "APPLE_OMIT=ad_error ./mixed_test --exact apple_c_abi_handles_null_and_empty_inputs_without_ub",
+      "status": 101
+    },
+    {
+      "command": "rustc --print cfg",
+      "status": 0
     }
   ],
   "sources": {
@@ -153,12 +161,12 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": "130/235 CheckIr sites approved by Lean, 105 residual",
   "wasm": {
-    "tests": 49,
-    "lean": "217/324"
+    "tests": 50,
+    "lean": "223/330"
   },
   "laser_test": {
     "ok": true,
-    "passed": 49,
+    "passed": 50,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -168,22 +176,22 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 2447.92
+    "elapsed_ms": 3311.34
   },
   "test_processes": [
     {
       "binary": "exact_apple_delivery-7ff028c7e3ece934",
-      "peak_rss_bytes": 2981888,
+      "peak_rss_bytes": 2998272,
       "ignored": 0
     },
     {
       "binary": "delivery_host-8c0c60a501f544ea",
-      "peak_rss_bytes": 190775296,
+      "peak_rss_bytes": 190365696,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 190726144,
+      "peak_rss_bytes": 190709760,
       "ignored": 0
     }
   ],
@@ -203,85 +211,85 @@
     ],
     "pairs": [
       [
-        12498250,
-        6439292,
-        3944250
+        4920375,
+        4125208,
+        2168541
       ],
       [
-        2505125,
-        9586875,
-        7869917
+        1753709,
+        4121417,
+        2168958
       ],
       [
-        1787417,
-        5476625,
-        5742833
+        1206500,
+        4555084,
+        1208875
       ],
       [
-        1971250,
-        5484667,
-        2171542
+        1208417,
+        17033209,
+        2168708
       ],
       [
-        2171667,
-        5479167,
-        2172625
+        2174208,
+        4094042,
+        2169000
       ],
       [
-        2175459,
-        5472625,
-        2171375
+        2169250,
+        5484666,
+        2168458
       ],
       [
-        2171708,
-        5393583,
-        1215834
+        2170833,
+        5485417,
+        4845208
       ],
       [
-        1205834,
-        4511375,
-        1208375
+        1207917,
+        5772667,
+        4393000
       ],
       [
-        4477208,
-        5111666,
-        7209000
+        4619542,
+        6111458,
+        1207916
       ],
       [
-        1211166,
-        31104167,
-        2671791
+        1967458,
+        12097917,
+        5198750
       ],
       [
-        2168917,
-        4211916,
-        2174084
+        2167917,
+        5711375,
+        2170208
       ],
       [
-        2168875,
-        4087292,
-        2169209
+        2168083,
+        5801000,
+        2172250
       ],
       [
-        2014625,
-        4308667,
-        1208000
+        5636000,
+        5485708,
+        5111667
       ],
       [
-        2171458,
-        4359000,
-        2127583
+        2167209,
+        11340916,
+        2163833
       ],
       [
-        2171834,
-        4129958,
-        2171542
+        1205291,
+        4466125,
+        9446083
       ]
     ],
-    "median_ratio": 2.4835673119959036,
+    "median_ratio": 2.6344989222373365,
     "range": [
-      0.5152154901686236,
-      25.681175825609373
+      0.8383930086629576,
+      14.0954728376049
     ]
   },
   "skips_refused": [
@@ -295,6 +303,18 @@
     "ad_clock",
     "del_prior"
   ],
+  "integration_entries": {
+    "delivery": [
+      "ad_clock",
+      "ad_error",
+      "ad_file",
+      "ad_finish",
+      "ad_handle",
+      "ad_open",
+      "ad_step",
+      "del_prior"
+    ]
+  },
   "integrated": [
     "apple_c_abi_handles_null_and_empty_inputs_without_ub",
     "apple_delivery_c_abi_lifecycle_crash_marker_rollback_and_seeded_refusals",
@@ -302,18 +322,32 @@
     "seeded_swift_host_mutations_are_refused",
     "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back"
   ],
+  "overlay_omissions_refused": [
+    "ad_error"
+  ],
+  "target_os": "macos",
+  "platform_cases": {
+    "swift_delivery_host_streams_bounded_update_refuses_redirects_and_rolls_back": {
+      "requires": "target_os=macos",
+      "status": "passed in both"
+    },
+    "seeded_swift_host_mutations_are_refused": {
+      "requires": "target_os=macos",
+      "status": "passed in both"
+    }
+  },
   "mutation_samples": {
     "file.lsrk": {
       "seeded": 9,
       "refused": 9,
       "survived": 0,
-      "sha256": "7a357ba495810c957fb3a07d62e5203f575ce82fdd0965623122867dd1fee6f5"
+      "sha256": "579f9de0de3f19c952fdaa445b6476c327f771c2aa11aef01c346e74ebd17d73"
     },
     "host.lsrk": {
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "sha256": "10a10ce677b0e92f7fbcc44ac77118ccfc60e06f7ffb472ce660bf054ab94e9b"
+      "sha256": "13c2315c1854150ce2106c08f61de32b497a70ced202ec0aa0ea5d7efbf4ff37"
     }
   },
   "seeded_faults": 4,
@@ -322,9 +356,10 @@
     "file.lsrk": 12,
     "host.lsrk": 94,
     "oracle/adapter/lib.rs": 505,
-    "oracle/check.py": 180,
+    "oracle/check.py": 198,
+    "oracle/integration.py": 58,
     "oracle/probe.rs": 207,
-    "oracle/tests.lsrk": 91,
+    "oracle/tests.lsrk": 106,
     "oracle/wasm.js": 14,
     "vendor/base/radix.lsrk": 58,
     "vendor/base/text.lsrk": 229,

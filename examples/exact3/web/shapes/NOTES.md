@@ -9,8 +9,9 @@ with web. Its published Piece adapter forwards to that same library. The lead's 
 sanitize and shapes. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
 for the numeric style bit. The URL parser still resolves relative references. The joined test feeds K declarations into
 web_check_chunk_ratchets. The binding-group reader does not currently
-export runtime_id or fixed_value. Leaf update indices and full expression
-scopes are also missing from the respective published owners.
+export runtime_id or fixed_value. The derives group now exports web_derives_indices. The caller must
+provide the matching selection, sorted read set and reached slots. The
+shapes join still lacks those plan projections and full expression scopes.
 
 ## For the lead
 

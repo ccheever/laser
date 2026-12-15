@@ -416,3 +416,12 @@ if op==53:
 I wanted to keep all comparisons inline. Passing the old comparison
 loops to cp_trace_compare and returning the next position proved
 the decoder with this branch in place. All fields are still checked.
+
+### Compiler transition during the clocks run
+
+The joined CpSession owner failed with "Lean cutpoint check failed.
+Function not proved" at joined_1.base_scale10 (function 201). The
+body is the unchanged vendor/base/number.lsrk lines 22–34. The
+failure overlapped a toolchain change and has no isolated reproducer.
+A new joined build after Update 5 passed all ten steps including the
+same loop. I left the shared source and both compiler caches intact.

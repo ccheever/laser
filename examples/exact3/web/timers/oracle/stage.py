@@ -19,6 +19,7 @@ def prepare(work, name):
 def oracle(work,run):
     tree=prepare(work,'reference')
     path=work/'answers.tsv'
+    path.unlink(missing_ok=True)
     run('cargo','test','--offline','--locked','--manifest-path',tree/'Cargo.toml','-p','exact-static-web','--lib',
         '--','--exact','timer_oracle::harvest',env=dict(os.environ,VECTORS=str(path)))
     return path.read_text()
@@ -30,7 +31,7 @@ def generated(work,run,link=True):
     with (src/'lib.rs').open('a') as lib:
         lib.write('#[cfg(test)] extern crate timer_k;\n#[cfg(test)] mod timer_generated;\n')
         lib.write('#[cfg(test)] mod timer_common;\n#[cfg(test)] mod forwarding;\n#[cfg(test)] mod skipped;\n')
-    probe(src)
+    entries=probe(src)
     bypass=work/'bypass.txt'
     bypass.unlink(missing_ok=True)
     path=work/'generated.txt'
@@ -41,7 +42,7 @@ def generated(work,run,link=True):
         '--','timer_generated::',
         env=dict(os.environ,BYPASS=str(bypass),GENERATED=str(path),RUSTC_WRAPPER=str(Path('oracle/link.py').resolve()),TIMER_LIB=str(work)))
     n,bad=map(int,path.read_text().split())
-    assert n>=1000000 and bad>0
+    assert n>=1000000 and bad==(n+15)//16 and int(bypass.read_text())==entries
     return dict(bypassed_entries_refused=int(bypass.read_text()),iterations=n,malformed_utf8=bad,seed='1172011')
 
 def probe(src):
@@ -53,12 +54,16 @@ def probe(src):
             'row':'Ok(String::new())','sample':'String::new()','events':'None',
             'instrument':'Ok(String::new())','number':'Ok(String::new())','rows':'Ok(String::new())'}
     shutil.copyfile(adapter/'common.rs',src/'timer_common.rs')
+    entries=[]
     for mode in ['forwarding','skipped']:
         modules=[]
         for name in ['clock','wall_time','turn_work']:
             text=(adapter/(name+'.rs')).read_text()
             if mode=='skipped':
+                entries.extend(re.findall(r'pub\(crate\) fn (\w+)',text))
                 for func,expr in bypass.items():
                     text=re.sub(r'(pub\(crate\) fn '+func+r'\b[^{]+\{)',lambda m:m[1]+'return '+expr+';',text)
             modules.append('mod '+name+' {\n'+text+'\n}')
         (src/(mode+'.rs')).write_text('#![allow(dead_code,unused_variables,unreachable_code)]\n'+'\n'.join(modules)+Path('oracle/bypass.rs').read_text())
+    assert sorted(entries)==sorted(bypass)
+    return len(entries)

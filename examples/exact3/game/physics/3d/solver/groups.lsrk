@@ -1,0 +1,57 @@
+// Pack slots and scalar slots count separately across batch boundaries.
+// A joint is emitted immediately. It does not close a partial pack.
+fn p3_single_group(edit dst: Slice[u32], at, row, slot: u32) -> u32:
+	dst[at]=1
+	dst[at+1]=slot
+	dst[at+2]=row
+	for i in 3..<6: dst[at+i]=0
+	return at+6
+
+@export_abi
+fn p3_solver_groups(rows, sequence: Slice[u32], bodies: u32, edit ordered: Slice[u32], edit tmp: Slice[u32], edit batches: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=sequence.len
+	let invalid: u32=0xffffffff
+	if rows.len/12!=n or rows.len%12!=0 or ordered.len/3<n or dst.len/6<n: return invalid
+	for j in 0..<n:
+		let i=sequence[j]
+		if i>=n: return invalid
+		ordered[j*3]=i
+		ordered[j*3+1]=rows[i*12]
+		ordered[j*3+2]=rows[i*12+1]
+	if pc_colour(seed: false, bodies:, count: n, rows: ordered, edit tmp:, edit dst: batches)!=0: return invalid
+	var packs: u32=0
+	var scalars: u32=0
+	var at: u32=0
+	var pending: FixedArray[u32, 4]=fixed_new()
+	for k in 0..<batches[0]:
+		let lo=batches[3+n+k]
+		let hi=batches[4+n+k]
+		var used: u32=0
+		for j in lo..<hi:
+			let i=batches[3+j]
+			if rows[12*i+2]!=0:
+				at=p3_single_group(edit dst:, at:, row: i, slot: scalars)
+				scalars=scalars+1
+				continue
+			pending[used]=i
+			used=used+1
+			if used==4:
+				dst[at]=4
+				dst[at+1]=packs
+				for t in 0..<4: dst[at+t+2]=pending[t]
+				packs=packs+1
+				at=at+6
+				used=0
+		if used==1:
+			at=p3_single_group(edit dst:, at:, row: pending[0], slot: scalars)
+			scalars=scalars+1
+		else if used>1:
+			dst[at]=used
+			dst[at+1]=packs
+			for t in 0..<4:
+				dst[at+t+2]=0
+				if t<used: dst[at+t+2]=pending[t]
+			packs=packs+1
+			at=at+6
+	return at/6

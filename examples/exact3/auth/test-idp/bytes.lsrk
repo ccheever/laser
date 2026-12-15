@@ -1,4 +1,7 @@
+// Rust wire.rs LIMIT. Direct provider calls are not bounded by it.
 const id_max: u32=16384
+// The largest input whose three-byte-per-byte workspace a u32 indexes.
+const id_span: u32=1431655765
 const id_alphabet: Slice[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 const id_hex: Slice[u8]=b"0123456789ABCDEF"
 

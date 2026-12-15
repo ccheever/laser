@@ -29,7 +29,11 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         stats={k:sum(map(int,v)) for k,v in zip(('passed','failed','ignored'),zip(*summary))}
         stats['exit']=code
         stage[name]=dict(stats,command=shlex.join(cmd).replace(str(work),'$TMPDIR'))
-        calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
+        rows=[line.rsplit('\t',1) for line in trace.read_text().splitlines()]
+        calls=Counter(row[-1] for row in rows)
+        if name in ('web','published','keyed'):
+            stage[name]['by_case']={case:dict(Counter(row[-1] for row in rows if row[0]==case))
+                for case in sorted(set(row[0] for row in rows))}
         stage[name]['observed']=dict(calls)
         print(name,stats,flush=True)
         if code:

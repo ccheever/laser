@@ -1,0 +1,23 @@
+@export_abi
+pub fn test_gd_typed_result() -> bool:
+	var buf: FixedArray[u8, 2]=fixed_new()
+	var r=gd_reader()
+	let step=gd_migrate(source: 1, destination: 2, old: 3, current: 4)
+	let no=gd_rewrite(step:, edit r:, src: b"", replacement: b"x", keep: false, edit dst: buf.as_mut_slice(), pos: 1)
+	if no!=1 or buf.at(1)!=0: return false
+	let yes=gd_rewrite(step:, edit r:, src: b"", replacement: b"x", keep: true, edit dst: buf.as_mut_slice(), pos: 1)
+	return yes==2 and buf.at(1)==120
+
+@export_abi
+pub fn test_gd_report_capacity() -> bool:
+	var rows: FixedArray[u64, 10]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var tags: FixedArray[u32, 1]=fixed_new()
+	tags[0]=9
+	let first=gd_field_change(edit rows: rows.as_mut_slice(), count: 0, id: 7, tag: 9, flags: 1)
+	let other=gd_removed_fields(initial: first, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), id: 8, tags: tags.as_slice())
+	if other.fields!=2 or rows.at(4)!=0 or rows.at(9)!=1: return false
+	let full=gd_field_change(edit rows: rows.as_mut_slice(), count: 2, id: 8, tag: 9, flags: 4)
+	if full.code!=0 or rows.at(9)!=2: return false
+	let over=gd_field_change(edit rows: rows.as_mut_slice(), count: 3, id: 8, tag: 9, flags: 4)
+	return over.code==8 and rows.at(9)==2

@@ -6,7 +6,7 @@ This is a partial port of exact-apple-stamp. [Coverage](coverage.csv) distinguis
 
 | Rust surface | K counterpart | Owner |
 |---|---|---|
-| build.rs main | ast_generate, ast_sha | The driver reads both schemas and admission bytes. K indexes objects, checks Apple keys and annotations and writes the digest and tables. Exact panic diagnostics remain open. |
+| build.rs main | ast_generate, ast_sha | The driver reads both schemas and admission bytes. K indexes objects, checks Apple keys and annotations and writes the digest and tables. K supplies scoped annotation panic messages. Malformed JSON still lacks serde line and column diagnostics. |
 | manifest_impact ManifestImpact, TOP_LEVEL_IMPACT, APP_KEY_IMPACT, HOST_PLATFORM_IMPACT, HOST_IOS_KEY_IMPACT, CORE_ADMISSION_DIGEST | ast_impact tags 1 through 6 in Rust order, AST_* constants | Immutable K tables. ast_impact_index, ast_annotation and ast_impact_encode supply unit variants to the Rust serde transport. Zero denotes an unknown key. |
 | top_level, app_key, host_platform, host_ios_key | ast_impact scopes 0 through 3 | K lookup, caller borrows key |
 | SdkTarget parse, as_str, part_name, artifact_target | ast_sdk, ast_label | K selects tags and static bytes |
@@ -44,12 +44,14 @@ Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TAR
 
 | Command | Scope |
 |---|---|
-| `./check.sh` | Build the native library. Reharvest and compare the pinned Rust vectors and trace. Run three-arm K tests, Lean, Wasm and 13 independent mutations. Test the adapter with the original stamp targets and the dependent Apple Tool text_styles target. Repeat the trace and vector comparison against the adapter. Compare generated inputs against Rust and require an observed failure when withholding each runtime entry. Write evidence.json. |
+| `./check.sh` | Build the native library. Reharvest and compare the pinned Rust vectors and trace. Run three-arm K tests, Lean, Wasm and 13 independent mutations. Test the adapter with the original stamp targets and the dependent Apple Tool text_styles target. Repeat the trace and vector comparison against the adapter. Compare generated inputs against Rust and require an observed failure when withholding each runtime entry. Write evidence.json in the scratch directory. |
 | `./check.sh build` | Build K, emit the ABI and compile the generated bindings without reading Exact3. |
 | `./check.sh portable` | Replay committed data and verify both targets without an Exact3 checkout. Write scratch evidence. |
 | `./check.sh dependent` | Additionally run the full Apple Tool library test target in a fresh overlay. This takes several minutes and has two known failures here. |
 | `./check.sh control` | Run those two failing tests on an unmodified copy of the pinned workspace. |
-| `./check.sh bench` | Record seven optimized Rust and K lookup pairs in baseline.json. |
+| `./check.sh bench` | Record seven optimized Rust and K lookup pairs in scratch baseline.json. |
 | `AST_ONLY=gesture ./check.sh fault` | Replay the specified module under Wasm for kmutate. The unchanged module must pass first. |
 
-The 15 top-level K files contain 1,764 lines excluding vendor. The oracle has 3,227 lines of Rust, K, Python and JavaScript outside the adapter. The adapter has 1,667 lines of Rust and 288 lines of Python. The shell entry point has 19 lines. Counts exclude data files, generated ABI bindings, generated tests and scratch copies of upstream code. Scaffolding contributes no port coverage. Read [research.md](research.md) for limitations and failed checks.
+The output directory is `$CARGO_TARGET_DIR/ast_work`. The tracked evidence and baseline are snapshots of prior runs. The check leaves the checkout untouched. Every checkout run verifies the vendored base sources against the newest local published snapshot. The isolated mutation copy has only the crate. It replays its own K and committed vectors. The host ABI rejects lengths over u32 before foreign calls. The comparison uses raw words for encoded fields and tests no floating-point NaN arithmetic.
+
+The 15 top-level K files contain 1,794 lines excluding vendor. The oracle has 3,448 lines of Rust, K, Python and JavaScript outside the adapter. The adapter has 1,708 lines of Rust and 288 lines of Python. The shell entry point has 28 lines. Counts exclude data files, generated ABI bindings, generated tests and scratch copies of upstream code. Scaffolding contributes no port coverage. Read [research.md](research.md) for limitations and failed checks.

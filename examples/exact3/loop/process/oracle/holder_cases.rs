@@ -2,6 +2,9 @@
 #[test]
 fn lo_generated_holder() {
     use crate::lo_generated_k::ffi as k;
+    use std::os::unix::ffi::OsStrExt;
+    let mut paths=0;
+    let mut no_parent=0;
     let mut seed=0x632b093du32;
     let mut accepted=0;
     let mut refused=0;
@@ -12,6 +15,33 @@ fn lo_generated_holder() {
     let mut buf=[0;256];
     for i in 0..1_000_000u32 {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        // Drive op 4 up to its first OS request. Compare the byte loans
+        // directly, without ever opening a generated path on the host.
+        let prefix=["/d/","./","a//b/./","../","/","d///","","././"][(i/16%8) as usize];
+        let tail=match i%16 {
+            0=>format!(".{seed}"),1=>format!("..{seed}"),2=>format!("...{seed}"),
+            3=>format!("..{seed}.lock"),4=>format!("{seed}."),5=>format!(".{seed}.x"),
+            6=>format!("..{seed}/"),7=>format!("a{seed}/./"),8=>format!("{seed}/../.x"),
+            9=>format!("{seed}///file.lock"),10=>format!("{seed}/./.."),11=>".".into(),
+            12=>"..".into(),13=>String::new(),14=>format!("..{seed}/./"),_=>format!("{seed}.lock")
+        };
+        let mut input=vec![0;24];
+        input.extend(prefix.as_bytes());
+        if i%16==15 {input.push((i/128) as u8);}
+        input.extend(tail.as_bytes());
+        let path=Path::new(std::ffi::OsStr::from_bytes(&input[24..]));
+        let mut state=[0;48];
+        let mut slab=[0;512];
+        let op=k::lo_process_step(0,4,&input,&mut state,&mut slab,&[]).unwrap();
+        if let Some(parent)=path.parent() {
+            assert_eq!(op,18,"path case {i} {path:?}");
+            assert_eq!(&input[state[7] as usize..][..state[8] as usize],parent.as_os_str().as_bytes(),"parent case {i} {path:?}");
+            assert_eq!(&slab[192..][..state[27] as usize],path.with_extension("holder.json").as_os_str().as_bytes(),"holder case {i} {path:?}");
+        } else {
+            no_parent+=1;
+            assert_eq!((op,state[15]),(0,40),"path case {i} {path:?}");
+        }
+        paths+=1;
         let pid=seed;
         let expiry=(u64::from(seed)<<32)|u64::from(i);
         let choice=i%24;
@@ -66,7 +96,7 @@ fn lo_generated_holder() {
             }
         }
     }
-    let report=serde_json::json!({"accepted":accepted,"refused":refused,
+    let report=serde_json::json!({"paths":paths,"no_parent":no_parent,"accepted":accepted,"refused":refused,
         "classes":classes,"message_differences":differing,"first_difference":first});
     std::fs::write(std::env::var("LO_HOLDER").unwrap(),report.to_string()).unwrap();
 }

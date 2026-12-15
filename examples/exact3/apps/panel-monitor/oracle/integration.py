@@ -7,9 +7,10 @@ run(work/'compile_plan',cwd=src)
 assert original==(work/'panel.plan').read_bytes()
 data['plan_bytes']=len(original)
 exec(Path('oracle/build_failures.py').read_text())
-baseline=original
-for entry in ('panel_build','panel_config'):
-    reject(entry,'compile_plan',cwd=src,artifact=probe/'panel.plan',extra={'OUT_DIR':str(probe)})
+for entry,output in [('panel_build','panel.plan'),('panel_config','keys.rs')]:
+    baseline=(work/output).read_bytes()
+    reject(entry,'compile_plan',cwd=src,artifact=probe/output,extra={'OUT_DIR':str(probe)})
+exec(Path('oracle/fixtures.py').read_text())
 deps='exact_plan exact_linux'
 rust('libpanel_monitor.rlib',adapter/'lib.rs',['--crate-name','panel_monitor','--crate-type=rlib'])
 libs['panel_monitor']=str(work/'libpanel_monitor.rlib')
@@ -19,6 +20,7 @@ for suite in ['flipper','monitor']:
     rust(suite,src/f'tests/{suite}.rs',['--test'],True)
     result=run('./'+suite)
     data['rung3']['adapter']+=int(re.search(r'ok. (\d+) passed',result)[1])
+assert data["rung3"]["adapter"]==data["rust_tests"]
 rust('monitor_app',adapter/'main.rs',link=True)
 run('./monitor_app','--frame','k.ppm')
 run(original_bin,'--frame','rust.ppm')

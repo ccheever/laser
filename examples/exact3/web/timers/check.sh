@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+if [[ -n ${LANE_ROOT:-} ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
+fi
 set -euo pipefail
 cd "$(dirname "$0")"
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$(mktemp -d)}"
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
+export CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/webtimers"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 if ! command -v wasm-ld >/dev/null; then

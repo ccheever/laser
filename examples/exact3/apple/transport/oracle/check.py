@@ -102,8 +102,14 @@ def artifacts(pkg,features=()):
                 key=r['target']['name'].replace('-','_')
                 if key not in libs or r['profile']['opt_level']=='3': libs[key]=filename
                 dirs.add(Path(filename).parent)
-    report["stock"]=[case for b in binaries for case in tests(b)]
     assert binaries
+    report["stock"]=[case for b in binaries for case in tests(b)]
+    if pkg=='exact-apple-transport':
+        # This staticlib currently defines no tests. Require the standalone
+        # executable comparison and dependent suite below even if that changes.
+        report['package_inventory']={'package':pkg,'cases':report.pop('stock'),'binaries':[Path(b).name for b in binaries]}
+    else:
+        assert report["stock"],pkg
 def compile_rs(src,dst,deps,*flags):
     args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port',*flags]
     for d in sorted(dirs): args+=['-L','dependency='+str(d)]
@@ -129,6 +135,9 @@ def probe(deps):
 def controls(entries,deps):
     binding=Path(env['BINDINGS'])
     source=binding.read_text()
+    # Reproduce ABI overflow at small sizes in this control binary only.
+    source,guards=re.subn(r'u32::try_from\((\w+\.len\(\))\)',r'u32::try_from(if \1>65536 { usize::MAX } else { \1 })',source)
+    assert guards>0
     for entry in entries:
         pat=r'(pub fn '+entry+r'\([^\n]+?\{)'
         source,n=re.subn(pat,r'\1\n    if std::env::var("OMIT").as_deref()==Ok("'+entry+'") { return Ok(Default::default()); }',source)
@@ -139,6 +148,8 @@ def controls(entries,deps):
     compile_rs(root/'oracle/probe.rs','skip',deps)
     env['BINDINGS']=str(binding)
     env['OMIT']=''
+    report['bounded_abi']={'limit':65536,'guards':guards,'comparisons':int(run('./skip','wide'))}
+    assert report['bounded_abi']['comparisons']>0
     run('./skip','control')
     report['skips_refused']=[]
     for entry in entries:
@@ -149,6 +160,8 @@ def controls(entries,deps):
         report['commands'][-1]['command']='OMIT='+entry+' ./skip control'
     del env['OMIT']
 
+import integration
+from integration import observe, omit
 def save():
     import csv
     report['mutation_samples']={}
@@ -170,7 +183,8 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 probe('')
-controls('at_transfer at_verdict at_binding at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
+controls('at_open_error at_transfer at_verdict at_binding at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
+integration.install(work)
 import adapter.overlay
 artifacts('exact-apple-transport')
 shutil.copyfile(tree/'apple/link_table.rs',work/'link_table.rs')
@@ -183,19 +197,26 @@ for mode_name in ['stock_carrier','mixed_carrier']:
     with (folder/'lib.rs').open('a') as f:
         print((root/'oracle/exercise.rs').read_text(),file=f)
     compile_rs(folder/'lib.rs',mode_name+'.bin','exact_apple_session exact_engine_api exact_loader serde_json')
-    outputs.append(run('./'+mode_name+'.bin'))
+    exe='./'+mode_name+'.bin'
+    if mode_name=='stock_carrier':
+        outputs.append(run(exe))
+    else:
+        outputs.append(observe(work,report,'carrier','at_ceiling at_reply at_change at_lossy at_link',lambda:run(exe)))
+        omit(report,run,'at_ceiling',exe,reference=outputs[0])
 assert outputs[0]==outputs[1] and outputs[0]
 report['carrier']=outputs[0].splitlines()
+assert len(report['carrier'])>1
+report['carrier_comparisons']=len(report['carrier'])
 # The inputs package includes carrier.rs by path. Keep its test modules
 # intact, replacing only the included carrier in a disposable sibling tree.
-report['transport_stock']=report.pop('stock')
+
 libs.clear()
 dirs.clear()
 inputs=tree/'apple/inputs'
 env['CARGO_MANIFEST_DIR']=str(inputs)
 artifacts('exact-apple-inputs',('--lib',))
 report['inputs_stock']=report.pop('stock')
-report['stock']=report.pop('transport_stock')
+
 sandbox=work/'consumer'
 if sandbox.exists(): shutil.rmtree(sandbox)
 shutil.copytree(inputs,sandbox/'inputs')
@@ -204,12 +225,20 @@ shutil.copyfile(tree/'apple/link_table.rs',sandbox/'link_table.rs')
 with (sandbox/'inputs/lib.rs').open('a') as f: print('\ninclude!(env!("BINDINGS"));',file=f)
 deps='exact_apple_session exact_engine_api exact_engine_worker exact_loader exact_scene serde_json contract exact_core_engine exact_plan'
 compile_rs(sandbox/'inputs/lib.rs','input_tests',deps,'--test','--cfg','feature="captured-carrier"')
-report['inputs_integrated']=tests('./input_tests')
+report['inputs_integrated']=observe(work,report,'inputs','at_reply',lambda:tests('./input_tests'))
 assert report['inputs_stock'] and sorted(report['inputs_stock'])==sorted(report['inputs_integrated'])
+folder=work/'stock_carrier'
+module=folder/'carrier.rs'
+module.write_text(module.read_text().replace('mod checks;', 'pub(crate) mod checks;'))
+(folder/'live.rs').write_text((crate/'lib.rs').read_text()+'\n'+(root/'oracle/live.rs').read_text())
+compile_rs(folder/'live.rs','live_stock',deps)
+report['live_stock']=run('./live_stock').strip()
 folder=work/'mixed_carrier'
 module=folder/'carrier.rs'
 module.write_text(module.read_text().replace('mod checks;', 'pub(crate) mod checks;'))
 (folder/'live.rs').write_text((crate/'lib.rs').read_text()+'\ninclude!(env!("BINDINGS"));\n'+(root/'oracle/live.rs').read_text())
-compile_rs(folder/'live.rs','live',deps)
-report['live']=run('./live').strip()
+compile_rs(folder/'live.rs','live',deps,'--cfg','mixed')
+report['live']=observe(work,report,'live','at_open_error at_location at_launch at_poll at_transfer at_debug at_state at_probe at_kept',lambda:run('./live')).strip()
+assert report['live']==report['live_stock']
+omit(report,run,'at_location','./live')
 save()

@@ -31,30 +31,61 @@ each target. The diagnostic above came from the full joined suite.
 I did not isolate it in a standalone reduced file. No compiler change
 or unchecked build was needed.
 
-## Interfaces still open
+A later validation test hit the same Wasm boundary. The error was
+`suite.test_cl_expressions_picture_ranges (function 489), declared on K line 8617: Lean cutpoint check failed. Function not proved. See loops on K lines 8623, 8630.`
+Keeping the three arrays in the caller and passing slices to
+`cl_expressions_picture_ranges` retained both loops and all comparisons.
+A single function with local fixed arrays would be easier to maintain.
 
-The group owns seven paths only. At the integrated checkout, run the
-following in contract/lower to see which live callers are available.
+A multiline expression closed on a separate line produced
+`close delimiters on the same line`. Keep the checked constructor on
+one line for now. The reserved local `out` also failed with
+`[LSR0002] expected binding name`. Use `items` for the destination.
+Multiline constructors and a diagnostic naming reserved words would help.
 
-```sh
-for group in entry components attributes design; do
-  test -d "$group" || echo "$group missing"
-done
-```
+The empty-package test held a command slice into a module row, then
+edited the row between calls. The compiler reported
+`[LSR1003] aliasing conflict on row: cannot acquire Exclusive access while Shared lock ... is active (Law 1)`.
+The test now lends separate command and module arrays. A last-use
+diagnostic pointing to the retained slice binding would help.
 
-All four are absent. The Plan crate has builder functions. This checkout
-does not yet join those functions to the same checked lowering job that
-owns scopes, interning, origins, sharing and diagnostics. The group can
-exercise a borrowed generation and a value or code consumer in isolation.
-The following work remains for a full replacement.
+## Remaining production dependency
 
-| Rust path | First missing production boundary | Work retained by the adapter or not yet ported |
-|---|---|---|
-| src/expr.rs | Entry's typed lookup and builder, components/shared_expression, attributes/compile_path and design/theme | The complete syntax walk, inferred result types, templates, source and text calls, motion propagation, inferred ternary cache, and selection of extension calls. Closed evaluator bodies already use K. |
-| src/static_data.rs | Entry's fallible ty_id, str, code and derive publication on one builder | The bridge projects Rust Ty fields and applies K operation pairs to Asm. It resolves record types after a successful K walk. On a malformed record, a simultaneous type failure may therefore lose precedence. A list beyond the projection's u32 range cannot be represented. |
-| src/stmts.rs | Entry action and site publication plus origin write decisions and match_view arm lookup | Rust walks action syntax, manages the lexical name stack, writes and command sites, and supplies origin and native callbacks. Special payloads such as observe, game messages and activity descriptors still require the visitor. |
-| src/tagged_enums.rs | attributes/match_view and entry type interning | The pattern classifier, condition and binding producers must issue ordered children. Rust retains type unification, recursive type projection and variant dispatch. A checked match frame alone cannot resolve an outcome. |
-| src/asserts.rs | Entry construction and finish, shared function bodies and locale bake | Rust prepares the disposable Lowerer and typed input, handles effectful compiler services and finishes the temporary Plan. K selects pages and schedules replies, and assembles a closed expression subset. |
+**contract/lower/src/expr.rs** needs a checked occurrence lookup for
+one live lowering generation. In particular, nested ternaries need their
+own inferred type under the current lexical scope. A cache miss and a
+cached inference failure must remain distinct. At the reference pin,
+`contract/types/src/lib.rs:1017` exposes `infer_recording_ternaries` with
+a `HashMap<*const Expr, Option<Ty>>`. A Rust address cannot serve as a
+ClStore occurrence ID. There is no K producer of that mapping in this
+checkout. The lead also records the missing live job and occurrence map
+in LEAD-NOTES.md under 0b618a2e6.
 
-These are group integration and ownership gaps. None is a new K compiler
-limitation. The unchecked remainder is excluded from the completion count.
+Run `./check.sh replay` to exercise
+[the reduced case](repro/checked_scope.lsrk) with the production fragments.
+The same resolved local under two scope IDs emits the same load. A nested
+visit requests the memo. For the same entity, changing its expected
+carrier from numeric to string requires ToString, while a numeric target
+does not. The scope number by itself cannot supply that answer. This is a
+missing service in the joined port. The reproducer is a passing test of
+the boundary, not a compiler failure.
+
+The direct memo lookup and inference block spans lines 841–855, **15 of
+1,352 lines (1.11%)**. The enclosing ternary function spans 831–892,
+**62 lines (4.59%)**, including logic already driven by K. The live typed
+visitor, expansion and callback paths together occupy lines 145–1196,
+**1,052 lines (77.81%)**. This wider range overlaps K substitutions for
+loads, calls, binary operations, budgets, templates and field ordering.
+It measures the surface requiring integration, not a count of missing
+statements. The entire file stays partial. The adapter still walks the
+general syntax, resolves scoped names and shared reads, specializes
+records and function bodies and calls the path, text and inference
+services. It holds the Rust memo for that visit.
+
+The required interface is a generation-scoped mapping from occurrence
+and lexical environment to resolved reference, type or recorded failure.
+Use the builder that reserved the body’s type and string IDs. Fill the
+nested memo once per outer inference and drop it on either outer exit.
+The K step protocol already distinguishes cache hits, misses, conditional
+conversions and outer cleanup. No compiler change or layout change is
+requested.

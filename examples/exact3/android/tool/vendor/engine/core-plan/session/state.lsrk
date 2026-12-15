@@ -1,9 +1,3 @@
-// SlotId uses both the slot and the generation. A detached id is not
-// interchangeable with a new incarnation of the same static slot.
-record CpSessionAnchor:
-	parent: u64
-	child: u32
-
 record CpSessionMeta:
 	ready: bool
 	mounted: bool
@@ -17,35 +11,45 @@ record CpSessionMeta:
 	frame_end: u32
 	journal_end: u32
 	modal_end: u32
+	anchor_end: u32
 
 fn cp_session_empty() -> CpSessionMeta:
 	facets no_gc
-	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0)
+	return CpSessionMeta(ready: false, mounted: false, clock: 0, sampling: false, sample: 0, has_change: false, change: 0, validate_dialogs: false, did_reset: false, frame_end: 0, journal_end: 0, modal_end: 0, anchor_end: 0)
 
-fn cp_session_anchor(edit anchors: Arena[CpSessionAnchor], op: u32, edit msg: Slice[u64]) -> u32:
+// The prefix holds pairs of parent identity and attached child.
+// The suffix holds the document walk. Preserve a suspended walk
+// across attachment edits and compare both halves of each slot.
+fn cp_session_anchor(edit s: CpSessionMeta, edit walk: Arena[u64], op: u32, edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	let parent=msg[0]
-	let child=as_u32(msg[1])
-	let n=anchors.len
+	let child=msg[1]
+	let n=s.anchor_end
 	var i: u32=0
 	while i<n:
-		let pair=anchors.at(i)
-		if pair.parent==parent: break
-		i+=1
+		if walk.at(i)==parent: break
+		i+=2
 	msg[0]=0
 	if op==3:
-		let updated=CpSessionAnchor(parent:, child:)
-		if i<n: anchors[i]=updated
-		else:
-			if not anchors.push(updated): return 6
+		if i==n:
+			if n>0xfffffffd or not cp_session_gap(edit rows: walk, at: n, width: 2): return 6
+			walk[i]=parent
+			s.anchor_end=n+2
+		walk[i+1]=child
 		msg[0]=1
 		return 0
 	if i==n: return 0
-	let pair=anchors.at(i)
 	msg[0]=1
-	msg[1]=as_u64(pair.child)
+	msg[1]=walk.at(i+1)
 	if op==5:
-		let last=anchors.at(n-1)
-		anchors[i]=last
-		anchors.pop()
+		let last=walk.at(n-2)
+		let value=walk.at(n-1)
+		walk[i]=last
+		walk[i+1]=value
+		for j in n..<walk.len:
+			let saved=walk.at(j)
+			walk[j-2]=saved
+		walk.pop()
+		walk.pop()
+		s.anchor_end=n-2
 	return 0

@@ -58,7 +58,7 @@ pub fn info(o: &PlistOptions) -> (Vec<u8>, u32) {
         .iter()
         .enumerate()
         {
-            add(13 + i as u8, v);
+            add(13 + u8::try_from(i).unwrap(), v);
         }
     }
     for s in &o.orientations {
@@ -185,7 +185,7 @@ pub fn drawings(p: &exact_plan::Plan) -> (Vec<u32>, Vec<u8>) {
         match p {
             Paint::None => [0, 0, 0],
             Paint::Current => [1, 0, 0],
-            Paint::Row(i) => [4, i as u32, 0],
+            Paint::Row(i) => [4, u32::try_from(i).expect("paint row exceeds u32"), 0],
             Paint::Color { light, dark } => [3, light, dark],
         }
     }
@@ -227,7 +227,7 @@ pub fn drawings(p: &exact_plan::Plan) -> (Vec<u32>, Vec<u8>) {
             t.extend([
                 match n.parent {
                     Some(65535) => 65536,
-                    Some(i) => i as u32,
+                    Some(i) => u32::try_from(i).expect("row index exceeds u32"),
                     None => 65535,
                 },
                 kind,
@@ -284,7 +284,7 @@ pub(crate) struct Query {
 }
 
 pub(crate) fn size(n: usize) -> u32 {
-    n.try_into().expect("display table exceeds u32")
+    n.try_into().expect("table length exceeds u32")
 }
 
 impl Query {

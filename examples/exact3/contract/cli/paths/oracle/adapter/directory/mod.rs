@@ -54,6 +54,7 @@ impl Call<'_> {
                     log,
                     b,
                     std::process::id(),
+                    cfg!(target_os = "macos"),
                 )
             },
             &mut |q, b| {

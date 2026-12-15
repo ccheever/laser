@@ -1,4 +1,5 @@
 pub(super) fn cases() {
+    assert_eq!(exact_plan::collection::ACCOUNT_ORIGIN_DIGEST,0xe9f77dbb023e964b);
     let root=exact_apple_tool::root();
     let fixtures=[
         "apple/tool/tests/origin/default-order/app.contract",
@@ -17,6 +18,22 @@ pub(super) fn cases() {
             bytes
         };
         let envelope_result=OriginCollection::for_envelope(&envelope).map(|v|v as u32).map_err(|e|e.to_string());
+        let emit=|bytes:&[u8]|{
+            let answer=OriginCollection::for_envelope(bytes).map(|v|v as u32).map_err(|e|e.to_string());
+            println!("{}",serde_json::json!({"origin_wire":super::hex(bytes),"answer":answer,"fixture":path}));
+        };
+        emit(&envelope);
+        if i==0 || i==6 {
+            for len in [0,3,4,11,12,15,16,17,envelope.len()-1] {emit(&envelope[..len]);}
+            let mut extra=envelope.clone();
+            extra.push(76);
+            emit(&extra);
+            for offset in [0,4,12,16] {
+                let mut fault=envelope.clone();
+                fault[offset]^=255;
+                emit(&fault);
+            }
+        }
         // Include every upstream shape even if the application decoder
         // already refused its envelope, so all three checks still run.
         let decode=||exact_engine_origin::development_plan(&envelope,Admission::Open);

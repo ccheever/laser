@@ -415,18 +415,132 @@ pub fn clock(plan: &exact_plan::Plan) -> bool {
     crate::at_bridge::at_selection_clock(&t.p, &t.text, &plan.code).expect("K wake selection")
 }
 
-pub(crate) fn app_sources(bytes: &[u8]) -> crate::Result<Vec<String>> {
-    let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
-    let t = at_views::bytecode::Tables::new(&plan);
-    let mut out = Vec::new();
+pub(crate) fn swift_registry(bytes: &[u8]) -> crate::Result<((String,String),bool)> {
+    let mut work=Vec::new();
+    let mut packed=Vec::new();
+    let mut out=[0;11];
+    let mut frame=Vec::new();
     loop {
-        let n = crate::at_bridge::at_selection_app_sources(&t.p, &t.text, &mut out).expect("K app sources");
-        if n < 0 {
-            out.resize((-n).try_into().unwrap(), 0);
-            continue;
+        let status=crate::at_bridge::at_selection_wire_registry(bytes,&mut work,&mut packed,&mut frame,&mut out)
+            .expect("K plan and registry");
+        match status {
+            u32::MAX=>{
+                let need=u32::try_from(out[0]).map_err(|_|"registry scratch exceeds u32")? as usize;
+                let rows=u32::try_from(out[1]).map_err(|_|"span data exceeds u32")? as usize;
+                assert!(need>work.len() || rows>packed.len());
+                work.resize(need.max(work.len()),0);
+                packed.resize(rows.max(packed.len()),0);
+            }
+            0xffff_fffe=>{
+                let size=u32::try_from(out[0]).map_err(|_|"registry frame exceeds u32")? as usize;
+                assert!(size>frame.len());
+                frame.resize(size,0);
+            }
+            0=>{
+                let header=u32::from_le_bytes(frame[..4].try_into().unwrap()) as usize;
+                let body=std::str::from_utf8(&frame[4..out[0] as usize]).unwrap();
+                if header==0 {return Err(body.to_owned().into());}
+                let (c,swift)=body.split_at(header);
+                return Ok(((c.to_owned(),swift.to_owned()),out[1]!=0));
+            }
+            tag=>{
+                let mut text = Vec::new();
+                loop {
+                    let n=crate::at_bridge::at_selection_wire_diagnostic(bytes,tag,&out,&mut text)
+                        .expect("K plan diagnostic");
+                    assert_ne!(n,u32::MAX);
+                    if n as usize<=text.len(){
+                        text.truncate(n as usize);
+                        return Err(String::from_utf8(text).unwrap().into())
+                    }
+                    text.resize(n as usize,0);
+                }
+            }
         }
-        return Ok(out.iter().skip(1).take(n as usize).map(|id|
-            plan.str(exact_plan::StrId((*id).try_into().unwrap())).to_owned()).collect());
+    }
+}
+
+pub(crate) fn required_links(bytes: &[u8]) -> crate::Result<RequiredLinks> {
+    let mut work=Vec::new();
+    let mut packed=Vec::new();
+    let mut out=[0;11];
+    loop {
+        let status=crate::at_bridge::at_selection_wire_links(bytes,&mut work,&mut packed,&mut out)
+            .expect("K plan and links");
+        match status {
+            u32::MAX=>{
+                let need=u32::try_from(out[0]).map_err(|_|"link scratch exceeds u32")? as usize;
+                let rows=u32::try_from(out[1]).map_err(|_|"span data exceeds u32")? as usize;
+                assert!(need>work.len() || rows>packed.len());
+                work.resize(need.max(work.len()),0);
+                packed.resize(rows.max(packed.len()),0);
+            }
+            0=>{
+                let answer=out;
+                let unit = |code| [None, Some(())][code as usize];
+                return Ok(RequiredLinks {
+                    requests: [None, Some(RequestFlag(false)), Some(RequestFlag(true))][answer[0] as usize],
+                    transport: unit(answer[1]),
+                    router: unit(answer[2]),
+                    settings: unit(answer[3]),
+                    lists: [None, Some(ListFlag(false)), Some(ListFlag(true))][answer[4] as usize],
+                    canvas: unit(answer[5]),
+                    format: unit(answer[6]),
+                    geometry: unit(answer[7]),
+                    surface_answer: unit(answer[8]),
+                    keyframes: unit(answer[9]),
+                    components: unit(answer[10]),
+                });
+            }
+            tag=>{
+                let mut text = Vec::new();
+                loop {
+                    let n=crate::at_bridge::at_selection_wire_diagnostic(bytes,tag,&out,&mut text)
+                        .expect("K plan diagnostic");
+                    assert_ne!(n,u32::MAX);
+                    if n as usize<=text.len(){
+                        text.truncate(n as usize);
+                        return Err(String::from_utf8(text).unwrap().into())
+                    }
+                    text.resize(n as usize,0);
+                }
+            }
+        }
+    }
+}
+
+pub(crate) fn app_sources(bytes: &[u8]) -> crate::Result<Vec<String>> {
+    let mut work=Vec::new();
+    let mut out=vec![0;9];
+    loop {
+        let status=crate::at_bridge::at_selection_wire_sources(bytes,&mut work,&mut out)
+            .expect("K plan and sources");
+        match status {
+            u32::MAX=>{
+                let need=u32::try_from(out[0]).map_err(|_|"source scratch exceeds u32")? as usize;
+                let rows=u32::try_from(out[1]).map_err(|_|"source count exceeds u32")? as usize;
+                assert!(need>work.len() || rows>out.len());
+                work.resize(need.max(work.len()),0);
+                out.resize(rows.max(out.len()),0);
+            }
+            0=>return Ok(out[1..][..out[0] as usize].iter().map(|&word|{
+                let at=word as u32 as usize;
+                std::str::from_utf8(&bytes[at..at+(word>>32) as usize]).unwrap().to_owned()
+            }).collect()),
+            tag=>{
+                let mut text=Vec::new();
+                loop {
+                    let n=crate::at_bridge::at_selection_wire_diagnostic(bytes,tag,&out,&mut text)
+                        .expect("K plan diagnostic");
+                    assert_ne!(n,u32::MAX);
+                    if n as usize<=text.len(){
+                        text.truncate(n as usize);
+                        return Err(String::from_utf8(text).unwrap().into())
+                    }
+                    text.resize(n as usize,0);
+                }
+            }
+        }
     }
 }
 

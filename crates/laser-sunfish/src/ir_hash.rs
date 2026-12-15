@@ -12,7 +12,7 @@ pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut St
     // A public signature can depend on a record imported from a third
     // module. Its declaration and layout are dependencies of every caller.
     let mut exposed = std::collections::BTreeSet::new();
-    if public_only && module.records.iter().any(|r| r.defining_mod.is_some()) {
+    if public_only && module.closed_calls {
         for f in module.functions.iter().filter(|f| f.is_pub || f.export_abi) {
             for ty in f
                 .params
@@ -20,8 +20,21 @@ pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut St
                 .map(|id| f.locals[id.0 as usize].ty)
                 .chain([f.ret_ty])
             {
-                if let Ty::Record(id) = ty {
+                if let Some(id) = ty.k_record_dependency() {
                     exposed.insert(id);
+                }
+            }
+        }
+        // @ref LLP 0043.017#observable-identity — a declaration can be
+        // shared even when no function mentions it. Walk parents first.
+        for &item in module.aggregate_order.iter().rev() {
+            let Aggregate::Record(id) = item else { continue };
+            let r = module.record(id);
+            if r.is_pub || r.export_abi || exposed.contains(&id) {
+                for field in &r.fields {
+                    if let Ty::Record(child) = field.ty {
+                        exposed.insert(child);
+                    }
                 }
             }
         }
@@ -58,7 +71,13 @@ pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut St
             out.push_str("  public-record\n");
         }
         for f in &r.fields {
-            let _ = writeln!(out, "  f:{}:{:?}:off={}", f.name, f.ty, f.offset);
+            let _ = write!(out, "  f:{}:", f.name);
+            if public_only {
+                public_type(module, f.ty, out);
+            } else {
+                let _ = write!(out, "{:?}", f.ty);
+            }
+            let _ = writeln!(out, ":off={}", f.offset);
         }
     }
     for s in &module.sums {
@@ -689,9 +708,18 @@ pub(crate) fn hash_pure_canonical(e: &PureExpr, out: &mut String) {
 // Numeric slots are internal to a module. The shared K declaration is
 // identified by its defining sibling and the exported name.
 pub(crate) fn public_type(module: &IrModule, ty: Ty, out: &mut String) {
-    if let Ty::Record(id) = ty {
+    // @ref LLP 0043.021#borrow-across-a-call — arena-only dependencies also carry an origin.
+    if let Some(id) = ty.k_record_dependency() {
         let r = module.record(id);
         if module.closed_calls && (r.is_pub || r.defining_mod.is_some()) {
+            // @ref LLP 0043.025.002#imported-declarations — the same
+            // nominal element can be passed by value, read or edited.
+            match ty {
+                Ty::Arena(_) => out.push_str("arena-of-"),
+                Ty::SlabView(_) => out.push_str("rows-of-"),
+                Ty::RowEdit(_) => out.push_str("edit-rows-of-"),
+                _ => {}
+            }
             let _ = write!(out, "record({:?},{:?})", r.origin(&module.name), r.name);
             return;
         }

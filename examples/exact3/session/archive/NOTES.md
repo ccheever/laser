@@ -25,7 +25,20 @@ need[0] and need[1] are the two loan sizes requested in words. Grow each
 nonzero request and retry. Two zeros mean an invalid call. The resident
 must check representability before growing either loan.
 
-A pending ID in ses_archive_view means K retained a displaced chain.
+The adapter measures the typed value with u64 counters before making
+a loan. Pass word and byte counts to ses_archive_route. Route zero uses
+the ordinary retain protocol through ses_archive_receive. For either
+nonzero route, lend only the capability, presence flag and sequence,
+then keep the typed value in the one-based slot returned by K. The
+displaced value stays available through spill. The pending value
+0xfffffffe requests projection of a typed value when the block pool
+cannot grow further. For 0xffffffff the individual tape exceeds the
+slice range. Lend the capability with an absent Requested and the
+assigned spill sequence. K checks the compact line against the budget.
+These identifiers cannot overlap block numbers. A known live RAM slot
+with zero extent refers to this typed backing.
+
+An ordinary pending ID in ses_archive_view identifies a displaced chain.
 Call ses_archive_extent with slot zero. The high 32 bits give the word
 count and the low 32 bits give the UTF-8 byte count. ses_archive_project
 fills those output loans and applies the spill sequence. Encode and

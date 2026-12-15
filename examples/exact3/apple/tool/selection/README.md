@@ -150,8 +150,7 @@ entries, with both partitions stable. K selects origin prefixes,
 creation calls, accessibility publication, the router extension and
 the complete error for the first unknown key. The caller retains the
 input projection and releases the temporary frame after copying or
-transferring the strings. Plan decoding and the origin envelope stay
-with their providers.
+transferring the strings. See the byte entry points below for admission.
 
 ## Accessibility, styles and the grid
 
@@ -226,6 +225,29 @@ four scratch header words for a node argument. Start with a u32 work
 loan of the projection length plus the code byte count and a u64 loan
 of twice that size plus eight. Status 2 asks the caller to double the
 loans and retry. Zero and one denote false and true.
+
+### Sources from encoded bytes
+
+at_selection_wire_sources accepts an immutable Format 7 image, u32
+scratch and at least nine u64 result words. Start with no scratch and
+nine result words. On PLAN_NONE grow both loans to at least the sizes
+in result words zero and one and retry with the same bytes. Validation
+and table projection can each require a retry. Keep the larger size
+from earlier attempts. A size above the u32 ABI limit cannot be lent.
+
+On success the status is zero. Word zero counts the selected names.
+Each following word packs the start in its low 32 bits and the byte
+length in its high 32 bits. Copy those ranges from the original input
+before releasing it. Names retain source order. Neither the plan nor
+a pointer to its private arenas escapes.
+
+On a plan error keep the status, the first nine result words and the
+original input together. Pass them to at_selection_wire_diagnostic.
+It returns the required byte count and writes the complete UTF-8 message
+when the caller provides enough space. PLAN_NONE rejects an invalid
+error descriptor. The first nine words follow the plan codec's error
+projection in table, row, field, x, y, code tag, PC, code name and
+code value order. Only use descriptors returned by the decoder.
 
 ## UIKit kind refusals
 
@@ -489,3 +511,48 @@ the wall and elapsed clock flags. A negative result requests that many
 bytes in absolute value. Success returns the total size of a little-endian
 u32 header length, the C declaration and the Swift binding. Append each
 piece to the corresponding string from the registry.
+
+## Ordinary links from plan bytes
+
+Give at_selection_wire_links the original immutable image, separate
+u32 work and byte index buffers, and eleven u64 result words. Start
+with empty buffers. On PLAN_NONE grow work to at least word zero and
+the byte index to at least word one, keeping the larger capacity from
+any earlier attempt. A short result returns PLAN_INVALID. Decode errors
+use the nine-word at_selection_wire_diagnostic convention above.
+
+Status zero publishes the same eleven values as
+at_selection_scan_required_links in AtRequiredLinks field order.
+The ordinary reader supplies its own account decision. Collection
+callers still pass declaration sites and use the collection provider.
+The node and binding loans expire when the query returns. Only the
+eleven integers survive a successful call.
+
+## Ordinary registry from plan bytes
+
+Call at_selection_wire_registry with the same data, work, packed and
+eleven-word result loans as at_selection_wire_links. Add an independent
+byte buffer for the result. PLAN_NONE has the same two scratch sizes.
+PLAN_NONE minus one asks for a frame of at least result[0] bytes.
+Preserve all earlier buffer capacities across retries. On status zero,
+result[0] is the number of frame bytes, result[1] is the router bit and
+the first four bytes of the frame are the little-endian header length.
+The header precedes the Swift source. Zero header length indicates
+a diagnostic payload. Other plan statuses use the nine error words
+and at_selection_wire_diagnostic. The reader releases every private
+arena before returning. The ordinary swift wrapper just drops the bit.
+
+## Origin envelope reader
+
+Pass the original immutable EXCL bytes to at_selection_wire_origin.
+Lend separate buffers for normalized plan bytes, u32 scratch, a u64 map,
+a message and two result words. Begin with empty buffers and retry with
+the same input when the status is PLAN_NONE. The first word then
+selects normalized bytes (0), scratch words (1), map words (2) or message
+bytes (3). The second word gives the requested capacity in those units.
+On status 1 the first word gives the UTF-8 refusal length. On success
+the two words hold the collection kind and declaration facts. Discard
+all work loans after the call. K owns the reader, the order of checks,
+the sites, the normalized body and the diagnostic. A refusal may borrow
+the declaration name from the envelope and a source name from the inner
+plan. Both loans survive through formatting.

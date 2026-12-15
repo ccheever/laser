@@ -1,0 +1,92 @@
+const AH_DL_MOTION_ROW: u32=30
+
+fn ah_dl_curve(x: Slice[u32],at,p: u32,edit dst: Slice[u8]) -> u32:
+	var n: u32=3
+	var first=at+7
+	if x[at]==6:
+		n=4
+		first=at+3
+	if dst.len-p<12+n*4: return AH_DL_SHORT
+	ah_dl_words(x:x.tail(at).take(3),edit dst:,start:p)
+	ah_dl_words(x:x.tail(first).take(n),edit dst:,start:p+12)
+	return p+12+n*4
+
+fn ah_dl_motion_id(x: Slice[u32],id: u32) -> u32:
+	var lo: u32=0
+	var hi=x[6]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=x[10+mid*AH_DL_MOTION_ROW]
+		if key==id: return mid
+		if key<id: lo=mid+1
+		else: hi=mid
+	return x[6]
+
+fn ah_dl_motion_mark(x: Slice[u32],edit work: Slice[u32]) -> unit:
+	facets fuel
+	let n=x[6]
+	for j in 0..<n: work[j]=0
+	var pos=10+n*AH_DL_MOTION_ROW
+	for j in 0..<x[7]:
+		let i=ah_dl_motion_id(x:,id:x[pos+j])
+		if i<n: work[i]=1
+	pos+=x[7]
+	for j in 0..<x[8]:
+		let table=x[pos+2*j]
+		if table!=x[4] and table!=x[5]: continue
+		let i=ah_dl_motion_id(x:,id:x[pos+2*j+1])
+		if i<n: work[i]=1
+	pos+=2*x[8]
+	for j in 0..<x[9]:
+		if x[0]!=0 and x[pos+2*j+1]!=255: continue
+		let i=ah_dl_motion_id(x:,id:x[pos+2*j])
+		if i==n: continue
+		let a=10+i*AH_DL_MOTION_ROW
+		if x[a+4]!=0 or x[a+2]!=0: work[i]=1
+
+fn ah_dl_motion_row(x: Slice[u32],a,p: u32,edit dst: Slice[u8]) -> u32:
+	if dst.len-p<56: return AH_DL_SHORT
+	var event: u32=0
+	if x[a+2]!=0:
+		event=x[2]
+		if x[a+3]!=0: event=x[3]
+	scene_put32(edit dst:,i:p,v:x[a])
+	scene_put32(edit dst:,i:p+4,v:event)
+	scene_put32(edit dst:,i:p+8,v:x[a+2])
+	var flags: u32=0
+	if x[a+4]!=0:
+		ah_dl_words(x:x.tail(a+5).take(4),edit dst:,start:p+12)
+		flags=x[a+9]&1
+		if x[1]!=0 and (x[a+9]&16)!=0: flags=flags|(2)
+	else:
+		for i in 0..<3: scene_put32(edit dst:,i:p+12+4*i,v:0)
+		scene_put32(edit dst:,i:p+24,v:0x3f800000)
+	scene_put32(edit dst:,i:p+28,v:flags)
+	var next=p+56
+	if (flags&1)!=0:
+		next=ah_dl_curve(x:,at:a+10,p:p+32,edit dst:)
+		if next==AH_DL_SHORT: return next
+	else:
+		for i in 0..<6: scene_put32(edit dst:,i:p+32+4*i,v:0)
+	if (flags&2)!=0: return ah_dl_curve(x:,at:a+20,p:next,edit dst:)
+	return next
+
+@export_abi
+pub fn ah_delta_motion(x: Slice[u32],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let n=x[6]
+	if work.len<n: return AH_DL_SHORT
+	ah_dl_motion_mark(x:,edit work:)
+	var p: u32=8
+	var count: u32=0
+	for i in 0..<n:
+		let a=10+i*AH_DL_MOTION_ROW
+		if work[i]==0 or x[a+1]==0: continue
+		if dst.len<8: return AH_DL_SHORT
+		p=ah_dl_motion_row(x:,a:,p:,edit dst:)
+		if p==AH_DL_SHORT: return p
+		count+=1
+	if count==0: return 0
+	scene_put32(edit dst:,i:0,v:0x4e544f4d)
+	scene_put32(edit dst:,i:4,v:count)
+	return p

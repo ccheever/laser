@@ -155,7 +155,7 @@ def modules():
         assert latest[-1].name in same
     elif "KMUTATE_ROOT" not in os.environ:
         raise SystemExit("missing published base snapshot")
-    for path in [base, ROOT / "types.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
+    for path in [base, ROOT / "types.lsrk", ROOT / "delta/rgba.lsrk", *sorted((ROOT / "lead").glob("*.lsrk"))]:
         shutil.copyfile(path, WORK / path.name)
     scene = ROOT / "vendor/scene/bytes.lsrk"
     with (WORK / "hints.lsrk").open("a") as sink:
@@ -231,6 +231,14 @@ def replay(vectors):
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     release = modules()
+    if mode == "jvm":
+        lean = build()
+        workspace()
+        result = integration.integration(ROOT,WORK,FLAGS,FEATURES,LOG,jvm=True)
+        report = dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
+                      adapter=result,release_inputs=release,rung1=lean,commands=LOG)
+        (WORK / "jvm.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     if mode == "bench":
         build()
         print(compare(workspace(), mode))
@@ -243,7 +251,7 @@ def main():
         replay(path.read_text())
         return
     if mode not in ("check", "audit"):
-        raise SystemExit("use check, audit, build, replay [module] or bench")
+        raise SystemExit("use check, audit, build, replay [module], jvm or bench")
     if harvest() != path.read_text():
         raise SystemExit("Rust vectors changed. Inspect $WORK/actual.txt")
     evidence = dict(compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],

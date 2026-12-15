@@ -23,3 +23,8 @@ trust/lib, trust/origin, crypto/sha256, trust/parse, trust/serialize
 and trust/threshold, and imports trust_verify. When linked, the
 transport and storage callers import their URL and digest functions
 from this module. The original files are byte-identical.
+
+The filesystem copy was refreshed from 513a16a27. It includes the
+updated order, API tests and the port's own vendor/base modules,
+all byte-identical to base snapshot 006. Its Windows entry points
+remain unimplemented in the upstream port.

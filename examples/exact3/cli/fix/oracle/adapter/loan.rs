@@ -1,5 +1,5 @@
 use super::{Item, Outcome};
-use exact_diag::Diagnostic;
+use exact_diag::{Action, Diagnostic, Fix};
 pub struct Data(pub Vec<u8>);
 impl Data {
     fn end(&self) -> u32 {
@@ -24,6 +24,46 @@ impl Data {
         let start = self.words(&[values.len().try_into().unwrap()]);
         self.words(values);
         start
+    }
+    fn fix(&mut self, fix: &Fix) -> u32 {
+        let title = self.text(&fix.title);
+        // Inline every field of the tagged action. No hashes, pointer
+        // identities or host equality decisions cross the boundary.
+        let mut raw = Self(vec![]);
+        match &fix.action {
+            Action::Command { argv } => {
+                raw.words(&[1, argv.len().try_into().unwrap()]);
+                for arg in argv {
+                    raw.text(arg);
+                }
+            }
+            Action::Edit { files } => {
+                raw.words(&[0, files.len().try_into().unwrap()]);
+                for file in files {
+                    raw.text(&file.file);
+                    raw.text(&file.revision);
+                    raw.words(&[file.replacements.len().try_into().unwrap()]);
+                    for r in &file.replacements {
+                        raw.0.extend((r.start as u64).to_le_bytes());
+                        raw.0.extend((r.end as u64).to_le_bytes());
+                        raw.text(&r.text);
+                    }
+                }
+            }
+        }
+        let action = self.bytes(&raw.0);
+        self.words(&[title, fix.applicability as u32, action])
+    }
+    pub fn producer(&mut self, producer: &Option<Vec<String>>) {
+        if let Some(argv) = producer {
+            let mut raw = Self(vec![]);
+            raw.words(&[argv.len().try_into().unwrap()]);
+            for arg in argv {
+                raw.text(arg);
+            }
+            let index = self.bytes(&raw.0);
+            self.0[8..12].copy_from_slice(&index.to_le_bytes());
+        }
     }
     pub fn items(items: &[Item], records: &[&Diagnostic]) -> Self {
         let mut d = Self(vec![0; 12]);
@@ -51,6 +91,7 @@ impl Data {
                 ),
             };
             let fix = d.text(&item.fix.title);
+            let step = d.fix(item.fix);
             let revision = d.text(&item.edit.revision);
             offsets.push(d.words(&[
                 identity,
@@ -66,6 +107,7 @@ impl Data {
                 item.record.try_into().unwrap(),
                 fix,
                 revision,
+                step,
             ]));
         }
         let list = d.list(&offsets);
@@ -74,7 +116,9 @@ impl Data {
         for record in records {
             let id = d.text(&record.id);
             let message = d.text(&record.message);
-            offsets.push(d.words(&[id, message, record.severity as u32]));
+            let steps = record.fixes.iter().map(|f| d.fix(f)).collect::<Vec<_>>();
+            let list = d.list(&steps);
+            offsets.push(d.words(&[id, message, record.severity as u32, list]));
         }
         let list = d.list(&offsets);
         d.0[4..8].copy_from_slice(&list.to_le_bytes());

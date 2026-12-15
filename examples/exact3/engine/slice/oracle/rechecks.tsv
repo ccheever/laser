@@ -1,0 +1,59 @@
+file	line	was	became	test_or_equivalence
+driver.lsrk	3	or	and	test_slice_driver_boundaries
+driver.lsrk	7	and	or	test_slice_driver_boundaries
+driver.lsrk	28	and	or	test_slice_driver_boundaries
+driver.lsrk	29	and	or	test_slice_driver_boundaries
+driver.lsrk	37	ack or refuse	true	test_slice_driver_boundaries
+driver.lsrk	63	ack or refuse	true	test_slice_driver_boundaries
+driver.lsrk	64	reply	true	test_slice_driver_boundaries
+driver.lsrk	65	inspect	false	test_slice_driver_boundaries
+driver.lsrk	69	writes	true	test_slice_driver_boundaries
+driver.lsrk	70	writes and source	false	test_slice_driver_boundaries
+driver.lsrk	73	revision!=0	true	test_slice_driver_boundaries
+driver.lsrk	81	tag==4	false	test_slice_event_precedence
+driver.lsrk	82	and	or	test_slice_event_precedence
+driver.lsrk	83	shown and tag>1	false	test_slice_event_precedence
+labels.lsrk	7	<	<=	test_slice_label_limits
+labels.lsrk	8	>	>=	test_slice_bind_retry test_slice_label_limits
+labels.lsrk	8	or	and	test_slice_label_corruption
+labels.lsrk	9	base_validate(name)!=as_u64(name.len)	false	test_slice_label_limits
+labels.lsrk	13	table[row]>table[1] or table[row+1]>table[1]-table[row]	false	test_slice_label_corruption
+labels.lsrk	33	>	>=	test_slice_first_label
+labels.lsrk	47	<	<=	test_slice_label_limits
+labels.lsrk	47	or	and	test_slice_label_corruption
+labels.lsrk	47	>	>=	test_slice_bind_retry test_slice_first_label
+labels.lsrk	55	table[row]>table[1] or table[row+1]>table[1]-table[row]	false	test_slice_label_corruption
+labels.lsrk	55	>	>=	test_slice_bind_retry test_slice_label_limits
+labels.lsrk	60	not seen or base_compare(a: tail.take(n), b: current.take(length))<0	true	test_slice_first_label
+labels.lsrk	60	<	<=	equivalent
+labels.lsrk	64	false	true	test_slice_first_label
+labels.lsrk	65	dst.len<length	false	test_slice_label_limits
+labels.lsrk	65	<	<=	test_slice_label_limits
+observe.lsrk	5	at>src.len or src.len-at<4	false	test_slice_observation_errors
+observe.lsrk	27	<	<=	equivalent
+observe.lsrk	29	false	true	test_slice_observation_errors
+observe.lsrk	44	false	true	test_slice_observation_errors
+observe.lsrk	44	next==0 or seen.read_u32_le(p)==4294967295	false	test_slice_observation_errors
+observe.lsrk	54	dst.len<src.len	false	test_slice_observation_errors
+observe.lsrk	59	or	and	test_slice_observation_errors
+observe.lsrk	59	next==0 or src.read_u32_le(p)==4294967295	false	test_slice_observation_errors
+observe.lsrk	83	or	and	test_slice_source_boundaries
+observe.lsrk	83	start>end or end>text.len or base_validate(text)!=as_u64(text.len)	true	test_slice_source_boundaries
+observe.lsrk	83	>	>=	test_slice_source_boundaries
+observe.lsrk	83	or	and	test_slice_source_boundaries
+observe.lsrk	84	<	<=	test_slice_source_boundaries
+observe.lsrk	84	and	or	test_slice_source_boundaries
+observe.lsrk	85	<	<=	test_slice_source_boundaries
+observe.lsrk	86	true	false	test_slice_source_boundaries
+observe.lsrk	89	or	and	test_slice_source_boundaries
+outcome.lsrk	5	base_validate(fails)!=as_u64(fails.len)	false	test_slice_bad_message
+outcome.lsrk	45	false	true	test_slice_quoted_controls
+outcome.lsrk	76	or	and	test_slice_quoted_controls
+outcome.lsrk	82	cp==0	false	test_slice_quoted_controls
+outcome.lsrk	105	or	and	test_slice_bad_message
+outcome.lsrk	105	or	and	test_slice_bad_message
+outcome.lsrk	105	status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len)	false	test_slice_bad_message
+toml.lsrk	50	false	true	test_slice_toml_error_order
+toml.lsrk	83	!=	==	test_slice_scratch_refusal test_slice_toml_capacity
+toml.lsrk	102	w.full	false	test_slice_toml_error_order
+toml.lsrk	127	<	<=	equivalent

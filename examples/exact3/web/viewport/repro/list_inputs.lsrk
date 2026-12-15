@@ -1,0 +1,10 @@
+// The same retained flat region in two publication scopes. Only the owner
+// knows which dependency tuple and interned computation belong together.
+pub fn test_web_viewport_list_inputs() -> bool:
+	facets fuel
+	if web_viewport_region_action(retained: true,flat: true)!=2: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	let a=web_viewport_region(call: true,flags: 4,id: 0,value: b"f0",inputs: b"[]",edit dst: dst.as_mut_slice())
+	if a<=0 or not dst.as_slice().eq_at(0,b"viewportList(0,k,[],f0)"): return false
+	let b=web_viewport_region(call: true,flags: 4,id: 0,value: b"f1",inputs: b"[pane]",edit dst: dst.as_mut_slice())
+	return b>a and dst.as_slice().eq_at(0,b"viewportList(0,k,[pane],f1)")

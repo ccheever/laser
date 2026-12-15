@@ -66,7 +66,7 @@ def verify():
         end = roster.index(".map(|rows| rows.into_iter()",start)
         roster = roster[:start] + "    let error = drawer_error(bytes);\n    let rows = drawer_roster(bytes)" + roster[end:]
         (scratch / "at_roster.in").write_text((parent / "adapter/roster.rs").read_text() + roster)
-        names = ["selection_origin_kind","selection_origin_recipe","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
+        names = ["selection_wire_origin","selection_origin_kind","selection_origin_recipe","selection_origin_check","selection_origin_suffix","selection_canvas_entry", "selection_drawer_roster", "selection_drawer_error", "selection_canvas_selection", "selection_canvas_fetch", "selection_canvas"]
         for unit in ["fields", "queries", "canvas"]:
             src = (parent / f"adapter/{unit}.rs").read_text()
             if unit == "queries":
@@ -97,11 +97,14 @@ def verify():
                 src = src.replace("fn check_canvas_colour(", "pub(super) fn check_canvas_colour(")
             for name in re.findall(r"\bfn (\w+)\(",src):
                 # Trace the ABI entry actually called by this adapter.
-                entry = {"style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
+                entry = {"swift_registry":"wire_registry", "required_links": "wire_links", "app_sources": "wire_sources", "style_jobs": "style_requests", "invalid_handle_codes": "invalid_handles",
                          "style_refusals_for_product": "style_rows"}.get(name, name)
                 key = "selection_" + entry
                 names.append(key)
-                result = {"style_catalogue":"vec![0;jobs.len()/3]","theme_words":"vec![0;plan.strings.len()]","presentation_flags":"vec![0;catalogue.len()]","stamp_answers":"vec![0;jobs.len()/3]","invalid_handle_codes":"vec![]","style_jobs":"vec![]","style_refusals_for_product":"vec![]","invalid_handles":"vec![]", "style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())", "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
+                if name=="app_sources":
+                    names.append("selection_wire_diagnostic")
+                    src=src.replace("let mut text=Vec::new();", 'if std::env::var("AT_BYPASS").as_deref()==Ok("selection_wire_diagnostic") { return Err("disabled".into()); } let mut text=Vec::new();')
+                result = {"style_catalogue":"vec![0;jobs.len()/3]","theme_words":"vec![0;plan.strings.len()]","presentation_flags":"vec![0;catalogue.len()]","stamp_answers":"vec![0;jobs.len()/3]","invalid_handle_codes":"vec![]","style_jobs":"vec![]","style_refusals_for_product":"vec![]","invalid_handles":"vec![]", "style_scope":"vec![0;plan.nodes.len()]", "pan_conflict":"0", "drawing_worker":'Err("bypassed".into())', "vector_sites":"std::collections::BTreeSet::new()", "tier2_text_promotions":"Vec::new()", "kind_refusals":"Vec::new()", "app_sources":"Ok(Vec::new())","required_links":'Err("link disabled".into())',"swift_registry":'Err("registry disabled".into())', "registry":"Ok(((String::new(),String::new()),false))", "link_border_grid":"()", "emit_registry":"Ok((String::new(),String::new()))", "opener":'""', "required_rows":"Vec::new()", "scan_required_links":"RequiredLinks::default()", "check_canvas_colour":"Ok(())", "image_roots":"Vec::new()", "literal_string":"None", "control_kind":"Some(exact_schema::ControlKind::Button)"}.get(name, "false")
                 pos = src.index("{", src.index("fn " + name + "(")) + 1
                 change = f'\n    if std::env::var("AT_BYPASS").as_deref() == Ok("{key}") {{ return {result}; }}'
                 src = src[:pos] + change + src[pos:]
@@ -120,7 +123,7 @@ use at_views as views;
 #[path="{scratch}/at_bridge.rs"] mod at_bridge;
 #[path="{scratch}/queries.rs"] mod selection;
 use selection::{{literal_string, native_property, image_control_hit, native, control_kind,
-                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict, style_scope, style_jobs, presentation_flags, style_refusals_for_product}};
+                 select_control, slider, switch_control, date_picker, scan_required_links, required_rows, opener, emit_registry, separator_keys, status_announcements, authored_native_hints, emits_paint, registry, link_border_grid, accessibility_hidden, prompt_fields, header_search, sdui, style_reads, swift_registry, required_links, app_sources, press_haptics, kind_refusals, uses_box_transforms, gesture_carried_style, pan_conflict, style_scope, style_jobs, presentation_flags, style_refusals_for_product}};
 #[path="{scratch}/fields.rs"] mod fields;
 #[path="{scratch}/canvas.rs"] mod canvas;
 use canvas::{{app_drawers_requested, check_canvas_colour}};
@@ -145,7 +148,11 @@ include!("at_catalogue.in");
             binary, = [m["executable"] for m in messages if m.get("executable")
                        and m["target"]["name"]=="at_field_probe"]
             counts = bypass.verify(binary, (parent / "vectors.jsonl").read_bytes(), names,
-                                   ("selection_native", "selection_image_control_hit"))
+                                   ("selection_native", "selection_image_control_hit"),
+                                   {"selection_wire_registry":b'left: "registry disabled"',
+                                    "selection_wire_links":b'left: "link disabled"',
+                                    "selection_wire_sources":b'left: "unexpected acceptance []"',
+                                    "selection_wire_diagnostic":b'left: "disabled"'})
             print("Selection bypasses refused", len(counts), flush=True)
             return dict(command=" ".join(cmd), observed_calls=counts, bypasses_refused=len(counts))
         finally:

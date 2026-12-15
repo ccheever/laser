@@ -1,0 +1,162 @@
+from "cold.lsrk" import web_regions_chunk, web_regions_map
+from "text.lsrk" import base_find
+
+// Each candidate is a route name and a module. Return representative
+// indices in route order, dropping every route with conflicting bodies.
+@export_abi
+pub fn web_split_group(store: Slice[u8], rows: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0: return -3
+	if order.len<rows.len/4: return -1
+	var count: u32=0
+	for i in 0..<rows.len/4:
+		let p=i*4
+		if not web_split_span(store:, start: rows[p], count: rows[p+1]): return -2
+		if not web_split_span(store:, start: rows[p+2], count: rows[p+3]): return -2
+		let name=store.tail(rows[p]).take(rows[p+1])
+		var lo: u32=0
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let q=(order[mid]&2147483647)*4
+			let cmp=base_compare(a: name, b: store.tail(rows[q]).take(rows[q+1]))
+			if cmp>0: lo=mid+1
+			else: hi=mid
+		if lo<count:
+			let q=(order[lo]&2147483647)*4
+			if rows[q+1]==name.len and store.eq_at(rows[q],name):
+				if rows[q+3]!=rows[p+3] or not store.eq_at(rows[q+2],store.tail(rows[p+2]).take(rows[p+3])):
+					order[lo]=order[lo]|2147483648
+				continue
+		var j=count
+		while j>lo:
+			order[j]=order[j-1]
+			j=j-1
+		order[lo]=i
+		count+=1
+	var kept: u32=0
+	for i in 0..<count:
+		if order[i]<2147483648:
+			order[kept]=order[i]
+			kept+=1
+	return as_i64(kept)
+
+const WEB_SPLIT_PATH: u32=54
+
+// Each path is regions/ + 43 URL-safe digest bytes + .js. Keep one
+// integrity entry for a chunk shared by multiple authored routes.
+fn web_split_sort_paths(paths: Slice[u8], count: u32, omit: u8, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var kept: u32=0
+	for i in 0..<count:
+		let path=paths.tail(i*WEB_SPLIT_PATH).take(WEB_SPLIT_PATH)
+		if omit==1 and paths.eq_at(0,path): continue
+		var j=kept
+		while j>0:
+			let prev=order[j-1]*WEB_SPLIT_PATH
+			if base_compare(a: paths.tail(prev).take(WEB_SPLIT_PATH), b: path)<=0: break
+			j=j-1
+		if j>0 and paths.eq_at(order[j-1]*WEB_SPLIT_PATH,path): continue
+		var k=kept
+		while k>j:
+			order[k]=order[k-1]
+			k=k-1
+		order[j]=i
+		kept+=1
+	return kept
+
+fn web_split_integrity(paths: Slice[u8], count: u32, omit: u8, edit order: Slice[u32], edit pairs: Slice[u32], edit dst: Slice[u8], edit digest: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=web_split_sort_paths(paths:, count:, omit:, edit order:)
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<n:
+		let p=i*4
+		let start=order[i]*WEB_SPLIT_PATH
+		pairs[p]=bytes.len
+		pairs[p+1]=55
+		if not bytes.push(47): return -1
+		for j in 0..<WEB_SPLIT_PATH:
+			if not bytes.push(paths[start+j]): return -1
+		pairs[p+2]=bytes.len
+		pairs[p+3]=50
+		let prefix=b"sha256-"
+		for j in 0..<prefix.len:
+			if not bytes.push(prefix[j]): return -1
+		for j in 0..<43:
+			if not bytes.push(paths[start+8+j]): return -1
+	return web_regions_map(store: bytes.as_slice(), rows: pairs.take(n*4), module: b"", shared: false, edit dst:, edit digest:)
+
+// Input is a sorted unique table of route name and final module spans.
+// On success paths holds one address per route then the runtime address.
+// The returned length delimits runtime bytes, map length is info[0],
+// followed by a bit for each module exporting an arm.
+@export_abi
+pub fn web_regions_data_split(store: Slice[u8], rows: Slice[u32], library: Slice[u8], present, omit: u8, edit paths: Slice[u8], edit info: Slice[u32], edit order: Slice[u32], edit pairs: Slice[u32], edit runtime: Slice[u8], edit markup: Slice[u8], edit digest: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len%4!=0 or present>1 or omit>1 or (present==0 and library.len!=0): return -3
+	let n=rows.len/4
+	if n+1>paths.len/WEB_SPLIT_PATH or n>=info.len or n>=order.len or n>=pairs.len/4 or digest.len<44: return -1
+	var pos: u32=0
+	if not web_split_put(edit dst: runtime, edit pos:, text: b"const regionPaths={"): return -1
+	for i in 0..<n:
+		let p=i*4
+		if not web_split_span(store:, start: rows[p], count: rows[p+1]): return -2
+		if not web_split_span(store:, start: rows[p+2], count: rows[p+3]): return -2
+		let name=store.tail(rows[p]).take(rows[p+1])
+		let module=store.tail(rows[p+2]).take(rows[p+3])
+		if i>0:
+			if base_compare(a: store.tail(rows[p-4]).take(rows[p-3]), b: name)>=0: return -3
+			if not web_split_put(edit dst: runtime, edit pos:, text: b","): return -1
+		info[i+1]=0
+		if base_find(s: module, needle: WEB_SPLIT_ARM_EXPORT, start: 0)>=0: info[i+1]=1
+		let at=i*WEB_SPLIT_PATH
+		if web_regions_chunk(source: module, edit dst: paths.tail_mut(at))!=54: return -1
+		if not web_split_quote(s: name, edit dst: runtime, edit pos:): return -1
+		if not web_split_put(edit dst: runtime, edit pos:, text: b":"): return -1
+		if not web_split_quote(s: paths.tail(at).take(WEB_SPLIT_PATH), edit dst: runtime, edit pos:): return -1
+	if not web_split_put(edit dst: runtime, edit pos:, text: b"};"): return -1
+	let k=web_split_runtime(library:, present:, edit dst: runtime.tail_mut(pos))
+	if k<0: return k
+	pos+=as_u32(k)
+	if web_regions_chunk(source: runtime.take(pos), edit dst: paths.tail_mut(n*WEB_SPLIT_PATH))!=54: return -1
+	let size=web_split_integrity(paths:, count: n+1, omit:, edit order:, edit pairs:, edit dst: markup, edit digest:)
+	if size<0: return size
+	info[0]=as_u32(size)
+	return as_i64(pos)
+
+// Only the entry module and ancestors that export a view are fetched.
+@export_abi
+pub fn web_split_open(chain, info: Slice[u32], edit selected: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if chain.len==0 or info.len==0: return -3
+	var n: u32=0
+	for i in 0..<chain.len:
+		let slot=chain[i]
+		if slot==WEB_SPLIT_NONE:
+			if i==0: return 0
+			continue
+		if slot>=info.len-1 or info[slot+1]>1: return -3
+		if i!=0 and info[slot+1]==0: continue
+		if n==selected.len: return -1
+		selected[n]=slot
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_split_document(html: Slice[u8], start, end: u32, markup, boot: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>end or end>html.len or end-start<WEB_SPLIT_START.len: return -3
+	if not html.eq_at(start,WEB_SPLIT_START): return -3
+	if base_validate(html)!=as_u64(html.len) or base_validate(boot)!=as_u64(boot.len) or base_validate(markup)!=as_u64(markup.len): return -2
+	var pos: u32=0
+	var tail=end
+	if not web_split_put(edit dst:, edit pos:, text: html.take(start)): return -1
+	if markup.len==0:
+		if boot.len!=0: return -3
+		if not web_split_put(edit dst:, edit pos:, text: b"<script>(()=>{const regionScript=document.currentScript;"): return -1
+		tail=start+WEB_SPLIT_START.len
+	else:
+		if not web_split_put(edit dst:, edit pos:, text: markup): return -1
+		if not web_split_put(edit dst:, edit pos:, text: boot): return -1
+	if not web_split_put(edit dst:, edit pos:, text: html.tail(tail)): return -1
+	return as_i64(pos)

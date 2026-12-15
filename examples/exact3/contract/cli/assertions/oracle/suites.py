@@ -1,6 +1,7 @@
 from pathlib import Path
 import os, re, sys
 from adapter.install import install
+from runtime import link_source, fresh, controls
 
 def counts(s):
     rows=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',s,re.M)
@@ -10,6 +11,8 @@ def suites(root,work,rust,run,report):
     helper=root.parent/'oracle/adapter'
     tree=work/'tree'
     env=os.environ.copy()
+    for control in ('CLI_OMIT_BINDING','CLI_RETURN_DIR'):
+        env.pop(control,None)
     env['CARGO_TARGET_DIR']=str(tree/'target')
     fixtures=work.parent.parent/'fixtures'
     fixtures.mkdir(exist_ok=True)
@@ -24,8 +27,10 @@ def suites(root,work,rust,run,report):
             for module in ['route_pages','vnext','assert_scenarios']:
                 (tree/'contract/cli/src'/(module+'.rs')).touch()
         else:
+            link_source(work,report['bindings'])
+            env['CLI_RETURN_DIR']=str(fresh(work,'adapted'))
             run(3,'link',['rustc','--edition=2024','--crate-name','cli_k','--crate-type=rlib','-O',
-                 'abi/assertions.rs','-L','native=.','-lstatic=assertions','-o','libcli_k.rlib'])
+                 'suite_bindings.rs','-L','native=.','-lstatic=assertions','-o','libcli_k.rlib'])
             install(work,rust)
             env.update(CLI_WORK=str(work),RUSTC_WRAPPER=str(helper/'compiler.py'),
                 RUSTDOCFLAGS=f'-L dependency={work} --extern cli_k={work}/libcli_k.rlib')
@@ -47,6 +52,7 @@ def suites(root,work,rust,run,report):
             delta[key]=dict(added=sorted(b-a),removed=sorted(a-b))
         report['integration_delta']=delta
         compare_output(work,report)
+        controls(work,env,report,run,results)
 
 def compare_output(work,report):
     """Distinguish equal failed names from identical panic locations and text."""

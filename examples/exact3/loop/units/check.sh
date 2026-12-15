@@ -18,6 +18,56 @@ if [[ ${1:-} == step || ${1:-} == message ]]; then
     node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
     exit
 fi
+if [[ ${1:-} == copies ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk budget.lsrk copy_keys.lsrk copies.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/copies.js "$probe/check.wasm" oracle/copies.jsonl
+    exit 0
+fi
+if [[ ${1:-} == warning_order ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    sed '/^fn lo_units_command_cmp/,$d' budget.lsrk > "$probe/source.lsrk"
+    cat warning_order.lsrk >> "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/warning_order.js "$probe/check.wasm" oracle/warning_order.jsonl
+    exit 0
+fi
+if [[ ${1:-} == workspaces ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    sed '1{/^from "text.lsrk"/d;}' ../process/policy.lsrk > "$probe/process.lsrk"
+    cp workspaces.lsrk "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/workspaces.js "$probe/check.wasm" oracle/workspaces.jsonl
+    exit 0
+fi
+if [[ ${1:-} == timing ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk resource_lines.lsrk timing_paths.lsrk timing_words.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/timing.js "$probe/check.wasm" oracle/timing.jsonl
+    exit 0
+fi
+if [[ ${1:-} == endpoints ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk endpoints.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/endpoints.js "$probe/check.wasm" oracle/endpoints.jsonl
+    exit 0
+fi
+if [[ ${1:-} == index ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk index_order.lsrk index_ranges.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/index.js "$probe/check.wasm" oracle/index.jsonl
+    exit 0
+fi
 if [[ ${1:-} == membership ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

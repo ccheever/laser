@@ -90,7 +90,7 @@ fn web_timers_replace(src, hook, replacement: Slice[u8], edit buf: Arena[u8]) ->
 	facets fuel
 	var at: u32=0
 	while at<src.len:
-		if hook.len<=src.len-at and src.eq_at(at,hook):
+		if hook.len<=src.len-at and base_compare(a: src.tail(at).take(hook.len), b: hook)==0:
 			for j in 0..<replacement.len:
 				if not buf.push(replacement[j]): return false
 			at+=hook.len

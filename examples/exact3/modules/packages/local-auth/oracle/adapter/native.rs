@@ -44,7 +44,10 @@ pub struct LocalAuthNativeHost<E: LocalAuthEdge> {
 impl<E: LocalAuthEdge> LocalAuthNativeHost<E> {
     pub fn new(edge: E) -> Self {
         let mut count = [0];
-        k::la_native(&mut count, 0, false, false, &[], 0).unwrap();
+        assert_eq!(
+            k::la_native(&mut count, 0, false, false, &[], 0).unwrap(),
+            0
+        );
         Self { edge, count }
     }
     pub fn is_destroyed(&self) -> bool {
@@ -81,28 +84,30 @@ impl<E: LocalAuthEdge> LocalAuthNativeHost<E> {
         f: bool,
         reason: Option<&str>,
     ) -> Result<Json, DoorError> {
+        let mut request = [0; 4];
+        let op = k::la_admit(reason.is_some(), a, f, &mut request).unwrap();
         let args = reason
-            .map(|r| BTreeMap::from([(text(15), json!(r))]))
+            .map(|r| BTreeMap::from([(text(request[3]), Json::String(r.into()))]))
             .unwrap_or_default();
         let (ctx, ad) = d.admit_call(
             c,
             PACKAGE_ID,
-            &text(17 + reason.is_some() as u32),
+            &text(op),
             &args,
             owner,
-            if a {
+            if request[1] != 0 {
                 CallOrigin::UserGesture
             } else {
                 CallOrigin::App
             },
-            a,
-            f,
+            request[1] != 0,
+            request[2] != 0,
             false,
             None,
             None,
         )?;
         let id = ctx.request_id;
-        let result = match k::la_native(
+        let (status, result) = match k::la_native(
             &mut self.count,
             1,
             reason.is_some(),
@@ -118,15 +123,15 @@ impl<E: LocalAuthEdge> LocalAuthNativeHost<E> {
             }
             11 => {
                 let caps = self.edge.capabilities();
-                caps_json(&text(9 + caps.biometry as u32), caps.can_protect_secrets)
+                (
+                    0,
+                    Ok(caps_json(
+                        &text(k::la_biometry(caps.biometry as u32).unwrap()),
+                        caps.can_protect_secrets,
+                    )),
+                )
             }
-            13 => {
-                d.deliver_reply(c, id, &Err(text(14)))?;
-                return Err(DoorError::InvalidArgument {
-                    field: text(15),
-                    reason: text(16),
-                });
-            }
+            13 => (13, Err(text(14))),
             12 => {
                 let outcome = self.edge.evaluate_prompt(reason.unwrap(), false, &ctx);
                 let code = k::la_native(
@@ -138,21 +143,30 @@ impl<E: LocalAuthEdge> LocalAuthNativeHost<E> {
                     outcome.as_ref().err().map_or(0, tag),
                 )
                 .unwrap();
-                if code != 0 {
-                    let mut msg = [0; 128];
-                    let n = k::la_error(code, &mut msg).unwrap();
-                    d.deliver_reply(c, id, &Err(text(code)))?;
-                    return Err(DoorError::Custom {
-                        code: text(code),
-                        message: String::from_utf8(msg[..n as usize].to_vec()).unwrap(),
-                    });
+                match code {
+                    0 => (0, Ok(value(26))),
+                    n => (n, Err(text(n))),
                 }
-                value(26)
             }
             _ => unreachable!(),
         };
-        d.deliver_reply(c, id, &Ok(result.clone()))?;
-        Ok(result)
+        let delivered = d.deliver_reply(c, id, &result);
+        match k::la_delivered(status, delivered.is_err()).unwrap() {
+            30 => Err(delivered.unwrap_err()),
+            0 => Ok(result.unwrap()),
+            13 => Err(DoorError::InvalidArgument {
+                field: text(15),
+                reason: text(16),
+            }),
+            code => {
+                let mut msg = [0; 128];
+                let n = k::la_error(code, &mut msg).unwrap();
+                Err(DoorError::Custom {
+                    code: result.unwrap_err(),
+                    message: String::from_utf8(msg[..n as usize].to_vec()).unwrap(),
+                })
+            }
+        }
     }
     pub fn destroy(&mut self, d: &mut ModuleDoor, c: &mut HostCoordinatorRegistry) {
         if k::la_native(&mut self.count, 3, false, false, &[], 0).unwrap() == 14 {

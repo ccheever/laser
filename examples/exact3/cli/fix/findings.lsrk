@@ -1,0 +1,208 @@
+// A record has id, message, severity and a list of fixes. A fix has
+// title, applicability and one length-delimited tagged action. All
+// lengths belong to the immutable typed input, never to a host result.
+fn xcli_f_record(g: Slice[u8], i: u32) -> u32:
+	return xcli_elem(data: g, list: g.read_u32_le(4), i:)
+
+fn xcli_f_remaining(g: Slice[u8], n, i: u32) -> bool:
+	let r=xcli_f_record(g:, i:)
+	if g.read_u32_le(r+8)!=0: return false
+	for j in 0..<n:
+		let item=xcli_f_item(g:, i: j)
+		if g.read_u32_le(item+40)==i: return false
+	return true
+
+fn xcli_f_same_step(g: Slice[u8], a, b: u32, title: bool) -> bool:
+	if g.read_u32_le(a+4)!=g.read_u32_le(b+4): return false
+	if title and not xcli_f_equal(g:, a: g.read_u32_le(a), b: g.read_u32_le(b)): return false
+	return xcli_f_equal(g:, a: g.read_u32_le(a+8), b: g.read_u32_le(b+8))
+
+fn xcli_f_seen_command(g: Slice[u8], i, j, step: u32) -> bool:
+	let end=i+1
+	for r in 0..<end:
+		let record=xcli_f_record(g:, i: r)
+		let fixes=g.read_u32_le(record+12)
+		var size=g.read_u32_le(fixes)
+		if r==i: size=j
+		for f in 0..<size:
+			let prior=xcli_elem(data: g, list: fixes, i: f)
+			if xcli_f_same_step(g:, a: prior, b: step, title: false): return true
+	return false
+
+fn xcli_f_next(g: Slice[u8], edit d: Slice[u8], edit p: u32) -> unit:
+	let start=p
+	p+=4
+	var count: u32=0
+	let records=g.read_u32_le(g.read_u32_le(4))
+	for i in 0..<records:
+		let record=xcli_f_record(g:, i:)
+		let fixes=g.read_u32_le(record+12)
+		let size=g.read_u32_le(fixes)
+		for j in 0..<size:
+			let step=xcli_elem(data: g, list: fixes, i: j)
+			let action=g.read_u32_le(step+8)
+			if g.read_u32_le(action+4)!=1: continue
+			if xcli_f_seen_command(g:, i:, j:, step:): continue
+			let why=p
+			p+=4
+			xcli_p_r(edit d:, edit p:, g:, ref: g.read_u32_le(record))
+			xcli_p_b(edit d:, edit p:, s: b": ")
+			xcli_p_r(edit d:, edit p:, g:, ref: g.read_u32_le(step))
+			xcli_p_close(edit d:, p:, start: why)
+			xcli_p_u(edit d:, edit p:, x: g.read_u32_le(step+4))
+			xcli_p_b(edit d:, edit p:, s: g.tail(action+8).take(g.read_u32_le(action)-4))
+			count+=1
+	xcli_p_set(edit dst: d, i: start, x: count)
+
+fn xcli_f_id(g: Slice[u8], item: u32) -> u32:
+	if g.read_u32_le(item+28)!=0 or g.read_u32_le(item+32)!=0: return 0
+	let id=g.read_u32_le(item+12)
+	let title=g.read_u32_le(item+36)
+	if xcli_p_equal(g:, ref: id, text: b"fix.stale-revision") and xcli_p_equal(g:, ref: title, text: b"A file changed after its fix was computed"): return 1
+	if xcli_p_equal(g:, ref: id, text: b"fix.edit-invalid") and xcli_p_equal(g:, ref: title, text: b"An edit does not fit its file"): return 2
+	if xcli_p_equal(g:, ref: id, text: b"fix.not-machine-applicable") and xcli_p_equal(g:, ref: title, text: b"An edit needs a reader"): return 3
+	return 0
+
+fn xcli_f_previous(g: Slice[u8], w: Slice[u32], n, first, member: u32) -> bool:
+	facets fuel
+	let step=g.read_u32_le(xcli_f_item(g:, i: member-1)+52)
+	var j=first
+	while j!=member:
+		let prior=g.read_u32_le(xcli_f_item(g:, i: j-1)+52)
+		if xcli_f_same_step(g:, a: prior, b: step, title: true): return true
+		j=w[5+3*n+j-1]
+	return false
+
+fn xcli_f_expected(g: Slice[u8], w: Slice[u32], n, first, detail: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	facets fuel
+	var member=first
+	while member!=0:
+		let revision=g.read_u32_le(xcli_f_item(g:, i: member-1)+48)
+		if not xcli_f_equal(g:, a: revision, b: detail):
+			xcli_p_rs(edit d:, edit p:, g:, ref: revision)
+			return
+		member=w[5+3*n+member-1]
+	xcli_p_s(edit d:, edit p:, s: b"")
+
+fn xcli_f_help(edit d: Slice[u8], edit p: u32, title: Slice[u8]) -> unit:
+	xcli_p_u(edit d:, edit p:, x: 1)
+	xcli_p_u(edit d:, edit p:, x: 1)
+	xcli_p_s(edit d:, edit p:, s: title)
+	xcli_p_u(edit d:, edit p:, x: 2)
+	xcli_p_u(edit d:, edit p:, x: 3)
+	xcli_p_s(edit d:, edit p:, s: b"exact")
+	xcli_p_s(edit d:, edit p:, s: b"help")
+	xcli_p_s(edit d:, edit p:, s: b"fix")
+
+// A finding starts with its source (0 item or 1 record) and index.
+// The four strings are message, lost, expected and actual. A fix is
+// either an item reference, an inline command or a record fix index.
+fn xcli_f_not_applied(g: Slice[u8], w: Slice[u32], n, at: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	facets fuel
+	let first=w[at]
+	let item=xcli_f_item(g:, i: first)
+	let id=xcli_f_id(g:, item:)
+	let path=g.read_u32_le(item+4)
+	let detail=g.read_u32_le(item+16)
+	let count=w[at+2]
+	xcli_p_u(edit d:, edit p:, x: 0)
+	xcli_p_u(edit d:, edit p:, x: first)
+	let msg=p
+	p+=4
+	if id==2: xcli_p_b(edit d:, edit p:, s: b"the edits to ")
+	if id==3:
+		xcli_f_count(n: count, edit d:, edit p:)
+		xcli_p_b(edit d:, edit p:, s: b" to ")
+	if id==0: xcli_p_b(edit d:, edit p:, s: b"cannot replace ")
+	xcli_p_b(edit d:, edit p:, s: b"\x60")
+	xcli_p_r(edit d:, edit p:, g:, ref: path)
+	xcli_p_b(edit d:, edit p:, s: b"\x60")
+	if id==1: xcli_p_b(edit d:, edit p:, s: b" changed after its fix was computed")
+	if id==2: xcli_p_b(edit d:, edit p:, s: b" do not fit it")
+	if id==3:
+		if count==1: xcli_p_b(edit d:, edit p:, s: b" needs a reader")
+		else: xcli_p_b(edit d:, edit p:, s: b" need a reader")
+	xcli_p_close(edit d:, p:, start: msg)
+	if id==3:
+		if count==1: xcli_p_s(edit d:, edit p:, s: b"It was not applied.")
+		else: xcli_p_s(edit d:, edit p:, s: b"They were not applied.")
+	else:
+		let lost=p
+		p+=4
+		xcli_p_b(edit d:, edit p:, s: b"\x60")
+		xcli_p_r(edit d:, edit p:, g:, ref: path)
+		xcli_p_b(edit d:, edit p:, s: b"\x60 was not changed.")
+		xcli_p_close(edit d:, p:, start: lost)
+	if id==1: xcli_f_expected(g:, w:, n:, first: first+1, detail:, edit d:, edit p:)
+	else if id==2: xcli_p_s(edit d:, edit p:, s: b"replacements inside the file, on character boundaries, that do not overlap")
+	else if id==3: xcli_p_s(edit d:, edit p:, s: b"a machine-applicable edit")
+	else: xcli_p_s(edit d:, edit p:, s: b"a regular file with one link, in a directory the process may write")
+	xcli_p_rs(edit d:, edit p:, g:, ref: detail)
+	let producer=g.read_u32_le(8)
+	if id==1 and producer!=0:
+		xcli_p_u(edit d:, edit p:, x: 1)
+		xcli_p_u(edit d:, edit p:, x: 1)
+		xcli_p_s(edit d:, edit p:, s: b"Run again the command that produced the records")
+		xcli_p_u(edit d:, edit p:, x: 1)
+		xcli_p_r(edit d:, edit p:, g:, ref: producer)
+	else if id==1:
+		xcli_f_help(edit d:, edit p:, title: b"Produce the records again, with the command that made them")
+	else if id==2:
+		xcli_f_help(edit d:, edit p:, title: b"Correct the records, or produce them again")
+	else if id==3:
+		let start=p
+		p+=4
+		var used: u32=0
+		var member=first+1
+		while member!=0:
+			if not xcli_f_previous(g:, w:, n:, first: first+1, member:):
+				xcli_p_u(edit d:, edit p:, x: 0)
+				xcli_p_u(edit d:, edit p:, x: member-1)
+				used+=1
+			member=w[5+3*n+member-1]
+		xcli_p_set(edit dst: d, i: start, x: used)
+	else:
+		xcli_f_help(edit d:, edit p:, title: b"Make the file replaceable, or apply the edit by hand")
+
+fn xcli_f_unrepaired(g: Slice[u8], i: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	let record=xcli_f_record(g:, i:)
+	xcli_p_u(edit d:, edit p:, x: 1)
+	xcli_p_u(edit d:, edit p:, x: i)
+	let msg=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"\x60")
+	xcli_p_r(edit d:, edit p:, g:, ref: g.read_u32_le(record))
+	xcli_p_b(edit d:, edit p:, s: b"\x60 has no edit to apply, and remains")
+	xcli_p_close(edit d:, p:, start: msg)
+	xcli_p_s(edit d:, edit p:, s: b"The problem it reports remains.")
+	xcli_p_s(edit d:, edit p:, s: b"a machine-applicable edit")
+	xcli_p_rs(edit d:, edit p:, g:, ref: g.read_u32_le(record+4))
+	let size=g.read_u32_le(g.read_u32_le(record+12))
+	if size==0:
+		xcli_f_help(edit d:, edit p:, title: b"Repair it by hand; \x60fix\x60 applies only edits")
+	else:
+		xcli_p_u(edit d:, edit p:, x: size)
+		for j in 0..<size:
+			xcli_p_u(edit d:, edit p:, x: 2)
+			xcli_p_u(edit d:, edit p:, x: j)
+
+fn xcli_f_findings(g: Slice[u8], w: Slice[u32], n: u32, only_indices: bool, edit d: Slice[u8], edit p: u32) -> unit:
+	facets fuel
+	let start=p
+	p+=4
+	var used: u32=0
+	if not only_indices:
+		let count=w[4]
+		for i in 0..<count:
+			let at=5+3*i
+			let item=xcli_f_item(g:, i: w[at])
+			if g.read_u32_le(item+8)<2: continue
+			xcli_f_not_applied(g:, w:, n:, at:, edit d:, edit p:)
+			used+=1
+	let records=g.read_u32_le(g.read_u32_le(4))
+	for i in 0..<records:
+		if not xcli_f_remaining(g:, n:, i:): continue
+		if only_indices: xcli_p_u(edit d:, edit p:, x: i)
+		else: xcli_f_unrepaired(g:, i:, edit d:, edit p:)
+		used+=1
+	xcli_p_set(edit dst: d, i: start, x: used)

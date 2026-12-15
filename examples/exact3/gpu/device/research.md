@@ -91,7 +91,8 @@ mutations failed direct parity tests. Sixteen more built and produced
 a concrete mismatch in native vector, session or file replay. Evidence
 lists each first mismatch. A compiler failure earns no mutation credit.
 
-[observed] The complete runner exits nonzero. Its relevant output follows.
+[observed, superseded by the audit round below] Before the audit, at
+compiler dc92ac9b, the complete runner exited nonzero. Its output:
 
 ```
 laser test timed out on vector 37209
@@ -110,7 +111,7 @@ cost driver. The test driver did not identify the active phase. See
 the reproducer in lane BLOCKERS.md. Successful and timeout records are
 separate. No pass credit was assigned to a timeout.
 
-[observed] Lean approved 1,183 of 2,663 CheckIr sites with 1,480 residual.
+[observed, pre-audit] Lean approved 1,183 of 2,663 CheckIr sites with 1,480 residual.
 There are no entry postcondition claims. The JSON expression stack now
 guards its loop bound. Two oracle-only loops still report
 LEAN_CUTPOINT_FAIL for p <= data.len in gd_replay and gd_sessions.
@@ -139,6 +140,55 @@ and unpark to the host. The pacing tests do not establish atomic ordering
 equivalence. In the adapter the Rust fault branches intentionally stay in
 the original language. A private draw fixture loads its deliberately
 inconsistent index and pass separately before calling the K draw check.
+
+## Audit round (2026-12-15)
+
+[observed] An independent audit (lane AUDIT.md) found seven issues;
+AUDIT-RESPONSE.md answers each. The final `./check.sh` at compiler
+91ed8193, rustc 1.100.1 and reference fa6a2bcc exited 0:
+
+```
+63947/63947 whole three-arm vectors, 41 mutations refused
+16 full-size large Pilot jobs passed
+```
+
+- 94 stock Rust tests passed, and 95 in the capture build. 135,992
+  trace rows gave 63,947 distinct vectors (the first 63,595 unchanged;
+  352 boundary vectors appended). Native, forced ASan/UBSan, Wasm and
+  three-arm replay each matched all 63,947: 43,122 codec, lifecycle and
+  format vectors, 895 regular validation vectors, 19,914 scenes and 16
+  large traces, each run whole as its own Pilot job (20 to 51 s each at
+  load average about 220).
+- Direct tests: 61/61 (device), 64/64 (browser) and 62/62 (session) on
+  three arms, with `--pilot-fuel 60000000`; 61 in Wasm. 96 recorder
+  sessions, 5 file traces, 109 public refusal paths each with a vector
+  plus 2 private ones tested directly, and 41 seeded mutations refused.
+- 50,000 refused and polled submissions in 16 MiB retained 0 words.
+  300 interleaved submissions with 6 storage retries retained exactly
+  what the 60 accepted frames alone retain.
+- The adapter ran the 94 unmodified device tests and the 2
+  exact-gpu-web-fixture tests against K, plus 2 native callback traces.
+- Lean approved 1,958 of 3,737 CheckIr sites, 1,779 residual. The
+  forced native build reported elided=865, emitted=1,779.
+- kmutate: five samples of 40 faults per file (seeds 1 and 2 on all 19
+  K files, seeds 3 to 5 on the core files). Every survivor has a
+  refusing vector or test, checked by rerunning that single mutant, or
+  a row in mutation-survivors.tsv (53 rows). On the final sources seed 5
+  found 10 survivors without an earlier witness or row among 440 faults,
+  so unsampled survivors remain. One was a real gap: an always-true
+  clear-colour guard read the word after a `ColorLoad::Load` cell.
+
+[observed] K changes made in this round. `gd_encode` refuses an image
+of exactly `gd_start` words. Before the change it read header words as
+a tree. The recorder reply queue now lives at the high end of the loan
+and is released by a successful poll. Rust's crate-private native
+example sets (851 commands, 86 replies, 82 browser replies) are now
+compared byte for byte with `gd_example`. Before that, K's native
+examples had no Rust comparison.
+
+[inferred] The large-trace cost that blocked Pilot at dc92ac9b was gone
+by 9d7587d8. The harness changed at the same time, so this round does
+not attribute the improvement to the compiler.
 
 ## Single baseline run
 

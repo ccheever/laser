@@ -1,0 +1,153 @@
+fn web_hooks_value(h: WebControlsState, line: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	if line and h.unbound_text: return web_controls_value(h:, edit d:, edit p:)
+	if h.textarea: let _=web_controls_put(edit d:, edit p:, s: b"node.localName==='textarea'?String(row.attrs.value??'').replace(/\\r\\n?/g,'\\n'):")
+	if h.select: let _=web_controls_put(edit d:, edit p:, s: b"node.localName==='select'?row.attrs.value:")
+	if h.checked: let _=web_controls_put(edit d:, edit p:, s: b"node.type==='checkbox'?row.attrs.checked!=null:")
+	let _=web_controls_put(edit d:, edit p:, s: b"String(row.attrs.value??'')")
+	return p>=0
+
+fn web_hooks_bind_reader(h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bool:
+	let _=web_controls_put(edit d:, edit p:, s: b"node._control=row.control;")
+	if h.readers or h.editable: let _=web_controls_put(edit d:, edit p:, s: b"controlListen(node,row);")
+	return p>=0
+
+fn web_hooks_record(f: u64, h: WebControlsState, retained: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	let line=web_hooks_line(f)
+	let early=web_hooks_early(f)
+	let shape=h.select or h.range
+	if h.select and not h.checked and not h.range and not h.calendar and not h.text_rows:
+		let _=web_controls_put(edit d:, edit p:, s: b"const shape=node._options!==row.children;if(shape){node._options=row.children;node._choices=null;}const value=row.attrs.value;if(node.model!==value||shape)controlPublish(node,value,shape);")
+		return web_hooks_bind_reader(h:, edit d:, edit p:)
+	if h.select: let _=web_controls_put(edit d:, edit p:, s: b"if(node.localName==='select'&&node._options!==row.children){node._options=row.children;node._choices=null;node._bounds=true;}")
+	let _=web_controls_put(edit d:, edit p:, s: b"const value=")
+	let _=web_hooks_value(h:, line:, edit d:, edit p:)
+	let _=web_controls_put(edit d:, edit p:, s: b";")
+	if h.text_rows and early:
+		let _=web_hooks_bind_reader(h:, edit d:, edit p:)
+		if retained: let _=web_controls_put(edit d:, edit p:, s: b"if(controlEarly&&!fresh){controlEarly.push([node,value]);}else ")
+		else:
+			let _=web_controls_put(edit d:, edit p:, s: b"if(adopting)controlAdopt(node,")
+			if h.unbound_text and not line: let _=web_controls_put(edit d:, edit p:, s: b"row.control===2&&row.attrs.value===undefined?undefined:")
+			if shape: let _=web_controls_put(edit d:, edit p:, s: b"value,node._bounds);else ")
+			else: let _=web_controls_put(edit d:, edit p:, s: b"value,false);else ")
+	if line and h.editable and not h.text: let _=web_controls_put(edit d:, edit p:, s: b"if(!fresh&&!node._control&&!node.readOnly&&node.value!==node.defaultValue)node.model=value;else ")
+	let _=web_controls_put(edit d:, edit p:, s: b"if(")
+	if h.unbound_text:
+		if line: let _=web_controls_put(edit d:, edit p:, s: b"value!==undefined&&")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"(row.control===1||row.attrs.value!==undefined)&&")
+	if shape: let _=web_controls_put(edit d:, edit p:, s: b"(node.model!==value||node._bounds))controlPublish(node,value,node._bounds);")
+	else if h.text_rows: let _=web_controls_put(edit d:, edit p:, s: b"node.model!==value)controlPublish(node,value);")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"(node.model!==value||false))controlPublish(node,value,false);")
+	if not h.text_rows or not early: let _=web_hooks_bind_reader(h:, edit d:, edit p:)
+	if shape: let _=web_controls_put(edit d:, edit p:, s: b"node._bounds=false;")
+	return p>=0
+
+fn web_hooks_listen(f: u64, h: WebControlsState, reader: u64, edit d: Slice[u8], edit p: i64) -> bool:
+	let simple=web_hooks_text_only(f)
+	let known=(reader&255)<=2
+	if not simple and not h.readers and not h.editable: return true
+	let _=web_controls_put(edit d:, edit p:, s: b"function controlListen(n,row){")
+	if simple: let _=web_controls_put(edit d:, edit p:, s: b"n._input=row.events?.[0]?.press||row.press;if(n._input)controlEditor(n);")
+	else if h.readers:
+		if h.input and h.change and not h.other_rows:
+			if (f&WEB_HOOKS_TEXT_MULTI)==0:
+				let _=web_controls_put(edit d:, edit p:, s: b"const kind=row.event?.[0]??'input';n._input=kind==='input'?row.press:null;n._change=kind==='change'?row.press:null;")
+			else if known:
+				let _=web_controls_put(edit d:, edit p:, s: b"n._input=")
+				let _=web_controls_reader(reader:, edit d:, edit p:)
+				let _=web_controls_put(edit d:, edit p:, s: b";n._change=row.events?.find(e=>e.event[0]==='change')?.press;")
+			else:
+				let _=web_controls_put(edit d:, edit p:, s: b"const reader=kind=>row.events?row.events.find(e=>e.event[0]===kind)?.press:(row.event?.[0]??'input')===kind?row.press:null;n._input=reader('input');n._change=reader('change');")
+			let _=web_controls_put(edit d:, edit p:, s: b"if(n._change)n.onchange=e=>controlRun(n,e,n._change);")
+		else:
+			let _=web_controls_put(edit d:, edit p:, s: b"const events=row.events;")
+			if h.input: let _=web_controls_put(edit d:, edit p:, s: b"n._input=events?.find(e=>e.event[0]==='input')?.press||(!row.event&&!events||row.event?.[0]==='input'?row.press:null);")
+			if h.change:
+				let _=web_controls_put(edit d:, edit p:, s: b"n._change=events?.find(e=>e.event[0]==='change')?.press||(row.event?.[0]==='change'?row.press:null);if(n._change){n.onchange=e=>controlRun(n,e,n._change);")
+				if h.other_rows: let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===1)n.onblur=()=>{if(n._offer)controlOffer(n,null)};")
+				let _=web_controls_put(edit d:, edit p:, s: b"}")
+		if h.other_rows:
+			let _=web_controls_put(edit d:, edit p:, s: b"n._reader=n._input||n._change;if(n._reader&&!n.oninput){")
+			if h.text: let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===2)controlEditor(n);else ")
+			let _=web_controls_put(edit d:, edit p:, s: b"n.oninput=e=>controlRun(n,e,n._input);")
+			if h.range_cancel: let _=web_controls_put(edit d:, edit p:, s: b"if(n.type==='range'&&n._change){n.onpointerdown=controlNextEdit;n.onpointercancel=()=>controlCancel(n)}")
+			if h.select_change: let _=web_controls_put(edit d:, edit p:, s: b"if(n.localName==='select'&&n._change)n.onkeydown=e=>{if(e.key==='Escape'&&n._offer)controlCancel(n)};")
+			let _=web_controls_put(edit d:, edit p:, s: b"}")
+		else:
+			if not known:
+				let _=web_controls_put(edit d:, edit p:, s: b"if(n._input||n._change")
+				if h.editable: let _=web_controls_put(edit d:, edit p:, s: b"||!n.readOnly")
+				let _=web_controls_put(edit d:, edit p:, s: b")")
+			let _=web_controls_put(edit d:, edit p:, s: b"controlEditor(n);")
+	if h.editable and (simple or not h.readers or h.other_rows): let _=web_controls_put(edit d:, edit p:, s: b"if(n._control===2&&!n.readOnly)controlEditor(n);")
+	let _=web_controls_put(edit d:, edit p:, s: b"}")
+	return p>=0
+
+fn web_hooks_targets_row(f: u64, h: WebControlsState, edit d: Slice[u8], edit p: i64) -> bool:
+	if web_hooks_line(f): let _=web_controls_put(edit d:, edit p:, s: b"'input'")
+	else if h.textarea: let _=web_controls_put(edit d:, edit p:, s: b"'input,select,textarea'")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"'input,select'")
+	return p>=0
+
+pub fn web_hooks_row_flags(f: u64, conditional: u8) -> u32:
+	let flags=web_control_row_flags(bits: web_hooks_controls(f), conditional:)
+	if (f&WEB_HOOKS_ORDINARY)!=0: return flags
+	return flags|16384
+
+// Parts 0..6 follow controls. Part 7 owns the complete retirement string.
+pub fn web_hooks_rows(f, reader: u64, part: u32, retire: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if part>7 or (reader>>40)!=0 or (reader&255)>5: return -3
+	if base_validate(retire)!=as_u64(retire.len): return -2
+	let bits=web_hooks_controls(f)
+	let h=web_controls_state(bits)
+	let drops=(web_control_flags(bits)&8)!=0
+	var p: i64=0
+	if part==7:
+		if drops: let _=web_controls_put(edit d:, edit p:, s: b"controlDrop(node);")
+		let _=web_controls_put(edit d:, edit p:, s: retire)
+		return p
+	if h.selected and web_hooks_input_text(f): return web_control_text_rows(bits:, reader:, part:, edit d:)
+	if h.ordinary or not h.selected or part==0 or part>=5:
+		return web_control_ordinary_rows(bits:, part:, edit d:)
+	let early=web_hooks_early(f)
+	let split=early or h.adopt_discrete or (h.continuation and h.text_rows)
+	if part==1:
+		if split: let _=web_controls_put(edit d:, edit p:, s: b"if(row.control)controlRow(node,row,fresh);")
+		else:
+			let _=web_controls_put(edit d:, edit p:, s: b"if(row.control){")
+			let _=web_hooks_record(f:, h:, retained: false, edit d:, edit p:)
+			let _=web_controls_put(edit d:, edit p:, s: b"}")
+		if h.routed and h.gesture_keys: let _=web_controls_put(edit d:, edit p:, s: b"if(row.control&&r._fields?.has(node.dataset.k))r._fieldNodes.add(node);")
+	if part==2 and split:
+		let _=web_controls_put(edit d:, edit p:, s: b"function controlRow(node,row,fresh,adopting){")
+		let _=web_hooks_record(f:, h:, retained: false, edit d:, edit p:)
+		let _=web_controls_put(edit d:, edit p:, s: b"}")
+	if part==3 and split and h.continuation:
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"let controlEarly=[];const coldModels=new WeakMap();")
+		let _=web_controls_put(edit d:, edit p:, s: b"function controlRow(node,row,fresh){")
+		if early:
+			let _=web_controls_put(edit d:, edit p:, s: b"if(source&&!node._control&&!fresh){const pending={};controlEarly.push([pending,")
+			let _=web_hooks_value(h:, line: web_hooks_line(f), edit d:, edit p:)
+			let _=web_controls_put(edit d:, edit p:, s: b"]);coldModels.set(node,pending);return;}const pending=coldModels.get(node);if(pending){if('model'in pending)node.model=pending.model;coldModels.delete(node);}")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"if(source&&!node._control&&!fresh)return;")
+		let _=web_hooks_record(f:, h:, retained: true, edit d:, edit p:)
+		let _=web_controls_put(edit d:, edit p:, s: b"}")
+	if part==4:
+		let _=web_hooks_listen(f:, h:, reader:, edit d:, edit p:)
+		if drops:
+			let _=web_controls_put(edit d:, edit p:, s: b"function controlDrop(n){for(const c of n._control?[n]:n.firstElementChild?n.querySelectorAll(")
+			let _=web_hooks_targets_row(f:, h:, edit d:, edit p:)
+			let _=web_controls_put(edit d:, edit p:, s: b"):[])if(c._control){c._retired=true;")
+			if not h.text_rows or h.other_rows:
+				if h.text or h.editable: let _=web_controls_put(edit d:, edit p:, s: b"c.composing=false;")
+				if early: let _=web_controls_put(edit d:, edit p:, s: b"c._hold=false;")
+				if early or (h.text and h.change) or h.editable: let _=web_controls_put(edit d:, edit p:, s: b"c._owed=false;")
+				if (f&WEB_HOOKS_CHANGE_ONLY_TEXT)!=0: let _=web_controls_put(edit d:, edit p:, s: b"c._prior=null;")
+			if h.change: let _=web_controls_put(edit d:, edit p:, s: b"controlOffer(c,null);")
+			let _=web_controls_put(edit d:, edit p:, s: b"}}")
+		if h.change and h.routed:
+			let _=web_controls_put(edit d:, edit p:, s: b"function controlInside(n,run){if(n._offer)run(n);for(const c of n.querySelectorAll(")
+			let _=web_hooks_targets_row(f:, h:, edit d:, edit p:)
+			let _=web_controls_put(edit d:, edit p:, s: b"))if(c._offer)run(c);}")
+	return p

@@ -1,0 +1,22 @@
+[
+  {
+    "file": "warning_order.lsrk",
+    "line": "12",
+    "was": "1",
+    "became": "2",
+    "sha256": "8e28db134bae7741cc44aff24d835749e9dea4b46e95ae6a9f8a978661e2e646",
+    "seconds": 25.81,
+    "diagnostic": "AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: field 0 on [[4,17179869185],\"\ud83e\udd80a\",[1,0]]\n\n0n !== 1n",
+    "result": "refused"
+  },
+  {
+    "file": "warning_order.lsrk",
+    "line": "38",
+    "was": "1",
+    "became": "0",
+    "sha256": "b60db9862ee0d2bc3a9026c38d9591453104a9137461ca4c260671ef0249f6fc",
+    "seconds": 23.75,
+    "diagnostic": "AssertionError(obj);\n  ^\n\nAssertionError [ERR_ASSERTION]: field 1 on [[4,17179869185],\"\ud83e\udd80a\",[1,0]]\n\n1n !== 0n",
+    "result": "refused"
+  }
+]

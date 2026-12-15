@@ -189,6 +189,36 @@ pub fn test_ses_archive_replacement() -> bool:
 	a[16901]=1
 	return ses_archive_check(s: a.as_slice(), session: 8, generation: 5, owner: 7, kind: 1, ticket: 2, include_ram: true)
 
+fn ses_archive_lost_boundary(best, last, tag: u64) -> bool:
+	var a: FixedArray[u64,16970]=fixed_new()
+	if not ses_archive_test_start(edit s: a.as_mut_slice()): return false
+	a[SES_AR_SEQ]=last
+	if ses_archive_lost(edit s: a.as_mut_slice(), disable: false)!=0: return false
+	a[SES_AR_EXACT]=1
+	a[SES_AR_BEST]=best
+	a[SES_AR_TAG]=0
+	return ses_archive_decide(edit s: a.as_mut_slice())==0 and a[SES_AR_TAG]==tag
+
+pub fn test_ses_archive_unlink_bitmap() -> bool:
+	facets fuel
+	var a: FixedArray[u64,16970]=fixed_new()
+	for index in 0..<2:
+		for status in 0..<3:
+			if not ses_archive_test_start(edit s: a.as_mut_slice()): return false
+			for i in 0..<512:
+				a[SES_ARCHIVE_SEGMENTS+i]=as_u64(i)+1
+			a[SES_AR_INDEX]=as_u64(index)
+			if ses_archive_issue(edit s: a.as_mut_slice(), op: SES_AR_UNLINK, limit: 0)!=4: return false
+			let op=ses_archive_test_ack(edit s: a.as_mut_slice(), op: SES_AR_UNLINK, status:, count: 0)
+			if status==1:
+				if op!=0 or a[SES_AR_LOST]!=1: return false
+			else if op!=SES_AR_APPEND: return false
+			for i in 0..<512:
+				var expected=as_u64(i)+1
+				if status!=1 and i/256==index: expected=0
+				if a[SES_ARCHIVE_SEGMENTS+i]!=expected: return false
+	return true
+
 pub fn test_ses_archive_wire_boundaries() -> bool:
 	facets fuel
 	var w: FixedArray[u64,13]=fixed_new()
@@ -275,3 +305,17 @@ pub fn test_ses_archive_wire_needles() -> bool:
 	if ses_archive_name(s: b"\"tucket\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice())!=254: return false
 	if ses_archive_name(s: b"\"owner\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice().take_mut(4))!=253: return false
 	return ses_archive_name(s: b"\"owner\"", start: 0, t: 40, edit after: end, edit stack: key.as_mut_slice().take_mut(5))==3
+
+pub fn test_ses_archive_wire_missing_counts() -> bool:
+	var w: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	// The capability ends immediately before the optional Requested.
+	if ses_archive_write(words: w.as_slice().take(5), text: b"", tomb: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if ses_archive_write(words: w.as_slice().take(7), text: b"", tomb: false, edit dst: dst.as_mut_slice())<=0: return false
+	w[5]=1
+	// Studio Declare needs a list count after its discriminant.
+	if ses_archive_write(words: w.as_slice().take(11), text: b"", tomb: false, edit dst: dst.as_mut_slice())!=-2: return false
+	w[11]=0xffffffff
+	if ses_archive_write(words: w.as_slice(), text: b"", tomb: false, edit dst: dst.as_mut_slice().take_mut(145))!=-1: return false
+	w[11]+=1
+	return ses_archive_write(words: w.as_slice(), text: b"", tomb: false, edit dst: dst.as_mut_slice().take_mut(145))==-2

@@ -309,3 +309,38 @@ respective CLI crate directories. Eight of ten stock and ten of ten
 adapted trials exceeded a budget. A passing run prints no duration.
 This reproduces the failure independently of K. These trials cannot
 explain the pass-rate difference or establish performance parity.
+
+## Independent audit follow-up
+
+The [response](AUDIT-RESPONSE.md) maps F1–F4 to the changes and tests.
+The clock predecessor bug matters even though the validator excludes
+backward jumps. The K pass sees arbitrary instruction slices, so it
+now follows the Rust join on those slices too. A direct Wasm check
+varies the preceding Jump around the target and the subsequent store.
+The maximum live end still describes whether any prior interval is live.
+
+The frame probe holds the layout callback fixed to expose f32 neighbors
+of both half-point endpoints. It also supplies a virtualized List
+directly through StyleTree operations. These are lint inputs and do
+not establish which constructed views a source compiler can admit.
+The sparse preorder loan includes one ID per view. Sorting the input
+rows in the adapter makes the projection deterministic. K resolves
+each edge by binary search. Missing nodes are skipped. The returned
+values are the original IDs even for a sparse forest.
+
+The slot probe borrows the exact lookup expression from collect_children.
+It checks nearest-match shadowing by component definition, including a
+missing fill. The layout probe runs the original lower_style selections
+for block text, intrinsic or replaced sizing, and for default dimensions
+on a Canvas whose width and height are both automatic. Rust still
+converts dimensions, lays out the tree and performs style binding
+outside the operations in coverage.csv. These probes are differential
+tests of selected blocks. They do not prove complete view publication.
+
+On compiler 91ed8193 the new generator compared 25 million results
+in one million rounds. Each round includes two clock calls, two host
+fact calls, three closure calls and one call to every other writer.
+The generated single-field numeric viewport comparison checks NaNs
+by class. Its first payload difference was a font with bits 0x7f8e24b5
+at round 142. Both results were NaNs with identical container headers.
+The fixed vectors still carry the Rust bytes.

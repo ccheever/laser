@@ -1,0 +1,4 @@
+pub fn vp_friction(n: u32) -> unit:
+	for i in 0..<n:
+		var roots: Arena[u32]=arena_new(0)
+		if not roots.push(i): continue

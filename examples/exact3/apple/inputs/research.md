@@ -174,7 +174,7 @@ lengths, JSON offsets and additional imported worker operations. A
 site count is not an assertion of semantic equivalence. The command
 records use the actual compiler environment and Rust toolchain.
 
-## Current compiler workload
+## Earlier compiler workload
 
 The same workload was repeated after the compiler update. Each row
 contains calls, Rust ns, K ns and the common hash. The RSS is the
@@ -194,7 +194,7 @@ combined process including both arms. The scheduler dominates the spread.
              1180008  peak memory footprint
 ```
 
-## Results and interpretation
+## Earlier results and interpretation
 
 The main native suite passed 325 cases and the joined JSON and dependency
 suite passed 45. Each count includes native -O3, forced sanitizer checks
@@ -249,3 +249,57 @@ Node 22 run reported four failures in 60.70 seconds. The same four
 components run separately on Node 24 passed all seven budget categories,
 22 cap tests, issue format and the reference scan (299 LLP documents,
 1,842 references in 36,174 files, zero errors or unchecked references).
+
+## Steering pass
+
+The initial audit checked both libraries and both generated suites. No
+duplicate, unbound call, dynamic comparison, signed word slice or large
+stack frame was present. Numeric f32 uses came from dependency types.
+Measurement widths travel as bits. The output-mask parameter initially
+named when produced LSR0013. A new token lifetime test collided with a
+test for deadline identity and the compiler reported LSR0102. The
+renamed test remains separate. Both generated programs now check for
+collisions and signed slices before compiling. The shared branch changed
+the worker mailbox and two adapter files. The byte comparison caught
+that change and all three were copied from the new revision.
+
+The session policy and its location storage and URL routine now live in
+vendor/apple/session. The build stages them with the same indentation as
+the other K inputs and checks the vendored originals byte for byte.
+UTF-8 refusal precedes normalization. Empty opens use the root path. The
+word loan grows on shortage. The million-case URL generator varies scheme,
+slashes, dot segments, escapes, non-ASCII text, malformed UTF-8, query,
+fragment and control bytes. It compares against the linked session crate.
+The kept-open test now has to call ai_location on its own thread.
+
+The optional command run uses the pin's two private Rust modules unchanged
+in the reference executable. A deterministic engine and loaned metadata
+supply completions, including both optional platform producers. The other
+executable substitutes the same bodies as the mixed suite. The 512 traces
+matched. Omitting call, drop, publish_host_commands, publish_haptics,
+exact_worker_take_clipboard or exact_worker_take_haptics changed the
+answer. The procedure compares callback bytes and order, checks that
+callbacks can reacquire the lock and drains twice. All 40 default
+kmutate faults on each controller were refused.
+
+Update 5 arrived during this pass. The first verification of the shared
+number module rejected eight cutpoints, starting with base_scale10.
+At that point the installed checker was byte-identical to update 4's.
+After the matching checker arrived, the original shared number module
+verified. No gate or runtime check was disabled. The worker font
+context release now uses the same K token disposition as a clock arm.
+The projection checks cover an empty identifier and both count fields
+one row beyond the actual storage.
+
+The explicit ignored legacy wake test failed on the unmodified pin at
+suspension_wake_tests.rs:120. It advanced six milliseconds and returned
+Accepted on the next run. The assertion expects 17 and Idle. The source
+queues an interval during suspension and the later read consumes it.
+The separate no-default-features type errors remain. The stock build
+with clipboard and haptics enabled passed 34 and ignored two.
+
+The Node 24.18.0 aggregate gate timed out again, with four failures in
+61.64 seconds. Its component commands passed separately. The budget
+check inspected seven categories, caps passed 22 of 22 and the issue
+format check passed. The reference scan checked 310 LLP documents,
+2,089 references and 47,011 files with no errors or unchecked references.

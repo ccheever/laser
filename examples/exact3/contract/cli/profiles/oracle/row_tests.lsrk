@@ -6,3 +6,15 @@ pub fn test_cli_profiles_widths() -> bool:
 	let bit=b"\x11\x00\x00\x00\x00\x00\x00\x00\x1d\x04\x00\x00\x00\x01\x00\x00\x00"
 	if not cli_pr_valid(number) or not cli_pr_valid(bit): return false
 	return cli_pr_bit(s: number, i: 0)==CLI_PR_FULL
+
+// Equal lengths alone never identify a tag. Include embedded NULs and
+// an overlong key so the caller must check the window before eq_at.
+pub fn test_cli_profiles_dynamic_key() -> bool:
+	facets no_gc, fuel
+	let row=b"\x10\x00\x00\x00\x00\x00\x00\x00\x01\x03\x00\x00\x00a\x00z"
+	let same=b"+a\x00z"
+	let other=b"+a\x00x"
+	if not cli_pr_is(s: row, i: 0, key: same.tail(1)): return false
+	if cli_pr_is(s: row, i: 0, key: other.tail(1)): return false
+	if cli_pr_is(s: row, i: 0, key: same): return false
+	return not cli_pr_is(s: row, i: row.len, key: b"")

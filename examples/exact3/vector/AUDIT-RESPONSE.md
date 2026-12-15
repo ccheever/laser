@@ -1,7 +1,7 @@
 # Response to the independent vector audit
 
 Run `bash check.sh` as described in the [README](README.md).
-The current check uses compiler update 4 and Exact3 fa6a2bcc.
+The current check uses compiler update 5 and Exact3 fa6a2bcc.
 [evidence.json](evidence.json) records both pins.
 
 ## F1. Require a failing test for each bypass
@@ -32,6 +32,13 @@ a supplemental comparison is in `supplemental_only_sites`. Only
 answers against the pinned Rust code. They do not change any original
 test file or extend what those original tests assert.
 
+All 23 skips produced a named failure and exit 101. Original tests
+caught 19. The additional comparisons caught the runtime decoder,
+template success and error, and the SVG line conversion. In particular
+the line test passed normally and failed on the zero return. The clean
+runs passed 33 original crate tests, two supplemental comparisons and
+17 dependent tests. The two platform-dependent tests remain ignored.
+
 ## F3. Check the segment limit
 
 `segment_count` uses the result of Rust `try_encode` on paths of
@@ -40,6 +47,14 @@ for successes and the encoder diagnostic for failures. A second replay
 checks the full writer refusal at 65,536. The probe compares the public
 encoder on 65,535, 65,536 and 65,537. The named fault
 `b7_segment_cap` accepts one extra segment and must fail replay.
+
+The sampler also found three missing encoder checks. Private tests
+compare close verb 3 with invalid verb 4 and a missing verb, ASCII
+127 with an isolated continuation byte 128, and the last two u32
+sizes with the first unrepresentable size. The last test calls the
+same final size check as the writer without allocating 4 GiB. These
+are `verb-tag`, `label-utf8` and `encoded-size` in the named suite.
+Repeating the sample rejected all 12 wire mutations.
 
 ## F4. Refresh the SVG dependency
 
@@ -57,6 +72,14 @@ inputs from five argument tests and the three folding budget cases.
 It captures plan and bake results as well as the region choices.
 The loop and when mutations must fail replay. Rust still supplies
 operands and walks the plan.
+
+## Current mutation sample
+
+The [file-by-file sampler](oracle/kmutate.tsv) tried 140 faults across
+14 files. It refused 135 with zero timeouts. The 5 surviving changes
+have [equivalence explanations](mutation-survivors.tsv). The sample
+spanned compiler updates 4 and 5. The full check, including the named
+faults and Rust comparison, ran on update 5.
 
 # Earlier audit
 

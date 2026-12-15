@@ -73,12 +73,20 @@ fn flex_cases(buf: &mut String) {
         9223372036854774784.,
         9223372036854775808.,
         f64::INFINITY,
-        f64::NAN,
+        f64::from_bits(0x7ff8_0000_0000_0000),
     ] {
         let v = Expr::Number(x, span);
         let neg = Expr::Unary(UnOp::Neg, Box::new(v.clone()), span);
         let Expr::Str(width, _) = split_width(&v).unwrap() else {
             unreachable!()
+        };
+        // NaN payloads and signs can differ across architectures. Use a
+        // fixed representative only for captured NaN results.
+        let negated = numeric_literal(&neg).unwrap();
+        let negated_bits = if negated.is_nan() {
+            0xfff8_0000_0000_0000
+        } else {
+            negated.to_bits()
         };
         let mess = glass_group(&v).err().map(|e| e.message).unwrap_or_default();
         writeln!(
@@ -88,7 +96,7 @@ fn flex_cases(buf: &mut String) {
             whole_i64(x),
             hex(width),
             hex(mess),
-            numeric_literal(&neg).unwrap().to_bits()
+            negated_bits
         )
         .unwrap();
     }

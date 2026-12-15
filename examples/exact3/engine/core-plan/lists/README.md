@@ -40,8 +40,10 @@ supply infinite ports and a NaN port with a nondefault payload.
 Each Cargo build uses debug assertions and omits debug information.
 The original tree, observer and K-backed test build have separate
 target directories. During the full check, the two mutation workers
-use private temporary directories alongside Cargo. Each job tests
-a disposable copy against the committed vectors.
+run alongside Cargo after the portable checks finish. Each job tests
+a disposable copy against the committed vectors using a private
+compiler cache. The check also repeats the audit edits listed in
+AUDIT-RESPONSE.md and checks the specific failure for each.
 
 ## Calls and data
 
@@ -60,7 +62,9 @@ bytes, an operation, an id, an argument and scratch output. A return
 of zero rejects the request or unpublished work. 0xffffffff asks for
 a larger output buffer. Other values count published words. Queries
 do not retain pointers. Numbers are raw IEEE bits in low word first
-order. Optional indices use 0xffffffff.
+order. Optional indices use 0xffffffff. Parent chains are checked in
+linear time. If any parent index is at least its child's index, K
+uses a temporary arena of byte marks to detect cycles.
 
 | Op | Input | Reply |
 |---|---|---|

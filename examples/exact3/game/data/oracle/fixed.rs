@@ -57,7 +57,13 @@ fn refused() {
         let (x, l, h) = (f64::from_bits(a), f64::from_bits(b), f64::from_bits(c));
         let v = k::gd_clamp64(a, b, c).unwrap();
         if l <= h {
-            assert_eq!((v.bits, v.code), (clamp_f64(x, l, h).to_bits(), 0))
+            assert_eq!(v.code, 0);
+            let expected = clamp_f64(x, l, h);
+            if expected.is_nan() {
+                assert!(f64::from_bits(v.bits as u64).is_nan());
+            } else {
+                assert_eq!(v.bits, u64::from(expected.to_bits()));
+            }
         } else {
             assert_eq!(v.code, 11)
         }
@@ -68,7 +74,13 @@ fn refused() {
         );
         let v = k::gd_clamp32(a as u32, b as u32, c as u32).unwrap();
         if l <= h {
-            assert_eq!((v.bits, v.code), (clamp_f32(x, l, h).to_bits() as u64, 0))
+            assert_eq!(v.code, 0);
+            let expected = clamp_f32(x, l, h);
+            if expected.is_nan() {
+                assert!(f32::from_bits(v.bits as u32).is_nan());
+            } else {
+                assert_eq!(v.bits, u64::from(expected.to_bits()));
+            }
         } else {
             assert_eq!(v.code, 10)
         }

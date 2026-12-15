@@ -53,4 +53,18 @@ wide panic index out of bounds: the len is 4 but the index is 184467440737095516
 alias len 7
 tail panic index out of bounds: the len is 5 but the index is 6
 gone panic a child's chunk
+C81 panic a child
+C81 mut panic a child
+C82 panic a child
+C82 mut panic a child
+index empty panic a child
+index empty mut panic a child
+index full inline panic a child
+index full inline mut panic a child
+index full chunk panic a child
+index full chunk mut panic a child
+index many panic a child
+index many mut panic a child
+index wide panic a child
+index wide mut panic a child
 lane panic index out of bounds: the len is 1 but the index is 5

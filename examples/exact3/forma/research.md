@@ -668,3 +668,73 @@ The ordinary group runner checks the saved sample against each
 source line and all equivalence explanations, and records its
 digest in the evidence. The full replay still reruns the targeted
 changes on the three builds.
+
+## Exchange reader checkpoint
+
+CSS comments leave spaces. The reader stores the original line at
+every replacement boundary. A linked opening stack in the mark
+index pairs braces in one pass. Unclosed braces remain distinct
+from literal unmarked bytes. Each block keeps its declarations until
+the next nested rule or closing boundary. Copy cost is charged at
+publication. Refusals link to their source offsets so a late refusal
+about an earlier enclosing rule retains source order.
+
+The shared base 006 JSON, pull and radix files are copied unchanged.
+The selector now excludes the base_digits already present in core.
+The K reader follows the shared object index, preserves number bits
+and emits a tape of decoded entries and subtree end offsets. The
+Rust API materializes caller-owned Values from that tape. The Rust
+adapter does no source parsing. A typed tree loan goes in breadth
+first and K selects strings in depth-first order. The first two
+million-case runs compared original CSS declarations and reports
+and JSON values and error wording independently.
+
+The selector expander carries one sorted, deduplicated level at a
+time. K chooses the first name for each declaration, indexes sparse
+theme sides and sorts the winners by target then variable. One memo
+per variable is sufficient because that traversal finishes a target
+before advancing. The explicit path holds 257 declarations including
+the final literal. A longer walk saves only the start as refused.
+The engine then finds cyclic components with an iterative Tarjan walk.
+Failures spread backwards in waves. For competing failures on one
+wave K retains the earliest target. Rust services requests for source
+names and literals, then decodes the outputs.
+
+The role traversal uses two indices and one reversed edge list.
+Exact names take precedence over the editor's shared role spelling.
+One mapped token determines a pair of source and design definitions.
+Without a mapped token, alternate spellings share a design definition.
+The query retains alternate spellings actually mentioned. Holding
+predicates are asked once per pair in first-use order. The split test
+propagates two independent bits for an affected value and a branch.
+The dial search compares token identity, including equal but distinct
+tokens, and marks both selected and other readers.
+
+The joint kind probe keeps an insertion-ordered queue of referenced
+colours and a line interval for each included token. It sends only
+used axes to the checker. K matches refusals to the intervals, removes
+failed colours and retries remaining typed tokens. A changed untyped
+declaration is checked without a kind annotation. K compares its
+inferred kind on success. The oracle logs each request and complete
+reply as well as the final reasons. No generated text is parsed in
+the Rust shim.
+
+The landing pass compares errors by id, line and message, leaving
+the column out exactly as the original does. Name lookup for laid
+values and for applying changes uses different duplicate policies.
+The former uses the first occurrence and the latter the last. The
+reverse index for carrying a refusal also uses the last imported
+occurrence of a name. Its edge list preserves source order as the
+refusal queue is a stack. Quoted strings are text for this pass,
+whereas role reachability scans words even inside strings.
+
+A checker request borrows one of four layouts. The first projects
+the axes, the second lays all active proposals, the third leaves
+out one candidate and the fourth keeps it while omitting its peers.
+The next action depends on whether the same error id and line
+remain. On a scratch retry the read stack starts over before K
+commits any work charge. A normal checker request spends its
+charge before the adapter constructs the new design. Source groups
+are linked backwards by name so settlement emits entries in the
+original order without a scan per token. Derived sources are reported
+and excluded from the count.

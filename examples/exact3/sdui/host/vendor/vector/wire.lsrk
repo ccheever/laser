@@ -36,15 +36,21 @@ fn vector_write_paint(r: Slice[u32],p: u32,edit dst: Slice[u8],edit w: vector_Wr
 		w.err=24
 	return
 
+fn vector_path_count(count: u32,edit dst: Slice[u8],edit w: vector_Writer) -> unit:
+	facets no_gc, fuel
+	if count>65535:
+		w.err=30
+		w.size=as_u64(count)
+		return
+	let _=vector_emit(edit dst:,edit w:,v: count,n: 2)
+	return
+
 fn vector_write_geometry(r: Slice[u32],kind: u32,edit dst: Slice[u8],edit w: vector_Writer) -> unit:
 	facets no_gc, fuel
 	if kind==1:
 		let count=vector_word(r:,edit w:)
-		if count>65535:
-			w.err=30
-			w.size=as_u64(count)
-			return
-		let _=vector_emit(edit dst:,edit w:,v: count,n: 2)
+		let _=vector_path_count(count:,edit dst:,edit w:)
+		if w.err!=0: return
 		let start=w.pos
 		for pass in 0..<2:
 			w.pos=start

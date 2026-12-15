@@ -1,0 +1,87 @@
+// These two paths have different return contracts. Host calls can report a
+// refusal cause even when the source has no mutation queue.
+fn web_mutation_host_reply(edit dst: Slice[u8], size: i64, cause: u8) -> i64:
+	let hook=b"/*reply.host*/"
+	if cause==0:
+		return web_mutation_patch(edit dst:, size:, hook:, value: b"(ticket,reply)=>complete(capabilities.find(c=>c.ticket===ticket),reply)", fault: -16)
+	return web_mutation_patch(edit dst:, size:, hook:, value: b"(ticket,reply)=>{let refusal;reply.refused=error=>{refusal=error;};const replied=complete(capabilities.find(c=>c.ticket===ticket),reply);const commit=replied==='CommitRefused';if(!commit&&(replied!=='ReplyRefused'||!refusal))return replied;const error=commit?(refusal??turn.error):refusal;return {[commit?'reply_commit_refused':'reply_refused']:{cause:error.message??JSON.stringify(error)}};}", fault: -16)
+
+@export_abi
+pub fn web_mutation_reply(source: Slice[u8], host, replies, cause: u8, edit dst: Slice[u8]) -> i64:
+	if host>1 or replies>1 or cause>1: return -3
+	if not web_mutation_valid(source): return -2
+	let size=web_mutation_put(edit dst:, pos: 0, text: source)
+	if host==1: return web_mutation_host_reply(edit dst:, size:, cause:)
+	let hook=b"/*reply.recovery*/"
+	if replies==0:
+		return web_mutation_patch(edit dst:, size:, hook:, value: b"turn(apply({failure:['error',turn.error.message,'']}))", fault: -17)
+	if cause==1:
+		return web_mutation_patch(edit dst:, size:, hook:, value: b"(reply.refused?.(turn.error),turn(apply({failure:['error',turn.error.message,'']})),verdict=result)", fault: -17)
+	return web_mutation_patch(edit dst:, size:, hook:, value: b"(turn(apply({failure:['error',turn.error.message,'']})),verdict=result)", fault: -17)
+
+@export_abi
+pub fn web_mutation_checkpoint(source: Slice[u8], late, instances: u8, edit dst: Slice[u8]) -> i64:
+	if late>1 or instances>2: return -3
+	if not web_mutation_valid(source): return -2
+	var n=web_mutation_put(edit dst:, pos: 0, text: source)
+	let save=b"initialized,"
+	let restore=b"initialized=saved.initialized;"
+	let locals=b",instances:structuredClone(routeLocals)"
+	let rollback=b"routeLocals=saved.instances;"
+	let kept=b",kept:keptBegin(),instances:structuredClone(routeLocals)"
+	let finish=b"routeLocals=saved.instances;keptFinish(saved.kept,true);"
+	n=web_mutation_patch(edit dst:, size: n, hook: b"/*control.late-save*/", value: save.take(as_u32(late)*save.len), fault: -18)
+	n=web_mutation_patch(edit dst:, size: n, hook: b"/*control.late-restore*/", value: restore.take(as_u32(late)*restore.len), fault: -19)
+	if instances==2:
+		n=web_mutation_patch(edit dst:, size: n, hook: b"/*control.instance-save*/", value: kept, fault: -20)
+		return web_mutation_patch(edit dst:, size: n, hook: b"/*control.instance-restore*/", value: finish, fault: -21)
+	n=web_mutation_patch(edit dst:, size: n, hook: b"/*control.instance-save*/", value: locals.take(as_u32(instances)*locals.len), fault: -20)
+	return web_mutation_patch(edit dst:, size: n, hook: b"/*control.instance-restore*/", value: rollback.take(as_u32(instances)*rollback.len), fault: -21)
+
+@export_abi
+pub fn web_mutation_inspector(json: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_mutation_valid(json): return -2
+	if json.len<131072: return web_mutation_put(edit dst:, pos: 0, text: json)
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"JSON.parse('")
+	var start: u32=0
+	for i in 0..<json.len:
+		if json[i]==92 or json[i]==39:
+			n=web_mutation_put(edit dst:, pos: n, text: json.tail(start).take(i-start))
+			n=web_mutation_put(edit dst:, pos: n, text: b"\\")
+			if n<0: return n
+			start=i
+	n=web_mutation_put(edit dst:, pos: n, text: json.tail(start))
+	return web_mutation_put(edit dst:, pos: n, text: b"')")
+
+@export_abi
+pub fn web_mutation_local_rows(present: u8, fetch, resource, mutation: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if present>7: return -3
+	if not web_mutation_valid(fetch) or not web_mutation_valid(resource) or not web_mutation_valid(mutation): return -2
+	if present==0: return 0
+	var n=web_mutation_put(edit dst:, pos: 0, text: b"Local continuation omits request delivery for ")
+	if (present&1)!=0: n=web_mutation_put(edit dst:, pos: n, text: fetch)
+	else if (present&2)!=0: n=web_mutation_put(edit dst:, pos: n, text: resource)
+	else: n=web_mutation_put(edit dst:, pos: n, text: mutation)
+	return web_mutation_put(edit dst:, pos: n, text: b"; select the request delivery template")
+
+// Finish one decoded action at a time. The accumulator is a two-bit
+// result (any send, app send). Refusal never publishes partial flags.
+@export_abi
+pub fn web_mutation_sends(before: u8, ops: Slice[u8], first, second, slots, app_sources: Slice[u32]) -> i64:
+	if before!=0 and before!=1 and before!=3: return -3
+	if ops.len!=first.len or ops.len!=second.len: return -3
+	var sends=false
+	var app=false
+	var stores=false
+	for i in 0..<ops.len:
+		if ops[i]==41:
+			sends=true
+			for j in 0..<app_sources.len:
+				if second[i]==app_sources[j]: app=true
+		else if ops[i]==34:
+			for j in 0..<slots.len:
+				if first[i]==slots[j]: stores=true
+	if not sends: return as_i64(before)
+	if stores: return -33
+	if app: return 3
+	return as_i64(before|1)

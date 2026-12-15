@@ -1,0 +1,33 @@
+fn cli_test_refs(events,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var order: FixedArray[u32,64]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=cli_why_refs(events:,edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	for i in 0..<expected.len:
+		if cli_why_refs(events:,edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	return true
+
+pub fn test_cli_query_malformed_names() -> bool:
+	facets no_gc, fuel
+	if cli_why_select(mode: 3,owner: b"",name: b"",query: b"")!=2: return false
+	if cli_why_select(mode: 0,owner: b"\xff",name: b"",query: b"")!=2: return false
+	if cli_why_select(mode: 1,owner: b"",name: b"\xff",query: b"")!=2: return false
+	if cli_why_select(mode: 2,owner: b"",name: b"",query: b"\xff")!=2: return false
+	if cli_why_select(mode: 1,owner: b"",name: b"",query: b".")!=1: return false
+	if cli_why_select(mode: 1,owner: b"x",name: b"",query: b"x")!=0: return false
+	return cli_why_select(mode: 2,owner: b"",name: b"",query: b"")==1
+
+pub fn test_cli_query_bad_events() -> bool:
+	facets no_gc, fuel
+	var order: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	let event=b"\x01\x01\x00\x00\x00a"
+	for i in 1..<6:
+		if cli_why_refs(events: event.take(i),edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_why_refs(events: event,edit order: order.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_why_refs(events: event,edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=5: return false
+	if cli_why_refs(events: b"\x01\xff\xff\xff\xff",edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_why_refs(events: b"\x03\x00\x00\x00\x00",edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_why_refs(events: b"\x02\x01\x00\x00\x00\xff",edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_why_refs(events: b"",edit order: order.as_mut_slice(),edit dst: dst.as_mut_slice())==0

@@ -81,7 +81,7 @@ def check(output,root,native=False):
     exe=re.search(r'Running unittests src/lib\.rs \((.+)\)',output)
     if not exe:
         raise RuntimeError('no Cargo library executable')
-    needed=STOCK|EXTRA|(NATIVE|STOCK_PROBE if native else {'ce_carried','ce_remove_table_key'})
+    needed=STOCK|EXTRA|{'ce_remove_table_key'}|(NATIVE|STOCK_PROBE if native else {'ce_carried'})
     record=gate(output,needed)
     # Reuse the exact binary. One run bypasses every FFI entry, another
     # supplies the original Rust answers to the four added comparisons.

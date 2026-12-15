@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+effects.lsrk	21	1	s[15]!=0	false	refused	10	if s[15]!=0: s[11]=1
+effects.lsrk	21	1	!=	==	refused	10	if s[15]!=0: s[11]=1
+effects.lsrk	21	1	s[15]!=0	true	refused	10	if s[15]!=0: s[11]=1
+effects.lsrk	22	1	s[17]!=0	false	refused	14	if s[17]!=0: s[11]=2
+effects.lsrk	34	1	n>=10	false	refused	12	while n>=10:
+effects.lsrk	34	1	>=	>	refused	11	while n>=10:
+effects.lsrk	39	1	i>at	false	refused	11	while i>at:
+effects.lsrk	39	1	>	>=	refused	12	while i>at:

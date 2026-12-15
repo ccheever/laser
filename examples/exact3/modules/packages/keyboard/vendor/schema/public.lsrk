@@ -1,0 +1,29 @@
+@export_abi
+pub fn ms_target_as_str(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=101: return -2
+	var n: u32=0
+	if not ms_case(tag: 101, index: ms_ord(s:, p: 0), edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_distribution_profile_as_str(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=102: return -2
+	var n: u32=0
+	if not ms_case(tag: 102, index: ms_ord(s:, p: 0), edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_resource_key_new(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	var n: u32=0
+	if not ms_value(s:, p: 5, edit dst:, edit n:): return -1
+	if not ms_value(s:, p: ms_next(s:, p: 5), edit dst:, edit n:): return -1
+	return as_i64(n)
+
+@export_abi
+pub fn ms_schema_error_display(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ms_closure_error_display(s:, edit dst:)

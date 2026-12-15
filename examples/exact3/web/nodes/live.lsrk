@@ -1,0 +1,114 @@
+// The lowering owner supplies expression text. Specialized ID expressions
+// are emitted only after web_idref_read has admitted the target.
+fn web_nodes_decimal(edit dst: Slice[u8], pos: i64, value: u32) -> i64:
+	var local: FixedArray[u8,10]=fixed_new()
+	var n=value
+	var i: u32=10
+	while true:
+		i-=1
+		local[i]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return web_nodes_put(edit dst:, pos:, data: local.as_slice().tail(i))
+
+@export_abi
+pub fn web_nodes_instance(name: Slice[u8], site, depth: u32, edit raw: Slice[u8], edit quoted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(name): return -2
+	var p=web_nodes_put(edit dst: raw, pos: 0, data: name)
+	p=web_nodes_put(edit dst: raw, pos: p, data: b"@")
+	p=web_nodes_decimal(edit dst: raw, pos: p, value: site)
+	p=web_nodes_put(edit dst: raw, pos: p, data: b":")
+	if p<0: return p
+	p=base_quote(s: raw.take(as_u32(p)), edit dst: quoted)
+	if p<0: return p
+	p=web_escape_inline_script(raw: quoted.take(as_u32(p)), edit dst:)
+	p=web_nodes_put(edit dst:, pos: p, data: b"+encodeURIComponent(JSON.stringify($ids.slice(0,")
+	p=web_nodes_decimal(edit dst:, pos: p, value: depth)
+	return web_nodes_put(edit dst:, pos: p, data: b")))")
+
+fn web_nodes_member(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var quoted=false
+	for i in 0..<name.len:
+		if name[i]==45: quoted=true
+	var p: i64=0
+	if quoted: p=web_nodes_put(edit dst:, pos: p, data: b"'")
+	p=web_nodes_put(edit dst:, pos: p, data: name)
+	if quoted: p=web_nodes_put(edit dst:, pos: p, data: b"'")
+	return web_nodes_put(edit dst:, pos: p, data: b":")
+
+fn web_nodes_boolean(value, yes, no: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
+	if web_nodes_eq(a: value, b: b"true"): return web_nodes_put(edit dst:, pos:, data: yes)
+	if web_nodes_eq(a: value, b: b"false"): return web_nodes_put(edit dst:, pos:, data: no)
+	var p=web_nodes_put(edit dst:, pos:, data: b"(")
+	p=web_nodes_put(edit dst:, pos: p, data: value)
+	p=web_nodes_put(edit dst:, pos: p, data: b"?")
+	p=web_nodes_put(edit dst:, pos: p, data: yes)
+	p=web_nodes_put(edit dst:, pos: p, data: b":")
+	p=web_nodes_put(edit dst:, pos: p, data: no)
+	return web_nodes_put(edit dst:, pos: p, data: b")")
+
+// name and printer are the admitted row. A routed URL or a constant
+// asset URL has already passed its sink check and resolution.
+@export_abi
+pub fn web_nodes_expression(name, value: Slice[u8], printer: u32, literal: bool, edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(name) or not web_nodes_valid(value): return -2
+	if printer>10: return -3
+	var p=web_nodes_member(name:, edit dst:)
+	if printer==3: return web_nodes_boolean(value:, yes: b"\x22\x22", no: b"null", edit dst:, pos: p)
+	if printer==4: return web_nodes_boolean(value:, yes: b"null", no: b"\x22\x22", edit dst:, pos: p)
+	if not literal and printer==5:
+		p=web_nodes_put(edit dst:, pos: p, data: b"String(")
+		p=web_nodes_put(edit dst:, pos: p, data: value)
+		return web_nodes_put(edit dst:, pos: p, data: b").trim().split(/\\s+/).join(' ')")
+	if not literal and printer>=8:
+		if printer==8: p=web_nodes_put(edit dst:, pos: p, data: b"$image(")
+		if printer==9: p=web_nodes_put(edit dst:, pos: p, data: b"$media(")
+		if printer==10: p=web_nodes_put(edit dst:, pos: p, data: b"$href(")
+		p=web_nodes_put(edit dst:, pos: p, data: value)
+		return web_nodes_put(edit dst:, pos: p, data: b")")
+	return web_nodes_put(edit dst:, pos: p, data: value)
+
+@export_abi
+pub fn web_nodes_link_target(target, retained: Slice[u8], constant, rel: bool, edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(target) or not web_nodes_valid(retained): return -2
+	var mode: FixedArray[u8,5]=fixed_new()
+	let n=web_nodes_window(s: target, edit dst: mode.as_mut_slice())
+	if constant and (n>0 or web_nodes_ieq(s: target, lower: b"_blank")):
+		var p=web_nodes_put(edit dst:, pos: 0, data: b"target:'_blank'")
+		if not rel: p=web_nodes_put(edit dst:, pos: p, data: b",rel:'noopener'")
+		if n>0:
+			p=web_nodes_put(edit dst:, pos: p, data: b",'data-route-window':'")
+			p=web_nodes_put(edit dst:, pos: p, data: mode.as_slice().take(as_u32(n)))
+			p=web_nodes_put(edit dst:, pos: p, data: b"'")
+		return p
+	if not constant and not rel:
+		var p=web_nodes_put(edit dst:, pos: 0, data: b"...((t=>String(t).toLowerCase()==='_blank'?{target:t,rel:'noopener'}:{target:t})(")
+		p=web_nodes_put(edit dst:, pos: p, data: retained)
+		return web_nodes_put(edit dst:, pos: p, data: b"))")
+	return web_nodes_expression(name: b"target", value: retained, printer: 0, literal: constant, edit dst:)
+
+@export_abi
+pub fn web_nodes_asset_runtime(media: bool, base, table: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_nodes_valid(base) or not web_nodes_valid(table): return -2
+	if table.len==0: return web_nodes_put(edit dst:, pos: 0, data: base)
+	if media: return web_nodes_guard(base:, table:, name: b"$mediaAssets", edit dst:)
+	return web_nodes_guard(base:, table:, name: b"$imageAssets", edit dst:)
+
+fn web_nodes_guard(base, table, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var p=web_nodes_put(edit dst:, pos: 0, data: b"const ")
+	p=web_nodes_put(edit dst:, pos: p, data: name)
+	p=web_nodes_put(edit dst:, pos: p, data: b"=")
+	if p<0: return p
+	let n=web_escape_inline_script(raw: table, edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	p=web_nodes_put(edit dst:, pos: p+n, data: b";")
+	let anchor=b"return s;}"
+	let hit=base_find(s: base, needle: anchor, start: 0)
+	if hit<0: return web_nodes_put(edit dst:, pos: p, data: base)
+	p=web_nodes_put(edit dst:, pos: p, data: base.take(as_u32(hit)))
+	p=web_nodes_put(edit dst:, pos: p, data: b"const p=s.replace(/^\\//,''),i=p.search(/[?#]/),k=i<0?p:p.slice(0,i);return Object.hasOwn(")
+	p=web_nodes_put(edit dst:, pos: p, data: name)
+	p=web_nodes_put(edit dst:, pos: p, data: b",k)?'/'+")
+	p=web_nodes_put(edit dst:, pos: p, data: name)
+	p=web_nodes_put(edit dst:, pos: p, data: b"[k]+(i<0?'':p.slice(i)):s;}")
+	return web_nodes_put(edit dst:, pos: p, data: base.tail(as_u32(hit)+anchor.len))

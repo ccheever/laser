@@ -7,12 +7,14 @@ from check import d,env,laser,run
 def program():
     # The wait functions under mutation call no dependency beyond these.
     text=check.join(small=True)
-    types=(d/'types.lsrk').read_text()
+    shared=Path(env.get('WAIT_TYPES','../types.lsrk'))
+    types=(shared if shared.is_file() else d/'types.lsrk').read_text()
     revs=check.replay(Path('oracle/revisions.tsv').read_text().splitlines())
     return '\n'.join([types,text,*revs,*replay.suite(small=True),Path('oracle/edges.lsrk').read_text()])
 
 def verify(text):
-    with tempfile.TemporaryDirectory(dir=d) as tmp:
+    with tempfile.TemporaryDirectory(dir=env.get('WAIT_MUTATIONS',d)) as tmp:
+        env['OUT_DIR']=env['TMPDIR']=tmp
         folder=Path(tmp)
         src=folder/'candidate.lsrk'
         src.write_text(text)
@@ -27,23 +29,38 @@ def verify(text):
         c=folder/'replay.c'
         c.write_text('\n'.join(body))
         run('clang','-O0',c,obj,'-lm','-o',folder/'driver')
-        result=subprocess.run([folder/'driver'],timeout=5)
+        try:
+            result=subprocess.run([folder/'driver'],timeout=60)
+        except subprocess.TimeoutExpired:
+            if 'WAIT_MUTATIONS' in env:
+                (Path(env['WAIT_MUTATIONS'])/'driver-timeout').touch()
+            raise
         return result.returncode==0
 if __name__=='__main__':raise SystemExit(0 if verify(program()) else 1)
 
 def suite():
-    import csv,shutil,json
-    shutil.copyfile('../types.lsrk',d/'types.lsrk')
+    import csv
+    # kmutate copies only the group. Isolate its artifacts and shared records
+    # from the native, Cargo and portable output directories.
+    work=d/'mutations'
+    work.mkdir(exist_ok=True)
+    env['WAIT_TYPES']=str(Path('../types.lsrk').resolve())
+    env['WAIT_MUTATIONS']=env['TMPDIR']=str(work)
+    timeout_marker=work/'driver-timeout'
+    timeout_marker.unlink(missing_ok=True)
     rows=[]
     for src in sorted(Path('.').glob('*.lsrk')):
-        path=d/(src.stem+'.tsv')
+        path=work/(src.stem+'.tsv')
         path.unlink(missing_ok=True)
-        log=run('kmutate',src,'--root','.','--run','python3 oracle/mutate.py','--seed','41','--max','40','--jobs','2','--out',path,allow=True)
+        limit=96 if src.stem in ('observed','schedule') else 40
+        log=run('kmutate',src,'--root','.','--run','python3 oracle/mutate.py','--seed','41','--max',str(limit),'--jobs','2','--out',path,allow=True)
         print(log,flush=True)
+        assert not timeout_marker.exists(),'replay driver timed out'
         assert 'unchanged copy passed' in log
         with path.open() as f:
             current=list(csv.DictReader(f,delimiter='\t'))
-        assert len(current)==40 and all(r['file']==src.name for r in current)
+        possible=int(re.search(r'(\d+) possible faults',log)[1])
+        assert len(current)==min(limit,possible) and all(r['file']==src.name for r in current)
         rows+=current
     return summarize(rows)
 

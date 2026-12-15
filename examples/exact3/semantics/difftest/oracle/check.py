@@ -26,7 +26,8 @@ evidence = dict(exact3=env['EXACT3_PIN'], compiler=env['K_PIN'],
 
 def run(*cmd, reject=False, suite=False, cwd=root):
     text = ' '.join(map(str,cmd))
-    for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root)]:
+    for name,val in [('LASER',laser),('BUILD',build),('RUST_TREE',tree),('ROOT',root),
+                     ('CARGO_TARGET_DIR',env['CARGO_TARGET_DIR'])]:
         text = text.replace(str(val),'$'+name)
     evidence['commands'].append(text)
     result = sp.run(cmd, stdout=sp.PIPE, stderr=sp.PIPE, cwd=cwd)

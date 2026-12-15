@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+debug.lsrk	27	1	or	and	refused	3	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+debug.lsrk	27	1	or	and	refused	4	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+debug.lsrk	54	1	true	false	refused	4	w.full=true
+debug.lsrk	63	1	tag==1	true	refused	3	if tag==1: return painted_bytes(edit dst:, edit w:, s: b"Text")
+debug.lsrk	64	1	tag==2	false	refused	3	if tag==2: return painted_bytes(edit dst:, edit w:, s: b"Heading")
+debug.lsrk	77	1	tag==15	false	refused	4	if tag==15: return painted_bytes(edit dst:, edit w:, s: b"Code")
+debug.lsrk	81	1	==	!=	refused	3	if tag==19: return painted_bytes(edit dst:, edit w:, s: b"Complementary")
+debug.lsrk	83	1	tag==21	false	refused	3	if tag==21: return painted_bytes(edit dst:, edit w:, s: b"Definition")
+debug.lsrk	88	1	==	!=	refused	3	if tag==26: return painted_bytes(edit dst:, edit w:, s: b"Emphasis")
+debug.lsrk	89	1	==	!=	refused	3	if tag==27: return painted_bytes(edit dst:, edit w:, s: b"Feed")
+debug.lsrk	94	1	tag==32	true	refused	3	if tag==32: return painted_bytes(edit dst:, edit w:, s: b"GraphicsObject")
+debug.lsrk	96	1	tag==34	false	refused	3	if tag==34: return painted_bytes(edit dst:, edit w:, s: b"Grid")
+debug.lsrk	97	1	==	!=	refused	4	if tag==35: return painted_bytes(edit dst:, edit w:, s: b"Gridcell")
+debug.lsrk	98	1	tag==36	true	refused	3	if tag==36: return painted_bytes(edit dst:, edit w:, s: b"Group")
+debug.lsrk	105	1	tag==43	false	refused	3	if tag==43: return painted_bytes(edit dst:, edit w:, s: b"Mark")
+debug.lsrk	109	1	tag==47	false	refused	3	if tag==47: return painted_bytes(edit dst:, edit w:, s: b"Menubar")
+debug.lsrk	109	1	==	!=	refused	3	if tag==47: return painted_bytes(edit dst:, edit w:, s: b"Menubar")
+debug.lsrk	112	1	==	!=	refused	3	if tag==50: return painted_bytes(edit dst:, edit w:, s: b"Menuitemradio")
+debug.lsrk	112	1	tag==50	true	refused	4	if tag==50: return painted_bytes(edit dst:, edit w:, s: b"Menuitemradio")
+debug.lsrk	113	1	tag==51	false	refused	3	if tag==51: return painted_bytes(edit dst:, edit w:, s: b"Meter")
+debug.lsrk	114	1	tag==52	true	refused	3	if tag==52: return painted_bytes(edit dst:, edit w:, s: b"Navigation")
+debug.lsrk	117	1	==	!=	refused	3	if tag==55: return painted_bytes(edit dst:, edit w:, s: b"Paragraph")
+debug.lsrk	121	1	==	!=	refused	3	if tag==59: return painted_bytes(edit dst:, edit w:, s: b"Region")
+debug.lsrk	127	1	==	!=	refused	3	if tag==65: return painted_bytes(edit dst:, edit w:, s: b"Searchbox")
+debug.lsrk	130	1	==	!=	refused	4	if tag==68: return painted_bytes(edit dst:, edit w:, s: b"Separator")
+debug.lsrk	132	1	tag==70	true	refused	3	if tag==70: return painted_bytes(edit dst:, edit w:, s: b"Spinbutton")
+debug.lsrk	135	1	tag==73	false	refused	3	if tag==73: return painted_bytes(edit dst:, edit w:, s: b"Subscript")
+debug.lsrk	135	1	tag==73	true	refused	3	if tag==73: return painted_bytes(edit dst:, edit w:, s: b"Subscript")
+debug.lsrk	139	1	==	!=	refused	3	if tag==77: return painted_bytes(edit dst:, edit w:, s: b"Tab")
+debug.lsrk	141	1	==	!=	refused	4	if tag==79: return painted_bytes(edit dst:, edit w:, s: b"Tablist")
+debug.lsrk	144	1	tag==82	false	refused	3	if tag==82: return painted_bytes(edit dst:, edit w:, s: b"Time")
+debug.lsrk	164	1	mag>=2139095040	true	refused	3	if mag>=2139095040: return painted_bytes(edit dst:, edit w:, s: text)
+debug.lsrk	180	1	start!=0	false	refused	4	if start!=0:
+debug.lsrk	197	1	!=	==	refused	3	if src.len!=16: return false
+debug.lsrk	208	1	src.len!=4	false	refused	3	if src.len!=4: return false
+debug.lsrk	212	1	!=	==	refused	3	if src.len!=4: return false
+debug.lsrk	214	1	index==2	false	refused	3	if index==2: return painted_quote(edit w:, edit dst:, s: src)
+debug.lsrk	216	1	or	and	refused	3	if src.len!=1 or src[0]>1: return false
+debug.lsrk	219	1	index==1	true	refused	3	if index==1: return painted_frame_text(edit dst:, edit w:, src:)
+debug.lsrk	223	1	src.read_u32_le(0)==1	true	refused	3	if src.read_u32_le(0)==1: return painted_bytes(edit dst:, edit w:, s: b"Unclipped")

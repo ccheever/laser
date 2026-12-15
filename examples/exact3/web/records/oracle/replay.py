@@ -50,6 +50,10 @@ def tests(rows):
             lines.append('\tvar name: FixedArray[u8,32]=fixed_new()')
             text=q('ab\n🐦é\nc')
             compare(f'web_records_compiler_refusal(pass: {q(phase)},id: {q(ident)},msg: {q(msg)},app: b"app",file: {q(path)},bytes: {text},read_ok: {str(not explicit).lower()},line: 2,col: 3,stop: 7,edit name: name.as_mut_slice(),'+dst,expected)
+        elif tag=='compiler_edge':
+            phase,base,path,ok,raw,line,col,stop,expected=args
+            lines.append('\tvar name: FixedArray[u8,128]=fixed_new()')
+            compare(f'web_records_compiler_refusal(pass: {q(phase)},id: b"x",msg: b"/a: b",app: {q(base)},file: {q(path)},bytes: {q(raw)},read_ok: {bool_literal(ok)},line: {line},col: {col},stop: {stop},edit name: name.as_mut_slice(),'+dst,expected)
         elif tag=='binding':
             text,line,col,stop,expected=args
             lines.append('\tvar v: FixedArray[u64,4]=fixed_new()')
@@ -60,9 +64,15 @@ def tests(rows):
                     check(f'v[{j}]!={expected[k]}')
         elif tag=='path':
             app,path,display,relative=args
-            for flag,result in [('true',display),('false',relative)]:
-                offset=-1 if result is None else len(path.encode())-len(result.encode())
-                check(f'web_records_path(app: {q(app)},path: {q(path)},display: {flag})!={offset}')
+            lines.append(f'\tlet path={q(path)}')
+            for j,(flag,result) in enumerate([('true',display),('false',relative)]):
+                lines.append(f'\tlet begin{j}=web_records_path(app: {q(app)},path:,display: {flag})')
+                if result is None:
+                    check(f'begin{j}!=-1')
+                else:
+                    check(f'begin{j}<0')
+                    lines.append(f'\tlet end{j}=web_records_path_end(path:,begin: as_u32(begin{j}),display: {flag})')
+                    check(f'not web_records_eq(a: path.tail(as_u32(begin{j})).take(end{j}-as_u32(begin{j})),b: {q(result)})')
         elif tag=='consult':
             name,result=args
             check(f'web_records_consulted(name: {q(name)},absent: true)!={bool_literal(result)}')

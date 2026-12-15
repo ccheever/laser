@@ -7,7 +7,7 @@ fn word(b: &mut Vec<u8>, n: u32) {
     field(b, &n.to_le_bytes());
 }
 fn words(b: &mut Vec<u8>, items: &[u32]) {
-    b.extend((items.len() as u32 * 4).to_le_bytes());
+    b.extend((u32::try_from(std::mem::size_of_val(items)).expect("word extent")).to_le_bytes());
     for n in items {
         b.extend(n.to_le_bytes());
     }
@@ -73,7 +73,7 @@ pub fn display(r: &Read, emit: &mut impl FnMut(u32, u32, bool, &[u8])) {
             field(&mut b, &[])
         }
         if let Some(t) = &d.text {
-            b.extend((t.len() as u32 + 1).to_le_bytes());
+            b.extend((u32::try_from(t.len() + 1).expect("tagged text extent")).to_le_bytes());
             b.push(1);
             b.extend(t.as_bytes());
         } else {

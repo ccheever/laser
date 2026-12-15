@@ -36,12 +36,14 @@ def install(work,root,run):
         (src/path.name).write_text(code)
     return tree
 
-def integration(work,root,run,report,clean,mode):
+def integration(work,root,run,report,clean,mode,checkpoint=None):
     from status import totals
     tree=install(work,root,run)
     if mode=='check':
         from direct import direct
+        first=len(report['commands'])
         report['rung2']['direct']=direct(root,work,run)
+        checkpoint('direct',['direct'],first)
     for name in ('tests/events','tests/draft','tests/dynamic_controls','tests/dialog_commands','src/dialog_popover_tests'):
         path='web/'+name+'.rs'
         assert (tree/path).read_bytes()==(root/path).read_bytes()
@@ -92,7 +94,9 @@ def integration(work,root,run,report,clean,mode):
     cargo('dialogs',web,['--lib','commands::','--','--include-ignored'])
     if mode=='check':
         from repro import examples
+        first=len(report['commands'])
         report['rung2']['provider_examples']=examples(work,(work/'webevents.lsrk').read_text(),run)
+        checkpoint('repro',['provider_examples'],first)
     if mode in ('check','linked','integration'):
         cargo('press',web,['--test','native_controls'])
     if mode=='linked':

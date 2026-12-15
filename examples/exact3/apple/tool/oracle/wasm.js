@@ -3,11 +3,12 @@ const bytes = fs.readFileSync(process.argv[2])
 const api = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
 const tests = Object.keys(api).filter(n => n.startsWith('laser_test_at_'))
 if (tests.length !== Number(process.argv[3])) throw Error('unexpected wasm test count ' + tests.length)
-const slot = Number(api.__heap_base.value)
-api.memory.grow(1)
-const memory = new Uint8Array(api.memory.buffer)
+// Reserve the result byte beyond the original memory. A decoder
+// arena can grow memory and detach the view during an exported call.
+const slot = api.memory.grow(1) * 65536
 for (const name of tests) {
-  memory[slot] = 0
-  if (api[name](slot) !== 0 || memory[slot] !== 1) throw Error(name)
+  new Uint8Array(api.memory.buffer)[slot] = 0
+  const status = api[name](slot)
+  if (status !== 0 || new Uint8Array(api.memory.buffer)[slot] !== 1) throw Error(name)
 }
 console.log(tests.length, 'Wasm replays')

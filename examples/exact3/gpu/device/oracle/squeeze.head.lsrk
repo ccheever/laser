@@ -53,3 +53,28 @@ fn gd_submit_squeeze(edit w: Slice[u32], src: Slice[u8]) -> bool:
 			if w[48]!=0 or w[49]!=0 or w[54]!=0: return false
 	return false
 
+
+// The recorder validates with saved draw and bind answers, as
+// Recorder::submit calls the cached validate: after each accepted frame
+// the visited and kept counts equal Rust's.
+fn gd_submit_runs(edit w: Slice[u32], src, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not gd_init(edit w: w, generation: src.read_u32_le(0), caps: src.read_u32_le(4)): return false
+	let surfaces=src.read_u32_le(24)
+	for i in 0..<surfaces:
+		if not gd_surface(edit w: w, id: src.read_u32_le(28+i*4), attach: true): return false
+	var p=28+surfaces*4
+	let n=src.read_u32_le(p)+1
+	p+=4
+	var q: u32=0
+	var kept: u32=0
+	for i in 0..<n:
+		let len=src.read_u32_le(p)
+		if gd_submit(edit w: w, id: as_u64(i+1), src: src.tail(p+4).take(len), web: false)!=0: return false
+		p+=4+len
+		if want.read_u32_le(q)!=4294967295: return false
+		for j in 0..<4:
+			if w[17+j]!=want.read_u32_le(q+4+j*4): return false
+		kept+=w[19]
+		q+=20
+	return q==want.len and kept!=0

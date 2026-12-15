@@ -1,5 +1,6 @@
 import os, sys, re, shutil, subprocess, json, shlex
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 from stage import prepare
 
 sys.path.insert(0,str(Path("../oracle").resolve()))
@@ -50,34 +51,64 @@ def integrate(work,run,stage,clean,short=False):
         assert all(t['kind'] in (['lib'],['test']) for t in targets)
         tests=sorted(t['name'] for t in targets if t['kind']==['test'])
         assert {'clock','root-repeat'}<=set(tests)
+        stage['web_integration_targets']=len(tests)
+        # The matrix publishes thousands of independent fixtures. Run it in
+        # its own scratch log while Cargo processes the other test binaries.
+        tests.remove('mechanism_matrix')
         groups=[['--lib']]
         for i in range(0,len(tests),6):
             groups.append([arg for name in tests[i:i+6] for arg in ('--test',name)])
         groups.append(['--doc'])
         suites+=[(dependent,dependent,[[]]),(web,web,groups)]
-    for key,package,batches in suites:
-        log=work/(key+'.log')
-        log.write_text('')
-        code=0
-        for extra in batches:
-            cmd=runner+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',manifest,'-p',package]+extra
-            label=clean(shlex.join(cmd))
-            stage['commands'].append(label)
-            print(label,flush=True)
-            with log.open('a') as out:
-                pos=out.tell()
-                p=subprocess.run(cmd,env=env,stdout=out,stderr=subprocess.STDOUT)
-            code=code or p.returncode
-            batch=log.read_bytes()[pos:].decode()
-            print(key,totals(batch),p.returncode,flush=True)
-            if key==web and extra[0]=='--test' and os.environ.get('TIMER_PRUNE')=='1':
-                for exe in re.findall(r'(?m)^ +Running [^\n]+\.rs \(([^\n]+)\)$',batch):
-                    path=Path(exe).resolve()
-                    if (work.parent/'debug') in path.parents and re.search(r'-[0-9a-f]{16}$',path.name):
-                        path.unlink(missing_ok=True)
+    def command(package,extra):
+        cmd=runner+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',manifest,'-p',package]+extra
+        label=clean(shlex.join(cmd))
+        stage['commands'].append(label)
+        print(label,flush=True)
+        return cmd
+
+    def execute(cmd,log):
+        with log.open('ab') as out:
+            pos=out.tell()
+            p=subprocess.run(cmd,env=env,stdout=out,stderr=subprocess.STDOUT)
+        with log.open('rb') as src:
+            src.seek(pos)
+            return p.returncode,src.read().decode()
+
+    def prune(batch):
+        if os.environ.get('TIMER_PRUNE')!='1': return
+        for exe in re.findall(r'(?m)^ +Running [^\n]+\.rs \(([^\n]+)\)$',batch):
+            path=Path(exe).resolve()
+            if (work.parent/'debug') in path.parents and re.search(r'-[0-9a-f]{16}$',path.name):
+                path.unlink(missing_ok=True)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        matrix=None
+        for key,package,batches in suites:
+            if key==dependent:
+                matrix_log=work/'mechanism_matrix.log'
+                matrix_log.write_text('')
+                cmd=command(web,['--test','mechanism_matrix'])
+                matrix=pool.submit(execute,cmd,matrix_log)
+            log=work/(key+'.log')
+            log.write_text('')
+            code=0
+            for extra in batches:
+                rc,batch=execute(command(package,extra),log)
+                code=code or rc
+                print(key,totals(batch),rc,flush=True)
+                if key==web and extra[0]=='--test': prune(batch)
+            if key==web and matrix is not None:
+                rc,batch=matrix.result()
+                code=code or rc
+                with log.open('a') as out:
+                    out.write('\n'+batch)
+                prune(batch)
             text=log.read_text()
             entry=stage[key]=dict(totals(text),exit=code)
             if code:
                 entry['output']=diagnostics(key,text,clean)
+            print(key,entry,flush=True)
             (work/'integrated.json').write_text(json.dumps(stage,indent=2))
-        print(key,entry,flush=True)
+            if not code and not entry.get('passed'):
+                raise RuntimeError(f'No passing tests recorded for {key}')

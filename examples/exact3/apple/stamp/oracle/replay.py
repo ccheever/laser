@@ -6,6 +6,9 @@ import re
 
 root = Path(__file__).resolve().parents[1]
 dest = Path(sys.argv[1])
+# Only fault.py passes a source directory. Always load every local module
+# there, including the module modified by kmutate. Never fall back per file.
+local = Path(sys.argv[3]).resolve() if len(sys.argv)==4 else root
 only = os.environ.get('AST_ONLY')
 files = ['vendor/base/'+name for name in ['text','radix','ascii','codec','cursor','digest','fields','pull','ignore','json','number']]
 files += ['vendor/plan/kernel-helpers/schema','vendor/plan/semantics/paths']
@@ -29,7 +32,8 @@ if len(sys.argv)>2:
             selected.update(re.findall(r'\bast_\w+',check))
     assert groups or only
 for file in files:
-    src=(root/(file+'.lsrk')).read_text().expandtabs(2)
+    folder=root if '/' in file else local
+    src=(folder/(file+'.lsrk')).read_text().expandtabs(2)
     # Imports are resolved by inclusion here. Restrict large base ROMs to
     # the definitions reachable from the stamp library or selected probes.
     starts=list(re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:const|record|sum|fn) (\w+)', src, re.M))

@@ -1,0 +1,3 @@
+from "joined.lsrk" import cs_parse
+
+const CLI_FE_PARSE_INPUT: Slice[u8]=b"component C\n  view\n    column\n"

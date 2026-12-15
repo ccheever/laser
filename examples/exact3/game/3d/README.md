@@ -26,8 +26,13 @@ The adapter transports the renderer's socket matrices, pose caches,
 buffers and typed callbacks. K generates primitive, architectural and
 organic meshes from validated dimensions, profiles or sample callbacks.
 K also selects culling bounds and pane pipelines and packs model override rows.
-Six open groups cover 69 files. The renderer, GPU, scene, animation, streaming and
-asset owners still execute their original bodies in the integration.
+The model port includes catalogue checks, pool assignment, arrival,
+rigid part and stand-in updates, bounds, sockets and browser framing.
+The animation port checks bake layouts, pairs clocks, samples clips,
+composes poses, prepares weights and packs dirty ranges. The animation
+adapter lends owner and view storage and calls the typed
+renderer. Five open groups cover 53 files. Their Rust bodies and the
+external renderer, device and scene owners still run in integration.
 
 The directional shadow port fits up to three cascades, emits depth and
 sampling commands, builds WGSL and checks the filter guard. Rust forwards
@@ -175,10 +180,11 @@ Effects currently add 922.
 Geometry currently adds 1,423.
 Visibility currently adds 101.
 Models currently adds 884.
-Animation currently adds 145.
-The root, sun, cluster, effects, geometry, visibility, models and animation oracles outside the adapters contain 6,842
-Rust, 2,107 Python, 3,445 K and 14 JavaScript lines. The adapters contain
-4,692 Rust and 903 Python lines including templates and observers.
-The eight shell drivers have 66 lines. Scaffolding,
+Animation currently adds 846.
+Sockets currently adds 393.
+The root, sun, cluster, effects, geometry, visibility, models, animation and sockets oracles outside the adapters contain 7,514
+Rust, 2,488 Python, 4,406 K and 14 JavaScript lines. The adapters contain
+5,576 Rust and 1,251 Python lines including templates and observers.
+The nine shell drivers have 73 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

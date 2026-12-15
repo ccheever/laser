@@ -21,6 +21,15 @@ fn main() {
         ("abcdef", 9.5, 19.01),
         ("no runs", 0., 20.),
         ("x", 17., f32::NAN),
+        (
+            "abc\ndef\n",
+            f32::from_bits(0x41188889),
+            f32::from_bits(0x41188888),
+        ),
+        ("x", f32::from_bits(1), -0.),
+        ("x", -0., 0.),
+        ("", f32::INFINITY, f32::NAN),
+        ("x", f32::NAN, -1.0),
     ]
     .into_iter()
     .chain((0..12).map(|_| {
@@ -48,7 +57,7 @@ fn main() {
                 .bytes()
                 .map(|n| format!("\\x{n:02x}"))
                 .collect::<String>();
-            println!("pub fn test_measure_{i}_{tag}() -> bool:\n\tvar a: FixedArray[u32, 3]=fixed_new()\n\tif not cal_measure(text: b\"{b}\", offer: {tag}, width_bits: {}, size_bits: {}, has_run: {}, edit metrics: a.as_mut_slice()): return false\n\treturn a[0]=={} and a[1]=={} and a[2]=={}",width.to_bits(),size.to_bits(),i!=8,m.width.to_bits(),m.height.to_bits(),m.baseline.to_bits());
+            println!("pub fn test_measure_{i}_{tag}() -> bool:\n\tvar a: FixedArray[u32, 3]=fixed_new()\n\tif not cal_measure(text: b\"{b}\", offer: {tag}, width_bits: {}, size_bits: {}, has_run: {}, edit metrics: a.as_mut_slice()): return false\n\treturn cal_equal(x: a[0],y: {}) and cal_equal(x: a[1],y: {}) and cal_equal(x: a[2],y: {})",width.to_bits(),size.to_bits(),i!=8,m.width.to_bits(),m.height.to_bits(),m.baseline.to_bits());
         }
     }
 }

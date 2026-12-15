@@ -412,3 +412,45 @@ and data providers both use private gd_ names. The joined build qualifies
 only the colliding device names in the generated output. No vendor
 source is edited. Motion and drawing have independent owners under
 the frozen plan.
+
+The indexed clip provider imports its own five K files under
+`game/clips/indexed/vendor/clips`. Its search cursor uses u32. Joining
+it to the current top-level clips cursor gave LSR0105 on the first and
+next operations, which take u64 there. The 3D snapshot includes the
+indexed provider's exact dependency graph unchanged. Clip search,
+interpolation and blend therefore use the same definitions as that
+provider. There is no local conversion or replacement cursor.
+
+A native witness records only entries that cross the adapter boundary.
+After evaluation moved inside K the original phase-key witness went
+missing, even though frame selection still called the key function.
+The adapter now checks the returned phase key against the standalone
+clock operation. This preserves the original ABI assertion and checks
+both paths on the same live playback input. All 40 cases passed again.
+
+The first pose mutation sweep rejected 33 of 40 edits. Replaying the
+no-motion bake, testing provisional storage for writes and passing
+damaged section and header rows raised this to 39. The remaining
+disjunction is an early limit check on a table that the asset owner
+already validated. Replacing it still leaves exact row and directory
+length checks. The separate rig sweep started on a copy made before
+the pairing and cache tests were added. It rejected 17 of 40. A repeat
+must use the expanded replay, including the exact 80-byte material
+and 64-byte weight destinations.
+
+## Named attachments and pose admission
+
+A host change from the world must pass through root admission. A drawn
+pair already contains those endpoints. Admitting it again changes a
+near-unit quaternion in the turning-parent test. The replay records
+both inputs, both retained endpoints, the revision, the pending and
+moving bits and the composed matrix. It compares the words of all
+128 rows, including signed zeros, same-tick changes, backwards ticks
+and wraparound. The provider functions for pose admission, pose lerp,
+matrix formation and multiplication are copied unchanged.
+
+A node with a zero-byte name is still a match. In the arm record that
+node is index 2. The search retains the first exact byte match and
+distinguishes a pending model, a rigid arrival and an absent name.
+Reversing every winding class preserves the comparison of two classes.
+A direct parity test was needed to detect that change independently.

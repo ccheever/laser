@@ -1,6 +1,7 @@
 """Apply an overlay to a private workspace, retain every test failure and compare names."""
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
+from hashlib import sha256
 from .install import install
 
 def counts(stdout):
@@ -56,15 +57,21 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
     examples=workspace/"session/examples"
     examples.mkdir(exist_ok=True)
     shutil.copyfile("oracle/public.rs",examples/"ses_carrier_public.rs")
+    tests=["session/src/"+n+"_tests.rs" for n in ("carried","calls","captured_calls")]
+    tests+=["session/tests/calls_cli.rs","engine/js-carrier/tests/module_only.rs"]
+    digests={p:sha256((original/p).read_bytes()).hexdigest() for p in tests}
+    evidence["unmodified_tests"]=digests
     success=True
     for phase in ["stock","rung3"]:
         if phase=="rung3":
             install(workspace,build)
+        for name, digest in digests.items():
+            assert sha256((workspace/name).read_bytes()).hexdigest()==digest, name
         public=execute(phase,"public","run","--quiet","-p","exact-session","--example","ses_carrier_public")
         events=[row for row in (build/(phase+"_public.log")).read_text().splitlines()
                 if row.startswith(("owner ","wake ","failed ","pending "))]
         public.update(events=events)
-        success &= public["exit"]==0 and bool(events)
+        success &= public["exit"]==0 and len(events)==19
         if phase=="rung3":
             public["matches"]=events==evidence["stock"]["public"]["events"]
             success &= public["matches"]

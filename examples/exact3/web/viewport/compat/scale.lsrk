@@ -1,0 +1,16 @@
+// Power of ten after groups of nine digits.
+fn web_viewport_scale_tail(rem: u32) -> u32:
+	var power: u32=1
+	for i in 0..<rem:
+		power=power*10
+	return power
+
+fn base_scale10(edit a: FixedArray[u32, 120], used, exponent: u32) -> u32:
+	var size=used
+	let groups=exponent/9
+	for i in 0..<groups:
+		size=base_multiply(edit a:, used: size, factor: 1000000000, digit: 0)
+	let power=web_viewport_scale_tail(exponent%9)
+	if power==1: return size
+	return base_multiply(edit a:, used: size, factor: power, digit: 0)
+

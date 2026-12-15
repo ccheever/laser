@@ -11,3 +11,12 @@ pub fn test_ibx_network() -> bool:
 	if ibx_follow(status: 307, hop: 0, post: true, location: true)!=1: return false
 	if ibx_follow(status: 302, hop: 0, post: false, location: true)!=1: return false
 	return ibx_follow(status: 308, hop: 0, post: true, location: false)==0
+
+@export_abi
+pub fn test_ibx_header_edges() -> bool:
+	facets no_gc, fuel
+	if not ibx_equal_ci(name: b"AZ", literal: b"az"): return false
+	if ibx_equal_ci(name: b"@[", literal: b"`{"): return false
+	if ibx_sensitive(b"cookif") or ibx_sensitive(b"AuthorizatIon!"): return false
+	if ibx_follow(status: 300, hop: 10, post: true, location: true)!=0: return false
+	return ibx_follow(status: 304, hop: 0, post: false, location: true)==0

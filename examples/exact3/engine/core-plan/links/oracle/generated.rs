@@ -14,6 +14,16 @@ fn advance(s: &mut u32) -> u32 {
 }
 
 fn main() {
+    let mut line = [0u8; 128];
+    let mut ordinals = 0;
+    for prop in 0..=u16::MAX {
+        let want = (COLUMNS.store.line)(prop);
+        let n = k::cp_links_unset_line(prop.into(), &mut line).unwrap() as usize;
+        assert_eq!(&line[..n], want.as_bytes(), "unset_line({prop})");
+        let kind = exact_core_plan::carried_kind(prop).map_or(255, |v| v as u32);
+        assert_eq!(k::cp_carried_kind(prop.into()).unwrap(), kind, "kind({prop})");
+        ordinals += 1;
+    }
     let mut s = 0x16c0deu32;
     let plan = PlanBuilder::new(0, 0);
     let mut count = 0;
@@ -187,5 +197,5 @@ fn main() {
             count += 1;
         }
     }
-    println!("{count} {parsed} {removed} {refused} {malformed}");
+    println!("{count} {parsed} {removed} {refused} {malformed} {ordinals}");
 }

@@ -44,3 +44,19 @@ pub fn test_cl_styles_style_values_bounds() -> bool:
   if cl_style_values(name: b"padding", text: b"", nodes: nodes.as_slice(), reply: 0, edit rows: rows.as_mut_slice().take_mut(3))!=CL_TAGS_BAD: return false
   if cl_style_values(name: b"padding", text: b"", nodes: nodes.as_slice(), reply: 5, edit rows: rows.as_mut_slice())!=CL_TAGS_BAD: return false
   return cl_style_values(name: b"margin", text: b"", nodes: nodes.as_slice().take(2), reply: 0, edit rows: rows.as_mut_slice())==CL_TAGS_BAD
+
+// Rust four_sided is exact about both order and arity. Authored
+// shorthands alone never supply arbitrary two- and four-row lists.
+pub fn test_cl_styles_family_order() -> bool:
+  facets no_gc, fuel
+  if cl_values_four_sided(b"\x00\x00"): return false
+  if cl_values_four_sided(b"\x00\x00\x00\x00"): return false
+  if not cl_values_four_sided(b"\x06\x07\x08\x09"): return false
+  if cl_values_four_sided(b"\x06\x09\x08\x07"): return false
+  if not cl_values_four_sided(b"\x09\x07"): return false
+  if cl_values_four_sided(b"\x07\x09"): return false
+  if not cl_values_four_sided(b"\x06\x08"): return false
+  if cl_values_four_sided(b"\x06\x06"): return false
+  if cl_values_four_sided(b""): return false
+  if cl_values_four_sided(b"\x09"): return false
+  return not cl_values_four_sided(b"\x06\x07\x08")

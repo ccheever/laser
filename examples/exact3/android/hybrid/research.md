@@ -59,8 +59,8 @@ search on a sorted loan of eleven-word records. The adapter lends the
 entire table, leaving lookup and absence to K. Use the scene provider
 when available. The unchanged scene/bytes.lsrk supplies the private
 little-endian writer by a scratch join. Its types file is vendored
-unchanged. ah_fields_argb is the local rotation until the delta group
-publishes rgba_to_argb. The probe covered actual search, decimal,
+unchanged. The delta group now supplies the shared colour rotation
+ah_delta_rgba_to_argb. The probe covered actual search, decimal,
 captured-submit and reveal/conceal plans plus a recoloured scene
 through Producer::walked. Rust still constructs the scene and owns the
 unported Session. Projecting the whole table per node in the adapter
@@ -160,7 +160,7 @@ or a real downstream package. The joint trial below adds navigation.
 ## Mechanical mutation results
 
 Each file was exercised with kmutate and the committed replay for that
-behavior. The four final reports contain 587 edits. The 579 refusals
+behavior. The four final reports contain 577 edits. The 569 refusals
 include compile checks, assertion failures and nontermination stopped
 by a per-process CPU cap. The tool reported no wall timeouts. Its
 nonzero exit on UTF-16 and hints reports eight survivors. The six UTF-16
@@ -172,7 +172,7 @@ See [mutation-survivors.tsv](mutation-survivors.tsv) for each argument.
 |---|---:|---:|---:|
 | [Traits](oracle/traits.tsv) | 107 | 107 | 0 |
 | [UTF-16](oracle/utf16.tsv) | 108 | 102 | 6 |
-| [Frame projection](oracle/hints.tsv) | 124 | 122 | 2 |
+| [Frame projection](oracle/hints.tsv) | 114 | 112 | 2 |
 | [Reconciliation](oracle/reconcile.tsv) | 248 | 248 | 0 |
 
 Rerun the whole set with `./check.sh audit`. The usual `./check.sh`
@@ -438,3 +438,94 @@ multiple commands, flags, exponent overflow, maximum declared counts,
 aliases, controls and absent rows. The href test records fence and
 dialog stops and the result of live URL resolution. The engine is
 still responsible for the call and the session retains its authority.
+
+## Native views
+
+The EXNV decoder preserves the wire sequence. It gathers keys of
+removals and upserts in one loan and uses base_sort32 from snapshot
+006 for an independent permutation. Adjacent equal IDs refuse the
+entire proposal. Ordering the keys adds two u32 words per ID to the
+decoded result storage. Both empty tags and empty property strings
+are legal on input. The writer supplies an empty object only when
+splitting the scene payload. It reports membership change independently
+of byte count, including an empty whole frame.
+
+The scene still supplies the inherited inert bit. The supplemental
+cover test changes a parent independently of a revision and observes
+the actual ordered updates before and after acknowledging them. This
+caught an early return in the adapter that two route tests missed.
+Telemetry from the revision observer includes props-only edits, node
+removals, parent changes and absent rows. The ledger leaves the host
+case partial because the session stores and indexes its keys.
+
+## Media and view baselines on 91ed8193
+
+Nine paired measurements in each group's optimized bench mode gave
+medians of 13.27 ms in Rust and 8.10 ms in K for 100,000 reads of
+a 132-byte EXVC frame. The K reader borrowed a 2,048-byte output
+array. The Rust call built and dropped the owned result. The 200,000
+native map payload splits took 3.58 ms in Rust and 25.50 ms in K.
+Both splitters borrow their input and use no output allocation.
+The K entry checks every UTF-8 byte in the loan. The Rust function
+receives a str with that invariant already established.
+
+## Dialogs
+
+Canonical EXDG bytes give the retained cache a representation with the
+same equality test as the Rust value. This works only on the writer's
+output. An arbitrary decoded input may encode truth using any nonzero
+byte. The reader accepts and normalizes it. The writer emits one.
+Keeping byte counts and word counts separate also distinguishes
+consuming a valid prefix from accepting the entire input.
+
+The native run compared every field, including UTF-8 ranges, stack
+order and consumed bytes. Of a million generated inputs each, 425,090
+whole and 517,097 prefix reads succeeded. Neither comparison disagreed.
+On the 253-byte benchmark the median of nine paired 100,000-read
+samples was 72.97 ms in Rust and 50.24 ms in K. The Rust benchmark
+constructs and drops strings and vectors. K borrows the frame and uses
+a reusable 640-byte descriptor array. The Rust-facing adapter copies
+strings at publication, outside the measured K call.
+
+The first mechanical samples missed capacity checks and the distinction
+between a clean cache and a dirty but equal frame. Direct boundary
+tests exercise exact-fit and one-short buffers, the old image on a
+clean update, a forced identical update and a final empty emission.
+The projection case includes a repeated child, a cycle, an inner
+dialog and two joined fragments. The host still owns storage for the
+session and its engine, including the deferred command queue.
+
+## Scene delta
+
+The harness records argument and result bytes around the individual
+Rust operations before substituting the K writers. The mask replay
+uses requests observed at the entrance to the original mask merger,
+including duplicates. The comparison covers node order, sent-child
+suppression, generation renewal, header order, geometry, paint,
+scrolling, typography, accessibility and motion bytes. The field
+hint encoder shares the delta colour conversion. The mutation
+selection for hints now covers all 114 possible edits.
+
+The integration still needs the full side-table and incremental
+storage contract. See the upstream scene coverage rows for read,
+revision and snapshot. The adapter gathers the sorted tree from
+the Rust scene and session, and calls the existing invalidation
+walks. Delta's mask merge and byte sections run in K. The VM test
+of the canvas verifies the opaque cover and routed cover against
+the resulting bytes, including the negative controls. Its separate
+Kotlin build runs with the SDK selection in the root JVM mode.
+
+Skipping paint did not make the dark mode test fail. The test
+compares buffers whose text bytes also change. The replacement
+control decodes the wire sections in the accessibility regression,
+so it detects the missing paint bytes. The first mechanical run
+also missed revision destination checks, short headers and a
+four-byte empty child list. Dedicated buffer cases exercise them.
+
+Nine paired samples of 200,000 writes of a 39-byte UTF-8 string
+give medians of 8.06 ns per call for Rust and 45.16 ns for K via
+the generated ABI. The samples vary considerably under load.
+The output occupies 43 bytes. Each side reuses 256 bytes with
+no allocation during a write. K writes the four-byte length and
+then copies the bytes in a loop. The raw sample in
+`delta/oracle/bench.tsv` records whole batches in nanoseconds.

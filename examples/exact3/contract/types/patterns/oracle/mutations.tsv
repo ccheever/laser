@@ -1,0 +1,151 @@
+each-unknown	if tag==12: return 0	if tag==11: return 0
+each-page	p[2]!=0: return 0x100000000	p[2]==0: return 0x100000000
+each-list	p[3]!=0: return 0x200000000	p[3]==0: return 0x200000000
+answer-page	p[2]!=0 or p[3]!=0	p[2]!=0 and p[3]!=0
+answer-bounded	tag==8 or tag==9	tag==8 or tag==10
+arg-page	p[2]!=0: return 0x400000000	p[2]==0: return 0x400000000
+arg-list	p[3]!=0: return 0x500000000	p[3]==0: return 0x500000000
+list-required	not ct_pa_list(tag:)	ct_pa_list(tag:)
+complete	p[2]==0:\n\t\t\treturn ct_ag_msg(code: 7	p[2]!=0:\n\t\t\treturn ct_ag_msg(code: 7
+key-id	tag==0 or tag==1	tag==0 or tag==2
+key-bool	tag>=3 and tag<=5	tag>=3 and tag<5
+key-unsolved	ct_pa_scalar(tag:) or tag==12	ct_pa_scalar(tag:) or tag==11
+key-explicit	code: 9,fmt: b"a key must be	code: 9,fmt: b"a key should be
+key-implicit	no two elements share	no three elements share
+when	if tag==5: return 0	if tag==6: return 0
+child-state	root's state	child's state
+persist-child-count	0..<p[1]: n=ct_ca_selector	0..<0: n=ct_ca_selector
+absent-component	if p[2]==0: return ct_ag_result	if p[2]!=0: return ct_ag_result
+root-owner	if p[at+2]==0: continue	if p[at+2]!=0: continue
+persist-name	if not ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1]))	if ct_ag_eq(a: key,b: a.tail(p[at]).take(p[at+1]))
+persist-index	k: p[1]+i,edit dst:	k: p[1],edit dst:
+slot-count	if j<p[5]:	if j<=p[5]:
+first-root	k: j,edit dst:)\n\t\t\tbreak	k: j,edit dst:)\n\t\t\tif j==0: break
+option	t==7 or ct_pa_list	t==6 or ct_pa_list
+inner-action	wraps and inside==11	wraps and inside==10
+action	t==11 or (wraps	t==10 or (wraps
+complete-persist	inside)) or p[3]==0	inside)) or p[3]!=0
+record	if t==10:\n\t\treturn ct_ag_msg(code: 2	if t==9:\n\t\treturn ct_ag_msg(code: 2
+list-record	and inside==10	and inside==9
+unit	if t==6: return ct_ag_msg(code: 2	if t==4: return ct_ag_msg(code: 2
+nested	persist its parts	persist some parts
+placement	if p[0]==0: return 0\n\tfor i in 0..<p[1]:	if p[0]!=0: return 0\n\tfor i in 0..<p[1]:
+resource-key	if not ct_ag_eq(a: key,b: b):	if ct_ag_eq(a: key,b: b):
+host-owned	if not plan_host_owned_source	if plan_host_owned_source
+viewport	a: source,b: b"exactViewport"	a: source,b: b"exactViewporT"
+page	a: source,b: b"exactPage"	a: source,b: b"exactPagE"
+fact-args	device and p[at+4]==0	device and p[at+4]!=0
+fact-placeholder	and p[at+5]==0	and p[at+5]!=0
+fact-each	and p[at+6]==0	and p[at+6]!=0
+fact-pages	and p[at+7]==0	and p[at+7]!=0
+lift-marker	key.take(ct_ca_shown(key:))	key.take(key.len)
+property-first	a.tail(p[at+1]).take(p[at+2])): return i+1	a.tail(p[at+1]).take(p[at+2])): return i+2
+property-low	p[at]<low or p[at]>high	p[at]<=low or p[at]>high
+property-high	p[at]<low or p[at]>high	p[at]<low or p[at]>=high
+property-bool	p[1]==5 or p[1]==12	p[1]==6 or p[1]==12
+property-unknown	p[1]==5 or p[1]==12	p[1]==5 or p[1]==11
+property-requires	`requires` expects	`requires` expected
+property-expect	property `expect` expects	property `expect` expected
+property-always	if mode==2: return 0x200000000	if mode==3: return 0x200000000
+property-clock	if mode==3: return 0x300000000	if mode==4: return 0x300000000
+property-hold	if p[1]!=0: return 0\n\t\treturn ct_ag_msg(code: 7	if p[1]==0: return 0\n\t\treturn ct_ag_msg(code: 7
+property-write	key: b,low: 1,high: 2	key: b,low: 1,high: 3
+property-mutation	key: b,low: 1,high: 2	key: b,low: 1,high: 1
+property-action	key: b,low: 0,high: 0	key: b,low: 0,high: 1
+property-never	`never refuses` names	`never refuses` needs
+property-after	`after` names unknown	`after` names missing
+property-params	code: 4+found	code: 3+found
+old-exact	b: b"old")	b: b"Old")
+old-child	return child+1	return child
+old-subtree	j==p[start+4*child+1]	j!=p[start+4*child+1]
+old-allow	if p[1]==0: return ct_ag_msg(code: i+1	if p[1]!=0: return ct_ag_msg(code: i+1
+old-arity	next!=i+2 or p[at+4]!=0	next!=i+2+1 or p[at+4]!=0
+old-bare	next!=i+2 or p[at+4]!=0	next!=i+2 or p[at+4]==0
+old-derive	key: slot,low: 1,high: 3	key: slot,low: 1,high: 2
+old-span	code: i+2,fmt:	code: i+1,fmt:
+old-node	p[at]>9	p[at]>=9
+old-rewrite	n:,k: i,edit dst:)\n\t\ti=next	n:,k: i+1,edit dst:)\n\t\ti=next
+gate-type	t==5 or t==12: return 0\n\t\treturn ct_ag_msg(code: 8	t==4 or t==12: return 0\n\t\treturn ct_ag_msg(code: 8
+subject-mutation	if p[3]==0: return 0x100000000	if p[3]!=0: return 0x100000000
+subject-option	if t==7: return 0x200000000	if t==6: return 0x200000000
+subject-string	if t==4: return 0x600000000	if t==6: return 0x600000000
+subject-declared	if p[4]!=0: return 0x400000000	if p[4]==0: return 0x400000000
+subject-other	`match` needs a declared	`match` needed a declared
+cover-wild	p[3]!=0 or p[0]==0	p[3]!=0 and p[0]==0
+cover-open	requires a wildcard arm	requires a wildcard case
+cover-idle	return p[1]!=0 or p[2]!=0	return p[1]!=0 and p[2]!=0
+cover-pending	key: b"Pending",start:	key: b"Done",start:
+cover-failed	key: b"Failed",start:	key: b"pending",start:
+cover-string	quoted: p[0]==3,comma: n!=pos	quoted: p[0]==2,comma: n!=pos
+cover-comma	if comma: n=ct_ag_put	if not comma: n=ct_ag_put
+cover-variants	is missing variant(s)	is missing variant
+arm-unknown	if loose or p[0]==0: return ct_ag_result	if loose and p[0]==0: return ct_ag_result
+arm-wild	if not loose and p[3]!=0:	if not loose and p[3]==0:
+arm-literal-prefix	commit: i,fmt: b"value	commit: 0,fmt: b"value
+arm-enum-members	allowed values:	legal values:
+arm-duplicate	count: p[8]+i	count: p[8]
+arm-insert	n: 0,k: p[9],edit dst:	n: 0,k: 0,edit dst:
+arm-qualifier	a: d,b: b"Outcome"	a: d,b: b"OutcomE"
+arm-qualifier-tagged	not loose and p[6]!=0 and not ct_ag_eq(a: d,b: b)	not loose and p[6]!=0 and ct_ag_eq(a: d,b: b)
+arm-arity	` carries "	` holds "
+arm-arity-commit	k: 1,edit dst:)\n\tif outcome	k: 0,edit dst:)\n\tif outcome
+arm-arity-bound	n: bound,pos: n	n: expected,pos: n
+arm-arity-expected	n: expected,pos: n	n: bound,pos: n
+arm-duplicate-variant	variant `$c` is matched twice	variant `$c` matched twice
+arm-outcome-failure	c:,source: 2,count: 1	c:,source: 1,count: 1
+arm-idle	if not idle: return ct_pa_error	if idle: return ct_pa_error
+arm-tagged-fields	source: found+2	source: found+1
+arm-loose	if i>=count: break	if i>count: break
+arm-hole	b: b"_"): continue	b: b"-"): continue
+arm-unknown-variant	unknown outcome variant `$c`; expected one of `Ok`, `Pending`, `Failed`, `Idle`	unknown outcome variant `$c`; expected one of `Ok`, `Pending`, `Failed`
+arm-first-source	count: p[9+3*found]	count: p[8+3*found]
+let-state	ref_id==1: n=ct_ag_put	ref_id==2: n=ct_ag_put
+let-action	b"an action"	b"a handler"
+let-local	ref_id>=8: n=ct_ag_put	ref_id>8: n=ct_ag_put
+let-root	key.len>=6 and	key.len>6 and
+let-fresh	key[i]==64 or key[i]==35	key[i]==64 and key[i]==35
+let-base	code: 2,n: ct_ag_put(edit dst:,pos: 0,s: base)	code: 2,n: ct_ag_put(edit dst:,pos: 0,s: key)
+view-list	`for` needs a typed list	`for` expects a typed list
+view-key	if ct_pa_scalar(tag: t): return 0	if not ct_pa_scalar(tag: t): return 0
+view-option	code: 7,fmt: b"`match` needs an option	code: 7,fmt: b"`match` expects an option
+view-condition	`when` needs a bool"	`when` wants a bool"
+owner-each	if ct_pa_list(tag: t): return 0x800000000	if not ct_pa_list(tag: t): return 0x800000000
+owner-option	if t==7: return 0x800000000	if t==6: return 0x800000000
+owner-match	if t!=0 and p[2]!=0: return 0x800000000	if t!=0 or p[2]!=0: return 0x800000000
+visit-order	(i<<3)|family	(i<<2)|family
+visit-complete	if family<2: n=ct_ca_selector	if family<1: n=ct_ca_selector
+section-guard	if family==4 and p[3]!=0	if family==4 and p[3]==0
+section-body	if family>=3: n=ct_ca_selector	if family>3: n=ct_ca_selector
+provider-last	count-i-1	i
+provider-parent	cur=h[cur+1]	cur=0
+provider-id	return p[row+2]+1	return p[row+2]+2
+target-first	if ct_ag_eq(a: key,b: a.tail(p[row]).take(p[row+1])): return row	if not ct_ag_eq(a: key,b: a.tail(p[row]).take(p[row+1])): return row
+slot-close	if ct_pa_closed(p:,a:,key: name)	if not ct_pa_closed(p:,a:,key: name)
+action-shape	p[at+3]==11:	p[at+3]==10:
+provider-loan	op: 1,key: p[start+3*i+2],arg: scope	op: 1,key: p[start+3*i+2],arg: 0
+provide-lookup	if id==0: continue	if id==0: return true
+provide-compare	op: 3,key: id-1	op: 3,key: id
+component-depth	if depth>=32:	if depth>=31:
+component-index	op: 4,key: id,arg: 0	op: 4,key: id+1,arg: 0
+scope-reuse	h[5+id]=1	h[5+id]=0
+memo-depth	depth<=h[old+6]	depth<h[old+6]
+memo-sites	sites<=h[old+7]	sites<h[old+7]
+memo-env	h[link+4]==env	h[link+4]!=env
+slot-snapshot	fill=t\n\telse:	fill=0\n\telse:
+caller-scope	scope: caller,env: provided	scope: 0,env: provided
+caller-providers	scope: caller,env: provided	scope: caller,env: env
+caller-outer	env: provided,fill: outer	env: provided,fill: 0
+match-none	ct_pa_emit(op: 7,key: p[node+1]	ct_pa_emit(op: 6,key: p[node+1]
+match-arm	ct_pa_emit(op: 9,key: scope,arg: i	ct_pa_emit(op: 9,key: scope,arg: i+1
+site-when	if kind==4:\n\t\tif not ct_pa_task	if kind==13:\n\t\tif not ct_pa_task
+site-some	if kind==6:\n\t\tif not ct_pa_task	if kind==13:\n\t\tif not ct_pa_task
+visit-lexical	ct_pa_emit(op: kind,key: p[node+1]	ct_pa_emit(op: kind,key: p[node+1]+1
+visit-arity	if i+1<p[node+4]:	if i+2<p[node+4]:
+visit-root	if p[0]<=1 and p[1]==0	if p[0]<=1 or p[1]==0
+visit-provider	if p[1]!=0:\n\t\tenv=ct_pa_extend	if p[1]>1:\n\t\tenv=ct_pa_extend
+supply-id	the provided `$a`	the provided `$c`
+supply-type	if p[1]!=0: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"the provided	if p[1]==0: return 0\n\t\treturn ct_ag_msg(code: 1,fmt: b"the provided
+supply-list	ct_pa_list(tag: p[1])	ct_pa_list(tag: p[0])
+supply-option	if p[1]==7: return 0	if p[1]==8: return 0
+supply-component	nests too deeply (a cycle?)	nests too deeply
+supply-site	more than 256 sites	more than 255 sites

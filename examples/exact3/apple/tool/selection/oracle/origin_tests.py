@@ -1,6 +1,48 @@
 """Check constructor, feature set, link selection and registry fragments."""
 from roster_tests import c_bytes
 
+def envelope(r):
+    data=bytes.fromhex(r["origin_wire"])
+    a=r["answer"]
+    msg=a.get("Err","").encode()
+    return data, msg, int("Err" in a), a.get("Ok",len(msg)), (max(1,len(data)), max(64,len(data)//4), max(64,len(data)//16), max(1,len(msg)))
+
+
+def wire_test(i,r,literal):
+    data,msg,status,value,sizes=envelope(r)
+    lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel", f"\tlet data={literal(data.hex())}"]
+    loans=[]
+    for k,t,n in zip(["normalized","scratch","map","message"],["u8","u32","u64","u8"],sizes):
+        lines.append(f"\tvar {k}: FixedArray[{t}, {n}]=fixed_new()")
+        loans.append(f"edit {k}: {k}.as_mut_slice()")
+    lines.extend(["\tvar result: FixedArray[u64, 2]=fixed_new()",
+                  "\tlet status=at_selection_wire_origin(data:, "+", ".join(loans)+", edit result: result.as_mut_slice())",
+                  f"\tif status!={status} or result[0]!={value}: return false",
+                  f"\treturn message.as_slice().eq_at(0,{literal(msg.hex())})\n"])
+    return "\n".join(lines)
+
+
+def wire_comparison(r):
+    data,msg,status,value,sizes=envelope(r)
+    lines=["{",f"LaserSliceU8 bytes={{(const uint8_t*){c_bytes(data)},{len(data)}}};",
+           "uint64_t result[3]={0,0,67}, cap[4]={0};uint32_t tag;"]
+    args=[]
+    for j,(t,n) in enumerate(zip([8,32,64,8],sizes)):
+        lines.append(f"uint{t}_t buf{j}[{n+1}]={{0}}; buf{j}[{n}]=91;")
+        args.append(f"(LaserMutSliceU{t}){{buf{j},cap[{j}]}}")
+    call="laser_at_selection_wire_origin(bytes,"+",".join(args)+",(LaserMutSliceU64){result,"
+    lines.extend([f"if({call}1}},&tag)||tag!=37)return 1;",
+                  "for(;;){",
+                  f"if({call}2}},&tag))return 1;",
+                  "if(tag!=UINT32_MAX)break;",
+                  "uint64_t limit[4]={"+",".join(map(str,sizes))+"};",
+                  "if(result[0]>3||result[1]<=cap[result[0]]||result[1]>limit[result[0]])return 1;",
+                  "cap[result[0]]=result[1];}",
+                  f"if(tag!={status}||result[0]!={value}||result[2]!=67||memcmp(buf3,{c_bytes(msg)},{len(msg)}))return 1;"])
+    lines.extend(f"if(buf{j}[{n}]!=91)return 1;" for j,n in enumerate(sizes))
+    return lines+["}"]
+
+
 def recipe(r):
     ctor=["exact_origin_links_create_flat","exact_origin_links_create_projected",
           "exact_origin_links_create_notebook"].index(r["constructor"])
@@ -12,6 +54,7 @@ def suffix(r):
     return len(c).to_bytes(4,"little")+c+swift
 
 def test_lines(i,r,literal):
+    if 'origin_wire' in r: return wire_test(i,r,literal)
     lines=[f"pub fn test_at_selection_{i}() -> bool:", "\tfacets fuel"]
     if "opener" in r:
         from link_tests import OPENERS
@@ -32,6 +75,7 @@ def test_lines(i,r,literal):
     return "\n".join(lines)
 
 def comparison(r):
+    if 'origin_wire' in r: return wire_comparison(r)
     lines=["{"]
     if "opener" in r:
         from link_tests import OPENERS

@@ -28,7 +28,7 @@ def install_selection(tool):
             end = source.index("\n}", start) + 2
             source = source[:start] + body + source[end:]
         if shim == "queries.rs":
-            a=source.index("    fn for_plan(",source.index("impl OriginCollection {"))
+            a=source.index("    pub(crate) fn for_envelope(",source.index("impl OriginCollection {"))
             b=source.index("\n}",a)
             source=source[:a]+(adapter/"origin_impl.rs").read_text()+source[b:]
             a=source.index("    let open = origin_open(&opened);")

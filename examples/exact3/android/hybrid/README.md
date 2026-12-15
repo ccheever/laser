@@ -379,8 +379,9 @@ beyond a committed length are unspecified. Results -1 (short storage),
 -2 (invalid input) and -3 (edit count overflow) preserve all previous
 bytes. On -1 grow the affected loans, retain their contents and retry
 the same input. Slice lengths must fit u32. Validation assumes the scene
-provider's unique sorted keys. Conversion to ARGB and row lookup are
-local K stand-ins documented in [research.md](research.md).
+provider's unique sorted keys. The delta group supplies the shared ARGB
+conversion. The lookup over projected scene rows is still local,
+as documented in [research.md](research.md).
 
 The scratch adapter preserves Rust layouts, copies strings and snapshot
 rows over the generated ABI and materializes results as Rust values.
@@ -408,15 +409,22 @@ are tracked in [LEAD-NOTES.md](LEAD-NOTES.md).
 | Command | Work |
 |---|---|
 | `./check.sh` | Assignment audit, Rust harvest and reference tests, Lean on two targets, three-arm replay, wasm32 execution, native stress comparison, Rust adapter, bypass seeds, directed K mutations and review of recorded mechanical trials. |
-| `./check.sh audit` | All of the above with fresh `kmutate` trials on the four field files and 64 edits on each navigation file and 32 per effects and text file. Two workers use one isolated copy per edit with 15 CPU seconds for fields and 18 for navigation. |
+| `./check.sh audit` | All standard checks with fresh mechanical edits on the field files and each landed group. Each group records sample counts per file. |
+| `./check.sh jvm` | Build the joined replacement package in a separate target directory. Explicitly select the four ignored host JVM suites for Kotlin full and stub hosts, native views, canvas hit testing and predictive Back. |
 | `./check.sh build` | Native static library, bindings and wasm32 without a Rust tree. |
 | `./check.sh replay` | Three-arm replay of committed Rust vectors. Append traits, hints, utf16 or reconcile to isolate a module. |
 | `./check.sh bench` | One warmup and nine alternating pairs of a million packs. Columns are name, iterations, pair, Rust ns, K ns, Rust allocator bytes in each loop, checksum. |
 
+The JVM mode needs Java 17 or newer, Kotlin with its standard library,
+and Android platform 36. Set ANDROID_HOME to the SDK root and KOTLINC
+to the compiler executable. It writes the Cargo log and results under
+`$CARGO_TARGET_DIR/jvm/android_hybrid/` as jvm.log and jvm.json. No
+device test is selected in this mode.
+
 The oracle uses the Android image flags plus the Shop configuration in
 `build.sh`. Cargo examples link the original library. Only the adapter
-phase replaces the field, navigation, effects and measurement bodies, retaining all original
-tests. Vector tags T, H, U and R denote traits, frames, UTF-16 and reconciliation.
+phase replaces the selected bodies of each landed group. The tests
+stay unchanged. Vector tags T, H, U and R denote traits, frames, UTF-16 and reconciliation.
 A dash encodes empty bytes, an exclamation mark absence or rejection.
 In the native comparison pairs the first number counts inputs. The
 second counts malformed streams for utf16, true transitions for
@@ -428,8 +436,8 @@ exact-android, so the hostless adapter alone cannot establish rung 3.
 
 By physical lines the Rust oracle uses 371 for harvest and 341 for
 stress and timing. The test adapter uses 169 plus 13 for its build
-script. Replay tests use 226 K lines. The parent driver uses 1,116 Python,
-87 JavaScript and 15 shell lines. These counts exclude vectors, reports,
+script. Replay tests use 226 K lines. The parent driver uses 1,142 Python,
+95 JavaScript and 18 shell lines. These counts exclude vectors, reports,
 generated bindings and the unchanged vendor files. None earn port
-credit. The four field implementation files total 226 K lines.
+credit. The four field implementation files total 222 K lines.
 Shared tracing adds 22 Rust and 15 K lines. Each group README accounts for its own implementation and scaffolding.

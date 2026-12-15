@@ -1,6 +1,6 @@
 //! Watch admission through the K profile library.
 use crate::manifest::WatchEntry;
-use crate::{profile_view::View, CompileError};
+use crate::{CompileError, profile_view::View};
 use contract_lower::CaptureSites;
 use contract_syntax::File;
 use exact_kernel_style::{PropId, StyleId};
@@ -105,7 +105,7 @@ fn drive(
                         errors
                             .into_iter()
                             .map(|mut e| {
-                                if e.id == "watch-component" {
+                                if cli_k::cli_watch_origin(&v.data, e.id.as_bytes()).unwrap() == 3 {
                                     e.file = Some(path.clone().into_boxed_path());
                                     e
                                 } else {
@@ -117,8 +117,20 @@ fn drive(
                 }
                 25 => {
                     let (file, sources) = graph.take().unwrap();
-                    let c = capture.unwrap_or(CaptureSites::None);
-                    assert_eq!(request[4], capture_id(c));
+                    let c = match request[4] {
+                        0 => CaptureSites::None,
+                        1 => CaptureSites::Mapped,
+                        2 => CaptureSites::WithOmissions,
+                        3 => CaptureSites::Admission,
+                        4 => CaptureSites::Verification,
+                        5 => CaptureSites::Selection,
+                        b @ (6 | 7) => CaptureSites::Publication { omissions: b == 7 },
+                        _ => unreachable!(),
+                    };
+                    let profile = match request[6] {
+                        1 => contract_lower::Profile::Web,
+                        _ => unreachable!(),
+                    };
                     result = Some(crate::compile_loaded(
                         &path,
                         root.as_ref().unwrap(),
@@ -126,7 +138,7 @@ fn drive(
                         sources,
                         c,
                         request[5] != 0,
-                        contract_lower::Profile::Web,
+                        profile,
                         None,
                     )?);
                 }

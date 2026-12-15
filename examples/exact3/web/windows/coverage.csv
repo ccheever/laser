@@ -7,4 +7,4 @@ web/src/reach.rs,284,src,complete,2,reach.lsrk reach_runtime.lsrk bytes.lsrk ven
 web/tests/grouped_list.rs,660,test,replayed,1,oracle/integrate.py oracle/products.json oracle/sheets.json,All six cases including ignored publication linked. Ten sheets replayed on all engines
 web/tests/height_drag.rs,170,test,replayed,1,oracle/integrate.py oracle/height.json oracle/replay.py,Admission inputs linked. The separate motion fixture replays all 24 samples on K
 web/tests/keyed-stack.rs,205,test,untouched,0,,Ignored stock fixture fails before publication. See oracle/failures/keyed-stack.txt
-web/tests/support/reach.rs,347,test,partial,0,oracle/integrate.py oracle/runtime.tsv,All seven Rust tests passed. Size-only ratchet mutation does not enter K
+web/tests/support/reach.rs,347,test,replayed,1,oracle/integrate.py oracle/runtime.tsv oracle/ratchets.json oracle/ratchets.lsrk,Six cases call linked K. The size-only seventh supplies six harvested probes to a K test comparator

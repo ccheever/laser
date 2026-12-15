@@ -32,10 +32,14 @@ CARGO_TARGET_DIR and RUST_TREE (the root containing game and gpu). Set K_PIN
 (or LASER_PIN) and EXACT3_PIN to the full compiler and reference commits.
 Keep this directory in the Laser checkout. The mutation driver builds the
 three Pilot libraries from that checkout with Cargo offline and locked.
+The active Rust and Laser dependencies must be in the selected Cargo
+cache. The headless workspace removes the unused winit and x11rb edges
+in scratch. See the [audit response](AUDIT-RESPONSE.md) for the lock
+projection, four additional Cargo probes and compiler controls.
 
 - `./check.sh` builds the release ABI and compares the saved vectors with
   fresh Rust answers. It runs native parity, wasm, sampled mutations, both
-  Cargo suites, trace comparison, contact tests and a negative control.
+  Cargo suites, trace comparison, contact tests and negative controls.
   Only after success does it write evidence.json under the printed scratch
   directory. The checked-in [evidence](evidence.json) is a snapshot of a
   successful run. The runner never updates tracked files.
@@ -67,9 +71,9 @@ separately from subsequent cleanup errors.
 The frame thread lends 1,728 u64 words (13,824 bytes) per mount. Control
 and completion fields occupy 0..128, ledger fields and rows 128..320,
 stamps 320..1024 and synchronous output 1024..1728. K chooses indices,
-admission and release. A second loan grows on GROW for consecutive surface
-runs. The device supplies batches. Rust projects each reply into five
-words and keeps the original for delivery. The state and helper ABI are
+admission and release. GROW requests an append at a K-selected run index.
+K requests at most 64 surface pairs or 64 five-word replies per loan.
+Rust keeps the original batch for delivery. The state and helper ABI are
 private to the adapter. Passing arbitrary words to them is unsupported.
 
 The transport provides a mutex around 13 mailbox words and 130 typed slots,
@@ -87,19 +91,26 @@ The check builds in a fresh scratch directory. The overlay verifies its
 Rust inputs, copies the unmodified tests, and logs completion of every
 local generated binding and the imported view validator after a successful
 native call. A separate library bypasses the frame driver. Its ordinary
-forecast acceptance test must fail. The 28-line public limits driver also
+forecast acceptance test must fail. The 29-line public limits driver also
 checks refusal text, invalid view dimensions and insets, a full ring, and
 the order of closure, identity and capacity errors. There is no parser,
 serde derive, base snapshot or platform math call in this crate. The
 native strings, post text and save bytes are opaque. The view comparison
 observes integer dimensions or refusal, including on NaN input.
 
-The generated ABI uses checked u32 slice lengths. K checks reply and
-surface counts before multiplying or growing storage. Present command
-indices must fit u32. The adapter translates transport refusal, and turns
-the explicit exhausted submission signal back into the original panic.
-These checks use synthetic boundary counts, without allocating billions
-of elements. The transport bounds and exposure are listed in research.md.
+The generated ABI uses checked u32 slice lengths. Counts and global
+positions stay u64. The reply passes use bounded pages and the surface
+search borrows only the requested part of the history. K matches the GPU
+command index modulo 2^32 and signals an exhausted submission serial
+so the adapter can restore the original panic. The tests simulate high
+positions without allocating billions of elements.
+
+The full check requires a separate completion for each Forecast opcode
+and detects equivalent Rust answers substituted for wall_time or poll_by.
+Use `python3 -B oracle/reviewer.py DIR` to relink M1, M4, M5 and M6,
+where DIR is the scratch directory printed by the full check.
+Run `python3 -B oracle/pages.py DIR` for a separate stock versus adapter
+comparison with actual batches of 63 to 257 replies.
 
 Each local implementation has up to 40 seed-1 trials. The mutation driver
 joins the changed files from the private copy and the tests built from
@@ -120,10 +131,10 @@ Run this diagnostic with core dumps disabled.
 
 ## Size
 
-The ten implementation files total 1,562 K lines excluding vendor code.
-Scaffolding is excluded from coverage. The adapter has 1,670 Rust lines,
+The ten implementation files total 1,584 K lines excluding vendor code.
+Scaffolding is excluded from coverage. The adapter has 1,711 Rust lines,
 including public declarations and private test projections. The original
 55-line host trait and data declarations have no method bodies and remain
-in the overlay. The oracle adds 368 Rust lines, 789 Python, 925 K, 13
+in the overlay. The oracle adds 590 Rust lines, 1,029 Python, 1,067 K, 13
 JavaScript and 13 shell lines. Bindings, opcode constants and generated
 test functions are build output.

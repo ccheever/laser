@@ -1,7 +1,6 @@
 // Projection only. Every node and list reference is a byte offset.
 // A shared function body has a single root, including recursive calls.
 use contract_syntax::{BinOp, Expr, FnDecl, TemplatePart, UnOp};
-use std::collections::HashMap;
 
 #[derive(Default)]
 pub struct FoldGraph {
@@ -16,9 +15,9 @@ impl FoldGraph {
     ) -> Self {
         let mut g = Self::default();
         assert_eq!(g.node(value), 0);
-        let mut seen = HashMap::new();
+        let mut seen = Roots::<false>::default();
         while let Some((at, name)) = g.calls.pop() {
-            let root = *seen.entry(name.clone()).or_insert_with(|| {
+            let root = seen.previous(&g.data, at, &name).unwrap_or_else(|| {
                 let Some((decl, body)) = lookup(&name) else { return u32::MAX };
                 let params: Vec<_> = decl.params.iter().map(|p| g.leaf(4, &p.name)).collect();
                 let start = g.list(&params);

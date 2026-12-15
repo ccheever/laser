@@ -1,0 +1,79 @@
+import hashlib, json, os, platform, random, re, shutil, subprocess, sys
+from pathlib import Path
+env=os.environ
+root=Path.cwd()
+work=Path(env['CARGO_TARGET_DIR']).resolve()/('graphics'+''.join(sys.argv[1:]))
+work.mkdir(parents=True,exist_ok=True)
+env['TMPDIR']=str(work)
+laser=env['LASER']
+cmds=[]
+def run(label,*args,cwd=work,fail=False):
+    cmd=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$WORK').replace(str(root),'graphics')
+    print(label,cmd[:120],flush=True)
+    cmds.append(cmd)
+    r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (work/(label+'.log')).write_text(r.stdout)
+    if fail:
+        assert r.returncode and 'FAIL test_cl_' in r.stdout,r.stdout[-900:]
+    elif r.returncode:
+        sys.exit(r.stdout[-1600:])
+    return r.stdout
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+parts=Path('sources.txt').read_text().split()
+source='\n'.join(Path(f).read_text() for f in parts)
+native=work/'graphics.lsrk'
+native.write_text(source)
+log=run('build',laser,'build',native.name,'--release','--lean','--static-lib','libgraphics.a','--emit-abi','abi')
+a,n=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',log).groups())
+ev=dict(compiler=env.get('K_PIN') or env['LASER_PIN'],compiler_sha256=sha(Path(shutil.which(laser))),
+        host=platform.platform(),rung1=dict(approved=a,residual=n-a,source=sha(native),commands=cmds[:]))
+if 'library' in sys.argv: sys.exit(0)
+cmds.clear()
+tree=Path(env['RUST_TREE']).resolve()
+rust=tree/'contract/lower'
+ev.update(exact3=env['EXACT3_PIN'],rustc=run('rustc','rustc','--version').strip())
+svg=(rust/'src/svg.rs').read_text()
+pure=svg[svg.index('pub(crate) const FE'):svg.index('/// Whether an attribute is an SVG')]
+words=set(re.findall('"([a-zA-Z0-9]+)"',pure))
+words.update(re.findall(r'\b[A-Za-z]+\b',(rust/'tests/svg_conditions.rs').read_text()))
+words.update(['','a b','fe','feFunc','e','Circle','svg ','rect x','feMergeNod','feMergeNodee'])
+rng=random.Random(1254)
+words.update(w[:rng.randrange(len(w)+1)] for w in sorted(words))
+(work/'words').write_text('\n'.join(sorted(words))+'\n')
+(work/'driver.rs').write_text(pure+(root/'oracle/tags.rs').read_text())
+if 'bench' in sys.argv:
+    run('bench-link','rustc','--edition=2024','-O','--cfg','bench','driver.rs','-L','.','-l','static=graphics')
+    samples=run('bench',shutil.which('time'),*(['-l'] if sys.platform=='darwin' else ['-f','peak_rss_kib=%M']),'./driver')
+    print('SVG tags x100, Rust ns / K ns / hits',samples)
+    Path('baseline.txt').write_text(samples)
+    sys.exit(0)
+run('link','rustc','--edition=2024','driver.rs')
+raw=run('vectors','./driver')
+fixture=Path('oracle/tags.tsv')
+if sys.argv[1:]==['harvest']: fixture.write_text(raw)
+assert raw==fixture.read_text()
+cases=[]
+for row in raw.splitlines():
+    t,e,i,o,l=row.split('\t')
+    s='b'+json.dumps(t)
+    cases.extend([f'cl_svg_is_element({s})=={e}', f'cl_svg_in_svg(inside: true,parent: {s})=={i}',
+                  f'cl_svg_in_svg(inside: false,parent: {s})=={o}', f'cl_svg_is_length_prop({s})=={l}'])
+tests=''
+for start in range(0,len(cases),24):
+    tests+=f'\n@export_abi\npub fn test_cl_graphics_{start}() -> bool:\n  facets no_gc, fuel\n'
+    for c in cases[start:start+24]: tests+='  if not ('+c+'): return false\n'
+    tests+='  return true\n'
+def parity(prefix,body,fail=False):
+    (work/'test.lsrk').write_text(body+tests)
+    log=run(prefix,laser,'test','test.lsrk',fail=fail)
+    if not fail:
+        count=tests.count('pub fn test_')
+        assert f'{count}/{count} passed' in log,log[-600:]
+        print(log[-180:])
+parity('test',source)
+parity('seed',source.replace('inside and cl_graphics_has','inside or cl_graphics_has'),True)
+ev['rung2']=dict(commands=cmds[:],vectors=len(cases),tests=tests.count('pub fn test_'),rejected=1)
+Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')

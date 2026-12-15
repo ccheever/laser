@@ -93,6 +93,25 @@ pub fn cases() -> String {
             list[0].x.raw() as usize
         });
     }
+    for (name, n, i) in [
+        ("C81", 5, 5),
+        ("C82", 3, 3),
+        ("index empty", 0, 0),
+        ("index full inline", 4, 4),
+        ("index full chunk", 32, 32),
+        ("index many", 33, 33),
+        ("index wide", 3, usize::MAX),
+    ] {
+        let mut list = ChildList::from(vec![v; n]);
+        if n > 0 {
+            assert_eq!(list[n - 1], v.offset);
+        }
+        record(&mut out, name, || list[i].x.raw() as usize);
+        record(&mut out, &format!("{name} mut"), || {
+            list[i] = LayoutPoint::default();
+            list.len()
+        });
+    }
     record(&mut out, "lane", || {
         lanes.set(5, item);
         lanes.len()

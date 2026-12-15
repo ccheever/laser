@@ -40,6 +40,18 @@ fn lookups(root: &Path) {
     ];
     docs.push(Some(format!(r#"[[{{"sha256":"{hash}"}}]]"#)));
     docs.push(Some(format!("{},\"other\":true}}}}",&good[..good.len()-2])));
+    docs.push(Some(format!(r#"[{{"browser":{{"sha256":"{hash}"}}}}]"#)));
+    docs.push(Some(json!(hash).to_string()));
+    docs.push(Some(format!(r#"{},"another":false}}"#, &good[..good.len()-1])));
+    for other in ["true","17","[]","{}"] {
+        docs.push(Some(good.replace(&format!("\"{hash}\""),other)));
+    }
+    for n in [128,4096] {
+        docs.push(Some(good.replace(&hash,&"a".repeat(n))));
+    }
+    for n in [63,64,65] {
+        docs.push(Some(good.replace(&hash,&"\\u0061".repeat(n))));
+    }
     for i in 0..12 {
         let mut v = good.clone();
         v.insert_str(

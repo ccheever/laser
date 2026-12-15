@@ -19,12 +19,12 @@ cli/src/ops/feedback/mod.rs,1178,src,untouched,0,,feedback
 cli/src/ops/feedback/redact.rs,545,src,untouched,0,,feedback
 cli/src/ops/feedback/session.rs,664,src,untouched,0,,feedback
 cli/src/ops/feedback/surface.rs,83,src,untouched,0,,feedback
-cli/src/ops/fix.rs,227,src,untouched,0,,fix
-cli/src/ops/fix/file.rs,130,src,untouched,0,,fix
-cli/src/ops/fix/model.rs,364,src,partial,2,fix/model.lsrk,Rows counts artifacts JSON and text. Rust still owns next commands and findings.
-cli/src/ops/fix/model_tests.rs,224,test,untouched,0,,fix
-cli/src/ops/fix/replace.rs,134,src,untouched,0,,fix
-cli/src/ops/fix/replace_tests.rs,164,test,untouched,0,,fix
+cli/src/ops/fix.rs,227,src,partial,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk,Bounded input and syntax and order through file completion. Rust still materializes and validates typed Diagnostic and argv values and repacks the forest.
+cli/src/ops/fix/file.rs,130,src,complete,2,fix/file.lsrk fix/replace.lsrk,Metadata gate and edit decisions plus revision and replacement. Only requested effects and native handles stay in host. Twelve faults refused.
+cli/src/ops/fix/model.rs,364,src,partial,2,fix/model.lsrk fix/findings.lsrk,All seven projections plus outcome names and reasons. Rust materializes K result bytes as a Value and typed item fields through the adapter.
+cli/src/ops/fix/model_tests.rs,224,test,replayed,2,fix/model.lsrk fix/findings.lsrk,Both original tests through K. Includes the two thousand lists in each order and command deduplication.
+cli/src/ops/fix/replace.rs,134,src,complete,2,fix/replace.lsrk,Request sequencing and failure in K. Host executes requested native operations and the supplied finish action. Ten faults refused.
+cli/src/ops/fix/replace_tests.rs,164,test,replayed,2,fix/replace.lsrk,All six original macOS tests passed through the adapter.
 cli/src/ops/fmt.rs,168,src,untouched,0,,admission
 cli/src/ops/help.rs,25,src,complete,2,catalog/help.lsrk,Top and per-verb outcomes and unknown verb refusals in K. The Rust adapter decodes the foreign types.
 cli/src/ops/mod.rs,44,src,complete,2,parse/line.lsrk parse/output.lsrk,K selects target and emits typed platform refusal. Both private bodies harvested unchanged including the non-Unix helper.
@@ -50,7 +50,7 @@ cli/tests/feedback_v2.rs,886,test,untouched,0,,feedback
 cli/tests/fix.rs,362,test,untouched,0,,fix
 cli/tests/fix_scenario.rs,230,test,untouched,0,,fix
 cli/tests/fixtures.rs,238,test,untouched,0,,catalog
-cli/tests/hosts.rs,117,test,untouched,0,,parse. All three cases reach the K parser. Session dispatch and table assertions still exercise Rust.
+cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All eight input lines hit K plus 23 engine rows from the K table builder. The last two session dispatch results still come from Rust.
 cli/tests/module.rs,140,test,untouched,0,,admission
 cli/tests/output.rs,56,test,untouched,0,,process
 cli/tests/panic.rs,48,test,untouched,0,,process

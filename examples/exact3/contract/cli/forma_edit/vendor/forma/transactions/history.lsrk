@@ -1,0 +1,88 @@
+fn forma_hevent(s: Slice[u8],revert: bool,edit c: Slice[u32],edit scratch: Slice[u32],edit text: Slice[u8],edit aux: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let a=forma_hwrite_value(s:,c:,which: 1,edit scratch:,edit text:,pos: 0)
+	if a==FORMA_SHORT: return a
+	let b=forma_hwrite_value(s:,c:,which: 2,edit scratch:,edit text:,pos: a)
+	if b==FORMA_SHORT: return b
+	if forma_hsame(s: text,x: 0,y: a): return pos
+	c[7]=a
+	c[8]=b
+	if not revert:
+		let p=forma_hrecord(s:,text:,c:,tag: 1,edit dst:,pos:)
+		return forma_diag_close(edit dst:,size: pos,pos: p)
+	let current=forma_hwrite_value(s:,c:,which: 3,edit scratch:,edit text:,pos: b)
+	if current==FORMA_SHORT: return current
+	c[9]=current
+	return forma_hrevert(s:,text:,c:,edit scratch:,edit tmp: aux,edit dst:,pos:)
+
+fn forma_htoken(s: Slice[u8],revert: bool,edit c: Slice[u32],edit scratch: Slice[u32],edit text: Slice[u8],edit aux: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let old=c[1]
+	for pass in 1..<3:
+		let t=c[pass]
+		if t==0: continue
+		let n=forma_count(s:,field: t+28)
+		for i in 0..<n:
+			let conds=forma_entry(s:,field: t+28,i:)+20
+			if forma_count(s:,field: conds)==0: continue
+			if pass==2 and old!=0 and forma_hbranch(s:,token: old,conds:,edit work: scratch)!=0: continue
+			c[6]=conds
+			p=forma_hevent(s:,revert:,edit c:,edit scratch:,edit text:,edit aux:,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+	c[6]=0
+	return p
+
+fn forma_hclass(s: Slice[u8],mode: u32,revert: bool,edit work: Slice[u32],edit text: Slice[u8],edit aux: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var context: FixedArray[u32,10]=fixed_new()
+	context[0]=mode
+	if mode==4 or mode==5:
+		context[1]=forma_hversion(s:,base: 0,mode:)
+		context[2]=forma_hversion(s:,base: 48,mode:)
+		return forma_hevent(s:,revert:,edit c: context.as_mut_slice(),edit scratch: work,edit text:,edit aux:,edit dst:,pos:)
+	let field=forma_hfield(mode)
+	var n: u32=0
+	var max: u32=0
+	for j in 0..<3:
+		let f=field+j*48
+		n+=forma_count(s:,field: f)
+		let width=forma_hscratch(s:,field: f)
+		if width>max: max=width
+	let count=2*n+1
+	let start=3*count
+	let scratch=start+5*n
+	if scratch>work.len or work.len-scratch<6*max+3: return FORMA_SHORT
+	let end=forma_hunion(s:,field:,count:,revert:,edit work:)
+	var i=start
+	var p=pos
+	while i<end:
+		context[0]=mode
+		for j in 0..<5:
+			context[j+1]=work[i+j]
+		context[6]=0
+		p=forma_hevent(s:,revert:,edit c: context.as_mut_slice(),edit scratch: work.tail_mut(scratch),edit text:,edit aux:,edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+		if mode<=1:
+			p=forma_htoken(s:,revert:,edit c: context.as_mut_slice(),edit scratch: work.tail_mut(scratch),edit text:,edit aux:,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+		if mode<=2 and context[1]!=0 and context[2]!=0:
+			context[0]=9
+			if mode==2: context[0]=8
+			p=forma_hevent(s:,revert:,edit c: context.as_mut_slice(),edit scratch: work.tail_mut(scratch),edit text:,edit aux:,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+		i+=5
+	return p
+
+@export_abi
+pub fn forma_history_edits(s: Slice[u8],revert: bool,edit work: Slice[u32],edit text: Slice[u8],edit aux: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for version in 0..<3:
+		if version==2 and not revert: break
+		let why=forma_hvalidate(s:,base: version*48,edit work:,edit dst:)
+		if why!=0: return why
+	let order=b"\x04\x03\x02\x00\x01\x05\x06\x07"
+	var p=forma_write(edit dst:,pos: 0,v: 1)
+	for i in 0..<8:
+		p=forma_hclass(s:,mode: as_u32(order[i]),revert:,edit work:,edit text:,edit aux:,edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+	return p

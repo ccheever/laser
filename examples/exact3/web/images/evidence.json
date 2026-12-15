@@ -1,6 +1,6 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
@@ -30,13 +30,13 @@
       "residual": 706
     },
     "plan": {
-      "approved": 509,
-      "residual": 183,
+      "approved": 510,
+      "residual": 182,
       "sha256": "f3e3ae13477dc26c3ea63f7c63db7c09fd4ea10d4835cd435e9ca038120cf0bb"
     },
     "plan_wasm": {
-      "approved": 509,
-      "residual": 183
+      "approved": 510,
+      "residual": 182
     }
   },
   "rung2": {
@@ -113,7 +113,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 14940.674
+      "elapsed_ms": 16146.918
     },
     "resource_replay": {
       "ok": true,
@@ -127,7 +127,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 3975.373
+      "elapsed_ms": 3965.338
     },
     "refused": [
       "installed refusal",
@@ -874,8 +874,8 @@
       "output": "oracle/failures/exact-session-verify.txt"
     },
     "exact-static-web": {
-      "passed": 1028,
-      "failed": 56,
+      "passed": 1034,
+      "failed": 50,
       "ignored": 250,
       "summaries": 88,
       "exits": [
@@ -897,7 +897,7 @@
         0,
         0
       ],
-      "calls": 930572,
+      "calls": 930967,
       "output": "oracle/failures/exact-static-web.txt"
     },
     "failed_suites": [
@@ -915,26 +915,7 @@
     "traced_unit_cases": 9,
     "traced_root_cases": 5,
     "doc_retry": {},
-    "storage_retry": {
-      "caltrain-home": {
-        "command": "python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $TMPDIR/checkout/Cargo.toml -p exact-static-web --test caltrain-home",
-        "exit": 0,
-        "output": "oracle/failures/retry-caltrain-home.txt",
-        "original": {
-          "passed": 29,
-          "failed": 6,
-          "ignored": 17,
-          "summaries": 1
-        },
-        "retry": {
-          "passed": 35,
-          "failed": 0,
-          "ignored": 17,
-          "summaries": 1
-        },
-        "calls": 861
-      }
-    }
+    "storage_retry": {}
   },
   "failure": "Integration failures ['exact-session-verify', 'exact-static-web']"
 }

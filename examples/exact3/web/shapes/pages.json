@@ -1,0 +1,134 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "cases": [
+    "component_factories::tests::hello_stays_zero_js_with_component_factories_enabled",
+    "component_factories::tests::slice_b_framed_components_and_curve_d_emit_linear_web_factories",
+    "component_factories::tests::web_component_factories_obey_w10_linear_js_and_hoisting_ratchets",
+    "shapes::tests::only_explicit_columns_with_matching_operations_and_constant_arguments_share",
+    "shapes::tests::seeded_shared_cache_requires_once_per_selected_signature",
+    "shapes::tests::seeded_shared_inputs_repaint_when_the_site_and_key_stay_fixed",
+    "shapes::tests::seeded_shared_table_follows_the_guard_and_precedes_activation",
+    "shapes::tests::seeded_visit_derive_ownership_controls_shape_admission",
+    "shapes::tests::shared_environment_layout_keeps_keyed_lists_on_ordinary_rows"
+  ],
+  "command": "pages-{k,rust} --exact <cases> --test-threads=1",
+  "profile": "Cargo test, debug=0, release K",
+  "binaries": {
+    "k": {
+      "log": "adapter0.log",
+      "sha256": "4220545ac497d2becb3eee4835ecad90c83c25fbe78143ce876a1c7434dc857a"
+    },
+    "rust": {
+      "log": "pages.log",
+      "sha256": "56d47f6ce1c892a30f0f05462e437c037cb5d7380664c37b26dbf44436ead97c"
+    }
+  },
+  "samples": [
+    {
+      "k": {
+        "elapsed_ns": 1249482042,
+        "peak_rss_bytes": 109608960
+      },
+      "rust": {
+        "elapsed_ns": 1095625375,
+        "peak_rss_bytes": 107479040
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 1234278000,
+        "peak_rss_bytes": 109756416
+      },
+      "k": {
+        "elapsed_ns": 1275677375,
+        "peak_rss_bytes": 109674496
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 1257437834,
+        "peak_rss_bytes": 108904448
+      },
+      "rust": {
+        "elapsed_ns": 1316529333,
+        "peak_rss_bytes": 109707264
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 1203686125,
+        "peak_rss_bytes": 108691456
+      },
+      "k": {
+        "elapsed_ns": 1099167250,
+        "peak_rss_bytes": 109494272
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 4081449333,
+        "peak_rss_bytes": 109674496
+      },
+      "rust": {
+        "elapsed_ns": 2581554292,
+        "peak_rss_bytes": 108134400
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 1403309500,
+        "peak_rss_bytes": 106954752
+      },
+      "k": {
+        "elapsed_ns": 1709713000,
+        "peak_rss_bytes": 109232128
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 1469309208,
+        "peak_rss_bytes": 109281280
+      },
+      "rust": {
+        "elapsed_ns": 1652529417,
+        "peak_rss_bytes": 110247936
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 2130677250,
+        "peak_rss_bytes": 109576192
+      },
+      "k": {
+        "elapsed_ns": 1719432417,
+        "peak_rss_bytes": 110854144
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 5730966417,
+        "peak_rss_bytes": 110493696
+      },
+      "rust": {
+        "elapsed_ns": 1172301833,
+        "peak_rss_bytes": 108216320
+      }
+    }
+  ],
+  "medians": {
+    "elapsed_ns": {
+      "k": 1469309208,
+      "rust": 1316529333
+    },
+    "peak_rss_bytes": {
+      "k": 109608960,
+      "rust": 108691456
+    }
+  },
+  "paired_ratio": {
+    "low": 0.8891274145469569,
+    "median": 1.033541369934488,
+    "high": 1.581004647335149
+  }
+}

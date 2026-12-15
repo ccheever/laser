@@ -14,7 +14,7 @@ fn project(f: &mut std::fs::File, id: usize, p: &Plan, args: &[TypesId], inputs:
             row.elem.map_or(u32::MAX, |v| v.0),
             row.fields.start,
             row.fields.len,
-            p.list_maximum(TypesId(i as u32)).map_or(0, |v| v.get()),
+            p.list_maximum(TypesId(u32::try_from(i).unwrap())).map_or(0, |v| v.get()),
         ] {
             types.extend(v.to_le_bytes());
         }
@@ -23,7 +23,7 @@ fn project(f: &mut std::fs::File, id: usize, p: &Plan, args: &[TypesId], inputs:
     let mut fields = Vec::new();
     for row in &p.fields {
         let s = p.str(row.name);
-        for v in [row.ty.0, pool.len() as u32, s.len() as u32] {
+        for v in [row.ty.0, u32::try_from(pool.len()).unwrap(), u32::try_from(s.len()).unwrap()] {
             fields.extend(v.to_le_bytes());
         }
         pool.extend(s.as_bytes());

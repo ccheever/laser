@@ -78,6 +78,7 @@ fn main() {
         url(s, &schemes, &hosts)
     }
     url("https://[::1]:8443/ok", &schemes, &["::1".into()]);
+    url("https://notes.example/x", &schemes, &["[notes.example]".into()]);
     for n in [2048, 2049] {
         url(&format!("https://a/{}", "a".repeat(n - 10)), &schemes, &[])
     }

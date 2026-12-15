@@ -1,0 +1,30 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "ff58dc649c9a67f54e989e307314bd3013783850391c1c6196c49d1839a8d044",
+  "native_sha256": "77e3d1fcf9048980786da730ed64f1fe3e1ebea3fae6810e02fecdeaae07a808",
+  "build": "cargo build --offline --locked --release -p exact-cli --bin exact",
+  "tests": {
+    "cargo test --offline --locked --no-fail-fast -p exact-session-verify --release --test readings --test release -- --ignored --test-threads=1": {
+      "exit": 101,
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0,
+      "errors": [
+        "error: test failed, to rerun pass `-p exact-session-verify --test release`",
+        "error: 1 target failed:"
+      ],
+      "passed_tests": [
+        "depth_readings",
+        "readings",
+        "scenes",
+        "session_binary"
+      ],
+      "failures": [
+        "hourly_a_release_session_names_a_panic_in_its_walk_and_answers_on"
+      ]
+    }
+  }
+}

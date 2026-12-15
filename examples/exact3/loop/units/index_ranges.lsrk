@@ -1,0 +1,92 @@
+// Until receipt supplies the partial projection.
+fn lo_units_path_ordinary(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if lo_units_equal(text: path, word: b"."): return false
+	if lo_units_equal(text: path, word: b"owners.toml"): return false
+	if lo_units_equal(text: path, word: b"pieces.toml"): return false
+	if lo_units_control(path:): return false
+	if lo_units_equal(text: path, word: b"Cargo.toml"): return false
+	if lo_units_equal(text: path, word: b"loop/tables/units.toml"): return false
+	if lo_units_prefix(text: path, word: b"copied/") and path.eq_at(path.len-5,b".toml"): return false
+	return true
+
+fn lo_units_parent(key: u64, text, path: Slice[u8]) -> bool:
+	facets no_gc
+	let n=as_u32(key)
+	if n==0: return true
+	if n>=path.len or path[n]!=47: return false
+	return text.eq_at(as_u32(key>>32),path.take(n))
+
+// Six words per distinct name. Store the source ordinal, range start,
+// range end, one-based owner, flags and coalesced owner range end.
+fn lo_units_index(keys: Slice[u64], text: Slice[u8], n: u32, edit cells: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let heap=3+6*n
+	let stack=heap+n
+	var depth: u32=0
+	var used: u64=0
+	var nodes: u64=1
+	var prior: u64=0
+	var last: u32=0
+	var size: u32=0
+	var i: u32=0
+	for position in 0..<n:
+		if i>=n: break
+		let row=cells[heap+i]
+		let key=keys[as_u32(row)*2]
+		let path=text.tail(as_u32(key>>32)).take(as_u32(key))
+		nodes+=lo_units_path_nodes(prior: text.tail(as_u32(prior>>32)).take(as_u32(prior)), path:)
+		prior=key
+		var flags: u64=0
+		var owner: u64=0
+		for parent_level in 0..<n:
+			if depth==0: break
+			let parent=as_u32(cells[stack+depth-1])
+			let k=keys[as_u32(cells[parent])*2]
+			if lo_units_parent(key: k, text:, path:):
+				flags=cells[parent+4]&5
+				owner=cells[parent+3]
+				break
+			cells[parent+2]=used
+			depth-=1
+		for duplicate in 0..<n:
+			if i>=n: break
+			let index=cells[heap+i]
+			let value=keys[as_u32(index)*2]
+			if as_u32(value)!=path.len or not text.eq_at(as_u32(value>>32),path): break
+			let f=keys[as_u32(index)*2+1]
+			if (f&2)!=0:
+				owner=index+1
+				flags=(flags&1)|(f&4)
+			flags=flags|(f&1)
+			i+=1
+		let at=3+6*size
+		cells[at]=row
+		cells[at+1]=used
+		cells[at+3]=owner
+		cells[at+5]=0
+		if flags!=0 and lo_units_path_ordinary(path:):
+			flags=flags|8
+			used+=1
+			if last==0 or cells[last+3]!=owner: last=at
+			if owner!=0: cells[last+5]=used
+		cells[at+4]=flags
+		cells[stack+depth]=as_u64(at)
+		depth+=1
+		size+=1
+	for j in 0..<depth:
+		cells[as_u32(cells[stack+j])+2]=used
+	cells[0]=as_u64(size)
+	cells[1]=used
+	cells[2]=nodes
+
+@export_abi
+pub fn lo_units_ranges(keys: Slice[u64], text: Slice[u8], edit cells: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=keys.len/2
+	let size=3+8*as_u64(n)
+	if size>as_u64(cells.len): return size
+	lo_units_path_order(keys:, text:, n:, edit heap: cells.tail_mut(3+6*n))
+	lo_units_index(keys:, text:, n:, edit cells:)
+	return size

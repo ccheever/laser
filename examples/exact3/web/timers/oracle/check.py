@@ -1,5 +1,6 @@
 """Rebuild the timers group and check the actual private Rust entry points."""
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import hashlib
 import json
@@ -40,12 +41,18 @@ def run(*args, **opts):
 
 
 def build():
-    print(run("python3","../../base/refresh.py","vendor/base"))
+    refresh=run("python3","../../base/refresh.py","vendor/base")
+    print(refresh)
+    stage["base"]=clean(refresh.strip().splitlines()[-1])
     for module in Path("vendor/base").glob("*.lsrk"):
         shutil.copyfile(module,work/module.name)
     shutil.copyfile("../types.lsrk",work/"types.lsrk")
     src = work/"timers.lsrk"
     src.write_text("\n".join(Path(f).read_text() for f in Path("order").read_text().splitlines()))
+    names=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",src.read_text()))
+    duplicates=[name for name,n in names.items() if n>1]
+    if duplicates: raise ValueError(f"Duplicate timer declarations {duplicates}")
+    stage["declarations"]=len(names)
     stage["sha256"] = hashlib.sha256(src.read_bytes()).hexdigest()
     for target in ["native64","wasm32"]:
         result = json.loads(run(laser,"verify",src,"--target="+target,"--lean","--json"))
@@ -106,7 +113,8 @@ def differential(src):
     result=json.loads(run(laser,"test",test,"--json"))
     assert result["ok"] and result["passed"]==len(cases.splitlines())
     assert result["arms"]==["native-o3","native-asan-ubsan","pilot"]
-    stage.update(arms=result["arms"],passed=result["passed"])
+    assert result["fuel_exhausted"]==0
+    stage.update(arms=result["arms"],passed=result["passed"],fuel_exhausted=result["fuel_exhausted"])
     print(result,flush=True)
     stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"timers.wasm"))
     assert stage["wasm"]["calls"]==result["passed"]
@@ -145,11 +153,21 @@ def main():
         stage["generated"]=generated(work,run)
         (work/"generation.json").write_text(json.dumps(stage,indent=2))
         if mode=="generated": return
-    if mode=="check":
-        seeds(work,stage.setdefault("mutations",dict(commands=[])),clean)
-        audit(work,stage["mutations"],parts)
-    stage=evidence["rung3"]=dict(commands=[])
-    integrate(work,run,stage,clean)
+    def mutations(record):
+        seeds(work,record,clean)
+        audit(work,record,parts)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending=None
+        if mode=="check":
+            record=stage["mutations"]=dict(commands=[])
+            if env.get("TIMER_JOBS")=="1":
+                # One isolated wasm worker can run alongside Cargo and the matrix.
+                pending=pool.submit(mutations,record)
+            else:
+                mutations(record)
+        stage=evidence["rung3"]=dict(commands=[])
+        integrate(work,run,stage,clean)
+        if pending: pending.result()
     if any(stage[key]["exit"] for key in ("assigned","exact-web-routes-check","exact-static-web")):
         raise SystemExit("Integration failed. See oracle/failures and evidence.json.")
 

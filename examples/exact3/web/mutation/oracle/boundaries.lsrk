@@ -5,3 +5,233 @@ pub fn test_web_mutation_invalid_gate() -> bool:
 	if web_mutation_gate(keyed: 1, count: 1, gate: b"\xff", mounted: b"", stand: b"", edit dst: buf.as_mut_slice())!=-2: return false
 	if web_mutation_gate(keyed: 1, count: 2, gate: b"", mounted: b"\xff", stand: b"", edit dst: buf.as_mut_slice())!=-2: return false
 	return web_mutation_gate(keyed: 0, count: 2, gate: b"", mounted: b"", stand: b"\xc0", edit dst: buf.as_mut_slice())==-2
+
+pub fn test_web_mutation_refusals() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let t=b"hello"
+	let bad=b"\x80"
+	if web_mutation_delivery(bad)!= -2: return false
+	if web_mutation_guard_gates(source: bad, cycle: 0, keyed: 0, pages: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_guard_gates(source: t, cycle: 2, keyed: 0, pages: 0, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_guard_gates(source: t, cycle: 1, keyed: 2, pages: 0, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_guard_gates(source: t, cycle: 1, keyed: 1, pages: 2, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_reply(source: bad, host: 0, replies: 0, cause: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_reply(source: t, host: 2, replies: 0, cause: 0, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_reply(source: t, host: 1, replies: 2, cause: 0, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_reply(source: t, host: 1, replies: 1, cause: 2, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_checkpoint(source: bad, late: 0, instances: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_checkpoint(source: t, late: 2, instances: 0, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_checkpoint(source: t, late: 0, instances: 3, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_host_emit(flags: 4096, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_host_emit(flags: 4095, edit dst: buf.as_mut_slice())!= -1: return false
+	if web_mutation_inspector(json: bad, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_omitted(source: bad, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_transaction(wired: t, local: 2, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_transaction(wired: bad, local: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_transaction(wired: t, local: 1, edit dst: buf.as_mut_slice())!= -11: return false
+	if web_mutation_request_template(source: b"/*writes{*/", writes: 1, scheduled: 0, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_request_template(source: b"/*writes{*//*}else{*/", writes: 0, scheduled: 0, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_request_template(source: bad, writes: 0, scheduled: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_mutation_request_template(source: t, writes: 2, scheduled: 1, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_request_template(source: t, writes: 1, scheduled: 2, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_route_turn(source: t, visit: 2, local: 1, keyed: 1, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_route_turn(source: t, visit: 1, local: 2, keyed: 1, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_mutation_route_turn(source: t, visit: 1, local: 1, keyed: 2, edit dst: buf.as_mut_slice())!= -3: return false
+	return web_mutation_route_turn(source: bad, visit: 1, local: 1, keyed: 1, edit dst: buf.as_mut_slice())== -2
+
+pub fn test_web_mutation_action_publication() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 2]=fixed_new()
+	slots[0]=7
+	slots[1]=9
+	let ids=slots.as_slice()
+	if web_mutation_sends(before: 0, ops: b"\x22\x29", first: ids, second: ids, slots: ids, app_sources: ids)!= -33: return false
+	if web_mutation_sends(before: 1, ops: b"\x29\x22", first: ids, second: ids, slots: ids.take(1), app_sources: ids)!=3: return false
+	if web_mutation_sends(before: 0, ops: b"\x29\x22", first: ids, second: ids, slots: ids.take(1), app_sources: ids.take(0))!=1: return false
+	if web_mutation_sends(before: 2, ops: b"\x29\x22", first: ids, second: ids, slots: ids, app_sources: ids)!= -3: return false
+	if web_mutation_sends(before: 0, ops: b"\x22", first: ids, second: ids, slots: ids, app_sources: ids)!= -3: return false
+	return web_mutation_sends(before: 3, ops: b"\x22\x22", first: ids, second: ids, slots: ids, app_sources: ids)==3
+
+pub fn test_web_mutation_frame_publication() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	offsets[0]=81
+	offsets[1]=91
+	if web_mutation_emit(head: b"h", view: b"v", tail: b"abc", split: 0, begin: 2, end: 1, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_mutation_emit(head: b"h", view: b"v", tail: b"abc", split: 0, begin: 1, end: 2, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(19))!= -1: return false
+	if offsets[0]!=81 or offsets[1]!=91: return false
+	if web_mutation_emit(head: b"h", view: b"v", tail: b"abc", split: 0, begin: 1, end: 2, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!=20: return false
+	return offsets[0]==12 and offsets[1]==17 and dst.as_slice().eq_at(0,b"hconst view=()=>v;ac")
+
+pub fn test_web_mutation_missing_actions() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 2]=fixed_new()
+	slots[0]=6
+	slots[1]=9
+	let ids=slots.as_slice()
+	if web_mutation_sends(before: 0, ops: b"\x29\x22", first: ids.take(1), second: ids, slots: ids, app_sources: ids)!= -3: return false
+	if web_mutation_sends(before: 0, ops: b"\x29\x22", first: ids, second: ids.take(1), slots: ids, app_sources: ids)!= -3: return false
+	return web_mutation_sends(before: 0, ops: b"\x29\x22", first: ids, second: ids, slots: ids.take(1), app_sources: ids.tail(1))==1
+
+pub fn test_web_mutation_action_bytes() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var slots: FixedArray[u32, 1]=fixed_new()
+	var ops: FixedArray[u8, 2]=fixed_new()
+	var first: FixedArray[u32, 2]=fixed_new()
+	var second: FixedArray[u32, 2]=fixed_new()
+	var error: FixedArray[u8, 64]=fixed_new()
+	let code=b"\x22\x00\x00\x00\x00\x29\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff"
+	ends[0]=5
+	ends[1]=16
+	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!=3: return false
+	ends[0]=16
+	if web_mutation_actions(code: code.take(16), ends: ends.as_slice(), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -33: return false
+	ends[0]=17
+	if web_mutation_actions(code:, ends: ends.as_slice().take(1), slots: slots.as_slice(), exports: slots.as_slice(), edit ops: ops.as_mut_slice(), edit first: first.as_mut_slice(), edit second: second.as_mut_slice(), edit error: error.as_mut_slice())!= -122: return false
+	return error.as_slice().eq_at(0,b"DecodeError { pc: 16 }")
+
+pub fn test_web_mutation_reach() -> bool:
+	facets fuel
+	if web_mutation_can_cycle(b"\x07\x09\x29\x2c\x2e\x31\x33\x34\x3d"): return false
+	if not web_mutation_can_cycle(b"\x08"): return false
+	if not web_mutation_can_cycle(b"\x2a"): return false
+	if not web_mutation_can_cycle(b"\x2b"): return false
+	if not web_mutation_can_cycle(b"\x2d"): return false
+	if not web_mutation_can_cycle(b"\x32"): return false
+	if not web_mutation_can_cycle(b"\x35"): return false
+	if not web_mutation_can_cycle(b"\x3c"): return false
+	if web_mutation_guarded(b"\x0e\x14"): return false
+	if not web_mutation_guarded(b"\x0f") or not web_mutation_guarded(b"\x13"): return false
+	var slots: FixedArray[u64, 2]=fixed_new()
+	slots[0]=4294967296
+	if web_mutation_unread_router(ops: b"\x22\x06", first: slots.as_slice(), router: 0)!=0: return false
+	if web_mutation_unread_router(ops: b"\x06\x22", first: slots.as_slice(), router: 0)!=0: return false
+	if web_mutation_unread_router(ops: b"\x06\x23", first: slots.as_slice(), router: 0)!=1: return false
+	return web_mutation_unread_router(ops: b"\x06", first: slots.as_slice(), router: 0)== -3
+
+pub fn test_web_mutation_cold_admission() -> bool:
+	facets fuel
+	var facts: FixedArray[u8, 22]=fixed_new()
+	if web_mutation_local(facts.as_slice())!=0: return false
+	facts[4]=1
+	if web_mutation_local(facts.as_slice())!=1: return false
+	facts[2]=1
+	if web_mutation_local(facts.as_slice())!=0: return false
+	facts[15]=1
+	if web_mutation_local(facts.as_slice())!= -34: return false
+	facts[21]=1
+	if web_mutation_local(facts.as_slice())!=0: return false
+	if web_mutation_startup(routed: 1, initial: 1, platforms: 0, nodes: 1198, regions: 0, arms: 0, bindings: 1): return false
+	if not web_mutation_startup(routed: 1, initial: 1, platforms: 0, nodes: 1197, regions: 1, arms: 1, bindings: 1): return false
+	if web_mutation_startup(routed: 1, initial: 1, platforms: 1, nodes: 1201, regions: 0, arms: 0, bindings: 0): return false
+	return web_mutation_startup(routed: 1, initial: 1, platforms: 0, nodes: 0xffffffff, regions: 1, arms: 0, bindings: 0)
+
+pub fn test_web_mutation_simple_turn() -> bool:
+	facets fuel
+	var flags: FixedArray[u8, 22]=fixed_new()
+	for i in 11..<14:
+		flags[i]=1
+		if web_mutation_local(flags.as_slice())!=1: return false
+		flags[i]=0
+	flags[11]=1
+	if web_mutation_local(flags.as_slice())!=1: return false
+	flags[8]=1
+	if web_mutation_local(flags.as_slice())!=0: return false
+	flags[9]=1
+	flags[10]=1
+	if web_mutation_local(flags.as_slice())!=1: return false
+	flags[14]=1
+	if web_mutation_local(flags.as_slice())!=0: return false
+	flags[18]=1
+	if web_mutation_local(flags.as_slice())!=1: return false
+	flags[7]=1
+	if web_mutation_local(flags.as_slice())!=0: return false
+	flags[20]=1
+	if web_mutation_local(flags.as_slice())!=1: return false
+	flags[0]=1
+	return web_mutation_local(flags.as_slice())==0
+
+pub fn test_web_mutation_bad_frame() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	if web_mutation_emit(head: b"", view: b"", tail: b"", split: 2, begin: 0, end: 0, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_mutation_emit(head: b"", view: b"", tail: b"", split: 0, begin: 0, end: 0, edit offsets: offsets.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_mutation_emit(head: b"", view: b"x", tail: b"", split: 0, begin: 0, end: 0, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(15))!= -1: return false
+	if web_mutation_emit(head: b"", view: b"", tail: b"\xc3\xa9", split: 0, begin: 1, end: 1, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return web_mutation_emit(head: b"", view: b"", tail: b"", split: 0, begin: 0, end: 1, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_mutation_first_error() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if web_mutation_error(code: -30, edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"event attachment needs exactly one \"hostTargets[0][e.resource]\" hook; restore the DOM attachment seam"): return false
+	if web_mutation_error(code: -35, edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"Cold entry and continuation have different slot layouts"): return false
+	return web_mutation_error(code: -36, edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_mutation_release_repeats() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=web_mutation_release(source: b"defer=false,defer=false,entry.status='Consumed';entry.status='Consumed';", edit dst: dst.as_mut_slice())
+	let output=b"book.delete(capability);book.delete(capability);"
+	if n!=as_i64(output.len) or not dst.as_slice().eq_at(0,output): return false
+	let hooks=b"/*guard.enforce*//*guard.settled*//*split-push.save*//*split-push.restore*//*route.prepare*/"
+	let size=web_mutation_route_hooks(source: hooks, routed: 1, guards: 1, hold: 1, splits: 1, edit dst: dst.as_mut_slice())
+	let want=b"routeGuardEnforce();routeSettled.add(entry.resource);splitPush:routeSplitPush,routeSplitPush=saved.splitPush;"
+	if size!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	return web_mutation_route_hooks(source: hooks, routed: 0, guards: 1, hold: 1, splits: 1, edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_mutation_walk_closure() -> bool:
+	facets fuel
+	// One explicit root loads an owned derive which reads a resource.
+	// Its input references the derive again, followed by an addition.
+	var rows: FixedArray[u32, 12]=fixed_new()
+	rows[3]=5
+	rows[4]=5
+	rows[6]=5
+	rows[7]=5
+	rows[8]=6
+	rows[10]=10
+	rows[11]=6
+	let code=b"\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x07\x00\x00\x00\x00\x0f"
+	var marks: FixedArray[u8, 3]=fixed_new()
+	var stack: FixedArray[u32, 3]=fixed_new()
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 2, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 3, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 1, router: 0, edit marks: marks.as_mut_slice().take_mut(2), edit stack: stack.as_mut_slice())!= -1: return false
+	rows[11]=5
+	if web_mutation_walk(code:, rows: rows.as_slice(), mode: 0, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	rows[0]=3
+	let loads=b"\x06\x00\x00\x00\x00"
+	if web_mutation_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=1: return false
+	rows[1]=1
+	if web_mutation_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())!=0: return false
+	rows[3]=4
+	return web_mutation_walk(code: loads, rows: rows.as_slice().take(4), mode: 4, router: 0, edit marks: marks.as_mut_slice(), edit stack: stack.as_mut_slice())== -3
+
+pub fn test_web_mutation_slot_map() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 3]=fixed_new()
+	var reached: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	reached[0]=5
+	reached[1]=3
+	reached[2]=8
+	slots[0]=8
+	slots[1]=5
+	slots[2]=5
+	let expected=b"const read=()=>[s0,s1,s2],restore=v=>{[s0,s1,s2]=v},writes=[1,-1,0];"
+	if web_mutation_slots(reached: reached.as_slice(), slots: slots.as_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	if web_mutation_slots(reached: reached.as_slice(), slots: slots.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	let base=b"const read=()=>[],restore=v=>{[]=v};"
+	if web_mutation_slots(reached: reached.as_slice().take(0), slots: slots.as_slice().take(0), edit dst: dst.as_mut_slice())!=as_i64(base.len): return false
+	if not dst.as_slice().eq_at(0,base): return false
+	let decl=b"let s10=Object.hasOwn(regionState.slots,10)?regionState.slots[10]:init();"
+	if web_mutation_declare(index: 10, init: b"init()", resumed: 1, edit dst: dst.as_mut_slice())!=as_i64(decl.len): return false
+	return dst.as_slice().eq_at(0,decl)

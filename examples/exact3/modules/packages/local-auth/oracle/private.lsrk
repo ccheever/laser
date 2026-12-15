@@ -28,6 +28,9 @@ pub fn test_la_protocol() -> bool:
 	facets no_gc, fuel
 	var s: FixedArray[u64,1]=fixed_new()
 	s[0]=9
+	if la_native(edit count: s.as_mut_slice(),phase: 0,auth: false,queued: false,reason: b"",outcome: 0)!=0: return false
+	if s[0]!=0: return false
+	s[0]=9
 	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: true,queued: true,reason: b"",outcome: 0)!=10: return false
 	if la_native(edit count: s.as_mut_slice(),phase: 1,auth: false,queued: false,reason: b"",outcome: 0)!=11: return false
 	if la_native(edit count: s.as_mut_slice(),phase: 3,auth: false,queued: false,reason: b"",outcome: 0)!=14 or s[0]!=0: return false
@@ -156,3 +159,23 @@ pub fn test_la_exact_suffix() -> bool:
 	var dst: FixedArray[u8,48]=fixed_new()
 	if la_reply(input: b"123456",flag: true,edit dst: dst.as_mut_slice())==0: return false
 	return la_reply(input: b"1234567",flag: true,edit dst: dst.as_mut_slice())==0
+
+pub fn test_la_admit() -> bool:
+	var a: FixedArray[u32,4]=fixed_new()
+	if la_admit(auth: true,active: true,foreground: false,edit req: a.as_mut_slice().take_mut(3))!=0: return false
+	if la_admit(auth: true,active: true,foreground: false,edit req: a.as_mut_slice())!=18: return false
+	if a[0]!=18 or a[1]!=1 or a[2]!=0 or a[3]!=15: return false
+	if la_admit(auth: false,active: true,foreground: false,edit req: a.as_mut_slice())!=17: return false
+	if a[0]!=17 or a[1]!=0 or a[2]!=1 or a[3]!=0: return false
+	if la_admit(auth: true,active: false,foreground: true,edit req: a.as_mut_slice())!=18: return false
+	if a[1]!=0 or a[2]!=1: return false
+	if la_biometry(0)!=9 or la_biometry(1)!=10 or la_biometry(2)!=11 or la_biometry(3)!=0: return false
+	return la_delivered(pending: 13,failed: true)==30 and la_delivered(pending: 13,failed: false)==13
+
+pub fn test_la_more_limits() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,1]=fixed_new()
+	if la_native(edit count: c.as_mut_slice(),phase: 1,auth: true,queued: false,reason: b"\xff",outcome: 0)!=13: return false
+	var dst: FixedArray[u8,48]=fixed_new()
+	if la_reply(input: b"",flag: false,edit dst: dst.as_mut_slice().take_mut(47))!=0: return false
+	return la_reply(input: b"",flag: false,edit dst: dst.as_mut_slice())!=0

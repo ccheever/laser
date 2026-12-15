@@ -1,0 +1,61 @@
+fn p3_dt_end(d: Slice[u8], i: u32) -> P3RowEnd:
+	let vel=P3BodyVel(v: p3_bt_v(d:, i:), spin: p3_bt_v(d:, i: i+3))
+	return P3RowEnd(p: gm_v3_zero(), q: gm_pose_identity().q, mass: p3_bt_f(d:, i: i+6), inertia: p3_bt_sym(d:, i: i+7), vel:)
+
+fn p3_dt_bool(d: Slice[u8], i: u32) -> bool:
+	return p3_bt_u(d:, i:)!=0
+
+fn p3_dt_impact(d: Slice[u8]) -> u32:
+	facets fuel
+	let response=p3_strike(support: p3_bt_u(d:, i: 1), vn: p3_bt_f(d:, i: 2), k: p3_bt_f(d:, i: 3), rest: p3_bt_f(d:, i: 4), sleep: p3_bt_f(d:, i: 5), threshold: p3_bt_f(d:, i: 6), force: false)
+	let status=p3_bt_u(d:, i: 46)
+	if response.support!=p3_bt_u(d:, i: 47): return 101
+	if response.status!=0:
+		if response.status==status: return 0
+		return 102
+	let x=p3_dt_end(d:, i: 18)
+	let y=p3_dt_end(d:, i: 31)
+	let ra=p3_bt_v(d:, i: 12)
+	let rb=p3_bt_v(d:, i: 15)
+	let p=p3_impact_push(x:, y:, ra:, rb:, n: p3_bt_v(d:, i: 9), impulse: response.impulse, fa: p3_bt_f(d:, i: 7), fb: p3_bt_f(d:, i: 8), slow: response.slow)
+	if status!=p.status: return 103
+	if status!=0: return 0
+	if response.struck!=p3_dt_bool(d:, i: 48): return 104
+	if not p3_bt_equal(d:, i: 49, x: response.impulse): return 105
+	if response.slow!=p3_dt_bool(d:, i: 50): return 106
+	if response.pushed!=(p3_bt_f(d:, i: 49)>0.0): return 107
+	if not p3_bt_vec(d:, i: 51, v: p.push): return 108
+	let a=p3_kick(v: x.vel, mass: x.mass, inertia: x.inertia, arm: ra, push: p.push, low: true, clamped: p3_dt_bool(d:, i: 44))
+	let b=p3_kick(v: y.vel, mass: y.mass, inertia: y.inertia, arm: rb, push: p.push, low: false, clamped: p3_dt_bool(d:, i: 45))
+	if not p3_bt_vec(d:, i: 54, v: a.v) or not p3_bt_vec(d:, i: 57, v: a.spin): return 109
+	if not p3_bt_vec(d:, i: 60, v: b.v) or not p3_bt_vec(d:, i: 63, v: b.spin): return 110
+	return 0
+
+fn p3_dt_sweep(d: Slice[u8], i: u32) -> P3SweepEnd:
+	return P3SweepEnd(dynamic: p3_dt_bool(d:, i:), clamped: p3_dt_bool(d:, i: i+1), moving: p3_dt_bool(d:, i: i+2), anchor: p3_dt_bool(d:, i: i+3), carried: p3_dt_bool(d:, i: i+4), attached: p3_dt_bool(d:, i: i+5), advances: p3_bt_u(d:, i: i+6), at: p3_bt_f(d:, i: i+7))
+
+fn p3_dt_plan(d: Slice[u8]) -> u32:
+	let a=p3_dt_sweep(d:, i: 1)
+	let b=p3_dt_sweep(d:, i: 9)
+	let found=p3_dt_bool(d:, i: 19)
+	let budget=p3_bt_u(d:, i: 18)
+	let best=p3_bt_f(d:, i: 20)
+	let clock=p3_bt_f(d:, i: 21)
+	let dt=p3_bt_f(d:, i: 22)
+	let h=p3_bt_f(d:, i: 23)
+	let c=p3_sweep_choice(a:, b:, refused: p3_dt_bool(d:, i: 17), budget:, found:, best:)
+	let earlier=p3_earlier(writable: c.writable, found:, t: dt, remaining: h-clock, best:)
+	let r=p3_recheck(a:, b:, clock:, dt:, h:, count: p3_bt_u(d:, i: 24), budget:, clamp: p3_dt_bool(d:, i: 25))
+	if c.writable!=p3_dt_bool(d:, i: 26) or c.skip!=p3_dt_bool(d:, i: 27): return 201
+	if c.cap!=p3_bt_u(d:, i: 28) or not p3_bt_equal(d:, i: 29, x: c.limit): return 202
+	if earlier!=p3_dt_bool(d:, i: 30): return 203
+	if not p3_bt_equal(d:, i: 31, x: r.next): return 204
+	if r.spent!=p3_dt_bool(d:, i: 32) or r.revisit!=p3_dt_bool(d:, i: 33): return 205
+	if r.plane!=p3_dt_bool(d:, i: 34) or not p3_bt_equal(d:, i: 35, x: r.least): return 206
+	return 0
+
+@export_abi
+pub fn p3_probe_drift(d: Slice[u8]) -> u32:
+	facets fuel
+	if p3_bt_u(d:, i: 0)==0: return p3_dt_impact(d)
+	return p3_dt_plan(d)

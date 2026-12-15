@@ -446,3 +446,11 @@ No caller of cs_ex_suffix outside expr was found in the crate.
 PLAN.md records the number flag and the rule for word 1 of the
 element argument frame. The four vendor files still match 006.
 The request needs no shared field or layout change.
+
+## Cursor geometry after the twenty-ninth merge
+
+cs_measure_edit_geometry now takes the builder's raw five-word token
+rows before the nine-word preorder node rows. Its source, wrapped
+text, slip flag and result layout are unchanged. Only the cursor
+adapter and replays use this entry in the landed groups. No shared
+record changes. See case 1246 in research.md.

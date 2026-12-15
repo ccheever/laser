@@ -15,7 +15,7 @@ impl BudgetUsage {
             self.response_bytes,
             self.bytes_out,
         ] = w[..4].try_into().unwrap();
-        self.in_flight = w[4] as u32;
+        self.in_flight = u32::try_from(w[4]).expect("K saturated in-flight count");
     }
 }
 impl BudgetDebit {

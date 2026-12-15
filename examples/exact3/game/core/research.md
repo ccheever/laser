@@ -1287,3 +1287,165 @@ and the parent record both executable hashes and compare them
 before publication. The first conditional test revealed a masked
 pin comparison. An explicit return on mismatch fixed it. The
 negative tests now refuse a changed revision, compiler or checker.
+
+[observed] The first automatic sweep of fixed_rows.lsrk ran
+across the Update 5 switch. 231 of 248 edits failed. The 17
+survivors led to tests for zero-sized reservations, short commit
+loans, status details, a full pending bank, absent payloads and
+the upper bound on the stride. The width threshold admitted an
+equivalent edit since only 1, 4 and 8 reach that line. The code
+now selects the boolean case explicitly.
+
+[observed] On the installed 91ed8193 pair, three tests passed
+on three arms. Wasm matched 5,236 bytes with 191/451 sites
+approved. The native generated driver approved 142/360. Across
+3,145,728 inputs, the two owners again agreed on 458,752 commits
+and 905,441 published values. All 16 targeted edits failed.
+
+[observed] Both targets at 228042409 passed once both executables
+were in place. The join approved 6,727/12,230 with 5,503 runtime
+checks on each target. Wasm size was 801,003 bytes.
+
+[observed] The pending break replay first passed two of three
+tests. The 54th row opens a batch of four and cancels it with
+21 live entities. A 24-slot fixture could never open that batch.
+With 25 slots, all three arms passed and Wasm matched 1,236 bytes,
+including 33 published handles over six presentations. All 14
+targeted edits failed. The standalone runtime bridge passed 29
+controls with one ignored and refused 49 independent omissions.
+Each break omission now runs the same six-presentation observer.
+Its 103 observations include duplicate requests, cancelled
+staging, a dead generation, live slot reuse and an empty frame.
+
+[observed] Pinning the individual ledger too strictly during the
+switch would have compared a fresh combined run with the prior
+checkout receipt. During collection the ledger now reads only
+the new run's compiler-pin. After publication it requires the
+root receipt and each recorded digest. Replaying all 17 captured
+14:38 ledgers reproduced the same 166 rows. Supplying 91ed8193
+for those 2f0700f0 receipts failed. The post-publication check
+refused the missing matching digest. Individual reporting still
+reproduced the 17:18 aggregate.
+
+[observed] The initial 17:18 native verification had no entry
+diagnostics and 12 certification errors. The join diagnostic now
+maps those back to source declarations. The first failing
+cutpoint appeared at world/dense/geometry.lsrk line 105.
+
+[observed] Update 5 accepts the same 22 of 49 shared record
+layouts as Update 4. The three-file floating-point test passed
+one three-arm case, three of three sites on both targets and five
+Wasm bit round trips. The six records supplied to the production
+native join remain Tick, Clock, Draw, Entity, RollKey and BlockResult.
+
+[observed] The [Update 5 roll run](oracle/base/bench-91ed8193.csv)
+on b4923b368 used the same paired workload. After warmup, across
+15 pairs the medians were Rust 19.857 ms, K 12.387 ms and repeated
+Rust 19.773 ms. All three peak RSS medians were 2,304 KiB. K's
+paired changes had a middle half of −41.44% to −26.46% and median
+−36.69%. The repeated Rust arm had −22.66% to +19.42% with median
++0.36%. The checksum was 3377166750727705179 on all 48 launches.
+These figures describe the roll loop on the shared machine.
+
+[observed] The missing capability observer ran all four Rust
+tests. The 102 searches recorded 150 shared calls, 19 exclusive
+calls and 62 refusals. The complete tape, including the failing
+type paths and error messages, matched 7,208 bytes on Wasm and
+three native tests. All 16 targeted edits failed. The runtime
+observer reproduced all 6,204 bytes of the name and error table.
+The native World archive approved 919/1,742. Its omission check
+passed 30 controls with one ignored and refused 50 skipped calls.
+
+[observed] The 17:38 snapshot f1170d791 joined 197 sources.
+The matching Update 5 compiler and checker approved 6,732 of
+12,244 check sites on each target, with 5,512 residual. The
+Wasm module occupied 801,505 bytes. The fresh automatic sweep
+of world/fixed_rows.lsrk rejected all 248 edits, with zero
+timeouts. Both tool hashes matched at completion. The previous
+17 survivors and the changes they prompted are recorded above.
+
+[observed] The pending-break adapter at b4923b368 passed Core
+887 with 19 ignored, Drift 16 and all 49 negative controls on
+91ed8193. The first standalone invocation inherited Bun 1.3.14
+and every_test_file_is_registered failed at registered.rs line
+13, with 558 passing in that executable. Selecting the pinned
+Bun 1.4.5 as the two check scripts already do let the unchanged
+registration test pass. The later capability adapter adds one
+more control and still needs its own full run.
+
+[observed] The first string reader matched 1,048,576 calls to
+Staging::stage. The recorded trace passed on three arms, then
+the Wasm verifier failed a cutpoint in gc_strings_replay at
+179/501 approved sites. Splitting request and publication loops
+out of the observer kept the same input and outcomes. Compaction
+now checks the borrowed workspace explicitly and copies spans
+without using a reserved cursor value.
+
+[observed] On 91ed8193 the new [string owner](world/text_rows.lsrk)
+passed two three-arm tests. Wasm matched 1,680 bytes for 28 calls
+and publication in 27,894 module bytes. The native driver approved
+178/451 check sites, Wasm 216/506. Fourteen targeted edits failed.
+The generated calls had 337,534 accepts, 83,887 short reads,
+83,506 suffixes, 211,722 duplicate refusals, 167,815 invalid
+lengths and 164,112 UTF-8 refusals. Both stores committed 458,752
+entities with 295,389 strings. The staged.rs row remains partial
+until there is a generic codec and live storage replacement.
+
+[observed] The 13:18 snapshot ran the Looks suite after Update 5
+with its original 9d7587d8 environment. It emitted the 91ed8193
+binary digest under the older pin. The combined runner now checks
+the compiler pair at each group boundary before capturing evidence.
+Reported tool hashes must match the initial pair at capture and at
+final collection. An unchanged Motion result passed. The captured
+Looks data failed against the new pin and against the old compiler
+hash. Substituting a checker digest and changing the expected pair
+before collection were also refused.
+
+[observed] The 17:58 merge brought the Update 5 compiler source
+and new Schema and Views receipts. Schema covered seven typed
+reader cases and a Rust-only control. Its registry.rs row returns
+to rung 3 and stays partial. The merged ledger has 166 paths
+with 55,081 assigned lines and 54,915 newline counts. The 12
+placeholders still belong to Tools and Integration. Ten of the
+17 group receipts name 9d7587d8 and seven name 2f0700f0.
+
+[observed] The two public staging bounds produced distinct
+panic payload types in Rust. Of 96 observed calls, 28 succeeded,
+34 produced an owned String and 34 a static str. Each suppressed
+row uses the same diagnostic. The adapter stores a single copy
+for that path. Unknown columns were rejected before each ordinal
+check and both typed payloads matched the original application.
+
+[observed] Two ordinal tests passed on three arms. Wasm matched
+4,786 bytes, with 50 of 74 check sites approved. Nine targeted
+edits failed. The native World adapter build approved 960 of
+1,842 sites. Its control passed 31 cases with one ignored.
+All 51 bypasses failed, including the new call in the unmodified
+commit and drop case. A full receipt for this revision is pending.
+
+[observed] The 17:58 build at 64c1deaf8 joined 198 sources
+with the same Update 5 compiler and Lean checker at both ends.
+It approved 6,772 of 12,339 sites with 5,567 residual on each
+target. The wasm32 module occupied 805,875 bytes. This includes
+String staging. The ordinal observer was added later.
+
+[observed] The String resource recorder runs two concurrent
+checkpoints through 192 transactions. K matched 30 observations,
+20 inserts, 31 pairs of guarded writes, 50 captures and 61 restores.
+The first combined publication loop passed the three arms but
+failed the Wasm cutpoint at 167/287 approvals. With separate
+preflight and publication helpers, two tests passed on three arms.
+The 27,531-byte Wasm module matched 5,654 trace bytes and approved
+211/291 sites. The native sample approved 178/245 sites. For
+1,048,576 calls the presence, length, payload and digest matched
+the Rust reference, including 515,593 UTF-8 refusals. All 17
+targeted edits failed. The resource row stays partial. The typed
+generic adapter still stores Rust cells.
+
+[observed] The isolated World runtime at a3a4ba5a4 completed
+against 91ed8193. The native build approved 960/1,842 sites.
+Core passed 887 tests with 19 ignored. Drift passed 16. The
+instrumented control passed 31 with one ignored and all 51
+one-call omissions failed. Both tool hashes and the pin matched
+at the end. The automatic ordinal sweep refused all 13 mutations
+with no timeouts. This run predates the String resource replay.

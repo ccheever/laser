@@ -8,6 +8,10 @@ import subprocess
 import sys
 
 def fact_names(dst):
+    with (dst/'verify_limits.rs').open('w') as f:
+        for name in ('DEPTH','BUDGET','SESSION'):
+            ty,value=re.search('const VFY_'+name+r': (u32|u64)=([0-9]+)',Path('lib.lsrk').read_text()).groups()
+            print(f'pub const {name}: {ty} = {value};',file=f)
     seed=re.search(r'const VFY_SEED_NAME: Slice\[u8\]=b"([^"]+)"',Path('served.lsrk').read_text())[1]
     (dst/'seed_name.rs').write_text(f'pub const SEED: &str = "{seed}";\n')
     with (dst/'fact_names.rs').open('w') as f:
@@ -33,6 +37,10 @@ def overlay(out):
     tree = Path(os.environ['RUST_TREE']).resolve()
     root = out/'shadow'
     shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # This dependency embeds CARGO_MANIFEST_DIR to build fixture carriers.
+    # copytree preserves mtimes, so a shared Cargo target can otherwise
+    # mix the original checkout with the scratch workspace in one manifest.
+    (root/'engine/carrier/src/build.rs').touch(exist_ok=True)
     package = root/'session/verify'
     bridge = package/'vfy'
     bridge.mkdir()
@@ -58,21 +66,26 @@ path = "lib.rs"
     start = text.index('name = "exact-session-verify"')
     at = text.index('\n]', start)
     lock.write_text(text[:at]+'\n "vfy",'+text[at:]+'\n[[package]]\nname = "vfy"\nversion = "0.1.0"\n')
+    adapters(package/'src')
+    return root
+
+def adapters(dst):
+    dst.mkdir(exist_ok=True)
     for path in Path('oracle/adapter').glob('*.rs'):
-        shutil.copyfile(path,package/'src'/path.name)
-    scene_bridge(package/'src')
-    fact_names(package/'src')
+        shutil.copyfile(path,dst/path.name)
+    scene_bridge(dst)
+    fact_names(dst)
     # CLOSED_STATICS alone is a Rust constant. The implementation and its
     # comparison use K data at run time. Never read the original Rust table.
     table = re.findall(r'path, b: b"([^"]+)"\) and vfy_same\(a: name, b: b"([^"]+)"\): return (\d+)',Path('inventory.lsrk').read_text())
     classes = ['','Fixed','CrossSessionCounter','InternTable','Diagnostic']
-    with (package/'src/closed.rs').open('w') as stream:
+    with (dst/'closed.rs').open('w') as stream:
         print('pub const CLOSED_STATICS: &[(&str, &str, StaticClass)] = &[',file=stream)
         for path,name,value in table:
             print(f'    ("{path}", "{name}", StaticClass::{classes[int(value)]}),',file=stream)
         print('];',file=stream)
     assert table
-    return root
+
 
 def describe(log,code):
     text=log.read_text(errors='replace')
