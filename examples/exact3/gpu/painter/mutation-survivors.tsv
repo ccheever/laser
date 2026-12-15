@@ -3,12 +3,11 @@ bindings.lsrk	176	false	true	The 7 bytes of vs_main at offset 0 always fit after
 bindings.lsrk	190	false	true	The 8 bytes of vs_glyph at offset 0 always fit after the names.len >= 48 check.
 bindings.lsrk	201	false	true	The 7 bytes of vs_blur at offset 0 always fit after the names.len >= 48 check.
 blur.lsrk	39	<=	<	At equality the subtraction yields exactly zero, also the early return value.
-blur.lsrk	199	<=	<	A zero-height or zero-width crop executes no inner iterations. Filtering and step accounting precede the guard.
 clip.lsrk	77	>	>=	An extra same-row interval ending at or before s.x intersects no pixels and cannot advance pos past s.x. Sorted later intervals remain visible.
 clip.lsrk	143	>	>=	At equality only one stack word remains. The following size check rejects every nonempty snapshot because it also needs its length footer.
 color.lsrk	11	>	>=	At opacity 1 the extra assignment writes the identical positive one.
 copies.lsrk	93	>	>=	At equal unsigned y coordinates the conditional assignment is the identity.
-driver.lsrk	115	<	<=	For origin_x = -4294967295, lx is at least u32::MAX, so lx >= width rejects every u32 width. The y comparison has a separate equality test.
+driver.lsrk	56	>	>=	At needed = 1048576 the rounded reservation consumes all space. The zero-mask case returned earlier, so the final comparison also rejects.
 encode.lsrk	5	>	>=	At used = MiB - 16 the rounded page count is 64. Capacity is zero with or without the guard.
 encode.lsrk	21	>	>=	When remaining equals cap - atlas the capped and uncapped returns agree.
 encode.lsrk	26	>	>=	At instances + extra = MiB, the later viewport reservation rejects the total. Any higher total already fails one of the guards.
