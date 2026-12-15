@@ -46,3 +46,30 @@ detection and data eligibility. This masked the original seeded
 admission in the route-requests fixture. The exclusion now belongs to
 address detection and the test checks both the real and overridden
 answer. The corrected scoped run passed all 25 active tests.
+
+## Compiler change during the integration run
+
+The full check started under update 4. The sourced compiler changed to
+91ed8193ec878057442a32463ff2c33e4a7b57be during Cargo integration.
+A clean-cache release build of the unchanged base snapshot 006 number
+module then failed on base_scale10 and seven other functions. The loader
+needs base_display for numeric JSON cells. The minimal case reduces the
+second loop of base_scale10 to its power accumulator. The upstream Rust
+entry is web/src/regions/loader.rs lines 6–8, the serializer for rows.
+The new pin blocked renewing the proof for the entire production unit.
+
+From this group, with build outputs in scratch, run
+
+```
+"$LASER" build repro/compiler/cutpoint.lsrk --release --lean --json --static-lib "$TMPDIR/libcutpoint.a"
+```
+
+With a fresh LASER_CACHE_DIR the compiler returned 1 and printed
+
+```
+Lean certify gate failed on `cutpoint` (2 residual site(s)): cutpoint.web_regions_power (function 0), declared on K line 2: Lean cutpoint check failed. Function not proved. See the loop on K line 5.
+```
+
+The required capability is verification of the bounded multiplication
+loop with runtime checks retained. No private fork of base, reduced
+proof level or compiler modification was used.
