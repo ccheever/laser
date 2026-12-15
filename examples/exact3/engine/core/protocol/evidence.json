@@ -4,7 +4,7 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "coverage_sha256": "474667a30f0fd3ccd56c780a5182df5717bd2e5d208767d604f73d1beef2cec0",
+  "coverage_sha256": "59bf733b1eb1c460dcee2c079d6676d6cc7afe773d2513c0f50b7f7846f073da",
   "rungs": {
     "1": [
       {
@@ -42,6 +42,18 @@
         "exit": 0
       },
       {
+        "command": "cargo test --offline --locked -p exact-core --test door_schedules --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -Awarnings -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/acde977f31123071/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/0843f82f88e8873b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/5abb61c81cf8161e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/927077a8adaff9b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/6814585e9a088300/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/2d5e0caa6042856f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/70274fcd96cb0c5b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/b6ed7f1326b0b313/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/2dd3eacf3e9de7c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/c0f2c451544e8eb3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/12ad0e353b583bbf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/f97b6e1f8d4365e6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/1a95dca330f55ae3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/974eee989710ed38/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/c5babb8b00bcc0b5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/913e7fe23e81e95f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/82a6fa9fb5efece1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/8b595f7faf0e0b20/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/e73b96dbc70c38d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/31be929679b0c0ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/fbf2b44fbf252406/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/b24c35d7e0c26506/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/93003c82b77cd17e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/24fef347e1c36293/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/9bfd25061dcc2060/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/7e50da91b3d2290c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/linux-raw-sys/fbd334a0e103e2e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/bitflags/60cf081dc842f827/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/236cb298ac84fff8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/rustix/2d712c585645c36f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/47e746da0b099afc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/c991e953f0da6c54/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-flex/7ccf0a780b9c112b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/getrandom/bbd8f2fd379d4a86/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/984acc0cf77429e0/out --extern exact_core=$CARGO_TARGET_DIR/debug/build/exact-core/984acc0cf77429e0/out/libexact_core-984acc0cf77429e0.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/111eb1c9d78d2ac4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-balance/4ca617362faf14fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-grid/5c67d88fe7723f5d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c72fd1a4bd652a7b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/fastrand/a8605c5f8dbcc803/out -Ldependency=$CARGO_TARGET_DIR/debug/build/once_cell/ec5f6be322128a43/out -Ldependency=$CARGO_TARGET_DIR/debug/build/tempfile/3bcffeca5f0b0125/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-layout/d7dfe078c7ce974e/out --extern exact_core_layout=$CARGO_TARGET_DIR/debug/build/exact-core-layout/d7dfe078c7ce974e/out/libexact_core_layout-d7dfe078c7ce974e.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/b6e711b1ecc0025e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-model/6b7dff8438a1b83f/out --extern exact_model=$CARGO_TARGET_DIR/debug/build/exact-model/6b7dff8438a1b83f/out/libexact_model-6b7dff8438a1b83f.rlib schedules.rs",
+        "exit": 0
+      },
+      {
+        "command": "./schedules",
+        "exit": 0
+      },
+      {
         "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
         "exit": 0
       },
@@ -74,8 +86,32 @@
         "exit": 0
       },
       {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
         "command": "$LASER test fault.lsrk --target=native64",
-        "rejected": 33
+        "rejected": 73
       }
     ],
     "3": [
@@ -98,6 +134,14 @@
       "bytes": 273,
       "sha256": "118110eddf42ed0fbdab639b8e7c2e1bff78f5bb6ff7eb6067b9e9adb36fc315"
     },
+    "schedules": {
+      "bytes": 2172,
+      "sha256": "084cee7434bbd3f7945caf43fd41c69c4d78f5816472ee16053af473171de172"
+    },
+    "scratch": {
+      "bytes": 280,
+      "sha256": "8eac2a772707d4e684999d6ec8447520f05366ce6def92b08c9ea594f78f1319"
+    },
     "traffic": {
       "bytes": 28672,
       "sha256": "366ac031ec8681ccc4ff8f71693770503e0c5322df55b8f375f90d25514f0fe6"
@@ -108,10 +152,13 @@
       "types",
       "storage/shared",
       "protocol/identity",
+      "protocol/journal",
       "protocol/reserve",
+      "protocol/rollback",
+      "protocol/scratch",
       "protocol/tickets"
     ],
-    "sha256": "a5e02fe3388b947a3ac67f3bd8ccf7d2672d109b8f14a1728011bf268dde57d8"
+    "sha256": "410ea7ebf3be96f56b5b97b8ae0fc3548afaf097e389339232a6d3a4be0dc979"
   },
   "tests": {
     "arms": [
@@ -119,29 +166,35 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 4,
+    "passed": 11,
     "failed": 0
   },
   "native_only": [
     "outcomes",
     "traffic",
-    "admission"
+    "admission",
+    "maximum",
+    "abort",
+    "scratch",
+    "inverses",
+    "reads",
+    "schedules"
   ],
   "lean": {
     "native64": {
-      "approved": 145,
-      "residual": 107
+      "approved": 346,
+      "residual": 190
     },
     "wasm32": {
-      "approved": 21,
+      "approved": 29,
       "residual": 15
     },
     "production": {
-      "approved": 80,
-      "residual": 54
+      "approved": 145,
+      "residual": 68
     }
   },
-  "wasm_tests": 1,
+  "wasm_tests": 2,
   "mutations": [
     [
       "clocks",
@@ -307,6 +360,206 @@
       "traffic",
       "d.ui+=1",
       "d.ui+=2"
+    ],
+    [
+      "abort",
+      "if old.live and not core_handle_retain",
+      "if false and not core_handle_retain"
+    ],
+    [
+      "abort",
+      "tickets[image.slot]=image.old",
+      "tickets[image.slot]=current"
+    ],
+    [
+      "abort",
+      "d.timers=image.timers",
+      "d.timers=1"
+    ],
+    [
+      "abort",
+      "d.free=image.free",
+      "d.free=0"
+    ],
+    [
+      "abort",
+      "if not rollback:",
+      "if rollback:"
+    ],
+    [
+      "abort",
+      "had_page or slot>=tickets.len",
+      "had_page or slot>tickets.len"
+    ],
+    [
+      "abort",
+      "if d.refuse_page:",
+      "if false:"
+    ],
+    [
+      "maximum",
+      "t.generation<4294967295",
+      "t.generation<=4294967295"
+    ],
+    [
+      "maximum",
+      "seq<18446744073709551615",
+      "seq<=18446744073709551615"
+    ],
+    [
+      "maximum",
+      "return session==root",
+      "return true"
+    ],
+    [
+      "maximum",
+      "return generation==root",
+      "return true"
+    ],
+    [
+      "maximum",
+      "if slot>=CORE_SLOT_LIMIT: return false",
+      "if slot>CORE_SLOT_LIMIT: return false"
+    ],
+    [
+      "inverses",
+      "turn!=stored_turn or mark!=stored_mark",
+      "turn!=stored_turn"
+    ],
+    [
+      "inverses",
+      "if records.len>=j.limit",
+      "if records.len>j.limit"
+    ],
+    [
+      "inverses",
+      "page_tag=tag-1",
+      "page_tag=tag"
+    ],
+    [
+      "inverses",
+      "marks[as_u32(row.key)]=row.previous",
+      "marks[as_u32(row.key)]=j.stamp"
+    ],
+    [
+      "inverses",
+      "if last.stood:",
+      "if false:"
+    ],
+    [
+      "inverses",
+      "records.at(i)",
+      "records.at(records.len-1-i)"
+    ],
+    [
+      "scratch",
+      "if budget==0: return false",
+      "if false: return false"
+    ],
+    [
+      "scratch",
+      "if budget>0: budget-=1",
+      "if false: budget-=1"
+    ],
+    [
+      "scratch",
+      "e.touched=core_scratch_pop(length: e.touched",
+      "e.touched=core_scratch_pop(length: e.writes"
+    ],
+    [
+      "scratch",
+      "e.document=w.document",
+      "e.document=e.document"
+    ],
+    [
+      "scratch",
+      "watermark: w.previous_scope",
+      "watermark: 1"
+    ],
+    [
+      "steps",
+      "if start>length",
+      "if start<length"
+    ],
+    [
+      "steps",
+      "if budget<remaining",
+      "if budget>remaining"
+    ],
+    [
+      "steps",
+      "if length==0 and capacity>retained",
+      "if length==0"
+    ],
+    [
+      "schedules",
+      "s.scalar+7",
+      "s.scalar+6"
+    ],
+    [
+      "schedules",
+      "s.digits*10+seq+1",
+      "s.digits*10+seq+2"
+    ],
+    [
+      "schedules",
+      "s.revision+=1",
+      "s.revision+=2"
+    ],
+    [
+      "schedules",
+      "if s.discard and (not stream or s.refuse)",
+      "if s.discard and not stream"
+    ],
+    [
+      "schedules",
+      "if result==CORE_DOOR_SEQUENCE: r.verdict=13",
+      "if false: r.verdict=13"
+    ],
+    [
+      "schedules",
+      "return action==released",
+      "return true"
+    ],
+    [
+      "schedules",
+      "if not core_door_owner(entry.cap.owner_kind): entry.bound=false",
+      "if true: entry.bound=false"
+    ],
+    [
+      "schedules",
+      "if not core_door_owns(d:, scope: cap.scope_id): r.verdict=6",
+      "if false: r.verdict=6"
+    ],
+    [
+      "schedules",
+      "if s.discard: packet.bound=false",
+      "if false: packet.bound=false"
+    ],
+    [
+      "schedules",
+      "r.owner=3",
+      "r.owner=2"
+    ],
+    [
+      "schedules",
+      "s.refuse=false",
+      "s.refuse=true"
+    ],
+    [
+      "admission",
+      "if debug: return d.reads",
+      "if true: return d.reads"
+    ],
+    [
+      "abort",
+      "valid: read.present",
+      "valid: true"
+    ],
+    [
+      "abort",
+      "result.refused=true",
+      "result.refused=false"
     ]
   ],
   "integration": {
@@ -317,12 +570,15 @@
       "ignored": 0,
       "calls": {
         "laser_core_door_advance": 73,
-        "laser_core_door_identity": 183,
-        "laser_core_door_same_scope": 172,
+        "laser_core_scratch_trim": 363889,
         "laser_core_protocol_next": 82813,
         "laser_core_door_reply": 154,
+        "laser_core_door_scope": 22619,
+        "laser_core_journal_work": 4198,
+        "laser_core_door_identity": 183,
+        "laser_core_door_same_scope": 172,
         "laser_core_protocol_reserve": 46490,
-        "laser_core_door_scope": 22618,
+        "laser_core_journal_first": 1314872,
         "laser_core_protocol_forget": 2
       }
     },
@@ -332,8 +588,11 @@
       "failed": 0,
       "ignored": 0,
       "calls": {
-        "laser_core_protocol_next": 41317,
+        "laser_core_scratch_trim": 165282,
+        "laser_core_protocol_next": 41319,
+        "laser_core_journal_work": 3,
         "laser_core_protocol_reserve": 20663,
+        "laser_core_journal_first": 151086,
         "laser_core_protocol_forget": 20636
       }
     },
@@ -343,50 +602,11 @@
       "failed": 0,
       "ignored": 0,
       "calls": {
+        "laser_core_scratch_trim": 3039,
         "laser_core_protocol_next": 760,
-        "laser_core_protocol_reserve": 381
+        "laser_core_protocol_reserve": 381,
+        "laser_core_journal_first": 138174
       }
-    }
-  },
-  "additional_checks": {
-    "production": {
-      "command": "$LASER verify unit.lsrk --lean --json --target=native64",
-      "exit": 0,
-      "sha256": "410ea7ebf3be96f56b5b97b8ae0fc3548afaf097e389339232a6d3a4be0dc979",
-      "lean_approved": 145,
-      "lean_residual": 68
-    },
-    "host_schedules": {
-      "scripts": 14,
-      "steps": 142,
-      "owners": [
-        10,
-        100,
-        1000,
-        10000
-      ],
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "passed": 2
-    },
-    "private_checks": {
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "cases": [
-        "abort",
-        "maximum",
-        "inverses",
-        "scratch",
-        "steps",
-        "schedules"
-      ],
-      "rejected": 37
     }
   }
 }
