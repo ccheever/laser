@@ -56,3 +56,13 @@ Cache totals reuse only the immediately prior valid 68-byte completion.
 Payload creation occurs after admission and prior to the envelope.
 Failed writes can leave linked payloads. Captured snapshots check these
 partial effects and the live lock record.
+
+[observed] The first integration run failed at the bounded test's root
+open with "Os { code: 9, kind: Uncategorized, message: \"Bad file
+descriptor\" }". Assigning the return slot on suspension overwrote
+the pending call's fd. Publish fd and offsets only on ordinary success.
+All 18 live filesystem tests and all 110 contract library tests then
+passed. Rust owns the API conversion (including the lifetime of Files
+returned to clients), syscall and callback execution. The caller lends
+the session and buffer to K. Replaying a callback consumes its receipt,
+so a FnOnce runs exactly once.

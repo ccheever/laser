@@ -103,6 +103,9 @@ fn fs_stream_file(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], root, dir, 
 fn fs_commit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], lock: FsLock, plan: FsCommit, dir, leaf: u32) -> bool:
 	facets no_gc, fuel
 	if not fs_verify(edit io:, log:, edit b:, lock:): return false
+	if plan.mode==3:
+		let result=fs_call(edit io:, log:, op: 20, fd: dir, a: 0, b: 0, c: 0, d: 0)
+		return io.err==0
 	if plan.mode==1:
 		if fs_stream_file(edit io:, log:, edit b:, root: plan.root, dir:, path: plan.path, leaf:): io.err=10021
 	if plan.mode==2:
