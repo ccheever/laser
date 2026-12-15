@@ -20,16 +20,18 @@ def passed(name):
 
 pin = read('compiler-pin').strip()
 assert re.fullmatch(r'[0-9a-f]{40}', pin)
-def proofs(module, native, wasm, minimum, residual):
+def proofs(module, native, wasm, minimum, residual, emitted):
     accepted, sites, checks = map(int, re.search(
         r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual', read(native)).groups())
     wasm_pair = tuple(map(int, re.search(r'LEAN (\d+)/(\d+)\)', read(wasm)).groups()))
     assert wasm_pair == (accepted, sites), (module, wasm_pair, accepted, sites)
     assert accepted >= minimum and sites - accepted == checks == residual, (module, accepted, checks)
+    for log in (native, wasm):
+        assert int(re.search(r'emitted=(\d+)', read(log))[1]) == emitted, log
     return accepted, sites
 
-approved, sites = proofs('core', 'build.log', 'wasm.log', 2913, 1555)
-redirect, rd_sites = proofs('redirect', 'redirect.log', 'redirect-wasm.log', 2220, 341)
+approved, sites = proofs('core', 'build.log', 'wasm.log', 3077, 1557, 1462)
+redirect, rd_sites = proofs('redirect', 'redirect.log', 'redirect-wasm.log', 2227, 341, 341)
 assert 'laser_test_ce_redirect' in read('redirect-tests.log')
 assert re.match(r'^verify .*: PROVED ', read('verify.log'))
 guards = read('guards.log').splitlines()
@@ -45,8 +47,13 @@ assert len(faults)==39 and 'miss ' not in read('fault.log')
 integrated = passed('adapter.log')
 live = int(read('compare.log').split()[0])
 assert live == sum(vectors.values())
-assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 21
-assert sum(passed('rust-tests.log')) == 13 + integrated[5]
+reference = [n for n in passed('rust-tests.log') if n]
+assert len(reference) == 4 and integrated[2:6] == reference and all(integrated[:2])
+for test in re.findall(r'^fn (audit_\w+)\(\) \{', Path('oracle/adapter/abi.rs').read_text(), re.M):
+    for log in ('rust-tests.log', 'adapter.log'):
+        assert f'test {test} ... ok' in read(log), (test, log)
+assert parity('core.log') == len(read('wasm-tests.log').splitlines())
+assert parity('redirect-parity.log') == len(read('redirect-tests.log').splitlines())
 report = dict(
     compiler_pin=pin, rustc=read("rust-version").strip(), rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
     host=platform.platform(), rungs={
