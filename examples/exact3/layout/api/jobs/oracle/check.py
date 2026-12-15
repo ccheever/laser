@@ -143,6 +143,16 @@ def main():
         from traces import replay_calls
         corpus=json.loads(Path("oracle/calls.json").read_text())
         tests+="\n"+replay_calls(corpus)
+    if not focus or focus=="shaping.lsrk":
+        # A constant lives in static storage, off the Wasm stack.
+        tests+=f"""
+pub fn test_la_jobs_text_suspension() -> bool:
+	facets fuel
+	let text=b"{'a'*65537}"
+	if la_job_compare_text(text:, cached: text, start: 0)!=65536: return false
+	if la_job_compare_text(text:, cached: text, start: 65536)!=1: return false
+	return la_job_shape_cache(standing: true, same: false, text:, cached: text)==0
+"""
     trials=test(source+"\n"+tests)
     print(trials)
     if mode in ("harvest","test"): return
