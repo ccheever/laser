@@ -41,6 +41,24 @@ pub(crate) struct Shape {
     pub canonical: &'static str,
 }
 
+// Pack the two shallow syntax tags without deciding which combinations
+// are eligible for a condition or for either result.
+fn tag(value: &Expr) -> u32 {
+    match value {
+        Expr::Ident(..) => 1,
+        Expr::Number(..) => 2,
+        Expr::Unary(UnOp::Not, ..) => 3,
+        Expr::Unary(UnOp::Neg, ..) => 4,
+        _ => 0,
+    }
+}
+fn syntax(value: &Expr) -> u32 {
+    match value {
+        Expr::Unary(_, child, _) => tag(value) + 8 * tag(child),
+        _ => tag(value),
+    }
+}
+
 impl Shape {
     pub fn from(site: &AuthoredAttribute<'_>) -> Self {
         let attr = site.attribute();
@@ -55,24 +73,22 @@ impl Shape {
         words[0] = attr.written as u32;
         if let Expr::Ternary(c, y, n, _) = &attr.value {
             words[1] = 1;
-            words[2] = match &**c {
-                Expr::Ident(..) => 1,
-                Expr::Unary(UnOp::Not, v, _) if matches!(&**v, Expr::Ident(..)) => 2,
-                _ => 0,
-            };
+            words[2] = syntax(c);
             if let Some((a, b)) = site.condition_range() {
                 words[3] = id(a);
                 words[4] = id(b);
             }
             for (i, e) in [y, n].iter().enumerate() {
                 let at = 5 + i * 3;
-                let (tag, num, sign) = match &***e {
-                    Expr::Unary(UnOp::Neg, inner, s) => (2, inner.as_ref(), Some(*s)),
-                    other => (1, other, None),
+                words[at] = syntax(e);
+                let token = match &***e {
+                    Expr::Unary(_, child, s) => {
+                        words[at + 1] = id(*s);
+                        child.as_ref()
+                    }
+                    other => other,
                 };
-                if let Expr::Number(value, s) = num {
-                    words[at] = tag;
-                    words[at + 1] = sign.map_or(ABSENT, &mut id);
+                if let Expr::Number(value, s) = token {
                     words[at + 2] = id(*s);
                     bits[i] = value.to_bits();
                 }

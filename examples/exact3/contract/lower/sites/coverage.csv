@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/selection.rs,648,src,partial,1,choices.lsrk arms.lsrk,Verified choice projection and arm compiler. Integration pending.
-contract/lower/src/sites.rs,483,src,partial,2,regions.lsrk sites.lsrk,Counts replayed. New site and binding operations verified pending differential.
-contract/lower/src/sites/region_tests.rs,194,test,untouched,0,,Rust oracle
+contract/lower/src/selection.rs,648,src,partial,2,choices.lsrk arms.lsrk,Choice trees and arm syntax replayed. Final integration pending.
+contract/lower/src/sites.rs,483,src,partial,2,regions.lsrk sites.lsrk,Mode masks and map publication operations replayed. Final integration pending.
+contract/lower/src/sites/region_tests.rs,194,test,replayed,2,regions.lsrk,All three cases harvested. Final integration pending.

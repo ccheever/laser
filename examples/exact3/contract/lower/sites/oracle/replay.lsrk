@@ -296,7 +296,7 @@ pub fn test_cl_sites_choice_capacity() -> bool:
   if cl_selection_row(nodes: nodes.as_slice(), span: 7, edit dst: dst.as_mut_slice(), edit candidates: choice.as_mut_slice())!=0: return false
   return choice[0]==7 and dst[0]==1
 
-fn cl_sites_arm_limit(size, ordinal, shape_len, looks, classes, cap, offset: u32, name: Slice[u8]) -> bool:
+fn cl_sites_arm_limit(size, ordinal, shape_len, looks, classes, cap, offset, missing: u32, name: Slice[u8]) -> bool:
   facets no_gc, fuel
   var b: FixedArray[u32,6]=fixed_new()
   var s: FixedArray[u32,11]=fixed_new()
@@ -308,26 +308,36 @@ fn cl_sites_arm_limit(size, ordinal, shape_len, looks, classes, cap, offset: u32
   s[0]=1
   s[1]=1
   s[2]=1
-  s[5]=1
-  s[8]=1
+  s[5]=2
+  s[8]=2
+  if missing<11: s[missing]=CL_NONE
+  if missing==6: s[5]=20
+  if missing==9: s[8]=20
   r[0]=3
   info[0]=42
   dst[0]=43
   let n=cl_selection_record(node: 1, ordinal:, offset:, bindings: b.as_slice().take(size), shape: s.as_slice().take(shape_len), rows: r.as_slice(), conflicts: r.as_slice().take(looks), classes: r.as_slice().take(classes), class_a: CL_NONE, class_b: CL_NONE, name:, written: b"x", canonical: b"x", painted: b"", yes: 0, no: 0, edit info: info.as_mut_slice().take_mut(cap), edit dst: dst.as_mut_slice())
-  return n==CL_NONE and info[0]==42 and dst[0]==43
+  if info[0]!=42 or dst[0]!=43: return false
+  if missing==3 or missing==4: return n==0
+  return n==CL_NONE
 
 pub fn test_cl_sites_arm_limits() -> bool:
   facets no_gc, fuel
+  for i in 3..<11:
+    if i==5 or i==8: continue
+    var limit: u32=10
+    if i==3 or i==4: limit=9
+    if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: limit, offset: 0, missing: i, name: b"x"): return false
   if not cl_selection_needs_index(kind: 1, origin: 0, written: 0): return false
   if cl_selection_needs_index(kind: 1, origin: 0, written: CL_NONE): return false
-  if not cl_sites_arm_limit(size: 5, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, name: b"x"): return false
-  if not cl_sites_arm_limit(size: 6, ordinal: 1, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, name: b"x"): return false
-  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 10, looks: 0, classes: 0, cap: 10, offset: 0, name: b"x"): return false
-  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 1, classes: 0, cap: 10, offset: 0, name: b"x"): return false
-  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 1, cap: 10, offset: 0, name: b"x"): return false
-  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 9, offset: 0, name: b"x"): return false
-  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 4294967262, name: b"x"): return false
-  return cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, name: b"\xff")
+  if not cl_sites_arm_limit(size: 5, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, missing: CL_NONE, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 1, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, missing: CL_NONE, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 10, looks: 0, classes: 0, cap: 10, offset: 0, missing: CL_NONE, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 1, classes: 0, cap: 10, offset: 0, missing: CL_NONE, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 1, cap: 10, offset: 0, missing: CL_NONE, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 9, offset: 0, missing: CL_NONE, name: b"x"): return false
+  if not cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 4294967262, missing: CL_NONE, name: b"x"): return false
+  return cl_sites_arm_limit(size: 6, ordinal: 0, shape_len: 11, looks: 0, classes: 0, cap: 10, offset: 0, missing: CL_NONE, name: b"\xff")
 
 pub fn test_cl_sites_rebase_non_numeric() -> bool:
   facets no_gc, fuel

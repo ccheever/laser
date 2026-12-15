@@ -191,6 +191,11 @@ fn arm_cases() {
         ("gap", "3"),
         ("padding", "on ? 1 : 2"),
         ("color", "on ? 1 : 2"),
+        ("gap", "-on ? 1 : 2"),
+        ("gap", "!1 ? 1 : 2"),
+        ("gap", "on ? !1 : 2"),
+        ("gap", "on ? 1 : -on"),
+        ("gap", "on ? -(-1) : 2"),
     ] {
         let file = contract_syntax::parse(&format!(
             "component App\n  state on = true\n  view\n    column {name}=({expr})\n"

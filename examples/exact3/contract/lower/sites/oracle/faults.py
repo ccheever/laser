@@ -40,13 +40,17 @@ FAULTS = [
     ('arms','if id==116 or id==61','if id==116 or id==60'),
     ('arms','if ch==95: ch=45','if ch==95: ch=46'),
     ('arms','info[2]=offset','info[2]=0'),
-    ('arms','if shape[5]==2: info[4]','if shape[5]!=2: info[4]'),
+    ('arms','if shape[5]==20: info[4]','if shape[5]!=20: info[4]'),
     ('arms','code.read_u64_le(pos+1)!=bits','false'),
     ('arms','if otherwise!=pos: return 0','if otherwise==pos: return 0'),
     ('arms','if end!=pos or pos>=code.len','if end==pos or pos>=code.len'),
     ('arms','dst[4]=CL_SITES_EQ','dst[4]=CL_SITES_NOT'),
     ('arms','if inverted: one=17','if inverted: one=31'),
     ('arms','dst[20]=33','dst[20]=32'),
+    ('arms','shape[2]!=11','shape[2]!=12'),
+    ('arms','shape[5]!=20','shape[5]!=19'),
+    ('arms','shape[8]!=20','shape[8]!=12'),
+    ('arm_limits','shape[3]==CL_NONE or shape[4]==CL_NONE','shape[3]==CL_NONE and shape[4]==CL_NONE'),
 ]
 
 def variants(body,tests):
@@ -75,7 +79,7 @@ def variants(body,tests):
             if name.startswith('test_') and not re.fullmatch('test_cl_sites_'+tag+'(_[0-9]+)?',name): continue
             if tag=='arms' and name.startswith('test_'):
                 # Keep the mutant small by selecting one distinguishing input.
-                case=[0,2,6,10,47,46,0,45,24,0,0,17,13,0][i-31]
+                case=[0,2,6,10,47,46,0,45,24,0,0,17,13,0,46,45,45][i-31]
                 if name!='test_cl_sites_arms_'+str(case//8*8): continue
                 rows=code.splitlines()
                 code='\n'.join([*rows[:2],rows[2+case%8],rows[-1],''])
