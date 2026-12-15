@@ -13,7 +13,7 @@ host/macos/src/native_views.rs,42,src,complete,2,native_views.lsrk bytes.lsrk,Al
 host/macos/src/package.rs,296,src,partial,1,package.lsrk,Notary acceptance after decoding and disk image poll decision. Rust still owns tool commands and staging
 host/macos/src/plist.rs,233,src,complete,2,plist.lsrk validate.lsrk vendor/apple/tool/selection/literals.lsrk,K emits XML and workspace JSON and permissions and entitlements. Rust projects the ordered plan bindings and calls validation
 host/macos/src/prebuilt.rs,128,src,partial,2,prebuilt.lsrk,"One-shot and streaming SHA-256 hex replay, split writes and EOF retry. Rust still serializes the recipe and manages pack files"
-host/macos/src/publish.rs,181,src,partial,1,publish.lsrk,Installation and rollback state and pack entry checks. Rust still walks source trees and prepares paths
+host/macos/src/publish.rs,181,src,complete,2,publish.lsrk,"K owns traversal, counts, replacement checks, host-pack policy, install and rollback. Rust holds path and directory handles, formats OS errors and invokes platform rename and exchange"
 host/macos/src/reader.rs,204,src,complete,2,reader.lsrk documents.lsrk vendor/apple/tool/selection/literals.lsrk,"K selects web nodes, properties and policy, sequences reads and bundle writes and chooses refusals. Rust projects schema and plan handles and performs filesystem requests"
 host/macos/src/resources.rs,412,src,partial,2,resources.lsrk,Component and private and reserved name vectors only. ICU folding and directory handles and collision map remain Rust
 host/macos/src/resources_tests.rs,176,test,replayed,1,resources.lsrk,4/4 named cases with recorded K calls. Component checks via K. Directory descriptors and copy races remain Rust

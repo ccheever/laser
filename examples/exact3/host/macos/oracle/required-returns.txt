@@ -18,7 +18,7 @@ mac_links
 mac_manifest
 mac_opacity
 mac_options
-mac_pack_entry
+mac_preflight
 mac_plist
 mac_present
 mac_private

@@ -473,3 +473,49 @@ pub fn test_mac_documents_limits() -> bool:
 	if mac_web_step(nodes:b"X",web:87,origin:true,reply:0,src:b"",edit state:st.as_mut_slice())!=0: return false
 	st[0]=8
 	return mac_web_step(nodes:b"W",web:87,origin:false,reply:1,src:b"",edit state:st.as_mut_slice())==99
+
+pub fn test_mac_publish_copy() -> bool:
+	facets fuel
+	var st: FixedArray[u64,3]=fixed_new()
+	// Root, nested directory, one existing destination, then an empty root.
+	let replies=b"\x00\x01\x01\x01\x01\x01\x01\x01\x01\x01\x02\x01\x03\x01\x02\x01\x02\x01"
+	let actions=b"\x01\x02\x03\x04\x05\x01\x02\x03\x04\x05\x06\x07\x08\x04\x09\x04\x09\x0a"
+	for i in 0..<actions.len:
+		let op=mac_tree(copy:true,reply:as_u32(replies[i]),size:0,edit state:st.as_mut_slice())
+		if op!=as_u32(actions[i]): return false
+		if i>=5 and i<=14 and st[1]!=1: return false
+		if i>=15 and st[1]!=0: return false
+	st[0]=1
+	if mac_tree(copy:true,reply:2,size:0,edit state:st.as_mut_slice())!=9: return false
+	st[0]=6
+	if mac_tree(copy:true,reply:2,size:0,edit state:st.as_mut_slice())!=8: return false
+	return mac_tree(copy:true,reply:3,size:0,edit state:st.as_mut_slice())==11
+
+pub fn test_mac_publish_count() -> bool:
+	facets fuel
+	var st: FixedArray[u64,3]=fixed_new()
+	let replies=b"\x00\x01\x01\x02\x01\x01\x01\x01\x02\x02\x01\x02\x01"
+	let actions=b"\x03\x04\x05\x04\x05\x03\x04\x05\x04\x09\x04\x09\x0a"
+	for i in 0..<actions.len:
+		if mac_tree(copy:false,reply:as_u32(replies[i]),size:as_u64(i),edit state:st.as_mut_slice())!=as_u32(actions[i]): return false
+	return st[2]==11 and st[1]==0
+
+pub fn test_mac_publish_preflight() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	let replies=b"\x00\x01\x01\x01\x02\x01\x01\x01\x01\x01\x01\x02\x01"
+	let ops=b"\x01\x02\x03\x04\x08\x01\x02\x03\x04\x05\x06\x08\x09"
+	for i in 0..<ops.len:
+		let action=mac_preflight(reply:as_u32(replies[i]),same_kind:true,symlink:false,name:b"MacHostPack",edit flags:flags.as_mut_slice(),edit state:st.as_mut_slice())
+		if action!=as_u32(ops[i]): return false
+	if flags[0]!=0 or flags[1]!=1: return false
+	st[1]=0
+	let steps=b"\x01\x02\x03\x04\x04\x04\x04\x05\x06\x06\x07\x07\x07"
+	let responses=b"\x02\x02\x03\x03\x01\x01\x01\x03\x03\x01\x03\x02\x01"
+	let codes=b"\x0a\x0b\x0c\x0d\x0d\x0d\x08\x0c\x0c\x07\x0c\x0e\x06"
+	for i in 0..<steps.len:
+		st[0]=as_u32(steps[i])
+		let action=mac_preflight(reply:as_u32(responses[i]),same_kind:i!=4,symlink:i==5,name:b"host.a",edit flags:flags.as_mut_slice(),edit state:st.as_mut_slice())
+		if action!=as_u32(codes[i]): return false
+	return true

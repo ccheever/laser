@@ -11,7 +11,7 @@ for path in *.lsrk; do
     case "$name" in
         links|links_optional|links_desktop|captured|weights) runner='python3 -B oracle/link_sweep.py'; max=40 ;;
         bytes|calls|launch|native_views|reader|updates) runner="python3 -B oracle/sweep.py $name"; max=40 ;;
-        documents|plist) runner="python3 -B oracle/focused.py $name"; max=40 ;;
+        documents|publish|plist) runner="python3 -B oracle/focused.py $name"; max=40 ;;
         config) runner='./check.sh replay'; max=40 ;;
         *) runner="python3 -B oracle/focused.py $name"; max=8 ;;
     esac

@@ -42,10 +42,7 @@ def metadata(src, replace):
             }
         }''')
     p=src/'publish.rs'
-    replace(p,'                if !entry.file_type()', '\n                {',
-            '''                if !crate::adapter::k::mac_pack_entry(entry.file_type().map_err(|e|e.to_string())?.is_file(),
-                    entry.file_name().as_encoded_bytes()).unwrap()''')
-    replace(p,'    for (index, (from, to, existed))','\n}',open('oracle/adapter/publication.rs').read())
+    publication(p,replace)
     p=src/'admit.rs'
     p.write_text(p.read_text().replace('pub use exact_apple_tool::admit::format_refusal_guidance;',
                     'pub use crate::adapter::format_refusal_guidance;'))
@@ -183,3 +180,9 @@ use crate::adapter::worker_font_weights;
                 offset.checked_sub(1).and_then(|i|literal_string(plan,bindings[i as usize].expr))
             };
 ''')
+
+def publication(p,replace):
+    replace(p,'pub(super) fn directory_bytes(', '#[cfg(target_os = "macos")]',
+            open('oracle/adapter/tree.rs').read()+'\n')
+    replace(p,'    let mut paths: Vec<(PathBuf, PathBuf, bool)>', '\n}',
+            open('oracle/adapter/preflight.rs').read()+open('oracle/adapter/publication.rs').read())

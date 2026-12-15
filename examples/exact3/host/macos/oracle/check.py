@@ -53,9 +53,14 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
+    from metadata import publication
+    from integrate import replace
+    for tag in ['stock','k']:
+        shutil.copyfile(rust/'host/macos/src/publish.rs',work/(tag+'_publish.rs'))
+    publication(work/'k_publish.rs',replace)
     literal=Path('oracle/adapter/entry.rs').read_text()
     (work/'literal.rs').write_text(literal[literal.index('pub(crate) fn literal_string'):literal.index('fn workspace_json')].replace('note("at_selection_literal_string");',''))
     build_source=(rust/'host/macos/src/build.rs').read_text()
@@ -77,7 +82,7 @@ def oracle():
         for m in private))
     args = ['rustc', '-O', '--edition=2021', 'harvest.rs', '-o', 'harvest', '-Lnative=.', '-lstatic=mac']
     for lib in ['contract','exact_apple_tool','exact_core_plan','exact_js_ts_build','exact_plan',
-                'exact_schema','exact_pkg_webview','serde','serde_json','icu_normalizer','icu_casemap','sha2']:
+                'exact_schema','exact_pkg_webview','serde','serde_json','icu_normalizer','icu_casemap','sha2','libc','tempfile']:
         args += ['--extern', f'{lib}={libs[lib]}']
     args += ['--extern', f'exact_macos={libs["exact_macos"]}']
     for path in sorted(dirs):
@@ -218,7 +223,7 @@ def main():
              for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
                   host=platform.platform(), commands=commands, rung1=lean, source_scan=scan, wasm=portable,
-                  rung2=dict(web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
+                  rung2=dict(publication_cases=int((work/'publish_count').read_text()),web_cases=int((work/'web_count').read_text()),worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
                              parsers=json.loads((work/"generated.json").read_text()), vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
                   rung3='unverified')
