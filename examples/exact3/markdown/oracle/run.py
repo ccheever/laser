@@ -106,6 +106,7 @@ run(2,'python3','oracle/audit.py',expect=['matched 93'])
 run(2,'python3','oracle/mutations.py',expect=['^refused '])
 run(2,'python3','oracle/corpus.py',expect=['^matched .* committed vectors'])
 run(2,'python3','oracle/fault.py',expect=['^replayed .* vectors','^matched private guards'])
+run(2,'python3','oracle/recheck.py',expect=['^refused '])
 run(3,'bash','oracle/adapter/run.sh',expect=['ok. 20 passed','ok. 69 passed','ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered','ok. 3 passed','^matched exact-markdown runtime request','^matched llp-terminal runtime request','test apply_order .*ok','test admission::abi_boundaries .*ok','matched large 8506923','matched large 9000000'])
 result['complete']=True
 save()

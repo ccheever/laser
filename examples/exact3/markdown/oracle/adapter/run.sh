@@ -29,6 +29,9 @@ python3 oracle/artifact.py "$D" port
 rustc --edition 2021 --test --cfg k_adapter oracle/refusals.rs \
     --extern exact_markdown="$(cat "$D/port")" -L "native=$D/k" -o "$D/refusals-k"
 "$D/refusals-k"
+# Give the optimized adapter a distinct crate identity for the paired probe.
+rustc --edition 2021 -O --crate-type rlib --crate-name port "$OVERLAY/markdown/src/lib.rs" \
+    -L "native=$D/k" -lstatic=md -o "$D/libport.rlib"
 rustc --edition 2021 -O oracle/stress.rs --extern stock="$(cat "$D/rlib")" \
-    --extern port="$(cat "$D/port")" -L "native=$D/k" -o "$D/stress"
-"$D/stress"
+    --extern port="$D/libport.rlib" -L "native=$D/k" -o "$D/stress"
+"$D/stress" "${MD_PROFILE:-}"
