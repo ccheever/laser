@@ -13,3 +13,8 @@ record ClipPacket:
 	kind: u32
 	length: u64
 	expiry: u64
+
+record ClipPart:
+	kind: u32
+	start: u32
+	stop: u32

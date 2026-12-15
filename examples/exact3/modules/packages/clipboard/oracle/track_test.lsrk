@@ -1,0 +1,49 @@
+fn audit_lend(edit rows: Slice[u32], keys, path: Slice[u8], at, op: u32, time: u64) -> u64:
+	facets fuel
+	let offset=at/6*32
+	let key=keys.tail(offset+1)
+	return clip_tracker(edit rows:, at:, path:, current: key.take(as_u32(keys[offset])), op:, time:)
+
+// Model the loan protocol with short raw handles. Each oracle snapshot
+// contains one byte of length followed by the exact spelling retained.
+fn audit_track(edit rows: Slice[u32], edit keys: Slice[u8], path: Slice[u8], op: u32, time: u64, expected: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	for step in 0..<32:
+		let result=audit_lend(edit rows:, keys:, path:, at:, op:, time:)
+		let tag=as_u32(result>>32)
+		at=as_u32(result&0xffffffff)
+		if tag==5: continue
+		if tag==1: return false
+		let slot=at/6*32
+		if tag==2:
+			keys[slot]=as_u8(path.len)
+			for i in 0..<path.len: keys[slot+1+i]=path[i]
+		if tag==4 and rows[4]!=0:
+			let target=rows[4]/6*32
+			for i in 0..<32: keys[target+i]=keys[slot+i]
+		if tag!=4 or op==2: break
+		at=0
+	var slots: FixedArray[u32, 16]=fixed_new()
+	let count=clip_paths(rows:, edit dst: slots.as_mut_slice())
+	if count!=rows[3] or count>15 or rows[5]!=0: return false
+	if rows[0]!=0 and rows[rows[0]+2]!=0: return false
+	var p: u32=0
+	for i in 0..<count:
+		let n=slots[i]
+		if n==0 or n>rows[1] or n%6!=0: return false
+		let left=rows[n]
+		let right=rows[n+1]
+		if left!=0 and rows[left+2]!=n: return false
+		if right!=0 and rows[right+2]!=n: return false
+		let a=clip_height(rows:, node: left)
+		let b=clip_height(rows:, node: right)
+		if a>b+1 or b>a+1: return false
+		if rows[n+3]<=a or rows[n+3]<=b: return false
+		if rows[n+3]!=a+1 and rows[n+3]!=b+1: return false
+		let k=n/6*32
+		let part=keys.tail(k)
+		let size=1+as_u32(keys[k])
+		if not expected.eq_at(p, part.take(size)): return false
+		p+=size
+	return p==expected.len

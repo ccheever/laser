@@ -77,15 +77,13 @@ return (clip_edge(edit edge: edge.as_mut_slice(), event: 2)==2)=={boolean(ok)} a
             session,src,markup,result={1:(0,0,0,1),2:(1,1,0,0),3:(1,2,3,2),4:(1,0,0,0),5:(0,0,0,3),6:(0,0,0,4)}[status]
             steps.append(f'return publish and slots[0]==37 and slots[1]=={session} and slots[2]=={src} and slots[3]=={markup} and slots[4]=={result}')
         return '\n'.join(steps)
-    if op=="tracker":
-        steps=['var rows: FixedArray[u64, 16]=fixed_new()']
-        for action,time,key,before,after,removed in args[0]:
-            keys=b''.join(len(k).to_bytes(4,"little")+k.encode() for k in before)
-            if action==1: result=(3 if key in before else 2)<<32|after.index(key)
-            elif removed: result=4<<32|before.index(removed[0])
-            else: result=0
-            steps.append(f'if clip_tracker(edit rows: rows.as_mut_slice(), keys: {literal(keys)}, key: {literal(key)}, op: {action}, time: {time})!={result}: return false')
-            steps.append(f'if rows[0]!={len(after)}: return false')
+    if op in ("tracker","path"):
+        steps=['var rows: FixedArray[u32, 96]=fixed_new()', 'var keys: FixedArray[u8, 512]=fixed_new()']
+        events=args[0] if op=="tracker" else [(1,0,key,None,state,None) for key,state in zip(*args,strict=True)]
+        for action,time,key,before,after,removed in events:
+            snapshot=b''.join(bytes([len(k.encode())])+k.encode() for k in after)
+            assert len(key.encode())<32 and len(after)<16
+            steps.append(f'if not audit_track(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), path: {literal(key)}, op: {action}, time: {time}, expected: {literal(snapshot)}): return false')
         return '\n'.join(steps+['return true'])
     if op=="writer":
         target,grant,opened,results=args

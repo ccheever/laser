@@ -1,56 +1,183 @@
-// A tracker owns expiry rows in component order. Keys arrive as opaque path
-// components, framed in the same order as the rows. The high word requests
-// grow, insert, replace or unlink. The shim moves the matching path handle.
-// Keep the full count until checked against the loan, including for paths().
-@export_abi
-pub fn clip_paths(rows: Slice[u64]) -> u64:
-	if rows.len==0: return 0
-	if rows[0]>=as_u64(rows.len): return 0x500000000
-	return rows[0]
+// Unix Path::components order. Retain a leading dot, ignore subsequent
+// dots and repeated separators. No byte inside a normal name is a sentinel.
+fn clip_part(s: Slice[u8], pos: u32) -> ClipPart:
+	facets fuel
+	var p=pos
+	if p==0 and s.len>0 and s[0]==47: return ClipPart(kind: 1, start: 0, stop: 1)
+	while p<s.len:
+		if s[p]==47:
+			p+=1
+			continue
+		let start=p
+		while p<s.len and s[p]!=47: p+=1
+		if p-start==1 and s[start]==46:
+			if start!=0: continue
+			return ClipPart(kind: 2, start:, stop: p)
+		if p-start==2 and s.eq_at(start, b".."): return ClipPart(kind: 3, start:, stop: p)
+		return ClipPart(kind: 4, start:, stop: p)
+	return ClipPart(kind: 0, start: p, stop: p)
+
+fn clip_path_compare(a, b: Slice[u8]) -> i32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let x=clip_part(s: a, pos: i)
+		let y=clip_part(s: b, pos: j)
+		if x.kind<y.kind: return -1
+		if x.kind>y.kind: return 1
+		if x.kind==0: return 0
+		if x.kind==4:
+			let ax=a.tail(x.start)
+			let by=b.tail(y.start)
+			let cmp=base_compare(a: ax.take(x.stop-x.start), b: by.take(y.stop-y.start))
+			if cmp!=0: return cmp
+		i=x.stop
+		j=y.stop
+	return 0
+
+// AVL tree in a growable loan. Header: root, high water mark, free list,
+// live count, handle swap, sweep cursor. Nodes: left, right, parent,
+// height, low and high expiry words. Links are word offsets, zero is nil.
+fn clip_height(rows: Slice[u32], node: u32) -> u32:
+	if node==0: return 0
+	return rows[node+3]
+
+fn clip_fix(edit rows: Slice[u32], node: u32) -> unit:
+	let a=clip_height(rows:, node: rows[node])
+	let b=clip_height(rows:, node: rows[node+1])
+	rows[node+3]=a+1
+	if b>a: rows[node+3]=b+1
+
+fn clip_relink(edit rows: Slice[u32], parent, old, child: u32) -> unit:
+	if parent==0: rows[0]=child
+	else if rows[parent]==old: rows[parent]=child
+	else: rows[parent+1]=child
+	if child!=0: rows[child+2]=parent
+
+fn clip_rotate(edit rows: Slice[u32], node, side: u32) -> u32:
+	let top=rows[node+side]
+	let middle=rows[top+1-side]
+	let parent=rows[node+2]
+	clip_relink(edit rows:, parent:, old: node, child: top)
+	rows[top+1-side]=node
+	rows[node+2]=top
+	rows[node+side]=middle
+	if middle!=0: rows[middle+2]=node
+	clip_fix(edit rows:, node:)
+	clip_fix(edit rows:, node: top)
+	return top
+
+fn clip_balance(edit rows: Slice[u32], start: u32) -> unit:
+	facets fuel
+	var node=start
+	while node!=0:
+		let left=clip_height(rows:, node: rows[node])
+		let right=clip_height(rows:, node: rows[node+1])
+		if left>right+1 or right>left+1:
+			var side: u32=0
+			if right>left: side=1
+			let heavy=rows[node+side]
+			let inner=clip_height(rows:, node: rows[heavy+1-side])
+			let outer=clip_height(rows:, node: rows[heavy+side])
+			if inner>outer:
+				let rotated=clip_rotate(edit rows:, node: heavy, side: 1-side)
+			node=clip_rotate(edit rows:, node:, side:)
+		else: clip_fix(edit rows:, node:)
+		node=rows[node+2]
+
+fn clip_first(rows: Slice[u32], start: u32) -> u32:
+	facets fuel
+	var n=start
+	while n!=0 and rows[n]!=0: n=rows[n]
+	return n
+
+fn clip_next(rows: Slice[u32], node: u32) -> u32:
+	facets fuel
+	if rows[node+1]!=0: return clip_first(rows:, start: rows[node+1])
+	var n=node
+	var parent=rows[n+2]
+	while parent!=0 and rows[parent+1]==n:
+		n=parent
+		parent=rows[n+2]
+	return parent
 
 @export_abi
-pub fn clip_tracker(edit rows: Slice[u64], keys, key: Slice[u8], op: u32, time: u64) -> u64:
+pub fn clip_paths(rows: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets fuel
-	if rows.len==0: return 0x100000000
-	let size=clip_paths(rows: rows)
-	if size==0x500000000: return size
-	let count=as_u32(size)
-	if op==0: return as_u64(count)
-	var at: u32=0
-	var p: u32=0
-	var found=false
-	while at<count:
-		if op>=3:
-			if op==4 or rows[at+1]<=time:
-				found=true
-				break
-		else:
-			let e=ms_end(s: keys, p:)
-			if e==0: return 0x500000000
-			let s=keys.tail(p+4)
-			let cmp=base_compare(a: s.take(e-p-4), b: key)
-			if cmp>=0:
-				found=cmp==0
-				break
-			p=e
-		at+=1
-	if op==1:
-		if found:
-			rows[at+1]=time
+	if rows.len<6: return 0
+	if rows[3]>dst.len or rows[3]>rows.len/6-1: return 0xffffffff
+	var n=clip_first(rows:, start: rows[0])
+	for i in 0..<rows[3]:
+		dst[i]=n
+		n=clip_next(rows:, node: n)
+	return rows[3]
+
+// The successor can replace a two-child node without moving any subtrees.
+// Swap the opaque handles as well, then release the detached slot.
+fn clip_remove(edit rows: Slice[u32], node: u32, sweep: bool) -> u64:
+	facets fuel
+	var slot=node
+	rows[4]=0
+	if rows[node]!=0 and rows[node+1]!=0:
+		slot=clip_next(rows:, node:)
+		rows[node+4]=rows[slot+4]
+		rows[node+5]=rows[slot+5]
+		rows[4]=node
+		if sweep: rows[5]=node
+	else if sweep:
+		rows[5]=clip_next(rows:, node:)
+		if rows[5]==0: rows[5]=0xffffffff
+	let parent=rows[slot+2]
+	var child=rows[slot]
+	if child==0: child=rows[slot+1]
+	clip_relink(edit rows:, parent:, old: slot, child:)
+	rows[slot]=rows[2]
+	rows[2]=slot
+	rows[3]-=1
+	clip_balance(edit rows:, start: parent)
+	return 0x400000000|as_u64(slot)
+
+// 1 grow, 2 attach handle, 3 retained first spelling, 4 unlink, 5 lend
+// one existing handle. Only the search spine crosses the host boundary.
+@export_abi
+pub fn clip_tracker(edit rows: Slice[u32], at: u32, path, current: Slice[u8], op: u32, time: u64) -> u64:
+	facets fuel
+	if rows.len<6: return 0x100000000
+	if op>=3:
+		var scan=rows[5]
+		if scan==0: scan=clip_first(rows:, start: rows[0])
+		while scan!=0 and scan!=0xffffffff:
+			let expiry=(as_u64(rows[scan+5])<<32)|as_u64(rows[scan+4])
+			if op==4 or expiry<=time: return clip_remove(edit rows:, node: scan, sweep: true)
+			scan=clip_next(rows:, node: scan)
+		rows[5]=0
+		return 0
+	var link: u32=0
+	if at!=0:
+		let cmp=clip_path_compare(a: path, b: current)
+		if cmp==0:
+			if op==2: return clip_remove(edit rows:, node: at, sweep: false)
+			rows[at+4]=as_u32(time&0xffffffff)
+			rows[at+5]=as_u32(time>>32)
 			return 0x300000000|as_u64(at)
-		if count+1>=rows.len: return 0x100000000
-		var i=count
-		while i>at:
-			rows[i+1]=rows[i]
-			i-=1
-		rows[at+1]=time
-		rows[0]+=1
-		return 0x200000000|as_u64(at)
-	if not found: return 0
-	let removed=at
-	while at+1<count:
-		rows[at+1]=rows[at+2]
-		at+=1
-	rows[count]=0
-	rows[0]-=1
-	return 0x400000000|as_u64(removed)
+		link=at
+		if cmp>0: link+=1
+	if rows[link]!=0: return 0x500000000|as_u64(rows[link])
+	if op==2: return 0
+	var n=rows[2]
+	if n!=0: rows[2]=rows[n]
+	else:
+		if rows.len-rows[1]<12: return 0x100000000
+		n=rows[1]+6
+		rows[1]=n
+	rows[link]=n
+	rows[n]=0
+	rows[n+1]=0
+	rows[n+2]=at
+	rows[n+3]=1
+	rows[n+4]=as_u32(time&0xffffffff)
+	rows[n+5]=as_u32(time>>32)
+	rows[3]+=1
+	clip_balance(edit rows:, start: at)
+	return 0x200000000|as_u64(n)
