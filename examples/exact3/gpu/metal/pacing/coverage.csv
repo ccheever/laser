@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/metal/src/pacing.rs,699,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/ffi/link.rs,572,src,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/pacing_tests.rs,489,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/pacing_fault_tests.rs,256,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/oldest_tests.rs,144,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/tests/pacing.rs,535,test,untouched,0,,Original Rust fixture or implementation.
