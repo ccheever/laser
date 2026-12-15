@@ -1212,3 +1212,19 @@ I compressed binaries from completed scratch runs and queued a
 Cargo cleanup restricted to this lane's exact-core-engine development
 artifacts after the current group releases its lock. The new
 de92c86e5a join includes ce_absent_read and the five new mutations.
+
+Cargo removed 7.2 GiB of development outputs while holding the group
+lock. Rerunning the exact mutation failed four value tests on all
+three arms, leaving 72 of 76 passing. The original run remains failed.
+The older bc72548b7 full check exited 1 before viewport after the pin
+guard reported the same change to 335a4d45. It supplies no aggregate
+pass. The new de92c86e5a graph built on both targets with 10,801
+approvals and 6,793 residual checks each.
+
+## Record loans at 335a4d45
+
+All 68 imported rows and 323 fields passed on each native arm and
+Wasm. The provider appends the value into the caller's typed K arena
+through a sibling edit parameter. Both targets approved all 74 sites.
+The result is in oracle/record-loans.json. This expands the import
+probe after de92c86e5a and leaves the production graph unchanged.

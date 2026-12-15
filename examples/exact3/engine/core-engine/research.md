@@ -1439,3 +1439,15 @@ the input, output, candidate, allocator overhead and spare capacity.
 ce_stack_publish still accepts disjoint storage. The replay compares
 the candidate words, restored child IDs and every published triple
 between the two calls before checking Rust's ranks and policies.
+
+## Borrowing the shared rows at 335a4d45
+
+[observed] All 68 records from types.lsrk passed through an imported
+function that appends the echoed value to a K arena lent by its caller.
+The caller read the inserted row and compared all fields. The record
+probe now checks scalar and row transfer as well as storage. Both
+explicit targets approved 74 sites out of 74. See
+[record loans](oracle/record-loans.json). The arena lives in the K
+invocation. A session crossing Rust calls still needs an external
+owner for non-Copy event objects and callbacks. The graph still joins
+private functions from unchanged providers.
