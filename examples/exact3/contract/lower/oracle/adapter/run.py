@@ -4,6 +4,7 @@ import hashlib, json, os, re, runpy, shutil, subprocess, sys
 sys.dont_write_bytecode = True
 from rom import rom, string, tables
 from observed import observed
+import group_projections
 
 adapter = Path(__file__).resolve().parent
 work = Path.cwd()
@@ -52,6 +53,8 @@ selection.write_text(text.replace(find,"styles.read(name, false)"))
 for group in ('locales','values'):
     path=adapter.parents[1]/group/'oracle/adapter/install.py'
     runpy.run_path(str(path))['install'](lower)
+group_projections.sources(lower)
+group_projections.termination(lower)
 # The standalone values projection constructs the Rust Literal enum.
 # With locales installed, Literal holds the packed K tag and payload.
 media=lower/'media.rs'
@@ -153,8 +156,13 @@ def suite(name, args, *, binary=None):
     print("Values calls",values_calls,flush=True)
     if name in ("dependent","integrated"):
         entries={"cl_declare_shapes","cl_capture_sites_is_mapped","cl_selection_program"}
+        entries.update({"cl_declare_module_sources","cl_declared_sources","cl_resource_args",
+                        "cl_root_names_first","cl_root_names_slots","cl_sources_check",
+                        "cl_sources_index","cl_sources_slot","cl_sources_untyped","cl_tools"})
+        if not any(n.startswith("cl_termination_") for n in bindings_called):
+            sys.exit(f"{name} did not reach termination")
         if missing:=entries.difference(bindings_called):
-            sys.exit(f"{name} did not reach shape and site calls {sorted(missing)}")
+            sys.exit(f"{name} did not reach shape, site and source calls {sorted(missing)}")
         expected_locales={"frames","live_time","media","strings"}
         expected_locales.add("formats" if name=="integrated" else "intersect")
         if missing:=expected_locales.difference(locale_modules):

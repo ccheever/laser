@@ -1045,3 +1045,15 @@ from cl_styles_class_read. The projection iterates the borrowed rows
 in the same handle order. Inserting a name before another name in
 UTF-8 order leaves the earlier handle valid. A dry installation reached
 259 distinct binding references, all present in the joined source.
+
+## Joining sources and termination
+
+The standalone drivers construct their own crates. The parent installs
+their forwarding files into the existing scratch workspace instead.
+It retains declaration types from fetches and surface_signatures,
+both termination test files and the test input helper. Termination
+uses the parent bindings in place of its standalone term_abi crate.
+A dry installation found 292 direct cl_ffi references across lower,
+types and Plan and another 16 termination calls through its alias.
+All 16 were in the 285-file generated bindings. The adapters must
+also pass the stock suites and trace checks before claiming a run.

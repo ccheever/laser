@@ -647,3 +647,13 @@ and converts those one-based handles to the zero-based ordinals used by
 cl_selection_record. The standalone sites BTreeMap projection stays
 unchanged. Keep this identity when replacing the borrowed row vectors
 with ranges in the job. See styles/README.md for the two views.
+
+### sources and term
+
+The joined scratch caller now installs your forwarding modules with
+the parent cl_ffi bindings. Keep the two original termination test
+modules, both projection files and the public SiteBound declarations
+available. Keep the source declaration types, two private modules
+and index.inc available. A shared install(lower) entry point would
+let the parent reuse your standalone installation step directly.
+No shared record changes are needed.

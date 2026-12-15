@@ -414,9 +414,11 @@ runs each one, tests imported record calls on native and Wasm,
 and builds a single library for the adapter. The four foundation modules,
 the four modules in [tags](tags/README.md), the eight partial
 [styles](styles/README.md) modules and the [values](values/README.md),
-[locales](locales/README.md), [sites](sites/README.md) and [expressions](expressions/README.md)
+[locales](locales/README.md), [sites](sites/README.md), [expressions](expressions/README.md),
+[sources](sources/README.md) and [termination](term/README.md)
 adapters use the same library. Each stock suite must reach K through
-tag and value calls, locale services, site capture, selection programs and shape declarations. The width
+tag and value calls, locale services, site capture, selection programs, shape declarations,
+source declarations and termination checks. The width
 suite must also reach the collection width, local and field limits.
 The driver records the SHA-256 of every changed Rust source before
 appending private probes. It traces completed calls in a scratch copy
@@ -448,7 +450,7 @@ Data, generated bindings and constant projections are excluded.
 | Directory | Rust | Python | K | JavaScript | Shell including check.sh |
 |---|---:|---:|---:|---:|---:|
 | oracle | 824 | 859 | 220 | 36 | 26 |
-| oracle/adapter | 230 | 290 | 0 | 0 | 0 |
+| oracle/adapter | 230 | 346 | 0 | 0 | 0 |
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,147 | 1,697 | 2,137 | 13 | 27 |
