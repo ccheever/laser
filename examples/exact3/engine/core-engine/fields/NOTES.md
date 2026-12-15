@@ -28,3 +28,7 @@ warrants editing another writer's files here.
 
 Coverage uses wc -l per the group brief, one fewer than the lead's
 historical totals for each of the four newline-terminated paths.
+
+The 62-file lead join passed 187/187 K tests in all three arms and
+187/187 in Wasm. See lead.json. The standalone replay adds libm
+instrumentation and omits four schema self-tests.
