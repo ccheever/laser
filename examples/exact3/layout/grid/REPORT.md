@@ -3,7 +3,7 @@
 The shared schema and all 22 assignments are frozen in the grid
 [plan](PLAN.md) and [assignment list](GROUPS.tsv). The first group is
 complete for native named lines. The full solver remains open at the
-last local integration merge, 8aaef0b2. Retain shipping Rust.
+last local integration merge, 4c2a6677. Retain shipping Rust.
 
 | Highest evidence | Source files | Test files |
 |---|---|---|
@@ -44,3 +44,10 @@ Both ranges cross zero. See [evidence](evidence.json) and [research](research.md
   and the noisy timing results preclude adoption.
 
 No panel or independent review ran under the lane's reviewer exclusion.
+
+## Repository check
+
+The first checkout passed. After merging 8aaef0b2, npm run check reported
+`ERROR examples/exact3/plan/schema/digest.lsrk:1: malformed LLP target: 'LLP 1248 D4 (Exact3)'`.
+The coordinator's next update corrected the reference. The rerun at
+4c2a6677 passed all 22 cap tests, issue format and 1,052 reference checks.
