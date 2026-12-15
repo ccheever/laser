@@ -71,7 +71,7 @@ def differentials(rows, suite):
     src = work/"replay.lsrk"
     src.write_text(source()+Path("oracle/private.lsrk").read_text()+"\n".join(suite))
     result = json.loads(run(laser, "test", src, "--json"))
-    assert result["ok"] and result["passed"] == len(suite)+2
+    assert result["ok"] and result["passed"] == len(suite)+Path("oracle/private.lsrk").read_text().count("pub fn test_gd_")
     print(result, flush=True)
     return dict(vectors=sum(not row.startswith("case\t") for row in rows),
                 fixtures=7, tests=result["passed"], arms=result["arms"],

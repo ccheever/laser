@@ -36,10 +36,10 @@ def main(group):
     source=replay_source(group)
     if group=='names':
         # A full Pilot walk of the 4,000-area stress case takes minutes.
-        # The default suite runs all three arms. Keep all 42 cases in
+        # The default suite runs all three arms. Keep every case in
         # the native mutation loop, including the large area.
         names=re.findall(r'pub fn (test_gd_\w+)\(',source)
-        assert len(names)==42
+        assert len(names)==40+Path("oracle/private.lsrk").read_text().count("pub fn test_gd_")
         source=source.replace('pub fn test_gd_', 'fn test_gd_')
         source+='\npub fn gd_check_vectors() -> u32:\n\tfacets fuel\n'
         for i,name in enumerate(names):
