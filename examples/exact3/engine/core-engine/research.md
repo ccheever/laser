@@ -430,3 +430,23 @@ three-arm test. The prior 53-input adapter report is archived in
 source hash. That check reproduced the fixture failure on both
 trees and passed 326 tests with six ignored only after replacing the
 external fixture in scratch. Its results do not cover the later join.
+
+## Joining the five group updates at 57ddbe47c
+
+[observed] The 121 production inputs give 17,638 source lines in scratch.
+Both target builds reported 6,314 Lean approvals and 7,209 residual sites
+per target. Both native record consumers read all 68 records. The carrier
+probe passed all three arms. See LEAD-NOTES.md for the stale base 002
+path and the two redundant declarations. Group joins now specify their
+own production subsets and the lead no longer cuts up their dependencies.
+
+[observed] The first adapter trial stopped at
+`AssertionError: style_snapshot/harness.rs` on new module aliases.
+The bridge redirects the builder and harness aliases to the same generated
+bindings as direct calls. It projects the window operation numbers and
+schema word from K, imports the state refusal payload types directly,
+and builds fields loans from the scene declaration Cargo actually used.
+The updated fields installer writes to stock in scratch. The bridge checks
+that each installer changed a source file. Eight unmodified development
+multi-window tests passed. The root ledger now carries only paint and
+the aggregate comes from the fixed inventory and each group's own ledger.
