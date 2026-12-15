@@ -47,6 +47,8 @@ def vocabulary():
     return select([(SCHEMA,["plan_schema_span","plan_schema_vocabulary"])])
 
 def source(path):
+    if path==Path("collections/write.lsrk"):
+        return select([(SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"])])+"\n"+path.read_text()
     if path==Path("routes/table.lsrk"):return route()+path.read_text()
     s=path.read_text()
     if path==Path("routes/calls.lsrk"):

@@ -416,3 +416,38 @@ The first integrated snapshot passed 750 tests per arm and Wasm,
 one million generated pairs per count and message entry, all 78
 type tests and both analyzer tests. The bindings file reached rung
 3. Registration, window placement and writes still have Rust bodies.
+
+The window audit accepted two changes at lines 19 and 41. Extra
+declarations with the wrong source or name caught line 19. Adding
+unrelated spans still left `kind==3` changing to `kind!=3` at line
+41. A private check of direct children before visiting the loop now
+rejects it. All 40 changes failed. The first registration audit
+reported `the command does not pass on the unchanged copy` and
+`[LSR0105] argument dst ... expected MutSlice[u8], found Slice[u8]`.
+Using take_mut on the probe buffer fixed it. All 40 registration
+changes failed. Every suppressed export differed in 5,217 observations.
+
+Wasm replay of registration stopped at test 1428 with `RuntimeError:
+memory access out of bounds`. The two local 4,096-word arrays
+exceeded the available stack in a nested test call. Replaying the
+same 879 tests with 256 words per array passed. The generator now
+takes the per-operation maximum from the fixture rows. Production
+workspace is caller-sized and a short buffer yields a retry.
+
+The write harvester reported E0271 on an inferred i32 span offset.
+Making that parameter u32 allowed replay. Observation 2369 returned
+4026531842 instead of 8. Both record field checking and the collection
+checker use type-write-add-key. The first message asks to omit a key,
+while the second refuses a positional base. The harvester now verifies
+delegated answers independently against records::infer_fields.
+All 5,606 observations and 945 tests per arm including Wasm passed.
+All 40 seeded write changes were refused. The 78 type and two analyzer
+tests passed, then `assert ctx.sha(Path(ctx.laser))==report["compiler_sha256"]`
+failed when 9d7587d8 replaced 2f0700f0. No evidence was accepted
+for this run. A version query also returned `unknown subcommand
+--version`. Use the pin file and binary SHA.
+
+The placement helper first failed at K line 1600 with `expected a
+function name and return type`. It now selects a numeric slot that
+the caller fills. All 11 suppressed exports were detected in 5,813
+observations. The full run on the new compiler is pending.

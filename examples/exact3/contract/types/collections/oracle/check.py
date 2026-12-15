@@ -15,7 +15,11 @@ def source():
     files=[base/"vendor/base/text.lsrk",base/"shared.lsrk",base/"algebra/support.lsrk"]
     files.extend(base/p for p in ["vendor/base/fields.lsrk","vendor/base/number.lsrk"])
     import pieces
-    extras=[(Path("algebra/ids.lsrk"),["ct_ag_decimal"])]
+    extras=[*pieces.LITERAL.items(),
+            (pieces.SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"]),
+            (pieces.SCHEMA,["plan_schema_span","plan_schema_vocabulary"]),
+            (Path("lead/shadows.lsrk"),["CT_STANDARD_NAMES","ct_shadow_standard"]),
+            (Path("algebra/ids.lsrk"),["ct_ag_decimal"])]
     files.extend(group/p for p in (group/"sources.txt").read_text().splitlines())
     report["inputs"]={str(p.relative_to(group) if p.is_relative_to(group) else Path("..")/p.relative_to(base)):ctx.sha(p) for p in files}
     report["inputs"].update({"../"+str(p):ctx.sha(p) for p,_ in extras})
@@ -43,11 +47,14 @@ def cases():
     rows=list(csv.reader(data.splitlines(),delimiter="\t"))
     body=(oracle/"cases.lsrk").read_text()
     for name in sorted(set(r[0] for r in rows)):
+        limit=max(1,max(len(r[1])//8 for r in rows if r[0]==name))
+        heap=f"\tvar h: FixedArray[u32,{limit}]=fixed_new()\n" if name in ("register","placements") else ""
+        arg="edit h: h.as_mut_slice(), " if heap else ""
         body+=f"""
 fn ct_collections_test_{name}(raw,a,b,c,d: Slice[u8], code: u32, expected: Slice[u8], edit dst: Slice[u8]) -> bool:
-	var p: FixedArray[u32, 4096]=fixed_new()
+	var p: FixedArray[u32, {limit}]=fixed_new()
 	let n=ct_collections_words(raw:, edit p: p.as_mut_slice())
-	let got=ct_collections_{name}(p: p.as_slice().take(n), a:, b:, c:, d:, edit dst:)
+{heap}	let got=ct_collections_{name}(p: p.as_slice().take(n), a:, b:, c:, d:, {arg}edit dst:)
 	return ct_collections_same(got:, code:, expected:, dst:)
 """
     for i,(op,p,a,b,c,d,code,out) in enumerate(rows):
@@ -160,8 +167,7 @@ def integrated():
         bypass.compare(ctx,oracle,tree)
         generated(tree)
     stage=ctx.step("rung3")
-    stage["bypassed"]=["collections/bindings.rs"]
-    stage["partial"]=["collections.rs"]
+    stage["bypassed"]=["collections.rs","collections/bindings.rs"]
     stage["adapter"]={p.name:ctx.sha(p) for p in sorted((oracle/"adapter").glob("*.rs"))}
     packages=["contract-types","contract-analyze"]
     expected=baseline(ctx.run,ctx.rust,work,packages)

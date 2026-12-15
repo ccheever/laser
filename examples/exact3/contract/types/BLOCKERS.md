@@ -401,3 +401,14 @@ returns on errors and the outer continue on no match. Run
 cutpoints. Separating the section scan too passed on both targets.
 A loop invariant on each range that survives an inner early return
 would avoid having to pass all of the same loans through two helpers.
+
+### Wasm nested test frames
+
+On 2f0700f0 build the collections tests with 4,096 words each for
+p and h in oracle/check.py cases(), leaving the 2,048-byte output
+in the outer test. Replay the Wasm build with the parent wasm.js.
+The registration helper's frame and its caller together trapped at
+test 1428. I wanted a compile-time bound across nonrecursive call
+chains. I now size the private fixture arrays from the observed
+maximum for each operation. The public API uses explicit resizable
+loans. The production Wasm entry passed the original inputs directly.
