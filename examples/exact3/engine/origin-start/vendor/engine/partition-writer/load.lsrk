@@ -1,0 +1,44 @@
+// Inputs in x are saved?, id, page, next, named?, id, page, final,
+// token?, live, row comparison (0 pending, 1 different, 2 equal, 3 error).
+// Words 11..14 hold the returned checkpoint and acknowledged sequence.
+// Row comparison is a request because encoding a row itself can fail.
+@export_abi
+pub fn pw_advance(edit x: Slice[u64]) -> u32:
+	let reload=x[6]==1 and x[4]==0
+	var id: u64=1
+	if x[0]==0:
+		if not reload: return 3
+	else:
+		let same=x[4]!=0 and x[5]==x[1]
+		let first=reload or (x[6]==1 and same)
+		let retry=x[2]==x[6] and (same or first)
+		if retry:
+			if x[4]!=0 or x[3]!=x[7]:
+				if x[10]==0: return 7
+				if x[10]==3: return 8
+				if x[10]==2:
+					x[11]=x[1]
+					x[12]=x[2]
+					x[13]=x[3]
+					return 1
+			if same or (x[9]!=0 and x[3]!=0): return 4
+		id=x[1]
+		if x[3]==0:
+			if not reload: return 3
+			if id==18446744073709551615: return 5
+			id+=1
+		else:
+			let follows=x[2]+1==x[6]
+			let staged=same and id>1 and x[6]<x[2]
+			if not ((first and x[9]==0) or (same and x[9]!=0 and follows) or staged): return 3
+	if x[7]==x[8]: return 6
+	x[11]=id
+	x[12]=x[6]
+	x[13]=1-x[7]
+	return 2
+
+@export_abi
+pub fn pw_ack(edit x: Slice[u64], seq: u64) -> u32:
+	x[13]=1-x[13]
+	x[14]=seq
+	return 0

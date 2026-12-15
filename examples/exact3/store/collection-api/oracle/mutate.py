@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 import subprocess
 
-s = Path(os.environ["LANE_ROOT"]) / "scratch"
+s = Path(os.environ["S"])
 src = (s / "collection.lsrk").read_text()
 seeds = [
     ("v==CA_SIGN: return", "v==CA_SIGN and false: return"),
@@ -25,7 +25,7 @@ for i, (old, new) in enumerate(seeds):
         paths="lib digest"
     else:
         paths="types lib evolution evolution_tests"
-    src="\n".join(Path(x+".lsrk").read_text() for x in paths.split())
+    src="\n".join(Path(x+".lsrk").read_text() for x in ("vendor/base/text "+paths).split())
     assert src.count(old) == 1, old
     path = s / "mutant.lsrk"
     path.write_text(src.replace(old,new))

@@ -1,0 +1,54 @@
+// Stable codes at the Rust adapter. All identity comparisons use the
+// issuing session, never the numerical tick alone.
+@export_abi
+pub fn gc_views_transfer(same_history, current_generation, configured: bool) -> u32:
+	if not same_history: return 2
+	if not current_generation or not configured: return 4
+	return 0
+
+@export_abi
+pub fn gc_views_restore(id, target: u32, same_history: bool, stepped, published, configured, now: u64) -> u32:
+	if id!=target: return 1
+	if not same_history: return 2
+	if stepped>now or published>now or configured>now: return 3
+	return 0
+
+// 2 resets abandoned motion. 1 retries initialization without a cut.
+@export_abi
+pub fn gc_views_attachment(same_history, stale, ready: bool) -> u32:
+	if not same_history or stale: return 2
+	if not ready: return 1
+	return 0
+
+// None, step, hold, reframe. A held shot suppresses displayed motion
+// while leaving its underlying motion available when the view reopens.
+@export_abi
+pub fn gc_views_projection(same_tick, collapsed, same_key, cached: bool) -> u32:
+	if not same_tick: return 1
+	if collapsed: return 2
+	if not same_key and cached: return 3
+	return 0
+
+@export_abi
+pub fn gc_views_predecessor(cut, pending_cut, same_tick: bool) -> u32:
+	if cut or pending_cut: return 0
+	if same_tick: return 1
+	return 2
+
+@export_abi
+pub fn gc_views_display(hand, shot, installed: bool) -> u32:
+	if hand: return 1
+	if shot: return 2
+	if installed: return 3
+	return 0
+
+@export_abi
+pub fn gc_views_extent(size, first, last: f32) -> f32:
+	let result=size-first-last
+	let zero: f32=0.0
+	if result>=zero: return result
+	return zero
+
+@export_abi
+pub fn gc_views_scene(linear, supported: bool) -> bool:
+	return not linear or supported

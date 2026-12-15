@@ -1,26 +1,26 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-host/terminal/build.rs,41,build,untouched,0,,Pending
-host/terminal/src/color.rs,194,src,untouched,0,,Pending
-host/terminal/src/grid.rs,839,src,untouched,0,,Pending
-host/terminal/src/handlers.rs,163,src,untouched,0,,Pending
-host/terminal/src/host.rs,1096,src,untouched,0,,Pending
-host/terminal/src/ibex.rs,93,src,untouched,0,,Pending
-host/terminal/src/image.rs,439,src,untouched,0,,Pending
-host/terminal/src/image_tests.rs,393,test,untouched,0,,Pending
-host/terminal/src/inline.rs,394,src,untouched,0,,Pending
-host/terminal/src/input.rs,442,src,untouched,0,,Pending
-host/terminal/src/keys.rs,560,src,untouched,0,,Pending
-host/terminal/src/lib.rs,60,src,untouched,0,,Pending
-host/terminal/src/measure.rs,278,src,untouched,0,,Pending
-host/terminal/src/paint.rs,1147,src,untouched,0,,Pending
-host/terminal/src/pointer.rs,63,src,untouched,0,,Pending
-host/terminal/src/raster.rs,659,src,untouched,0,,Pending
-host/terminal/src/reload.rs,432,src,untouched,0,,Pending
-host/terminal/src/surface.rs,587,src,untouched,0,,Pending
-host/terminal/src/term.rs,8,src,untouched,0,,Pending
-host/terminal/src/term/unix.rs,706,src,untouched,0,,Pending
-host/terminal/src/vt.rs,238,src,untouched,0,,Pending
-host/terminal/tests/notes.rs,112,test,untouched,0,,Pending
-host/terminal/tests/regressions.rs,710,test,untouched,0,,Pending
-host/terminal/tests/reload.rs,525,test,untouched,0,,Pending
-host/terminal/tests/zero_cost.rs,109,test,untouched,0,,Pending
+host/terminal/build.rs,41,build,untouched,0,,Host runs Ibex certification and C11 compiler
+host/terminal/src/color.rs,194,src,complete,3,color.lsrk,K detection and palette reduction and SGR parameters. Host samples environment
+host/terminal/src/grid.rs,839,src,partial,3,grid.lsrk,K rectangles and link admission and SGR and screen rendering. Rust owns mutable cells and link intern table
+host/terminal/src/handlers.rs,163,src,partial,3,handlers.lsrk,K fixture lookup. Rust logs requests and dispatches callbacks
+host/terminal/src/host.rs,1096,src,partial,3,host.lsrk,K first-show publication and scroll planning. Rust engine lifecycle and retained session
+host/terminal/src/ibex.rs,93,src,partial,1,ibex.lsrk,K fault accounting and replacement decision. Rust VM and value decode
+host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sample and eviction and protocol. Rust PNG decode and storage and half blocks
+host/terminal/src/image_tests.rs,393,test,untouched,0,,Six of eight call K. Two use deliberate Rust-only faulty implementations
+host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K settlement and visible slice. Rust transcript and ANSI emission
+host/terminal/src/input.rs,442,src,partial,3,input.lsrk,K traversal and paste filtering. Rust routes fields and events
+host/terminal/src/keys.rs,560,src,partial,3,keys.lsrk,K stream decoder and chords. Partial VTE control-string and malformed-stream coverage
+host/terminal/src/lib.rs,60,src,partial,1,paint.lsrk,CSS pixel constants in paint. Rust namespace and product links
+host/terminal/src/measure.rs,278,src,partial,3,measure.lsrk,K rows and columns and cluster policy and metrics. Rust segmentation and natural width provider
+host/terminal/src/paint.rs,1147,src,partial,3,paint.lsrk,K snapping and field layout and vertical caret stops. Rust scene traversal and cell drawing
+host/terminal/src/pointer.rs,63,src,complete,3,pointer.lsrk,K modal isolation and reverse selection. Adapter projects index to borrowed payload
+host/terminal/src/raster.rs,659,src,partial,3,raster.lsrk,K fitting and sextant selection. Rust blitters and C11 pixel kernel
+host/terminal/src/reload.rs,432,src,partial,3,reload.lsrk,K identity order and overlay sizing and palette. Rust engine transfer and composition
+host/terminal/src/surface.rs,587,src,partial,3,surface.lsrk,K format parsing and frame validation and slot transitions. Rust map and Arc and mutex
+host/terminal/src/term.rs,8,src,untouched,0,,Unix namespace gate and reexports
+host/terminal/src/term/unix.rs,706,src,partial,3,unix.lsrk,K OSC11 parsing and poll readiness. Rust platform lifecycle and syscalls
+host/terminal/src/vt.rs,238,src,partial,3,vt.lsrk,K scrollback window and query accounting. Rust emulator and rendering
+host/terminal/tests/notes.rs,112,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
+host/terminal/tests/regressions.rs,710,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
+host/terminal/tests/reload.rs,525,test,replayed,3,oracle/adapter,Every test has a successful K return in the integrated trace
+host/terminal/tests/zero_cost.rs,109,test,untouched,0,,One of two calls K. Other checks nonterminal link isolation outside this crate

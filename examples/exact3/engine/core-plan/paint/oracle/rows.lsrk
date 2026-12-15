@@ -124,11 +124,17 @@ pub fn test_cp_paint_rows() -> bool:
 			if dst[45]!=1 or dst[46]!=0xc2f00000 or dst[47]!=0: return false
 			if step==2 and (dst[7]!=0x111111ff or dst[8]!=0x999999ff): return false
 			if step==3 and dst[6]!=0: return false
-	return work[0]==11
+	if work[0]!=11: return false
+	props[10]=1
+	if cp_reader_paint(rows: rows.as_slice(), ops: ops.as_slice(), choices: choices.as_slice(), store: store.as_slice(), properties: props.as_slice(), declaration: 65, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+	return dst[3]==CP_PAINT_MISSING and work[0]==16
 
 @export_abi
 pub fn test_cp_paint_inline() -> bool:
 	facets no_gc, fuel
+	if cp_paint_source(mode: 2, flags: 65, ordinal: 60)!=4: return false
+	if cp_paint_source(mode: 2, flags: 65, ordinal: 179)!=4: return false
+	if cp_paint_source(mode: 2, flags: 65, ordinal: 158)!=4: return false
 	var parts: FixedArray[u32,5]=fixed_new()
 	var write: FixedArray[u32,6]=fixed_new()
 	parts[0]=0xc1a00000
@@ -145,3 +151,221 @@ pub fn test_cp_paint_inline() -> bool:
 	if cp_paint_publish_inline_translate(ordinal: 60, kind: 2, text: b"?", status: 3, data: parts.as_slice(), journal: true, edit write: write.as_mut_slice())!=0: return false
 	if write[2]!=1 or write[5]!=1: return false
 	return cp_paint_publish_host_style(host: false, ordinal: 7, index: 0, edit write: write.as_mut_slice())==1
+
+fn cp_paint_check_prepare(unit: u64, inputs: Slice[u8], expected: bool) -> bool:
+	facets no_gc, fuel
+	var ops: FixedArray[u32,21]=fixed_new()
+	ops[0]=8
+	ops[2]=2
+	ops[3]=0xff0000ff
+	ops[4]=0xff0000ff
+	ops[6]=2
+	ops[7]=1
+	ops[14]=10
+	var rows: FixedArray[u32,16]=fixed_new()
+	var bindings: FixedArray[u32,16]=fixed_new()
+	for i in 0..<inputs.len:
+		bindings[8*i+1]=47
+		bindings[8*i+2]=5
+		bindings[8*i+3]=as_u32(inputs[i])-48
+	if cp_paint_prepare(unit:, bindings: bindings.as_slice().take(inputs.len*8), ops: ops.as_slice(), choices: ops.as_slice().take(0), edit rows: rows.as_mut_slice())!=0: return false
+	return (rows[0]!=0)==expected
+
+@export_abi
+pub fn test_cp_paint_retire() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,11]=fixed_new()
+	var data: FixedArray[u8,29]=fixed_new()
+	var id: FixedArray[u32,1]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 0)!=0: return false
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 2, action: 0)!=1: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh", edit id: id.as_mut_slice())!=1: return false
+	if h[1]!=0 or h[2]!=0: return false
+	for i in 0..<2:
+		if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+		if id[0]!=0 or h[1]!=12 or h[2]!=1: return false
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 1)!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 5, payload: b"abcdefgh\x01\x00\x00\x00\x00\x00\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if id[0]!=1 or h[1]!=29 or h[2]!=2: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 4, payload: b"\x00\x00\x00\x00", edit id: id.as_mut_slice())!=2: return false
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 3)!=0: return false
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 1)!=1: return false
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 2, action: 0)!=1: return false
+	if cp_paint_resolve(handles: h.as_slice(), bytes: data.as_slice(), generation: 1, kind: 3, id: 0, edit span: span.as_mut_slice())!=0: return false
+	if span[0]!=0 or span[1]!=12: return false
+	if cp_paint_resolve(handles: h.as_slice(), bytes: data.as_slice(), generation: 1, kind: 5, id: 1, edit span: span.as_mut_slice())!=0: return false
+	if span[0]!=12 or span[1]!=17: return false
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 2)!=0: return false
+	if h[1]!=0 or h[2]!=0: return false
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 2, action: 0)!=0: return false
+	return cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 1)==1
+
+@export_abi
+pub fn test_cp_paint_malformed() -> bool:
+	facets no_gc, fuel
+	var op: FixedArray[u32,7]=fixed_new()
+	op[0]=8
+	op[1]=11
+	op[2]=7
+	op[3]=221
+	op[6]=5
+	if not cp_paint_valid_op(ops: op.as_slice(), id: 0): return false
+	op[1]=31|(3<<8)
+	op[2]=2
+	op[3]=11
+	op[4]=17
+	op[6]=3
+	if not cp_paint_valid_op(ops: op.as_slice(), id: 0): return false
+	op[2]=1
+	op[3]=0
+	op[4]=0
+	op[6]=4
+	if not cp_paint_valid_op(ops: op.as_slice(), id: 0): return false
+	op[1]=32|(2<<8)
+	op[2]=10
+	op[6]=13
+	if not cp_paint_valid_op(ops: op.as_slice(), id: 0): return false
+	op[1]=32|(4<<8)
+	if cp_paint_valid_op(ops: op.as_slice(), id: 0): return false
+	var short_keys: FixedArray[u32,1]=fixed_new()
+	if cp_paint_choice_index(keys: short_keys.as_slice().take(0), kind: 1, lo: 0, hi: 0)!=CP_PAINT_MISSING: return false
+	var rows: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,144]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	if cp_reader_paint(rows: rows.as_slice(), ops: op.as_slice(), choices: short_keys.as_slice(), store: short_keys.as_slice(), properties: short_keys.as_slice(), declaration: 0, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
+	if cp_reader_paint(rows: rows.as_slice(), ops: op.as_slice().take(6), choices: short_keys.as_slice(), store: short_keys.as_slice(), properties: rows.as_slice(), declaration: 0, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
+	rows[0]=1
+	if cp_reader_paint(rows: rows.as_slice(), ops: op.as_slice(), choices: short_keys.as_slice(), store: short_keys.as_slice(), properties: rows.as_slice(), declaration: 0, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice(), edit work: work.as_mut_slice())!=1: return false
+	var two: FixedArray[u32,14]=fixed_new()
+	two[0]=4
+	two[7]=4
+	two[8]=1
+	if cp_paint_same(ops: two.as_slice(), a: 0, b: 1): return false
+	two[0]=8
+	two[7]=8
+	two[8]=0
+	two[2]=2
+	two[9]=2
+	if not cp_paint_same(ops: two.as_slice(), a: 0, b: 1): return false
+	two[11]=99
+	if cp_paint_same(ops: two.as_slice(), a: 0, b: 1): return false
+	for i in 1..<3:
+		op[0]=i
+		if not cp_paint_apply_op(op: op.as_slice(), owned: false, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice()): return false
+	return work[0]==0
+
+@export_abi
+pub fn test_cp_paint_registration() -> bool:
+	facets no_gc, fuel
+	var registry: FixedArray[u32,6]=fixed_new()
+	var keys: FixedArray[u32,8]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var store: FixedArray[u32,13]=fixed_new()
+	var answer: FixedArray[u32,1]=fixed_new()
+	let none=CP_PAINT_MISSING
+	if cp_paint_register(edit registry: registry.as_mut_slice(), node: 5, ordinal: 48, regional: none, binding: 17, written: 1)!=0: return false
+	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 4, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=3: return false
+	if answer[0]!=17 or store[0]!=0: return false
+	keys[0]=1
+	keys[1]=1
+	keys[2]=2
+	keys[3]=4
+	keys[5]=none
+	keys[7]=19
+	if cp_paint_choices(keys: keys.as_slice(), edit ids: ids.as_mut_slice(), first: 0)!=0 or ids[0]!=19: return false
+	if cp_paint_register(edit registry: registry.as_mut_slice(), node: 5, ordinal: 48, regional: 0, binding: none, written: 0)!=0: return false
+	if registry[0]!=1 or registry[4]!=17 or registry[5]!=1: return false
+	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 4, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=0: return false
+	if answer[0]!=0 or store[0]!=0: return false
+	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 5, ordinal: 48, kind: 2, lo: 5, hi: 0, parsed: keys.as_slice().take(0), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=1: return false
+	return cp_paint_register(edit registry: registry.as_mut_slice(), node: 6, ordinal: 48, regional: 0, binding: none, written: 0)==2
+
+@export_abi
+pub fn test_cp_paint_links() -> bool:
+	let unit=cp_paint_dynamic_bound_with(8)
+	if cp_paint_link_step(unit:, style: true, unread: 0, phase: 5, found: true, text: false, metric: false, column: false)!=9: return false
+	if cp_paint_link_step(unit:, style: true, unread: 8, phase: 0, found: false, text: false, metric: false, column: false)!=0: return false
+	if cp_paint_link_step(unit:, style: true, unread: 0, phase: 1, found: true, text: true, metric: true, column: true)!=2: return false
+	if cp_paint_link_step(unit:, style: true, unread: 0, phase: 2, found: false, text: true, metric: true, column: true)!=3: return false
+	if cp_paint_link_step(unit:, style: true, unread: 0, phase: 3, found: false, text: true, metric: true, column: true)!=4: return false
+	if cp_paint_link_step(unit:, style: true, unread: 0, phase: 3, found: true, text: true, metric: true, column: true)!=8: return false
+	if cp_paint_link_step(unit:, style: true, unread: 0, phase: 5, found: false, text: false, metric: false, column: false)!=6: return false
+	if cp_paint_link_step(unit:, style: true, unread: 0, phase: 6, found: true, text: false, metric: false, column: false)!=0: return false
+	return cp_paint_bind_dynamic(choices: false, guarded: false, paint: true)==2
+
+@export_abi
+pub fn test_cp_paint_window() -> bool:
+	facets no_gc, fuel
+	var windows: FixedArray[u32,12]=fixed_new()
+	windows[0]=7
+	windows[2]=1
+	windows[3]=9
+	windows[6]=7
+	windows[7]=3
+	windows[8]=1
+	windows[9]=42
+	windows[10]=1
+	windows[11]=0xffffffff
+	if cp_reader_list_generation(windows: windows.as_slice(), slot: 7)!=0x100000009: return false
+	if cp_reader_list_total_count(windows: windows.as_slice(), slot: 7)!=0: return false
+	if cp_reader_list_generation(windows: windows.as_slice(), slot: 0x300000007)!=0x10000002a: return false
+	if cp_reader_list_total_count(windows: windows.as_slice(), slot: 0x300000007)!=0x1ffffffff: return false
+	if cp_reader_list_total_count(windows: windows.as_slice(), slot: 0x400000007)!=0: return false
+	return cp_reader_list_generation(windows: windows.as_slice().take(11), slot: 7)==0
+
+@export_abi
+pub fn test_cp_paint_publication() -> bool:
+	facets no_gc, fuel
+	var write: FixedArray[u32,6]=fixed_new()
+	if cp_paint_publish_host_style(host: true, ordinal: 65535, index: 0, edit write: write.as_mut_slice())!=0: return false
+	if write[0]!=65535 or write[1]!=1 or write[2]!=0 or write[3]!=0 or write[4]!=0 or write[5]!=0: return false
+	if cp_paint_publish_host_style(host: true, ordinal: 65536, index: 0, edit write: write.as_mut_slice())!=1: return false
+	if cp_paint_publish_host_style(host: true, ordinal: 1, index: CP_PAINT_MISSING, edit write: write.as_mut_slice())!=1: return false
+	var tiny: FixedArray[u32,5]=fixed_new()
+	if cp_paint_publish_host_style(host: true, ordinal: 1, index: 0, edit write: tiny.as_mut_slice())!=2: return false
+	var op: FixedArray[u32,7]=fixed_new()
+	op[0]=8
+	op[1]=15
+	op[2]=8
+	op[3]=123
+	op[6]=16
+	if cp_paint_publish_inline_translate(ordinal: 158, kind: 1, text: b"", status: 2, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=0: return false
+	if write[3]!=123 or write[1]!=1 or write[2]!=0: return false
+	if cp_paint_publish_inline_translate(ordinal: 60, kind: 1, text: b"", status: 2, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=1: return false
+	if cp_paint_publish_inline_translate(ordinal: 60, kind: 2, text: b"bad", status: 0, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=3: return false
+	if cp_paint_publish_inline_translate(ordinal: 60, kind: 2, text: b"\xff", status: 3, data: op.as_slice(), journal: true, edit write: write.as_mut_slice())!=1: return false
+	var text: FixedArray[u8,47]=fixed_new()
+	var short: FixedArray[u8,46]=fixed_new()
+	let full=b"view 4294967295: invalid translate value; unset"
+	let zero=b"view 0: invalid translate value; unset"
+	if cp_paint_translate_warning(view: 4294967295, edit text: short.as_mut_slice())!=0: return false
+	if short[0]!=0: return false
+	if cp_paint_translate_warning(view: 4294967295, edit text: text.as_mut_slice())!=full.len: return false
+	if not text.as_slice().eq_at(0,full): return false
+	if cp_paint_translate_warning(view: 0, edit text: text.as_mut_slice())!=zero.len: return false
+	return text.as_slice().eq_at(0,zero)
+
+@export_abi
+pub fn test_cp_paint_gradient() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,144]=fixed_new()
+	var op: FixedArray[u32,7]=fixed_new()
+	op[0]=5
+	op[1]=7
+	if not cp_paint_apply_op(op: op.as_slice(), owned: false, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice()): return false
+	if dst[24]!=1 or dst[25]!=7: return false
+	op[1]=CP_PAINT_MISSING
+	if not cp_paint_apply_op(op: op.as_slice(), owned: true, width: 0, height: 0, font: 0, edit dst: dst.as_mut_slice()): return false
+	return dst[24]==0
+
+@export_abi
+pub fn test_cp_paint_distinct_payloads() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32,11]=fixed_new()
+	var data: FixedArray[u8,24]=fixed_new()
+	var id: FixedArray[u32,1]=fixed_new()
+	if cp_paint_lifetime(edit handles: h.as_mut_slice(), generation: 1, action: 0)!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgh\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	if cp_paint_retain(edit handles: h.as_mut_slice(), edit bytes: data.as_mut_slice(), generation: 1, kind: 3, payload: b"abcdefgi\x01\x00\x00\x00", edit id: id.as_mut_slice())!=0: return false
+	return h[1]==24 and h[2]==2 and id[0]==1 and data[19]==105

@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+json.lsrk	7	1	pos>=s.len	false	SURVIVED	35	if pos>=s.len: return s.len
+json.lsrk	27	1	==	!=	refused	34	if depth==0: return i+1
+json.lsrk	28	1	==	!=	refused	35	if depth==0 and (c<=32 or c==44 or c==58): return i
+json.lsrk	139	1	c==123	false	refused	34	if c==123: n=sa_text(s:, p:, edit dst:, at: n)

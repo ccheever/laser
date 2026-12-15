@@ -28,6 +28,17 @@ def build_oracles(c):
     c.run(compiler, '--edition=2021', '-Awarnings', '-L', c.abi, '-lstatic=sides',
           'oracle/adapter/build.rs', '-o', c.scratch / 'replacement')
 
+    # Use the stock visitor unchanged except for its input and watch line.
+    stock = (c.rust / 'engine/core-engine/build.rs').read_text()
+    body = stock[stock.index('fn sides_visit()'):]
+    body = body.replace('fn sides_visit()', 'fn sides_visit(src: &[u8])')
+    body = body.replace('    println!("cargo:rerun-if-changed={catalogue}");', '')
+    body = body.replace('&fs::read_to_string(catalogue).unwrap()', 'std::str::from_utf8(src).unwrap()')
+    generated = c.scratch / 'catalogue.rs'
+    generated.write_text(Path('oracle/catalogue.rs').read_text() + '\n' + body)
+    c.run(compiler, '--edition=2021', '-O', '-Awarnings', *args, '--extern', f'serde_json={lib}',
+          '-L', c.abi, '-lstatic=sides', generated, '-o', c.scratch / 'compare_catalogues')
+
 
 def cases(c):
     root = c.scratch / "catalogue"
@@ -79,6 +90,12 @@ def cases(c):
         samples.append(json.dumps(dict(tables=[row]), separators=(',', ':')).encode())
     samples += [b'{"tables":[{"rows":"only"}]}', b'{"tables":[{"name":"only"}]}',
                 b'{"tables":[{"rows":8,"name":"X"},{"name":6,"rows":"x"}]}']
+    # Keep the two concrete failures found by broadening the parser.
+    for raw, accepted in [(b'1e999', False), (b'1e-999', True),
+                          (b'['*126+b'0'+b']'*126, True), (b'['*127+b'0'+b']'*127, False)]:
+        path.write_bytes(b'{"tables":[],"unused":'+raw+b'}')
+        expected = invoke('original', 0)
+        assert expected[0] == accepted and invoke('replacement', 0) == expected, raw
     answers = []
     for src in samples:
         path.write_bytes(src)
@@ -93,6 +110,12 @@ def test(c, src):
     rows = cases(c)
     assert json.dumps(rows, indent=1) + '\n' == Path('oracle/sides.json').read_text()
     replay(c, src, rows)
+    results = c.report['rungs'][2]['sides']
+    accepted, refused = map(int, c.run(c.scratch / 'compare_catalogues').split())
+    assert accepted and refused and accepted + refused >= 1_000_000
+    results['generated'] = dict(seed='55cf090b', accepted=accepted, refused=refused)
+    results['commands'].append('rustc -O catalogue.rs with stock visitor then compare_catalogues')
+    print('generated catalogues', results['generated'], flush=True)
 
 
 def replay(c, src, rows):
@@ -161,6 +184,33 @@ fn ce_example(src, expected: Slice[u8], status: i64) -> bool:
 	if not sc_eq(a:dst.as_slice().take(expected.len),b:expected): return false
 	return ce_sides(src:,edit db:db.as_mut_slice(),edit refs:refs.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(expected.len-1)) == -1
 """
+    tests += r"""
+@export_abi
+fn test_ce_catalogue_capacity() -> bool:
+	facets fuel
+	var db: FixedArray[u8,48]=fixed_new()
+	var refs: FixedArray[u32,4]=fixed_new()
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(0),edit refs:refs.as_mut_slice()): return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice().take_mut(0)): return false
+	if ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(9),edit refs:refs.as_mut_slice()): return false
+	if not ce_catalogue(s:b"[]",edit dst:db.as_mut_slice().take_mut(10),edit refs:refs.as_mut_slice().take_mut(1)): return false
+	if ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(14),edit refs:refs.as_mut_slice()): return false
+	if not ce_catalogue(s:b"[true]",edit dst:db.as_mut_slice().take_mut(15),edit refs:refs.as_mut_slice().take_mut(2)): return false
+	if ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(5),edit refs:refs.as_mut_slice()): return false
+	if not ce_catalogue(s:b"\"\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice()): return false
+	return not ce_catalogue(s:b"\"a\"",edit dst:db.as_mut_slice().take_mut(6),edit refs:refs.as_mut_slice())
+
+"""
+    for n in (63, 64, 126, 127):
+        value = b'{"tables":[],"unused":' + b'['*n + b'0' + b']'*n + b'}'
+        tests += f"""
+@export_abi
+fn test_ce_catalogue_depth_{n}() -> bool:
+	facets fuel
+	var db: FixedArray[u8,2048]=fixed_new()
+	var refs: FixedArray[u32,160]=fixed_new()
+	return ce_catalogue(s:{literal(value)},edit dst:db.as_mut_slice(),edit refs:refs.as_mut_slice())=={str(n<127).lower()}
+"""
     # An object with a longer key that has the query as its prefix must miss.
     prefix = literal(b'{"tables_extra":[]}')
     tests += f"""
@@ -177,6 +227,10 @@ fn test_ce_field_length() -> bool:
         tests += f'\n@export_abi\nfn test_ce_catalogue_{i}() -> bool:\n\tfacets fuel\n'
         tests += f'\treturn ce_example(src:{literal(s.encode())},expected:{literal((result or "").encode())},status:{code})\n'
     entry = c.replay('sides', src, tests, [
+        ('array close', 'if event==2 or event==4:', 'if event==2 or event==3:'),
+        ('terminal status', 'if event==0: return count==1', 'if event==0: return count==0'),
+        ('collection bytes', 'if dst.len-n<9:', 'if dst.len-n<=9:'),
+        ('string bytes', 'if dst.len-n<5:', 'if dst.len-n<=5:'),
         ('failure latch', 'return cursor|2048', 'return cursor'),
         ('environment flags', '1<<(step+6)', '1<<(step+5)'),
         ('skip dialogs', 'step==4 and (cursor&512)!=0', 'step==4 and (cursor&512)==0'),

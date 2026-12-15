@@ -75,3 +75,13 @@ pub fn test_win_message_contract() -> bool:
 	if win_problem(code: 8,path: b"p",detail: b"d",edit dst: dst.as_mut_slice().take_mut(65))!=0: return false
 	if dst[0]!=text[0]: return false
 	return win_problem(code: 7,path: b"p",detail: b"d",edit dst: dst.as_mut_slice().take_mut(66))==16
+
+@export_abi
+pub fn test_win_precedence() -> bool:
+	// Platform before argument count, then reads before decoding and launch.
+	if win_start(windows: false,argc: 4294967295,prev: 3,failed: true)!=5: return false
+	if win_start(windows: true,argc: 4294967295,prev: 3,failed: true)!=6: return false
+	if win_start(windows: true,argc: 0,prev: 1,failed: true)!=6: return false
+	// A pending error wins over the leave request and the editable flag.
+	if win_dispatch(prev: 6,event: 6,a: 0,b: 0,w: 1,h: 1,flags: 2,stale: true,visible: true,failed: true,leave: true,more: false)!=18: return false
+	return win_dispatch(prev: 14,event: 8,a: 0,b: 0,w: 1,h: 1,flags: 2,stale: true,visible: true,failed: true,leave: false,more: true)==18

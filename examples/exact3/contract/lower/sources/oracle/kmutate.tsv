@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+root_names.lsrk	7	1	states>ends.len or slots.len%2!=0	false	refused	51	if states>ends.len or slots.len%2!=0: return CL_NONE
+root_names.lsrk	15	1	>	>=	refused	26	if stop<start or stop>data.len: return CL_NONE
+root_names.lsrk	21	1	added!=0x200000000	true	refused	48	if added!=0x200000000: return CL_NONE
+fetches.lsrk	19	1	>=	>	refused	8	return c<32 or (c>=127 and c<=159)
+fetches.lsrk	46	1	false	true	refused	18	var opened=false
+fetches.lsrk	149	1	!=	==	refused	21	if matches[p+2]==0 and (matches[p]!=0 or matches[p+1]!=4): return 6
+pages.lsrk	9	1	stage==1	true	refused	15	if stage==1: return 2
+pages.lsrk	13	1	or	and	refused	12	if stage!=4 or row.len<2: return CL_NONE
+pages.lsrk	21	1	reason==6	false	refused	13	if reason==6: return cl_put(edit dst:, pos: 0, part: b"declare a bounded page resource")
+surface_signatures.lsrk	11	1	position==2	false	refused	10	if position==2: return 8
+surface_signatures.lsrk	14	1	and	or	refused	11	if ty>=5 and ty<=7: return ty-2
+surface_signatures.lsrk	37	1	true	false	refused	5	while true:
+timers.lsrk	39	1	not key or opts.len!=0	false	refused	15	if not key or opts.len!=0: return 1
+timers.lsrk	57	1	or	and	refused	13	if wait!=0 or opts[p+2]!=1: return 4
+timers.lsrk	83	1	key	false	refused	13	if key:
+tools.lsrk	115	1	not	(removed)	refused	12	if not cl_sources_pairs(data:, rows: body, width: 5, offset: 1) or not cl_sources_pairs(data:, rows: body, width: 5, offset: 3): return CL_NONE
+tools.lsrk	128	1	a==CL_NONE	false	refused	17	if a==CL_NONE:
+tools.lsrk	135	1	==	!=	refused	13	if j==1: d=available
+request.lsrk	173	1	s[i]<48 or s[i]>57	true	refused	19	if s[i]<48 or s[i]>57: return 0
+request.lsrk	302	1	!=	==	refused	23	if previous!=CL_NONE:
+request.lsrk	379	1	remote	false	refused	29	if remote:
+request_messages.lsrk	93	1	code==9	false	refused	15	if code==9:
+request_messages.lsrk	162	1	code==23	false	refused	26	if code==23:
+request_messages.lsrk	182	1	==	!=	refused	13	if code==27:
+module_sources.lsrk	100	1	<	<=	refused	22	if j<split:
+module_sources.lsrk	133	1	seeds[i*3+2]!=0	true	refused	27	if seeds[i*3+2]!=0: continue
+module_sources.lsrk	177	1	work[size+j]==0 or (modules[q+12]&2)==0	false	refused	17	if work[size+j]==0 or (modules[q+12]&2)==0: continue
+resource_args.lsrk	41	1	i==CL_NONE	false	refused	25	if i==CL_NONE: return false
+resource_args.lsrk	123	1	identity!=CL_NONE	false	refused	20	if identity!=CL_NONE:
+resource_args.lsrk	169	1	==	!=	refused	17	if size==CL_NONE: return CL_NONE
+launch.lsrk	81	1	and	or	refused	14	let reason=cl_sources_read(data:, nodes:, frames: frames.take(f), p:, router:, account: i==argc and partition)
+launch.lsrk	83	1	==	!=	refused	20	if reason==1:
+launch.lsrk	83	1	reason==1	false	refused	15	if reason==1:
+link.lsrk	30	1	and	or	refused	14	if reason>=1 and reason<=3:
+link.lsrk	32	1	==	!=	refused	12	if reason==1: n=cl_put(edit dst:, pos: n, part: b"the account host's")
+link.lsrk	62	1	reason==1	false	refused	12	if reason==1: return cl_put(edit dst:, pos: 0, part: b"a surface is a name or `name(args)`")

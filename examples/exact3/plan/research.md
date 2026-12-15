@@ -590,7 +590,46 @@ sites. These are differential checks, without a Rust adapter for codec.
 
 K marks design-only values, cancels marks on table and instruction
 references, checks body starts, sorts retained IDs and patches the
-new code copy. Sixteen captured structure comparisons passed all three
-arms. Equal text uses original ID as tie-breaker. Rust's unstable
-sort can disagree for long runs of equal strings. The source does
-not promise a stable order. More duplicate-heavy probes are needed.
+new code copy. The original tie-breaker failed at 33 IDs in three
+repeating classes. The first ID was 0 in K and 30 in Rust. Each
+instruction stores the rank, so stable ordering changes the result.
+The revised ID permutation mirrors ipnsort for three-word items.
+The local Rust 1.99.1 standard library documentation provided the
+partition and pivot algorithms. All comparisons use 1.100.1.
+K uses iterative ternary sampling, a bounded stack of partitions,
+stable insertion on short runs and heap fallback. A u32 input takes
+at most 62 partition levels and ten levels of octant sampling.
+All 5,190 native permutations matched through length 65,536. All 16
+captured images and ten generated images passed on three arms.
+Restoring the original tie-breaker failed five of the ten new cases.
+The Rust sort is unspecified, so retest this when changing toolchains.
+
+## Generated entry and primitive reads
+
+The first Update 3 trial streamed one million generated inputs per
+operation through the native library. It compared 16 million calls,
+including six sticky operations, with the original Rust trace. Every
+primitive had both successful and failing reads. The string reader
+accepted 360,248 inputs. An entry containing invalid UTF-8 is outside
+the Rust str domain and expects refusal before the predicate. The
+committed generator prints the first difference including all input
+bytes. Fixed three-arm and Wasm replays remain separate.
+
+## Negative adapter checks and generated strings
+
+On 2f0700f0 the unmodified lead adapters matched the Rust checks in
+the positive control. A scratch binding then returned the result
+type's default before calling each of 23 K functions in turn. Every
+run reached the selected binding and then failed the comparison or
+a result assertion. The envelope control compares all three emitted
+sources with the Cargo outputs. The ordinary build uses a fresh
+unmodified binding and unchanged tests. The check compares the list
+of test names and ignore statuses with that host's stock run.
+
+The second generated comparison built the pinned pool file unchanged
+with the stock Reader, then built the same driver against the adapter.
+It compared results, every returned string in order and the reader
+position on one million cases per mode. Both owned and borrowed modes
+accepted 262,483 pools with empty pools permitted and 158,334 under
+the nonempty policy. The owned string reader accepted 652,742 cases.
+The remaining calls returned the same error and cursor as Rust.
