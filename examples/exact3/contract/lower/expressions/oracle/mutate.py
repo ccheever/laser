@@ -35,7 +35,7 @@ def sample(root,work,parts,prefix,tests):
     with (root/'mutation-survivors.tsv').open() as f:
         known=list(csv.DictReader(f,delimiter='\t'))
     key=lambda row:tuple(row[k] for k in ['file','line','was','became'])
-    assert {key(r) for r in pending}=={key(r) for r in known if r['file'] not in ('shape_types.lsrk','static_data.lsrk') and r['reason'].strip()},pending
+    assert {key(r) for r in pending}=={key(r) for r in known if r['file'] not in ('shape_types.lsrk','static_data.lsrk','asserts.lsrk') and r['reason'].strip()},pending
     return results
 
 def shapes(root,work,tests):
@@ -82,3 +82,16 @@ def static(root,work,tests,parts,prefix):
                  if any(w in m[1] for w in words))
     assert 'test_cl_expressions_constant_0' in tail and 'test_cl_expressions_malformed_0' in tail
     return focused(root,work,'static_data.lsrk',directory,tail)
+
+def assertions(root,work,tests):
+    import re
+    directory=work/'assertions'
+    directory.mkdir(exist_ok=True)
+    head=(root.parent/'vendor/base/text.lsrk').read_text().split('// Case data')[0].expandtabs(2)
+    head+='\nconst CL_NONE'+(root.parent/'foundation/bytes.lsrk').read_text().split('const CL_NONE')[1].split('// A failed append')[0]
+    head+='\n'+(root.parent/'types.lsrk').read_text()+'\n'
+    (directory/'head').write_text(head)
+    tail=''.join(m.group() for m in re.finditer(r'(?ms)^(?:pub )?fn (\w+).*?(?=^(?:pub )?fn |\Z)',tests)
+                 if any(w in m[1] for w in ('eval','assert','route','unpack')))
+    assert 'test_cl_expressions_route_0' in tail and 'test_cl_expressions_evaluation_0' in tail
+    return focused(root,work,'asserts.lsrk',directory,tail)

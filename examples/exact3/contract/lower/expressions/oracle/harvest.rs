@@ -23,6 +23,7 @@ fn save(name: &str, args: &[Expr]) {
 include!("controls.rs");
 fn main() {
     controls();
+    evaluation_rows();
     shapes();
     plans();
     record_read();
@@ -162,6 +163,18 @@ fn plans(){
         let file=contract_syntax::parse(&source).unwrap();
         let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
         let (plan,items)=contract_lower::compile_route_pages_plan(&checked).unwrap().unwrap();
+        let mut fields=vec![];
+        let mut text=String::new();
+        let mut spans=vec![];
+        for (i,row) in file.routes.as_ref().unwrap().rows.iter().enumerate(){
+            for f in &row.fields {
+                fields.extend([i as u32,text.len() as u32,f.name.len() as u32,u32::from(contract_types::routes::is_external_pages_call(&f.value,&checked.types.shapes))]);
+                text.push_str(&f.name);
+                spans.push((row.name.clone(),row.pattern.clone(),f.span));
+            }
+        }
+        let ordinals:Vec<_>=items.iter().map(|it|spans.iter().position(|(n,p,s)|*s==it.span && n==&it.route_name && p==&it.pattern).unwrap() as u32).collect();
+        println!("route\t{text}\t{}\t{}",csv(&fields),csv(&ordinals));
         let mut rows=vec![]; let mut edges=vec![];
         let field=file.routes.as_ref().unwrap().rows[1].fields.iter().find(|f|f.name=="pages").unwrap();
         project_expr(&field.value,&plan,&mut rows,&mut edges);
@@ -359,4 +372,23 @@ fn record_read(){
     assert_eq!(bytes[18],exact_plan::Opcode::Record as u8);
     let ty=u32::from_le_bytes(bytes[19..23].try_into().unwrap());
     emit_tree(&[0,0,0,0,0x3ff00000,0,0,0,0,0x40000000,17,0,2,ty,0,8,2,1,1,0],&[0,1,2],bytes);
+}
+
+fn evaluation_rows(){
+    for lines in ["","assert true\n","assert 1 === 2\n","assert 1 === 2\nassert true\nassert 3 === 4\n"] {
+        let source=format!("{lines}component App:\n  view:\n    text \"ok\"\n");
+        let file=contract_syntax::parse(&source).unwrap();
+        let checked=contract_types::check(&file,contract_lower::tags::style).unwrap();
+        let rows=file.asserts();
+        let flags:Vec<_>=rows.iter().map(|r|u32::from(r.rhs.is_some())).collect();
+        let mut observed=vec![];
+        let result=contract_lower::compile_assert_plan(&checked).unwrap();
+        if let Some((_,items))=result {
+            for item in items {
+                let index=rows.iter().position(|r|r.span==item.span).unwrap();
+                observed.extend([index as u32,u32::from(item.rhs.is_some())]);
+            }
+        }else{assert!(rows.is_empty())}
+        println!("evaluation\t{}\t{}\t{}",csv(&flags),observed.len()/2,csv(&observed));
+    }
 }

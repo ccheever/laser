@@ -512,3 +512,101 @@ pub fn test_cl_expressions_static_fragments() -> bool:
   types[1]=1
   types[2]=1
   return cl_expr_static_data(data: b"\x05\x04", types: types.as_slice(), edit ops: ops.as_mut_slice(), edit text: text.as_mut_slice())==0x500000000
+
+pub fn test_cl_expressions_eval_lifecycle() -> bool:
+  var preset: FixedArray[u32,12]=fixed_new()
+  if cl_expr_eval_begin(rows: 0, functions: 1, shared: 0, edit preset: preset.as_mut_slice())!=0x3ffffffff: return false
+  if cl_expr_eval_begin(rows: 1, functions: 1, shared: 2, edit preset: preset.as_mut_slice())!=0x7ffffffff: return false
+  if cl_expr_eval_begin(rows: 1, functions: 1, shared: 1, edit preset: preset.as_mut_slice().take_mut(11))!=0x7ffffffff: return false
+  if cl_expr_eval_begin(rows: 1, functions: 2, shared: 1, edit preset: preset.as_mut_slice())!=0x100000001: return false
+  if cl_expr_eval_begin(rows: 1, functions: 2, shared: 2, edit preset: preset.as_mut_slice())!=0x200000000: return false
+  if preset[1]!=1 or preset[2]!=1 or preset[3]!=0: return false
+  if cl_expr_eval_reply(request: 2, ok: true)!=0x100000000 or cl_expr_eval_reply(request: 2, ok: false)!=0x6ffffffff: return false
+  if cl_expr_eval_reply(request: 3, ok: true)!=0x400000000 or cl_expr_eval_reply(request: 3, ok: false)!=0x6ffffffff: return false
+  if cl_expr_eval_reply(request: 4, ok: true)!=0x500000000 or cl_expr_eval_reply(request: 4, ok: false)!=0x800000000: return false
+  return cl_expr_eval_reply(request: 1, ok: false)==0x7ffffffff
+
+fn cl_expressions_route_check(text, fields, expected: Slice[u8]) -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,64]=fixed_new()
+  var selected: FixedArray[u32,16]=fixed_new()
+  let size=cl_expressions_unpack(bytes: fields, edit dst: attrs.as_mut_slice())
+  let n=cl_compile_route_pages_plan(text:, fields: attrs.as_slice().take(size), edit selected: selected.as_mut_slice())
+  if n!=expected.len/4: return false
+  for i in 0..<n:
+    if selected[i]!=expected.read_u32_le(i*4): return false
+  return true
+
+fn cl_expressions_eval_check(flags: Slice[u8], count: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  var rows: FixedArray[u32,8]=fixed_new()
+  var c: FixedArray[u32,5]=fixed_new()
+  var items: FixedArray[u32,24]=fixed_new()
+  var errors: FixedArray[u32,8]=fixed_new()
+  let n=cl_expressions_unpack(bytes: flags, edit dst: rows.as_mut_slice())
+  var reply: u32=0
+  for i in 0..<17:
+    let request=cl_compile_assert_plan(has_rhs: rows.as_slice().take(n), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply:, value: i, locale: false, format_ready: false)
+    let phase=request>>32
+    if phase==6: return n==0 and count==0
+    if phase==4:
+      if c[3]!=count or count==0: return false
+      for j in 0..<count:
+        if items[j*3]!=expected.read_u32_le(j*8): return false
+        if (items[j*3+2]!=CL_NONE)!=(expected.read_u32_le(j*8+4)!=0): return false
+      return true
+    if phase!=1 and phase!=2: return false
+    reply=1
+  return false
+
+pub fn test_cl_expressions_route_refusals() -> bool:
+  facets fuel
+  var row: FixedArray[u32,8]=fixed_new()
+  var selected: FixedArray[u32,2]=fixed_new()
+  for n in 0..<8:
+    let count=cl_compile_route_pages_plan(text: b"", fields: row.as_slice().take(n), edit selected: selected.as_mut_slice())
+    if (count==0)!=(n%4==0): return false
+  row[0]=1
+  if cl_compile_route_pages_plan(text: b"", fields: row.as_slice(), edit selected: selected.as_mut_slice())!=CL_NONE: return false
+  row[0]=CL_NONE
+  if cl_compile_route_pages_plan(text: b"", fields: row.as_slice().take(4), edit selected: selected.as_mut_slice())!=CL_NONE: return false
+  row[0]=0
+  for i in 1..<4:
+    row[i]=2
+    if cl_compile_route_pages_plan(text: b"x", fields: row.as_slice().take(4), edit selected: selected.as_mut_slice())!=CL_NONE: return false
+    row[i]=0
+  row[2]=1
+  return cl_compile_route_pages_plan(text: b"\xff", fields: row.as_slice().take(4), edit selected: selected.as_mut_slice())==CL_NONE
+
+pub fn test_cl_expressions_eval_names() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,2]=fixed_new()
+  ends[0]=2
+  ends[1]=4
+  if not cl_expr_eval_named(names: b"abab", ends: ends.as_slice(), name: b"ab"): return false
+  if cl_expr_eval_named(names: b"abab", ends: ends.as_slice(), name: b"ac"): return false
+  if cl_expr_eval_named(names: b"abac", ends: ends.as_slice(), name: b"a"): return false
+  if not cl_expr_eval_named(names: b"abac", ends: ends.as_slice(), name: b"ac"): return false
+  ends[1]=1
+  if cl_expr_eval_named(names: b"abac", ends: ends.as_slice(), name: b"ac"): return false
+  ends[1]=5
+  return not cl_expr_eval_named(names: b"abac", ends: ends.as_slice(), name: b"ac")
+
+pub fn test_cl_expressions_eval_invalid() -> bool:
+  facets fuel
+  var flags: FixedArray[u32,1]=fixed_new()
+  var c: FixedArray[u32,5]=fixed_new()
+  var items: FixedArray[u32,3]=fixed_new()
+  var errors: FixedArray[u32,1]=fixed_new()
+  if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 9, locale: false, format_ready: false)!=0x7ffffffff: return false
+  for j in 0..<5:
+    c[0]=0
+    c[1]=1
+    c[2]=0
+    c[3]=0
+    c[4]=0
+    c[j]=3
+    if j==0: c[4]=3
+    if j==2: continue
+    if cl_compile_assert_plan(has_rhs: flags.as_slice(), edit cursor: c.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: 1, value: 9, locale: false, format_ready: false)!=0x7ffffffff: return false
+  return true

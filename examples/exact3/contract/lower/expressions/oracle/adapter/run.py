@@ -128,24 +128,15 @@ def widen(lower):
 
 ''')
     path=lower/'asserts.rs'
-    replace(path,'    let Some(routes_decl)', '    let file = checked.file;',part('routes'))
-    code=path.read_text()
-    for declarations in ['''
-    let flags:Vec<_>=asserts.iter().map(|a|u32::from(a.rhs.is_some())).collect();
-    let expression=|i:usize,side:u64| if side==1 { &asserts[i].lhs } else { asserts[i].rhs.as_ref().unwrap() };
-    let make_item=|i:usize,lhs:Code,rhs:Option<Code>|AssertItem{span:asserts[i].span,lhs,rhs};
-''','''
-    let flags=vec![0;pure_rows.len()];
-    let expression=|i:usize,_:u64| &pure_rows[i].1.value;
-    let make_item=|i:usize,code:Code,_:Option<Code>| {
-        let (row,field)=pure_rows[i];
-        RoutePagesItem{route_name:row.name.clone(),pattern:row.pattern.clone(),span:field.span,code}
-    };
-''']:
-        pos=code.index('    let scope = Scope::default();\n    let mut items')
-        end=code.index('    let plan = l.b.finish()',pos)
-        code=code[:pos]+declarations+part('eval')+code[end:]
-    path.write_text(code)
+    replace(path,'    let asserts = checked.file.asserts();','/// One compiled pure route',"""
+    let asserts=checked.file.asserts();
+    let flags=asserts.iter().map(|a|u32::from(a.rhs.is_some())).collect();
+    evaluate(checked,flags,|i,side|if side==1 {&asserts[i].lhs} else {asserts[i].rhs.as_ref().unwrap()},
+        |i,lhs,rhs|AssertItem{span:asserts[i].span,lhs,rhs},|i|asserts[i].span)
+}
+
+""")
+    replace(path,'    let Some(routes_decl)',None,part('routes')+part('eval'))
     shutil.copy(here/'static_data.rs',lower/'static_data.rs')
     path=lower/'expr.rs'
     data=path.read_text()

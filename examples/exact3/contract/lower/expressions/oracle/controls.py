@@ -26,6 +26,11 @@ fn controls(){
 
 adapted='''
 fn controls(){
+    assert_eq!(cl_ffi::cl_compiler_identity().unwrap(),contract_lower::compiler_identity());
+    let names=["a","aa","ab"];
+    for call in ["a","aa","ab","ba",""] {
+        assert_eq!(cl_ffi::cl_expr_eval_named(b"aaaab",&[1,3,5],call.as_bytes()).unwrap(),names.contains(&call));
+    }
     let args=cl_ffi::cl_expressions_arguments(65535).unwrap();
     let field=cl_ffi::cl_expr_field_operand(65535).unwrap();
     let converted=cl_ffi::cl_expr_coerce_id(1,2,true).unwrap();

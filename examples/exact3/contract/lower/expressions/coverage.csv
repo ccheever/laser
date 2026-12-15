@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/asserts.rs,343,src,partial,1,asserts.lsrk expr.lsrk,K selects pages and schedules replies. Rust prepares the Lowerer and publishes the temporary plan.
+contract/lower/src/asserts.rs,343,src,partial,2,asserts.lsrk expr.lsrk,K selects pages and drives initialization and per-side requests through publication. Pending integrated rerun with borrowed Rust compiler services.
 contract/lower/src/expr.rs,1352,src,partial,2,commands.lsrk expr.lsrk callbacks.lsrk,Ordered arguments and checked assembly including callbacks and status calls. Rust still walks the general typed AST.
 contract/lower/src/shape_types.rs,31,src,complete,3,shape_types.lsrk,K owns shape exclusions and ordered ty_id requests. Entry provides the interner.
 contract/lower/src/static_data.rs,191,src,partial,2,static_data.lsrk,K decodes and emits indexed requests and bytecode including fallible type lookups and publication. Pending integrated rerun with projected Ty and builder services.
