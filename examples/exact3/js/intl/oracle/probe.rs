@@ -314,6 +314,34 @@ fn main() {
         "digits {:?}",
         bad.validate_number_options("en", &NumberOptions::default())
     );
+    let empty = BlobBuilder::new().finish().unwrap();
+    println!("empty {:?}", IntlCatalogue::from_postcard(&empty).err());
+    for (category, prefix) in [
+        (
+            3,
+            b"\x02, \x02\x02, \x06, and \x06\x00\x01\x05 and \x05\x00".as_slice(),
+        ),
+        (2, b"\x00\x01\x1e\x02\x00\x0d\x00\xc1\x00\x00\x00\x00\x01"),
+    ] {
+        let mut broken = raw.clone();
+        let p = broken
+            .windows(prefix.len())
+            .position(|v| v == prefix)
+            .unwrap();
+        broken[p] = 255;
+        let mut bad = IntlCatalogue::from_postcard(&broken).unwrap();
+        let result = if category == 3 {
+            bad.validate_list_options("en", ListKind::Conjunction, ListWidth::Long)
+        } else {
+            bad.validate_plural_options("en", PluralKind::Cardinal)
+        };
+        assert!(result.is_err());
+        println!(
+            "corrupt {category} {result:?} {:?} {}",
+            bad.cache_len(),
+            bad.formatter_builds()
+        );
+    }
     for start in (0..0x110000).step_by(1024) {
         let s: String = (start..start + 1024).filter_map(char::from_u32).collect();
         println!(

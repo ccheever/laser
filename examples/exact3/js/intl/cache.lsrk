@@ -18,6 +18,7 @@ pub fn intl_open(src: Slice[u8], index: Slice[u32], edit state: Slice[u64]) -> u
 	facets no_gc, fuel
 	if state.len<INTL_WORDS: return 3
 	let iana=intl_range(src:, index:, hash: 3297959133, locale: b"und", attr: b"")
+	if iana==0 and intl_find(src:, index:, hash: 3297959133)==INTL_NONE: return 4
 	let ids=src.tail(as_u32(iana)).take(as_u32(iana>>32))
 	if ids.len==0 or ids[0]!=8: return 1
 	var c=IntlCursor(at: 1, err: 0)
@@ -25,6 +26,7 @@ pub fn intl_open(src: Slice[u8], index: Slice[u32], edit state: Slice[u64]) -> u
 	let names=intl_span(src: ids, edit c:, text: false)
 	if c.err!=0 or (c.at-names)%8!=0: return 1
 	let casing=intl_range(src:, index:, hash: 4057191413, locale: b"und", attr: b"")
+	if casing==0 and intl_find(src:, index:, hash: 4057191413)==INTL_NONE: return 5
 	var table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
 	if not intl_case_table(data: src.tail(as_u32(casing)).take(as_u32(casing>>32)), validate: true, edit table:): return 2
 	state[5127]=casing
@@ -98,12 +100,25 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 		if kind==2: hash=3113940182
 		let attr: Slice[u8]=b"WSN"
 		plan[2]=intl_range(src:, index:, hash:, locale:, attr: attr.tail(width).take(1))
-		return plan[2]!=0
+		if plan[2]==0: return false
+		// Decode both joiners before publication, even for an empty list.
+		let data=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
+		var ends: FixedArray[u32, 1]=fixed_new()
+		var dst: FixedArray[u8, 1]=fixed_new()
+		if intl_list(data:, text: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:
+			plan[0]=as_u64(hash)
+			return false
+		return true
 	if category==2 or category==4 or (category==0 and (opts&12)!=0):
 		var hash: u32=2122857371
 		if category==2 and opts==1: hash=780269635
 		plan[7]=intl_range(src:, index:, hash:, locale:, attr: b"")
 		if plan[7]==0: return false
+		// intl_category checks all five rule spans after the first match.
+		let rules=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
+		if intl_category(data: rules, digits: b"0")==6:
+			plan[0]=as_u64(hash)
+			return false
 		if category==2: return opts<=1
 	if category==1: return intl_date_plan(src:, index:, locale:, nu:, opts:, edit plan:)
 	if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false

@@ -331,8 +331,31 @@ fn intl_heb_group(n: u32, force: bool, edit dst: Slice[u8], edit w: IntlCursor) 
 	return true
 
 const INTL_LATIN_DIGITS: Slice[u8]=b"\x010\x011\x012\x013\x014\x015\x016\x017\x018\x019"
+// Roman numerals below 5000. The next higher symbol is only read
+// for a subtractive pair or a digit between five and eight.
+fn intl_roman(value: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	if value==0: return intl_put(edit dst:, edit w:, byte: 110)
+	let letters: Slice[u8]=b"ivxlcdm"
+	var power: u32=1000
+	for i in 0..<4:
+		let d=(value/power)%10
+		let pos=6-i*2
+		if i!=0 and (d==4 or d==9):
+			if not intl_put(edit dst:, edit w:, byte: letters[pos]): return false
+			if not intl_put(edit dst:, edit w:, byte: letters[pos+1+d/9]): return false
+		else:
+			if d>=5:
+				if not intl_put(edit dst:, edit w:, byte: letters[pos+1]): return false
+			let count=d%5
+			for j in 0..<count:
+				if not intl_put(edit dst:, edit w:, byte: letters[pos]): return false
+		power=power/10
+	return true
+
 fn intl_numeric_override(value, code: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
 	facets no_gc, fuel
+	if code==20 and value<5000: return intl_roman(value:, edit dst:, edit w:)
 	if code==21 and value==1: return intl_emit_cp(edit dst:, edit w:, cp: 20803)
 	if code==19 and value>0 and value<1000000:
 		if value>=1000:
