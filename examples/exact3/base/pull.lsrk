@@ -23,6 +23,14 @@ fn base_jdigit(c: u8) -> bool:
 fn base_jpower(k: u32) -> f64:
 	return f64_from_bits(BASE_JSON_POW.read_u64_le(k*8))
 
+// serde_json counts retained decimal places and skipped integer
+// digits in signed i32 counters. Mirror the release-mode wrap before
+// adding the explicit exponent. A slice contains at most 2^32-1 bytes.
+fn base_jscale(n: i64) -> i64:
+	if n>2147483647: return n-4294967296
+	if n < -2147483648: return n+4294967296
+	return n
+
 // The scanner deliberately keeps the first significand that fits in a
 // u64. An overflowing integer digit increments the exponent. Overflowing
 // fraction digits are consumed without reducing it.
@@ -66,6 +74,9 @@ pub fn base_read_number(s: Slice[u8], start: u32, edit state: Slice[u32]) -> u32
 				value=value*10+digit
 				scale-=1
 			i+=1
+	scale=base_jscale(scale)
+	// A final scale outside i32 is already past the binary64 range.
+	// Keeping that sum wide gives the same zero or range refusal.
 	if i<s.len and (s[i]==69 or s[i]==101):
 		floating=true
 		i+=1

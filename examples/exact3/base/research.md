@@ -321,3 +321,11 @@ suites also passed in an isolated Cargo home after fetching the missing
 locked dev dependencies. The derive probe found an internally tagged
 enum can consume an array with a leading tag. This is independently
 checked by oracle/forms.rs along with unknown-field and duplicate cases.
+
+[observed] serde_json’s default release build counts excess integral
+digits and retained fractional digits in i32. The scanner now wraps
+that counter before applying an explicit exponent. It compares the
+arithmetic directly against Rust casts at both signed boundaries and
+uses real million-digit documents in the native oracle. Allocating
+multi-gigabyte test sources on this shared host was avoided. The
+explicit nesting test accepts a full stack of 127 arrays.

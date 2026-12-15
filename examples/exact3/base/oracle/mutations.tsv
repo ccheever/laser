@@ -81,3 +81,5 @@ ignore	if end==i: return 0	if end==0: return 0
 ignore	state[2]=1	state[2]=3
 ignore	s[i+3]==108	s[i+3]==109
 ignore	if s[i]!=44:	if s[i]==44:
+pull	n>2147483647: return	n>=2147483647: return
+pull	n < -2147483648	n <= -2147483648

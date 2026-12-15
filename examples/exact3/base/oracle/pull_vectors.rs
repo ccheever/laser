@@ -1,5 +1,17 @@
 include!("pull_cases.rs");
 fn number_vectors() {
+    start(99);
+    for n in [
+        -4294967295i64,
+        -2147483649,
+        -2147483648,
+        2147483647,
+        2147483648,
+        4294967295,
+    ] {
+        println!("\tif base_jscale({n})!={}: return false", n as i32);
+    }
+    end();
     for (i, s) in numeric_cases().into_iter().enumerate() {
         let (tag, off, bits) = match serde_json::from_slice::<serde_json::Value>(&s) {
             Ok(serde_json::Value::Number(n)) => {
