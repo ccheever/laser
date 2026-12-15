@@ -387,6 +387,16 @@ fn files() {
         .map(|e| e.path())
         .find(|p| p.extension().is_some_and(|e| e == "json"))
         .unwrap();
+    let stored = std::fs::read(&key).unwrap();
+    let parsed = serde_json::from_slice::<serde_json::Value>(&stored).unwrap();
+    let token = parsed["token"].as_str().unwrap();
+    let mut compact = serde_json::to_string(&listed).unwrap();
+    compact.pop();
+    compact.push_str(&format!(
+        ",\"token\":{}}}",
+        serde_json::to_string(token).unwrap()
+    ));
+    assert_eq!(compact.as_bytes(), stored);
     let k = u64::from_str_radix(key.file_stem().unwrap().to_str().unwrap(), 16).unwrap();
     let mut second = reg.claim("resource", holder.clone(), None).unwrap();
     let blocked = reg.claim("resource", holder.clone(), None).is_err();
@@ -394,6 +404,24 @@ fn files() {
     let still = reg.list().unwrap().len();
     second.release().unwrap();
     second.release().unwrap();
+    assert!(reg.list().unwrap().is_empty());
+    let next = key.with_extension("next");
+    std::fs::create_dir(&next).unwrap();
+    assert!(reg.claim("resource", holder.clone(), None).is_err());
+    assert!(!key.exists());
+    std::fs::remove_dir(&next).unwrap();
+    let mut active = reg.claim("resource", holder.clone(), None).unwrap();
+    let saved = std::fs::read(&key).unwrap();
+    std::fs::write(&key, b"{").unwrap();
+    assert!(active.release().unwrap_err().contains("repair this lease"));
+    assert!(!active.is_released());
+    std::fs::write(&key, saved).unwrap();
+    active.release().unwrap();
+    let claims = ["z", "a", "é"].map(|name| reg.claim(name, holder.clone(), None).unwrap());
+    let entries = reg.list().unwrap();
+    let resources: Vec<_> = entries.iter().map(|l| l.resource.as_str()).collect();
+    assert_eq!(resources, ["a", "z", "é"]);
+    drop(claims);
     assert!(reg.list().unwrap().is_empty());
     case(
         "leases",
@@ -419,6 +447,37 @@ fn files() {
         "host_contention(resource: b\"r\", session: b\"s\", app: b\"x\", pid: 12, timed: false, expires: 0, now: 0",
         &lease.contention(),
     );
+    #[derive(serde::Serialize)]
+    struct Row<'a> {
+        #[serde(flatten)]
+        lease: &'a lease::Lease,
+        token: &'a str,
+    }
+    let mut item = lease.clone();
+    let token = "é\n\\\"";
+    for i in 0..3 {
+        if i == 1 {
+            item.expires_at_ms = Some(u64::MAX)
+        }
+        if i == 2 {
+            item.alive = false
+        }
+        output(
+            &format!("lease_wire_{i}"),
+            &format!(
+                "host_store(resource: b\"r\", session: b\"s\", app: b\"x\", pid: 12, process: b\"p\", taken: 0, timed: {}, expires: {}, alive: {}, token: {}",
+                item.expires_at_ms.is_some(),
+                item.expires_at_ms.unwrap_or_default(),
+                item.alive,
+                b(token)
+            ),
+            &serde_json::to_string(&Row {
+                lease: &item,
+                token,
+            })
+            .unwrap(),
+        );
+    }
     enabled(&dir);
     std::fs::remove_dir_all(dir).unwrap();
     assert!(edit_timing::start().is_none());

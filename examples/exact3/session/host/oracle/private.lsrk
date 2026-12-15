@@ -136,3 +136,51 @@ pub fn test_host_build_wire_bounds() -> bool:
 	if host_build_json(src: empty.take(13), clear: true, edit dst: dst.as_mut_slice())!=-2: return false
 	if host_build_json(src: b"\xff\xff\xff\xff", clear: true, edit dst: dst.as_mut_slice())!=-2: return false
 	return host_build_json(src: empty, clear: false, edit dst: dst.as_mut_slice())>0
+
+pub fn test_host_registry_requests() -> bool:
+	facets no_gc, fuel
+	for i in 0..<17:
+		if host_registry(op: 0, prev: i, code: 0, ok: false)!=90: return false
+	if host_registry(op: 0, prev: 0, code: 0, ok: true)!=1: return false
+	if host_registry(op: 0, prev: 1, code: 0, ok: true)!=2: return false
+	if host_registry(op: 0, prev: 2, code: 0, ok: true)!=3: return false
+	if host_registry(op: 0, prev: 3, code: 0, ok: true)!=4: return false
+	if host_registry(op: 0, prev: 4, code: 0, ok: true)!=8: return false
+	if host_registry(op: 0, prev: 4, code: 1, ok: true)!=5: return false
+	if host_registry(op: 0, prev: 5, code: 0, ok: true)!=6: return false
+	if host_registry(op: 0, prev: 6, code: 0, ok: true)!=7: return false
+	if host_registry(op: 0, prev: 7, code: 1, ok: true)!=8: return false
+	if host_registry(op: 0, prev: 7, code: 2, ok: true)!=91: return false
+	if host_registry(op: 0, prev: 7, code: 3, ok: true)!=92: return false
+	if host_registry(op: 0, prev: 8, code: 0, ok: true)!=9: return false
+	if host_registry(op: 0, prev: 9, code: 0, ok: true)!=10: return false
+	if host_registry(op: 0, prev: 10, code: 0, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 0, code: 1, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 4, code: 0, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 5, code: 0, ok: true)!=7: return false
+	if host_registry(op: 1, prev: 7, code: 0, ok: true)!=0: return false
+	if host_registry(op: 1, prev: 7, code: 1, ok: true)!=11: return false
+	return host_registry(op: 1, prev: 11, code: 0, ok: true)==0
+
+pub fn test_host_lease_listing() -> bool:
+	facets no_gc, fuel
+	if host_registry(op: 2, prev: 3, code: 0, ok: true)!=12: return false
+	if host_registry(op: 2, prev: 12, code: 0, ok: true)!=13: return false
+	if host_registry(op: 2, prev: 13, code: 0, ok: true)!=16: return false
+	if host_registry(op: 2, prev: 13, code: 1, ok: true)!=14: return false
+	if host_registry(op: 2, prev: 13, code: 2, ok: true)!=13: return false
+	if host_registry(op: 2, prev: 14, code: 0, ok: true)!=15: return false
+	if host_registry(op: 2, prev: 15, code: 0, ok: true)!=13: return false
+	if host_registry(op: 2, prev: 16, code: 0, ok: true)!=0: return false
+	if host_lease_entry(b"json")!=1 or host_lease_entry(b"next")!=2: return false
+	if not host_alive(found: true, actual: b"pid", expected: b"pid"): return false
+	if host_alive(found: false, actual: b"", expected: b""): return false
+	if host_alive(found: true, actual: b"a", expected: b"b"): return false
+	var order: FixedArray[u32, 3]=fixed_new()
+	var bounds: FixedArray[u32, 4]=fixed_new()
+	bounds[1]=1
+	bounds[2]=2
+	bounds[3]=3
+	if host_lease_order(keys: b"za", offsets: bounds.as_slice(), edit order: order.as_mut_slice()): return false
+	if not host_lease_order(keys: b"zaa", offsets: bounds.as_slice(), edit order: order.as_mut_slice()): return false
+	return order[0]==1 and order[1]==2 and order[2]==0

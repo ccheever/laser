@@ -130,3 +130,15 @@ Serialize and Deserialize implementations on the public types remain.
 Twelve wire vectors compare exact bytes. The checkpoint passed 232
 answers and both Rust packages, including the original serialization
 test. The portable vectors cover omitted, zero and maximum milliseconds.
+
+[observed] Lease operations issue requests for directory creation, open,
+lock, probe, read, liveness, write, rename, enumeration and unlink.
+K orders list handles stably and encodes Stored including escaped tokens.
+The scratch run checked the actual file bytes, stale release, a failed
+temporary write, repair after a failed release and sorted live listings.
+Both packages passed and all 235 trace vectors matched. The adapter
+retains OS handles, raw PID/time token acquisition, and the derived
+flattening decoder on reads. The private tests exercise every request
+and a failed completion at each step. The first concurrent mutation run
+used a dash in a module filename. The C emitter copied it into a symbol
+and Clang refused the program. The runner now uses underscores.

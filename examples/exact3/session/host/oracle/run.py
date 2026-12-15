@@ -1,5 +1,6 @@
 """Build standalone K first. Run Cargo only in an isolated reference copy."""
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 
@@ -165,15 +166,22 @@ def main():
     group = report[phase]
     group.update(vectors=vectors, private=cases-vectors, vectors_sha256=digest(frozen.read_text()), arms=v["arms"], rejected=[])
     print(module, cases, "passed", flush=True)
-    for row in Path("oracle/mutations.tsv").read_text().splitlines():
+    def mutation(item):
+        index,row = item
         old,new = row.split("\t")
         assert old in raw, old
-        mut = dest/"mut.lsrk"
+        mut = dest/f"mut_{index}.lsrk"
         mut.write_text(deps+"\n"+raw.replace(old, new, 1)+"\n"+data)
         p = run(laser, "test", mut, "--json", check=False)
-        if not p.returncode or not json.loads(p.stdout)["failed"]:
-            raise RuntimeError(row+" survived "+p.stdout)
-        group["rejected"].append([old, new])
+        verdict = json.loads(p.stdout)
+        if not p.returncode or not verdict["failed"]:
+            print("Mutation survived",row,flush=True)
+            return None
+        return [old,new]
+    rows = Path("oracle/mutations.tsv").read_text().splitlines()
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        group["rejected"]=[pair for pair in workers.map(mutation,enumerate(rows)) if pair]
+    assert len(group["rejected"])==len(rows), "mutation survived"
     phase = "wasm"
     wasm = dest/"suite.wasm"
     run(laser, "build", suite, "--target=wasm32", "--release", "--lean",

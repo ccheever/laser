@@ -237,26 +237,23 @@ def lease(s):
         assert!(n>=0);
         dst.truncate(n as usize);
         String::from_utf8(dst).unwrap()""")
-    s=s.replace("if old.resource != resource {","""let action=crate::k::host_claim(true,old.resource.as_bytes(),
-            resource.as_bytes(),old.alive,old.expires_at_ms.is_some(),old.expires_at_ms.unwrap_or(0),now_ms()).unwrap();
-            if action==2 {""")
-    s=s.replace("old.alive && old.expires_at_ms.is_none_or(|t| t > now_ms())","action==3")
-    s=s.replace("taken_at_ms.saturating_add(t)","crate::k::host_expiry(taken_at_ms,t).unwrap()")
-    return replace(s,"release(","""
-        let token=self.lease.token.as_bytes();
-        if !self.released{
-            let _lock=self.registry.lock().map_err(|e|e.to_string())?;
-            let path=self.registry.path(self.resource());
-            let exists=path.exists();
-            let stored=if exists {Registry::read(&path)?.token}else{String::new()};
-            let decide=|attempted,ok|crate::k::host_release(false,exists,token,stored.as_bytes(),attempted,ok).unwrap();
-            if decide(false,false)==1{
-                let removed=fs::remove_file(path);
-                if decide(true,removed.is_ok())==2 {return Err(removed.unwrap_err().to_string())}
-            }
-            self.released=true;
-        }
+    s=s.replace("    io,","")
+    s=s[:s.index("    fn lock(")]+s[s.index("    fn path("):]
+    s=s[:s.index("    fn read_live(")]+s[s.index("    pub fn list("):]
+    s=replace(s,"alive(","""
+        let p=process_identity(self.holder.pid)?;
+        self.alive=k::host_alive(p.is_some(),p.as_deref().unwrap_or("").as_bytes(),self.holder.process.as_bytes()).unwrap();
         Ok(())""")
+    s=replace(s,"claim(","""
+        let (row,reclaimed,_)=self.drive(0,resource,Some(holder),ttl_ms,"",false)?;
+        Ok(Claim{registry:self.clone(),lease:row.unwrap(),reclaimed,released:false})""")
+    s=replace(s,"list(","""
+        Ok(self.drive(2,"",None,None,"",false)?.2)""")
+    s=replace(s,"release(","""
+        self.registry.drive(1,self.resource(),None,None,&self.lease.token,self.released)?;
+        self.released=true;
+        Ok(())""")
+    return s+"\n"+Path("oracle/adapter/lease.rs").read_text()
 
 
 def stage(s):
