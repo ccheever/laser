@@ -1,0 +1,57 @@
+"""Run the pinned private helpers in a probe linked to contract-lower."""
+from pathlib import Path
+import os
+import re
+import shutil
+import subprocess
+
+here = Path(__file__).resolve().parent
+tree = Path(os.environ['RUST_TREE']).resolve()
+target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+rust = tree/'contract/lower/src'
+
+
+def section(path, first, stop):
+    source = (rust/(path+'.rs')).read_text()
+    start = source.index(first)
+    return source[start:source.index(stop,start)]
+
+
+def prepare(work):
+    for name in ['atoms', 'decorations']:
+        (work/(name+'.rs')).write_text(section(name,'pub(super) fn check_field','impl Lowerer'))
+    (work/'words.rs').write_text(section('atoms/style','fn words(', 'fn refuse'))
+    (work/'paragraph.rs').write_text(section('tags','pub(crate) fn paragraph','/// What a prop attribute'))
+    pieces = [('pub(crate) fn rows(', 'pub(crate) fn component('),
+              ('fn words(', 'fn border('),
+              ('pub(crate) fn text_box_trim_refusal(', '/// A trim Exact'),
+              ('fn is_symmetric_logical(', '/// Project an authored style')]
+    (work/'shorthands.rs').write_text(''.join(section('shorthands',*pair) for pair in pieces))
+    (work/'axes.rs').write_text(section('class','fn default_axes(', 'pub(crate) fn scroll_sheet'))
+    shutil.copyfile(rust/'error.rs',work/'error.rs')
+    shutil.copyfile(here.parents[1]/'tags/oracle/adapter/attrs.rs',work/'attrs.rs')
+    shutil.copyfile(here/'capture.rs',work/'capture.rs')
+    keys = re.findall(r'^        "([^"]+)" =>', section('shorthands','pub(crate) fn rows(', 'pub(crate) fn component('),re.M)
+    assert len(keys)==17
+    (work/'keys.txt').write_text('\n'.join(keys))
+    # Harvest authored literal values as inputs, keeping expected splits in Rust.
+    fixtures=set()
+    for path in sorted((rust.parent/'tests').rglob('*.rs')):
+        text=path.read_text().replace(chr(92)+'"', '"')
+        for left, right in re.findall(r'\("(?:border|border-width|column-rule|padding)", "([^"]*)", "([^"]*)"\)',text):
+            fixtures.update((left, right))
+        fixtures.update(re.findall(r'\b(?:border|outline|text-box(?:-trim)?|column-rule|font|vertical-align|padding|gap|margin)="([^"\n]{0,120})"',text))
+    (work/'fixtures.txt').write_text('\n'.join(sorted(fixtures)))
+    paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
+    deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
+    for name in ['contract_lower','contract_syntax','exact_kernel_style']:
+        deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
+    subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/'capture.rs',
+                    *deps,'-o',work/'capture'],cwd=tree,check=True)
+    data=subprocess.check_output([work/'capture'],cwd=work,text=True)
+    (work/'answers.tsv').write_text(data)
+    return data
+
+
+if __name__=='__main__':
+    prepare(Path.cwd())
