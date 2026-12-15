@@ -320,6 +320,7 @@ def joined_probe():
     (d/'nested.lsrk').write_text(source)
     os.chdir(root.parent)
     try:
+        joined.base_module(d)
         hooks={group: joined.group_source(d,group,joined.sources(group))
                for group in ('schedule','process','units')}
         result=joined.probe(d,hooks)

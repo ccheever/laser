@@ -21,7 +21,7 @@
             83=>{
                 let mut frames=vec![0;s[10] as usize];
                 let parent=&bytes[s[24] as usize..][..s[25] as usize];
-                let mut events=vec![0;13*(data.len()+2).min(1024)];
+                let mut events=vec![0;16*(data.len()+2).min(1024)];
                 let mut text=vec![0;data.len()];
                 let n=loop {
                     let size=k::ffi::lo_process_includes(data,parent,s[9] as u32,

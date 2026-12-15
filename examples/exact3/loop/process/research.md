@@ -261,3 +261,20 @@ the aggregate exited 1 with `Group checks incomplete: ['process']`.
 The full corrected process run at ede97c054 rejected all 23 bypasses
 and reached the matching Darwin assertion in both builds. The aggregate
 was not rerun after the Drop change.
+
+## Update 6 baseline
+
+[observed] 549c1a092f includes snapshot 007. The unmodified check
+failed the latest-snapshot assertion against 006. Only the TOML reader
+changed. After copying it and updating the pin in an archive of that
+merge, the whole process check at 335a4d45 recorded 399 vectors, 278
+Wasm comparisons, 60 passes per arm, 27 refused edits, 15 million
+matching projections and 23 refused bypasses. Native and Wasm Lean
+each approved 1,767 sites with 1,427 residual. The digest had 142/17
+and the fixture 24/21. Stock and adapter failed the same assertion at
+process_tests.rs:314, both 12/13. The full command exited 1.
+The earlier 96-sample audit sweep used 91ed8193. Keep its archive
+for unchanged implementation files. The numbered TOML reader now
+needs 16 words per row. The initial estimate of 13 still allowed
+growth on -86. The adapter now starts at 16. The separate joined probe
+also needs the lead's new base_module staging before group_source.
