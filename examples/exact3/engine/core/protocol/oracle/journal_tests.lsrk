@@ -24,6 +24,8 @@ fn core_protocol_scratch(data: Slice[u8]) -> bool:
 		if e.records!=as_u32(data[p+3]) or e.layout_rows!=as_u32(data[p+4]) or e.writes!=as_u32(data[p+5]): return false
 		if e.touched!=as_u32(data[p+6]) or e.effects!=as_u32(data[p+7]) or e.splices!=as_u32(data[p+8]) or e.splice_edits!=as_u32(data[p+9]): return false
 		if e.splices!=batches.len or batches.at(batches.len-1)!=e.splice_edits: return false
+		let clear=core_scratch_reset(edit j:, edit e:, edit batches:, w:)
+		if batches.len!=1 or batches.at(0)!=1 or e.records!=1 or e.effects!=0 or not e.document.present: return false
 		while batches.len>0:
 			batches.pop()
 	return true

@@ -56,3 +56,8 @@ fn core_scratch_step(edit j: CoreTxnJournal, edit e: CoreWatermark, edit batches
 	e.document=w.document
 	j.stamp=core_journal_stamp(turn: j.stamp.turn.value, watermark: w.previous_scope)
 	return true
+
+fn core_scratch_reset(edit j: CoreTxnJournal, edit e: CoreWatermark, edit batches: Arena[u32], w: CoreWatermark) -> unit:
+	facets no_gc, fuel
+	while not core_scratch_step(edit j:, edit e:, edit batches:, w:, limit: 4294967295):
+		continue

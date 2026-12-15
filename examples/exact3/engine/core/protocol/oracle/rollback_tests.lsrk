@@ -41,8 +41,12 @@ pub fn test_core_protocol_abort() -> bool:
 	if core_door_current(d:, tickets:, cap: swapped.cap) or not core_door_current(d:, tickets:, cap:): return false
 	if core_door_finish(edit d:, edit tickets:, edit pool:, edit cells:, cap:, cause: 1)!=0: return false
 	let cell=core_handle_read(pool:, cells:, h: hold)
+	let status=core_completion_status_refusal(pool:, cells:, handle: hold)
+	if not status.valid or not status.refused or core_fault_code(status.cause.fault)!=1: return false
 	if cell.value!=1 or not cell.present or not core_handle_sole(pool:, cells:, h: hold): return false
 	let drop=core_door_release(edit pool:, edit cells:, status: hold)
+	let invalid=core_completion_status_refusal(pool:, cells:, handle: hold)
+	if invalid.valid or invalid.refused: return false
 	if pool.live!=0 or pool.reclaims!=2: return false
 	let next=core_door_issue(edit d:, edit tickets:, edit pool:, edit cells:, retired:, scope: core_scope_ui(0), class:)
 	if next.error!=0 or next.cap.ticket_gen!=swapped.cap.ticket_gen or next.cap.ticket_slot!=swapped.cap.ticket_slot: return false

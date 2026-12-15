@@ -30,6 +30,7 @@ fn core_protocol_admission(data: Slice[u8]) -> bool:
 					let reply=CoreCompletion(class:, seq: CoreOptionalSequence(present: i>0, value: as_u64(i/2)))
 					let result=core_door_validate(edit d:, tickets:, cap: c, reply:, admission: true)
 					if result!=as_u32(data[pos]) or d.reads!=as_u64(data[pos+1]): return false
+					if core_door_admission_reads(d:, debug: false)!=0 or core_door_admission_reads(d:, debug: true)!=d.reads: return false
 					pos+=2
 	return pos==data.len
 

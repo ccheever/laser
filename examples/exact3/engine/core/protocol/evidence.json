@@ -1,0 +1,351 @@
+{
+  "group": "protocol",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage_sha256": "474667a30f0fd3ccd56c780a5182df5717bd2e5d208767d604f73d1beef2cec0",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify replay.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify portable.lsrk --target=wasm32 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build portable.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER verify unit.lsrk --target=native64 --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build unit.lsrk --release --lean --target=native64 --emit-abi native",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-core --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "env OUT_DIR=$CARGO_TARGET_DIR/release/build/exact-core/f2aff8263c7d7ac3/out rustc --edition 2021 -Cpanic=abort probe/lib.rs -o probe-protocol",
+        "exit": 0
+      },
+      {
+        "command": "./probe-protocol",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition 2021 -O -Cpanic=abort --extern exact_core=$CARGO_TARGET_DIR/release/libexact_core.rlib main.rs",
+        "exit": 0
+      },
+      {
+        "command": "./main",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "node $CORE/oracle/group.mjs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault.lsrk --target=native64",
+        "rejected": 33
+      }
+    ],
+    "3": [
+      {
+        "command": "bash $CORE/oracle/group_adapter.sh protocol",
+        "exit": 0
+      }
+    ]
+  },
+  "vectors": {
+    "admission": {
+      "bytes": 480,
+      "sha256": "0f172bf7e8d3254b0ce3b737a35607536ecbfa5cd34e3a8b4f78ff333d0d5751"
+    },
+    "clocks": {
+      "bytes": 57600,
+      "sha256": "15d95dcb72154841e8eb700820c935095a2ceb0b786aa3babcf371a3ea0d2c6b"
+    },
+    "outcomes": {
+      "bytes": 273,
+      "sha256": "118110eddf42ed0fbdab639b8e7c2e1bff78f5bb6ff7eb6067b9e9adb36fc315"
+    },
+    "traffic": {
+      "bytes": 28672,
+      "sha256": "366ac031ec8681ccc4ff8f71693770503e0c5322df55b8f375f90d25514f0fe6"
+    }
+  },
+  "source": {
+    "files": [
+      "types",
+      "storage/shared",
+      "protocol/identity",
+      "protocol/reserve",
+      "protocol/tickets"
+    ],
+    "sha256": "a5e02fe3388b947a3ac67f3bd8ccf7d2672d109b8f14a1728011bf268dde57d8"
+  },
+  "tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 4,
+    "failed": 0
+  },
+  "native_only": [
+    "outcomes",
+    "traffic",
+    "admission"
+  ],
+  "lean": {
+    "native64": {
+      "approved": 145,
+      "residual": 107
+    },
+    "wasm32": {
+      "approved": 21,
+      "residual": 15
+    },
+    "production": {
+      "approved": 80,
+      "residual": 54
+    }
+  },
+  "wasm_tests": 1,
+  "mutations": [
+    [
+      "clocks",
+      "ceiling-revision<span",
+      "ceiling-revision<=span"
+    ],
+    [
+      "clocks",
+      "as_u64(query_writes)+3",
+      "as_u64(query_writes)+2"
+    ],
+    [
+      "clocks",
+      "stamp>=ceiling",
+      "stamp>ceiling"
+    ],
+    [
+      "clocks",
+      "count>=max_outcomes",
+      "count>max_outcomes"
+    ],
+    [
+      "clocks",
+      "dst[1]=revision+3",
+      "dst[1]=revision+2"
+    ],
+    [
+      "clocks",
+      "dst[2]=stamp+1",
+      "dst[2]=stamp"
+    ],
+    [
+      "clocks",
+      "previous<reserved_end",
+      "previous<=reserved_end"
+    ],
+    [
+      "clocks",
+      "dst.len<3",
+      "dst.len<2"
+    ],
+    [
+      "outcomes",
+      "if keep<n: return n-1",
+      "if false: return n-1"
+    ],
+    [
+      "outcomes",
+      "if keep<forgotten: records[forgotten]=records.at(keep)",
+      "if false: records[forgotten]=records.at(keep)"
+    ],
+    [
+      "outcomes",
+      "if finalized!=0: return finalized",
+      "if false: return finalized"
+    ],
+    [
+      "outcomes",
+      "row.revision=CoreRevision(value: r.revision)",
+      "row.revision=CoreRevision(value: 0)"
+    ],
+    [
+      "outcomes",
+      "records.at(i+forgotten)",
+      "records.at(i)"
+    ],
+    [
+      "admission",
+      "if admission and d.writer",
+      "if false"
+    ],
+    [
+      "admission",
+      "if core_door_suspended(d.lifecycle)",
+      "if false"
+    ],
+    [
+      "admission",
+      "d.reads+=1",
+      "d.reads+=2"
+    ],
+    [
+      "admission",
+      "session==issuing",
+      "true"
+    ],
+    [
+      "admission",
+      "generation==live_gen and generation==ticket_gen",
+      "true"
+    ],
+    [
+      "admission",
+      "kind==live_kind",
+      "true"
+    ],
+    [
+      "admission",
+      "owner==live_owner and owner==durable",
+      "true"
+    ],
+    [
+      "admission",
+      "not durable or op==other_op",
+      "true"
+    ],
+    [
+      "admission",
+      "if kind!=received: return CORE_DOOR_CLASS",
+      "if false: return CORE_DOOR_CLASS"
+    ],
+    [
+      "admission",
+      "ordered!=supplied or ordered!=sequenced",
+      "ordered!=supplied"
+    ],
+    [
+      "admission",
+      "expected!=submitted or expected!=sequence",
+      "expected!=sequence"
+    ],
+    [
+      "traffic",
+      "if kind==0: d.timers+=1",
+      "if kind==1: d.timers+=1"
+    ],
+    [
+      "traffic",
+      "d.timers-=1",
+      "d.timers+=1"
+    ],
+    [
+      "traffic",
+      "d.free=old.free_next",
+      "d.free=CORE_NO_SLOT"
+    ],
+    [
+      "traffic",
+      "t.generation+=1",
+      "t.generation+=2"
+    ],
+    [
+      "traffic",
+      "cell.value=as_u64(cause)",
+      "cell.value=0"
+    ],
+    [
+      "traffic",
+      "seq.value+1",
+      "seq.value+2"
+    ],
+    [
+      "traffic",
+      "if retired.at(mid)<op",
+      "if retired.at(mid)<=op"
+    ],
+    [
+      "traffic",
+      "retired.at(at)==scope.op_id",
+      "false"
+    ],
+    [
+      "traffic",
+      "d.ui+=1",
+      "d.ui+=2"
+    ]
+  ],
+  "integration": {
+    "exact-core": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core",
+      "passed": 233,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_door_advance": 73,
+        "laser_core_door_identity": 183,
+        "laser_core_door_same_scope": 172,
+        "laser_core_protocol_next": 82813,
+        "laser_core_door_reply": 154,
+        "laser_core_protocol_reserve": 46490,
+        "laser_core_door_scope": 22618,
+        "laser_core_protocol_forget": 2
+      }
+    },
+    "exact-sdui-host": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-sdui-host",
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_protocol_next": 41317,
+        "laser_core_protocol_reserve": 20663,
+        "laser_core_protocol_forget": 20636
+      }
+    },
+    "exact-core-plan": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --test hello",
+      "passed": 186,
+      "failed": 0,
+      "ignored": 0,
+      "calls": {
+        "laser_core_protocol_next": 760,
+        "laser_core_protocol_reserve": 381
+      }
+    }
+  }
+}

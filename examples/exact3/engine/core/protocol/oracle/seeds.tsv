@@ -68,3 +68,6 @@ schedules	if not core_door_owns(d:, scope: cap.scope_id): r.verdict=6	if false: 
 schedules	if s.discard: packet.bound=false	if false: packet.bound=false
 schedules	r.owner=3	r.owner=2
 schedules	s.refuse=false	s.refuse=true
+admission	if debug: return d.reads	if true: return d.reads
+abort	valid: read.present	valid: true
+abort	result.refused=true	result.refused=false

@@ -175,3 +175,21 @@ fn core_door_retire(edit d: CoreCompletionDoor, edit tickets: Arena[CoreTicket],
 		if t.live and core_scope_equal(a: t.cap.scope_id, b: scope):
 			let dropped=core_door_close(edit d:, edit tickets:, edit pool:, edit cells:, slot:)
 	return CORE_OK
+
+fn core_door_admission_reads(d: CoreCompletionDoor, debug: bool) -> u64:
+	if debug: return d.reads
+	return 0
+
+record CoreCompletionStatus:
+	valid: bool
+	refused: bool
+	cause: CoreRefusalCause
+
+fn core_completion_status_refusal(pool: CorePool, cells: Arena[CorePoolCell], handle: CoreHandle) -> CoreCompletionStatus:
+	let read=core_handle_read(pool:, cells:, h: handle)
+	let code=as_u32(read.value)
+	var result=CoreCompletionStatus(valid: read.present, refused: false, cause: CoreRefusalCause(fault: core_allocation_refused()))
+	if code>=1 and code<=CORE_LAST_FAULT:
+		result.cause=CoreRefusalCause(fault: core_fault(code))
+		result.refused=true
+	return result
