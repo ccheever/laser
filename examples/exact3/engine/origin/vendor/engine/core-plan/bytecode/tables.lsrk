@@ -36,9 +36,14 @@ fn cp_bytecode_valid(p: Slice[u32], text, pool: Slice[u8]) -> bool:
 	return true
 
 fn cp_bytecode_word(p: Slice[u32], text: Slice[u8], id: u32, word: Slice[u8]) -> bool:
+	facets fuel
 	if id>=(p[1]-p[0])/2: return false
 	let at=p[0]+id*2
-	return p[at+1]==word.len and text.eq_at(p[at],word)
+	let offset=p[at]
+	if p[at+1]!=word.len or not cp_bytecode_span(start: offset, count: word.len, size: text.len): return false
+	for i in 0..<word.len:
+		if text[offset+i]!=word[i]: return false
+	return true
 
 fn cp_bytecode_same(p: Slice[u32], text: Slice[u8], a, b: u32) -> bool:
 	if b>=(p[1]-p[0])/2: return false

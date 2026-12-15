@@ -120,6 +120,8 @@ pub fn test_la_graph_cache_page() -> bool:
 	let yes=LaOptionalId(present: true, id: 0)
 	if la_pages_observation_mut(edit cache: entry, node: other, fresh: yes): return false
 	if not la_pages_observation_mut(edit cache: entry, node:, fresh: yes): return false
+	if not la_pages_observation(cache: entry, node:).present: return false
+	if la_pages_observation(cache: entry, node: other).present: return false
 	let taken=la_pages_take_observation(edit cache: entry)
 	let after=la_pages_observation(cache: entry, node:)
 	return taken.present and taken.id==0 and not after.present

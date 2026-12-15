@@ -1,0 +1,10 @@
+keys.rs	var_for	None
+keys.rs	default_dir	None
+keys.rs	load	Self::default()
+keys.rs	set	Ok(())
+keys.rs	write_line	Ok(())
+keys.rs	scrub	String::new()
+lib.rs	entry_count	0
+lib.rs	poll_changed	false
+lib.rs	markdown_to_blocks	vec![]
+lib.rs	call	Err("early".into())

@@ -1,0 +1,142 @@
+// The child request stream preserves the order of effects across
+// declaration, type, expression, view and style parser boundaries.
+fn cs_ex_declaration(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, keyword: Slice[u8]) -> u32:
+  h.start=p.pos
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: keyword): return 0
+  h.name=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+  return cs_ex_request(edit h:, op: 1, next: 1)
+
+fn cs_p_slate_type_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, edit q: Slice[u32]) -> u32:
+  if h.step==0: return cs_ex_declaration(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, keyword: b"type")
+  if h.step==1:
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"="): return 0
+    h.mark=cs_p_mark(p:, tokens:)
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"{"): return 0
+    h.step=2
+  if h.step==2:
+    while cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE or cs_ex_is(tokens:, text:, i: p.pos, word: b",") or cs_ex_is(tokens:, text:, i: p.pos, word: b";"):
+      let _=cs_p_next(edit p:, tokens:)
+    if cs_ex_is(tokens:, text:, i: p.pos, word: b"}") or cs_p_peek_kind(p:, tokens:)==CS_T_EOF:
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"}"): return 0
+      let m=h.mark
+      let _=cs_ex_cst(edit h:, mark: m, kind: 2)
+      if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+      if h.dup!=0: return cs_ex_duplicate(tokens:, text:, edit x:, edit msg:, i: h.dup, first: cs_ex_token_span(tokens:, i: h.prior), what: b"shape field")
+      return 0
+    if cs_ex_disabled(edit p:, tokens:, text:, edit h:): return cs_ex_request(edit h:, op: 2, next: 3)
+    h.step=3
+  if h.step==3:
+    h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: true)
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b":"): return 0
+    return cs_ex_request(edit h:, op: 4, next: 4)
+  if h.step==4: return cs_ex_request(edit h:, op: 5, next: 5)
+  if h.step==5:
+    if h.disabled!=0:
+      let _=cs_ex_end_disabled(edit h:, tokens:)
+      return cs_ex_request(edit h:, op: 3, next: 2)
+    let i=h.key
+    if not cs_ex_remember(tokens:, text:, edit x:, edit msg:, edit h:, edit q:, i:, what: b"shape field", deferred: true): return 0
+    return cs_ex_request(edit h:, op: 6, next: 6)
+  if not cs_p_eat_punct(edit p:, tokens:, text:, word: b",") and not cs_p_eat_punct(edit p:, tokens:, text:, word: b";") and cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and not cs_ex_is(tokens:, text:, i: p.pos, word: b"}"):
+    let n=cs_bytes(edit dst: msg, pos: 0, src: b"expected `,`, newline, or `}` after field in `type ")
+    let a=cs_p_print_atom(t: cs_token_at(tokens:, idx: h.name), text:, edit dst: msg, pos: n)
+    let b=cs_bytes(edit dst: msg, pos: a, src: b"`, found ")
+    return cs_ex_fail(edit x:, code: 8, at: cs_ex_token_span(tokens:, i: p.pos), n: cs_p_describe(t: cs_p_peek(p:, tokens:), text:, edit dst: msg, pos: b))
+  return cs_ex_request(edit h:, op: 90, next: 2)
+
+fn cs_ex_variant(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, edit q: Slice[u32]) -> u32:
+  if h.step==3:
+    let _=cs_p_eat_punct(edit p:, tokens:, text:, word: b"|")
+    let v=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+    if x.status!=0: return 0
+    if not cs_ex_upper(tokens:, text:, i: v):
+      return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 120, at: cs_ex_token_span(tokens:, i: v), i: v, prefix: b"enum variant `", suffix: b"` must start with an uppercase letter")
+    h.variant=v
+    h.base=h.count
+    h.step=7
+    if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("): h.step=4
+  if h.step==5: return cs_ex_request(edit h:, op: 6, next: 6)
+  if h.step==6:
+    h.step=4
+    if not cs_p_eat_punct(edit p:, tokens:, text:, word: b","):
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return 0
+      h.step=7
+  if h.step==4:
+    if not cs_ex_is(tokens:, text:, i: p.pos, word: b")") and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: true)
+      if x.status!=0: return 0
+      let i=h.key
+      if not cs_ex_remember(tokens:, text:, edit x:, edit msg:, edit h:, edit q:, i:, what: b"variant field", deferred: false): return 0
+      if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b":"): return 0
+      return cs_ex_request(edit h:, op: 4, next: 5)
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b")"): return 0
+  h.count=h.base
+  h.base=0
+  if h.disabled==0:
+    let i=h.variant
+    if not cs_ex_remember(tokens:, text:, edit x:, edit msg:, edit h:, edit q:, i:, what: b"enum variant", deferred: true): return 0
+  return cs_ex_request(edit h:, op: 7, next: 8)
+
+fn cs_p_slate_enum_eq_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow, edit q: Slice[u32]) -> u32:
+  if h.step==0: return cs_ex_declaration(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, keyword: b"enum")
+  if h.step==1:
+    if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"="): return 0
+    if cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE and cs_ex_kind(tokens:, i: p.pos+1)==CS_T_INDENT:
+      h.indent=1
+      p.pos=p.pos+2
+    h.step=2
+  if h.step==8:
+    if h.indent==0 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"|"):
+      h.step=3
+      if cs_ex_is(tokens:, text:, i: p.pos, word: b"|"): h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+      if x.status!=0: return 0
+    else:
+      if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+      if h.disabled!=0:
+        let _=cs_ex_end_disabled(edit h:, tokens:)
+        return cs_ex_request(edit h:, op: 3, next: 2)
+      h.step=9
+      if h.indent==1: h.step=2
+  if h.step==2:
+    if h.indent==1 and not cs_p_block_more(edit p:, tokens:): h.step=9
+    else:
+      if h.indent==1 and cs_ex_disabled(edit p:, tokens:, text:, edit h:): return cs_ex_request(edit h:, op: 2, next: 3)
+      h.step=3
+  if h.step==9:
+    if h.count==0: return cs_ex_word_error(tokens:, text:, edit x:, edit msg:, code: 121, at: cs_ex_token_span(tokens:, i: h.start), i: h.name, prefix: b"`enum ", suffix: b"` must declare at least one variant")
+    if h.dup!=0: return cs_ex_duplicate(tokens:, text:, edit x:, edit msg:, i: h.dup, first: cs_ex_token_span(tokens:, i: h.prior), what: b"enum variant")
+    return 0
+  return cs_ex_variant(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, edit q:)
+
+fn cs_p_eat_tag_hash_id(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  let at=cs_ex_token_span(tokens:, i: p.pos)
+  if at.line!=h.line or at.col!=h.end_col or not cs_p_eat_punct(edit p:, tokens:, text:, word: b"#"): return 0
+  h.key=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+  if x.status!=0: return 0
+  let end=cs_ex_token_span(tokens:, i: h.key)
+  h.line=at.line
+  h.col=at.col
+  h.end_col=end.end_col
+  return 8
+
+fn cs_p_parse_slate_style_when(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit msg: Slice[u8], edit h: CsExFlow) -> u32:
+  if h.step!=0:
+    let m=h.mark
+    let _=cs_ex_cst(edit h:, mark: m, kind: 26)
+    return 0
+  h.mark=cs_p_mark(p:, tokens:)
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"when"): return 0
+  let root=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+  if not cs_ex_expect(edit p:, tokens:, text:, edit x:, edit msg:, word: b"."): return 0
+  let field=cs_ex_ident(edit p:, tokens:, text:, edit x:, edit msg:, field: false)
+  if x.status!=0: return 0
+  if not cs_ex_is(tokens:, text:, i: root, word: b"env") or not cs_ex_is(tokens:, text:, i: field, word: b"reducedMotion"):
+    let n=cs_bytes(edit dst: msg, pos: 0, src: b"`when ")
+    let a=cs_p_print_atom(t: cs_token_at(tokens:, idx: root), text:, edit dst: msg, pos: n)
+    let b=cs_bytes(edit dst: msg, pos: a, src: b".")
+    let c=cs_p_print_atom(t: cs_token_at(tokens:, idx: field), text:, edit dst: msg, pos: b)
+    return cs_ex_fail(edit x:, code: 122, at: cs_ex_token_span(tokens:, i: field), n: cs_bytes(edit dst: msg, pos: c, src: b":` is not admitted in `style`; use `when env.reducedMotion:` (or `light-dark(...)` for color-scheme)"))
+  if cs_ex_is(tokens:, text:, i: p.pos, word: b"{"): return cs_ex_error(edit x:, edit msg:, code: 123, at: cs_ex_token_span(tokens:, i: p.pos), why: b"braced `when env.reducedMotion { ... }` was retired in Contract Slate v1 (LLP 1248): write `when env.reducedMotion:` with indented rows")
+  let _=cs_p_eat_block_colon(edit p:, tokens:, text:)
+  if not cs_ex_newline(edit p:, tokens:, text:, edit x:, edit msg:): return 0
+  return cs_ex_request(edit h:, op: 9, next: 1)

@@ -1,0 +1,115 @@
+// Scene field trait numbers follow scene/tables/scene.json. Alternatives
+// before the next vertical bar share the same wire number.
+const CE_NATIVE_CAP: Slice[u8]=b"none off|sentences on|words|characters"
+const CE_NATIVE_KEY: Slice[u8]=b"text|none|numeric number|decimal|tel|email|url|search"
+const CE_NATIVE_RETURN: Slice[u8]=b"enter|done|go|next|search|send"
+const CE_NATIVE_CONTENT: Slice[u8]=b"on off|name|honorific-prefix|given-name|additional-name|family-name|honorific-suffix|nickname|organization-title|organization|username|current-password|new-password|one-time-code|street-address|address-line1|address-line2|address-level3|address-level2|address-level1|country-name|postal-code|cc-name|cc-given-name|cc-additional-name|cc-family-name|cc-number|cc-exp|cc-exp-month|cc-exp-year|cc-csc|cc-type|bday|bday-day|bday-month|bday-year|tel|email|url"
+
+fn ce_native_trait(list,s: Slice[u8]) -> u32:
+	var start: u32=0
+	var id: u32=0
+	for i in 0..<list.len:
+		if list[i]!=32 and list[i]!=124: continue
+		if sc_ci(a:list.tail(start).take(i-start),b:s): return id
+		if list[i]==124: id+=1
+		start=i+1
+	if sc_ci(a:list.tail(start),b:s): return id
+	return SC_NONE
+
+fn ce_native_previous(s: Slice[u8],end: u32) -> ScSpan:
+	facets fuel
+	var b=end
+	while b>0:
+		if not sc_space(s[b-1]): break
+		b-=1
+	var a=b
+	while a>0:
+		if sc_space(s[a-1]): break
+		a-=1
+	return ScSpan(a:,b:)
+
+fn ce_native_auto(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	var t=ce_native_previous(s:,end:s.len)
+	let off=sc_ci(a:s.tail(t.a).take(t.b-t.a),b:b"off") and sc_skip(s:,pos:0)==t.a
+	if sc_ci(a:s.tail(t.a).take(t.b-t.a),b:b"webauthn"): t=ce_native_previous(s:,end:t.a)
+	if t.a==t.b: return 0
+	let content=s.tail(t.a).take(t.b-t.a)
+	let contact=sc_ci(a:content,b:b"tel") or sc_ci(a:content,b:b"email") or sc_ci(a:content,b:b"impp") or (content.len>=4 and sc_ci(a:content.take(4),b:b"tel-"))
+	var q=ce_native_previous(s:,end:t.a)
+	if contact and ce_native_trait(list:b"home work mobile fax pager",s:s.tail(q.a).take(q.b-q.a))!=SC_NONE:
+		q=ce_native_previous(s:,end:q.a)
+	if ce_native_trait(list:b"shipping billing",s:s.tail(q.a).take(q.b-q.a))!=SC_NONE:
+		q=ce_native_previous(s:,end:q.a)
+	if q.b-q.a>8 and sc_ci(a:s.tail(q.a).take(8),b:b"section-"):
+		q=ce_native_previous(s:,end:q.a)
+	if q.a!=q.b: return 6
+	if not sc_ci(a:content,b:b"on"):
+		let trait_id=ce_native_trait(list:CE_NATIVE_CONTENT,s:content)
+		if trait_id==SC_NONE:
+			dst[1]=t.a
+			dst[2]=t.b
+			return 7
+		dst[4]=trait_id
+	if off:
+		dst[5]=1
+		dst[6]=1
+	return 0
+
+// Input 0..9 node, kind, control, semantic tag, sizing, colour present,
+// light, dark, placeholder and link bit. 10..19 contain optional traits.
+// The output has FieldHints field order with a pool handle for placeholder.
+@export_abi
+pub fn ce_native_field(a: Slice[u32],pool: Slice[u8],edit dst: Slice[u32]) -> u32:
+	if a.len<20: return 2
+	if dst.len<16: return 1
+	for j in 0..<16: dst[j]=0
+	if a[1]!=4: return 0
+	for j in 2..<18:
+		if (j>=4 and j<=7) or j==9: continue
+		if not ce_native_valid(pool:,h:a[j]): return 2
+	let area=ce_native_word(pool:,h:a[3],s:b"textarea")
+	var ty=ce_native_span(pool:,h:a[2])
+	if area: ty=CeSpan(first:0,count:0)
+	let raw=pool.tail(ty.first).take(ty.count)
+	let email=sc_ci(a:raw,b:b"email")
+	let password=sc_ci(a:raw,b:b"password")
+	let special=email or password or sc_ci(a:raw,b:b"url")
+	dst[0]=a[0]
+	dst[1]=sc_flag(on:not special,mask:1)
+	let key=ce_native_trait(list:CE_NATIVE_KEY,s:raw)
+	if key!=SC_NONE: dst[2]=key
+	dst[3]=1
+	if sc_ci(a:raw,b:b"search"): dst[3]=4
+	if email: dst[4]=37
+	if password: dst[4]=11
+	dst[5]=sc_flag(on:special,mask:1)
+	dst[9]=sc_flag(on:area and a[4]!=0,mask:1)
+	dst[11]=sc_flag(on:password,mask:1)
+	dst[12]=a[5]
+	if a[5]!=0:
+		dst[13]=a[6]
+		dst[14]=a[7]
+	dst[15]=a[8]
+	if a[9]==0: return 0
+	dst[8]=sc_flag(on:ce_native_word(pool:,h:a[10],s:b"markdown"),mask:1)
+	dst[7]=sc_flag(on:email and a[18]!=0,mask:1)
+	if not special and a[11]>=2:
+		let cap=ce_native_span(pool:,h:a[11])
+		dst[1]=ce_native_trait(list:CE_NATIVE_CAP,s:pool.tail(cap.first).take(cap.count))
+		if dst[1]==SC_NONE: return 3
+	if a[12]>=2:
+		let mode=ce_native_span(pool:,h:a[12])
+		dst[2]=ce_native_trait(list:CE_NATIVE_KEY,s:pool.tail(mode.first).take(mode.count))
+		if dst[2]==SC_NONE: return 4
+	if a[13]>=2:
+		let hint=ce_native_span(pool:,h:a[13])
+		dst[3]=ce_native_trait(list:CE_NATIVE_RETURN,s:pool.tail(hint.first).take(hint.count))
+		if dst[3]==SC_NONE: return 5
+	if a[14]>=2:
+		let v=ce_native_span(pool:,h:a[14])
+		let status=ce_native_auto(s:pool.tail(v.first).take(v.count),edit dst:)
+		if status!=0: return status
+	if ce_native_word(pool:,h:a[15],s:b"off"): dst[5]=1
+	if ce_native_word(pool:,h:a[16],s:b"false"): dst[6]=1
+	dst[10]=a[19]&7
+	return 0

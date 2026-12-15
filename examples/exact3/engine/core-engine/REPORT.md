@@ -8,34 +8,88 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung
+## Coverage by highest rung at 9a723f226
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
 | 0 | 90 | 48,571 | No claim |
-| 1 | 9 | 3,760 | Two complete, five partial and two replayed |
-| 2 | 17 | 9,069 | Two complete, thirteen partial and two replayed |
+| 1 | 0 | 0 | No rows at this highest rung |
+| 2 | 26 | 12,829 | Fifteen complete, seven partial and four replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
-| Total | 116 | 61,400 | Source pin and counting convention in the brief |
+| Total | 116 | 61,400 | Lead counting convention |
 
-The aggregate mirrors the file owners' ledgers. Complete files are
-native_menus.rs and tab_bar.rs at rung 1 and stacking_absent.rs and
-sites.rs at rung 2. The native group records native_dialog_tests.rs
-and native_menu_tests.rs as replayed at rung 1. The fields and windows
-groups replayed carried/video_tests.rs and multi_window_1212.rs at rung 2.
-Partial files count their full lines including behavior still in Rust.
-The bridge leaves plan admission, reader and session operations, event
-payloads, resource codecs, publisher calls, typed records and scene
-storage in Rust. See coverage.csv and BLOCKERS.md.
+These totals report the individual ledgers. Every landed writer owns
+one coverage row per path, including the lead's engine subdirectory.
+The root coverage.csv contains the four paint paths. Partial counts
+include lines still implemented in Rust. Thirteen group directories
+remain absent.
+
+## Compiler 2f0700f0 and merge 9a723f226
+
+All 68 layouts passed by value between modules with 323 field checks.
+The three test arms and Wasm each passed all 68 tests. Both explicit
+target builds passed. PLAN.md now recommends imports. The older joins
+for record parameters and results are unnecessary. Private functions in
+unchanged dependencies still require a scratch join.
+
+State, fields and snapshot changed. The 93-input graph passed laser
+check after restoring the fields provider selection. The new schema
+lookup passed 67 stacking tests per arm including Wasm, with three
+faults rejected. The session history replay covers 307 observations
+including five suspended wake attempts. It passed 17 tests on all
+three arms and Wasm, with 200 approvals and 167 residuals per target.
+All 68 targeted faults failed value tests. The standalone evidence
+has the earlier inventory because the run began before 9a723f226.
+The 95-input graph built on both targets with 6,527 approvals and
+7,278 residuals each. The first adapter compile failed with
+E0277 in clock_floor. The lead made the clock read grants through
+InputQueue::iter. The retry passed 94 development library cases
+with four ignored, eight multi-window cases and nine regressions.
+The subsequent 96-input build with cp_tabs passed on both targets
+with 6,531 approved sites and 7,284 residuals each. Five tab faults
+were rejected. The independent group checks are still running.
+Next widen the catalogue comparison and check declaration bindings.
+
+## Earlier runs at 57ddbe47c
+
+The long state check passed 307 K tests per arm, 41 worker tests,
+89 library tests with four ignored and 159 original fixture tests
+with two ignored. The stock and adapted contract builds both failed
+E0063. The regenerated external fixture passed 78 cases in scratch.
+That run, the 302-row product run with 62 faults rejected and the
+122-input constructor build crossed the compiler change. The last
+passed the missing-tabs case and eight multi-window tests. These are
+historical diagnostics. The later 123-input build on 2f0700f0 passed
+both targets with 6,366 approvals and 7,223 residuals per target.
+
+At 57ddbe47c the five updated groups supplied 121 joined inputs with
+the lead and common prerequisites. Both targets built with 6,314
+approvals and 7,209 residuals each. The two native consumers read
+68 declarations and the carrier wrap probe passed. The joined adapter
+passed eight development multi-window cases and 94 development library
+tests with four ignored. These counts precede the following changes.
+
+Snapshot 005 K powf matched the pinned libm 0.2.16 reference on the
+entire channel domain. The platform differed on 23 channels by one ULP
+but the threshold decision matched for every RGB triple. The generated
+table matched all 33,554,432 stock inset calls. The eight table tests
+and eighteen inset tests passed on three arms and Wasm with twelve
+targeted faults refused. The raw viewport slice added 48 observations
+for 286 engine trace rows. All 17 tests passed on the three native arms
+and the isolated builds reported 264 approvals and 183 residuals each.
+The first mutation run had a nonunique anchor. See research.md for the
+correction. npm run check passed with 22 budget tests.
+
+The full group run started before the colour and viewport changes.
+Do not attribute its results to subsequent edits. The stock contract target still fails E0063.
 
 ## Updated join at d45a2a5d3
 
 The 75-input joined source passed laser check. Both native64 and wasm32
 built with 6,026 Lean approvals and 6,996 residuals. Eight multi-window
 cases passed with the expanded adapters and the prefixed route archive.
-The carrier wrap probe passed all three execution modes. The updated
-combined run is in progress. The previous results below apply only
+The carrier wrap probe passed all three execution modes. The earlier full run stopped in the state group. The previous results below apply only
 to the groups as merged at 95645d51d.
 
 ## Joined work at 95645d51d

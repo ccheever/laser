@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+values/finishes.lsrk	7	1	(over.mask&1)!=0	false	refused	1	if (over.mask&1)!=0:
+values/finishes.lsrk	7	1	!=	==	refused	1	if (over.mask&1)!=0:
+values/finishes.lsrk	7	1	(over.mask&1)!=0	true	refused	1	if (over.mask&1)!=0:
+values/finishes.lsrk	7	2	&	|	refused	3	if (over.mask&1)!=0:
+values/finishes.lsrk	12	1	!=	==	refused	1	if (over.mask&2)!=0: m.metallic=over.metallic
+values/finishes.lsrk	12	1	(over.mask&2)!=0	true	refused	1	if (over.mask&2)!=0: m.metallic=over.metallic
+values/finishes.lsrk	12	1	(over.mask&2)!=0	false	refused	1	if (over.mask&2)!=0: m.metallic=over.metallic
+values/finishes.lsrk	12	2	&	|	refused	4	if (over.mask&2)!=0: m.metallic=over.metallic
+values/finishes.lsrk	13	1	!=	==	refused	1	if (over.mask&4)!=0: m.roughness=over.roughness
+values/finishes.lsrk	13	1	(over.mask&4)!=0	false	refused	1	if (over.mask&4)!=0: m.roughness=over.roughness
+values/finishes.lsrk	13	1	(over.mask&4)!=0	true	refused	3	if (over.mask&4)!=0: m.roughness=over.roughness
+values/finishes.lsrk	13	2	&	|	refused	4	if (over.mask&4)!=0: m.roughness=over.roughness
+values/finishes.lsrk	14	1	(over.mask&8)!=0	true	refused	1	if (over.mask&8)!=0: m.clearcoat=over.clearcoat
+values/finishes.lsrk	14	1	(over.mask&8)!=0	false	refused	1	if (over.mask&8)!=0: m.clearcoat=over.clearcoat
+values/finishes.lsrk	14	1	!=	==	refused	3	if (over.mask&8)!=0: m.clearcoat=over.clearcoat
+values/finishes.lsrk	15	1	(over.mask&16)!=0	false	refused	1	if (over.mask&16)!=0: m.translucency=over.translucency
+values/finishes.lsrk	15	1	(over.mask&16)!=0	true	refused	1	if (over.mask&16)!=0: m.translucency=over.translucency
+values/finishes.lsrk	15	1	!=	==	refused	3	if (over.mask&16)!=0: m.translucency=over.translucency
+values/finishes.lsrk	15	2	&	|	refused	3	if (over.mask&16)!=0: m.translucency=over.translucency
+values/finishes.lsrk	16	1	(over.mask&32)!=0	false	refused	1	if (over.mask&32)!=0: m.pattern_scale=over.pattern_scale
+values/finishes.lsrk	16	1	!=	==	refused	1	if (over.mask&32)!=0: m.pattern_scale=over.pattern_scale
+values/finishes.lsrk	16	1	(over.mask&32)!=0	true	refused	2	if (over.mask&32)!=0: m.pattern_scale=over.pattern_scale
+values/finishes.lsrk	17	1	(over.mask&64)!=0	false	refused	1	if (over.mask&64)!=0: m.pattern_strength=over.pattern_strength
+values/finishes.lsrk	17	1	!=	==	refused	1	if (over.mask&64)!=0: m.pattern_strength=over.pattern_strength
+values/finishes.lsrk	17	1	(over.mask&64)!=0	true	refused	1	if (over.mask&64)!=0: m.pattern_strength=over.pattern_strength
+values/finishes.lsrk	17	2	&	|	refused	3	if (over.mask&64)!=0: m.pattern_strength=over.pattern_strength
+values/finishes.lsrk	18	1	!=	==	refused	1	if (over.mask&128)!=0:
+values/finishes.lsrk	18	1	(over.mask&128)!=0	false	refused	1	if (over.mask&128)!=0:
+values/finishes.lsrk	18	1	(over.mask&128)!=0	true	refused	1	if (over.mask&128)!=0:
+values/finishes.lsrk	18	2	&	|	refused	3	if (over.mask&128)!=0:
+values/finishes.lsrk	36	1	index>=g3_finish_count()	true	refused	1	if index>=g3_finish_count(): return 0
+values/finishes.lsrk	36	1	index>=g3_finish_count()	false	refused	1	if index>=g3_finish_count(): return 0
+values/finishes.lsrk	36	1	>=	>	refused	4	if index>=g3_finish_count(): return 0
+values/finishes.lsrk	39	1	n>dst.len	false	refused	1	if n>dst.len: return 0
+values/finishes.lsrk	39	1	>	>=	refused	1	if n>dst.len: return 0
+values/finishes.lsrk	39	1	n>dst.len	true	refused	1	if n>dst.len: return 0
+values/finishes.lsrk	40	1	<	<=	refused	1	for i in 0..<n:
+values/finishes.lsrk	47	1	index>=g3_finish_count()	true	refused	1	if index>=g3_finish_count(): return g3_override_default()
+values/finishes.lsrk	47	1	>=	>	refused	1	if index>=g3_finish_count(): return g3_override_default()
+values/finishes.lsrk	47	1	index>=g3_finish_count()	false	refused	1	if index>=g3_finish_count(): return g3_override_default()

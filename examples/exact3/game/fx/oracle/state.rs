@@ -278,6 +278,13 @@ pub fn particles() {
         21,
         0,
     );
+    let invalid = Generation {
+        density: -1.,
+        extent: -1.,
+        ..valid
+    };
+    case(e, invalid, 1, u32::MAX, 0, 0);
+    case(e, invalid, 2, u32::MAX, 0, 0);
     write("particle.bin", data).unwrap();
 }
 
@@ -310,7 +317,7 @@ pub fn boundary() {
     words(
         &mut data,
         &[
-            (buf.len() as u32 - 8) / 2,
+            (u32::try_from(buf.len()).unwrap() - 8) / 2,
             Build::default().restore_depth.into(),
         ],
     );
@@ -351,8 +358,8 @@ pub fn boundary() {
                 (!k.is_empty()) as u32,
                 a,
                 b,
-                keys.len() as u32,
-                k.len() as u32,
+                u32::try_from(keys.len()).unwrap(),
+                u32::try_from(k.len()).unwrap(),
                 part,
                 slots,
                 1,

@@ -55,6 +55,20 @@ pub fn harvest() {
             specs[(i >> 8) as usize % 35 + 4]
         ))
     }
+    for c in [
+        '\t', '\r', '\u{85}', '\u{a0}', '\u{1680}', '\u{2000}', '\u{200a}', '\u{2028}', '\u{2029}',
+        '\u{202f}', '\u{205f}', '\u{3000}', '\u{200b}', '\u{3001}', '\u{1681}',
+    ] {
+        let s = format!("{c}device.camera{c}ok{c}");
+        f.case(1, &s, [is_device_line(&s) as u8]);
+        f.case(3, &s, [keeps_no_answers(&s) as u8]);
+    }
+    specs.extend([
+        "device.camera abc\\n".replace("\\n", "\u{3000}"),
+        "device.camera 'x'".into(),
+        "device.camera p\ndevice.camera p".into(),
+        "device.no-grant \"literal\"\ndevice.camera bad bad".into(),
+    ]);
     specs.extend(
         include!(concat!(env!("PA_WORK"), "/device_cases.rs"))
             .iter()
@@ -74,8 +88,8 @@ pub fn harvest() {
                     } else {
                         g.purpose.as_ptr() as usize - s.as_ptr() as usize
                     };
-                    d.extend((at as u32).to_le_bytes());
-                    d.extend((g.purpose.len() as u32).to_le_bytes());
+                    d.extend(u32::try_from(at).unwrap().to_le_bytes());
+                    d.extend((u32::try_from(g.purpose.len()).unwrap()).to_le_bytes());
                 }
             }
             Err(errs) => {

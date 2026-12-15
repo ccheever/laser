@@ -235,3 +235,39 @@ vector file byte for byte. The single baseline was recorded before this
 toolchain update, on the previous Rust nightly and dc92ac9b. Keep it as
 historical timing only, outside the new correctness evidence. The timing
 instruction permits one run.
+
+## Compiler update 3 and shared code
+
+The pin moved to 2f0700f0 while Pilot was still running the previous
+source page test after 99 CPU minutes. The test log was empty when
+stopped. The previous toolchain's hash stamps cannot be reused. The new
+generated suites test the forward and counted entry points separately.
+They keep every row live. The comparison serializes into a small reusable
+buffer with the same K row writer and compares the count and every byte
+against the complete Rust wire reply. Both full ABI runs still serialize
+all rows to one output. Only the test process requests that glibc reuse
+large heap allocations for Pilot.
+
+The update fixes link failures for checked u64 products in Wasm.
+Source text charges now multiply the lengths directly. The new record
+imports do not provide a complete module boundary for these mutually
+dependent files. The wire dispatcher calls the record decoders and those
+decoders call the wire primitives. Shared nested and private state remains
+in one join, including the two mutable cursors. No duplicate record
+declarations are needed.
+
+The merged checkout has a store API and numbered base snapshot 005.
+The port now takes the store limits and refusal numbers from the former
+and multibyte validation from the latter. The ASCII prefix avoids making
+a Pilot call for each byte. The collection SHA-256 state is incremental
+over separate length headers and borrowed parts. Base's digest takes a
+single contiguous message, which would require materializing the stream.
+The strict exact decimal grammar and integer precision checks also differ
+from a general FromStr parser. Both local implementations remain K.
+
+[observed] The first kmutate baseline on update 3 stopped at the Wasm
+stack check. Clang reported `stack frame size (135232) exceeds limit
+(65536) in 'laser_ca_wide_test'`. The suggested 131072 bytes would not
+fit the frame. The build and audit now request 524288. The unchanged
+module then passed 18 Wasm tests and 19,589 reference comparisons.
+The K-only check also passed without RUST_TREE on both targets.

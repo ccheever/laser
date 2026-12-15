@@ -1,0 +1,8 @@
+fn gs_slots_push(edit cells: Slice[u32]) -> bool:
+	facets no_gc
+	if cells.len==0: return false
+	let n=cells[0]
+	if n>=cells.len-1: return false
+	cells[n+1]=GS_NONE
+	cells[0]=n+1
+	return true

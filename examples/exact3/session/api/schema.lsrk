@@ -14,7 +14,7 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// Selected
 	if id==14: return sa_member(s:, p:, row: b"expected=00 property?01", edit v:, edit dst:)
 	// Studio
-	if id==15: return sa_member(s:, p:, row: b"op=00 bounds?00", edit v:, edit dst:)
+	if id==15: return sa_member(s:, p:, row: b"op=N4 bounds?L4", edit v:, edit dst:)
 	// Delivery
 	if id==16: return sa_member(s:, p:, row: b"capability=00 reply=00", edit v:, edit dst:)
 	// StartOpen
@@ -89,9 +89,9 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// Called
 	if id==53: return sa_member(s:, p:, row: b"ticket=02 target=01 source=01 args=01 settled=01", edit v:, edit dst:)
 	// Recorded
-	if id==54: return sa_member(s:, p:, row: b"turn=02 checkpoint=01 input=55 arrival-00 handler=56 writes=67 issued=68 cancelled=61 completed?02 commit=57 url=01 revisions=58 mounted=A1 unmounted=A1", edit v:, edit dst:)
+	if id==54: return sa_member(s:, p:, row: b"turn=02 checkpoint=01 input=55 arrival-A3 handler=56 writes=67 issued=68 cancelled=61 completed?02 commit=57 url=01 revisions=58 mounted=A1 unmounted=A1", edit v:, edit dst:)
 	// Input
-	if id==55: return sa_member(s:, p:, row: b"|studio=00 scroll=86 clock=87 open=88 press=89 type=90 back=05 deliver=91 edit=92 style=93 other=94", edit v:, edit dst:)
+	if id==55: return sa_member(s:, p:, row: b"|studio=N4 scroll=86 clock=87 open=88 press=89 type=90 back=05 deliver=91 edit=92 style=93 other=94", edit v:, edit dst:)
 	// Handler
 	if id==56: return sa_member(s:, p:, row: b"|action=95 lands=96 router=05 absent=05", edit v:, edit dst:)
 	// Commit
@@ -129,7 +129,7 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	// Requested
 	if id==73: return sa_member(s:, p:, row: b"ticket=02 issued=70 handler=56 from?01 settled?71", edit v:, edit dst:)
 	// Why
-	if id==74: return sa_member(s:, p:, row: b"|build=00 request=73 provenance_expired=75 state=76 node=77 absent=78", edit v:, edit dst:)
+	if id==74: return sa_member(s:, p:, row: b"|build=A5 request=73 provenance_expired=75 state=76 node=77 absent=78", edit v:, edit dst:)
 	// ProvenanceExpired
 	if id==75: return sa_member(s:, p:, row: b"ticket=02 generation-02 cap_bytes=02 uncertain!03", edit v:, edit dst:)
 	// Stated
@@ -181,4 +181,15 @@ fn sa_schema(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> 
 	if id==97: return sa_member(s:, p:, row: b"cause=01", edit v:, edit dst:)
 	// Door
 	if id==98: return sa_member(s:, p:, row: b"verdict=01", edit v:, edit dst:)
+	if id==105: return sa_member(s:, p:, row: b"target=01 key=01 previous_key?01 steps=A6 publication-B0", edit v:, edit dst:)
+	if id==106: return sa_member(s:, p:, row: b"*A7", edit v:, edit dst:)
+	if id==107: return sa_member(s:, p:, row: b"name=01 status=A8 inputs=A9 reason-01 elapsed_ms-02", edit v:, edit dst:)
+	if id==108: return sa_member(s:, p:, row: b"|rebuilt=05 reused=05", edit v:, edit dst:)
+	if id==109: return sa_member(s:, p:, row: b"*B1", edit v:, edit dst:)
+	if id==110: return sa_member(s:, p:, row: b"selection=B3 cache_key=01 executable_bytes=02 bundle_bytes=02 open_reused-03 reinstalled+03 plan_replaced_in_place-B1 live_plan_revision-02", edit v:, edit dst:)
+	if id==111: return sa_member(s:, p:, row: b"file=01 range?B2", edit v:, edit dst:)
+	if id==112:
+		if v.cursor==0 and not sa_range(s:, p:): return 2
+		return sa_member(s:, p:, row: b"*04", edit v:, edit dst:)
+	if id>=200: return sa_studio(s:, p:, t: id-200, edit v:, edit dst:)
 	return 2

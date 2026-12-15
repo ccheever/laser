@@ -1,0 +1,87 @@
+@export_abi
+pub fn cc_viewport(field: u32, font: f32) -> f32:
+	let v=ea_default_viewport()
+	if field==0: return v.width
+	if field==1: return v.height
+	return font
+
+@export_abi
+pub fn cc_session(example: bool) -> u64:
+	if example: return 1
+	return 7
+
+// Product index is build order. The high byte selects the input file.
+// Next comes the source rewrite. Low byte publishes the filename stem.
+@export_abi
+pub fn cc_product(i: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var mode: u32=0
+	var src: u32=1
+	var n=EC_SHORT
+	if i==0:
+		src=0
+		n=ec_put(edit dst:, pos: 0, s: b"hello")
+	if i==1:
+		src=0
+		mode=1
+		n=ec_put(edit dst:, pos: 0, s: b"press")
+	if i==2: n=ec_put(edit dst:, pos: 0, s: b"rows")
+	if i==3:
+		mode=2
+		n=ec_put(edit dst:, pos: 0, s: b"scroll")
+	if i==4:
+		mode=3
+		n=ec_put(edit dst:, pos: 0, s: b"parent")
+	if i==5:
+		mode=4
+		n=ec_put(edit dst:, pos: 0, s: b"list")
+	if i==6:
+		mode=5
+		n=ec_put(edit dst:, pos: 0, s: b"window")
+	if i==7:
+		src=2
+		n=ec_put(edit dst:, pos: 0, s: b"notes")
+	if n==EC_SHORT: return EC_SHORT
+	return (src<<16)|(mode<<8)|n
+
+@export_abi
+pub fn cc_delta(name: Slice[u8], before, after: u64) -> i64:
+	if name.len>=7 and name.eq_at(0,b"layout."): return as_i64(after)
+	return as_i64(after)-as_i64(before)
+
+fn cc_space(c: u8) -> bool:
+	return c==32 or (c>=9 and c<=13)
+
+// Debug output from the three typed counter records is ASCII. Return
+// the number of triples (key offset, length, value), skipping nonnumbers.
+@export_abi
+pub fn cc_counter(s: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return EC_SHORT
+	var values: FixedArray[u64, 1]=fixed_new()
+	var pos: u32=0
+	var i: u32=0
+	while i<s.len:
+		let start=i
+		while i<s.len and s[i]!=123 and s[i]!=125 and s[i]!=44: i+=1
+		let end=i
+		if i<s.len: i+=1
+		var left=start
+		while left<end and cc_space(s[left]): left+=1
+		var colon=left
+		while colon<end and s[colon]!=58: colon+=1
+		if colon==end: continue
+		var right=colon
+		while right>left and cc_space(s[right-1]): right=right-1
+		var a=colon+1
+		var b=end
+		while a<b and cc_space(s[a]): a+=1
+		while b>a and cc_space(s[b-1]): b=b-1
+		let rest=s.tail(a)
+		if base_integer(s: rest.take(b-a), is_signed: false, edit dst: values.as_mut_slice())!=0: continue
+		if dst.len-pos<3: return EC_SHORT
+		dst[pos]=as_u64(left)
+		dst[pos+1]=as_u64(right-left)
+		dst[pos+2]=values[0]
+		pos+=3
+	return pos/3

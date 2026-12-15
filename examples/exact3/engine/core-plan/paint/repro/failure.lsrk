@@ -1,0 +1,13 @@
+@export_abi
+pub fn cp_reader_paint(store, properties: Slice[u32], count, kind, words, x: u32) -> u32:
+	facets no_gc, fuel
+	let props=properties.len/4
+	for i in 0..<count:
+		if kind!=0:
+			for j in 0..<props:
+				let p=4*j
+			if words==0: continue
+			if kind==3:
+				if store.tail(x).len==0: return 1
+				continue
+	return 0

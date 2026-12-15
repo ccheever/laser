@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
@@ -39,7 +39,7 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/vectors.rs -o /Users/ccheever/k-port/lanes/game-physics-core/scratch/vectors -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/deps -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/100a30c001581d04/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-manifest/b18cf0bf9bbc359b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-manifest/d26a763276014f65/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-manifest/4e59a11857845f21/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-fx/b793a53d40f3f979/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-fx/96187fc03939c82a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-fx/7d1c9128b59d889c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/593aeb0d141d794d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/5d0491ce451299ca/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-render-core/40537efd42236916/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-render-core/23e7f61254eae63d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-render-core/ce063cf6ea6404e5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/fc68a5806cd766cb/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/f9d686d13e2c9137/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/ee5928ec15604564/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/e1e4da273589fcc3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/e6e49016ab9cdcfc/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/437914aacf4acdfb/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/126eae8b6fd6b3eb/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/2577cbdd107ba2d5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/c5ca618b8dac9892/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/93e946017b858e8d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/a380f76465b5f63a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/3d219b5d2a4791f8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/f5cc459bc256e4e3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/9098b51420034f02/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/9eae26f58159575d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/50af81569739e0d2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/f5b5ed64327d3e3a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/26ba4cf43bffe746/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/77d3d0b39e3782c7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/77f46578f6ddf403/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/9abf484887f7b137/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/cc598b0f9620829c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/ba07744b344d17a6/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/664d5b596f7e30b0/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/6352fa3e97fd55ce/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/ab3180007d2757cd/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/00bb04a1a4ebb950/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/53ea29d894adffb9/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/aa60d36b2a85d21d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/e91ff5d3e73c64f0/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/c06bac66398e8114/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/1ad317bc10fd2c7f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/8f4fd21e5190cbc9/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/89d06cc7475e3ef3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/bc57c528c82f5067/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/cd337797f0e18e07/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/eba8d5f3289f3864/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/087d74b9cd972a56/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-asset/671dcb9bcbf49977/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-asset/35e54d869dcbe49f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-asset/ba935657aed5cd3b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-kinematic/e9593eee46b059bc/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-2d/fce956157c09c96c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-2d/82886982c98d4364/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-2d/bca589d9bcf1bcc3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-sources/010992b45d6c95fe/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-sources/54e2a4e8944ef99d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-sources/5237c682f28bc375/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-device/81f2be77dfa9c42d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-device/aaba184572bfd8f6/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-device/dcb0188ee0aea8d2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/b6d483daefdaef45/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/a9ef7c2de9316f0f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/225fd0d3b947600b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/cd42a7ea47eefcb8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/616f578c4046fe40/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/f9d617bce2f7b5b1/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/deedfb5dd41cfa93/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/6f02c168880551db/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/a37e2421cca7d88f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/b85cb94d461ed9cd/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/9c7247923416446e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/15e750cff96efe6a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/857f275835ba17e7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/27d792ffd30cd9b8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/2acdc7f977762bff/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/b81731248dec4213/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/02f550aa3197e955/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/8e932d12e59fdd72/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/2549e21d88941d94/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/361296eeca3a1f83/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/4eba260d5b5d000b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/eba0eb9ff4c28e5d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/dea5c4e3d2386ce2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/31b66a54439e79ae/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/014eb487d10d5468/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/5f4b365f8b1dd32b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/36e9552abf95c50e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/80e1118bc77482da/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/eb928b727fe587e7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/87829e757efd96cf/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/f9a370dc6063b127/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/155c19d99b248258/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/bbbf2540b745e3a7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/fdc2ad08e55e0471/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/4976cc9709522801/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/4b0de67a378d5b39/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/33b62158421345b2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/d79722d6ff962339/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-replay/13b2983a6f942924/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-tiles/bf090ad9d408f3da/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-tiles/a61a14d43af28096/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-tiles/a4de84f91ceea92f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-rigid-source/5efaf2ad16849e17/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-rigid-source/d37beb5cfed0247b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-rigid-source/2b9c882c4cdfacdf/out --extern exact_game_physics_core=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_physics_core.rlib --extern exact_game_math=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_math.rlib --extern exact_game_data=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_data.rlib --extern exact_game_core=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_core.rlib",
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/vectors.rs -o /Users/ccheever/k-port/lanes/game-physics-core/scratch/vectors -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/deps -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/28c864a4b8580fc5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/c2a18c34b3d0a87a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/648fd6bad3363749/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/eadc1bf10bc6a458/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/459f0380361b4fa3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/libm/100a30c001581d04/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-manifest/b18cf0bf9bbc359b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-manifest/d26a763276014f65/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-manifest/4e59a11857845f21/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-manifest/bf573366422ebf1c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-core/ab90eca07c7a9ef3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-fx/cad8cefdd95b22bc/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-fx/b793a53d40f3f979/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-fx/96187fc03939c82a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-fx/7d1c9128b59d889c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/unicode-ident/585b1aa972102968/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-spatial/dda4b14480222378/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/593aeb0d141d794d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/e9869db9c598f0a9/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/c9df73a18fe6785e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/74f03317eb6c7bdc/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/4989571382e81113/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/quote/5d0491ce451299ca/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-durable/61575a8076ecd80e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-math/2f3e42661293bc3e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-render-core/40537efd42236916/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-render-core/23e7f61254eae63d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-render-core/c5ce339b11fe0041/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-render-core/ce063cf6ea6404e5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/fc68a5806cd766cb/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/f9d686d13e2c9137/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/ee5928ec15604564/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/e1e4da273589fcc3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/e6e49016ab9cdcfc/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/437914aacf4acdfb/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/126eae8b6fd6b3eb/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/2577cbdd107ba2d5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/c5ca618b8dac9892/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/93e946017b858e8d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/a380f76465b5f63a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/3d219b5d2a4791f8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/f5cc459bc256e4e3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/9098b51420034f02/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/9eae26f58159575d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/50af81569739e0d2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/f5b5ed64327d3e3a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/26ba4cf43bffe746/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/77d3d0b39e3782c7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/77f46578f6ddf403/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/6e6d7ef8ba44f4a0/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/9abf484887f7b137/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/cc598b0f9620829c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/d34cc048bc1f3d13/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/ba07744b344d17a6/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/664d5b596f7e30b0/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/6352fa3e97fd55ce/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/ab3180007d2757cd/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/00bb04a1a4ebb950/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/53ea29d894adffb9/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/aa60d36b2a85d21d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/e91ff5d3e73c64f0/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/c06bac66398e8114/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/1ad317bc10fd2c7f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/8f4fd21e5190cbc9/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/89d06cc7475e3ef3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/bc57c528c82f5067/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/cd337797f0e18e07/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/eba8d5f3289f3864/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-3d/087d74b9cd972a56/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-asset/671dcb9bcbf49977/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-asset/35e54d869dcbe49f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-asset/99568b6511d76bf2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-asset/ba935657aed5cd3b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-kinematic/e9593eee46b059bc/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/c4b674e645a47fad/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/820a141e2da68fef/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/28c0af1a36403c1b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/c631255ac631e5b8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/proc-macro2/40709c8a7dd9a216/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-collide/531c650acf1f24d7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-2d/fce956157c09c96c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-2d/82886982c98d4364/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-2d/bca589d9bcf1bcc3/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-2d/3768e32446009f95/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/syn/8b38107f61eb811b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/syn/d2a738e1aec60f77/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-sources/010992b45d6c95fe/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-sources/f32a5d87eb81261c/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-sources/54e2a4e8944ef99d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-sources/5237c682f28bc375/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-device/81f2be77dfa9c42d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-device/aaba184572bfd8f6/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-device/dcb0188ee0aea8d2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-gpu-device/f745f9a2ef3d948e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/b6d483daefdaef45/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/a9ef7c2de9316f0f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/225fd0d3b947600b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/cd42a7ea47eefcb8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/616f578c4046fe40/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/f9d617bce2f7b5b1/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/deedfb5dd41cfa93/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/6f02c168880551db/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/a37e2421cca7d88f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/b85cb94d461ed9cd/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/9c7247923416446e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/15e750cff96efe6a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/857f275835ba17e7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/27d792ffd30cd9b8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/2acdc7f977762bff/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/b81731248dec4213/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/02f550aa3197e955/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/8e932d12e59fdd72/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/2549e21d88941d94/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/361296eeca3a1f83/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/4eba260d5b5d000b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/eba0eb9ff4c28e5d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/dea5c4e3d2386ce2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/31b66a54439e79ae/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/014eb487d10d5468/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/5f4b365f8b1dd32b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/6266f629bb819ba8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/9036103297f925da/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/36e9552abf95c50e/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/80e1118bc77482da/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/eb928b727fe587e7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-2d/87829e757efd96cf/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/f9a370dc6063b127/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/155c19d99b248258/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/bbbf2540b745e3a7/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/fdc2ad08e55e0471/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/4976cc9709522801/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/4b0de67a378d5b39/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/33b62158421345b2/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/40b51f9f5a62561a/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/d79722d6ff962339/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-physics-core/f17dd57d8e3eb266/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-replay/efc81e84af2c4c9b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-replay/13b2983a6f942924/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-store/aa1ec045faa3083d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-tiles/bf090ad9d408f3da/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-tiles/7e18a5b86044fca8/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-tiles/a61a14d43af28096/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-tiles/a4de84f91ceea92f/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-derive/871d1e54ceeda75d/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-data/483427931602aa53/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-rigid-source/5efaf2ad16849e17/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-rigid-source/d37beb5cfed0247b/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-rigid-source/2b9c882c4cdfacdf/out -L dependency=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/build/exact-game-rigid-source/50fd31198cc658b0/out --extern exact_game_physics_core=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_physics_core.rlib --extern exact_game_math=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_math.rlib --extern exact_game_data=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_data.rlib --extern exact_game_core=/Users/ccheever/k-port/lanes/game-physics-core/scratch/target/debug/libexact_game_core.rlib",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/rust/game"
     },
@@ -54,7 +54,7 @@
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
     {
-      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o suite.wasm",
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
       "exit": 0,
       "cwd": "/Users/ccheever/k-port/lanes/game-physics-core/scratch"
     },
@@ -610,30 +610,31 @@
     }
   ],
   "stock_core_passed": 37,
-  "source_sha256": "a961277a94d0f84db474612d782206cc4f475ff46d1bfe04a4949182d9a83996",
+  "source_sha256": "e2897f310b3e136c9a8736ed34ed908663a5e5e714a4a5e9738be3f9577a9d8a",
   "native64": {
-    "lean_total_sites": 1623,
-    "lean_approved_sites": 1049,
-    "residual": 574
+    "lean_total_sites": 1695,
+    "lean_approved_sites": 1082,
+    "residual": 613
   },
   "wasm32": {
-    "lean_total_sites": 1623,
-    "lean_approved_sites": 1049,
-    "residual": 574
+    "lean_total_sites": 1695,
+    "lean_approved_sites": 1082,
+    "residual": 613
   },
-  "vectors": 2535,
+  "vectors": 2599,
   "by_function": {
-    "pc_vector": 1085,
-    "pc_geo_test": 360,
+    "pc_vector": 1093,
+    "pc_geo_test": 361,
     "pc_all_test": 1,
-    "pc_request_test": 90,
+    "pc_request_test": 94,
     "pc_retain_test": 35,
     "pc_pairs_test": 6,
     "pc_indices_test": 2,
     "pc_bins_test": 7,
-    "pc_impact_test": 14,
+    "pc_heap_test": 15,
+    "pc_impact_test": 16,
     "pc_pair_test": 4,
-    "pc_contacts_test": 3,
+    "pc_contacts_test": 5,
     "pc_owed_test": 77,
     "pc_work_test": 1,
     "pc_transfer_test": 1,
@@ -648,6 +649,7 @@
     "pc_definition_test": 6,
     "pc_joint_test": 2,
     "pc_shape_test": 10,
+    "pc_input_collider": 27,
     "pc_filter_test": 24,
     "pc_input_test": 10,
     "pc_coeff_test": 6,
@@ -658,17 +660,17 @@
     "pc_release_test": 1,
     "pc_fast_test": 24,
     "pc_component_test": 30,
+    "pc_wide_anchor": 19,
+    "pc_wide_vec": 22,
     "pc_wide_lower": 8,
     "pc_wide_point": 48,
     "pc_wide_scalar": 12,
-    "pc_wide_vec": 20,
     "pc_wide_axis": 8,
-    "pc_wide_anchor": 16,
     "pc_batch_test": 10,
     "pc_charge_test": 36
   },
-  "three_arm_passed": 2535,
-  "wasm_passed": 2535,
+  "three_arm_passed": 2599,
+  "wasm_passed": 2599,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -908,19 +910,19 @@
       "if duplicate:",
       "if not duplicate:",
       "impact_test",
-      5
+      7
     ],
     [
       "if not earlier: return",
       "if earlier: return",
       "impact_test",
-      1
+      2
     ],
     [
       "events[at+%2]=1",
       "events[at+%2]=0",
       "contacts_test",
-      2
+      4
     ],
     [
       "work.feature_tests+=1",
@@ -1628,6 +1630,126 @@
       "2d": 600,
       "3d": 600
     }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "boundary_checks": {
+    "commands": [
+      [
+        "rustc",
+        "--version"
+      ],
+      [
+        "/Users/ccheever/k-port/tools/laser/target/release/laser",
+        "test",
+        "extra.lsrk",
+        "--target=native64",
+        "--json"
+      ],
+      [
+        "/Users/ccheever/k-port/tools/laser/target/release/laser",
+        "build",
+        "extra.lsrk",
+        "--target=wasm32",
+        "--release",
+        "--lean",
+        "-o",
+        "suite.wasm"
+      ],
+      [
+        "node",
+        "/Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/wasm.mjs"
+      ]
+    ],
+    "native": {
+      "ok": true,
+      "passed": 25,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 4470.997
+    },
+    "wasm": 25,
+    "tests": [
+      "test_extra_admission",
+      "test_extra_batches",
+      "test_extra_boundary",
+      "test_extra_work",
+      "test_extra_owed",
+      "test_extra_tier_query",
+      "test_extra_tier_authoring",
+      "test_extra_tier_inputs",
+      "test_extra_tier_kinematic",
+      "test_extra_tier_sweep_paths",
+      "test_extra_profile",
+      "test_extra_cold",
+      "test_extra_held",
+      "test_extra_turning",
+      "test_extra_geometry",
+      "test_extra_math",
+      "test_extra_wide",
+      "test_extra_lanes",
+      "test_extra_mod",
+      "test_extra_request",
+      "test_extra_registration",
+      "test_extra_schema",
+      "test_extra_state",
+      "test_extra_authoring",
+      "test_extra_tier_sweep_paths_clamp"
+    ]
+  },
+  "manifest_checks": {
+    "commands": [
+      [
+        "/Users/ccheever/k-port/tools/laser/target/release/laser",
+        "test",
+        "all.lsrk",
+        "--target=native64",
+        "--json"
+      ],
+      [
+        "/Users/ccheever/k-port/tools/laser/target/release/laser",
+        "build",
+        "all.lsrk",
+        "--target=wasm32",
+        "--lean",
+        "--release",
+        "--wasm-ld-arg",
+        "-zstack-size=1048576",
+        "-o",
+        "suite.wasm"
+      ],
+      [
+        "node",
+        "/Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/wasm.mjs"
+      ]
+    ],
+    "native": {
+      "ok": true,
+      "passed": 3,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "elapsed_ms": 6414.743
+    },
+    "wasm": 3,
+    "sha256": "a3ff9350edf98052aa20f5946a03669ba98b347d1f295feaf159548c45aed44d"
+  },
+  "kmutate": {
+    "command": [
+      "python3",
+      "oracle/audit.py"
+    ],
+    "log": "oracle/audit.json",
+    "files": 26,
+    "seeded": 519,
+    "refused": 507,
+    "equivalent": 12
   },
   "full_suites": {
     "2d": {
@@ -2480,75 +2602,6 @@
       }
     }
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "boundary_checks": {
-    "commands": [
-      [
-        "rustc",
-        "--version"
-      ],
-      [
-        "/Users/ccheever/k-port/tools/laser/target/release/laser",
-        "test",
-        "extra.lsrk",
-        "--target=native64",
-        "--json"
-      ],
-      [
-        "/Users/ccheever/k-port/tools/laser/target/release/laser",
-        "build",
-        "extra.lsrk",
-        "--target=wasm32",
-        "--release",
-        "--lean",
-        "-o",
-        "suite.wasm"
-      ],
-      [
-        "node",
-        "/Users/ccheever/k-port/lanes/game-physics-core/laser/examples/exact3/game/physics/core/oracle/wasm.mjs"
-      ]
-    ],
-    "native": {
-      "ok": true,
-      "passed": 15,
-      "failed": 0,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ],
-      "elapsed_ms": 4730.507
-    },
-    "wasm": 15,
-    "tests": [
-      "test_extra_admission",
-      "test_extra_batches",
-      "test_extra_boundary",
-      "test_extra_work",
-      "test_extra_owed",
-      "test_extra_tier_query",
-      "test_extra_tier_authoring",
-      "test_extra_tier_inputs",
-      "test_extra_tier_kinematic",
-      "test_extra_tier_sweep_paths",
-      "test_extra_profile",
-      "test_extra_cold",
-      "test_extra_held",
-      "test_extra_turning",
-      "test_extra_geometry"
-    ]
-  },
-  "kmutate": {
-    "command": [
-      "python3",
-      "oracle/audit.py"
-    ],
-    "log": "oracle/audit.json",
-    "files": 25,
-    "seeded": 96,
-    "refused": 96
-  },
   "drawn_kept": {
     "2d": {
       "command": [
@@ -2627,7 +2680,7 @@
         "--",
         "--test-threads=2"
       ],
-      "threads": 30,
+      "threads": 31,
       "totals": [
         37,
         0,
@@ -3117,7 +3170,7 @@
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11"
   },
   "supplement": {
-    "source_sha256": "a961277a94d0f84db474612d782206cc4f475ff46d1bfe04a4949182d9a83996",
+    "source_sha256": "e2897f310b3e136c9a8736ed34ed908663a5e5e714a4a5e9738be3f9577a9d8a",
     "SWEEP_CASES": "0,1,2,3",
     "2d": {
       "command": [
@@ -3563,7 +3616,7 @@
     }
   },
   "fixtures": {
-    "source_sha256": "a961277a94d0f84db474612d782206cc4f475ff46d1bfe04a4949182d9a83996",
+    "source_sha256": "e2897f310b3e136c9a8736ed34ed908663a5e5e714a4a5e9738be3f9577a9d8a",
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
     "2d": {
       "prescribed": {

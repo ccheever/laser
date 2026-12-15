@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+work.lsrk	67	n==CL_NONE	false	This only removes the early exit after a failed button append. cl_put immediately returns CL_NONE on that cursor and cl_col_digits rejects pos>=dst.len. No later write can succeed or modify the buffer, including the final list append. The return and buffer are identical. Only the time spent after a capacity refusal differs.

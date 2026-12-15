@@ -106,11 +106,11 @@ callback.lsrk: K line 1: [LSR0005] expected type; found `fn`
 Desired support is a typed service table with borrowed receivers and a
 host identity token stable across suspension. The child walk issues
 requests instead, and lengths now handles comparison programs directly
-in K. For state.rs, K emits the slot order, numeric fields and labels.
-The adapter issues the nested Debug writes for each borrowed value and
-obtains the Rc pointer. The independent K dump uses stable source IDs
-and packed values. Reproducing the Rust pointer and derived Debug text
-without those external formatting services remains open.
+in K. For state.rs the open Debug trait is a borrowed service.
+K formats the optional leaf pointer from the supplied scalar address.
+K also formats every label, key, list and numeric field. The host writes
+the requested nested Debug values to the caller's String. The separate
+packed dump uses IDs. It is not the Debug writer.
 
 ## Friction observed during integration
 
@@ -125,28 +125,71 @@ projection for frequently read dependencies.
 
 ## Remaining integration work by file
 
-* style.rs needs a common owner for the job, transaction and leaf
-  services. Rust currently lends slots to the read and order adapters.
-  To replace the mutation bodies, route the job's edits into the K
-  session and keep its loans alive until borrowed children, styles
-  and text projections have expired. Keep a single source identity
-  across yields. The session must retain leaf sources and retire them
-  through the leaf service.
-* style/undo.rs needs the same owner for both the original edit and
-  its rollback. Returning a K snapshot to the stock transaction would
-  leave the Rust transaction's saved Vec and Rc payloads out of sync.
-  The K journal, a zero-credit yield, a one-credit restore and resumption
-  of an interrupted scan run together in oracle/journal.lsrk. The
-  separate measured-slot test passes the new leaf undo loan. Joining
-  those paths to all live jobs requires the shared session driver
-  described in txn/NOTES.md.
-* style/state.rs needs access to the actual live source address and
-  formatting for all nested values. For example, two allocations with
-  the same leaf data print distinct addresses. A tree-relative handle
-  cannot substitute for either address in a byte comparison. The
-  adapter passes the selected values to Rust Debug and obtains each
-  source address there. Independent K state comparisons use handles.
+The line counts below measure functions that still have their original
+body in the tested Rust overlay. They include signatures and internal
+comments, exclude declarations without bodies and count a forwarding
+function even when it calls K. For each function, compare its source
+from the signature through its closing brace against the scratch copy.
+These conservative counts describe the remaining Rust surface. Coverage
+continues to count each file once.
 
-The compiler examples above explain the current representation. The
-shared session can use explicit handles and request loops on this pin.
-It still needs a single lifetime protocol across the group boundaries.
+### style.rs
+
+The missing capability is a job-owned lifetime for the borrowed views
+of a writable K slot. Of 1,430 lines, 612 (42.8%) are in unchanged
+functions. These include the high-level insert, style assignment,
+reparent and remove methods, and parts of dependency computation. The
+concrete Rust trait still returns references to nested BoxStyle, slices
+of NodeKey and Rc values. The session that supplies those references
+must use the same tree for job effects, leaf changes and retirement.
+Separate owner tables would invalidate saved projections on slot reuse.
+
+The direct stored view in [repro/style.lsrk](repro/style.lsrk) gives
+this output with `laser check repro/style.lsrk`.
+
+```
+[LSR1001] Error line 2:1 (68..84): record `TreeView` field `indices` stores a second-class view type (violates Law 1/2)
+```
+
+The K tree uses offsets and generations. The adapter now passes a row
+per call for dependency changes, text, limits and age checks. That
+solves local storage. Materializing Rust references after a yield still
+requires the live job provider described in NOTES.md.
+
+### style/undo.rs
+
+The missing capability is transfer of a held payload between a live
+job and its rollback journal through commit, rollback or retirement.
+Of 999 lines, 715 (71.6%) are in unchanged functions. These include
+shared style insertion and change classification, snapshot capture,
+structural removal and final restoration. The Rust transaction carries
+the actual Rc payloads and private leaf-table saves. Only that provider
+can consume or release its holds. This is the same open-session issue
+described in txn/NOTES.md. A restored key alone cannot recover the
+former allocation or the source registered with a solver.
+
+The direct callback in [repro/undo.lsrk](repro/undo.lsrk) gives this
+output with `laser check repro/undo.lsrk`.
+
+```
+repro/undo.lsrk: K line 3: [LSR0005] expected type; found `fn`
+```
+
+The K journal uses held indices and tagged requests. The projection
+now asks K for the order of ancestor updates, the reparent phase, the
+batch limits and field restore requests. The live job needs to service
+the same saved IDs for its original writes and the final discard. The
+K-only suspended-scan and measured-slot fixtures exercise this contract
+without the stock job.
+
+Both probes show why the direct representation fails. Neither compiler
+diagnostic by itself prevents a port using the request protocol. The
+outstanding service spans the jobs, leaf and txn writers. This lane's
+assignment permits changes only inside tree.
+
+## Compiler 2f0700f0
+
+The three small probes still fail on this pin. The loan, callback and
+import checks exit with codes 1, 2 and 2 respectively and the same
+diagnostics as on 378c10b8. New support for cross-file calls does
+not extend the public record form to the boolean field in this probe.

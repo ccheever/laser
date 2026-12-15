@@ -21,7 +21,7 @@ details and checked constructors stay private to their group. Use
 names. README maps the public surface. For extensions use the Rust
 receiver as the K name prefix.
 
-At compiler 378c10b8 copy the frozen file unchanged to the scratch
+At compiler 2f0700f0 copy the frozen file unchanged to the scratch
 sibling directory and use e.g. `from "types.lsrk" import CpMeasurementToken`.
 Public fields are integers. Shared sums are records with a closed integer
 tag in source declaration order from zero unless otherwise specified.
@@ -34,24 +34,24 @@ An optional arena index reserves 0xffffffff. Use a presence flag where
 every pattern is legal. Spans are half open, field references are indices
 into the corresponding typed table, string ids address its text pool.
 
-**Native recipe.** Copy the unchanged types file beside each consumer.
-Use one named import per record in every consumer, even when both
-consumers use the same record. Do not copy records into the consumer.
-Construct and read the value locally, then call a sibling with scalars
-and slices. The native three-module experiment in oracle/schema.py
-instantiates and copies all 90 records and reads all 473 fields in two
-consumers. The latest probe built with 181/181 Lean sites and ran under laser test.
-This avoids joining the schema for native helpers and their tests.
+**Native and wasm32 imports.** Copy the unchanged types file beside each
+consumer. Import each record by name. Declare functions taking and returning
+these records in a sibling module and import those functions by name.
+Both consumers must import the records they mention. Do not copy any
+declaration. The three-module experiment in oracle/schema.py sends all
+90 records through a sibling function and back, checking all 473 fields.
+Native and wasm32 each certified 181/181 sites. The native three-arm
+test and the Node replay both passed. The index scalar suite now imports
+the types file. The portable session suite imports clock and turns.
 
-**Build order.** Import pure scalar and slice functions natively. Record
-arguments/results, sums, mutable arena loans and one owner with its
-helpers still require a single source. Join those fragments in scratch
-with the frozen schema once, required dependency declarations in their
-own published order, group functions in TSV order, caller after callee,
-then one owner or the replay entry points. The --owner and wasm32
-builders still require standalone sources. An ordinary native test can
-use imports. See BLOCKERS.md for the failed calls. Keep native import roots out
-of the join. Import probes and joined tests have different jobs. Never
+**Build order.** Import pure functions using scalar, slice and shared
+integer record signatures. A mutable arena argument still fails with
+LSR0203. A native --owner build still needs a single source. Join those
+fragments in scratch with the frozen schema once, required dependency
+declarations in their own published order, group functions in TSV
+order, caller after callee, then one owner or the replay entry points.
+See BLOCKERS.md for probes. Keep arena helpers out of imported wasm32
+modules even if their callers are absent. Never
 translate callback logic into a host closure. A link indexes an explicit
 dispatch table. At cycles, split prepare and commit and exchange command
 rows or completion rows. An empty needs column spelled `-` means a
@@ -69,8 +69,10 @@ path per line, in local definition order. Otherwise the lead discovers
 the group's production K. Keep owner declarations in their own file.
 Include vendor projections in the group manifest only when the lead
 has assigned the definitions to that group. Bytecode supplies its plan
-reader and base_compare, links supplies the decimal reader, and display
-supplies layout and radix. The join rejects duplicate declarations before
+reader and base_compare. Links supplies base_float. The lead supplies
+the decimal reader, layout and radix. Sites and native both project
+SC_NONE and sc_flag. The lead verifies the two copies agree and keeps
+the sites copy. The join rejects duplicate declarations before
 compilation, including constants. It includes the frozen schema once, elides imports of
 names provided by the joined graph and builds a single native library
 with CpSizeIndex. Every additional owner also gets a build against the

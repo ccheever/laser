@@ -1,0 +1,53 @@
+// One height per type is sufficient to resume a builder. Even a failed
+// query publishes completed children. Emit their handles child-first.
+fn jv_updates(spec, memo: Slice[u8], root: u32, edit buf: Arena[u8]) -> bool:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	if not jv_types(ordered: false, s: spec, edit types:, edit fields:): return false
+	if memo.len!=0 and memo.len!=types.len: return false
+	var count: u32=0
+	for i in 0..<memo.len:
+		if memo[i]!=255:
+			let height=as_u32(memo[i])
+			types[i].height=height
+			count+=1
+	let old=count
+	var missing: u32=0
+	let error=jv_build(edit types:, fields:, root:, edit count:, edit missing:)
+	if not jv_put(edit buf:, x: count) or not jv_put(edit buf:, x: types.len): return false
+	for i in 0..<types.len:
+		if not buf.push(as_u8(types[i].height&255)): return false
+	if not jv_put(edit buf:, x: count-old): return false
+	if count!=old:
+		for h in 0..<65:
+			for i in 0..<types.len:
+				let row=types[i]
+				if row.height!=h: continue
+				if memo.len!=0 and memo[i]!=255: continue
+				if not jv_put(edit buf:, x: i) or not buf.push(as_u8(row.tag)): return false
+				if row.tag==JV_OPTION or row.tag==JV_ARRAY:
+					if not jv_put(edit buf:, x: row.elem): return false
+				if row.tag==JV_OBJECT:
+					let n=row.count
+					if not jv_put(edit buf:, x: n): return false
+					for j in 0..<n:
+						let f=fields[row.first+j]
+						if not jv_put(edit buf:, x: f.ty) or not jv_put(edit buf:, x: f.size): return false
+						if not jv_part(edit buf:, s: spec, at: f.name, n: f.size): return false
+	if error!=0: return jv_plan_error(edit buf:, error:, root: missing)
+	return true
+
+@export_abi
+fn jv_shapes(spec, memo: Slice[u8], root: u32, edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_updates(spec:, memo:, root:, edit buf:): return JV_END
+	return jv_publish(dst_in: buf, status: 0, edit dst:)
+
+@export_abi
+fn jv_same_shape(spec: Slice[u8], a, b: u32) -> u32:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return 0
+	if a>=types.len or b>=types.len: return 0
+	if jv_shape_equal(s: spec, types:, fields:, a:, b:): return 1
+	return 0
