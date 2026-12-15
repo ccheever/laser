@@ -89,3 +89,20 @@ filter	if matched and (not overlay	if true and (not overlay
 filter	(src[q]&8)!=0	(src[q]&8)==0
 delta	if old!=0: dst[n]=i|0x40000000	if old==0: dst[n]=i|0x40000000
 delta	dst[n]=i|0x80000000	dst[n]=i|0x40000000
+read	if neg: n=0-%raw	if neg: n=raw
+read	tail==half and (mant&1)!=0	tail==half and (mant&1)==0
+read	tag!=2 or (raw>>63)!=0	tag!=2
+read	if tag!=3 or not pt_finite64	if tag!=2 or not pt_finite64
+args	found=p+2	found=0
+args	mask=pt_union(a: mask,b: 1<<(k-1))	mask=pt_union(a: mask,b: 1<<k)
+args	if t[i]!=4: return 129	if t[i]!=4: return 128
+args	if t[overlay+1]!=0	if t[overlay+1]==0
+args	dst[3]=t[cap+1]	dst[3]=0
+args	if view!=0:	if view==0:
+args	at.as_mut_slice())!=2: return 2	at.as_mut_slice())!=1: return 2
+predicate	if t[p]!=1: return 4	if t[p]==1: return 4
+predicate	dst[2]=as_u64(op-1)	dst[2]=as_u64(op)
+predicate	if value==0: return 11	if value==0: return 12
+predicate	if p==0: return 14	if p==0: return 15
+unhex	if pair[0]==43: hi=0	if pair[0]==43: hi=1
+unhex	if hi==16 or lo==16	if hi==16 and lo==16

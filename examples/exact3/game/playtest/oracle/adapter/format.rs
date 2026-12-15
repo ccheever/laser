@@ -21,13 +21,14 @@ pub(super) fn encode_owner(owner:&Owner)->String{
     wire.render(2)
 }
 
-pub(super) fn encode_json_scalar(v:&Json)->String{
+pub(super) fn encode_json_scalar(v:Json)->String{
     let mut wire=Wire::default();
-    let f=match v{
-        Json::Bool(b)=>Some(FactValue::Bool(*b)),
-        Json::Int(n)=>Some(FactValue::Int(*n)),
-        Json::Float(n)=>{wire.number(n.to_bits());return wire.render(4)}
-        Json::Str(s)=>Some(FactValue::Text(s.clone())),
+    let x=v.t[v.p as usize+1];
+    let f=match v.t[v.p as usize]{
+        1=>Some(FactValue::Bool(x!=0)),
+        2=>Some(FactValue::Int(x as i64)),
+        3=>{wire.number(x);return wire.render(4)}
+        4=>Some(FactValue::Text(v.text(x).into())),
         _=>None
     };
     wire.fact(f.as_ref());

@@ -126,3 +126,15 @@ thread in the generated binding. The first trace build failed E0425
 because generated functions live in a submodule. Using crate::trace
 fixed it. The incremental integrated build recorded K calls for all
 19 playtest tests. Run check.sh to regenerate the complete evidence.
+
+## Typed fields
+
+The adapter previously rebuilt an OrderedMap and array tree after
+parsing. Json now borrows a tape position and uses K for object lookup,
+skipping subtrees, array enumeration, numeric conversion, masks, point
+and entity pairs, filters, inline requests and predicate nodes. Integer
+conversion rounds the exact magnitude once, including inputs near a
+halfway point above 2^53. The caller follows child indices to bind the
+public Rust StopOn tree. Some named defaults and error strings remain
+in the host. A scratch local named out failed LSR0002 and was renamed.
+Four focused three-arm tests and both integrated suites passed.
