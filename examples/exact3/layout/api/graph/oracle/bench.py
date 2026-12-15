@@ -1,7 +1,19 @@
 import os
+import subprocess
+import sys
 from pathlib import Path
 from adapter.integrate import overlay,binding,OUT
 from run import RUST, run, rust
+
+def sample(path):
+    with subprocess.Popen([path],stdout=subprocess.PIPE,text=True) as job:
+        _,status,usage=os.wait4(job.pid,0)
+        job.returncode=os.waitstatus_to_exitcode(status)
+        assert job.returncode==0
+        checksum,ns=map(int,job.stdout.read().split())
+    # Darwin reports bytes. Linux reports KiB.
+    peak=usage.ru_maxrss
+    return checksum,ns,peak//1024 if sys.platform=="darwin" else peak
 
 def benchmark():
     work=overlay()
@@ -18,7 +30,7 @@ def benchmark():
     print("pair,first,rust_ns,adapter_ns,rust_peak_kib,adapter_peak_kib,checksum")
     for i in range(8):
         order=["rust","adapted"][::1 if i%2==0 else -1]
-        r={name:list(map(int,run(OUT/name,capture=True).split())) for name in order}
+        r={name:sample(OUT/name) for name in order}
         c,t,m=r["rust"]
         other,u,n=r["adapted"]
         assert c==other

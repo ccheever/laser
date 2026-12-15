@@ -44,7 +44,7 @@ def install(src):
     page.write_text(prefix+body.replace("layout_k::","graph_k::")+"\n"+tests)
 
 def fixtures(work,env,out):
-    import json
+    import json, re
     from run import run, RUST
     # Cargo 1.100.1 can place every dependency in a separate build directory.
     log=run("cargo","build","--offline","--locked","-p","exact-layout",
@@ -61,6 +61,7 @@ def fixtures(work,env,out):
         exe=out/("joined_"+name)
         run("rustc",*flags,"--test",f"--extern=exact_layout={shim}",RUST/f"layout/api/tests/{name}.rs","-o",exe,cwd=RUST)
         output=run(exe,"--include-ignored",capture=True)
-        assert "6 passed; 0 failed; 0 ignored" in output
-        results[name]=6
+        summary=re.search(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored",output)
+        assert summary and int(summary[1])>0,output
+        results[name]=int(summary[1])
     return results

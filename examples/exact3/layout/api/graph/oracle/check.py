@@ -11,7 +11,7 @@ from join import sources, prod, paths, abi_source, peer_abi, names as check_name
 from run import LASER, RUST, build, run, rust, verify
 OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"graph"
 os.environ["TMPDIR"] = str(OUT)
-compiler = os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or Path("../oracle/compiler-pin").read_text().strip()
+compiler = os.environ.get("K_PIN") or os.environ.get("LASER_PIN")
 e = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
          laser=compiler, host=platform.platform(),peer_abi=peer_abi)
 src = OUT/"graph.lsrk"
@@ -37,6 +37,10 @@ if sys.argv[1:]==["bench"]:
     sys.exit(0)
 if not os.environ.get("RUST_TREE"):
     raise RuntimeError("set RUST_TREE to the Exact3 checkout")
+if not compiler:
+    raise RuntimeError("export K_PIN or LASER_PIN for evidence")
+from bypass import bypass
+skips=bypass(OUT)
 e["rustc"]=run("rustc","--version",cwd=RUST,capture=True).strip()
 flags = rust()
 from reuse import observe
@@ -55,6 +59,12 @@ tests=abi.read_text()+"\n"+generated
 test = OUT/"replay.lsrk"
 test.write_text(tests)
 check_names([test])
+from mutant import closure
+import re
+reachable=closure(tests,names)
+untested=[name for path in paths for name in re.findall(r"(?m)^(?:pub )?fn (\w+)\(",Path(path).read_text())
+          if "fn "+name+"(" not in reachable]
+assert not untested,untested
 result = json.loads(run(LASER,"test",test,"--json",capture=True))
 assert result["ok"] and result["passed"]==len(names) and len(result["arms"])==3
 print(result)
@@ -83,5 +93,11 @@ from harvest import harvest
 e["rung2"]["fixture_trace"]=harvest()
 from adapter.integrate import integrate
 e["rung2"]["mutations_rejected"]=len(e["rung2"]["mutations"])
-e["rung3"]={"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."}
-Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
+e["rung3"]={"adapter_skips_rejected":skips,"binding":"rustc --edition=2024 --crate-type=rlib --crate-name=graph_k -Copt-level=3 graph_api.rs -Lnative=. -lstatic=graph -o libgraph_k.rlib","suites":integrate(),"scope":"K graph, core pages, lists and line services. Additional original fixture runs route the two tree cases to K. Separate graph-only trace comparison."}
+report=json.dumps(e,indent=2)+"\n"
+(OUT/"evidence.json").write_text(report)
+# The parent removes this file in its disposable group copy before invoking us.
+# Never touch a reference report shipped with a checkout.
+if not Path("evidence.json").exists():
+    Path("evidence.json").write_text(report)
+print("Evidence",OUT/"evidence.json")
