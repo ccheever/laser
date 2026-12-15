@@ -10,7 +10,13 @@ EXACT_CORE_PLAN_CENSUS_OUTPUT="$CARGO_TARGET_DIR/display-stock.tsv" \
 ```
 
 Cargo exits 101. The failure occurs before installing any replacement.
-The observer and the K adapter reproduce it.
+The observer and the K adapter reproduce it. On compiler 9d7587d8
+the full group check exited 1 with the following message.
+
+    Stock census blocks rung 3. Observer and adapter match stock. No additional test failures.
+
+The adapter run passed 634 tests, failed this one and ignored two.
+The group now reports an integration mismatch separately with exit 2.
 
 ```
 engine/core-plan/tests/census.rs:344:9
@@ -198,3 +204,24 @@ control with a modified snapshot file exited 1 with
 `ValueError: vendor/base/text.lsrk differs from pinned snapshot digest`.
 The early-return controls exited 1 at `./audit unread` and
 `./audit scope`. See AUDIT-RESPONSE.md for the full reproductions.
+
+## Second audit regressions resolved
+
+Running the mixed-mode vector before changing the cache exited 1.
+
+    first false mode true expected true got false
+    first true mode false expected false got true
+    RuntimeError: ./audit mixed
+
+The adapter now invalidates its projection and workspace together.
+A solver fixture initially tried to write a private field and failed
+with `error[E0616]: field style of struct BoxStyle is private`. It now
+uses BoxStyle::apply. The twelve new named faults all fail a packet.
+See [the second-round response](AUDIT-RESPONSE.md) for the controls.
+
+A direct call of oracle/mutation.py with CARGO_TARGET_DIR unset produced
+`KeyError: 'CARGO_TARGET_DIR'`. The standalone launcher sets it for its
+own process. For direct Python invocations set the target directory
+explicitly. With that variable set and no Rust tree, both packet probes
+passed all 1,356 cases. The K-only launcher built successfully with the
+variable unset.

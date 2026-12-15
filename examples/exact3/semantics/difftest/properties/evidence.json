@@ -1,0 +1,115 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": [
+    "$LASER build $BUILD/unit.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libunit.a --json",
+    "rustc --version",
+    "rustc --edition=2021 -O $BUILD/main.rs -L $BUILD -l static=unit -o $BUILD/ref",
+    "$BUILD/ref new",
+    "$BUILD/ref input",
+    "$BUILD/ref clock",
+    "$BUILD/ref action_of",
+    "$BUILD/ref number",
+    "$BUILD/ref run",
+    "$BUILD/ref",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm",
+    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
+    "node oracle/wasm.js $BUILD/test.wasm"
+  ],
+  "approved": 280,
+  "residual": 215,
+  "source_sha256": "b52ba2334d6df3d1f16995f121856c7fecc5bda987e248d927ef03f541eebb3d",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "comparisons": {
+    "steps": 1050000,
+    "frames": 1050000,
+    "number_min": 1050000,
+    "action_min": 1050000
+  },
+  "bypasses": [
+    "new",
+    "input",
+    "clock",
+    "action_of",
+    "number",
+    "run"
+  ],
+  "vectors": 188,
+  "vectors_sha256": "7b9d066fd09b73c701591d5489b0eb1a4ddafb4ebda2e6a43f47d2c43537d610",
+  "wasm": 32,
+  "tests": 32,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "refused": [
+    [
+      "word: b\"ran \"): return 0",
+      "word: b\"ran!\"): return 0"
+    ],
+    [
+      "n!=1: flags",
+      "n==1: flags"
+    ],
+    [
+      "i==0 and dt_census_has",
+      "i!=0 and dt_census_has"
+    ],
+    [
+      "return dt_census_has(s:, word: b\"view \")",
+      "return dt_census_has(s:, word: b\"views \")"
+    ],
+    [
+      "(current&3)!=1",
+      "(current&3)==1"
+    ],
+    [
+      "(next&147)",
+      "(next&145)"
+    ],
+    [
+      "(previous&36)!=36",
+      "(previous&36)==36"
+    ],
+    [
+      "(current&64)==0",
+      "(current&64)!=0"
+    ],
+    [
+      "span: k, word: b\"queue\"):",
+      "span: k, word: b\"queues\"):"
+    ],
+    [
+      "word: b\"ok\"):",
+      "word: b\"okay\"):"
+    ],
+    [
+      "as_u32(r>>32)==line.len",
+      "as_u32(r>>32)!=line.len"
+    ]
+  ]
+}

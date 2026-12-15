@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import sys
 from install import install
-from build_check import compare_build
+from build_check import compare_build, whole_fonts
 from mutations import negative_cases, seeds
 
 env = os.environ
@@ -103,6 +103,8 @@ def replay(data):
             expr=f"lx_test_wrap(s: {literal(a[0])},limit: {a[1]},mode: {a[2]},expected: {literal(a[3])})"
         elif kind=="colour":
             expr=f"lx_opaque({a[0]})=={a[2]} and lx_faded(rgba: {a[0]},alpha: {a[1]})=={a[3]}"
+        elif kind=="review":
+            expr=f"lx_test_review({a[0]})=={a[1]}"
         elif kind=="guard":
             expr=f"lx_test_guard({a[0]})=={a[1]}"
         elif kind=="snap":
@@ -150,17 +152,22 @@ def stock():
     if root.exists():
         shutil.rmtree(root)
     # Cargo may still have the previous adapted build.rs and library in
-    # this target. Give copied sources fresh mtimes so it rebuilds stock.
-    shutil.copytree(tree,root,symlinks=True,copy_function=shutil.copy,
+    # this target. Refresh just the files we replace, leaving the pinned
+    # dependencies cacheable. The reference tree is never touched.
+    shutil.copytree(tree,root,symlinks=True,
                     ignore=shutil.ignore_patterns(".git","target"))
     host = root/"host/linux"
+    for file in host.rglob("*.rs"):
+        if not file.is_symlink(): file.touch()
     examples = host/"examples"
     examples.mkdir(exist_ok=True)
     shutil.copy("oracle/harvest.rs",examples)
     return root, examples
 
 def cargo(root, *args):
-    return run("cargo",*args,"--offline","--locked",cwd=root)
+    return run("cargo",*args,"--offline","--locked",
+               "--config",'profile.dev.package.exact-linux.strip="debuginfo"',
+               "--config",'profile.dev.package.exact-windows.strip="debuginfo"',cwd=root)
 
 def executable(log, name):
     return next(row["executable"] for row in map(json.loads, log.splitlines())
@@ -182,6 +189,81 @@ def test_results(root, name):
     assert contents(tests)==contents(tree/"host"/name/"tests")
     return actual,artifacts
 
+# These entries have direct public outputs in the stock harvest. A normal
+# success with a changed value must reach the corresponding comparison.
+# Select the output row too, so an unrelated later failure cannot count.
+values = {
+    "lx_chord": ("!out_ret","chord"), "lx_held": ("out_ret ^ 1","held"),
+    "lx_bit": ("out_ret ^ 1","bit"), "lx_types": ("!out_ret","held"),
+    "lx_nearest": ("out_ret ^ 1","remote"), "lx_width": ("out_ret ^ 1","width"),
+    "lx_scale": ("out_ret ^ 1","scale"), "lx_pixels": ("out_ret ^ 1","scale"),
+    "lx_glyph": ("out_ret ^ 1","glyph"), "lx_opaque": ("out_ret ^ 1","colour"),
+    "lx_fade_checked": ("out_ret ^ 1","colour"), "lx_empty": ("!out_ret","contains"),
+}
+
+# Outputs that are working space, not results. Perturbing them after the
+# call tells nothing about whether the adapter uses K's answer.
+SCRATCH = {"work", "stack"}
+
+def outputs(sig):
+    return [n for n,_ in re.findall(r"(\w+): &mut \[(\w+)\]",sig) if n not in SCRATCH]
+
+def vary_result(match):
+    # Every binding can be told to return a changed answer: LX_ALTER=name
+    # changes the return value, LX_ALTER=name:out flips a bit in every
+    # element of each output slice after K wrote it.
+    name, text = match[1], match[0]
+    sig = text.split("{",1)[0]
+    ret = re.search(r"-> Result<(\w+),",sig)[1]
+    if name in values: changed = values[name][0]
+    elif ret == "bool": changed = "!out_ret"
+    elif ret in ("f32","f64"): changed = "out_ret + 1.0"
+    else: changed = "out_ret ^ 1"
+    flip = "".join(f"for x in {n}.iter_mut() {{ *x ^= 1; }} " for n in outputs(sig))
+    return text.replace("Ok(out_ret)", f"""
+    static ALTER: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+    match *ALTER.get_or_init(|| match std::env::var("LX_ALTER").as_deref() {{
+        Ok("{name}") => 1, Ok("{name}:out") => 2, _ => 0 }}) {{
+        1 => return Ok({changed}),
+        2 => {{ {flip} }}
+        _ => {{}}
+    }}
+    Ok(out_ret)""")
+
+def require_results(harvest, tests, entries, bindings):
+    rows=Path("oracle/vectors.txt").read_text().splitlines()
+    sigs={m[1]:m[0] for m in re.finditer(r"^pub fn (lx_\w+)\(.*$",bindings.read_text(),re.M)}
+    def altered(cmd, alter):
+        return subprocess.run(cmd,cwd=harvest[1],capture_output=True,text=True,timeout=300,
+                              env={**env,"LX_ALTER":alter})
+    witnesses={}
+    # The direct public outputs: the same input row must change value.
+    for name,(_,kind) in values.items():
+        actual=altered(harvest[0],name).stdout.splitlines()
+        for i,(a,b) in enumerate(zip(rows,actual)):
+            if a.startswith(kind+" ") and a!=b and a.split()[0]==b.split()[0]:
+                witnesses[name]=("harvest row",i)
+                break
+    # Every other visited binding: its output slices when it writes any,
+    # otherwise its return value. The harvest must change, or a stock
+    # test that compares against Rust's answer must fail.
+    for name in sorted(set(entries)-set(values)):
+        alter=name+":out" if outputs(sigs[name]) else name
+        r=altered(harvest[0],alter)
+        if r.stdout.splitlines()!=rows:
+            witnesses[name]=("harvest",alter)
+            continue
+        first=entries[name][1]
+        for cmd in [first]+[c for c in tests if c!=first]:
+            if altered(cmd,alter).returncode:
+                witnesses[name]=(Path(cmd[0]).name,alter)
+                break
+    missing=sorted(set(entries)|set(values))
+    missing=[n for n in missing if n not in witnesses]
+    print("Changed results witnessed",len(witnesses),"discarded",missing,flush=True)
+    assert not missing,("adapter discarded K result",missing)
+    return witnesses
+
 def integrate(root, examples):
     shutil.rmtree(examples)
     env["LX_CHECK_DIR"]=str(d)
@@ -197,9 +279,12 @@ def integrate(root, examples):
         std::env::var("LX_REFUSE").as_deref()==Ok("@")
     }) { return Err(LaserError::ContractViolation); }
 '''.replace("@",m[1])
+    raw=re.sub(r"^pub fn (lx_\w+)\(.*?^\}",vary_result,bindings.read_text(),flags=re.M|re.S)
+    assert raw.count("static ALTER:")==len(re.findall(r"^pub fn lx_",raw,re.M))
     bindings.write_text(re.sub(r"^pub fn ((?:lx_|base_)\w+)\(.*\{$",instrument,
-                               bindings.read_text(),flags=re.M))
+                               raw,flags=re.M))
     env.pop("LX_REFUSE",None)
+    env.pop("LX_ALTER",None)
     # Run the stock build script from the pinned tree. Check the K build
     # machine separately, then use that same executable inside Cargo.
     evidence["build_script"]=compare_build(d,tree/"host/linux",bindings,run)
@@ -217,6 +302,8 @@ def integrate(root, examples):
     builds=[cargo(root,"build","--example","harvest",*args),
             artifacts]
     witnesses={}
+    harvest=None
+    tests=[]
     for log in builds:
         for line in log.splitlines():
             row=json.loads(line)
@@ -229,7 +316,11 @@ def integrate(root, examples):
             else:
                 continue
             r=subprocess.run(cmd,cwd=examples.parent,capture_output=True,text=True,check=True)
-            if len(cmd)==1: assert r.stdout==Path("oracle/vectors.txt").read_text()
+            if len(cmd)==1:
+                assert r.stdout==Path("oracle/vectors.txt").read_text()
+                harvest=(cmd,examples.parent)
+            else:
+                tests.append(cmd)
             for entry in re.findall(r"LX_ENTRY (\w+)",r.stderr):
                 witnesses.setdefault(entry,(target["name"],cmd))
     assert witnesses
@@ -238,6 +329,8 @@ def integrate(root, examples):
                          env={**env,"LX_REFUSE":entry},timeout=30)
         assert r.returncode and "ContractViolation" in r.stderr,(entry,cmd,r.stderr[-400:])
     called={n:witnesses[n][0] for n in sorted(witnesses)}
+    evidence["result_use"]=require_results(harvest,tests,
+        {n:w for n,w in witnesses.items() if n.startswith("lx_")},bindings)
     used=set()
     for path in (examples.parent/"src").rglob("*.rs"):
         if path!=bindings:
@@ -268,6 +361,7 @@ def main():
     if "replay" in sys.argv:
         check(code, Path("oracle/vectors.txt").read_text())
         return
+    evidence["mode"]="bench" if "bench" in sys.argv else "check"
     evidence["laser_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(code.encode()).hexdigest()
     src = d/"linux.lsrk"
@@ -316,6 +410,7 @@ def main():
         shutil.copy("oracle/"+name+".rs",d)
         extra=["--extern","libm="+libm] if name=="math" else []
         run("rustc","--edition=2021",d/(name+".rs"),"-L",d,"-l","static=lx",*extra,"-o",d/name)
+    evidence["fonts"]=json.loads(whole_fonts(d,tree/"host/linux",run))
     evidence["atlas"]=json.loads(run(d/"atlas",examples.parent/"fonts/born2bsportyv2-16.bdf"))
     evidence["math"]=json.loads(run(d/"math"))
     shutil.copy(d/"linux.rs",examples)
@@ -324,6 +419,13 @@ def main():
         "--config","profile.dev.package.exact-linux.opt-level=3",
         "--example","generated","--","-Copt-level=3","-L",d,cwd=root)
     evidence["generated"]=json.loads(run(executable(log,"generated")))
+    # Frame drawing, inner, rectangle arithmetic, snap and the D-pad
+    # search on generated inputs, Rust panics compared as refusals.
+    shutil.copy("oracle/geometry.rs",examples)
+    log=run("cargo","rustc","--message-format=json","--offline","--locked","-p","exact-linux",
+        "--config","profile.dev.package.exact-linux.opt-level=3",
+        "--example","geometry","--","-Copt-level=3","-L",d,cwd=root)
+    evidence["geometry"]=json.loads(run(executable(log,"geometry")))
     if "bench" in sys.argv:
         shutil.copy("oracle/bench.rs",examples)
         with (examples/"bench.rs").open("a") as f:

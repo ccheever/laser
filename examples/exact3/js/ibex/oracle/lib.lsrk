@@ -11,3 +11,38 @@ pub fn test_ibx_settle() -> bool:
 	if ibx_promise(promise: true,state: 1,fulfilled: 1,rejected: 2)!=1: return false
 	if ibx_promise(promise: true,state: 2,fulfilled: 1,rejected: 2)!=2: return false
 	return ibx_promise(promise: true,state: 9,fulfilled: 1,rejected: 2)==3
+
+@export_abi
+pub fn test_ibx_debug_header_boundary() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,76]=fixed_new()
+	bytes[6]=1
+	bytes[48]=64
+	if ibx_ibc_end(bytes.as_slice().take(75))!=0: return false
+	return ibx_ibc_end(bytes.as_slice())==76
+
+@export_abi
+pub fn test_ibx_section_tail() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u8, 84]=fixed_new()
+	data[48]=65
+	if ibx_ibc_end(data.as_slice().take(68))!=0: return false
+	data[48]=64
+	if ibx_ibc_end(data.as_slice().take(68))!=68: return false
+	data[6]=4
+	data[72]=1
+	if ibx_ibc_end(data.as_slice().take(79))!=0: return false
+	if ibx_ibc_end(data.as_slice().take(83))!=0: return false
+	return ibx_ibc_end(data.as_slice())==84
+
+@export_abi
+pub fn test_ibx_escape_width() -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8, 8]=fixed_new()
+	var exact: FixedArray[u8, 2]=fixed_new()
+	if ibx_escape(c: 255, reply: false, edit dst: scratch.as_mut_slice())!=6: return false
+	if ibx_escape(c: 256, reply: false, edit dst: scratch.as_mut_slice())!=7: return false
+	if not scratch.as_slice().eq_at(0,b"\\u{100}"): return false
+	if ibx_message(text: b"\x0a", reply: false, edit dst: exact.as_mut_slice())!=2: return false
+	if exact[0]!=92 or exact[1]!=110: return false
+	return ibx_message(text: b"\xff", reply: false, edit dst: exact.as_mut_slice())==18446744073709551615

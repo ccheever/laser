@@ -1,0 +1,47 @@
+// Input name lists from the pinned scene table. See oracle/scene_tables.py.
+const AT_SCENE_CARRIED: Slice[u8]=b"background_color text_color font_size font_weight text_align position_type z_index isolation overflow_x overflow_y scroll_padding_top scroll_padding_right scroll_padding_bottom scroll_padding_left scroll_margin_top scroll_margin_right scroll_margin_bottom scroll_margin_left appearance line_height text_box_edge line_clamp text_overflow white_space letter_spacing font_style font_family font_variant_numeric text_decoration_line text_transform box_shadow cursor content_visibility contain_intrinsic_height direction"
+const AT_SCENE_NATIVE: Slice[u8]=b"accent_color caret_color color_scheme placeholder_color field_sizing opacity pointer_events scrollbar_width scroll_snap_type scroll_snap_align glass_tint box_shadow background_image translate translate_percent translate_z scroll_edge_effect scroll_edge_effect_hidden press_haptic filter press_opacity press_opacity_to press_scale press_background_color animation exit_animation"
+const AT_SCENE_IMAGES: Slice[u8]=b"object_fit symbol_palette symbol_rendering tint_color"
+const AT_SCENE_HEADING: Slice[u8]=b"line_height font_size font_weight"
+
+// The schema owns style IDs and their layout/text flags. The scene
+// catalogue supplies only group names. Match entire ASCII words.
+fn at_scene_member(list, name: Slice[u8]) -> bool:
+	facets fuel
+	var first: u32=0
+	for i in 0..<list.len:
+		if list[i]!=32: continue
+		let part=list.take(i)
+		if sc_eq(a: part.tail(first), b: name): return true
+		first=i+1
+	return sc_eq(a: list.tail(first), b: name)
+
+fn at_scene_disposition(styles, id: u32) -> u32:
+	facets fuel
+	let row=sc_by_id(rows: styles, id:)
+	if row==0: return PLAN_NONE
+	let key=sc_field(p: row, key: b"field")
+	let rest=SC_ROM.tail(key+5)
+	let name=rest.take(sc_len(key))
+	let layout=sc_bool(p: row, key: b"layout") and not sc_bool(p: row, key: b"text")
+	var flags: u32=0
+	if layout or (name.len>=7 and name.eq_at(0,b"border_")) or at_scene_member(list: AT_SCENE_CARRIED, name:) or at_scene_member(list: AT_SCENE_NATIVE, name:): flags=5
+	else if at_scene_member(list: AT_SCENE_IMAGES, name:): flags=1
+	if at_scene_member(list: AT_SCENE_HEADING, name:): flags=flags|2
+	return flags
+
+// Return one byte per request, with bits for image catalogue,
+// heading-only and basic scene catalogue support, respectively.
+@export_abi
+pub fn at_selection_style_catalogue(bindings: Slice[u8], jobs: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let count=jobs.len/3
+	if jobs.len%3!=0 or dst.len<count: return PLAN_NONE
+	let styles=sc_group(b"styles")
+	for i in 0..<count:
+		let j=jobs[i*3+1]
+		if j>=bindings.len/12: return PLAN_NONE
+		let flags=at_scene_disposition(styles:, id: bindings.read_u16_le(j*12+1))
+		if flags==PLAN_NONE: return PLAN_NONE
+		dst[i]=as_u8(flags)
+	return count

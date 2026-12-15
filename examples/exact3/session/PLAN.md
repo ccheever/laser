@@ -16,7 +16,7 @@ and tagged alternatives. Private state and checked constructors stay
 with their writer. Names begin Ses, ses_, SES_ and test_ses_. Include a
 group prefix on private helpers. For native and wasm32 put one identical
 copy of types.lsrk beside the consumers in scratch and use e.g.
-`from "types.lsrk" import SesAsked`. With compiler update 4, every one
+`from "types.lsrk" import SesAsked`. With compiler update 5, every one
 of the 49 published records can travel by value across native and
 wasm32 module calls. The generated Rust interface borrows 27 of the
 arguments and takes 22 by value. Follow the generated signature for
@@ -34,6 +34,10 @@ The coverage row stays in its group. The root index summarizes it.
 An interface-only directory is pending until its first build. The lead
 runs other groups' checks in scratch with separate Cargo targets so a
 reproduction cannot overwrite the group's published evidence.
+For portable replay use oracle/render.py and expose a zero-argument
+replay returning the test source. The root runs it with the group's
+directory as its working directory. Keep test-only adapters and fault
+injection out of sources.order.
 A writer can publish `sources.order` listing its implementation files
 relative to its directory, one per line in dependency order. Otherwise
 the lead uses the top-level K files in name order. Keep tests in
@@ -45,10 +49,17 @@ vendor paths relative to the importing file. Nested providers are
 copied recursively into scratch with file-local imports. A conflicting
 provider with the same basename fails the build. Imports of another
 file in the same sources.order and cross-group imports resolved in the
-root module are omitted there. Entries under vendor/ are providers
-and retain their own module boundaries. Only private helpers,
-private sums, owners and compound records used outside their defining
-file still need a local join. Such a join belongs to its writer. If
+root module are omitted there. Entries under vendor/ normally
+remain separate providers. A private helper, sum, owner or compound
+record that crosses a file boundary needs a local join. Plan's
+certify no_alloc also requires the body of base_validate in scope.
+In the six-group build, first verify all matching provider bytes.
+Inline the shared base files once in field, text, radix, number, pull,
+JSON, ignore and digest order. Bring the common syntax closure into
+the root before its raw lexer, then use the observation and Plan files
+in waits/sources.order. Include the Studio board table ahead of archive.
+Translate two-space indentation to tabs only in scratch. The shared
+session records remain imports. See BLOCKERS.md for the reduced case. If
 a provider requires an unusual assembly step, document its files and
 order in NOTES.md for the lead. Send any request to change a shared
 type under `## For the lead` there and wait for LEAD-NOTES.md.

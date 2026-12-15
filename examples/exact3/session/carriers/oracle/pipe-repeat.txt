@@ -1,0 +1,174 @@
+Standalone comparison on compiler 91ed8193. Original then linked.
+original
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... ok
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ... ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.04s
+
+linked
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... FAILED
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ... ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+failures:
+
+---- tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns stdout ----
+
+thread 'tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns' (10915419) panicked at carried_tests.rs:280:5:
+the real carrier finished writing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (10915432) panicked at pipe.rs:433:26:
+carrier wake: PoisonError { .. }
+
+
+failures:
+    tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.83s
+
+Repeat, linked original original linked, with --nocapture.
+linked
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... 2 retained calls: Work { seed_scan: false, keys: 3, visits: 2, writes: 1, starts: 0 }, elapsed 255.713916ms
+2 retained calls: Work { seed_scan: true, keys: 3, visits: 3, writes: 1, starts: 0 }, elapsed 519.933ms
+16 retained calls: Work { seed_scan: false, keys: 3, visits: 16, writes: 1, starts: 0 }, elapsed 397.471917ms
+16 retained calls: Work { seed_scan: true, keys: 3, visits: 31, writes: 1, starts: 0 }, elapsed 443.322791ms
+128 retained calls: Work { seed_scan: false, keys: 3, visits: 128, writes: 1, starts: 0 }, elapsed 547.918875ms
+128 retained calls: Work { seed_scan: true, keys: 3, visits: 255, writes: 1, starts: 0 }, elapsed 1.287613084s
+ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... 2 outstanding: 1 queued answers, 2 turns, 5.070795792s
+
+thread 'tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns' (10920177) panicked at carried_tests.rs:280:5:
+the real carrier finished writing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (10920494) panicked at pipe.rs:433:26:
+carrier wake: PoisonError { .. }
+FAILED
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ... ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+failures:
+
+failures:
+    tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.98s
+
+original
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... 2 retained calls: Work { seed_scan: false, keys: 3, visits: 2, writes: 1, starts: 0 }, elapsed 639.842667ms
+2 retained calls: Work { seed_scan: true, keys: 3, visits: 3, writes: 1, starts: 0 }, elapsed 534.458084ms
+16 retained calls: Work { seed_scan: false, keys: 3, visits: 16, writes: 1, starts: 0 }, elapsed 448.135625ms
+16 retained calls: Work { seed_scan: true, keys: 3, visits: 31, writes: 1, starts: 0 }, elapsed 1.217948791s
+128 retained calls: Work { seed_scan: false, keys: 3, visits: 128, writes: 1, starts: 0 }, elapsed 545.779042ms
+128 retained calls: Work { seed_scan: true, keys: 3, visits: 255, writes: 1, starts: 0 }, elapsed 951.814708ms
+ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ...
+thread 'tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns' (10921390) panicked at carried_tests.rs:280:5:
+the real carrier finished writing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (10921396) panicked at pipe.rs:358:26:
+carrier wake: PoisonError { .. }
+FAILED
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ... ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+failures:
+
+failures:
+    tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.71s
+
+original
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... 2 retained calls: Work { seed_scan: false, keys: 3, visits: 2, writes: 1, starts: 0 }, elapsed 727.21625ms
+2 retained calls: Work { seed_scan: true, keys: 3, visits: 3, writes: 1, starts: 0 }, elapsed 665.280292ms
+16 retained calls: Work { seed_scan: false, keys: 3, visits: 16, writes: 1, starts: 0 }, elapsed 341.47525ms
+16 retained calls: Work { seed_scan: true, keys: 3, visits: 31, writes: 1, starts: 0 }, elapsed 475.523958ms
+128 retained calls: Work { seed_scan: false, keys: 3, visits: 128, writes: 1, starts: 0 }, elapsed 357.054416ms
+128 retained calls: Work { seed_scan: true, keys: 3, visits: 255, writes: 1, starts: 0 }, elapsed 570.607625ms
+ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... 2 outstanding: 1 queued answers, 2 turns, 4.8388615s
+
+thread 'tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns' (10922175) panicked at carried_tests.rs:280:5:
+the real carrier finished writing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ...
+thread '<unnamed>' (10922569) panicked at pipe.rs:358:26:
+carrier wake: PoisonError { .. }
+ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+failures:
+
+failures:
+    tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.23s
+
+linked
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... 2 retained calls: Work { seed_scan: false, keys: 3, visits: 2, writes: 1, starts: 0 }, elapsed 498.950416ms
+2 retained calls: Work { seed_scan: true, keys: 3, visits: 3, writes: 1, starts: 0 }, elapsed 351.638166ms
+16 retained calls: Work { seed_scan: false, keys: 3, visits: 16, writes: 1, starts: 0 }, elapsed 405.295583ms
+16 retained calls: Work { seed_scan: true, keys: 3, visits: 31, writes: 1, starts: 0 }, elapsed 239.149292ms
+128 retained calls: Work { seed_scan: false, keys: 3, visits: 128, writes: 1, starts: 0 }, elapsed 608.371958ms
+128 retained calls: Work { seed_scan: true, keys: 3, visits: 255, writes: 1, starts: 0 }, elapsed 508.141917ms
+ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ...
+thread 'tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns' (10923283) panicked at carried_tests.rs:280:5:
+the real carrier finished writing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (10923286) panicked at pipe.rs:433:26:
+carrier wake: PoisonError { .. }
+FAILED
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ... ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+failures:
+
+failures:
+    tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.27s

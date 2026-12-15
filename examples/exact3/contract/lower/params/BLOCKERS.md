@@ -65,16 +65,16 @@ here claims to compute the missing input. To run from this directory,
 with the lane environment sourced, use
 
 ```sh
-python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro4.lsrk"
-cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro4.lsrk"
+python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro5.lsrk"
+cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro5.lsrk"
 cd "$LANE_ROOT/scratch"
-"$LASER" test repro4.lsrk
+"$LASER" test repro5.lsrk
 ```
 
 Observed output on the joined examples
 
 ```
-3-arm parity test repro4.lsrk: 5/5 passed (Native -O3 == ASan/UBSan == Pilot) in 6426.43 ms
+3-arm parity test repro5.lsrk: 5/5 passed (Native -O3 == ASan/UBSan == Pilot) in 6392.65 ms
 ```
 
 Counts below use inclusive physical ranges at the Exact3 pin, including
@@ -96,8 +96,8 @@ other lines. Denominators include the original tests.
 The repro accepts a range and identifies the file being edited. An alias
 may be inside the range for one checked tuple and outside for another.
 The declaration does not contain either value. Forma now has K
-implementations for parameter lookup, the token stack and value folding.
-Its src/ir.rs remains untouched. The lead assembly does not yet supply
+implementations for parameter lookup, the token stack, value folding and
+IR serialization. The lead assembly does not yet supply
 the checked design and per-override folding, including icons, needed by
 folded_in. Rust still provides design parsing, layout and fold probes.
 The K adapter uses an indexed display table, original ordinals and a
@@ -113,7 +113,8 @@ editors now support staged edits. The span editor still requires visitor
 replies. Lowering components.rs and cx.rs do not supply the expanded view
 and publication path to this group. Rust still visits the actual view,
 extracts classes and calls the scoped naming function. K groups owners,
-selects sources, rewrites literals and follows default references.
+selects sources, rewrites literals, scans expanded words and follows
+default references.
 
 ### motion.rs
 
@@ -123,7 +124,7 @@ carry that result. Lowering theme/packages.rs and theme.rs must merge app
 and package designs, select the theme and expose the checked folding to
 this pass. The standalone Forma token stack cannot determine that merged
 application context. K computes fold policy and site order, including
-quoted holes. Rust orchestrates the file walk, calls Forma, reenters
+helper strings and quoted holes. Rust orchestrates the file walk, calls Forma, reenters
 nested expressions and attaches spans to published sites.
 
 ### scale.rs
@@ -132,12 +133,13 @@ Both expressions in the repro pass the base-name admission test. The
 product of two lengths fails dimensional evaluation. Kernel style now
 covers numeric prefixes, equal-unit merges and child ordering. Its
 partial calc/parse.rs and calc/simplify.rs still use Rust for expression
-parsing and product folds. The shared K surface lacks the scale evaluator
-and shadow codec used here. The Rust oracle supplies the kernel fold and
-shadow codec. K constructs the request and inspects the ordered statuses,
-then renders the refusal. The Rust scope retains the declared token list.
-No local subset of the expression grammar is used as a substitute for a
-successful fold.
+parsing and product folds. Kernel effects/paint.lsrk implements shadow
+grammar, refusal order, CSS and wire layout. It still depends on Rust
+for color resolution and link state. The group lacks a complete kernel
+fold and linked validator. K substitutes each column, splits shadow
+expressions, reconstructs the text from replies and selects the first
+failure. Rust calls scale::fold and BoxShadows::check or TextShadow::check.
+It owns the declaration list, column iteration and by_column projection.
 
 ### var_tokens.rs
 
@@ -148,5 +150,5 @@ select a rewrite. The available syntax span editor stages location
 changes. Reconstructing original literal ownership needs the matching
 pre-expansion file and lazy cache in lowering components.rs and cx.rs.
 Rust supplies checked role and kind candidates and mutates rows. K
-selects admissible declarations, formats refusals and reconstructs
+extracts call names, selects admissible declarations, formats refusals and reconstructs
 accepted completed templates.

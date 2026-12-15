@@ -1,5 +1,6 @@
 """Optional macOS stock-only scheduling trace. Excluded from parity results."""
 import os,sys,subprocess,re,json
+from artifacts import report as artifact
 from pathlib import Path
 import check as c
 
@@ -35,7 +36,7 @@ def diagnose():
     report=dict(rust_pin=os.environ['EXACT3_PIN'],command=cmd,stock_with_logging=True,
         passed=proc.returncode==0,observations=len(rows),before_assertion=len(before),last=before[-24:],
         diagnostic=[line for line in log.splitlines() if line.startswith(('M3:', 'M4:'))])
-    Path('oracle/diagnose.json').write_text(json.dumps(report,indent=2)+'\n')
+    artifact('diagnose.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report)
     return proc.returncode
 

@@ -1,6 +1,11 @@
-use super::projection::{IDS, Tree};
+use super::projection::{Tree, IDS};
 use super::{Attr, Checked, LowerError, Node, StyleDecl, StyleId, TextStyles};
 
+fn next_capacity(current: usize) -> Option<usize> {
+    // The top two return values are retry and malformed input.
+    let max = (u32::MAX - 2) as usize;
+    (current < max).then(|| current.saturating_mul(2).min(max))
+}
 fn call(op: u32, d: &[u8]) -> Vec<u8> {
     if std::env::var("WL_BYPASS")
         .ok()
@@ -13,7 +18,10 @@ fn call(op: u32, d: &[u8]) -> Vec<u8> {
     loop {
         let n = wl_ffi::cl_warnings_layout(d, op, &mut result).unwrap();
         if n == u32::MAX {
-            result.resize(result.len().checked_mul(2).unwrap(), 0);
+            result.resize(
+                next_capacity(result.len()).expect("layout reply exceeds ABI"),
+                0,
+            );
             continue;
         }
         assert!(n as usize <= result.len(), "projection refused for {op}");
@@ -25,7 +33,7 @@ fn call(op: u32, d: &[u8]) -> Vec<u8> {
                 .append(true)
                 .open(path)
                 .unwrap()
-                .write_all(&[op as u8])
+                .write_all(&[u8::try_from(op).unwrap()])
                 .unwrap();
         }
         return result;
@@ -88,7 +96,21 @@ pub(super) fn owners(c: &Checked<'_>, out: &mut Vec<LowerError>) {
     emit(11, Tree::checked(c, 11), out)
 }
 pub(super) fn check(view: &[Node], styles: &[StyleDecl], out: &mut Vec<LowerError>) {
-    emit(12, Tree::drag(view, styles), out);
+    fn order(class: &[Attr], attrs: &[Attr]) -> Vec<Attr> {
+        let reply = call(16, &Tree::drag_input(class, attrs).finish());
+        reply
+            .chunks_exact(4)
+            .map(|row| {
+                let i = word(row);
+                if i < attrs.len() {
+                    attrs[i].clone()
+                } else {
+                    class[i - attrs.len()].clone()
+                }
+            })
+            .collect()
+    }
+    emit(12, Tree::drag(view, styles, order), out);
 }
 pub(crate) fn horizontal_flex(defaults: &[(StyleId, &str)], attrs: &[Attr]) -> Option<bool> {
     match call(13, &Tree::axis(defaults, attrs).finish())[..] {
@@ -117,6 +139,9 @@ pub(super) fn last<'a>(rows: &[&'a Attr], name: &str) -> Option<&'a Attr> {
 #[cfg(test)]
 #[test]
 fn layout_abi() {
+    let max = (u32::MAX - 2) as usize;
+    assert_eq!(next_capacity(max - 1), Some(max));
+    assert_eq!(next_capacity(max), None);
     let hex = |text: &str| {
         if text == "-" {
             return vec![];
@@ -141,7 +166,7 @@ fn layout_abi() {
         let mut out = vec![];
         while !rest.is_empty() {
             let (row, next) = rest.split_at(word(rest));
-            out.extend((row.len() as u32 - 4).to_le_bytes());
+            out.extend((u32::try_from(row.len()).unwrap() - 4).to_le_bytes());
             out.extend(&row[4..24]);
             out.extend(&row[28..]);
             rest = next;

@@ -67,7 +67,7 @@ pub fn col_point_position(spec: Slice[u32],meta: Slice[u64],edit h: Slice[u64]) 
 	if not ca_init(edit h:): return CA_FULL
 	let c=col_one_collection(edit h:,spec:)
 	if c==0: return as_u32(h[1])
-	if meta.len<3 or meta[2]*2!=as_u64(meta.len-3): return CA_LENGTH
+	if meta.len<3 or meta[2]>4294967295 or meta[2]*2!=as_u64(meta.len-3): return CA_LENGTH
 	let n=as_u32(meta[2])
 	let row=ca_alloc(edit h:,n: 3)
 	let values=ca_vec(edit h:,n:)
@@ -226,7 +226,7 @@ pub fn col_point_source(id: u32,name: Slice[u8],put: bool,size: u64,edit dst: Sl
 	let key=col_record_key(id:,name:,named: true,edit dst:)
 	if key==0: return 4
 	if not put: return key
-	if size>CA_MAX_BATCH: return 3
+	if size>SAPI_MAX_BATCH_BYTES: return 3
 	return key
 
 @export_abi
@@ -242,3 +242,45 @@ pub fn col_local_point(spec: Slice[u32],id,kind: u32,edit h: Slice[u64]) -> u32:
 	h[5]=as_u64(slot)
 	if kind==1 or kind==2: return kind
 	return 9
+
+// A row slot holds the checked K heap itself. A passive lookup
+// projects a record, an apply consumes it before building a replacement.
+// The empty loan is a cached absence, distinct from an unqueried key.
+@export_abi
+pub fn col_row_load(h: Slice[u64],consume: bool) -> u32:
+	if h.len==0: return 0
+	if h.len<8 or h[5]<8 or h[5]>as_u64(h.len-6): return 17
+	if consume: return 2
+	return 1
+
+// A caller can lend earlier writes to an order scan, rekey them,
+// or request the final Store operations. Only the order scan filters
+// tombstones. On exit from rekeying carry the replaced-write debt.
+@export_abi
+pub fn col_write_next(mode: u32,edit cursor: Slice[u32],end: u32,done: bool,deleted: bool) -> u32:
+	if cursor.len==0: return 17
+	if done:
+		if cursor[0]>=end: return 17
+		cursor[0]+=1
+		if mode==1 and not deleted: return 2
+		if mode==2: return 3
+		if mode==3:
+			if deleted: return 4
+			return 5
+	if cursor[0]<end: return 1
+	if mode==2: return 6
+	return 0
+
+@export_abi
+pub fn col_write_limit(light: bool) -> u64:
+	if light: return 4096
+	return 18446744073709551615
+
+// Old order projection and live coverage are required together.
+// A missing prior must bypass both effects.
+@export_abi
+pub fn col_prior_read(present: bool,done: u32) -> u32:
+	if not present: return 0
+	if done==0: return 1
+	if done==1: return 2
+	return 0

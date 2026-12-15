@@ -25,6 +25,7 @@ for line in lines:
     for tick, before, after in events[:rows]:
         words += [tick, int(not skipped), before, after]
     binary = struct.pack('<16I2Q', *words, *panics[n, 0][:2])
+    binary += panics[n, 0][2].encode()
     name = 'skipped' if skipped else 'changes'
     cases.add((n, name))
     Path(f'{name}-{n}.bin').write_bytes(binary)

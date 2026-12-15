@@ -1,0 +1,99 @@
+# Forma edits and history
+
+This group covers the five private binary modules and their assigned integration cases.
+The public history functions live in the binary too. The Rust library has no path into
+them. The target interface below includes crate-visible items. See coverage.csv for
+which parts exist and evidence.json for what ran. The table describes the
+planned interface, including the shared records that await a full store pass.
+
+| Rust module | Rust item | K counterpart | State and release |
+|---|---|---|---|
+| forma_contract | ContractOp, Named | CliContractOp (34), optional file and op tuple | Edit store owns variant cells and ordered targets until commit or refusal. |
+| | owned, owned_kept | cli_owned, cli_owned_kept | Session retains the last whole graph's file list. A scan owns directory requests and deduplication. |
+| | split, string_literal | cli_split, cli_string_literal | Edit store owns disjoint op lists and literal bytes. |
+| | inverse, restore, depth | cli_inverse, cli_restore, cli_depth | Edit owns original line ranges and newline flags. History retains a copied inverse. |
+| | edit, file_of, files, plan | cli_edit, cli_file_of, cli_edit_files, cli_edit_plan | Edit owns pending overlays, ordered refusals, diff and inverses. Only publish changed files after compile approval or undo. |
+| forma_param_lines | ParamLine, line_of | CliParamLine (38), cli_line_of | Request owns strings and ordered attribute pairs. |
+| | add, remove | cli_param_change with adding true or false | Edit owns line selection and scratch until replacement succeeds. |
+| forma_rows | AtRow, Refusal, From&lt;String&gt; | CliAtRow (41), CliRowRefusal (42), cli_row_refusal | Request owns row and digest. Refusal owns message and one-based location, default 1,1. |
+| | paint_row, check, value_range | cli_paint_row, cli_row_check, cli_value_range | Borrow lowering IDs and syntax spans from pinned input. Return disposition and half-open replacement offsets. |
+| | splice, style_row | cli_splice, cli_style_row | Edit owns digest check, duplicate detection, descending order and replacement. |
+| forma_ops | parse_ops, optional, required | cli_parse_ops, cli_optional, cli_required | Request owns decoded fields. Edit owns operation order, default path selection and first error. |
+| | params, param_names, param_values | cli_edit_params, cli_param_names, cli_param_values | App index owns identity and vocab. Transaction owns per-file spelling, range checks and ordered diagnostics. |
+| | seen_files, files_json | cli_seen_files, cli_files_json | Snapshot owns digests. Request owns sorted result. |
+| forma_history | edit_json, compare, revert_plan | cli_edit_json, cli_history_compare, cli_revert_plan | History owns ordered pairs, key union, edits, moved files, conflicts and delayed unsets. It borrows current versions. |
+
+## What runs
+
+The seventeen files in sources.txt form one K module. The first imports the
+text and SHA-256 providers from base snapshot 006 and cs_state_of from
+Contract syntax. oracle/vendor.py stages the state API with its constant
+and four helpers from unchanged syntax files. At the crate join, stage
+the providers once and use the group's order after shared.lsrk.
+
+* K decodes the eleven design operations and Contract requests, orders
+  digest maps, selects files and checks history pairs. It uses file and
+  token keys to resolve the spelling left by earlier operations. A set
+  or conditional unset may respell a library parameter. A whole unset
+  preserves its spelling. Rust supplies the resolver and app metadata.
+* K selects written attributes, distinguishes literals from expressions,
+  orders row edits, validates digests and finds replacement ranges. It
+  rewrites state blocks and parameter sections over parsed declarations.
+  Rust still supplies Contract parsing, formatting, lowering, traversal
+  order, some diagnostic text and the outer transaction.
+* K compares ordered history keys and finds current and overlapping rows,
+  checks comments before unsets, chooses revert dispositions, and computes
+  inverses, restored bytes and unified diffs. The combined adapter uses
+  the Forma group's K design parser and design history. Rust still reads
+  Contract literals, batches unsets and assembles the final JSON.
+* cli_owned_kept accepts a split between current and retained paths. A
+  complete graph replaces the retained list. An incomplete one requests
+  metadata in earlier path order and sorts and deduplicates the result.
+  Request 21 is a local is_file query. The host retains the byte backing
+  and app directory handle until completion. Each nine-cell reply must
+  match the session, generation and sequence. The session keeps the last
+  whole list. Discovery and approval still need a real graph and compiler.
+* The group-only adapter uses Rust's exact_forma designs as a control.
+  The combined adapter replaces those calls too. oracle/design.py stages
+  the four exports and their dependencies from 19 unchanged Forma files,
+  making non-exported helpers private in scratch to avoid duplicate base
+  symbols. The remaining external interfaces are listed in repro/README.md.
+
+The ABI uses scalar queries, pure writers and a synchronous request log.
+It does not publish a CliStoreRow root. The private packets have a u8 tag,
+a little-endian u32 payload length and payload. Keys and returned strings
+use u32 byte lengths. An absent optional string has length 0xffffffff.
+Projection indices address only the current borrow. K owns transient
+arena order, duplicate selection, private counters and result construction.
+The caller lends initialized disjoint backing and drops it after decoding.
+A writer returns the published length or a negative status. Short storage
+is -1, malformed input -2, and overflow -3. Further negative codes identify
+domain refusals for the typed adapter. A failed write publishes no prefix.
+Packet results start with zero for success or one for an error message.
+
+## Reproduction
+
+Source the lane environment or provide LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN
+and RUST_TREE. Use the pinned Rust tree and offline Cargo cache. The
+harness works in a disposable copy under CARGO_TARGET_DIR. Rust tests
+are unchanged. All normal comparisons use committed answers.
+
+| Command | Scope |
+|---|---|
+| ./check.sh | Run the standalone replay, group checks and sampled mutations, then the combined provider checks and integration suites. Both phases report failures. See evidence.json and oracle/trace.json. |
+| ./check.sh --group | Fresh capture, differential sweeps, Lean, three K builds, Node, targeted mutations and the 82 linked cases. |
+| ./check.sh --k-only | Build both libraries without Rust, replay all group cases and the selected provider vectors across four targets. Writes oracle/standalone.json. |
+| ./check.sh audit | Four seed-1 kmutate samples per production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
+| ./check.sh audit --retry | Retest files with survivors in the last audit using the same seed, retain the initial evidence and record the new results. |
+| ./check.sh trace | Link the additional K design provider, compare generated designs, run bypass checks and record per-test K calls. Add --suites for the combined broad Forma and package runs. |
+| python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
+| ./check.sh bench | Nine alternating optimized sample pairs and a separate paired-process memory measurement. |
+
+The group has 1,775 lines in sources.txt's production files. Scaffolding
+includes 815 lines of Rust adapters, 767 lines of other oracle Rust,
+1,145 lines of Python, 8 lines of JavaScript, 204 K guard lines and the
+27-line shell entry. The repro directory adds 29 Python lines and 15 K
+lines. Vendored sources account for 490 base, 1,590 syntax and 3,906
+Forma lines. These counts exclude generated bindings, recorded vectors
+and build output. See NOTES.md for the history entry point's spelling.

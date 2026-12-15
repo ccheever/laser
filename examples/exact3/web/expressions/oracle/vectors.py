@@ -24,6 +24,16 @@ def tests(two,only=None):
         a=list(items(raw))
         expected=bytes.fromhex(answer)
         head=f'pub fn test_web_expressions_{kind}_{i}() -> bool:\n\tfacets fuel\n'
+        if kind=='merge':
+            yield head+f'\treturn web_expressions_test_merge(yes: {lit(a[1])}, no: {lit(a[2])}, tag: {tag}, expected: {lit(expected)})\n'
+            continue
+        if kind=='arguments':
+            yield head+f'\tvar meta: FixedArray[u32,1]=fixed_new()\n\tvar dst: FixedArray[u8,{len(expected)}]=fixed_new()\n\tlet n=web_expr_arguments(event: false, count: {len(a)//3}, body: {lit(a[0])}, args: {lit(raw[len(a[0])+4:])}, edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())\n\treturn n=={len(expected)} and dst.as_slice().eq_at(0,{lit(expected)})\n'
+            continue
+        if kind=='constant':
+            failure=0 if status=='0' else -9 if expected==b'live' else -8 if b'reserved' in expected else -5
+            yield head+f'\treturn web_expressions_test_constant(native: {str(bool(tag)).lower()}, s: {lit(a[0])}, expected: {lit(expected)}, failure: {failure})\n'
+            continue
         if kind=='runtime':
             yield head+f'\treturn web_expressions_test_runtime(runtime: {lit(a[0])}, resources: {tag%4}, gated: {str(bool(tag&4)).lower()}, reads: {str(bool(tag&8)).lower()}, expected: {lit(expected)}, error: {str(status=="1").lower()})\n'
             continue
@@ -32,6 +42,11 @@ def tests(two,only=None):
             continue
         if kind=='definitions':
             yield head+f'\tvar buf: FixedArray[u8,{len(expected)}]=fixed_new()\n\tlet n=web_dataset_definitions(edit dst: buf.as_mut_slice())\n\treturn n=={len(expected)} and buf.as_slice().eq_at(0,{lit(expected)})\n'
+            continue
+        if kind=='group':
+            assert status=='0'
+            code=bytes.fromhex(a[0].decode())
+            yield head+f'\treturn web_expressions_test_group(mode: {tag}, code: {lit(code)}, facts: {lit(raw[len(a[0])+4:])}, expected: {lit(expected)})\n'
             continue
         if kind=='read':
             code=bytes.fromhex(a[0].decode())
@@ -45,7 +60,13 @@ def tests(two,only=None):
         if kind=='arity':
             yield head+f'\treturn web_expr_arity({tag})=={expected[0]}\n'
             continue
-        if kind=='turn': call=f'web_dataset_turn(slots: {tag%256}, finite: {str(bool(tag&256)).lower()}, gated: {str(bool(tag&512)).lower()}'
+        if kind=='status':
+            yield head+f'\treturn web_dataset_status({lit(bytes.fromhex(a[0].decode()))})=={str(expected==b"1").lower()}\n'
+            continue
+        if kind=='stepped': call=f'web_expr_page_call(id: {tag}, args: {lit(raw)}'
+        elif kind=='scope': call=f'web_expr_scope(mode: {tag%16}, flags: {(tag>>4)%16}, shift: {(tag>>8)%256}, depth: {tag>>16}, frames: {lit(raw)}'
+        elif kind=='policy': call=f'web_expr_policy(op: {tag%256}, id: {(tag>>8)%256}, checked: {str(bool(tag>>16)).lower()}'
+        elif kind=='turn': call=f'web_dataset_turn(slots: {tag%256}, finite: {str(bool(tag&256)).lower()}, gated: {str(bool(tag&512)).lower()}'
         elif kind=='disposition': call=f'web_expr_disposition(row: {tag}'
         elif kind=='page': call=f'web_expr_page(op: {tag}, id: {int(a[0])}'
         elif kind=='finite': call=f'web_expr_finite_helper(enabled: {str(bool(tag)).lower()}'
@@ -53,7 +74,7 @@ def tests(two,only=None):
         elif kind=='conditional': call=f'web_expr_conditional(condition: {lit(a[0])}, yes: {lit(a[1])}, no: {lit(a[2])}'
         elif kind=='print': call=f'web_expr_print(form: {lit(a[0])}, args: {lit(raw[4+len(a[0]):])}'
         elif kind=='primitive': call=f'web_expr_primitive(op: {tag%256}, scalar: {str(tag>255).lower()}, left: {lit(a[0])}, right: {lit(a[1])}'
-        elif kind=='scalar': call=f'web_dataset_text(tag: {int(a[0])%8}, wrapped: {str(int(a[0])>7).lower()}, bits: {tag}, text: {lit(a[1])}'
+        elif kind in ('literal','scalar'): call=f'web_{"expr_literal" if kind=="literal" else "dataset_text"}(tag: {int(a[0])%8}, wrapped: {str(int(a[0])>7).lower()}, bits: {tag}, text: {lit(a[1])}'
         else: raise ValueError(kind)
         n=len(expected) if status=='0' else -5 if expected==b'invalid' else -4
         body=head+f'\tvar buf: FixedArray[u8,{max(1,n)}]=fixed_new()\n'

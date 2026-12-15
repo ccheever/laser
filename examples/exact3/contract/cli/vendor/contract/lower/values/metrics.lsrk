@@ -1,0 +1,32 @@
+// Schema names are looked up against the lead's immutable kernel snapshot.
+@export_abi
+pub fn cl_values_grouped(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let n=cl_put(edit dst:, pos: 0, part: b"-exact-grouped-")
+  return cl_put(edit dst:, pos: n, part: name)
+
+// Preorder triples as in tags, with only ternary result arms expanded.
+@export_abi
+pub fn cl_values_names(text: Slice[u8], nodes: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if cl_tags_expression(text:, nodes:)==CL_NONE: return false
+  let count=nodes.len/3
+  for i in 0..<count:
+    if nodes[i*3]==1:
+      let word=text.take(nodes[i*3+2]).tail(nodes[i*3+1])
+      if sc_named(word)!=SC_NONE: return true
+  return false
+
+@export_abi
+pub fn cl_values_refuse_authored(name, text: Slice[u8], written: bool, kind: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(text): return CL_NONE
+  if not written or kind!=1 or sc_named(text)==SC_NONE: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"=\x22")
+  n=cl_put(edit dst:, pos: n, part: text)
+  n=cl_put(edit dst:, pos: n, part: b"\x22`: `")
+  n=cl_put(edit dst:, pos: n, part: text)
+  return cl_put(edit dst:, pos: n, part: b"` is a metric of the platform's own look, which the compiler writes and an author does not; write the value you mean (a number, a text style such as `-exact-body`, a colour role)")

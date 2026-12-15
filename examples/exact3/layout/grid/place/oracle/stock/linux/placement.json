@@ -2,14 +2,14 @@
   "workload": "placement",
   "pairs": 15,
   "k_change_percent": [
-    88.33,
-    91.55,
-    92.87
+    91.62,
+    94.09,
+    97.53
   ],
   "rust_control_change_percent": [
-    -0.71,
-    -0.07,
-    1.15
+    -1.36,
+    -0.22,
+    0.3
   ],
   "rust_rss_bytes": [
     1572864,

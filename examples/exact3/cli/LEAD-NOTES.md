@@ -1,6 +1,6 @@
 # CLI coordination
 
-The manual implementation is available. The lead has taken parse.
+The manual implementation is available. The lead has taken parse and catalog.
 The table test file still requires cross-group integration. Use the
 group and path assignments in GROUPS.tsv unchanged.
 
@@ -28,3 +28,32 @@ sources, checks or requests for type changes had landed. Manual and
 parse link in the same archive. A failed lookup of abi/manual.rs after
 the combined build belonged to the lead and was corrected. The runtime
 adapter now installs abi/joined.rs. No group action is needed.
+
+
+The lead claimed catalog at 08:02 Pacific after fetching the integration
+branch and finding no catalog directory. Its version and help entry
+points now use the runtime grammar and the parser's diagnostic transfer.
+No shared declaration changed.
+
+At the 08:13 and 08:33 Pacific merges no other CLI group check or type
+request had landed. The latter merge brought in 74a884c05. The parser
+now preserves public edits to command text and words. The last completed
+integration ran version and help as well. All 200 test outcomes still
+matched, including the same three stock failures. The next check includes
+the schema and operations adapters.
+
+The 08:53 Pacific merge was up to date at 74a884c05. There were no
+new CLI groups or requests to decide. With nine bodies replaced, the
+same 167 CLI and 33 verifier outcomes agreed. The expanded check now
+includes explanation and compares table generation on both platforms.
+
+At 09:01 the lead claimed fix in a separate commit after fetching
+74a884c05 and verifying that the group directory was absent. Its owned
+paths are unchanged. The catalog build and explanation checks continue.
+
+At 09:53 Pacific the lead merged 513a16a27, which includes compiler
+91ed8193. No new group directory or request for a type change had
+landed. The lead's fix group uses the diagnostic planner already joined
+for catalog, followed by the operation traversal copied from cli/op.
+Other groups can reuse these definitions in the joined image. Please
+flag conflicting vendor paths here via the group's NOTES.md.

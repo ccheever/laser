@@ -1,0 +1,104 @@
+// The root byte names the height, including the list marker.
+// Decode handles missing markers and a short header separately.
+@export_abi
+pub fn sw_list_top(page: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if page.len==0: return 0
+	let top=as_u32(page[0])&191
+	if top>8: return SW_NONE
+	return top
+
+// Each level reads children in parent order. The cursor holds
+// the current level, page and item index. Ask 1 for the child,
+// 2 to publish a level, 0 to validate the leaf order.
+@export_abi
+pub fn sw_list_descend(edit c: Slice[u32], pages, entries: u32) -> u32:
+	facets no_gc, fuel
+	if c.len!=3 or c[0]>8 or c[1]>pages: return SW_NONE
+	if c[0]==0: return 0
+	if c[1]==pages:
+		c[0]-=1
+		c[1]=0
+		c[2]=0
+		return 2
+	if c[2]==entries:
+		c[1]+=1
+		c[2]=0
+		return 3
+	c[2]+=1
+	return 1
+
+@export_abi
+pub fn sw_list_first(needed, seen: u32, child: bool) -> bool:
+	return child and needed==seen
+
+@export_abi
+pub fn sw_list_order(files: Slice[u32], count: u32) -> bool:
+	facets no_gc, fuel
+	if files.len!=count: return false
+	for i in 1..<count:
+		if files[i]<=files[i-1]: return false
+	return true
+
+// Search page separators first and the chosen page's keys second.
+// Probe position is word 3, selected page is word 4.
+@export_abi
+pub fn sw_list_seek(edit c: Slice[u32], pages, file, answer: u32) -> u32:
+	facets no_gc, fuel
+	if c.len!=5: return SW_NONE
+	if c[0]==0:
+		c[0]=1
+		c[2]=pages
+	else:
+		if c[0]==2:
+			c[0]=3
+			c[1]=0
+			c[2]=answer
+		else:
+			if c[0]==3 and answer==file: return 4
+			if answer<=file: c[1]=c[3]+1
+			else: c[2]=c[3]
+	if c[1]>=c[2]:
+		if c[0]!=1 or c[1]==0: return 0
+		c[4]=c[1]-1
+		c[0]=2
+		return 2
+	c[3]=c[1]+(c[2]-c[1])/2
+	return c[0]
+
+// Rebuild one level in a single pass. State is the start of the
+// unflushed pool, first unconsumed key and previous kept start.
+// Return 1 to request the moving-file predicate before reuse,
+// 2 to write the pool then reuse this page, 3 to reclaim the
+// last kept page, 0 to defer writing. Stops are exclusive.
+@export_abi
+pub fn sw_list_span(keys: Slice[u32], start: u32, bounded: bool, below: u32) -> u32:
+	facets no_gc, fuel
+	if start>keys.len: return SW_NONE
+	if not bounded: return keys.len
+	for i in start..<keys.len:
+		if keys[i]>=below: return i
+	return keys.len
+
+@export_abi
+pub fn sw_list_regroup(edit c: Slice[u32], level: u8, stop: u32, same, replied, moving, done: bool) -> u32:
+	facets no_gc, fuel
+	if c.len!=3 or c[0]>c[1] or stop<c[1]: return SW_NONE
+	if done:
+		if c[0]!=0 and sw_list_small(level:, count: stop-c[0]):
+			c[0]=c[2]
+			return 3
+		return 0
+	if same and not replied: return 1
+	let start=c[1]
+	c[1]=stop
+	if not same or moving or sw_list_small(level:, count: start-c[0]): return 0
+	c[2]=start
+	c[0]=stop
+	return 2
+
+@export_abi
+pub fn sw_list_parent(level: u8, pages: u32) -> u32:
+	if pages==1: return 0
+	if pages==0 or level>=8: return SW_NONE
+	return as_u32(level)+1

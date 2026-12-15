@@ -1,66 +1,125 @@
-# Apple tool diagnostics handoff
+# Apple tool diagnostics
 
-The six assigned files total 1,229 Rust lines. The three production rows
-remain partial. The K code owns failure decisions and ordered text,
-qualification and command transitions, artifact hashing, CLI selection,
-request validation, and receipt and envelope writers. The Rust production
-files and tests at the pin are unchanged.
+All six assigned files reached rung 2 at Exact3 fa6a2bcc, Laser
+91ed8193 and rustc 1.100.1 on macOS. The library and six integration targets
+fail on the original Rust code and on the K overlay. Rung 3 remains blocked.
 
-| Highest rung | Files | Rust lines | Status |
-| --- | ---: | ---: | --- |
-| 0 | 1 | 256 | lib_tests.rs awaits the selection style provider |
-| 1 | 0 | 0 | |
-| 2 | 5 | 973 | 750 partial source lines and 223 replayed test lines |
-| 3–4 | 0 | 0 | Full library is red |
+| Highest rung | Files | Rust lines |
+| --- | ---: | ---: |
+| 0 | 0 | 0 |
+| 1 | 0 | 0 |
+| 2 | 6 | 1,229 |
+| 3 | 0 | 0 |
+| 4 | 0 | 0 |
 
-## Results
+The three complete source rows account for 750 lines. K owns failure
+construction and rendering, command parsing, dispatch, receipt and
+output ordering, process and file requests, artifact metadata, raw
+simulator JSON and diagnostic validation. Rust lends public values,
+executes the requested OS operations and calls other groups' product
+owners. The three replayed test rows account for 479 lines. The
+original test files matched the pin byte for byte in both workspaces.
 
-* Native release Lean approved 972 of 1,399 sites. The Wasm test build
-  approved 1,555 of 1,987. Remaining checks execute at runtime.
-* All 198 Rust vectors and 51 additional assertions passed on optimized
-  native, ASan/UBSan, Pilot and Wasm. Optimized K agreed on one million
-  inputs each for app targets, refusing commands and lossy text.
-* All 19 targeted mutations and all 96 sampled kmutate changes were
-  refused. All ten binding substitutions broke the probe.
-* The nine assigned library tests and four binary tests passed. The
-  plain-label case exercises only external Rust providers. Windows
-  prebuild inputs were checked through dispatch only. Signal zero
-  replaced TERM after argument checks to avoid signaling unrelated PIDs.
-* The exact-macos dependent passed 128 tests in 14 suites with 77 ignored.
-  The iOS pool and exchange subset passed 26. The first unfiltered iOS
-  library attempt had 43 passed, two failed and 38 ignored. A shorter
-  scratch path resolved the SUN_LEN failure. The simulator target still
-  lacks the Rust standard library (E0463).
-* The full Apple library passed 424 tests, failed one and ignored 43.
-  This includes the nine selected library tests. The same test failed
-  on the pinned Rust baseline. Both Cargo exits were 101. The default
-  checker writes evidence.json and returns failure.
-* Median time for 1,048,576 classification calls was 1.007 ms in K and
-  0.561 ms in Rust. Peak process RSS was 4,734,976 bytes for both arms
-  together. Raw paired observations are in oracle/pairs.csv.
+## Corrections
 
-The Laser repository check passed budgets, all 22 cap tests, issue
-formatting and reference validation. All eight vendor copies matched
-their upstream files, and the three Rust test files matched the pin
-byte for byte in the overlay.
+Artifact display now follows Rust path components across repeated
+separators and dots. The regression test strips `/a/b` from
+`/a//b/xy` and requires `xy`. A mutation that disabled short job
+rejection prompted a new command test at the 17-cell job and
+8-cell completion boundaries. No compiler issue holds back a source row.
 
-## Remaining work
+## Differential checks
 
-The failing test is
-`ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result`.
+* The cold release build succeeded with an absent Rust tree. Lean
+  approved 1,837 of 2,788 sites. The 155-source graph with controls,
+  symbols, selection and seeds built with 5,689 of 9,070 approved. All
+  residual checks remain active. All 13 vendored files matched.
+* The native optimized, sanitizer and Pilot builds passed 893
+  diagnostics assertions, including 267 reference vectors, 382 raw
+  JSON cases and four typed field comparisons. Wasm passed the same
+  893 checks with 4,080 of 5,468 sites approved. The six additional
+  selection plans passed the same three arms. A changed selection
+  decision failed three plans.
+* All 12 million generated comparisons matched, a million per check.
+  They covered artifact display,
+  workspace root, Swift cache, raw decoding, field transfer, app
+  parsing, command errors, dispatch, terminal output, lossy UTF-8
+  and compiler Display and Debug.
+* The targeted controls caught 29 original faults and eight format
+  or schema changes. The scalar survey rejected 180 of 180 sampled
+  faults across 15 implementation files, with no timeouts. See
+  research.md for past survivors.
+* The eight paired classification samples each covered 1,048,576
+  calls. Rust took 0.854 ms and K took 1.291 ms at the median.
+  Combined peak RSS was 4,915,200 bytes. See oracle/pairs.csv.
+* The repository check passed the budgets, 22 cap tests, issue format
+  and validation of 2,089 references.
+
+## Integrated checks
+
+The nine assigned library tests and four binary tests passed. The
+label test ran separately against the joined providers with six
+successful calls each to request, catalogue, theme, presentation,
+stamp and refusal output. All 19 binding bypasses broke the probe.
+CLI stdout, stderr and exit code
+matched on 33 cases with fixed argv[0] and normalized elapsed digits.
+
+The complete exact-macos dependent passed 128 tests across 14 suites
+with 77 ignored. The exact-session-ios pool and exchange subset
+passed 26. The additional unfiltered iOS library run passed 44,
+failed one and ignored 38. The shorter scratch path fixed SUN_LEN.
+The simulator standard library was available on this run. The remaining
+failure was resident_tests::replacement_compile_refusal_leaves_no_output.
+After deleting design/ink.forma, the test expected recovery advice
+for a captured input. It received a forma-unreadable diagnostic with
+the scratch path and OS error 2. The isolated unmodified Rust case
+failed at the same line with the same message after normalizing the
+temporary directory. See ios-library.json.
+
+The 66 Cargo integration targets passed 217 tests, failed six and
+ignored 290. The six failing targets ran again with the original Rust
+production modules. Those six targets each gave identical outcomes
+in both runs, totaling 17 passes, six failures and 71 ignored. The
+messages matched after removing scratch prefixes. The counts exclude
+nested re-executions. See integration.json and baseline.json.
+
+The supplementary run used the same compiler and library as the
+primary checker. The release archive and bindings matched both that
+run and the cold build by SHA-256. See integration.json and evidence.json.
+
+## Blockers and limits
+
+The full Apple library passed 424 tests, failed one and ignored 43.
+These counts include the nine selected library tests. The failing
+test was ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result.
+The isolated unmodified Rust control and K overlay both exited 101
+and reported the same finding. The default checker wrote evidence.json
+and exited 1. Both additional Cargo commands wrote their results and
+also exited 1. On a second checkout a reused Cargo dependency
+added a Canvas failure by combining two checkout paths. Rebuilding the
+unchanged carrier and rerunning all library tests restored the result
+above. The repeated suite supplies the library entry in evidence.json.
+Both records are in library-recheck.json.
 
     Swift has 23066 lines, ceiling 23000; reduce its source
 
-The Swift and ratchet owners must resolve the pin discrepancy before a
-rung 3 claim. The lead needs the scratch indentation rewrite in NOTES.md
-for the four-group graph. That rewrite built with 3,485 approved and
-1,735 residual sites. Selection and stamp must supply the direct
-plain-label comparison for complete lib_tests.rs replay.
+All 98 top-level Swift files matched the pin in both scratch trees.
+The 166 Rust sources under apple/tool/tests, ledger and ratchet also
+matched byte for byte. The Swift source and ratchet belong to other
+groups. Rerun the integrated check after those owners resolve the
+failures on the pin.
 
-The failure adapter still stores Rust variants and receives contract's
-compiler formatting. The library needs typed K diagnostic decoding for
-raw simulator envelopes. The command needs integrated K product,
-catalogue, launch and package owners. Rust still hosts effects and typed
-projections, including status, streams and capture storage. No unassigned
-integration targets, simulator run or Windows build are claimed. See
-research.md and the lane BLOCKERS.md for the exact boundaries and friction.
+The six Cargo integration failures are outside diagnostics.
+
+| Cargo target | Failure on the pin and overlay |
+| --- | --- |
+| compile_products | The Caltrain assertion expects older advice. The build suggests bundling app.ibc. |
+| list | Reports.swift no longer has the row-recycle fixture's header and offset line. |
+| origin_startup | The fixture cannot find its expected DispatchQueue deadline statement. |
+| row_raster_host_sim, row_raster_link | Swift cannot resolve bindLinkMenu in ApplierApply.swift at line 751. |
+| vectors | The SVG fixture hook expected one matching view and found zero. |
+
+The macOS host cannot test Windows build-host enforcement. The
+ignored qualification requires a live simulator. The three Windows prebuild inputs reached K dispatch.
+The refusal tests checked the TERM arguments and probed permission and
+existence with signal zero. No successful live TERM is claimed.

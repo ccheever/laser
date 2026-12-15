@@ -1,0 +1,86 @@
+// Route words: fallback, name start, name end, pattern end.
+// Template words: name start, name end, path end. Names are compared
+// by UTF-8 bytes. A missing template for an emitted row is a refusal.
+fn web_events_spans(data: Slice[u8], start, middle, end: u32) -> i64:
+	facets fuel
+	if start>middle or middle>end or end>data.len: return -3
+	let name=data.tail(start).take(middle-start)
+	let value=data.tail(middle).take(end-middle)
+	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return -2
+	return 0
+
+@export_abi
+pub fn web_events_press_map(data: Slice[u8], routes, templates: Slice[u32], redirects: u32, edit scratch: Slice[u32], edit sources: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if routes.len%4!=0 or templates.len%3!=0: return -3
+	let count=routes.len/4
+	if scratch.len/5<count or sources.len<count+2: return -1
+	for j in 0..<templates.len/3:
+		let at=j*3
+		let valid=web_events_spans(data:, start: templates[at], middle: templates[at+1], end: templates[at+2])
+		if valid<0: return valid
+	var fallback=false
+	for i in 0..<count:
+		let at=4*i
+		let row=5*i
+		let flag=routes[at]
+		if flag>1: return -3
+		let valid=web_events_spans(data:, start: routes[at+1], middle: routes[at+2], end: routes[at+3])
+		if valid<0: return valid
+		scratch[row]=flag
+		scratch[row+1]=routes[at+2]
+		scratch[row+2]=routes[at+3]
+		scratch[row+3]=0
+		scratch[row+4]=0
+		if flag==1:
+			if fallback: continue
+			fallback=true
+		let name=data.tail(routes[at+1]).take(routes[at+2]-routes[at+1])
+		var found=false
+		for j in 0..<templates.len/3:
+			let key=j*3
+			if templates[key+1]-templates[key]==name.len and data.eq_at(templates[key],name):
+				scratch[row+3]=templates[key+1]
+				scratch[row+4]=templates[key+2]
+				found=true
+				break
+		if not found: return -4
+	return web_events_press_rows(data:, rows: scratch.take(5*count), redirects:, edit sources:, edit dst:)
+
+// Each binding is a packed kind/id followed by its cumulative literal
+// end. Dynamic expressions have an empty literal, distinct from "none".
+@export_abi
+pub fn web_events_cues(data: Slice[u8], bindings: Slice[u32]) -> i64:
+	facets fuel
+	if bindings.len%2!=0: return -3
+	var start: u32=0
+	var present=false
+	for i in 0..<bindings.len/2:
+		let key=bindings[2*i]
+		let end=bindings[2*i+1]
+		let valid=web_events_spans(data:, start:, middle: start, end:)
+		if valid<0: return valid
+		if web_events_cue(style: key>>16, id: key&65535, literal: data.tail(start).take(end-start)): present=true
+		start=end
+	if start!=data.len: return -3
+	return as_i64(present)
+
+// Keep the lazy cache (0 absent, 1 present, 2 unknown) separate from
+// the sticky page bit. -5 requests a plan-wide view scan and retry.
+@export_abi
+pub fn web_events_effect(tag, kinds: Slice[u8], local, global, emitted: u32) -> i64:
+	facets fuel
+	if local>1 or global>2 or emitted>1: return -3
+	let marker=web_events_marker(tag:, kinds:, local:, global:)
+	if marker==4: return -2
+	if marker==3: return -5
+	let sticky=emitted|as_u32(marker==1)
+	return as_i64(marker|(global<<8)|(sticky<<16))
+
+@export_abi
+pub fn web_events_attribute(marker: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if marker==0: return 0
+	if marker==1: return web_events_copy(s: b"data-exact-press-haptic", edit dst:)
+	if marker==2: return web_events_copy(s: b"data-exact-press-owner", edit dst:)
+	return -3

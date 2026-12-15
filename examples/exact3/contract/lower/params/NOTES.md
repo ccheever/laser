@@ -9,18 +9,36 @@ Use the original numeric sources only once per aggregate.
 R6 is resolved. The lead ledger now contains just the four foundation
 rows. The five assigned files each have one group row.
 
-The frozen records and ABI signatures are unchanged. For resolver data,
-use the explicit identity marker below. An empty token is a legitimate
-public input and no longer denotes a standalone component.
+The frozen records are unchanged. Use the explicit identity marker
+below. An empty token is a legitimate public input.
+
+The cl_params_shown ABI now takes two extra mutable u32 slices before
+dst. For N pairs, lend slots with 5 * (2 * N + 1) words and lengths
+with N words. Multi-marker messages reuse the Shown index built in
+those slices for this call. Fewer than two markers need no scratch.
+CL_NONE means an invalid input or insufficient space. All existing
+call sites are in this group. The three tests named by the lead,
+test_cl_params_resolve_0, test_cl_params_shown_0 and test_cl_params_shown_8,
+pass in the current 146-test replay.
+
+cl_scale_plan issues four words per kernel fold, the original and
+rewritten half-open byte ranges. Supply one row for an ordinary
+length or up to floor(bytes / 8) for a shadow. Allow six additional
+bytes per shadow row. Keep the original, rows and rewritten bytes
+together while evaluating the requests. On successful shadow folds
+pass one binary32 bit pattern per request to cl_scale_finish. Abort
+the column on a failed fold. The pass also exports cl_params_words,
+cl_var_tokens_call_name and cl_motion_helper_literal for reads,
+warnings and motion edits.
 
 The group now supplies base.txt listing the six shared numeric modules.
 The earlier join omitted writer, digits and text, producing LSR0102 for
 num_byte, num_bytes, num_char, num_float, num_format, num_scalar_valid and
 num_unsigned. The unchanged lead assembler resolves the paths and
 deduplicates records, decimal and lib. All six agree byte for byte with
-vendor.txt. The Update 4 join included 201 files with all 16 params
+vendor.txt. The Update 4 join included 237 files with all 18 params
 implementations. It passed verification and release library build
-with 10,865 of 18,326 sites certified and 7,461 residual checks.
+with 12,959 of 21,280 sites certified and 8,321 residual checks.
 
 The aggregate still needs a checked view generation with pre-expansion
 source spans, the merged design fold and a per-column kernel evaluator.

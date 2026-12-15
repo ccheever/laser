@@ -1,0 +1,17 @@
+[workspace]
+[package]
+name = "xtc-archive-oracle"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "xtc-archive-oracle"
+path = "main.rs"
+
+[dependencies]
+exact-toolchain = { path = "reference/toolchain" }
+serde_json = "1"
+flate2 = "1"
+exact-grants = { path = "reference/grants" }
+tar = "0.4"
+serde = "1"

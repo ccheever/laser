@@ -62,11 +62,21 @@ def stitch(work, rows):
             bodies.append('\n'.join(lines))
     for path in [root/'shared.lsrk', *(root/'vendor/base').glob('*.lsrk')]:
         shutil.copy(path, work/path.name)
+    for row in rows:
+        if row['group']!='catalog': continue
+        for path in (root/row['group']/'vendor/base').glob('*.lsrk'):
+            dest=work/path.name
+            if dest.exists():
+                assert dest.read_bytes()==path.read_bytes(),path
+            else:
+                shutil.copy(path,dest)
     for path in (root/row['group']/'imports' for row in rows):
         if path.exists():
             for line in path.read_text().splitlines():
                 mod, *names=line.split()
                 imports.setdefault(mod,{}).update(dict.fromkeys(names))
+    from diag_reader import assemble
+    assemble(root,work)
     headers = ['from "'+mod+'" import '+', '.join(names) for mod,names in imports.items()]
     (work/'joined.lsrk').write_text('\n'.join(headers+bodies)+'\n')
     return [str(p.relative_to(root)) for p in paths],pending
@@ -76,7 +86,8 @@ def build(work,rows):
     files, pending = stitch(work,rows)
     result = dict(sources=files, pending=pending)
     for target, flags in [('native',['--emit-abi','abi','--static-lib','libjoined.a']),
-                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word'])]:
+                          ('wasm32',['--target=wasm32','--wasm-export','laser_xcli_word',
+                                     '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152'])]:
         command=[os.environ['LASER'],'build','joined.lsrk','--release','--lean',*flags,'--json']
         run=subprocess.run(command,cwd=work,text=True,capture_output=True)
         if run.returncode:
@@ -116,7 +127,7 @@ def main(mode):
         run=subprocess.run(args,cwd=overlay/group)
         report['groups'][group]=dict(command=args,exit=run.returncode)
         ok &= run.returncode==0
-        if mode=='all' and group in ('parse','catalog') and not run.returncode:
+        if mode=='all' and group in ('parse','catalog','fix') and not run.returncode:
             # The lead owns this group and its evidence. Leave every other
             # writer's evidence in the private workspace.
             evidence=overlay/group/'evidence.json'

@@ -1,0 +1,39 @@
+// The diagnostic writers emit fields in declaration order. Export only
+// the scalar leaves to typed consumers. Each pair is a tag and either
+// the unsigned numeric value or two byte offsets into the UTF-8 pool.
+// This projection is private to the K writers, never a document reader.
+fn web_records_unquote(s: Slice[u8], begin, end, at: u32, edit pool: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i=begin+1
+	var j=at
+	while i<end-1:
+		let unit_info=base_unit(s:,at: i)
+		let next=base_encode_scalar(x: as_u32(unit_info)-1,at: j,edit dst: pool)
+		if next<0: return next
+		j=as_u32(next)
+		i=as_u32(unit_info>>32)
+	return as_i64(j)
+
+@export_abi
+pub fn web_records_leaves(s: Slice[u8], edit cells: Slice[u64], edit pool: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var n: u32=0
+	var at: u32=0
+	while true:
+		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==0: return as_i64(n)
+		if tag>=16: return -3
+		if tag>=6:
+			if cells.len-n<2: return -1
+			cells[n]=as_u64(tag)
+			if tag==6:
+				let end=web_records_unquote(s:,begin: st[3],end: st[4],at:,edit pool:)
+				if end<0: return end
+				cells[n+1]=as_u64(at)|(as_u64(end)<<32)
+				at=as_u32(end)
+			else if tag==9: cells[n+1]=as_u64(st[5])|(as_u64(st[6])<<32)
+			else if tag==7: cells[n+1]=0
+			else: return -3
+			n+=2
+	return -3

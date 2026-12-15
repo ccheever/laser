@@ -1,3 +1,4 @@
+from "text.lsrk" import base_compare
 from "types.lsrk" import CpThemeLink
 from "types.lsrk" import CpClipUnit
 from "types.lsrk" import CpRouteLinks
@@ -183,7 +184,7 @@ pub fn cp_links_forest(op: u32, is_forest: bool) -> u32:
 @export_abi
 pub fn cp_links_held(shape_a, shape_b: Slice[u8], a, b: Slice[u64]) -> bool:
 	if shape_a.len!=shape_b.len or a.len!=b.len: return false
-	if not shape_a.eq_at(0,shape_b): return false
+	if base_compare(a: shape_a, b: shape_b)!=0: return false
 	var equal=true
 	var identical=true
 	for i in 0..<a.len:
@@ -196,33 +197,33 @@ pub fn cp_links_held(shape_a, shape_b: Slice[u8], a, b: Slice[u64]) -> bool:
 // lends a pair of nodes at a time. Number payloads are raw bits, list
 // and record payloads are arities. Tags 1..4 are false, true, unit and
 // none. Tag 5 is some, 6 list, 7 record, 8 text. Cursor header holds
-// depth and the two disproved relations. Each frame is [arity,index].
+// depth and the two disproved relations. Each frame is [arity,index] in u64 words.
 // 0 unequal, 1 held, 2 request child, 3 grow and retry, 4 invalid.
 @export_abi
-pub fn cp_links_compare(left, right: u32, a, b: u64, x, y: Slice[u8], edit cursor: Slice[u32]) -> u32:
+pub fn cp_links_compare(left, right: u32, a, b: u64, x, y: Slice[u8], edit cursor: Slice[u64]) -> u32:
 	if cursor.len<2: return 3
-	var depth=cursor[0]
+	if cursor[0]>as_u64((cursor.len-2)/2): return 4
+	var depth=as_u32(cursor[0])
 	var disproved=cursor[1]
-	if depth>(cursor.len-2)/2 or disproved>2 or left>8 or right>8: return 4
+	if disproved>2 or left>8 or right>8: return 4
 	if left!=right: return 0
-	var count: u32=0
+	var count: u64=0
 	if left==0:
 		if a!=b: disproved=disproved|1
 		if f64_from_bits(a)!=f64_from_bits(b): disproved=disproved|2
 		if disproved==3: return 0
 	if left==8:
-		if x.len!=y.len or not x.eq_at(0,y): return 0
+		if x.len!=y.len or base_compare(a: x, b: y)!=0: return 0
 	if left==5: count=1
 	if left==6 or left==7:
-		if a>4294967295 or b>4294967295: return 4
 		if a!=b: return 0
-		count=as_u32(a)
+		count=a
 	if count!=0:
 		if depth==(cursor.len-2)/2: return 3
 		depth+=1
 		cursor[depth*2]=count
 		cursor[depth*2+1]=0
-		cursor[0]=depth
+		cursor[0]=as_u64(depth)
 		return 2
 	while depth>0:
 		let len=cursor[depth*2]
@@ -230,7 +231,7 @@ pub fn cp_links_compare(left, right: u32, a, b: u64, x, y: Slice[u8], edit curso
 		if index>=len: return 4
 		if index+1<len:
 			cursor[depth*2+1]=index+1
-			cursor[0]=depth
+			cursor[0]=as_u64(depth)
 			cursor[1]=disproved
 			return 2
 		depth-=1

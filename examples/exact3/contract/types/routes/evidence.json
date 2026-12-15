@@ -7,7 +7,9 @@
   "commands": [],
   "base": {
     "vendor/base/fields.lsrk": "006",
+    "vendor/base/json.lsrk": "006",
     "vendor/base/number.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
     "vendor/base/text.lsrk": "006",
     "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
     "vendor/num/vendor/base/006/text.lsrk": "006",

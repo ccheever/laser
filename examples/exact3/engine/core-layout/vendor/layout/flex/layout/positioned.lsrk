@@ -1,0 +1,99 @@
+// Translate flex's compact word trace to block's borrowed byte packet.
+// Only the fields read by PositionedBox need to cross this boundary.
+fn fx_pos_word(edit row: Slice[u8], at,value: u32) -> void:
+	for j in 0..<4: row[4*at+j]=as_u8(value>>(8*j))
+
+fn fx_pos_pair(d: Slice[u32], i: u32) -> LaLengthPair:
+	return LaLengthPair(first: fx_length_value(d:, at: i), second: fx_length_value(d:, at: i+4))
+
+fn fx_pos_style(d: Slice[u32]) -> LbSizing:
+	let scroll=fx_scroll_style(d)
+	let ratio=LaAspectRatio(width: d[7], height: d[8])
+	return LbSizing(mode: d[0], box_sizing: d[2], content_ratio: scroll.content_ratio, has_ratio: d[6]!=0, ratio:, margin: fx_length_sides(d:, at: 40), trimmed: as_u8(d[12]), padding: fx_length_sides(d:, at: 24), border: scroll.border, gutter: scroll.gutter, overflow: scroll.overflow, size: fx_pos_pair(d:, i: 64), minimum: fx_pos_pair(d:, i: 56), maximum: fx_pos_pair(d:, i: 72))
+
+fn fx_pos_align(d: Slice[u32], i: u32) -> u32:
+	if d[i]>=2: return d[i]+8+16*d[i+2]
+	return d[i+1]+16*d[i+2]
+
+fn fx_pos_row(d: Slice[u32], edit row: Slice[u8]) -> void:
+	facets fuel
+	for i in 0..<9: let _=fx_pos_word(edit row:, at: i+1, value: d[142+i])
+	let _=fx_pos_word(edit row:, at: 10, value: d[141])
+	var at: u32=129
+	if d[141]!=0: at=135
+	for i in 0..<6:
+		let _=fx_pos_word(edit row:, at: 11+i, value: d[135+i])
+		let _=fx_pos_word(edit row:, at: 17+i, value: d[at+i])
+	let _=fx_pos_word(edit row:, at: 28, value: fx_pos_align(d:, i: 116))
+	let _=fx_pos_word(edit row:, at: 29, value: fx_pos_align(d:, i: 119))
+	let _=fx_pos_word(edit row:, at: 30, value: d[122])
+	let _=fx_pos_word(edit row:, at: 31, value: d[1])
+	let _=fx_pos_word(edit row:, at: 32, value: d[124])
+
+fn fx_pos_init(d: Slice[u32], edit row: Slice[u8], edit q: Slice[u32]) -> void:
+	facets fuel
+	for i in 0..<4:
+		let _=fx_pos_word(edit row:, at: 23+i, value: d[125+i])
+		let _=fx_pos_word(edit row:, at: 51+i*5, value: d[100+i*4])
+		let _=fx_pos_word(edit row:, at: 52+i*5, value: d[101+i*4])
+		for j in 0..<3: let _=fx_pos_word(edit row:, at: 53+i*5+j, value: d[101+i*4+j])
+	let _=fx_pos_word(edit row:, at: 27, value: d[123])
+	let _=fx_pos_word(edit row:, at: 176, value: d[15])
+	let _=fx_pos_word(edit row:, at: 177, value: 0)
+	for i in 0..<(d.len-175)/7:
+		for j in 0..<7: let _=fx_pos_word(edit row:, at: 178+8*i+j, value: d[175+7*i+j])
+	var r: FixedArray[u32,32]=fixed_new()
+	q[0]=lb_positioned_box_new_with_clearance(row: row.take(712+32*((d.len-175)/7)), s: fx_pos_style(d), flow: lb_p_entry(row), edit dst: r.as_mut_slice())
+	if q[0]!=0: return
+	for i in 0..<4:
+		q[1+i]=r[8+i*2]
+		q[5]=q[5]|(r[7+i*2]<<i)
+		q[6+i]=r[15+i]
+	for i in 0..<4: q[10+i]=r[20+i]
+	for i in 0..<2:
+		q[14+i]=r[25+i*2]
+		q[16]=q[16]|(r[24+i*2]<<i)
+	q[17]=r[19]
+
+fn fx_pos_step(d: Slice[u32], edit row: Slice[u8], edit q: Slice[u32]) -> void:
+	facets fuel
+	let _=fx_pos_word(edit row:, at: 23, value: d[169])
+	for i in 0..<4:
+		let _=fx_pos_word(edit row:, at: 33+2*i, value: (d[162]>>i)&1)
+		let _=fx_pos_word(edit row:, at: 34+2*i, value: d[158+i])
+		let _=fx_pos_word(edit row:, at: 41+i, value: d[163+i])
+	let _=fx_pos_word(edit row:, at: 45, value: d[156])
+	let _=fx_pos_word(edit row:, at: 46, value: d[157])
+	let _=fx_pos_word(edit row:, at: 47, value: 0)
+	var r: FixedArray[u32,32]=fixed_new()
+	let _=lb_positioned_box_step(row:, op: d[155]+1, s: fx_pos_style(d), e: lb_p_entry(row), edit dst: r.as_mut_slice())
+	q[19]=r[28]
+	if q[19]==3:
+		q[22]=r[29]
+		q[23]=r[30]
+	else:
+		q[18]=q[19]
+		if q[19]==2: q[12]=r[22]
+		if q[19]==1:
+			let writing=LaWriting(mode: d[0], direction: d[1])
+			var key=lb_empty_space(writing:, env: 0)
+			key.percent_basis=LaBasis(first: lb_some(as_i32(d[167])), second: lb_some(as_i32(d[168])))
+			key.fixed_inline=LaFixed(present: (d[173]&1)!=0, raw: as_i32(d[171]), definite: true)
+			let use_basis=LaCounts(first: as_u64(d[151]), second: as_u64(d[152]))
+			let deps=LaSubtreeDeps(percentage: use_basis, calc: LaCounts(first: 0, second: 0), available_block: 0, viewport: 0, clearance: 0, nan_lengths: 0)
+			let hints=LaSubtreeHints(unproven_natural_height: 0, intrinsic_depends_on_block: 0, node_flags: as_u8(d[153]+2*d[154]))
+			let basis=la_constraint_space_normalize_for(value: key, deps:, hints:).percent_basis
+			q[20]=as_u32(basis.first.present)+2*as_u32(basis.second.present)
+			q[21]=d[173]&2
+
+@export_abi
+fn fx_layout_positioned(op: u32, d: Slice[u32], edit row: Slice[u8], edit q: Slice[u32]) -> void:
+	facets no_gc, fuel
+	requires d.len>=175 and q.len>=24 and row.len>=192 and (op!=60 or row.len>=712+32*((d.len-175)/7))
+	for j in 0..<24: q[j]=0
+	if op!=60 and op!=61: return
+	let _=fx_pos_row(d:, edit row:)
+	if op==60:
+		let _=fx_pos_init(d:, edit row:, edit q:)
+	else:
+		let _=fx_pos_step(d:, edit row:, edit q:)

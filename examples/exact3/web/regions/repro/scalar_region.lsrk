@@ -1,0 +1,9 @@
+// The emitter consumes a span for the lowered binding. Without
+// lowering there are no expression bytes for the referenced span.
+pub fn test_web_regions_repro_scalar() -> bool:
+	var binding: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	binding[2]=2
+	let none=binding.as_slice().take(0)
+	if web_regions_scalar(store: b"", urls: none, slots: none, bindings: binding.as_slice(), actions: none, prelude: b"", href: b"", literal: false, staged: false, presses: false, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_regions_scalar(store: b"s0", urls: none, slots: none, bindings: binding.as_slice(), actions: none, prelude: b"", href: b"", literal: false, staged: false, presses: false, edit dst: dst.as_mut_slice())>0

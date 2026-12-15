@@ -1,0 +1,80 @@
+// A statement selects its provider before asking for inferred types.
+// Selection never relies on the order of a host dictionary. Positive
+// indices from the declaration tables include the first declaration.
+@export_abi
+pub fn ct_calls_statement(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let op=p[0]
+	if op==2:
+		if p[1]!=0: return 0x100000000
+		if p[2]!=0: return 0x200000000
+		if p[3]!=0 and p[4]!=0 and ct_ag_eq(a:,b:): return 0x300000000
+		if p[5]!=0: return ct_ag_msg(code: 4,fmt: b"`$a` is a build-time `data` binding and cannot be reassigned",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 5,fmt: b"`$a` is not a state or a mutation",a:,b:,c:,d:,edit dst:)
+	if op==3:
+		if p[1]!=0: return 0x600000000
+		if p[2]!=0: return 0x700000000
+		if cs_table_index(table: CS_HOST_COMMANDS,word: a)==0xffffffff and p[3]==6 and p[4]==11: return 0x800000000
+		if p[5]!=0: return 0
+		return 0x900000000
+	if op==5:
+		if p[1]==0: return ct_ag_msg(code: 10,fmt: b"`$a` is not a mutation: declare `mutation $a as shape T`",a:,b:,c:,d:,edit dst:)
+		if ct_ag_eq(a: b,b: b"startActivity") or ct_ag_eq(a: b,b: b"updateActivity") or ct_ag_eq(a: b,b: b"endActivity"): return 0xb00000000
+		if p[2]==0 and (ct_ag_eq(a: b,b: b"exactSignIn") or ct_ag_eq(a: b,b: b"exactSignOut")): return 0xc00000000
+		return 0xd00000000
+	if op==6:
+		if p[1]!=0: return 0
+		return ct_ag_msg(code: 14,fmt: b"`more $a` needs a resource declared with `pages`",a:,b:,c:,d:,edit dst:)
+	if op==7:
+		if p[1]==3 and p[2]<p[3]: return 0
+		return ct_ag_msg(code: 15,fmt: b"name a resource after `retry` instead of `$a`",a:,b:,c:,d:,edit dst:)
+	if op==8:
+		if p[1]!=0: return ct_ag_msg(code: 16,fmt: b"`$a` is asked again when it opens; refreshing a served collection is later work",a:,b:,c:,d:,edit dst:)
+		for j in 0..<p[2]:
+			let at=3+j*2
+			if ct_ag_eq(a:,b: b.tail(p[at]).take(p[at+1])): return 0
+		return ct_ag_msg(code: 17,fmt: b"`$a` is not a resource",a:,b:,c:,d:,edit dst:)
+	if op==9:
+		if p[1]==5: return 0
+		return ct_ag_result(code: 18,n: ct_ag_put(edit dst:,pos: 0,s: b"`if` needs a bool"))
+	if p[1]!=7: return ct_ag_msg(code: 19,fmt: b"`match` needs an option, given `$a`",a:,b:,c:,d:,edit dst:)
+	if p[2]!=0: return 0x1400000000
+	return 0x1500000000
+
+// A slot with an identity or a bound keeps its declared type. An
+// ordinary state unifies. The option around a mutation's reply and
+// the implicit Router are checked without publishing a slot write.
+// Reply 2 means the selected provider has yet to run.
+@export_abi
+pub fn ct_calls_assign(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==3:
+		if p[1]==12 or (p[1]==10 and ct_ag_eq(a: c,b: b"Router")): return 0
+		return ct_ag_msg(code: 1,fmt: b"`$a` is `Router`, cannot assign `$b`",a:,b:,c:,d:,edit dst:)
+	let check=p[0]==2 or p[2]!=0 or p[3]!=0 or p[4]!=0
+	if p[5]==2:
+		if check: return 0x200000000
+		return 0x300000000
+	if p[5]==0: return 0x400000000
+	if p[0]==2: return 0
+	if check: return 0x500000000
+	return 0x600000000
+
+// Use a stack of provider replies for compound statements. A refused
+// arm contributes its error and no body. The caller still visits later
+// arms and runs the exhaustiveness provider once at the end.
+@export_abi
+pub fn ct_calls_branch(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==9:
+		let n=ct_ca_selector(n: 0,k: 1,edit dst:)
+		return ct_ag_result(code: 0,n: ct_ca_selector(n:,k: 2,edit dst:))
+	if p[0]==10:
+		var op: u32=3
+		if p[1]==20: op=4
+		let n=ct_ca_selector(n: 0,k: op,edit dst:)
+		return ct_ag_result(code: 0,n: ct_ca_selector(n:,k: 5,edit dst:))
+	if p[0]==11:
+		var n: u32=0
+		for j in 0..<p[1]: n=ct_ca_selector(n:,k: 7+j,edit dst:)
+		return ct_ag_result(code: 0,n: ct_ca_selector(n:,k: 6,edit dst:))
+	if p[1]==0xffffffff: return 0
+	if p[1]==0: return 0x100000000
+	return 0x200000000

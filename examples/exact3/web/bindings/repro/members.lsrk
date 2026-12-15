@@ -1,0 +1,3 @@
+// Scope::at_arm must construct lexical frames before mode 3 can read them.
+fn need_arm(plan, arm: u32, edit frames: Slice[u32]) -> i64:
+	return web_expr_at_arm(plan:, arm:, edit frames:)

@@ -3,17 +3,16 @@ from pathlib import Path
 from collections import Counter
 
 def sweep(work,files):
-    root=work/'mutations'
-    root.mkdir(exist_ok=True)
+    root=Path.cwd()
+    node=subprocess.check_output(['node','-p','process.execPath'],text=True).strip()
     reports={}
     for name in files:
         src=Path(name+'.lsrk')
-        (root/src.name).write_bytes(src.read_bytes())
         path=work/(name+'-faults.tsv')
-        limit=100 if name=='number_rows' else 5
-        env=dict(os.environ,EXPR_ROOT=str(Path.cwd()),EXPR_FILE=src.name)
+        limit=100000 if name in ('number_rows','expr_script','dataset_format') else 5
+        env=dict(os.environ,EXPR_NODE=node,EXPR_ROOT=str(Path.cwd()),EXPR_FILE=src.name)
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$EXPR_ROOT/oracle/mutate.py"'
-        cmd=['kmutate',root/src.name,'--root',root,'--seed','1212','--max',str(limit),'--out',path,'--run',command]
+        cmd=['kmutate',root/src.name,'--root',root,'--jobs','1','--seed','1212','--max',str(limit),'--out',path,'--run',command]
         print(shlex.join(list(map(str,cmd))),flush=True)
         p=subprocess.run(cmd,capture_output=True,text=True,env=env)
         print((p.stdout+p.stderr)[-900:],flush=True)
@@ -23,3 +22,29 @@ def sweep(work,files):
         assert rows and all(r['result'] in ['SURVIVED','refused'] for r in rows)
         reports[src.name]=dict(Counter(r['result'] for r in rows))
     return reports
+
+def summarize(work,files,stage):
+    reviewed=set()
+    for row in csv.reader(Path('mutation-survivors.tsv').read_text().splitlines(),delimiter='\t'):
+        reviewed.add(tuple(row[:5]))
+    all_rows=[]
+    unreviewed=[]
+    for name in files:
+        with (work/(name+'-faults.tsv')).open() as saved:
+            rows=list(csv.reader(saved,delimiter='\t'))
+        if not all_rows: all_rows.append(rows[0])
+        counts=Counter()
+        for row in rows[1:]:
+            assert row[0]==name+'.lsrk'
+            line=Path(row[0]).read_text().splitlines()[int(row[1])-1]
+            assert line.strip()==row[-1].strip(),row
+            counts[row[5]]+=1
+            if row[5]!='refused' and tuple(row[:5]) not in reviewed:
+                unreviewed.append(row)
+            all_rows.append(row)
+        assert counts
+        stage[name]=dict(counts)
+    with Path('mutation-results.tsv').open('w') as out:
+        csv.writer(out,delimiter='\t',lineterminator='\n').writerows(all_rows)
+    stage['unreviewed']=unreviewed
+    return len(unreviewed)

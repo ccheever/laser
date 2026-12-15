@@ -19,3 +19,10 @@ if real: return 5|if real: return 3
 if a: return 112|if a: return 96
 if op==6: return nt_text|if op==5: return nt_text
 op==10 and at!=0|op==10 and at==0
+if cmp>0: return -i|if cmp>0: return i
+if op==34: x[0]=128|if op==34: x[0]=127
+state[1]=state[1]+1|state[1]=state[1]+2
+b"DeferredToGa"|b"deferred"
+b"content_available"|b"contentAvailable"
+tags[3]<=2|tags[3]<=3
+if completed==5: return 6|if completed==5: return 7
