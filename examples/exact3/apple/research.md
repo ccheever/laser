@@ -38,10 +38,12 @@ with cursor-specific marked rows and immediate byte reclamation. There
 is no equivalent in base snapshot 006.
 
 Native registry code imports AppleRegistry from the frozen types file.
-Record imports cannot carry the private edited arena arguments into
-AppleNames. The owner, private routines, and shared definitions are joined
-once. The oracle selects complete provider declarations in dependency
-order and drops export annotations when composing them. It verifies
+On 335a4d45 AppleNames imports AppleIdentifier and AppleCursor. Only
+the owner and private routines are joined. Its edited arenas belong to
+the owner. Ordinary K callers pass an arena loan to a sibling module,
+but the native owner rejects an executable dependency. The oracle
+selects complete provider declarations in dependency order and drops
+export annotations when composing them. It verifies
 every vendor file byte for byte first. The plan, core-plan, core-eval,
 core style and Apple tool sources and base snapshot 006 are immutable.
 The declaration list in oracle/plan_deps.txt is the plan decoder closure.
@@ -87,6 +89,11 @@ The [update 5 pairs](oracle/bench-update5.txt) on 91ed8193 measured
 2.722417 ms and 2.080000 ms respectively. Maximum RSS was 5,619,712
 bytes for both implementations in one process. The registry remained
 40 bytes. These measurements cover only the selector.
+
+On 335a4d45 the [nine pairs](oracle/bench-update6.txt) had medians
+of 2.115917 ms for K and 1.761417 ms for Rust. The [repeat under
+time](oracle/bench-update6-memory.txt) measured 1.849042 ms and
+1.625958 ms. Paired maximum RSS was 5,619,712 bytes.
 
 First standalone benchmark attempts exposed a release panic strategy
 mismatch and bitcode that the linker could not read. Matching panic=abort
@@ -152,6 +159,11 @@ including 22 cap regressions and a reference scan of 299 LLP documents
 and 1,840 references with zero errors and zero unchecked. A final
 combined `npm run check` then passed in 49.67 seconds, including
 the same 299 documents and 1,840 references.
+
+On update 6, the full offline repository check passed in 39.16 seconds.
+All 22 regressions passed. The issue check passed, and the scan verified
+2,169 references in 328 LLP documents with zero errors or unchecked
+references.
 
 ## Final lead result
 
@@ -287,3 +299,45 @@ and navigation_tests.rs:127 reads a field while a mutable borrow is live.
 The seven compiler diagnostics agree by code, message and source position.
 Together with the two default Swift contract failures they keep the root
 command red. The focused tests cannot establish rung 3.
+
+## Shared declaration trial on 335a4d45
+
+All 33 declarations and 165 fields passed by value and by edit. A
+second module read the caller's K arena, wrote an output record and
+appended a copy. The caller checked every field of the original,
+edited and appended values on O3, ASan/UBSan, Pilot and Wasm. In
+a separate test the generated Rust bindings lent numeric record
+slices to two K modules. All 33 types rejected each empty loan,
+copied the correct fields and preserved a second destination row.
+
+The actual AppleNames driver passed with imported record definitions.
+Importing its executable visit and finish helpers instead failed with
+`owner dependencies must contain only public records and imports`.
+The owner now joins only those routines with cursor.lsrk. The portable
+and mutation runners import the same declarations. Public nested records
+also passed a separate build. A public sum import, taking a record
+arena as a slice and editing a shortened fixed array loan still failed.
+The lane BLOCKERS.md contains the minimal sources.
+
+The installed compiler changed during an earlier aggregate run. The
+driver now checks the actual compiler identity before and after each
+aggregate run and refuses to publish under a mismatched pin. The
+gesture group's independent evidence belongs to that lane. The
+combined report includes a fresh run from its isolated copy.
+
+### Repeating the native comparison
+
+One stock run reused a generated snapshot with a call to
+`k::apple_snapshot_apply` and failed to link. Cargo had kept the output
+from an adapted run. The staged copy preserves the original timestamps
+and the image generator also reads files outside its own package.
+The joint comparison now uses a separate target and clears the images,
+inputs, session and motion packages before each profile. It inspects the
+generated snapshot in every image output directory. The call must be
+absent from stock and present in the adapted profile.
+
+I reran the full joint comparison with the adapted artifacts still in
+the target directory. Both runs produced identical native evidence.
+Each run checked one generated snapshot per profile, found the same
+seven source errors, passed the same 50 focused tests on both sides,
+compared 1,224 catalogue results and detected each skipped call.

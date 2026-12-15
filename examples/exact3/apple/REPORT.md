@@ -30,7 +30,7 @@ and coverage. [Lead evidence](evidence.json) includes the default
 stock and adapted Cargo runs. The command returns 1. The full logs
 are under CARGO_TARGET_DIR/apple-check and apple-joined/native.
 
-The merged compiler sources match 91ed8193, update 5. Exact3 is
+The merged compiler sources match 335a4d45, update 6. Exact3 is
 fa6a2bcc and rustc is 1.100.1 on macOS arm64. All 48 lead provider
 files match upstream, including base snapshot 006. The published
 assignments and frozen record source from 3ea7f314d are unchanged.
@@ -40,7 +40,9 @@ assignments and frozen record source from 3ea7f314d are unchanged.
 * All twelve release archives linked and passed the smoke test.
   The independent build also passed with no Rust reference checkout.
   All 33 shared records and 165 fields passed the cross-module relay
-  on native O3, ASan/UBSan, Pilot and Wasm.
+  on native O3, ASan/UBSan, Pilot and Wasm, including edited records
+  and caller-owned arenas. All 33 also passed native record slice
+  tests. AppleNames imports its declarations directly.
 * On each backend, 2,447 K tests passed across nine groups. The lead
   accounts for 322, snapshot 242, gestures 187 and the other six
   groups 1,696. The record relay is counted separately.
@@ -70,14 +72,16 @@ assignments and frozen record source from 3ea7f314d are unchanged.
   passed 47 session library tests, two event tests and one image ABI
   test, matching stock. All eight cases from snapshot_tests.rs ran.
   The image and core catalogues matched Rust on 1,224 checks.
+  A repeat with the previous adapted build cached reproduced the
+  entire native comparison, including the seven compilation errors.
   Separate profiles passed 11 native snapshot cases, five Ibex cases
   and three Canvas cases on both sides. These test sets overlap.
 * The selector benchmark's nine-pair median for one million calls
-  was 1.874625 ms for K and 1.746000 ms for Rust. The registry uses
+  was 2.115917 ms for K and 1.761417 ms for Rust. The registry uses
   40 bytes. A second paired run reached 5,619,712 bytes maximum RSS.
   The [study](research.md) links the raw observations.
 * Offline `npm run check` passed all 22 regression checks, issue
-  validation and 2,120 references across 310 LLP documents, with
+  validation and 2,169 references across 328 LLP documents, with
   zero errors or unchecked references.
 
 ## Blockers
@@ -99,4 +103,5 @@ assignments and frozen record source from 3ea7f314d are unchanged.
   settings, editor wire, product links and physical allocator, panic
   and unwind hooks. The source contracts also inspect host source
   directly. The lane BLOCKERS.md gives reproductions, including the
-  native owner, private arena, mutable record and nested type limits.
+  remaining limits on native owner dependencies, record arena views,
+  writable slice prefixes and shared sums.

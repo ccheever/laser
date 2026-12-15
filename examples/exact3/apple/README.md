@@ -165,7 +165,9 @@ reference. No installed Rust file is edited.
   with Lean, calls landed groups in dependency order and force-loads the
   archives into one smoke executable. The lead-owned libraries need no
   Rust source to build. All 33 shared records cross a module boundary in
-  both directions during the check.
+  both directions during the check. The relay checks edited records and
+  caller-owned arenas as well. A native driver exercises read-only and
+  edited slices of each shared record, including a guard row.
 * `./check.sh differential` regenerates and compares the Rust answers,
   runs three-arm replay, exercises the persistent native owner, runs
   all 322 lead Wasm tests in Node, seeds source faults, compares a
@@ -194,7 +196,7 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,391 Python lines, 306 Rust vector lines,
+The root harness comprises 1,466 Python lines, 306 Rust vector lines,
 30 Rust catalogue comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 251 Rust adapter and projection lines, 93 private K test lines,
