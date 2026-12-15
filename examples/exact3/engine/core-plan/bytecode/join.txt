@@ -1,3 +1,4 @@
+vendor/selected.lsrk
 scan.lsrk
 flow.lsrk
 tables.lsrk
