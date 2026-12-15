@@ -1,0 +1,33 @@
+
+// Refuse a malformed index before asking for space. Slot exhaustion
+// precedes bad payload fields and must never touch a live row.
+pub fn test_cl_wc_style_precedence() -> bool:
+  let key=b"abcdefghijklmnopqrst\x00\x00\x00\x00"
+  var rows:FixedArray[u32,2]=fixed_new()
+  if cl_warnings_style_insert(keys:key,edit rows:rows.as_mut_slice(),size:4294967295,key:0)!=CL_WC_BAD: return false
+  if cl_warnings_style_insert(keys:key,edit rows:rows.as_mut_slice(),size:2,key:0)!=CL_WC_BAD: return false
+  if cl_warnings_style_insert(keys:key,edit rows:rows.as_mut_slice(),size:0,key:0)!=0: return false
+  if cl_warnings_style_insert(keys:key,edit rows:rows.as_mut_slice(),size:1,key:0)!=0: return false
+  let two=b"abcdefghijklmnopqrst\x00\x00\x00\x00bbcdefghijklmnopqrst\x00\x00\x00\x00"
+  if cl_warnings_style_insert(keys:two,edit rows:rows.as_mut_slice(),size:1,key:24)!=CL_WC_FULL: return false
+  if rows[0]!=0 or rows[1]!=0: return false
+  if cl_warnings_style_insert(keys:key,edit rows:rows.as_mut_slice().take_mut(0),size:0,key:0)!=CL_WC_FULL: return false
+  rows[0]=4294967295
+  if cl_warnings_style_insert(keys:key,edit rows:rows.as_mut_slice(),size:1,key:0)!=CL_WC_BAD: return false
+  if rows[0]!=4294967295: return false
+  let huge=b"abcdefghijklmnopqrst\xff\xff\xff\xff"
+  if cl_warnings_style_insert(keys:huge,edit rows:rows.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
+  let bad=b"abcdefghijklmnopqrst\x01\x00\x00\x00\xff"
+  if cl_warnings_style_insert(keys:bad,edit rows:rows.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
+  let good=b"abcdefghijklmnopqrst\x01\x00\x00\x00x"
+  if cl_warnings_style_insert(keys:good,edit rows:rows.as_mut_slice(),size:0,key:0)!=0: return false
+  var v:FixedArray[u32,4]=fixed_new()
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:0,native:2,font:1,layout:1,parent:2)!=0: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:1,native:3,font:1,layout:0,parent:3)!=CL_WC_FULL: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:0,native:0,font:0,layout:1,parent:3)!=CL_WC_BAD: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:0,native:0,font:1,layout:0,parent:0)!=CL_WC_BAD: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:0,native:1,font:0,layout:0,parent:0)!=CL_WC_BAD: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:0,native:0,font:0,layout:0,parent:1)!=CL_WC_BAD: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:0,field:4)!=CL_WC_BAD: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:0)!=CL_WC_BAD: return false
+  return v[0]==2 and v[1]==1 and v[2]==1 and v[3]==2

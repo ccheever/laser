@@ -1,0 +1,135 @@
+// A nonliteral pair can only be disproved at a fixed prefix or suffix.
+// With one literal, the path matcher enforces disjoint interior chunks.
+fn cl_wc_hole(s:Slice[u8]) -> u32:
+  for i in 0..<s.len:
+    if s[i]==255: return i
+  return s.len
+
+fn cl_wc_match(a,b:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let x=cl_wc_hole(a)
+  let y=cl_wc_hole(b)
+  if x==a.len and y==b.len: return cl_wc_eq(a:,b:)
+  if x==a.len: return cl_wc_fits(pattern:b,path:a)
+  if y==b.len: return cl_wc_fits(pattern:a,path:b)
+  if x<=y:
+    if not b.eq_at(0,a.take(x)): return false
+  else if not a.eq_at(0,b.take(y)): return false
+  var i=a.len
+  var j=b.len
+  while i>0 and j>0:
+    i-=1
+    j-=1
+    if a[i]==255 or b[j]==255: return true
+    if a[i]!=b[j]: return false
+  return true
+
+fn cl_wc_readable(t:Slice[u8],x:u32) -> bool:
+  facets no_gc, fuel
+  if t[x+20]==20: return true
+  if t[x+20]!=21: return false
+  var i=cl_wc_first(t:,p:x)
+  while i<t.read_u32_le(x):
+    let k=t[i+20]
+    if k!=20 and k!=22 and k!=23 and k!=24 and k!=25 and k!=32: return false
+    i=cl_wc_first(t:,p:i)
+  return true
+
+fn cl_wc_name_mask(t:Slice[u8],x:u32,edit mask:Arena[u8]) -> bool:
+  facets no_gc, fuel
+  var i=x
+  if t[x+20]==21: i=cl_wc_first(t:,p:x)
+  while i<t.read_u32_le(x):
+    if i==x or t[i+20]==22:
+      let s=t.tail(i+21).take(t.read_u32_le(i+12))
+      for j in 0..<s.len:
+        if not mask.push(s[j]): return false
+    else if not mask.push(255): return false
+    i=t.read_u32_le(i)
+  return true
+
+pub fn cl_warnings_names_may_match(t:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let x=cl_wc_first(t:,p:0)
+  if x==t.len: return CL_WC_BAD
+  let y=t.read_u32_le(x)
+  if y==t.len: return CL_WC_BAD
+  if not cl_wc_readable(t:,x:) or not cl_wc_readable(t:,x:y): return 1
+  var a:Arena[u8]=arena_new(0)
+  var b:Arena[u8]=arena_new(0)
+  if not cl_wc_name_mask(t:,x:,edit mask:a) or not cl_wc_name_mask(t:,x:y,edit mask:b): return CL_WC_FULL
+  if cl_wc_match(a:a.as_slice(),b:b.as_slice()): return 1
+  return 0
+
+fn cl_wc_ident(s:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  var i:u32=0
+  while i<s.len and s[i]!=35: i+=1
+  cl_wc_put(edit dst:,edit n:,s:s.take(i))
+
+fn cl_wc_spell_leaf(t:Slice[u8],p:u32,edit dst:Slice[u8],edit n:u32) -> unit:
+  if n>=CL_WC_FULL: return
+  let s=t.tail(p+21).take(t.read_u32_le(p+12))
+  if t[p+20]==23:
+    cl_wc_ident(s:,edit dst:,edit n:)
+    return
+  var end=as_u64(n)
+  if t[p+20]==32:
+    var bits:u64=0
+    for j in 0..<s.len:
+      bits=(bits<<4)|as_u64(base_nibble(as_u32(s[j])))
+    end=num_float(edit dst:,pos:end,bits:,mode:0,frac:0)
+  else:
+    end=ks_debug_str(edit dst:,pos:end,value:s)
+  if end>as_u64(dst.len) or end>=as_u64(CL_WC_FULL): n=CL_WC_FULL
+  else: n=as_u32(end)
+
+fn cl_wc_spell(t:Slice[u8],x:u32,edit dst:Slice[u8],edit n:u32) -> unit:
+  facets no_gc, fuel
+  var i=x
+  while n<CL_WC_FULL:
+    if t[i+20]==24:
+      cl_wc_put(edit dst:,edit n:,s:t.tail(i+21).take(t.read_u32_le(i+12)))
+      cl_wc_put(edit dst:,edit n:,s:b"(")
+    if cl_wc_first(t:,p:i)<t.read_u32_le(i):
+      i=cl_wc_first(t:,p:i)
+      continue
+    if t[i+20]!=24: cl_wc_spell_leaf(t:,p:i,edit dst:,edit n:)
+    while true:
+      if t[i+20]==24:
+        cl_wc_put(edit dst:,edit n:,s:b")")
+      if t[i+20]==25:
+        cl_wc_put(edit dst:,edit n:,s:b".")
+        cl_wc_put(edit dst:,edit n:,s:t.tail(i+21).take(t.read_u32_le(i+12)))
+      if i==x: return
+      let parent=t.read_u32_le(i+4)
+      if t.read_u32_le(i)<t.read_u32_le(parent):
+        cl_wc_put(edit dst:,edit n:,s:b", ")
+        i=t.read_u32_le(i)
+        break
+      i=parent
+
+fn cl_wc_written(t:Slice[u8],x,prior:u32,name:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  facets no_gc, fuel
+  if cl_wc_hole(name)==name.len:
+    cl_wc_put(edit dst:,edit n:,s:b"\x22")
+    cl_wc_put(edit dst:,edit n:,s:name)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22")
+    return
+  cl_wc_put(edit dst:,edit n:,s:b"`")
+  var part=cl_wc_first(t:,p:x)
+  var skipped:u32=0
+  var start:u32=0
+  for j in 0..<name.len:
+    if name[j]!=255: continue
+    cl_wc_put(edit dst:,edit n:,s:name.tail(start).take(j-start))
+    while part<t.read_u32_le(x) and (t[part+20]==22 or skipped<prior):
+      if t[part+20]!=22: skipped+=1
+      part=t.read_u32_le(part)
+    cl_wc_put(edit dst:,edit n:,s:b"\x24{")
+    cl_wc_spell(t:,x:part,edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b"}")
+    start=j+1
+    part=t.read_u32_le(part)
+  cl_wc_put(edit dst:,edit n:,s:name.tail(start))
+  cl_wc_put(edit dst:,edit n:,s:b"`")

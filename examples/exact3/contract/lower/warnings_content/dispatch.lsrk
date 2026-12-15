@@ -1,0 +1,19 @@
+pub fn cl_warnings_content(op:u32,t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if op==1: return cl_warnings_states(t:,edit dst:)
+  if op==2: return cl_warnings_svg(t:,edit dst:)
+  if op==3: return cl_warnings_round_button_label(t:,edit dst:)
+  if op==4: return cl_warnings_empty_state_in_list(t:,edit dst:)
+  if op==5: return cl_warnings_summary_card_in_list(t:,edit dst:)
+  if op==6: return cl_warnings_names(t:,edit dst:)
+  if op==7: return cl_warnings_keys(t:,edit dst:)
+  if op==8: return cl_warnings_button(t:,edit dst:)
+  if op==9: return cl_warnings_dialog_role(t:,edit dst:)
+  if op==10: return cl_warnings_level_without_heading(t:,edit dst:)
+  if op==11: return cl_warnings_sounds(t:,edit dst:)
+  if op==16: return cl_warnings_swipe(t:,edit dst:)
+  if op==17: return cl_warnings_navigation_keys(t:,edit dst:)
+  if op==18: return cl_warnings_navigation_split(t:,edit dst:)
+  if op==19: return cl_warnings_image_source(t:,edit dst:)
+  if op==21: return cl_warnings_counts(t:,edit dst:)
+  return CL_WC_BAD

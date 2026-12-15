@@ -1,0 +1,104 @@
+fn cl_wc_part(t:Slice[u8],name,props:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var p=cl_wc_first(t:,p:0)
+  while p<t.len:
+    if t[p+20]==5 and cl_wc_is(t:,p:p,name:name):
+      var a=cl_wc_first(t:,p:p)
+      var i:u32=0
+      while a<t.read_u32_le(p) and t[a+20]==12 and i<props.len:
+        let start=i
+        while i<props.len and props[i]!=32: i+=1
+        if not cl_wc_is(t:,p:a,name:props.tail(start).take(i-start)): break
+        if i==props.len:
+          let next=t.read_u32_le(a)
+          if next==t.read_u32_le(p) or t[next+20]!=12: return true
+          break
+        i+=1
+        a=t.read_u32_le(a)
+    p=t.read_u32_le(p)
+  return false
+
+pub fn cl_warnings_round_button_label(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  if not cl_wc_part(t:,name:b"RoundButton",props:b"label tint press disabled testId"): return 0
+  var p=cl_wc_first(t:,p:0)
+  var n:u32=0
+  while p<t.len and n<CL_WC_FULL:
+    if t[p+20]==2 and cl_wc_is(t:,p:p,name:b"RoundButton"):
+      let a=cl_wc_attr(t:,p:p,name:b"label")
+      let x=cl_wc_literal(t:,p:a)
+      if x!=0:
+        let s=t.tail(x+21).take(t.read_u32_le(x+12))
+        let trim=cl_wc_trim(s)
+        let lo=as_u32(trim>>32)
+        let label=s.tail(lo).take(as_u32(trim)-lo)
+        var count:u32=0
+        for i in 0..<label.len:
+          if (label[i]&192)!=128: count+=1
+        if count>7:
+          var digits:FixedArray[u8,10]=fixed_new()
+          let size=base_digits(bits:as_u64(count),is_signed:false,edit dst:digits.as_mut_slice())
+          let start=cl_wc_begin(edit dst:,edit n:,p:x,code:3)
+          cl_wc_put(edit dst:,edit n:,s:b"`RoundButton` is the Clock's circle for a word (Start, Stop, Lap): \x22")
+          cl_wc_put(edit dst:,edit n:,s:label)
+          cl_wc_put(edit dst:,edit n:,s:b"\x22 is ")
+          cl_wc_put(edit dst:,edit n:,s:digits.as_slice().take(as_u32(size)))
+          cl_wc_put(edit dst:,edit n:,s:b" characters and the 80-point circle holds about 7, so it is cut short. A screen's main action of more words is a `button` with `buttonStyle=\x22filled\x22` (docs/recipes/content-design.md)")
+          cl_wc_finish(edit dst:,start:,n:)
+    p=cl_wc_body(t:,p:p)
+  return n
+
+fn cl_wc_grouped(t:Slice[u8],p:u32) -> bool:
+  facets no_gc, fuel
+  if cl_wc_attr(t:,p:p,name:b"appearance")!=0: return false
+  let style=cl_wc_attr(t:,p:p,name:b"listStyle")
+  let value=cl_wc_literal(t:,p:style)
+  if value==0 or not cl_wc_word(s:t.tail(value+21).take(t.read_u32_le(value+12)),list:b"inset-grouped grouped plain"): return false
+  var a=cl_wc_first(t:,p:p)
+  while a<t.read_u32_le(p) and t[a+20]>=10:
+    let x=cl_wc_first(t:,p:a)
+    if (t[a+20]==10 or t[a+20]==11) and cl_wc_is(t:,p:a,name:b"virtualized") and (x==t.read_u32_le(a) or t[x+20]!=29): return false
+    a=t.read_u32_le(a)
+  return true
+
+fn cl_wc_inside(t:Slice[u8],p:u32,card:bool) -> bool:
+  facets no_gc, fuel
+  var i=t.read_u32_le(p+4)
+  var section:u32=0
+  while i!=0:
+    if t[i+20]==1:
+      if cl_wc_is(t:,p:i,name:b"section"): section=i
+      if cl_wc_is(t:,p:i,name:b"list"):
+        if not card: return true
+        return section!=0 and not cl_wc_has_value(t:,p:section,name:b"background-color",value:b"transparent") and cl_wc_grouped(t:,p:i)
+    i=t.read_u32_le(i+4)
+  return false
+
+pub fn cl_warnings_empty_state_in_list(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  if not cl_wc_part(t:,name:b"EmptyState",props:b"symbol title message"): return 0
+  var p=cl_wc_first(t:,p:0)
+  var n:u32=0
+  while p<t.len and n<CL_WC_FULL:
+    if t[p+20]==2 and cl_wc_is(t:,p:p,name:b"EmptyState") and cl_wc_inside(t:,p:,card:false):
+      let start=cl_wc_begin(edit dst:,edit n:,p:p,code:4)
+      cl_wc_put(edit dst:,edit n:,s:b"`EmptyState` inside a `list` is drawn as one of its rows; it centres in the screen in place of the list: `if items.length == 0 and not pending(items)`, the `EmptyState`, `else` the `list` (pattern list-detail)")
+      cl_wc_finish(edit dst:,start:,n:)
+    p=cl_wc_body(t:,p:p)
+  return n
+
+pub fn cl_warnings_summary_card_in_list(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  if not cl_wc_part(t:,name:b"SummaryCard",props:b"label value detail progress symbol"): return 0
+  var p=cl_wc_first(t:,p:0)
+  var n:u32=0
+  while p<t.len and n<CL_WC_FULL:
+    if t[p+20]==2 and cl_wc_is(t:,p:p,name:b"SummaryCard") and cl_wc_inside(t:,p:,card:true):
+      let start=cl_wc_begin(edit dst:,edit n:,p:p,code:5)
+      cl_wc_put(edit dst:,edit n:,s:b"`SummaryCard` in a grouped list's section is a grey card inside its white cell: put it above the `list`, or in a first `section background-color=\x22transparent\x22`, which has no card (pattern one-screen)")
+      cl_wc_finish(edit dst:,start:,n:)
+    p=cl_wc_body(t:,p:p)
+  return n

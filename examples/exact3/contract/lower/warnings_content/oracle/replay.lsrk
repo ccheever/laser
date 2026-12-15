@@ -1,0 +1,92 @@
+fn cl_wc_replay(op:u32,t,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if op==22: return cl_wc_style_cases(keys:t,want:)
+  if op==20: return cl_warnings_names_may_match(t)==as_u32(want[0])
+  if op>=12 and op<=15: return cl_wc_scalar(op:,t:,want:)
+  var outbuf:FixedArray[u8,16384]=fixed_new()
+  let n=cl_warnings_content(op:,t:,edit dst:outbuf.as_mut_slice())
+  if n!=want.len: return false
+  let data=outbuf.as_slice()
+  var i:u32=0
+  while i<n:
+    let end=data.read_u32_le(i)
+    let p=data.read_u32_le(i+4)
+    if end<=i or end!=want.read_u32_le(i) or t.read_u32_le(p+8)!=want.read_u32_le(i+4): return false
+    if not data.eq_at(i+8,want.tail(i+8).take(end-i-8)): return false
+    i=end
+  return true
+
+pub fn test_cl_wc_invalid() -> bool:
+  var d:FixedArray[u8,32]=fixed_new()
+  if cl_warnings_content(op:1,t:b"",edit dst:d.as_mut_slice())!=CL_WC_BAD: return false
+  return cl_warnings_content(op:0,t:b"",edit dst:d.as_mut_slice())==CL_WC_BAD
+
+fn cl_wc_scalar(op:u32,t,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if op==12:
+    var cuts:FixedArray[u32,4]=fixed_new()
+    let found=cl_warnings_split_light_dark(raw:t,edit offsets:cuts.as_mut_slice())
+    if not found: return want.len==0
+    if want.len!=16: return false
+    for i in 0..<4:
+      if cuts[i]!=want.read_u32_le(i*4): return false
+    return true
+  if op==13: return cl_warnings_same_light_dark(t)==(want[0]==1)
+  if op==14: return cl_warnings_dark_accent_fill(t)==(want[0]==1)
+  if op==15:
+    let r=cl_warnings_applied(t)
+    return as_u32(r)==want.len and CL_WC_ARIA.eq_at(as_u32(r>>32),want)
+  return false
+
+fn cl_wc_style_cases(keys,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows:FixedArray[u32,128]=fixed_new()
+  var size:u32=0
+  var key:u32=0
+  var j:u32=0
+  while key<keys.len:
+    let found=cl_warnings_style_find(keys:,rows:rows.as_slice(),size:,key:)
+    if as_u32(found>>32)!=want.read_u32_le(j) or as_u32(found)!=want.read_u32_le(j+4): return false
+    let slot=cl_warnings_style_insert(keys:,edit rows:rows.as_mut_slice(),size:,key:)
+    if as_u32(found)==CL_WC_BAD:
+      if slot!=size: return false
+      size+=1
+    else if slot!=as_u32(found): return false
+    j+=8
+    key+=24+keys.read_u32_le(key+20)
+  return j==want.len
+
+pub fn test_cl_wc_style_payload() -> bool:
+  var v:FixedArray[u32,8]=fixed_new()
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:1,native:1,font:7,layout:19,parent:2)!=1: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:1,native:3,font:0,layout:19,parent:2)!=CL_WC_BAD: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:2,native:0,font:0,layout:0,parent:0)!=CL_WC_FULL: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:0)!=1: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:1)!=7: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:2)!=19: return false
+  if cl_warnings_style_value(values:v.as_slice(),slot:1,field:3)!=2: return false
+  if cl_warnings_style_store(edit values:v.as_mut_slice(),slot:1,native:0,font:0,layout:0,parent:0)!=1: return false
+  return cl_warnings_style_value(values:v.as_slice(),slot:1,field:2)==0
+
+pub fn test_cl_wc_style_bounds() -> bool:
+  var d:FixedArray[u32,2]=fixed_new()
+  if cl_warnings_style_insert(keys:b"",edit rows:d.as_mut_slice(),size:0,key:1)!=CL_WC_BAD: return false
+  if cl_warnings_style_insert(keys:b"",edit rows:d.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
+  if cl_warnings_style_insert(keys:b"12345678901234567890123",edit rows:d.as_mut_slice(),size:0,key:0)!=CL_WC_BAD: return false
+  return cl_warnings_style_insert(keys:b"123456789012345678901234",edit rows:d.as_mut_slice(),size:0,key:0)==CL_WC_BAD
+
+// Check the complete sequence, including the syntax occurrence for each
+// binding and the point where the prior scope comes back into view.
+fn cl_wc_plan_is(t,want:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var commands:FixedArray[u32,128]=fixed_new()
+  if want.len<2 or want.len>128: return false
+  if cl_warnings_count_plan(t:,edit dst:commands.as_mut_slice().take_mut(want.len-1))!=CL_WC_FULL: return false
+  let used=cl_warnings_count_plan(t:,edit dst:commands.as_mut_slice().take_mut(want.len))
+  if used!=want.len: return false
+  var i:u32=0
+  while i<used:
+    let p=commands[i+1]
+    if commands[i]!=as_u32(want[i]) or p>=t.len or t.read_u32_le(p+16)!=as_u32(want[i+1]): return false
+    i+=2
+  return true
