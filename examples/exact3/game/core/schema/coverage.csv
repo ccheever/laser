@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/core/src/engine.rs,381,src,untouched,0,,schema
+game/core/src/registry.rs,1048,src,untouched,0,,schema
+game/core/tests/data.rs,327,test,untouched,0,,schema
+game/core/tests/declarations.rs,352,test,untouched,0,,schema
+game/core/tests/derive_names.rs,41,test,untouched,0,,schema
+game/core/tests/description.rs,26,test,untouched,0,,schema
