@@ -318,6 +318,7 @@ fn pc_schema_test(row: u32, src, expected: Slice[u8], code: u32) -> bool:
 
 fn pc_definition_test(motion: u32, sleep: bool, gravity, damping, friction, restitution, density: f32, swept: bool, mode: u32) -> bool:
 	let b=pc_body_new(motion:, pose: gm_pose_identity())
+	if b.swept or b.mass_row!=0 or b.angular_damping!=damping: return false
 	if b.motion!=motion or b.sleep_allowed!=sleep or b.gravity_scale!=gravity or b.linear_damping!=damping: return false
 	if b.friction!=friction or b.restitution!=restitution or b.explicit_mass or b.density!=density: return false
 	return pc_ccd_mode(swept)==mode
@@ -330,7 +331,7 @@ fn pc_joint_test(rest, hertz, ratio: f32) -> bool:
 fn pc_shape_test(i: u32, custom: bool, kind: u32, extent: GMV3, layers, touches: u32, sensor: bool, table, ordinal: u32) -> bool:
 	var src=pc_shape_source(terrain: i==1, ordinal: 4)
 	if i>=2:
-		src=PcShape(kind: i-2, extent:, table_kind: 0, ordinal: 0)
+		src=pc_shape_from(primitive: true, kind: i-2, extent:, table: 0, ordinal: 0)
 	var s=pc_body_shape_new(src)
 	if custom:
 		s.layers=7

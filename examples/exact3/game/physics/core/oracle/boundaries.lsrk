@@ -354,3 +354,9 @@ fn pc_input_defaults() -> bool:
 	a.q=GMQuat(x: 0.0, y: 0.0, z: inf, w: -1.0)
 	b.q=GMQuat(x: 0.0, y: 0.0, z: -inf, w: 1.0)
 	return not pc_same_pose(root: true, present: true, read: true, now: a, raw: a, placed: b)
+
+pub fn test_extra_authoring() -> bool:
+	if pc_default_request(joint: true, done: 0)!=1 or pc_default_request(joint: false, done: 1)!=2: return false
+	if pc_default_request(joint: true, done: 1)!=1 or pc_default_request(joint: false, done: 2)!=0: return false
+	let s=pc_shape_from(primitive: false, kind: 1, extent: gm_v3_x(), table: 7, ordinal: 11)
+	return s.kind==3 and s.table_kind==7 and s.ordinal==11 and gm_v3_eq(a: s.extent, b: gm_v3_zero())

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/core/src/admission.rs,288,src,complete,3,admission.lsrk schema.lsrk types.lsrk,"K tagged failures, capacity, defaults, settings and Limits wire codec. Host maps labels and game/data metadata."
-game/physics/core/src/authoring.rs,201,src,partial,3,authoring.lsrk types.lsrk,Constructors and shape rows. Rust generic defaults and const constructors
+game/physics/core/src/authoring.rs,201,src,partial,3,authoring.lsrk types.lsrk,K constructors, callbacks and shape conversion. Two const ShapeSource projections still execute in Rust.
 game/physics/core/src/batches.rs,121,src,complete,3,batches.lsrk,"K owns storage sizes, colour, logical retained capacity, work and spans. Rust projects usize views."
 game/physics/core/src/boundary.rs,505,src,partial,3,boundary.lsrk cold.lsrk,"K heap comparator requests, pair sorting, counting and cold cursor. Rust typed change walks and joints"
 game/physics/core/src/lanes.rs,152,src,complete,3,lanes.lsrk,"K owns four-word lane packs, bit masks, operations and callback index requests."

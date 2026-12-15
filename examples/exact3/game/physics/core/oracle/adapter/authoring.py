@@ -23,10 +23,46 @@ fn pc_source(source:ShapeSource)->pc_abi::PcShape{
     s
 }
 '''
+    code=replace(code,'fn from(shape: Shape)', '''
+        let s=pc_source(Self::Primitive(shape));
+        let a=pc_abi::pc_shape_from(true,s.kind,s.extent,0,0).unwrap();
+        pc_source_view(a)''')
+    code=replace(code,'fn from(reference: ShapeRef)', '''
+        pc_source_view(pc_abi::pc_shape_from(false,0,Default::default(),reference.table_kind,reference.ordinal).unwrap())''')
+    code+='''
+fn pc_source_view(a:pc_abi::PcShape)->ShapeSource{
+    let v=a.extent;
+    match a.kind{
+        0=>ShapeSource::Primitive(Shape::Sphere{radius:v.x}),
+        1=>ShapeSource::Primitive(Shape::Capsule{radius:v.x,half_height:v.y}),
+        2=>ShapeSource::Primitive(Shape::Box{half:Vec3::new(v.x,v.y,v.z)}),
+        3=>ShapeSource::Sealed(ShapeRef{table_kind:a.table_kind,ordinal:a.ordinal}),
+        _=>unreachable!()
+    }
+}
+fn pc_pose_view(p:pc_abi::GMPose)->Pose{
+    let v=|r:pc_abi::GMV3|Vec3::new(r.x,r.y,r.z);
+    Pose{translation:v(p.t),rotation:exact_game_math::Quat{x:p.q.x,y:p.q.y,z:p.q.z,w:p.q.w},scale:v(p.s)}
+}
+fn pc_defaults<V:Default,A:Default>(joint:bool)->(V,A){
+    assert_eq!(pc_abi::pc_default_request(joint,0).unwrap(),1);
+    let v=V::default();
+    let a=match pc_abi::pc_default_request(joint,1).unwrap(){
+        1|2=>A::default(),_=>unreachable!()
+    };
+    assert_eq!(pc_abi::pc_default_request(joint,2).unwrap(),0);
+    (v,a)
+}
+'''
+    code=replace(code,'fn pin(','''
+        let key=|e:Entity|u64::from(e.index)<<32|u64::from(e.generation);
+        let j=pc_abi::pc_joint_pin(key(a),key(b)).unwrap();
+        let (left,right)=pc_defaults::<V,V>(true);
+        Self{endpoints:[a,b],anchors:[left,right],rest_length:j.rest_length,hertz:j.hertz,damping_ratio:j.damping_ratio}''')
     code=replace(code,'fn new(source:', '''
         let source=source.into();
         let r=pc_abi::pc_body_shape_new(&pc_source(source)).unwrap();
-        Self{source,pose:Pose::IDENTITY,layers:r.layers,touches:r.touches,sensor:r.sensor}''')
+        Self{source:pc_source_view(r.source),pose:pc_pose_view(r.pose),layers:r.layers,touches:r.touches,sensor:r.sensor}''')
     code=replace(code,'fn rows(','''
         let r=pc_abi::pc_body_shape_rows(&pc_abi::PcBodyShape{source:pc_source(self.source),pose:pc_pose(self.pose),layers:self.layers,touches:self.touches,sensor:self.sensor}).unwrap();
         let vec=|v:pc_abi::GMV3|Vec3::new(v.x,v.y,v.z);
@@ -39,14 +75,16 @@ fn pc_source(source:ShapeSource)->pc_abi::PcShape{
          r.sealed.then_some(ShapeRef{table_kind:r.table_kind,ordinal:r.ordinal}))''')
     code=replace(code,'fn new(motion:', '''
         let b=pc_abi::pc_body_new(motion as u32,&pc_pose(pose)).unwrap();
-        Self{motion,pose,linear_velocity:V::default(),angular_velocity:A::default(),sleep_allowed:b.sleep_allowed,
+        let (linear_velocity,angular_velocity)=pc_defaults::<V,A>(false);
+        Self{motion,pose:pc_pose_view(b.pose),linear_velocity,angular_velocity,sleep_allowed:b.sleep_allowed,
              gravity_scale:b.gravity_scale,linear_damping:b.linear_damping,angular_damping:b.angular_damping,swept:b.swept,
              material:Material{friction:b.friction,restitution:b.restitution},mass:BodyMass::Density(b.density)}''')
     code=replace(code,'fn ccd_mode(', 'pc_abi::pc_ccd_mode(self.swept).unwrap() as u8')
     code=replace(code,'fn distance(','''
         let key=|e:Entity|u64::from(e.index)<<32|u64::from(e.generation);
         let j=pc_abi::pc_joint_distance(key(a),key(b),rest_length).unwrap();
-        Self{endpoints:[a,b],anchors:[V::default(),V::default()],rest_length:j.rest_length,hertz:j.hertz,damping_ratio:j.damping_ratio}''')
+        let (left,right)=pc_defaults::<V,V>(true);
+        Self{endpoints:[a,b],anchors:[left,right],rest_length:j.rest_length,hertz:j.hertz,damping_ratio:j.damping_ratio}''')
     p.write_text(code)
     p=src/'tier_inputs.rs'
     code=p.read_text()+pose
