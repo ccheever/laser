@@ -160,7 +160,7 @@ session and release protocol.
 
 The Rust recorder has 153 lines plus 76 for the interruption probe,
 39 for edge fixtures and 89 for seeded comparisons. The timing harness
-has 54 lines. The adapter has 282 lines of Rust including the shared
+has 54 lines. The adapter has 279 lines of Rust including the shared
 scenario, 256 of Python and 50 of shell. The remaining oracle drivers
 and tests have 592 lines of K, 361 of Python, 30 of JavaScript and
 29 of shell including check.sh. These counts exclude generated code,
