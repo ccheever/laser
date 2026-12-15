@@ -16,3 +16,31 @@ def copy_source(name):
 
 def add(path,text):
     with path.open('a') as f:f.write('\n'+text+'\n')
+
+def integration(run):
+    from adapter import adapt
+    import re,hashlib
+    ws=s/'integrated'
+    if not (ws/'game').exists():
+        shutil.copytree(game,ws/'game',symlinks=True)
+        for part in ('gpu','android','apple'):
+            (ws/part).symlink_to(game.parent/part,target_is_directory=True)
+    base=ws/'game/physics/2d'
+    for name in ['physics/2d','fixtures/wharf']:
+        shutil.copytree(game/name,ws/'game'/name,dirs_exist_ok=True)
+    adapt(base/'src')
+    for name in ['physics/2d','fixtures/wharf']:
+        for p in (game/name/'tests').rglob('*'):
+            if p.is_file():assert p.read_bytes()==(ws/'game'/p.relative_to(game)).read_bytes()
+    env=dict(os.environ,CARGO_TARGET_DIR=str(s/'integrated-target'),CARGO_PROFILE_TEST_DEBUG='0')
+    env['RUSTFLAGS']=env['RUSTDOCFLAGS']=f'-Ldependency={s} --extern p2_bridge={s}/libp2_bridge.rlib'
+    results={}
+    for crate in ('physics-2d','wharf'):
+        output=run('cargo','test','--offline','--locked','--no-fail-fast','-p','exact-game-'+crate,
+                   '--','--test-threads=2',cwd=ws/'game',env=env,negative=True)
+        (s/(crate+'.log')).write_text(output)
+        totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output)
+        results[crate]=dict(counts=list(map(sum,zip(*(map(int,row) for row in totals)))),
+            failures=re.findall('test (.*) \\.\\.\\. FAILED',output))
+        print(crate,results[crate],flush=True)
+    return results

@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 def join():
-    local='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    local='\n'.join(p.read_text() for p in sorted([*Path(".").glob("*.lsrk"),*Path("solver").glob("*.lsrk"),*Path("ccd").glob("*.lsrk")]))
     parts={}
     for name in ['math/types','math/scalar','math/vector','math/turn','physics/core/types','physics/core/math','physics/core/wide']:
         text=Path('vendor/game/'+name+'.lsrk').read_text()

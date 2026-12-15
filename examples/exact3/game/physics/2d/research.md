@@ -36,3 +36,28 @@ large noise and no basis for a speed claim. The initial linker invocation
 failed with "posix_spawn failed: No such file or directory" until clang
 could locate the versioned wasm-ld. The benchmark needed CARGO_PKG_NAME
 for the components macro.
+
+## Body and solver
+
+The body oracle uses the six spin rates from tumble.rs and four extra
+values. The row probes import the block diagonal from tests/unit/relax.rs,
+probe the four active sets and the singular fallback, and vary restitution,
+softness, joint mode and closing gaps. Private probes are appended in
+scratch to the stock declarations, with no replacements in those builds.
+The adapter replaces method bodies in a separate copy. Inputs cross the
+ABI as records. Mutation checks compile independent renamed clones and
+require an observable disagreement with at least one selected Rust answer.
+An isolated debug probe initially failed with missing QueryWork and
+unknown field counts, because the dependencies were release-mode.
+Disabling debug assertions for the private probe matches those libraries.
+
+The first 19-seed run left the sign of the two-point bias undetected.
+A soft face still unloaded its first point, so the changed impulse was
+clamped to the same zero. The second run left this and the closing-gap
+assignment undetected (28/30). Reversing spin with a deeper first point,
+and adding a positive gap inside the swept slop, produced different
+answers. The next run rejected 30/30 with 437 vectors on three arms and
+Wasm. The ABI checks compiled with 325 approved sites and 64 residual.
+The private-method comparison is weaker than complete world replay.
+The stock earlier_rows assertion fails at line 48 on reserved flags,
+which Body::read explicitly rejects.

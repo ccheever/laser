@@ -1,0 +1,130 @@
+record P2Velocity:
+	v: GMV2
+	spin: f32
+
+record P2Motion:
+	origin: GMV2
+	q: GMQuat
+	p: GMV2
+	rot: GMV2
+	v: GMV2
+	spin: f32
+
+record P2Sweep:
+	v: GMV2
+	radius: f32
+
+record P2Bounds:
+	lo: GMV2
+	hi: GMV2
+
+record P2Moment:
+	present: bool
+	area: f32
+	centre: GMV2
+	inertia: f32
+
+record P2Mass:
+	status: u32
+	centre: GMV2
+	inverse: f32
+	angular: f32
+
+record P2Axis:
+	a: GMV2
+	b: GMV2
+	diag: GMV2
+	off: f32
+
+record P2BodyVel:
+	v: GMV2
+	spin: f32
+	mass: f32
+	inertia: f32
+
+record P2Pair:
+	a: P2Velocity
+	b: P2Velocity
+
+record P2Capture:
+	closing: bool
+	approach: f32
+	responded: bool
+	bounce: bool
+
+record P2Bounce:
+	accepted: bool
+	pair: P2Pair
+
+record P2Roll:
+	spent: f32
+	first: f32
+	second: f32
+
+record P2Scales:
+	mass: f32
+	decay: f32
+	bias: f32
+
+record P2Config:
+	cap: f32
+	threshold: f32
+	slop: f32
+	h: f32
+	relax: bool
+
+record P2Row:
+	n: GMV2
+	normal: P2Axis
+	tangent: P2Axis
+	mu: f32
+	depth: f32
+	coeff: PcSoftCoeffs
+	gap: GMV2
+	two: bool
+	joint: bool
+	swept: bool
+
+record P2Impulses:
+	j: GMV2
+	t: GMV2
+	first: bool
+	second: bool
+
+record P2Solved:
+	impulses: P2Impulses
+	pair: P2Pair
+
+record P2Refresh:
+	n: GMV2
+	gap: GMV2
+	geom: GMV2
+	normal: P2Axis
+	tangent: P2Axis
+	touching: bool
+
+record P2History:
+	gap: GMV2
+	rate: GMV2
+	first: bool
+	second: bool
+	close0: bool
+	close1: bool
+
+record P2Response:
+	pair: P2Pair
+	rate: GMV2
+
+record P2Prediction:
+	ok: bool
+	bounds: P2Bounds
+
+record P2Point:
+	x: f64
+	y: f64
+
+record P2Part:
+	start: u32
+	size: u32
+	first: bool
+	last: bool

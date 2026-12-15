@@ -1,3 +1,30 @@
-turn<=zero	turn<zero	validate
-n<4	n<3	validate
-a.x*b.y-a.y*b.x	a.x*b.y+a.y*b.x	validate
+turn<=zero	turn<zero	validate	7 25 26
+n<4	n<3	validate	42 43
+a.x*b.y-a.y*b.x	a.x*b.y+a.y*b.x	validate	0 6
+if kind!=2: return vel	if kind==2: return vel	accelerate	2
+spin: angular*i	spin: angular*m	sync	1
+if swept:	if not swept:	drift	0 1 2 3 4 5
+gm_abs(gm_q_length(q)-one)>tolerance	gm_abs(gm_q_length(q)-one)<tolerance	planar	0
+radius+gm_v2_length(centre)	radius-gm_v2_length(centre)	sweep_motion	1 2
+mass+a.x*u.y+b.x*v.y	mass+a.x*u.y-b.x*v.y	refresh	0
+xx*yy-xy*xy	xx*yy+xy*xy	normal	0
+vn < -threshold	vn > -threshold	capture	3 4
+if gap>next-scale	if gap>=next-scale	bounce	2
+x.mass*(vn.x+x.bias)	x.mass*(vn.x-x.bias)	solve	5 10 11 12 13 15
+spin: b.spin+sign*b.inertia*torque	spin: b.spin-sign*b.inertia*torque	apply	0 1
+held=held+(b-a)/k	held=held-(b-a)/k	resist	1 2
+as_u64(rows)*572	as_u64(rows)*571	wide_bytes	1
+as_u64(count)*2	as_u64(count)*3	width	0
+if not swept or joint	if swept or joint	bears_load	0
+t.y=t.y*zero	t.y=t.y+zero	warm	1
+c*x-s*y	c*x+s*y	query_point	0
+on_a&mask_b	on_a&mask_a	allows	2
+angle, b: two	angle, b: zero	predict	1 2 3
+lo, b: margin	hi, b: margin	bounds	2
+disk+rect	disk-rect	moment	6
+polar/twelve	polar/three	moment	9
+start: i+1	start: i+2	part	4
+if t>one	if t<one	closest	1 2
+if d>best	if d<best	turn	1
+if x.closing: gap.x=geom.x	if not x.closing: gap.x=geom.x	record_contact	0 1 8
+rate.x=inf	rate.x=threshold	response	0
