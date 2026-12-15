@@ -99,3 +99,4 @@ private_winpath	UNC prefix	base.tail(8)	base.tail(7)
 private_no_native	no path host	if op==10 and (context&64)!=0: return 7	if op==10 and (context&64)==0: return 7
 private_dirty	M4 grant separator	for i in 2..<s.len:	for i in 3..<s.len:
 control	M5 JSON control cost	size+=6	size+=5
+private_lock_chain	unlink lock	slots[4]=as_u64(at)	slots[4]=0

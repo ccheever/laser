@@ -64,13 +64,13 @@ impl LockTable {
                     return Err("no lock ids".into());
                 }
                 table.0.resize(n, 0);
-                table.1.resize_with(n - 2, || None);
+                table.1.resize_with(n.saturating_sub(6) / 3, || None);
                 continue;
             }
             if i == 1 {
                 return Err("no lock ids".into());
             }
-            table.1[i - 2] = Some(file);
+            table.1[(i - 6) / 3] = Some(file);
             return Ok(table.0[i]);
         }
     }
@@ -83,7 +83,7 @@ impl LockTable {
                 buf.truncate(n as usize);
                 Err(String::from_utf8(buf).unwrap())
             }
-            i => Ok(table.1[i as usize - 2].take().unwrap()),
+            i => Ok(table.1[(i as usize - 6) / 3].take().unwrap()),
         }
     }
     pub fn take(&self, id: &str) -> Option<File> {
@@ -101,7 +101,7 @@ impl Drop for LockTable {
             if i == 0 {
                 break;
             }
-            drop(table.1[i as usize - 2].take());
+            drop(table.1[(i as usize - 6) / 3].take());
         }
     }
 }

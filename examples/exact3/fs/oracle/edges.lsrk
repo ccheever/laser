@@ -302,3 +302,19 @@ pub fn test_efs_private_winunits() -> bool:
 	if not gr_eq(a: dst.as_slice().take(n),b: b"A\xf0\x9f\x98\x80"): return false
 	let m=efs_win_located(dev: 1,ino: 1,held_dev: 1,held_ino: 1,base: b"C:\\",relative: b"a/b",edit dst: dst.as_mut_slice())
 	return gr_eq(a: dst.as_slice().take(m),b: b"C:\\a\\b")
+
+pub fn test_efs_private_lock_chain() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u64,15]=fixed_new()
+	for i in 0..<3:
+		if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")==0: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=0: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"2")!=9: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 0,handle: b"")!=9: return false
+	if slots[9]!=4: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=6: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 1,handle: b"1")!=0: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=12: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=9: return false
+	if efs_locks(edit slots: slots.as_mut_slice(),command: 2,handle: b"")!=0: return false
+	return efs_lock_count(slots.as_slice())==0
