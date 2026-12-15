@@ -307,7 +307,7 @@ The production code was unchanged.
 ## Group integration
 
 The coordinator reserves the following groups for separate writers.
-At ff3c572c6 none of their implementations, checks or requests is in
+At 95645d51d none of their implementations, checks or requests is in
 the merge. This blocks the remaining 57 files and the full crate run.
 Every group can start from the frozen schema. See GROUPS.tsv for exact
 Rust paths and PLAN.md for the required K functions.
@@ -328,9 +328,9 @@ Rust paths and PLAN.md for the required K functions.
 | driver | 3 | 2,343 | Check publication, scope and integration tests |
 
 The driver needs syntax expansion and hygiene and the remaining Plan
-value operations. The lead still has local syntax argument helpers,
-spelling suggestions and a standard-name roster. Replace them when
-callable providers land. The record and frame helpers now share a
+value operations. The lead still has local syntax argument helpers
+and spelling suggestions. Replace them when callable providers land.
+Plan now searches the checked-in standard-name roster. The record and frame helpers now share a
 field index. No lead source needs a local copy of a shared type.
 
 ## Adoption

@@ -50,7 +50,10 @@ Ct, ct_, CT_ or test_ct_. Order private helpers before callers and
 tests last. File groups define no shared types outside this schema.
 Use the unchanged syntax and plan schemas from vendor when a joined
 call consumes their rows. Do not join whole vendors with duplicate
-dependencies. Stage their one canonical provider per graph.
+dependencies. Stage their one canonical provider per graph. The lead stages
+PlanText and the message scanner with strings.lsrk. With shadows.lsrk
+it includes plan_schema_span and plan_schema_vocabulary from the
+original runtime. Reuse those providers when joining another group.
 
 ## Assembly
 

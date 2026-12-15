@@ -223,12 +223,15 @@ all ones on a miss or disagreement and all ones minus one on misuse.
 K reads borrowed argument forms and float bits. The return word holds
 the diagnostic discriminant above the rendered byte count. The caller
 lends a byte range and retains the source spans. The edit distance row
-is an independent u32 loan. Both number and fields come from base 003.
+is an independent u32 loan. Both number and fields come from base 003, unchanged in 004.
 
 ### Shadow declarations
 
 K sorts a loan of row indices for the public shadow map and preserves
-the first declaration of a standard name. A row contains three UTF-8
+the first declaration of a standard name. The build uses Plan's
+plan_schema_vocabulary from vendor/plan/schema/runtime.lsrk with
+a NUL-delimited roster committed in K. The Rust harvester iterates
+Stdlib::ALL in declaration order. A row contains three UTF-8
 ranges for component, name and declaration kind, then the line number.
 Rust retains the rest of the source span and owns the public map for
 unconverted consumers. K selects direct and lifted matches and writes
@@ -336,6 +339,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust harvesters | 1702 |
 | Rust adapter including 37 lines for constant extraction | 1533 |
 | Rust benchmarks and allocator meter | 771 |
-| Python runners | 1112 |
-| K replay helpers and private state tests | 809 |
+| Python runners | 1125 |
+| K replay helpers and private state tests | 815 |
 | Shell entry and Node Wasm runner | 12 + 11 |

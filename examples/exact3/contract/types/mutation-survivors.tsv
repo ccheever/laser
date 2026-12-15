@@ -6,3 +6,4 @@ lead/frames.lsrk	70	<	<=	Exactly five remaining words fail the next check too. A
 lead/frames.lsrk	70	>	>=	When p equals the loan length the second clause already rejects zero remaining words.
 lead/literals.lsrk	124	got<0	false	base_display returns -1 only on short output. The caller supplies 350 bytes, the full size of base_display’s own rendering buffer.
 lead/strings.lsrk	67	>=	>	If the last character is the first mismatch then the preceding comparison of the two empty suffixes already accepts a substitution. The transposition branch only runs with another character available.
+lead/shadows.lsrk	106	false	true	The line number is a zero-extended u32. base_digits checks bit 63 before treating a signed input as negative. That bit is always clear.

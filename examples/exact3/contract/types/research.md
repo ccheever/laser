@@ -558,7 +558,7 @@ publication action. A conflicting use never replaces an earlier row.
 The full K catalog remains an option for a caller with that projection
 already available. No needed layout changed in shared.lsrk.
 
-[observed] The [final samples](oracle/bench-lead.txt) use the same
+[observed] The [shared index samples](oracle/bench-lead.txt) use the same
 21 rotating triples and 95% paired bootstrap as above. Positive values
 mean more time. Shipping optimized Rust is the equivalent implementation
 for these fixtures. The second Rust arm repeats it. The K arm includes
@@ -585,7 +585,7 @@ in Rust. The wide input times complete checks on a parsed fixture.
 The repeated probes use an already prepared shape. The action control
 varied substantially. Runs on this shared host cannot isolate the
 effect of replacing the per-call catalog. The earlier probe interval
-crossed zero and the final one lies above it. No parity or adoption.
+crossed zero and this one lies above it. No parity or adoption.
 
 [inferred] The fixed word layouts permit checked slice calls on both
 targets. Their cost in readability is most visible in ct_records_step,
@@ -599,14 +599,35 @@ Do not infer a kernel cost by subtracting adapter timings. No new
 syntax change is proposed. The current native record import RFC and
 the minimal examples in BLOCKERS.md cover the remaining limitations.
 
+## Plan vocabulary handoff
+
+[observed] At 95645d51d the schema runtime supplied the name lookup
+used by the Plan compatibility ABI. The lead now uses the original
+plan_schema_vocabulary and plan_schema_span functions in place of
+the local scan. The NUL-delimited Stdlib names remain K input data.
+The Rust oracle visits every entry in Stdlib::ALL. The lead also
+copied the updated Plan hour and route API, projection and table
+files unchanged. The scanner uses only plan_texts_lower from hour,
+whose body did not change. Base 005 adds libm and TOML. Neither is
+needed here. Syntax still lists ast/spelling.rs as untouched and no
+callable argument description has landed.
+
+[observed] The Plan lookup passed the 120 shadow vectors in 22 tests
+per arm and Wasm. The directed suite refused 11 changes, including
+selection by ordinal instead of by name. The first new random sample
+exposed two untested ranges. The transport tests now make the
+component and declaration kind individually too long for the data.
+Rerunning the same sample refused both changes. Signed display of a
+zero-extended line number remains equivalent.
+
 ## Final mutation audit
 
 [observed] The [audit](oracle/mutation-audit.tsv) combines the last
 40 changes per implementation, seed 1. Each of the 400 source lines
-matched its current file. Builds or replays refused 390 changes.
+matched its current file. Builds or replays refused 389 changes.
 Three exceeded the eight-second Wasm execution budget (literals m16,
 placeholder m9 and records m29). No assertion failure is claimed for
-those three. Seven survived and are explained individually in
+those three. Eight survived and are explained individually in
 [mutation-survivors.tsv](mutation-survivors.tsv). Frame append can
 rebuild the whole index and still return the same contents. The
 semantic replay does not detect that extra work. The audit does not

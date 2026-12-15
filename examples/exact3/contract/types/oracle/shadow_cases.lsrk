@@ -47,6 +47,12 @@ pub fn test_ct_shadows_transport() -> bool:
 	if ct_shadows_declare(data: b"x", rows: rows.as_slice().take(6), existing: 0, edit order: order.as_mut_slice())!=0x300000000: return false
 	if ct_shadows_declare(data: b"\xff", rows: rows.as_slice(), existing: 0, edit order: order.as_mut_slice())!=0x300000000: return false
 	if ct_shadows_note(name: b"\xff", component: b"", present: 0, data: b"x", rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=0x300000000: return false
+	rows[1]=2
+	if ct_shadows_declare(data: b"x", rows: rows.as_slice(), existing: 1, edit order: order.as_mut_slice())!=0x300000000: return false
+	rows[1]=0
+	rows[5]=2
+	if ct_shadows_note(name: b"a", component: b"", present: 0, data: b"x", rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=0x300000000: return false
+	rows[5]=0
 	if order[0]!=123: return false
 	if ct_shadows_declare(data: b"x", rows: rows.as_slice(), existing: 1, edit order: order.as_mut_slice())!=1: return false
 	return order[0]==0
