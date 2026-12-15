@@ -31,9 +31,13 @@ values, walks the active plan, owns the caller's map and builds the
 witness body list. The K digest feeds base 006 compression one block at a
 time. The adapter copies the input map into a byte store, so the integrated
 path has an extra allocation relative to Rust. Base validation and plan
-predicates come from unchanged vendors. The definitions writer uses local
-constant prefixes for the dataset limit and the development number hook
-until the expressions and timers groups publish those routines.
+predicates come from unchanged vendors. Lower keeps the dataset limit and the
+bounded development number substitution next to the fixed helper sources.
+The later web_dataset_definitions and web_turn_work_emit providers live
+outside the embed, facts and lower join. Those groups own the general
+operations. Lower handles only the exact helper strings. The in-place
+script escape works backwards in the quoted buffer, whereas sanitize's
+web_escape_inline_script consumes a separate source slice.
 
 ## Body and derive graphs
 
@@ -43,10 +47,9 @@ arms. A merge shares the unchanged prefix and builds assignments from
 the bottom up, using an explicit worklist instead of recursion. This
 costs more intermediate rows than the Rust stack. Errors discard the
 entire unpublished graph. The printed result uses an explicit stack and
-base 006 decimal and JSON rendering. The local backwards script escape
-pass works on the freshly quoted buffer. The plan view is a temporary
-projection of decoded instructions and immutable flags. The current
-facts group provides baked arms only. The active walker, general
+base 006 decimal and JSON rendering. The plan view is a temporary
+projection of decoded instructions and immutable flags. At the first
+checkpoint the facts group provided baked arms only. The active walker, general
 expression callback and the plan publication owner are still Rust.
 
 ## Further ownership
