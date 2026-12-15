@@ -29,15 +29,16 @@ def digest(data):
 def scope():
     with open("coverage.csv") as f:
         rows=list(csv.DictReader(f))
-    files={row["rust_path"] for row in rows}
-    assert len(rows)==len(files)==61
-    assert files=={str(p.relative_to(RUST)) for p in (RUST/"layout/api").rglob("*.rs")}
+    from groups import inventory
+    files=inventory()
+    assert set(files)=={str(p.relative_to(RUST)) for p in (RUST/"layout/api").rglob("*.rs")}
     h=hashlib.sha256()
+    for path,item in files.items():
+        data=(RUST/path).read_bytes()
+        assert int(item["rust_lines"])==len(data.split(b"\n")),path
+        h.update(path.encode()+b"\0"+data)
     for row in rows:
         path=row["rust_path"]
-        data=(RUST/path).read_bytes()
-        assert int(row["rust_lines"])==len(data.split(b"\n")),path
-        h.update(path.encode()+b"\0"+data)
         for k in row["k_paths"].split():
             assert Path(k).is_file(),k
         if row["rung"]!="0":

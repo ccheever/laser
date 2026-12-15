@@ -2,24 +2,25 @@
 
 The [plan](PLAN.md) assigns all files and defines the ownership transfers. This
 index is the intended K interface at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Coverage](coverage.csv) records actual implementation and evidence by Rust file.
+[Core coverage](coverage.csv) records the five lead files. [The inventory](oracle/scope.tsv) lists every Rust file.
 Counts use the brief's newline split, including the final empty segment.
 Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At ff3c572c6, nine ledgers cover 61 files. The lead ledger records
-its own claims for the full inventory. Group ledgers record their own
-paths. The joined build selects the highest rung per path and reports
-totals in combined.reported_coverage. The table summarizes the writers'
+At ff3c572c6, nine ledgers cover 61 files. Each writer records only its
+own paths. The joined build checks the assignments, rejects duplicate
+claims and reports all 61 paths in combined.reported_coverage. Missing
+claims count as untouched. Budget helpers have tests, but jobs owns the
+job.rs coverage row. The table summarizes the writers'
 claims before independent review.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 21 | 4 | 2 | 0 |
+| 3 | 21 | 3 | 2 | 0 |
 | 2 | 0 | 5 | 0 | 0 |
 | 1 | 4 | 0 | 0 | 0 |
-| 0 | 0 | 2 | 0 | 23 |
+| 0 | 0 | 2 | 0 | 24 |
 
 [Lengths](lengths/coverage.csv), [text](text/coverage.csv),
 [lists](lists/coverage.csv), [views](views/coverage.csv) and
