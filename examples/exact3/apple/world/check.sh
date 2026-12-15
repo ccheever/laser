@@ -17,6 +17,7 @@ if [[ $# -eq 0 || "$1" == check ]]; then
     python3 -B oracle/check.py check || status=$?
     python3 -B oracle/repeat.py || status=$?
     contacts || status=$?
+    python3 -B oracle/summary.py || status=$?
     exit "$status"
 elif [[ "$1" == contacts ]]; then
     contacts

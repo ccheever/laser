@@ -239,3 +239,11 @@ original assertion for further investigation.
 With compiler 9d7587d8, three more isolated M4 pairs passed 0/3 stock
 and 1/3 integrated. The same five failures recurred. The second anchor
 series again passed 20/20 in each configuration. Later runs replace the raw repeat logs.
+
+### Current run after the host changes
+
+Stock and integrated each passed 73/74. Both reported the M4 diagnostic
+above with pictures and hidden count equal to three. The isolated M4
+runs passed 0/3 in each arm. The earlier anchor failure did not recur
+in this default run. No test, timing bound or reference implementation
+was changed to resolve these failures.

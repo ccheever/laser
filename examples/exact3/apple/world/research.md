@@ -390,3 +390,16 @@ maximum post length. New boundary vectors rejected those changes.
 The 67 distinct focused subsets selected for the unmodified program
 also passed all three arms. A refusal due to a bad focused subset
 would invalidate that mutation result.
+
+The final mutation sample used the crate itself as the root on all 12
+implementation files. Of 473 seeded faults, 459 were rejected and 14
+were equivalent. There were no timeouts or unexplained survivors.
+The [ledger](mutation-survivors.tsv) gives the reason for each equality.
+The sample for the four complete files rejected 36/40 for clocks,
+38/40 for host, 40/40 for rendered and 39/40 for store.
+
+The release build retained 89 runtime checks after Lean approved
+266 of 355 sites. There were 58 arithmetic checks, 19 bounds checks,
+five call requirements, six slice checks and one divisor check.
+Of these, 69 are local, 14 are in base and six are in game/host.
+The 297 vendored files matched the repository, including base 006.

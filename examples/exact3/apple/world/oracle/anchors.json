@@ -5,7 +5,7 @@
     "anchors_update_with_zero_record_commits_and_hidden_view_rests",
     "--test-threads=1"
   ],
-  "source_sha256": "cd5345b61be6dcc32d8cde08e9debadab38d20f8eeeda787e3f823331ce7da43",
+  "source_sha256": "6d97518bac117558f7b9a137ef48303f60d80db0db3537ba60f772e89c816cf7",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "passed": {
