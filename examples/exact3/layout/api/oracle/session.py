@@ -6,6 +6,12 @@ import subprocess
 from run import LASER, OUT, build, run
 
 SEEDS=[
+    ("replace epoch","draft[at+2]=answers[n+i]","draft[at+2]=row[at+2]"),
+    ("standing prefix","draft[11]=row[11]","draft[11]=0"),
+    ("accepted serial","draft[4]=q.serial","draft[4]=0"),
+    ("accepted hold","action: 2, id: as_u64(q.fresh)","action: 2, id: as_u64(q.old)"),
+    ("accept stale space","if answers[n+i]!=(LA_OBS_SOME|row[at+2])","if false"),
+    ("accept saturated hold","if count==0xffffffff: return false","if false: return false"),
     ("undo space","if edges.token.present:\n\t\tlet _=la_break_interner_release","if false:\n\t\tlet _=la_break_interner_release"),
     ("snapshot index","log[at+4]=LA_OBS_SOME|as_u64(index)","log[at+4]=as_u64(index)"),
     ("save capacity","index>=saved.len/LA_OBS_WORDS","index>saved.len/LA_OBS_WORDS"),

@@ -313,3 +313,13 @@ transaction log index. la_session_finish_save consumes that log entry
 only on success. A stale key, failed retain or insufficient queue loan
 leaves the live row and token available. Keep all existing row layouts.
 See the isolated answers section in README.md for storage and ownership.
+
+## tree
+
+The fd17f0e87 snapshot rerun again failed in tree/oracle/run_tree.py:148,
+this time with the joined offset below. The undo and links loans
+requested earlier are still needed.
+
+```
+replay.lsrk: K line 7990: la_leaf_table_edit mutates result. Use `edit result:` at the call
+```

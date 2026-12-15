@@ -137,3 +137,49 @@ fn la_session_finish_save(edit t: LaTxnState, edit log: Slice[u64], edit saved: 
 	log[at+4]=0
 	t.undo=index
 	return true
+
+// Resolve the old questions against the retained answers while both
+// are still live. The solver and all non-epoch input fields survive.
+fn la_session_prepare(q: LaTxnBoundary, answers, row: Slice[u64], edit draft: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	let n=q.questions
+	if n==0 or n>LA_OBS_LIMIT or n>answers.len/2: return false
+	if not la_obs_valid(row:, ops:) or row[10]!=as_u64(n): return false
+	for i in 0..<74: draft[i]=row[i]
+	let _=la_observed_node_clear_questions(edit row: draft, edit ops:)
+	draft[10]=row[10]
+	draft[11]=row[11]
+	var layout: u32=LA_OBS_LIMIT
+	for i in 0..<n:
+		let at=la_obs_at(i)
+		let kind=answers[i]>>32
+		if kind!=row[at+1] or kind>2: return false
+		for j in 0..<10: draft[at+j]=row[at+j]
+		if kind==2:
+			draft[at+2]=answers[n+i]
+		else:
+			if answers[n+i]!=(LA_OBS_SOME|row[at+2]): return false
+			draft[at+9]=answers[i]&0xffffffff
+			if kind==0: layout=at
+	if not q.layout: return layout==LA_OBS_LIMIT
+	if layout==LA_OBS_LIMIT or row[layout+9]!=as_u64(q.old) or draft[layout+9]!=as_u64(q.fresh): return false
+	if q.serial!=0: draft[4]=q.serial
+	// The separate accepted hold is acquired after the previous run's
+	// questions have been cleared. Preserve both operations for equal IDs.
+	let _=la_obs_effect(edit ops:, action: 2, id: as_u64(q.fresh))
+	if row[13]!=0: let _=la_obs_effect(edit ops:, action: 4, id: row[13])
+	draft[13]=LA_OBS_SOME|as_u64(q.fresh)
+	return true
+
+// The caller keeps the same observation on loan until installation or
+// cancellation and journals it first. On refusal neither owner changes.
+fn la_session_install(edit q: LaTxnBoundary, edit answers: Slice[u64], edit row: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	if q.root or q.action!=LA_TXN_INSTALL or q.answered!=q.questions: return false
+	var draft: FixedArray[u64, 74]=fixed_new()
+	var ops: FixedArray[u64, 19]=fixed_new()
+	if not la_session_prepare(q:, answers:, row:, edit draft: draft.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
+	if not la_session_apply(ops: ops.as_slice(), edit slots:, edit spaces:, edit fifo:): return false
+	for i in 0..<74: row[i]=draft[i]
+	let _=la_session_consume(edit q:, edit answers:)
+	return true

@@ -120,6 +120,15 @@ fn la_session_release(edit q: LaTxnBoundary, edit answers: Slice[u64], edit slot
 	answers[q.questions+i]=0
 	return la_txn_release_answer(edit q:)
 
+fn la_session_consume(edit q: LaTxnBoundary, edit answers: Slice[u64]) -> void:
+	facets fuel
+	let n=q.questions
+	for i in 0..<n:
+		answers[i]=0
+		answers[n+i]=0
+	q.answered=0
+	q.action=0
+
 // The receiver reserves two words per answer and owns all copied holds
 // on success. A zero action denotes a consumed boundary. No holds remain.
 fn la_session_transfer(edit q: LaTxnBoundary, edit answers: Slice[u64], edit dst: Slice[u64]) -> bool:
@@ -130,8 +139,5 @@ fn la_session_transfer(edit q: LaTxnBoundary, edit answers: Slice[u64], edit dst
 	for i in 0..<n:
 		dst[i*2]=answers[i]
 		dst[(i*2)+1]=answers[n+i]
-		answers[i]=0
-		answers[n+i]=0
-	q.answered=0
-	q.action=0
+	let _=la_session_consume(edit q:, edit answers:)
 	return true

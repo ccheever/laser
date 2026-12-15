@@ -333,3 +333,78 @@ fn test_la_session_batch_capacity() -> u32:
 	ops[2]=1
 	if la_session_apply(ops: ops.as_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 9
 	return 0
+
+fn la_check_mixed_init(edit slots: Slice[u32], edit spaces: Slice[u64], id: u32) -> u32:
+	facets fuel
+	for i in 0..<3:
+		if la_graph_allocate(edit slots: slots)!=i: return 2
+		if not la_space_interner_retain(edit a: spaces, id:).ok: return 3
+	return 0
+
+// Live observation with one standing layout, one transient measure
+// and one intrinsic. The two old boxes and the accepted ID alias.
+fn test_la_session_install_mixed() -> u32:
+	facets fuel
+	var slots: FixedArray[u32, 19]=fixed_new()
+	var spaces: FixedArray[u64, 320]=fixed_new()
+	var spec: FixedArray[u64, 37]=fixed_new()
+	var fifo: FixedArray[u64, 2]=fixed_new()
+	var row: FixedArray[u64, 74]=fixed_new()
+	var answers: FixedArray[u64, 6]=fixed_new()
+	let key=LaNodeKey(index: 3, generation: 4)
+	let s=la_space_interner_intern_hashed_try(edit a: spaces.as_mut_slice(), value: la_space_read(spec.as_slice()), hash: 31)
+	if s.status!=0: return 1
+	let p=la_intern_id(a: spaces.as_slice(), id: s.id)
+	let ready=la_check_mixed_init(edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), id: s.id)
+	if ready!=0: return ready
+	slots[17]=3
+	row[0]=1
+	row[4]=99
+	row[7]=1
+	row[10]=3
+	row[11]=1
+	row[13]=LA_OBS_SOME|2
+	row[14]=3
+	row[16]=as_u64(s.id)
+	row[23]=2
+	row[24]=1
+	row[25]=1
+	row[26]=as_u64(s.id)
+	row[33]=2
+	row[34]=2
+	row[35]=2
+	row[36]=11
+	row[37]=97
+	row[42]=3
+	row[43]=la_graph_xy(x: -1, y: 7)
+	var q=la_layout_job_txn_revalidate_roots(key:, root: false, questions: 3, inside: false)
+	var counts=la_txn_result(LaSpan(start: 0, count: 0))
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts:, kind: 0, old: 2, fresh: 0, hold: 0, serial: 57, equal: true, has_children: false, refusal: 0): return 4
+	if not la_txn_answer(edit q:, edit answers: answers.as_mut_slice(), edit counts:, kind: 1, old: 2, fresh: 1, hold: 1, serial: 0, equal: true, has_children: false, refusal: 0): return 5
+	answers[3]=LA_OBS_SOME|as_u64(s.id)
+	answers[4]=answers[3]
+	if not la_session_intrinsic(edit q:, edit answers: answers.as_mut_slice(), edit counts:, row: row.as_slice(), epoch: 0x100000011, sizes: LaMinMaxSizes(min_content: -1, max_content: 7)): return 6
+	if not la_txn_diff_done(edit q:, edit counts:, edit receipts: spec.as_mut_slice(), receipt: 0, emitted: false, consumed: false, patched: false, measured: true): return 7
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice().take_mut(1)): return 8
+	if q.action!=LA_TXN_INSTALL or row[7]!=1 or slots[17]!=3 or spaces[p+1]!=4 or slots[7]!=1 or fifo[0]!=0: return 9
+	// The old space is live. A stale incoming hold must be rejected
+	// independently of the release preflight on the old space.
+	answers[4]=0
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 21
+	answers[4]=answers[3]
+	row[26]=99
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 10
+	row[26]=as_u64(s.id)
+	slots[7]=0xffffffff
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 11
+	if slots[17]!=3 or spaces[p+1]!=4 or answers[5]!=0x100000011 or fifo[0]!=0: return 12
+	slots[7]=1
+	if not la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 13
+	if q.action!=0 or q.answered!=0 or answers[5]!=0 or slots[7]!=2 or slots[12]!=1: return 14
+	if slots[17]!=1 or slots[18]!=1 or spaces[p+1]!=2 or fifo[0]!=1: return 15
+	if fifo[1]!=la_graph_pair(hi: LA_GRAPH_FRAGMENT, lo: 2): return 16
+	if row[4]!=57 or row[7]!=0 or row[10]!=3 or row[11]!=1 or row[13]!=LA_OBS_SOME: return 17
+	if row[14]!=3 or row[23]!=0 or row[24]!=1 or row[33]!=1 or row[34]!=2: return 18
+	if row[36]!=0x100000011 or row[37]!=97 or row[42]!=3 or row[43]!=la_graph_xy(x: -1, y: 7): return 19
+	if la_session_install(edit q:, edit answers: answers.as_mut_slice(), edit row: row.as_mut_slice(), edit slots: slots.as_mut_slice(), edit spaces: spaces.as_mut_slice(), edit fifo: fifo.as_mut_slice()): return 20
+	return 0

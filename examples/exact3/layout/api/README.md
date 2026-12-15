@@ -122,6 +122,14 @@ key including generation and reserves space for the complete ordered
 release batch. On failure keep the loans and retry. The caller still
 routes the appropriate undo action and supplies the current observation.
 
+After journaling, la_session_install can consume answers directly into
+the same active row. It validates the question kinds, spaces and final
+layout IDs. It releases transient questions before standing questions,
+preserves the standing count and replaces the separate accepted hold.
+The intrinsic input takes its new epoch. If any graph reservation fails,
+the row and answer loans both remain available. On success no second
+transfer is allowed.
+
 The caller supplies a frame provider and lends the two compact summaries
 to la_session_box. Root installation, the bookmark store
 and a complete session driver are outside this slice. Its private tests

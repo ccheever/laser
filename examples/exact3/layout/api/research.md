@@ -666,3 +666,24 @@ then wrote a new one on success. Only the second contributed counts.
 Observe and jobs use a direct list of integration suites. Keep their
 counts too, and preserve the original dictionaries for groups such
 as text that identify suites by name.
+
+## Installing a mixed run
+
+A staged row can consume layout, measure and intrinsic answers together.
+The transaction loan retains its ownership until the entire release
+batch fits. In particular a previously accepted ID can also be the
+answer to several questions. The mixed test uses three old holds on
+one ID, two new IDs and a changed intrinsic epoch. An undersized FIFO,
+a missing space and a saturated accepted retain all refuse before the
+old row changes. The first test only supplied a missing old space.
+That let the stale incoming space mutation survive because a second
+check still refused it. Supplying a live old space and a missing new
+hold catches the difference.
+
+The original long setup loop failed Lean's cutpoint check even though
+the native, sanitizer and Pilot run passed. Extracting only the three
+allocations and retains into a separate helper passed the Wasm build.
+Thirteen private tests passed all three arms and direct Wasm. All 30
+seeded changes failed one or more tests with passing controls. The mixed
+case supplies retained provider answers directly. It does not show
+complete transaction integration.
