@@ -208,3 +208,20 @@ pub fn test_co_dirty_order() -> bool:
 	if co_columns(plan: 1,seeds: 0x80000,offsets: true)!=4: return false
 	if co_columns(plan: 1,seeds: 0,offsets: true)!=12: return false
 	return co_seed(bits: 1,index: 30,add: true)==0x40000001 and co_seed(bits: 1,index: 0,add: false)==1
+
+pub fn test_co_result_order() -> bool:
+	var k: FixedArray[u64,16]=fixed_new()
+	k[0]=0x40000000
+	k[5]=2
+	k[9]=2
+	k[13]=1
+	var order: FixedArray[u32,4]=fixed_new()
+	if not co_hit_order(keys: k.as_slice(),edit p: order.as_mut_slice()): return false
+	if order[0]!=3 or order[1]!=1 or order[2]!=2 or order[3]!=0: return false
+	if co_prepare(n: 1,held: 4,seeds: 2056)!=7: return false
+	if co_spatial(mask: 0,unlayered: true,seeds: 0)!=0x100000000: return false
+	var bounds: FixedArray[u64,6]=fixed_new()
+	bounds[4]=f64_to_bits(1.0)
+	var dst: FixedArray[u32,6]=fixed_new()
+	if not co_box_query(bounds: bounds.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0xb4800000 and dst[4]==0x3f800002

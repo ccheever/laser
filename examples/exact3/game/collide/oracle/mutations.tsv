@@ -36,3 +36,5 @@ prior!=digest	prior==digest
 return nx<=65536/nz	return nx<65536/nz
 count==0 or prev!=key	count==0 or prev==key
 mask=mask|8	mask=mask|4
+cmp==1 and a<b	cmp==1 and a>b
+co_at(v: lo,i:)-pad	co_at(v: lo,i:)+pad

@@ -326,3 +326,28 @@ t=t.replace('_seeds & (1 << _seed as u32) != 0','port_ffi::co_seed(_seeds,_seed 
 t=t.replace('b | 1 << *s as u32','port_ffi::co_seed(b,*s as u32,true).unwrap()')
 t=t.replace('w.capability_mut::<Collide>().seeds |= 1 << seed as u32;','let c=w.capability_mut::<Collide>(); c.seeds=port_ffi::co_seed(c.seeds,seed as u32,true).unwrap();')
 p.write_text(t)
+p=src/'world.rs'
+t=p.read_text().replace('pub(crate) sort: SortScratch,','ordered: Vec<Hit>,')
+t=body(t,'fn spatial(','''let spec=port_ffi::co_spatial(self.layers,self.unlayered,seeds).unwrap();
+let f=match spec{0x100000000=>spatial::Filter::ALL,_=>spatial::Filter::layers(spec as u32)};
+self.except.map_or(f,|e|f.except(e))''')
+t=t.replace('if has(self.seeds(), Seed::FreshLists) {','let flags=port_ffi::co_prepare(n as u64,found.len() as u64,self.seeds()).unwrap();\n        if flags&1!=0 {').replace('if found.len() < n {','if flags&2!=0 {').replace('if has(self.seeds(), Seed::QueryScansAll) {','if flags&4!=0 {')
+t=body(t,'fn sort_hits(','''let mut lease=self.scratch.borrow_mut();
+let s=&mut *lease;
+for list in out{
+    s.dirty.clear();
+    for h in list.iter(){
+        let e=((h.entity.index as u64)<<32)|h.entity.generation as u64;
+        s.dirty.extend([h.distance.to_bits() as u64,e,h.part.is_some() as u64,h.part.map_or(0,crate::Part::bits)]);
+    }
+    s.indices.resize(list.len(),0);
+    assert!(port_ffi::co_hit_order(&s.dirty,&mut s.indices).unwrap());
+    s.ordered.clear();
+    s.ordered.extend(s.indices.iter().map(|&i|list[i as usize]));
+    list.copy_from_slice(&s.ordered);
+}''')
+t=body(t,'fn boxed(','''let mut dst=[0;6];
+assert!(port_ffi::co_box_query(&[lo.x,lo.y,lo.z,hi.x,hi.y,hi.z].map(f64::to_bits),&mut dst).unwrap());
+let [a,b,c,d,e,f]=dst.map(f32::from_bits);
+InBox{min:Vec3::new(a,b,c),max:Vec3::new(d,e,f),filter:filter.spatial(self.seeds())}''')
+p.write_text(t)
