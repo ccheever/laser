@@ -865,3 +865,48 @@ handle. The reductions now check that both internal definitions still
 exist, and test two other missing dependencies from these files, the
 live save used by Recorder and the counters used in RollbackReport.
 All six missing names produced LSR0102 under the current compiler.
+
+## Clean run of 7c93c2913 with compiler 335a4d45
+
+The environment moved to Update 6 before either archive was built.
+The compiler binary SHA-256 in evidence matches the installed binary.
+Merge a604898da brings in the compiler revision. Its upstream diff from
+7ed7c602a has no changes under replay, core, data or the base snapshots.
+Both provider and reduction checks passed again after the merge.
+
+The new cross-file loans support scalar storage and fixed-width records
+in a linked invocation. Replay already uses a single definition of each
+record, indices and lent storage. A general live Sim, checkpoint roots,
+typed callbacks, Strings and Vec-backed event payloads still need real
+owners that survive calls from the public Rust API. A per-invocation
+arena does not supply those bindings. The three new partial rows mark
+that boundary explicitly. The remaining private callbacks use requests
+and completions because they require a captured game or a sink.
+
+All 113 archived files had identical hashes before and after the check.
+The separate Rust-free build produced the same source join. Both targets
+had 1,720 approved sites and 1,021 residual checks. The maximum local
+arrays per function totaled 1,920 bytes in production and 8,064 bytes
+including tests. All 1,657 vectors in 59 families regenerated. All 71
+batches passed native optimization, sanitizer, Pilot and Node Wasm.
+
+The generated comparisons agreed on one million inputs to each of the
+two public readers, both escaped token readers and the pending gate.
+Each pending input ran in both delivery modes. Binary decoding accepted
+114,293 inputs and text accepted 35,376. Checks also exercised a
+duplicate pending part, a sealed capsule at the byte limit and one byte
+past it, and windowed sink transfers. The example agreed on ten malformed
+cases, legacy replay, four limits and every Unicode scalar's whitespace
+classification.
+
+The two packages passed 101 and 61 release tests and 147 and 68 debug
+tests. With two contacts enabled, the replay library passed 99. The
+archive kept 21 test and fixture files unchanged. Of the 142 named
+cases, 140 entered K beyond the generic fault and width functions.
+The manifest covers 206 call sites. The check rejected 169 early returns
+and four individual Rust substitutions. All 138 targeted mutations were
+refused. The independent sampling campaign spans the provider refresh.
+It exercised all 15 replay implementations, 40 trials each, with a
+successful unchanged copy per file. After the extra event and text
+checks and rerunning the one timed-out capsule trial, 596 failed and
+the remaining four are equivalent. See AUDIT-RESPONSE.md for details.
