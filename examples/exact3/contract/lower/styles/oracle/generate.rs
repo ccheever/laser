@@ -1,6 +1,7 @@
 // Seeded text comparisons using the same private functions as capture.rs.
 #![allow(dead_code)]
 use contract_syntax::Span;
+use contract_lower::tags;
 use exact_kernel_style::{StyleId, style::theme::typeface};
 use exact_plan::StacksId;
 use std::collections::BTreeMap;

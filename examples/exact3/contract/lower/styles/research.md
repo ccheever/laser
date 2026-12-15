@@ -545,3 +545,12 @@ style prefix. The release library built and 45 focused three-arm tests
 passed, including private boundary cases. The full mutation launcher
 now reads sources.txt, covering all 33 implementation files. The
 first focused pass does not establish mutation or adapter coverage.
+
+The complete binding checkpoint refused all 268 independently seeded
+edits. The binding replay in evidence.json names the first failing test
+and its input window for each edit. The same run passed 981 three-arm
+and 981 portable cases, with 14,998 answers. Generated tests passed
+a million examples per tested entry and 499,968 malformed byte cases.
+The checked source predates the new vertical alignment and class code.
+The more specific seed 0 now in mutations.py produces byte-identical
+mutated K on that checkpoint.

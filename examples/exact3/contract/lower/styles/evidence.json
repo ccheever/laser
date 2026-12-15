@@ -1416,7 +1416,1150 @@
     "full_vectors": 14998,
     "wasm_tests": 981,
     "wasm_approved": 18390,
-    "wasm_residual": 2034
+    "wasm_residual": 2034,
+    "replay": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p exact-kernel-style -p exact-forma -p exact-num -p exact-plan",
+        "rustc -O capture.rs (see capture.py)",
+        "./capture",
+        "./generate",
+        "laser test test.lsrk",
+        "node oracle/wasm.js 981",
+        "laser test mutant.lsrk"
+      ],
+      "tests": 981,
+      "wasm_tests": 981,
+      "generated": 1000000,
+      "invalid_utf8": 499968,
+      "mutations_refused": 268,
+      "mutation_witnesses": [
+        {
+          "test": "test_cl_styles_seed0_atoms_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed1_atoms_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed2_atoms_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed3_decorations_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed4_decorations_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed5_decorations_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed6_scheme_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed7_scheme_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed8_scheme_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed9_short_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed10_short_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed11_atom_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed12_box_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed13_rows_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed14_axes_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed15_axes_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed16_long_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed17_long_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed18_long_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed19_trim_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed20_trim_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed21_press_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed22_target_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed23_target_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed24_state_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed25_state_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed26_state_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed27_state_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed28_row_name_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed29_row_name_96",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed30_lint_112",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed31_lint_160",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed32_lint_160",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed33_lint_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed34_value_16",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed35_value_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed36_value_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed37_token_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed38_px_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed39_px_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed40_line_width_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed41_token_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed42_token_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed43_measure_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed44_type_rows_96",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed45_token_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed46_type_rows_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed47_type_rows_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed48_type_rows_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed49_faces_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed50_token_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed51_tokens_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed52_tokens_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed53_tokens_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed54_tokens_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed55_tokens_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed56_sides_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed57_sides_16",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed58_sides_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed59_sides_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed60_sides_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed61_side_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed62_sides_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed63_sides_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed64_sides_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed65_sides_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed66_side_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed67_side_arm_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed68_scheme_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed69_template_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed70_template_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed71_template_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed72_template_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed73_template_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed74_template_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed75_template_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed76_template_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed77_template_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed78_template_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed79_template_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed80_words_invalid_utf8",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed81_branches_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed82_branches_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed83_branches_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed84_branches_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed85_branches_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed86_branches_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed87_branches_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed88_branches_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed89_branches_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed90_branches_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed91_branches_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed92_computed_32",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed93_computed_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed94_computed_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed95_computed_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed96_computed_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed97_computed_16",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed98_computed_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed99_computed_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed100_computed_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed101_computed_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed102_graph_boundaries",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed103_possibilities_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed104_possibilities_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed105_choice_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed106_literals_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed107_literals_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed108_choice_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed109_choice_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed110_literals_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed111_portable_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed112_choice_bounds",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed113_portable_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed114_text_box_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed115_text_box_176",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed116_text_box_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed117_text_box_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed118_text_box_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed119_text_box_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed120_text_box_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed121_text_box_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed122_box_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed123_text_box_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed124_text_box_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed125_text_box_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed126_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed127_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed128_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed129_timeline_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed130_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed131_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed132_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed133_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed134_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed135_trim_policy_80",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed136_trim_policy_64",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed137_trim_policy_64",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed138_trim_policy_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed139_trim_policy_144",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed140_trim_policy_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed141_trim_policy_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed142_trim_policy_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed143_trim_policy_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed144_trim_policy_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed145_trim_policy_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed146_trim_policy_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed147_trim_policy_128",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed148_columns_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed149_columns_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed150_columns_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed151_columns_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed152_columns_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed153_columns_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed154_columns_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed155_column_long_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed156_column_long_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed157_column_long_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed158_column_long_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed159_font_clear_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed160_font_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed161_font_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed162_font_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed163_font_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed164_font_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed165_font_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed166_font_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed167_timeline_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed168_decoration_limits",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed169_decoration_32",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed170_decoration_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed171_decoration_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed172_decoration_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed173_decoration_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed174_decoration_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed175_decoration_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed176_decoration_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed177_decoration_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed178_state_choices_720",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed179_state_choices_720",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed180_state_choices_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed181_state_choices_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed182_state_choices_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed183_state_choice_errors",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed184_state_choice_errors",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed185_state_choice_errors",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed186_fold_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed187_budget_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed188_fold_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed189_budget_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed190_budget_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed191_budget_message_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed192_budget_message_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed193_budget_message_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed194_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed195_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed196_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed197_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed198_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed199_fold_math_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed200_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed201_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed202_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed203_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed204_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed205_fold_math_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed206_math_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed207_math_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed208_fold_720",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed209_fold_720",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed210_fold_752",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed211_fold_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed212_fold_784",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed213_fold_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed214_fold_816",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed215_fold_752",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed216_fold_752",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed217_fold_704",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed218_fold_784",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed219_fold_704",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed220_fold_784",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed221_fold_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed222_fold_608",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed223_fold_768",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed224_fold_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed225_fold_capacity",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed226_faces_128",
+          "first_input": 240
+        },
+        {
+          "test": "test_cl_styles_seed227_faces_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed228_faces_0",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed229_faces_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed230_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed231_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed232_faces_32",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed233_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed234_faces_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed235_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed236_faces_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed237_named_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed238_named_boundary",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed239_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed240_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed241_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed242_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed243_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed244_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed245_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed246_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed247_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed248_named_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed249_stacks_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed250_stacks_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed251_stack_protocol",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed252_stacks_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed253_stacks_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed254_stack_protocol",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed255_stacks_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed256_stack_protocol",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed257_stacks_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed258_stacks_16",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed259_stack_protocol",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed260_type_bindings_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed261_type_bindings_80",
+          "first_input": 48
+        },
+        {
+          "test": "test_cl_styles_seed262_type_bindings_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed263_type_bindings_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed264_type_bindings_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed265_type_bindings_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed266_type_bindings_0",
+          "first_input": 0
+        },
+        {
+          "test": "test_cl_styles_seed267_type_bindings_0",
+          "first_input": 0
+        }
+      ],
+      "vectors": {
+        "timeline": 387,
+        "trim_policy": 377,
+        "columns": 346,
+        "column_long": 98,
+        "font": 152,
+        "font_clear": 152,
+        "decoration": 640,
+        "text_box": 669,
+        "literals": 114,
+        "portable": 114,
+        "state_choices": 1212,
+        "computed": 289,
+        "possibilities": 8,
+        "branches": 400,
+        "template": 436,
+        "sides": 319,
+        "side_arm": 203,
+        "line_width": 108,
+        "px": 108,
+        "measure": 108,
+        "type_rows": 288,
+        "tokens": 72,
+        "faces": 1512,
+        "named": 676,
+        "stacks": 384,
+        "type_bindings": 140,
+        "press": 1,
+        "row_name": 256,
+        "target": 22,
+        "state": 154,
+        "lint": 336,
+        "value": 336,
+        "fold_math": 1872,
+        "fold": 1330,
+        "budget_message": 12,
+        "budget_new": 1,
+        "budget": 252,
+        "atoms": 300,
+        "decorations": 300,
+        "scheme": 144,
+        "atom": 144,
+        "short": 144,
+        "rows": 17,
+        "long": 16,
+        "trim": 40,
+        "axes": 9
+      }
+    },
+    "mutation_seed_zero": [
+      "atoms",
+      "if first==CL_NONE:\n      if",
+      "if first!=CL_NONE:\n      if"
+    ]
   },
   "vertical": {
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
