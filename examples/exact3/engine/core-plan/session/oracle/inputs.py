@@ -27,7 +27,7 @@ def fixtures(rust, work):
     pages = (src / "src/state/list/work_tests/page_tests.rs").read_text()
     feed, = re.findall(r'const FEED: &str = r#"(.*?)"#;', pages, re.S)
     (work / "page.contract").write_text(feed)
-    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs"]:
+    for name in ["harvest.rs", "queues.rs", "turns.rs", "live.rs", "site.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
 
 

@@ -5,3 +5,17 @@
 1	align==LA_ALIGN_SELF_CENTER: return free/2	align==LA_ALIGN_SELF_CENTER: return free
 1	high,b: extent	high,b: 0
 1	a[p+3]==GD_POS_AUTO: return as_i32(a[p+6])	a[p+3]==GD_POS_AUTO: return 0
+2	forwarded=a[16]!=0	forwarded=a[16]==0
+2	a[29]!=0 and a[28]==0	a[29]==0 and a[28]==0
+2	credit==0: return value	credit!=0: return value
+2	first: orthogonal,axis:	first: not orthogonal,axis:
+2	lo=lu_add(a: as_i32(a[8+axis*2])	lo=lu_sub(a: as_i32(a[8+axis*2])
+3	if rev: return LA_STATIC_ALIGNMENT_FAR	if rev: return LA_STATIC_ALIGNMENT_NEAR
+3	if safe: return LA_STATIC_ALIGNMENT_SAFE_SPACE_END	if safe: return LA_STATIC_ALIGNMENT_SPACE_END
+4	s[p+2]==GD_POS_AUTO and s[p+3]==GD_POS_AUTO)	s[p+2]!=GD_POS_AUTO and s[p+3]==GD_POS_AUTO)
+5	auto_size==0 or replaced!=0	auto_size!=0 or replaced!=0
+6	if size>max: size=max	if size<max: size=max
+7	a[4]!=0: return 4	a[4]==0: return 4
+7	if a[9]<as_i64(room)	if a[9]>as_i64(room)
+7	if a[6]==0: return 1	if a[6]!=0: return 1
+7	if a[1]!=0: return 2	if a[1]==0: return 2

@@ -102,4 +102,11 @@ fn main() {
         });
         outcome("live", || arena.fragment_count());
     }
+    outcome("space-normalize", || {
+        let arena = FragmentArena::default();
+        let id = arena.intern_space(&ConstraintSpace::default(), &SubtreeDeps::default());
+        let present = arena.space(id) == ConstraintSpace::default();
+        arena.release_space(id);
+        present
+    });
 }

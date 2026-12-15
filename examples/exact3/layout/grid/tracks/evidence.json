@@ -126,6 +126,8 @@
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
     "cargo test --offline --locked -p exact-layout-grid -- --include-ignored",
     "cargo test --offline --locked -p exact-layout-block",
     "cargo test --offline --locked -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored --test-threads=1",
@@ -218,7 +220,7 @@
       "<stdin>:3427:116: error: unknown type name 'LaserArena'"
     ],
     "fixed_storage_tests": 235,
-    "bytes": 463851
+    "bytes": 463899
   },
   "test_linker": "Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
   "rung2": {
@@ -228,11 +230,11 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 7545,
+    "vectors": 7546,
     "by_operation": {
       "add": 181,
       "expand": 117,
-      "share": 210,
+      "share": 211,
       "unit": 3571,
       "plan": 1,
       "select": 2312,
@@ -247,6 +249,8 @@
       "add.round",
       "share.floor",
       "share.high",
+      "share.checked_carry",
+      "share.checked_product",
       "expand.frozen",
       "expand.epsilon",
       "select.offset",
@@ -317,7 +321,7 @@
       "spread.capacity",
       "stage.wide"
     ],
-    "sha256": "51735058cc94fbe3501744da72afad995558d36a461095a015bc9fa67d39a93f"
+    "sha256": "1d44e6572694fa2965a9ba291e84f0f50a25ba44a11a46055a2fe8af3a1b6a4a"
   },
   "additional_ignored_block": {
     "passed_each": 1,

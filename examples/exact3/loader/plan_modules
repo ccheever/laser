@@ -28,6 +28,7 @@ texts/common.lsrk
 texts/strings.lsrk
 texts/locales.lsrk
 semantics/base.lsrk
+semantics/lookups.lsrk
 semantics/validate.lsrk
 codec/layout.lsrk
 codec/tables.lsrk

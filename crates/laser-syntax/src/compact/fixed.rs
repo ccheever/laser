@@ -1,4 +1,4 @@
-//! Lexical FixedArena[u32]. Erase a checked loan to a writable slice and a
+//! Lexical FixedArena[u32] and FixedArena[u8]. Erase a checked loan to a writable slice and a
 //! private cursor. Both backends execute the same ordinary checked operations.
 //! @ref LLP 0034.000#smallest-design — the representation has no grow or drop path.
 use super::{
@@ -7,8 +7,7 @@ use super::{
 };
 use std::collections::BTreeMap;
 
-const PUSH: &str =
-    "fn __kfa_push(inout slots: MutSlice[u32], inout count: u32, in value: u32) -> bool
+const PUSH: &str = "fn $op(inout slots: MutSlice[$elem], inout count: u32, in value: $elem) -> bool
   facets: no_gc
   certify: no_alloc
 {
@@ -18,7 +17,7 @@ const PUSH: &str =
   return true
 }
 ";
-const AT: &str = "fn __kfa_at(inout slots: MutSlice[u32], in count: u32, in index: u32) -> u32
+const AT: &str = "fn $op(inout slots: MutSlice[$elem], in count: u32, in index: u32) -> $elem
   facets: no_gc
   certify: no_alloc
 {
@@ -34,26 +33,68 @@ struct Loan<'a> {
     id: &'a str,
     backing: &'a str,
     depth: usize,
+    elem: Element,
 }
 
-#[derive(Default)]
-pub(super) struct Operations {
-    push: bool,
-    at: bool,
+// @ref LLP 0044.001#storage — a byte store changes only the value type.
+// Keep cursor arithmetic in u32 and use the original u32 helper names.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Element {
+    Word,
+    Byte,
 }
 
-impl Operations {
-    pub fn emit(&self, beam: &mut String) {
-        if self.push {
-            beam.push_str(PUSH);
+impl Element {
+    fn parse(ty: &str) -> Option<Self> {
+        match ty {
+            "u32" => Some(Self::Word),
+            "u8" => Some(Self::Byte),
+            _ => None,
         }
-        if self.at {
-            beam.push_str(AT);
+    }
+    fn spelling(self) -> &'static str {
+        match self {
+            Self::Word => "u32",
+            Self::Byte => "u8",
+        }
+    }
+    fn push(self) -> &'static str {
+        match self {
+            Self::Word => "__kfa_push",
+            Self::Byte => "__kfa_push_u8",
+        }
+    }
+    fn at(self) -> &'static str {
+        match self {
+            Self::Word => "__kfa_at",
+            Self::Byte => "__kfa_at_u8",
         }
     }
 }
 
-fn helper<'s>(t: &[&'s str]) -> Option<(&'s str, &'s str)> {
+#[derive(Default)]
+struct Used {
+    push: bool,
+    at: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Operations(BTreeMap<Element, Used>);
+
+impl Operations {
+    pub fn emit(&self, beam: &mut String) {
+        for (&elem, used) in &self.0 {
+            for (enabled, source, op) in [(used.push, PUSH, elem.push()), (used.at, AT, elem.at())]
+            {
+                if enabled {
+                    beam.push_str(&source.replace("$op", op).replace("$elem", elem.spelling()));
+                }
+            }
+        }
+    }
+}
+
+fn helper<'s>(t: &[&'s str]) -> Option<(&'s str, &'s str, Element)> {
     match t {
         [
             "fn",
@@ -64,26 +105,29 @@ fn helper<'s>(t: &[&'s str]) -> Option<(&'s str, &'s str)> {
             ":",
             "FixedArena",
             "[",
-            "u32",
+            ty,
             "]",
             "," | ")",
             ..,
-        ] if name(id) && name(f) && !t[10..].contains(&"FixedArena") => Some((f, id)),
+        ] if name(id) && name(f) && !t[10..].contains(&"FixedArena") => {
+            Some((f, id, Element::parse(ty)?))
+        }
         _ => None,
     }
 }
 
-fn backing_param(header: &[&str], id: &str) -> bool {
-    let (["fn", _, "(", ..] | ["pub", "fn", _, "(", ..]) = header else {
-        return false;
+fn backing_param(header: &[&str], id: &str) -> Option<Element> {
+    let header = header.strip_prefix(&["pub"]).unwrap_or(header);
+    let ["fn", _, "(", ..] = header else {
+        return None;
     };
-    let start = if header[0] == "pub" { 3 } else { 2 };
-    let Ok(end) = close(&header[start..]) else {
-        return false;
-    };
-    parts(&header[start + 1..start + end], ",")
+    let end = close(&header[2..]).ok()?;
+    parts(&header[3..2 + end], ",")
         .iter()
-        .any(|p| *p == ["edit", id, ":", "Slice", "[", "u32", "]"])
+        .find_map(|part| match *part {
+            ["edit", arg, ":", "Slice", "[", elem, "]"] if *arg == id => Element::parse(elem),
+            _ => None,
+        })
 }
 
 // Keep edit operations out of short-circuit and repeated conditions until
@@ -107,8 +151,8 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
     }
     let mut helpers = BTreeMap::new();
     for row in rows.iter().filter(|r| r.depth == 0) {
-        if let Some((f, id)) = helper(&row.tokens) {
-            helpers.insert(f, id);
+        if let Some((f, id, elem)) = helper(&row.tokens) {
+            helpers.insert(f, (id, elem));
         }
     }
     let mut header = Vec::new();
@@ -127,26 +171,37 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
             used.clear();
             loan = None;
             declared = false;
-            if let Some((_, id)) = helper(t) {
+            if let Some((_, id, elem)) = helper(t) {
                 if export {
                     return Err(fail("a FixedArena helper must be private"));
                 }
                 loan = Some(Loan {
                     id,
                     backing: SLOTS,
+                    elem,
                     depth: 1,
                 });
                 declared = true;
                 row.tokens.splice(
                     3..10,
                     [
-                        "edit", SLOTS, ":", "Slice", "[", "u32", "]", ",", "edit", COUNT, ":",
+                        "edit",
+                        SLOTS,
+                        ":",
+                        "Slice",
+                        "[",
+                        elem.spelling(),
+                        "]",
+                        ",",
+                        "edit",
+                        COUNT,
+                        ":",
                         "u32",
                     ],
                 );
             } else if t.contains(&"FixedArena") {
                 return Err(fail(
-                    "use edit name: FixedArena[u32] as the first parameter of a private function",
+                    "use edit name: FixedArena[u32] or FixedArena[u8] as the first parameter of a private function",
                 ));
             }
             export = matches!(header.as_slice(), ["@", "export_abi"]);
@@ -162,7 +217,7 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
             ":",
             "FixedArena",
             "[",
-            "u32",
+            _,
             "]",
             "=",
             storage,
@@ -175,15 +230,22 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
             if declared || !name(id) || id == storage || header.contains(id) || used.contains(id) {
                 return Err(fail("use one fresh FixedArena binding per function"));
             }
-            if !backing_param(&header, storage) || used.contains(storage) {
+            let Some(elem) = backing_param(&header, storage).filter(|_| !used.contains(storage))
+            else {
                 return Err(fail(
-                    "fixed_arena needs an unused edit Slice[u32] parameter",
+                    "fixed_arena needs an unused edit Slice[u32] or Slice[u8] parameter",
+                ));
+            };
+            if t[2] == ":" && t[5] != elem.spelling() {
+                return Err(fail(
+                    "FixedArena annotation must match its backing element type",
                 ));
             }
             declared = true;
             loan = Some(Loan {
                 id,
                 backing: storage,
+                elem,
                 depth: row.depth,
             });
             row.tokens = vec!["var", COUNT, ":", "u32", "=", "0"];
@@ -206,13 +268,16 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
         // A lowered helper has two ordinary parameters. Check every source
         // call here so no caller can manufacture that pair or bypass edit.
         for (i, key) in t.iter().enumerate() {
-            if let Some(&formal) = helpers.get(key) {
+            if let Some(&(formal, elem)) = helpers.get(key) {
                 if t.get(i + 1) != Some(&"(") {
                     continue;
                 }
                 let Some(l) = &loan else {
                     return Err(fail("helper requires an active FixedArena loan"));
                 };
+                if l.elem != elem {
+                    return Err(fail("FixedArena helper and backing element types differ"));
+                }
                 if t.get(i + 2..i + 6) != Some(&["edit", formal, ":", l.id][..])
                     || !matches!(t.get(i + 6), Some(&"," | &")"))
                     || !single_call(&t[..i], &t[i + 2 + close(&t[i + 1..])?..])
@@ -237,7 +302,7 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
         let mut i = 0;
         while i < t.len() {
             if let [f, "(", "edit", key, ":", actual, ..] = &t[i..] {
-                if helpers.get(f) == Some(key) && *actual == l.id {
+                if helpers.get(f) == Some(&(*key, l.elem)) && *actual == l.id {
                     out.extend([
                         *f, "(", "edit", SLOTS, ":", l.backing, ",", "edit", COUNT, ":", COUNT,
                     ]);
@@ -269,9 +334,9 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
                                 "bind the push result or use it directly in if or return",
                             ));
                         }
-                        ops.push = true;
+                        ops.0.entry(l.elem).or_default().push = true;
                         out.extend([
-                            "__kfa_push",
+                            l.elem.push(),
                             "(",
                             "edit",
                             "slots",
@@ -287,10 +352,21 @@ pub(super) fn expand<'s>(rows: &mut [Line<'s>]) -> Result<Operations> {
                             ":",
                         ]);
                     } else {
-                        ops.at = true;
+                        ops.0.entry(l.elem).or_default().at = true;
                         out.extend([
-                            "__kfa_at", "(", "edit", "slots", ":", l.backing, ",", "count", ":",
-                            COUNT, ",", "index", ":",
+                            l.elem.at(),
+                            "(",
+                            "edit",
+                            "slots",
+                            ":",
+                            l.backing,
+                            ",",
+                            "count",
+                            ":",
+                            COUNT,
+                            ",",
+                            "index",
+                            ":",
                         ]);
                     }
                     out.extend_from_slice(arg);

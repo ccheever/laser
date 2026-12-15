@@ -426,3 +426,20 @@ pub fn test_cp_paint_choice_guards() -> bool:
 	if cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65536, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())!=1: return false
 	registry[2]=65535
 	return cp_paint_regional_choice(registry: registry.as_slice(), keys: keys.as_slice(), node: 0, ordinal: 65535, kind: 2, lo: 8, hi: 0, parsed: registry.as_slice().tail(6), edit store: store.as_mut_slice(), edit answer: answer.as_mut_slice())==0
+
+@export_abi
+pub fn test_cp_paint_choice_gap() -> bool:
+	var keys: FixedArray[u32,20]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	keys[0]=3
+	keys[1]=2
+	keys[6]=1
+	keys[12]=0
+	keys[18]=1
+	if cp_paint_choices(keys: keys.as_slice(), edit ids: ids.as_mut_slice(), first: 0)!=1: return false
+	keys[6]=0
+	keys[7]=19
+	keys[13]=41
+	keys[19]=37
+	if cp_paint_choices(keys: keys.as_slice(), edit ids: ids.as_mut_slice(), first: 0)!=0: return false
+	return ids[0]==19 and ids[1]==37

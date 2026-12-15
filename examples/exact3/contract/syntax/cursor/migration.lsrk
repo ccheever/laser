@@ -246,3 +246,35 @@ pub fn cs_p_method_plan(start, pos, count: u32, tokens: Slice[u32], text, name: 
 pub fn cs_p_view_plan(token, replacement_id: u32, replacement: Slice[u8], edit retired: Slice[u32], edit edits: Slice[u32], edit dst: Slice[u8]) -> CsResult:
   var p=cs_p_init(0)
   return cs_p_retired_view(edit p:, token:, replacement_id:, replacement:, edit retired:, edit edits:, edit dst:)
+
+// Collect canonical option edits only when the source contains the
+// spelling. Only the type grammar may add edits. A string, comment
+// or variable containing the same bytes can still produce no changes.
+@export_abi
+pub fn cs_p_optional_pass(src: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if src.len<6: return false
+  let limit=src.len-5
+  for i in 0..<limit:
+    if src[i]==111 and cs_matches(data: src, pos: i, word: b"option"): return true
+  return false
+
+// Recovery with a partial file may publish margin text before a
+// lexical refusal removes that file. Keep all applicable edit handles.
+@export_abi
+pub fn cs_p_recovery_result(lexed, file, margins: u32) -> CsResult:
+  var count: u32=0
+  if file!=CS_NONE: count=margins
+  if lexed!=0: return CsResult(status: 1, value: count)
+  return CsResult(status: 0, value: count)
+
+// The migration caller supplies the attribute's first token. The
+// expression child consumes through closing delimiters. Its next
+// position may be EOF, which is not part of the expression.
+@export_abi
+pub fn cs_p_attribute_boundary(start, count, after: u32) -> u32:
+  if start>=count or count-start<=2: return CS_NONE
+  let value=start+2
+  if after==CS_NONE: return value
+  if after<=value or after>=count: return CS_NONE
+  return after-1

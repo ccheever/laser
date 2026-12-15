@@ -8,12 +8,14 @@ work = Path(tempfile.mkdtemp(prefix='game3d_', dir=target))
 os.environ['TMPDIR'] = str(work)
 laser = os.environ['LASER']
 mode = (sys.argv[1:] or ['check'])[0]
-focus=next((g for g in ('sun','clusters') if mode.startswith(g+'-')),None)
+focus=next((g for g in ('sun','clusters','effects') if mode.startswith(g+'-')),None)
 if focus:
     mode=mode[len(focus)+1:]
     sys.path.insert(0,str(root))
     if focus=='sun':
         from sun.oracle import driver
+    elif focus=='effects':
+        from effects.oracle import driver
     else:
         from clusters.oracle import driver
 import groups
