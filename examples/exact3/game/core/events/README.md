@@ -3,7 +3,8 @@
 The interface follows the [core plan](../PLAN.md). See [coverage](coverage.csv) for implemented scope. Use
 `RUST_TREE=... ./check.sh` with the Laser and Cargo environment from
 [PORTING](../../../PORTING.md). Use `./check.sh build` without Rust or
-`./check.sh bench` for paired timing.
+`./check.sh bench` for paired timing. The full check includes the five
+default kmutate samples. Run just those with `./check.sh mutations`.
 
 | Rust | K | Owner |
 |---|---|---|
@@ -14,8 +15,8 @@ The interface follows the [core plan](../PLAN.md). See [coverage](coverage.csv) 
 | function `development::reserved` | `gc_development_reserved` | Build and command schema |
 | function `development::capsule_input` | `gc_development_capsule_input` | Build and command schema |
 | function `development::topic` | `gc_development_topic` | Build and command schema |
-| function `development::event` | `gc_development_event` | Build and command schema |
-| function `Input::development` | `gc_input_development` | Build and command schema |
+| function `development::event` | `gc_development_size`, `gc_development_field`, `gc_development_event` | Build and command schema |
+| function `Input::development` | `gc_development_select`, `gc_input_development` | Build and command schema |
 | enum `PointerPhase` &nbsp; Down, Move, Up, Cancel · impl Clone, Copy, Data, Debug, Eq, Named, PartialEq, Printed, SavedField, StructuralPartialEq, TrivialClone | `GcPointerPhase` | Event value |
 | struct `Ray` (origin, direction) · impl Clone, Copy, Data, Debug, Eq, Named, PartialEq, SavedField, StructuralPartialEq, TrivialClone | `GcRay` | Event value |
 | struct `Pointer` (position, view_size, view, phase, ray) · impl Clone, Copy, Data, Debug, Eq, Named, PartialEq, SavedField, StructuralPartialEq, TrivialClone | `GcPointer` | Event value |
@@ -27,7 +28,7 @@ The interface follows the [core plan](../PLAN.md). See [coverage](coverage.csv) 
 | function `InputKind::pointer_sample` | `gc_input_kind_pointer_sample` | Input session |
 | struct `InputEvent` (at, player, kind) · impl Clone, Data, Debug, Named, PartialEq, SavedField, StructuralPartialEq | `GcInputEvent` | Event value |
 | function `Sim::input_waits` | `gc_sim_input_waits` | Simulation lends pending state |
-| function `Sim::held_moves` | `gc_sim_held_moves` | Simulation lends pending state |
+| function `Sim::held_moves` | `gc_sim_held_moves`, `gc_events_edit_moves` | K spans and detached edits. Rust retains the live Vec loan |
 | function `Sim::contact_anchor` | `gc_sim_contact_anchor` | Simulation lends pending state |
 | function `Sim::slot_anchor` | `gc_sim_slot_anchor` | Simulation lends pending state |
 | function `Sim::contact_cancellations` | `gc_sim_contact_cancellations` | Simulation lends pending state |
@@ -63,7 +64,7 @@ directions and retains the Rust API's lifetimes.
 
 Use [join](join) for production. The combined core provides the shared
 types and the Data reader, text, digest, codec and shape operations
-through base and delivery. A standalone check uses base followed by local
+through base/join and base/data.join. A standalone check uses base followed by local
 copies of the remaining Data sources. The test library also includes
 [commands.lsrk](commands.lsrk). Command construction and typed selection
 are excluded from the production manifest. The test adapter supplies
@@ -85,34 +86,45 @@ generation-checked handles. A batch reset invalidates all handles.
 The test adapter transfers whole frames and keeps the original Rust
 containers between calls. It does not expose a Rust Vec as K memory.
 
-## Remaining Rust ownership
+## Ownership at the adapter
 
-* InputKind tag choice, tick admission, pause folding, press limits,
-  current state, hash framing, save validation and contact transitions
-  run in K. The adapter supplies the Rust reference types, getters,
-  iterators, debug formatting, source locations, typed field codecs
-  and live Vec backing. In particular, callers can replace the result
-  of Sim::held_moves or mutate queued argument bytes.
-* K checks the schema and payload structure, selects the command and
-  supplies its canonical envelope. User-defined Data methods still
-  encode or materialize arbitrary application values. The test adapter
-  translates Rust-specific diagnostics.
-* The K debug control corresponding to GcInputFault is lowered to
-  GcInput.fault. Zero is normal execution. Values 1 through 15 follow
-  the interface table in order. Other simulation owners still select
-  their own debug faults.
+* K decides InputKind tags, tick admission, pause folding, press limits,
+  current state, hash framing, save validation and contact transitions.
+  It selects indices for queued arguments, content and typed commands.
+  The adapter transports caller types, iterators, debug field formatting,
+  source locations and Data diagnostics.
+* K accepts an explicit move edit against an immutable frame. It checks
+  the event and index and writes a new frame into detached space. The
+  adapter uses this operation to drop superseded moves. Rust still lets
+  callers hold, resize or take the entire result of Sim::held_moves
+  and mutate a queued argument Vec after a call. Those two methods span
+  11 lines in input.rs. See [the view](repro/held_moves.lsrk) and
+  [the resize](repro/held_grow.lsrk) for compiler reproducers.
+* The game supplies its development command name and visits fields in
+  declaration order. A scalar sink in the scratch Writer calls K for
+  widths, bits, canonical NaNs and section lengths. K accepts raw runs,
+  builds the message and selects matching indices. On iteration K
+  validates the selected payload against its schema. The game's Data
+  implementation materializes its Rust value. No host function pointer
+  crosses into K.
+* GcInput.fault uses zero for normal execution. Values 1 through 15
+  follow the interface table in order. Other simulation owners still
+  select their own debug faults.
 
 ## Reproduction and scaffolding
 
 Run from this directory with the environment in the core plan and the
 Rust checkout at RUST_TREE. The suite needs its pinned Bun available on
-PATH. All transient trees and vectors go to the printed scratch directory.
+PATH. Temporary files go to the printed scratch directory. The regenerated
+Rust vectors must match the committed cases and admission sample exactly.
 The instrumented oracle records the original private method's frame before
 and after admission. The adapter uses another copy. Its Data derive edit
 is confined to InputKind tag operations. The adapter checks Rust test
 sources against the reference. See [the receipt](evidence.json) for pins,
 host, vector digests, test totals and mutation names.
 
-The oracle and benchmark drivers contain 1,297 lines, the adapter 792,
-and check.sh 62. These counts exclude CSV samples and generated bindings.
-None contributes to ported coverage.
+The oracle and benchmark drivers contain 1,938 lines including 331
+committed K vector lines. The adapter has 959 lines and check.sh has 66.
+These counts exclude tabular data and generated bindings. None contributes
+to ported coverage. The kmutate results are under [mutations](oracle/mutations).
+Each accepted change must match [the ledger](mutation-survivors.tsv).
