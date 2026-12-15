@@ -21,7 +21,9 @@ fn declared(src: &str, names: &BTreeSet<String>) -> (Vec<(usize, String, Kind)>,
     for name in &result.1 {
         answer.push_str(&format!("{name}\n"));
     }
-    capture("declared", src, &answer);
+    if !disk() || src.contains("struct Stored {") {
+        capture("declared", src, &answer);
+    }
     result
 }
 fn gate_tests_reading_the_workspace(src: &str) -> Vec<&str> {
@@ -43,7 +45,9 @@ fn table(src: &str) -> Result<Table, String> {
 }
 fn mentions_float(ty: &str) -> bool {
     let yes = original_mentions_float(ty);
-    capture("mentions", ty, if yes { "1" } else { "0" });
+    if !disk() {
+        capture("mentions", ty, if yes { "1" } else { "0" });
+    }
     yes
 }
 fn typed_sites(dump: impl Iterator<Item = String>) -> Vec<Site> {
@@ -92,4 +96,60 @@ fn verdict(
         &answer,
     );
     result
+}
+
+// Capture the workspace verdict inputs from the same compiler dumps used
+// by the native run. Keep the raw 212 MiB solver dumps on the native path.
+fn disk() -> bool {
+    std::thread::current().name() == Some("record_host_inputs")
+}
+#[test]
+fn record_host_inputs() {
+    let d = PathBuf::from(env::var("AUDIT_LOG").unwrap())
+        .parent()
+        .unwrap()
+        .to_owned();
+    let root = d.join("workspace");
+    let t = table(TABLE).unwrap();
+    let mut inventory = String::new();
+    for (dir, _) in SOLVERS {
+        inventory.push_str(&format!("*\0{dir}\0"));
+    }
+    for group in ["layout", "text"] {
+        let mut paths = fs::read_dir(root.join(group))
+            .unwrap()
+            .map(|x| x.unwrap().path())
+            .collect::<Vec<_>>();
+        paths.sort();
+        for path in paths {
+            if path.join("Cargo.toml").is_file() {
+                inventory.push_str(&format!(
+                    "+\0{}\0",
+                    path.strip_prefix(&root).unwrap().display()
+                ));
+            }
+        }
+    }
+    for (text, subjects) in [("", &Table::default()), (TABLE, &t)] {
+        let output = uncovered(&root, subjects)
+            .iter()
+            .map(|s| format!("{s}\n"))
+            .collect::<String>();
+        capture("inventory", &format!("{text}\0{inventory}"), &output);
+    }
+    let examples = ["layout/unit/examples".to_string()];
+    let mut seed = declared_sites(&root, &examples);
+    let dump = fs::read_to_string(d.join("seeded_float_sum.dump")).unwrap();
+    seed.extend(typed_sites(dump.lines().map(str::to_owned)));
+    verdict(&by_item(&seed, &examples), &t, true);
+
+    let dirs = sources(&SOLVERS);
+    let mut sites = declared_sites(&root, &dirs);
+    for (_, pkg) in SOLVERS {
+        let f = fs::File::open(d.join(format!("{pkg}.dump"))).unwrap();
+        sites.extend(original_typed_sites(
+            BufReader::new(f).lines().map(Result::unwrap),
+        ));
+    }
+    verdict(&by_item(&sites, &dirs), &t, true);
 }

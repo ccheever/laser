@@ -227,6 +227,24 @@ fn boundaries_and_seed() {
             .wrapping_add(1442695040888963407);
         seed
     };
+    // Isolate each rule so another clamped factor or freeze cannot mask it.
+    let one = LayoutUnit::from_raw(1);
+    let row = |base, min, max| FlexItem {
+        base: LayoutUnit::from_raw(base),
+        min: LayoutUnit::from_raw(min),
+        max: LayoutUnit::from_raw(max),
+        grow: 1.,
+        shrink: 1.,
+    };
+    let rule = DistributionRule::CumulativeFloor;
+    distribute_phase(one, &[-1., 1.], rule);
+    resolve_flexible_lengths(one, &[row(10, 20, 5)], rule);
+    resolve_flexible_lengths(LayoutUnit::from_raw(100), &[row(10, 20, 5)], rule);
+    resolve_flexible_lengths(
+        LayoutUnit::from_raw(60),
+        &[row(80, 0, 100), row(40, 0, 100)],
+        rule,
+    );
     for i in 0..128 {
         let a = next() as i32;
         let b = next() as i32;

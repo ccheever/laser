@@ -29,8 +29,12 @@ while p<len(raw):
 def literal(b):
     return 'b"'+''.join('\\x%02x'%c for c in b)+'"'
 k=(d/"audit.lsrk").read_text()+Path("oracle/audit_replay.lsrk").read_text()
-ops=["declared","gate","table","mentions","typed","compiled","verdict"]
+ops=["declared","gate","table","mentions","typed","compiled","verdict","inventory"]
+small=k
 for i,(op,x,y) in enumerate(rows):
-    k+=f'fn test_lu_audit_{op.decode()}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn lu_replay_audit(op: {ops.index(op.decode())}, s: {literal(x)}, expected: {literal(y)})\n'
+    test=f'fn test_lu_audit_{op.decode()}_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn lu_replay_audit(op: {ops.index(op.decode())}, s: {literal(x)}, expected: {literal(y)})\n'
+    k+=test
+    if len(x)<6000: small+=test
+(d/"audit_compact.lsrk").write_text(small)
 print(collections.Counter(r[0] for r in rows))
 (d/"audit_tests.lsrk").write_text(k)
