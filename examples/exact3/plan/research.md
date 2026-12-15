@@ -321,3 +321,15 @@ needs a loan that restores the region kind without that copy. The
 test remains an open target even though it fails on the upstream pin.
 Link checks on the two Rust binaries do not establish which functions
 will survive linkage with the future K collection decoder.
+
+## Paired typed fixtures
+
+An independent parser walked 116 launch sets including 159 rows,
+4,221 refusals and 5,945 terms. The typed collection stream covers
+all 365 encode calls and 472 selected decode variants, 41 successfully
+decoded. The declaration inputs include 3,548 write sites. Reconstructing
+the wire fields from those observations matched the original 251 blocks,
+even when the optional fields or order bytes were empty. The pinned
+digest repeated on a second run with Rust 1.100.1. The eight original
+fixture hashes stayed unchanged. The typed streams do not replace the
+work and allocation assertions in the source tests.

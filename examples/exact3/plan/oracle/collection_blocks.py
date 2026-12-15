@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import projections
 
 src = Path(__file__).resolve().parents[1]
 release = Path(os.environ['CARGO_TARGET_DIR'])/'release/build/exact-plan'
@@ -16,6 +17,7 @@ for k,v in re.findall(r'pub const (\w+): u64 = (0x\w+);',generated.pop()):
     if k in names:
         kinds[int(v,16).to_bytes(8,'little')] = names.index(k)
 assert len(kinds)==4
+Path('projections.json').write_text(json.dumps(projections.verify(kinds),indent=2)+'\n')
 blocks = Counter()
 for group in ('collection','served_extended','collection_add_id','collection_allocation'):
     for path in sorted((Path('format-inputs')/group).glob('*.bin')):

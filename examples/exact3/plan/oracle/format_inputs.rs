@@ -6,6 +6,7 @@ mod capture {
         static OUTPUT: RefCell<Option<File>> = const { RefCell::new(None) };
     }
     pub fn start(name: &str) {
+        begin_rows(name);
         OUTPUT.with(|f| f.replace(Some(File::create(format!("{name}.bin")).unwrap())));
     }
     fn save(kind: u8, mask: u128, input: &[u8], output: &[u8], error: String) {
@@ -56,6 +57,7 @@ mod capture {
     }
     pub fn record_launch(p: &Plan, set: &exact_plan::launch_set::LaunchSet) {
         let mut output = Vec::new();
+        Fields::default().launches(set);
         for n in set.visits {
             output.extend(n.to_le_bytes());
         }
@@ -69,6 +71,7 @@ mod capture {
     }
     use exact_plan::collection::{Admission, CollectionPlan, Declaration, Error};
     pub fn record_collection(kind: u8, b: &[u8], admission: Admission, result: &Result<CollectionPlan, Error>) {
+        Fields::default().decoded(kind, result);
         let purpose = match admission {
             Admission::Open => 0,
             Admission::NoPort => 1,
@@ -103,6 +106,7 @@ mod capture {
     }
     pub fn selected_encode(p: &Plan, decls: &[Declaration]) -> Result<Vec<u8>, Error> {
         let result = CollectionPlan::encode(p, decls);
+        Fields::default().encode(decls);
         let wire = p.encode();
         let mut input = u32::try_from(wire.len()).unwrap().to_le_bytes().to_vec();
         input.extend(wire);

@@ -55,6 +55,7 @@ for group in ('collection','served_extended','collection_add_id','collection_all
         text = text.replace('use exact_plan::launch_set::is_readonly_graphql_document as readonly;',
                             'use capture::readonly;')
     capture=(tools/'format_inputs.rs').read_text()
+    capture=capture.rstrip()[:-1]+(tools/'projections.rs').read_text()+'}\n'
     if group=='format':
         text=text.replace('use exact_plan::asm::Asm;', 'use capture::{PlanProbe,Finish,Shape};\nuse exact_plan::asm::Asm;',1)
         text=text.replace('asm.finish()', 'capture::jump(asm)')

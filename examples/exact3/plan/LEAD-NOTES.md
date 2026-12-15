@@ -224,3 +224,11 @@ The scanner lists only false alarms for schema and no other hit in
 this crate. Unknown helpers are now errors. Include base text in any
 reader join. A merge of old and new receipts cannot earn a fresh
 combined pass.
+
+### launch and collection
+
+The new .rows files in the fixture harvest include typed observations
+for all 116 launch sets, 365 encode inputs and 41 successful decodes.
+The root README describes term and declaration order. The independent
+reader reconstructs all 251 accepted declaration blocks exactly. Use
+the primary file for raw plans, response bytes and diagnostics.

@@ -198,6 +198,10 @@ def fixtures():
     for group in pinned['fixtures']:
         assert rows[group]==pinned['fixtures'][group],group
     assert pinned['declaration_blocks']==blocks
+    projected=json.loads((work/'projections.json').read_text())
+    assert projected==pinned['projections']
+    assert projected['counts']['matched']==blocks['total']
+    evidence['projections']=projected
     evidence['declaration_blocks']=blocks
     assert hashlib.sha256((work/'blocks.bin').read_bytes()).hexdigest()==blocks['sha256']
     build('blocks')
