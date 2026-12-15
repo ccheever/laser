@@ -6,7 +6,7 @@ use exact_module_door::lease::{Admission, HostCoordinatorRegistry, LeaseId, Wait
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 
 /// Outcome of calling an operation through `ModuleDoor` without discarding queued admissions.
 #[derive(Clone, Debug, PartialEq)]
@@ -34,7 +34,10 @@ pub struct LocalReminder {
     pub tap_url: Option<String>,
     pub data: Json,
 }
-use crate::{bytes, check, json_bytes, k, Table};
+use crate::{
+    bytes, check, k,
+    store::{Fifo, Indexed, fields},
+};
 fn list(values: &[String]) -> Vec<u8> {
     let mut data = vec![];
     for v in values {
@@ -63,10 +66,10 @@ pub struct NativeNotificationsHost {
     allowed_schemes: Vec<String>,
     allowed_hosts: Vec<String>,
     core: NotificationCenterCore,
-    scheduled: Table,
-    routed: Vec<NotificationActionEvent>,
-    queued: Table,
-    resumed: Table,
+    scheduled: Indexed<LocalReminder>,
+    routed: Fifo<NotificationActionEvent>,
+    queued: Indexed<(String, BTreeMap<String, Json>)>,
+    resumed: Fifo<(u64, Result<Json, DoorError>)>,
 }
 impl NativeNotificationsHost {
     pub fn new(
@@ -82,9 +85,9 @@ impl NativeNotificationsHost {
             allowed_hosts,
             core: Default::default(),
             scheduled: Default::default(),
-            routed: vec![],
+            routed: Default::default(),
             queued: Default::default(),
-            resumed: Table::default(),
+            resumed: Default::default(),
         }
     }
     pub fn session_id(&self) -> u64 {
@@ -122,7 +125,7 @@ impl NativeNotificationsHost {
         if let Some(url) = &r.tap_url {
             self.route(url)?;
         }
-        let image = json_bytes(&r);
+        let image = r.clone();
         self.core.schedule_local(LocalNotification {
             id: r.id.clone(),
             channel_id: r.channel_id,
@@ -132,14 +135,14 @@ impl NativeNotificationsHost {
             attachment_uri: None,
             data: r.data,
         })?;
-        self.scheduled.edit(0, r.id.as_bytes(), &image);
+        self.scheduled.put(r.id.as_bytes(), image);
         Ok(())
     }
     pub fn cancel_reminder(&mut self, id: &str) -> Result<bool, NotificationError> {
         check(0, self.is_destroyed(), "", "", 0, 0, false)?;
         Ok(k::nt_transition(
             4,
-            self.scheduled.edit(1, id.as_bytes(), &[]),
+            self.scheduled.remove(id.as_bytes()).is_some(),
             self.core.clear_delivered(id),
         )
         .unwrap()
@@ -160,10 +163,7 @@ impl NativeNotificationsHost {
         navigate_override: Option<String>,
     ) -> Result<Option<String>, NotificationError> {
         check(0, self.is_destroyed(), "", "", 0, 0, false)?;
-        let r = self
-            .scheduled
-            .get(id.as_bytes())
-            .map(|v| serde_json::from_slice::<LocalReminder>(&v).unwrap());
+        let r = self.scheduled.get(id.as_bytes()).cloned();
         let saved = r.as_ref().and_then(|r| r.tap_url.as_ref());
         let navigate =
             match k::nt_transition(2, saved.is_some(), navigate_override.is_some()).unwrap() {
@@ -188,7 +188,7 @@ impl NativeNotificationsHost {
         self.core.drain_actions()
     }
     pub fn routed_taps(&self) -> &[NotificationActionEvent] {
-        &self.routed
+        self.routed.view()
     }
     fn destroyed_error(&self) -> DoorError {
         DoorError::SessionDestroyed {
@@ -216,7 +216,7 @@ impl NativeNotificationsHost {
                 unreachable!()
             };
             self.queued
-                .edit(0, &id.to_be_bytes(), &json_bytes(&(operation, args)));
+                .put(&id.to_be_bytes(), (operation.to_owned(), args));
             return Ok(DoorCallOutcome::Queued {
                 request_id: id,
                 waiter,
@@ -233,15 +233,15 @@ impl NativeNotificationsHost {
         coords: &mut HostCoordinatorRegistry,
         woken: Woken,
     ) -> Woken {
-        let mut pending = Table::default();
+        let mut pending = Fifo::default();
         let mut others = vec![];
         for pair in woken {
-            push(&mut pending, pair)
+            pending.push(pair)
         }
-        while let Some(pair) = pop(&mut pending) {
+        while let Some(pair) = pending.pop() {
             let (id, lease) = pair;
             let key = id.to_be_bytes();
-            let saved = self.queued.get(&key);
+            let saved = self.queued.remove(&key);
             let action = k::nt_door(
                 1,
                 self.is_destroyed(),
@@ -253,24 +253,22 @@ impl NativeNotificationsHost {
                 0 => continue,
                 1 => others.push(pair),
                 _ => {
-                    self.queued.edit(1, &key, &[]);
                     let result = if action == 3 {
                         Err(self.destroyed_error())
                     } else {
-                        let (op, args): (String, _) =
-                            serde_json::from_slice(&saved.unwrap()).unwrap();
+                        let (op, args): (String, _) = saved.unwrap();
                         self.run(&op, &args)
                     };
                     let result = match door.deliver_reply(coords, id, &reply(&result)) {
                         Ok(more) => {
                             for w in more {
-                                push(&mut pending, w)
+                                pending.push(w)
                             }
                             result
                         }
                         Err(e) => Err(e),
                     };
-                    self.resumed.edit(4, &[], &json_bytes(&(id, result)));
+                    self.resumed.push((id, result));
                 }
             }
         }
@@ -288,7 +286,7 @@ impl NativeNotificationsHost {
         if k::nt_door(
             2,
             self.is_destroyed(),
-            self.queued.edit(1, &id.to_be_bytes(), &[]),
+            self.queued.remove(&id.to_be_bytes()).is_some(),
             false,
         )
         .unwrap()
@@ -306,7 +304,7 @@ impl NativeNotificationsHost {
     ) -> Woken {
         let mut w = vec![];
         for key in self.queued.keys() {
-            self.queued.edit(1, &key, &[]);
+            self.queued.remove(&key);
             w.extend(door.cancel_call(coords, u64::from_be_bytes(key.try_into().unwrap())));
         }
         self.destroy();
@@ -320,31 +318,38 @@ impl NativeNotificationsHost {
                 .unwrap_or_default()
                 .into()
         };
-        match k::nt_operation(op.as_bytes(),true,false).unwrap(){
-            1=>self.schedule_reminder(LocalReminder{id:arg("id"),title:arg("title"),channel_id:"default".into(),body:String::new(),trigger:LocalTrigger::Immediate,tap_url:None,data:Json::Null}).map(|_|Json::Null).map_err(|e|DoorError::Custom{code:"InvalidTrigger".into(),message:format!("{e:?}")}),
-            5=>Err(DoorError::Custom{code:"DeferredToGa".into(),message:format!("`{op}` belongs to the notifications `push` slice, deferred to 1.0 GA (LLP 1209.003 D1); the Beta Real host serves only the `local` slice")}),
-            _=>Err(DoorError::Custom{code:"UnknownOperation".into(),message:format!("unsupported notifications operation `{op}`")})
+        let image = bytes(|d| k::nt_real(op.as_bytes(), d).unwrap());
+        let mut request = fields(&image).map(|f| std::str::from_utf8(f).unwrap());
+        let command = request.next().unwrap();
+        if command != "schedule" {
+            return Err(DoorError::Custom {
+                code: command.into(),
+                message: request.next().unwrap().into(),
+            });
         }
+        self.schedule_reminder(LocalReminder {
+            id: arg(request.next().unwrap()),
+            title: arg(request.next().unwrap()),
+            channel_id: request.next().unwrap().into(),
+            body: String::new(),
+            trigger: LocalTrigger::Immediate,
+            tap_url: None,
+            data: Json::Null,
+        })
+        .map(|_| Json::Null)
+        .map_err(|e| DoorError::Custom {
+            code: request.next().unwrap().into(),
+            message: format!("{e:?}"),
+        })
     }
     pub fn destroy(&mut self) {
         if k::nt_transition(3, true, false).unwrap() & 64 != 0 {
-            self.scheduled.edit(8, &[], &[]);
-            self.routed.clear();
+            self.scheduled.clear();
+            self.routed.drain();
         }
         self.core.destroy()
     }
 }
 fn reply(r: &Result<Json, DoorError>) -> Result<Json, String> {
     r.clone().map_err(|e| format!("{e:?}"))
-}
-fn push(t: &mut Table, (id, lease): (u64, LeaseId)) {
-    t.edit(4, &[id.to_be_bytes(), lease.0.to_be_bytes()].concat(), &[]);
-}
-fn pop(t: &mut Table) -> Option<(u64, LeaseId)> {
-    let b = t.call(6, &[], &[])?;
-    t.edit(10, &[], &[]);
-    Some((
-        u64::from_be_bytes(b[..8].try_into().unwrap()),
-        LeaseId(u64::from_be_bytes(b[8..].try_into().unwrap())),
-    ))
 }
