@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+decisions.lsrk	12	1	and	or	refused	265	let select=tag.len==6 and tag.eq_at(0,b"select")

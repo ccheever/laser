@@ -1,8 +1,8 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_sha256": "79921ce49b5c4f49e1c34d1657cb51aab43f911d1ba3a3fa7d0744c29be13b6e",
+  "compiler_sha256": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
@@ -41,9 +41,9 @@
     },
     {
       "rung": 2,
-      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries selected_directory",
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries product selected_directory single_answer start_sites wide_message wide_path",
       "exit": 0,
-      "passed": 2,
+      "passed": 7,
       "ignored": 0,
       "provider": "Rust"
     },
@@ -54,7 +54,7 @@
       "passed": 1,
       "ignored": 0,
       "provider": "Rust",
-      "vectors": 46
+      "vectors": 54
     },
     {
       "rung": 2,
@@ -78,26 +78,34 @@
       "rung": 2,
       "command": "$LASER test $S/replay.lsrk",
       "exit": 0,
-      "passed": 243
+      "passed": 260
     },
     {
       "rung": 2,
       "command": "$LASER build $S/replay.lsrk --release --target=wasm32 --lean -o $S/replay.wasm",
       "exit": 0,
-      "approved": 945,
-      "residual": 135
+      "approved": 1033,
+      "residual": 143
     },
     {
       "rung": 2,
-      "command": "node oracle/wasm.js $S/replay.wasm 243",
+      "command": "node oracle/wasm.js $S/replay.wasm 260",
       "exit": 0,
-      "passed": 243
+      "passed": 260
     },
     {
       "rung": 2,
       "command": "oracle/faults.py: laser build --release --target=wasm32 --lean + node oracle/wasm.js",
-      "refused": 20,
+      "refused": 28,
       "by": {
+        "first key byte": "test_ost_46",
+        "one answer waited": "test_ost_one_answer",
+        "partition at stage 25": "test_ost_defensive_install",
+        "non-store links": "test_ost_wrong_family_2",
+        "non-store denial": "test_ost_wrong_family_1",
+        "size above u32": "test_ost_admission_conflicts",
+        "redacted detail requested": "test_ost_denied_edge",
+        "message padding": "test_ost_why_0",
         "directory": "test_ost_0",
         "key": "test_ost_0",
         "retry": "test_ost_why_54",
@@ -130,9 +138,9 @@
     },
     {
       "rung": 2,
-      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries selected_directory",
+      "command": "cargo test --locked --offline -p exact-origin-start --test state -- --exact boundaries product selected_directory single_answer start_sites wide_message wide_path",
       "exit": 0,
-      "passed": 2,
+      "passed": 7,
       "ignored": 0,
       "provider": "K adapter"
     },
@@ -143,7 +151,7 @@
       "passed": 1,
       "ignored": 0,
       "provider": "K adapter",
-      "vectors": 46
+      "vectors": 54
     },
     {
       "rung": 2,
@@ -183,24 +191,51 @@
         "ost_path_header": "harvest --exact harvest",
         "ost_path_size": "harvest --exact harvest",
         "ost_path": "harvest --exact harvest",
-        "ost_width": "harvest --exact harvest",
+        "ost_absolute.directory": "harvest --exact harvest",
         "ost_message": "reasons --exact harvest_reasons",
         "ost_capacity": "reasons --exact harvest_reasons",
         "ost_retry": "reasons --exact harvest_reasons",
-        "ost_install": "state --exact boundaries",
-        "ost_admit": "state --exact boundaries",
-        "ost_reader": "state --exact boundaries",
-        "ost_launch": "state --exact boundaries",
-        "ost_run": "state --exact boundaries",
-        "ost_notify": "state --exact boundaries",
-        "ost_hand": "state --exact harvest_state",
-        "ost_writer": "state --exact harvest_state",
-        "ost_deadline": "state --exact harvest_state",
+        "ost_plan": "reasons --exact harvest_reasons",
+        "ost_needs.1": "reasons --exact harvest_reasons",
+        "ost_needs.2": "reasons --exact harvest_reasons",
+        "ost_segmented.directory": "state --exact wide_path",
+        "ost_segmented.message": "state --exact wide_message",
+        "ost_chunk.directory": "state --exact wide_path",
+        "ost_chunk.message": "state --exact wide_message",
+        "ost_width.directory": "state --exact wide_path",
+        "ost_width.message": "state --exact wide_message",
+        "ost_suffix": "state --exact wide_path",
+        "ost_piece": "state --exact wide_message",
+        "ost_absolute.admission": "state --exact start_sites",
+        "ost_install.partition": "state --exact selected_directory",
+        "ost_install.source": "state --exact selected_directory",
+        "ost_decode.product": "state --exact product",
+        "ost_decode.envelope": "flat_link --exact a_flat_origin_links_only_its_envelope_reader",
+        "ost_reason.account": "start --exact accounts::an_account_directory_refuses_an_installation_origin_before_any_file",
+        "ost_reason.engine": "state --exact start_sites",
+        "ost_writer.drop": "state --exact harvest_state",
+        "ost_writer.join": "state --exact start_sites",
+        "ost_writer.transfer": "state --exact boundaries",
+        "ost_writer.detach": "state --exact boundaries",
+        "ost_deadline.start": "state --exact start_sites",
+        "ost_deadline.end": "state --exact single_answer",
         "ost_time": "start --exact promises::a_pump_with_nothing_queued_returns_waiting_and_changes_nothing",
-        "ost_decode": "flat_link --exact a_flat_origin_links_only_its_envelope_reader",
-        "ost_reason": "start --exact accounts::an_account_directory_refuses_an_installation_origin_before_any_file"
+        "ost_hand": "state --exact harvest_state",
+        "ost_notify": "state --exact boundaries",
+        "ost_reader.0": "state --exact start_sites",
+        "ost_reader.1": "state --exact start_sites",
+        "ost_admit.0": "state --exact start_sites",
+        "ost_admit.20": "state --exact start_sites",
+        "ost_admit.25": "state --exact start_sites",
+        "ost_admit.21": "state --exact start_sites",
+        "ost_admit.24": "state --exact start_sites",
+        "ost_admit.23": "start --exact paged::a_paged_start_runs_the_paged_writer_over_a_complete_load",
+        "ost_launch.initial": "state --exact start_sites",
+        "ost_launch.resume": "state --exact start_sites",
+        "ost_run.command": "state --exact single_answer",
+        "ost_run.completion": "state --exact single_answer"
       },
-      "refused": 19
+      "refused": 46
     },
     {
       "rung": 3,
@@ -254,21 +289,21 @@
       "exit": 0
     }
   ],
-  "parity": 243,
+  "parity": 260,
   "coverage": {
     "files": 12,
     "lines": 4573
   },
   "lean": {
-    "approved": 203,
-    "residual": 82
+    "approved": 211,
+    "residual": 86
   },
   "vectors": {
-    "vectors.tsv": 46,
+    "vectors.tsv": 54,
     "reasons.tsv": 77,
     "state.tsv": 22
   },
-  "source_sha256": "9511786d8a06e7fa889c8da0f41ed505ac8a56f68728e2584f8846e502217b1f",
+  "source_sha256": "1f3734e08ece739d5971ec590c253592baa222ae069e34b8a58d2b5f4537e41b",
   "account_workloads": {
     "rust": {
       "command": "cargo test --locked --offline -p exact-origin-start --test cost_inputs --no-run --message-format=json",

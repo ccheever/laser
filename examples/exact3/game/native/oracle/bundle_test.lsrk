@@ -1,0 +1,6 @@
+pub fn test_gn_bundle_bad_reply() -> bool:
+	var d: FixedArray[u8, 1]=fixed_new()
+	if gn_bundle_error(tag: 6,name: b"",cause: b"",edit dst: d.as_mut_slice())!=0: return false
+	if gn_bundle(request: 2,ok: true,missing: false)!=8: return false
+	if gn_bundle(request: 1,ok: true,missing: true)!=2: return false
+	return gn_bundle(request: 0,ok: false,missing: true)==4

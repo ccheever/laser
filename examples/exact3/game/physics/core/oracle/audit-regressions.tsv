@@ -1,0 +1,13 @@
+M1	math.lsrk	<=f32_from_bits(0x35000000)	<f32_from_bits(0x35000000)
+M3b	query/request.lsrk	p.x>q.x or p.y>q.y or p.z>q.z	p.x>q.x or p.y>q.y
+M4b	profile.lsrk	if elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo): return false	if false: return false
+M5	query/geometry.lsrk	if len<3 or len>topology.len-%cursor	if len<2 or len>topology.len-%cursor
+M6	query/request.lsrk	*1.0000000000000009	*1.0
+X6	tier_inputs.lsrk	not gm_finite3(raw.t) or not gm_finite3(raw.s)	not gm_finite3(raw.t)
+X11	query/request.lsrk	keys[mid*%2+%1]<collider	keys[mid*%2+%1]<=collider
+X12	query/geometry.lsrk	19+%v*%11	19+%v*%10
+levels	batches.lsrk	tmp[levels+%j]=0	tmp[levels+%j]=tmp[levels+%j]
+order	batches.lsrk	dst[3+%j]=0	dst[3+%j]=dst[3+%j]
+overfill	batches.lsrk	if tmp[k]>=count: return 3	if tmp[k]>count: return 3
+bounds	query/request.lsrk	if a<b: return a	if a<=b: return a
+bias	math.lsrk	if raw==bound:	if false:

@@ -1,4 +1,11 @@
-// Link probe for contract/lower's compile_route_pages_plan entry.
-pub fn cli_probe_route_pages(checked: u32) -> u32:
-	facets no_gc, fuel
-	return cl_compile_route_pages_plan(checked:)
+// The provider selects an attribute ordinal. The caller still needs
+// the checked expression, compiled Code, evaluation and table insertion.
+pub fn test_cli_probe_route_pages() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,8]=fixed_new()
+	fields[2]=1
+	fields[5]=1
+	fields[6]=5
+	var selected: FixedArray[u32,1]=fixed_new()
+	let count=cl_compile_route_pages_plan(text: b"xpages",fields: fields.as_slice(),edit selected: selected.as_mut_slice())
+	return count==1 and selected[0]==1

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gates.lsrk	5	1	dst.len>=text.len	false	refused	17	if dst.len>=text.len:
+gates.lsrk	5	1	>=	>	refused	14	if dst.len>=text.len:
+gates.lsrk	6	1	<	<=	refused	6	for i in 0..<text.len: dst[i]=text[i]
+gates.lsrk	11	1	or	and	refused	16	if app==1 or app==3:
+gates.lsrk	11	1	app==1 or app==3	true	refused	20	if app==1 or app==3:
+gates.lsrk	11	1	==	!=	refused	9	if app==1 or app==3:
+gates.lsrk	11	1	app==1 or app==3	false	refused	7	if app==1 or app==3:
+gates.lsrk	11	1	==	!=	refused	20	if app==1 or app==3:
+gates.lsrk	12	1	linux	true	refused	7	if linux: return 0
+gates.lsrk	12	1	linux	false	refused	20	if linux: return 0
+gates.lsrk	13	1	==	!=	refused	23	if app==1: return gn_gate_text(text: b"the Vulkan screen runs on Linux; fix: run --example drift",edit dst:)
+gates.lsrk	13	1	app==1	false	refused	14	if app==1: return gn_gate_text(text: b"the Vulkan screen runs on Linux; fix: run --example drift",edit dst:)
+gates.lsrk	13	1	app==1	true	refused	12	if app==1: return gn_gate_text(text: b"the Vulkan screen runs on Linux; fix: run --example drift",edit dst:)
+gates.lsrk	15	1	apple	false	refused	6	if apple: return 0
+gates.lsrk	15	1	apple	true	refused	25	if apple: return 0
+gates.lsrk	16	1	app==0	false	refused	18	if app==0: return gn_gate_text(text: b"the Metal screen runs on macOS; fix: run --example drift",edit dst:)
+gates.lsrk	16	1	==	!=	refused	10	if app==0: return gn_gate_text(text: b"the Metal screen runs on macOS; fix: run --example drift",edit dst:)
+gates.lsrk	16	1	app==0	true	refused	25	if app==0: return gn_gate_text(text: b"the Metal screen runs on macOS; fix: run --example drift",edit dst:)
+gates.lsrk	17	1	app==2	false	refused	23	if app==2: return gn_gate_text(text: b"the Metal screen runs on macOS; fix: run --example wharf",edit dst:)
+gates.lsrk	17	1	app==2	true	refused	25	if app==2: return gn_gate_text(text: b"the Metal screen runs on macOS; fix: run --example wharf",edit dst:)
+gates.lsrk	24	1	==	!=	refused	15	if previous==0:
+gates.lsrk	24	1	previous==0	true	refused	29	if previous==0:
+gates.lsrk	24	1	previous==0	false	refused	26	if previous==0:
+gates.lsrk	27	1	previous==1	true	refused	30	if previous==1:
+gates.lsrk	27	1	previous==1	false	refused	14	if previous==1:
+gates.lsrk	27	1	==	!=	refused	24	if previous==1:
+gates.lsrk	28	1	reply==2	false	refused	8	if reply==2: return 5
+gates.lsrk	28	1	reply==2	true	refused	6	if reply==2: return 5
+gates.lsrk	28	1	==	!=	refused	25	if reply==2: return 5
+gates.lsrk	29	1	reply==0	false	refused	19	if reply==0:
+gates.lsrk	33	1	==	!=	refused	17	if previous==2:
+gates.lsrk	33	1	previous==2	false	refused	13	if previous==2:
+gates.lsrk	33	1	previous==2	true	refused	20	if previous==2:
+gates.lsrk	34	1	reply==0	false	refused	24	if reply==0: return 3
+gates.lsrk	34	1	reply==0	true	refused	11	if reply==0: return 3
+gates.lsrk	34	1	==	!=	refused	12	if reply==0: return 3
+gates.lsrk	35	1	==	!=	refused	28	if arg.len==14 and arg.eq_at(0,b"--check-window"): return 4
+gates.lsrk	35	1	arg.len==14 and arg.eq_at(0,b"--check-window")	true	refused	18	if arg.len==14 and arg.eq_at(0,b"--check-window"): return 4
+gates.lsrk	35	1	arg.len==14 and arg.eq_at(0,b"--check-window")	false	refused	11	if arg.len==14 and arg.eq_at(0,b"--check-window"): return 4
+gates.lsrk	35	1	and	or	refused	11	if arg.len==14 and arg.eq_at(0,b"--check-window"): return 4

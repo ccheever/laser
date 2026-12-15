@@ -1,0 +1,85 @@
+// A negative cursor preserves the first refusal. Callers publish only
+// the completed prefix. All JSON string escaping follows snapshot 006.
+@export_abi
+pub fn cli_loc_quote(value: Slice[u8],edit dst: Slice[u8]) -> i64:
+	return base_quote(s: value,edit dst:)
+
+fn cli_loc_raw(p: i64, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if p<0: return p
+	if bytes.len>dst.len-as_u32(p): return -1
+	return as_i64(cli_loc_copy(edit dst:,pos: as_u32(p),src: bytes))
+
+fn cli_loc_string(p: i64, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if p<0: return p
+	let n=base_quote(s: bytes,edit dst: dst.tail_mut(as_u32(p)))
+	if n<0: return n
+	return p+n
+
+fn cli_loc_number(p: i64,key: Slice[u8],value: u32,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let at=cli_loc_raw(p:,bytes: key,edit dst:)
+	if at<0: return at
+	let n=base_digits(bits: as_u64(value),is_signed: false,edit dst: dst.tail_mut(as_u32(at)))
+	if n<0: return n
+	return at+n
+
+@export_abi
+pub fn cli_loc_at_file(file: Slice[u8],line,col,end: u32,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let key=cli_loc_raw(p: 0,bytes: b"\"file\":",edit dst:)
+	let home=cli_loc_string(p: key,bytes: file,edit dst:)
+	let a=cli_loc_number(p: home,key: b",\"line\":",value: line,edit dst:)
+	let b=cli_loc_number(p: a,key: b",\"col\":",value: col,edit dst:)
+	return cli_loc_number(p: b,key: b",\"end_col\":",value: end,edit dst:)
+
+fn cli_loc_section(section: u32,p: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if section==0: return cli_loc_raw(p:,bytes: b"\"slots\":{",edit dst:)
+	if section==1: return cli_loc_raw(p:,bytes: b"\"derives\":{",edit dst:)
+	if section==2: return cli_loc_raw(p:,bytes: b"\"resources\":{",edit dst:)
+	return cli_loc_raw(p:,bytes: b"\"actions\":{",edit dst:)
+
+// Each declaration carries name, file and component slices followed
+// by line, column and end column. Keep ordered keys, even duplicates.
+fn cli_loc_declaration(data: Slice[u8],row: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	for j in 0..<3:
+		let off=row[2*j]
+		if off>data.len or row[2*j+1]>data.len-off: return -2
+	let name=data.tail(row[0]).take(row[1])
+	let file=data.tail(row[2]).take(row[3])
+	let component=data.tail(row[4]).take(row[5])
+	let a=cli_loc_string(p: 0,bytes: name,edit dst:)
+	let b=cli_loc_raw(p: a,bytes: b":{",edit dst:)
+	if b<0: return b
+	let n=cli_loc_at_file(file:,line: row[6],col: row[7],end: row[8],edit dst: dst.tail_mut(as_u32(b)))
+	if n<0: return n
+	let c=cli_loc_raw(p: b+n,bytes: b",\"component\":",edit dst:)
+	let d=cli_loc_string(p: c,bytes: component,edit dst:)
+	return cli_loc_raw(p: d,bytes: b"}",edit dst:)
+
+@export_abi
+pub fn cli_source_map_declarations_json(data: Slice[u8],rows,counts: Slice[u32],public_names: bool,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if counts.len!=4 or rows.len%9!=0: return -2
+	var p: i64=0
+	if public_names: p=cli_loc_raw(p:,bytes: b"{",edit dst:)
+	var at: u32=0
+	for i in 0..<4:
+		if i!=0 or not public_names: p=cli_loc_raw(p:,bytes: b",",edit dst:)
+		p=cli_loc_section(section: i,p:,edit dst:)
+		let count=counts[i]
+		if count>(rows.len-at)/9: return -2
+		for j in 0..<count:
+			if j!=0: p=cli_loc_raw(p:,bytes: b",",edit dst:)
+			if p<0: return p
+			let n=cli_loc_declaration(data:,row: rows.tail(at).take(9),edit dst: dst.tail_mut(as_u32(p)))
+			if n<0: return n
+			p+=n
+			at+=9
+		p=cli_loc_raw(p:,bytes: b"}",edit dst:)
+	if at!=rows.len: return -2
+	if public_names: p=cli_loc_raw(p:,bytes: b"}",edit dst:)
+	return p

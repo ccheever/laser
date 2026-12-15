@@ -15,6 +15,10 @@ if [[ -n $duplicates ]]; then echo "Duplicate K declarations $duplicates" >&2; e
 cd "$d"
 "$LASER" build ct.lsrk --release --lean --emit-abi . --static-lib libct.a >build.log
 grep 'CheckIr sites approved' build.log
+# Also check the direct record imports. The owner build supplies both
+# generated interfaces and the library used by every live comparison.
+"$LASER" build "$src/session.lsrk" --owner CtSession --release --lean --emit-abi . --static-lib libsession.a >session.log
+"$LASER" build ct.lsrk --owner CtSession --release --lean --emit-abi . --static-lib libct.a >owner.log
 if [[ ${1:-} != bench ]]; then
     bash "$src/oracle/replay.sh" mutations | tee tests.json
     bash "$src/oracle/wasm.sh"

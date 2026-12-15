@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+build_json.lsrk	7	1	>	>=	SURVIVED	5	if r.bad or n>src.len-r.pos:
+build_json.lsrk	7	1	r.bad or n>src.len-r.pos	true	refused	5	if r.bad or n>src.len-r.pos:
+build_json.lsrk	7	1	r.bad or n>src.len-r.pos	false	SURVIVED	5	if r.bad or n>src.len-r.pos:
+build_json.lsrk	8	1	true	false	refused	4	r.bad=true
+build_json.lsrk	16	1	value	true	refused	5	if value: return host_write(edit w:, edit dst:, s: b"true")
+build_json.lsrk	28	1	<	<=	refused	1	for i in 0..<4:
+build_json.lsrk	34	1	and	or	SURVIVED	5	return not r.bad and not w.failed
+build_json.lsrk	34	1	not	(removed)	SURVIVED	5	return not r.bad and not w.failed
+build_json.lsrk	41	1	r.bad or w.failed	false	refused	5	if r.bad or w.failed: return false
+build_json.lsrk	41	1	false	true	refused	5	if r.bad or w.failed: return false
+build_json.lsrk	42	1	!=	==	refused	5	if i!=0:
+build_json.lsrk	42	1	i!=0	false	SURVIVED	5	if i!=0:
+build_json.lsrk	55	1	!=	==	refused	5	if reuse!=0:
+build_json.lsrk	67	1	and	or	SURVIVED	5	return not r.bad and not w.failed
+build_json.lsrk	73	1	rebuilt	true	refused	5	if rebuilt:
+build_json.lsrk	77	1	!=	==	refused	5	let reason=host_byte(src:, edit r:)!=0
+build_json.lsrk	79	1	reason	true	refused	4	if reason:
+build_json.lsrk	79	1	reason	false	refused	5	if reason:
+build_json.lsrk	82	1	true	false	SURVIVED	5	r.bad=true
+build_json.lsrk	88	1	!=	==	refused	5	if i!=0:
+build_json.lsrk	96	1	host_byte(src:, edit r:)!=0	false	refused	4	if host_byte(src:, edit r:)!=0:
+build_json.lsrk	96	1	host_byte(src:, edit r:)!=0	true	refused	5	if host_byte(src:, edit r:)!=0:
+build_json.lsrk	102	1	not	(removed)	SURVIVED	5	return not r.bad and not w.failed
+build_json.lsrk	102	1	and	or	SURVIVED	5	return not r.bad and not w.failed
+build_json.lsrk	102	1	not	(removed)	refused	5	return not r.bad and not w.failed
+build_json.lsrk	106	1	false	true	refused	5	var r=HostReader(pos: 0, bad: false)
+build_json.lsrk	109	1	r.bad or count>src.len-r.pos	true	refused	5	if r.bad or count>src.len-r.pos: return -2
+build_json.lsrk	109	1	r.bad or count>src.len-r.pos	false	refused	5	if r.bad or count>src.len-r.pos: return -2
+build_json.lsrk	109	1	>	>=	SURVIVED	5	if r.bad or count>src.len-r.pos: return -2
+build_json.lsrk	109	1	or	and	refused	4	if r.bad or count>src.len-r.pos: return -2
+build_json.lsrk	116	1	host_byte(src:, edit r:)==0	false	refused	4	if host_byte(src:, edit r:)==0:
+build_json.lsrk	116	1	host_byte(src:, edit r:)==0	true	refused	4	if host_byte(src:, edit r:)==0:
+build_json.lsrk	122	1	product	true	refused	5	if product:
+build_json.lsrk	125	1	probe.failed	true	refused	5	if probe.failed: return -1
+build_json.lsrk	129	1	w.failed	true	refused	5	if w.failed: return -1
+build_json.lsrk	129	1	w.failed	false	refused	4	if w.failed: return -1
+build_json.lsrk	131	1	i!=0	true	refused	5	if i!=0:
+build_json.lsrk	135	1	r.bad or r.pos!=src.len	true	refused	5	if r.bad or r.pos!=src.len: return -2
+build_json.lsrk	135	1	or	and	refused	5	if r.bad or r.pos!=src.len: return -2
+build_json.lsrk	136	1	product	false	refused	5	if product:

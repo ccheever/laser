@@ -10,3 +10,6 @@ frames.lsrk	22	>	>=	At exactly 32 list rows assigning 32 again leaves the count 
 clock.lsrk	15	>	>=	When the jump destination equals target both branches return target. Tests include greater, smaller and equal destinations.
 tree.lsrk	14	<	<=	At width equal to n the right run is empty. This copies the entire left run unchanged. The loan bounds n below 2^28, so doubling remains in range.
 tree.lsrk	20	>	>=	At high equal to n the extra assignment writes its existing value.
+lint.lsrk	20	>	>=	When p equals b.len the second disjunct rejects zero remaining bytes.
+lint.lsrk	191	<	<=	A four-byte output holds the index alone. The mandatory nonempty error prefix then forces the same -1 short result. Failed outputs are not published.
+slot.lsrk	8	-	+	Every admitted length is 4 + 12n. Its largest u32 value is 4294967284. Adding 4 stays in range and integer division discards the extra 8, giving n either way.

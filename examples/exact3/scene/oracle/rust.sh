@@ -3,6 +3,11 @@ set -euo pipefail
 src="$SCENE_DIR"
 cd "$RUST_TREE"
 compiler=$(rustup which rustc)
+if [ "$1" = vectors ]; then
+    "$compiler" --edition 2021 -O "$src/oracle/debug_table.rs" -o "$TMPDIR/debug-table"
+    "$TMPDIR/debug-table" >"$TMPDIR/debug_table.lsrk"
+    cmp "$TMPDIR/debug_table.lsrk" "$src/debug_table.lsrk"
+fi
 if [ "$1" = measure ]; then
     export CARGO_TARGET_DIR="$TMPDIR/measure-oracle"
     export RUSTFLAGS="--cfg exact_core_no_std"

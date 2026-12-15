@@ -46,7 +46,9 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 				msg[8]=as_u64(j)
 				return 3
 			if old==CP_MISS:
-				if next.generation==CP_UNUSED: return 7
+				if next.generation==CP_UNUSED:
+					s.entries=as_u64(start)+next.entries
+					return 7
 				next.generation+=1
 				row.generation=next.generation
 				row.bits=s.estimate
@@ -73,7 +75,21 @@ fn cp_index_splice_rows(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], ed
 		// Reusing the old capacity requires a second fill to restore it.
 		s.entries=next.entries-as_u64(kept_total)
 		if next.base==s.base:
-			s.entries+=as_u64(s.length)+4*as_u64(s.base-1)
+			// SumTree.fill(previous) centres the old order in the
+			// shared capacity. Keep its new grouping on refusal.
+			let old=s.start+s.base+s.head
+			let cap=s.base*2
+			let blank=cp_index_vacant()
+			for i in 0..<cap:
+				nodes[next.start+i]=blank
+			s.start=next.start
+			s.head=(s.base-s.length)/2
+			let count_old=s.length
+			for i in 0..<count_old:
+				let leaf=nodes.at(old+i)
+				let _=cp_index_place(s:, edit nodes:, at: s.base+s.head+i, value: leaf)
+			s.entries+=as_u64(count_old)
+			let _=cp_index_rebuild(edit s:, edit nodes:)
 		return 5
 	s=next
 	return 0
@@ -89,7 +105,11 @@ fn cp_size_index_splice_keys(edit s: CpIndexState, edit nodes: Arena[CpIndexNode
 		if status==3 or status==5 or status==7:
 			s.front=0
 			s.back=0
-		let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: mark, m: size)
+		if status==5 and s.start==mark:
+			while bytes.len>size: bytes.pop()
+			let _=cp_index_compact(edit s:, edit nodes:, edit bytes:)
+		else:
+			let trimmed=cp_index_trim(edit nodes:, edit bytes:, n: mark, m: size)
 	else:
 		let compacted=cp_index_compact(edit s:, edit nodes:, edit bytes:)
 	return status

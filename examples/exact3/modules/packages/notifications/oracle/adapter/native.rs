@@ -66,9 +66,9 @@ pub struct NativeNotificationsHost {
     allowed_schemes: Vec<String>,
     allowed_hosts: Vec<String>,
     core: NotificationCenterCore,
-    scheduled: Indexed<LocalReminder>,
+    scheduled: Indexed<Json>,
     routed: Fifo<NotificationActionEvent>,
-    queued: Indexed<(String, BTreeMap<String, Json>)>,
+    queued: Indexed<BTreeMap<String, Json>>,
     resumed: Fifo<(u64, Result<Json, DoorError>)>,
 }
 impl NativeNotificationsHost {
@@ -125,7 +125,7 @@ impl NativeNotificationsHost {
         if let Some(url) = &r.tap_url {
             self.route(url)?;
         }
-        let image = r.clone();
+        let route = list(r.tap_url.as_slice());
         self.core.schedule_local(LocalNotification {
             id: r.id.clone(),
             channel_id: r.channel_id,
@@ -133,9 +133,9 @@ impl NativeNotificationsHost {
             body: r.body,
             trigger: r.trigger,
             attachment_uri: None,
-            data: r.data,
+            data: r.data.clone(),
         })?;
-        self.scheduled.put(r.id.as_bytes(), image);
+        self.scheduled.put(r.id.as_bytes(), &route, r.data);
         Ok(())
     }
     pub fn cancel_reminder(&mut self, id: &str) -> Result<bool, NotificationError> {
@@ -163,12 +163,15 @@ impl NativeNotificationsHost {
         navigate_override: Option<String>,
     ) -> Result<Option<String>, NotificationError> {
         check(0, self.is_destroyed(), "", "", 0, 0, false)?;
-        let r = self.scheduled.get(id.as_bytes()).cloned();
-        let saved = r.as_ref().and_then(|r| r.tap_url.as_ref());
+        let r = self.scheduled.get(id.as_bytes());
+        let saved = r
+            .as_ref()
+            .and_then(|(image, _)| fields(image).next())
+            .map(|v| std::str::from_utf8(v).unwrap());
         let navigate =
             match k::nt_transition(2, saved.is_some(), navigate_override.is_some()).unwrap() {
                 4 => saved,
-                8 => navigate_override.as_ref(),
+                8 => navigate_override.as_deref(),
                 _ => None,
             }
             .map(|url| self.route(url))
@@ -178,7 +181,7 @@ impl NativeNotificationsHost {
             action_id: action_id.into(),
             foreground,
             navigate: navigate.clone(),
-            data: r.map_or(Json::Null, |r| r.data),
+            data: r.map_or(Json::Null, |(_, data)| data.clone()),
         };
         self.core.handle_tap_or_action(e.clone())?;
         self.routed.push(e);
@@ -242,7 +245,7 @@ impl NativeNotificationsHost {
                 3 => return Err(self.destroyed_error()),
                 4 => {
                     self.queued
-                        .put(&id.to_be_bytes(), (operation.to_owned(), args));
+                        .put(&id.to_be_bytes(), operation.as_bytes(), args);
                     return Ok(DoorCallOutcome::Queued {
                         request_id: id,
                         waiter: waiting.unwrap(),
@@ -265,7 +268,7 @@ impl NativeNotificationsHost {
         coords: &mut HostCoordinatorRegistry,
         woken: Woken,
     ) -> Woken {
-        let mut pending = Fifo::default();
+        let mut pending = WakeQueue::default();
         let mut others = vec![];
         for pair in woken {
             pending.push(pair)
@@ -288,8 +291,8 @@ impl NativeNotificationsHost {
                     let result = if action == 3 {
                         Err(self.destroyed_error())
                     } else {
-                        let (op, args): (String, _) = saved.unwrap();
-                        self.run(&op, &args)
+                        let (op, args) = saved.unwrap();
+                        self.run(std::str::from_utf8(&op).unwrap(), &args)
                     };
                     let result = match door.deliver_reply(coords, id, &reply(&result)) {
                         Ok(more) => {
@@ -384,4 +387,28 @@ impl NativeNotificationsHost {
 }
 fn reply(r: &Result<Json, DoorError>) -> Result<Json, String> {
     r.clone().map_err(|e| format!("{e:?}"))
+}
+
+// The allocation is an opaque loan. K alone publishes and consumes rows.
+#[derive(Default)]
+struct WakeQueue(Vec<u64>);
+impl WakeQueue {
+    fn push(&mut self, (request, lease): (u64, LeaseId)) {
+        loop {
+            match k::nt_wake_queue(&mut self.0, true, request, lease.0).unwrap() {
+                1 => return,
+                -1 => self
+                    .0
+                    .resize(self.0.len().checked_mul(2).unwrap().max(8), 0),
+                _ => unreachable!("invalid wake queue"),
+            }
+        }
+    }
+    fn pop(&mut self) -> Option<(u64, LeaseId)> {
+        match k::nt_wake_queue(&mut self.0, false, 0, 0).unwrap() {
+            0 | -1 => None,
+            1 => Some((self.0[2], LeaseId(self.0[3]))),
+            _ => unreachable!("invalid wake queue"),
+        }
+    }
 }

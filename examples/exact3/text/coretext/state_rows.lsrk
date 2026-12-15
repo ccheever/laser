@@ -1,0 +1,45 @@
+// One key is the full identity, including the font size bits. No hashing.
+pub record CtEntry:
+	a: u64
+	b: u64
+	c: u64
+	first: u32
+	count: u32
+	room: u32
+
+pub record CtWindow:
+	lang: u32
+	features: u32
+	text: u32
+	first: u32
+	glyph: u32
+	count: u32
+	cursor: u32
+
+pub record CtRun:
+	start: u32
+	end: u32
+	font: u32
+	size: u32
+	rtl: u32
+	clean: u32
+	first: u32
+	count: u32
+	available: u32
+	offset: u32
+
+pub record CtGlyph:
+	id: u32
+	advance: u32
+	x: u32
+	y: u32
+	cluster: u32
+pub record CtSource:
+	byte: u32
+	first: u32
+	last: u32
+
+pub record CtName:
+	first: u32
+	count: u32
+	id: u32

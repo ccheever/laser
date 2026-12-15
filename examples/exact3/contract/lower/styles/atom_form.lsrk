@@ -73,3 +73,43 @@ pub fn cl_styles_atom_form(name, key, text: Slice[u8], literal: bool, prior, pha
   n=cl_put(edit dst:, pos: n, part: name)
   n=cl_put(edit dst:, pos: n, part: b"` is declared twice")
   return cl_tags_failure(p: 8, size: n)
+
+// Fields are a counted key, literal flag and counted text. The six
+// cursor words are input byte, ordinal, form, normalized length, role
+// offset and role length. Resume after the requested style succeeds.
+// The normalized form stays in dst until the record is packed. Error
+// bytes follow it and the ordinal still points to the failed attribute.
+@export_abi
+pub fn cl_styles_atom_declare(name, fields: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if state.len<6 or not cl_text(name): return CL_TAGS_BAD
+  if state[0]>fields.len or state[1]>state[0]/9: return CL_TAGS_BAD
+  if state[2]>2 or state[3]>dst.len or (state[2]==0)!=(state[3]==0): return CL_TAGS_BAD
+  if state[4]>state[0] or state[5]>state[0]-state[4]: return CL_TAGS_BAD
+  var p=state[0]
+  while p<fields.len:
+    if fields.len-p<9: return CL_TAGS_BAD
+    let size=fields.read_u32_le(p)
+    if size>fields.len-p-9: return CL_TAGS_BAD
+    let key=fields.tail(p+4).take(size)
+    p+=4+size
+    let literal=fields[p]
+    let length=fields.read_u32_le(p+1)
+    p+=5
+    if literal>1 or length>fields.len-p: return CL_TAGS_BAD
+    let text=fields.tail(p).take(length)
+    let result=cl_styles_atom_form(name:, key:, text:, literal: literal==1, prior: state[2], phase: 0, edit dst: dst.tail_mut(state[3]))
+    let op=as_u32(result>>32)
+    if op==8 or result==CL_TAGS_BAD: return result
+    if op==1 or op==2:
+      state[2]=op
+      state[3]=as_u32(result)
+    if op==3:
+      state[4]=p
+      state[5]=length
+    p+=length
+    let ordinal=state[1]
+    state[0]=p
+    state[1]=ordinal+1
+    if op==4: return cl_tags_failure(p: 4, size: ordinal)
+  return cl_styles_atom_form(name:, key: b"", text: b"", literal: false, prior: state[2], phase: 1, edit dst: dst.tail_mut(state[3]))

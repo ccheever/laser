@@ -5,6 +5,8 @@ in a private Exact3 checkout. The [file ledger](coverage.csv) describes
 each remaining Rust responsibility. Names below use the `ec_` prefix
 unless qualified.
 
+See the [audit response](AUDIT-RESPONSE.md) for the two reviews, fixes and regression cases.
+
 ## Interface and ownership
 
 | Rust public item | K operation and state owner |
@@ -20,8 +22,8 @@ unless qualified.
 | patches | cargo mode 2 reads the TOML event tape, patch_rows projects crates.io assignments and manifest rewrites their relative paths |
 | DrawingSource reexport, serve_drawing | surface encodes the app's declarations. The host invokes the trait. |
 | DrawWork<C>::Draw, Retire | queue and worker receive the work discriminant. The channel owns the opaque capability until delivery. |
-| DrawCarrier<C>, start, start_checked, Drop | worker, recorder and roster own stop, recorder slots and surface selection. draw, frame, draw_message, alpha, pixel and the vendored labi_encode and labi_decode project the frame, request and response. |
-| room, post | queue and post decide reservation, full, retry, notification and stopped outcomes. The host executes atomic operations and transports work. |
+| DrawCarrier<C>, start, start_checked, Drop | worker, recorder, index and roster control worker decisions, dense slots and surface lookup. Rust owns the worker thread, recorders and panic containment. draw, frame, draw_message, alpha, pixel and the vendored labi_encode and labi_decode project the frame, request and response. |
+| room, post | room, queue and post decide reservation, full, retry, notification and stopped outcomes. Rust runs the atomic compare-exchange loop and bounded channel. |
 
 K retains progress in per-operation scalar state and mutable loans. The
 adapter keeps loans distinct, grows them on request and releases them
@@ -46,7 +48,8 @@ the offline cache before running the Rust comparison.
 The normal run verifies the joined [K sources](order) with Lean for
 native64 and wasm32, compares freshly recorded Rust output with the
 committed vectors, checks three native arms, runs release Wasm in Node
-and requires a failing test for each directed mutation. MUTATION_JOBS
+and requires a failing native replay and a failing development Wasm
+test for each directed mutation. MUTATION_JOBS
 defaults to one. A fresh disposable copy of Exact3 links the native K
 library. Each test group records successful returns through generated
 bindings in its own directory. A recorded call proves execution of that
@@ -57,9 +60,10 @@ Unexercised functions have build evidence only.
 The full run includes `./check.sh generate`. This builds a release
 example against stock Rust and the linked K library, compares seeded
 inputs and reports per-operation counts. In integration the harness
-also makes each native binding reached by the linked vector example
-return early, one at a time. Each such run must fail after emitting the
-matching marker.
+makes each observed binding return early in a binary that used it.
+Each run must fail after emitting the matching marker. This includes
+bindings outside the vector example. The earlier ABI call must have
+returned successfully to qualify as a witness.
 
 Run `./check.sh build` with RUST_TREE unset for the independent K build.
 The normal command writes `$CARGO_TARGET_DIR/port_carrier/evidence.json`.

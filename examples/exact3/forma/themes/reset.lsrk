@@ -1,0 +1,30 @@
+fn forma_tkept(ns,s: Slice[u8]) -> bool:
+	if forma_equal(a: ns,b: b"--font"):
+		if forma_xprefix(s:,w: b"--font-weight"): return true
+		if forma_xprefix(s:,w: b"--font-size"): return true
+	if forma_equal(a: ns,b: b"--inset"):
+		if forma_xprefix(s:,w: b"--inset-shadow"): return true
+		if forma_xprefix(s:,w: b"--inset-ring"): return true
+	if forma_equal(a: ns,b: b"--text"):
+		if forma_xprefix(s:,w: b"--text-color"): return true
+		if forma_xprefix(s:,w: b"--text-decoration-color"): return true
+		if forma_xprefix(s:,w: b"--text-decoration-thickness"): return true
+		if forma_xprefix(s:,w: b"--text-indent"): return true
+		if forma_xprefix(s:,w: b"--text-shadow"): return true
+		if forma_xprefix(s:,w: b"--text-underline-offset"): return true
+	if forma_equal(a: ns,b: b"--grid-column"):
+		if forma_xprefix(s:,w: b"--grid-column-start"): return true
+		if forma_xprefix(s:,w: b"--grid-column-end"): return true
+	if forma_equal(a: ns,b: b"--grid-row"):
+		if forma_xprefix(s:,w: b"--grid-row-start"): return true
+		if forma_xprefix(s:,w: b"--grid-row-end"): return true
+	return false
+
+fn forma_twild(s: Slice[u8]) -> bool:
+	return s.len>=2 and s.eq_at(s.len-2,b"-*")
+
+fn forma_treset(reset,s: Slice[u8]) -> bool:
+	if forma_equal(a: reset,b: b"--*"): return true
+	if not forma_twild(s: reset): return forma_equal(a: s,b: reset)
+	let ns=reset.take(reset.len-2)
+	return forma_xprefix(s:,w: ns) and not forma_tkept(ns:,s:)

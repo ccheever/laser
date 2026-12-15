@@ -1,17 +1,17 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "$LASER test $TMPDIR/limits/limits.lsrk --json --pilot-fuel 200000000",
     "$LASER build $TMPDIR/limits/limits.lsrk --release --lean --target=wasm32 -o $TMPDIR/limits/limits.wasm",
     "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/limits/limits.wasm"
   ],
-  "sha256": "3f407c7ca9721bebd3405257c2aaf5361cd2f865444ed86033831e94a11f5291",
+  "sha256": "8a6d937420ba2a2508868f8bb6e3ad30a222fb4f5cecea4ef39d45b72cb0f50a",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 15,
-  "wasm_calls": 4967
+  "passed": 16,
+  "wasm_calls": 5062
 }

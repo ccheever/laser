@@ -10,16 +10,21 @@ absent. Page options are absent, false and true at 0, 1 and 2. First
 and last row refer to start and end. The adapter uses one borrowed
 margin at a time and keeps pitch and port as raw f64 bits.
 
-The motion types copy
-is a joined dependency, distinct from the unchanged sibling types.lsrk.
-At 0b618a2e6 the join of embed, facts, sanitize and windows
-checked with five modules. The join with lower and expressions also
-checked, as two modules. Windows uses num/records.lsrk from num
-to match the NumSegment declaration in expressions. The full join of
-42 groups fails with or without windows on duplicate NumWidth in
-edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk.
-Reproduce using oracle.join.assemble in GROUPS.tsv order with a fresh
-scratch destination.
+The vendor refresh requested after 47c72920b is implemented. Please
+lift the windows hold. The group now uses the same color/types.lsrk,
+color/platform.lsrk, color/common.lsrk, color/parse.lsrk and num/utf8.lsrk
+as edits. The new color code also takes the upstream num/js.lsrk.
+All color and num K files in this group match their upstream modules.
+
+At b6a8643bd7 the 39-group join including windows verified on native64
+and wasm32 with Lean. Use oracle.join.assemble with GROUPS.tsv order,
+omitting styles, modules and css. The latter imports styles/escape.lsrk,
+so dropping styles alone brings it back through the peer resolver.
+The full 42-group build still reports conflicts with styles' motion
+declarations. No independent windows conflict remains. The web types
+file still imports separately from the joined motion types.
+The six-group join (embed, facts, sanitize, lower, expressions and
+windows) had already checked on the previous vendor set.
 
 Windows uses web_plan_children_index and web_plan_children from facts
 and plan_code_decode in the same compilation unit. It needs a borrowed

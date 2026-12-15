@@ -1,8 +1,8 @@
 # Contract CLI bake group
 
-Work is blocked short of rung 3. The group has 19 K writers in 16
+Work is blocked short of rung 3. The group has 21 K writers in 18
 implementation files. The Rust pin is fa6a2bcc and the compiler is
-9d7587d8. The full commits and commands are in evidence.json.
+91ed8193. The full commits and commands are in evidence.json.
 
 | Highest rung | Rust files | Scoped lines | Status |
 |---|---:|---:|---|
@@ -17,34 +17,37 @@ that still runs in Rust. See coverage.csv for details.
 
 ## Checks
 
-* 1,116 Rust vectors and 73 guards passed all three arms of laser
-  test, 1,189 in total. WebAssembly passed the same 1,116 answers and
-  additional invalid input and storage checks. Each build recorded
-  846 Lean approvals and 656 residual checks.
-* The generated run compared 21,000,000 native results in 1,000,000
-  seeded rounds. All 19 adapter bypasses and 22 named K faults failed
-  the required comparisons. Counts cover individual calls including
-  repeated inputs.
-* The mutation audit rejected 627 of 640 changes immediately and
-  five more after adding boundary tests. All eight equivalent
-  changes are explained in mutation-survivors.tsv.
+* 1,455 harvested Rust vectors and 74 K guards passed the three
+  arms of laser test, 1,529 in total. WebAssembly passed the same
+  1,455 answers plus malformed input and storage checks. Each
+  optimized build recorded 878 Lean approvals and 668 residual sites.
+* The generated run compared 25,000,000 native results in 1,000,000
+  seeded rounds. All 21 adapter bypasses and 31 named K faults failed
+  the required comparisons. Counts cover calls including repeated inputs.
+* On compiler 91ed8193, kmutate tried 40 changes in each of 18 files.
+  The tests rejected 689 immediately, 22 on Wasm recheck and one
+  in a native sparse-memory test. The eight equivalent changes are
+  explained in mutation-survivors.tsv. [The response](AUDIT-RESPONSE.md)
+  maps the audit findings to regressions and links to the raw logs.
+* The full run used an archive of d105bf59d. The expanded Wasm guards
+  and native size checks added during the run passed separately on
+  the final files. All K implementation files, Rust vectors and
+  adapters are identical between these revisions.
 * The MIDI shape baseline on 100,000 calls had medians of 5.07 ms
   Rust and 52.92 ms K. The Rust allocator recorded zero bytes during
   both timed loops. K borrowed 441 input and 256 output bytes. The
   hot path uses no dynamic K storage. The baseline excludes packing.
-  The new nine-pair run measured 12.16 ms Rust and 149.94 ms K.
+  The new nine-pair run measured 7.96 ms Rust and 105.75 ms K.
 * The repository check passed all four stages, including 22 caps tests.
 
 ## Integration
 
-The full check exited 1. Stock contract passed 2,276 and failed 115.
-The adapter passed 2,275 and failed 116. Both ignored four tests.
-Both runs passed 19/19 exact-agent-mcp tests. All stock failures
-remained. The extra failure was the 10 ms Forma CPU budget at
-tests/it/forma_rows_check.rs:478, which measured 12.514296 ms.
-The previous stock run failed that test as well. Ten isolated
-repeats per binary produced eight stock and ten adapted failures.
-The difference remains unexplained. See research.md for commands.
+The full check exited 1. Both stock and adapted contract runs passed
+2,275, failed 116 and ignored four. No failure was added or removed.
+Both runs passed 19/19 exact-agent-mcp tests. The 10 ms Forma CPU
+budget at tests/it/forma_rows_check.rs:478 failed in both runs,
+at 13.233505 ms stock and 11.749919 ms adapted.
+See [evidence.json](evidence.json) for the failure lists.
 
 The scoped failure lists and all six panic messages match after
 normalizing thread IDs and test ordering. All three assigned test

@@ -89,6 +89,11 @@ new report under \`$CARGO_TARGET_DIR/exact3-proofs/host/\`. The committed
 CARGO_TARGET_DIR the driver creates a private temporary directory.
 The K-only path needs no rustc or reference tree.
 
+To check runtime entry coverage, set CARGO_TARGET_DIR and run
+`python3 -B oracle/trace.py`. The probe instruments a disposable Wasm
+copy, runs all committed tests, and fails if a local implementation
+function was never entered. The release build has no instrumentation.
+
 Use kmutate for each implementation file in this directory.
 
     kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
@@ -97,27 +102,33 @@ The probe joins the copied sources, runs the committed vectors and private
 tests in Wasm and checks the number called. See oracle/kmutate for the
 raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
 
+The raw runs predate some guard tests. In oracle/rechecks.tsv each
+surviving change is paired with the test that subsequently caught it or
+a reference to mutation-survivors.tsv. A repeated operator can occur at
+several positions on one line. Each matching position was checked.
+
 ## Scaffolding
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 1348 |
+| Rust oracle and generator, excluding bench | 1380 |
 | Benchmark | 39 |
 | Rust adapter | 679 |
 | Python adapter including embedded Rust | 354 |
-| Python harness and replay | 251 |
-| Wasm runner | 11 |
-| K replay and private checks | 459 |
+| Python harness, replay and entry probe | 359 |
+| Wasm runners | 27 |
+| K replay and private checks | 648 |
 
 ## Recorded run
 
 Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 288 Rust vectors and
-17 private cases through all three test arms
-and Wasm. All 102 hand-selected faults were refused.
-The separate kmutate runs refused 80 of 80 changes.
+The check replayed 305 Rust vectors and
+48 private cases through all three test arms
+and Wasm. All 104 hand-selected faults were refused.
+The separate kmutate runs refused 357 of 400 changes initially.
+Follow-up tests caught 36 more. The remaining 7 are equivalent.
 The negative controls detected 8 adapter bypasses.
 
 | Generated comparison | Inputs |

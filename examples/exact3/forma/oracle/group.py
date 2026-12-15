@@ -39,7 +39,10 @@ for parent in selected[1:]:
             own=setup
 
 def replay():
-    return (local/'replay.lsrk').read_text()+chunks((local/(name+'.txt')).read_text(),name,'forma_'+name+'_replay',blob)
+    checks=(local/'replay.lsrk').read_text()
+    if (local/'boundaries.lsrk').exists():
+        checks+='\n'+(local/'boundaries.lsrk').read_text()
+    return checks+chunks((local/(name+'.txt')).read_text(),name,'forma_'+name+'_replay',blob)
 
 def audit_library(tests):
     # Keep every function of the group under test, every declaration

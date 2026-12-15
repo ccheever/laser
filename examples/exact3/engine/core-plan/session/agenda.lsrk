@@ -1,0 +1,98 @@
+// Pending bindings during a settlement borrow the suffix above any
+// suspended document walk. The header stores the binding count and
+// current phase. Each bitmap word covers 32 ids in both phases.
+// Heap keys sort deferred readers after all pre-guard work, even
+// when staging a derive introduces an earlier binding again.
+fn cp_agenda_bit(id: u64) -> u64:
+	facets no_gc
+	return as_u64(1)<<(as_u32(id&31)+as_u32(id>>32)*32)
+
+fn cp_agenda_offer(edit items: Arena[u64], bits_at, first: u32, tag: u64, ids: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if ids.len==0: return 0
+	let mark=items.len
+	var heap=mark
+	if first>heap: heap=first
+	if ids.len>0xffffffff-heap: return 6
+	// Reserve the whole loan before changing any membership bit.
+	if not cp_session_gap(edit rows: items, at: mark, width: heap-mark+ids.len): return 6
+	var used=heap-first
+	for i in 0..<ids.len:
+		let key=tag|ids[i]
+		let at=bits_at+(as_u32(key)>>5)
+		let mask=cp_agenda_bit(id: key)
+		let bits=items.at(at)
+		if (bits&mask)!=0: continue
+		items[at]=bits|mask
+		var child=used
+		used+=1
+		while child>0:
+			let parent=(child-1)/2
+			let prior=items.at(first+parent)
+			if prior<=key: break
+			items[first+child]=prior
+			child=parent
+		items[first+child]=key
+	while items.len>first+used: items.pop()
+	return 0
+
+fn cp_agenda_take(edit items: Arena[u64], bits_at, first: u32, phase: u64) -> u64:
+	facets no_gc, fuel
+	if items.len<=first: return 0xffffffffffffffff
+	let key=items.at(first)
+	if (key>>32)!=phase: return 0xffffffffffffffff
+	let at=bits_at+(as_u32(key)>>5)
+	let mask=cp_agenda_bit(id: key)
+	let bits=items.at(at)
+	items[at]=bits^mask
+	let last=items.at(items.len-1)
+	items.pop()
+	let n=items.len-first
+	if n>0:
+		var parent: u32=0
+		while parent<n/2:
+			var child=2*parent+1
+			if child+1<n and items.at(first+child+1)<items.at(first+child): child+=1
+			let next=items.at(first+child)
+			if last<=next: break
+			items[first+parent]=next
+			parent=child
+		items[first+parent]=last
+	return key&0xffffffff
+
+fn cp_session_agenda(edit s: CpSessionMeta, edit items: Arena[u64], op: u32, ids: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not s.mounted or msg.len==0: return 8
+	if op==103:
+		if s.agenda!=0 or msg[0]>0xffffffff: return 8
+		if not items.push(msg[0]): return 6
+		s.agenda=items.len
+		return 0
+	let offset=s.agenda
+	if offset==0 or offset>items.len: return 8
+	if op==108:
+		while items.len>=offset: items.pop()
+		s.agenda=0
+		return 0
+	let config=items.at(offset-1)
+	let count=config&0xffffffff
+	let phase=config>>32
+	let width=as_u32((count+31)/32)
+	if width>0xffffffff-offset: return 6
+	let first=offset+width
+	if op==105:
+		msg[0]=cp_agenda_take(edit items:, bits_at: offset, first:, phase:)
+		return 0
+	if op==107:
+		if phase!=0: return 8
+		if items.len>first and (items.at(first)>>32)==0: return 8
+		items[offset-1]=count|0x100000000
+		return 0
+	if op!=104 and op!=106: return 8
+	var tag=phase<<32
+	if op==106:
+		if phase!=0: return 8
+		tag=0x100000000
+	for i in 0..<ids.len:
+		if ids[i]>=count: return 8
+	return cp_agenda_offer(edit items:, bits_at: offset, first:, tag:, ids:)

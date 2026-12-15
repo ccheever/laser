@@ -57,3 +57,22 @@ fn reducer_epoch_overflow() {
         }
     }
 }
+
+#[test]
+fn claim_error_details() {
+    let check = |bytes: &[u8]| {
+        let token = format!("h.{}.s", base64url_encode(bytes));
+        validate_id_token_claims(&token, "x", "a", None, 0, 0).unwrap_err()
+    };
+    assert!(
+        matches!(check(br#"{"iss":"x","i\u0073s":"wr\u00f6ng"}"#), OAuthError::IssuerMismatch {actual:Some(v),..} if v=="wröng")
+    );
+    assert!(matches!(
+        check(br#"{"iss":true}"#),
+        OAuthError::IssuerMismatch { actual: None, .. }
+    ));
+    assert!(matches!(
+        check(br#"{"iss":"x","aud":"a","exp":-7}"#),
+        OAuthError::TokenExpired { exp: -7, now: 0 }
+    ));
+}

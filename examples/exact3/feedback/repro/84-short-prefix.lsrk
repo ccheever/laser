@@ -1,0 +1,2 @@
+pub fn has_prefix(bytes: Slice[u8]) -> bool:
+	return bytes.starts_with(b"auth")

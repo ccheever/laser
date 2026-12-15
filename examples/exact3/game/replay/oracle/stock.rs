@@ -134,6 +134,7 @@ fn main() {
             structure(&c.bytes);
         }
     }
+    audit_rows();
 }
 // Benchmark excludes vector generation.
 #[cfg(bench)]
@@ -222,5 +223,31 @@ fn public_limits() {
         w.u32(i as u32);
         w.u64(n);
         vector("publiclimit", w.as_bytes());
+    }
+}
+fn audit_rows() {
+    use exact_game_core::{development::reserved, InputEvent};
+    // Original failing wires, plus the matching well-formed queue.
+    let good = "01000000000000000000000000050000000e00000065786163742e6465762f74657374020000000102";
+    for hex in [
+        good.to_owned(),
+        format!("{good}ff"),
+        format!("02{}000000", &good[2..]),
+        "03000000050000000000000000050000000e00000065786163742e6465762f7465737402000000010208000000000000000005000000000000".into(),
+        "00000000".into(),
+    ] {
+        let bytes=cases::unhex(&hex);
+        for delivery in [false, true] {
+            let code = match exact_game_data::decode::<Vec<InputEvent>>(&bytes) {
+                Err(_) => u32::MAX,
+                Ok(list) if list.iter().any(reserved) => if delivery {760} else {761},
+                Ok(_) => 0,
+            };
+            vector("pending",&[&code.to_le_bytes()[..],&[delivery as u8],&bytes].concat());
+        }
+    }
+    for text in ["+001","0001","-001","ffff"] {
+        let expected=u16::from_str_radix(text,16).map(u32::from).unwrap_or(65536);
+        vector("radix",&[&expected.to_le_bytes()[..],text.as_bytes()].concat());
     }
 }

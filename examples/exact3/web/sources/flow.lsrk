@@ -1,0 +1,115 @@
+// Each transition follows a successful completion. The host forwards
+// failures immediately, preserving edits already made by earlier owners.
+// Wire actions: emit, platform, mutation, pages, GraphQL, log, spent,
+// pointers and return. Rich is only needed after the spent request.
+pub fn web_sources_wire_step(done: u8, routed, pages, development, rich: bool) -> i32:
+	if done>8: return -3
+	if done==0: return 1
+	if done==1: return 2
+	if done==2 and not routed: return 3
+	if done<=3 and pages: return 4
+	if done<=4: return 5
+	if done==5 and development: return 6
+	if done<=6: return 7
+	if done==7 and rich: return 8
+	return 9
+
+// Keyed row actions: member, list and key, initial, module test, fetch,
+// module or HTTP arguments, gate, decoder and publication.
+pub fn web_sources_member_step(done: u8, each, app: bool) -> i32:
+	if done>9: return -3
+	if done==0: return 1
+	if done==1 and each: return 2
+	if done<=2: return 3
+	if done==3: return 4
+	if done==4:
+		if app: return 6
+		return 5
+	if done==5: return 7
+	if done<=7: return 8
+	if done==8: return 9
+	return 10
+
+pub fn web_sources_modes(family, pages: bool, rows: Slice[u8]) -> u8:
+	facets fuel
+	var flags: u8=0
+	if not family: return flags
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if (row&3)==3: flags=flags|1
+		if not pages and (row&7)==4: flags=flags|2
+	return flags
+
+pub fn web_sources_structured(tx, development, routes: bool) -> bool:
+	return tx or development or routes
+
+pub fn web_sources_access_needed(pages, routes, family: bool) -> bool:
+	return not pages and not routes and not family
+
+pub fn web_sources_any(flags: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<flags.len:
+		if flags[i]!=0: return true
+	return false
+
+pub fn web_sources_root_slot(owner, late: bool) -> bool:
+	return not owner and not late
+
+pub fn web_sources_log_flags(platform, world, app, paged: bool) -> u8:
+	var flags: u8=0
+	if platform or world: flags=1
+	if app: flags=flags|2
+	if paged: flags=flags|4
+	return flags
+
+pub fn web_sources_records(roots, rows: Slice[u32]) -> i32:
+	facets fuel
+	for i in 0..<roots.len:
+		let result=web_sources_has_record(root: roots[i], rows:)
+		if result!=0: return result
+	return 0
+
+pub fn web_sources_slot(names: Slice[u32], name: u32) -> u32:
+	facets fuel
+	for i in 0..<names.len:
+		if names[i]==name: return i
+	return 4294967295
+
+pub fn web_sources_root(owner, delayed: bool) -> bool:
+	return not owner and delayed
+
+pub fn web_sources_decode_error(pc: u32, edit dst: Slice[u8]) -> i64:
+	var n=web_sources_put(edit dst:, n: 0, s: b"source state initializer instruction: DecodeError { pc: ")
+	n=web_sources_number(edit dst:, n:, x: pc)
+	return web_sources_put(edit dst:, n:, s: b" }")
+
+pub fn web_sources_site(id: u32, edit dst: Slice[u8]) -> i64:
+	let n=web_sources_put(edit dst:, n: 0, s: b"slot:")
+	return web_sources_number(edit dst:, n:, x: id)
+
+pub fn web_sources_literal(tag: u8, edit dst: Slice[u8]) -> i64:
+	if tag==0: return web_sources_put(edit dst:, n: 0, s: b"number")
+	if tag==1: return web_sources_put(edit dst:, n: 0, s: b"boolean")
+	if tag==2: return web_sources_put(edit dst:, n: 0, s: b"string")
+	if tag==3: return web_sources_error(code: -60, edit dst:)
+	if tag==4: return web_sources_put(edit dst:, n: 0, s: b"Math.round(innerWidth)")
+	if tag==5: return web_sources_put(edit dst:, n: 0, s: b"Math.round(innerHeight)")
+	if tag==6: return web_sources_put(edit dst:, n: 0, s: b"null")
+	return -3
+
+// Multiple bodies can refer to one instruction. Compact byte positions
+// in ascending order before touching the original bytecode.
+pub fn web_sources_positions(edit positions: Slice[u32], edit marks: Slice[u8]) -> i64:
+	facets fuel
+	for i in 0..<marks.len:
+		marks[i]=0
+	for i in 0..<positions.len:
+		let at=positions[i]
+		if at>=marks.len: return -3
+		marks[at]=1
+	var n: u32=0
+	for i in 0..<marks.len:
+		if marks[i]!=0:
+			positions[n]=i
+			n+=1
+	return as_i64(n)
