@@ -42,6 +42,8 @@ fn cl_size_set(edit rows: Arena[ClNatural], at: u32, row: ClNatural) -> bool:
 fn cl_dimension(bits: u32) -> bool:
 	return bits>0 and bits<2139095040
 
+const CL_NATIVE_VIEW: u32=26
+
 owner ClSizes:
 	sizes: Arena[ClNatural]=arena_new(0)
 	snapshot: Arena[ClNatural]=arena_new(0)
@@ -73,7 +75,7 @@ owner ClSizes:
 		var pair: u64=0
 		if op==1:
 			if node==0: return 0
-			if kind!=2 and kind!=5 and kind!=12 and kind!=14 and kind!=23 and kind!=26: return 1
+			if kind!=2 and kind!=5 and kind!=12 and kind!=14 and kind!=23 and kind!=CL_NATIVE_VIEW: return 1
 			if present:
 				if not cl_dimension(w) or not cl_dimension(h): return 2
 				pair=(as_u64(w)<<32)|as_u64(h)

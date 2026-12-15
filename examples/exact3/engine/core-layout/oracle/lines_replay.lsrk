@@ -77,3 +77,13 @@ pub fn test_cl_line_short_storage() -> bool:
 	if cl_line_insert(edit rows: dst, at: 0, item: item): return false
 	if cl_line_snapshot(src: src, edit dst: dst): return false
 	return dst.len==0 and src.len==1
+
+pub fn test_cl_disjoint_drivers() -> bool:
+	facets fuel, no_gc
+	var a: ClLines=ClLines()
+	var b: ClLines=ClLines()
+	if a.step(op: 1, txn: true, slot: 8, gen: 9, id: 1)!=4294967297: return false
+	if b.step(op: 1, txn: false, slot: 8, gen: 9, id: 2)!=4294967298: return false
+	if a.step(op: 4, txn: false, slot: 0, gen: 0, id: 0)!=0: return false
+	if a.step(op: 0, txn: false, slot: 8, gen: 9, id: 0)!=0: return false
+	return b.step(op: 0, txn: false, slot: 8, gen: 9, id: 0)==4294967298

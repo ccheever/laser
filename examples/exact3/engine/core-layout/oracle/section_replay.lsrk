@@ -5,6 +5,8 @@ fn cl_section_case(kind: u32, data, answer: Slice[u8]) -> bool:
 	let n=data.len/2
 	for i in 0..<n:
 		s[i]=ClSection(kind: as_u32(data[i*2]), children: as_u32(data[i*2+1]), slot: i, generation: 0)
+	// The counted prefix excludes this valid but unrelated body.
+	if n<s.len: s[n]=ClSection(kind: 18, children: 0, slot: n, generation: 1)
 	let count=cl_order(owner_kind: kind, count: n, items: s.as_slice(), edit plan: p.as_mut_slice().take_mut(4+n*3))
 	if count!=answer.len: return false
 	for j in 0..<count:
@@ -67,3 +69,8 @@ pub fn test_cl_order_owner19() -> bool:
 pub fn test_cl_order_bounds() -> bool:
 	facets fuel, no_gc
 	return cl_section_case(kind: 15, data: b"\x10\x00\x15\x00\x14\x00\x13\x00\x12\x00\x11\x00", answer: b"\x01\x00\x05\x00\xff\x01\x02\x04\x00\x03\x00")
+
+pub fn test_cl_order_direct_rows() -> bool:
+	facets fuel, no_gc
+	// A direct child's own DOM count does not skip the next sibling.
+	return cl_section_case(kind: 15, data: b"\x12\x02\x14\x01\x14\x00", answer: b"\x00\x00\x02\x01\x02")
