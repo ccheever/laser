@@ -38,6 +38,31 @@ for depth in [30,31,32,33,64,128]:
         edge.append(a+'('*depth+'"eval"'+')'*depth+b)
 for op in '= += -= *= /= %= &= |= ^= **= <<= >>= &&= ||= ??= >>>= ++ -- == =>'.split():
     edge.append('function f(){ window '+op+' 1; }')
+assert (len(fixtures),len(lhs),len(bad),len(app)) == (106,9,81,11)
+analysis = (root/'rust/js/admit/src/analysis.rs').read_text()
+foreign, non_det, math, builtin = [
+    re.findall(r'"([^"]+)"', body.split('\n}')[0])
+    for body in analysis.split('pub(crate) fn ')[1:5]]
+for word in foreign + non_det:
+    edge.extend([word, 'function f(){return {' + word + '};}'])
+for word in math + ['constructor','random','toString','']:
+    edge.extend(['Math.'+word, 'Math?.["'+word+'"]', 'Math["'+word+'"] = 3'])
+for word in builtin + ['node:test','fs/','nonbuiltin']:
+    edge.extend(['require("'+word+'")', 'import "'+word+'"'])
+edge.extend(['function f(){return {\\u0077indow,Date,crypto,Math,setTimeout};}',
+             'for await (const item of [a]) {}', 'for (x.y of [a]) {}',
+             'async function f(){function g(){return await [x]}}',
+             'async function f(){{ return await [x] }}',
+             'function f(){for ({a:{window}} of xs) {}}',
+             'typeof window.other(); typeof top.document; typeof globalThis',
+             'import.meta; #import.meta; x.import.meta; x?.import.meta',
+             'function f(){Date.UTC=1; Date.now++; crypto.randomUUID++; ++setTimeout}',
+             'x[-i]; x[+j]; x[~k]; x[i&1]; x[0]; x[i>>>1]; x[1|0]',
+             'let x=1; x\n++/a/; /\\//g;', 'class C {constructor(){}}',
+             'require(\u0060n\u0024{"od"}e:foo\u0060)', '"\\uD83D\\uDE00" in globalThis',
+             '"\\t\\r\\n\\v\\f\\b\\0" in globalThis','"\\u{1F600}" in globalThis',
+             'const x=0B10_10n+0o7_7+0XFF_FF+1.e-4;', '/*\r\n\u2028*/ window',
+             'import("path"); function f(){ window; eval; Date; }'])
 rng = random.Random(4179)
 parts = ['window','Math','Date','typeof','of','await','async','class','constructor','require','eval',
          'for','let','return','function','=>','crypto','now','globalThis','x','getRandomValues','with',
@@ -45,3 +70,37 @@ parts = ['window','Math','Date','typeof','of','await','async','class','construct
          '(',')','[',']','{','}',':',',',';','+','-','/','.','=', '?',"'x'",'import','meta','from']
 cases=fixtures+edge+[' '.join(rng.choices(parts,k=rng.randrange(1,40))) for _ in range(1500)]
 (tmp/'cases').write_bytes(b'\xff'.join(s.encode() for s in cases))
+
+def quote(s):
+    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in s.encode())+'"'
+
+with (tmp/'matrix.lsrk').open('w') as f:
+    def emit(line):
+        print(line,file=f)
+    emit('// Matrix fixtures from the pinned tests/matrix.rs. See oracle/cases.py.')
+    def test(name,inputs):
+        emit(f'\npub fn test_ja_{name}() -> bool:')
+        emit('  facets no_gc, fuel')
+        for label,s,origins,mode in inputs:
+            emit(f'  // {label}')
+            for o in origins:
+                emit(f'  if not ja_matrix(s:{quote(s)},origin:{o},mode:{mode}): return false')
+        emit('  return true')
+    test('guarded',[('all grants',good,[0,1],0)])
+    test('lazy',[('top level',aliases['top_level'],[0,1],1),
+                 ('app',aliases['in_fn'],[0],2),
+                 ('dependency',aliases['in_fn'],[1],3),
+                 ('shorthand',aliases['shorthand_fn'],[1],4)]
+         + [('assignment target',s,[1],5) for s in lhs])
+    for i in range(0,len(bad),10):
+        test(f'residual_{i}',[(label,s,[0,1],6) for label,s in bad[i:i+10]])
+    test('capabilities',[(label,s,[0],7) for label,s in app])
+    emit('''
+pub fn test_ja_deep() -> bool:
+  facets no_gc, fuel
+  var t: FixedArray[u32, 721000]=fixed_new()
+  var buf: FixedArray[u8, 40100]=fixed_new()
+  var dst: FixedArray[u8, 200]=fixed_new()''')
+    emit('  let s='+quote(deep))
+    emit('  let n=ja_admit_source(s:,origin:1,grants:0,edit t:t.as_mut_slice(),edit buf:buf.as_mut_slice(),edit dst:dst.as_mut_slice())')
+    emit('  return n>=28 and dst.read_u32_le(16)==0')
