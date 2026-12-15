@@ -1,0 +1,83 @@
+// An already decoded Value is projected without formatting it as JSON.
+// The immutable rows are key span, element count, then pairs of string
+// offsets. Non-string members have an empty span. No nested value is read.
+@export_abi
+pub fn cl_value_grant(flags: u32, rows: Slice[u32], text: Slice[u8]) -> u32:
+	facets fuel
+	if (flags&4096)==0: return 0
+	if (flags&8192)!=0: return 2
+	var i: u32=0
+	while i<rows.len:
+		if rows.len-i<3: return 4
+		let key=cp_display_equal(s: text,lo: rows[i],hi: rows[i+1],word: b"grants")
+		let n=rows[i+2]
+		i+=3
+		if n>(rows.len-i)/2: return 4
+		if key:
+			for j in 0..<n:
+				let k=i+2*j
+				if cp_display_equal(s: text,lo: rows[k],hi: rows[k+1],word: b"clipboard.write"): return 1
+			return 3
+		i+=2*n
+	return 3
+
+fn cl_json_error(code: u32, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==16: return cp_display_append(edit dst:,pos:,s: b"EOF while parsing a list")
+	if code==17: return cp_display_append(edit dst:,pos:,s: b"EOF while parsing an object")
+	if code==18: return cp_display_append(edit dst:,pos:,s: b"EOF while parsing a string")
+	if code==19: return cp_display_append(edit dst:,pos:,s: b"EOF while parsing a value")
+	if code==20: return cp_display_append(edit dst:,pos:,s: b"expected `:`")
+	if code==21: return cp_display_append(edit dst:,pos:,s: b"expected `,` or `]`")
+	if code==22: return cp_display_append(edit dst:,pos:,s: b"expected `,` or `}`")
+	if code==23: return cp_display_append(edit dst:,pos:,s: b"expected ident")
+	if code==24: return cp_display_append(edit dst:,pos:,s: b"expected value")
+	if code==25: return cp_display_append(edit dst:,pos:,s: b"invalid escape")
+	if code==26: return cp_display_append(edit dst:,pos:,s: b"invalid number")
+	if code==27: return cp_display_append(edit dst:,pos:,s: b"number out of range")
+	if code==28: return cp_display_append(edit dst:,pos:,s: b"invalid unicode code point")
+	if code==29: return cp_display_append(edit dst:,pos:,s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return cp_display_append(edit dst:,pos:,s: b"key must be a string")
+	if code==31: return cp_display_append(edit dst:,pos:,s: b"lone leading surrogate in hex escape")
+	if code==32: return cp_display_append(edit dst:,pos:,s: b"trailing comma")
+	if code==33: return cp_display_append(edit dst:,pos:,s: b"trailing characters")
+	if code==34: return cp_display_append(edit dst:,pos:,s: b"unexpected end of hex escape")
+	if code==35: return cp_display_append(edit dst:,pos:,s: b"recursion limit exceeded")
+	return CP_DISPLAY_NONE
+
+// 0 false, 1 true, 2 request a read, 3 error text, 4 grow and retry.
+// Completion 0 starts, 1 supplies bytes, 2 missing, 3 OS error text.
+@export_abi
+pub fn cl_app_manifest(flags, completion: u32, path, data: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if (flags&4096)==0: return 0
+	if completion==0: return 2
+	var grant: u64=3
+	if completion==1: grant=cl_read_grant(data)
+	var p: u32=0
+	if completion==3 or as_u32(grant)>=16:
+		p=cp_display_append(edit dst:,pos: 0,s: path)
+		p=cp_display_append(edit dst:,pos: p,s: b": ")
+		if completion==3: p=cp_display_append(edit dst:,pos: p,s: data)
+		else:
+			let at=as_u32(grant>>32)
+			if at>data.len: return 5
+			var line: u32=1
+			var col: u32=0
+			for i in 0..<at:
+				if data[i]==10:
+					line+=1
+					col=0
+				else: col+=1
+			p=cl_json_error(code: as_u32(grant),pos: p,edit dst:)
+			p=cp_display_append(edit dst:,pos: p,s: b" at line ")
+			p=cp_display_number(edit dst:,pos: p,x: line)
+			p=cp_display_append(edit dst:,pos: p,s: b" column ")
+			p=cp_display_number(edit dst:,pos: p,x: col)
+	else if (flags&8192)!=0:
+		p=cp_display_append(edit dst:,pos: 0,s: b"copyText takes one text argument")
+	else if grant==1: return 1
+	else:
+		p=cp_display_append(edit dst:,pos: 0,s: b"copyText(text) requires the clipboard.write grant in app.json")
+	if p==CP_DISPLAY_NONE: return 4
+	return (as_u64(p)<<32)|3

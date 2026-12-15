@@ -164,9 +164,9 @@ review was performed.
 
 ## STEER follow-up
 
-The environment, compiler-pin and library digest identify compiler
-2f0700f0. The heading of COMPILER.md showed dc92ac9b at the time of
-the run. The silent findings report had no entry for local-server.
+The environment supplies the compiler commit. The runner records it
+alongside the executable digest and the output of rustc --version in
+evidence.json. The silent findings report had no entry for local-server.
 The joined code passed the duplicate scan and the compiler's unresolved
 name checks. There were no f32 expressions, signed 64-bit slices or
 arena allocations in this implementation. The largest local K array
@@ -278,23 +278,60 @@ mutable table because taking zero elements of a mutable K slice yielded
 a shared view. These tests do not allocate multi-gigabyte buffers.
 The Rust adapter still cannot expose a single K slice larger than u32.
 
-## Previous integrated evidence
+## JNI audit follow-up
 
-The native build approved 437 Lean sites with 390 residual checks.
-All 279 Rust vectors and 20 private checks passed on each of native
+The original JNI test checks multiple exports in one test function.
+Taking the union of binding names let a Rust-only port lookup borrow
+evidence from a bind or a close. Even checking for any K call within
+the lookup would have missed the substitution. The session accessor
+still reaches ls_lookup while Rust makes all JNI decisions.
+
+The harness now instruments each exported function in the disposable
+overlay. A thread-local stack records completed calls after the generated
+status check. A guard closes the frame on return, including early refusal.
+The checker requires each expected entry, the operation number passed
+to ls_ffi, and the decision sequence for that invocation. The Rust-only
+port regression runs the original case against the substitution and
+requires a rejection specifically for missing nativeListenerPort calls.
+This complements the five existing binding faults, which deliberately
+return wrong answers. The trace establishes execution and order. It
+cannot alone prove that every result contributes to the public answer.
+
+The sampler stamps include the compiler executable digest as well as
+the environment pin. Both are printed during a full check. All ordinary
+runner commands receive closed stdin. The native and Wasm stages keep
+the environment's tool selection.
+
+## Current evidence
+
+The clean archive run used the pins and host recorded in evidence.json.
+The earlier archive had a stale entry in mutation-survivors.tsv. The
+new query guard changed the seed's selection. The check rejected the
+unused exception after all 132 sampled faults failed. The current table
+has no exceptions. All three archives kept the checkout unchanged.
+
+Two descriptor children timed out when started together in the next
+archive. Both completed separately with the same integrated executable.
+The final run serialized the test cases while keeping the original
+four-second deadlines, descriptor limits, worker threads and assertions.
+
+The native build approved 446 Lean sites with 390 residual checks.
+All 285 Rust vectors and 23 private checks passed on each of native
 O3, ASan/UBSan, Pilot and Wasm. The generator completed
 1,000,000 iterations, comparing host and address handling,
 pipe refusals, callback and redirect messages, response header validity,
 WebSocket bytes, query ordering, UTF-8 recovery and the general and OAuth
 HTTP decisions. A separate 20,000-pair reverse-order query matched Rust.
 
-The 13 file scans refused 131/132 sampled mutations including 40/40
-each for FFI and wake. One equivalent self-copy remains. A separate port
-inversion broke 48/299 cases. Bypassing one K call per source module
-caused five named tests to fail as required.
+The 13 file scans refused 132/132 sampled mutations including 40/40
+each for FFI and wake. A separate port inversion broke 48/308 cases.
+Bypassing one K call per source module caused five named tests to fail
+as required.
 
 The scratch overlay passed 40 local tests, 37 unit and 3 descriptor
 exhaustion cases. 35 recorded K calls including the two resource-limited
-children. Five are original Rust-only negative controls. Auth-session
-passed 8 enabled cases with 3 calling K. Its ignored Swift test
-passed separately using the same integrated binary.
+children. Those calls reached 62 of 65 bindings. Five tests are original
+Rust-only negative controls. Auth-session passed 8 enabled cases with 3
+calling K. Its ignored Swift test passed separately using the same
+integrated binary. Only macOS arm64 ran here. Linux x86-64 remains to be
+checked on a second machine.

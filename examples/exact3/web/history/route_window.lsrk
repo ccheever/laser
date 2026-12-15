@@ -1,0 +1,148 @@
+// Common route prefix: count, app span, then rows (name span, pattern
+// span, parent or UINT_MAX). Keep parent bytes in little endian order.
+fn web_history_routes(m: Slice[u32], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if m.len<3 or m[0]>(m.len-3)/5: return false
+	if not web_history_span(m:, at: 1, data:): return false
+	for i in 0..<m[0]:
+		let at=3+i*5
+		if not web_history_span(m:, at:, data:) or not web_history_span(m:, at: at+2, data:): return false
+	return true
+
+@export_abi
+pub fn web_window_hash(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_history_routes(m:, data:): return -2
+	var buf: Arena[u8]=arena_new(0)
+	if m[2]!=0:
+		if not web_history_store(edit buf:, s: b"app:"): return -1
+		let app=data.tail(m[1])
+		if not web_history_store(edit buf:, s: app.take(m[2])): return -1
+	else:
+		if not web_history_store(edit buf:, s: b"routes:"): return -1
+		for i in 0..<m[0]:
+			let at=3+i*5
+			for j in 0..<2:
+				let p=at+j*2
+				let text=data.tail(m[p])
+				if not web_history_store(edit buf:, s: text.take(m[p+1])): return -1
+				if not buf.push(0): return -1
+			for j in 0..<4:
+				if not buf.push(as_u8(m[at+4]>>(j*8))): return -1
+	return web_history_sha(s: buf.as_slice(), bytes: 8, edit dst:, pos: 0)
+
+fn web_history_window_link(m: Slice[u32], data: Slice[u8], start: u32) -> i64:
+	facets no_gc, fuel
+	if start>m.len or (m.len-start)%2!=0: return -3
+	var at=start
+	while at<m.len:
+		if not web_history_span(m:, at:, data:): return -2
+		let tail=data.tail(m[at])
+		let value=tail.take(m[at+1])
+		if web_history_equal(a: value, b: b"_exact_auto") or web_history_equal(a: value, b: b"_exact_new") or web_history_equal(a: value, b: b"_exact_reuse"): return 1
+		at+=2
+	return 0
+
+@export_abi
+pub fn web_window_enabled(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if m.len<2 or m[0]>1 or m[1]>1: return -3
+	let link=web_history_window_link(m:, data:, start: 2)
+	if link<0: return link
+	if dst.len<2: return -1
+	dst[0]=as_u8(link)
+	dst[1]=0
+	if m[0]==1 and (m[1]==1 or link==1): dst[1]=1
+	return 2
+
+// serde_json object keys compare by UTF-8 bytes. Policy rows overwrite
+// preceding entries, while query rows accumulate in authored order.
+fn web_history_map(m: Slice[u32], data: Slice[u8], start, count, stride: u32, resizable: bool, edit dst: Slice[u8], pos: i64) -> i64:
+	facets no_gc, fuel
+	var n=web_history_add(edit dst:, pos:, s: b"{")
+	var last=m.len
+	while true:
+		var best=m.len
+		var pick=m.len
+		for i in 0..<count:
+			let row=start+i*stride
+			if m[row]>=m[0]: continue
+			if stride==7 and (m[row+1]!=1 or m[row+2]!=1): continue
+			let key=3+m[row]*5
+			if last<m.len and web_history_order(m:, data:, a: key, b: last)<=0: continue
+			if best==m.len or web_history_order(m:, data:, a: key, b: best)<=0:
+				best=key
+				pick=row
+		if best==m.len: break
+		if last!=m.len: n=web_history_add(edit dst:, pos: n, s: b",")
+		last=best
+		var mode: u32=2
+		if stride==5: mode=1
+		n=web_history_text(m:, at: best, data:, edit dst:, pos: n, mode:)
+		n=web_history_add(edit dst:, pos: n, s: b":")
+		if stride==2:
+			n=web_history_number(edit dst:, pos: n, x: m[pick+1])
+			continue
+		n=web_history_add(edit dst:, pos: n, s: b"[")
+		if stride==5:
+			var end: u32=3
+			if resizable: end=5
+			for j in 1..<end:
+				if j>1: n=web_history_add(edit dst:, pos: n, s: b",")
+				n=web_history_number(edit dst:, pos: n, x: m[pick+j])
+		else:
+			var comma=false
+			for j in 0..<count:
+				let row=start+j*7
+				if m[row]>=m[0] or m[row+1]!=1 or m[row+2]!=1: continue
+				if web_history_order(m:, data:, a: 3+m[row]*5, b: best)!=0: continue
+				if comma: n=web_history_add(edit dst:, pos: n, s: b",")
+				comma=true
+				n=web_history_add(edit dst:, pos: n, s: b"[")
+				n=web_history_text(m:, at: row+3, data:, edit dst:, pos: n, mode: 2)
+				n=web_history_add(edit dst:, pos: n, s: b",")
+				n=web_history_text(m:, at: row+5, data:, edit dst:, pos: n, mode: 2)
+				n=web_history_add(edit dst:, pos: n, s: b"]")
+		n=web_history_add(edit dst:, pos: n, s: b"]")
+	return web_history_add(edit dst:, pos: n, s: b"}")
+
+@export_abi
+pub fn web_window_emit(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_history_routes(m:, data:): return -2
+	let at=3+m[0]*5
+	if m.len-at<7: return -3
+	let guards=m[at+2]==1
+	let policies=m[at+5]
+	let params=m[at+6]
+	let start=at+7
+	if policies>(m.len-start)/2: return -3
+	let queries=start+policies*2
+	if params>(m.len-queries)/7: return -3
+	let link=web_history_window_link(m:, data:, start: queries+params*7)
+	if link<0: return link
+	if m[at]==0 or (m[at+1]==0 and link==0): return 0
+	if not web_history_span(m:, at: at+3, data:): return -2
+	let origin=data.tail(m[at+3])
+	var end=m[at+4]
+	while end>0 and origin[end-1]==47: end-=1
+	var hash: FixedArray[u8,16]=fixed_new()
+	let size=web_window_hash(m:, data:, edit dst: hash.as_mut_slice())
+	if size<0: return size
+	var n: i64=0
+	n=web_history_add(edit dst:, pos: n, s: b"const routeWinPolicies=")
+	n=web_history_map(m:, data:, start:, count: policies, stride: 2, resizable: false, edit dst:, pos: n)
+	n=web_history_add(edit dst:, pos: n, s: b",routeWinIdQ=")
+	n=web_history_map(m:, data:, start: queries, count: params, stride: 7, resizable: false, edit dst:, pos: n)
+	n=web_history_add(edit dst:, pos: n, s: b",routeWinOrigin=")
+	n=web_history_quote(edit dst:, pos: n, s: origin.take(end), inline_js: true)
+	n=web_history_add(edit dst:, pos: n, s: b",routeWins=new Map(),routeWinAcks=new Map();const routeWinEnc=typeof TextEncoder==='function'?new TextEncoder():null;function routeWinHash(s){let h=0xcbf29ce484222325n;const b=routeWinEnc?routeWinEnc.encode(s):Array.from(s,c=>c.charCodeAt(0)&255);for(let i=0;i<b.length;i++){h^=BigInt(b[i]);h=(h*0x100000001b3n)&0xffffffffffffffffn;}return 'exact_'+h.toString(16).padStart(16,'0');}function routeWinKey(d,p){if(p===2)return 'exact:route:'+d.row.name;const u=d.url.split('#',1)[0],qi=u.indexOf('?'),path=qi<0?u:u.slice(0,qi),qs=qi<0?'':u.slice(qi+1),defs=routeWinIdQ[d.row.name];let q='';if(defs&&qs){const map=new Map();for(const pair of qs.split('&')){const eq=pair.indexOf('=');if(eq>=0)try{map.set(urlDecode(pair.slice(0,eq)),urlDecode(pair.slice(eq+1)));}catch{}}const kept=[];for(const [k,def]of [...defs].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)){const v=map.get(k);if(v!==undefined&&v!==def)kept.push(urlEncode(k)+'='+urlEncode(v));}if(kept.length)q='?'+kept.join('&');}return routeWinOrigin?routeWinOrigin+path+q:'exact:entity:'+d.row.name+':'+path+q;}function routeWinOpenBc(){try{const c=new BroadcastChannel('exact:win:")
+	n=web_history_add(edit dst:, pos: n, s: hash.as_slice())
+	n=web_history_add(edit dst:, pos: n, s: b"');c.unref?.();c.onmessage=e=>{const m=e.data;if(!m||!m.key)return;if(m.type==='ack'&&m.reqId){const fn=routeWinAcks.get(m.reqId);if(fn){routeWinAcks.delete(m.reqId);fn();}return;}if(window.name!==m.key)return;if(m.type==='focus')try{window.focus();}catch{}else if(m.type==='nav'&&typeof m.url==='string'){")
+	if guards: n=web_history_add(edit dst:, pos: n, s: b"if(m.authGen!==routeAuthGen)return;")
+	n=web_history_add(edit dst:, pos: n, s: b"try{let nd=routeURL(m.url,false);")
+	if guards: n=web_history_add(edit dst:, pos: n, s: b"if(typeof routeAdmit==='function')nd=routeAdmit(nd);")
+	n=web_history_add(edit dst:, pos: n, s: b"if(typeof turn==='function'){const top=routeTop();const op=top&&top[1]===nd.row.name?'replace':'open';turn(()=>{nav=routeMove(op,nav,nd.url+(nd.fragment?'#'+nd.fragment:''),nd);});}try{window.focus();}catch{}if(m.reqId)c.postMessage({type:'ack',key:m.key,reqId:m.reqId});}catch{}}};return c;}catch{return null;}}let routeWinBc=routeWinOpenBc();if(typeof addEventListener==='function'){addEventListener('pagehide',()=>{try{routeWinBc?.close();}catch{}routeWinBc=null;});addEventListener('pageshow',e=>{if(e.persisted&&!routeWinBc)routeWinBc=routeWinOpenBc();});}function routeOpenWindow(raw,reuseOpt){for(const [k,v]of routeWins){let dead=true;try{dead=!v||!!v.closed;}catch{}if(dead)routeWins.delete(k);}const d=routeURL(String(raw),false),pol=routeWinPolicies[d.row.name]||0,reuse=typeof reuseOpt==='boolean'?reuseOpt:(pol===1||pol===2),full=d.url+(d.fragment?'#'+d.fragment:'');if(!reuse){try{window.open(full,'_blank','noopener');}catch{}return;}const name=routeWinHash(routeWinKey(d,pol));const held=routeWins.get(name);if(held&&!held.closed){try{held.focus();}catch{}if(routeWinBc){const reqId=Math.random().toString(36).slice(2);let done=false;const timer=setTimeout(()=>{if(done)return;routeWinAcks.delete(reqId);try{if(held&&!held.closed&&held.location.pathname+held.location.search!==d.url)held.location.assign(full);}catch{}},250);timer.unref?.();routeWinAcks.set(reqId,()=>{done=true;clearTimeout(timer);});try{routeWinBc.postMessage({type:'nav',key:name,url:full,reqId")
+	if guards: n=web_history_add(edit dst:, pos: n, s: b",authGen:routeAuthGen")
+	n=web_history_add(edit dst:, pos: n, s: b"});}catch{}}else{try{if(held.location.pathname+held.location.search!==d.url)held.location.assign(full);}catch{}}return;}try{const w=window.open(full,name);if(w){routeWins.set(name,w);try{w.focus();}catch{}}}catch{}try{routeWinBc?.postMessage({type:'focus',key:name});}catch{}}")
+	if link==1: n=web_history_add(edit dst:, pos: n, s: b"r.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=(e.composedPath?e.composedPath():[e.target]).find(n=>n&&n.nodeType===1&&n.tagName==='A'&&n.dataset&&n.dataset.routeWindow);if(!a)return;const m=a.dataset.routeWindow,h=a.getAttribute('href');if(!h)return;e.preventDefault();routeOpenWindow(h,m==='reuse'?true:m==='new'?false:undefined);});")
+	return n

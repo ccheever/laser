@@ -1,6 +1,6 @@
 // The staged game registers Links and Transform. The unit argument
 // has an empty encoding. The game has no resources or retained mail.
-fn gc_stage_digest(store: Slice[u32], tick: u64) -> u64:
+fn gc_stage_columns(store: Slice[u32], tick: u64) -> GDSip:
 	var generations: u64=0
 	var alive: u64=0
 	var transforms: u64=0
@@ -30,4 +30,7 @@ fn gc_stage_digest(store: Slice[u32], tick: u64) -> u64:
 	s=gc_twin_word(v: s, word: gc_twin_finish(gc_twin_word(v: pending, word: 0)))
 	s=gc_twin_word(v: s, word: 0)
 	s=gc_twin_column(v: s, id: GC_WORLD_TRANSFORM, total: transforms)
-	return gc_twin_finish(s)
+	return s
+
+fn gc_stage_digest(store: Slice[u32], tick: u64) -> u64:
+	return gc_twin_finish(gc_stage_columns(store:, tick:))

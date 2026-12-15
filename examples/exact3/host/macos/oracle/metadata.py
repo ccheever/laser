@@ -17,9 +17,7 @@ def metadata(src, replace):
     p=src/'build.rs'
     replace(p,'    format!("{:x}", Sha256::digest(bytes))','\n}', '    crate::adapter::sha(bytes)')
     replace(p,'    let mut flags = if release {','\n}', '    crate::adapter::swift_job(work,release,help)')
-    p=src/'prebuilt.rs'
-    replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
-    p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
+    prebuilt(src/'prebuilt.rs',replace)
     p=src/'package.rs'
     p.write_text(p.read_text().replace('reply.id.trim().is_empty() || reply.status != "Accepted"',
                     '!crate::adapter::k::mac_accepted(reply.id.as_bytes(),reply.status.as_bytes()).unwrap()'))
@@ -41,6 +39,8 @@ def metadata(src, replace):
                     else {format!("hdiutil timed out after {} seconds. Check disk image services or omit --dmg",timeout.as_secs())});
             }
         }''')
+    replace(p,'    let is_app = item.extension()', '\n}',open('oracle/adapter/ticket.rs').read())
+    replace(p,'    if product.signed || product.hardened_runtime', '    Ok(MacosPackage {',open('oracle/adapter/image.rs').read())
     p=src/'publish.rs'
     publication(p,replace)
     p=src/'admit.rs'
@@ -53,8 +53,8 @@ def metadata(src, replace):
             '    if !crate::adapter::k::mac_component(name.as_bytes()).unwrap()\n')
     replace(p,'    const PRIVATE:', '    {\n        return Err(',
             '    if crate::adapter::k::mac_private(key.as_bytes()).unwrap()\n')
-    replace(p,'    const RESERVED:', ' {\n        return Err("choose a name outside',
-            '    if crate::adapter::k::mac_reserved(root.as_bytes()).unwrap()')
+    p.write_text(p.read_text().replace('let mut destinations = BTreeMap::new();','let mut destinations = Vec::new();'))
+    replace(p,'fn reserve(to:', 'impl Resources {',open('oracle/adapter/reserve.rs').read())
     p=src/'calls.rs'
     replace(p,'    if origin && exact_apple_tool', '        if dir.join("app.json").is_file()',
             '''    let mut sources=exact_core_plan::app_sources(plan);
@@ -63,6 +63,18 @@ def metadata(src, replace):
     if job==0 {return Ok(None);}
     if job==2 {
 ''')
+    replace(p,'            let manifest: serde_json::Value =','                return Err(format!("The Mac host',
+        """            let mut tape=vec![0;manifest.len()];
+            let mut bytes=vec![0;manifest.len()];
+            let n=crate::adapter::k::mac_rust_package(&manifest,&mut tape,&mut bytes).unwrap();
+            if n== -2 {
+                return Err(serde_json::from_slice::<serde_json::Value>(&manifest).err().map_or_else(
+                    ||"K rejected valid JSON".into(),|e|e.to_string()));
+            }
+            assert_ne!(n,-3);
+            if n>=0 {
+                let package=std::str::from_utf8(&bytes[..n as usize]).unwrap();
+""")
     p=src/'build.rs'
     replace(p, '    let val: serde_json::Value = serde_json::from_str(&text)', '\n}',
             '''    crate::adapter::index(&text).map(|slots|slots[20]!=0)
@@ -180,8 +192,31 @@ use crate::adapter::worker_font_weights;
             };
 ''')
 
+    p=src/'admit.rs'
+    link=p.read_text().split('    if check_links && !is_origin {',1)[1].split('\n    }\n    if refusals.is_empty()',1)[0]
+    replace(p,'    let validation = MacosAppConfig::load(app_dir)', '\n}',
+            open('oracle/adapter/admission.rs').read().replace('LINK_BODY',link))
+    replace(p,'    if !exact_core_plan::clipboard_writer_required(plan)', '        Err("copyText requires',
+        """    let action=crate::adapter::k::mac_clipboard(crate::adapter::core_plan::clipboard_writer_required(plan),is_origin).unwrap();
+    if action==0{return Ok(())}
+    let result=if action==1 {
+""")
+
+    replace(src/'select.rs','fn plan_uses_segments(', '/// Select the single staticlib',
+            open('oracle/adapter/features.rs').read())
+
 def publication(p,replace):
     replace(p,'pub(super) fn directory_bytes(', '#[cfg(target_os = "macos")]',
             open('oracle/adapter/tree.rs').read()+'\n')
     replace(p,'    let mut paths: Vec<(PathBuf, PathBuf, bool)>', '\n}',
             open('oracle/adapter/preflight.rs').read()+open('oracle/adapter/publication.rs').read())
+
+
+def prebuilt(p,replace):
+    replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
+    p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
+    shutil.copyfile('oracle/adapter/recipe.rs',p.parent/'recipe.rs')
+    replace(p,'    let inputs = serde_json::to_vec(&(', '    Ok(Record {',
+            '    let inputs=crate::adapter::recipe_bytes(&args,plan.deployment_target.as_deref(),links,store.as_deref(),&plan.mac_store_sources);\n')
+    replace(p,'pub(super) fn export(', '#[cfg(test)]',
+            open('oracle/adapter/pack.rs').read()+'\n')

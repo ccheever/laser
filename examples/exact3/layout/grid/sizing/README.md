@@ -21,7 +21,7 @@ frame can retry with a fresh axis. No loan survives a call.
 | track_span | gd_axis_sizing_track_span | Return optional pair of i64 edges |
 | positioned_edge | gd_axis_sizing_positioned_edge | Return optional saturated unit |
 | step | gd_axis_sizing_step | Advance one phase operation. Track provider resolves lengths. Sizing owns the spread draft and planned increases |
-| finalize_simple_tracks | gd_finalize_simple_tracks | Edit the caller's non-collapsed tracks synchronously, return inner size |
+| finalize_simple_tracks | gd_finalize_simple_tracks | Position every supplied track synchronously, including collapsed rows, and return inner size |
 
 Run `./check.sh` with the environment in PORTING.md. The differential
 reference is the pinned grid crate. Integration replaces sizing.rs in
@@ -31,9 +31,11 @@ a disposable copy and keeps the original grid and block tests.
 
 Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR`
 to absolute paths. For the reference runs set `RUST_TREE` and select the
-toolchain in its rust-toolchain.toml. The driver queries Git for both
-revisions. Supply `EXACT3_PIN` for a Rust snapshot without Git metadata
-and `LASER_COMMIT` for a compiler installed outside a Git checkout.
+toolchain in its rust-toolchain.toml. Supply the running compiler's revision
+in `K_PIN` or `LASER_PIN`. The driver reads the Rust revision from Git or
+uses `EXACT3_PIN` for a snapshot without Git metadata. It records the
+compiler binary hash and the result of `rustc --version`. The script
+disables Cargo release LTO so the standalone drivers can link the rlibs.
 The commands use Python 3.9 or newer, Node, Clang, ar, system time and an offline
 Cargo cache. Each invocation prints its fresh output directory or file
 under the target directory. The checked-in results are snapshots.
@@ -41,11 +43,15 @@ under the target directory. The checked-in results are snapshots.
 * `./check.sh build` builds the optimized native owner with Lean and
   verifies the join with the vendored layout API. It needs no Rust tree.
 * `./check.sh` checks the committed vectors against Rust, runs the
-  three-arm replay, Wasm replay and negative tests, then runs grid and
+  three-arm replay, both Wasm replays and negative tests, then runs grid and
   block through the adapter. It compares an ignored block failure to the
   pinned reference and writes a new evidence.json under the target.
 * `./check.sh bench` prints the paired job samples and saves bench.csv
   and bench.json under the target. See [the study](research.md).
+
+The [audit response](AUDIT-RESPONSE.md) explains the debug and release
+vectors, the runtime call checks, injected allocation failure and the
+two Wasm builds. [REPORT.md](REPORT.md) summarizes the recorded run.
 
 For independent fault discovery, run the following from this directory.
 Each invocation rejoins the copied K files and compares the committed
@@ -57,7 +63,7 @@ The ordinary check also runs the seeded regressions on all three arms.
 for f in $(cat SOURCES) owner.lsrk; do
     cmd='cd sizing && python3 oracle/mutate.py'
     if [ "$f" = owner.lsrk ]; then cmd="$cmd owner"; fi
-    kmutate "$PWD/$f" --root "$(cd .. && pwd)" --run "$cmd" --out "$CARGO_TARGET_DIR/$f.tsv"
+    kmutate "$PWD/$f" --root "$(cd .. && pwd)" --seed 5 --run "$cmd" --out "$CARGO_TARGET_DIR/$f.tsv"
 done
 ```
 
@@ -72,8 +78,15 @@ whether to collapse it, and every transition. Rust forwards collection
 answers, debug work counts and simple output rows. No original sizing
 body is linked in the overlay. Other grid modules remain Rust.
 
-Production totals 963 K lines including the standalone owner. The
-adapter has 319 Rust lines. Oracle scaffolding excluding that adapter
-and recorded data totals 1,552 lines across Rust, Python, K and
-JavaScript. The shell entry adds seven lines. These are excluded from
-port totals.
+The arena length limit is INT32_MAX. A resumable axis reserves one
+prefix row and accepts up to 2,147,483,646 tracks. The synchronous path
+accepts one more. Item counts and row indices are checked before
+conversion to u32. Rust uses usize for collections and can express
+larger inputs. The bridge exposes the track and gap state through K
+operations. Other grid modules do not access those fields directly.
+
+Production totals 971 K lines including the standalone owner. The
+adapter has 323 Rust lines. Oracle scaffolding excluding that adapter
+and recorded data totals 2,093 lines across Rust, Python, K, C and
+JavaScript. The shell entry adds eight lines. All harness and adapter
+lines are excluded from port totals.

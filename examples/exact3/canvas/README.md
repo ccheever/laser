@@ -386,20 +386,24 @@ The full check compares one million seeded inputs per reader listed in
 `native_differential`. A mismatch stops the run and prints the diagnostic.
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the cases and limits.
 
-`oracle/probe.rs` runs first against the original API in the reference
-workspace. The same calls in an extra unit test of the overlay must give
-the same answers. No existing tests are replaced. The total for the
-crate in rung 3 includes this one additional test.
+The original Rust test sources stay unchanged. The overlay also runs
+`oracle/probe.rs` against answers obtained from the unmodified API.
 
-The binding instrumentation in `oracle/trace.py` and `oracle/trace.rs`
-records a witness only after the K call succeeds. Each entry in
-`oracle/entries.txt` identifies a function and its caller in the pinned
-overlay. An edit that moves a call requires reviewing the new locations
-in `observed.txt` under the work directory. A missing or extra site
-fails the check. Each site is also tested with an early return using a
-test binary and test name observed in the current run. The check requires
-the fault to execute and the missing call to be detected, even when
-a test would accept the stub value.
+`oracle/trace.rs` instruments the scratch bindings. It records each test
+that reached each successful K call. `oracle/trace.py` checks that the
+caller locations match `oracle/entries.txt`, then runs each site with
+a seeded early return. The fault must execute, the exact test must be
+reported as failed and the process must exit unsuccessfully. A missing
+trace, crash, timeout or successful return cannot satisfy that check.
+The driver tries original tests before supplemental comparisons.
+`bypass_faults` records the failing witness, its origin and exit status.
+`original_passed` excludes the supplemental tests, and
+`supplemental_only_sites` lists the sites with no original failure.
+
+Cargo emits the dependency paths with release LTO disabled. The reference
+collector streams math records through a pipe, counting each operation
+and ULP distance. The platform totals include both harvested vectors and
+the generated native checks.
 
 Both build modes compare vendored base and libm files against snapshot
 006 under `../base/snapshot`. Keep that sibling directory when extracting
@@ -514,8 +518,10 @@ The low word of its result is the publication cursor, even on a domain
 error. The high word identifies the exception. A zero result discards
 unpublished work. canvas_path_append accepts a snapshot and any finite
 matrix, including singular ones. canvas_detached_paint emits the draw.
-The Rust handle provides the lock and snapshot and still formats the
-exception text.
+The Rust handle provides the lock and snapshot. `canvas_path_error`
+selects the offending operand and renders the exception name and UTF-8
+message with a NUL separator. One byte short returns zero. The adapter
+maps the name to a static string and forwards the message.
 
 ## Host calls and pixels
 
@@ -567,8 +573,8 @@ formats legacy getters. The adapter retains the public motion Rgba type.
 
 ## Scaffolding
 
-Under oracle/ the harness has 3,930 text lines and the adapter has
-1,317 more, counted recursively with wc -l. Counts exclude compressed
+Under oracle/ the harness has 4,100 text lines and the adapter has
+1,300 more, counted recursively with wc -l. Counts exclude compressed
 vectors, generated bindings, scratch copies and generated test functions. None
 of the scaffolding contributes to implementation coverage. The named
 faults run first against a checked subset, then against the full module

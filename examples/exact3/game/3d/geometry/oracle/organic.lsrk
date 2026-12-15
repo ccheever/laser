@@ -1,0 +1,66 @@
+fn g3_test_organic_fill(k,r,h,n,seed: u32, edit v: Slice[u32], edit ix: Slice[u32]) -> G3Shape:
+	facets fuel
+	if k==0: return g3_shape_grass_tuft(blades: n, radius: r, height: h, edit v:, edit ix:)
+	if k==1: return g3_shape_boulder(radius: r, detail: n, seed:, edit v:, edit ix:)
+	return g3_shape_canopy(radius: r, height: h, lobes: n, seed:, edit v:, edit ix:)
+
+fn g3_test_organic(row: Slice[u8]) -> bool:
+	facets fuel
+	let k=row.read_u32_le(0)
+	let r=row.read_u32_le(4)
+	let h=row.read_u32_le(8)
+	let n=row.read_u32_le(16)
+	let seed=row.read_u32_le(20)
+	let vc=row.read_u32_le(24)
+	let ic=row.read_u32_le(28)
+	let size=g3_shape_organic_plan(kind: k, radius: r, height: h, n:)
+	if size.status!=0 or size.completed!=as_u64(vc) or size.remaining!=as_u64(ic): return false
+	var v: FixedArray[u32, 4494]=fixed_new()
+	var ix: FixedArray[u32, 3840]=fixed_new()
+	v[0]=0xffffffff
+	ix[0]=0xffffffff
+	if g3_test_organic_fill(k:, r:, h:, n:, seed:, edit v: v.as_mut_slice().take_mut(7*vc-1), edit ix: ix.as_mut_slice()).vertex_count!=0: return false
+	if g3_test_organic_fill(k:, r:, h:, n:, seed:, edit v: v.as_mut_slice(), edit ix: ix.as_mut_slice().take_mut(ic-1)).vertex_count!=0: return false
+	if v[0]!=0xffffffff or ix[0]!=0xffffffff: return false
+	let m=g3_test_organic_fill(k:, r:, h:, n:, seed:, edit v: v.as_mut_slice().take_mut(vc*7), edit ix: ix.as_mut_slice().take_mut(ic))
+	if m.vertex_count!=vc or m.index_count!=ic: return false
+	let b=g3_shape_bounds(v.as_slice().take(vc*7))
+	if b.low_x!=row.read_u32_le(32) or b.low_y!=row.read_u32_le(36) or b.low_z!=row.read_u32_le(40): return false
+	if b.high_x!=row.read_u32_le(44) or b.high_y!=row.read_u32_le(48) or b.high_z!=row.read_u32_le(52): return false
+	return g3_test_height_hash(nv: vc, ni: ic, r: row.tail(16), v: v.as_slice(), ix: ix.as_slice())
+
+@export_abi
+pub fn test_g3_organic_limits() -> bool:
+	facets fuel
+	let one=f32_to_bits(1.0)
+	let big=f32_to_bits(10001.0)
+	if g3_shape_organic_plan(kind: 0, radius: 0, height: 0, n: 1).status!=1: return false
+	if g3_shape_organic_plan(kind: 0, radius: one, height: one, n: 33).status!=1: return false
+	if g3_shape_organic_plan(kind: 0, radius: one, height: 0, n: 2).status!=2: return false
+	if g3_shape_organic_plan(kind: 1, radius: big, height: 0, n: 4).status!=3: return false
+	if g3_shape_organic_plan(kind: 1, radius: one, height: 0, n: 0).status!=4: return false
+	if g3_shape_organic_plan(kind: 1, radius: one, height: 0, n: 4).status!=4: return false
+	if g3_shape_organic_plan(kind: 2, radius: 0, height: one, n: 3).status!=5: return false
+	if g3_shape_organic_plan(kind: 2, radius: one, height: big, n: 3).status!=5: return false
+	if g3_shape_organic_plan(kind: 2, radius: one, height: one, n: 2).status!=6: return false
+	if g3_shape_organic_plan(kind: 2, radius: one, height: one, n: 9).status!=6: return false
+	return g3_shape_organic_plan(kind: 3, radius: one, height: one, n: 3).status==7
+
+@export_abi
+pub fn test_g3_noise_limits() -> bool:
+	if g3_org_clamp(x: 2.0, lo: -1.0, hi: 1.0)!=1.0: return false
+	if g3_org_clamp(x: -2.0, lo: -1.0, hi: 1.0)!=-1.0: return false
+	return g3_org_clamp(x: 0.25, lo: -1.0, hi: 1.0)==0.25
+
+@export_abi
+pub fn test_g3_normal_floor() -> bool:
+	var v: FixedArray[u32, 7]=fixed_new()
+	v[3]=f32_to_bits(0.000001)
+	let n=g3_shape_load(src: v.as_slice(), i: 3)
+	if gm_v3_dot(a: n, b: n)!=0.000000000001: return false
+	let fallback=g3_shape_axis(1)
+	let low=g3_org_normal(at: 0, fallback:, v: v.as_slice())
+	if low.x!=0.0 or low.y!=1.0: return false
+	v[3]=f32_to_bits(0.001)
+	let high=g3_org_normal(at: 0, fallback:, v: v.as_slice())
+	return high.x==1.0 and high.y==0.0

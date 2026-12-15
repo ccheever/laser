@@ -1,0 +1,51 @@
+record P3SweepEnd:
+	dynamic: bool
+	clamped: bool
+	moving: bool
+	anchor: bool
+	carried: bool
+	attached: bool
+	advances: u32
+	at: f32
+
+record P3SweepChoice:
+	writable: bool
+	skip: bool
+	cap: u32
+	limit: f32
+
+@export_abi
+fn p3_sweep_choice(a, b: P3SweepEnd, refused: bool, budget: u32, found: bool, best: f32) -> P3SweepChoice:
+	let writable=(a.dynamic and not a.clamped) or (b.dynamic and not b.clamped)
+	let fixed=refused or a.anchor or b.anchor or a.attached or b.attached
+	let still=not (a.carried or b.carried or a.moving or b.moving)
+	var used=a.advances
+	if b.advances>used: used=b.advances
+	var limit=f32_from_bits(0x7f800000)
+	if found: limit=best
+	return P3SweepChoice(writable:, skip: not writable and (fixed or still), cap: budget-used, limit:)
+
+@export_abi
+fn p3_earlier(writable, found: bool, t, remaining, best: f32) -> bool:
+	if not writable and t>=remaining: return false
+	return not found or t<best
+
+record P3Recheck:
+	next: f32
+	spent: bool
+	revisit: bool
+	plane: bool
+	least: f32
+
+@export_abi
+fn p3_recheck(a, b: P3SweepEnd, clock, dt, h: f32, count, budget: u32, clamp: bool) -> P3Recheck:
+	let policy=p3_sweep_choice(a:, b:, refused: false, budget:, found: false, best: 0.0)
+	let start=gm_max(a: a.at, b: b.at)
+	let next=gm_min(a: clock+dt, b: h)
+	let spent=not policy.writable or count>=policy.cap
+	let legal=pc_can_recheck(start:, clock:, next:)
+	let revisit=clamp and next>clock and (next==h or not spent or legal)
+	let plane=clamp and count==policy.cap and next>clock and next<h and not legal
+	let cut=clock+(clock-start)*0.125
+	let least=gm_min(a: f32_from_bits(f32_to_bits(pc_norm_zero(cut))+%1), b: h)
+	return P3Recheck(next:, spent:, revisit:, plane:, least:)

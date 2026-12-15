@@ -38,6 +38,34 @@ fn draw_cases() {
             draw_record(p,resident,Ok(vec![("rectangle",2),("rectangle",usize::MAX)]));
         }
     }
+    // Place the colour refusal after a separate non-canvas site. Vary
+    // whether the bad site is selected, missing, or hidden by a failure.
+    for src in [&bad,&dynamic] {
+        let mut pair=src.clone();
+        let canvas=pair.nodes.get(0).unwrap();
+        let mut first=canvas;
+        first.node_type=exact_schema::NodeType::Text as u8;
+        first.bindings.len=0;
+        let mut alt=canvas;
+        alt.bindings.len=0;
+        let mut surface=pair.surfaces[0].clone();
+        surface.name=exact_plan::StrId(pair.strings.len() as u32);
+        pair.strings.push("other");
+        alt.surface=Some(exact_plan::SurfacesId(pair.surfaces.len() as u32));
+        pair.surfaces.push(surface);
+        for n in [1usize,31] {
+            let mut sites=vec![first;n];
+            sites.extend([canvas,alt]);
+            *pair.nodes.to_mut()=sites;
+            for resident in [false,true] {
+                draw_record(&pair,resident,Err("target cancelled"));
+                draw_record(&pair,resident,Ok(vec![("rectangle",1)]));
+                draw_record(&pair,resident,Ok(vec![("other",1)]));
+                draw_record(&pair,resident,Ok(vec![("rectangle",1),("other",1)]));
+                draw_record(&pair,resident,Ok(vec![]));
+            }
+        }
+    }
     let mut p=good;
     let node=p.nodes.get(0).unwrap();
     let mut other=node;
@@ -65,6 +93,14 @@ fn draw_cases() {
     }
     other.bindings.start=(p.bindings.len()-12) as u32;
     other.bindings.len=12;
+    // A property with the same numeric ID must not behave as a style.
+    for k in [2u32,3,8,9] {
+        let mut item=other;
+        item.bindings.start+=k;
+        item.bindings.len=1;
+        *p.nodes.to_mut()=vec![node,item];
+        draw_record(&p,false,Ok(vec![("rectangle",1)]));
+    }
     for nodes in [vec![],vec![other],vec![blank],vec![other,blank,blank],
             vec![named[0],named[1],named[0],node,other,named[4]],
             vec![blank,named[1],other,blank,named[2]],

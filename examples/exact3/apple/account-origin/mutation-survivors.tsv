@@ -1,2 +1,9 @@
 file	line	was	became	reason
 wait.lsrk	8	<	<=	At equality both paths return zero since at minus now is zero. All other inputs follow the same path.
+ffi.lsrk	36	n==gr_NONE	false	After a failed write every later gr_put receives gr_NONE and a nonempty slice. It returns gr_NONE without writing. Only the number of remaining loop iterations changes.
+view.lsrk	80	c<128	false	Scanning past ASCII cannot find an incomplete scalar ending at this boundary. ASCII interrupts any earlier sequence so base_scalar reports an invalid continuation or a complete scalar.
+view.lsrk	81	>=	>	Only 0xC0 differs. It is an invalid lead and cannot continue an earlier scalar. Neither it nor an earlier lead interrupted by it can report an incomplete suffix.
+launch.lsrk	147	>	>=	Only code zero changes branches. Zero denotes success and never enters ao_explain. Its input domain is negative record errors and positive OAuth issues.
+wait.lsrk	17	1	2	The synthetic earlier time zero is still before two. A present pending deadline returns zero and idle always returns the idle sentinel.
+wait.lsrk	17	1	0	The synthetic time pair becomes zero and zero. Equality subtracts to zero and idle still returns its sentinel.
+wait.lsrk	17	0	1	The synthetic time pair becomes one and one. Equality subtracts to zero and idle still returns its sentinel.

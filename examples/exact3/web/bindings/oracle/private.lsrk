@@ -1,0 +1,283 @@
+// A bounded internal loan exercises refusal without exhausting the process.
+@export_abi
+pub fn web_bindings_private() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(1)
+	if web_bindings_pad(edit buf:, n: 2): return false
+	var turn: Arena[u8]=arena_new(0)
+	if not web_bindings_put(edit buf: turn, s: b"/*cache.entry*//*cache.accept*/"): return false
+	if web_bindings_turn(edit buf: turn, flags: 0)!=5: return false
+	let expected=b"event attachment needs exactly one \"/*cache.begin*/\" hook; restore the DOM attachment seam"
+	return turn.len==expected.len and turn.as_slice().eq_at(0,expected)
+
+pub fn test_web_bindings_private() -> bool:
+	facets fuel
+	return web_bindings_private()
+
+@export_abi
+pub fn web_bindings_invalid_queries() -> bool:
+	facets fuel
+	if web_binding_members_read(data: b"\x06\x00\x00\x00\x00\x28", owned: b""): return false
+	if web_binding_members_read(data: b"\x00", owned: b""): return false
+	var frames: FixedArray[u32,1]=fixed_new()
+	frames[0]=1
+	if web_bindings_name_guard(data: b"\x0a\x00\x00\x0c\x01\x00\x02", frames: frames.as_slice(), visit: 0)!= -1: return false
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var arms: FixedArray[u32,3]=fixed_new()
+	if web_bindings_reachable_length(nodes: nodes.as_slice().take(7), arms: arms.as_slice()): return false
+	if web_bindings_reachable_length(nodes: nodes.as_slice(), arms: arms.as_slice().take(2)): return false
+	nodes[7]=1
+	nodes[5]=2
+	if web_bindings_reachable_length(nodes: nodes.as_slice(), arms: arms.as_slice()): return false
+	nodes[5]=1
+	arms[2]=1
+	if web_bindings_reachable_length(nodes: nodes.as_slice(), arms: arms.as_slice()): return false
+	nodes[5]=0
+	nodes[4]=3
+	if web_bindings_reachable_length(nodes: nodes.as_slice(), arms: arms.as_slice()): return false
+	nodes[4]=1
+	nodes[2]=1
+	if web_bindings_reachable_length(nodes: nodes.as_slice(), arms: arms.as_slice()): return false
+	nodes[2]=0
+	nodes[0]=2
+	return not web_bindings_reachable_length(nodes: nodes.as_slice(), arms: arms.as_slice())
+
+pub fn test_web_bindings_invalid_queries() -> bool:
+	facets fuel
+	return web_bindings_invalid_queries()
+
+@export_abi
+pub fn web_bindings_private_stops() -> bool:
+	facets fuel
+	var message: FixedArray[u8,4]=fixed_new()
+	if web_bindings_stop_message(reason: 0, continuous: false, edit dst: message.as_mut_slice())!= -3: return false
+	if web_bindings_stop_message(reason: 8, continuous: true, edit dst: message.as_mut_slice())!= -3: return false
+	if web_bindings_stop_message(reason: 0x80000000, continuous: false, edit dst: message.as_mut_slice())!= -3: return false
+	if web_bindings_stop_message(reason: 3, continuous: false, edit dst: message.as_mut_slice())!= -1: return false
+	var facts: FixedArray[u64,25]=fixed_new()
+	var dst: FixedArray[u64,16]=fixed_new()
+	if web_binding_stops_read(flags: 15, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_binding_stops_read(flags: 16, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -8: return false
+	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(0), edit dst: dst.as_mut_slice())!= -8: return false
+	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(2), edit dst: dst.as_mut_slice())!= -8: return false
+	facts[1]=3
+	if web_binding_stops_read(flags: 0, facts: facts.as_slice().take(4), edit dst: dst.as_mut_slice())!= -8: return false
+	facts[1]=0
+	facts[0]=0x7ff0000000000000
+	if web_binding_stops_read(flags: 0, facts: facts.as_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	facts[0]=0
+	for i in 0..<8:
+		facts[3*i+2]=as_u64(2*i+1)
+		facts[3*i+3]=as_u64(2*i+2)
+	return web_binding_stops_read(flags: 0, facts: facts.as_slice(), edit dst: dst.as_mut_slice())== -7
+
+pub fn test_web_bindings_private_stops() -> bool:
+	facets fuel
+	return web_bindings_private_stops()
+
+@export_abi
+pub fn web_bindings_private_slots() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	ids[0]=3
+	ids[1]=2
+	ids[2]=2
+	ids[3]=1
+	dst[0]=777
+	let rows=ids.as_slice()
+	let empty=rows.take(0)
+	if web_bindings_changing_slots(count: 3, handlers: rows, scheduled: empty, delivered: empty, special: empty, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_changing_slots(count: 3, handlers: empty, scheduled: rows, delivered: empty, special: empty, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_changing_slots(count: 3, handlers: empty, scheduled: empty, delivered: rows, special: empty, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_changing_slots(count: 3, handlers: empty, scheduled: empty, delivered: empty, special: rows, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_changing_slots(count: 4, handlers: rows, scheduled: rows, delivered: rows, special: rows, edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	if dst[0]!=777: return false
+	if web_bindings_changing_slots(count: 4, handlers: rows, scheduled: rows, delivered: rows, special: rows, edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+	if dst[0]!=1 or dst[1]!=2 or dst[2]!=3: return false
+	if not web_bindings_fixed_slot(id: 0, flags: 0, handlers: rows, scheduled: rows, delivered: rows, special: rows): return false
+	if web_bindings_fixed_slot(id: 0, flags: 2, handlers: rows, scheduled: rows, delivered: rows, special: rows): return false
+	return not web_bindings_fixed_slot(id: 1, flags: 0, handlers: empty, scheduled: empty, delivered: empty, special: rows)
+
+pub fn test_web_bindings_private_slots() -> bool:
+	facets fuel
+	return web_bindings_private_slots()
+
+@export_abi
+pub fn web_bindings_invalid_print() -> bool:
+	facets fuel
+	var zero: Arena[u8]=arena_new(1)
+	var positive: Arena[u8]=arena_new(1)
+	if web_bindings_condition(edit buf: zero, slot: b"", bits: 0): return false
+	if web_bindings_condition(edit buf: positive, slot: b"", bits: 0x3ff0000000000000): return false
+	if web_bindings_stop_request(count: 0, ready: 0)!= -2: return false
+	if web_bindings_stop_request(count: 17, ready: 0)!= -2: return false
+	if web_bindings_stop_request(count: 16, ready: 17)!= -2: return false
+	var bits: FixedArray[u64,17]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var ends: FixedArray[u32,17]=fixed_new()
+	if web_bindings_print(slot: b"", bits: bits.as_slice(), css: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	let two=bits.as_slice().take(2)
+	if web_bindings_print(slot: b"", bits: two.take(0), css: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_print(slot: b"", bits: two, css: b"", ends: ends.as_slice().take(1), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_print(slot: b"\xff", bits: two, css: b"", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_print(slot: b"", bits: two, css: b"1", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=3
+	ends[1]=2
+	if web_bindings_print(slot: b"", bits: two, css: b"12", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=1
+	return web_bindings_print(slot: b"", bits: two, css: b"\xcf\x80", ends: ends.as_slice().take(2), edit dst: dst.as_mut_slice())== -2
+
+pub fn test_web_bindings_invalid_print() -> bool:
+	facets fuel
+	return web_bindings_invalid_print()
+
+@export_abi
+pub fn web_bindings_private_runtime() -> bool:
+	facets fuel
+	var status: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,10]=fixed_new()
+	status[0]=77
+	if web_bindings_dom(source: b"", pins: b"", placement: b"", flags: 4, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_bindings_dom(source: b"\xff", pins: b"", placement: b"", flags: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_dom(source: b"", pins: b"\xff", placement: b"", flags: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_dom(source: b"", pins: b"", placement: b"\xff", flags: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_bindings_scope_runtime(source: b"", flags: 512, nodes: 0, slots: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_bindings_scope_runtime(source: b"\xff", flags: 511, nodes: 0, slots: 0, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	var small: Arena[u8]=arena_new(1)
+	if web_bindings_scope_header(edit buf: small, flags: 0, nodes: 0)!=1: return false
+	if web_bindings_scope_members(edit buf: small, flags: 2)!=1: return false
+	if web_bindings_finish(buf: small, rc: 1, edit status: status.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false
+	if web_bindings_finish(buf: small, rc: 0, edit status: status.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if status[0]!=77: return false
+	var scoped: Arena[u8]=arena_new(0)
+	if web_bindings_scope_header(edit buf: scoped, flags: 8, nodes: 48)!=0: return false
+	if web_bindings_find(buf: scoped, anchor: b"viewportForget(k.slice(2))", start: 0)==scoped.len: return false
+	var slow: Arena[u8]=arena_new(0)
+	if web_bindings_scope_header(edit buf: slow, flags: 136, nodes: 48)!=0: return false
+	if web_bindings_find(buf: slow, anchor: b"viewportForget(key.slice(2))", start: 0)==slow.len: return false
+	var members: Arena[u8]=arena_new(0)
+	if web_bindings_scope_members(edit buf: members, flags: 26)!=0: return false
+	return web_bindings_find(buf: members, anchor: b"viewportForget(id)", start: 0)!=members.len
+
+pub fn test_web_bindings_private_runtime() -> bool:
+	facets fuel
+	return web_bindings_private_runtime()
+
+// Dynamic needles used by the oracle must reject a wrong nonempty value.
+fn web_bindings_private_equal(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn web_bindings_compiler_cases() -> bool:
+	facets fuel
+	if web_bindings_private_equal(a: b"one", b: b"two"): return false
+	if web_bindings_private_equal(a: b"x", b: b"xx"): return false
+	if not web_bindings_private_equal(a: b"\x00one", b: b"\x00one"): return false
+	var bounded: Arena[u8]=arena_new(8)
+	for i in 0..<8:
+		if not bounded.push(1): return false
+	return not bounded.push(1) and bounded.len==8
+
+pub fn test_web_bindings_compiler_cases() -> bool:
+	facets fuel
+	return web_bindings_compiler_cases()
+
+fn web_bindings_private_eval(code, plan: Slice[u8], rows: Slice[u32], words: u32) -> i64:
+	facets fuel
+	var memo: FixedArray[u32,4]=fixed_new()
+	var steps: FixedArray[u64,64]=fixed_new()
+	var mem: FixedArray[u32,128]=fixed_new()
+	var heap: FixedArray[u8,128]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var aux: FixedArray[u32,128]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var schema: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	return web_bindings_constant(code:, plan:, rows:, edit memo: memo.as_mut_slice().take_mut(words), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice().take_mut(words*32), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn web_bindings_private_constants() -> bool:
+	facets fuel
+	if web_bindings_constant_allowed(op: 8, arg: 0): return false
+	if web_bindings_constant_allowed(op: 33, arg: 0): return false
+	if not web_bindings_constant_allowed(op: 48, arg: 0): return false
+	if not web_bindings_constant_allowed(op: 49, arg: 0): return false
+	var cursor: FixedArray[u32,1]=fixed_new()
+	if web_bindings_constant_next(code: b"\x06\x01\x00\x00\x00", slots: 1, derives: 1, top: 0, edit cursor: cursor.as_mut_slice())!=CE_BAD: return false
+	cursor[0]=0
+	if web_bindings_constant_next(code: b"\x00", slots: 0, derives: 0, top: 0, edit cursor: cursor.as_mut_slice())!=CE_BAD: return false
+	var rows: FixedArray[u32,7]=fixed_new()
+	var p: FixedArray[u8,30]=fixed_new()
+	let code=b"\x04\x28"
+	rows[1]=2
+	var frames: FixedArray[u32,1]=fixed_new()
+	rows[4]=2
+	if not web_bindings_active_body(rows: rows.as_slice(), frames: frames.as_slice(), next: 1): return false
+	rows[4]=3
+	if web_bindings_active_body(rows: rows.as_slice(), frames: frames.as_slice(), next: 1): return false
+	if web_bindings_private_eval(code:, plan: p.as_slice(), rows: rows.as_slice().take(3), words: 4)!=1: return false
+	if web_bindings_private_eval(code:, plan: p.as_slice(), rows: rows.as_slice().take(3), words: 0)!= -1: return false
+	if web_bindings_private_eval(code:, plan: p.as_slice(), rows: rows.as_slice().take(4), words: 4)!=0: return false
+	if web_bindings_private_eval(code:, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
+	rows[1]=3
+	if web_bindings_private_eval(code:, plan: p.as_slice(), rows: rows.as_slice().take(3), words: 4)!=0: return false
+	rows[1]=10
+	if web_bindings_private_eval(code: b"\x04\x04\x04\x04\x04\x04\x04\x04\x04\x28", plan: p.as_slice(), rows: rows.as_slice().take(3), words: 1)!= -1: return false
+	rows[1]=6
+	p[0]=1
+	p[24]=2
+	p[25]=1
+	p[29]=65
+	rows[3]=24
+	rows[4]=6
+	let lit=b"\x02\x00\x00\x00\x00\x28"
+	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=6: return false
+	rows[4]=7
+	if web_bindings_private_eval(code: lit, plan: p.as_slice(), rows: rows.as_slice().take(6), words: 4)!=0: return false
+	return true
+
+pub fn test_web_bindings_private_constants() -> bool:
+	facets fuel
+	return web_bindings_private_constants()
+
+@export_abi
+pub fn web_bindings_private_rows() -> bool:
+	facets fuel
+	if web_bindings_row_action(op: 7, flags: 2, enclosing: b"", key: b"")!=0: return false
+	var nodes: FixedArray[u32,12]=fixed_new()
+	var regions: FixedArray[u32,16]=fixed_new()
+	nodes[2]=1
+	nodes[7]=1
+	nodes[8]=2
+	regions[0]=1
+	regions[1]=1
+	regions[3]=1
+	regions[5]=6
+	regions[6]=6
+	regions[7]=4
+	regions[9]=1
+	let code=b"\x08\x00\x00\x00\x00\x28\x2f\x00\x00\x28"
+	if web_bindings_passive(flags: 1, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice().take(8), bindings: nodes.as_slice().take(0)): return false
+	if not web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice().take(8), bindings: nodes.as_slice().take(0)): return false
+	if web_bindings_passive(flags: 0, code:, kinds: b"", owned: b"", nodes: nodes.as_slice(), regions: regions.as_slice(), bindings: nodes.as_slice().take(0)): return false
+	for op in 0..<7:
+		for i in 0..<2:
+			let f=i*2
+			let rc=web_bindings_row_action(op:, flags: f, enclosing: b"", key: b"")
+			if op==2 and rc!=i*3: return false
+			if op==6 and rc!=i: return false
+	if web_bindings_row_action(op: 2, flags: 17, enclosing: b"", key: b"")!=2: return false
+	if web_bindings_row_action(op: 3, flags: 32, enclosing: b"", key: b"")!=4: return false
+	if web_bindings_row_action(op: 3, flags: 288, enclosing: b"", key: b"")!=0: return false
+	if web_bindings_row_action(op: 4, flags: 512, enclosing: b"", key: b"")!=0: return false
+	if web_bindings_row_action(op: 4, flags: 1536, enclosing: b"", key: b"")!=5: return false
+	if web_bindings_row_action(op: 5, flags: 32, enclosing: b"", key: b"")!=6: return false
+	if web_bindings_row_action(op: 5, flags: 96, enclosing: b"", key: b"")!=7: return false
+	if web_bindings_row_action(op: 5, flags: 160, enclosing: b"", key: b"")!=0: return false
+	if web_bindings_row_action(op: 6, flags: 2050, enclosing: b"", key: b"")!=0: return false
+	return true
+
+pub fn test_web_bindings_private_rows() -> bool:
+	facets fuel
+	return web_bindings_private_rows()

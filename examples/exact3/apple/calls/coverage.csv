@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/src/app_modules.rs,411,src,partial,2,dispatch.lsrk,K owns local package selection and sequence admission. Typed values and live tickets remain in Rust
+apple/src/ibex_carrier.rs,175,src,partial,2,dispatch.lsrk,K checks open and pump limits. Bytecode execution and reply storage require Ibex
+apple/src/mac_calls.rs,382,src,partial,2,dispatch.lsrk,K matches store sources and tests idleness. Thread and queue ownership remain in Rust
+apple/src/mac_calls/modules.rs,106,src,partial,2,dispatch.lsrk,K decides resume or retirement and store routing. Job map and local call continuation remain in Rust
+apple/tests/ibex_carrier.rs,580,test,partial,2,dispatch.lsrk,Carrier names and pump limits only. Timeout recovery and Swift off-main delivery still use the VM

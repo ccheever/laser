@@ -1,0 +1,10 @@
+file	line	was	became	instance	reason
+sample.lsrk	13	>	>=	10	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
+sample.lsrk	13	>	>=	13	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
+sample.lsrk	13	2147483647	2147483648	20	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
+sample.lsrk	13	2147483647	2147483646	21	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
+sample.lsrk	13	2147483647	2147483646	22	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
+sample.lsrk	13	2147483647	2147483648	23	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
+resize.lsrk	89	>	>=	13	Binary32 points below 2^25 reach at most 2147483520 units. Starting at 2^25 the conversion returns 4294967295. No input reaches the changed boundary.
+scroll.lsrk	39	<	<=	9	At equality both branches convert the same signed unit value.
+scroll.lsrk	60	<=	<	13	At 2^53 no low bits are set. Both paths convert the same exactly representable value.

@@ -27,6 +27,9 @@ fn ao_samples_view() {
             .map(|_| raw.len() as u64)
             .unwrap_or_else(|e| e.valid_up_to() as u64 | (e.error_len().unwrap_or(0) as u64) << 32);
         println!("AO read {} {} {}", hex(raw), word, result.is_ok());
+        if let Err(e) = result {
+            println!("AO diagnostic 7 {word} - - {}", hex(e.as_bytes()));
+        }
         if let Ok(s) = location(raw.as_ptr(), raw.len()) {
             println!(
                 "AO scheme {} {} {}",
@@ -131,10 +134,17 @@ fn ao_samples_deadline() {
         }
         #[cfg(all(exact_native, exact_canvas_images))]
         {
+            let last_error = || {
+                let mut n = 0;
+                let p = exact_origin_view_error(raw, &mut n);
+                std::str::from_utf8(std::slice::from_raw_parts(p, n)).unwrap().to_owned()
+            };
             for kind in 0..=40 {
                 let ok = exact_origin_view_native(raw, &target, kind, 9, b"a".as_ptr(), 1);
                 assert_eq!(ok, exact_scene::NativeEvent::of(kind).is_some());
             }
+            assert_eq!(last_error(), "unknown native event kind 40");
+            assert_eq!(last_error(), "");
             assert!(!exact_origin_view_native(
                 raw,
                 &target,
@@ -193,10 +203,11 @@ fn ao_samples_deadline() {
                 b"\xff".as_ptr(),
                 1
             ));
-            println!(
-                "AO optional {}",
-                exact_origin_view_image_sizes(raw, &row, 1, b"a".as_ptr(), 1)
-            );
+            let bad_source = "image size source is outside its UTF-8 arena; report the shown source";
+            assert_eq!(last_error(), bad_source);
+            let result = exact_origin_view_image_sizes(raw, &row, 1, b"a".as_ptr(), 1);
+            assert_ne!(last_error(), bad_source);
+            println!("AO optional {result}");
         }
         exact_origin_view_free(raw);
     }

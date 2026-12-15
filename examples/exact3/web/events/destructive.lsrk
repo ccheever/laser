@@ -1,0 +1,104 @@
+// Bindings pack kind in the high 16 bits and property/style ID below it.
+@export_abi
+pub fn web_events_ink(bindings: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<bindings.len:
+		if bindings[i]==65611 or bindings[i]==281: return false
+	return true
+
+@export_abi
+pub fn web_events_grouped(style: Slice[u8]) -> bool:
+	return (style.len==7 and style.eq_at(0,b"grouped")) or (style.len==13 and style.eq_at(0,b"inset-grouped"))
+
+@export_abi
+pub fn web_events_fixed(dev, router, input, joined, writable, stored: u32) -> bool:
+	return dev==0 and router==1 and input==0 and joined==0 and writable==0 and stored==0
+
+// One result per site. 2 adds a site to the unreachable set.
+@export_abi
+pub fn web_events_live(included, ink, neutral, constant_false: u32) -> u32:
+	if included==0: return 2
+	if ink!=0 or (neutral!=0 and constant_false==0): return 1
+	return 0
+
+@export_abi
+pub fn web_events_stylesheet(present: u32, scheme: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(scheme)!=as_u64(scheme.len): return -2
+	if present>1: return -3
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"button[data-destructive=true]:enabled{")
+	if present==1:
+		let _=web_events_put(edit dst:, edit pos:, s: b"color-scheme:")
+		let _=web_events_put(edit dst:, edit pos:, s: scheme)
+		let _=web_events_put(edit dst:, edit pos:, s: b";")
+	// Neutral column of the pinned kernel's -exact-system-red role.
+	let _=web_events_put(edit dst:, edit pos:, s: b"color:var(--exact-system-red,light-dark(#c90f1aff, #fe7367ff))!important}")
+	return pos
+
+// The plan owns nodes and arms. The request in the high word selects
+// the provider, and the low word is a plan index. No loan survives.
+@export_abi
+pub fn web_events_ancestor(parent, arm: u32, style: Slice[u8]) -> u64:
+	if web_events_grouped(style): return 0
+	if parent!=0xffffffff: return 0x100000000|as_u64(parent)
+	if arm!=0xffffffff: return 0x200000000|as_u64(arm)
+	return 1
+
+@export_abi
+pub fn web_events_destructive(keys: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<keys.len:
+		if keys[i]==68: return true
+	return false
+
+// Preserve short circuiting. Request input, joined, writable and the
+// deferred action walk in that order. Only 5 asks for route selection.
+@export_abi
+pub fn web_events_route_request(dev, router, step, blocked: u32) -> u32:
+	if not web_events_fixed(dev:, router:, input: blocked, joined: 0, writable: 0, stored: 0): return 0
+	if step>4: return 0
+	return step+1
+
+@export_abi
+pub fn web_events_store(op: u32, slot: u64, router: u32) -> bool:
+	return op==34 and slot==as_u64(router)
+
+// A When requests its scoped truth value (2). Unknown values leave
+// the snapshot's choice in place (3). Other regions never issue a read.
+@export_abi
+pub fn web_events_when(kind, answer: u32) -> u32:
+	if kind!=0: return 3
+	if answer==0: return 2
+	if answer==1: return 1
+	if answer==2: return 0
+	return 3
+
+// One row per plan node. The provider first reports absence (0),
+// exclusion (1) or inclusion (2). Only a neutral, included candidate
+// requests its expression (4). Record all exclusions even after ink.
+@export_abi
+pub fn web_events_ink_step(ink, answer: u32) -> u32:
+	if answer==0: return ink
+	if answer==1: return 2
+	if ink!=0: return 1
+	if answer==2: return 3
+	if answer==3: return 4
+	return web_events_live(included: 1, ink:, neutral: 1, constant_false: as_u32(answer==4))
+
+@export_abi
+pub fn web_events_ink_finish(answers: Slice[u8], edit excluded: Slice[u32]) -> i64:
+	facets fuel
+	var n: u32=0
+	var ink: u32=0
+	for i in 0..<answers.len:
+		let answer=as_u32(answers[i])
+		if answer>5: return -3
+		let value=web_events_ink_step(ink:, answer:)
+		if value==2:
+			if n==excluded.len: return -1
+			excluded[n]=i
+			n+=1
+		else if value>2: return -3
+		else: ink=value
+	return (as_i64(n)<<1)|as_i64(ink)

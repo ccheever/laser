@@ -31,7 +31,7 @@ def suite(tree, cmd, env, log, expect_failure=False):
     raise RuntimeError(f"unexpected test outcome in {log.name}")
 
 
-def integration(root, work, flags, features, record):
+def integration(root, work, flags, features, record, jvm=False):
     tree = work / "stock"
     package = tree / "android/hybrid"
     path = package / "src/fields.rs"
@@ -48,9 +48,28 @@ def integration(root, work, flags, features, record):
     env = dict(os.environ, RUSTFLAGS=flags, AH_ADAPTER=str(work), AH_ABI=str(work / "abi"), RUST_TEST_THREADS="2")
     cargo = ["cargo","test","--offline","--locked","-p","exact-android",*features]
     cmd = [*cargo,"--no-fail-fast"]
-    record.append(" ".join(cmd))
     path.write_text(adapter)
     nav_path, nav_src = navigation.install(root, package)
+    import bridge
+    import combined
+    bridge.install(root,package,combined.groups(),work)
+    if jvm:
+        env["RUST_TEST_THREADS"]="1"
+        cmd.extend(["--test","jvm_regressions","--test","native_views",
+                    "--test","defect_pointer_occlusion","--test","predictive_back",
+                    "--","--ignored","jvm","android_pointer_occlusion"])
+        record.append(" ".join(cmd))
+        print("+",record[-1],flush=True)
+        result=suite(tree,cmd,env,work/"jvm.log")
+        log = (work/"jvm.log").read_text()
+        result["cases"] = re.findall(r"^test (\S+) \.\.\.",log,re.M)
+        assert len(result["cases"])==result["passed"]
+        for name in ("android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions",
+                     "jvm_native_view_host_suite_runs","android_predictive_back_jvm_compile_and_regressions",
+                     "android_pointer_occlusion_blocks_covered_targets_and_refuses_seeds"):
+            assert any(case.endswith(name) for case in result["cases"]),name
+        return result
+    record.append(" ".join(cmd))
     print("+ full adapter suite",flush=True)
     result = suite(tree,cmd,env,work / "integrated.log")
     # Refuse a missing K call at each public forwarding entry. Require a
@@ -63,20 +82,34 @@ def integration(root, work, flags, features, record):
         **{n: ("false","e9_reconcile") for n in
            ("on_user_type","on_engine_text","on_post_complete","on_composition_ended")}
     }
-    refused=[]
+    refused = []
+    fields = entries.copy()
+    nav = navigation.bypasses()
+    entries.update(nav)
     try:
-        for name, (value,case) in entries.items():
-            pos = adapter.index("{",adapter.index("pub fn "+name+"("))+1
-            path.write_text(adapter[:pos]+f"\nreturn {value};\n"+adapter[pos:])
-            target = ["--test","fields_1246"] if name=="encode_field_hints" else ["--lib"]
+        # Instrument the two adapters in one build. Select one early
+        # return per test process and check the same case without it.
+        for file,body,group in ((path,adapter,fields), (nav_path,nav_src,nav)):
+            for name,(value,case) in group.items():
+                pos = body.index("{",body.index("pub fn "+name+"("))+1
+                guard = 'if std::env::var("AH_SKIP").as_deref()==Ok("'+name+'"){return '+value+';}'
+                body = body[:pos]+guard+body[pos:]
+            file.write_text(body)
+        for name, (_,case) in entries.items():
+            target = ["--lib"]
+            if name=="encode_field_hints":
+                target = ["--test","fields_1246"]
+            if name=="mark_back_incoming":
+                target = ["--test","predictive_back"]
             test = [*cargo,*target,case]
-            record.append(" ".join(test)+" (bypass "+name+")")
-            suite(tree,test,env,work / f"bypass_{name}.log",True)
+            record.append(" ".join(test)+" and AH_SKIP="+name)
+            suite(tree,test,env,work / f"control_{name}.log")
+            suite(tree,test,dict(env,AH_SKIP=name),work / f"bypass_{name}.log",True)
             refused.append(name)
             print("refused bypass",name,flush=True)
     finally:
         path.write_text(adapter)
-    refused += navigation.bypasses(nav_path, nav_src, tree, cargo, env, work, record, suite)
+        nav_path.write_text(nav_src)
     tabs = [*cargo, "--features", "back-to-first-tab", "--test", "predictive_back"]
     record.append(" ".join(tabs))
     tab_result = suite(tree,tabs,env,work/"back_to_first_tab.log")

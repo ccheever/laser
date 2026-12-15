@@ -64,17 +64,21 @@ pub fn cli_child_import(text: Slice[u8]) -> u64:
 		if s[j]==10: line+=1
 		if s.len-j>=6 and s.eq_at(j,b"import"): i=j
 	var call: u64=0
-	while i<s.len:
-		let next=base_scalar(s:, at: i)
-		let start=i
+	// Only decode at scalar boundaries at or after the last import.
+	var start=s.len
+	for j in 0..<s.len:
+		if j<i: continue
+		let next=base_scalar(s:, at: j)
 		i=as_u32(next>>32)
-		if not cli_process_char(as_u32(next)): continue
-		while i<s.len:
-			let c=base_scalar(s:, at: i)
-			if not cli_process_char(as_u32(c)): break
-			i=as_u32(c>>32)
-		if i-start==5 and s.eq_at(start,b"spawn"): return (line<<32)|1
-		if i-start==8 and s.eq_at(start,b"execFile"): call=2
-		if call==0 and i-start==8 and s.eq_at(start,b"execPath"): call=3
+		var stop=j
+		if cli_process_char(as_u32(next)):
+			if start==s.len: start=j
+			if i<s.len: continue
+			stop=i
+		if start==s.len: continue
+		if stop-start==5 and s.eq_at(start,b"spawn"): return (line<<32)|1
+		if stop-start==8 and s.eq_at(start,b"execFile"): call=2
+		if call==0 and stop-start==8 and s.eq_at(start,b"execPath"): call=3
+		start=s.len
 	if call==0: return 0
 	return (line<<32)|call

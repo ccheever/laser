@@ -25,3 +25,21 @@ pub fn gc_scratch_messages(tape: Slice[u8]) -> u32:
 		if not tape.eq_at(cursor+4, text.take(size)): return cursor
 		cursor+=4+size
 	return 0
+
+@export_abi
+pub fn gc_scratch_refusals(tape: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var memory: FixedArray[u8, 512]=fixed_new()
+	let dst=memory.as_mut_slice()
+	var cursor: u32=0
+	for i in 0..<3:
+		let size=tape.read_u32_le(cursor)
+		let expected=tape.read_u32_le(cursor+4)
+		cursor+=8
+		let name=tape.tail(cursor).take(size)
+		cursor+=size
+		let n=gc_scratch_busy(name:, edit dst: dst.take_mut(expected))
+		if n!=expected or not tape.eq_at(cursor, dst.take(n)): return i+1
+		cursor+=expected
+	if cursor!=tape.len: return 4
+	return 0

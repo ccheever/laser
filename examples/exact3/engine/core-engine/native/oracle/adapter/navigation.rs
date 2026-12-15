@@ -6,6 +6,7 @@ impl Navigation {
         sides: &Sides,
     ) -> Result<packet::Packet, String> {
         let mut p = packet::Packet::new(self.nodes.keys().copied().collect());
+        p.check()?;
         for (&node, n) in self.nodes.iter() {
             let mut r = [0; 32];
             let at = p.at(node) as usize;
@@ -34,6 +35,7 @@ impl Navigation {
             p.words[at..at + 32].copy_from_slice(&r);
             n.attach(&mut p, at, true);
         }
+        p.check()?;
         let status = ce_native_abi::ce_native_resolve_edges(&p.words, &mut p.edges)
             .map_err(|e| format!("{e:?}"))?;
         if status != 0 {

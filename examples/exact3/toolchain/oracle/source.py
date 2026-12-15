@@ -47,18 +47,41 @@ def assemble(root, work, selected=None):
     policy = [(root/'vendor/api'/(f+'.lsrk')).read_text() for f in api]
     policy.append((root/'payload/policy.lsrk').read_text())
     (work/'policy.lsrk').write_text('\n'.join(policy))
-    for group,files in plan(root,selected).items():
+    if selected is not None and 'archive' in selected:
+        # The isolated manifest check shares the original target diagnostics.
+        selected=set(selected)|{'payload'}
+    graph=plan(root,selected)
+    if 'archive' in graph:
+        grants=['sha256','text','paths','codec']
+        (work/'gr_windows.lsrk').write_text('from "text.lsrk" import base_compare, base_validate\n'+'\n'.join(
+            (root/'vendor/grants'/(name+'.lsrk')).read_text() for name in grants))
+    if 'transport' in graph and 'archive' not in graph:
+        # The isolated transport check uses the same membership table
+        # as the joined library without adding the full installer.
+        graph['transport'].insert(0,root/'archive/parts.lsrk')
+    for group,files in graph.items():
         for f in files:
+            if group=='signing' and f.name=='role_support.lsrk':
+                role=['base/digest','trust/lib','trust/origin','crypto/sha256','trust/parse','trust/serialize','trust/threshold']
+                (work/'trust_role.lsrk').write_text(f.read_text()+'\n'+'\n'.join(
+                    (root/'vendor'/(name+'.lsrk')).read_text() for name in role))
+                continue
             for line in f.read_text().splitlines():
                 if line.startswith('from "'):
                     name=line.split('"')[1]
-                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk') and not (root/'vendor/base'/name).is_file():
+                    if name not in ('policy.lsrk','types.lsrk','trust_origin.lsrk','trust_verify.lsrk','trust_role.lsrk','gr_windows.lsrk') and not (root/'vendor/base'/name).is_file():
                         raise ValueError(f"{group} must stage the dependency {name} in its join.order")
                     for symbol in line.split(' import ')[1].split(','):
                         if symbol.strip() not in imports[name]:imports[name].append(symbol.strip())
                 else:
                     bodies.append(line)
             bodies.append('')
+    if 'trust_role.lsrk' in imports:
+        # Its private trust functions need the original digest and origin
+        # sources. Resolve all public consumers to the same native exports.
+        for name in ('digest.lsrk','trust_origin.lsrk'):
+            for symbol in imports.pop(name,[]):
+                if symbol not in imports['trust_role.lsrk']:imports['trust_role.lsrk'].append(symbol)
     prefix=[f'from "{name}" import '+', '.join(syms) for name,syms in imports.items()]
     src = '\n'.join(prefix + bodies)
     (work/'xtc.lsrk').write_text(src)

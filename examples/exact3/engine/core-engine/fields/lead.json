@@ -10,25 +10,26 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 6474,
-        "residual": 6044
+        "approved": 7602,
+        "residual": 4735
       },
       "wasm32": {
-        "approved": 6474,
-        "residual": 6044
+        "approved": 7602,
+        "residual": 4735
       }
     },
     "2": {
       "lead_fields": {
-        "tests": 265,
-        "wasm_tests": 265,
-        "vectors": 396,
+        "tests": 314,
+        "wasm_tests": 314,
+        "vectors": 441,
         "refused": []
       }
     }
   },
   "passed": true,
   "base": {
+    "vendor/base/006/ascii.lsrk": "006",
     "vendor/base/006/codec.lsrk": "006",
     "vendor/base/006/digest.lsrk": "006",
     "vendor/base/006/fields.lsrk": "006",
@@ -56,12 +57,17 @@
     "fields/vendor/engine/core-plan/native/words.lsrk",
     "native/vendor/schema/rom.lsrk",
     "native/vendor/schema/rows.lsrk",
+    "viewport/vendor/core/types.lsrk",
+    "viewport/vendor/core/fonts/range.lsrk",
+    "viewport/vendor/core/geometry/env.lsrk",
+    "viewport/sample.lsrk",
     "fields/oracle/join.py (shared providers)",
     "vendor/engine/core-plan/bytecode/scan.lsrk (with providers)",
     "vendor/engine/core-plan/sites/panels.lsrk (cp_tabs)",
     "types.lsrk",
     "windows/bounds.lsrk",
     "paint/catalogue.lsrk",
+    "paint/decimal.lsrk",
     "paint/build_errors.lsrk",
     "paint/sides.lsrk",
     "paint/packing.lsrk",
@@ -72,6 +78,7 @@
     "paint/inset.lsrk",
     "paint/border.lsrk",
     "paint/diagnostics.lsrk",
+    "paint/ancestry.lsrk",
     "state/refusal.lsrk",
     "state/journal.lsrk",
     "state/state.lsrk",
@@ -94,9 +101,18 @@
     "engine/run.lsrk",
     "engine/revision.lsrk",
     "engine/measure.lsrk",
+    "engine/clock.lsrk",
+    "engine/turn.lsrk",
+    "engine/resources.lsrk",
+    "engine/pairs.lsrk",
+    "engine/image.lsrk",
+    "vendor/scene/row_pairs.lsrk",
+    "vendor/kernel/schema/metrics.lsrk (sc_column_index)",
+    "vendor/engine/core-data/kept.lsrk (cd_kept_declared)",
+    "vendor/engine/core-data/image.lsrk (with plan values)",
     "vendor/engine/core-route/declarations.lsrk (with location)"
   ],
-  "sha256": "95b89358f387b188f88fe92161b61776fca96a5591674a49035cc9bd0929bfff",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "binary_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa"
+  "sha256": "0019f5b59aa76fe99f4077366a667cf8637b41d640de0c0f22602e428c4dd506",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "binary_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd"
 }

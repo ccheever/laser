@@ -21,6 +21,61 @@ fn g3_witness(entry: &'static str) {
                 .unwrap();
         }
     }
+    if entry.starts_with("g3_clock_") || entry.starts_with("g3_palette_") || entry.starts_with("g3_animation_") {
+        if let Some(path) = std::env::var_os("G3_ANIM_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if entry.starts_with("g3_socket_") || entry.starts_with("g3_at_joint_") {
+        if let Some(path) = std::env::var_os("G3_SOCKET_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if entry.starts_with("g3_model") {
+        if let Some(path) = std::env::var_os("G3_MODELS_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if ["culling::","phase::","flip::","windings::"].iter().any(|s|test.starts_with(s)) {
+        if let Some(path) = std::env::var_os("G3_VISIBILITY_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
+    if test.starts_with("arch::") || test.starts_with("shapes::") || test.starts_with("arch_heightfield::") {
+        if let Some(path) = std::env::var_os("G3_GEOMETRY_ENTRIES") {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(path)
+                .unwrap()
+                .write_all(format!("{test}\t{entry}\n").as_bytes())
+                .unwrap();
+        }
+    }
     if test.contains("effects_and_particles::") || test.starts_with("effects::tests::") {
         if let Some(path) = std::env::var_os("G3_SURFACE_ENTRIES") {
             std::fs::OpenOptions::new()

@@ -1,6 +1,6 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -21,9 +21,9 @@
         "command": "$LASER verify logic.lsrk --lean --json",
         "cwd": ".",
         "exit": 0,
-        "approved": 1156,
-        "sites": 1405,
-        "residual": 249
+        "approved": 1206,
+        "sites": 1467,
+        "residual": 261
       },
       {
         "command": "$LASER build logic.lsrk --lean --release --emit-abi bindings --static-lib liblogic.a",
@@ -40,6 +40,21 @@
         "ignored": 0
       },
       {
+        "command": "cargo rustc --offline --locked --release -p exact-logic-abi --example routes -- -L $WORK",
+        "cwd": "tree",
+        "exit": 0
+      },
+      {
+        "command": "$TARGET/release/examples/routes",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
+        "command": "$TARGET/release/examples/routes --grammar",
+        "cwd": ".",
+        "exit": 0
+      },
+      {
         "command": "cargo run --quiet --offline --locked -p exact-logic-abi --example simple",
         "cwd": "tree",
         "exit": 0
@@ -48,21 +63,21 @@
         "command": "cargo test --offline --locked -p exact-logic-abi --lib -- --test-threads=1",
         "cwd": "tree",
         "exit": 0,
-        "passed": 46,
+        "passed": 55,
         "ignored": 0
       },
       {
         "command": "cargo test --offline --locked -p exact-logic-abi --lib -- --test-threads=1",
         "cwd": "tree",
         "exit": 0,
-        "passed": 46,
+        "passed": 55,
         "ignored": 0
       },
       {
         "command": "$LASER test test.lsrk --json",
         "cwd": ".",
         "exit": 0,
-        "passed": 45,
+        "passed": 57,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -674,6 +689,12 @@
         "cwd": ".",
         "exit": 1,
         "refused": true
+      },
+      {
+        "command": "$LASER test mutant96.lsrk --json",
+        "cwd": ".",
+        "exit": 1,
+        "refused": true
       }
     ],
     "3": [
@@ -696,19 +717,113 @@
   "ok": true,
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base_snapshots": {
+    "text.lsrk": {
+      "matches": [
+        "005",
+        "006"
+      ],
+      "newest": "006"
+    }
+  },
+  "vendor_crates": {
+    "plan/reader.lsrk": "equal",
+    "plan/types.lsrk": "equal",
+    "plan/writer.lsrk": "equal",
+    "seam/request.lsrk": "equal",
+    "seam/request_http.lsrk": "equal",
+    "seam/request_socket.lsrk": "equal",
+    "seam/text.lsrk": "equal",
+    "seam/types.lsrk": "equal",
+    "seam/vendor/grants/codec.lsrk": "equal",
+    "seam/vendor/grants/sha256.lsrk": "equal",
+    "seam/vendor/grants/text.lsrk": "equal",
+    "seam/vendor/grants/types.lsrk": "equal"
+  },
+  "entry_points": [
+    "Recorders::default",
+    "Session::dispatch",
+    "Session::draw",
+    "Session::exported_draw",
+    "Session::new",
+    "Session::output",
+    "activate_request",
+    "bind_request",
+    "call_reply",
+    "call_request",
+    "draw_request",
+    "export_guard",
+    "metadata_reply",
+    "metadata_request",
+    "overlay_reply",
+    "overlay_request",
+    "read_draw_reply",
+    "unit_reply"
+  ],
+  "rust_substitutions_refused": [
+    "activate_request",
+    "bind_request",
+    "call_reply",
+    "call_request",
+    "draw_request",
+    "metadata_reply",
+    "metadata_request",
+    "overlay_reply",
+    "overlay_request",
+    "read_draw_reply",
+    "unit_reply"
+  ],
+  "grammar": {
+    "metadata_reply": {
+      "seed": "0x7d341b2918cd5093",
+      "ok": 610545,
+      "err": 389455
+    },
+    "unit_reply": {
+      "seed": "0x7d341b2918cd5093",
+      "ok": 1,
+      "err": 999999
+    },
+    "call_reply": {
+      "seed": "0x7d341b2918cd5093",
+      "ok": 169975,
+      "err": 830025
+    },
+    "overlay_reply": {
+      "seed": "0x7d341b2918cd5093",
+      "ok": 316908,
+      "err": 683092
+    },
+    "read_draw_reply": {
+      "seed": "0x7d341b2918cd5093",
+      "ok": 681125,
+      "err": 318875
+    },
+    "Session::dispatch": {
+      "seed": "0x7d341b2918cd5093",
+      "ok": 348627,
+      "err": 651373
+    },
+    "Session::draw": {
+      "seed": "0x7d341b2918cd5093",
+      "ok": 566948,
+      "err": 433052
+    }
+  },
+  "header_vectors": 15,
   "test_cases": {
     "tests": 26,
     "socket_tests": 5
   },
-  "paired_trace_rows": 2163,
-  "completions": 70,
+  "paired_trace_rows": 2366,
+  "completions": 82,
   "vectors": {
     "simple": 15,
-    "codec": 1234,
+    "codec": 1347,
     "large_native": 3
   },
-  "wasm_vectors": 1234,
-  "mutations": 96,
+  "wasm_vectors": 1347,
+  "mutations": 97,
   "survived": [],
   "coverage_lines": 2830,
   "rust_source_sha256": {
@@ -725,7 +840,7 @@
     "draw.lsrk": "f28dfbcd17055c99eaba6fc86c7b37dfd07c0822592d10ef4bc83513f2273047",
     "encode.lsrk": "3386129424e5fd800fd9d524d72f40c723fbb0b8394753e2e8a7ed313141244a",
     "header.lsrk": "2468f2145c47e2e62b9da3a4ec4723b3c6ab7b6918e38fa17e61ea23435f1cec",
-    "mutation-survivors.tsv": "32408ddaa717e5f454d93aabd1fc4bfbd6632aaed4bd818114996569015aafc6",
+    "mutation-survivors.tsv": "08f3f425a704b9c8f7368f926c387fe50840d6e7ba52ba195accc82e4433cc5b",
     "oracle/adapter/build.rs": "2452aaa3b81a9d6bcfd346f909ed4285e614c772ae957e19c4bd148e6b5fdb11",
     "oracle/adapter/draw.rs": "835df1abf2b351a68c9fb6e4b3fbd7b8635ca407de1b1c0bc6f0298d93f615ad",
     "oracle/adapter/exports.rs": "832817b87bebe8c6e92e7a83f71a9a47f56dc54bf9a3c4f48ef24bf44c10f4d2",
@@ -734,27 +849,32 @@
     "oracle/adapter/private.rs": "90da7678b3afc2a5eead25c19aff7436af950017686e85548c6555111d1a85bc",
     "oracle/adapter/projection.rs": "8884387c6508d42f1adfddefb815d637841af6c24ed1206947c4b7cdc2f92ef8",
     "oracle/bench.rs": "aadeaa21cade876c0c6855ef79673142372d653fd0905ce64d01db2131970449",
-    "oracle/boundary.rs": "04e78f40f93d56991dec37df241892c54767a68c93516e47bc872c5cd060074d",
-    "oracle/check.py": "95a61554dcdfe72ed198cf59143b695add6cfd35d516d4efc232d68015259c56",
-    "oracle/edges.lsrk": "96ab613e828575bda9beb3137eb3dfdfc49d133d5e94755b076b2a7585b2e55c",
+    "oracle/boundary.rs": "55df8d28c312bc4b762e62ded190f8d158a13a15e634b53095a37c8c50c28c2a",
+    "oracle/check.py": "4e3c2406c712858597075dbac2cab6ee7993dc0454947f8a7b6728a7a3a32fc3",
+    "oracle/edges.lsrk": "479e7c3efa09c3ebf9023a80514bfbd02ef33eb3f6b16619376ba675035c2beb",
     "oracle/embed.py": "857851ce30036f3f747e8f8d22a7715a529d5b3bec24ee0cf63871307257a120",
     "oracle/errors.tsv": "5d4114e060ce20661b83b677c9204acfce4a29df34204daec3c88de2bf1b892b",
     "oracle/expected.rs": "22ed6a16ac1a6fadf941819e951026ff2331e4d7f6805dd4e7cabab8a0ae52bd",
-    "oracle/extra.rs": "81a93df4d97b5d0ca05f1a1ea0b862272baeafad7b1d554a396af6e5f40d1c56",
+    "oracle/extra.rs": "aac24607850a6e4f85c07692ffc3da81d90a552d1533672abdfc5569289189db",
+    "oracle/grammar.rs": "8884cb73e6f04455042335dfe253326e8b9569be38c8a9e82c197d613ab0dd90",
     "oracle/harvest.rs": "2d563425197260faea8509d883ffc69c3d2d3dfafa9bc606c633482484ef290c",
-    "oracle/mutate.py": "e39f645575db03762c0c6dc89a9692ea4374550207c6498c6dc0d791335e4257",
-    "oracle/mutations.tsv": "24dca69015823cf569af35093f21fedb1fab770c3b224770a71ff6cd68d22b25",
-    "oracle/owner.rs": "7384489b18b431006c329fa66137a56bbfccc49baf8563e91390e747d5150ce7",
+    "oracle/mutate.py": "20f82fc759f9daada00999126a854c747414637cea37feaf75101bfadbbd7814",
+    "oracle/mutations.tsv": "996b450d0cd49b10b21fbb3eece104e7d2f18b1a50d15b1cb72efc1284247edb",
+    "oracle/owner.rs": "0768398b21d732c639d80614d646cb52933327871aa6dd46e8faa0d357bbb456",
     "oracle/prepare.py": "34862ef3b85d46268b6df5d0e2f277e44881531f6a71e4be643a585e4fa7830f",
     "oracle/replay.lsrk": "88e43a61b0bda66445afb44a93b63fad34db499480e47f5bb50a42591973d234",
-    "oracle/rescan.py": "d51fb4f2c1097aeec4a2a571cd2e6243f9f00d159b49d2c82d699903d3aa3e4a",
-    "oracle/results.txt": "737ca2cc64b990c68384bc0cafa92eebba924ddc3ae5b37420788fc9dc271cba",
-    "oracle/retest.tsv": "0a549000edc7eb0e2b8999c64528ccd0afbf520d19b30f412ca0bd8659f90503",
-    "oracle/scan.tsv": "7078253326f797578012ac9d05fd008b0d6319d2874037165245a20a8b8be732",
+    "oracle/rescan.py": "5849c83ac93edc8fcc0b8c7af4944fe87d8ba95ca0e66be6e2266b0cfcd60cd5",
+    "oracle/results.txt": "95aa0502717b96ea2f755e98fb919f3858714f14ed0dff31f78e1e1c57ccf847",
+    "oracle/retest.tsv": "1eec4c79befbb9ace251b1fe342078309a26a3713147b6f1d2cc22e86c05840d",
+    "oracle/routes.py": "5bf8148cf7a4f77c8e0cf11f6de81108a1618ad693ecfc66220a33c56816403a",
+    "oracle/routes.rs": "12859ed6229e5c101cee43c9362433bb60ba32da1a7f6a85e8c521ef6720e308",
+    "oracle/scan-survivors.tsv": "c028c3642185353eb222ce0803c2c15ba88367cf2fdcec5543201ae1c253a488",
+    "oracle/scan.tsv": "9210e226671d8dd99e6e4a09fd3db4bda56b5bfe951956f7c15f2a6a797e971a",
     "oracle/simple.rs": "0802d17b01495aff5137417446cd75f6d11afdcabcfdde33610484a37a88c3c0",
     "oracle/simple.txt": "156c405909cc8e54c1251f99bbf99efb17a0de64988642953e6071d345cf7bc7",
+    "oracle/utf8_edges.py": "f120e661f10c0e6f337716c43b4e264d1f98dbf1c073df2fd1b107588e77a55e",
     "oracle/vectors.py": "73e58568961fd05732afc1137e0aff023413ee4f5043b4e7eabf9b58a6d56a0a",
-    "oracle/vectors.txt": "b339173c97e1a4d6c1558ca0d24fe71d6bedd248bedbdec356725778770a02f0",
+    "oracle/vectors.txt": "e90edb96f5e9d488dad6353b31bb64a1f1f9a2243f599c682b4f94fc000aa0b1",
     "oracle/wasm.js": "013df57e8210bbad97dc4a90770fa25c141e678d9c506966bbd620a0069d4d6b",
     "order": "707de40aeb00fd2ef96b25a88968939c9b4fd3407f66b3c5373eddfeb7727ca3",
     "owner.lsrk": "ead90070af30adff56645268ca341536b0d5dfa79b46613b34ffb8220cabbd57",
@@ -763,21 +883,21 @@
     "session.lsrk": "e049ee304ace8db06cf79f89ea34f46b7c51011c3887a268621d8ad735091309",
     "snapshot.lsrk": "899d8967f175b3d4bc5ac77d4e225b32519d6fb46ee2e3ea5923520d82207f58",
     "types.lsrk": "6b7ede14163675fd727845789728cda40ce4289d5fff44830403862d3d7b1bd0",
-    "vendor/base/snapshot": "d80d8cbe93b25f543d84244c32174508a462942403977893ab7f4494e289262b",
-    "vendor/base/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
+    "vendor/base/snapshot": "1b88dab4b5e93ed7b1bf7fe565c0500f09e51f98abb3577065d9f39da7641f68",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
     "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
-    "vendor/plan/writer.lsrk": "eaf4c2248176225fd283882e07878f150fcdddcc4a3f713156c2785039bbf2b5",
-    "vendor/seam/request.lsrk": "ae08768f6b32884df2d49492e1d6fad511d268a19c6edec58e92729f20b11c96",
-    "vendor/seam/request_http.lsrk": "b94e08dec01c7f2bc33dd29d4041bcdb2ee33dcb0bc7b3973a81d6fdf6f03e76",
-    "vendor/seam/request_socket.lsrk": "4ca9424e4dda05a4b7c8ff29c1adfdb5249f08f0b0192017fb2fb9b4a156a464",
-    "vendor/seam/text.lsrk": "ec35236e140b4e53352bd3dbceaa8f1b951bac4daa6e3178065b2a9ee88a5205",
-    "vendor/seam/types.lsrk": "4ed90d122a242967b8aa39a844063034a5c3c59b07489bb4d95e8835ab44aac5",
-    "vendor/seam/vendor/grants/codec.lsrk": "45b286312ccbeb02b61e4d65e824ee0785516516fcacc035d0d0c1f08735c25f",
+    "vendor/plan/writer.lsrk": "82766493763c35cc48f3c2ef9e33961ee559009cf9caf60ad9950d52c49f06ed",
+    "vendor/seam/request.lsrk": "853fa235e1ba2ae562df0903a142685aadaec02dce07d1fc0a249daaad406194",
+    "vendor/seam/request_http.lsrk": "730ddaabaf50b5c17f79a870a756cdbd1142e70a61c517c6910e533b8a87c94c",
+    "vendor/seam/request_socket.lsrk": "43279aac79a67113360419a4b54c55dd80a714cf35b7b0bfda087c51a282dd87",
+    "vendor/seam/text.lsrk": "3e08d354bbc6c24346ca4117da5bee7b4e0499d4a0a90adf1d05ead853db4be9",
+    "vendor/seam/types.lsrk": "bcfb0896f790a932e470cf6e4ed5f5a155ce04f6d34ed5a728527c72fd243ad9",
+    "vendor/seam/vendor/grants/codec.lsrk": "285a5a0f77f73cc94abb83d3ebb4f53d5f5926517b2ae73c778ea5cd7ba1bd5d",
     "vendor/seam/vendor/grants/sha256.lsrk": "c08e6bf5de82c4ba3744e725b4993273838630200dd3f0a80345049dc11af84e",
-    "vendor/seam/vendor/grants/text.lsrk": "e9f053b29ce9807fcb1b7fe4358ecf571f83da2addf70942e3c2e755062df368",
-    "vendor/seam/vendor/grants/types.lsrk": "7dd5162374d50b8cb4a74ec5455018d63d602133f9e70be396ca1d85959a154f",
-    "write.lsrk": "0b60135e5f8cc6e42139503206a70271c6816a66e901fb784419bc145291bcfb"
+    "vendor/seam/vendor/grants/text.lsrk": "c69cac8306047e8b822eefa05423cb148b74a1a835d398b28cbe29ad5a5cd69c",
+    "vendor/seam/vendor/grants/types.lsrk": "6f5e1499a3105ea08d5942d8e7ba50f1f992d25b8cc7c23c36c54c528fa1c24a",
+    "write.lsrk": "875e705b6a056140b4282c06f8b5205c75f6f87f2956581adbea8b00d9001c32"
   },
-  "projected_answers": 272
+  "projected_answers": 299
 }

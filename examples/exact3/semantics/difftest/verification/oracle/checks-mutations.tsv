@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+verification/checks.lsrk	11	1	!=	==	refused	4	if (c&1)!=0: presses+=1
+verification/checks.lsrk	13	1	(c&2)!=0	false	refused	4	if (c&2)!=0: inputs+=1
+verification/checks.lsrk	17	1	>=	>	refused	4	if remaining>=2 and inputs>0: b=3
+verification/checks.lsrk	19	1	r>=a+b	true	refused	4	if r>=a+b:
+verification/checks.lsrk	20	1	dt_rng_chance(edit state:, num: 1, den: 2)	false	refused	4	if dt_rng_chance(edit state:, num: 1, den: 2): return 0
+verification/checks.lsrk	32	1	or	and	refused	3	if tag==2 and ((c&1)==0 or (fresh!=0 and (c&4)!=0)): continue
+verification/checks.lsrk	33	1	index==0	false	refused	4	if index==0: return (as_u64(j)<<32)|tag
+verification/checks.lsrk	39	1	visit<authored	false	refused	4	if visit<authored:
+verification/checks.lsrk	43	1	index<literals	false	refused	4	if index<literals: return 2
+verification/checks.lsrk	48	1	and	or	refused	4	return parent and name.len==12 and name.eq_at(0,b"app.contract")
+verification/checks.lsrk	62	1	j>0	false	refused	4	if j>0: start=ends[j-1]
+verification/checks.lsrk	72	1	and	or	refused	3	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+verification/checks.lsrk	80	1	p<line.len	false	refused	4	while p<line.len:
+verification/checks.lsrk	80	1	<	<=	refused	4	while p<line.len:
+verification/checks.lsrk	81	1	line[p]!=110	false	refused	4	if line[p]!=110:
+verification/checks.lsrk	84	1	==	!=	refused	5	if line.len-p>=17 and (p==first or not dt_verify_alnum(line[p-1])):
+verification/checks.lsrk	84	1	not	(removed)	refused	5	if line.len-p>=17 and (p==first or not dt_verify_alnum(line[p-1])):
+verification/checks.lsrk	86	1	true	false	refused	5	var ok=true
+verification/checks.lsrk	109	1	!=	==	refused	3	if not dt_verify_alnum(c) and c!=47 and c!=46 and c!=95 and c!=45:
+verification/checks.lsrk	109	1	and	or	refused	3	if not dt_verify_alnum(c) and c!=47 and c!=46 and c!=95 and c!=45:
+verification/checks.lsrk	109	1	!=	==	refused	4	if not dt_verify_alnum(c) and c!=47 and c!=46 and c!=95 and c!=45:
+verification/checks.lsrk	109	1	!=	==	refused	4	if not dt_verify_alnum(c) and c!=47 and c!=46 and c!=95 and c!=45:
+verification/checks.lsrk	115	1	==	!=	refused	4	if s[i]==39:
+verification/checks.lsrk	115	1	s[i]==39	true	refused	5	if s[i]==39:
+verification/checks.lsrk	136	1	types	false	refused	4	if types: p=num_bytes(edit dst:, pos: p, s: b" --types")
+verification/checks.lsrk	137	1	prove	true	refused	4	if prove:
+verification/checks.lsrk	137	1	prove	false	refused	3	if prove:
+verification/checks.lsrk	145	1	ends.len==0	false	refused	4	if ends.len==0: return num_bytes(edit dst:, pos: 0, s: b"none")
+verification/checks.lsrk	148	1	<	<=	refused	0	for i in 0..<ends.len:
+verification/checks.lsrk	149	1	i>0	true	refused	4	if i>0: p=num_bytes(edit dst:, pos: p, s: b"; ")

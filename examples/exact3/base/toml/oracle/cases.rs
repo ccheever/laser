@@ -21,6 +21,21 @@ fn fixtures() -> Vec<(String, Vec<u8>)> {
 
 fn boundaries() -> Vec<(String, Vec<u8>)> {
     let mut cases = Vec::new();
+    // An extension outranks delayed conversion but must retain the numeric type.
+    for doc in [
+        "a=1e999\na.b=1",
+        "a=1e999\n[a.b]",
+        "a=-1e999\n[[a.b]]",
+        "x={a=1e999,a.b=1}",
+        "a=1.7976931348623159e308\na.b=1",
+        "a=1.0\na.b=1", "a=1e308\na.b=1",
+        "a=0x\na.b=1", "a=0x\n[a.b]",
+        "a=9223372036854775808\n[[a.b]]",
+        "a=1e999\na=2", "a=1e400\n[a]",
+        "[[t.a]]\n[t]\na.b=1",
+    ] {
+        cases.push(doc.to_string());
+    }
     // Deferred conversion errors follow sorted map order, after syntax.
     for doc in [
         "b=0x\na=0x",

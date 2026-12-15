@@ -102,8 +102,9 @@ def artifacts(pkg,features=()):
                 key=r['target']['name'].replace('-','_')
                 if key not in libs or r['profile']['opt_level']=='3': libs[key]=filename
                 dirs.add(Path(filename).parent)
-    report["stock"]=[case for b in binaries for case in tests(b)]
     assert binaries
+    report["stock"]=[case for b in binaries for case in tests(b)]
+    assert report["stock"],pkg
 def compile_rs(src,dst,deps,*flags):
     args=['rustc','--edition=2021','-O',src,'-o',dst,'-L',work,'-lstatic=port',*flags]
     for d in sorted(dirs): args+=['-L','dependency='+str(d)]
@@ -149,6 +150,8 @@ def controls(entries,deps):
         report['commands'][-1]['command']='OMIT='+entry+' ./skip control'
     del env['OMIT']
 
+import integration
+from integration import observe, omit
 def save():
     import csv
     report['mutation_samples']={}
@@ -170,11 +173,26 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-delivery')
 
+integration.install(work)
 compile_rs(root/'oracle/adapter/lib.rs','libmixed.rlib','exact_delivery','--crate-name','mixed','--crate-type','rlib')
+env['BINDINGS']=str(work/'port.rs')
 probe('exact_apple_delivery exact_delivery')
 controls('ad_open ad_step ad_file_error ad_handle ad_file ad_finish ad_error ad_clock del_prior'.split(),'exact_apple_delivery exact_delivery')
 libs['exact_apple_delivery']=str(work/'libmixed.rlib')
 compile_rs(crate/'tests/delivery_host.rs','mixed_test','exact_delivery exact_apple_delivery ring sha2 tempfile serde_json','--test')
-report['integrated']=tests('./mixed_test')
+report['integrated']=observe(work,report,'delivery','ad_open ad_step ad_finish ad_error ad_handle',lambda:tests('./mixed_test'))
+omit(report,run,'ad_error','./mixed_test','--exact','apple_c_abi_handles_null_and_empty_inputs_without_ub')
 assert report['integrated'] and sorted(report['integrated'])==sorted(report['stock'])
+# Discover host-gated cases from the actual Rust source. Never use the
+# previous evidence's test count to decide which cases should have run.
+source_text=(crate/'tests/delivery_host.rs').read_text()
+gated=re.findall(r'#\[cfg\(target_os = "macos"\)\]\s*#\[test\]\s*fn (\w+)',source_text)
+assert gated
+target_os=next(line.split('"')[1] for line in run('rustc','--print','cfg').splitlines() if line.startswith('target_os='))
+report['target_os']=target_os
+report['platform_cases']={}
+for case in gated:
+    ran=case in report['stock']
+    assert ran==(target_os=='macos') and ran==(case in report['integrated'])
+    report['platform_cases'][case]={'requires':'target_os=macos','status':'passed in both' if ran else 'not run on '+target_os}
 save()

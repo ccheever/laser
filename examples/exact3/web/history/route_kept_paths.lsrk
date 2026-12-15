@@ -1,0 +1,142 @@
+// Parent references use the same disjoint node/arm index ranges as
+// scroll. Stack pairs resume at the path length preceding a component use.
+@export_abi
+pub fn web_kept_paths(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<6 or m[0]>m.len-6 or m[5]>=m[1]: return -3
+	let arms=6+m[0]
+	if m[1]>(m.len-arms)/2: return -3
+	let defs=arms+2*m[1]
+	if m[2]>m.len-defs: return -3
+	let uses=defs+m[2]
+	if m[3]>(m.len-uses)/2: return -3
+	let frames=uses+2*m[3]
+	if m[4]!=(m.len-frames)/2: return -3
+	var path: Arena[u32]=arena_new(0)
+	var pending: Arena[u32]=arena_new(0)
+	if not pending.push(0) or not pending.push(m[0]+1+m[5]): return -1
+	var n: i64=0
+	while pending.len!=0:
+		var parent=pending.at(pending.len-1)
+		pending.pop()
+		let depth=pending.at(pending.len-1)
+		pending.pop()
+		while path.len>depth: path.pop()
+		var steps: u32=0
+		while true:
+			if parent==0:
+				n=web_history_word(edit dst:, pos: n, x: path.len)
+				for k in 0..<path.len:
+					n=web_history_word(edit dst:, pos: n, x: path.at(k))
+				if n<0: return n
+				break
+			if steps>=m.len or parent>m[0]+m[1] or path.len>m.len: return -3
+			steps+=1
+			if parent<=m[0]:
+				parent=m[5+parent]
+				continue
+			let arm=parent-m[0]-1
+			if not path.push(arm): return -1
+			let region=m[arms+arm*2]
+			var def=m[2]
+			for i in 0..<m[2]:
+				if m[defs+i]>=m[1]: return -3
+				if m[arms+2*m[defs+i]]==region:
+					def=i
+					break
+			if def!=m[2]:
+				for j in 0..<m[3]:
+					if m[uses+2*j]!=def: continue
+					if not pending.push(path.len) or not pending.push(m[uses+2*j+1]): return -1
+				break
+			parent=m[arms+arm*2+1]
+			for i in 0..<m[4]:
+				let slot=m[frames+2*i]
+				let use_id=m[frames+2*i+1]
+				if slot>m[1] or use_id>=m[3]: return -3
+				if slot!=0 and m[arms+2*(slot-1)]==region:
+					parent=m[uses+2*use_id+1]
+					break
+	return n
+
+// Each arm supplies the raw subject projection and the lexical frame
+// associated with its item operand. A When can compare in either order.
+fn web_history_allowed(m: Slice[u32], data: Slice[u8], at, stack, name: u32) -> bool:
+	if m[at+1]!=2 or m[at+5]!=stack or m[at+13]!=40: return true
+	var item=at+6
+	var literal=at+10
+	if m[item]==2:
+		literal=item
+		item+=2
+	if m[item]!=10 or m[item+2]!=12 or m[item+3]!=1 or m[literal]!=2: return true
+	if m[at+12]!=m[1] and m[at+12]!=m[2]: return true
+	let yes=(m[at+4]==1)==(m[at+12]==m[1])
+	return (web_history_order(m:, data:, a: name, b: at+14)==0)==yes
+
+// Result: zero for no frame, otherwise depth then sorted route ids.
+// Reject inconsistent component depths and overlapping route ownership.
+@export_abi
+pub fn web_kept_frame(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if m.len<3 or m[0]>(m.len-3)/2: return -3
+	if dst.len==0: return -1
+	dst[0]=0
+	var routes: Arena[u32]=arena_new(0)
+	for i in 0..<m[0]:
+		if not web_history_span(m:, at: 3+2*i, data:): return -2
+	var p=3+2*m[0]
+	var depth: u8=0
+	while p<m.len:
+		let count=m[p]
+		p+=1
+		if count>(m.len-p)/16: return -3
+		let end=p+count*16
+		var frame=p
+		while frame<end and m[frame+1]!=1:
+			if not web_history_span(m:, at: frame+14, data:): return -2
+			frame+=16
+		if frame==end or m[frame+2]==0: return 1
+		let stack=m[frame]
+		let next=as_u8(m[frame+2])
+		if depth!=0 and depth!=next: return 1
+		depth=next
+		var tab=m[frame+3]
+		var j=frame+16
+		while j<end:
+			if m[j+1]==1:
+				if m[j]!=tab: return 1
+				tab=0xffffffff
+			j+=16
+		let status=web_history_ownership(m:, data:, p:, frame:, stack:, edit routes:)
+		if status!=0: return status
+		p=end
+	dst[0]=depth
+	return web_history_sorted_routes(m:, data:, edit routes:, edit dst:)
+
+fn web_history_sorted_routes(m: Slice[u32], data: Slice[u8], edit routes: Arena[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: i64=1
+	let size=routes.len
+	for i in 0..<size:
+		var best=i
+		for j in i..<size:
+			if web_history_order(m:, data:, a: 3+2*routes.at(j), b: 3+2*routes.at(best))<0: best=j
+		let id=routes.at(best)
+		routes[best]=routes.at(i)
+		n=web_history_word(edit dst:, pos: n, x: id)
+	return n
+
+fn web_history_ownership(m: Slice[u32], data: Slice[u8], p, frame, stack: u32, edit routes: Arena[u32]) -> i64:
+	facets fuel
+	let before=routes.len
+	for i in 0..<m[0]:
+		var allowed=true
+		var k=p
+		while k<frame:
+			if not web_history_allowed(m:, data:, at: k, stack:, name: 3+2*i): allowed=false
+			k+=16
+		if not allowed: continue
+		for r in 0..<before:
+			if web_history_order(m:, data:, a: 3+2*i, b: 3+2*routes.at(r))==0: return 1
+		if not routes.push(i): return -1
+	return 0

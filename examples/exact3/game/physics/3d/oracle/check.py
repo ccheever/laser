@@ -1,5 +1,6 @@
 """Build K without Rust inputs, then obtain answers from the pinned Rust tree."""
 from collections import Counter
+from functools import cache
 import hashlib
 import json
 import os
@@ -24,7 +25,11 @@ evidence = dict(exact3=os.environ["EXACT3_PIN"], compiler=os.getenv("K_PIN") or 
                 rustc=subprocess.check_output(["rustc","--version"], text=True).strip(),
                 host=platform.platform(), commands=[])
 def run(*cmd, cwd=build, reject=False, binary=False):
-    result = subprocess.run(cmd, cwd=cwd, text=not binary, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    # A loop-bound change can cycle without leaving the linear memory.
+    # Propagate TimeoutExpired so a hung replay never counts as a refusal.
+    limit = 120 if reject and cmd[0]=="node" and "mutant.wasm" in cmd else None
+    result = subprocess.run(cmd, cwd=cwd, text=not binary, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, timeout=limit)
     display = shlex.join(map(str,cmd))
     for path, var in [(laser,"$LASER"), (root,"$CRATE"), (build,"$BUILD"), (game,"$RUST_TREE/game")]:
         display = display.replace(str(path),var)
@@ -50,6 +55,12 @@ def wasm_linker():
         os.environ["PATH"] = str(build) + os.pathsep + os.environ["PATH"]
 
 def rust(for_cases=False):
+    # All observers in this invocation read the same pinned workspace.
+    # Keep adapter --extern arguments local to each invocation of rustc.
+    return list(rust_command(for_cases))
+
+@cache
+def rust_command(for_cases):
     names = ["exact-game-physics-3d","exact-game-math","exact-game-physics-core"]
     args = [a for n in names for a in ("-p",n)]
     output = run("cargo","build","--offline","--locked","--release","--message-format=json",*args,cwd=game)
@@ -69,7 +80,7 @@ def rust(for_cases=False):
     for name in names:
         dep = name.replace("-","_")
         cmd += ["--extern",f"{dep}={libs[dep]}"]
-    return cmd
+    return tuple(cmd)
 
 def harvest(cmd):
     shutil.copyfile(crate/"tests/unit/spatial_math.rs",build/"spatial_math_cases.rs")

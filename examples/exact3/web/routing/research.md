@@ -1,0 +1,241 @@
+# Routing research under LLP 0042
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Interop, Verification
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Selecting session alternatives
+
+[observed] The standalone harness compiles the unchanged private Rust
+function from routes.rs and reads the same instance and session templates
+as routes_tests.rs. The first pass agreed on 42 vectors including seed
+0x1020abc, empty and multibyte branches. The private test checked truncated
+markers, invalid UTF-8, tags and short storage. Rust expects a sound template
+and panics on incomplete choices. K returns -3 so the owner can drop the draft.
+
+[observed] [Optimized timings](baseline.json) include allocation, the K
+boundary and checking its output string. Both reserve 19,552 bytes per
+output. Rust also builds two marker strings. K borrows the name and uses
+base snapshot 006 for validation. Median paired K/Rust was 13.20 with
+middle half 10.89 to 13.27 over 15 samples, 100 calls each. This is a
+regression. Rust starts with trusted text and uses optimized substring
+search. Integrated release parity remains unresolved. Keep Rust.
+
+[inferred] Check ASCII runs and consolidate repeated passes on already
+validated input before proposing syntax. A negative signed cursor and
+explicit byte windows keep publication visible. No new language change
+proposed. Astra 6.3, Fable and Neon seats remain open under the lane's
+ban on independent review.
+
+## Request transports
+
+[observed] 136 Rust vectors and one misuse test passed all three arms.
+Wasm ran all 136 vectors. The wasm runner derives from the web lead's
+runner and refreshes its memory view after arena growth. A combined
+mutation changed dispatch, choice, request options, attachment and boot.
+See evidence.json. The scratch adapter still supplies control fragments,
+translates seam errors and drives document publication. Native integration
+is separate from the isolated transport oracle. In particular the oracle
+checks refusal, without requiring the error message, for malformed
+internal templates. Fixed hooks use a checked in-place splice. Callers
+reserve room for intermediate bytes, even if the final script shrinks.
+An internal 4 KiB carrier workspace covers the pinned variants.
+
+[inferred] Measure the whole publication before tuning copies. The local
+byte writer cost is unresolved. Retain the reference, and keep the
+language unchanged. Review seats remain open.
+
+## Gates, session selection and launch
+
+[observed] K borrows postorder words, interns equal subterms and holds
+conditions on an explicit evaluation stack. A negation flips the way a
+branch holds a condition. The route fold precedes that walk. Script
+printing uses base snapshot 006 for JSON escaping and number display.
+The inline script escapes follow the same order as sanitize. The first
+parameter table follows the separate hash and equality checks in the
+layout graph example. The adapter encodes plan fields and nested terms.
+The adapter now emits unit, option, list and record nodes. K compares
+representations recursively through child identities. Signed zero
+compares equal. The differential test preserves the input NaN payload
+when checking the folded tree, then compares the resulting Boolean. Record
+fields are interned by the adapter. K has no retained Rust references.
+
+[observed] The session has two phases. History supplies scroll bytes
+before the first, then finishes retention before the second. A shrinking
+choice pass uses one private buffer. The scratch adapter projects decoded
+instructions and node bindings. K identifies the session operations,
+first root, captures and tab cases and requests live-store proofs from
+the history implementation. The original routes.rs stays available to
+the source-contract test through include_str! and the linked body is
+routing_linked.rs. The source inspection alone says nothing about the
+K implementation. The linked suite reached both phases 61 times in
+the 41 active routing tests. All three ignored routed-item tests passed
+when explicitly selected. The separate cold-start test also passed.
+
+[observed] Launch K selects resources by gate, page and guard, checks
+fetch support, orders origins, builds formatter and source tables and
+writes both results. Sibling calls remain in the adapter. The first
+published comparison after this step matched the complete 505-file
+request fixture matrix, including filenames and bytes. The raw and
+Brotli limits failed at the same ten observations on the reference.
+This is publication evidence on one corpus. It cannot establish a
+whole-file replacement or promise equal error messages.
+
+[inferred] The current bridge pays for repeated string tables, complete
+text validation and whole-script copies. Keep Rust. Measure the
+integrated path independently of the selector microbenchmark before
+considering any cost claim. Prefer a reusable cursor helper and explicit
+loops to adding language syntax. No independent review was permitted.
+
+## Publication and page writers
+
+[observed] The separate output paths reached K through a scratch copy of
+the original caller. The literal path walk accepts the root or nonempty
+segments in the ASCII alphanumeric, underscore and hyphen alphabet.
+A pattern shell uses the declaration index, including skipped static rows.
+For a missing route the literal path grows until it avoids authored names.
+Pattern mode repeats the missing component past the greatest route depth.
+The caller expands static pages and inserts their rows. K writes local
+maps in sorted key order with base_quote, then the host joins the list.
+The 74 local manifest vectors preserve the exact substrings from stock
+routes.json. Inventory comparison checks the final output including rows
+with later publisher-owned fields.
+
+[observed] Stateless startup, view completion, handler replacement and
+modal/navigation insertion use private drafts. The guarded suffix is
+optional for modals and required for input helpers. The compiler refused
+rebinding a borrowed slice in the helper selector. Passing each static
+literal to a private function made the lifetime clear. The ABI has no
+string return with a lifetime independent of the call. Rust still owns
+the control flow of the page transaction and sibling publication.
+
+[observed] The current immutable dependency is base snapshot 006, copied
+unchanged. The local helpers in bytes.lsrk cover exact delimiter search,
+checked splice, choice, hook counts and decimal formatting. The names
+table implements the path-parameter subset of exact-route. gates.lsrk
+and expressions.lsrk operate on a local representation of exact-plan
+launch terms. The href splitter makes no claim to implement the location
+resolver. The guard, owner, static page, canonical URL and codec providers
+have no integrated K boundary in this group. None of the temporary
+representations escape a call. The group never publishes accepted app
+data to persistent storage.
+
+[observed] The first two-fault sample on 12 sources caught 8 of 24.
+An empty choice at the exact delimiter width, capacity checks, the last
+closing marker, conditional script branches, invalid text, name exclusion
+and no-route-read cases had no witnesses. The extra private checks
+caught all 24. Adding publication and scripts exposed four more faults
+at the root, the ASCII upper limit and missing or invalid script seams.
+The second sample records those misses and the rerun covers 14 sources.
+This is a small deterministic sample. It says nothing about unsampled
+faults, equality of arbitrary host values or every plan projection.
+The combined deliberate seed is separately measured in evidence.json.
+
+[inferred] Retain the local byte writers and manual cursor form until
+the launch proof diagnostic identifies an actual missing construct.
+A possible library change is to share checked splice and UTF-8 draft
+utilities across groups. This requires no change to K. Measure it with
+the final publish path before adopting it. A fresh integrated comparison
+needs equivalent linked plans and caches, accepted and refused fixtures,
+matched optimized settings, publication bytes and peak live memory.
+The existing microbenchmark excludes the CLI and the full publisher.
+The raw sample distribution is wide and even its lower quartile is
+well above parity. The experiment remains a regression on that workload.
+
+## Joining providers and checking the reference
+
+[observed] The local integration branch gained history and expressions
+at 74a884c05. The original whole-package pass linked routing only. The second
+probe compiles the unchanged scroll writer and script wrapper and the
+private helpers they call in the declared group order. Its eight actual
+publication cases reached history 1,096 times and expressions twice.
+The 505 files still match, and the same ten size checks fail. See
+[providers.json](providers.json). The script wrapper is needed only in
+the stateless branch. No other group is credited to this lane.
+
+[observed] A stock control rebuilt the two packages from the unmodified
+sources under the same host restrictions as the linked run. Both web
+runs passed 1,038, failed 46 and ignored 250. Both dependent runs passed
+85, failed six and ignored 21. The failing test names agree for each
+package. The stock control owns a writable target folder in its scratch
+copy. An earlier dependent run without it lost two additional report
+writers. The comparison counts outer results only. The browser fixture
+itself starts nested test programs. A failed release publication still
+leaves a complete output inventory for comparison. No test, threshold,
+fixture, expected value or ignore attribute was changed to obtain a pass.
+
+[inferred] The agreement bounds the regression risk on this corpus. It
+cannot prove full code replacement. In particular a source-only test
+still looks at the unmodified Rust text. The adapter calculates flags
+eagerly and transports host strings, so an early sibling error or a cost
+difference can escape vector checks. The remaining plan, codec, owner
+and history transitions need integrated counterparts before adoption.
+
+## Integrated cost diagnostic
+
+[observed] Four alternating pairs ran the same publish_route_requests
+case, with a fresh destination and tracing off. Each run reproduced the
+same 505 files and ten size failures. The workload rebuilds several
+development and production outputs. [Raw pairs](publication-cost.json)
+include process startup and publication, excluding Cargo, file hashing
+and cleanup. Both Rust hosts use the unoptimized test profile without
+debug info. K uses release code with the history and expression writers.
+The median paired elapsed ratio was 1.27, range 1.11 to 1.83. Median
+paired CPU ratio was 1.22, range 1.20 to 1.25. Process peak RSS medians
+were 211.2 MiB for stock and 203.3 MiB for the joined case. The paired
+memory ratio ranged from 0.95 to 1.01. RSS covers the host and allocator,
+so it cannot identify K scratch cost in isolation.
+
+[inferred] All four pairs were slower on this host. Parallel builds,
+different filesystem cache states and the test profile constrain that
+comparison. Four samples provide a range without a reliable confidence
+bound. The separate optimized selector comparison also regressed. Retain
+Rust. Profile repeated validation and template walks once the rest of
+the plan lowering is available. No language change proposed.
+
+[observed] The last ignored route_publication_walk ran for 705.80
+seconds. Its 380,121 traced writer calls include 8,500 session builds
+and 4,848 manifest rows. The earlier routing slice also passed this walk.
+These are instrumented test runs with different scope and machine load.
+Their wall times do not measure a speedup.
+
+## Compiler update 4 and the second audit
+
+[observed] The 9d7587d8 source join includes the history group's
+route_moves.lsrk. Both release targets approved 1,486 sites and kept
+791 runtime checks. The six vendored files match the published 006
+snapshot. Each of the nine paths has exactly one coverage entry among
+the web group ledgers. No production use of Slice[i64], f32, unbounded
+Wasm locals or duplicate top-level names surfaced in the scan.
+
+[observed] Near matches, a short suffix and a nonzero offset exercise
+dynamic needles. The five-byte arena accepts five bytes and refuses the
+sixth. Trimming now walks validated scalars using base_whitespace. The
+sender trims after removing the optional header block. Empty hooks in
+empty inputs now match Rust. Checked transport and boot entries preserve
+the first failing marker for the adapter's diagnostic. One fresh sampled
+mutation changed the disjunction in gate validation to a conjunction.
+A valid literal with an invalid route name caught it. All 30 sampled
+faults across 15 files now fail the isolated Wasm comparison. The sample
+provides no exhaustive mutation result for either partial source.
+
+[observed] Three Laser arms passed 407 cases each, including the 388
+committed vectors also matched by Wasm. The combined seed broke 87.
+The native generator emitted 35 million comparisons, one million each
+for 32 entry points with four modes for field splitting. Some operations
+use projected Rust predicates. The full Rust package and provider calls
+remain separate controls. The 32 early empty answers were rejected by
+their paired comparisons. The separate 54 binding probes require the
+foreign call itself even when the result would be zero.
+
+[observed] The 15 optimized tabs pairs have medians of 6,166 ns in Rust,
+81,026 ns in K and 6,185 ns for a Rust repeat. A paired percentile
+bootstrap of the median ratio using Python Random(1212), 10,000 resamples
+of 15 pairs, gave 10.89 to 13.27 at the 2.5th and 97.5th percentiles.
+This measures sampling variation on the shared host. Each side reserves
+19,552 bytes of output. The timing includes K validation and Rust UTF-8
+checking on return. No new syntax or runtime feature is required by this
+slice. Reuse of validated spans and avoiding repeated scans belong in a
+separate optimization experiment.

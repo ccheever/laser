@@ -1,0 +1,77 @@
+// Tables reference one immutable byte store. Each pair in bodies is
+// (offset,length). Roots precede derive bodies, then resource inputs,
+// then optional slot initializers. resources has one sentinel at the end.
+// The caller supplies the roots appropriate to a binding or recovery walk.
+// Output marks also expose reached initializers when following slot loads.
+fn web_expressions_visit(index: u32, edit marks: Slice[u8], edit pending: Arena[u32]) -> bool:
+	facets fuel
+	if marks[index]!=0: return true
+	marks[index]=1
+	return pending.push(index)
+
+@export_abi
+pub fn web_dataset_walk(code: Slice[u8], bodies: Slice[u32], roots, derives: u32, resources: Slice[u32], follow: bool, edit marks: Slice[u8]) -> i64:
+	facets fuel
+	let count=bodies.len/2
+	if bodies.len%2!=0 or roots>count or derives>count-roots: return -3
+	if resources.len==0 or resources[0]!=roots+derives: return -3
+	for i in 0..<resources.len:
+		if resources[i]>count: return -3
+		if i!=0 and resources[i]<resources[i-1]: return -3
+	let slots=resources[resources.len-1]
+	if marks.len<count: return -1
+	var pending: Arena[u32]=arena_new(0)
+	for i in 0..<count:
+		marks[i]=0
+		if i<roots and not web_expressions_visit(index: i, edit marks:, edit pending:): return -1
+	var flags: i64=0
+	var cursor: u32=0
+	while cursor<pending.len:
+		let row=pending.at(cursor)
+		cursor+=1
+		let start=bodies[2*row]
+		let width=bodies[2*row+1]
+		if start>code.len or width>code.len-start: return -3
+		let data=code.tail(start).take(width)
+		var reader=plan_reader_new()
+		while reader.pos<data.len:
+			let ins=plan_bytecode_instructions(edit r: reader, data:)
+			if plan_sticky_failed(reader): return -3
+			let op=as_u32(ins.op)
+			let id=as_u32(ins.arg0)
+			if web_dataset_runtime(op:, id:): flags=flags|1
+			let status=op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60)
+			if status: flags=flags|2
+			if op==7:
+				if id>=derives: return -3
+				if not web_expressions_visit(index: roots+id, edit marks:, edit pending:): return -1
+			else if op==6 and follow:
+				if id>=count-slots: return -3
+				if not web_expressions_visit(index: slots+id, edit marks:, edit pending:): return -1
+			else if status or op==8 or op==42 or op==54 or op==55:
+				if id>=resources.len-1: return -3
+				var child=resources[id]
+				while child<resources[id+1]:
+					if not web_expressions_visit(index: child, edit marks:, edit pending:): return -1
+					child+=1
+	return flags
+
+// CSS key positions are the same as contract_lower::part_colors::COLORS.
+// The projection owner holds the corresponding static property strings.
+@export_abi
+pub fn web_dataset_color(name: Slice[u8]) -> u32:
+	if name.len==21 and name.eq_at(0,b"exact-selection-color"): return 1
+	if name.len==26 and name.eq_at(0,b"exact-selection-background"): return 2
+	if name.len==21 and name.eq_at(0,b"exact-scrollbar-color"): return 3
+	return 0
+
+// Result is the plan string id. -4 means ignore, -5 requires literal colors.
+@export_abi
+pub fn web_dataset_color_value(name, value: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if name.len<5 or not name.eq_at(0,b"data-"): return -4
+	if web_dataset_color(name.tail(5))==0: return -4
+	var reader=plan_reader_new()
+	let ins=plan_bytecode_instructions(edit r: reader, data: value)
+	if plan_sticky_failed(reader) or ins.op!=2 or reader.pos!=value.len: return -5
+	return as_i64(ins.arg0)

@@ -1,0 +1,106 @@
+// Cache rows use one-based external handles for paths, names and blobs.
+// Decode state 0 unknown, 1 inspected without geometry, 2 dimensions.
+// The public maps are projections of the same ordered fingerprint table.
+@export_abi
+pub fn web_assets_dims(rows: Slice[u32], edit output: Slice[u32]) -> i64:
+	if rows.len%5!=0: return -3
+	var n: u32=0
+	for i in 0..<rows.len/5:
+		let at=i*5
+		let state=rows[at+2]
+		if rows[at]==0 or state>2: return -3
+		if state!=2: continue
+		if n>=output.len/3: return -1
+		output[n*3]=rows[at]
+		output[n*3+1]=rows[at+3]
+		output[n*3+2]=rows[at+4]
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_assets_urls(rows: Slice[u32], edit output: Slice[u32]) -> i64:
+	if rows.len%5!=0: return -3
+	let n=rows.len/5
+	if n>output.len/2: return -1
+	for i in 0..<n:
+		let at=i*5
+		if rows[at]==0 or rows[at+1]==0: return -3
+		output[i*2]=rows[at]
+		output[i*2+1]=rows[at+1]
+	return as_i64(n)
+
+// A failed stat cannot overwrite the previous installed row. On success
+// the owner transfers exactly one path and its optional compressed length.
+@export_abi
+pub fn web_assets_install(path: u32, stamp: Slice[u64], compressed: bool, bytes: u64, edit installed: Slice[u64]) -> u32:
+	if path==0 or stamp.len!=6 or stamp[5]>1: return 2
+	if installed.len<9: return 1
+	for i in 0..<6: installed[i]=stamp[i]
+	installed[6]=as_u64(path)
+	installed[7]=as_u64(compressed)
+	installed[8]=0
+	if compressed: installed[8]=bytes
+	return 0
+
+// Return the complete digest, path and decoded geometry as one decision.
+// Reuse of emitted bytes is independent of the source timestamp.
+@export_abi
+pub fn web_assets_inspect(name, data, old: Slice[u8], edit dst: Slice[u8], edit facts: Slice[u64]) -> i64:
+	if facts.len<2 or dst.len<64: return -1
+	if web_assets_digest(data:, edit dst: dst.take_mut(64))!=64: return -1
+	var digest: FixedArray[u8,64]=fixed_new()
+	for i in 0..<64: digest[i]=dst[i]
+	let n=web_assets_hashed_path(name:, digest: digest.as_slice(), edit dst: dst.tail_mut(64))
+	if n<0: return n
+	facts[0]=web_img_dims_decode(data)
+	facts[1]=as_u64(web_assets_installed(digest: digest.as_slice(), before: old))
+	return n+64
+
+// A reuse attempt has one installed-path handle. The first request asks
+// for a non-following stat. Only a matching identity may issue a hard link.
+// Reply codes 1 and 2 have stable diagnostics. Code 3 returns the host IO
+// error without loss of its OS code. A terminal row rejects every retry.
+@export_abi
+pub fn web_assets_link(serial, epoch: u64, handle, status: u32, old, current: Slice[u64], edit job: Slice[u64], edit message: Slice[u8]) -> u32:
+	if job.len!=6 or epoch==0: return 2
+	let op=as_u32(job[2])
+	if op>2: return 2
+	if op==0:
+		if serial!=0 or status!=0: return 2
+		job[0]=(as_u64(handle)<<32)|1
+		job[1]=epoch
+		job[3]=as_u64(handle)
+		job[4]=0
+		job[5]=0
+		if handle!=0:
+			job[2]=1
+			return 3
+	else:
+		let request=web_images_request(job)
+		if serial!=request.serial or epoch!=request.epoch or handle!=request.handle: return 2
+		if status==4:
+			job[1]=0
+			job[2]=5
+			return 4
+		if status!=0:
+			job[2]=4
+			job[4]=3
+			return 5
+		if op==2:
+			job[2]=3
+			return 0
+		if old.len!=6 or current.len!=6: return 2
+	let reason=web_assets_reuse(present: handle!=0, old:, current:)
+	if reason==0:
+		job[0]+=1
+		job[2]=2
+		job[5]=old[4]
+		return 3
+	var n: i64=0
+	if reason==1: n=web_images_put(edit dst: message, pos: 0, data: b"the asset has no installed artifact")
+	if reason==2: n=web_images_put(edit dst: message, pos: 0, data: b"the installed asset changed")
+	if n<0: return 1
+	job[2]=4
+	job[4]=as_u64(reason)
+	job[5]=as_u64(n)
+	return 5

@@ -18,6 +18,7 @@ with (base/'src/lib.rs').open('a') as f:
     f.write('\n#[allow(dead_code, unused_imports)]\nmod xtc;\n')
 (base/'build.rs').write_text('''fn main() {
     let dir = std::env::var("XTC_LIB").unwrap();
+    println!("cargo:rerun-if-env-changed=XTC_LIB");
     println!("cargo:rustc-link-search=native={dir}");
     println!("cargo:rustc-link-lib=static=xtc");
     println!("cargo:rerun-if-changed={dir}/libxtc.a");
@@ -29,10 +30,19 @@ install(base)
 sys.path.insert(0,str(here.parent.parent/'transport/oracle'))
 from transport_overlay import install_transport
 install_transport(base,replace)
+sys.path.insert(0,str(here.parent.parent/'signing/oracle'))
+from signing_overlay import install_signing
+install_signing(base,replace)
+sys.path.insert(0,str(here.parent.parent/'archive/oracle'))
+from archive_overlay import install_archive
+install_archive(base,replace)
+sys.path.insert(0,str(here.parent.parent/'origin/oracle'))
+from origin_overlay import install_origin
+install_origin(base,replace)
 from audit import instrument,audit
-required=instrument(work/'xtc.rs',base/'src')
+required,fingerprint=instrument(work/'xtc.rs',base/'src')
 from skip import probe
-controls=probe(work,base/'src/xtc.rs',required)
+controls=probe(work,base/'src/xtc.rs',required,fingerprint)
 env=os.environ.copy()
 env['XTC_LIB']=str(work)
 env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
@@ -59,6 +69,9 @@ for crate in ['exact-toolchain',dependent]:
     if crate=='exact-cli':
         env['TMPDIR']=str(Path(env['XTC_SESSION_TMP']).resolve())
         Path(env['TMPDIR']).mkdir(parents=True,exist_ok=True)
+    compression=work/(crate+'.compression.calls')
+    compression.write_text('')
+    env['XTC_COMPRESS_CALLS']=str(compression)
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]+extra
     log=work/(crate+'.log')
     with log.open('w') as stream:
@@ -74,13 +87,28 @@ for crate in ['exact-toolchain',dependent]:
                  ignored=sum(int(t[2]) for t in tests),calls=len(hits),
                  payload_cases=sorted(set(t for t in hits if 'payload_tests::' in t)),
                  failures=[line for line in text.splitlines() if ' ... FAILED' in line])
-    summary.update(audit(symbols,required))
+    summary.update(audit(symbols,required,fingerprint))
     if crate=='exact-toolchain':
         from collections import Counter
         summary['binding_controls']=controls
+        if result.returncode==0:
+            from cases import collect
+            try:
+                cases=collect(work,base,env,text,required,fingerprint)
+                summary['archive_cases']=cases
+                if any(row['unreached_cases'] for row in cases.values()):status=1
+            except Exception as exc:
+                summary['archive_case_error']=str(exc)[-1200:]
+                status=1
+        case='payload_tests::seeded_archive_limit_covers_tar_and_gzip_bytes'
+        n=compression.read_text().splitlines().count(case)
+        summary['archive_limit_calls']=n
+        if n!=7 or len(summary['payload_cases'])<8:status=1
+        if n:summary['payload_cases']=sorted(set(summary['payload_cases'])|{case})
         trace=Counter(fetch.read_text().splitlines())
         summary['fetch_test']=dict(sorted(trace.items()))
-        if (trace['xtc_transport_step']<20 or trace['xtc_transport_url']!=5 or trace['xtc_http_step']<5
+        if (trace['xtc_http_attempt']!=35 or trace['xtc_transport_route']!=10 or trace['xtc_transport_ca']!=5
+            or trace['xtc_transport_step']<20 or trace['xtc_transport_url']!=5 or trace['xtc_http_step']<5
             or trace['xtc_transport_name']<5 or trace['xtc_http_validate_origin_url']<6):
             status=1
     if result.returncode:
@@ -92,6 +120,6 @@ for crate in ['exact-toolchain',dependent]:
         status=1
     if crate==dependent and not summary['symbols']:
         status=1
-    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<8)):
+    if result.returncode or not tests or (crate=='exact-toolchain' and (not hits or not store_hits or len(summary['payload_cases'])<9)):
         status=1
 sys.exit(status)

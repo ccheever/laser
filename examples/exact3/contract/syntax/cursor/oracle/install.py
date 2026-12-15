@@ -72,9 +72,9 @@ code = file.read_text()
 start = code.index("    let before: Vec<&str> = src.lines()")
 assert code[start:].count("pub fn") == 0
 file.write_text(code[:start] + """    let (raw, events) = crate::parser::parse_cst_events(src);
-    let rows = crate::cst_build::build_rows(src, &raw, events);
+    let (leaves, rows) = crate::cst_build::build_rows(src, &raw, events);
     let report = syntax_ffi::cs_measure_edit_geometry(
-        src.as_bytes(), wrapped.as_bytes(), &rows, crate::parse(slipped).is_ok(),
+        src.as_bytes(), wrapped.as_bytes(), &leaves, &rows, crate::parse(slipped).is_ok(),
     ).unwrap();
     EditGeometryReport {
         wrap_diff_lines: report.wrap_diff_lines as usize,
@@ -253,3 +253,24 @@ replace("parser.rs", "        let body = self.block(item)?;", "    // ---- decla
     }
 
 """)
+replace("parser.rs", "                    file.names = std::mem::take(&mut self.names);",
+        '                _ => panic!("unexpected declaration result"),',
+        """                    file.names = std::mem::take(&mut self.names);
+                    return self.publish_file(file, errors, normalize);
+                }
+""")
+for kind, label, var, child, field, end in (
+    (14, "keyframes", "decl", "keyframes_decl", "keyframes", "file.keyframes.push(decl);"),
+    (19, "source", "decl", "source_decl", "sources", "file.sources.push(decl);"),
+    (21, "component", "component", "component", "components", "file.components.push(component);"),
+    (22, "members block", "block", "members_block", "members", "file.members = Some(block);"),
+):
+    begin = f"                    let {var} = self.{child}()?;"
+    replace("parser.rs", begin, "                    " + end, begin + f"""
+                    Self::admit_named(
+                        {kind}, "{label}", &{var}.name, {var}.span,
+                        file.{field}.iter().map(|prior| (prior.name.as_str(), prior.span)),
+                    )?;
+""")
+replace("parser.rs", "    /// One top-level declaration", "    fn declaration(&mut self,",
+        (adapter / "publication.rs").read_text() + "\n")

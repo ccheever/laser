@@ -5,6 +5,9 @@ fn words(s: &[u32]) -> String {
     s.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
 }
 fn list(s: &[String]) -> String {
+    if s.is_empty() {
+        return "-".into();
+    }
     s.iter()
         .map(|v| format!("{}:{}", v.len(), hex(v.as_bytes())))
         .collect::<Vec<_>>()
@@ -14,12 +17,16 @@ fn list(s: &[String]) -> String {
 fn vectors() {
     syntax_cases();
     warning_cases();
+    schedule_cases();
     for s in [
         "",
         "{}",
         r#"{"dependencies":{"@exact/child-process":false}}"#,
         r#"{"devDependencies":{"@exact/child-process":null}}"#,
         r#"{"dependencies":{}}"#,
+        r#"{"depEndencies":{"@exact/child-process":true}}"#,
+        r#"{"grAnts":["k"]}"#,
+        r#"{"grantsMore":["a"]}"#,
         r#"{"grants":["","a","b",3,{},["c"],false]}"#,
         r#"{"nameGrants":["d"],"grants":["a"]}"#,
         r#"{"nameGrants":null,"grants":["β"]}"#,
@@ -47,6 +54,7 @@ fn vectors() {
         "execFile\n@exact/child-process",
         "execPath execFile\nspawn\n@exact/child-process",
         "spawn import x @exact/child-process",
+        "spawn import@exact/child-process",
         "spawn_ @exact/child-process",
         "123spawn @exact/child-process",
         "βspawn @exact/child-process",
@@ -62,6 +70,9 @@ fn vectors() {
         for spec in [
             "",
             "secret.keep ok",
+            "secret.keep ok\nenv.launch bad",
+            "secret.keep ok\nnet.listen unexpected",
+            "secret.keep ok\nprocess.spawn ",
             "secret.keep a\\nsecret.keep b",
             "secret.keep a\nsecret.keep a",
             "secret.keep a\nunknown",
@@ -124,29 +135,64 @@ fn syntax_cases() {
             m.declared = format!("module{i}");
             f.modules.push(m);
         }
-        let (data, tables, spans) = ported::capture(&f);
-        let mut uses = vec![];
-        for (kind, span, offset) in original::uses(&f) {
-            let found = spans.iter().position(|v| *v == span).unwrap();
-            uses.extend([kind, (found + 1) as u32, offset as u32]);
-        }
-        print!("uses\t{}", hex(&data));
-        for table in &tables {
-            print!("\t{}", words(table));
-        }
-        println!("\t{}", words(&uses));
-        for name in ["exactMIDI", "sendMIDI", "requestMIDIAccess", "unknown"] {
-            for commands in [false, true] {
-                let id = original::source_use(&f, name, commands)
-                    .map_or(0, |s| spans.iter().position(|v| *v == s).unwrap() + 1);
-                println!(
-                    "use\t{}\t{}\t{}\t{name}\t{}\t{id}",
-                    hex(&data),
-                    words(&tables[0]),
-                    words(&tables[1]),
-                    commands as u8
-                );
-            }
+        capture_uses(&f);
+    }
+    let mut f = contract_syntax::parse(RESOURCE).unwrap();
+    capture_uses(&f);
+    let r = &mut f.components[0].resources[0];
+    r.shape = contract_syntax::TypeExpr::Infer(r.span);
+    capture_uses(&f);
+    for (i, (extension, lines)) in [
+        ("access", vec![]),
+        ("access", vec!["device.camera", "auth.passkey"]),
+        ("access", vec!["device.camera"]),
+        ("other", vec!["device.camera"]),
+        ("other", vec!["device.camera", "device.microphone"]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut m = module(
+            "exactMIDI",
+            &serde_json::json!({"grants":lines}).to_string(),
+        );
+        m.declared = format!("variant{i}");
+        m.extension = extension.into();
+        f.modules.push(m);
+        capture_uses(&f);
+    }
+}
+
+fn capture_uses(f: &File) {
+    let (data, tables, spans) = ported::capture(&f);
+    let mut uses = vec![];
+    for (kind, span, offset) in original::uses(&f) {
+        let found = spans.iter().position(|v| *v == span).unwrap();
+        uses.extend([kind, (found + 1) as u32, offset as u32]);
+    }
+    print!("uses\t{}", hex(&data));
+    for table in &tables {
+        print!("\t{}", words(table));
+    }
+    println!("\t{}", words(&uses));
+    for name in [
+        "exactMIDI",
+        "sendMIDI",
+        "requestMIDIAccess",
+        "unknown",
+        "exactMIDZ",
+        "exact",
+    ] {
+        for commands in [false, true] {
+            let id = original::source_use(&f, name, commands)
+                .map_or(0, |s| spans.iter().position(|v| *v == s).unwrap() + 1);
+            println!(
+                "use\t{}\t{}\t{}\t{name}\t{}\t{id}",
+                hex(&data),
+                words(&tables[0]),
+                words(&tables[1]),
+                commands as u8
+            );
         }
     }
 }
@@ -192,7 +238,7 @@ fn warning_cases() {
             ] {
                 let mut lines = vec![];
                 if kind == 6 {
-                    lines = vec!["auth.passkey", last];
+                    lines = if last=="device.camera" {vec![last]} else {vec!["auth.passkey", last]};
                     file.modules = vec![module(
                         "exactMIDI",
                         &serde_json::json!({"grants":lines}).to_string(),
@@ -240,6 +286,70 @@ fn warning_cases() {
             }
         }
         fs::remove_file(dir.join(name)).unwrap();
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+// Observe publication order on an app where no requested grant is present.
+// Feed the schedule the use rows and the child discovery result separately.
+fn schedule_cases() {
+    let dir = fixture();
+    let mut f = contract_syntax::parse(RESOURCE).unwrap();
+    f.modules.push(module("exactMIDI", r#"{"grants":["device.camera"]}"#));
+    let (_, _, spans) = ported::capture(&f);
+    let mut uses = vec![];
+    for (kind, span, offset) in original::uses(&f) {
+        let p = spans.iter().position(|v| *v == span).unwrap();
+        uses.extend([kind, p as u32 + 1, offset as u32]);
+    }
+    fs::write(dir.join("app.ts"), "").unwrap();
+    fs::write(dir.join("package.json"), r#"{"dependencies":{"@exact/child-process":"1"}}"#).unwrap();
+    for call in ["", "spawn", "execFile", "execPath"] {
+        let js = format!("\n\nimport {{ {call} }} from '@exact/child-process';");
+        fs::write(dir.join("child.ts"), &js).unwrap();
+        let process = imported(&js);
+        let mut state = [0; 10];
+        if process != 0 {
+            state[6] = 2 + process as u32;
+            state[7] = 1;
+            state[8] = (process >> 32) as u32;
+        }
+        for base in [None, Some("de"), Some("de-AT"), Some("en"), Some("β"), Some("")] {
+            let strings = base.map(|name| {
+                let mut t = Strings { base: name.into(), ..Default::default() };
+                for locale in ["", "da", "de", "de-AT", "de-CH", "en", "β"] {
+                    t.tables.entry(locale.into()).or_default();
+                }
+                t
+            });
+            let mut data = vec![];
+            let mut names = vec![];
+            let mut selected = 0;
+            if let Some(t) = &strings {
+                for (i, (name, table)) in t.tables.iter().enumerate() {
+                    names.extend([data.len() as u32, name.len() as u32]);
+                    data.extend(name.as_bytes());
+                    if std::ptr::eq(table, t.base_table()) {
+                        selected = i as u32 + 1;
+                    }
+                }
+            }
+            let mut expected = vec![selected];
+            let warnings = original::check(&f, &dir, strings.as_ref());
+            assert_eq!(warnings, ported::check(&f, &dir, strings.as_ref()));
+            for warning in warnings {
+                if warning.file.is_some() {
+                    expected.extend([state[6], warning.span.line, state[7]]);
+                } else {
+                    let k = if warning.id == "grant-device-missing" { 1 } else { 6 };
+                    expected.extend(uses.chunks_exact(3).find(|u| u[0] == k).unwrap());
+                }
+            }
+            assert_eq!(expected.len(), 1 + uses.len() + 3 * usize::from(process != 0));
+            println!("schedule\t{}\t{}\t{}\t{}\t{}\t{}\t{}", base.is_some() as u8,
+                hex(base.unwrap_or("").as_bytes()), hex(&data), words(&names),
+                words(&state), words(&uses), words(&expected));
+        }
     }
     fs::remove_dir_all(&dir).unwrap();
 }
