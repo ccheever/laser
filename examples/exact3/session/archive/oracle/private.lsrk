@@ -224,6 +224,9 @@ pub fn test_ses_archive_wire_boundaries() -> bool:
 	var w: FixedArray[u64,13]=fixed_new()
 	var dst: FixedArray[u8,256]=fixed_new()
 	var key: FixedArray[u8,32]=fixed_new()
+	if ses_archive_member(t: 84, i: 2, edit key: key.as_mut_slice())!=15: return false
+	if not key.as_slice().eq_at(0,b"refused_at_door"): return false
+	if ses_archive_member(t: 84, i: 3, edit key: key.as_mut_slice())!=0: return false
 	if ses_archive_member(t: 81, i: 2, edit key: key.as_mut_slice())!=0: return false
 	if ses_archive_enum(39) or ses_archive_enum(100): return false
 	w[4]=2
