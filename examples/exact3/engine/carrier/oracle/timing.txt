@@ -9,4 +9,3 @@ Adapter empty list echo 50000 calls, Rust ns, K adapter ns, checksum
 2208792 3352458 250000
 2251167 3182459 250000
 2763708 3005875 250000
-
