@@ -18,6 +18,7 @@ fn lit(b: impl AsRef<[u8]>) -> String {
 }
 fn main() {
     times();
+    frame_cases();
     assert!(!contract_lower::formats::FIELDS.is_empty());
     let mut seed = 0x4598_23a1u32;
     let mut css: Vec<String> = ["", " ", "0", "09", "1a", "1A", "1E2", "+", "-", "-0", "+.0", "0.", ".", "..0", ".5", "1.25", "e1", "1e", "1e+", "1e-", "e+3", "+2e3", "1e-2", "1e+1", "1ee2", "1e2e3", "3e.0", "+-0", "0e+0", "1e9.", "1e9x", "/", ":", "1/2", "1:2", "0.0.0", "1e309", "１", "1\0"].map(str::to_string).to_vec();
@@ -95,4 +96,49 @@ fn times(){
     for key in ["value","max"] {check("progress",&[(key,"?"),("end","#2"),("start","#1")]);}
     check("progress",&[("start","#1"),("end","#2"),("start","#4"),("end","#0")]);
     check("time",&[("format","bad"),("datetime","bad")]);
+}
+
+mod frames;
+fn frame_cases(){
+    use contract_syntax::Node;
+    for s in ["","http://","http://x","HTTP://X","https://","hTtPs://é","//","//x","/","/x","about:blank","ABOUT:BLANK","about:blank#","about:blan","app:/tmp/","ftp://x","http:/x"," https://x","http:// "]{
+        println!("web\tcl_frames_web_page({})=={}",lit(s),frames::web_page(s));
+    }
+    let check=|tag:&str,p:Option<&str>,items:&[(&str,&str)]|{
+        let a=attrs(items);
+        let v:Vec<_>=p.iter().map(|s|Expr::Str(s.to_string(),Span::point(0,2))).collect();
+        println!("frame\tcl_locales_test_frame(tag: {}, p: {}, attrs: {}, {})",lit(tag),lit(projection::args(&v)),lit(projection::pack(&a)),diag(frames::check(tag,&v,&a)));
+    };
+    for key in ["partition","zoom","currententrychange","navigatesuccess","navigateerror","newwindow","download","capture","userpromptopened","apple.allowsBackForwardNavigationGestures","apple.allowsMagnification","apple.inactiveSchedulingPolicy","sandbox","id"] {
+        check("div",None,&[("id","a"),(key,"x")]);
+    }
+    let policy="apple.inactiveSchedulingPolicy";
+    for v in ["suspend","none","throttle","?","bad","\"a\n\r\t\\\0\u{1}\u{301}🙂é'"] {
+        check("iframe",None,&[(policy,v),(policy,"invalid")]);
+    }
+    let part=("partition","x");
+    for extra in [vec![],vec![part],vec![part,("message","x")],vec![part,("message","x"),("sandbox","?")],vec![("sandbox","x"),part,(policy,"X")],vec![part,("src","?")],vec![part,("src","//"),("src","app:/")],vec![part,("src","local"),("src","//")]] {
+        check("iframe",Some("app:/"),&extra);
+    }
+    check("iframe",None,&[part]);
+    let element=|tag:&str,items:&[(&str,&str)],children:Vec<Node>|Node::Element{tag:tag.into(),positional:vec![],attrs:attrs(items),children,span:Span::default(),instance:0};
+    let cmd=|view:&[Node],name:&str,items:&[&str]|{
+        let v:Vec<_>=items.iter().enumerate().map(|(i,&s)|{let at=Span::point(i as u32+1,2);if s=="?"{Expr::None(at)}else{Expr::Str(s.into(),at)}}).collect();
+        println!("cmd\tcl_locales_test_command(view: {}, name: {}, args: {}, argc: {}, command: {}, {})",lit(projection::view_bytes(view)),lit(name),lit(projection::args(&v)),v.len(),frames::is_frame_command(name,&v),diag(frames::check_command(view,name,&v)));
+    };
+    for name in ["navigate","traverseHistory","stopLoading","captureScreenshot","openDevTools","reload","postMessage","other"] {
+        cmd(&[],name,&[]);cmd(&[],name,&["a"]);cmd(&[],name,&["?"]);
+    }
+    for path in ["?","","app:/","app:/tmp","app:/tmp/","app:/tmp/a","app:/cache/x/a","app:/data/a","app:/other/x","app:/tmp/a/.","app:/tmp/../x","app:/tmp/a/..","app:/data//b","app:/data/./b","app:/data/.x","app:/data/a/","APP:/tmp/a"] {
+        cmd(&[],"captureScreenshot",&["a",path]);
+    }
+    let id=("id","a");
+    let a=element("iframe",&[id],vec![]);
+    let b=element("iframe",&[part,id],vec![]);
+    let c=element("iframe",&[("id","?")],vec![]);
+    for view in [vec![a.clone()],vec![b.clone()],vec![b.clone(),a.clone()],vec![a.clone(),b.clone()],vec![b.clone(),c],vec![Node::Children{span:Span::default()}],vec![element("div",&[id],vec![b.clone()])],vec![element("iframe",&[part,id,("id","b")],vec![])],vec![element("iframe",&[("id","?"),id],vec![])],vec![element("iframe",&[],vec![])]]{
+        cmd(&view,"postMessage",&["msg","a"]);
+        cmd(&view,"navigate",&["a"]);
+        cmd(&view,"navigate",&["b"]);
+    }
 }

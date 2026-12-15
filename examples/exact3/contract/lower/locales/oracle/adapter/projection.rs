@@ -22,6 +22,29 @@ pub fn pack(attrs: &[Attr]) -> Vec<u8> {
     for a in attrs { expr(&mut data,&a.name,&a.value); }
     data
 }
+pub fn args(values:&[Expr])->Vec<u8>{
+    let mut data=vec![];
+    for e in values {expr(&mut data,"",e);}
+    data
+}
+pub fn view_bytes(view:&[contract_syntax::Node])->Vec<u8>{
+    use contract_syntax::Node;
+    let mut stack:Vec<_>=view.iter().rev().collect();
+    let mut data=vec![];
+    while let Some(node)=stack.pop(){
+        let (tag,kind,attrs):(&str,u8,&[Attr])=match node{
+            Node::Element{tag,attrs,..}=>(tag,4,attrs),
+            Node::Children{..}|Node::Use{..}=>("",3,&[]),
+            _=>("",0,&[]),
+        };
+        row(&mut data,tag,kind,&[]);
+        data.extend(u32::try_from(attrs.len()).unwrap().to_le_bytes());
+        data.extend(pack(attrs));
+        let lists:Vec<_>=node.child_lists().into_iter().collect();
+        for list in lists.into_iter().rev() {stack.extend(list.iter().rev());}
+    }
+    data
+}
 pub fn result(r:u64,dst:&[u8],span:impl FnOnce(usize)->Span)->Result<(),LowerError>{
     if r==0 {return Ok(());}
     let bytes=&dst[..r as u32 as usize];

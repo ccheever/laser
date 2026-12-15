@@ -31,3 +31,15 @@ the oracle enumerates it. The fixture in attr_cuts.rs feeds date-full.
 All 20 batches matched on three arms and Wasm, including NaNs, duplicate
 endpoints, mixed modes, malformed rows and short output. No heap is
 needed in K. The adapter still pays for materializing the projection.
+
+## Frames
+
+K projects the reverse-stack overwrite semantics onto a single requested
+ID, using a first match in preorder and continuing to check unknown
+nodes. The adapter serializes all node kinds and attribute rows and
+retains source spans. Diagnostic quotes use the pinned toolchain's
+Unicode escape property from oracle/debug.rs, committed as transitions.
+K performs scalar decoding, escape decisions, rendering and capacity
+checks. The 119 frame cases include duplicate IDs, computed IDs,
+partition priority, escaped strings, path components and command arity.
+All 33 batches passed, including Wasm. Base is now the shared 005 copy.

@@ -40,7 +40,7 @@ def driver(name):
 vectors=oracle/'vectors.tsv'
 if mode!=['replay']:
     run(*cargo,cwd=tree,log='reference')
-    for f in ['error','intersect','live_time']:
+    for f in ['error','intersect','live_time','frames']:
         shutil.copy(reference/(f+'.rs'),work)
     if mode!=['bench']:
         shutil.copy(reference.parent/'tests/attr_cuts.rs',work)
@@ -99,7 +99,7 @@ assert len(names)==n
 run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
     *[x for name in names for x in ('--wasm-export','laser_'+name)],log='wasm')
 print(run('node',oracle/'wasm.js',str(n),log='wasm_run'),flush=True)
-mutations=[('time','hi<=lo','hi<lo'),('time','if time and not instant:', 'if time and instant:'),('css','if s[i]!=101:', 'if s[i]!=69:'),
+mutations=[('frame','if sandbox!=0:', 'if sandbox==0:'),('cmd','if state!=2:', 'if state==2:'),('web','src.len>7 and','src.len>=7 and'),('time','hi<=lo','hi<lo'),('time','if time and not instant:', 'if time and instant:'),('css','if s[i]!=101:', 'if s[i]!=69:'),
            ('margin','if count==4: return 1','if count==5: return 1'),
            ('margin','!=0x7ff0000000000000','==0x7ff0000000000000')]
 for i,(group,old,new) in enumerate(mutations):

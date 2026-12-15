@@ -3,7 +3,7 @@ import os, re, subprocess, sys, tempfile
 from pathlib import Path
 from join import library,src
 group=sys.argv[1]
-spec={'live_time':['time'],'projection':['time'],'intersect':['css','margin']}
+spec={'frames':['web','frame','cmd'],'live_time':['time'],'projection':['time'],'intersect':['css','margin']}
 def subset(source):
     chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn|record|const) )',source,flags=re.M)
     defs={}
