@@ -118,3 +118,56 @@ def install(src,replace):
     splice(file,"/// The spans of one shape","/// The most a list","")
     file.write_text(file.read_text().split("/// A list's destination reads as they are planned")[0]
         +(here/'copies.rs').read_text())
+    shutil.copyfile(here/'builders.rs',src/'builders.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod builders;\n')
+    file=src/'path.rs'
+    for name,tag,params in [('move_to',0,'x,y'),('line_to',1,'x,y'),('quad_to',2,'x,y,u,v'),('cubic_to',3,'x,y,u,v,a,b'),('close',5,'')]:
+        replace(file,'pub fn '+name+'(',f'crate::builders::append(&mut self.0,{tag},&[{params}]);self')
+    replace(file,'pub fn rect(', 'Self(crate::builders::rect(&[x,y,w,h]))')
+    replace(file,'pub fn round_rect(', 'Self(crate::builders::rect(&[x,y,w,h,radii[0],radii[1],radii[2],radii[3]]))')
+    replace(file,'pub fn translate(', 'crate::builders::matrix(1,&[x,y])')
+    replace(file,'pub fn scale(', 'crate::builders::matrix(2,&[x,y])')
+    replace(file,'pub fn rotate(', 'crate::builders::matrix(3,&[radians])')
+    replace(file,'pub fn multiply(', 'crate::builders::matrix(4,&[self.0,rhs.0].concat())')
+    replace(file,'pub(crate) fn arc(', '''assert_eq!(depth,0);
+        let mut src=t.0.map(f32::to_bits).to_vec();
+        for p in [o,a,b]{src.extend(p.map(f32::to_bits))}
+        let mut credit=[left.0 as u64];
+        let result=crate::adapter::output(|dst|gp_k::gp_arc_points(&src,&mut credit,dst).unwrap());
+        left.0=credit[0] as usize;
+        out.extend(result?.chunks_exact(2).map(|p|[f32::from_bits(p[0]),f32::from_bits(p[1])]));
+        Ok(())''')
+    file=src/'resources.rs'
+    splice(file,"        // A destination-reading entry's module","        let ((cs, cd, co)",'''        let mut name=[0u8;48];
+        let (entry,layout,blend)=if i<BLENDS.len() as u32{
+            (b"fs_main".as_slice(),0,BLENDS[i as usize])
+        }else{
+            let index=i-BLENDS.len() as u32;
+            let n=gp_engine::gp_fragment(index,&mut name).unwrap();
+            let dst=if index<14 {Zero}else{One};
+            (&name[..n as usize],SCRATCH_PL,((One,dst,Add),(One,dst,Add)))
+        };
+        let fragment=append(frame,entry);''')
+    file=src/'gpu.rs'
+    splice(file,'            let j = (i..s.bytes.len())','            let piece = RowSpan', '''            let j=gp_engine::gp_coverage_run(&s.bytes,i as u32).unwrap() as usize;''')
+    splice(file,'            if (op.reads_destination()', '                let shape = clips.apply(shape).spans;', '''            let floor=if let Ink::Floored(c)=&ink{Some(c[3])}else{None};
+            let route=gp_engine::gp_route(op as u32,fractional,ink.transparent(),floor.is_some(),floor.unwrap_or(255) as u32).unwrap();
+            if route==1 {''')
+    splice(file,'            if op == CompositeOp::Copy {','                push(clips.extent()', '            if route&2!=0 {')
+    splice(file,'            if op.unbounded() && op != CompositeOp::Copy {','                // Where the clip admits', '            if route&4!=0 {')
+    splice(file,'                Ink::Floored(c) if op == CompositeOp::SourceOver', '                        let added = Ink::Solid', '''                Ink::Floored(c) if route==16 => {
+                    {
+                        let mut dst=[0;3];
+                        assert!(gp_engine::gp_diminish(c[3] as u32,&mut dst).unwrap());
+                        let [e,k,lower_alpha]=dst.map(f32::from_bits);''')
+    file.write_text(file.read_text().replace('0., e / k]', '0., lower_alpha]'))
+    splice(file,'                _ if op.reads_destination() => {}','                _ => {}',
+           '                _ if route&8!=0 => push(shape,ink,op as u32),')
+    splice(file,'                    match blur_samples(path, *sigma, width, height)', '                    let blurred =', '''                    let n=blur_samples(path,*sigma,width,height).unwrap_or(u64::MAX);
+                    if gp_engine::gp_admit(4,0,OVERLAY,false,false,sigma.to_bits(),n,&mut blur_left).unwrap()!=0{
+                        refused=Some(format!("a list's shadow blurs exceed the painter's {BLUR_SAMPLES} samples; draw smaller blurs"));
+                        break;
+                    }''')
+    file.write_text(file.read_text().replace('if !sigma.is_finite() || *sigma < 0.0 {',
+        'if gp_engine::gp_admit(8,0,OVERLAY,false,false,sigma.to_bits(),0,&mut blur_left).unwrap()!=0 {'))

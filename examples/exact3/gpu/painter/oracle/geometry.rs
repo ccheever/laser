@@ -1,3 +1,5 @@
+#[path = "builders.rs"]
+mod builders;
 #[path = "tiles.rs"]
 mod tiles;
 use super::pack;
@@ -52,6 +54,8 @@ pub fn harvest() {
     fixtures();
     tiles::cases();
     stack_cases();
+    builders::cases();
+    builders::arcs();
     let id = Transform::identity();
     let far = 2f32.powi(80);
     for ps in [

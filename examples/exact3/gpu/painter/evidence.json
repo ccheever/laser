@@ -128,6 +128,18 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed19.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed20.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/geom_seed21.lsrk",
+      "exit": 1
+    },
+    {
       "command": "rustc --edition=2024 -O oracle/exgl.rs --extern exact_gpu_painter=$LANE_ROOT/scratch/stock-target/release/libexact_gpu_painter.rlib -L dependency=$LANE_ROOT/scratch/stock-target/release/build/exact-gpu-device/2a945542f4b5cbd8/out -o $LANE_ROOT/scratch/exgl_oracle",
       "exit": 0
     },
@@ -308,11 +320,43 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed25.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed26.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed27.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed28.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed29.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed30.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed31.lsrk",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $LANE_ROOT/scratch/engine_seed32.lsrk",
+      "exit": 1
+    },
+    {
       "command": "$LASER build $LANE_ROOT/scratch/engine_test.lsrk --lean --release --target=wasm32 -o $LANE_ROOT/scratch/engine.wasm",
       "exit": 0
     },
     {
-      "command": "node oracle/engine_wasm.js 236",
+      "command": "node oracle/engine_wasm.js 434",
       "exit": 0
     },
     {
@@ -385,14 +429,14 @@
     }
   ],
   "rung1": {
-    "approved": 600,
-    "residual": 282
+    "approved": 702,
+    "residual": 304
   },
   "rung2": {
     "vectors": 26,
-    "mutations": 21,
+    "mutations": 24,
     "arms": 3,
-    "geometry": 196
+    "geometry": 336
   },
   "wasm": 26,
   "exgl": {
@@ -403,11 +447,11 @@
     "wasm": 318
   },
   "engine": {
-    "approved": 229,
-    "residual": 195,
-    "vectors": 236,
-    "mutations": 25,
-    "wasm": 236
+    "approved": 272,
+    "residual": 217,
+    "vectors": 434,
+    "mutations": 33,
+    "wasm": 434
   },
   "copies": {
     "approved": 93,
@@ -427,11 +471,11 @@
       ],
       "failed": [
         "encode_step_and_observe_replies_work_on_bgra8_and_rgba8_across_backends",
+        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
         "dual_atlas_glyphs_and_decorations_match_across_wgpu_and_metal",
         "gpu_separable_blur_is_seamless_across_tile_boundaries_and_matches_metal_wgpu",
-        "lru_shelf_eviction_stress_with_two_in_flight_slots_preserves_every_pixel",
-        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu",
-        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect"
+        "nonrectangular_mask_clip_applies_to_glyphs_and_blur_rect",
+        "repeated_glyph_run_emits_single_submission_and_single_atlas_upload_on_gpu"
       ],
       "diagnostics": [
         "called `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in\""

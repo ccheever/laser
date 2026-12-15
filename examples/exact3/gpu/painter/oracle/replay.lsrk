@@ -12,6 +12,14 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==13: size=as_u64(gp_box_path(src:,edit dst: dst.as_mut_slice()))
+	if mode==14:
+		var matrix: FixedArray[u32,6]=fixed_new()
+		if not gp_matrix(mode: src[0],src: src.tail(1),edit dst: matrix.as_mut_slice()): return false
+		for i in 0..<6:
+			if matrix[i]!=answer.read_u32_le(i*4): return false
+		return true
+	if mode==15: size=gp_arc_points(src:,edit credit: remaining.as_mut_slice(),edit dst: dst.as_mut_slice())
 	if mode==11: size=gp_push_clip(current: src.tail(1).take(src[0]),src: src.tail(1+src[0]),rule: 0,w: 12,h: 9,debug: false,edit dst: dst.as_mut_slice())
 	if mode==12: size=gp_stack_case(src:,edit dst: dst.as_mut_slice())
 	if mode==8:
