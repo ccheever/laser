@@ -58,3 +58,34 @@ publication injection, just as at the reference pin.
 `test result: FAILED. 558 passed; 1 failed; 17 ignored`. The unmodified
 registration test passed when the existing pinned executable was put
 first on PATH. The adapter now resolves it from package.json.
+
+## Replay and transfer
+
+[observed] The reference harness takes every_case, cases, the Bells game,
+the retarget generator and the two Timed scenarios from the pinned test
+files. The large integer-phase product has a compact representation. Rust
+checks every input first and writes one repeated result tuple per duration
+and curve. K expands each tuple over all 65,536 phases, retaining the Step
+and nonzero-phase conditions. All 503 phase programs passed all three
+arms. The original component-distance checks, nonfinite panics and
+quaternion interpolation still execute in their own Rust tests.
+
+[observed] No looks implementation was present in the integration snapshot.
+The oracle-only projections in oracle/projections.lsrk check the incoming
+track end, finite fields and curve tags against the same Rust inputs.
+They are outside the production join. The key index is local to motion.
+It needs two simultaneous orderings, explicit relocations and private
+staging. It uses no separate data map or base helper. The generator uses
+gd_utf8 from the lead's vendored data prelude. The copied math files
+are types.lsrk, shader_fns.lsrk, shaders/expand.lsrk and shaders/mix.def.
+
+[observed] A duplicate-publication mutation first survived with output
+`3-arm parity test edge_retry.lsrk: 5/5 passed`. Insufficient remaining
+capacity masked the missing consumption of the sealed batch. With enough
+space for a second publish, the mutant fails test_gc_motion_retry in all
+three arms. The six edge programs also cover key compaction, release
+thresholds, staging refusal, read cancellation, copy isolation and overlay
+short circuits. Wasm compared 6,411 binary key outputs across 4,096 edits
+with a separate lexicographic reference. The two 800-row traces took about
+471 seconds in the initial isolated three-arm test. The pilot copies even
+read-only slice arguments. That test time does not measure native frame cost.

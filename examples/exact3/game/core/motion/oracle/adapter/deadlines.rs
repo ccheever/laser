@@ -3,7 +3,6 @@ use crate::motion::ffi as k;
 use crate::present::Scopes;
 use crate::registry::Registration;
 use crate::{Entity, Owner, Sim, Tick, View};
-use std::cell::RefCell;
 use std::rc::Rc;
 
 pub struct Keep {
@@ -49,12 +48,12 @@ impl Registration {
     }
 }
 
-// Storage loans. RefCell allows immutable traversal of the frame while
-// supplying the private staging loan. A panic drops that loan on unwind.
+// Transfer the batch loan before traversing the frame. A callback panic
+// drops that loan on unwind, leaving only the published index.
 #[derive(Default)]
 pub(crate) struct Deadlines {
     root: Vec<u64>,
-    batch: RefCell<Vec<u64>>,
+    batch: Vec<u64>,
     prior: Vec<u64>,
 }
 fn read(scopes: &Scopes) -> Option<&Deadlines> {
@@ -83,14 +82,15 @@ fn stage(scopes: &mut Scopes, looks: &Looks, judging: &[(usize, usize)], r: &Reg
         }
         scopes.deadlines = Some(Rc::new(d));
     }
+    let d = exclusive(scopes);
+    let mut b = std::mem::take(&mut d.batch);
+    if b.len() < n {
+        b.resize(n, 0);
+    }
+    let request = k::gc_motion_begin(&mut d.root, &mut b, looks.serial()).unwrap();
+    assert_ne!(request, 0);
     {
         let d = read(scopes).unwrap();
-        let mut b = d.batch.borrow_mut();
-        if b.len() < n {
-            b.resize(n, 0);
-        }
-        let request = k::gc_motion_begin(&d.root, &mut b, looks.serial()).unwrap();
-        assert_ne!(request, 0);
         let mut send = |source, key: &RowKey, end: Option<Tick>| {
             let (instance, a, c, bytes) = match &key.0 {
                 Owner::Entity(e) => (false, e.index, e.generation, &[][..]),
@@ -124,7 +124,8 @@ fn stage(scopes: &mut Scopes, looks: &Looks, judging: &[(usize, usize)], r: &Reg
         looks.each_removal(|key| send(2, key, None));
     }
     let d = exclusive(scopes);
-    let need = k::gc_motion_seal(&mut d.root, d.batch.get_mut(), &d.prior).unwrap() as usize;
+    d.batch = b;
+    let need = k::gc_motion_seal(&mut d.root, &mut d.batch, &d.prior).unwrap() as usize;
     assert_ne!(need, 0);
     if d.root.len() < need {
         d.root.resize(need, 0);
@@ -132,7 +133,7 @@ fn stage(scopes: &mut Scopes, looks: &Looks, judging: &[(usize, usize)], r: &Reg
 }
 fn publish(scopes: &mut Scopes, looks: &Looks) {
     let d = exclusive(scopes);
-    let b = d.batch.get_mut();
+    let b = &mut d.batch;
     assert!(k::gc_motion_publish(&mut d.root, b, &d.prior, looks.serial()).unwrap());
     if k::gc_motion_replay(&d.root, b).unwrap() {
         std::mem::swap(b, &mut d.prior);

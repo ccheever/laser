@@ -27,10 +27,19 @@ done
 "$LASER" build motion.lsrk --lean --release --target=wasm32 -o motion.wasm
 if [[ ${1:-} == build ]]; then exit 0; fi
 source "$here/oracle/record.sh"
-python3 "$here/oracle/replay.py" | tee replay.log
-python3 "$here/oracle/phase.py" | tee phases.log
-python3 "$here/oracle/bells.py" | tee bells.log
-node "$here/oracle/wasm.mjs" | tee wasm.log
-python3 "$here/oracle/mutate.py" | tee mutations.log
+python3 "$here/oracle/bells.py" > bells.log 2>&1 &
+bells=$!
+python3 "$here/oracle/phase.py" > phases.log 2>&1 &
+phases=$!
+failed=0
+python3 "$here/oracle/replay.py" | tee replay.log || failed=1
+node "$here/oracle/wasm.mjs" | tee wasm.log || failed=1
+python3 "$here/oracle/mutate.py" | tee mutations.log || failed=1
+wait "$phases" || failed=1
+cat phases.log
+wait "$bells" || failed=1
+cat bells.log
+python3 "$here/oracle/edges.py" | tee edges.log || failed=1
 bash "$here/oracle/adapter/test.sh"
+(( failed == 0 )) || exit 1
 python3 "$here/oracle/evidence.py"

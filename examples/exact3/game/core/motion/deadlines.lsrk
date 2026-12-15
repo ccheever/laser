@@ -73,11 +73,13 @@ pub fn gc_motion_copy(s: Slice[u64], edit dst: Slice[u64]) -> bool:
 // number of words reserved for possible insertions. Reopening cancels
 // a pending batch. Nothing can publish until seal succeeds.
 @export_abi
-pub fn gc_motion_begin(s: Slice[u64], edit batch: Slice[u64], serial: u64) -> u32:
+pub fn gc_motion_begin(edit s: Slice[u64], edit batch: Slice[u64], serial: u64) -> u32:
 	if s.len<16 or batch.len<16: return 0
 	batch[0]=16
 	batch[1]=0
 	batch[2]=s[14]
+	// A failed deadline read drops the loan and its staging credit.
+	s[14]=0
 	batch[3]=0
 	batch[4]=0
 	batch[5]=0

@@ -10,7 +10,7 @@ fn gc_motion_bells(data: Slice[u8], fault: u32, edit s: Slice[u64], edit batch: 
 		let changes=data.read_u32_le(at+8)
 		let tick=as_u64(data.read_u32_le(at+28))
 		let count=data.read_u32_le(at+36)
-		let request=gc_motion_begin(s:,edit batch:,serial: before)
+		let request=gc_motion_begin(edit s:,edit batch:,serial: before)
 		if request==0: return at+2
 		let header=at
 		at=at+40
