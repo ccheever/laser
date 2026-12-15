@@ -47,3 +47,10 @@ inner	packed[offsets+i+1]=corners	packed[offsets+i+1]=0
 bad_topology	why: 0x5033	why: 0x5034
 emit_count	bits: as_u64(b-a)	bits: as_u64(b)
 emit_room	4*words>as_u64(dst.len)	4*words>=as_u64(dst.len)
+facet_room	if s.len<65:	if s.len<=65:
+facet_winding	s[29+k]=2-k	s[29+k]=k
+facet_normal	gm_cross(a: d, b: normal))	gm_cross(a: normal, b: d))
+facet_plane	s[56+4*k]=1	s[56+4*k]=0
+terrain_line	if tag!=2: return P3ConvexMaterial	if tag==2: return P3ConvexMaterial
+terrain_width	half.x<=0.0 or half.y<=0.0 or half.z<=0.0	half.x<0.0 or half.y<0.0 or half.z<0.0
+terrain_centre	if not gm_finite3(centre):	if gm_finite3(centre):

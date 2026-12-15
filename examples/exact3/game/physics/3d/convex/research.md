@@ -72,3 +72,15 @@ in integration.json. Only the complete face-preference file exercises
 the integrated SAT implementation throughout. Geometry and authoring
 tests include operations whose Rust bodies still run. They do not get
 file credit from these counts.
+
+The terrain probe adds 21 source cases. Box, line, front, back, side,
+zero-area, nonfinite and extreme-coordinate results come from the
+original source_material. A facet reuses the unchanged mesh normal
+expansion before publishing its two triangle faces and three sides.
+The same 65-word table is available to SAT. A 64-word destination is
+explicitly refused. Standalone mesh polygon projections, witness
+reduction and feature selection are now also routed through the native
+adapter. The extended 618-row comparison refused all 56 targeted faults
+and all thirteen adapter bypasses. The 597-row build remains the prior
+codec checkpoint. The integration snapshot is identified separately
+by its source hash.

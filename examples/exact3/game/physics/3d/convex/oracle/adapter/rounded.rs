@@ -48,6 +48,7 @@ pub(super) fn pair(a: &Geometry, b: &Geometry, last: V) -> Patch {
 }
 pub(super) fn against(a: &Geometry, b: &Geometry, cap: usize) -> Patch {
     patch(
-        k::p3_convex_round_contact(&frame(a), &frame(b), store(b), cap.try_into().unwrap()).unwrap(),
+        k::p3_convex_round_contact(&frame(a), &frame(b), store(b), cap.try_into().unwrap())
+            .unwrap(),
     )
 }

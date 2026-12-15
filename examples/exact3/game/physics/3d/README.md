@@ -59,9 +59,9 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 115 | 45 | 920 |
-| Mesh | 524 | 87 | 198 | 80 | 254 |
-| Convex | 454 | 224 | 180 | 0 | 92 |
+| Root and rotation | 506 | 160 | 115 | 45 | 923 |
+| Mesh | 559 | 87 | 252 | 80 | 254 |
+| Convex | 507 | 307 | 219 | 0 | 98 |
 
 Run `./convex/check.sh integrated` and `./mesh/check.sh integrated` for
 the projection checks and selected original suites. Each group also

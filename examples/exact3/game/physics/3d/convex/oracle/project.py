@@ -4,6 +4,8 @@ faults={
     "clip_interval":"()", "spans_face":"false","core":"([V::ZERO;2],0.)",
     "closest":"V::ZERO","segments":"(V::ZERO,V::ZERO)","pair":"Patch::default()",
     "against":"Patch::default()", "sat_preferring":"Patch::default()",
+    "plane":"()", "feature":"0", "reduce":"Patch::default()",
+    "source_material":'Err(StepError::Invalid("triangle area"))',
     "seal":'Err(StepError::Invalid("closed hull"))',
 }
 
@@ -19,16 +21,19 @@ def install(src,skip=False):
     poly=poly.replace("    faces: Vec<Vec<u32>>,","    store: Vec<u32>,\n    faces: Vec<Vec<u32>>,",1)
     poly=poly[:poly.index("impl ConvexHull3D {")]+(here/"seal.rs").read_text()+"\n"+poly[poly.index("const FACES:"):]
     poly=poly[:poly.index("/// Whether an edge axis")]+(here/"sat.rs").read_text()+"\n"+poly[poly.index('#[cfg(test)]\n#[path = "../../tests/unit/face_preference.rs"]'):]
-    poly=poly.replace("let h = ConvexHull3D {","let h = ConvexHull3D {\n                    store: facet_store(&v,&faces,&normals,&edges,bb.min,bb.max),")
+    poly=poly[:poly.index("impl Geometry {\n    /// A finite facet")]+(here/"material.rs").read_text()
     if skip:
-        poly=bypass(bypass(poly,"seal"),"sat_preferring")
+        poly=bypass(bypass(bypass(poly,"seal"),"sat_preferring"),"source_material")
     (d/"poly.rs").write_text(poly)
     mod=d/"mod.rs"
     mod.write_text(mod.read_text().replace("    clip: Vec<V>,","    k_poly: Vec<u32>,\n    k_buffer: Vec<u32>,\n    k_hits: Vec<u32>,\n    clip: Vec<V>,"))
+    clip=(here/"clip.rs").read_text()
     rounded=(here/"rounded.rs").read_text()
     if skip:
         for name in faults:
-            if name not in ("seal","sat_preferring"):
+            if name in ("plane","feature","reduce"):
+                clip=bypass(clip,name)
+            elif name not in ("seal","sat_preferring","source_material"):
                 rounded=bypass(rounded,name)
         # Stop the seal fault after all independent seal cases. Later SAT
         # constructors unwrap valid hulls before submitting their queries.
@@ -37,6 +42,7 @@ def install(src,skip=False):
         probe.write_text(probe.read_text().replace(anchor,
             '    if std::env::var("P3_FAULT").as_deref()==Ok("seal"){return;}\n'+anchor))
     (d/"rounded.rs").write_text(rounded)
+    (d/"clip.rs").write_text(clip)
 
 def generated(build,rust,run):
     import json

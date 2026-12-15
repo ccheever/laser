@@ -1,3 +1,41 @@
+fn p3_ct_material(data: Slice[u8]) -> u32:
+	facets fuel
+	var store: FixedArray[u32, 65]=fixed_new()
+	let tag=data.read_u32_le(4)
+	let a=p3_ct_vec(data:, i: 2)
+	let b=p3_ct_vec(data:, i: 5)
+	let c=p3_ct_vec(data:, i: 8)
+	let result=p3_source_material(tag:, a:, b:, c:, edit store: store.as_mut_slice())
+	if result.status!=data.read_u32_le(44): return 41
+	if result.status!=0: return 0
+	let g=p3_convex_geometry(result.frame)
+	if not p3_ct_xyz(data:, i: 12, p: g.centre): return 42
+	if tag==0:
+		if not p3_convex_box(g) or not p3_ct_xyz(data:, i: 15, p: g.half): return 43
+		return 0
+	var short: FixedArray[u32, 64]=fixed_new()
+	if p3_source_material(tag:, a:, b:, c:, edit store: short.as_mut_slice()).status!=8: return 44
+	let s=store.as_slice()
+	let h=p3_hull_view(s)
+	if not p3_ct_xyz(data:, i: 15, p: h.bounds.lo) or not p3_ct_xyz(data:, i: 18, p: h.bounds.hi): return 45
+	if not p3_ct_eq(data:, i: 21, v: h.inner_radius): return 46
+	if h.vertices.count!=3 or h.faces.count!=5 or h.edges.count!=3: return 47
+	for j in 0..<3:
+		if not p3_ct_xyz(data:, i: 22+3*j, p: p3_hull_point(s:, id: j)): return 48
+	var pos: u32=31
+	for j in 0..<5:
+		let len=p3_convex_face_len(g:, s:, face: j)
+		if data.read_u32_le(4*pos)!=len: return 49
+		pos=pos+1
+		for i in 0..<len:
+			if data.read_u32_le(4*pos)!=p3_convex_face(g:, s:, face: j, j: i): return 50
+			pos=pos+1
+		if not p3_ct_xyz(data:, i: pos, p: p3_convex_normal_at(g:, s:, face: j)): return 51
+		pos=pos+3
+	for k in 0..<12:
+		if data.read_u32_le(4*(pos+k))!=s[h.edges.start+k]: return 52
+	return 0
+
 // A row holds the pinned Rust code, fault offset, reason and final cursor,
 // followed by the payload. Its three-byte prefix checks nonzero offsets.
 @export_abi
@@ -147,6 +185,7 @@ fn p3_ct_sat(data: Slice[u8]) -> u32:
 pub fn p3_probe_convex(data: Slice[u8]) -> u32:
 	facets fuel
 	let tag=data.read_u32_le(0)
+	if tag==13: return p3_ct_material(data)
 	if tag==11 or tag==12: return p3_check_hull_codec(data: data.tail(4), header: tag-11)
 	if tag==10:
 		let seg=p3_convex_core(centre: p3_ct_vec(data:, i: 2), axis: p3_ct_vec(data:, i: 5), half: p3_ct_f(data:, i: 1))

@@ -111,28 +111,3 @@ impl ConvexHull3D {
         })
     }
 }
-
-// The original open terrain facet is not a closed hull. Project its
-// existing arrays once, when the terrain adapter creates the facet.
-fn facet_store(
-    v: &[V],
-    faces: &[Vec<u32>],
-    normals: &[V],
-    edges: &[[u32; 4]],
-    lo: V,
-    hi: V,
-) -> Vec<u32> {
-    let src = input(v, faces);
-    let mut s = src[..3].to_vec();
-    s.push(edges.len() as u32);
-    for p in [lo, hi] {
-        s.extend([p.x.to_bits(), p.y.to_bits(), p.z.to_bits()]);
-    }
-    s.push(f32::INFINITY.to_bits());
-    s.extend(&src[3..]);
-    for p in normals {
-        s.extend([p.x.to_bits(), p.y.to_bits(), p.z.to_bits()]);
-    }
-    s.extend(edges.iter().flatten());
-    s
-}

@@ -202,6 +202,7 @@ pub(super) fn run() {
         emit("core",row);
     }
     codec();
+    terrain();
 }
 
 fn sat_row(mode:u32,a:Geometry,b:Geometry) {
@@ -306,4 +307,56 @@ fn codec() {
     }
     data.extend([5,6,7]);
     sample(&data);
+}
+
+fn terrain() {
+    use exact_game_physics_sources::{MaterialShape as Shape,rigid::Window};
+    let z=V::ZERO;
+    let triples=[
+        [z,V::ONE,z],[-V::ONE,V::ONE,z],[z,z,z],[z,V::X,V::Y],
+        [V::X,V::Z,V::Y],[V::splat(f32::NEG_INFINITY),z,V::Y],
+        [V::splat(f32::MAX*0.75),V::splat(f32::MAX),z],
+        [V::new(1.,2.,-3.),V::new(7.,5.,8.),V::new(-4.,0.1,0.75)],
+        [z,V::X*1e-35,V::Y*1e-30],[z,V::X*1e30,V::Y*1e20],
+    ];
+    for (i,[a,b,c]) in triples.into_iter().enumerate() {
+        for tag in 0..3 {
+            if tag==1 && i>0 {continue;}
+            let input=match tag {
+                0=>Shape::Box(Window{min:a,max:b}),
+                1=>Shape::Line([[0.;2];2]),
+                _=>Shape::Facet([a,b,c].map(|p|[p.x,p.y,p.z])),
+            };
+            let mut row=vec![13,tag];
+            for v in [a,b,c] {put(&mut row,v);}
+            match Geometry::source_material(input) {
+                Ok(g)=>{
+                    row.push(0);
+                    put(&mut row,g.centre);
+                    match &g.kind {
+                        Kind::Box(h)=>put(&mut row,*h),
+                        Kind::Hull(h)=>{
+                            for v in [h.lo,h.hi] {put(&mut row,v);}
+                            row.push(h.inner_radius.to_bits());
+                            for v in &h.vertices {put(&mut row,*v);}
+                            for face in 0..g.face_count() {
+                                let f=g.face(face);
+                                row.push(f.len() as u32);
+                                row.extend(f);
+                                put(&mut row,g.normal(face));
+                            }
+                            row.extend(g.edges().iter().flatten());
+                        }
+                        _=>unreachable!(),
+                    }
+                }
+                Err(StepError::Invalid(why))=>row.push(match why{
+                    "planar terrain in spatial material"=>1,
+                    "nonfinite scalar"=>2,"box extents"=>3,"triangle area"=>4,_=>panic!("{why}"),
+                }),
+                Err(e)=>panic!("{e:?}"),
+            }
+            emit("material",row);
+        }
+    }
 }

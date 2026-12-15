@@ -88,8 +88,8 @@ broader query mutation audit found four survivors and six timeouts.
 Additional boundary probes and a bounded walk are in progress.
 
 Convex sealing, saves, clipping, contact reduction, segment queries,
-SAT, simplex distance and fallback have 597 cases, 49 refused mutations
-and nine detected native adapter bypasses. A million generated hull
+SAT, simplex distance and fallback have 618 cases, 56 refused mutations
+and thirteen detected native adapter bypasses. A million generated hull
 streams agreed with Rust. The preceding adapter build passed eight
 face-preference tests, 22 geometry and authoring tests, five corpus
 tests and four dependent tests. The latter two suites respectively
