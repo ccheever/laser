@@ -7,7 +7,10 @@ pub struct PositionTryFallbacks(Vec<u8>);
 
 impl Default for PositionTryFallbacks {
     fn default() -> Self {
-        Self(vec![0; k::ks_position_try_fallbacks_default().unwrap() as usize])
+        Self(vec![
+            0;
+            k::ks_position_try_fallbacks_default().unwrap() as usize
+        ])
     }
 }
 

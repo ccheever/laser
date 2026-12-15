@@ -92,9 +92,17 @@ def replay(body, cases):
     assert result["ok"] and result["arms"]==arms and result["passed"]>=len(cases)
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
-        assert body.count(before)==1 and before!=after, (name,before)
+        unit = {"tactic":"position_try","attempts":"position_try","ratio":"ratio"}[group]
+        original = source([unit])
+        assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
-        mutant.write_text(body.replace(before,after)+cases[group])
+        changed = original.replace(before,after)
+        if unit=="position_try":
+            test_body = source(["types","words"])+changed
+        else:
+            test_body = body.replace(original,changed)
+            assert test_body!=body
+        mutant.write_text(test_body+cases[group])
         result = json.loads(run(laser,"test",mutant,"--json",rejected=True))
         assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
         stage["refused"].append(group+"/"+name)
@@ -103,16 +111,20 @@ def replay(body, cases):
 
 def check():
     global stage
-    if work.exists():
-        shutil.rmtree(work)
+    for d in (abi,work/"stock",work/"integrated"):
+        if d.exists(): shutil.rmtree(d)
     abi.mkdir(parents=True)
     cases = harvest()
-    body = source(["types","words","position_try"])
+    numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
+    body = source(numeric+["types","words","position_try","ratio"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     src.write_text(body)
     stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
     verify(src,"native64")
+    graph = json.loads(run(laser,"check","position_try.lsrk","--json"))
+    assert graph["ok"] and graph["modules"]==3
+    stage["native_import_modules"]=graph["modules"]
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,
         "--static-lib",abi/"libstyle.a","--json")
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",

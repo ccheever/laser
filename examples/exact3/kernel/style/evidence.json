@@ -7,26 +7,30 @@
       "cargo run --release --offline --locked --manifest-path $LANE_ROOT/scratch/style/stock/Cargo.toml --target-dir $LANE_ROOT/scratch/target/stock -p exact-kernel-style --example harvest"
     ],
     "vectors": {
+      "ratio": 136,
       "attempts": 126,
       "tactic": 690
     }
   },
   "rung1": {
-    "sha256": "1f633085868addd566b2ec6af71ffd8b2ab967c85c2a362d22002c06dba5650c",
+    "sha256": "e69d780bd5e6d67b00dca7cb7f7df6058cdf6e028a2f34b065d624102c55e76a",
     "commands": [
       "$LASER verify $LANE_ROOT/scratch/style/style.lsrk --lean --target=native64 --json",
+      "$LASER check position_try.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/style/style.lsrk --release --lean --emit-abi $LANE_ROOT/scratch/style/abi --static-lib $LANE_ROOT/scratch/style/abi/libstyle.a --json",
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $LANE_ROOT/scratch/style/abi/style.rs -Lnative=$LANE_ROOT/scratch/style/abi -lstatic=style --out-dir $LANE_ROOT/scratch/style/abi"
     ],
     "native64": {
-      "approved": 51,
-      "residual": 15,
-      "functions": 11,
-      "verified": 7
-    }
+      "approved": 338,
+      "residual": 168,
+      "functions": 72,
+      "verified": 35
+    },
+    "native_import_modules": 3
   },
   "rung2": {
     "vectors": {
+      "ratio": 136,
       "attempts": 126,
       "tactic": 690
     },
@@ -41,14 +45,23 @@
       "$LASER test $LANE_ROOT/scratch/style/attempts_separator.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/style/attempts_none.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/style/attempts_flipOrder.lsrk --json",
-      "$LASER test $LANE_ROOT/scratch/style/attempts_capacity.lsrk --json"
+      "$LASER test $LANE_ROOT/scratch/style/attempts_capacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_lone.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_negative.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_repeated.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_slash.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_css.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_preferred.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_natural.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/style/ratio_content.lsrk --json"
     ],
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 3,
+    "passed": 5,
     "refused": [
       "tactic/range",
       "tactic/opposites",
@@ -59,7 +72,16 @@
       "attempts/separator",
       "attempts/none",
       "attempts/flipOrder",
-      "attempts/capacity"
+      "attempts/capacity",
+      "ratio/identity",
+      "ratio/lone",
+      "ratio/negative",
+      "ratio/repeated",
+      "ratio/slash",
+      "ratio/css",
+      "ratio/preferred",
+      "ratio/natural",
+      "ratio/content"
     ]
   },
   "rung3": {
@@ -86,14 +108,16 @@
       "node oracle/wasm.mjs $LANE_ROOT/scratch/style/replay.wasm"
     ],
     "wasm32": {
-      "approved": 51,
-      "residual": 15,
-      "functions": 11,
-      "verified": 7
+      "approved": 338,
+      "residual": 168,
+      "functions": 72,
+      "verified": 35
     },
-    "style_bytes": 6502,
-    "replay_bytes": 26042,
+    "style_bytes": 37926,
+    "replay_bytes": 67127,
     "tests": [
+      "laser_test_ks_ratio",
+      "laser_test_ks_ratio_capacity",
       "laser_test_ks_attempts",
       "laser_test_ks_attempts_storage",
       "laser_test_ks_tactic"

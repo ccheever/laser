@@ -49,3 +49,19 @@ K owns ordering and validation. The stock and overlay runs each passed
 but there is no evidence it parses flip lists. Its green result only guards
 compatibility. The generated laserc banner identifies the current checkout
 HEAD (0f5e6314 in this build), distinct from the compiler executable pin.
+
+## Aspect ratios
+
+[observed] All 136 vectors, including the crate's parse, round-trip and
+grammar test inputs and seeded number pairs, matched in three arms and
+Wasm. Nine further changes were caught. Rust supplies the public fields
+to its callers. K owns the flags, parsing, resolution and CSS, using
+unchanged num for CSS binary32 and shortest decimal text. Accepted finite
+binary32 syntax also passes the original binary64 grammar check. Check
+signed zero separately from a negative magnitude. Zero signals an absent
+preferred ratio because the domain only includes positive finite results.
+The tests include manually constructed signed zeros, infinities and NaN.
+The combined build approved 338 sites and retained 168. With both files
+replaced, the two unchanged suites passed again. The grammar regression
+suite exercises this file's inputs, but its other five cases span pending
+groups and the file gets no replay credit.

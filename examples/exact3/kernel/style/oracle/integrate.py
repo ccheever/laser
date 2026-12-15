@@ -6,7 +6,7 @@ from statistics import median
 
 def overlay(dest):
     source = dest/"kernel/style/src"
-    for name in ["position_try"]:
+    for name in ["position_try","ratio"]:
         path = source/(name+".rs")
         tests = path.read_text().split("#[cfg(test)]",1)[1]
         path.write_text((Path("oracle/adapter")/path.name).read_text()+"\n#[cfg(test)]"+tests)

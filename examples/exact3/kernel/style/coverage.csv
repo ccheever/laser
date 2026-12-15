@@ -18,7 +18,7 @@ kernel/style/src/lib.rs,67,src,untouched,0,,Group 19 integration
 kernel/style/src/mono_text.rs,537,src,untouched,0,,Group 14 text
 kernel/style/src/position_try.rs,118,src,complete,3,position_try.lsrk words.lsrk,Attempt order and side checks in K. Both Rust suites passed with this file replaced.
 kernel/style/src/props.rs,261,src,untouched,0,,Group 02 properties
-kernel/style/src/ratio.rs,165,src,untouched,0,,Group 01 values
+kernel/style/src/ratio.rs,165,src,complete,3,ratio.lsrk words.lsrk vendor/num,AspectRatio including authored float bits and canonical CSS.
 kernel/style/src/row_json.rs,196,src,untouched,0,,Group 16 wire
 kernel/style/src/shape.rs,432,src,untouched,0,,Group 06 shapes
 kernel/style/src/style.rs,1088,src,untouched,0,,Group 17 rows

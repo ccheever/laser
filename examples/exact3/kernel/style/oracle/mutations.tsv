@@ -8,3 +8,12 @@ attempts	separator	word: b", "	word: b","
 attempts	none	at: start+4)==text.len	at: start+4)!=text.len
 attempts	flipOrder	(code<<shift)	(code<<0)
 attempts	capacity	-2-as_i64(count)	-1-as_i64(count)
+ratio	identity	flags: 1, widthBits: 0	flags: 2, widthBits: 0
+ratio	lone	h=0x3f800000	h=0x40000000
+ratio	negative	bits>0x80000000	bits>=0x80000000
+ratio	repeated	if (flags&1)!=0: return bad	if (flags&1)==0: return bad
+ratio	slash	text[p]==47:	text[p]==58:
+ratio	css	s: b" / "	s: b"/"
+ratio	preferred	f32_from_bits(w)/f32_from_bits(h)	f32_from_bits(w)*f32_from_bits(h)
+ratio	natural	or ks_aspect_ratio_preferred(value)==0	and ks_aspect_ratio_preferred(value)==0
+ratio	content	and ks_aspect_ratio_preferred(value)!=0	or ks_aspect_ratio_preferred(value)!=0

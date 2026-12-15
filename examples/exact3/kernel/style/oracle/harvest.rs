@@ -17,6 +17,7 @@ fn tactic(input: [u8; 4]) {
 }
 
 fn main() {
+    ratios();
     fallback_cases();
     tactic(BlockTactic::default().sides());
     for i in 0u32..625 {
@@ -51,15 +52,26 @@ fn literals(source: &str, sink: fn(&str)) {
 fn fallback_cases() {
     let source = include_str!("../src/position_try.rs");
     literals(source.split_once("#[cfg(test)]").unwrap().1, try_list);
-    for extra in ["\u{1680}nOnE\u{3000}", "\u{85}none\u{a0}", "\u{2003}none\u{202f}",
-                  "\u{205f}none\u{2028}", "\x0bnone", "flip-block\x0b", ",", ",flip-start",
-                  "flip-inline,,flip-block", "flip-block\x0cflip-start", "界", "flip-start\0"] {
+    for extra in [
+        "\u{1680}nOnE\u{3000}",
+        "\u{85}none\u{a0}",
+        "\u{2003}none\u{202f}",
+        "\u{205f}none\u{2028}",
+        "\x0bnone",
+        "flip-block\x0b",
+        ",",
+        ",flip-start",
+        "flip-inline,,flip-block",
+        "flip-block\x0cflip-start",
+        "界",
+        "flip-start\0",
+    ] {
         try_list(extra);
     }
     let mut state = 0xfda1_1050u32;
     for _ in 0..96 {
         let mut text = String::new();
-        for i in 0..=state%8 {
+        for i in 0..=state % 8 {
             state = state.wrapping_mul(1664525).wrapping_add(1013904223);
             if i > 0 {
                 text.push_str([" ", ", ", "\t", ","][(state >> 16) as usize % 4]);
@@ -69,3 +81,99 @@ fn fallback_cases() {
         try_list(&text);
     }
 }
+
+fn ratio_case(input: Option<&str>, value: Option<AspectRatio>) {
+    let mut data = Vec::new();
+    let css = value.map(|v| v.css()).unwrap_or_default();
+    let v = value.unwrap_or_default();
+    let [w, h] = v.ratio.unwrap_or_default();
+    let flags = u32::from(v.auto) | (u32::from(v.ratio.is_some()) << 1);
+    for field in [
+        input.map_or(u32::MAX, |s| s.len() as u32),
+        css.len() as u32,
+        if value.is_some() { flags } else { 0 },
+        w.to_bits(),
+        h.to_bits(),
+        v.preferred().map_or(0, f32::to_bits),
+        v.defers_to_natural() as u32,
+        v.content_box() as u32,
+    ] {
+        data.extend(field.to_le_bytes());
+    }
+    data.extend(input.unwrap_or_default().as_bytes());
+    data.extend(css.as_bytes());
+    emit("ratio", &data);
+}
+
+fn ratio_text(input: &str) {
+    ratio_case(Some(input), AspectRatio::parse(input));
+}
+
+fn ratios() {
+    ratio_case(None, Some(AspectRatio::default()));
+    let source = include_str!("../src/ratio.rs");
+    literals(source.split_once("#[cfg(test)]").unwrap().1, ratio_text);
+    let grammar = include_str!("../tests/grammar_and_recursion.rs");
+    literals(
+        grammar
+            .split_once("fn aspect_ratio_numbers")
+            .unwrap()
+            .1
+            .split("#[test]")
+            .next()
+            .unwrap(),
+        ratio_text,
+    );
+    for s in [
+        "auto/1",
+        "AUTO 3 / 1",
+        "aUtO",
+        "1/0",
+        "-0",
+        "-0/-0.0",
+        "0e2",
+        "1 / AUTO",
+        "2e-100",
+        "1e38/1e-38",
+        "1e-38/1e38",
+        "1e39",
+        "+1/+.3",
+        "2/ 3/4",
+        "2 \x0b",
+        "∞",
+        "1.000000059604644775390625",
+        "3.4028235e38",
+        "1.40129846e-45",
+        "1/1auto",
+        "1\t/\n5 auto",
+        "1e500",
+    ] {
+        ratio_text(s);
+    }
+    for pair in [
+        [f32::NAN, 2.],
+        [-1., 3.],
+        [1., f32::NEG_INFINITY],
+        [f32::MAX, f32::MIN_POSITIVE],
+        [0., 0.],
+        [-0., 1.],
+        [1., f32::INFINITY],
+    ] {
+        ratio_case(
+            None,
+            Some(AspectRatio {
+                auto: false,
+                ratio: Some(pair),
+            }),
+        );
+    }
+    let mut seed = 0x84114107u32;
+    for _ in 0..64 {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let w = seed % 10000;
+        let h = (seed >> 16) % 1000;
+        let e = (seed >> 8) as i32 % 100 - 50;
+        ratio_text(&format!("{w}e{e} / {h} auto"));
+    }
+}
+use exact_kernel_style::ratio::AspectRatio;

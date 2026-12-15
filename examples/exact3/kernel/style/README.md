@@ -431,9 +431,9 @@ file prefix after ks_. No diagnostic or adapter logic earns file credit.
 ## Current overlay
 
 K owns side validation, ordered attempt parsing, refusal, output length
-and CSS. Rust lends output capacity, transports the immutable prefix
+and CSS. K also parses and resolves authored aspect ratios. Rust lends output capacity, transports the immutable prefix
 and retains the unported modules. The fallback parser and CSS writer
 return a nonnegative length, -1 for invalid input or -2 minus the
 required bytes on short output. Only publish a successful prefix.
-The scratch harness has 71 Rust lines and the adapter has 60, excluded
+The scratch harness has 179 Rust lines and the adapters have 129, excluded
 from coverage. See [evidence](evidence.json) and [research](research.md).
