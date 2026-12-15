@@ -69,3 +69,23 @@ record GcxBound:
 	status: u32
 	value: f64
 	mid: f64
+
+record GcxDiv:
+	quotient: u64
+	remainder: u64
+
+record GcxMix:
+	sum: u64
+	den: u64
+
+record GcxSpan:
+	start_lo: u64
+	start_hi: u64
+	end_lo: u64
+	end_hi: u64
+	fraction: u64
+	rest: u64
+	over: u64
+	back: bool
+	crossed: bool
+	status: u32

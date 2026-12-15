@@ -88,7 +88,10 @@ body=key_forms[key_forms.index("    for kind in ["):key_forms.index("           
 (out/"key_forms.rs").write_text("fn key_forms(){let mut data=Vec::new();let mut n=0;\n"+body+
     "record_curves(&mut data,kind,&channels); n+=1;}}emit(\"curves\",&data,n*8*3);}")
 os.environ["KEY_FORMS"]=str(out/"key_forms.rs")
-rustc("vectors.rs","record")
+original=game/crate/"src/refusal.rs"
+(out/"original.rs").write_text('#[path = '+json.dumps(str(original))+'] mod original;')
+os.environ["REFUSAL_SOURCE"]=str(out/"original.rs")
+rustc("vectors.rs","record","--cfg","exact_clips_delivery_refusals")
 vectors = run(out/"record",cwd=game).stdout
 (here/"oracle/vectors.txt").write_text(vectors)
 tests = source+"\n"+(here/"oracle/replay.lsrk").read_text()

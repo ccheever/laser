@@ -1,6 +1,8 @@
+include!("receipts.rs");
 use exact_game_core::math as exact_game_math;
 use exact_game_clips::*;
 fn main() {
+    receipts(); mixed_clocks();
     let mut bytes = Vec::new();
     let mut n = 0;
     let mut x = 0xbad5eed_u32;
@@ -278,4 +280,32 @@ fn validation(){
         }
     }
     emit("bounds",&bounds,bounds.len()/92);
+}
+
+fn mixed_clocks(){
+    let id=SpaceId::of("gait");
+    let line=Space::line("gait",&[(0.,ClipId::of("walk")),(1.,ClipId::of("run"))]);
+    let mut data=vec![];
+    for (x,y) in [(3,11),(65535,65534)]{
+        let lib=Library::new(vec![Clip::build("walk",x).finish().unwrap(),Clip::build("run",y).finish().unwrap()],vec![line.clone()]).unwrap();
+        for mode in [Mode::Once,Mode::Loop,Mode::PingPong] {
+            for (rate,start) in [(ONE,0u64),(-ONE,1<<32),(0,13),(i32::MAX,1<<31),(i32::MIN,91)]{
+                let mut b=Blending::new(id,[0.,0.]);
+                b.set_rate(rate);b.seek(start);b.set_mode(mode);
+                for i in 0..8 {
+                    b.param=[ [0.5,0.1234567,0.75,0.375,0.875,0.2,0.9,0.33333334][i],0.];
+                    let w=lib.weights(id,b.param).unwrap();
+                    let begin=b.fraction();
+                    b.step(&lib,&mut vec![]);
+                    let mut entries=b.sample(&lib,0.).entries_fixed().map(|(_,pos,_)|pos).collect::<Vec<_>>();
+                    assert_eq!(entries.len(),2);
+                    for v in [i as u32,x,y,mode as u32,rate as u32,w.weights[0].to_bits(),w.weights[1].to_bits()]{
+                        data.extend(v.to_le_bytes());
+                    }
+                    for v in [begin,b.fraction(),entries.remove(0),entries.remove(0)]{data.extend(v.to_le_bytes());}
+                }
+            }
+        }
+    }
+    emit("mixed",&data,data.len()/60);
 }

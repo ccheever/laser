@@ -22,3 +22,5 @@ motion.lsrk
 interpolation.lsrk
 curves.lsrk
 clip.lsrk
+vendor/game/data/refusal.lsrk
+refusal.lsrk

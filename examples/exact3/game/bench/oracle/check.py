@@ -82,6 +82,9 @@ for target in ("native64","wasm32"):
     lean[target] = dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"])
 run(laser,"build",k,"--lean","--release","--target=wasm32","-o","library.wasm")
 evidence["rungs"][1]=lean
+main=(game/crate/"src/main.rs").read_text()
+(out/"verdict.rs").write_text(main[main.index("fn verdict("):main.index("fn joins(")])
+os.environ["VERDICT"]=str(out/"verdict.rs")
 rustc("vectors.rs","record")
 vectors = run(out/"record",cwd=game).stdout
 (here/"oracle/vectors.txt").write_text(vectors)

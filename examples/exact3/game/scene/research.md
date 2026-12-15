@@ -33,3 +33,26 @@ constructors. Its Refusal.write bytes are compared with an independent K
 assembly from field bits and borrowed UTF-8. K reuses the data lane's
 unchanged codec and argument writer. A short destination leaves an unpublished
 prefix. This does not compare development sentences or deliver host panics.
+
+## Full bundle projection
+
+The first scanner comparison above has been extended. The oracle now traverses
+the original decoded Bundle to record each wire kind and value independently
+of the bytes. K materializes the typed cells, emits canonical bytes from the
+cells, then changes the tick rate in the cells and emits the seeded result.
+Both outputs and every typed field agree with Rust. The three bundle tests
+are replayed. The representation deliberately trades space for observability.
+It reserves up to two words per byte, separate from the zero-copy scanner.
+It still lacks the Data shape reflection and World resource integration.
+
+## Lantern Field and key texts
+
+Both Lantern Field digests match the unmodified example, including all 36
+assembled rows. Rust supplies the result of resolving the schema. The
+oracle records each hole offset before adding the example's sentinel and
+encoded source. K weaves literal and fill bytes, compares the row and hashes
+the length-prefixed sequence. The supplied and resolved hashes are
+78b1bd5191fecc18 and 2f56275f57732455. This is not a spawned-world hash.
+The key text check compares first and second installation, malformed UTF-8,
+truncation and mismatched identity with the original Scenes owner. The
+updated data text helper uses the unchanged base snapshot 002 text module.
