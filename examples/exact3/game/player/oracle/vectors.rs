@@ -1,6 +1,6 @@
 use exact_game_audio_player::*;
 fn main(){
-    extra();clocks();callback();text_digest();handoff();
+    extra();clocks();callback();text_digest();handoff();admission();
     let mut seed=33u32;
     for rate in [0,1,999,1000,1999,2000,8000,24000,44100,48000,192000,u32::MAX]
         .into_iter().chain((0..16).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})) {
@@ -116,4 +116,19 @@ fn handoff() {
         };
         println!("ply_packet_size(n: {size}, status: {status}, actual: {actual}, limit: {limit})");
     }
+}
+
+fn admission(){
+    use exact_game_audio::{Audio,Stream,encode};
+    use exact_game_core::Tick;
+    for opened in [false,true] {for plain in [false,true] {for valid in [false,true] {
+        let mut p=Player::new(8000,60,2,true);
+        p.input=Audio::default().encode();
+        if opened {assert_eq!(if plain {p.open_plain()} else {p.open()},0);}
+        let batch=Stream::begin(1,Tick(0),8000,60).batch([]);
+        p.input=if valid {encode(&batch)} else {vec![255;40]};
+        let raw:String=p.input.iter().map(|b|format!("\\x{b:02x}")).collect();
+        let n=if valid {batch.commands.len()} else {0};
+        println!("ply_push_vector(opened: {opened}, plain: {plain}, valid: {valid}, code: {}, sample: b\"{raw}\", commands: {n})",p.push(1));
+    }}}
 }
