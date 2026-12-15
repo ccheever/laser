@@ -55,6 +55,10 @@ def targeted(work):
     tests = suite()
     results = {}
     seeds = [
+        ('load:M02', 'w[HW_HAPTICS]=0', 'w[HW_HAPTICS]=w[HW_HAPTICS]'),
+        ('quote_len:M10', 'if c<32: n+=6', 'if c<31: n+=6'),
+        ('poll:M12', 'if n!=prior or not gh_eq(a: a.take(n), b: b.take(prior)):', 'if n!=prior:'),
+        ('unhex', 'if text[j]==43: return 2', 'if false: return 2'),
         ('timing', 'log[0]>=HW_MAX_TIMING_SAMPLES', 'log[0]>HW_MAX_TIMING_SAMPLES'),
         ('names', 'dst[n-1]!=v', 'dst[n-1]==v'),
         ('observe', 'named[at]<tick:', 'named[at]<=tick:'),
@@ -81,7 +85,8 @@ def targeted(work):
         ('snapshot', 'if src.len>HW_LIMIT or not gh_utf8(src):', 'if src.len>HW_LIMIT:'),
     ]
     for name, old, new in seeds:
-        function = 'hw_' + name
+        function = 'hw_' + name.split(':')[0]
+        case = name.split(':')[-1]
         code = select(tests, {function})
         start = code.index('fn ' + function + '(')
         end = code.find('\n\n', start)
@@ -93,10 +98,10 @@ def targeted(work):
             result = subprocess.run(['./oracle/fault.sh', '--file', str(path)],
                                     text=True, capture_output=True, timeout=60)
         log = result.stdout + result.stderr
-        (work/(name+'.fault')).write_text(log)
+        (work/(case+'.fault')).write_text(log)
         refused = re.findall(r'FAIL (test_hw_\w+)', log)
         if not result.returncode or '3-arm' not in log or not refused:
             raise RuntimeError((name, old, log[-500:]))
         print(function, 'refused by', refused[0], flush=True)
-        results[function] = [old, new, refused[0]]
+        results[function if case == name else case] = [old, new, refused[0]]
     return results

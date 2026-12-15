@@ -1,0 +1,71 @@
+pub fn test_hw_strict_pin() -> bool:
+	var pin: FixedArray[u8, 32]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<64: text[i]=48
+	if hw_unhex(text: text.as_slice(), edit pin: pin.as_mut_slice())!=0: return false
+	for i in 0..<64:
+		text[i]=43
+		if hw_unhex(text: text.as_slice(), edit pin: pin.as_mut_slice())!=2: return false
+		text[i]=48
+	return hw_unhex(text: text.as_slice(), edit pin: pin.as_mut_slice())==0 and pin[31]==0
+
+// M02. The staged restore clears old requests only after header validation.
+pub fn test_hw_restore_haptics() -> bool:
+	var w: FixedArray[u64, 38]=fixed_new()
+	var span: FixedArray[u64, 2]=fixed_new()
+	var data: FixedArray[u8, 43]=fixed_new()
+	let _=gh_copy(edit b: data.as_mut_slice(), pos: 0, src: b"EXACT3HW\x02")
+	w[33]=3
+	data[26]=2
+	if hw_read_test(edit w: w.as_mut_slice(), bytes: data.as_slice(), now: 0, edit span: span.as_mut_slice(), step: 0, reading: false)!=12 or w[33]!=3: return false
+	data[26]=1
+	var step: u32=0
+	for i in 0..<12:
+		step=hw_read_test(edit w: w.as_mut_slice(), bytes: data.as_slice(), now: 0, edit span: span.as_mut_slice(), step:, reading: false)
+		if step==11: break
+		if step==12: return false
+	return step==11 and span[1]==43 and w[33]==0 and w[6]==1
+
+// M10. 10,922 escaped controls plus quotes leave exactly two bytes.
+fn hw_control_test(extra: u32) -> bool:
+	facets fuel
+	var s: FixedArray[u32, 6]=fixed_new()
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var src: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	s[0]=11
+	s[1]=6
+	for i in 0..<4:
+		if not src.push(as_u8((10922+extra)>>(8*i))): return false
+	for i in 0..<10922:
+		if not src.push(31): return false
+	for i in 0..<extra:
+		if not src.push(as_u8(97+i)): return false
+	for i in 0..<65536:
+		if not dst.push(0): return false
+	let n=hw_plain(schema: s.as_slice(), names: b"", data: src.as_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	if extra==3: return n==HW_BAD and bytes[0]==0
+	return n==65536 and bytes.eq_at(0, b"\"\\u001f") and bytes.eq_at(65527, b"\\u001fab\"")
+
+pub fn test_hw_control_limit() -> bool:
+	if hw_quote_len(s: b"\x1f", start: 0, end: 1)!=8: return false
+	if hw_quote_len(s: b" ", start: 0, end: 1)!=3: return false
+	return hw_control_test(2) and hw_control_test(3)
+
+// M12. Another copy of 1 is a no-op, but 2 starts a fresh sequence.
+pub fn test_hw_equal_size_update() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var e: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 7]=fixed_new()
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	for j in 0..<3:
+		if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: j, length: 1)!=0: return false
+		if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"112", edit refused: e.as_mut_slice(), arrived: true)!=0 or s[0]!=6: return false
+		if j==1:
+			if s[2]!=1 or r[4]!=0 or hw_publish(edit state: s.as_mut_slice(), whole: false)!=0: return false
+		else:
+			if s[2]!=0 or r[4]!=j or hw_publish(edit state: s.as_mut_slice(), whole: false)!=1: return false
+	if hw_object(rows: r.as_slice(), keys: b"a", data: b"112", edit dst: dst.as_mut_slice())!=7: return false
+	return s[1]==2 and hw_prefix(s: dst.as_slice(), prefix: b"{\"a\":2}")

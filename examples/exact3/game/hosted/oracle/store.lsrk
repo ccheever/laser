@@ -1,5 +1,5 @@
 fn hw_prefix(s, prefix: Slice[u8]) -> bool:
-	return s.eq_at(0, prefix)
+	return s.len>=prefix.len and gh_eq(a: s.take(prefix.len), b: prefix)
 
 pub fn test_hw_retry() -> bool:
 	var s: FixedArray[u64, 4]=fixed_new()
