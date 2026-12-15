@@ -5,7 +5,7 @@ def benchmark(c, stock, local):
     path=stock/'forma/examples'
     app=path/'bench_edit'
     shutil.copytree(stock/'forma/src',app)
-    c.write(app/'main.rs',(app/'lib.rs').read_text()+'\n'+(local/'bench.rs').read_text())
+    c.write(app/'main.rs',(app/'lib.rs').read_text().replace("#![forbid(unsafe_code)]","")+'\n'+(local/'bench.rs').read_text())
     c.write(path/'bindings/forma.rs',(c.abi/'forma.rs').read_text())
     c.cargo(stock,'rustc','-p','exact-forma','--example','bench_edit','--','-Lnative='+str(c.abi),'-lstatic=forma')
     binary=c.target_dir/'release/examples/bench_edit'
