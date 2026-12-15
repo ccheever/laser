@@ -908,3 +908,28 @@ failed one case. There are now 60 uniquely located session seeds.
 The harness checks the names of required behaviors and counts the tests
 it actually found, including new cases. A duplicate or missing name
 aborts the run.
+
+## Exact continuations for sliding page windows
+
+Owner 17 touches 18,432 pages over time but has at most 74 live
+values. Sizing the descriptor store for all page keys ever seen makes
+the Pilot slice copies unnecessarily expensive. Bound the descriptors
+by the maximum live count and size the pool from the observed high
+water mark plus one resize. Check the same Rust input first in a
+single forced-check Wasm call and again in consecutive parts.
+
+The test generator copies every word of both K loans at each boundary.
+Image zero is all zeros. Each test loads the previous image, executes
+the next unmodified slice of the Rust stream and checks all resulting
+words, including free lists, unused slots and the ring. The final image
+must also equal the continuous run. The Wasm images supply only the
+continuations. The per-operation expected results, callback counts
+and lengths still come from the Rust file fixed by pages.sha256.
+
+All nine 4,096-command parts passed on optimized native, sanitized
+native and Pilot in 312,193 ms. The two loans contain 673 and 16,971
+words. Keep the existing 1,536-command prefix in the aggregate test
+and subtract it once when counting distinct commands. This adds 35,328
+operations to the planned three-arm corpus for 750,928 operations,
+1,622 complete owners and nine prefixes. The full direct ABI and
+sanitizer corpus remains 1,753,581 commands for 1,631 owners.
