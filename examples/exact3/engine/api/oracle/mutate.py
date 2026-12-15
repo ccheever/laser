@@ -7,6 +7,18 @@ scratch = Path(os.environ['EA_BUILD'])
 source = (scratch / 'api.lsrk').read_text()
 source += Path('oracle/replay.lsrk').read_text() + (scratch/'small.lsrk').read_text()
 mutants = [
+    ("active receiver", "receiver!=state.receiver", "receiver==state.receiver"),
+    ("reentry", "if state.outstanding:", "if not state.outstanding:"),
+    ("request storage", "payload.count>storage.len-payload.start", "payload.count>storage.len-payload.start+8"),
+    ("draw list flag", "if frame: n=gm_add", "if not frame: n=gm_add"),
+    ("draw list offset", "ends[count]=n", "ends[count]=0"),
+    ("draw box", "f32_from_bits(words[i])", "f32_from_bits(words[0])"),
+    ("drawing failure", "EaFailureTag.Drawer: return 1", "EaFailureTag.Drawer: return 0"),
+
+    ("image duplicate", "if (seen&bit)!=0: return 256", "if (seen&bit)!=0: return seen"),
+    ("image source", "words[4]=as_u64(n)<<32", "words[4]=as_u64(n)"),
+    ("image caption", "captions[index]==0", "captions[index]!=0"),
+    ("image range", "parts[i]>4294967295", "parts[i]>4294967296"),
     ("origin key", "key exists at write ", "key exists in write "),
     ("origin detail", "correct the window cut", "correct a window cut"),
     ("origin quoting", "collection \")", "objects \")"),
@@ -31,12 +43,12 @@ mutants = [
     ("canvas incarnation", "ack.stamp!=incarnation.stamp", "ack.stamp==incarnation.stamp"),
     ("canvas session", "ack.shown.session!=incarnation.session", "ack.shown.session==incarnation.session"),
     ("arrival JSON", "if a.observed==0: return base_display", "if a.ingress!=0: return base_display"),
-    ("arrival decode", "if bytes[0]!=123:", "if bytes[0]==123:"),
+    ("arrival decode", "if bytes[at]!=123:", "if bytes[at]==123:"),
     ("image size", "if row.revision==0 or row.revision>header.revision", "if row.revision==0 or row.revision>=header.revision"),
     ("image conflict", "prior.width!=r.width or prior.height", "prior.width==r.width or prior.height"),
     ("image write", "live[index*6+5]=as_u64(f32_to_bits(r.width))", "live[index*6+5]=as_u64(f32_to_bits(r.height))"),
     ("image wire", "ea_image_dimension(v: item.width,", "ea_image_dimension(v: item.height,"),
-    ("image escaping", "if c==10: escaped=110", "if c==10: escaped=116"),
+    ("image escaping", "if x==10: code=110", "if x==10: code=116"),
     ("op kind", "return op.tag", "return 0"),
     ("reply kind", "return reply.tag", "return 0"),
     ("oversize", "bits: r.actual,", "bits: r.limit,"),
