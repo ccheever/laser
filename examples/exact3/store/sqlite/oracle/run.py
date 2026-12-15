@@ -20,7 +20,7 @@ def run(*args, cwd=s, negative=False):
     return p.stdout
 
 if sys.argv[1:]==['bench']:
-    paths=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+    paths=[here/'vendor/api/store.lsrk']
     paths+=sorted(here.glob('*.lsrk'))
     (s/'store.lsrk').write_text('\n'.join(f.read_text() for f in paths))
     run(laser,'build','store.lsrk','--release','--lean','--target=native64','--emit-abi','abi')
@@ -53,7 +53,7 @@ for i, line in enumerate(vectors.splitlines()):
     else:
         raise ValueError(line)
     tests.append(f'pub fn test_{name}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{body}\n')
-files=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+files=[here/'vendor/api/store.lsrk']
 files+=sorted(here.glob('*.lsrk'))
 code='\n'.join(f.read_text() for f in files)
 replay=(here/'oracle/replay.lsrk').read_text()

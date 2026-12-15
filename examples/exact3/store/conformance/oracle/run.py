@@ -20,7 +20,7 @@ def run(*args, cwd=s, negative=False):
     return p.stdout
 
 if sys.argv[1:]==['bench']:
-    paths=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+    paths=[here/'vendor/api/store.lsrk']
     paths+=[here/'vendor/memory'/f'{name}.lsrk' for name in ['registry','reads','writes']]
     paths+=sorted(here.glob('*.lsrk'))
     (s/'store.lsrk').write_text('\n'.join(f.read_text() for f in paths))
@@ -69,7 +69,7 @@ for i, line in enumerate(vectors.splitlines()):
 for seed, data in schedules.items():
     expected=''.join(f'\\x{x:02x}' for x in data)
     tests.append(f'pub fn test_schedule_{seed}() -> bool:\n\tfacets no_gc, fuel\n\treturn sc_replay(seed: {seed}, expected: b"{expected}")\n')
-files=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+files=[here/'vendor/api/store.lsrk']
 files+=[here/'vendor/memory'/f'{name}.lsrk' for name in ['registry','reads','writes']]
 files+=sorted(here.glob('*.lsrk'))
 code='\n'.join(f.read_text() for f in files)

@@ -1,6 +1,6 @@
 # Keep this companion test out of the stock suite. Its only purpose is
 # to replay fixtures that never pass through the conformance driver.
-helpers=[here/'vendor/api'/f'{name}.lsrk' for name in ['bytes','api','batch','utf8']]
+helpers=[here/'vendor/api/store.lsrk']
 helpers+=[here/'vendor/memory'/f'{name}.lsrk' for name in ['registry','reads','writes']]
 helpers.append(here/'oracle/memory.lsrk')
 (s/'fixture.lsrk').write_text('\n'.join(f.read_text() for f in helpers))
