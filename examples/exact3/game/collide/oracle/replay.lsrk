@@ -316,3 +316,37 @@ pub fn test_co_tolerance_boundary() -> bool:
 	if co_tolerance(a:,b:,m: co_zero())!=1.0: return false
 	let hit=co_search(a:,b:,m: co_zero(),steps: 1,seeds: 0)
 	return hit.state==1 and hit.normal.y==1.0
+
+fn co_format_case(code,n: u32,msg: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8,30]=fixed_new()
+	var ends: FixedArray[u32,10]=fixed_new()
+	var dest: FixedArray[u8,512]=fixed_new()
+	let mask=co_debug_mask(code)
+	var pos: u32=0
+	for i in 0..<n:
+		let debug=((mask>>i)&1)!=0
+		if debug:
+			bytes[pos]=34
+			pos+=1
+		bytes[pos]=as_u8(65+i)
+		pos+=1
+		if debug:
+			bytes[pos]=34
+			pos+=1
+		ends[i]=pos
+	let size=co_message(code:,args: bytes.as_slice().take(pos),ends: ends.as_slice().take(n),edit dst: dest.as_mut_slice())
+	if size!=msg.len: return false
+	for i in 0..<size:
+		if dest[i]!=msg[i]: return false
+	return true
+
+pub fn test_co_invalid_template() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var dest: FixedArray[u8,4]=fixed_new()
+	if co_message(code: 0,args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if co_fill(pattern: b"12345",args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if co_fill(pattern: b"\x12",args: b"",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	ends[0]=2
+	if co_fill(pattern: b"\x11",args: b"ab",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	if co_fill(pattern: b"\x10",args: b"a",ends: ends.as_slice(),edit dst: dest.as_mut_slice())!=GD_NONE: return false
+	return co_fill(pattern: b"\x10",args: b"\xffx",ends: ends.as_slice(),edit dst: dest.as_mut_slice())==GD_NONE

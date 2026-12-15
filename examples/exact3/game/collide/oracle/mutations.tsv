@@ -48,3 +48,5 @@ return m>h or m< -h	return m>=h or m< -h
 if qa>0.0: star	if false: star
 return d-radius<=tol	return d-radius<tol
 if n.d>tol*(1.0/256.0)	if true
+token>=16 and token<26	token>16 and token<26
+start=ends[j-1]	start=0

@@ -39,3 +39,13 @@ Path(os.environ['S'],'seeds.rs').write_text(extract_item(pair,pair.index('fn see
 root=Path(os.environ['RUST_TREE'],'game/collide/src').resolve()
 Path(os.environ['S'],'geometry.rs').write_text(
     ''.join(f'#[path=r"{root}/{module}.rs"] mod {module};\n' for module in ('wide','near')))
+
+# Evaluate the reference format strings with distinct argument sentinels.
+# Display and Debug differ for a string, so this also checks the format mask.
+formats=[]
+for _,args,code,msg in re.findall(r'^    (\w+)\((.*?)\) = "E0(\d+)": "(.*)";$',decl,re.M):
+    names=[a.split(':')[0].strip() for a in args.split(',') if a]
+    fields=''.join(f'let {key}="{chr(65+i)}";' for i,key in enumerate(names))
+    formats.append('{'+fields+' emit('+code+','+str(len(names))+',format!("'+msg+'")); }')
+assert len(formats)==18
+Path(os.environ['S'],'formats.rs').write_text('{\n'+'\n'.join(formats)+'\n}')

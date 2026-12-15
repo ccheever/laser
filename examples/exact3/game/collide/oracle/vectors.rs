@@ -2,6 +2,7 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    format_vectors();
     witnesses::cases();
     unplaced_cases();
     pair_seeds::cases();
@@ -317,4 +318,12 @@ mod witnesses {
             println!("co_witness_case(seed: {seeds},bytes: b\"{bytes}\")");
         }
     }
+}
+
+fn format_vectors(){
+    fn emit(code:u32,n:u32,msg:String){
+        let bytes=msg.bytes().map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("co_format_case(code: {code},n: {n},msg: b\"{bytes}\")");
+    }
+    include!(concat!(env!("S"),"/formats.rs"));
 }
