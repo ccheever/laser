@@ -241,20 +241,6 @@
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER verify joined.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a"
     ],
-    "groups": {
-      "core": "pending",
-      "identity": "pending",
-      "disk": "pending",
-      "handles": "pending",
-      "log": "pending",
-      "segments": "pending",
-      "recovery": "pending",
-      "fill": "pending",
-      "volume": "pending",
-      "native": "pending",
-      "store": "pending",
-      "probes": "pending"
-    },
     "imported": 36,
     "fields": 273,
     "arms": [
@@ -301,12 +287,21 @@
     ],
     "sha256": "9e09bbf8f80f703d03fccac709f3f2ef2c2b674b6951e282296be7f9d8b3dc00",
     "approved": 319,
-    "residual": 223
+    "residual": 223,
+    "order": [
+      "core",
+      "identity",
+      "disk",
+      "handles",
+      "log",
+      "segments",
+      "recovery",
+      "fill",
+      "volume",
+      "native",
+      "store",
+      "probes"
+    ]
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "group": "probes",
-  "sources": [
-    "probes/probes.lsrk"
-  ],
-  "sha256": "1d156610b12f0945139adbcebfbe3dba9c70fdda06cb56c9f308d24ca3535f4c"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
