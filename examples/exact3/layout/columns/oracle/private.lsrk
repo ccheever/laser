@@ -710,6 +710,14 @@ fn test_lc_reuse_edges() -> bool:
 	if lc_retained(boxes:,edit frame:,old: 3,width: 1,block: 0): return false
 	if not lc_retained(boxes:,edit frame:,old: 3,width: 0,block: 0): return false
 	if frame.top!=LU_MAX or frame.new_tail!=2: return false
+	// An otherwise identical tail translated by two has to contribute
+	// both its original and new top, even with no gap after the prefix.
+	b.y=22
+	boxes[2]=b
+	if not lc_retained(boxes:,edit frame:,old: 3,width: 0,block: 0): return false
+	if frame.delta!=2 or frame.new_tail!=1 or frame.top!=20: return false
+	b.y=20
+	boxes[2]=b
 	a.x=1
 	boxes[1]=a
 	if not lc_retained(boxes:,edit frame:,old: 3,width: 0,block: 0): return false
@@ -848,7 +856,13 @@ fn test_lc_end_rows() -> bool:
 	frame.row=0
 	frame.extent=30
 	if lc_end_row(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,edit flows:)!=0: return false
-	return frame.row==30 and scroll.len==5
+	if frame.row!=30 or scroll.len!=5: return false
+	frame.fixed=false
+	frame.column=1
+	frame.extent=30
+	frame.row=0
+	if lc_end_row(boxes:,lines:,edit frame:,cols:,edit places:,edit pieces:,edit scroll:,edit flows:)!=0: return false
+	return frame.row==30
 
 fn test_lc_child_identity() -> bool:
 	facets no_gc, fuel
@@ -1245,3 +1259,50 @@ fn test_lc_piece_range() -> bool:
 	boxes[1]=f
 	if lc_child(boxes:,edit pieces:,opened:,cut:,edit visit:,edit stack:,id: 1,index: 0)!=0: return false
 	return pieces.len==1
+
+fn test_lc_trial_bounds() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	var boxes: Arena[LcBox]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.n=1
+	root.first=1
+	root.auto_fill=true
+	var f=lc_load_box(d.as_slice())
+	f.display=1
+	f.first=2
+	f.n=1
+	f.h=10
+	var child=f
+	child.position=2
+	child.n=0
+	child.h=120
+	frame.maximum=400
+	if not boxes.push(root) or not boxes.push(f) or not boxes.push(child): return false
+	if lc_balance_begin(boxes:,edit frame:,edit runs:)!=0 or frame.block!=10: return false
+	frame.cap=400
+	frame.count=3
+	f.n=0
+	f.h=0
+	f.y=20
+	boxes[1]=f
+	if not runs.push(LcRun(height: 360,count: 1)) or not runs.push(LcRun(height: 200,count: 1)): return false
+	if lc_first_height(boxes:,lines:,edit frame:,edit runs:)!=0 or runs.at(0).count!=2 or frame.block!=200: return false
+	f.y=250
+	frame.count=2
+	f.bt=1
+	boxes[1]=f
+	if lc_first_height(boxes:,lines:,edit frame:,edit runs:)!=0 or frame.block!=200: return false
+	frame.phase=3
+	frame.block=100
+	frame.least=1
+	frame.cap=101
+	frame.broken=true
+	frame.right=0
+	if lc_balance_step(boxes:,lines:,edit frame:,edit runs:,edit pieces:,edit opened:)!=0: return false
+	return frame.phase==4 and frame.passes==0

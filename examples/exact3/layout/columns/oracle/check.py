@@ -119,7 +119,7 @@ def differential(body):
     code, names = tests(s/'observed')
     e['rung2']['bounded_frames'] = len(names)
     e['rung2']['wide_gap_examples'] = 5
-    private = joined(['oracle/replay', 'oracle/private'])
+    private = joined(['oracle/replay', 'oracle/private', 'oracle/transitions'])
     e['rung2']['private_tests'] = private.count('fn test_lc_')
     source = body+'\n'+private+'\n'+replay(rows)+'\n'+code
     (s/'test.lsrk').write_text(source)

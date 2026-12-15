@@ -3,3 +3,4 @@ tracks.lsrk	32	<	<=	At exactly -2^63 both signed conversion and the split into h
 tracks.lsrk	59	>	>=	At raw 2147483647 and top zero the result of the cast is already LU_MAX.
 tracks.lsrk	68	<	<=	A fit of one returns one either way. An authored nonzero unsigned count cannot be smaller than one.
 tracks.lsrk	92	<=	<	At -2^63 the signed conversion and conversion back to binary64 are exact. The correction is zero.
+record.lsrk	60	k==0	true	k is the word offset modulo three. On offsets one and two the next two tests overwrite v with the generation or piece index before the write.
