@@ -2,6 +2,7 @@ fn curves() {
     use std::f64::consts::{FRAC_PI_2, TAU};
     for (s, e) in [
         (0., TAU),
+        (0.0383, -6.244885307179586),
         (0., FRAC_PI_2),
         (-FRAC_PI_2, 0.),
         (-17., 31.),

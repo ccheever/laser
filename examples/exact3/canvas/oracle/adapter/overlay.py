@@ -41,7 +41,11 @@ s=p.read_text().replace("use std::fmt::Write as _;","")
 replace("impl TextEngine for Estimate {","/// " + chr(96)+"TextMetrics"+chr(96)+", as","")
 replace("pub fn baseline_shift(raw:","#[cfg(test)]","")
 s=s[:s.rindex("}",0,s.index("#[cfg(test)]"))+1]+"\n"+s[s.index("#[cfg(test)]"):]
-replace("impl Font {","/// One run to measure:",Path(__file__).with_name("font.rs").read_text())
+replace("impl Default for Font {","/// One run to measure:",Path(__file__).with_name("font.rs").read_text())
+replace("        let at = |i: usize|", "        RawMetrics {", """        let mut raw=[0.;11];
+        assert!(ffi::canvas_raw_metrics(v,&mut raw).unwrap());
+        let at=|i:usize|raw[i];
+""")
 p.write_text(s)
 p=p.with_name("geom.rs")
 s=p.read_text().replace("use std::f64::consts::{FRAC_PI_2, TAU};", "#[cfg(test)] use std::f64::consts::{FRAC_PI_2, TAU};")
@@ -91,11 +95,26 @@ s=s[:s.index(mark)]+mark+"""
 p.write_text(s)
 p=p.with_name("text.rs")
 s=p.read_text()
-replace("        let squeeze = max_width", "        text_operands(&text, &mut rec);", """        let t=&self.state.text;
-        let mut rec=vec![0.;4];
-        if !port_canvas::ffi::canvas_position(&raw.to_array(),x,y,max_width.unwrap_or(0.),max_width.is_some(),self.rtl(),t.align.into(),t.baseline.into(),&mut rec).unwrap() {return;}
-        self.send_font();
+s=s.replace("self, Estimate, Font", "self, Font")
+replace("fn spacing(", "impl Context2d {", Path(__file__).with_name("text.rs").read_text())
+methods=[]
+for tag,(name,key) in enumerate([("text_align","align"),("text_baseline","baseline"),("direction","direction"),("font_kerning","kerning"),("text_rendering","rendering"),("font_variant_caps","font.caps"),("font_stretch","font.stretch")]):
+    cast="f64" if tag==6 else "u8"
+    methods.append(f"""
+    /// Set {name}.
+    pub fn set_{name}(&self,v:&str) {{
+        let mut g=self.g();
+        let field=&mut g.state.text.{key};
+        *field=ffi::canvas_set_text({tag},v.as_bytes(),(*field).into()).unwrap() as {cast};
+    }}
+    /// Current {name}.
+    pub fn {name}(&self)->String {{
+        let mut out=[0;32];
+        let n=ffi::canvas_get_text({tag},self.g().state.text.{key}.into(),&mut out).unwrap();
+        String::from_utf8(out[..n as usize].to_vec()).unwrap()
+    }}
 """)
+replace("    fn set_enum(", "    /// "+chr(96)+"letterSpacing = v", "".join(methods))
 p.write_text(s)
 p=p.parent.parent/"lib.rs"
 s=p.read_text()

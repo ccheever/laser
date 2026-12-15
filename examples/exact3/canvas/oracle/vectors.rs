@@ -32,6 +32,7 @@ fn main() {
     curves();
     svg_inputs();
     fonts();
+    text_settings();
     image_traces();
     record_cases();
     outlines();

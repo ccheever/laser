@@ -411,3 +411,102 @@ fn test_canvas_private_base64() -> bool:
 	dst[0]=0
 	if canvas_diagnostic(edit dst: dst.as_mut_slice().take_mut(2),c:,tmp: b"")!=0: return false
 	return dst[0]==1 and canvas_hex4(s: b"0099",at: 0)==153
+
+fn canvas_replay_raw(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[f64,13]=fixed_new()
+	var dst: FixedArray[f64,11]=fixed_new()
+	let n=s.len/8
+	for i in 0..<n:
+		src[i]=canvas_at(s:,at: 8*i)
+	if not canvas_raw_metrics(values: src.as_slice().take(n),edit raw: dst.as_mut_slice()): return false
+	return canvas_doubles(v: dst.as_slice(),want:)
+
+fn canvas_replay_attribute(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	let field=as_u32(s[0])
+	var previous=0.0
+	if field==1: previous=3.0
+	if field==2: previous=2.0
+	if field==6: previous=100.0
+	let value=canvas_set_text(field:,s: s.tail(1),previous:)
+	let n=canvas_get_text(field:,value:,edit dst: dst.as_mut_slice())
+	return base_compare(a: dst.as_slice().take(n),b: want)==0
+
+fn canvas_replay_spacing(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var terms: FixedArray[f64,2]=fixed_new()
+	var attrs: FixedArray[f64,11]=fixed_new()
+	var cmd: FixedArray[f64,32]=fixed_new()
+	var retry: FixedArray[f64,32]=fixed_new()
+	var at=0
+	for i in 0..<2:
+		let n=canvas_spacing(s:,edit coeff: terms.as_mut_slice(),edit dst: dst.as_mut_slice())
+		var len=n
+		if n==0:
+			len=canvas_copy(edit dst: dst.as_mut_slice(),at: 0,s: b"3px")
+			terms[0]=3.0
+			terms[1]=0.0
+		if len!=want.read_u32_le(at): return false
+		at+=4
+		if base_compare(a: dst.as_slice().take(len),b: want.tail(at).take(len))!=0: return false
+		at+=len
+		attrs[7+2*i]=terms[0]
+		attrs[8+2*i]=terms[1]
+	attrs[1]=400.0
+	attrs[3]=100.0
+	for i in 0..<2:
+		attrs[0]=u32_to_f64(10+10*i)
+		let n=canvas_font_command(attrs: attrs.as_slice(),families: b"sans-serif",previous: retry.as_slice().take(19),edit dst: cmd.as_mut_slice())
+		if n!=19: return false
+		if not canvas_doubles(v: cmd.as_slice().take(19),want: want.tail(at).take(152)): return false
+		at+=152
+		if canvas_font_command(attrs: attrs.as_slice(),families: b"sans-serif",previous: cmd.as_slice().take(19),edit dst: retry.as_mut_slice())!=0: return false
+	return at==want.len
+
+@export_abi
+fn test_canvas_private_raw() -> bool:
+	facets no_gc, fuel
+	var font: FixedArray[u8,64]=fixed_new()
+	if canvas_default_font(edit dst: font.as_mut_slice())!=38: return false
+	var raw: FixedArray[f64,11]=fixed_new()
+	var spacing: FixedArray[f64,2]=fixed_new()
+	for i in 0..<2:
+		let status=canvas_measure_begin(s: b"a b",size: 10.0,letter_px: 1.0,letter_em: 0.5,word_px: 2.0,word_em: 1.0,host: i==1,edit spacing: spacing.as_mut_slice(),edit raw: raw.as_mut_slice())
+		if status!=i+1 or spacing[0]!=6.0 or spacing[1]!=12.0: return false
+		if raw[0]==0.0: return false
+	if canvas_rtl(direction: 0,inherited: true) or not canvas_rtl(direction: 1,inherited: false): return false
+	if not canvas_rtl(direction: 2,inherited: true) or canvas_rtl(direction: 2,inherited: false): return false
+	if canvas_text_drawable(x: 0.0,y: 1.0,max_width: 0.0,limited: true,paints: true): return false
+	return canvas_text_drawable(x: 0.0,y: 1.0,max_width: 0.0,limited: false,paints: true)
+
+@export_abi
+fn test_canvas_private_angle() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[f64,1]=fixed_new()
+	if canvas_angles(start: 0.0,end: 1.0,anticlockwise: false,edit dst: dst.as_mut_slice()): return false
+	let inf=f64_from_bits(0x7ff0000000000000)
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if svg_finite(canvas_rem(x: 0.0,y: 0.0)): return false
+	if svg_finite(canvas_rem(x: 1.0,y: nan)): return false
+	if svg_finite(canvas_rem(x: inf,y: 3.0)): return false
+	if canvas_hypot(x: inf,y: 1.0)!=inf: return false
+	if f64_to_bits(canvas_rem(x: f64_from_bits(7),y: f64_from_bits(3)))!=1: return false
+	if f64_to_bits(canvas_rem(x: f64_from_bits(0x18000000000000),y: f64_from_bits(0x10000000000000)))!=0x8000000000000: return false
+	return f64_to_bits(canvas_rem(x: -3.0,y: 3.0))==0x8000000000000000
+
+@export_abi
+fn test_canvas_private_curve() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[f64,7]=fixed_new()
+	var dst: FixedArray[f64,30]=fixed_new()
+	a[2]=1.0
+	a[4]=1.0
+	a[5]=1.0
+	if canvas_arc_to(a: a.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	a[6]=1.0
+	a[5]=0.0
+	a[4]=2.0
+	return canvas_arc_to(a: a.as_slice(),edit dst: dst.as_mut_slice())==0

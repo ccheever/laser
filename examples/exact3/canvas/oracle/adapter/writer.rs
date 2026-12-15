@@ -16,7 +16,8 @@ impl Writer {
     }
     /// Reserve up to the list limit.
     pub fn with_capacity(bytes: usize) -> Self {
-        let mut bytes = Vec::with_capacity(ffi::canvas_writer_capacity(bytes as u64).unwrap() as usize);
+        let mut bytes =
+            Vec::with_capacity(ffi::canvas_writer_capacity(bytes as u64).unwrap() as usize);
         bytes.resize(HEADER, 0);
         let state = ffi::canvas_writer_new(&mut bytes).unwrap().into();
         Self { bytes, state }
@@ -26,7 +27,8 @@ impl Writer {
         debug_assert!(op.arity().is_none_or(|n| n == operands.len()));
         let values: Vec<_> = operands.iter().map(|v| v.to_bits()).collect();
         self.bytes.resize(self.len() + 8 + 8 * values.len(), 0);
-        self.state = ffi::canvas_writer_push(&mut self.bytes, self.state, op as u32, &values).unwrap();
+        self.state =
+            ffi::canvas_writer_push(&mut self.bytes, self.state, op as u32, &values).unwrap();
         assert_eq!(self.len(), self.bytes.len());
     }
     /// Records written.

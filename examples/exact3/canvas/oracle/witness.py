@@ -16,7 +16,6 @@ families = {
     'malformed': 'list-display',
     'scalars': 'list-scalar',
     'layout': 'layout-lines layout-bytes layout-round layout-escape layout-pixels',
-    'write': 'append',
     'base64': 'padding',
     'reply': 'surrogate pair array frame',
     'causes': 'causes extent',
@@ -40,6 +39,10 @@ families = {
     'color': 'wide-link alpha-byte',
     'serialize': 'hex-digit alpha-places',
     'convert': 'to-p3 to-srgb',
+    'spacing': 'spacing-ex font-dedupe',
+    'attribute': 'text-word',
+    'raw': 'raw-finite',
+    'write': 'append iterator',
 }
 family = {name: k for k, names in families.items() for name in names.split()}
 
