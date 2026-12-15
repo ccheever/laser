@@ -29,6 +29,13 @@ fn bridge_requests() {
     assert!(bytes.is_none());
 }
 #[test]
+fn oversized_number_precedence() {
+    let mut v = vec![serde_json::Value::from(255); 65537];
+    assert_eq!(crate::oversized_numbers(1u64 << 32, &v), 5);
+    *v.last_mut().unwrap() = serde_json::Value::from(256);
+    assert_eq!(crate::oversized_numbers(1u64 << 32, &v), 6);
+}
+#[test]
 fn invalid_utf8_precedes_the_cap() {
     let mut v=vec![b'x';crate::MAX_CLIPBOARD_BYTES+1];
     assert_eq!(sanitize_html_bytes(&v),Err(ExactClipboardStatus::PayloadTooLarge));
@@ -82,7 +89,7 @@ def audit(crate, tree, work, env, stage):
             entered=collections.Counter(re.findall(r"ENTER (clip_\w+)",r.stdout))
             hits=collections.Counter(re.findall(r"COMPLETED (clip_\w+)",r.stdout))
             return r.returncode, hits, entered
-        cases=stage["cases"]+["ffi::bridge_requests","ffi::invalid_utf8_precedes_the_cap"]
+        cases=stage["cases"]+["ffi::bridge_requests","ffi::invalid_utf8_precedes_the_cap","ffi::oversized_number_precedence"]
         baseline={}
         for case in cases:
             code, hits, entered=execute(case)
@@ -108,6 +115,7 @@ def audit(crate, tree, work, env, stage):
             refused[name]=dict(case=case,reason="assertion" if code else "missing completion")
         stage["skip_audit"]=dict(command="python3 -B oracle/boundary.py",refused=refused,
            original_cases_calling_k=[c for c in stage["cases"] if baseline[c]],
+           completed_by_case={case:dict(sorted(hits.items())) for case,hits in baseline.items()},
            original_controls_without_calls=controls, markup_inputs_replayed=len(inputs),
            additional_probes=cases[len(stage["cases"]):])
         print(len(refused),"adapter bypasses refused",flush=True)

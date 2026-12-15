@@ -359,6 +359,7 @@ pub fn test_clip_tracker_counts() -> bool:
 	facets fuel
 	var rows: FixedArray[u64, 3]=fixed_new()
 	if clip_paths(rows.as_slice().take(0))!=0: return false
+	if clip_tracker(edit rows: rows.as_mut_slice().take_mut(0), keys: b"", key: b"", op: 3, time: 0)!=0x100000000: return false
 	rows[0]=2
 	if clip_paths(rows.as_slice())!=2: return false
 	rows[0]=3
@@ -381,3 +382,16 @@ pub fn test_clip_queue_counts() -> bool:
 	if clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)!=1: return false
 	q[0]=2
 	return clip_wake(edit queue: q.as_mut_slice(), append: false, request: 1, lease: 1)==0
+
+pub fn test_clip_reduce_number_windows() -> bool:
+	facets fuel
+	var v: FixedArray[u64, 2]=fixed_new()
+	v[1]=255
+	if clip_check_numbers(total: 67108864, numbers: v.as_slice())!=4: return false
+	if clip_check_numbers(total: 67108865, numbers: v.as_slice())!=5: return false
+	if clip_check_numbers(total: 0x100000000, numbers: v.as_slice())!=5: return false
+	v[1]=256
+	if clip_check_numbers(total: 0x100000000, numbers: v.as_slice())!=6: return false
+	v[0]=0xffffffffffffffff
+	v[1]=0
+	return clip_check_numbers(total: 2, numbers: v.as_slice())==6

@@ -27,7 +27,7 @@ fn result(word: u64, bytes: usize, mut dst: Vec<u8>) -> Result<Vec<u8>, Sanitize
     let chunk_type = (word as u32).to_le_bytes();
     Err(match word >> 32 {
         0 => {
-            dst.truncate(word as usize);
+            dst.truncate(usize::try_from(word).unwrap());
             return Ok(dst);
         }
         1 => PayloadTooLarge {
@@ -60,7 +60,7 @@ pub(crate) fn html(data: &[u8]) -> Result<Vec<u8>, crate::ffi::ExactClipboardSta
             if next < 0 {
                 return Err(crate::ffi::ExactClipboardStatus::InvalidUtf8);
             }
-            rest = &rest[next as usize..];
+            rest = &rest[usize::try_from(next).unwrap()..];
         }
         return Err(crate::ffi::ExactClipboardStatus::PayloadTooLarge);
     }
@@ -92,6 +92,6 @@ pub(crate) fn plain_text(text: &str) -> String {
     let mut buf = vec![0; text.len()];
     let n = clip_plain(text.as_bytes(), &mut buf).unwrap();
     assert_eq!(n >> 32, 0);
-    buf.truncate(n as usize);
+    buf.truncate(usize::try_from(n).unwrap());
     String::from_utf8(buf).unwrap()
 }
