@@ -43,7 +43,7 @@ if sys.argv[1:]==['mutate']:
         command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$MUT_DRIVER"'
         log.unlink(missing_ok=True)
         result=subprocess.run(['kmutate',file.name,'--root','.', '--max','4','--seed','1',
-                               '--timeout','90','--run',command,'--out',log],env=env)
+                               '--timeout','240','--run',command,'--out',log],env=env)
         assert log.exists() and result.returncode in (0,1),file.name
         lines=log.read_text().splitlines()
         rows.extend(lines if not rows else lines[1:])
@@ -77,7 +77,7 @@ def run(*args,cwd=work,refuse=False):
     r=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=env)
     if refuse and r.returncode and '"failed"' in r.stdout:
         count=json.loads(r.stdout)['failed']
-        if count: return count
+        if count: return json.loads(r.stdout)
     if 'EXACT_TEST_SKIP_K' in env and r.returncode:
         raise RuntimeError(r.stdout+r.stderr)
     if r.returncode or refuse: raise RuntimeError(cmd+'\n'+r.stderr[-4000:]+r.stdout[-2500:])
@@ -239,6 +239,8 @@ stage['tests_sha256']=hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdig
 shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
 shutil.copyfile('oracle/common.rs',examples/'common.rs')
 raw=cargo('run','-q','--example','vectors')
+# No overlay files are needed during the K-only replays.
+fcntl.flock(lock,fcntl.LOCK_UN)
 private=Path('oracle/private.lsrk')
 if private.exists(): raw+='\n'+private.read_text()
 Path('oracle/vectors.txt').write_text(raw)
@@ -256,21 +258,22 @@ run(laser,'build','wasmtest.lsrk','--target=wasm32','--lean','--release','--wasm
 shutil.copyfile(Path(__file__).with_name('wasm.js'),work/'wasm.js')
 stage['wasm_passed']=int(run('node','wasm.js'))
 assert stage['wasm_passed']==len(tests)
-from subset import items, reachable
-for line in Path('oracle/mutations').read_text().splitlines():
-    key,old,new=line.split('\t')
-    # Vendor helpers can contain identical guards. Only fault the package.
-    first=body.index('fn '+prefix+'_end(')
-    assert old in body[first:], old
-    print('mutate',key,old,flush=True)
-    faulty=body[:first]+body[first:].replace(old,new,1)
-    mutant=dict(items(faulty+'\n'+tests[key].expandtabs(2)))
-    live=reachable(mutant)(['test_'+key])
-    (work/'mutant.lsrk').write_text('\n'.join(src for symbol,src in mutant.items() if symbol in live))
-    stage['refused'][old]=run(laser,'test','mutant.lsrk','--json',refuse=True)
+from subset import faults
+mutant, cases=faults(body,raw,prefix,Path('oracle/mutations').read_text().splitlines())
+(work/'mutant.lsrk').write_text(mutant)
+failures=run(laser,'test','mutant.lsrk','--json',refuse=True)
+observed={f['test'] for f in failures['failures']}
+assert failures['fuel_exhausted']==0
+assert failures['failed']==len(cases) and observed==cases.keys(), {k:v for k,v in cases.items() if k not in observed}
+from collections import Counter
+stage['refused']=dict(Counter(cases[f['test']] for f in failures['failures']))
+stage['mutation_sha256']=hashlib.sha256(mutant.encode()).hexdigest()
+assert len(stage['refused'])==len(cases)
 print(name,len(tests),'tests,',len(stage['refused']),'mutations refused',flush=True)
 stage=evidence['rung3']=dict(commands=[])
-for f in ('common.rs','vectors.rs'): (examples/f).unlink()
+fcntl.flock(lock,fcntl.LOCK_EX)
+overlay(rust,tree)
+assert hashlib.sha256((crate/'src/tests.rs').read_bytes()).hexdigest()==evidence['rung2']['tests_sha256']
 substitute(root,crate)
 env['EXACT_TEST_SKIP_K']='1'
 try:
