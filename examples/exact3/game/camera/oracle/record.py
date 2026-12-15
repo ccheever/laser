@@ -26,3 +26,6 @@ shutil.copy('oracle/digest.rs',w)
 subprocess.run(['rustc','--edition=2021',w/'digest.rs',*args,'-o',w/'prefix'],check=True)
 with (w/'digest.tsv').open('w') as f:
     subprocess.run([w/'prefix'],stdout=f,check=True)
+subprocess.run(['rustc','--edition=2021',Path('oracle/textvec.rs').resolve(),'-o',w/'textvec'],check=True)
+with (w/'text.tsv').open('w') as f:
+    subprocess.run([w/'textvec'],stdout=f,check=True)

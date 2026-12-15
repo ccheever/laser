@@ -99,7 +99,7 @@ impl<'a> Snapshot<'a> for Counted<'a> {
     fn save(self, b: &mut Vec<u8>) {
         if let Self::List(rows, _) = self {
             b.push(1);
-            b.extend(super::words(&[rows.len() as u32]));
+            b.extend(super::words(&[u32::try_from(rows.len()).unwrap()]));
             for r in rows {
                 r.save(b)
             }
@@ -113,7 +113,7 @@ impl Input {
         match self {
             Self::List(v) | Self::Record(v) => {
                 b.push(if matches!(self, Self::List(_)) { 1 } else { 2 });
-                b.extend(super::words(&[v.len() as u32]));
+                b.extend(super::words(&[u32::try_from(v.len()).unwrap()]));
                 for item in v {
                     item.save(b)
                 }
@@ -125,7 +125,7 @@ impl Input {
             }
             Self::Text(s) => {
                 b.push(5);
-                b.extend(super::words(&[s.len() as u32]));
+                b.extend(super::words(&[u32::try_from(s.len()).unwrap()]));
                 b.extend(s.as_bytes());
             }
             Self::Boolean(x) => b.push(6 + *x as u8),

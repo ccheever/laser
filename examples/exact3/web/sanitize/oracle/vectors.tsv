@@ -210,6 +210,7 @@ admit_dynamic_svg_tag	0					-4
 admit_dynamic_svg_tag	0	535647				-4	
 admit_dynamic_svg_tag	0	612c67				-4	
 admit_dynamic_svg_tag	0	636972636c65				0	
+admit_dynamic_svg_tag	0	636972636c78				-4	
 admit_dynamic_svg_tag	0	636c697050617468				0	
 admit_dynamic_svg_tag	0	64656673				0	
 admit_dynamic_svg_tag	0	656c6c69707365				0	
@@ -227,6 +228,7 @@ admit_dynamic_svg_tag	0	73746f70				0
 admit_dynamic_svg_tag	0	7376				-4	
 admit_dynamic_svg_tag	0	737667				0	
 admit_dynamic_svg_tag	0	73766767				-4	
+admit_dynamic_svg_tag	0	737678				-4	
 admit_dynamic_svg_tag	0	74657874				0	
 admit_dynamic_svg_tag	0	747370616e				0	
 admit_dynamic_svg_tag	0	747370616e58				-4	
@@ -235,6 +237,7 @@ admit_dynamic_svg_tag	1	535647				-4
 admit_dynamic_svg_tag	1	61				-4	
 admit_dynamic_svg_tag	1	612c67				-4	
 admit_dynamic_svg_tag	1	636972636c65				0	
+admit_dynamic_svg_tag	1	636972636c78				-4	
 admit_dynamic_svg_tag	1	636c697050617468				0	
 admit_dynamic_svg_tag	1	64656673				0	
 admit_dynamic_svg_tag	1	656c6c69707365				0	
@@ -258,6 +261,7 @@ admit_dynamic_svg_tag	1	73746f70				0
 admit_dynamic_svg_tag	1	7376				-4	
 admit_dynamic_svg_tag	1	737667				-5	
 admit_dynamic_svg_tag	1	73766767				-4	
+admit_dynamic_svg_tag	1	737678				-4	
 admit_dynamic_svg_tag	1	74657874				0	
 admit_dynamic_svg_tag	1	747370616e				0	
 admit_dynamic_svg_tag	1	747370616e58				-4	
@@ -266,6 +270,7 @@ admit_dynamic_svg_tag	4294967295					-4
 admit_dynamic_svg_tag	4294967295	535647				-4	
 admit_dynamic_svg_tag	4294967295	612c67				-4	
 admit_dynamic_svg_tag	4294967295	636972636c65				0	
+admit_dynamic_svg_tag	4294967295	636972636c78				-4	
 admit_dynamic_svg_tag	4294967295	636c697050617468				0	
 admit_dynamic_svg_tag	4294967295	64656673				0	
 admit_dynamic_svg_tag	4294967295	656c6c69707365				0	
@@ -283,6 +288,7 @@ admit_dynamic_svg_tag	4294967295	73746f70				0
 admit_dynamic_svg_tag	4294967295	7376				-4	
 admit_dynamic_svg_tag	4294967295	737667				-5	
 admit_dynamic_svg_tag	4294967295	73766767				-4	
+admit_dynamic_svg_tag	4294967295	737678				-4	
 admit_dynamic_svg_tag	4294967295	74657874				0	
 admit_dynamic_svg_tag	4294967295	747370616e				0	
 admit_dynamic_svg_tag	4294967295	747370616e58				-4	
@@ -294,6 +300,7 @@ admit_mathml_tag_and_attr	0	6d				-4
 admit_mathml_tag_and_attr	0	6d616374696f6e				-4	
 admit_mathml_tag_and_attr	0	6d617468				0	
 admit_mathml_tag_and_attr	0	6d61746878				-4	
+admit_mathml_tag_and_attr	0	6d617478				-4	
 admit_mathml_tag_and_attr	0	6d66726163				0	
 admit_mathml_tag_and_attr	0	6d676c797068				-4	
 admit_mathml_tag_and_attr	0	6d69				0	
@@ -340,6 +347,7 @@ admit_mathml_tag_and_attr	1	6d617468	636f6c756d6e73706163696e67	626c6f636b		0
 admit_mathml_tag_and_attr	1	6d617468	6465707468	626c6f636b		0	
 admit_mathml_tag_and_attr	1	6d617468	646972	626c6f636b		0	
 admit_mathml_tag_and_attr	1	6d617468	6469722c	626c6f636b		-6	
+admit_mathml_tag_and_attr	1	6d617468	646973706c6178	626c6f636b		-6	
 admit_mathml_tag_and_attr	1	6d617468	646973706c6179	3b		-9	
 admit_mathml_tag_and_attr	1	6d617468	646973706c6179	626c6f636b		0	
 admit_mathml_tag_and_attr	1	6d617468	646973706c61797374796c65	626c6f636b		0	
@@ -368,6 +376,8 @@ admit_mathml_tag_and_attr	1	6d617468	73796d6d6574726963	626c6f636b		0
 admit_mathml_tag_and_attr	1	6d617468	7769647468	626c6f636b		0	
 admit_mathml_tag_and_attr	1	6d61746878	626164	3b		-4	
 admit_mathml_tag_and_attr	1	6d61746878	646973706c6179	3b		-4	
+admit_mathml_tag_and_attr	1	6d617478	626164	3b		-4	
+admit_mathml_tag_and_attr	1	6d617478	646973706c6179	3b		-4	
 admit_mathml_tag_and_attr	1	6d66726163	626164	3b		-6	
 admit_mathml_tag_and_attr	1	6d66726163	646973706c6179	3b		-9	
 admit_mathml_tag_and_attr	1	6d66726163	6c696e65746869636b6e657373	317078		0	

@@ -12,10 +12,13 @@
     "EXACT_SESSION_TEST_PREBUILT": "1 after building CLI"
   },
   "tool_commands": [
+    "cd $OUT_DIR/workspace && cargo build --offline --locked -p exact-cli --bins",
+    "cd $OUT_DIR/workspace && cargo test --offline --locked --no-fail-fast -p exact-session -p exact-session-host-engine -- --test-threads=1",
+    "cd $OUT_DIR/workspace && cargo test --offline --locked -p exact-session --test wait_conditions -- --ignored hourly_web --test-threads=1",
     "rustc --version"
   ],
   "rung1": {
-    "library": "1516/2439 CheckIr sites approved by Lean, 923 residual",
+    "library": "1542/2475 CheckIr sites approved by Lean, 933 residual",
     "commands": [
       "$LASER build $OUT_DIR/waits.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libwaits.a"
     ]
@@ -23,8 +26,8 @@
   "rung2": {
     "portable": {
       "lean": {
-        "approved": 3611,
-        "residual": 924
+        "approved": 3727,
+        "residual": 935
       },
       "tests": {
         "arms": [
@@ -32,16 +35,24 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 135,
+        "passed": 140,
         "failed": 0,
         "fuel_exhausted": 0,
-        "wasm32": 135
+        "wasm32": 140
+      },
+      "dependencies": {
+        "ce": "2442/3999 CheckIr sites approved by Lean, 1557 residual",
+        "redirect": "3624/4215 CheckIr sites approved by Lean, 591 residual",
+        "plan": "1357/2016 CheckIr sites approved by Lean, 659 residual"
       },
       "commands": [
+        "$LASER build $OUT_DIR/ce.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libce.a",
+        "$LASER build $OUT_DIR/redirect.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libredirect.a",
+        "$LASER build $OUT_DIR/image.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libimage.a",
         "$LASER verify $OUT_DIR/suite.lsrk --lean --json",
         "$LASER test $OUT_DIR/suite.lsrk --json",
         "$LASER build $OUT_DIR/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $OUT_DIR/suite.wasm",
-        "node oracle/wasm.js $OUT_DIR/suite.wasm 135"
+        "node oracle/wasm.js $OUT_DIR/suite.wasm 140"
       ]
     },
     "native": {
@@ -54,25 +65,47 @@
         "evaluate": 5,
         "revisions": 18
       },
+      "skips_refused": [
+        "compile",
+        "compile_checked",
+        "values",
+        "observation",
+        "presented",
+        "evaluate",
+        "paths",
+        "observed"
+      ],
       "dependencies": {
         "ce": "2442/3999 CheckIr sites approved by Lean, 1557 residual",
-        "redirect": "2217/2555 CheckIr sites approved by Lean, 338 residual"
+        "redirect": "3624/4215 CheckIr sites approved by Lean, 591 residual",
+        "plan": "1357/2016 CheckIr sites approved by Lean, 659 residual"
       },
       "generated_operands": 1000000,
       "generated_utf8": 1000000,
+      "generated_typed": 1000000,
+      "generated_lookup": 1000000,
+      "generated_bytecode": 1000000,
+      "generated_plans": {
+        "trials": 1000000,
+        "accepted": 6922
+      },
+      "plan_images": {
+        "count": 14,
+        "bytes": 79515,
+        "sha256": "10cd41fb75a7bf80b81653f46f1fd7f8355b18ed411e79f650c3e2d418510f14"
+      },
       "commands": [
         "rustc --edition=2021 oracle/harvest.rs -o $OUT_DIR/harvest",
         "$OUT_DIR/harvest",
         "cd $RUST_TREE && cargo build --offline --locked -p exact-session --message-format=json",
         "cd $RUST_TREE && rustc @$OUT_DIR/original.flags",
-        "cd $RUST_TREE && $OUT_DIR/original",
+        "cd $RUST_TREE && WAIT_IMAGES=$OUT_DIR/original.images $OUT_DIR/original",
         "rustc @$OUT_DIR/generated.flags",
         "$OUT_DIR/generated",
-        "$LASER build $OUT_DIR/ce.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libce.a",
-        "$LASER build $OUT_DIR/redirect.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libredirect.a",
         "cd $OUT_DIR/workspace && cargo build --offline --locked -p exact-session --message-format=json",
         "cd $OUT_DIR/workspace && rustc @$OUT_DIR/adapter.flags",
-        "cd $OUT_DIR/workspace && $OUT_DIR/adapter",
+        "cd $OUT_DIR/workspace && WAIT_IMAGES=$OUT_DIR/adapter.images $OUT_DIR/adapter",
+        "cd $OUT_DIR/workspace && WAIT_GENERATE=1 $OUT_DIR/adapter",
         "cd $OUT_DIR/workspace && rustc @$OUT_DIR/skipped.flags",
         "cd $OUT_DIR/workspace && $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && SKIP_WAIT=compile $OUT_DIR/skipped",
@@ -83,16 +116,6 @@
         "cd $OUT_DIR/workspace && SKIP_WAIT=evaluate $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && SKIP_WAIT=paths $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && SKIP_WAIT=observed $OUT_DIR/skipped"
-      ],
-      "skips_refused": [
-        "compile",
-        "compile_checked",
-        "values",
-        "observation",
-        "presented",
-        "evaluate",
-        "paths",
-        "observed"
       ]
     },
     "mutations": {
@@ -111,15 +134,20 @@
         },
         "schedule.lsrk": {
           "seeded": 40,
+          "refused": 39
+        },
+        "snapshot.lsrk": {
+          "seeded": 40,
           "refused": 40
         }
       },
       "seed": 41,
       "commands": [
-        "kmutate compile.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/compile.tsv",
-        "kmutate condition.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/condition.tsv",
-        "kmutate observed.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/observed.tsv",
-        "kmutate schedule.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 1 --out $OUT_DIR/schedule.tsv"
+        "kmutate compile.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/compile.tsv",
+        "kmutate condition.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/condition.tsv",
+        "kmutate observed.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/observed.tsv",
+        "kmutate schedule.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/schedule.tsv",
+        "kmutate snapshot.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/snapshot.tsv"
       ]
     }
   },
@@ -384,7 +412,7 @@
     "passed": 446,
     "failed": 11,
     "ignored": 73,
-    "browser": "workspace",
+    "browser": "cached 1.65.2",
     "wait_units": 10,
     "exit": 101,
     "web": {
@@ -417,7 +445,7 @@
       "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge": "the first badge must be selectable",
       "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call": "Absent { reason: Ambiguous }",
       "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes": "assertion `left == right` failed\nleft: \"4 tests, 0 failed\"\nright: \"3 tests, 0 failed\"\nfailures:",
-      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 5.357s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
+      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 4.562s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
       "verifying_accepts_a_concrete_launcher_in_an_arc": "called `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }"
     },
     "stock_control": "oracle/stock.json",

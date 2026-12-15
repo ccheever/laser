@@ -7,7 +7,7 @@ from native import dependencies, native, schedules
 
 def packet_test(raw):
     all_rows=list(map(json.loads,raw.splitlines()))
-    spec,reason,*rows,bare=all_rows[7:]
+    spec,reason,*rows,low,high,maximum,bare=all_rows[7:]
     assert reason=="declare collection 999 listed by source 1"
     tests="""pub fn test_ch_descriptor() -> bool:
 	var spec: FixedArray[u32, 24]=fixed_new()
@@ -164,6 +164,26 @@ pub fn test_ch_caller_catalog() -> bool:
 	if ch_record_schema(tag: 9, spec: spec.as_slice(), body: {literal(resume[2:]+[1])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=4: return false
 	return ch_record_schema(tag: 9, spec: spec.as_slice(), body: b"", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=0
 """
+    tests+="""
+pub fn test_ch_engine_edges() -> bool:
+	var h: FixedArray[u64, 256]=fixed_new()
+	var port: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 320]=fixed_new()
+"""
+    for lease,answer in [low,high,maximum]:
+        tests+=f"\tif ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: 17, result: 1, body: {literal(answer[2:])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(answer)<<32}: return false\n"
+        tests+=f"\tif ch_lease(port.as_slice())!={lease}: return false\n"
+        tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(answer)}): return false\n"
+    for n in (15,16,17):
+        tests+=f"\tif ch_view_finish(edit port: port.as_mut_slice(), command: 7, request: {n}, result: 1, body: {literal(high[1][2:2+n])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=50: return false\n"
+        # Open installs the decoded lease before the rest of the record is encoded.
+        tests+=f"\tif port[0]!={17 if n<16 else n} or port[1]!={maximum[0] if n<16 else high[0]}: return false\n"
+    for data,expected in [(fields[:-1],53),(fields,len(found)<<32),(fields+[0],53)]:
+        tests+=f"\tif ch_bare(command: 1, present: true, shape: 1, version: 1, fields: {literal(data)}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={expected}: return false\n"
+    for request,cmd in [(0,23),(1,9)]:
+        tests+=f"\tport[0]={request}\n"
+        tests+=f"\tif ch_view(port: port.as_slice(), op: 11, data: {literal(request.to_bytes(8,'big'))}, edit h: h.as_mut_slice())!={cmd}: return false\n"
+    tests+="\treturn true\n"
     return tests
 
 
@@ -180,6 +200,11 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     run(laser,"build",src,"--lean","--release","--emit-abi",d/"so","--static-lib",d/"libsource.a")
     tests=packet_test(raw)+Path("oracle/directives.lsrk").read_text()
     seeds=[
+        ("for i in 8..<16:\n\t\tlease=","for i in 9..<16:\n\t\tlease="),
+        ("if h[1]!=0 or r.pos!=r.end: return 53","if h[1]!=0: return 53"),
+        ("result!=1 or body.len<16","result!=1 or body.len<17"),
+        ("if id==0 or port[1]==0","if port[1]==0"),
+        ("if ca_cmp(h:, a: k, b: as_u32(h[bounds+1]))>=0: return ca_fail(edit h:, code: CA_PAGE)","if ca_cmp(h:, a: k, b: as_u32(h[bounds+1]))<0: return ca_fail(edit h:, code: CA_PAGE)"),
         ("a: prev, b: as_u32(h[base]))==0","a: prev, b: as_u32(h[base]))<0"),
         ('code==49: return ch_line(edit dst:, text: b"encode the view size refusal"', 'code==49: return ch_line(edit dst:, text: b"encode the view receipt"'),
         ("op!=CH_RESUME and op!=CH_LOOKUP","op!=CH_RESUME and op==CH_LOOKUP"),

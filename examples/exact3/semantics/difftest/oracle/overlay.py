@@ -124,6 +124,13 @@ mod dt_columns;
         (src/'dt_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+
             pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')]+
             Path('compare/oracle/fixtures.rs').read_text())
+    if adapter:
+        import runpy
+        from combined import groups
+        for row in groups():
+            script=Path(row['group'],'oracle','spec.py')
+            if script.exists():
+                lib=runpy.run_path(str(script))['install'](src,lib)
     (src/'lib.rs').write_text(lib)
     os.environ.update(DT_OUTPUT=str(build),RUST_TEST_THREADS='2',DIFFTEST_JOBS='2',LEAN_NUM_THREADS='1')
 

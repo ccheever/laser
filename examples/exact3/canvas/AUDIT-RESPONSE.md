@@ -1,8 +1,60 @@
 # Response to the independent canvas audit
 
-Run `bash check.sh` in this directory with the environment in the
-[README](README.md). The compiler pin for this run starts with 2f0700f0.
-The reference is Exact3 fa6a2bcc. The coordinator owns the follow-up verdict.
+Run `bash check.sh` as described in the [README](README.md).
+The current check uses compiler update 4 and Exact3 fa6a2bcc.
+[evidence.json](evidence.json) records both pins.
+
+## F1. Require a failing test for each bypass
+
+The old verifier accepted a missing trace after an early return.
+The new verifier records all tests that reached each site during a
+successful run. It reruns them individually with the skip enabled.
+A witness must execute the fault, fail by name in the Rust test harness,
+produce a failed test summary and exit unsuccessfully. Missing calls in
+the unmodified run still fail the manifest check. If all reached tests
+pass with the skip, the check stops with `UNDETECTED BYPASS`.
+
+## F2. Separate original and supplemental tests
+
+The verifier tries original witnesses first. For every site,
+`rungs.3.bypass_faults` in [the evidence](evidence.json) records the
+failed test, origin and exit status. The full list of sites that need
+a supplemental comparison is in `supplemental_only_sites`. Only
+`original_passed` counts original tests alone. The probes compare
+answers against the pinned Rust code. They do not change any original
+test file or extend what those original tests assert.
+
+## F3. Check the three surviving mutations
+
+- `a1_move_count` changes the move threshold. The outline replay now
+  reads the result of a move after one, two and three points.
+- `a6_formfeed` drops form feed from whitespace. Replay includes all
+  three reported positions and the adjacent invalid vertical tab.
+  The seeded reply generator exercises both bytes too.
+- `a7_descent` changes the estimated descent factor. Twelve
+  `estimate_raw` vectors compare every raw field of the Rust estimator,
+  including descent, at four sizes with empty, ASCII and Unicode text.
+
+Each named mutation has to fail a replay test in `check.sh`.
+
+## F4. Refresh the color dependency
+
+The color and numeric sources in `vendor/color` match the selected files
+in the merged color port at 49a000de2. This includes transfer NaN guards
+and the right-hand tie rule. Both color readers have generated comparisons.
+The K source takes the same tie rule on every host. The Linux run cannot
+establish the signed-zero behavior of the macOS Rust implementation.
+
+## Further work on partial rows
+
+`canvas_path_error` formats Path2D exception names and messages in K.
+Replay checks short and exact buffers. The overlay checks public errors.
+The two named path-error mutations change the radius slot and the count.
+
+# Earlier audit
+
+The following describes the earlier fixes and measurements.
+The F1 and F2 checks above supersede the old skip checks.
 
 ## C1. Public font sizes
 
@@ -53,7 +105,7 @@ and text measurement. The original test files stay unchanged.
 at that site. This covers `canvas_causes_has`, `canvas_seal_before`,
 `canvas_repetition` and both seam entries. Restoring the Rust seam leaves
 two missing sites even if the values agree. The trace is test-only.
-Each seeded skip must execute and fail the normal call requirement.
+F1 now requires an actual failed test for each executed skip.
 
 ## C5. Wrapped object ID
 
@@ -79,5 +131,5 @@ measured counts. Sampling does not establish equivalence on all inputs.
 
 The font and text rows return to complete at rung 3. The context, image,
 library and path rows remain partial for Rust live state, provider and
-handle lifecycle, shared color linkage, snapshots and exception formatting.
+handle lifecycle, shared color linkage, and snapshots.
 The recorder test file still has incomplete replay. See [coverage.csv](coverage.csv).

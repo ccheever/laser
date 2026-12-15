@@ -1,0 +1,44 @@
+// A write declaration is shared by the number-only action path and
+// the mixed evaluator's callbacks. A mutation declares its state slot.
+fn cp_session_declares(slots: Slice[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	for i in 0..<slots.len:
+		if slots[i]==id: return true
+	return false
+
+// 0 store, 1 send, 2 command, 3 demand. A missing declaration takes
+// precedence over the missing owner of a component-local slot.
+pub fn cp_session_access(kind: u32, allowed, linked, book, root, local: bool, slot: u64, slots: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if kind==0:
+		if not allowed or not cp_session_declares(slots:, id: slot): return 13
+		if not root and not local: return 19
+		return 0
+	if not allowed or kind>3: return 8
+	if kind==2: return 0
+	if not linked: return 8
+	if kind==1:
+		if not book or not cp_session_declares(slots:, id: slot): return 8
+	return 0
+
+// Each callback appends a resource and a demand tag. Merge the batch
+// at action completion in resource order. The high word identifies
+// the resource, the low word is the evaluator's combined demand.
+pub fn cp_session_demands(resources: Slice[u32], tags: Slice[u8], edit order: Slice[u32], edit output: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if resources.len!=tags.len or output.len<resources.len: return 0xffffffff
+	for i in 0..<tags.len:
+		if tags[i]>4: return 0xffffffff
+	if not base_sort32(keys: resources, edit p: order): return 0xffffffff
+	var n: u32=0
+	var at: u32=0
+	while at<resources.len:
+		let resource=resources[order[at]]
+		var tag=as_u32(tags[order[at]])
+		at+=1
+		while at<resources.len and resources[order[at]]==resource:
+			tag=ce_merge(a: tag, b: as_u32(tags[order[at]]))
+			at+=1
+		output[n]=(as_u64(resource)<<32)|as_u64(tag)
+		n+=1
+	return n

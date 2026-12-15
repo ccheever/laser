@@ -422,7 +422,7 @@ pub fn test_lx_compile() -> bool:
 pub fn test_lx_bdf_edges() -> bool:
   facets fuel
   if lx_bdf_num(line: b"  ",at: 0)!=0 or lx_bdf_num(line: b"2147483647",at: 0)!=45097156607: return false
-  if lx_bdf_bits(s: b"0",x: 16)!=65536 or lx_bdf_bits(s: b"000000000",x: 0)!=65536: return false
+  if lx_bdf_bits(s: b"0",x: 16)!=65540 or lx_bdf_bits(s: b"000000000",x: 0)!=65539: return false
   var dst: FixedArray[u8,1]=fixed_new()
   if lx_bdf(src: b"\n",edit dst: dst.as_mut_slice())!=1: return false
   var t: FixedArray[u32,18]=fixed_new()
@@ -662,6 +662,7 @@ pub fn test_lx_frame_extra() -> bool:
 
 pub fn test_lx_build_edges() -> bool:
   facets fuel
+  if lx_bdf_bits(s: b"FFFFFFFF",x: 0)!=65535: return false
   var t: FixedArray[u32,35]=fixed_new()
   if lx_build_step(done: 7,success: true,result: 0)!=0: return false
   if lx_build_step(done: 6,success: false,result: 0)!=106: return false
@@ -697,3 +698,31 @@ pub fn test_lx_short_rows() -> bool:
   s[18]=1
   if not lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op: 2,s: s.as_slice(),colours: c.as_slice()): return false
   return p[0]==0xffedcba9
+
+pub fn test_lx_bad_fonts() -> bool:
+  facets fuel
+  var t: FixedArray[u32,64]=fixed_new()
+  if lx_bdf_scan(src: b"FONT_ASCENT 13\nFONT_DESCENT 5\nBBX 65 -2147483648 -5 -5\nBITMAP\nENDCHAR",panel: false,edit table: t.as_mut_slice())!=47244640260: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 17 2 17 -2\nBITMAP\nFFFFFFFF",panel: false,edit table: t.as_mut_slice())!=51539607556: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBITMAP\n000000000",panel: false,edit table: t.as_mut_slice())!=47244640259: return false
+  if lx_bdf_scan(src: b"FONT_ASCENT 1\nBBX 1 0 0 -2147483646\nBITMAP\n0",panel: false,edit table: t.as_mut_slice())!=55834574852: return false
+  return lx_bdf_scan(src: b"FONT_ASCENT 2147483647\nFONT_DESCENT 1\nENDCHAR",panel: false,edit table: t.as_mut_slice())==55834574852
+
+pub fn test_lx_intersection_words() -> bool:
+  // The raw helper wraps. Public rectangle entry points validate before
+  // calling it (test_lx_frame_extra covers the refusal for this endpoint).
+  let a=LxRect(x: 2147483647,y: 0,w: 1,h: 1)
+  let b=LxRect(x: 0,y: 0,w: 1,h: 1)
+  let r=lx_intersection(a:,b:)
+  return r.x==2147483647 and r.w==1 and r.h==1
+
+pub fn test_lx_dynamic_words() -> bool:
+  var word: FixedArray[u8,3]=fixed_new()
+  word[0]=97
+  word[1]=98
+  word[2]=99
+  if not lx_eq(s: b"abc",word: word.as_slice()): return false
+  if lx_eq(s: b"abc",word: word.as_slice().take(2)): return false
+  word[2]=100
+  if lx_eq(s: b"abc",word: word.as_slice()): return false
+  return lx_eq(s: b"",word: word.as_slice().take(0))

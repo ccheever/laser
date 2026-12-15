@@ -76,6 +76,17 @@ the first error without publishing any of the candidate.
 
 ## For the lead
 
+The second independent audit found stale native copies under
+`host/linux`, `engine/origin` and `explore-engine`. At 49a000de2 each
+consumer needs to copy `navigation.lsrk`, `packet.lsrk` and `payload.lsrk`
+together into its `vendor/engine/core-engine/native/`. All other nine
+files match. The older copies reject a removed child before publication.
+The current group resolves that edge to zero, validates it in navigation
+and retains strict validation for the other scene readers. The regression
+runs as `test_ce_native_removed_child` and `native::ce_removed_child`.
+This lane may edit only the native group. Please route the refresh to
+the consumer owners. There is no change to shared layouts.
+
 The audit at 57ddbe47c found our five rows also in the lead table.
 They were native.rs, native_dialog_tests.rs, native_menu_tests.rs,
 native_menus.rs and tab_bar.rs. The merge at aa1a78cb3 includes the

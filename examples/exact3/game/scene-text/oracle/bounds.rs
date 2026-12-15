@@ -118,7 +118,7 @@ pub fn run(save: bool) {
         );
         assert_eq!(bytes, got, "{steps:?} {prior}");
         if save {
-            let mut data = vec![flags as u8, n as u8, excess as u8, (edges.len() / 4) as u8];
+            let mut data = vec![flags as u8, u8::try_from(n).unwrap(), excess as u8, u8::try_from(edges.len() / 4).unwrap()];
             for x in [own, prior]
                 .into_iter()
                 .chain(edges)
