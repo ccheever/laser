@@ -1,0 +1,13 @@
+from "types.lsrk" import G3Progress, G3Upload
+
+// Each matrix is exactly three rows, four words per row. An incomplete
+// final chunk on either side is left untouched, as in zip(chunks_exact).
+@export_abi
+pub fn g3_palette_encode(words: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n=words.len/12
+	if n>dst.len/48: n=dst.len/48
+	for i in 0..<(n*12):
+		let x=words[i]
+		for j in 0..<4: dst[i*4+j]=as_u8(x>>(j*8))
+	return n*48

@@ -436,3 +436,13 @@ The ten survivors in the supplied 1,208 mutation rows match the ten
 documented cases by file, line, source and replacement. The coverage
 and source counts remain unchanged. The updated tests are in the
 next combined check. No record changes requested.
+
+## Twenty-sixth merge at 0b618a2e6
+
+### expr
+
+Accepted the suffix argument and shorthand continuation changes.
+No caller of cs_ex_suffix outside expr was found in the crate.
+PLAN.md records the number flag and the rule for word 1 of the
+element argument frame. The four vendor files still match 006.
+The request needs no shared field or layout change.

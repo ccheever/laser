@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk origins.lsrk,K timer slots and grants and lifecycle. Rust owns labels and VM. URL compatibility incomplete
+js/ibex/src/actor.rs,228,src,partial,3,actor.lsrk origins.lsrk,K timer slots and grants and lifecycle. Rust owns labels and VM. Unicode normalization from grants. Rust owns guest turns
 js/ibex/src/capsec.rs,1040,src,partial,3,capsec.lsrk,K usage and atomic budget and session epochs. Rust ledger keys and grant graph
 js/ibex/src/capsec_carriers.rs,728,src,partial,3,capsec_carriers.lsrk response.lsrk,K HTTP steps and redirect method and response cursor and address and headers. Rust owns transport and URL and grants
 js/ibex/src/carrier.rs,242,src,partial,3,carrier.lsrk,K app selection and invocation and worker protocol. Rust PlanShapes and guest execution

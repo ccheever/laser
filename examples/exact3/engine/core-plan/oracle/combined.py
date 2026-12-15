@@ -252,6 +252,22 @@ def mutation_totals(faults):
     return totals
 
 
+def release_group_builds(work, target):
+    """Dispose of Rust profiles built exclusively for a finished group."""
+    if (work.parent != TARGET or not work.name.startswith("cp_combined_")
+            or target.parent != work / "cargo" or target.resolve() != target):
+        raise ValueError("unexpected combined scratch directory")
+    for parent, directories, _ in os.walk(target):
+        for name in ("debug", "release"):
+            if name not in directories:
+                continue
+            profile = Path(parent) / name
+            if (not profile.is_symlink() and (profile / ".cargo-lock").is_file()
+                    and (profile / "build").is_dir()):
+                directories.remove(name)
+                shutil.rmtree(profile)
+
+
 def execute(log, label, command, cwd, **details):
     env = dict(os.environ, CARGO_NET_OFFLINE="true", PYTHONDONTWRITEBYTECODE="1")
     if label.endswith("/check.sh"):
@@ -314,6 +330,10 @@ def execute(log, label, command, cwd, **details):
             print({k: v for k, v in row.items() if k != "steps"}, flush=True)
         if proc.returncode and not item.get("integration"):
             print(output[-1800:], flush=True)
+        else:
+            # No later check uses this target. Retain the logs, ABI,
+            # overlays and evidence, including any red package results.
+            release_group_builds(Path(env["TMPDIR"]), target)
         return
     match = re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)", output)
     if match:

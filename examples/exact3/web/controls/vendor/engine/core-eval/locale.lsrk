@@ -1,0 +1,233 @@
+// en fields from contract/lower/cldr/formats.json in FIELDS order.
+const CE_EN: Slice[u8]=b"\x1e.\x1e,\x1e331\x1e{#}\x1f-{#}\x1e{#}%\x1f-{#}%\x1f.\x1f,\x1f331\x1e{\xc2\xa4}{#}\x1d-{\xc2\xa4}{#}\x1f{\xc2\xa4}\xc2\xa0{#}\x1d-{\xc2\xa4}\xc2\xa0{#}\x1e0\x1d$\x1d.\x1d,\x1d331\x1f0\x1d\xe2\x82\xac\x1d.\x1d,\x1d331\x1f0\x1d\xc2\xa3\x1d.\x1d,\x1d331\x1f0\x1d\xc2\xa5\x1d.\x1d,\x1d331\x1f0\x1dCN\xc2\xa5\x1d.\x1d,\x1d331\x1f0\x1d\xe2\x82\xb9\x1d.\x1d,\x1d331\x1f0\x1dCA$\x1d.\x1d,\x1d331\x1f0\x1dA$\x1d.\x1d,\x1d331\x1f0\x1dNZ$\x1d.\x1d,\x1d331\x1f0\x1dHK$\x1d.\x1d,\x1d331\x1f1\x1dSGD\x1d.\x1d,\x1d331\x1f1\x1dCHF\x1d.\x1d,\x1d331\x1f1\x1dSEK\x1d.\x1d,\x1d331\x1f1\x1dNOK\x1d.\x1d,\x1d331\x1f1\x1dDKK\x1d.\x1d,\x1d331\x1f1\x1dPLN\x1d.\x1d,\x1d331\x1f0\x1dMX$\x1d.\x1d,\x1d331\x1f0\x1dR$\x1d.\x1d,\x1d331\x1f0\x1d\xe2\x82\xa9\x1d.\x1d,\x1d331\x1f1\x1dZAR\x1d.\x1d,\x1d331\x1f0\x1dNT$\x1d.\x1d,\x1d331\x1f0\x1d\xe2\x82\xaa\x1d.\x1d,\x1d331\x1f0\x1d\xe2\x82\xb1\x1d.\x1d,\x1d331\x1f0\x1d\xe2\x82\xab\x1d.\x1d,\x1d331\x1e\x1f\x1f\x1f1\x1d{#}K\x1f2\x1d{#}K\x1f3\x1d{#}K\x1f1\x1d{#}M\x1f2\x1d{#}M\x1f3\x1d{#}M\x1f1\x1d{#}B\x1f2\x1d{#}B\x1f3\x1d{#}B\x1f1\x1d{#}T\x1e\x1e{N} {d}, {y}\x1eJan\x1fFeb\x1fMar\x1fApr\x1fMay\x1fJun\x1fJul\x1fAug\x1fSep\x1fOct\x1fNov\x1fDec\x1e{N} {y}\x1eJanuary\x1fFebruary\x1fMarch\x1fApril\x1fMay\x1fJune\x1fJuly\x1fAugust\x1fSeptember\x1fOctober\x1fNovember\x1fDecember\x1e{M}/{d}/{yy}\x1e\x1eSunday\x1fMonday\x1fTuesday\x1fWednesday\x1fThursday\x1fFriday\x1fSaturday\x1e{h}:{mm} {a}\x1e0\x1dAM\x1f720\x1dPM\x1e{h}:{mm} {a}\x1e0\x1dAM\x1f720\x1dPM\x1e{HH}:{mm}\x1e\x1e{D} at {T}\x1eToday\x1fYesterday\x1fTomorrow\x1e{E}, {N} {d}\x1eJan\x1fFeb\x1fMar\x1fApr\x1fMay\x1fJun\x1fJul\x1fAug\x1fSep\x1fOct\x1fNov\x1fDec\x1fSun\x1fMon\x1fTue\x1fWed\x1fThu\x1fFri\x1fSat\x1e{E}, {N} {d}, {y}\x1eJan\x1fFeb\x1fMar\x1fApr\x1fMay\x1fJun\x1fJul\x1fAug\x1fSep\x1fOct\x1fNov\x1fDec\x1fSun\x1fMon\x1fTue\x1fWed\x1fThu\x1fFri\x1fSat\x1eSunday\x1fMonday\x1fTuesday\x1fWednesday\x1fThursday\x1fFriday\x1fSaturday\x1e{N} {d}\x1eJan\x1fFeb\x1fMar\x1fApr\x1fMay\x1fJun\x1fJul\x1fAug\x1fSep\x1fOct\x1fNov\x1fDec\x1e{hh}:{mm} {a}\x1e0\x1dAM\x1f720\x1dPM\x1e{hh}:{mm} {a}\x1e0\x1dAM\x1f720\x1dPM\x1e{HH}:{mm}\x1e"
+
+fn ce_fields(s: Slice[u8], edit index: FixedArray[u32, 39]) -> bool:
+	if not ce_valid(s): return false
+	var n: u32=1
+	for i in 0..<s.len:
+		if s[i]==30 and n<38:
+			index[n]=i+1
+			n+=1
+	for i in n..<39:
+		index[i]=s.len+1
+	return true
+
+fn ce_field(index: FixedArray[u32, 39], f: u32) -> CeSpan:
+	let z=index[f+1]-1
+	if index[f]>z: return CeSpan(a: z, z:)
+	return CeSpan(a: index[f], z:)
+
+fn ce_part(s: Slice[u8], span: CeSpan, sep, n: u32) -> CeSpan:
+	var a=span.a
+	var j: u32=0
+	let begin=span.a
+	let stop=span.z
+	for i in begin..<stop:
+		if as_u32(s[i])==sep:
+			if j==n: return CeSpan(a:, z: i)
+			a=i+1
+			j+=1
+	if j==n: return CeSpan(a:, z: span.z)
+	return CeSpan(a: span.z, z: span.z)
+
+fn ce_piece(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], span: CeSpan) -> bool:
+	return ce_copy(edit dst:, edit w:, s:, a: span.a, z: span.z)
+
+fn ce_parse_uint(s: Slice[u8], span: CeSpan) -> u32:
+	if span.a==span.z: return CE_BAD
+	var x: u32=0
+	let begin=span.a
+	let stop=span.z
+	for i in begin..<stop:
+		let b=as_u32(s[i])
+		if b<48 or b>57 or x>429496728: return CE_BAD
+		x=x*10+(b-48)
+	return x
+
+fn ce_local_digit(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], digits: CeSpan, b: u32) -> bool:
+	if digits.a==digits.z: return ce_byte(edit dst:, edit w:, b:)
+	var n=b-48
+	let begin=digits.a
+	let stop=digits.z
+	for i in begin..<stop:
+		if (s[i]&192)==128: continue
+		if n==0: return ce_emit(edit dst:, edit w:, c: ce_scalar(s:, i:))
+		n-=1
+	return true
+
+fn ce_is(s: Slice[u8], p: u32, word: Slice[u8]) -> bool:
+	return p<s.len and s[p]==2 and s.read_u32_le(p+1)==word.len and ce_match(s:, t: word, i: p+5)
+
+fn ce_iso(s: Slice[u8], p: u32) -> i64:
+	if s.read_u32_le(p+1)!=10 or s[p+9]!=45 or s[p+12]!=45: return -99999999
+	var y=ce_parse_uint(s:, span: CeSpan(a: p+5, z: p+9))
+	var m=ce_parse_uint(s:, span: CeSpan(a: p+10, z: p+12))
+	let d=ce_parse_uint(s:, span: CeSpan(a: p+13, z: p+15))
+	if y==0 or y>9999 or m==0 or m>12 or d==0 or d>31: return -99999999
+	if (m==4 or m==6 or m==9 or m==11) and d==31: return -99999999
+	if m==2:
+		let leap=y%4==0 and (y%100!=0 or y%400==0)
+		if d>29 or (d==29 and not leap): return -99999999
+	if m<=2:
+		y-=1
+		m+=12
+	let day=y*365+y/4-y/100+y/400+(153*(m-3)+2)/5+d-1
+	return as_i64(day)-719468
+
+fn ce_date(wall: f64) -> CeDate:
+	let ratio=wall/86400000.0
+	var days=f64_to_i64_sat(ratio)
+	if i64_to_f64(days)>ratio: days=days-1
+	let z=as_u32(days+719468)
+	let era=z/146097
+	let doe=z%146097
+	let yoe=(doe-doe/1460+doe/36524-doe/146096)/365
+	let doy=doe-(365*yoe+yoe/4-yoe/100)
+	let mp=(5*doy+2)/153
+	let d=doy-(153*mp+2)/5+1
+	var m=mp+3
+	var y=yoe+era*400
+	if m>12:
+		m-=12
+		y+=1
+	let weekday=as_u32((days+7000004)%7)
+	var rem=f64_from_bits(ce_rem(a: f64_to_bits(wall), b: f64_to_bits(86400000.0)))
+	if rem<0.0: rem=rem+86400000.0
+	if rem>=86400000.0: rem=0.0
+	return CeDate(y:, m:, d:, weekday:, days:, minutes: as_u32(f64_to_i64_sat(rem/60000.0)))
+
+fn ce_wall(x, offset: f64) -> f64:
+	if not (offset>=-1080.0 and offset<=1080.0) or x!=x: return f64_from_bits(CE_NAN)
+	let wall=i64_to_f64(f64_to_i64_sat(x))+offset*60000.0
+	if wall< -62135596800000.0 or wall>253402300799999.0: return f64_from_bits(CE_NAN)
+	return wall
+
+fn ce_cycle(s: Slice[u8], at: u32) -> u32:
+	if at==s.len: return 0
+	var ext=false
+	var cycle: u32=0
+	let z=at+5+s.read_u32_le(at+1)
+	for i in at+5..<z:
+		if s[i]==32:
+			if z-i==4 and ce_match(s:, t: b" h12", i:): return 2
+			if z-i==4 and ce_match(s:, t: b" h23", i:): return 4
+			return 0
+		if ce_match(s:, t: b"-u-", i:): ext=true
+		if ext and z-i>=7 and ce_match(s:, t: b"-hc-h", i:):
+			if s[i+5]==49 and s[i+6]==50: cycle=2
+			if s[i+5]==50 and s[i+6]==51: cycle=4
+	return cycle
+
+fn ce_period(s: Slice[u8], periods: CeSpan, minutes: u32) -> CeSpan:
+	var result=CeSpan(a: 0, z: 0)
+	var p=periods.a
+	let begin=periods.a
+	let stop=periods.z+1
+	for i in begin..<stop:
+		if i!=periods.z and s[i]!=31: continue
+		let pair=CeSpan(a: p, z: i)
+		let from=ce_part(s:, span: pair, sep: 29, n: 0)
+		if from.z<i:
+			if ce_parse_uint(s:, span: from)>minutes: break
+			result=CeSpan(a: from.z+1, z: i)
+		p=i+1
+	return result
+
+fn ce_fill(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], index: FixedArray[u32, 39], f: u32, date: CeDate) -> bool:
+	let template=ce_field(index:, f:)
+	let names=ce_field(index:, f: f+1)
+	let digits=ce_field(index:, f: 0)
+	let hour=date.minutes/60
+	var skip: u32=0
+	let begin=template.a
+	let stop=template.z
+	for i in begin..<stop:
+		if i<skip: continue
+		let b=as_u32(s[i])
+		var width: u32=0
+		if b==123 and template.z-i>=3:
+			if s[i+2]==125: width=1
+			if template.z-i>=4 and s[i+1]==s[i+2] and s[i+3]==125: width=2
+		if width==0:
+			if not ce_byte(edit dst:, edit w:, b: b): return false
+			continue
+		let key=as_u32(s[i+1])
+		skip=i+width+2
+		if key==78 or key==69 or key==97:
+			var n=date.m-1
+			if key==69: n=12+date.weekday
+			var word=ce_part(s:, span: names, sep: 31, n:)
+			if key==97: word=ce_period(s:, periods: names, minutes: date.minutes)
+			if not ce_piece(edit dst:, edit w:, s:, span: word): return false
+			continue
+		var v=CE_BAD
+		if key==121:
+			v=date.y
+			if width==2: v=v%100
+		if key==77: v=date.m
+		if key==100: v=date.d
+		if key==104: v=(hour+11)%12+1
+		if key==72: v=hour
+		if key==75: v=hour%12
+		if key==107: v=(hour+23)%24+1
+		if key==109: v=date.minutes%60
+		if v==CE_BAD:
+			if not ce_copy(edit dst:, edit w:, s:, a: i, z: skip): return false
+			continue
+		var power: u32=1
+		if width==2 or v>=10: power=10
+		if v>=100: power=100
+		if v>=1000: power=1000
+		for j in 0..<4:
+			if not ce_local_digit(edit dst:, edit w:, s:, digits:, b: 48+(v/power)%10): return false
+			power=power/10
+			if power==0: break
+	return true
+
+fn ce_day(edit dst: Slice[u8], edit w: CeWriter, s: Slice[u8], index: FixedArray[u32, 39], date, today: CeDate, mode, time: u32) -> bool:
+	let apart=date.days-today.days
+	var f: u32=10
+	var n: u32=0
+	if apart>=-1 and apart<=1:
+		f=24
+		if apart== -1: n=1
+		if apart==1: n=2
+	if mode==3 and f!=24:
+		f=27
+		if date.y==today.y: f=25
+		if apart>=-6 and apart<=6:
+			f=29
+			n=date.weekday
+	if mode==2:
+		f=14
+		if apart==0: f=time
+		if apart== -1:
+			f=24
+			n=1
+		if apart>=-6 and apart<=-2:
+			f=16
+			n=date.weekday
+	let span=ce_part(s:, span: ce_field(index:, f:), sep: 31, n:)
+	let label=f==16 or f==24 or f==29
+	if mode!=1:
+		if label: return ce_piece(edit dst:, edit w:, s:, span:)
+		return ce_fill(edit dst:, edit w:, s:, index:, f:, date:)
+	let template=ce_field(index:, f: 23)
+	var skip: u32=0
+	let begin=template.a
+	let stop=template.z
+	for i in begin..<stop:
+		if i<skip: continue
+		if ce_match(s:, t: b"{T}", i:):
+			if not ce_fill(edit dst:, edit w:, s:, index:, f: time, date:): return false
+			skip=i+3
+			continue
+		if ce_match(s:, t: b"{D}", i:):
+			if label:
+				if not ce_piece(edit dst:, edit w:, s:, span:): return false
+			else:
+				if not ce_fill(edit dst:, edit w:, s:, index:, f:, date:): return false
+			skip=i+3
+			continue
+		if not ce_byte(edit dst:, edit w:, b: as_u32(s[i])): return false
+	return true

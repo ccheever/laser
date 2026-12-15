@@ -1,0 +1,8 @@
+// The caller builds one byte per observed test thread from the linked
+// call log. Cases with zero visits cannot establish replay.
+fn web_events_absent(calls: Slice[u8]) -> u32:
+	facets fuel
+	var missing: u32=0
+	for i in 0..<calls.len:
+		if calls[i]==0: missing+=1
+	return missing

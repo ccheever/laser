@@ -1,65 +1,71 @@
 # Web shapes lane report
 
-Experimental partial port on lane/web-g-shapes. Keep shipping Rust.
-The eight assigned rows cover 3,160 Rust lines in [coverage](coverage.csv).
+The experimental port has two complete source rows at rung 2, three
+partial source rows at rung 2 and three replayed Rust test files. Keep
+shipping Rust. The assigned eight rows cover 3,160 Rust lines.
 
-| Highest evidence | Files | Rust lines |
-|---|---:|---:|
-| Rung 0 | 0 | 0 |
-| Rung 1 | 0 | 0 |
-| Rung 2, partial source | 5 | 2,469 |
-| Rung 2, replayed tests | 3 | 691 |
-| Rungs 3 and 4 | 0 | 0 |
+| Highest rung | Status | Files | Rust lines |
+|---|---|---:|---:|
+| 0–1 | None | 0 | 0 |
+| 2 | Complete source | 2 | 949 |
+| 2 | Partial source | 3 | 1,520 |
+| 2 | Replayed Rust tests | 3 | 691 |
+| 3–4 | None | 0 | 0 |
 
-## Results
+## Checks on 9d7587d8 and Rust 1.100.1
 
-* Rust capture passed 17 assigned cases and five probes. It recorded
-  20,946 calls, 1,017 distinct rows and 282 additional Rust boundary
-  vectors. The 1,299 vectors and three misuse tests passed on native
-  O3, ASan/UBSan and Pilot. No fuel exhaustion. Wasm passed 1,299
-  vectors plus 72 status and boundary checks.
-* Lean approved 892 of 1,385 sites on each target. The remaining 493
-  keep their runtime checks. All 25 seeded K early returns and all
-  25 bridge bypasses were detected. The sampled audit refused 366
-  of 378 mutations. All 12 survivors have equivalence explanations
-  in mutation-survivors.tsv.
-* The joined build using chunks, bindings and shapes passed 90
-  ratchet and 906 numeric style checks across 302 IDs. The latest
-  linked library passed all 17 assigned cases, nine library and eight
-  integration. See joined.json and focused.json.
-* Full Cargo integration failed. Web passed 1,041 with 43 failed and
-  250 ignored. The routes dependent passed 86 with five failed and 21
-  ignored. All 48 failures reproduced in unmodified Rust with matching
-  names, panic sites and first diagnostic lines after path normalization.
-  Both full runs preceded the final K metrics and binding style changes.
-  See evidence.json and oracle/failures. The updated focused run is
-  separate and cannot establish rung 3.
-* The declare400 repeat measured a median paired K/Rust ratio of 1.60
-  [1.15, 2.48]. Median peak RSS was 3,014,656 bytes versus 2,899,968.
-  There is no integrated speed or memory claim. See research.md,
-  baseline.json and initial.json.
+* The stock overlay ran 21 library and eight integration tests, including
+  all 17 assigned cases. It recorded 23,339 calls and 3,272 distinct
+  vectors. Additional standalone Rust probes brought this to 4,044.
+* All 4,179 checks passed on native O3, ASan/UBSan and Pilot with zero
+  fuel exhaustion. Wasm passed 4,044 vectors plus 130 boundary checks.
+  Lean approved 1,192/1,823 sites on both targets. The other 631
+  retain runtime checks.
+* The seeded reference comparison ran 1,000,000 inputs per entry for
+  Markdown, HTML, keyed HTML, links, rows, data, hook replacement,
+  UTF-8, row projection, scheme admission and activation. It matched
+  743,092 invalid byte slices. The three dependency probes passed
+  all K modes and the pinned Rust URL control distinguished the hosts.
+* Both K early returns and native bridge bypasses lost expected bytes
+  for every one of the 47 operations. The joined build passed 4,044
+  Wasm vectors, 90 chunk checks and 906 style results over 302 IDs.
+  Bypassing either the style or URL dependency failed the comparison.
+* The fresh full Cargo and mutation runs are in progress. No integrated
+  pass is claimed. See evidence.json for completed stages only.
+* The aggregate npm gate timed out at 60 seconds during reference
+  checking. Its four checks passed separately, including seven budget
+  categories, 22 cap tests, issue formatting and 299 LLP documents
+  with 1,980 references, zero errors and zero unchecked.
 
-## Remaining owners
+## Remaining ownership
 
-Shapes needs binding identities, leaf updates, candidate eligibility
-and plan-lived maps. The HTML data sink must retain the Rust script
-guard to satisfy the source audit. Factories need finite-expression
-checks, scope and census state. View arms need the scoped key callback
-and census publication. Markup needs binding evaluation and URL joins.
-Row Markdown needs authored syntax, resource answers, deferred and baked
-caches and activation state. See NOTES.md and BLOCKERS.md.
+K now drives the callback order, guarded expressions, slot and style
+decisions and output of component_factories.rs and view-arms.rs.
+External scopes and callbacks are forwarded by the host, which applies
+the requested census changes. The Rust tests embedded in the factories
+file stay Rust.
 
-The stock failures include missing Playwright and Git inputs, recorded
-payload and route expectations, source and byte ceilings and retired
-syntax. The brief forbids installing browser dependencies, editing other
-groups or updating test expectations. No reviewers were convened. No
-push or adoption occurred.
+* shapes.rs still needs a plan-owned site projection including binding
+  IDs and update indices. Mixed ranges cover 181/634 lines. Rust owns
+  serde_json::Value conversion, plan traversal and publication maps.
+* markup-row.rs needs the source-mapped authored reader. Mixed ranges
+  cover 250/589 lines. Rust retains the parsed syntax, answer values,
+  key serialization and caches.
+* markup.rs needs URL resolution at lines 232–233. Including binding
+  and lowering requests, 57/297 lines are affected. K owns scheme
+  admission. The pinned URL join still runs in Rust.
 
-## Repository checks
+See BLOCKERS.md for line ranges and runnable probes, README.md for the
+ABI and scaffolding, NOTES.md for lead requests and coverage.csv for
+individual statuses.
 
-The aggregate npm gate timed out at 60 seconds during reference
-checking, including after the last merge. The seven budget categories,
-22 cap tests and issue formatting passed. The standalone final
-reference check passed with 299 LLP documents, 1,980 references and
-zero errors or unchecked references. The failure logs and the earlier
-audit driver errors are preserved in oracle/failures.
+## Performance
+
+Median paired K/Rust times over nine alternating pairs were 1.83
+[0.31, 4.41] for declarations, 0.89 [0.76, 0.92] for view arms and 1.85
+[1.04, 3.06] for factories. Median peak RSS in bytes for K and Rust was
+3,031,040 / 2,883,584, 3,538,944 / 3,637,248 and 3,096,576 / 2,949,120
+respectively. The last two fixtures supply controlled plan and callback
+facts. Shared-host variation and missing integrated timings preclude an
+adoption claim. See research.md and the raw JSON pairs. The brief
+excluded reviewers, installs, pushes and changes to the Rust reference.

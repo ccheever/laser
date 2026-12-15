@@ -85,12 +85,12 @@ def apply(src):
             _=>unreachable!()
         }}"""+source[end:]
     source=source[:source.index("    fn forwards_payload")]+source[source.index("}\nimpl Scope for Item"):]
-    for owner,region in [("Item","self.region.unwrap_or(u32::MAX)"),("ComponentFrame","self.carrier_region")]:
+    for owner,region in [("Item","self.region.map_or(1u64<<32,u64::from)"),("ComponentFrame","u64::from(self.carrier_region)")]:
         start=source.index("    fn cut(",source.index("impl Scope for "+owner))
         end=source.index("    fn clock",start)
         source=source[:start]+"""    fn cut(&self,region:Option<u32>)->Option<u16>{
             let own="""+region+""";
-            let wanted=region.unwrap_or(u32::MAX);
+            let wanted=region.map_or(1u64<<32,u64::from);
             let cut=regions_k::ffi::cr_cut(own,wanted,u32::MAX).unwrap();
             if cut==0{return Some(0)}
             u16::try_from(regions_k::ffi::cr_cut(own,wanted,u32::from(self.outer.cut(region)?)).unwrap()).ok()

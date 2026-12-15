@@ -94,3 +94,28 @@ fn arguments(dst:&mut std::fs::File) {
         emit(dst,"arguments",0,&values.iter().map(String::as_str).collect::<Vec<_>>(),Ok(expected));
     }
 }
+
+fn merge_cases(dst:&mut std::fs::File) {
+    for (l,r) in [(0,0),(1,1),(7,1),(4,2),(1,4),(3,5)] {
+        for (a,b) in [("a","b"),("é","é"),("aa","ab"),("v","")] {
+            for assigns in [true,false] {
+                let make=|js:&str,bits:u32| Entry {
+                    binding:Some((js.into(),7)), option:bits&2!=0, needs_resource_projection:bits&4!=0,
+                    ..entry("unbound".into(),bits&1!=0)
+                };
+                let mut left=String::new();
+                let mut right=String::new();
+                let arms=assigns.then_some((&mut left,&mut right,"q".into()));
+                let mut result=[make(b,r)];
+                merge_entries(&mut result,vec![make(a,l)],&entry("test".into(),true),arms).unwrap();
+                let v=&result[0];
+                let flags=v.scalar as u8 + 2*v.option as u8 + 4*v.needs_resource_projection as u8
+                    + 8*v.binding.is_none() as u8;
+                let js=if v.binding.is_none(){&v.js[..]}else{""};
+                emit(dst,"merge",(l+8*r+64*assigns as u32) as u64,&["test",a,b,"q"],
+                    Ok(format!("{}{}{}{js}{left}{right}",char::from(flags),char::from(js.len() as u8),
+                               char::from((js.len()+left.len()) as u8))));
+            }
+        }
+    }
+}
