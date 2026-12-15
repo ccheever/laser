@@ -126,3 +126,11 @@ the same entries. The Rust tests retain their original symbols.
 | `src/native` — `exact_session_webview_sizes` | `apple_session_webview_sizes` | Session loader |
 | `src/mac_markdown` — `exact_mac_markdown`, `exact_mac_markdown_free` | `apple_mac_markdown`, `apple_mac_markdown_free` | Session loader |
 | `src/no_std_rt` — `rust_eh_personality` | `apple_no_std_rt_rust_eh_personality` | Platform runtime |
+
+## Running the lead checks
+
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN and RUST_TREE. Use the pinned Rust toolchain and an offline
+Cargo cache. Run `./check.sh` for evidence, `./check.sh build` for the
+K library alone or `./check.sh bench` for paired timings. The first slice
+uses 41 Rust oracle lines, 47 benchmark lines and no adapter yet.
