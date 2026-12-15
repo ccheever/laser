@@ -6,7 +6,7 @@ game/camera/src/director.rs,293,src,untouched,0,,
 game/camera/src/follow.rs,328,src,untouched,0,,
 game/camera/src/frame.rs,474,src,untouched,0,,
 game/camera/src/lib.rs,272,src,untouched,0,,
-game/camera/src/math.rs,386,src,untouched,0,,
+game/camera/src/math.rs,386,src,partial,2,math.lsrk,safe_rect only
 game/camera/src/orbit.rs,392,src,untouched,0,,
 game/camera/src/reframing_tests.rs,1088,test,untouched,0,,
 game/camera/src/refusal.rs,130,src,untouched,0,,

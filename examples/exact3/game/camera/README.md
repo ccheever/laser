@@ -43,3 +43,4 @@ the 600-tick digest. Compare the same optimized script including setup,
 stepping and hashing. Alternate process order, retain elapsed times and peak
 resident memory per pair, and check digest equality. This is a shared-host
 baseline only. Shipping Rust remains in place.
+The initial oracle has 77 Rust lines. No adapter yet.
