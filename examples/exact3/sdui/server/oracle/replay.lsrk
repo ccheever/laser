@@ -255,7 +255,7 @@ fn ss_check_tree(s,input: Slice[u8],code: u64,skeleton,done,slots: Slice[u8]) ->
 		count-=1
 	return count==0
 
-fn ss_check_plan(s,input: Slice[u8],digest,status: u64,wire: Slice[u8]) -> bool:
+fn ss_check_plan(s,input: Slice[u8],digest,status: u64,split: u32,wire: Slice[u8]) -> bool:
 	if not ss_unlabelled_button(): return false
 	var p: FixedArray[u64,4096]=fixed_new()
 	var links: FixedArray[u32,1024]=fixed_new()
@@ -270,7 +270,10 @@ fn ss_check_plan(s,input: Slice[u8],digest,status: u64,wire: Slice[u8]) -> bool:
 	for i in 0..<size:
 		p[i]=sw_read(b: input,edit c:,n: 8)
 	let r=ss_compile_plan_to_screen(s:,p: p.as_slice().take(size),edit links: links.as_mut_slice(),edit names: names.as_mut_slice(),edit aux: aux.as_mut_slice(),edit rows: rows.as_mut_slice(),edit dst: pool.as_mut_slice())
-	if status!=0: return r==status
+	if status!=0:
+		if r!=status: return false
+		let pair=ss_plan_error(code: as_u32(r),index: links[0],s:,p: p.as_slice().take(size),edit dst: dst.as_mut_slice())
+		return pair==sw_span(p: split,n: wire.len) and sw_eq(b: dst.as_slice(),p: 0,text: wire)
 	if (r>>32)==0: return false
 	let encoded=ss_screen_template_compile(edit pool: pool.as_mut_slice(),used: as_u32(r>>32),rows: rows.as_slice().take(as_u32(r)*12),roots: 1,version: 1,digest:,edit t: tape.as_mut_slice(),edit slots: names.as_mut_slice(),edit dst: dst.as_mut_slice())
 	return encoded==(as_u64(wire.len)<<32) and sw_eq(b: dst.as_slice(),p: 0,text: wire)

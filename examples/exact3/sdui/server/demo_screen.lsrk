@@ -140,6 +140,14 @@ pub fn ss_demo_stream(section: Slice[u8],revision,clicks: u32,id,client_id,seq: 
 		n=1
 	return ss_compiled_screen_encode_stream_with_deltas(init:,skeleton:,deltas: delta.as_slice().take(ends[0]),done:,ends: ends.as_slice().take(n),include_skeleton: full,edit dst:)
 
+fn ss_demo_slot(pool: Slice[u8],slots: Slice[u64],n: u32,word: Slice[u8]) -> u32:
+	for i in 0..<n:
+		let key=slots[2*i]
+		if key==0xffffffffffffffff: continue
+		let name=pool.tail(as_u32(key)).take(sw_len(key))
+		if base_compare(a: name,b: word)==0: return i
+	return 0xffffffff
+
 // Produce the public screen fields, the negotiated stream, or the push
 // tuple. All offsets in keys and slots address the same caller-owned pool.
 // meta = screen, title, digest, skeleton id, version, nodes, init, skeleton, done.
@@ -176,14 +184,8 @@ pub fn ss_demo_frames(mode: u32,section: Slice[u8],revision,clicks: u32,unknown,
 	if mode<=1:
 		var empty: FixedArray[u32,1]=fixed_new()
 		return ss_compiled_screen_encode_stream_with_deltas(init: a,skeleton: b,deltas: b"",done: c,ends: empty.as_slice().take(0),include_skeleton: true,edit dst:)
-	var summary: u32=0xffffffff
-	var note: u32=0xffffffff
-	for i in 0..<as_u32(r):
-		let key=slots[2*i]
-		if key==0xffffffffffffffff: continue
-		let name=pool.tail(as_u32(key)).take(sw_len(key))
-		if base_compare(a: name,b: b"summary")==0: summary=i
-		if base_compare(a: name,b: b"island_status")==0: note=i
+	let summary=ss_demo_slot(pool:,slots:,n: as_u32(r),word: b"summary")
+	let note=ss_demo_slot(pool:,slots:,n: as_u32(r),word: b"island_status")
 	if summary==0xffffffff or note==0xffffffff: return 32
 	if mode==2:
 		return ss_demo_stream(section:,revision:,clicks:,id:,client_id: client,seq:,present:,summary:,note:,init: a,skeleton: b,done: c,edit dst:)
