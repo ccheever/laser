@@ -85,3 +85,20 @@ def fixtures(work,env,out):
         assert summary and int(summary[1])>0,output
         results[name]=int(summary[1])
     return results,len(stock.splitlines())
+
+def token_probe(work,env,out):
+    import os, subprocess
+    from run import run, RUST
+    answers=out/"token_ids.bin"
+    for joined in (False,True):
+        crate,deps=libraries(work if joined else RUST,env if joined else os.environ.copy())
+        exe=out/("tokens_joined" if joined else "tokens_stock")
+        run("rustc","--edition=2024","-Copt-level=3",*deps,f"-Ldependency={out}",f"--extern=exact_layout={crate}",
+            Path(__file__).resolve().parents[1]/"tokens.rs","-o",exe,cwd=RUST)
+        if not joined:
+            with answers.open("wb") as stream:
+                subprocess.run([exe],stdout=stream,check=True)
+    total=int(run(exe,answers,capture=True))
+    assert total>=1_000_000 and answers.stat().st_size==4*total
+    print("Opaque break token comparisons",total)
+    return total

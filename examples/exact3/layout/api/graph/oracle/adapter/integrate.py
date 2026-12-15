@@ -211,9 +211,10 @@ def integrate(small=False):
         assert counts and all(c[1:]==("0","0") for c in counts)
         results.append(dict(command=" ".join(cmd),passed=sum(int(c[0]) for c in counts)))
         print(results[-1])
-    from adapter.peers import fixtures
+    from adapter.peers import fixtures,token_probe
     joined,refusals=fixtures(work,env,OUT)
-    results.append(dict(command="rustc --test layout/api/tests/{publication,reuse}.rs with the joined tree fixture binding",passed=sum(joined.values()),files=joined,refusal_observations=refusals))
+    tokens=token_probe(work,env,OUT)
+    results.append(dict(command="rustc --test layout/api/tests/{publication,reuse}.rs with the joined tree fixture binding",passed=sum(joined.values()),files=joined,refusal_observations=refusals,token_offers=tokens))
     print(results[-1])
     return results
 
