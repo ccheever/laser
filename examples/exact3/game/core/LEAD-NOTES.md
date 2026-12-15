@@ -1237,3 +1237,20 @@ to reading LASER_PIN or K_PIN in queue/oracle/evidence.py.
 A changed compiler or checker must prevent publication. The
 root collector now compares the laser_sha256 spelling used in
 Queue, Archives, Saves and History as well as compiler_sha256.
+
+## 18:18 UTC merge at 513a16a27
+
+### Archives
+
+12:38 passed 19 three-arm cases, 830 traces, Core 887 with 19
+ignored and Foresight 11. The receipt contains this pair.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+This digest belongs to the installed 91ed8193 compiler. For runs
+using the shared binary, reject a stale environment at startup
+and before publishing the receipt. Rerun on a single compiler
+and checker pair. The combined collector now checks laser_sha256.
