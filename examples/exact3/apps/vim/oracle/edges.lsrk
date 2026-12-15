@@ -1,0 +1,47 @@
+pub fn test_vim_message_credit() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	if vim_message(code: 1,s: b"\xff",i: 0,n: 0,edit b: b.as_mut_slice())!=0xffffffff: return false
+	if vim_message(code: 13,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())!=0: return false
+	if vim_message(code: 14,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())==0: return false
+	if vim_message(code: 12,s: b"",i: 0,n: 0,edit b: b.as_mut_slice())==6: return false
+	if vim_message(code: 15,s: b"",i: 1,n: 1,edit b: b.as_mut_slice())!=13: return false
+	if vim_message(code: 15,s: b"",i: 1,n: 2,edit b: b.as_mut_slice())!=14: return false
+	if vim_message(code: 15,s: b"",i: 0,n: 2,edit b: b.as_mut_slice())!=6: return false
+	return vim_file(write: true,target: false,current: false)==0
+
+pub fn test_vim_wire() -> bool:
+	var b: FixedArray[u8,8]=fixed_new()
+	var w=VimWriter(pos: 0,failed: false)
+	if not vim_boolean(edit b: b.as_mut_slice(),edit w:,flag: false) or b[0]!=5: return false
+	if not vim_boolean(edit b: b.as_mut_slice(),edit w:,flag: true) or b[1]!=6: return false
+	if not vim_dec(edit b: b.as_mut_slice(),edit w:,n: 10) or w.pos!=4: return false
+	if not vim_raw(edit b: b.as_mut_slice(),edit w:,s: b"abcd"): return false
+	if vim_raw(edit b: b.as_mut_slice(),edit w:,s: b"e"): return false
+	if vim_tag(edit b: b.as_mut_slice(),edit w:,v: 0): return false
+	return w.failed and w.pos==8
+
+pub fn test_vim_publication() -> bool:
+	var b: FixedArray[u8,64]=fixed_new()
+	var w=VimWriter(pos: 0,failed: false)
+	if not vim_num(edit b: b.as_mut_slice(),edit w:,n: 1.0): return false
+	if not vim_str(edit b: b.as_mut_slice(),edit w:,s: b"xyz"): return false
+	w.failed=true
+	if vim_end(edit b: b.as_mut_slice(),w:,p: 10): return false
+	w.failed=false
+	// Test the four-byte backpatch without allocating a 16 MiB Pilot frame.
+	w.pos=0x1000005
+	if not vim_end(edit b: b.as_mut_slice(),w:,p: 1): return false
+	if b[4]!=1: return false
+	w.pos=0
+	return true
+
+pub fn test_vim_style_and_intent() -> bool:
+	var v: FixedArray[u32,5]=fixed_new()
+	var hits: FixedArray[u32,3]=fixed_new()
+	v[4]=1
+	hits[2]=1
+	if vim_style(v: v.as_slice(),hits: hits.as_slice(),row: 0,col: 0,visual: 0,empty: true)!=0: return false
+	if vim_style(v: v.as_slice(),hits: hits.as_slice(),row: 0,col: 0,visual: 0,empty: false)!=3: return false
+	if vim_step(kind: b"paste")!=10 or vim_step(kind: b"redo")!=12: return false
+	if vim_step(kind: b"bogus")!=0: return false
+	return vim_ex(s: b"edit",lines: 1,dirty: false,edit result: v.as_mut_slice())==6

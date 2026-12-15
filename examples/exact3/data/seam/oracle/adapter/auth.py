@@ -44,7 +44,7 @@ def install(replace):
             let n=seam_k::seam_auth_next(query.as_bytes(),&mut cursor,&mut tmp,&mut k,&mut v).unwrap();
             if n==u64::MAX{return None}
             Some((String::from_utf8(k[..(n>>32) as usize].to_vec()).unwrap(),
-                String::from_utf8(v[..n as u32 as usize].to_vec()).unwrap()))
+                String::from_utf8(v[..(n & 0xffff_ffff) as usize].to_vec()).unwrap()))
         })''')
     auth("origin",'''let authority=self.authority.unwrap_or_default();
         crate::wire::optional(self.scheme.len()+authority.len()+3,|dst|seam_k::seam_auth_authority(self.scheme.as_bytes(),authority.as_bytes(),self.authority.is_some(),dst))''')

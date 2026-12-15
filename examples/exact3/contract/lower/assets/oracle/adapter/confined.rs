@@ -11,7 +11,16 @@ pub fn read(path: &Path, root: &Path) -> Result<Vec<u8>, Unread> {
     let mut status = asset_ffi::cl_assets_file_begin(1, &mut job).unwrap();
     while status == 3 {
         assert_eq!(asset_ffi::cl_assets_request(&job, &mut request).unwrap(), 3);
-        let [generation, serial, op, mut handle, which, flags, offset, len] = request;
+        let [
+            generation,
+            serial,
+            op,
+            mut handle,
+            which,
+            flags,
+            offset,
+            len,
+        ] = request;
         let (mut x, mut y, mut count) = (0, 0, 0);
         let result = (|| -> io::Result<()> {
             match op {
@@ -37,8 +46,13 @@ pub fn read(path: &Path, root: &Path) -> Result<Vec<u8>, Unread> {
                     }
                 }
                 3 => {
-                    bytes.resize((offset + len) as usize, 0);
-                    count = file.as_mut().unwrap().read(&mut bytes[offset as usize..])? as u64;
+                    bytes.resize(
+                        usize::try_from(offset.checked_add(len).expect("read range")).unwrap(),
+                        0,
+                    );
+                    count =
+                        u64::try_from(file.as_mut().unwrap().read(&mut bytes[offset as usize..])?)
+                            .unwrap();
                 }
                 5 => {
                     if which == 0 {

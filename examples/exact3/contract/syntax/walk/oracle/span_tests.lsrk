@@ -1,0 +1,138 @@
+// Two entries in an ExpressionRanges map. The second reserves a
+// source despite having no expressions. Use a collision on the retry.
+fn cs_walk_test_ranges(collision: bool) -> bool:
+  var rows: FixedArray[u32, 24]=fixed_new()
+  var cells: FixedArray[u64, 17]=fixed_new()
+  var ranges: FixedArray[u32, 6]=fixed_new()
+  var edges: FixedArray[u32, 3]=fixed_new()
+  var stack: FixedArray[u32, 3]=fixed_new()
+  var maps: FixedArray[u32, 2]=fixed_new()
+  var ids: FixedArray[u32, 3]=fixed_new()
+  var replies: FixedArray[u32, 15]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  rows[4]=2
+  rows[6]=5
+  rows[7]=10
+  rows[8]=173
+  rows[10]=10
+  rows[11]=12
+  rows[12]=175
+  rows[14]=12
+  rows[15]=14
+  rows[16]=175
+  rows[18]=14
+  rows[19]=16
+  rows[20]=17
+  rows[22]=16
+  rows[23]=17
+  cells[11]=1
+  cells[12]=4
+  cells[14]=4294967295
+  cells[15]=1
+  cells[16]=2
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=1
+  ranges[4]=1
+  ranges[5]=3
+  edges[0]=2
+  edges[1]=3
+  edges[2]=4
+  let short=cs_visit_spans(root: 5, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice().take_mut(1), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  if short!=CS_NONE: return false
+  // Both sources are empty and exactly fill the pending stack.
+  ranges[1]=0
+  let exact=cs_visit_spans(root: 5, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice().take_mut(2), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  if exact!=2 or ids[0]!=3 or ids[1]!=4: return false
+  ranges[1]=1
+  let a=cs_visit_spans(root: 5, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice().take_mut(2), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  let b=cs_visit_spans(root: 5, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice().take_mut(2), edit maps: maps.as_mut_slice())
+  let c=cs_visit_spans(root: 5, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice().take_mut(1))
+  let d=cs_visit_spans(root: 5, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  if a!=CS_NONE or b!=CS_NONE or c!=CS_NONE or d!=3: return false
+  if maps[0]!=1 or maps[1]!=2 or ids[0]!=0 or ids[1]!=1 or ids[2]!=4: return false
+  let s=cs_span_request(id: ids[2], rows: rows.as_slice(), cells: cells.as_slice())
+  if s.line!=1 or s.col!=1 or s.end_col!=1 or s.source_id!=CS_NONE or s.expression!=0: return false
+  replies[3]=24
+  replies[8]=26
+  replies[13]=3
+  if collision: replies[13]=24
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(14), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(10), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice().take(1), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cells[3]!=0 or cells[12]!=4 or cells[14]!=4294967295: return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cells[12]!=24 or cells[8]!=26 or edges[1]!=4: return false
+  if collision: return ranges[5]==2 and cells[14]==24
+  if cs_walk_compare(a: 3, b: 4, rows: rows.as_slice(), cells: cells.as_slice())!=1: return false
+  return ranges[5]==3 and cells[14]==3 and edges[2]==3
+
+pub fn test_cs_walk_source_rekey() -> bool:
+  return cs_walk_test_ranges(false) and cs_walk_test_ranges(true)
+
+pub fn test_cs_walk_order() -> bool:
+  if cs_walk_dispatch(count: 0, at: 0)!=CS_NONE: return false
+  if cs_walk_dispatch(count: 5, at: 4)!=4 or cs_walk_dispatch(count: 5, at: 5)!=CS_NONE: return false
+  var rows: FixedArray[u32, 32]=fixed_new()
+  var cells: FixedArray[u64, 28]=fixed_new()
+  var ranges: FixedArray[u32, 2]=fixed_new()
+  var edges: FixedArray[u32, 4]=fixed_new()
+  for i in 0..<4:
+    rows[i*4]=2
+    rows[i*4+2]=i*5
+    rows[16+i*4]=173
+    rows[18+i*4]=20+i*2
+    cells[20+i*2]=as_u64(i)
+    edges[i]=i+4
+  // Distinct occurrences with identical coordinates merge. A smaller
+  // source sorts first, while a larger end column sorts last.
+  cells[3]=8
+  cells[4]=99
+  cells[7]=1
+  cells[13]=8
+  cells[14]=1
+  cells[18]=2
+  ranges[1]=4
+  let ok=cs_walk_rekey(list: 0, rows: rows.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice())
+  return ok and ranges[1]==3 and edges[0]==7 and edges[1]==6 and edges[2]==5
+
+pub fn test_cs_walk_opaque_order() -> bool:
+  var order: FixedArray[u32, 4]=fixed_new()
+  var cur=CsWalkMap(next: 0, end: 0, pos: 0)
+  let empty=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice().take_mut(0), reply: 0)
+  if empty.status!=CS_NONE or empty.value!=0: return false
+  // Opaque keys [1, 3, 2, 1] require both directions and a tie.
+  let a=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 0)
+  let b=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 1)
+  let c=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: -1)
+  let d=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 1)
+  let e=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: -1)
+  let f=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: -1)
+  let g=cs_walk_map_step(edit cursor: cur, edit order: order.as_mut_slice(), reply: 0)
+  if a.status!=1 or a.value!=0 or b.status!=2 or b.value!=1: return false
+  if c.status!=2 or c.value!=0 or d.status!=3 or d.value!=1: return false
+  if e.status!=3 or e.value!=2 or f.status!=3 or f.value!=0: return false
+  if g.status!=CS_NONE or g.value!=3: return false
+  return order[0]==3 and order[1]==2 and order[2]==1
+
+pub fn test_cs_walk_zero_buffers() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 5]=fixed_new()
+  var stack: FixedArray[u32, 1]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  var maps: FixedArray[u32, 1]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var ranges: FixedArray[u32, 1]=fixed_new()
+  var replies: FixedArray[u32, 5]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  replies[4]=42
+  let a=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice().take_mut(0), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  let b=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice().take_mut(0))
+  let c=cs_visit_spans(root: 0, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), edit stack: stack.as_mut_slice(), edit requests: ids.as_mut_slice(), edit maps: maps.as_mut_slice())
+  if a!=CS_NONE or b!=CS_NONE or c!=1 or maps[0]!=0: return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice().take(0), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  if cells[4]!=0: return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  return cs_span_request(id: 0, rows: rows.as_slice(), cells: cells.as_slice()).expression==42

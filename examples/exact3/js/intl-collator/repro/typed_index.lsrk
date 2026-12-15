@@ -1,0 +1,18 @@
+// Append to the joined collator and run with --entry typed_index.
+// A postcard CodePointTrie index is ZeroVec<u16>. Its byte count must
+// be even. A byte-span reader alone accepts this one-byte index.
+pub fn typed_index() -> u32:
+	facets no_gc, fuel
+	let raw=b"\x00\x00\x00\x00\x00\x01\x01\xff\x00"
+	var r=JcReader(pos: 0, end: raw.len, error: 0)
+	let t=jc_trie(b: raw, edit r:, collation: false)
+	let index=t.index
+	if r.error!=0: return 0
+	return index.len
+
+// A malformed inner payload currently reaches the generic status 6.
+// The marker diagnostic formatter cannot identify the failed payload.
+pub fn typed_diagnostic() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	return jc_missing(tag: b"en", status: 6, edit dst: dst.as_mut_slice())

@@ -1,0 +1,110 @@
+// The host lends one class/level at a time. Slots in the private job are
+// phase, cursor, length, start, base, hyphen byte and level, paint, beside,
+// places, keep, reset, threshold, lowest odd, left, right, order count,
+// reads, seek index, seek level, compact. Positions are relative to start.
+// The scratch loan stores levels first, then absolute visual order.
+@export_abi
+pub fn te_visual_index(q: Slice[u32]) -> u32:
+	if q.len!=21: return 0xffffffff
+	if q[0]==0 and q[1]>0 and q[20]==0: return q[3]+q[1]-1
+	if q[0]==5 and q[18]>0: return q[3]+q[18]-1
+	return 0xffffffff
+
+// 0 complete, 1 charged step, 2 request the preceding level in this
+// step, 3 one unsuccessful read (continue next step), 4 malformed loan.
+@export_abi
+pub fn te_visual_step(edit q: Slice[u32], edit cells: Slice[u32], cls, source: u32) -> u32:
+	facets no_gc, fuel
+	if q.len!=21 or q[2]>cells.len/2: return 4
+	let n=q[2]
+	let pos=q[1]
+	let phase=q[0]
+	if phase==0:
+		if q[20]!=0 and q[4]==0:
+			for j in 0..<n:
+				cells[j]=0
+				if q[3]+j==q[5]: cells[j]=q[6]
+			q[0]=1
+			q[1]=0
+			return 1
+		if pos==0:
+			q[0]=1
+			return 1
+		let i=pos-1
+		let abs=q[3]+i
+		var l=source
+		if abs==q[5]: l=q[6]
+		if l==255 and q[7]!=0:
+			l=q[4]
+			if pos<n and q[8]!=0:
+				if cells[pos]!=255: l=cells[pos]
+			else if q[11]==0:
+				if q[18]>=i:
+					q[18]=i
+					q[19]=255
+				if q[19]!=255: l=q[19]
+				else if q[18]>0:
+					q[0]=5
+					return 2
+		else if l!=255:
+			if cls==TT_BC_B or cls==TT_BC_S:
+				q[11]=1
+				l=q[4]
+			else if cls==TT_BC_WS or cls==TT_BC_PDI or te_bidi_isolate(cls):
+				if q[11]!=0 and (cls!=TT_BC_WS or q[10]==0): l=q[4]
+			else if abs<q[9]: q[11]=0
+		cells[i]=l
+		q[1]=i
+		return 1
+	if phase==5:
+		q[18]-=1
+		q[17]+=1
+		q[19]=source
+		if source==255 and q[18]>0: return 3
+		q[0]=0
+		q[1]=pos-1
+		cells[pos-1]=source
+		if source==255: cells[pos-1]=q[4]
+		return 1
+	if phase==1:
+		if pos==n:
+			if q[12]<q[13]: return 0
+			q[0]=2
+			q[1]=0
+			return 1
+		let l=cells[pos]
+		if l!=255:
+			cells[n+q[16]]=q[3]+pos
+			q[16]+=1
+			if l>q[12]: q[12]=l
+			if (l&1)==1 and l<q[13]: q[13]=l
+		q[1]=pos+1
+		return 1
+	if phase==2:
+		if pos==q[16]:
+			if q[12]==q[13]: return 0
+			q[12]-=1
+			q[1]=0
+		else:
+			if cells[cells[n+pos]-q[3]]>=q[12]:
+				q[0]=3
+				q[14]=pos
+			q[1]=pos+1
+		return 1
+	if phase==3:
+		if pos<q[16] and cells[cells[n+pos]-q[3]]>=q[12]: q[1]=pos+1
+		else:
+			q[0]=4
+			q[15]=pos-1
+		return 1
+	if phase!=4: return 4
+	if q[14]<q[15]:
+		let left=n+q[14]
+		let right=n+q[15]
+		let tmp=cells[left]
+		cells[left]=cells[right]
+		cells[right]=tmp
+		q[14]+=1
+		q[15]-=1
+	else: q[0]=2
+	return 1

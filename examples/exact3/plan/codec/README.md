@@ -38,5 +38,57 @@ contiguous text loan, with header strings in that loan as well.
 The root check includes codec/check.sh. It compares all 1,949 captured
 decoder calls from format, list_maxima and query including 40 exact
 re-encodings. It runs 1,948 on the three test arms. The damaged
-20,000-component graph runs natively. This does not cover every test
-in those files or replace the production Rust codec.
+20,000-component graph runs natively. Another 111 decoder calls
+exercise boundary values, giving 2,060 total. Validation has 40
+captured cases and four additional header priority cases. Sixteen
+captured structure images and ten generated images expose string
+ranks through bytecode. None of these counts is a whole test suite.
+
+## Persistent plans
+
+For the public decode operations use plan_decode or plan_decode_static
+with the same mask, mode and entry. Both require a fresh live PlanStrings
+from plan_strings_new. The static owner keeps the original bytes live.
+The ordinary owner supplies four more fresh byte arenas for header
+labels, string contents, value bytes and instructions. The decoder
+validates before copying these pools. The source can be dropped on
+success. The caller releases all seven arenas with the plan. On failure
+the session key remains valid for retry with empty stores.
+
+To use plan_encode, plan_structure or plan_validate_admitted on an
+owned plan, pass an empty row loan and copy the two binary pools into
+temporary slices with plan_codec_loan. Use plan_codec_owned_text
+to obtain a flat text slice and corresponding header. Rebuild that
+scratch after each edit. Header labels have separate storage because
+editing a pooled string can relocate every string in the pool.
+
+The fixed buffer sizes in oracle/probe.lsrk apply only to the fixture
+checks. Production uses caller-sized slices and growing arenas.
+
+## Generated comparisons
+
+The native check streams a seeded corpus through all seven Rust
+decoders. A single immutable allocation backs the static calls. Each
+decode variant sees one million inputs. Compare success bytes and
+the named Rust errors, including the nested code location, diagnostics
+and requested host. The generator varies the fixed prefix, UTF-8,
+header mask, extension digest, sparse directory, pools and typed body.
+Use a real builder source for snapshots requiring refresh. A snapshot
+entry without that source or an activity exercises WrongEntry.
+
+## Encoder integration
+
+The adapter replaces write_encode_and_structure in a disposable Cargo
+tree. Rust lends table counts, row fields, header fields, strings and
+the two binary pools. The projection uses the semantics group's field
+mapper and the public IconPathId accessor. K computes the table masks,
+optional digests, complete encoding, design marks and structure bytes.
+The initial call measures the output. The second call copies it into
+the Rust Vec. Rust still generates table constants and owns its decode
+and validation methods in this overlay. The independent K decoder is
+tested through the differential driver.
+
+Run `codec/check.sh integration` to exercise this substitution alone.
+The oracle has 1,318 lines of source and an 11-line launcher. The
+adapter has 119 Rust, 86 Python and 78 K lines. Generated bindings
+and field projections are scratch outputs. No adapter counts as a port.

@@ -1,0 +1,395 @@
+"""Replace only the selected bodies in a scratch copy. Never rewrite tests."""
+from pathlib import Path
+
+def adapt(crate, work):
+    src = crate/"src"
+    def swap(name, old, new):
+        path = src/(name+".rs")
+        text = path.read_text()
+        assert text.count(old)==1, old
+        path.write_text(text.replace(old,new))
+
+    def body(name, signature, replacement, indent=4):
+        path = src/(name+".rs")
+        text = path.read_text()
+        assert text.count(signature)==1, signature
+        start = text.index("{",text.index(signature))+1
+        end = text.index("\n"+" "*indent+"}",start)
+        path.write_text(text[:start]+"\n"+replacement+"\n"+text[end:])
+
+    with (src/"lib.rs").open("a") as f:
+        f.write('\n#[allow(unused_imports)] mod k { include!(env!("TERM_BINDINGS")); }\n')
+    build = crate/"build.rs"
+    build.write_text(build.read_text().replace("fn main() {",'''fn main() {
+    println!("cargo:rerun-if-env-changed=TERM_LIB");
+    println!("cargo:rustc-link-search=native={}", std::env::var("TERM_LIB").unwrap());
+    println!("cargo:rustc-link-lib=static=terminal");'''))
+    body("raster","pub fn sextant_char(", """
+        char::from_u32(crate::k::term_raster_sextant_char(mask.into()).unwrap()).unwrap()
+    """,0)
+    body("color","fn from_env(", """
+        match crate::k::term_color_color_depth_detect(no_color, term.as_bytes(), colorterm.as_bytes()).unwrap() {
+            0=>Self::Monochrome,4=>Self::Ansi16,8=>Self::Ansi256,24=>Self::TrueColor,_=>unreachable!()
+        }""")
+    body("color","fn reduce(", """
+        let value=crate::k::term_color_reduce(self as u32,u32::from_be_bytes([0,rgb.0,rgb.1,rgb.2])).unwrap();
+        let [none,r,g,b]=value.to_be_bytes();
+        (none==0).then_some(Rgb(r,g,b))""")
+    body("color","fn write(", """
+        let mut buf=[0;17];
+        let n=crate::k::term_color_write(self as u32,u32::from_be_bytes([0,rgb.0,rgb.1,rgb.2]),background,&mut buf).unwrap();
+        out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""")
+    body("color","fn push_u8(", """
+        let mut buf=[0;3];
+        let n=crate::k::term_color_digit(value.into(),&mut buf).unwrap();
+        out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
+    body("grid","pub fn contains(", """
+        crate::k::term_grid_cell_rect_contains(self.x,self.y,self.w,self.h,x,y).unwrap()""")
+    body("grid","pub fn intersect(", """
+        let x=crate::k::term_grid_intersect_axis(self.x,self.w,o.x,o.w).unwrap();
+        let y=crate::k::term_grid_intersect_axis(self.y,self.h,o.y,o.h).unwrap();
+        CellRect{x:(x>>32) as i32,y:(y>>32) as i32,w:x as i32,h:y as i32}""")
+    swap("grid","url.is_empty() || url.chars().any(char::is_control)","!crate::k::term_grid_link_valid(url.as_bytes()).unwrap()")
+    body("paint","pub fn snap_rect(", """
+        let mut dims=[0;4];
+        assert!(crate::k::term_paint_snap_rect(x,y,w,h,&mut dims).unwrap());
+        let [x,y,w,h]=dims;
+        CellRect{x,y,w,h}""",0)
+    body("measure","pub fn columns(", """
+        crate::k::term_measure_columns(px).unwrap() as usize""",0)
+    with (src/"pointer.rs").open("a") as f:
+        f.write("""
+fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
+    rects.flat_map(|r|[r.x,r.y,r.w,r.h]).collect()
+}
+""")
+    body("pointer","pub fn hit_test(", """
+        let index=crate::k::term_pointer_hit_test(
+            &plane(painted.layer.into_iter()),
+            &plane(painted.runs.iter().map(|t|t.1)),
+            &plane(painted.hits.iter().map(|t|t.1)),col,row).unwrap();
+        match index {
+            0=>Hit::None,
+            0x80000000=>Hit::OutsideLayer,
+            0x40000001..=0x7fffffff=>{
+                let (node,_,href)=&painted.runs[(index-0x40000001) as usize];
+                Hit::Run{node:*node,href:href.clone()}
+            }
+            _=>Hit::Node(painted.hits[(index-1) as usize].0)
+        }""",0)
+    body("pointer","pub fn scroller_at(", """
+        let index=crate::k::term_pointer_scroller_at(&plane(painted.layer.into_iter()),
+            &plane(painted.scrollers.iter().map(|t|t.1)),col,row).unwrap();
+        index.checked_sub(1).map(|i|painted.scrollers[i as usize])""",0)
+    body("pointer","pub fn primary_scroller(", """
+        let index=crate::k::term_pointer_primary_scroller(painted.scrollers.len().try_into().unwrap()).unwrap();
+        index.checked_sub(1).map(|i|painted.scrollers[i as usize])""",0)
+    with (src/"surface.rs").open("a") as f:
+        f.write(Path("oracle/adapter/surface.rs").read_text())
+    body("surface","pub fn present(", """
+        let mut slots=self.slots.lock().unwrap();
+        let slot=slots.entry(id.to_owned()).or_default();
+        let (status,delta)=slot.transition(3,0,expected_mount_gen.unwrap_or(0),0,expected_mount_gen.is_some());
+        if delta!=0 {slot.frame=Some(Arc::new(frame));}
+        let ack=slot.ack(status);
+        drop(slots);
+        if delta!=0 {self.generation.fetch_add(delta,Ordering::AcqRel);}
+        ack""")
+    body("surface","pub fn clear(", """
+        let mut slots=self.slots.lock().unwrap();
+        if let Some(slot)=slots.get_mut(id) {
+            let (_,delta)=slot.transition(4,0,0,0,false);
+            drop(slots);
+            if delta!=0 {self.generation.fetch_add(delta,Ordering::AcqRel);}
+        }""")
+    body("surface","pub fn mark_presented(", """
+        let mut slots=self.slots.lock().unwrap();
+        let mut acks=Vec::new();
+        for (id,slot) in slots.iter_mut() {
+            let (status,_)=slot.transition(5,0,flush_ms.into(),0,false);
+            if status==1 {acks.push((id.clone(),slot.ack(status)));}
+        }
+        acks""")
+    for op,method in enumerate(["sync_layout","rebind_after_reload"]):
+        body("surface","pub fn "+method+"(", """
+        let mut slots=self.slots.lock().unwrap();
+        let by_id:HashMap<_,_>=mounted.iter().map(|(id,n,w,h)|(id,(*n,*w,*h))).collect();
+        let mut changed=Vec::new();
+        for (id,slot) in slots.iter_mut() {
+            let (status,_)=match by_id.get(id) {
+                Some(&(n,w,h))=>slot.transition(OP,n,w as u64,h as u64,false),
+                None=>slot.transition(2,0,0,0,false)
+            };
+            if status==1 {changed.push((id.clone(),slot.geometry));}
+        }
+        changed""".replace("OP",str(op)))
+    path=src/"surface.rs"
+    for typ,fn,variants in [
+        ("PixelFormat","pixel_format","Rgb24 Rgba32"),
+        ("ScaleFit","scale_fit","Contain Cover Stretch"),
+        ("RasterMode","raster_mode","Sextant HalfBlock Quadrant Braille Ascii Shape Mosaic")]:
+        text=path.read_text()
+        start=text.index("{",text.index("pub fn parse(",text.index("impl "+typ+" {")))+1
+        end=text.index("\n    }",start)
+        arms="".join(f"{i}=>Some(Self::{v})," for i,v in enumerate(variants.split(),1))
+        path.write_text(text[:start]+"\n        match crate::k::term_surface_"+fn+"_parse(s.as_bytes()).unwrap(){"+arms+"_=>None}"+text[end:])
+    for name,first,params in [("pixel","(width as usize)","width.into(),height.into(),format.stride() as u32"),("cell","cols","cols as u64,rows as u64,CELL_STRIDE as u32")]:
+        text=path.read_text()
+        start=text.index("let needed = "+first)
+        end=text.index("if data.len() < needed",start)
+        path.write_text(text[:start]+f'''let mut size=[0];
+        let status=crate::k::term_surface_frame({params},data.len() as u64,&mut size).unwrap();
+        let needed=size[0];
+        if status==1 {{return Err("{name} frame dimensions overflow".into());}}
+        if status==2 {{return Err("pixel frame width and height must be > 0".into());}}
+        if status==3'''+text[end+len("if data.len() < needed"):])
+    body("image","pub fn at(", """
+        let [_,r,g,b]=crate::k::term_image_decoded_at(&self.rgba,self.width,self.height,x,y).unwrap().to_be_bytes();
+        Rgb(r,g,b)""")
+    body("image","fn admitted_header(", """
+        let value=crate::k::term_image_header(png).unwrap();
+        (value!=0).then_some(((value>>32) as u32,value as u32))""",0)
+    body("image","fn within_pixels(", """
+        crate::k::term_image_within_pixels(width,height).unwrap()""",0)
+    body("image","fn read_png(", """
+        use std::io::Read as _;
+        let head=crate::k::term_image_read(len,0,&[],false).unwrap();
+        if head==0 {return None;}
+        let mut png=vec![0;head as usize];
+        file.read_exact(&mut png).ok()?;
+        let amount=crate::k::term_image_read(len,head,&png,false).unwrap();
+        if amount==0 {return None;}
+        file.take(amount.into()).read_to_end(&mut png).ok()?;
+        (crate::k::term_image_read(len,png.len() as u32,&png,true).unwrap()==u32::MAX).then_some(png)""",0)
+    body("image","fn evict(", """
+        let shown: HashSet<_>=self.by_node.values().collect();
+        let mut keys:Vec<_>=self.by_path.keys().cloned().collect();
+        keys.sort_unstable();
+        let mut rows=Vec::with_capacity(3*keys.len());
+        for key in &keys {
+            let entry=&self.by_path[key];
+            rows.extend([entry.bytes as u64,entry.last_used,
+                shown.contains(key) as u64 + 2*entry.decoded.is_some() as u64]);
+        }
+        let mut heap=vec![0;keys.len()];
+        let mut remove=vec![0;keys.len()];
+        let visits=crate::k::term_image_evict(&rows,self.cached_bytes as u64,self.byte_limit as u64,
+            self.entry_limit.min(u32::MAX as usize) as u32,prune_failed,&mut heap,&mut remove).unwrap();
+        assert_ne!(visits,u32::MAX);
+        #[cfg(test)]
+        {self.visited+=visits as usize;}
+        for (key,flag) in keys.iter().zip(remove) {
+            if flag!=0 {self.cached_bytes=self.cached_bytes.saturating_sub(self.by_path.remove(key).unwrap().bytes);}
+        }""")
+    path=src/"keys.rs"
+    text=path.read_text()
+    path.write_text(text[:text.index("/// Incremental VTE")]+Path("oracle/adapter/keys.rs").read_text()+text[text.index("#[cfg(test)]"):])
+    body("keys","pub fn parse(", """
+        project(crate::k::term_keys_key_parse(spec.as_bytes()).unwrap(),spec)""")
+    body("keys","pub fn chord(", """
+        let (v,text)=match self {
+            Key::Char(c)=>(0x1000000|*c as u32,""),
+            Key::Ctrl(c)=>(0x2000000|*c as u32,""),
+            Key::BackTab=>(18,""),
+            Key::Named(s)=>(0,*s),
+            Key::Chord(s)=>(0,s.as_str())
+        };
+        let mut buf=vec![0;text.len()+16];
+        let n=crate::k::term_keys_key_chord(v,text.as_bytes(),&mut buf).unwrap();
+        buf.truncate(n as usize);
+        String::from_utf8(buf).unwrap()""")
+    path=src/"input.rs"
+    text=path.read_text()
+    path.write_text(text[:text.index("let clean: String")]+"""let mut bytes=vec![0;pasted.len()];
+            let n=crate::k::term_input_paste(pasted.as_bytes(),multiline,&mut bytes).unwrap();
+            let clean=std::str::from_utf8(&bytes[..n as usize]).unwrap();
+            """+text[text.index("self.edit_field(node, self.caret.."):])
+    body("input","fn move_focus(", """
+        let ids=self.focusable_order();
+        let allowed:Vec<_>=ids.iter().map(|n|u8::from(self.allows_traversal(*n))).collect();
+        let result=crate::k::term_input_focus(&ids,&allowed,self.focus.is_some(),self.focus.unwrap_or(0),back).unwrap();
+        if result!=0 {
+            let node=ids[(result-1) as usize];
+            self.focus=Some(node);
+            self.sync_caret_to_end(node);
+            self.scroll_node_into_view(node,"nearest");
+            self.generation=self.generation.wrapping_add(1);
+        }""")
+    def section(name,start,end,new):
+        path=src/(name+".rs")
+        text=path.read_text()
+        a=text.index(start)
+        b=text.index(end,a)
+        path.write_text(text[:a]+new+text[b:])
+
+    section("host","let shown_set:", "self.presented = Some(painted);","""
+        let (ids,ages):(Vec<_>,Vec<_>)=self.shown_at_frame.iter().map(|(k,v)|(*k,*v)).unzip();
+        let mut slots=vec![0;4*ids.len()];
+        let mut next=vec![0;painted.shown.len()];
+        assert!(crate::k::term_host_commit_presented(frame_no,&ids,&ages,&painted.shown,&mut slots,&mut next).unwrap());
+        self.shown_at_frame=painted.shown.iter().copied().zip(next).collect();
+        """)
+    section("host","let max_off = (content_h - ph).max(0.0);\n                    let desired = match block", "if (next - cur)", """
+                    let next=crate::k::term_host_scroll(rel_y,th,ph,cur,content_h,block.as_bytes()).unwrap();
+                    """)
+    section("reload","if cols == 0 || max_rows", "let clip = grid.bounds();","""
+    let mut colors=[0;2];
+    let rows=crate::k::term_reload_overlay(cols.try_into().unwrap(),tone as u32,
+        details.len().try_into().unwrap(),max_rows.min(u32::MAX as usize) as u32,!headline.is_empty(),&mut colors).unwrap();
+    if rows==0 {return None;}
+    let total_rows=rows as usize;
+    let detail_count=total_rows-1;
+    let mut grid=Grid::new(cols,total_rows);
+    let [bg,fg]=colors.map(|c|{let [_,r,g,b]=c.to_be_bytes();Rgb(r,g,b)});
+    """)
+    body("reload","fn resolve(", """
+        let order:Vec<_>=snapshot.all_reading_order().into_iter().collect();
+        let flags:Vec<_>=order.iter().map(|nid|{
+            let meta=companion.nodes.get(nid);
+            let a=self.id.as_ref().is_some_and(|id|meta.and_then(|m|m.id.as_ref())==Some(id));
+            let b=self.test_id.as_ref().is_some_and(|id|meta.and_then(|m|m.test_id.as_ref())==Some(id));
+            a as u8+2*b as u8
+        }).collect();
+        crate::k::term_reload_resolve(&flags).unwrap().checked_sub(1).map(|i|order[i as usize])""")
+    section("inline","let settled = children","let bottom_of", """
+        let flags:Vec<_>=children.iter().map(|c|c.busy as u8+2*self.printed.contains(&entry_key(c)) as u8).collect();
+        let p=crate::k::term_inline_prefix(&flags).unwrap();
+        let lead=(p>>32) as usize;
+        let settled=p as u32 as usize;
+        """)
+    section("inline","let lost = self.live","if move_up > 0", """
+        let mut view=[0;4];
+        assert!(crate::k::term_inline_view(total as u32,bottom_of(lead.max(settled)) as u32,
+            rows as u32,overlay.map_or(0,|g|g.rows as u32),host.layer_rows().unwrap_or(0) as u32,
+            self.live as u32,self.cursor_row as u32,&mut view).unwrap());
+        let [move_up,overlay_rows,from,show]=view.map(|v|v as usize);
+        """)
+    section("inline","let overlay_rows = overlay", "let painted = host.stage_slice(from", "")
+    swap("inline","let mut through = lead;","")
+    swap("inline","through = settled;","")
+    swap("vt",r'out.matches("\x1b[6n").count()', 'crate::k::term_vt_queries(out.as_bytes()).unwrap() as usize')
+    section("vt","let new = len.saturating_sub","self.parser.screen_mut().set_scrollback(readable);","""
+        let span=crate::k::term_vt_collect(self.seen as u32,len as u32,rows.get().into()).unwrap();
+        let readable=span as u32 as usize;
+        let missed=span>>32;
+        if span!=0 {
+            if missed>0 {
+                self.scrolled.push(format!("[{missed} rows scrolled past unread]"));
+            }
+            """)
+    body("term/unix","fn parse_osc11_dark(", """
+        let mut span=[0;2];
+        let status=crate::k::term_unix_osc11(buf,&mut span).unwrap();
+        (status!=0).then_some((status==1,span[0] as usize,span[1] as usize))""",0)
+    section("handlers","let m = method.to_ascii_uppercase();","Reply::Response {","""
+        let mut data=Vec::new();
+        let mut ends=Vec::new();
+        for (verb,path,_,_) in &self.routes {
+            data.extend_from_slice(verb.as_bytes());
+            ends.push(data.len().try_into().unwrap());
+            data.extend_from_slice(path.as_bytes());
+            ends.push(data.len().try_into().unwrap());
+        }
+        let index=crate::k::term_handlers_find(method.as_bytes(),url.as_bytes(),&data,&ends).unwrap();
+        if index!=0 {
+            let (_,_,status,resp)=&self.routes[(index-1) as usize];
+            """)
+    swap("handlers","} else {\n            Reply::Response {","} else {\n            let m = method.to_ascii_uppercase();\n            Reply::Response {")
+    swap("ibex","self.faults += 1;\n                    RuntimeFault","crate::k::term_ibex_finish(std::slice::from_mut(&mut self.faults),1,false).unwrap();\n                    RuntimeFault")
+    swap("ibex","self.faults += 1;\n                if self.engine.is_retired() {","if crate::k::term_ibex_finish(std::slice::from_mut(&mut self.faults),2,self.engine.is_retired()).unwrap()==2 {")
+    body("measure","pub(crate) fn rows(",r"""
+    let mut ends=Vec::new();
+    let mut widths=Vec::new();
+    let mut base=0;
+    for raw in text.split('\n') {
+        if base>0 {ends.push(base as u32);widths.push(0);}
+        for (i,g) in raw.grapheme_indices(true) {
+            ends.push((base+i+g.len()).try_into().unwrap());
+            widths.push(cluster_cols(g) as u8);
+        }
+        base+=raw.len()+1;
+    }
+    let mut words=vec![0;3*(ends.len()+1)];
+    let n=crate::k::term_measure_rows(text.as_bytes(),&ends,&widths,
+        max_cols.unwrap_or(0).min(u32::MAX as usize) as u32,max_cols.is_some(),preserve_ws,&mut words).unwrap();
+    assert!((n as usize)<=ends.len()+1);
+    (0..n as usize).map(move|i|{
+        let a=words[3*i] as usize;
+        (a,&text[a..words[3*i+1] as usize],words[3*i+2] as usize)
+    })""",0)
+    body("grid","fn sgr_colors(", """
+        fn style(s:Style)->u64 {
+            let rgb=|c:Option<Rgb>|c.map_or(0x1000000,|Rgb(r,g,b)|u32::from_be_bytes([0,r,g,b]) as u64);
+            (rgb(s.bg)<<31)|(rgb(s.fg)<<6)|s.bold as u64|((s.faint as u64)<<1)|
+            ((s.italic as u64)<<2)|((s.underline as u64)<<3)|((s.reverse as u64)<<4)|((s.strike as u64)<<5)
+        }
+        let mut buf=[0;64];
+        let n=crate::k::term_grid_sgr(before.map_or(1<<56,style),style(s),colors as u32,&mut buf).unwrap();
+        out.push_str(std::str::from_utf8(&buf[..n as usize]).unwrap());""",0)
+    body("measure","pub fn cluster_cols(", """
+        crate::k::term_measure_cluster_cols(g.as_bytes(),UnicodeWidthStr::width(g) as u64).unwrap() as usize""",0)
+    section("measure","let mut max_w_cols = 0;", "\n    }\n}", """
+        let words=rows(&joined,max_cols,preserve_ws)
+            .flat_map(|(start,line,w)|[start as u32,(start+line.len()) as u32,w as u32])
+            .collect::<Vec<_>>();
+        let mut dims=[0.0;3];
+        assert!(crate::k::term_measure_metrics(&words,&mut dims).unwrap());
+        Metrics::new(dims[0],dims[1],dims[2])""")
+    body("image","pub fn detect()", """
+        let var=|k:&str|std::env::var(k).unwrap_or_default();
+        match crate::k::term_image_protocol(var("EXACT_TERM_IMAGES").as_bytes(),!var("TMUX").is_empty(),
+            var("TERM").as_bytes(),var("TERM_PROGRAM").as_bytes()).unwrap() {
+            1=>Self::Kitty,2=>Self::Iterm,3=>Self::Blocks,_=>unreachable!()
+        }""")
+    body("image","pub fn write(self, out:", """
+        let mut dst=vec![0;decoded.png.len().div_ceil(3)*4+128+decoded.png.len().div_ceil(3072)*12];
+        let n=crate::k::term_image_write(self as u32+1,&decoded.png,cols as u64,rows as u64,&mut dst).unwrap();
+        out.push_str(std::str::from_utf8(&dst[..n as usize]).unwrap());""")
+    body("raster","fn fit_rect(", """
+        let mut dst=[0;4];
+        let mut src=[0.0;4];
+        let tag=match fit {ScaleFit::Contain=>1,ScaleFit::Cover=>2,ScaleFit::Stretch=>3};
+        assert!(crate::k::term_raster_fit(rect.x,rect.y,rect.w,rect.h,src_w,src_h,tag,
+            cell_px.0.into(),cell_px.1.into(),&mut dst,&mut src).unwrap());
+        let [x,y,w,h]=dst;
+        (CellRect{x,y,w,h},src[0],src[1],src[2],src[3])""",0)
+    # Private palette helpers no longer have callers. Delete them from the
+    # scratch library so a regression cannot silently fall back to Rust.
+    section("color","    fn index(self,", "    pub(crate) fn write(", "")
+    section("color","const ANSI:", "#[cfg(test)]", "")
+    for i,(signature,args) in enumerate([("text","None,None"),("row_sgr","Some(y),None"),
+                                        ("ansi","None,None"),("diff","None,before")]):
+        body("grid","pub fn "+signature+"(",f"        self.render_projection({i},{args}).1")
+    body("grid","pub fn diff_relative(", """
+        let (row,bytes)=self.render_projection(4,None,Some(before));
+        out.push_str(&bytes);
+        row""")
+    with (src/"grid.rs").open("a") as f:
+        for module in ("pack","grid"):
+            f.write("\n"+Path("oracle/adapter/"+module+".rs").read_text())
+    body("paint","pub(crate) fn caret_at(", """
+        let stops:Vec<_>=self.stops.iter().flat_map(|&((r,c),_)|[r,c]).collect();
+        let n=crate::k::term_paint_caret(&stops,row,col).unwrap();
+        n.checked_sub(1).map_or(0,|i|self.stops[i as usize].1)""")
+    body("paint","pub(crate) fn new(value:", """
+        let clusters:Vec<_>=value.grapheme_indices(true).collect();
+        let ends:Vec<_>=clusters.iter().map(|(at,s)|(at+s.len()).try_into().unwrap()).collect();
+        let widths:Vec<_>=clusters.iter().map(|(_,s)|cluster_cols(s) as u8).collect();
+        let mut cells=vec![0;4*(ends.len()+1)];
+        assert!(crate::k::term_paint_field(value.as_bytes(),&ends,&widths,width.min(u32::MAX as usize) as u32,
+            multiline,secure,&mut cells).unwrap());
+        Self(cells.chunks_exact(4).enumerate().map(|(i,c)| FieldCell{
+            at:(c[0] as usize,c[1] as usize),
+            width:c[2] as usize,
+            glyph:match c[3] {0=>clusters[i].1,1=>"•",2=>"",3=>" ",_=>unreachable!()}
+        }).collect())""")
+    body("paint","pub(crate) fn vertical(", """
+        let stops:Vec<_>=self.0.iter().flat_map(|s|[s.at.0 as i32,s.at.1 as i32]).collect();
+        crate::k::term_paint_vertical(&stops,pos.try_into().unwrap(),up).unwrap() as usize""")
+    swap("term/unix","    let readable = PollFlags::IN | PollFlags::HUP | PollFlags::ERR;","")
+    section("term/unix","let stdin_ready = fds[0]", "\n        }\n        Ok(_) => Ok(Some", """
+            let flags=|i:usize|fds[i].revents().bits() as u32;
+            let bits=crate::k::term_unix_ready(flags(0),wake_idx.map_or(0,flags),extra_idx.map_or(0,flags),
+                PollFlags::IN.bits() as u32,PollFlags::OUT.bits() as u32,
+                PollFlags::HUP.bits() as u32,PollFlags::ERR.bits() as u32).unwrap();
+            Ok(Some((bits&1!=0,bits&2!=0,bits&4!=0,bits&8!=0,bits&16!=0)))""")

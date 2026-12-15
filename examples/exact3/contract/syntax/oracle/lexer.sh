@@ -10,6 +10,7 @@ if [[ $# == 0 ]]; then
     python3 "$src/oracle/harvest.py" collect | tee harvest.txt
     compile_driver vectors
     ./vectors | tee vectors.txt
+    node "$src/oracle/wasm.js" graph.wasm | tee graph.replay.log
     compile_driver types
     ./types | tee types.txt
     ./types ranges > debug_ranges.lsrk
@@ -51,4 +52,10 @@ if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
     cmp compiler-pin "$KPORT/compiler-pin"
     cmp exact3-pin "$KPORT/exact3-pin"
 fi
-python3 "$src/oracle/evidence.py"
+# Always run the independent lexer checks, even after a group failure.
+# Only publish an aggregate if every component succeeded in this run.
+if [[ ${#failed[@]} != 0 ]]; then
+    echo "Failed syntax groups: ${failed[*]}. Logs in $here" >&2
+    exit 1
+fi
+python3 -B "$src/oracle/evidence.py"

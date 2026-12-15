@@ -94,3 +94,11 @@ pub fn test_cp_links_region_edits() -> bool:
 	d[5]=6
 	if cp_links_region_edit(descriptions: false, replace_rows: true, rows: 20, edit link: d.as_mut_slice())!=0: return false
 	return d[0]==0 and d[1]==2 and d[2]==0 and d[3]==4 and d[4]==5 and d[5]==6 and d[6]==7 and d[7]==20 and d[8]==20
+
+pub fn test_cp_links_image_source() -> bool:
+	if not cp_links_images(surface: b"terminal", image_nodes: false): return false
+	if cp_links_images(surface: b"termina", image_nodes: false): return false
+	if cp_links_images(surface: b"terminal!", image_nodes: false): return false
+	if cp_links_images(surface: b"terminaL", image_nodes: false): return false
+	if not cp_links_images(surface: b"web", image_nodes: true): return false
+	return cp_links_shape(rows: 0, lists: false, images: true, columns: false, style: false, id: 1, rule: 9, facts: 512, answers: 0)==7

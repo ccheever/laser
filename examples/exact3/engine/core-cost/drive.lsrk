@@ -1,0 +1,70 @@
+// One request per boundary action. Lowercase runs setup, capitals are
+// measured or observer calls. O observes, K retains setup, P presents.
+// Families 0 Rows, 1 exchange, 2 Notes step, 3 Notes reply, 4 phase marks,
+// 5 repeated Rows, 6 repeated typing, 7 consecutive, 8 Notes consecutive.
+@export_abi
+pub fn cc_drive(family, op: u32, setup, odd, last: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if family==0:
+		if op==0: return ec_put(edit dst:, pos: 0, s: b"OBPO")
+		if op==1: return ec_put(edit dst:, pos: 0, s: b"oglsrKOAPO")
+		if op==9: return ec_put(edit dst:, pos: 0, s: b"oglsuKOAPO")
+		if op==8: return ec_put(edit dst:, pos: 0, s: b"oglswjKOChPO")
+		return ec_put(edit dst:, pos: 0, s: b"oglsf!pagstKOLPO")
+	if family==1: return ec_put(edit dst:, pos: 0, s: b"oglswmsjKXhP")
+	if family==2:
+		if op==0: return ec_put(edit dst:, pos: 0, s: b"ogls1OAPO")
+		if op==1: return ec_put(edit dst:, pos: 0, s: b"ogls1!dasvOTPO")
+		return ec_put(edit dst:, pos: 0, s: b"ogls1!dasvOGPO")
+	if family==3: return ec_put(edit dst:, pos: 0, s: b"ogls1!dasz!yagbstOLPO")
+	if family==4: return ec_put(edit dst:, pos: 0, s: b"ogs0ls21!das3vxs4bs5")
+	if family==5 or family==6:
+		if setup:
+			if family==6: return ec_put(edit dst:, pos: 0, s: b"oglP1!daPv")
+			return ec_put(edit dst:, pos: 0, s: b"oglP")
+		if family==6:
+			if odd: return ec_put(edit dst:, pos: 0, s: b"iP")
+			return ec_put(edit dst:, pos: 0, s: b"xP")
+		if op==1: return ec_put(edit dst:, pos: 0, s: b"r!P")
+		if odd: return ec_put(edit dst:, pos: 0, s: b"f!pagPlP")
+		return ec_put(edit dst:, pos: 0, s: b"f!pagPtqP")
+	if family==7:
+		if setup:
+			if op==0: return ec_put(edit dst:, pos: 0, s: b"oglsr")
+			if op==1: return ec_put(edit dst:, pos: 0, s: b"ogls1!dasv")
+			return ec_put(edit dst:, pos: 0, s: b"oglsf")
+		if op==0: return ec_put(edit dst:, pos: 0, s: b"UPR")
+		if op==1:
+			if odd: return ec_put(edit dst:, pos: 0, s: b"IPR")
+			return ec_put(edit dst:, pos: 0, s: b"TPR")
+		if last: return ec_put(edit dst:, pos: 0, s: b"WR")
+		if odd: return ec_put(edit dst:, pos: 0, s: b"WRpagsnLPD")
+		return ec_put(edit dst:, pos: 0, s: b"WRpagstLPD")
+	if family!=8 or op>6: return EC_SHORT
+	if setup:
+		if op==0: return 0
+		if op==4 or op==6: return ec_put(edit dst:, pos: 0, s: b"ogls1!das")
+		return ec_put(edit dst:, pos: 0, s: b"ogls")
+	if op==0: return ec_put(edit dst:, pos: 0, s: b"BP1HQ")
+	if op==3: return ec_put(edit dst:, pos: 0, s: b"1EPFPzHQbs")
+	if op==5: return ec_put(edit dst:, pos: 0, s: b"1!dasGP1HQ")
+	if op==4:
+		if odd: return ec_put(edit dst:, pos: 0, s: b"vIPzHQ")
+		return ec_put(edit dst:, pos: 0, s: b"vTPzHQ")
+	if op==6:
+		if odd: return ec_put(edit dst:, pos: 0, s: b"viszSPMPNPzHQ")
+		return ec_put(edit dst:, pos: 0, s: b"vxszSPMPNPzHQ")
+	if op==1 and not odd: return ec_put(edit dst:, pos: 0, s: b"1!dasz!yagbstLP1HQ")
+	return ec_put(edit dst:, pos: 0, s: b"1!dasz!yagbsnLP1HQ")
+
+@export_abi
+pub fn cc_repeat(done, limit, elapsed, seconds: u64) -> bool:
+	return done<limit and elapsed<seconds
+
+@export_abi
+pub fn cc_scroll(family, n, action: u32) -> f64:
+	if family==0: return 32.0
+	if action==1: return 24.0
+	let middle=u32_to_f64(n/2)*24.0
+	if action==0: return middle
+	return middle+24.0

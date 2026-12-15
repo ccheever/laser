@@ -19,6 +19,4 @@ fn clean_tick() {
             println!("SAMPLE {i} {} {ns}",if k {"K"} else {"Rust"});
         }
     }
-    let status=std::fs::read_to_string("/proc/self/status").unwrap();
-    println!("SAMPLE {}",status.lines().find(|l|l.starts_with("VmHWM")).unwrap());
 }

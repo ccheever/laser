@@ -46,8 +46,6 @@ def install(rust, dst):
         delivery_k::transfer::del_unhex(text.as_bytes(),&mut dst).unwrap().then_some(dst)''')
     s=s.replace("if sha256_bytes(bytes) != digest", "if !delivery_k::transfer::del_hash_ok(bytes,&digest).unwrap()")
     write("lib",s+(here/"transfer.rs").read_text()+"\nmod packet;\n")
-    write("assets",read("assets").replace("if exact_trust::sha256_bytes(&bytes) != blob.sha256",
-                      "if !delivery_k::transfer::del_hash_ok(&bytes,&blob.sha256).unwrap()"))
     r=read("record")
     r=r[:r.index("pub(crate) fn write_bytes(")]+(here/"record.rs").read_text()+"\n"+r[r.index("pub(crate) fn sync_dir("):]
     r=body(r,"pub(crate) fn write_checkpoint",'''

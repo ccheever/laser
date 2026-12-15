@@ -14,7 +14,7 @@ the support modules. Their group owns case capture and replay.
 The only shared definitions live in shared.lsrk. Import selected public
 records by name from a sibling copy staged unchanged in scratch.
 See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
-A type-only file works on dc92ac9b. Keep private invariants inside the
+A type-only file works on 2f0700f0. Keep private invariants inside the
 implementing module. Prefix functions with cli_, constants with CLI_,
 types with Cli and tests with test_cli_. See the README for exact public
 names. Keep private helpers specific to their module.
@@ -50,15 +50,18 @@ names. Keep private helpers specific to their module.
   i64 length, -1 short storage, -2 malformed input, -3 overflow. Only a
   successful prefix is visible. The caller releases its loans after
   consuming the result. A trap discards the attempt with unknown charge.
-* Native imports cover the record declarations and scalar or slice
-  calls. Join helpers passing records, mutable contexts, owners, arenas
-  or private sums into their implementing source in dependency order.
+* The current compiler accepts a function taking a plain record when
+  its declaration is also imported directly. Keep each shared layout
+  in shared.lsrk and import the same type at both ends. Use scalar
+  and slice signatures at host boundaries. Join helpers sharing mutable
+  contexts, owners, arenas or private sums with their implementing source
+  in dependency order.
   Join session, graph, lowering and driver for direct CompileCx calls,
   bake with its tree and frame helpers, and Forma server with its
   mutable walk and edit helpers. Assemble schema once first, then group
   sources in table order, then vector replays. Resolve callbacks via
   request and resume. Do not retain call-local loans across an effect.
-  Stage a single source for the standalone Wasm build where supported.
+  The render Wasm build still stages a single source for its four exports.
 
 ## State and release
 

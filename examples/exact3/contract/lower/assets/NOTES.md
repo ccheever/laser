@@ -2,28 +2,44 @@
 
 Use `base.txt` and `sources.txt` in the lead join. The group consumes
 `cl_text`, `cl_put`, `cl_same` and `cl_decimal` from foundation. The
-standalone join includes foundation/bytes once. All public calls are
-synchronous projections of the shared generation. See [README](README.md)
-for the storage and publication rules.
+standalone join includes foundation/bytes once. Public calls are synchronous
+projections of the shared generation. See [README](README.md) for the
+storage and publication rules.
 
 ## For the lead
 
-No shared layout changes. On compiler 378c10b8 the group manifest supplies
-Plan types, reader, code layout and decode from your vendor snapshot. Keep
-one copy at aggregate assembly. The reader and instruction files satisfy
-the calls in `cl_term_block`. Without those inputs the aggregate printed
-LSR0102 for `plan_reader_new`, `plan_bytecode_decode` and `plan_sticky_failed`.
-Base 004 table supplies `base_map_bytes` to `cl_root_names_slots` and
-the SVG provider. If the top-level join starts injecting vendor modules,
-deduplicate these sources by content before joining.
+No shared record change. On integration commit 57ddbe47c and compiler
+378c10b8, run this from `contract/lower` to reproduce the join failure.
 
-Graphics can call `cl_icons_named` on the job's packed names and SF names,
-then `cl_icons_form` for host text. Design calls `cl_assets_icon_commit`
+```sh
+PYTHONPATH=oracle python3 -B -c 'import groups; groups.assemble()'
+```
+
+The unique-path assertion in `oracle/groups.py` fails before compilation.
+The following changes belong in the lead or the affected group.
+
+* Keep `vendor_deps['term']` and remove the four `../plan/` entries from
+  `term/base.txt`. They resolve to the same types, reader, code/layout and
+  code/decode files. A lead-side alternative is to collect resolved paths
+  in first-seen order before the assertion.
+* Keep a single copy of `num/records`, `num/decimal` and `num/lib` in the
+  shared prefix. The three copies from `params/vendor/num` have identical
+  bytes. Include `num/writer`, `num/digits` and `num/text` once as well.
+  Assets also needs `plan/types` and `plan/semantics/paths`. Our manifest
+  leaves these injected modules to the aggregate. The standalone build
+  uses the lead's vendor tree directly.
+* Remove the nine asset paths from the checked-in parent `coverage.csv`.
+  In `oracle/coverage.py`, replace the requirement for `current[path]` with
+  an in-memory projection from the group ledger. Keep aggregate output in
+  scratch. The parent currently has stale counts and statuses. Our ledger
+  has the nine physical counts from `wc -l`, totaling 2,885.
+
+The lead's six flagged route loops are outside the asset join. Both
+vendor copies now use an unconditional loop with a guarded break.
+The standalone manifest consumes base 005. Set `RUST_TREE` to the
+reference checkout before invoking the aggregate group checks.
+
+Graphics can call `cl_icons_named` with packed names and SF names, then
+`cl_icons_form` for host text. Design calls `cl_assets_icon_commit`
 after export callbacks. Lend names and cumulative byte ends from each
 list separately. A false return discards the two private output lists.
-The original 2,885 physical lines correspond to 2,894 in GROUPS.tsv
-when trailing empty segments are counted.
-
-The final aggregate check at d45a2a5d3 used the lead's `groups.assemble()`
-unchanged. Both `laser verify --lean` and the release static library build
-passed. No lead edit is required for this snapshot.

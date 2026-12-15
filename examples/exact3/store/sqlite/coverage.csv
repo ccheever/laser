@@ -1,16 +1,16 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/sqlite/src/lib.rs,18,src,untouched,0,,Native-only target guard and Rust reexports
-store/sqlite/src/native.rs,1194,src,partial,3,native.lsrk,Placement and write requests / epochs / formats / admission / checkpoint and space policy. Host retains connection and transaction orchestration
+store/sqlite/src/native.rs,1194,src,partial,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk,Open / publication / destroy / SQL / transactions / reads / credit / rollback in K. Host owns SQLite objects and stepping / borrowed rows / platform effects
 store/sqlite/src/native/kind.rs,216,src,complete,3,kind.lsrk,Probe state and classification in K with filesystem shim
-store/sqlite/src/native/tests/exclusive.rs,364,test,replayed,3,native.lsrk kind.lsrk,Release and debug including ignored native tests
-store/sqlite/src/native/tests/format.rs,375,test,replayed,3,native.lsrk kind.lsrk,Release and debug including ignored native tests
-store/sqlite/src/native/tests/mod.rs,1423,test,replayed,3,native.lsrk kind.lsrk,Release and debug including ignored native tests
-store/sqlite/src/native/tests/opening.rs,519,test,replayed,3,native.lsrk kind.lsrk,Release and debug including ignored native tests
-store/sqlite/src/native/tests/range_cost.rs,111,test,replayed,3,native.lsrk kind.lsrk,Release and debug including ignored native tests
-store/sqlite/tests/schema_cost.rs,77,test,replayed,3,native.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
-store/sqlite/tests/schema_cost/law.rs,689,test,replayed,3,native.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
-store/sqlite/tests/schema_cost/matrix.rs,984,test,replayed,3,native.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
-store/sqlite/tests/schema_cost/meter.rs,233,test,replayed,3,native.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
-store/sqlite/tests/schema_cost/search.rs,172,test,replayed,3,native.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
-store/sqlite/tests/schema_cost/sidecar.rs,137,test,replayed,3,native.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
-store/sqlite/tests/schema_cost/timing.rs,393,test,replayed,3,native.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
+store/sqlite/src/native/tests/exclusive.rs,364,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,Release and debug including ignored native tests
+store/sqlite/src/native/tests/format.rs,375,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,Release and debug including ignored native tests
+store/sqlite/src/native/tests/mod.rs,1423,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,Release and debug including ignored native tests
+store/sqlite/src/native/tests/opening.rs,519,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,Release and debug including ignored native tests
+store/sqlite/src/native/tests/range_cost.rs,111,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,Release and debug including ignored native tests
+store/sqlite/tests/schema_cost.rs,77,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
+store/sqlite/tests/schema_cost/law.rs,689,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
+store/sqlite/tests/schema_cost/matrix.rs,984,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
+store/sqlite/tests/schema_cost/meter.rs,233,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
+store/sqlite/tests/schema_cost/search.rs,172,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
+store/sqlite/tests/schema_cost/sidecar.rs,137,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.
+store/sqlite/tests/schema_cost/timing.rs,393,test,replayed,3,native.lsrk open.lsrk transactions.lsrk queries.lsrk kind.lsrk,All six serial schema cases with adapted production store. Control schemas and measurement code stay Rust.

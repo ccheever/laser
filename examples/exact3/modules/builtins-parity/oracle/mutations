@@ -14,3 +14,6 @@ v>255|v>254
 if (seen&bit)!=0|if (seen&bit)==32
 bit=4|bit=1
 state[1]==0 and state[3]|state[1]!=0 and state[3]
+png.len<8|png.len<9
+(c>=48 and c<=57)|(c>=48 and c<=56)
+i-start>dst.len|i-start>=dst.len

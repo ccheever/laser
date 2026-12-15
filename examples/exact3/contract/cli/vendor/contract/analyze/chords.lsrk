@@ -36,9 +36,13 @@ fn ca_mods(x: Slice[u8], a,key: u32, count: bool) -> u32:
 
 fn ca_part(x: Slice[u8], a,b: u32, edit d: Slice[u8], p: u32) -> u32:
 	facets no_gc, fuel
-	let tail=x.tail(a)
-	let s=tail.take(b-a)
-	return ca_text(edit d:, p:, s:)
+	// A zero byte inside UTF-8 text uses a byte impossible in UTF-8.
+	var end=p
+	for j in a..<b:
+		var ch=x[j]
+		if ch==0: ch=254
+		end=ca_byte(edit d:, p: end, v: ch)
+	return end
 
 fn ca_held(x: Slice[u8], a,key: u32, sibling: bool, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
@@ -131,7 +135,7 @@ fn ca_key_code(x: Slice[u8], key,b,mods: u32, keypad: bool) -> u32:
 fn ca_code(x: Slice[u8], key,b,code: u32, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	var p=pos
-	if code==1: return ca_part(x:, a: key, b:, edit d:, p:)
+	if code==1: return ca_text(edit d:, p:, s: x.tail(key).take(b-key))
 	if code==200: return ca_text(edit d:, p:, s: b"Minus")
 	if code==201: return ca_text(edit d:, p:, s: b"Equal")
 	if code==202: return ca_text(edit d:, p:, s: b"BracketLeft")
