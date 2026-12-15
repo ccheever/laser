@@ -56,6 +56,13 @@ def install(src):
     shutil.copyfile("oracle/adapter/sweeps.rs",src/"members/sweeps.rs")
     shutil.copyfile("oracle/adapter/due.rs",src/"mutations/due.rs")
     section("polls.rs","fn find_number","#[cfg(test)]",Path("oracle/adapter/polls.rs").read_text()+"\n")
+    section("mutations.rs","let work = if let Some(fetch) = fetch {","#[cfg(not(exact_core_no_std))]", """let params=fetch.map_or(0,|i|plan.sources[plan.fetches[i].source.0 as usize].params.len);
+            let kind=crate::k::cd_work_kind(fetch.is_some(),self.fetch_link.is_some(),CALLS,args.len().try_into().unwrap(),params).unwrap();
+            let work=if kind==2{
+                let link=self.fetch_link.unwrap();
+                let decl=&plan.fetches[fetch.unwrap()];
+                """)
+    replace("mutations.rs","} else if CALLS {","} else if kind==1 {")
     replace("mutations.rs","!parallel || seq >= self.concluded","crate::k::cd_conclude(parallel,seq,self.concluded).unwrap()")
     replace("mutations.rs",'''*count = count
                     .checked_add_signed(delta)

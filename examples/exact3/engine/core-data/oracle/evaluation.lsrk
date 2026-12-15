@@ -65,3 +65,19 @@ pub fn test_cd_book_registry() -> bool:
 	if not dst.as_slice().eq_at(0,b"0123456789abcdef0000000000000001"): return false
 	if cd_account_cache(enabled: false, source: b"exactAccount"): return false
 	return cd_account_cache(enabled: true, source: b"exactAccount") and not cd_account_cache(enabled: true, source: b"other")
+
+pub fn test_cd_send_materialization() -> bool:
+	var p=CdPending(index: 0, seq: 0, source: 0, work: 0, failure: 0, record_id: 0, ticket: 0, state: 0, http: false)
+	if cd_work_kind(fetch: true, linked: false, calls: true, argc: 2, params: 2)!=0: return false
+	if cd_work_kind(fetch: true, linked: true, calls: true, argc: 2, params: 1)!=0: return false
+	if cd_work_kind(fetch: false, linked: false, calls: true, argc: 2, params: 0)!=1: return false
+	let kind=cd_work_kind(fetch: true, linked: true, calls: false, argc: 2, params: 2)
+	if not cd_work_begin(edit pending: p, sent: 4, index: 7, source: 3, kind:): return false
+	if not p.http or p.seq!=5 or p.index!=7 or p.source!=3: return false
+	if cd_work_complete(edit pending: p, seq: 4, work: 8, failure: 0): return false
+	if cd_work_complete(edit pending: p, seq: 5, work: 8, failure: 9): return false
+	if not cd_work_complete(edit pending: p, seq: 5, work: 8, failure: 0): return false
+	if cd_work_complete(edit pending: p, seq: 5, work: 0, failure: 9): return false
+	if not cd_work_begin(edit pending: p, sent: 5, index: 7, source: 3, kind:): return false
+	if not cd_work_complete(edit pending: p, seq: 6, work: 0, failure: 9): return false
+	return p.failure==9 and p.state==2 and p.work==0
