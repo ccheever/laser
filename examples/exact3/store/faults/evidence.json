@@ -1,0 +1,76 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "crate": "faults",
+  "checks": [
+    {
+      "rung": 0,
+      "command": "cargo test --manifest-path $LANE_ROOT/scratch/faults-oracle/Cargo.toml --offline --locked --release -- --test-threads=2",
+      "exit": 0,
+      "counts": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.97s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "rung": 0,
+      "command": "rustc --edition 2021 -C panic=abort -O -L dependency=$LANE_ROOT/scratch/target/release/deps --extern exact_store_faults=$LANE_ROOT/scratch/target/release/libexact_store_faults.rlib oracle/harvest.rs -o $LANE_ROOT/scratch/fvec",
+      "exit": 0,
+      "counts": []
+    },
+    {
+      "rung": 2,
+      "command": "/home/ccheever/k-port/tools/laser/target/release/laser test $LANE_ROOT/scratch/faultsv.lsrk",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/faultsv.lsrk: 96/96 passed (Native -O3 == ASan/UBSan == Pilot) in 1202.39 ms"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "python3 oracle/mutate.py $LANE_ROOT/scratch/faultsv.lsrk oracle/mutations.tsv",
+      "exit": 0,
+      "counts": [
+        "mutation refused x>>12",
+        "mutation refused 0x55555555",
+        "mutation refused return 4094",
+        "mutation refused i+3==count"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/masks.sh",
+      "exit": 0,
+      "counts": [
+        "3-arm parity test $LANE_ROOT/scratch/masks.lsrk: 1/1 passed (Native -O3 == ASan/UBSan == Pilot) in 219.67 ms",
+        "  11/23 CheckIr sites approved by Lean, 12 residual, output writes completed",
+        "32 mask families matched"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "bash oracle/wasm.sh $LANE_ROOT/scratch/faultsv.lsrk faultsv",
+      "exit": 0,
+      "counts": [
+        "built faultsv (wasm32 freestanding, -O3, 66369 bytes, 534.24 ms, elided=115, emitted=35, LEAN 322/357)",
+        "96 wasm vectors passed"
+      ]
+    },
+    {
+      "rung": 1,
+      "command": "/home/ccheever/k-port/tools/laser/target/release/laser build $LANE_ROOT/scratch/faults.lsrk --lean --release --target=native64 --emit-abi $LANE_ROOT/scratch/faults --static-lib $LANE_ROOT/scratch/libfaults.a",
+      "exit": 0,
+      "counts": [
+        "  34/64 CheckIr sites approved by Lean, 30 residual, output writes completed"
+      ]
+    }
+  ],
+  "passed": true
+}

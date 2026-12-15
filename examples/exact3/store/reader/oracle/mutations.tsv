@@ -1,0 +1,5 @@
+0x82f63b78	0x82f63b79
+if g==h:	if g!=h:
+if not r.padding or r.size>SR_BATCH:	if r.size>=0:
+if cursor!=high:	if cursor==high:
+if f.kind==SR_NONE: return SR_MISSING	if f.kind==SR_NONE: return SR_FIRST
