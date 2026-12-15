@@ -1000,3 +1000,14 @@ and distinguished all 128 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 3,835 approved and 1,553 residual
 sites. Wasm had 3,835 approved and 1,553 residual sites.
+
+## Calculation integration
+
+[observed] Both hashed inputs remain unchanged. The integrated
+crate selects k_parse.rs and k_wire.rs by path. The stock private
+observer exercises the original raw reader and decimal scanner.
+The checker now includes the inline binding names in the calc
+overlay when enumerating skipped-call experiments. The fixed
+records include weak key retirement, signed zero, clamp masks,
+truncation offsets and mismatched tree and author limits.
+See calc/research.md for the initial bounds trap and diagnostic.
