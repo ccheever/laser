@@ -23,7 +23,7 @@ compile_oracle() {
 }
 compile_oracle debug --cfg harvest -C debug-assertions=yes -A dead_code -A unused_imports -o "$id-collect"
 "./$id-collect" | tee "$id-count"
-python3 "$common/vectors.py" "$id" > "$id-vectors.txt"
+python3 "$common/vectors.py" "$id" "$dir" > "$id-vectors.txt"
 {
     if [ "$id" = sm ]; then cat "$X"/store/api/{types,bytes,api,batch,utf8}.lsrk; fi
     cat "$dir"/*.lsrk "$dir/oracle/replay.lsrk"
@@ -31,6 +31,7 @@ python3 "$common/vectors.py" "$id" > "$id-vectors.txt"
 } > "$id.lsrk"
 cat "$id.lsrk" "$id-vectors.txt" > "${id}_tests.lsrk"
 "$LASER" test "${id}_tests.lsrk" --target=native64 --json | tee "$id-tests.json"
+python3 "$common/mutate.py" "$id" "$dir"
 for target in native64 wasm32; do
     "$LASER" verify "$id.lsrk" --lean --target="$target" --json >"$id-$target.json"
     node -e 'const j=require("./"+process.argv[1]); if(!j.ok)process.exit(1); console.log(process.argv[1],j.lean_approved_sites,j.lean_total_sites)' "$id-$target.json"

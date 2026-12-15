@@ -1,8 +1,17 @@
-import sys,pathlib
-id=sys.argv[1]
+"""Verify the frozen Rust input/output pair and embed it as K ROM."""
+import gzip
+from pathlib import Path
+import sys
+
+id, directory = sys.argv[1:]
 def data(ext):
- return 'b"'+''.join('\\x%02x'%b for b in pathlib.Path(id+'.'+ext).read_bytes())+'"'
-n=pathlib.Path(id+'.out').stat().st_size
+    raw = Path(id+'.'+ext).read_bytes()
+    saved = Path(directory)/'oracle'/('vectors.'+ext+'.gz')
+    if gzip.decompress(saved.read_bytes()) != raw:
+        raise ValueError('Pinned Rust vector changed: '+str(saved))
+    return 'b"'+''.join('\\x%02x'%b for b in raw)+'"'
+
+n = Path(id+'.out').stat().st_size
 print(f"""
 pub fn test_{id}_rust_vectors() -> bool:
 	facets no_gc, fuel
