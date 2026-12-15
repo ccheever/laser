@@ -3,15 +3,15 @@ canvas-painter/src/canvas_tests.rs,958,test,replayed,3,translate.lsrk paint.lsrk
 canvas-painter/src/dash_budget_tests.rs,164,test,replayed,3,dashes.lsrk dash_double.lsrk,Work and allowance from K
 canvas-painter/src/dash_double.rs,68,src,complete,3,dash_double.lsrk,Host locks shared counter packet for trait synchronization
 canvas-painter/src/dashes.rs,90,src,complete,3,dashes.lsrk,External unit behind accept and cut exchange
-canvas-painter/src/gradient.rs,253,src,complete,3,gradient.lsrk vendor/base/006/libm/roots.lsrk vendor/base/006/libm/single.lsrk vendor/base/006/libm/fused.lsrk,Shared libm normalization and turns with K stop snapshots
+canvas-painter/src/gradient.rs,253,src,partial,2,gradient.lsrk vendor/base/006/libm/roots.lsrk vendor/base/006/libm/single.lsrk vendor/base/006/libm/fused.lsrk,Signed zero root ordering and shader coverage under audit
 canvas-painter/src/gradient_tests.rs,183,test,replayed,3,gradient.lsrk,Private definitions and sample calls via binding
-canvas-painter/src/image.rs,102,src,complete,3,image.lsrk vendor/base/006/libm/remainder.lsrk,Repeat and filtering including infinite transformed coordinates
+canvas-painter/src/image.rs,102,src,partial,2,image.lsrk vendor/base/006/libm/remainder.lsrk,Image name and texture boundaries under audit
 canvas-painter/src/lib.rs,32,src,complete,3,store.lsrk translate.lsrk,Fresh generation and translation entry
 canvas-painter/src/path_budget_tests.rs,155,test,replayed,3,translate.lsrk store.lsrk,Private counters and retained credit via binding
 canvas-painter/src/records.rs,81,src,complete,3,records.lsrk errors.lsrk,Framing and diagnostics
-canvas-painter/src/shapes.rs,108,src,complete,3,shapes.lsrk strokes.lsrk,Geometry and bounded clear scan conversion
+canvas-painter/src/shapes.rs,108,src,partial,2,shapes.lsrk strokes.lsrk,Shared rectangle construction under audit
 canvas-painter/src/strokes.rs,65,src,complete,3,strokes.lsrk dashes.lsrk,Stroke construction and expansion through the shared GPU painter
-canvas-painter/src/translate.rs,1478,src,complete,3,types.lsrk translate.lsrk store.lsrk collect.lsrk paint.lsrk solid.lsrk records.lsrk image.lsrk gradient.lsrk errors.lsrk tables/debug.lsrk,State and diagnostics in K with host storage and external trait dispatch
+canvas-painter/src/translate.rs,1478,src,partial,2,types.lsrk translate.lsrk store.lsrk collect.lsrk paint.lsrk solid.lsrk records.lsrk image.lsrk gradient.lsrk errors.lsrk tables/debug.lsrk,drawImage verbs and point charge under audit
 canvas-painter/tests/hostile.rs,359,test,replayed,3,translate.lsrk records.lsrk,Unchanged malformed and hostile suite
 canvas-painter/tests/solid_blend.rs,97,test,replayed,3,solid.lsrk paint.lsrk,Unchanged blend integration suite
 canvas-painter/tests/support/generated.rs,100,test,replayed,3,translate.lsrk paint.lsrk,Unchanged fixture generator used by integration tests
