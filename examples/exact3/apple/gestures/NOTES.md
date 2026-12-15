@@ -10,7 +10,7 @@ and u32 maximum are valid. A display tick uses the u64 maximum.
 No shared record change requested. The foreign visitor, live session
 snapshot and image snapshot all reached motion through the visitor loan.
 The request cursor is per session, with operations 310 (visit), 311
-(query) and 312 (handle). The Rust facade still supplies physical storage
+(query), 312 (handle), 313 (commit), 314 (offset) and 315 (target). The Rust facade still supplies physical storage
 and the typed event and descriptor projections. See research.md.
 
 The two requested snapshot_tests.rs cases both passed with the original
