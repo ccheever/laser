@@ -1,0 +1,2 @@
+file	line	was	became	reason
+commands/options.lsrk	162	>=	>	The only changed input is exactly semantics/corpus/ including its trailing slash. The corpus branch requests everything for a non-program. The ordinary branch finds the unmatched stem corpus and requests everything too. Neither publishes a file.

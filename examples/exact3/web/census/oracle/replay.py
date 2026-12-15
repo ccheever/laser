@@ -68,4 +68,30 @@ def tests():
     for i,row in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
         body = replay(row).replace('\n','\n\t')
         groups.append(f'pub fn test_web_census_{i}() -> bool:\n\t{body}\n')
-    return '\n'.join(groups) + '\n' + Path('oracle/boundaries.lsrk').read_text()
+    return '\n'.join(groups) + '\n' + Path('oracle/boundaries.lsrk').read_text() + '\n' + claim_tests()
+
+
+def claim_tests():
+    # Consume the lead's Rust view fixture. A length exclusion must not
+    # change the underlying view selection. Test both extremes separately.
+    import json
+    lines=Path('../facts/oracle/vectors.jsonl').read_bytes().splitlines()
+    views=[row for row in map(json.loads,lines) if row['op']=='view']
+    assert views
+    functions=[]
+    for ordinal,row in enumerate(views):
+        body=[]
+        for field in ['nodes','regions','arms']:
+            values=row[field]
+            body.append(f'var {field}: FixedArray[u32,{len(values)}]=fixed_new()')
+            body.extend(f'{field}[{i}]={v}' for i,v in enumerate(values) if v)
+        n=len(row['nodes'])//2
+        body.append(f'var buffer: FixedArray[u8,{n}]=fixed_new()')
+        call='web_census_claims(nodes: nodes.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),'
+        for dead in [0,1]:
+            masks=bytes(1+2*dead if i in row['want'] else 2 for i in range(n))
+            body.append(f'if {call}dead: {lit(bytes([dead]*n))},edit flags: buffer.as_mut_slice())!={n}: return false')
+            body.append(f'if not buffer.as_slice().eq_at(0,{lit(masks)}): return false')
+        body.append('return true')
+        functions.append(f'pub fn test_web_census_claims_{ordinal}() -> bool:\n\t'+'\n\t'.join(body))
+    return '\n'.join(functions)+'\n'

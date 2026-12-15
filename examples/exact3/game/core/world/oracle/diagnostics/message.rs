@@ -41,7 +41,22 @@ fn compare(tick: u64, names: Vec<&'static str>, mut vector: Option<&mut Vec<u8>>
     }
 }
 
+mod recursive;
+
 fn main() {
+    let original = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let refusals = recursive::observe();
+    std::panic::set_hook(original);
+    std::fs::write("busy.txt", &refusals).unwrap();
+    assert_eq!(refusals.lines().count(), 3);
+    for line in refusals.lines() {
+        let (name, reason) = line.split_once('\t').unwrap();
+        let mut bytes = vec![0; reason.len()];
+        let n = k::gc_scratch_busy(name.as_bytes(), &mut bytes).unwrap();
+        assert_eq!(n as usize, reason.len());
+        assert_eq!(bytes, reason.as_bytes());
+    }
     let mut tape = Vec::new();
     for (tick, names) in [
         (0, vec![]),

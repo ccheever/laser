@@ -1,26 +1,33 @@
 // @publish_haptics
 let mut cues = Vec::new();
 self.loaded.engine.take_haptics(|cue| cues.push(cue));
-if crate::k::ai_queue_size(false,0,u32::try_from(cues.len()).unwrap()).unwrap()==0 {return false}
+let extra = cues.len() as u64;
+if crate::k::ai_batch(false,false,0,extra).unwrap()==0 {return false}
 let mut m = self.meta.0.lock().unwrap();
-let closed = m.closed;
-let count = u32::try_from(m.haptics.len()).unwrap();
-let extra = u32::try_from(cues.len()).unwrap();
-let capacity = crate::k::ai_queue_size(closed, count, extra).unwrap();
-m.haptics.resize(capacity as usize, 0);
-match crate::k::ai_haptics(&mut m.haptics, count, &cues, closed).unwrap() {
-    0 | 1 => false,
-    2 => true,
-    _ => unreachable!(),
+let count = m.haptics.len();
+let op = crate::k::ai_batch(true,m.closed,count as u64,extra).unwrap();
+if op==0 {return false}
+let total = crate::k::ai_queue_size(m.closed,count as u64,extra).unwrap();
+m.haptics.resize(total as usize,0);
+let mut dst = &mut m.haptics[count..];
+let mut src = &cues[..];
+loop {
+    let len = crate::k::ai_byte_loan(src.len() as u64).unwrap() as usize;
+    if len==0 {return op==2}
+    let (out,rest) = dst.split_at_mut(len);
+    let (part,more) = src.split_at(len);
+    assert_eq!(crate::k::ai_haptics(out,0,part,false).unwrap(),2);
+    dst = rest;
+    src = more;
 }
 // @exact_worker_take_haptics
-if crate::k::ai_take(!raw.is_null(), emit.is_some(), 1).unwrap() == 0 {return}
+if crate::k::ai_take(!raw.is_null(),emit.is_some(),1).unwrap()==0 {return}
 let session = &*raw.cast::<WorkerSession>();
 let cues = std::mem::take(&mut session.meta.0.lock().unwrap().haptics);
-let mut i = 0;
+let mut slot = 0;
 loop {
-    let code = crate::k::ai_emit(&cues, i).unwrap();
-    if code < 0 {return}
-    emit.unwrap()(context, code as u8);
-    i += 1;
+    slot = crate::k::ai_next(slot,cues.len() as u64).unwrap();
+    if slot==0 {return}
+    let code = crate::k::ai_emit(&cues[slot as usize-1..slot as usize],0).unwrap();
+    emit.unwrap()(context,u8::try_from(code).unwrap());
 }

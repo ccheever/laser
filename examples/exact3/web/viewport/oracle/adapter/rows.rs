@@ -31,7 +31,7 @@ fn descriptor(plan:&Plan,row:&exact_plan::ResourcesRow,embedded:bool)->(u32,u32,
 pub(crate) fn viewport_admit(plan:&Plan,embedded:bool)->Result<(),(exact_plan::StrId,String)>{
     for row in plan.resources.iter().filter(|r|platform(plan,r)) {
         let (kind,f,s,m)=descriptor(plan,row,embedded);
-        if kind==2 && !embedded {
+        if k::web_viewport_row_request(true,kind,f).unwrap()==1 {
             crate::wall_time::admit(plan,row).map_err(|e|(row.name,e))?;
             continue;
         }
@@ -44,12 +44,13 @@ pub(crate) fn viewport_admit(plan:&Plan,embedded:bool)->Result<(),(exact_plan::S
 
 pub(crate) fn platform_row(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<String>{
     let (kind,mut f,mut s,mut m)=descriptor(plan,row,false);
-    if kind==2 {
+    let request=k::web_viewport_row_request(false,kind,f).unwrap();
+    if request==1 {
         let offset=k::web_viewport_count(vp::mask(&Reads::of(plan))).unwrap();
         return crate::wall_time::row(plan,row,offset as usize)
     }
     let mut extra=String::new();
-    if kind==0 && f&127==0 {
+    if request==2 {
         let all=Reads::of(plan);
         let shared=shared_viewport(plan);
         let isolated=shared.then(||declaration_reads(plan,row));

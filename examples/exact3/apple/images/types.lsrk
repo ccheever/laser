@@ -1,6 +1,7 @@
 record AimName:
 	start: u32
 	count: u32
+	link: u32
 
 record AimDimension:
 	node: u32

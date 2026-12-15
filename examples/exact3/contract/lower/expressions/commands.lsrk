@@ -6,7 +6,7 @@ fn cl_expressions_named(text: Slice[u8], args: Slice[u32], key: Slice[u8]) -> u3
   for i in 0..<n:
     let a=i*4
     let off=args[a+2]
-    if off!=CL_NONE and args[a+3]==key.len and text.eq_at(off,key): return args[a+1]
+    if off!=CL_NONE and args[a+3]==key.len and cl_same(a: text.tail(off).take(args[a+3]), b: key): return args[a+1]
   return CL_NONE
 
 // Policy bytes: * copies all positionals, # the first raw argument,

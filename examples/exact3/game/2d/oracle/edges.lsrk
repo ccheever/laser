@@ -1,9 +1,19 @@
 fn g2_check_zeroanchor(s: Slice[u8]) -> bool:
-	let p=g2_anchor(last_zero: g2_w(s:, i: 4)!=0, tag: 2, w: g2_w(s:, i: 0), h: 0x41200000, left: g2_w(s:, i: 1), top: 0, right: 0, bottom: 0, bw: 0, bh: 0, dx: g2_w(s:, i: 2), dy: 0)
-	return g2_same_float(a: as_u32(p), b: g2_w(s:, i: 3)) and as_u32(p>>32)==0
+	let p=g2_anchor(tag: 2, w: g2_w(s:, i: 0), h: 0x41200000, left: g2_w(s:, i: 1), top: 0, right: 0, bottom: 0, bw: 0, bh: 0, dx: g2_w(s:, i: 2), dy: 0)
+	if as_u32(p>>32)!=0: return false
+	if g2_opposite_zeros(a: g2_w(s:, i: 0), b: g2_w(s:, i: 1)):
+		return as_u32(p)==0 and g2_zero(bits: g2_w(s:, i: 3))
+	return g2_same_float(a: as_u32(p), b: g2_w(s:, i: 3))
+
+fn g2_zero(bits: u32) -> bool:
+	return (bits&0x7fffffff)==0
+
+fn g2_opposite_zeros(a, b: u32) -> bool:
+	return g2_zero(bits: a) and g2_zero(bits: b) and a!=b
 
 fn g2_check_zerotext(s: Slice[u8]) -> bool:
 	facets fuel
+	if not g2_layout_capacity(): return false
 	var glyphs: FixedArray[u32, 16]=fixed_new()
 	var dst: FixedArray[u32, 31]=fixed_new()
 	for i in 0..<16: glyphs[i]=g2_w(s:, i:)
@@ -14,23 +24,37 @@ fn g2_check_zerotext(s: Slice[u8]) -> bool:
 	var length: u32=0
 	if kern[2]==0x80000000: length=3
 	let one: u32=0x3f800000
-	if g2_layout(last_zero: g2_w(s:, i: 22)!=0, text: b"AB", size: one, gap: 0, align: 1, line_height: one, baseline: one, replacement: 0, glyphs: glyphs.as_slice(), pairs: kern.as_slice().take(length), edit dst: dst.as_mut_slice())!=0: return false
+	if g2_layout(text: b"AB", size: one, gap: 0, align: 1, line_height: one, baseline: one, replacement: 0, glyphs: glyphs.as_slice(), pairs: kern.as_slice().take(length), edit dst: dst.as_mut_slice())!=0: return false
 	for i in 0..<4:
-		if dst[i]!=g2_w(s:, i: 16+i): return false
+		if i==0 and g2_opposite_zeros(a: dst[16], b: dst[28]):
+			if dst[i]!=0x80000000 or not g2_zero(bits: g2_w(s:, i: 16+i)): return false
+		else:
+			if dst[i]!=g2_w(s:, i: 16+i): return false
 	return dst[16]==g2_w(s:, i: 20) and dst[28]==g2_w(s:, i: 21)
 
 fn g2_check_zeroproj(s: Slice[u8]) -> bool:
-	// The <= seed must also fail when the host uses incoming-operand ties.
+	// Explicit K policy checks are independent of any Rust tie choice.
 	let positive: f32=0.0
-	if f32_to_bits(g2_minimum(a: f32_from_bits(0x80000000), b: positive, last_zero: false))!=0x80000000: return false
+	if f32_to_bits(g2_minimum(a: f32_from_bits(0x80000000), b: positive))!=0x80000000: return false
 	var box_words: FixedArray[u32, 5]=fixed_new()
-	var op=g2_projection(last_zero: g2_w(s:, i: 15)!=0, done: 0, ok: true, x: 0, y: 0, z: 0, edit box_words: box_words.as_mut_slice())
+	var op=g2_projection(done: 0, ok: true, x: 0, y: 0, z: 0, edit box_words: box_words.as_mut_slice())
 	for i in 0..<5:
 		if op!=i+1: return false
-		op=g2_projection(last_zero: g2_w(s:, i: 15)!=0, done: op, ok: true, x: g2_w(s:, i: i*2), y: g2_w(s:, i: i*2+1), z: 0x3f000000, edit box_words: box_words.as_mut_slice())
+		op=g2_projection(done: op, ok: true, x: g2_w(s:, i: i*2), y: g2_w(s:, i: i*2+1), z: 0x3f000000, edit box_words: box_words.as_mut_slice())
 	if op!=6: return false
 	for i in 0..<5:
-		if not g2_same_float(a: box_words[i], b: g2_w(s:, i: 10+i)): return false
+		let expected=g2_w(s:, i: 10+i)
+		var plus=false
+		var minus=false
+		for j in 0..<4:
+			let bits=g2_w(s:, i: 2*j+i%2)
+			if bits==0: plus=true
+			if bits==0x80000000: minus=true
+		if i<4 and plus and minus and g2_zero(bits: expected):
+			if i<2 and box_words[i]!=0x80000000: return false
+			if i>=2 and box_words[i]!=0: return false
+		else:
+			if not g2_same_float(a: box_words[i], b: expected): return false
 	return true
 
 fn g2_check_roundtie(s: Slice[u8]) -> bool:
@@ -41,11 +65,11 @@ fn g2_check_roundtie(s: Slice[u8]) -> bool:
 pub fn test_g2_zero_ties() -> bool:
 	let p: f32=0.0
 	let n=f32_from_bits(0x80000000)
-	if f32_to_bits(g2_minimum(a: n, b: p, last_zero: false))!=0x80000000: return false
-	if f32_to_bits(g2_minimum(a: n, b: p, last_zero: true))!=0: return false
-	if f32_to_bits(g2_maximum(a: p, b: n, last_zero: false))!=0: return false
-	if f32_to_bits(g2_maximum(a: p, b: n, last_zero: true))!=0x80000000: return false
-	return f32_to_bits(g2_axis(last_zero: true, side: 2, extent: p, before: n, after: p, length: p, offset: n))==0x80000000
+	if f32_to_bits(g2_minimum(a: n, b: p))!=0x80000000: return false
+	if f32_to_bits(g2_minimum(a: p, b: n))!=0x80000000: return false
+	if f32_to_bits(g2_maximum(a: p, b: n))!=0: return false
+	if f32_to_bits(g2_maximum(a: n, b: p))!=0: return false
+	return f32_to_bits(g2_axis(side: 2, extent: p, before: n, after: p, length: p, offset: n))==0
 
 @export_abi
 pub fn test_g2_kern_boundaries() -> bool:
@@ -99,3 +123,29 @@ pub fn test_g2_untouched_spare_clip() -> bool:
 	rect[0]=42
 	let r=g2_clip_acquire(edit table: table.as_mut_slice(), count: 0, prior: rect.as_slice().take(0), rect: rect.as_slice())
 	return r==0x400000000 and table[0]==42 and table[4]==1
+
+fn g2_check_centering(s: Slice[u8]) -> bool:
+	let extent=g2_w(s:, i: 0)
+	let inset=g2_w(s:, i: 1)
+	let length=g2_w(s:, i: 2)
+	let p=g2_anchor(tag: 4, w: extent, h: extent, left: inset, top: inset, right: 0, bottom: 0, bw: length, bh: length, dx: 0, dy: 0)
+	return as_u32(p)==g2_w(s:, i: 3) and as_u32(p>>32)==g2_w(s:, i: 4)
+
+@export_abi
+pub fn test_g2_layout_capacity() -> bool:
+	facets fuel
+	return g2_layout_capacity()
+
+fn g2_layout_capacity() -> bool:
+	facets fuel
+	var glyphs: FixedArray[u32, 8]=fixed_new()
+	var pairs: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 19]=fixed_new()
+	dst[0]=42
+	// Both errors precede decoding, capacity and glyph-set validation.
+	if g2_layout(text: b"\xff", size: 0, gap: 0xbf800000, align: 0, line_height: 0, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=281: return false
+	if g2_layout(text: b"A", size: 0x3f800000, gap: 0x80000001, align: 0, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())!=282: return false
+	// A newline emits no glyphs. Even a mutated guard can be tested without a trap.
+	if g2_layout(text: b"\n", size: 0x3f800000, gap: 0, align: 0, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(18))!=2: return false
+	if dst[0]!=42: return false
+	return g2_layout(text: b"\n", size: 0x3f800000, gap: 0, align: 0, line_height: 0x3f800000, baseline: 0, replacement: 0, glyphs: glyphs.as_slice(), pairs: pairs.as_slice().take(0), edit dst: dst.as_mut_slice())==0
