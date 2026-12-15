@@ -252,7 +252,7 @@ replay compares all 524,328 bytes, including held values and slot reuse
 at 65,536. The 256-slot trace, private saturation case and the
 2,730 and 2,731-slot threshold inputs run on all three arms. Each
 threshold input checks both a live and an emptied pool. Releasing an empty large pool discards logical cells.
-The backing allocation can persist until owner destruction.
+A contiguous backing allocation can persist until owner destruction.
 
 A directory branch uses 16 direct u32 edges in place of a packed mask
 and child vector. Each operation reserves at most eighteen spare nodes
@@ -286,13 +286,20 @@ Erasure recycles key blocks and row offsets. The table stores fixed
 strides, so alignment applies to offsets. The K compiler cannot express
 the original borrow of a physically aligned row. See BLOCKERS.md.
 
-Ten storage tests passed on all three builds and 29 mutations failed
+Seventeen storage tests passed on all three builds and 37 mutations failed
 their designated tests. The emitted bindings matched 2,506,631 bytes
-across short and long traces. Lean approved 528 of 1,017 storage replay
-sites. The current native production join of A and storage approved
+across short and long traces. Lean approved 564 of 1,054 storage replay
+sites. That native production join of A and storage approved
 430 of 861 after the counter change. A first version of the row replay failed the Lean cutpoint
 check. Moving one row's probe to a separate helper passed with the
 same field, byte, offset and count comparisons.
+
+The byte budget change in 378c10b8 allowed targeted refusal tests for
+all six storage modules. One decoder case fills a two-element arena
+with a marker and the first of two new fields, then checks that the
+failed second append removes only the first new field. After removing
+the marker the same input fits. Both under-rollback and over-rollback
+edits fail that test.
 
 
 ## Integrated binary record slice
@@ -322,3 +329,164 @@ partial clone while a retry shrank the copied map. All 39 window2d,
 shipped_ir and layout_seam tests then passed together. Lean approved
 234 of 431 sites in this bridge. The earlier timing sample predates
 the counter exhaustion changes.
+
+## Additional mutation survey
+
+The new survey driver regenerates the same Rust input sets as the
+ordinary check. It uses each module's K tests and relevant replay
+subset. For the viewport, this is the range and exhaustion sets and
+the first trace chunk. For the pool it includes both retention cases.
+For table counters all 21 generated changes failed.
+
+The initial types survey rejected 39 of 40 changes. Replacing the
+conjunction in the fault decoder precondition with a disjunction
+admitted out-of-range values. The ordinary round trip covered only
+legal codes. The new negative harness passes 0 and 35 and checks for
+a specific precondition violation from Pilot and status 4 from both
+native executables. Both invalid values ran to completion with the
+weakened precondition. The normal check and the survey now enforce
+this boundary.
+
+The expanded slot survey initially accepted six changes. A two-record
+undo budget distinguishes failing to save the mount stack from failing
+to save the released row. The tests inspect heads before rewind, then
+check both rows after rewind. The new tests also check the membership
+predicates and precedence of saturation over an invalid mount stack.
+All 40 sampled faults were refused on the next run.
+
+The directory survey originally missed seven faults. The replay modified
+all leaves before releasing a snapshot. Sharing only a root, releasing
+the copy first and inspecting the exact payload and checkpoint on the
+next call covered the shared release branch. A directory with link
+storage for exactly one reservation exposes a refused removal. All 40
+sampled changes then failed.
+
+A column mutant dropped the only progress operation in a growth loop.
+Both native arms ran indefinitely. The same growth now uses the exact
+range of missing directory entries. Another edit made rollback pop
+an empty arena forever. A nonempty preceding page exposes the extra
+pop as a wrong length and checks that the old value survives. The
+original empty case remains. The keyed index now tests byte capacity
+at u32 saturation without allocating a four GiB arena. The collision
+tests cover an empty key and two prefixes, a middle removal and
+uncharged probes with counters disabled. See [the survivor list](mutation-survivors.tsv)
+for equivalent changes.
+
+## Slot state comparison
+
+The session oracle now also runs the operation sequence in the Rust
+debug build. It checks for byte identity with the release trace before
+replay. The [packer](oracle/slot_images.py) checks each public debug
+image against the format of the pinned implementation. The native K
+test compares all six heads, each allocated page's length and every
+row in slot order. It checks stack cells even when the slot is free.
+A waiting row carries the removal epoch and queue link. These fields
+stay observable across rollback when no create call follows the failed
+turn. No simulated Rust journal is involved.
+
+The focused replay passed eight tests on all three builds. The 39
+images have 3,328 rows. The tests still exercise a dedicated K undo
+log. They do not establish that a whole K session restores independent
+state in the right order across a failed turn.
+
+The second index run rejected 38 of 40 sampled changes after testing
+a failed single-key removal. The two remaining edits have no observable
+effect. The action survey now inspects the unused fault payload and
+arity fields for every input and rejected 40 of 40. The additional
+wire tests admit a full 65,535-field descriptor and reject widened
+ordinals and invalid arena spans. A focused three-arm check passed
+all five wire tests, four table tests and five pool tests. One ordered
+map mutant recycled retained descendants and timed out after 60 seconds.
+The cost replay now checks the count of exclusively held nodes before
+dropping the second tree. A timeout earns no rejection credit.
+
+The native owner build needs a literal viewport. Sharing the free
+constructor passed ordinary tests but the exported owner build refused
+it. The native test join now appends a private inspection method to
+the window owner before the next file. The production join omits it.
+The exported bridge built and the initial twelve window tests passed
+on all three arms with that arrangement.
+
+The full owner probe also checks both reverse-delta bounds, the
+coordinates of arrivals and departures, and a failed clone when the
+destination already has one word. The next window pass added exact
+staging capacity and a retry after a failed sparse map reservation.
+All fourteen focused tests passed per build. Four axis comparisons
+survive at equality because the two formulas coincide there.
+
+A slot undo step now consumes a bounded suffix and reports records
+completed and still pending. Both an exhausted budget and a savepoint
+can stop the operation. The session replay pauses after one record
+of each cancelled allocation and resumes before comparing the public
+debug image. All nine focused tests passed per build. The private step
+test also stops after removing the page and before restoring the
+heads, a state the enclosing session must keep unpublished.
+
+
+## Native paged word pool
+
+The exported K owner uses the existing handle operations. The caller
+owns one reference per token, chooses a fresh pool id and releases any
+typed payload returned as a word. The native binding exposes the actual
+page counts. A focused replay passed 28 tests per arm, including a
+256-slot trace through the owner. The native ABI also matched the
+65,536-slot Rust trace. The replay verified 715 of 1,227 sites and
+the isolated paged source verified 21 of 39. The latter projects
+the constants and column read result from the shared declarations
+because this emitter rejects unrelated allocation helpers.
+
+Both Rust threshold inputs took 2,736 K cells and eleven data blocks
+with directory capacity sixteen. A live pool kept all of them. After
+the last release, calling `give_back` at 2,730 issued slots retained
+the allocation and the native retirement iterator took eleven steps.
+At 2,731 slots the same call removed all blocks, first-page capacity
+and directory capacity. This demonstrates physical return for a native
+word pool. Destruction of arbitrary typed values still needs its owner.
+
+The wire and window storage surveys each refused 40 of 40 changes.
+The repeated ordered survey refused 39 with one equivalent and no
+timeout. The slot tail test fills a 208-byte log before saving the
+previous queue tail. It checks refusal, two no-op cleanup steps at
+the exact mark, rollback and retry. All ten slot tests passed on each
+arm. A forced final-row overflow now exercises the byte table's checked
+end offset before growth. Popping an empty free stack has no effect
+under the arena contract. See [the survivor log](mutation-survivors.tsv).
+
+## Window baseline after the sparse retry change
+
+The 15 December 10:09 UTC run of `./check.sh bench` on 378c10b8
+returned checksum 803910397516123414. The three load averages were
+164.74, 137.38 and 112.63. Several control samples exceeded four
+milliseconds. This is too noisy to infer a speedup. The heap probe
+again observed 3,058 requests and 4,064 peak bytes in Rust, two
+requests and 4,096 peak bytes in K, and zero residual bytes in both.
+
+~~~csv
+pair,rust_ns,k_ns,control_ns
+0,957648,672740,1020171
+1,1061283,750076,1223045
+2,4225933,4118893,1010547
+3,1064738,769135,1070927
+4,915835,3813154,1044107
+5,1074563,3817019,1019901
+6,998148,3968276,1087392
+7,1068704,3996739,1020031
+8,947171,813541,4120785
+9,2113392,754262,4130339
+10,1039931,776746,4131601
+11,4155477,779961,1027562
+12,1067002,781573,4150450
+~~~
+
+## Sparse debug rows
+
+The private debug iterator visits every row of a reserved page, even
+when the cell is empty. It skips a discarded page. The K iterator
+resumes at a logical slot, skips absent pages and maps each result
+through the directory. Thirteen operations produced 1,344 Rust row
+observations, including the last slot, a hole spanning over a thousand
+pages, a stale write, two discards of the same page and reuse of its
+backing cells. The seven focused column tests passed on each arm. The
+private Rust module is compiled directly from its original path. Its
+journal parameter has an uninhabited type shared with the storage
+harness. Public session vectors still come from the actual Rust crate.

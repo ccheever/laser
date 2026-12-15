@@ -136,3 +136,52 @@ pub fn cd_project_delivery(schema, stream, sunset, compatibility, version, build
 		if not ok: return 0
 	if field.end!=schema.len: return 0
 	return w.pos
+
+// Projector 0 selects ordinary facts, 1 includes pages, 2 only pages.
+@export_abi
+pub fn cd_host_route(projector, each, args: u32, source: Slice[u8]) -> u32:
+	if each!=0 or projector>2: return 0
+	if projector!=0 and args==0 and cd_eq(a: source, b: b"exactPage"): return 5
+	if projector==2: return 0
+	if args==1 and cd_eq(a: source, b: b"exactSurface"): return 4
+	if args!=0: return 0
+	if cd_eq(a: source, b: b"exactTime"): return 1
+	if cd_eq(a: source, b: b"exactDelivery"): return 2
+	if cd_eq(a: source, b: b"exactActivities"): return 3
+	return 0
+
+// The surface table borrows counted UTF-8 names and holds stable
+// indices into the text pool. Updates replace slots between calls.
+@export_abi
+pub fn cd_surface_slot(names, name: Slice[u8]) -> u32:
+	var p: u32=0
+	var i: u32=0
+	while p<names.len:
+		if names.len-p<4: return CD_NONE
+		let n=names.read_u32_le(p)
+		p+=4
+		if n>names.len-p: return CD_NONE
+		let r=names.tail(p)
+		if cd_eq(a: r.take(n), b: name): return i
+		p+=n
+		i+=1
+	return CD_NONE
+
+@export_abi
+pub fn cd_host_default_text(index: u32, edit dst: Slice[u8]) -> u32:
+	var w=ce_writer(4294967295)
+	if index==0 or index==2:
+		if not cd_str(edit dst:, edit w:, text: b"en-US"): return 0
+	else if index==3:
+		if not cd_str(edit dst:, edit w:, text: b"UTC"): return 0
+	else if index==4:
+		if not cd_str(edit dst:, edit w:, text: b"embedded"): return 0
+	else:
+		if not cd_str(edit dst:, edit w:, text: b""): return 0
+	return w.pos
+
+record CdHostSamples:
+	first: u32
+	count: u32
+	facts_id: u32
+	projector: u32

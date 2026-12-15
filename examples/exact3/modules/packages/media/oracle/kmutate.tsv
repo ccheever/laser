@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	28	1	s[1]!=0	true	refused	6	if s[1]!=0: return 2
+lib.lsrk	29	1	==	!=	refused	7	if audio==0 and video==0: return 4
+lib.lsrk	49	1	>	>=	refused	6	if cap==0 or cap>4294967295 or s[7]>=cap or s[8]>cap: return 5
+lib.lsrk	74	1	n==0	false	refused	7	if n==0: n=1
+native.lsrk	94	1	event==2	true	refused	5	if event==2:
+native.lsrk	102	1	op==0	true	refused	5	if op==0:
+native.lsrk	123	1	==	!=	refused	5	if code==14: return med_put(edit dst:, at: 0, v: b"NotRecording")
+native.lsrk	127	1	==	!=	refused	5	if code==20: return med_put(edit dst:, at: 0, v: b"capture exceeds 67108864 byte cap")
+pcm.lsrk	15	1	p>=s.len or s[p]!=91	false	refused	7	if p>=s.len or s[p]!=91: return false
+pcm.lsrk	50	1	!=	==	refused	7	if j<4 and s[end]!=44: return at
+pcm.lsrk	65	1	seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad	false	refused	7	if seq==bad and med_uint(s:, pos: fields[0], fallback: 0)!=bad: return at
+pcm.lsrk	121	1	ring<s.len and s[ring]==91	false	refused	6	if ring<s.len and s[ring]==91:
+reducer.lsrk	13	1	!=	==	refused	7	if not med_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	47	1	tick	true	refused	7	if tick:
+reducer.lsrk	58	1	base_read_number(s: payload, start: p, edit state: words.as_mut_slice())==9	false	refused	4	if base_read_number(s: payload, start: p, edit state: words.as_mut_slice())==9:
+reducer.lsrk	93	1	base_compare(a: target, b: b"web")==0	false	refused	6	if base_compare(a: target, b: b"web")==0:
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: med_declaration)	true	refused	7	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: med_declaration)	false	refused	8	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	6	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+schema.lsrk	8	2	-	+	refused	1	if not ms_put(edit dst:, edit n:, v: med_declaration): return -1
+wire.lsrk	35	1	and	or	refused	6	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	50	1	false	true	refused	7	return as_u32(base_padded(x:, hex: false, upper: false, width: 0, at:, edit dst:))
+wire.lsrk	89	1	!=	==	refused	8	if key.len!=0 and order>0: break
+wire.lsrk	99	1	n>2	false	refused	8	if n>2: n=med_put(edit dst:, at: n, v: b",")

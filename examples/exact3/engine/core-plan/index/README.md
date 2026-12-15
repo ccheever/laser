@@ -45,7 +45,7 @@ Rollback an armed turn on refusal. A trap invalidates the owner.
 | 23, 24 | Extent | Set leading, trailing respectively |
 | 25 | Start, end, delta | Distribute over unmeasured estimates |
 | 26 | Estimate, gap. Sorted retained positions in ends | Updated tree and measurements |
-| 27 | Positions in ends, one little-endian f64 payload per position in the byte slice | Raw total of a preview, with the original tree restored before return |
+| 27 | Positions in ends, one little-endian f64 payload per position in the byte slice | Raw total of a preview with the original tree held read-only |
 | 28 | Key bytes | Presence, epoch, generation, current measurement flag if present |
 | 29 | Key bytes. Unused word 0, token epoch, generation, new height | Accepted flag |
 | 30 | Raw offset, viewport, follow flag | Anchor in CpAnchor field order |
@@ -65,3 +65,20 @@ Pass the rejected key for statuses 3 and 4. A key can be empty.
 See [the private trace harness](../oracle/replay.lsrk) for a caller with
 local arenas. Frame 37 in that harness tests format_error directly and is
 outside the send protocol.
+
+## Preview lifetime and work
+
+For a same-source caller working against an unchanged index, create one
+empty `Arena[CpIndexPreview]` per preview. Pass that arena to
+`cp_preview_set` with a row number and raw height bits. Read the root
+bits from `cp_preview_total`. The owner may interleave several preview
+loans with reads of the original. Drop every preview before modifying
+the index. A refused edit leaves the preview and source unchanged.
+The host batch interface (27) uses a single temporary arena. It never
+overwrites the live tree. Test frames 38 and 39 drive two separate
+previews against the same source.
+
+Word 8 reports node visits for operations 13, 15, 16 and 33. This
+per-call count includes branches pruned in positive range collection.
+Word 9 separately reports logical entry reads, including eager fallback
+reads of the source tree during a preview.

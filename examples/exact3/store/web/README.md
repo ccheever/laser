@@ -168,7 +168,7 @@ clock spans and platform-specific instructions. The adapter does not replace
 all store logic. Native read_root uses sw_read_slot with head false
 and head_layout uses sw_read_layout with head true.
 
-Differential Rust harness 2,504 lines, benchmark 32, adapter 1,652 including the overlay script. The Python and JS runners add 272 lines. The row and part test helpers use 305 lines of K.
+Differential Rust harness 2,942 lines, benchmark 32, adapter 1,888 including the overlay script. The Python and JS runners add 286 lines. The K replay helpers use 400 lines of K.
 
 For the manifest pair K drives slot order, bounded length requests,
 authentication, error precedence, run decoding, selection and encoding.
@@ -244,3 +244,32 @@ the bound mode. Rust requests the pages, walks and rewrites the tree.
 The broad header and reserved-count suites also pass their original
 inputs through the group A codecs and group C recovery decisions.
 Their directory and store operations still involve Rust.
+
+## Native log groups
+
+The group state loan has ten u64 words in order. They are store low,
+store high, file, session, start, end, copy length, closed, owes and
+since. Closed distinguishes no pending result, copied and uncopied.
+K decides the output and copy loan sizes, writes frames including
+unit crossing words, reserves physical extents, closes barriers and
+settles debt. A host pair leaves a zero hole in the group copy at its
+original position. A successful barrier transfers that copy. The Rust
+adapter resizes storage on request and keeps one end projection for
+the unmodified crate-private tests.
+
+The packet reader accepts a byte loan and a position. It verifies
+identity and length before requesting a data loan. It checks padding,
+host fields, engine framing, checksum and logical length before
+publishing offsets and the usable data range. The chain reader probes 16 candidate
+units. A successful probe retains offsets into the immutable log.
+The next read can consume a copy without an extra sum. Cache entries
+distinguish the group place and primary unit. K chooses session
+continuity, logical gaps, copy disagreements, floor witnesses,
+freshness, frozen-end errors and the first floor. It publishes only
+after finishing all checks. A row is four words giving physical data
+position, logical offset or the segment marker, byte count and the
+group start flag. K restores the original logical page or record,
+including inner continuation bytes. The adapter supplies the loan
+sizes requested by sw_chain_size, drops them on error and projects
+validated descriptors into the caller's Segments and Replay. K keeps
+a separate cursor over the public record lists for Replay::records().

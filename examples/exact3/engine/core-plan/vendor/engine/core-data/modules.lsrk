@@ -121,7 +121,7 @@ fn cd_reschedule_poll(edit entries: Arena[CdPoll], index: u32, nominal, done, cu
 	if index>=entries.len: return false
 	var row=entries.at(index)
 	var limit=done
-	if f64_from_bits(cutoff)>f64_from_bits(done): limit=cutoff
+	if f64_from_bits(cutoff)>f64_from_bits(done) or f64_from_bits(done)!=f64_from_bits(done): limit=cutoff
 	row.next=cd_beat_after(start: nominal, period: row.period, cutoff: limit)
 	entries[index]=row
 	return true
@@ -131,6 +131,8 @@ fn cd_step_poll(edit entries: Arena[CdPoll], index: u32, now, nominal, cutoff: u
 	var row=entries.at(index)
 	if row.seq==18446744073709551615: return 0
 	row.seq+=1
+	// Rust commits the sequence before attempting schema conversion.
+	entries[index]=row
 	row.timestamp=now
 	let n=cd_poll_value(row:, types:, fields:, names:, edit dst:)
 	if n==0: return 0
@@ -148,4 +150,47 @@ fn cd_open_poll(text: Slice[u8], resource, ty: u32, edit entries: Arena[CdPoll],
 	if not cd_from_module(text:, resource:, ty:, edit entries:): return 0
 	let n=cd_poll_value(row: entries.at(i), types:, fields:, names:, edit dst:)
 	if n==0: entries.pop()
+	return n
+
+// Public Entry handles identify borrowed Value slots. Each operation
+// re-reads the caller's editable period, deadline, sequence and marker.
+// The caller publishes the new wire value only on successful conversion.
+@export_abi
+pub fn cd_poll_find(resources: Slice[u32], resource: u32) -> u32:
+	for i in 0..<resources.len:
+		if resources[i]==resource: return i
+	return CD_NONE
+
+@export_abi
+pub fn cd_poll_next(times: Slice[u64]) -> u32:
+	var rows: Arena[CdPoll]=arena_new(0)
+	for i in 0..<times.len:
+		if not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, marker: CD_INF, timestamp: 0)): return CD_NONE
+	let due=cd_book_due(mutation: CdDue(at: 0, tag: 0, id: 0), entries: rows)
+	if due.tag==0: return CD_NONE
+	return due.id
+
+@export_abi
+pub fn cd_poll_event(action: u32, text: Slice[u8], resource, ty: u32, edit words: Slice[u64], now, nominal, cutoff: u64, live: bool, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if words.len!=5: return 0
+	var rows: Arena[CdPoll]=arena_new(0)
+	var n: u32=0
+	if action==0:
+		n=cd_open_poll(text:, resource:, ty:, edit entries: rows, types:, fields:, names:, edit dst:)
+		if n==0: return 0
+	else:
+		if not rows.push(CdPoll(resource:, ty:, period: words[0], next: words[1], seq: words[2], marker: words[3], timestamp: words[4])): return 0
+		if action==1:
+			n=cd_step_poll(edit entries: rows, index: 0, now:, nominal:, cutoff:, live:, types:, fields:, names:, edit dst:)
+		else if action==2:
+			if not cd_reschedule_poll(edit entries: rows, index: 0, nominal:, done: now, cutoff:): return 0
+			n=1
+		else:
+			return 0
+	let row=rows.at(0)
+	words[0]=row.period
+	words[1]=row.next
+	words[2]=row.seq
+	words[3]=row.marker
+	words[4]=row.timestamp
 	return n

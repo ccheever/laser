@@ -2,9 +2,10 @@
 from pathlib import Path
 import re
 
-def integrate(run,s,here,game,e):
-    run('llvm-ar','rcs',s/'librigid.a',s/'rigid.o')
+def stage(run,s,here):
+    run('ar','rcs',s/'librigid.a',s/'rigid.o')
     run('python3',here/'oracle/adapter/stage.py')
+def integrate(run,s,here,game,e):
     counts={}
     for profile in ['debug','release']:
         args=['--release'] if profile=='release' else []
@@ -21,5 +22,5 @@ def integrate(run,s,here,game,e):
             counts[profile][name]+=int(m[1])
         print(profile,counts[profile],flush=True)
         assert counts[profile]['physics-sources']==2
-        assert counts[profile]['rigid']==116 if profile=='debug' else counts[profile]['rigid']>0
+        assert counts[profile]['rigid']==116 if profile=='debug' else counts[profile]["rigid"]==59
     e['integration']=counts

@@ -50,3 +50,75 @@ for n in [1,2,16,17,20] {
     p.regions[0].parent=Some(NodesId(0));
     validate(&p);
 }
+// Reverse edges force the depth check through an already completed child.
+for n in [16,17] {
+    let (mut p,unit,name)=base_plan();
+    for i in 0..n {
+        let arm=push_rootless(&mut p,unit);
+        p.component_defs.push(ComponentDefsRow{name,arm,props:DerivesRange{start:0,len:0}});
+        if i>0 {
+            p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(i-1),parent:None,arm:Some(arm),order:0,args:ArgsRange{start:0,len:0}});
+        }
+    }
+    p.component_def_frames.push(ComponentDefFramesRow{def:ComponentDefsId(0),slots:SlotsRange{start:0,len:0},action_props:ActionsRange{start:0,len:0}});
+    validate(&p);
+}
+{
+    let (mut p,unit,name,arm,other)=include!("settled.rs");
+    // Private K guard behind the earlier public derive-owner error.
+    // validate.rs replays the public error on this exact input.
+    emit(&p,6,0,1);
+    p.derives[0].owner=None;
+    validate(&p);
+    p.derives[0].unsettled=true;
+    p.derives[0].owner=Some(other);
+    validate(&p);
+    p.derives[0].owner=Some(arm);
+    validate(&p);
+    p.slots.push(SlotsRow{name,ty:TypesId(0),init:unit,owner:None,late:false,persist:false});
+    p.component_def_frames.push(ComponentDefFramesRow{def:ComponentDefsId(0),slots:SlotsRange{start:0,len:1},action_props:ActionsRange{start:0,len:0}});
+    validate(&p);
+    p.slots[0].owner=Some(arm);
+    validate(&p);
+    p.component_slots.push(ComponentSlotsRow{def:ComponentDefsId(0),parent:Some(NodesId(0)),arm:None,order:0});
+    validate(&p);
+    p.nodes.to_mut()[0].arm=Some(arm);
+    validate(&p);
+}
+// Exactly 256 region hops leave room for the terminating root check.
+// A slot fill that redirects into the same chain needs one more hop.
+{
+    let (mut p, unit, name) = base_plan();
+    let arm = push_rootless(&mut p, unit);
+    p.component_defs.push(ComponentDefsRow{name,arm,props:DerivesRange{start:0,len:0}});
+    let mut parent = None;
+    for _ in 0..MAX_SITE_DEPTH {
+        let next = push_rootless(&mut p, unit);
+        p.regions.last_mut().unwrap().arm = parent;
+        parent = Some(next);
+    }
+    let fill = push_rootless(&mut p, unit);
+    p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(0),parent:None,arm:parent,order:0,args:ArgsRange{start:0,len:0}});
+    p.component_use_frames.push(ComponentUseFramesRow{use_id:ComponentUsesId(0),action_args:ComponentUseActionsRange{start:0,len:0},slot_arm:Some(fill)});
+    validate(&p);
+    p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(0),parent:None,arm:Some(fill),order:0,args:ArgsRange{start:0,len:0}});
+    validate(&p);
+}
+// Sibling edges share a child, then only the second closes a cycle.
+{
+    let (mut p, unit, name) = base_plan();
+    for _ in 0..2 {
+        let arm = push_rootless(&mut p, unit);
+        p.component_defs.push(ComponentDefsRow{name,arm,props:DerivesRange{start:0,len:0}});
+        p.component_uses.push(ComponentUsesRow{def:ComponentDefsId(1),parent:None,arm:Some(ArmsId(0)),order:0,args:ArgsRange{start:0,len:0}});
+    }
+    let fill = push_rootless(&mut p, unit);
+    p.component_use_frames.push(ComponentUseFramesRow{use_id:ComponentUsesId(0),action_args:ComponentUseActionsRange{start:0,len:0},slot_arm:Some(fill)});
+    p.component_slots.push(ComponentSlotsRow{def:ComponentDefsId(0),parent:None,arm:Some(fill),order:0});
+    validate(&p);
+    p.component_uses[1].def = ComponentDefsId(0);
+    validate(&p);
+    // A back edge reports its target, even if the parent has another ID.
+    p.component_uses[1].arm = Some(ArmsId(1));
+    validate(&p);
+}

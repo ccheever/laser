@@ -1,0 +1,17 @@
+file	line	column	was	became	reason
+diff.lsrk	142	6	>	>=	For nonzero presence the word is nonempty or invalid. With zero room gr_line_words refuses and the following length check returns gr_NONE.
+executor.lsrk	57	6	>	>=	At exact capacity the mandatory decimal port has no room even for zero. gr_number refuses and the phase stays refused.
+json.lsrk	98	12	false	true	The only initial read requires a nonzero parent. The first node resets comma before it can install a parent.
+local.lsrk	119	53	false	true	This occurrence controls loopback. Metadata mode returns the IPv4 or IPv6 metadata predicate before either loopback condition.
+local.lsrk	34	6	p>=s.len	false	At EOF the digit loop takes no steps. The following p==start check returns the same invalid IPv4 sentinel before indexing the string.
+local.lsrk	34	7	>=	>	At EOF the digit loop takes no steps. The following p==start check returns the same invalid IPv4 sentinel before indexing the string.
+origin.lsrk	136	28	<	<=	A tie merely assigns next its current value. No index or tie order is stored.
+ota.lsrk	22	7	>	>=	At exact capacity gr_label has no space for its nonempty family prefix. Both paths refuse with gr_NONE.
+ota.lsrk	24	9	>	>=	If the label fills the destination the required nonempty ceiling suffix cannot fit. Both paths return gr_NONE.
+policy_parse.lsrk	101	6	>=	>	At p==dst.len the right hand check sees zero remaining bytes and refuses the two-byte prefix.
+process.lsrk	21	20	or	and	Path normalization validates both byte strings independently. The name branch requires byte equality, so one invalid string cannot match a valid one and two invalid strings still fail.
+sets.lsrk	45	11	<	<=	The enclosing branch already requires different bytes. Strict and inclusive comparison agree there.
+subsumes.lsrk	64	6	w.f>2	false	Only families 1 and 2 return the accumulated target masks. Higher families use their own operation scan or return false. The extra comparisons have no writes.
+typed.lsrk	47	6	view!=0	true	An absent view points at the reserved zero node. Its hashes and edges have no children, so both loops do zero writes.
+unicode.lsrk	79	6	x==gr_NONE	false	The scalar error is 0xffffffff. Its UCD lookup selects the last range (start 1114110, mapping 1), which immediately returns the same gr_NONE.
+vendor/base/002/text.lsrk	76	10	<	<=	At EOF base_scalar returns 0xffffffff with high word zero. The error branch therefore returns exactly the original final byte index.

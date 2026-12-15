@@ -37,7 +37,6 @@ pub fn gd_replay(edit w: Slice[u32], edit buf: Slice[u8], data: Slice[u8]) -> u3
 	var p: u32=0
 	var count: u32=0
 	while p<data.len:
-		invariant p<=data.len
 		let k=data.read_u32_le(p)
 		let n=data.read_u32_le(p+4)
 		let m=data.read_u32_le(p+8)

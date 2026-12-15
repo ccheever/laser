@@ -17,3 +17,14 @@ heights.lsrk
 window.lsrk
 journal.lsrk
 revision.lsrk
+digest.lsrk
+vendor/collide/near.lsrk
+vendor/collide/pair.lsrk
+vendor/collide/placed.lsrk
+vendor/tiles/types.lsrk
+vendor/tiles/lib.lsrk
+vendor/tiles/query.lsrk
+vendor/base/004/checksum.lsrk
+vendor/base/004/radix.lsrk
+errors.lsrk
+limits.lsrk

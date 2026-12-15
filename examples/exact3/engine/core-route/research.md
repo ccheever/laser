@@ -104,3 +104,76 @@ were 2,396.02 for Rust and 2,137.98 for K. The paired change was −10.63%
 with inclusive quartiles −11.91% and +4.71%. Rust repeat quartiles were
 −4.19% and +47.58%. The same projection and scratch sizes apply. Clang
 reports a 224 byte frame for laser_cr_canonical. No parity conclusion.
+
+## Compiler 378c10b8 and Rust 1.100.1
+
+[observed] Three vendored route loops put a heap read in the guard
+ahead of the invariant. The join now keeps the same bound at the head
+of an unconditional loop and tests the exit immediately below it. It
+requires a unique match in each of codec, index and table. This keeps
+the shared snapshot unchanged. A serializer test checks the last valid
+stack slot at depth 128 and refusal at 129. The other silent-result
+checks found no live misuse in the library or replay.
+
+[observed] The default kmutate sample initially left 62 of 160 changes
+alive. New checks exercise descriptor and plan damage, route flags,
+the last available node, duplicate routes, policy overrides, missing
+parameters, router identity and primary and secondary tab selection.
+One change survived the second run. At the end of a map both delimiter
+searches return the same length, so the extra iteration emits nothing.
+No run timed out.
+
+[observed] Lean approved 3,790 sites and kept 639 residual checks on
+each target. Both standalone builds passed without a Rust tree. The
+three arms and wasm32 each passed 81 tests. The initial summary counted
+79 from the replay and omitted test_loc_policy and test_route_crease
+from the joined modules. The driver now checks the full count against
+both runners. All six targeted changes failed. The 752,686 captured
+calls matched on native, wasm and forced ASan/UBSan. The adapter passed
+22 unmodified crate tests, 25 evaluator tests and 63 entity probes.
+
+[observed] Over 15 pairs of 2,000 strict URL calls, median times were
+2,371.81 ns Rust and 2,063.83 ns K. The paired change was −13.75% with
+inclusive quartiles −14.48% and −12.69%. Rust repeat quartiles were
+−1.04% and +8.03%. The K projection is 1,128 bytes and the working
+loan is 19,048 bytes. Clang reported a 224-byte canonicalization frame.
+The benchmark includes packing and string construction. Cache retention
+and mutable row projections still need integrated measurements. Keep
+Rust until those costs and all primary workloads establish parity.
+
+## Clean checkout audit
+
+[observed] From archive 3bb936a57 the full gate passed. Hashes of all
+68 files under the crate stayed identical. Standalone native64 and
+wasm32 builds passed with RUST_TREE unset. Each full check now compares
+the fresh vector text and the decompressed capture with committed
+answers and writes current evidence under CARGO_TARGET_DIR. The overlay
+uses Python file copies and the system archiver. This run used macOS
+arm64. Linux x86-64 remains unmeasured.
+
+[observed] The route wire checks word offsets and string and workspace
+lengths before passing a u32 to K. The harness checks the last accepted
+width and the next integer without allocating a multi-gigabyte plan.
+Plan and table errors propagate at the Rust boundary. An operation
+whose public signature provides no refusal channel can still panic
+when a projected heap cannot be represented. The reference keeps
+the original Rc identity and re-exports from the route dependency.
+All other route results use the current call or the K state retained
+by the constructor. The generated fix strings are static literals.
+K selects the actual refusal at runtime.
+
+[observed] A separate trace of the compiled replay entered 36 of 36
+local K functions. This measures entry only. The regular three-arm
+and wasm suites passed 81 tests, including the two imports. All six
+targeted changes failed. The full replay again matched 752,686 calls
+on each backend, and 22 crate tests, 25 evaluator tests and 63 entity
+cases passed. The fresh sample rejected 159 of 160 edits. The remaining
+empty map iteration is documented in mutation-survivors.tsv.
+
+[observed] With checked plan widths, 15 paired strict URL rounds gave
+2,218.94 ns Rust and 1,869.29 ns K per call. The median paired change
+was −7.71% with inclusive quartiles −17.13% and −5.43%. Rust repeats
+ranged from −11.21% to +9.26% between quartiles. The 1,128-byte
+projection, 19,048-byte loan and 224-byte canonicalization frame
+remain. The control variability and unmeasured integrated path rule
+out a parity claim. Keep Rust.

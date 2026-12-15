@@ -2,7 +2,7 @@ if not list: return 2 => if not list: return 1
 if completion==2: return 1 => if completion==2: return 2
 if completion==3: return 2 => if completion==3: return 3
 if count>67108864 or count>s.len-i => if count>67108864 or count>=s.len-i
-if i!=s.len: => if i==s.len:
+if i!=s.len:\n\t\tmeta[2]=s.len-i => if i==s.len:\n\t\tmeta[2]=s.len-i
 if value[0]>255 => if value[0]>256
 if state==3: return 4 => if state==3: return 5
 if stage==4: return 1 => if stage==4: return 0
@@ -31,3 +31,72 @@ if not drawing: n+=2 => if not drawing: n+=1
 if error==1 or error==2 => if error==1 and error==2
 BadCount( => BadLength(
 i: width)!=0 => i: width)==0
+if completion==0: return 4 => if completion==0: return 5
+if reserved: => if not reserved:
+dst[5]=as_u64(ec_pixel(side: width => dst[5]=as_u64(ec_pixel(side: height
+if event==4 and error: return 2 => if event==4 or error: return 2
+if event==4 and error: return 2 => if true: return 2
+if end<at or end>names.len => if end<at and end>names.len
+if ids.len==0 or ids[0]>= => if ids.len==0 and ids[0]>=
+if x==8: p=style_write => if true: p=style_write
+if render: p=style_write(edit dst:, p:, s: b"null") => if true: p=style_write(edit dst:, p:, s: b"null")
+if depth==0 and tag==6: meta[1]=count => if true: meta[1]=count
+if depth==0 and tag==6: meta[1]=count => if depth!=0 and tag==6: meta[1]=count
+if depth==0 and tag==6: meta[1]=count => if depth==0 and tag!=6: meta[1]=count
+while depth>0 and left[depth]==0: => while false:
+while depth>0 and left[depth]==0:\n\t\t\tif render and bracket[depth]!=0 => while depth>0 and left[depth]==0:\n\t\t\tif true
+if completion==0: return 4 => if false: return 4
+if completion==0: return 4 => if completion==0: return 3
+if state==1: return 2 => if true: return 2
+if state==2: return 3 => if false: return 3
+if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value") => if true: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+if completion==0: return style_write(edit dst:, p:, s: b"the arguments are not one list value") => if completion!=0: return style_write(edit dst:, p:, s: b"the arguments are not one list value")
+if completion==5: p=style_write(edit dst:, p:, s: b"the function panicked: ") => if completion!=5: p=style_write(edit dst:, p:, s: b"the function panicked: ")
+p=ec_quote(s: data, edit dst:, pos: p, plan: false)\n\t\tp=style_write => p=ec_quote(s: data, edit dst:, pos: p, plan: true)\n\t\tp=style_write
+if a==0 or a==STYLE_BAD: return 0 => if false: return 0
+if called!=r+8 or t[r+2]!=t[called+2]: return 0 => if called!=r+8 and t[r+2]!=t[called+2]: return 0
+if err==0 or err!=called+8 or t[called+2]!=t[err+2]: return 0 => if false: return 0
+let len=ec_unquote(b:, t:, a: src, edit dst: text)\n\t\tif len==STYLE_BAD: return 0 => let len=ec_unquote(b:, t:, a: src, edit dst: text)\n\t\tif false: return 0
+if data==0 or b[t[data]]!=91: return 0 => if false: return 0
+if tag==10: p=style_write(edit dst:, p:, s: b"the carrier did not start: ") => if false: p=style_write(edit dst:, p:, s: b"the carrier did not start: ")
+if words[2]>=count: return 0 => if false: return 0
+name.len>bytes.len-p: return STYLE_BAD => name.len>=bytes.len-p: return STYLE_BAD
+p>bytes.len or name.len>bytes.len-p => p>bytes.len and name.len>bytes.len-p
+if p>=dst.len: return STYLE_BAD\n\t\tdst[p]=s[i] => if p>dst.len: return STYLE_BAD\n\t\tdst[p]=s[i]
+if p>=dst.len: return STYLE_BAD\n\t\tdst[p]=s[i] => if false: return STYLE_BAD\n\t\tdst[p]=s[i]
+while i<s.len:\n\t\tif s[i]==s[start] => while i<=s.len:\n\t\tif s[i]==s[start]
+if s[lo]==34 or s[lo]==39: return style_eq(s:, lo: lo+1, hi: hi-1, key: word) => if s[lo]==34 and s[lo]==39: return style_eq(s:, lo: lo+1, hi: hi-1, key: word)
+if end<=i: return 99 => if end<i: return 99
+if end<=i: return 99 => if false: return 99
+else if kind>=2 and kind<=6: => else if kind>2 and kind<=6:
+if s[i]==35: break => if false: break
+if end==0: return STYLE_BAD => if false: return STYLE_BAD
+if s[at]==39: return style_copy(edit dst:, p: pos, s:, lo: at+1, hi: end-1) => if false: return style_copy(edit dst:, p: pos, s:, lo: at+1, hi: end-1)
+if start<s.len: start+=1 => if start<=s.len: start+=1
+if start<s.len: start+=1 => if true: start+=1
+if section!=1: continue => if false: continue
+if mode==2 and section!=6 and section!=22: continue => if false: continue
+if at>=end or (s[at]!=34 and s[at]!=39): continue => if false: continue
+if at>=end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1 => if at>end or (s[at]!=34 and s[at]!=39): return STYLE_BAD-1
+if root.len>0 and root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/") => if root.len>0 or root[root.len-1]!=47: q=style_write(edit dst: scratch, p: q, s: b"/")
+if end<s.len and end>start and s[end-1]==13: stop-=1 => if end<s.len or end>start and s[end-1]==13: stop-=1
+if name.len>0 and name[0]==46: return 0 => if name.len>0 or name[0]==46: return 0
+if name.len==6 and name.eq_at(0,b"target"): return 0 => if name.len==6 or name.eq_at(0,b"target"): return 0
+if kind==1 and cycle: return 0 => if kind!=1 and cycle: return 0
+if i==3: return style_write(edit dst:, p: 0, s: b"config") => if true: return style_write(edit dst:, p: 0, s: b"config")
+if i==3: return style_write(edit dst:, p: 0, s: b"config") => if false: return style_write(edit dst:, p: 0, s: b"config")
+if i==4: return style_write(edit dst:, p: 0, s: b"config.toml") => if true: return style_write(edit dst:, p: 0, s: b"config.toml")
+if i==0: return style_write(edit dst:, p: 0, s: b"cargo") => if false: return style_write(edit dst:, p: 0, s: b"cargo")
+if n==12: return 4 => if n!=12: return 4
+if stopped: return STYLE_BAD => if true: return STYLE_BAD
+if stopped: return 4 => if true: return 4
+if x>=4294967295.0: return STYLE_BAD => if false: return STYLE_BAD
+if end<at or end>names.len: return STYLE_BAD => if end<=at or end>names.len: return STYLE_BAD
+if stack.len<3: return STYLE_BAD => if false: return STYLE_BAD
+if e[path]!=14: return STYLE_BAD-1 => if e[path]==14: return STYLE_BAD-1
+if j!=path: => if j==path:
+if path!=0 or j!=e[row+10] => if path!=0 and j!=e[row+10]
+if table==0 or e[table]>4: return pos => if table==0 or e[table]>=4: return pos
+if p==STYLE_BAD: return p\n\t\tdep=e[dep+11] => if p!=STYLE_BAD: return p\n\t\tdep=e[dep+11]
+if targets!=0 and e[targets]<=4: => if targets!=0 or e[targets]<=4:
+if patch!=0 and e[patch]<=4: => if patch!=0 or e[patch]<=4:

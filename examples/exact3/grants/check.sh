@@ -6,26 +6,16 @@ S="$CARGO_TARGET_DIR/grants-check"
 mkdir -p "$S"
 export GR_WORK="$S" PYTHONDONTWRITEBYTECODE=1 TMPDIR="$S"
 if [[ $(uname) == Darwin && -z ${SDKROOT:-} ]]; then
-    # The bundled linker needs the previous major macOS SDK on newer hosts.
-    package=com.apple.pkg.CLTools_SDK_macOS_LMOS
-    volume=$(pkgutil --pkg-info "$package" 2>/dev/null | awk '/^volume:/ {print $2}' || true)
-    sdk="$volume$(pkgutil --files "$package" 2>/dev/null | awk '/[.]sdk$/ && !seen++ {print}' || true)"
-    if [[ $sdk == *.sdk && -d $sdk ]]; then export SDKROOT="$sdk"; fi
+    sdk=$(python3 oracle/env.py sdk)
+    if [[ -n $sdk ]]; then export SDKROOT="$sdk"; fi
 fi
-compiler_pin() {
-    if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
-        cat "$KPORT/compiler-pin"
-    elif [[ -n ${LASER_PIN:-} ]]; then
-        echo "$LASER_PIN"
-    else
-        git -C "$(dirname "$LASER")" rev-parse HEAD
-    fi
-}
 case ${1:-all} in
     build|replay) ;;
     bench|all)
         : "${RUST_TREE:?}"
-        export GR_PIN="$(compiler_pin)"
+        GR_PIN=$(python3 oracle/env.py pin)
+        GR_LASER_HASH=$(python3 oracle/env.py hash)
+        export GR_PIN GR_LASER_HASH
         [[ $GR_PIN =~ ^[0-9a-f]{40}$ ]]
         if [[ ${1:-all} == bench ]]; then
             python3 oracle/prepare.py
@@ -46,7 +36,7 @@ clang -std=c11 -ffp-contract=off -O3 -c "$S/native/grants.c" -o "$S/grants.o"
     cargo rustc --offline --locked --manifest-path "$S/oracle/Cargo.toml" --bin grants-oracle --release -- -C link-arg="$S/grants.o"
 )
 if [[ ${1:-all} == bench ]]; then
-    /usr/bin/time -l "$CARGO_TARGET_DIR/release/grants-oracle" bench 2>&1 | tee "$S/bench.log"
+    python3 oracle/env.py bench "$CARGO_TARGET_DIR/release/grants-oracle" bench 2>&1 | tee "$S/bench.log"
     exit
 fi
 "$CARGO_TARGET_DIR/release/grants-oracle" | tee "$S/direct.log"
@@ -56,5 +46,6 @@ python3 oracle/wasm.py 2>&1 | tee "$S/wasm.log"
 grep 'LEAN CHECKED' "$S/lean.log"
 python3 oracle/mutate.py | tee "$S/mutations.log"
 (source oracle/adapter/test.sh) 2>&1 | tee "$S/adapter.log"
-test "$GR_PIN" = "$(compiler_pin)"
+test "$GR_PIN" = "$(python3 oracle/env.py pin)"
+test "$GR_LASER_HASH" = "$(python3 oracle/env.py hash)"
 python3 oracle/evidence.py

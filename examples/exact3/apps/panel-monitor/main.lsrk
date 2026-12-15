@@ -13,3 +13,10 @@ pub fn panel_main(step: u32, ok: bool, arg: Slice[u8], file, linux_host: bool) -
 	if step==5: return 6
 	if step==7: return 8
 	return 0
+
+@export_abi
+pub fn panel_cli_error(code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==9: return panel_copy(edit dst:, pos: 0, text: b"--frame needs the file to write")
+	if code==10: return panel_copy(edit dst:, pos: 0, text: b"a display needs Linux and Wayland; on this machine use --frame FILE")
+	return 0

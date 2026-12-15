@@ -1,0 +1,31 @@
+pub fn test_gc_lending_hold() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 6]=fixed_new()
+	rows[0]=1
+	rows[1]=7
+	rows[2]=9
+	rows[3]=3
+	rows[4]=1
+	rows[5]=12
+	let column=rows.as_mut_slice()
+	var cursor=gc_world_for_each_with(column)
+	let writer=GcEntity(index: 1, generation: 7)
+	let stale=GcEntity(index: 1, generation: 6)
+	let other=GcEntity(index: 3, generation: 1)
+	let hole=GcEntity(index: 2, generation: 1)
+	let past=GcEntity(index: 4, generation: 1)
+	if gc_lending_next(edit cursor:, column:).status!=0: return false
+	if gc_lending_next(edit cursor:, column:).status!=2: return false
+	if gc_lending_get(cursor:, column:, writer:, target: writer).status!=2: return false
+	if gc_lending_get(cursor:, column:, writer:, target: stale).status!=1: return false
+	if gc_lending_get(cursor:, column:, writer:, target: hole).status!=1: return false
+	if gc_lending_get(cursor:, column:, writer:, target: past).status!=1: return false
+	if gc_lending_other(cursor:, column:, writer:, ordinal: 1).status!=1: return false
+	if gc_lending_write(cursor:, edit column:, writer: stale, value: 0): return false
+	if gc_lending_end(edit cursor:, column:, writer: other): return false
+	if not gc_lending_end(edit cursor:, column:, writer:): return false
+	if gc_lending_get(cursor:, column:, writer:, target: other).status!=3: return false
+	if gc_lending_next(edit cursor:, column:).value!=12: return false
+	if gc_lending_other(cursor:, column:, writer:, ordinal: 0).status!=3: return false
+	if gc_lending_get(cursor:, column:, writer: other, target: writer).value!=9: return false
+	return gc_lending_end(edit cursor:, column:, writer: other)

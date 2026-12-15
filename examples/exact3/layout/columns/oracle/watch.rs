@@ -19,7 +19,7 @@ struct Stream(Vec<i32>);
 impl Stream {
     fn event(&mut self, tag: i32, d: &[i32]) {
         self.0.push(tag);
-        self.0.push(d.len() as i32);
+        self.0.push(i32::try_from(d.len()).unwrap());
         self.0.extend_from_slice(d);
     }
     fn style(&mut self, _: u32, d: &[i32]) -> Option<bool> {
@@ -131,7 +131,7 @@ impl Drop for Watch {
             .open(format!("{dir}/{}", self.name))
             .unwrap();
         let mut bytes = Vec::with_capacity((self.data.session.0.len() + 1) * 4);
-        bytes.extend_from_slice(&(self.data.session.0.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(&(u32::try_from(self.data.session.0.len()).unwrap()).to_le_bytes());
         for v in &self.data.session.0 {
             bytes.extend_from_slice(&v.to_le_bytes());
         }
@@ -157,7 +157,7 @@ fn answer(c: &StepContext<'_>, id: FragmentId, log: &mut Stream) {
                 p.y.raw(),
                 g.size.width.raw(),
                 g.size.height.raw(),
-                g.children.len() as i32,
+                i32::try_from(g.children.len()).unwrap(),
                 r.x.raw(),
                 r.y.raw(),
                 r.width.raw(),
@@ -183,11 +183,15 @@ fn answer(c: &StepContext<'_>, id: FragmentId, log: &mut Stream) {
             &[
                 record.column_width.raw(),
                 record.block_size.raw(),
-                record.columns.len() as i32,
+                i32::try_from(record.columns.len()).unwrap(),
             ],
         );
         for r in &record.columns {
-            let mut d = vec![r.start.raw(), r.reach.raw(), r.pieces.len() as i32];
+            let mut d = vec![
+                r.start.raw(),
+                r.reach.raw(),
+                i32::try_from(r.pieces.len()).unwrap(),
+            ];
             d.extend(
                 r.next
                     .as_deref()
@@ -213,7 +217,7 @@ impl SolverFrame for Watch {
                 c.tree.calc_table(),
             )
             .unwrap();
-            let index = self.data.project(c, id);
+            let index = self.data.project(c, id).unwrap();
             self.data.session.event(
                 19,
                 &[
@@ -229,7 +233,7 @@ impl SolverFrame for Watch {
         if self.requested {
             if let Some(Ok(FrameAnswer::Layout(id))) = c.child {
                 self.data.content = id;
-                self.data.snapshot(c);
+                self.data.snapshot(c).unwrap();
                 self.requested = false;
             }
         }
@@ -286,7 +290,7 @@ impl SolverFrame for Watch {
                                 16,
                                 &[
                                     w.raw(),
-                                    count as i32,
+                                    i32::try_from(count).unwrap(),
                                     term.px.to_bits() as i32,
                                     (term.px.to_bits() >> 32) as i32,
                                     whole as i32,
@@ -297,14 +301,16 @@ impl SolverFrame for Watch {
                             );
                         }
                         self.data.metrics = m;
-                        self.data.initialize(
-                            c,
-                            [
-                                assigned.raw() as u64,
-                                n as u64,
-                                ((i64::from(w.raw()) - gaps[1]).max(0) + gaps[2]) as u64,
-                            ],
-                        );
+                        self.data
+                            .initialize(
+                                c,
+                                [
+                                    assigned.raw() as u64,
+                                    u64::try_from(n).unwrap(),
+                                    ((i64::from(w.raw()) - gaps[1]).max(0) + gaps[2]) as u64,
+                                ],
+                            )
+                            .unwrap();
                     }
                 }
                 self.data.session.event(

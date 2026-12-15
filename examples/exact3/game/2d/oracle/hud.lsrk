@@ -12,3 +12,10 @@ fn g2_check_hudvalid(s: Slice[u8]) -> bool:
 	let h=g2_w(s:, i: 3)
 	if g2_hud_rect(x:, y:, w:, h:)!=(g2_w(s:, i: 4)!=0): return false
 	return g2_hud_text(x:, y:, size: w)==g2_w(s:, i: 5)
+
+fn g2_check_hudlayout(s: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 12288]=fixed_new()
+	let count=g2_hud_layout(text: s.tail(20).take(g2_w(s:, i: 1)), x: 0x40600000, y: 0x41300000, size: 0x41600000, align: g2_w(s:, i: 0), edit dst: dst.as_mut_slice())
+	if count!=g2_w(s:, i: 2): return false
+	return g2_cache_hash(previous: 0, bytes: dst.as_slice().take(count*48))==g2_wide(s:, i: 3)

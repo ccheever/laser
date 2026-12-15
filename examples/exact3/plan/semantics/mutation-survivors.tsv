@@ -1,0 +1,3 @@
+file	line	was	became	reason
+semantics/components.lsrk	123	root.color!=0	false	At the next root all discovered vertices are black with first equal to PLAN_NONE. Revisiting one pushes it alone, immediately restores black and retains best. No outgoing edge, error, capacity or result changes.
+semantics/components.lsrk	235	not framed	false	Without frame tables every nested use has already returned BadReference, so there are no edges. DFS visits isolated definitions with a fixed stack, then all three frame scans see empty tables. Both paths return success and discard the same scratch.

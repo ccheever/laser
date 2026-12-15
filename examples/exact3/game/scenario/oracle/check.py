@@ -1,19 +1,13 @@
 """Rebuild the reference, generate framed little-endian cases and test the K owner."""
-import collections, hashlib, json, os, platform, re, struct, subprocess, sys
+import hashlib, json, os, platform, re, subprocess, sys
 from pathlib import Path
 
 s, target = (Path(os.environ[x]) for x in ('S','CARGO_TARGET_DIR'))
 r = Path(os.environ.get('R',s/'unused'))
-def pin():
-    if 'KPORT' in os.environ:
-        path=Path(os.environ['KPORT'])/'compiler-pin'
-        if path.exists(): return path.read_text().strip()
-    return os.environ.get('COMPILER_PIN','dc92ac9bdf9c69cb80b57c2959c232341494323a')
 laser = os.environ['LASER']
 bench = sys.argv[1:] == ['bench']
 log = []
-ev = dict(exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-          laser=pin(), host=platform.platform(),
+ev = dict(host=platform.platform(),
           commands=log, rungs={}, passed=False)
 def run(*args, cwd=None, reject=False, env=None):
     args = list(map(str,args))
@@ -27,7 +21,23 @@ def run(*args, cwd=None, reject=False, env=None):
         raise RuntimeError(command)
     return p.stdout
 
+def commit(name, env, checkout):
+    if 'KPORT' in os.environ:
+        path=Path(os.environ['KPORT'])/(name+'-pin')
+        if path.is_file():
+            value=run('cat',path).strip()
+            log[-1]['command']='cat $KPORT/'+name+'-pin'
+            return value
+    if os.environ.get(env): return run('printenv',env).strip()
+    for parent in checkout.resolve().parents:
+        if (parent/'.git').exists():
+            return run('git','rev-parse','HEAD',cwd=parent).strip()
+    raise RuntimeError('Set '+env+' for a standalone binary or snapshot without Git metadata')
+
 def rust():
+    ev['rustc']=run('rustc','--version',cwd=r).strip()
+    ev['exact3']=commit('exact3','EXACT3_PIN',r)
+    assert ev['rustc'].startswith('rustc 1.100.1 '),ev['rustc']
     deps = ['scenario','core','data','render-core','replay','input']
     run('cargo','build','--offline','--locked','--release',*[a for d in deps for a in ('-p','exact-game-'+d)],cwd=r)
     release = target/'release'
@@ -51,34 +61,15 @@ def rust():
     raw+=harvest(s,r,run,ev)
     Path('oracle/vectors.txt').write_text(raw)
     ev['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
-    groups=collections.defaultdict(list)
-    for line in raw.splitlines():
-        kind, data=line.split()
-        groups[kind].append(bytes.fromhex(data))
-    ev['vectors']={k:len(rows) for k,rows in groups.items()}
-    print(ev['vectors'],flush=True)
-    tests={}
-    for kind,rows in groups.items():
-        tests[kind]=''
-        for offset in range(0,len(rows),32):
-            batch=rows[offset:offset+32]
-            buf=b''.join(struct.pack('<I',len(row))+row for row in batch)
-            literal=''.join(f'\\x{b:02x}' for b in buf)
-            tests[kind]+=f'''
-@export_abi
-pub fn test_sc_{kind}_{offset}() -> bool:
-	let buf=b"{literal}"
-	var at: u32=0
-	for j in 0..<{len(batch)}:
-		let n=buf.read_u32_le(at)
-		let tail=buf.tail(at+4)
-		if not sc_check_{kind}(tail.take(n)): return false
-		at+=4+n
-	return at==buf.len
-'''
+    from cases import cases
+    tests=cases(raw,ev)
+    print(ev["vectors"],flush=True)
     return tests
 
 def main():
+    if sys.argv[1:]!=['build']:
+        ev['laser']=commit('compiler','COMPILER_PIN',Path(laser))
+        ev['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     # Resolve native-only imports in the fixed join. Original files stay byte-identical.
     body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '', Path(x).read_text(),flags=re.M)
                    for x in Path('modules').read_text().split())
@@ -105,6 +96,9 @@ def main():
     if bench: return
     replay='\n'.join(x.read_text() for x in sorted(Path('oracle').glob('*.lsrk')))
     tests['protocol']=''
+    tests['frozen']=''
+    tests['payload']=''
+    tests['session']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     ev['suite_audit']=audit(suite.read_text())
@@ -139,7 +133,8 @@ def main():
     ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,
                         controls=len(controls),tests_per_arm=count,wasm=wasm.strip())
     print(wasm.strip(),len(killed),'mutations refused',flush=True)
-    assert pin()==ev['laser']
+    assert commit('compiler','COMPILER_PIN',Path(laser))==ev['laser']
+    assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==ev['compiler_sha256']
     ev['passed']=True
 try:
     main()

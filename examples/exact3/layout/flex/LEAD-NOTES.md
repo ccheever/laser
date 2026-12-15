@@ -7,10 +7,11 @@ tests as the reference. Use the root schema unchanged. Give the lead
 your production file order and any required schema changes in NOTES.md.
 
 Core includes alignment, distribution and geometry. To use only the
-arithmetic, take shared.lsrk once, core/alignment.lsrk,
-then core/distribution.lsrk. Drop the sibling import of shared.lsrk
-when joining. For a direct native build, stage distribution.lsrk and
-shared.lsrk as siblings. No vendor library is needed by these three files.
+arithmetic, take vendor/base/libm/integral.lsrk, shared.lsrk once,
+core/alignment.lsrk, then core/distribution.lsrk. Drop the sibling import
+of shared.lsrk when joining. For a direct native build append the
+unchanged integral.lsrk to distribution.lsrk, then stage that result
+next to shared.lsrk. The math body must be local for the no_alloc proof.
 
 * Pass La keyword tags to fx_justify, fx_lines and fx_cross_packing.
   Provide index < count to fx_before. For fx_share_prefix use a positive
@@ -32,8 +33,8 @@ dependency section in research.md for the available pieces and limits.
 
 ## Combined checks
 
-At both steering merges through a4758abd no other group had landed and
-there were no schema requests. Core now includes geometry. Layout includes
+Through ff3c572c6 no other group had landed and there were no
+schema requests. Core now includes geometry. Layout includes
 resume and frame includes both edge files. All eight open groups can
 start against the frozen interface. See PLAN.md for SOURCES conventions.
 The root driver runs each landed check.sh from its own group directory,
@@ -50,7 +51,7 @@ builds. All schema field names and layouts are unchanged.
 Use core/SOURCES in its given order following the vendor slice in
 core/GEO_SOURCES and one shared.lsrk. The production group uses
 geometry.lsrk for axes, placement, solver tags and source order,
-lengths.lsrk for the temporary local resolver, metrics.lsrk for sizing
+lengths.lsrk for projection to the API resolver, metrics.lsrk for sizing
 and style.lsrk for projections of LaBoxStyle. The root driver selects
 each file once. No changes to shared.lsrk.
 
@@ -82,3 +83,25 @@ each file once. No changes to shared.lsrk.
   insertion. On false retain the old loan and discard the new one.
   fx_source_pop_front(edit s, rows, edit dst) returns zero when empty,
   one after writing a single packed node and MAX for invalid input.
+
+
+## Merge at e1c90be60
+
+Use the updated vendor/SOURCES. The core now calls API calculation,
+length resolution, stretch, edge and scroll helpers. There is no local
+resolver. The API slice includes child lists, tree, graph, scene, views,
+text and leaf helpers. Block now includes geometry. Jobs, observation,
+transactions and block positioning are still outstanding. No change to
+the frozen schema. Pin 378c10b8 rejects unknown calls. Run kmutate on
+each implementation file per the new PORTING.md and explain equivalent
+survivors in mutation-survivors.tsv.
+
+
+## Merge at ff3c572c6
+
+There are still no flex group requests. Use the new vendor/SOURCES.
+The tree and scene implementations changed. Block now supplies sizing
+and resolution. Distribution uses base_round from base/libm, already
+in the production list. Do not include another copy. Native imports
+of shared.lsrk still work. Include the math source with distribution
+to retain certify no_alloc. A direct function import failed that proof.

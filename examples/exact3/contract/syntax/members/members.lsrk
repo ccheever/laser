@@ -1,0 +1,66 @@
+// Eight (start, end) edge ranges in CsSplice order.
+@export_abi
+pub fn cs_splice_after(ranges: Slice[u32], edit at: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if ranges.len!=16 or at.len<8: return false
+  for i in 0..<8:
+    let lo=ranges[2*i]
+    let hi=ranges[2*i+1]
+    if hi<lo: return false
+    at[i]=hi-lo
+  return true
+
+// The component's eleven lists are props, injects, provides, then the
+// eight splice lists. Preserve the order within each selected list.
+// The ID carries both name and span. Each result pairs it with callability.
+@export_abi
+pub fn cs_members_declared(ends, ids: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if ends.len!=11: return CS_NONE
+  var start: u32=0
+  var count: u32=0
+  for group in 0..<11:
+    let end=ends[group]
+    if end<start or end>ids.len: return CS_NONE
+    if group!=2 and group!=4 and group<9:
+      var callable: u32=0
+      if group<2 or group==8: callable=1
+      for i in start..<end:
+        if count>=dst.len/2: return CS_NONE
+        dst[count*2]=ids[i]
+        dst[count*2+1]=callable
+        count+=1
+    start=end
+  if start!=ids.len: return CS_NONE
+  return count
+
+// Each list is a prefix, inserted block and suffix in a fresh generation.
+// The caller publishes the eight new ends together. Invalid cuts or short
+// loans leave the prior host and block available for a retry.
+@export_abi
+pub fn cs_splice(host, host_ends, at, block, block_ends: Slice[u32], edit dst: Slice[u32], edit ends: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if host_ends.len!=8 or block_ends.len!=8 or at.len!=8 or ends.len<8: return false
+  if host.len>dst.len or block.len>dst.len-host.len: return false
+  var h: u32=0
+  var b: u32=0
+  var pos: u32=0
+  for g in 0..<8:
+    let he=host_ends[g]
+    let be=block_ends[g]
+    if he<h or he>host.len or be<b or be>block.len: return false
+    if at[g]>he-h: return false
+    let cut=h+at[g]
+    for i in h..<cut:
+      dst[pos]=host[i]
+      pos+=1
+    for i in b..<be:
+      dst[pos]=block[i]
+      pos+=1
+    for i in cut..<he:
+      dst[pos]=host[i]
+      pos+=1
+    ends[g]=pos
+    h=he
+    b=be
+  return h==host.len and b==block.len

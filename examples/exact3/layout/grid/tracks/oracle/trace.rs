@@ -40,7 +40,7 @@ fn track_words(t: &Track) -> Vec<u32> {
         t.base.raw() as u32,
         t.limit.is_some() as u32,
         t.limit.unwrap_or_default().raw() as u32,
-        t.growing_limit_group as u32,
+        u32::try_from(t.growing_limit_group).unwrap(),
     ]);
     w
 }
@@ -74,7 +74,7 @@ fn trace_spec(t: &GridTrackSize, basis: Option<LayoutUnit>, calc: &CalcTable) {
         Ok(n) => w.extend([0, n as u32]),
         Err(d) => w.extend([diagnostic(&d), 0]),
     }
-    w.push(data.len() as u32);
+    w.push(u32::try_from(data.len()).unwrap());
     w.extend(data);
     emit("track", &w);
 }
@@ -117,9 +117,9 @@ impl Track {
             &[
                 index as u32,
                 (index >> 32) as u32,
-                count as u32,
+                u32::try_from(count).unwrap(),
                 ex.is_some() as u32,
-                implicit.len() as u32,
+                u32::try_from(implicit.len()).unwrap(),
                 offset,
             ],
         );
@@ -167,7 +167,7 @@ impl IntrinsicStage {
             flexible as u32,
             proposed as u32,
             (proposed >> 32) as u32,
-            group as u32,
+            u32::try_from(group).unwrap(),
         ]);
         let limit = self.reference_single_track_limit(t, target, flexible);
         w.extend([
@@ -189,7 +189,7 @@ impl IntrinsicStage {
             tmp.base.raw() as u32,
             tmp.limit.is_some() as u32,
             tmp.limit.unwrap_or_default().raw() as u32,
-            tmp.growing_limit_group as u32,
+            u32::try_from(tmp.growing_limit_group).unwrap(),
         ]);
         emit("stage", &w);
     }
@@ -224,10 +224,11 @@ impl Spread {
             for t in &tracks[self.first..self.end] {
                 self.trace.extend(track_words(t));
             }
-            self.trace.push(planned.vals.len() as u32);
-            self.trace.push(planned.dirty.len() as u32);
+            self.trace.push(u32::try_from(planned.vals.len()).unwrap());
+            self.trace.push(u32::try_from(planned.dirty.len()).unwrap());
             for &i in &planned.dirty {
-                self.trace.extend([i as u32, planned.vals[i] as u32]);
+                self.trace
+                    .extend([u32::try_from(i).unwrap(), planned.vals[i] as u32]);
             }
         }
         let cost = budget.layout_work.grid_limit_tracks;
@@ -240,16 +241,17 @@ impl Spread {
         self.trace.extend([
             done as u32,
             budget.layout_work.grid_limit_tracks - cost,
-            self.cursor as u32,
+            u32::try_from(self.cursor).unwrap(),
             self.space as u32,
             (self.space >> 32) as u32,
             phase,
             self.targets as u32,
-            planned.dirty.len() as u32,
+            u32::try_from(planned.dirty.len()).unwrap(),
         ]);
         if done {
             for &i in planned.dirty.iter().rev() {
-                self.trace.extend([i as u32, planned.vals[i] as u32]);
+                self.trace
+                    .extend([u32::try_from(i).unwrap(), planned.vals[i] as u32]);
             }
             emit("spread", &self.trace);
         }

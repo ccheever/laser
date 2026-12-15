@@ -22,7 +22,15 @@ pub(crate) fn unit(raw: i64) -> LayoutUnit {
     u(k::gd_unit(raw).unwrap())
 }
 pub(crate) fn share(total: i64, weight: i128, denominator: i128) -> i64 {
-    k::gd_share(total, wide(weight), wide(denominator)).unwrap()
+    let w = wide(weight);
+    let d = wide(denominator);
+    match k::gd_share_refusal(total, w, d, cfg!(debug_assertions)).unwrap() {
+        0 => k::gd_share(total, w, d).unwrap(),
+        1 => panic!("attempt to multiply with overflow"),
+        2 => panic!("attempt to divide by zero"),
+        3 => panic!("attempt to divide with overflow"),
+        _ => unreachable!(),
+    }
 }
 pub(crate) fn add_fr_weight(sum: i128, weight: i128) -> i128 {
     integer(k::gd_add_fr_weight(wide(sum), wide(weight)).unwrap())
@@ -82,6 +90,7 @@ fn check(d: u32) -> Result<(), UnitDiagnostic> {
         0 => Ok(()),
         1 => Err(UnitDiagnostic::NanInput),
         2 => Err(UnitDiagnostic::Saturated),
+        5 => panic!("calculation index out of bounds"),
         7 => Err(UnitDiagnostic::NeedsIntrinsicSize),
         _ => unreachable!(),
     }
@@ -391,7 +400,11 @@ impl Spread {
         planned: &mut PlannedTracks,
         #[cfg(debug_assertions)] budget: &mut Budget,
     ) -> bool {
-        let at = self.0.requested(0).unwrap();
+        let at = self
+            .0
+            .requested(0, tracks.len().try_into().unwrap())
+            .unwrap();
+        assert_ne!(at, u32::MAX - 1, "track index out of bounds");
         let mut row = [0; 9];
         if at != u32::MAX {
             let t = tracks[at as usize].encode();
@@ -412,7 +425,7 @@ impl Spread {
         assert!(planned.0.get_mut().publish(0, &action).unwrap());
         #[cfg(debug_assertions)]
         {
-            budget.layout_work.grid_limit_tracks += action[1] as u32;
+            budget.layout_work.grid_limit_tracks += u32::try_from(action[1]).unwrap();
         }
         done
     }

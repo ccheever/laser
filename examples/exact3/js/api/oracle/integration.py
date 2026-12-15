@@ -1,4 +1,5 @@
 phase='rung3'
+os.environ["CARGO_TARGET_DIR"] = str(work/"cargo-integration")
 dest=stage(work/'integration')
 adapter=Path('oracle/adapter')
 header='mod k {include!(env!("K_ABI"));}\n'

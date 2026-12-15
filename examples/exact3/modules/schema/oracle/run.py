@@ -1,11 +1,13 @@
 """Generate Rust vectors, replay each exact answer in K and link a scratch overlay."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
+import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from selection import select
+from replay import join, replay
 
 root = Path.cwd()
 lane = Path(os.environ['LANE_ROOT'])
 kport = Path(os.environ['KPORT'])
+rust_tree = Path(os.environ.get('RUST_TREE',lane/'rust'))
 laser = os.environ['LASER']
 scratch = lane / 'scratch'
 work = scratch / 'workspace'
@@ -13,20 +15,17 @@ d = scratch / 'schema'
 d.mkdir(exist_ok=True)
 tools = scratch / 'bin'
 tools.mkdir(exist_ok=True)
-if not (tools / 'ar').exists():
-    (tools / 'ar').symlink_to(shutil.which('llvm-ar'))
-os.environ['PATH'] = f'{tools}:' + os.environ['PATH']
 if not work.exists():
-    shutil.copytree(lane/'rust', work, symlinks=True)
+    shutil.copytree(rust_tree, work, symlinks=True)
 crate = work / 'modules/schema'
 src = crate / 'src'
-orig = lane / 'rust/modules/schema/src'
+orig = rust_tree / 'modules/schema/src'
 examples = crate / 'examples'
 examples.mkdir(exist_ok=True)
 evidence = root / 'evidence.json'
 report = dict(rust_pin=(kport/'exact3-pin').read_text().strip(),
               compiler_pin=(kport/'compiler-pin').read_text().strip(),
-              host=platform.platform(), machine=platform.machine())
+              host=platform.platform(), machine=platform.machine(), rustc=subprocess.check_output(['rustc','--version'],text=True).strip())
 stage = report['rung2'] = dict(commands=[])
 bench = sys.argv[1:] == ['bench']
 if not bench:
@@ -69,49 +68,6 @@ def fixtures():
     return a+''.join(function(n) for n in ('all_targets','sample_media_schema','sample_maps_schema','two_slice_schema'))
 
 
-def literal(data):
-    return 'b"'+''.join(f'\\x{x:02x}' for x in data)+'"'
-
-
-def replay(i,v):
-    name,src,ok,value = v
-    b = value.encode()
-    n = len(b) if ok else -3-len(b)
-    size=max(1,len(b))
-    prep,extra='',''
-    if name in ('solve_closure','target_schema_digest','host_support_table_generate','release_check'):
-        size+=len(src)*3
-    if name.startswith(('generate_kotlin','generate_swift6','generate_rust')): size+=len(src)*2
-    if name in ('protocol_routes','apple_access','android_permissions'):
-        prep=f'  var work: FixedArray[u8, {max(16, len(src)*5)}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), '
-        size=max(size, len(src)*2)
-    if name=='interface':
-        size=max(size+1024,len(src)*3,1024)
-        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var cache: FixedArray[u8, {size}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), edit cache: cache.as_mut_slice(), '
-    if name in ('parse_read','source_files','mac_framework_alias','add_sources'):
-        size=max(size+512,len(src)*6)
-        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), '
-    if name in ('export_declaration_json','declaration'):
-        size=max(size,len(src)*2,256)
-        prep=f'  var work: FixedArray[u8, {size}]=fixed_new()\n  var tape: FixedArray[u32, {size}]=fixed_new()\n'
-        extra='edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), '
-    return f'''@export_abi
-pub fn test_ms_{name}_{i}() -> bool:
-  facets no_gc, fuel
-  var buf: FixedArray[u8, {size}]=fixed_new()
-{prep}  let result=ms_{name}(s: {literal(src)}, {extra}edit dst: buf.as_mut_slice())
-  if result!={n}: return false
-  return buf.as_slice().eq_at(0, {literal(b)})
-'''
-
-
-def join(paths):
-    return "\n".join(re.sub(r"(?m)^from .* import .*", "", Path(p).read_text()).expandtabs(2) for p in paths)
-
-
 paths=Path('oracle/order').read_text().splitlines()
 body=join(paths)
 lib=d/'schema.lsrk'
@@ -141,21 +97,40 @@ if not bench:
         fs=fs.replace("fn "+fn+"(","pub(super) fn "+fn+"(")
     (examples/'filesystem.inc').write_text(fs)
     shutil.copyfile("oracle/adapter/fs.rs",examples/"host.inc")
+    harvest=examples/"harvest"
+    harvest.mkdir(exist_ok=True)
+    shutil.copyfile(orig/'local/parse.rs',harvest/'parse.rs')
+    shutil.copyfile(orig/'local/apple.rs',harvest/'apple.rs')
+    (harvest/'release.rs').write_text((orig/'local/release.rs').read_text()+'\n'+Path("oracle/capture.rs").read_text())
+    local_tests=(orig/'local/tests.rs').read_text()
+    cases=re.findall(r'(?m)^fn (\w+)\(\) \{',local_tests)
+    assert len(cases)==12
+    (harvest/'tests.rs').write_text(local_tests.replace("#[test]","")+"\npub(super) fn run(){"+''.join(n+'();' for n in cases)+"}\n")
+    source=local.replace("#[cfg(test)]\n","").replace("mod release;","pub(crate) mod release;").replace("use release::release_for;","use release::capture as release_for;")
+    (harvest/'mod.rs').write_text(source+"\npub(crate) fn run_tests(){tests::run()}\n")
     shutil.copyfile(orig/'local/parse.rs',examples/'reference.inc')
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
     shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
+    shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
+    surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
     Path('oracle/vectors.jsonl').write_text(raw)
     vectors=[json.loads(line) for line in raw.splitlines()]
     tests=[replay(i,v) for i,v in enumerate(vectors)]
+    limits=Path("oracle/boundaries.lsrk").read_text()
+    count=limits.count("pub fn test_ms_limit_")
+    assert count>0
     test=d/'replay.lsrk'
-    test.write_text(body+'\n'+'\n'.join(tests))
+    test.write_text(body+'\n'+'\n'.join(tests)+'\n'+limits)
     verdict=json.loads(run(laser,'test',test,'--json'))
-    assert verdict['ok'] and verdict['passed']==len(tests)>0
+    assert verdict['ok'] and verdict['passed']==len(tests)+count>count
     assert set(verdict['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-    stage.update(arms=verdict['arms'],passed=len(tests),sha256=hashlib.sha256(raw.encode()).hexdigest(),refused={})
-    print('Three arms',len(tests),flush=True)
+    stage.update(arms=verdict['arms'],passed=len(tests),boundary_passed=count,sha256=hashlib.sha256(raw.encode()).hexdigest(),refused={})
+    print('Three arms',len(tests),'boundary tests',count,flush=True)
+    stage['commands'].append('./oracle/faults.sh')
+    sample_log=(scratch/'schema-mutations.log').open('w')
+    samples=subprocess.Popen(['./oracle/faults.sh'],stdout=sample_log,stderr=subprocess.STDOUT)
     for line in Path('oracle/mutations').read_text().splitlines():
         job,old,new=line.split('\t')
         part=select(body,job)
@@ -164,13 +139,34 @@ if not bench:
         m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
         stage['refused'][line]=run(laser,'test',m,'--json',mutation=True)
     print('Mutations refused',len(stage['refused']),flush=True)
+    sample_log.close()
+    if samples.wait()!=0:
+        raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
+    sampled={}
+    out=scratch/'schema-mutations'
+    outcomes={line.split()[0]:line.split()[1:] for line in (out/'outcomes').read_text().splitlines()}
+    for path in sorted(root.glob('*.lsrk')):
+        with (out/(path.name+'.tsv')).open() as f:
+            rows=list(csv.DictReader(f,delimiter='\t'))
+        if not rows:
+            assert path.name=='unicode.lsrk'
+            continue
+        row,=rows
+        assert row['result']=='refused'
+        record=outcomes[path.name]
+        assert record[1]=='failed' and int(record[2])>0,(path.name,record)
+        sampled[path.name]=dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[2]))
+    stage['kmutate']=dict(seed=1,limit_per_file=1,files=len(list(root.glob('*.lsrk'))),
+                           no_candidates=['unicode.lsrk'],refused=sampled)
+    print('kmutate refused',len(sampled),flush=True)
     stage=report['rung1']=dict(commands=[])
     for target in ['native64','wasm32']:
         stage[target]=proof(target)
     build()
     run(laser,'build',test,'--release','--lean','--target=wasm32','-o','schema.wasm')
     wasm=run('node',root/'oracle/wasm.js','schema.wasm')
-    assert int(wasm.split()[-1])==len(tests)
+    assert int(wasm.split()[-1])==len(tests)+count
+    stage['wasm_boundary_passed']=count
     stage['wasm_passed']=len(tests)
     print(stage['native64'],wasm,flush=True)
     evidence.write_text(json.dumps(report,indent=2)+'\n')
@@ -194,11 +190,17 @@ if bench:
 
 if not bench:
     from adapter.overlay import install
-    stage=report['integration']=dict(commands=[],scope='partial overlay, unreplaced Rust bodies remain')
+    stage=report['rung3']=dict(commands=[],scope='original tests through K over typed loans and host request dispatch')
     run('rustc','--edition=2021','--crate-name','schema_k','--crate-type=rlib',d/'schema.rs',
         '-Lnative='+str(d),'-lstatic=schema','-o',d/'libschema_k.rlib',cwd=work)
     try:
         install(src,orig,root/'oracle/adapter')
+        for name in ("tests.rs","local/tests.rs"):
+            assert (src/name).read_bytes()==(orig/name).read_bytes()
+        for name in ("lib.rs","predicates.rs","local.rs","local/parse.rs","local/release.rs"):
+            rewritten=(src/name).read_text()
+            for term in ("toml::from_str","contract_syntax::","Sha256::","plan.package_extensions()"):
+                assert term not in rewritten,(name,term)
         for p in orig.rglob('*.rs'):
             if '#[cfg(test)]' in p.read_text() or p.name=='tests.rs':
                 a=p.read_text().split('#[cfg(test)]')[-1]
@@ -209,6 +211,10 @@ if not bench:
                 assert a==b,p
         (crate/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(d)+'");}\n')
         os.environ['RUSTFLAGS']='-Ldependency='+str(d)+' --extern schema_k='+str(d/'libschema_k.rlib')
+        observed=cargo('run','-q','-p','exact-module-schema','--example','surface')
+        assert surface==observed and len(surface.splitlines())==16
+        stage["surface_outputs"]=16
+        stage["surface_sha256"]=hashlib.sha256(observed.encode()).hexdigest()
         for pkg in ['exact-module-schema','exact-module-receipts']:
             output=cargo('test','--lib','-p',pkg)
             names=re.findall(r'test (\S+) \.\.\. ok',output)
