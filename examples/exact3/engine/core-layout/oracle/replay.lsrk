@@ -6,6 +6,21 @@ fn cl_replay(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 		return cl_form_group(src:, edit dst:, edit links: links.as_mut_slice())
 	if op==3:
 		if cl_place(row: src[0], rows: src[1], column: src[2], columns: src[3], grid_cols: src[4], edit dst:): return 0
+	if op==4:
+		dst[0]=cl_terminal_kind(src[0])
+		dst[1]=0
+		if cl_measured(src[0]): dst[1]=1
+		dst[2]=0
+		if cl_natural_final(kind: src[0], custom: false): dst[2]=1
+		return 0
+	if op==5:
+		dst[0]=cl_face_font_id(family: src[0], slant: src[1])
+		return 0
+	if op==6:
+		if cl_scroll_bounds(src:, edit dst:): return 0
+	if op==7:
+		for j in 0..<src.len: dst[j]=src[j]
+		if cl_quantize_terminal_style(edit style: dst): return 0
 	return 99
 
 fn cl_case(data: Slice[u8]) -> bool:
@@ -65,3 +80,14 @@ pub fn test_cl_rejected_group() -> bool:
 	if cl_form_group(src: data.as_slice(), edit dst: dst.as_mut_slice(), edit links: links.as_mut_slice().take_mut(2))!=2: return false
 	if cl_place(row: 0, rows: 1, column: 0, columns: 1, grid_cols: 1, edit dst: dst.as_mut_slice().take_mut(4)): return false
 	return dst[0]==99
+
+pub fn test_cl_geometry_loans() -> bool:
+	facets fuel
+	var x: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u32, 29]=fixed_new()
+	dst[0]=91
+	if cl_scroll_bounds(src: x.as_slice().take(11), edit dst: dst.as_mut_slice()): return false
+	if cl_scroll_bounds(src: x.as_slice(), edit dst: dst.as_mut_slice().take_mut(10)): return false
+	if cl_quantize_terminal_style(edit style: dst.as_mut_slice()): return false
+	if cl_natural_final(kind: 1, custom: true): return false
+	return dst[0]==91

@@ -1,0 +1,13 @@
+@export_abi
+pub fn cl_scroll_bounds(src: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if src.len!=12 or dst.len<11: return false
+	for i in 0..<4: dst[i]=src[i]
+	dst[4]=src[6]
+	dst[5]=src[7]
+	var bottom=as_i64(as_i32(src[5]))+as_i64(as_i32(src[7]))
+	if bottom>2147483647: bottom=2147483647
+	if bottom< -2147483648: bottom= -2147483648
+	dst[6]=as_u32(bottom)
+	for i in 0..<4: dst[7+i]=src[8+i]
+	return true

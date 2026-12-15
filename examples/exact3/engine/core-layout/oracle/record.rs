@@ -86,6 +86,7 @@ fn main() {
     }
     tracks(&columns, 16.);
     tables();
+    geometry();
     tracks(&[], 0.);
     let mut seed = 738211u32;
     for i in 0..32 {

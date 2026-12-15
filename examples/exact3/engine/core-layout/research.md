@@ -59,3 +59,20 @@ layout/grid placement, absent from the snapshot. Rust owns DOM traversal,
 group ordering, solver jobs, allocation and style application. No new
 syntax proposal. The first adapter replaces only group placement, line
 conversion and template resolution. All Rust tests remain intact.
+
+## Terminal geometry and leaf policy
+
+[observed] The oracle enumerates all 35 layout kinds. Dedicated vectors
+exercise half ties in both directions, signed zero, subnormals, infinities,
+NaN payloads, length saturation, per-side border painting, font-family
+boundaries, reversed vertical travel and scroll overflow. Snap keeps
+nonfinite payloads as integers. The terminal call borrows 120 bytes on
+the stack, scroll conversion uses 92 bytes and the leaf and font decisions
+take scalars. No K heap. The terminal ABI still borrows the Rust core's
+resolution of the uniform border and the clone of unrelated style fields.
+Layout kind classification and FontId packing stand in for missing
+core/layout helpers. Measurer, shaper, solver and job ownership remain
+in Rust. The shared templates workload gives no timing for these paths.
+
+[inferred] Keep raw payloads at the boundary. Typed K records would still
+need packing for these cross-language calls. No language change proposed.

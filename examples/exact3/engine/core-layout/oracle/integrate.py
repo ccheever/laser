@@ -39,6 +39,22 @@ t=source("table.rs")
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())
 save("table.rs",t)
+save("terminal.rs",substitute(source("terminal.rs"),"const COL_PX","pub(crate) struct TerminalLayoutDriver",(adapter/"terminal.rs").read_text()))
+save("modal.rs",substitute(source("modal.rs"),"fn scroll_bounds(","/// A solver's refusal",(adapter/"scroll.rs").read_text()))
+save("inline.rs",substitute(source("inline.rs"),"    let italic = face.slant","/// Convert a core", """
+    FontId(cl_abi::cl_face_font_id(face.family as u32,face.slant as u32).unwrap()).at_size(size)
+}
+"""))
+leaf=substitute(source("leaf.rs"),"    pub(crate) fn is_measured_leaf","    pub(crate) fn make_leaf","""
+    pub(crate) fn is_measured_leaf(kind: LayoutKind) -> bool {
+        cl_abi::cl_measured(kind as u32).unwrap()
+    }
+""")
+save("leaf.rs",substitute(leaf,"    fn natural_block_is_final","    fn measure(","""
+    fn natural_block_is_final(&self) -> bool {
+        cl_abi::cl_natural_final(self.kind as u32,self.measurer.borrow().uses_custom_measurer()).unwrap()
+    }
+"""))
 for name in ["engine/core-layout","engine/core-plan"]:
     for path in (rust/name/"tests").rglob("*"):
         if path.is_file():

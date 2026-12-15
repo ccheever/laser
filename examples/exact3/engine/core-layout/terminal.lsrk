@@ -1,0 +1,54 @@
+// Raw StyleValue payload. Other variants (including percentages) pass
+// through. Decide point ties in f64 and preserve signed zero explicitly.
+@export_abi
+pub fn cl_snap_cell(tag, bits, side: u32) -> u32:
+	var cell: i64=512
+	if (side&1)==0: cell=1024
+	if tag==1:
+		let raw=as_i64(as_i32(bits))
+		var mag=raw
+		if raw<0: mag=0-raw
+		let count=(mag+cell/2)/cell
+		let rounded=count*cell
+		if raw<0: return as_u32(0-rounded)
+		if rounded>2147483647: return 2147483647
+		return as_u32(rounded)
+	if tag!=2: return bits
+	let mag=bits&2147483647
+	if mag==0 or mag>=2139095040: return bits
+	let px=i64_to_f64(cell)/64.0
+	let ratio=f32_to_f64(f32_from_bits(mag))/px
+	if ratio>=4503599627370496.0: return bits
+	let whole=i64_to_f64(f64_to_i64_sat(ratio))
+	var value=whole
+	if ratio-whole>=0.5: value=whole+1.0
+	return f32_to_bits(f64_to_f32(value*px))|(bits&2147483648)
+
+// Uniform border in raw units, four style/width pairs, ten
+// tag/payload pairs (padding, margin, gap). Borrowed only for this call.
+@export_abi
+pub fn cl_quantize_terminal_style(edit style: Slice[u32]) -> bool:
+	facets fuel
+	if style.len!=30: return false
+	let uniform=as_i32(style[0])>0
+	style[0]=0
+	style[29]=1
+	for side in 0..<4:
+		let p=1+side*2
+		let code=style[p]
+		let painted=code>=2 and f32_from_bits(style[p+1])>0.0
+		if uniform or painted:
+			if code==0: style[p]=1
+			style[p+1]=1090519040
+			if (side&1)==0: style[p+1]=1098907648
+		else:
+			style[p+1]=0
+	for i in 0..<10:
+		let p=9+i*2
+		style[p+1]=cl_snap_cell(tag: style[p], bits: style[p+1], side: i)
+	return true
+
+@export_abi
+pub fn cl_terminal_kind(kind: u32) -> u32:
+	if kind==3 or (kind>=12 and kind<=14) or (kind>=22 and kind<=34): return 0
+	return kind
