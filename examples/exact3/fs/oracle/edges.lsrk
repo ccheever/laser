@@ -61,3 +61,39 @@ pub fn test_efs_private_publish_rejects() -> bool:
 	if not gr_eq(a: msg.as_slice().take(n),b: b"filesystem: write needs a regular file"): return false
 	var span: FixedArray[u32,2]=fixed_new()
 	return efs_publish_source(path: b"x",edit span: span.as_mut_slice())==12
+
+pub fn test_efs_private_unix_io() -> bool:
+	facets no_gc, fuel
+	if efs_copy(kind: 1,other: 1,dev: 4,ino: 1,to_dev: 4,to_ino: 2)!=0: return false
+	if efs_step(op: 8,event: 0,err: 0,kind: 0)!=20: return false
+	if efs_step(op: 10,event: 1,err: 0,kind: 0)!=21: return false
+	if efs_step(op: 0,event: 1,err: 0,kind: 0)!=4: return false
+	if efs_step(op: 0,event: 4,err: 0,kind: 1)!=7: return false
+	if efs_step(op: 1,event: 4,err: 0,kind: 1)!=5: return false
+	if efs_step(op: 1,event: 4,err: 0,kind: 3)!=109: return false
+	if efs_step(op: 1,event: 5,err: 0,kind: 1)!=6: return false
+	if efs_step(op: 1,event: 6,err: 0,kind: 1)!=0: return false
+	if efs_stat_bytes(size: 42,doc: true,dir: false)!=42: return false
+	if efs_remove(kind: 0,doc: false)!=0: return false
+	if efs_remove(kind: 2,doc: true)!=2: return false
+	if efs_remove(kind: 3,doc: true)!=4: return false
+	let ops=b"\x01\x02\x03\x06\x08\x0b\x0c\x0d\x0e\x0f\x11"
+	for i in 0..<ops.len:
+		if efs_leaf_check(op: as_u32(ops[i]),doc: false,leaf: false,locks: true,data: b"0")!=9: return false
+	return efs_leaf_check(op: 0,doc: false,leaf: false,locks: true,data: b"")==0
+
+pub fn test_efs_private_unix_storage() -> bool:
+	facets no_gc, fuel
+	if efs_name_budget(used: 3,limit: 5,s: b"x")!=efs_MAX: return false
+	var offsets: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	offsets[1]=2
+	if efs_sort_names(edit order: order.as_mut_slice(),starts: offsets.as_slice(),data: b"x"): return false
+	var stack: FixedArray[u32,7]=fixed_new()
+	stack[0]=1
+	if efs_remove_drive(edit stack: stack.as_mut_slice(),event: 0,err: 0,count: 0,same: false)!=10: return false
+	stack[0]=0
+	stack[1]=11
+	if efs_remove_drive(edit stack: stack.as_mut_slice(),event: 11,err: 0,count: 0,same: false)!=10: return false
+	stack[1]=12
+	return efs_remove_drive(edit stack: stack.as_mut_slice(),event: 12,err: 0,count: 0,same: false)==10
