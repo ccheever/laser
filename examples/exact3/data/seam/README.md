@@ -96,7 +96,7 @@ and nested base copy must match snapshot 007. Both library builds check
 these copies against the repository's base inventory. Hosted replay runs
 in native mode and under Node on wasm32.
 
-The oracle has 5,691 lines of Rust, K, Python, shell and JavaScript at
+The oracle has 5,730 lines of Rust, K, Python, shell and JavaScript at
 its top level, with 1,618 more under adapter and a 24-line check script.
 These totals exclude data, logs, bindings and generated batches. None
 counts toward the port. The main mutation pass changes
@@ -109,7 +109,7 @@ a module such as `store/socket` to run a single file. The default list covers ev
 The command copies the crate per fault and runs a focused join in that copy. It uses the
 transitive callers and callees of the module, committed Rust vectors
 and direct K tests for ABI boundaries. For `shared/data` the audit runs
-the sibling caller against the copied module. The audit checks each survivor
+the sibling caller against the copied module. A separate test copy lowers the byte limit to exercise allocation refusals. The audit checks each survivor
 against [the equivalence notes](mutation-survivors.tsv). See
 [the sampled mutations](oracle/kmutate.tsv) for the results. The
 [compiler probes](repro/README.md) are outside both build orders.

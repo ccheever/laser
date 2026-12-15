@@ -37,6 +37,14 @@ def main(root, mode):
     client.write_text(tests)
     result = json.loads(run(laser,'test',client,'--json'))
     assert result['ok'] and result['passed']==tests.count('pub fn test_'), result
+    # Fault injection only. The preceding replay and all release builds use
+    # the unchanged vendor copy. Exercise each append failure without 4 GiB.
+    limited = root/'limited'
+    limited.mkdir(exist_ok=True)
+    (limited/'data.lsrk').write_text(src.read_text().replace('4294967295-pool.len','8-pool.len'))
+    shutil.copyfile('oracle/shared_limit.lsrk',limited/'client.lsrk')
+    capacity = json.loads(run(laser,'test',limited/'client.lsrk','--json'))
+    assert capacity['ok'] and capacity['passed']==1, capacity
     if mode == 'shared/data':
         return
     proof = {}
@@ -56,7 +64,7 @@ def main(root, mode):
         assert evidence['binary_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
         evidence['commands'].extend(log)
         evidence['shared'] = dict(module=str(src),sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
-                                  vectors=len(rows),tests=result,wasm=wasm,lean=proof)
+                                  vectors=len(rows),tests=result,wasm=wasm,lean=proof,capacity_8=capacity)
         out.write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__ == '__main__':
