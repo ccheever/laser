@@ -257,8 +257,8 @@ fn hot() {
         script(
             &mut vm,
             "globalThis.seen=0; globalThis.setTimeout=()=>5; globalThis.setInterval=()=>6;
-              globalThis.clearTimeout=(n)=>{globalThis.seen=globalThis.seen*10+n};
-              globalThis.clearInterval=(n)=>{globalThis.seen=globalThis.seen*10+n};",
+              globalThis.clearTimeout=(n)=>{globalThis.seen=globalThis.seen*10+(n===5 ? 5 : 0)};
+              globalThis.clearInterval=(n)=>{globalThis.seen=globalThis.seen*10+(n===6 ? 6 : 0)};",
         );
         reload::install_staging_timer_guard(&mut vm);
         println!("pub fn test_tui_hot_{enabled}() -> bool:");

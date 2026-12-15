@@ -1,0 +1,281 @@
+file	line	class	was	became	result
+reload/hot.lsrk	9	1	op==7	false	refused
+reload/hot.lsrk	10	1	op==8	false	refused
+reload/hot.lsrk	15	1	s.len<5	true	refused
+reload/hot.lsrk	15	1	s.len<5	false	refused
+reload/hot.lsrk	16	1	op==0	true	refused
+reload/hot.lsrk	27	1	op==2	true	refused
+reload/hot.lsrk	27	1	==	!=	refused
+reload/hot.lsrk	27	1	op==2	false	refused
+reload/hot.lsrk	33	1	op==3 or op==4	true	refused
+reload/hot.lsrk	33	1	==	!=	refused
+reload/hot.lsrk	36	1	op==5	false	refused
+reload/hot.lsrk	37	1	==	!=	refused
+reload/hot.lsrk	37	1	or	and	refused
+reload/hot.lsrk	39	1	==	!=	refused
+reload/hot.lsrk	39	1	op==13	true	refused
+reload/hot.lsrk	40	1	s[2]!=0	true	refused
+reload/hot.lsrk	42	1	and	or	refused
+reload/hot.lsrk	42	1	op>=7 and op<=9	false	refused
+reload/hot.lsrk	43	1	s[0]==0	true	refused
+reload/hot.lsrk	43	1	s[0]==0	false	refused
+reload/hot.lsrk	48	1	or	and	refused
+reload/hot.lsrk	49	1	s[0]!=0	true	refused
+reload/hot.lsrk	49	1	!=	==	refused
+reload/hot.lsrk	51	1	==	!=	refused
+reload/hot.lsrk	51	1	op==10 or op==16	false	refused
+reload/hot.lsrk	51	1	or	and	refused
+reload/hot.lsrk	64	1	order.len<keys.len	true	refused
+reload/hot.lsrk	64	1	order.len<keys.len	false	refused
+reload/hot.lsrk	66	1	<	<=	refused
+reload/hot.lsrk	67	1	==	!=	refused
+reload/hot.lsrk	67	1	role==13 or keys[i]==target	false	refused
+reload/hot.lsrk	67	1	==	!=	refused
+reload/hot.lsrk	67	1	or	and	refused
+reload/hot.lsrk	78	1	!=	==	refused
+reload/hot.lsrk	78	1	!=	==	refused
+reload/hot.lsrk	78	1	role!=13 and keys[i]!=target	true	refused
+reload/hot.lsrk	91	1	init_object	false	refused
+reload/hot.lsrk	97	1	not cancel	false	refused
+reload/hot.lsrk	97	1	not cancel	true	refused
+reload/hot.lsrk	98	1	interval	false	refused
+reload/labels.lsrk	6	1	not gr_utf8(raw)	true	refused
+reload/labels.lsrk	6	1	not	(removed)	refused
+reload/labels.lsrk	7	1	"gr_eq(a: raw, b: b""compiling"")"	true	refused
+reload/labels.lsrk	9	1	"gr_eq(a: raw, b: b""waiting_for_match"")"	false	refused
+reload/labels.lsrk	9	1	"gr_eq(a: raw, b: b""waiting_for_match"")"	true	refused
+reload/labels.lsrk	17	1	tag==0	false	refused
+reload/labels.lsrk	18	1	tag==1	false	refused
+reload/labels.lsrk	19	1	==	!=	refused
+reload/labels.lsrk	19	1	tag==2	false	refused
+reload/labels.lsrk	19	1	tag==2	true	refused
+reload/labels.lsrk	20	1	tag==3	false	refused
+reload/labels.lsrk	21	1	==	!=	refused
+reload/labels.lsrk	21	1	tag==4	false	refused
+reload/labels.lsrk	22	1	==	!=	refused
+reload/labels.lsrk	22	1	tag==5	true	refused
+reload/labels.lsrk	23	1	tag==6	true	refused
+reload/labels.lsrk	24	1	==	!=	refused
+reload/labels.lsrk	24	1	tag==7	false	refused
+reload/labels.lsrk	25	1	tag==8	false	refused
+reload/labels.lsrk	26	1	==	!=	refused
+reload/labels.lsrk	27	1	==	!=	refused
+reload/labels.lsrk	27	1	tag==10	false	refused
+reload/labels.lsrk	28	1	==	!=	refused
+reload/labels.lsrk	28	1	tag==11	false	refused
+reload/labels.lsrk	33	1	sqlite	true	refused
+reload/labels.lsrk	34	1	net	true	refused
+reload/labels.lsrk	42	1	not	(removed)	refused
+reload/labels.lsrk	46	1	"gr_eq(a: s, b: b""errors-only"")"	true	refused
+reload/labels.lsrk	46	1	"gr_eq(a: s, b: b""errors-only"")"	false	refused
+reload/labels.lsrk	47	1	"gr_eq(a: s, b: b""off"")"	false	refused
+reload/labels.lsrk	47	1	"gr_eq(a: s, b: b""off"")"	true	refused
+reload/labels.lsrk	51	1	n>0xfffffffa	true	refused
+reload/labels.lsrk	57	1	not	(removed)	refused
+reload/labels.lsrk	57	1	or	and	refused
+reload/labels.lsrk	57	1	not	(removed)	refused
+reload/labels.lsrk	59	1	(mask&1)!=0	false	refused
+reload/labels.lsrk	61	1	(mask&2)!=0	false	refused
+reload/labels.lsrk	61	1	(mask&2)!=0	true	refused
+reload/labels.lsrk	64	1	(mask&4)!=0	false	refused
+reload/labels.lsrk	64	1	(mask&4)!=0	true	refused
+reload/metrics.lsrk	6	1	cell.len==0	false	refused
+reload/metrics.lsrk	7	1	action==1	false	refused
+reload/metrics.lsrk	7	1	action==1	true	refused
+reload/metrics.lsrk	8	1	==	!=	refused
+reload/metrics.lsrk	8	1	step==0	false	refused
+reload/metrics.lsrk	11	1	step==1	false	refused
+reload/metrics.lsrk	14	1	==	!=	refused
+reload/metrics.lsrk	14	1	step==2	true	refused
+reload/metrics.lsrk	18	1	action==2	true	refused
+reload/metrics.lsrk	18	1	==	!=	refused
+reload/metrics.lsrk	19	1	step!=0	false	refused
+reload/metrics.lsrk	22	1	action==3	false	refused
+reload/metrics.lsrk	23	1	==	!=	refused
+reload/metrics.lsrk	26	1	step==1	false	refused
+reload/metrics.lsrk	30	1	or	and	refused
+reload/metrics.lsrk	30	1	==	!=	refused
+reload/metrics.lsrk	30	1	==	!=	refused
+reload/metrics.lsrk	30	1	action==4 or action==0	false	refused
+reload/metrics.lsrk	31	1	step>=4	true	refused
+reload/metrics.lsrk	46	1	base_validate(key)!=as_u64(key.len)	true	refused
+reload/metrics.lsrk	54	1	>	>=	refused
+reload/metrics.lsrk	56	1	start>end or end>names.len	true	refused
+reload/metrics.lsrk	56	1	>	>=	refused
+reload/metrics.lsrk	56	1	start>end or end>names.len	false	refused
+reload/metrics.lsrk	58	1	==	!=	refused
+reload/metrics.lsrk	58	1	cmp==0	false	refused
+reload/metrics.lsrk	58	1	cmp==0	true	refused
+reload/metrics.lsrk	59	1	cmp<0	true	refused
+reload/metrics.lsrk	59	1	<	<=	SURVIVED
+reload/metrics.lsrk	68	1	>=	>	refused
+reload/metrics.lsrk	72	1	at>0	false	refused
+reload/metrics.lsrk	73	1	start>used	false	refused
+reload/metrics.lsrk	73	1	start>used	true	refused
+reload/metrics.lsrk	74	1	<	<=	refused
+reload/metrics.lsrk	75	1	false	true	refused
+reload/metrics.lsrk	75	1	ends[i]>used	false	refused
+reload/metrics.lsrk	75	1	>	>=	refused
+reload/metrics.lsrk	75	1	ends[i]>used	true	refused
+reload/metrics.lsrk	79	1	<	<=	refused
+reload/metrics.lsrk	80	1	<	<=	refused
+reload/ring.lsrk	8	1	<	<=	refused
+reload/ring.lsrk	8	1	state.len<3	true	refused
+reload/ring.lsrk	8	1	state.len<3	false	refused
+reload/ring.lsrk	9	1	action==0	true	refused
+reload/ring.lsrk	9	1	==	!=	refused
+reload/ring.lsrk	9	1	action==0	false	refused
+reload/ring.lsrk	13	1	cap<2	false	refused
+reload/ring.lsrk	13	1	cap<2	true	refused
+reload/ring.lsrk	13	1	<	<=	SURVIVED
+reload/ring.lsrk	19	1	<	<=	refused
+reload/ring.lsrk	19	1	cap<2 or head>=cap or count>cap	true	refused
+reload/ring.lsrk	19	1	or	and	refused
+reload/ring.lsrk	19	1	cap<2 or head>=cap or count>cap	false	refused
+reload/ring.lsrk	19	1	>	>=	refused
+reload/ring.lsrk	19	1	or	and	refused
+reload/ring.lsrk	19	1	>=	>	refused
+reload/ring.lsrk	20	1	==	!=	refused
+reload/ring.lsrk	20	1	action==4	false	refused
+reload/ring.lsrk	20	1	action==4	true	refused
+reload/ring.lsrk	21	1	count>=2	true	refused
+reload/ring.lsrk	21	1	count>=2	false	refused
+reload/ring.lsrk	21	1	>=	>	refused
+reload/ring.lsrk	24	1	==	!=	refused
+reload/ring.lsrk	24	1	action==2	true	refused
+reload/ring.lsrk	24	1	action==2	false	refused
+reload/ring.lsrk	25	1	count==cap	false	refused
+reload/ring.lsrk	25	1	==	!=	refused
+reload/ring.lsrk	25	1	count==cap	true	refused
+reload/ring.lsrk	28	2	+	-	refused
+reload/ring.lsrk	30	1	count==0	true	refused
+reload/ring.lsrk	30	1	count==0	false	refused
+reload/ring.lsrk	30	1	==	!=	refused
+reload/ring.lsrk	32	1	==	!=	refused
+reload/ring.lsrk	32	1	action==1	true	refused
+reload/ring.lsrk	32	1	action==1	false	refused
+reload/ring.lsrk	33	1	action!=3 or count<2	true	refused
+reload/ring.lsrk	33	1	action!=3 or count<2	false	refused
+reload/ring.lsrk	33	1	!=	==	refused
+reload/ring.lsrk	33	1	<	<=	refused
+reload/ring.lsrk	33	1	or	and	refused
+reload/shape.lsrk	13	1	==	!=	refused
+reload/shape.lsrk	14	1	kind==2	true	refused
+reload/shape.lsrk	31	1	>=	>	refused
+reload/shape.lsrk	33	1	kind==0	true	SURVIVED
+reload/shape.lsrk	34	1	kind==1	false	refused
+reload/shape.lsrk	35	1	kind==2	true	refused
+reload/shape.lsrk	36	1	<	<=	refused
+reload/shape.lsrk	36	1	==	!=	refused
+reload/shape.lsrk	36	1	cursor<3 and (mask&(1<<cursor))==0	false	refused
+reload/shape.lsrk	37	1	==	!=	refused
+reload/shape.lsrk	41	1	code==1	true	refused
+reload/shape.lsrk	44	1	code==4	true	refused
+reload/shape.lsrk	44	1	code==4	false	refused
+reload/shape.lsrk	45	1	==	!=	refused
+reload/shape.lsrk	46	1	==	!=	refused
+reload/shape.lsrk	48	1	code==8	false	refused
+reload/shape.lsrk	49	1	==	!=	refused
+reload/shape.lsrk	50	1	code==13	false	refused
+reload/shape.lsrk	51	1	code==14	true	refused
+reload/shape.lsrk	52	1	code==15	true	refused
+reload/shape.lsrk	52	1	code==15	false	refused
+reload/shape.lsrk	55	1	code==18	true	refused
+reload/shape.lsrk	55	1	==	!=	refused
+reload/shape.lsrk	56	1	code==19	true	refused
+reload/shape.lsrk	57	1	code==20	false	refused
+reload/shape.lsrk	61	1	==	!=	refused
+reload/shape.lsrk	65	1	code==28	false	refused
+reload/shape.lsrk	65	1	code==28	true	refused
+reload/shape.lsrk	66	1	code==29	true	refused
+reload/shape.lsrk	66	1	code==29	false	refused
+reload/shape.lsrk	67	1	code==30	true	refused
+reload/shape.lsrk	68	1	code==31	false	refused
+reload/shape.lsrk	68	1	==	!=	refused
+reload/shape.lsrk	68	1	code==31	true	refused
+reload/shape.lsrk	70	1	code==33	true	refused
+reload/shape.lsrk	71	1	==	!=	refused
+reload/shape.lsrk	73	1	code==36	false	refused
+reload/shape.lsrk	74	1	code==37	false	refused
+reload/shape.lsrk	75	1	code==38	false	refused
+reload/shape.lsrk	76	1	==	!=	refused
+reload/status.lsrk	8	1	!=	==	refused
+reload/status.lsrk	9	1	op==0	false	refused
+reload/status.lsrk	10	1	>	>=	refused
+reload/status.lsrk	10	1	arg>1	false	refused
+reload/status.lsrk	10	1	false	true	refused
+reload/status.lsrk	11	1	<	<=	refused
+reload/status.lsrk	19	1	op==2	false	refused
+reload/status.lsrk	19	1	==	!=	refused
+reload/status.lsrk	19	1	op==2	true	refused
+reload/status.lsrk	20	1	packet.len!=10	true	refused
+reload/status.lsrk	21	1	false	true	refused
+reload/status.lsrk	21	1	or	and	refused
+reload/status.lsrk	21	1	packet[0]>1 or packet[2]>1	true	refused
+reload/status.lsrk	21	1	packet[0]>1 or packet[2]>1	false	refused
+reload/status.lsrk	21	1	>	>=	refused
+reload/status.lsrk	22	1	>	>=	refused
+reload/status.lsrk	22	1	false	true	refused
+reload/status.lsrk	22	1	packet[3]>2 or packet[4]>5	true	refused
+reload/status.lsrk	23	1	or	and	refused
+reload/status.lsrk	23	1	>	>=	refused
+reload/status.lsrk	23	1	>	>=	refused
+reload/status.lsrk	23	1	packet[5]>1 or packet[6]>1 or packet[7]>1	true	refused
+reload/status.lsrk	23	1	packet[5]>1 or packet[6]>1 or packet[7]>1	false	refused
+reload/status.lsrk	24	1	and	or	refused
+reload/status.lsrk	24	1	!=	==	refused
+reload/status.lsrk	24	1	packet[9]!=0 and packet[9]!=0xffffffff	false	refused
+reload/status.lsrk	25	1	<	<=	refused
+reload/status.lsrk	26	1	true	false	refused
+reload/status.lsrk	27	1	==	!=	refused
+reload/status.lsrk	30	1	false	true	refused
+reload/status.lsrk	32	1	arg>=3	false	refused
+reload/status.lsrk	32	1	>=	>	refused
+reload/status.lsrk	33	1	true	false	refused
+reload/status.lsrk	34	1	==	!=	refused
+reload/status.lsrk	34	1	op==4	true	refused
+reload/status.lsrk	34	1	op==4	false	refused
+reload/status.lsrk	35	1	arg>2	true	refused
+reload/status.lsrk	35	1	false	true	refused
+reload/status.lsrk	35	1	>	>=	refused
+reload/status.lsrk	38	1	false	true	refused
+reload/wake.lsrk	9	1	op==0	false	refused
+reload/wake.lsrk	9	1	op==0	true	refused
+reload/wake.lsrk	9	1	==	!=	refused
+reload/wake.lsrk	10	1	op==1	true	refused
+reload/wake.lsrk	10	1	==	!=	refused
+reload/wake.lsrk	11	1	reply<0	true	refused
+reload/wake.lsrk	11	1	<	<=	refused
+reload/wake.lsrk	13	1	<=	<	refused
+reload/wake.lsrk	13	1	op>=2 and op<=5	false	refused
+reload/wake.lsrk	13	1	and	or	refused
+reload/wake.lsrk	14	1	<	<=	refused
+reload/wake.lsrk	14	1	reply<0	true	refused
+reload/wake.lsrk	14	1	reply<0	false	refused
+reload/wake.lsrk	15	1	==	!=	refused
+reload/wake.lsrk	15	1	op==5	true	refused
+reload/wake.lsrk	16	1	op==3	false	refused
+reload/wake.lsrk	16	1	op==3	true	refused
+reload/wake.lsrk	16	1	==	!=	refused
+reload/wake.lsrk	18	1	op==8	true	refused
+reload/wake.lsrk	18	1	op==8	false	refused
+reload/wake.lsrk	20	1	==	!=	refused
+reload/wake.lsrk	20	1	op==11	false	refused
+reload/wake.lsrk	21	1	op==6	false	refused
+reload/wake.lsrk	21	1	op==6	true	refused
+reload/wake.lsrk	22	1	>	>=	refused
+reload/wake.lsrk	22	1	or	and	refused
+reload/wake.lsrk	22	1	and	or	refused
+reload/wake.lsrk	22	1	op==12 or (op==7 and reply>0)	true	refused
+reload/wake.lsrk	22	1	op==12 or (op==7 and reply>0)	false	refused
+reload/wake.lsrk	23	1	==	!=	refused
+reload/wake.lsrk	24	1	and	or	refused
+reload/wake.lsrk	24	1	op==13 and reply!=0	false	refused
+reload/wake.lsrk	24	1	==	!=	refused
+reload/wake.lsrk	24	1	op==13 and reply!=0	true	refused
+reload/wake.lsrk	24	1	!=	==	refused
+reload/wake.lsrk	25	1	==	!=	refused
+reload/wake.lsrk	25	1	op==14	false	refused
+reload/wake.lsrk	26	1	op==13 or op==15	false	refused
+reload/wake.lsrk	26	1	==	!=	refused
+reload/wake.lsrk	26	1	op==13 or op==15	true	refused

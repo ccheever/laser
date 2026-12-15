@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, re, shutil
+import os, shutil
 
 def replace_between(src,begin,end,body):
     a=src.index(begin)
@@ -30,11 +30,6 @@ fn main() {
     with (crate/"examples/harvest.rs").open("a") as out:
         out.write('\n#[allow(unused_imports)] mod tui_abi { include!(env!("TUI_ABI")); }\n')
     shutil.copyfile("oracle/adapter/wake.rs",src/"wake.rs")
-
-def count(output):
-    totals = re.findall(r"test result: ok\. (\d+) passed",output)
-    assert totals and sum(map(int,totals))
-    return sum(map(int,totals))
 
 def labels(code):
     code=replace_between(code,"impl ReloadPhase {","#[derive(Clone, Debug, Default, PartialEq, Eq)]",

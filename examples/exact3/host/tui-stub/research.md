@@ -174,3 +174,11 @@ Only the runtime call gate distinguished three substitutions, for the
 read descriptor, default profile and timer clear. Both mock clear
 functions originally had the same effect. A subsequent check needs to
 distinguish their effects, in addition to the direct K decision tests.
+
+Each mock clear function now checks that it received its own timer ID.
+Bypassing tui_hot_timer changes the callback digits, and the differential
+rejects this directly. The default profile and raw descriptor still need
+the explicit call gate. Rust and mixed suites agree by test name. Cargo
+metadata confirms an empty list of reverse dependencies. Across the first
+seven modules kmutate refused 277 of 280 changes. The raw changes and
+the arguments for three equivalent programs are in the two mutation TSVs.

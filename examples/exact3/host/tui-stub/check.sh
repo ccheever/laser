@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
-if [[ -f "${LANE_ROOT:-}/lane-env.sh" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+if [[ -f "${LANE_ROOT:-}/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+    export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
+fi
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 export TMPDIR="$CARGO_TARGET_DIR/tui/tmp"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
-exec python3 -B oracle/check.py "$@"
+case "${1:-check}" in
+    mutate) shift; exec python3 -E -B oracle/mutate.py "$@" ;;
+    k|replay) ;;
+    check|record|bench) : "${RUST_TREE:?point RUST_TREE at the Exact3 checkout}" ;;
+    *) echo "usage: ./check.sh [check|k|replay|record|mutate|bench]" >&2; exit 2 ;;
+esac
+exec python3 -E -B oracle/check.py "$@"
