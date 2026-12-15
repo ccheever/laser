@@ -14,7 +14,7 @@ crate-visible Rust item, including the items still waiting for an owner.
 | RUNTIME, runtime | WEB_DERIVES_RUNTIME, web_derive_emit | K holds the JS and applies scope and journal edits |
 | page_view, scalar_page_item, length_input | web_derives_view, web_derives_length | K checks the length suffix and prints the view. Rust resolves types, lexical frames and scalar items |
 | resource_input | web_derives_resource | K prints selected resource and mutation fields. Rust supplies pagination |
-| inputs | web_derives_input, web_derives_parameter, web_derives_project, web_derives_inputs | K chooses parameter, nested body or call, prints field projections and deduplicates by byte order. Rust owns pending bodies, seen ranges and lexical values |
+| inputs | web_derives_pending, web_derives_input, web_derives_parameter, web_derives_project, web_derives_inputs | K schedules unseen bodies, chooses parameter, nested body or call, prints projections and deduplicates by byte order. Rust lends storage and resolves lexical values |
 | dependencies | Pending | Active provides transitive reads. Rust builds the set |
 | BodyChecks, read_may_refuse | web_derives_checks | K decides read risk. Rust retains the read and candidate cells for each body |
 | call | web_derives_call, web_derives_definition | K prints calls and definitions. Rust resolves owner, capture and lowering, and retains definitions |
@@ -28,16 +28,16 @@ crate-visible Rust item, including the items still waiting for an owner.
 | Rust in leaf_updates.rs | K entry | Responsibility |
 |---|---|---|
 | flat_controls, slots, enabled | web_derives_flat, web_derives_shape_code, web_derives_leaves, web_derives_enabled | K walks arm ancestry and filters slots. Rust supplies use sites, writable reads and node facts, and caches the result |
-| indices | web_derives_indices | Rust unions active reads. K intersects them with selected slots and translates to resource order |
+| indices | web_derives_leaf_reads, web_derives_indices | K unions unordered active reads, intersects with selected slots and translates to resource order. Rust provides access rows |
 | turn, wire, runtime | web_leaf_updates_emit, web_derives_hook_error | K emits the template and applies exact hook counts, instrumentation and journal edits. Rust supplies selections |
 
 ## Visit writes
 
 | Rust in visit_writes.rs | K entry | Responsibility |
 |---|---|---|
-| Excluded, indices | web_derives_excluded_indices | Rust caches exclusions including failure. K selects reached positions |
+| Excluded, indices | web_derives_seeds, web_derives_excluded_indices | Rust caches exclusions including failure. K seeds the graph from handler parameters and writes and selects reached positions |
 | first_sensitive_field | web_derives_field, web_derives_first_sensitive | K classifies input tokens. The linked adapter calls the token classifier during Rust's finite walk. The batch interface takes decoded alternatives |
-| addresses | web_visit_writes | K owns the operand stack, callback and branch joins, value edges and graph closure. Rust enumerates sites, assigns vertices, attaches payloads and publishes ordered sinks |
+| addresses | web_visit_writes, web_derives_sinks | K owns the operand stack, callback and branch joins, value edges, graph closure and per-site sink ordering and deduplication. Rust supplies ordered sites, vertex identities and attachments |
 
 All calls are synchronous. K borrows immutable facts and exclusive output
 buffers. Private arenas end with the call. Only a nonnegative writer
@@ -45,7 +45,8 @@ length publishes bytes. Discard scratch on refusal, retry capacity with a
 larger buffer, and discard the attempt on a trap. The adapter assumes an
 admitted plan. Its assertions and unwraps do not provide a general host
 error boundary. [NOTES.md](NOTES.md) gives the slice contracts and the
-remaining cross-group requests.
+remaining cross-group requests. [Minimal probes](repro/README.md) show
+the missing owner tables and affected portions of each file.
 
 ## Reproduction
 
@@ -68,15 +69,21 @@ this directory. The script uses disposable copies under CARGO_TARGET_DIR.
 The stock oracle appends test-only accessors and a test to scratch
 copies. Original production and test bodies remain intact. It gets four
 runtime, 59 turn, wire and instrumentation, and 44 autofill answers from
-the real crate without reading expected answers. The other 533 vectors
+the real crate without reading expected answers. The other 537 vectors
 use extracted private Rust bodies or related fixtures. The linked
 publisher comparison uses a separate stock tree with no additions.
-The adapter still contains Rust orchestration. None of the rows has
+[Generated writer comparisons](oracle/writers.json) cover calls, definitions
+and boot validation. [Data structure trials](oracle/structures.json)
+compare decoded facts against independent Rust collections. Both run
+during harvest. The generated cases test private operations in isolation.
+[Required calls](oracle/required-calls.tsv) pin specific edges from the
+original tests and probes. A skipped invocation must break the test or
+the check for its call. The adapter still contains Rust orchestration. None of the rows has
 passed the integrated gate.
 
 Line counts exclude generated code, data and logs. The nine K sources
-have 1,276 lines. The adapter directory has 688 lines of Rust and Python.
-The rest of the oracle has 2,108 lines of source, including test drivers
+have 1,439 lines. The adapter directory has 787 lines of Rust and Python.
+The rest of the oracle has 2,844 lines of source, including test drivers
 and installation code. The shell entry point has nine lines. Only the K
 implementation contributes to the port.
 

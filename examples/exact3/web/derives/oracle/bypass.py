@@ -1,5 +1,6 @@
 """Skip one linked ABI call per run and require the normal observation to fail."""
 import json
+from pathlib import Path
 import re
 import subprocess
 import integrate as suite
@@ -22,6 +23,13 @@ def verify(results):
                 choices.setdefault(name,(case,path[1],block))
     assert set(choices)=={name for group in ('focused','fixtures')
                           for row in results[group]['calls'].values() for name in row}
+    # Expected edges are independent of the observed call set. Otherwise
+    # removing an adapter call outright would also remove its bypass test.
+    for row in Path('oracle/required-calls.tsv').read_text().splitlines():
+        name,case=row.split('\t')
+        assert name in choices, (name,case)
+        assert any(results[group]['calls'].get(case,{}).get(name,0)>0
+                   for group in ('focused','fixtures')), (name,case)
     refused={}
     for name,(case,path,block) in sorted(choices.items()):
         require_call(block,case,name)

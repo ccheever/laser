@@ -91,6 +91,7 @@ def harvest():
     print(stage['generated'],flush=True)
     result = run(w/'oracle')
     result+=writers(derive)
+    structures()
     path = Path('oracle/vectors.tsv')
     if mode == 'harvest':
         path.write_text(result)
@@ -117,6 +118,18 @@ def writers(derive):
                 entries=['call','definition','validation'])
     Path('oracle/writers.json').write_text(json.dumps(report,indent=2)+'\n')
     return reference
+
+
+def structures():
+    start=len(stage['commands'])
+    run('rustc','--edition=2021','-O','oracle/structures.rs','-L',w,'-lstatic=webderives',
+        '-o',w/'structures',env=dict(env,ABI=str(abi)))
+    trials,steps=map(int,run(w/'structures').split())
+    assert trials>=1_000_000 and steps>=trials
+    report=dict(trials=trials,scheduling_steps=steps,compiler_pin=env['K_PIN'],
+                rust_pin=env['EXACT3_PIN'],commands=stage['commands'][start:],
+                entries=['leaf_reads','seeds','sinks','pending'])
+    Path('oracle/structures.json').write_text(json.dumps(report,indent=2)+'\n')
 
 
 def literal(s):
