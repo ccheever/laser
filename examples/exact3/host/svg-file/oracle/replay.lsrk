@@ -320,3 +320,22 @@ pub fn test_svg_tree_limits() -> bool:
 	t.count=49999
 	if svg_tree(s:,rows: rows.as_slice(),edit ops: ops.as_mut_slice(),edit t:,edit err:)!=0: return false
 	return t.count==50000 and ops[7]==4294967295 and ops[11]==4294967295
+
+fn svg_msg_case(code,line: u32,tag,key,value,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=svg_message(code:,line:,tag:,key:,value:,edit dst: dst.as_mut_slice())
+	return n==as_u64(want.len) and svg_eq(s: dst.as_slice().take(as_u32(n)),t: want)
+
+@export_abi
+pub fn test_svg_msg_abi() -> bool:
+	facets no_gc, fuel
+	if svg_refusal_line(code: 26,line: 17)!=1 or svg_refusal_line(code: 27,line: 17)!=17: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	if svg_message(code: 11,line: 0,tag: b"g",key: b"x",value: b"\xff",edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if svg_rejected(kind: 5,bits: 0,value: b"raw",edit dst: dst.as_mut_slice())!=3: return false
+	if not svg_at(s: dst.as_slice(),p: 0,t: b"raw"): return false
+	if svg_rejected(kind: 6,bits: f64_to_bits(2.5),value: b"2.500",edit dst: dst.as_mut_slice())!=3: return false
+	if not svg_at(s: dst.as_slice(),p: 0,t: b"2.5"): return false
+	if svg_rejected(kind: 7,bits: f64_to_bits(2.5),value: b"2.500%",edit dst: dst.as_mut_slice())!=4: return false
+	return svg_at(s: dst.as_slice(),p: 0,t: b"2.5%")

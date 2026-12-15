@@ -141,3 +141,44 @@ fn work_exhaustion() {
         println!("WORK {}:{start}:{left}:{rc}", hex(s.as_bytes()));
     }
 }
+
+#[test]
+fn zz_split_whitespace() {
+    // Cutting the first scalar mid-sequence makes sniff inspect the
+    // valid prefix of the entire input, including a later SVG tag.
+    let xml = format!("{}\u{2000}<svg/>", " ".repeat(4095));
+    assert!(sniff(xml.as_bytes()));
+}
+
+fn message(code: u32, line: u32, tag: &str, key: &str, value: &str, want: &str) {
+    println!("MSG {code}:{line}:{}:{}:{}:{}", hex(tag.as_bytes()),
+        hex(key.as_bytes()), hex(value.as_bytes()), hex(want.as_bytes()));
+}
+
+#[test]
+fn diagnostics() {
+    use css::Limit::*;
+    use exact_svg_file::parse;
+    for (i, limit) in [Bytes, Rules, Declarations, Work, Nesting, Applied].iter().enumerate() {
+        message(i as u32+2, 0, "", "", "", &limit.to_string());
+    }
+    for (code, tag) in [(256,"script"), (257,"animate"), (258,"image"),
+                        (259,"foreignObject"), (260,"textPath"), (261,"font"), (262,"unknown")] {
+        let doc = parse(&format!("<svg>\n<{tag}/></svg>")).unwrap();
+        message(code, 2, tag, "", "", &doc.warnings[0]);
+    }
+    for (code, key, value) in [(8,"font-family","default"), (9,"bad-key","x"),
+            (10,"href","outside"), (11,"fill","???"), (11,"fill",&"丸".repeat(40)),
+            (11,"fill",&"丸".repeat(41))] {
+        let doc = parse(&format!("<svg><g {key}='{value}'/></svg>")).unwrap();
+        message(code, 0, "g", key, value, &doc.warnings[0]);
+    }
+    let doc = parse("<svg><style>g > path{fill:red}</style></svg>").unwrap();
+    message(31, 0, "g > path", "", "", &doc.warnings[0]);
+    for (code,tag,source) in [(26,"",String::new()), (27,"g","<g/>".to_string()),
+        (29,"",format!("<svg>{}{}</svg>","<g>".repeat(257),"</g>".repeat(257))),
+        (30,"",format!("<svg>{}</svg>", "<title/>".repeat(50000)))] {
+        let err = parse(&source).unwrap_err();
+        message(code, err.line as u32, tag, "", "", &err.message);
+    }
+}

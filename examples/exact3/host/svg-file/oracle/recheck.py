@@ -21,7 +21,7 @@ groups = {
     "lower": "tree island",
     "cascade": "merge css",
     "values": "value font",
-    "diagnostics": "patch row",
+    "diagnostics": "msg patch row",
 }
 
 

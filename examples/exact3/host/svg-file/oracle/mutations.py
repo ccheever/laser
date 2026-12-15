@@ -6,6 +6,7 @@ seeds = [
     ("svg_head", 'b"<svg:svg"', 'b"<svg:x"', "vector_8"),
     ("svg_head", "s[p]==47", "s[p]==48", "vector_7"),
     ("svg_sniff", "n=4096", "n=4097", "vector_11"),
+    ("svg_sniff", "as_u32(base_validate(s.take(n)))!=n", "false", "vector_53"),
     ("svg_bom", "i+=3", "i+=2", "vector_47"),
     ("svg_close", "return 16", "return 15", "xml_0"),
     ("svg_text", "cost>q.left", "cost>=q.left", "budget"),
