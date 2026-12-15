@@ -56,10 +56,13 @@ pub fn parse(spec: &str) -> Result<GrantSet, String> {
         err.truncate((v >> 32) as usize);
         return Err(String::from_utf8(err).unwrap());
     }
+    Ok(grants(&rows[..v as usize * 8], &text))
+}
+pub(crate) fn grants(rows: &[u32], text: &[u8]) -> GrantSet {
+    use crate::{FetchTarget, HttpMethod};
     let scheme = schemes();
     let grants = rows
         .chunks_exact(8)
-        .take(v as usize)
         .map(|r| {
             let s = std::str::from_utf8(&text[r[4] as usize..r[5] as usize]).unwrap();
             let origin = || Origin {
@@ -67,30 +70,51 @@ pub fn parse(spec: &str) -> Result<GrantSet, String> {
                 host: s.into(),
                 port: r[3] as u16,
             };
+            let loopback = r[3] != 0;
+            if r[0] == 1 && r[7] != 128 {
+                let target = match r[1] {
+                    1 => FetchTarget::Origin(origin()),
+                    2 => FetchTarget::Subdomains(origin()),
+                    3 => FetchTarget::Scheme(scheme[r[2] as usize].clone()),
+                    4 => FetchTarget::LocalNetwork { loopback },
+                    _ => unreachable!(),
+                };
+                let methods = HttpMethod::ALL
+                    .into_iter()
+                    .filter(|m| r[7] & (1 << (*m as u32)) != 0)
+                    .collect();
+                return Grant::FetchMethods { target, methods };
+            }
             match (r[0], r[1]) {
                 (1, 1) => Grant::Fetch(origin()),
                 (1, 2) => Grant::FetchSubdomains(origin()),
                 (1, 3) => Grant::FetchScheme(scheme[r[2] as usize].clone()),
-                (1, 4) => Grant::FetchLocalNetwork {
-                    loopback: r[3] != 0,
-                },
+                (1, 4) => Grant::FetchLocalNetwork { loopback },
                 (2, 1) => Grant::WebSocket(origin()),
                 (2, 2) => Grant::WebSocketSubdomains(origin()),
                 (2, 3) => Grant::WebSocketScheme(scheme[r[2] as usize].clone()),
-                (2, 4) => Grant::WebSocketLocalNetwork {
-                    loopback: r[3] != 0,
-                },
+                (2, 4) => Grant::WebSocketLocalNetwork { loopback },
                 (3, _) => Grant::FsRead(path(s)),
                 (4, _) => Grant::FsWrite(path(s)),
                 (5, _) => Grant::EnvRead(s.into()),
                 (6, _) => Grant::SqliteOpen(path(s)),
                 (7, _) => Grant::SecretKeep(s.into()),
                 (8, _) => Grant::StorageKv(s.into()),
+                (9, _) => Grant::NativeModule {
+                    module: s.into(),
+                    ops: (r[7] != 128).then(|| {
+                        std::str::from_utf8(&text[r[5] as usize..r[6] as usize])
+                            .unwrap()
+                            .split(',')
+                            .map(str::to_owned)
+                            .collect()
+                    }),
+                },
                 _ => unreachable!(),
             }
         })
         .collect();
-    Ok(GrantSet { grants })
+    GrantSet { grants }
 }
 pub fn permits(set: &GrantSet, o: &Operation) -> bool {
     use Operation::*;

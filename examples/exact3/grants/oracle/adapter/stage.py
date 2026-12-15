@@ -40,3 +40,7 @@ s+='\nmod views {\n'+Path("oracle/adapter/views.inc").read_text()+'\n}\n'
 s+='\ninclude!(concat!(env!("GR_WORK"),"/native/grants.rs"));\n'
 (src/"lib.rs").write_text(s)
 shutil.copy(Path('oracle/adapter/Cargo.lock') if Path('oracle/adapter/Cargo.lock').exists() else root/'Cargo.lock',stage/'Cargo.lock')
+
+examples=stage/"grants/examples"
+examples.mkdir(exist_ok=True)
+shutil.copy("oracle/adapter/typed.inc",examples/"typed.rs")

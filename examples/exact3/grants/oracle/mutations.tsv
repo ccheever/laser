@@ -52,7 +52,18 @@ origin	c=v-96	c=v-95	origin
 json	doc.line+=1	doc.line+=2	policy
 origin	point<160	point<128	origin
 origin	not grant and o.scheme!=0	grant and o.scheme!=0	origin
-json	before>zeros+309	before>zeros+9999	policy
+json	scale>drop+308	scale>drop+9999	policy
 json	expected ident	expected literal	policy
 json	invalid number	bad number	policy
 codec	if cp==gr_NONE: return 3	if cp==gr_NONE: return 1	policy
+json	exp>2147483647	exp>21474836470	policy
+json	if power==292:	if power==0:	policy
+policy_parse	4294967295: return gr_put	4294967294: return gr_put	policy
+policy_parse	if mode>2 and j[i+2]==0:	if mode>4 and j[i+2]==0:	policy
+policy_parse	runner entitlement `$` cannot	runner entitlement `$` must not	policy
+policy_parse	if gr_control(key):	if not gr_control(key):	policy
+policy_parse	.optional must be a boolean	.optional is a bool	policy
+policy_parse	loopback must be a boolean	loopback is a bool	policy
+policy_parse	if method==0:	if method<=1:	policy
+policy_parse	if s.len==0 or s.len>64:	if s.len==0 or s.len>65:	policy
+json	depth>=128	depth>=127	policy

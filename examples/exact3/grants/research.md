@@ -180,3 +180,21 @@ the Rust duration including the binding. The combined process reached
 memory footprint under `/usr/bin/time -l`. These process measurements
 cannot attribute memory to either implementation. Timing covers only
 one digest workload and includes interference from other host activity.
+
+## Parser integration follow-up
+
+K now retains the integer significand and decimal scale used by pinned
+serde_json 1.0.157. Twenty integer cutoffs express the binary64 overflow
+decision for decimal powers 289 through 308. The Rust sweep searches for
+each transition independently and tests both adjacent values. Longer
+exponents report the first i32 overflow. The two numeric counterexamples
+above now match. The staged policy_parse.rs reads a K document, including
+grant rows, presence, entitlements and package limits. The integration
+check compares the entire typed result or error for every policy vector.
+Origin parsing still shares the limitations of the lib.rs implementation.
+
+The first unsupported-method mutation bypassed the guard, trapping with
+`integer overflow: -1 outside Scalar(U32)`. The initial evidence run
+refused publication with `assert len(refused) == len(mutants)`. Changing
+the mutation to reject GET produced a nonzero mismatch on all three arms.
+The original trap remains in the lane log. The unmutated code passed.
