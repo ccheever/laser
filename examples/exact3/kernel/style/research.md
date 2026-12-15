@@ -225,3 +225,17 @@ rung per file, three are complete at 3 (362 lines), one partial at
 3 (1,088), one partial at 2 (67) and 75 untouched (24,179). No row
 is at 1 or 4. The partial counts are file sizes. They give no estimate
 of how many lines of those two files have been replaced.
+
+## Shared import experiment
+
+[observed] With compiler dc92ac9b the complete frozen types file works
+as a native sibling. oracle/layouts.py stages it byte for byte and emits
+a second module that constructs each of 125 records, reads all 424
+fields and compares distinct values including a negative i32 and wide
+u64s. A third module imports both KsSpan and the scalar check. Native
+Lean approved 127 of 128 sites in the initial library probe. The three
+test arms accepted the positive case and refused a changed KsSpan count.
+A parent-relative import failed. Group builds can stage sibling files
+and use native imports in tests. For record-valued calls and explicit
+Wasm targets the standalone source is still required. Names and layouts
+are unchanged. See the lane blocker report for the minimal programs.

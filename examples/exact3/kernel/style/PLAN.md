@@ -55,9 +55,14 @@ from the committed cursor. On trap abandon the unpublished job, charge unknown.
 An atomic scalar parser may instead return an out-of-domain sentinel with
 no edits on refusal. No application code reads padding.
 
-Native sibling imports remove repeated layout definitions. Record calls, private
-sum and arena operations within one owner, the host owner builder, laser test
-and standalone Wasm still use a scratch join. Include each needed vendor source
+All 125 shared records (424 fields) passed native import, construction
+and readback with the original names and layouts. For native builds
+and laser test, stage the root types.lsrk unchanged as a sibling of
+each consumer in scratch. Import selected names, for example
+`from "types.lsrk" import KsSpan, KsError`. Do not use "../types.lsrk".
+Import scalar and slice calls the same way. See oracle/layouts.py.
+Only calls with record arguments or results and the explicit Wasm
+target force a join here. Include each needed vendor source
 once in its published order, types.lsrk once, then group files in dependency
 order, stripping only resolved sibling imports. Keep owner internals private.
 Foundational declarations and table operations precede row handlers. Late-bound
