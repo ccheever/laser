@@ -151,3 +151,5 @@ bindings	PluralRules	PluralRuleX
 methods	token.len<3	token.len<=3
 methods	token.len>7	token.len>=7
 methods	return gr_method(token)	return 1
+bindings	getRandomValues	getRandomValueX
+bindings	randomUUID	randomUUId

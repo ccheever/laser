@@ -65,6 +65,69 @@ pub fn test_ibx_receiver_10() -> bool:
 	if ibx_receiver(group: 3,bits: 1)!=false: return false
 	return true
 @export_abi
+pub fn test_ibx_host_binding_0() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_host_binding(index: 0,probe: false,edit dst: dst.as_mut_slice())!=769: return false
+	if not dst.as_slice().eq_at(0,b"log"): return false
+	if ibx_host_binding(index: 0,probe: true,edit dst: dst.as_mut_slice())!=1023: return false
+	if not dst.as_slice().eq_at(0,b"log"): return false
+	return true
+@export_abi
+pub fn test_ibx_host_binding_1() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_host_binding(index: 1,probe: false,edit dst: dst.as_mut_slice())!=1026: return false
+	if not dst.as_slice().eq_at(0,b"info"): return false
+	if ibx_host_binding(index: 1,probe: true,edit dst: dst.as_mut_slice())!=1279: return false
+	if not dst.as_slice().eq_at(0,b"info"): return false
+	return true
+@export_abi
+pub fn test_ibx_host_binding_2() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_host_binding(index: 2,probe: false,edit dst: dst.as_mut_slice())!=1027: return false
+	if not dst.as_slice().eq_at(0,b"warn"): return false
+	if ibx_host_binding(index: 2,probe: true,edit dst: dst.as_mut_slice())!=1279: return false
+	if not dst.as_slice().eq_at(0,b"warn"): return false
+	return true
+@export_abi
+pub fn test_ibx_host_binding_3() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_host_binding(index: 3,probe: false,edit dst: dst.as_mut_slice())!=1284: return false
+	if not dst.as_slice().eq_at(0,b"error"): return false
+	if ibx_host_binding(index: 3,probe: true,edit dst: dst.as_mut_slice())!=1535: return false
+	if not dst.as_slice().eq_at(0,b"error"): return false
+	return true
+@export_abi
+pub fn test_ibx_host_binding_4() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_host_binding(index: 4,probe: false,edit dst: dst.as_mut_slice())!=3845: return false
+	if not dst.as_slice().eq_at(0,b"getRandomValues"): return false
+	if ibx_host_binding(index: 4,probe: true,edit dst: dst.as_mut_slice())!=4095: return false
+	if not dst.as_slice().eq_at(0,b"getRandomValues"): return false
+	return true
+@export_abi
+pub fn test_ibx_host_binding_5() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_host_binding(index: 5,probe: false,edit dst: dst.as_mut_slice())!=2566: return false
+	if not dst.as_slice().eq_at(0,b"randomUUID"): return false
+	if ibx_host_binding(index: 5,probe: true,edit dst: dst.as_mut_slice())!=2815: return false
+	if not dst.as_slice().eq_at(0,b"randomUUID"): return false
+	return true
+@export_abi
+pub fn test_ibx_host_binding_6() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ibx_host_binding(index: 6,probe: false,edit dst: dst.as_mut_slice())!=1543: return false
+	if not dst.as_slice().eq_at(0,b"digest"): return false
+	if ibx_host_binding(index: 6,probe: true,edit dst: dst.as_mut_slice())!=1791: return false
+	if not dst.as_slice().eq_at(0,b"digest"): return false
+	return true
+@export_abi
 pub fn test_ibx_intl_binding_0() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,32]=fixed_new()

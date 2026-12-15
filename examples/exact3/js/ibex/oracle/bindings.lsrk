@@ -17,3 +17,15 @@ pub fn test_ibx_intl_binding_limits() -> bool:
 	if ibx_intl_binding(index: 4,probe: true,edit dst: exact.as_mut_slice())!=4863: return false
 	if ibx_intl_binding(index: 5,probe: false,edit dst: exact.as_mut_slice())!=0: return false
 	return exact.as_slice().eq_at(0,b"RelativeTimeFormat")
+
+@export_abi
+pub fn test_ibx_host_binding_limits() -> bool:
+	facets no_gc, fuel
+	var full: FixedArray[u8,6]=fixed_new()
+	if ibx_host_binding(index: 7,probe: true,edit dst: full.as_mut_slice())!=0: return false
+	var small: FixedArray[u8,2]=fixed_new()
+	var exact: FixedArray[u8,3]=fixed_new()
+	if ibx_host_binding(index: 0,probe: false,edit dst: small.as_mut_slice())!=0: return false
+	if ibx_host_binding(index: 0,probe: false,edit dst: exact.as_mut_slice())!=769: return false
+	if ibx_host_binding(index: 7,probe: true,edit dst: exact.as_mut_slice())!=0: return false
+	return exact.as_slice().eq_at(0,b"log")

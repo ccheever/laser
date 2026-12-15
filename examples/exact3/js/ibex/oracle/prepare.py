@@ -71,6 +71,7 @@ def adapt(abi):
     replace_bodies('response')
     engine()
     hosts()
+    prelude_names()
     dispatch()
 
 
@@ -557,5 +558,26 @@ def binding_vectors():
     code=(rust_tree()/'js/ibex/src/intl.rs').read_text()
     a=code.index('    let names = [',code.index('fn install_intl_globals('))
     b=code.index('];',a)+2
-    return code[a:b]+'''
+    host=(rust_tree()/'js/ibex/src/host.rs').read_text()
+    c=host.index('    let names = [',host.index('fn install_prelude_globals('))
+    d=host.index('];',c)+2
+    return host[c:d]+'write_names(&mut f,"host",&names,255);'+code[a:b]+'''
     write_names(&mut f,"intl",&names,255);'''
+
+
+def prelude_names():
+    path=src/'host.rs'
+    s=path.read_text()
+    a=s.index('    let names = [',s.index('fn install_prelude_globals('))
+    b=s.index('    let mut scope',a)
+    path.write_text(s[:a]+'''    let probe=matches!(&mode,PreludeMode::Probe(_));
+    let names:[String;PRELUDE_CAP_COUNT]=std::array::from_fn(|i|ibx_prelude_name(i,probe));
+'''+s[b:])
+    change('host', [
+        ('names.into_iter().enumerate()', 'names.iter().enumerate()'),
+        ('["log", "info", "warn", "error"].iter().enumerate()', 'names[..4].iter().enumerate()'),
+        ('atoms.intern("digest")', 'atoms.intern(&names[6])'),
+        ('atoms.intern("getRandomValues")', 'atoms.intern(&names[4])'),
+        ('atoms.intern("randomUUID")', 'atoms.intern(&names[5])'),
+        ("level: &'static str) -> CapCallback", "level: String) -> CapCallback"),
+        ('record_console(level, &msg)', 'record_console(&level, &msg)')])
