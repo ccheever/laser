@@ -1,0 +1,62 @@
+fn ks_grid_fixed(t: u64) -> bool:
+	let tag=ks_grid_tag(t)
+	return tag==1 or tag==2 or tag==7
+
+fn ks_grid_ok(t: u64) -> bool:
+	let tag=ks_grid_tag(t)
+	if tag>=4 and tag<=7: return true
+	let bits=as_u32(t>>32)
+	return (bits&0x7fffffff)<0x7f800000 and f32_from_bits(bits)>=0.0
+
+// Validate expanded track count without materializing the repetitions.
+// Each auto repeat contributes its one source fragment. A template
+// containing an auto repeat requires fixed sizing on every component.
+@export_abi
+fn ks_grid_allowed(events: Slice[u64]) -> bool:
+	facets fuel
+	var i: u32=0
+	var count: u32=0
+	var automatic=false
+	var fixed=true
+	var multiple: u32=1
+	var repeating=false
+	var first: u32=0
+	while i<events.len:
+		let t=events[i]
+		let tag=ks_grid_tag(t)
+		i+=1
+		if tag==13: continue
+		if tag==11:
+			if repeating: return false
+			multiple=as_u32(t>>32)
+			if multiple==0 or multiple>65537: return false
+			if multiple>=65536:
+				if automatic: return false
+				automatic=true
+				multiple=1
+			repeating=true
+			first=count
+			continue
+		if tag==12:
+			if not repeating or count==first: return false
+			repeating=false
+			multiple=1
+			continue
+		if tag==10:
+			if events.len-i<2: return false
+			let a=events[i]
+			let b=events[i+1]
+			if not ks_grid_ok(a) or not ks_grid_ok(b): return false
+			if not ks_grid_fixed(a) and not ks_grid_fixed(b): fixed=false
+			i+=2
+		else:
+			if tag==0 or tag>9 or not ks_grid_ok(t): return false
+			if not ks_grid_fixed(t): fixed=false
+		count+=multiple
+		if count>10000: return false
+	return not repeating and count!=0 and (not automatic or fixed)
+
+@export_abi
+fn ks_grid_scalar(bits: u32,suffix: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let p=num_float(edit dst:,pos: 0,bits: as_u64(bits),mode: 1,frac: 0)
+	return num_bytes(edit dst:,pos: p,s: suffix)

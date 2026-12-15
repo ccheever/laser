@@ -1,0 +1,225 @@
+// One bit per CSS pointer type in fine, coarse, none order.
+fn web_viewport_keyword(edit dst: Slice[u8], start: i64, i: u32) -> i64:
+	facets fuel
+	var p=start
+	if i==0: p=web_viewport_put(edit dst:,p:,s: b"fine")
+	if i==1: p=web_viewport_put(edit dst:,p:,s: b"coarse")
+	if i==2: p=web_viewport_put(edit dst:,p:,s: b"none")
+	return p
+
+fn web_viewport_subscriber(edit dst: Slice[u8], flags: u32) -> i64:
+	facets fuel
+	if (flags&3)!=3: return 0
+	var p: i64=0
+	p=web_viewport_put(edit dst:,p:,s: b"const platformPointer=[")
+	var fallback: u32=3
+	var first=true
+	for i in 0..<3:
+		if not web_viewport_has(mask: flags>>2,field: i):
+			if fallback==3: fallback=i
+			continue
+		if not first: p=web_viewport_put(edit dst:,p:,s: b",")
+		first=false
+		p=web_viewport_put(edit dst:,p:,s: b"['")
+		p=web_viewport_keyword(edit dst:,start: p,i:)
+		p=web_viewport_put(edit dst:,p:,s: b"',matchMedia('(pointer: ")
+		p=web_viewport_keyword(edit dst:,start: p,i:)
+		p=web_viewport_put(edit dst:,p:,s: b")')]")
+	if fallback==3: fallback=0
+	p=web_viewport_put(edit dst:,p:,s: b"];function platformPointerValue(){return platformPointer.find(([,list])=>list.matches)?.[0]??'")
+	p=web_viewport_keyword(edit dst:,start: p,i: fallback)
+	p=web_viewport_put(edit dst:,p:,s: b"'}for(const [,list]of platformPointer)list.addEventListener('change',platformChanged);")
+	return p
+
+fn web_viewport_same(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn web_viewport_selector(edit dst: Slice[u8], start: i64, site: u32) -> i64:
+	facets fuel
+	var p=start
+	p=web_viewport_put(edit dst:,p:,s: b"[data-exact-pointer=\"")
+	p=web_viewport_number(edit dst:,p:,n: site)
+	p=web_viewport_put(edit dst:,p:,s: b"\"]{")
+	return p
+
+fn web_viewport_css(edit dst: Slice[u8], start: i64, site: u32, value: Slice[u8]) -> i64:
+	facets fuel
+	var p=web_viewport_selector(edit dst:,start:,site:)
+	var mark: u32=0
+	for i in 0..<value.len:
+		if value[i]!=60: continue
+		p=web_viewport_put(edit dst:,p:,s: value.tail(mark).take(i-mark))
+		p=web_viewport_put(edit dst:,p:,s: b"\\3c ")
+		mark=i+1
+	p=web_viewport_put(edit dst:,p:,s: value.tail(mark))
+	p=web_viewport_put(edit dst:,p:,s: b"!important}")
+	return p
+
+fn web_viewport_variant(edit dst: Slice[u8], start: i64, site, i: u32, value: Slice[u8], base: WebSpan) -> i64:
+	facets fuel
+	if start<0: return start
+	var p=start
+	p=web_viewport_put(edit dst:,p:,s: b"@media (pointer: ")
+	p=web_viewport_keyword(edit dst:,start: p,i:)
+	p=web_viewport_put(edit dst:,p:,s: b"){")
+	let begin=p
+	p=web_viewport_css(edit dst:,start: p,site:,value:)
+	if p<0: return p
+	// Compare after CSS escaping, as the authored value can contain a
+	// literal escape spelling the same bytes as an escaped less-than.
+	if p-begin==as_i64(base.count) and dst.eq_at(as_u32(begin),dst.tail(base.start).take(base.count)): return start
+	p=web_viewport_put(edit dst:,p:,s: b"}")
+	return p
+
+pub fn web_viewport_pointer_emit(op, flags, id: u32, source, extra: Slice[u8], meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if op==19: return web_viewport_subscriber(edit dst:,flags:)
+	var p: i64=0
+	if op==20:
+		if flags==0: return 0
+		if flags>7: return -3
+		p=web_viewport_put(edit dst:,p:,s: b"@media ")
+		p=web_viewport_queries(edit dst:,start: p,selected: flags)
+		p=web_viewport_put(edit dst:,p:,s: b"{")
+		p=web_viewport_selector(edit dst:,start: p,site: id)
+		p=web_viewport_put(edit dst:,p:,s: b"display:none!important}}")
+		return p
+	if op!=21 or flags>extra.len: return -3
+	let coarse=extra.take(flags)
+	let none=extra.tail(flags)
+	if base_validate(coarse)!=as_u64(coarse.len): return -2
+	if web_viewport_same(a: source,b: coarse) and web_viewport_same(a: source,b: none): return 0
+	p=web_viewport_css(edit dst:,start: p,site: id,value: source)
+	if p<0: return p
+	let base=WebSpan(start: 0,count: as_u32(p))
+	if not web_viewport_same(a: source,b: coarse):
+		p=web_viewport_variant(edit dst:,start: p,site: id,i: 1,value: coarse,base:)
+	if not web_viewport_same(a: source,b: none):
+		p=web_viewport_variant(edit dst:,start: p,site: id,i: 2,value: none,base:)
+	return p
+
+// A declared field can be ineligible for evaluation. Restrict reads to
+// unconditional shapes containing only supported fields.
+@export_abi
+pub fn web_viewport_declared(flags: u32, fields: Slice[u32], evaluate: bool) -> i64:
+	facets fuel
+	if (flags&3)!=3: return -1
+	if evaluate and flags!=3: return -1
+	var found: i64=-1
+	for i in 0..<fields.len:
+		if fields[i]>9 and evaluate: return -1
+		if fields[i]==8 and found<0: found=as_i64(i)
+	return found
+
+// The external evaluator runs admitted expressions. Zero denotes a
+// missing derive or field. Each instruction supplies tag and operand.
+@export_abi
+pub fn web_viewport_accept(code, fields: Slice[u32], derives: Slice[u8]) -> bool:
+	facets fuel
+	if code.len%2!=0: return false
+	var pointer=false
+	var i: u32=0
+	while i<code.len:
+		let op=code[i]
+		let id=code[i+1]
+		i+=2
+		if op==1:
+			if i==code.len or code[i]!=2 or id>=fields.len: return false
+			if fields[id]==0 or fields[id]-1!=code[i+1]: return false
+			i+=2
+			pointer=true
+		else if op==3:
+			if id>=derives.len or derives[id]==0: return false
+			pointer=true
+		else if op!=0: return false
+	return pointer
+
+@export_abi
+pub fn web_viewport_membership(rows: Slice[u64], key: u64) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+((hi-lo)/2)
+		if rows[mid]==key: return true
+		if rows[mid]<key: lo=mid+1
+		else: hi=mid
+	return false
+
+// A child region passes its root sites through only when there is no
+// intervening node. All descendants still participate in the safety test.
+// Nodes: arm+1, parent+1, hazards. Regions: arm+1, parent+1, start,
+// count, kind (0 unsafe, 1 constant, 2 pointer), boolean mask or 8.
+fn web_viewport_branch(nodes, regions, owners: Slice[u32], arm: u32, edit roots: Arena[u32]) -> bool:
+	facets fuel
+	var pending: Arena[u64]=arena_new(0)
+	if not pending.push(as_u64(arm)): return false
+	var seen: u32=0
+	while pending.len!=0:
+		let job=pending.at(pending.len-1)
+		pending.pop()
+		let a=as_u32(job&0xffffffff)
+		if a>=owners.len or owners[a]!=0 or seen>=owners.len: return false
+		seen+=1
+		let root=(job>>32)==0
+		for i in 0..<nodes.len/3:
+			let row=nodes.tail(i*3)
+			if row[0]!=a+1: continue
+			if row[2]!=0: return false
+			if root and row[1]==0:
+				if not roots.push(i): return false
+		for i in 0..<regions.len/6:
+			let r=regions.tail(i*6)
+			if r[0]!=a+1: continue
+			if r[4]==0 or r[2]>owners.len or r[3]>owners.len-r[2]: return false
+			for j in 0..<r[3]:
+				var child=as_u64(r[2]+j)
+				if not root or r[1]!=0: child=child|(as_u64(1)<<32)
+				if not pending.push(child): return false
+	return true
+
+// Publish one hidden mask per node and one mount code per region.
+// 0 untouched, 1 mount then only, 2 also move else to a new sibling.
+@export_abi
+pub fn web_viewport_lower(nodes, regions, owners: Slice[u32], edit hidden: Slice[u32], edit mount: Slice[u32]) -> i32:
+	facets fuel
+	if nodes.len%3!=0 or regions.len%6!=0: return -3
+	if hidden.len!=nodes.len/3 or mount.len!=regions.len/6: return -1
+	for i in 0..<hidden.len: hidden[i]=0
+	var roots: Arena[u32]=arena_new(0)
+	for i in 0..<mount.len:
+		mount[i]=0
+		let row=regions.tail(i*6)
+		if row[4]!=2 or row[3]!=2 or row[5]>7: continue
+		if row[2]>=owners.len or owners.len-row[2]<2: return -3
+		while roots.len>0: roots.pop()
+		if not web_viewport_branch(nodes:,regions:,owners:,arm: row[2],edit roots:): continue
+		let cut=roots.len
+		if not web_viewport_branch(nodes:,regions:,owners:,arm: row[2]+1,edit roots:): continue
+		mount[i]=1
+		if roots.len>cut: mount[i]=2
+		for j in 0..<roots.len:
+			var mask=row[5]
+			if j<cut: mask=mask^7
+			let site=roots.at(j)
+			hidden[site]=hidden[site]|mask
+	return 0
+
+// References are flattened in derive order. Offsets include one sentinel.
+@export_abi
+pub fn web_viewport_bake(available: Slice[u8], offsets, refs: Slice[u32], edit uses: Slice[u32], edit bake: Slice[u8]) -> i32:
+	facets fuel
+	if uses.len!=available.len or bake.len!=uses.len or offsets.len==0 or offsets.len-1!=uses.len: return -3
+	var i=uses.len
+	while i>0:
+		i-=1
+		bake[i]=0
+		if available[i]==0 or uses[i]!=0: continue
+		bake[i]=1
+		let stop=offsets[i+1]
+		if offsets[i]>stop or stop>refs.len: return -3
+		for j in offsets[i]..<stop:
+			let called=refs[j]
+			if called>=uses.len or uses[called]==0: return -3
+			uses[called]-=1
+	return 0

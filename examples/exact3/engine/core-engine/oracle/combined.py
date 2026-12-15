@@ -117,6 +117,9 @@ def assemble(groups, order):
         add(Path('native/vendor/schema/rows.lsrk'))
     if 'engine' in selected and 'windows' not in selected:
         production.insert(0, Path('windows/bounds.lsrk'))
+    if 'engine' in selected and 'viewport' not in selected:
+        for path in ce_providers.viewport:
+            add(Path(path + '.lsrk'))
     # Fields selects individual functions and the active Unicode table.
     # Run its own assembly in a separate interpreter to keep the group's
     # join.py distinct from the lead module of the same name.

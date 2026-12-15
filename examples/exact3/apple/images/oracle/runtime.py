@@ -14,7 +14,7 @@ def native_scene(run,work,tree,expected):
     log=run(work/'observe_native','aim_oracle','--nocapture','--test-threads=1',cwd=tree/'apple/images')
     os.environ.pop('RUSTFLAGS',None)
     rows=[line.split('AIM ',1)[1] for line in log.splitlines() if 'AIM ' in line]
-    want=[line for line in expected.splitlines() if line.split()[0] in ('map','project','target','flight','take','ack')]
+    want=[line for line in expected.splitlines() if line.split()[0] in ('map','project','target','flight','take','ack','style')]
     assert rows and rows==want,(set(rows)-set(want),set(want)-set(rows))
     return len(rows)
 
@@ -76,7 +76,7 @@ def cases():
         msg=' '.join(words)
         messages.append(f'if aim_message(edit dst: b.as_mut_slice(),kind: {kind},verdict: {v})!={len(msg)} or not b.as_slice().eq_at(0,b"{msg}"): return false')
     tests.append('\n\t'.join(messages+['return true'])+'\n')
-    return tests+[session_cases(groups)]
+    return tests+[session_cases(groups),style_cases(groups['style'])]
 
 def session_cases(groups):
     lines=['pub fn test_aim_reports() -> bool:', 'var q: Arena[u32]=arena_new(0)','var head: u32=0','var count: u32=0']
@@ -91,4 +91,20 @@ def session_cases(groups):
         lines.append(f'if (aim_enqueue(edit slots: q,edit head:,edit count:)=={i})!={queued} or count!={held}: return false')
     for sid,node,gen,kind,phase,ok in groups['edit']:
         lines.append(f'if aim_edit_queued(tag: 4,target: 7,wanted: 4,node: {node},generation: {gen},engine: true,known: true,session: {sid},current: 28,kind: {kind},phase: {phase})!={ok}: return false')
+    return '\n\t'.join(lines+['return true'])+'\n'
+
+def style_cases(records):
+    lines=['pub fn test_aim_image_styles() -> bool:',
+           'var palette: FixedArray[u32,12]=fixed_new()',
+           'var tint: FixedArray[u32,2]=fixed_new()',
+           'var row: FixedArray[u32,18]=fixed_new()',
+           'tint[0]=71','tint[1]=72']
+    for i,v in enumerate([11,12,13,21,22,23,31,32,33,41,42,43]):
+        lines.append(f'palette[{i}]={v}')
+    for kind,n,tinted,status,*words in records:
+        assert len(words)==18
+        lines.append(f'if scene_for_image(node: 42,fit: 0,extend: 0,tint: tint.as_slice().take({2 if tinted=="true" else 0}),symbol_ink: aim_tint(kind: {kind},tint: 1),rendering: 0,palette: palette.as_slice().take({3*int(n)}),edit row: row.as_mut_slice())!={status}: return false')
+        if status=='1':
+            for i,v in enumerate(words):
+                lines.append(f'if row[{i}]!={v}: return false')
     return '\n\t'.join(lines+['return true'])+'\n'

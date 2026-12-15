@@ -1,0 +1,51 @@
+// A declaration selects the handle even when its name is computed.
+// Only a direct string can match an enclosing literal id. Preserve
+// last-binding wins, including a nonliteral overriding an earlier name.
+fn at_handle_names(bindings, pool: Slice[u8], first, count, base: u32, edit rows: Slice[u32]) -> u32:
+	facets fuel
+	rows[base+1]=PLAN_NONE
+	rows[base+2]=PLAN_NONE
+	rows[base+3]=PLAN_NONE
+	var flags: u32=0
+	for j in 0..<count:
+		let b=(first+j)*12
+		if bindings[b]!=0: continue
+		let id=bindings.read_u16_le(b+1)
+		if id!=KH_PropId_Id and id!=KH_PropId_HeightDragFor and id!=KH_PropId_TransformDragFor: continue
+		let body=pool.tail(bindings.read_u32_le(b+3)).take(bindings.read_u32_le(b+7))
+		let word=at_selection_direct_literal(body:)
+		if id==KH_PropId_Id:
+			rows[base+1]=word
+		else if id==KH_PropId_HeightDragFor:
+			rows[base+2]=word
+			flags=flags|1
+		else:
+			rows[base+3]=word
+			flags=flags|2
+	return flags
+
+// Group events by owner for the core-plan reader. A refusal appends
+// (original node, property id). Return the word count or PLAN_NONE.
+@export_abi
+pub fn at_selection_invalid_handles(sites: Slice[u32], nodes, bindings, pool, events: Slice[u8], edit rows: Slice[u32], edit grouped: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=sites[0]
+	if nodes.len/33!=n or rows.len/7<n: return PLAN_NONE
+	var used: u32=0
+	for i in 0..<n:
+		let at=i*33
+		let base=i*7
+		let node=cp_sites_node(p: sites, id: i)
+		rows[base]=cp_sites_enclosing_row(p: sites, n: node)
+		let flags=at_handle_names(bindings:, pool:, first: nodes.read_u32_le(at+13), count: nodes.read_u32_le(at+17), base:, edit rows:)
+		rows[base+4]=flags
+		rows[base+5]=2
+		let start=nodes.read_u32_le(at+21)
+		let size=nodes.read_u32_le(at+25)
+		if size>grouped.len-used: return PLAN_NONE
+		for j in 0..<size: grouped[used+j]=events[start+j]
+		used+=size
+		rows[base+6]=used
+	let result=cp_presentation_invalid_handles(nodes: rows.take(n*7), events: grouped.take(used), edit dst:)
+	if as_u32(result)!=0: return PLAN_NONE
+	return as_u32(result>>32)*2

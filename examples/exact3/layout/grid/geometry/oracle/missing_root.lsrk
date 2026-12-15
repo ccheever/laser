@@ -1,0 +1,6 @@
+
+pub fn test_gd_missing_root_preserves_credit() -> bool:
+	facets fuel
+	var node: FixedArray[u32,38]=fixed_new()
+	let rows=node.as_slice().take(0)
+	return gd_natural_walk(nodes: node.as_slice(), rows:, root: 1, depth: 12, budget: 7, check_hint: false)==14

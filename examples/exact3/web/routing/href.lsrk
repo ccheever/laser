@@ -1,0 +1,56 @@
+// Href splitting trims only U+0020. A backslash in the query is data.
+fn web_routing_base(raw: Slice[u8]) -> WebSpan:
+	facets no_gc, fuel
+	let hash=web_routing_find(s: raw, key: b"#", start: 0)
+	var left: u32=0
+	var right=hash
+	while left<right and raw[left]==32: left+=1
+	while left<right and raw[right-1]==32: right-=1
+	return WebSpan(start: left, count: right-left)
+
+fn web_routing_slash(c: u8) -> bool:
+	return c==47 or c==92
+
+@export_abi
+pub fn web_routing_path(raw: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not web_routing_valid(raw): return -2
+	let base=web_routing_base(raw)
+	if base.count==0 or not web_routing_slash(raw[base.start]): return 0
+	if base.count>1 and web_routing_slash(raw[base.start+1]): return 0
+	return 1
+
+// mode 0 complete, 1 canonical, 2 address. Keep the fragment separate
+// until the location owner has either committed a base or refused it.
+@export_abi
+pub fn web_routing_href(raw: Slice[u8], router: u8, edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if router>1: return -3
+	if not web_routing_valid(raw): return -2
+	if meta.len<2: return -1
+	let span=web_routing_base(raw)
+	let s=raw.tail(span.start).take(span.count)
+	if s.len>=2 and web_routing_slash(s[0]) and web_routing_slash(s[1]): return -3
+	var mode: u32=1
+	if s.len==0: mode=0
+	else if router==1 and web_routing_slash(s[0]): mode=2
+	else:
+		for i in 0..<s.len:
+			if s[i]==58:
+				if i>0: mode=0
+				break
+			if s[i]==63 or web_routing_slash(s[i]): break
+	let n=web_routing_put(edit dst:, p: 0, s:)
+	if n<0: return n
+	if mode==2:
+		for i in 0..<s.len:
+			if s[i]==63: break
+			if s[i]==92: dst[i]=47
+	meta[0]=mode
+	meta[1]=web_routing_find(s: raw, key: b"#", start: 0)
+	return n
+
+@export_abi
+pub fn web_routing_address(params, redirects, tabs: u32) -> u32:
+	if params==0 and redirects==0 and tabs==0: return 0
+	return 1

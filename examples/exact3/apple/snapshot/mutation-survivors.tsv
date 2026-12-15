@@ -1,0 +1,2 @@
+file	line	was	became	reason
+forest.lsrk	75	<	<=	A valid forest has at most n-1 children at any node. The rank probe always finds an absent child and breaks before count reaches n.

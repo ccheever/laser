@@ -42,6 +42,16 @@ fn main() {
             raw.extend_from_slice(parts[random() as usize % parts.len()].as_bytes());
         }
         let url = std::str::from_utf8(&raw).unwrap();
+        let app = schemes[index % schemes.len()];
+        let key = exact_store_file_host::collection_partition(app, url);
+        for upper in [false, true] {
+            let half = k::ao_partition(app.as_bytes(), &raw, upper).unwrap();
+            assert_eq!(
+                half,
+                (key >> if upper { 64 } else { 0 }) as u64,
+                "{index}: {url:?}"
+            );
+        }
         let expected = exact_apple_session::strip_app_scheme(url);
         let strip = k::ao_scheme(&raw).unwrap();
         assert_eq!(strip, matches!(expected, Cow::Owned(_)), "{index}: {url:?}");
@@ -69,6 +79,11 @@ fn main() {
                 e.valid_up_to() as u64 | (e.error_len().unwrap_or(0) as u64) << 32
             });
         assert_eq!(k::ao_read(&raw).unwrap(), word, "{index}: {raw:?}");
+        if let Err(error) = std::str::from_utf8(&raw) {
+            let expected = format!("{error}; supply UTF-8");
+            let n = k::ao_diagnostic(7, word, b"", b"", &mut dst).unwrap();
+            assert_eq!(&dst[..n as usize], expected.as_bytes(), "{index}: {raw:?}");
+        }
         let start = random() as usize % (raw.len() + 2);
         let n = random() as usize % (raw.len() + 1);
         let ok = raw

@@ -1,12 +1,130 @@
 {
+  "adapter": {
+    "passed": 76,
+    "failed": 0,
+    "ignored": 1,
+    "bypass_refused": [
+      "ah_clipboard_observe",
+      "ah_clipboard_active_ticket",
+      "ah_clipboard_push",
+      "ah_clipboard_next",
+      "ah_clipboard_finish",
+      "ah_http_encode_http_requests",
+      "ah_http_encode_http_headers",
+      "ah_http_decode_http_headers",
+      "ah_http_launch_requests",
+      "ah_http_launch_urls",
+      "ah_http_start",
+      "ah_http_dispatch",
+      "ah_http_retire",
+      "ah_deadlines_install_live_clock",
+      "ah_deadlines_now",
+      "ah_deadlines_set_test_clock_ms",
+      "ah_deadlines_next_deadline",
+      "ah_deadlines_wake_deadline",
+      "ah_deadline_step",
+      "ah_http_preload_stands_in",
+      "ah_http_failure_kind_from_wire",
+      "ah_deadlines_set_clock_paused",
+      "ah_local_activate",
+      "ah_local_route",
+      "ah_local_issue",
+      "ah_local_drain",
+      "ah_local_calls_take_local_calls",
+      "ah_local_calls_publish_local_sample",
+      "ah_local_calls_complete_local_call",
+      "ah_local_next"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "effects/clipboard.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      },
+      "effects/deadlines.lsrk": {
+        "tried": 32,
+        "refused": 31,
+        "equivalent": 1
+      },
+      "effects/http.lsrk": {
+        "tried": 32,
+        "refused": 31,
+        "equivalent": 1
+      },
+      "effects/local_calls.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      },
+      "effects/transport.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "if st[5]==0xffffffffffffffff: return -3",
+      "if true: return -3"
+    ],
+    [
+      "if n>256:",
+      "if n>=256:"
+    ],
+    [
+      "if size>data.len-pos:",
+      "if size>=data.len-pos:"
+    ],
+    [
+      "if kind==1 or kind==2:",
+      "if kind==1 and kind==2:"
+    ],
+    [
+      "if requests and i==id:",
+      "if false:"
+    ],
+    [
+      "if aborting and st[pos+2]==0:",
+      "if false:"
+    ],
+    [
+      "if method.len==4 and method.eq_at(0,b\"POST\"):",
+      "if false:"
+    ],
+    [
+      "if st[6]==0 or st[7]!=token:",
+      "if st[6]==0 or st[7]==token:"
+    ],
+    [
+      "if result!=st[12]:",
+      "if result==st[12]:"
+    ],
+    [
+      "if phase!=2: return false",
+      "if phase==2: return false"
+    ],
+    [
+      "if admitted[i]!=0: continue",
+      "if admitted[i]==0: continue"
+    ],
+    [
+      "released[0]=st[at+1]",
+      "released[0]=0"
+    ]
+  ],
   "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 65,
+    "passed": 84,
     "failed": 0,
-    "ignored": 0
+    "ignored": 1
   },
   "native": {
     "headers": [
@@ -34,20 +152,22 @@
     "effects/vendor/base/radix.lsrk",
     "effects/vendor/base/ascii.lsrk",
     "effects/http.lsrk",
-    "effects/transport.lsrk"
+    "effects/transport.lsrk",
+    "effects/deadlines.lsrk",
+    "effects/local_calls.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 349,
-      "residual": 192
+      "approved": 473,
+      "residual": 334
     },
     "wasm32": {
-      "approved": 349,
-      "residual": 192
+      "approved": 473,
+      "residual": 334
     }
   },
   "replay": {
-    "vectors": 222,
+    "vectors": 385,
     "cases": {
       "0": 2,
       "2": 28,
@@ -55,23 +175,68 @@
       "1": 17,
       "5": 17,
       "4": 1,
-      "14": 5,
+      "14": 6,
       "11": 8,
       "10": 79,
       "13": 41,
-      "12": 2
+      "20": 35,
+      "21": 47,
+      "22": 25,
+      "25": 3,
+      "24": 1,
+      "23": 3,
+      "12": 2,
+      "30": 16,
+      "31": 11,
+      "41": 6,
+      "40": 3,
+      "43": 6,
+      "42": 6
     },
-    "tests": 3,
+    "tests": 13,
     "arms": 3
   },
-  "wasm": 222,
+  "wasm": 385,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport --test native_views --test ibex_carrier",
     "$LASER test cases.lsrk --pilot-fuel 200000000",
     "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
     "node $ROOT/oracle/group.js effects",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport --test native_views --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport --test native_views",
+    "AH_SKIP=ah_clipboard_observe exact_android one_acknowledgement_releases",
+    "AH_SKIP=ah_clipboard_active_ticket exact_android one_acknowledgement_releases",
+    "AH_SKIP=ah_clipboard_push exact_android one_acknowledgement_releases",
+    "AH_SKIP=ah_clipboard_next exact_android one_acknowledgement_releases",
+    "AH_SKIP=ah_clipboard_finish exact_android one_acknowledgement_releases",
+    "AH_SKIP=ah_http_encode_http_requests apps http_requests_round_trip",
+    "AH_SKIP=ah_http_encode_http_headers apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_decode_http_headers apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_launch_requests apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_launch_urls apps a_launch_get_with_its_own_headers",
+    "AH_SKIP=ah_http_start apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_dispatch apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_retire apps android_http_headers_aborts",
+    "AH_SKIP=ah_deadlines_install_live_clock deadlines intervening_press_never",
+    "AH_SKIP=ah_deadlines_now deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_deadlines_set_test_clock_ms deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_deadlines_next_deadline deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_deadlines_wake_deadline deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_deadline_step deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_http_preload_stands_in apps a_launch_get_with_its_own_headers",
+    "AH_SKIP=ah_http_failure_kind_from_wire deadlines ah_pause_at_due_time",
+    "AH_SKIP=ah_deadlines_set_clock_paused deadlines ah_pause_at_due_time",
+    "AH_SKIP=ah_local_activate native_views local_stream_preserves",
+    "AH_SKIP=ah_local_route native_views local_stream_preserves",
+    "AH_SKIP=ah_local_issue native_views local_stream_preserves",
+    "AH_SKIP=ah_local_drain native_views local_stream_preserves",
+    "AH_SKIP=ah_local_calls_take_local_calls native_views local_stream_preserves",
+    "AH_SKIP=ah_local_calls_publish_local_sample native_views local_stream_preserves",
+    "AH_SKIP=ah_local_calls_complete_local_call native_views local_presentation_activation",
+    "AH_SKIP=ah_local_next exact_android ah_local_script_serial",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
   ]
 }

@@ -1,6 +1,21 @@
 
 fn body_snapshot(sim: &Sim, tag: u32) {
     use std::io::Write;
+    let cached = sim.hash();
+    let fresh = sim.hash_uncached();
+    assert_eq!(cached, fresh);
+    writeln!(std::fs::OpenOptions::new().create(true).append(true)
+        .open("hashes.txt").unwrap(), "{tag} {cached} {fresh}").unwrap();
+    if tag == 7 {
+        std::fs::write("narrow.save", sim.save_uncompressed()).unwrap();
+        std::fs::write("compact.save", sim.save()).unwrap();
+        let mut writer = exact_game_core::data::Writer::new();
+        Args { bodies: 150, movers: 2, ..Args::default() }.encode(&mut writer);
+        std::fs::write("args.bin", writer.as_bytes()).unwrap();
+        writer.clear();
+        exact_game_drift::script().encode(&mut writer);
+        std::fs::write("script.bin", writer.as_bytes()).unwrap();
+    }
     let read = sim.world();
     let mut trace = std::fs::OpenOptions::new().create(true).append(true)
         .open("drift.bin").unwrap();

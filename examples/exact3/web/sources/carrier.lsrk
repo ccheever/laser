@@ -1,0 +1,14 @@
+// Carrier in declaration order. The secret refusal is never a browser credential.
+const WEB_SOURCES_SECRET: Slice[u8]=b"web refuses a source secret header. Configure auth.web as a cookie-session and send the request to a same-origin backend that adds the header"
+
+pub fn web_sources_carrier(tag: u8) -> i32:
+	if tag>7: return -3
+	if tag==3: return 1
+	return 0
+
+pub fn web_sources_carrier_error(edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<WEB_SOURCES_SECRET.len: return -1
+	for i in 0..<WEB_SOURCES_SECRET.len:
+		dst[i]=WEB_SOURCES_SECRET[i]
+	return as_i64(WEB_SOURCES_SECRET.len)

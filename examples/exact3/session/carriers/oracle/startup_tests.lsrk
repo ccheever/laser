@@ -1,0 +1,61 @@
+@export_abi
+pub fn test_ses_carrier_links() -> bool:
+	if ses_carrier_links(module: false, collection: false)!=6: return false
+	if ses_carrier_links(module: true, collection: false)!=9: return false
+	if ses_carrier_links(module: false, collection: true)!=22: return false
+	if ses_carrier_links(module: true, collection: true)!=31: return false
+	if ses_carrier_select(stage: 0, exists: false)!=2: return false
+	if ses_carrier_select(stage: 0, exists: true)!=1: return false
+	if ses_carrier_select(stage: 1, exists: true)!=3: return false
+	if ses_carrier_select(stage: 1, exists: false)!=4: return false
+	if ses_carrier_start(module: false, collection: true, linked: false)!=0: return false
+	if ses_carrier_start(module: true, collection: true, linked: false)!=1: return false
+	if ses_carrier_start(module: true, collection: true, linked: true)!=2: return false
+	if ses_carrier_start(module: true, collection: false, linked: true)!=3: return false
+	if ses_carrier_engine(false)!=0 or ses_carrier_engine(true)!=1: return false
+	if not ses_carrier_continue(delivered: false, expired: false): return false
+	if ses_carrier_continue(delivered: true, expired: false): return false
+	if ses_carrier_continue(delivered: false, expired: true): return false
+	if ses_carrier_grow(16)!=32 or ses_carrier_grow(2147483647)!=4294967294: return false
+	if ses_carrier_grow(2147483648)!=4294967295: return false
+	let launch=ses_built_carrier(session: 13, epoch: 27, serial: 9, app: 2)
+	if launch.op!=1 or launch.resource!=2 or launch.payload!=0 or launch.capacity!=0: return false
+	var completion=SesCompletion(session: 13, epoch: 27, serial: 9, status: 0, resource: 1, payload: 0, count: 0)
+	if not ses_c_started(request: launch, answer: completion): return false
+	completion.serial=8
+	if ses_c_started(request: launch, answer: completion): return false
+	completion.serial=9
+	completion.epoch=28
+	if ses_c_started(request: launch, answer: completion): return false
+	completion.epoch=27
+	completion.session=12
+	if ses_c_started(request: launch, answer: completion): return false
+	completion.session=13
+	completion.count=1
+	if ses_c_started(request: launch, answer: completion): return false
+	completion.count=0
+	completion.status=1
+	return not ses_c_started(request: launch, answer: completion)
+
+@export_abi
+pub fn test_ses_carrier_module() -> bool:
+	var buf: FixedArray[u64, 32]=fixed_new()
+	let h=buf.as_mut_slice()
+	if not ses_carrier_new(edit h:, module: true): return false
+	if ses_carrier_ask(edit h:, key: 7, available: false)!=16: return false
+	if ses_carrier_heard(edit h:, tag: 0, key: 8)!=0: return false
+	if ses_carrier_heard(edit h:, tag: 3, key: 7)!=0: return false
+	if ses_carrier_heard(edit h:, tag: 1, key: 7)!=1: return false
+	if ses_carrier_heard(edit h:, tag: 2, key: 0)!=6: return false
+	if ses_carrier_loss(edit h:)!=16: return false
+	if ses_carrier_heard(edit h:, tag: 2, key: 0)!=0: return false
+	return ses_carrier_ask(edit h:, key: 9, available: false)==2
+
+@export_abi
+pub fn test_ses_carrier_invalid_text() -> bool:
+	var mem: FixedArray[u8, 12]=fixed_new()
+	let dst=mem.as_mut_slice()
+	if ses_carrier_message(tag: 0, source: b"\xff", why: b"", status: b"", edit dst:)!=18446744073709551615: return false
+	if ses_carrier_message(tag: 0, source: b"", why: b"\xc0", status: b"", edit dst:)!=18446744073709551615: return false
+	if ses_carrier_message(tag: 1, source: b"", why: b"", status: b"\xf0", edit dst:)!=18446744073709551615: return false
+	return ses_carrier_message(tag: 6, source: b"", why: b"", status: b"", edit dst:)==18446744073709551615

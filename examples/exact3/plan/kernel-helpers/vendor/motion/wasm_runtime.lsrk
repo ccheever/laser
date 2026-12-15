@@ -1,5 +1,4 @@
-// Freestanding wasm32 lacks compiler-rt's __multi3. Use only wrapping limb
-// products here so this routine cannot call itself via a checked multiply.
+// Wide multiplication regression probes retained after native compiler support.
 @export_abi
 fn motion_product_low(a, b: u64) -> u64:
 	return a*%b

@@ -22,6 +22,13 @@ prefix. Inform the lead of additional imports, staging or host needs so
 the common build can include them. Keep oracle drivers and vendored tests
 out of the shipping source order.
 
+## Process
+
+The first process slice landed at 7ed31baae. No type change was
+requested. The lead will use the three exported policy functions and
+the group's original vectors for joined Wasm replay. The group retains
+its five assigned paths and its own check.
+
 ## Dispatch
 
 Two original scheduler tests exercise hourly.rs without reaching admission.
@@ -31,9 +38,12 @@ record default for rerunning the lead overlay once the dispatch group lands.
 ## Units
 
 The lead owns this group. See units/README.md for the nine queries,
-active budget sweep, path ranking, package dependencies and declared
-trigger paths. Discovery,
-validation, selection and the rest of the report remain in progress.
+active budget sweep, path ranking, package dependencies, directory
+lookup, file reads and declared trigger paths. The workspace sum and
+price conflicts now use the same command grouping as the path sweep.
+The flag parser now checks Cargo, harness and Bun arguments
+and returns ordered positional indices. Product checks use an artifacts check-key presence flag.
+Discovery, selection and the rest of the report remain in progress.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
 

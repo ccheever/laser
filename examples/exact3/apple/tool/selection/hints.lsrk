@@ -1,0 +1,21 @@
+// The foreground filter reader and the K press query supply their own
+// results. Inspect every binding, including unreferenced declarations.
+@export_abi
+pub fn at_selection_native_hints(nodes, bindings, pool, spans, text, tabs: Slice[u8], blur, press: bool) -> bool:
+	facets fuel
+	var root=false
+	for i in 0..<tabs.len:
+		if tabs[i]==0: continue
+		if root: return true
+		root=true
+	if at_selection_field_insets(nodes:, bindings:): return true
+	for i in 0..<bindings.len/12:
+		let b=i*12
+		if bindings[b]!=1: continue
+		let id=bindings.read_u16_le(b+1)
+		if id==174 and at_style_selection(bindings:, pool:, spans:, text:, b:): return true
+		if id!=KH_StyleId_BackgroundImage: continue
+		let body=pool.tail(bindings.read_u32_le(b+3)).take(bindings.read_u32_le(b+7))
+		if at_selection_layer(body:, id:, spans:, text:, mask: 2): return true
+	if at_selection_content_insets(nodes:, bindings:, kind: 1): return true
+	return blur or press or at_selection_authored_native_hints(bindings:)

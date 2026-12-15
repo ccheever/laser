@@ -1,0 +1,27 @@
+{
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung1": {
+    "commands": [
+      "$LASER check $TMPDIR/routespec.lsrk",
+      "$LASER verify $TMPDIR/routespec.lsrk --lean",
+      "$LASER build $TMPDIR/routespec.lsrk --release --lean --static-lib $TMPDIR/libroutespec.a --emit-abi $TMPDIR/abi",
+      "$LASER build $TMPDIR/routespec.lsrk --release --lean --target=wasm32 -o $TMPDIR/routespec.wasm"
+    ],
+    "lean": "verify $TMPDIR/routespec.lsrk: CHECKED (no entry certify claims or postconditions) (4279.14 ms)\n  Tier-1 verified 1/2 fns, score=0.400\n  Tier-1 fn web_routespec_segment: 3/3 checks deleted, 0 farkas certs, 0 residuals\n  Tier-1 fn web_routespec_split: 12/14 checks deleted, 0 farkas certs, 2 residuals\n  LEAN CHECKED (382.61 ms, 12/18 sites Lean-certified, fail-closed mask applied)\n    [LEAN_CERT_MISSING] web_routespec_segment (line 10:2 (376..416)) site #2 [arith_overflow]: cannot prove `-pos + start <= 0` from cutpoint facts: s.len >= 0, pos >= "
+  },
+  "rung2": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TMPDIR/split.rs -o $TMPDIR/split",
+      "$TMPDIR/split",
+      "$LASER test $TMPDIR/replay.lsrk",
+      "$LASER test $TMPDIR/fault.lsrk"
+    ],
+    "split_vectors": 146,
+    "result": "3-arm parity test $TMPDIR/replay.lsrk: 147/147 passed (Native -O3 == ASan/UBSan == Pilot) in 102682.93 ms\n",
+    "mutation": "web_routespec_split_142: pilot=Ok(0) arm1=`test_web_routespec_split_142 0 0` arm2=`test_web_routespec_split_142 0 0`\n  FAIL test_web_routespec_split_144: pilot=Ok(0) arm1=`test_web_routespec_split_144 0 0` arm2=`test_web_routespec_split_144 0 0`\n3-arm parity test $TMPDIR/fault.lsrk: 76/147 passed (Native -O3 == ASan/UBSan == Pilot) in 116578.18 ms\n"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

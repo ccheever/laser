@@ -1,0 +1,169 @@
+fn plan_format_query(data, ids, expected: Slice[u8], lent: bool) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent:, edit view:, edit spans:, edit tables:, edit cells:)
+	if error.tag!=0: return false
+	var t=tables.at(PLAN_TABLE_QUERY_PARAMS)
+	if t.rows!=ids.len/4: return false
+	let n=t.rows
+	for i in 0..<n:
+		let row=plan_query_params_read(t:, cells:, data:, id: i)
+		let name=row.name
+		if name.index!=ids.read_u32_le(i*4): return false
+	t.rows=0
+	tables[PLAN_TABLE_QUERY_PARAMS]=t
+	let code=view.code
+	let bytes=view.bytes
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_encode(header: view.header, tables:, cells:, data:, spans:, text: data, bytes: data.tail(bytes.offset).take(bytes.len), code: data.tail(code.offset).take(code.len), edit dst:): return false
+	return dst.len==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn plan_format_range(data: Slice[u8], offset, len, tag, pc: u32) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let admitted=plan_schema_all_mask()
+	let error=plan_codec_read(data:, admitted:, mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if error.tag!=0: return false
+	let code=view.code
+	var lengths: FixedArray[u32,64]=fixed_new()
+	for i in 0..<tables.len: lengths[i]=tables.at(i).rows
+	var pages: FixedArray[u32,1]=fixed_new()
+	if tables.at(PLAN_TABLE_RESOURCE_PAGES).rows!=0: return false
+	let e=plan_check_code(data: data.tail(code.offset).take(code.len), c: PlanCode(offset:, len:), admitted:, lengths: lengths.as_slice(), pages: pages.as_slice().take(0))
+	return e.tag==tag and e.pc==pc
+
+fn plan_format_maximum(data: Slice[u8], ty, expected: u32) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	return error.tag==0 and plan_list_maximum(tables:, cells:, data:, ty:)==expected
+
+fn plan_format_shape(data, raw: Slice[u8], ty: u32, expected: bool) -> bool:
+	facets no_gc, fuel
+	var view=plan_codec_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let error=plan_codec_read(data:, admitted: plan_schema_all_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: true, edit view:, edit spans:, edit tables:, edit cells:)
+	if error.tag!=0: return false
+	var names: Arena[PlanBytes]=arena_new(0)
+	var types: Arena[PlanTypesRow]=arena_new(0)
+	var fields: Arena[PlanFieldsRow]=arena_new(0)
+	var maxima: Arena[PlanListMaximaRow]=arena_new(0)
+	for i in 0..<spans.len:
+		let s=spans.at(i)
+		if not names.push(PlanBytes(offset: s.offset, len: s.len)): return false
+	let t=tables.at(PLAN_TABLE_TYPES)
+	let f=tables.at(PLAN_TABLE_FIELDS)
+	let m=tables.at(PLAN_TABLE_LIST_MAXIMA)
+	let nt=t.rows
+	let nf=f.rows
+	let nm=m.rows
+	for i in 0..<nt:
+		if not types.push(plan_types_read(t:, cells:, data:, id: i)): return false
+	for i in 0..<nf:
+		if not fields.push(plan_fields_read(t: f, cells:, data:, id: i)): return false
+	for i in 0..<nm:
+		if not maxima.push(plan_list_maxima_read(t: m, cells:, data:, id: i)): return false
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var values: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let v=plan_value_from_bytes(edit slots:, edit cells: values, edit r:, data: raw)
+	if plan_sticky_failed(r) or plan_value_tag(v)==255: return false
+	let yes=plan_value_conforms(slots:, cells: values, types:, fields:, maxima:, names:, data:, v:, ty:)
+	return yes==expected
+
+fn plan_format_sha(data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	let size=base_sha256(s: data, edit dst: dst.as_mut_slice())
+	return size==expected.len and dst.as_slice().eq_at(0,expected)
+
+// One owned value per call. The arenas end with the call.
+fn plan_format_value_case(data, expected: Slice[u8], whole: bool, pos, tag: u32, x: u64) -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	var v=plan_values_bad()
+	if whole:
+		v=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	else:
+		v=plan_value_decode(edit slots:, edit cells:, edit r:, data:)
+		if r.pos!=pos: return false
+	let error=r.error
+	if error.tag!=0: return error.tag==tag and error.x==x and expected.len==0
+	if tag!=0: return false
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_value_to_bytes(slots:, cells:, v:, edit dst:): return false
+	return dst.len==expected.len and dst.as_slice().eq_at(0,expected)
+
+// Packed rows: whole u8, pos u32, tag u32, x u32, then input and output with u32 lengths.
+fn plan_format_values(blob: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	var n: u32=0
+	while at<blob.len:
+		if blob.len-at<21: return PLAN_NONE
+		let whole=blob.at(at)==1
+		let pos=blob.read_u32_le(at+1)
+		let tag=blob.read_u32_le(at+5)
+		let x=as_u64(blob.read_u32_le(at+9))
+		let size=blob.read_u32_le(at+13)
+		at+=17
+		if blob.len-at<size: return PLAN_NONE
+		let data=blob.tail(at).take(size)
+		at+=size
+		if blob.len-at<4: return PLAN_NONE
+		let produced=blob.read_u32_le(at)
+		at+=4
+		if blob.len-at<produced: return PLAN_NONE
+		let expected=blob.tail(at).take(produced)
+		at+=produced
+		if not plan_format_value_case(data:, expected:, whole:, pos:, tag:, x:): return n
+		n+=1
+	return n
+
+// The test lends a buffer of size bytes whose tail is zero.
+fn plan_format_count(head: Slice[u8], size, n, tag: u32, x: u64) -> bool:
+	facets no_gc, fuel
+	if head.len>size: return false
+	var bytes: Arena[u8]=arena_new(0)
+	if not bytes.fill(size, 0): return false
+	for i in 0..<head.len: bytes[i]=head.at(i)
+	var r=plan_reader_new()
+	let got=plan_reader_count(edit r:, data: bytes.as_slice())
+	let error=r.error
+	if error.tag!=0: return error.tag==tag and error.x==x
+	return tag==0 and got==n
+
+fn plan_format_jump(one, two: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state=plan_asm_new()
+	var dst: Arena[u8]=arena_new(0)
+	var labels: Arena[u64]=arena_new(0)
+	var patches: Arena[PlanCodePatch]=arena_new(0)
+	let other=plan_asm_label(edit state:, edit labels:)
+	let end=plan_asm_label(edit state:, edit labels:)
+	if not plan_asm_bool(state:, edit dst:, value: false): return false
+	if not plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label: other): return false
+	if not plan_asm_number(state:, edit dst:, value: one): return false
+	if not plan_asm_jump(edit state:, edit dst:, edit patches:, label: end): return false
+	if not plan_asm_place(state:, dst:, edit labels:, label: other): return false
+	if not plan_asm_number(state:, edit dst:, value: two): return false
+	if not plan_asm_place(state:, dst:, edit labels:, label: end): return false
+	if not plan_asm_finish(edit state:, edit dst:, labels:, patches:): return false
+	return dst.len==expected.len and dst.as_slice().eq_at(0,expected)
+
+fn plan_format_digest(expected: u64) -> bool:
+	facets no_gc
+	return PLAN_FORMAT_DIGEST==expected

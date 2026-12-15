@@ -1,0 +1,77 @@
+@export_abi
+pub fn test_vfy_key_hash_start() -> bool:
+  return vfy_hash(s: b"")==0xcbf29ce484222325 and vfy_hash(s: b"a")==0xaf63dc4c8601ec8c
+
+@export_abi
+pub fn test_vfy_key_schema() -> bool:
+  if vfy_schema(step: 0,ok: true,present: false,images: false,typ: 2)!=3: return false
+  if vfy_schema(step: 0,ok: true,present: true,images: false,typ: 2)!=2: return false
+  if vfy_schema(step: 0,ok: true,present: true,images: false,typ: 3)!=1: return false
+  if vfy_schema(step: 1,ok: true,present: false,images: true,typ: 0)!=4: return false
+  for s in 4..<8:
+    if vfy_schema(step: s,ok: false,present: false,images: true,typ: 0)!=10: return false
+    if vfy_schema(step: s,ok: true,present: true,images: false,typ: 0)!=s+1: return false
+  if vfy_schema(step: 4,ok: true,present: false,images: true,typ: 0)!=11: return false
+  if vfy_schema(step: 6,ok: true,present: false,images: true,typ: 0)!=12: return false
+  return vfy_schema(step: 7,ok: true,present: true,images: true,typ: 0)==9
+
+@export_abi
+pub fn test_vfy_key_route() -> bool:
+  if vfy_route(url: b"/a#x",entry: b"/a",prior: 3,route: 9)!=9: return false
+  if vfy_route(url: b"/a#x",entry: b"/a#x",prior: 3,route: 9)!=3: return false
+  if vfy_route(url: b"/a",entry: b"/a",prior: 3,route: 0)!=3: return false
+  if vfy_route(url: b"#",entry: b"",prior: 0,route: 9)!=9: return false
+  if vfy_visible(inert: true) or not vfy_visible(inert: false): return false
+  if vfy_read_order(total: 0,cursor: 0,revisit: true)!=0: return false
+  if vfy_read_order(total: 2,cursor: 1,revisit: false)!=2: return false
+  if vfy_read_order(total: 2,cursor: 2,revisit: false)!=0: return false
+  if vfy_read_order(total: 2,cursor: 2,revisit: true)!=1: return false
+  if vfy_read_order(total: 2,cursor: 3,revisit: true)!=0: return false
+  if vfy_depth(present: false,parent: false,depth: 1)!=0xffffffffffffffff: return false
+  if vfy_depth(present: true,parent: false,depth: 7)!=0: return false
+  return vfy_depth(present: true,parent: true,depth: 7)==8
+
+@export_abi
+pub fn test_vfy_key_controls() -> bool:
+  for i in 0..<256:
+    let flags=i&7
+    let inert=(i&8)!=0
+    let takes=(i&16)!=0
+    let image=(i&32)!=0
+    let authored=(i&64)!=0
+    let role=(i&128)!=0
+    let bits=vfy_control(flags:,inert:,takes:,image:,authored:,role:)
+    let pressable=flags%2==1
+    let editable=(flags&2)==2
+    if ((bits&1)!=0)!=((pressable or editable) and not inert): return false
+    if ((bits&2)!=0)!=(pressable and not inert and takes): return false
+    if ((bits&4)!=0)!=image: return false
+    if ((bits&8)!=0)!=(image and not authored): return false
+    if ((bits&16)!=0)!=((authored or not image) and not role): return false
+  return true
+
+@export_abi
+pub fn test_vfy_key_spans() -> bool:
+  var spans: FixedArray[u32,5]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,16]=fixed_new()
+  if vfy_image(boxes: spans.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if vfy_key_text(op: 7,a: 0,b: 0,c: 0,x: b"",y: b"",z: b"",edit dst: dst.as_mut_slice())!=0: return false
+  let bad: u64=0xffffffffffffffff
+  if vfy_state(work: true,buf: b"",router: b"",cuts: spans.as_slice().take(4),edit order: ids.as_mut_slice(),edit dst: dst.as_mut_slice())!=bad: return false
+  if vfy_state(work: true,buf: b"",router: b"",cuts: spans.as_slice(),edit order: ids.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=bad: return false
+  spans[4]=2
+  if vfy_state(work: true,buf: b"x",router: b"",cuts: spans.as_slice(),edit order: ids.as_mut_slice(),edit dst: dst.as_mut_slice())!=bad: return false
+  spans[4]=0
+  for j in 0..<4:
+    spans[j]=1
+    if vfy_state(work: true,buf: b"x",router: b"",cuts: spans.as_slice(),edit order: ids.as_mut_slice(),edit dst: dst.as_mut_slice())!=bad: return false
+    spans[j]=0
+  return true
+
+@export_abi
+pub fn test_vfy_equal_state_ordinal() -> bool:
+  var cuts: FixedArray[u32,10]=fixed_new()
+  if vfy_state_less(work: false,buf: b"",cuts: cuts.as_slice(),a: 0,b: 0): return false
+  if not vfy_state_less(work: true,buf: b"",cuts: cuts.as_slice(),a: 0,b: 1): return false
+  return not vfy_state_less(work: true,buf: b"",cuts: cuts.as_slice(),a: 1,b: 0)
