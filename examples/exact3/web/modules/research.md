@@ -17,8 +17,8 @@ writer uses slices only. K lost all seven time pairs on this loaded host.
 ## Earlier check on 91ed8193
 
 [observed] The previous checkout had recorded evidence for only the original
-hook. The expanded module graph now builds for native and wasm32. See
-evidence.json. The graph includes base 007 and contract URL support via
+hook. That expanded graph built for native and wasm32.
+The earlier graph used base 006 and contract URL support via
 sanitize. The origin writer normalizes compact, octal and hexadecimal IPv4
 addresses before applying the loopback rule. A separate function for the
 address reader avoids the previous Lean cutpoint failure. No language change
@@ -37,9 +37,9 @@ payloads. The K projection in message.lsrk uses an explicit frame arena,
 bounds the payload depth at 64 and keeps separate cursors for command bytes
 and diagnostic paths. It borrows canonical bridge JSON and validates via
 base 007. Repeated record lookup scans the wire fields for each Contract
-field. The harness has 56 message vectors, including field reordering,
+field. The first harness had 56 message vectors, including field reordering,
 64-bit integers, one optional request, invalid literals and nested failures.
-The 109-test replay also covers the selected JS assets, digest framing,
+That 109-test replay also covered the selected JS assets, digest framing,
 URL normalization and wire hooks. It does not establish integrated parity.
 
 [inferred] Repeated scans and 66 frame pushes per message merit profiling
@@ -56,8 +56,8 @@ because routes_tests.rs reads the Rust module as text. The fixed writer
 overwrites the opening quote with the slash. The scratch crate keeps the
 original source beside a redirected Rust module so that the unmodified
 source check still runs. The adapter also calls K for type-dependent
-surface rows and local handler schemas. Both runs now pass 478 and fail
-the same two products cases. See oracle/linked-failures.txt.
+surface rows and local handler schemas. After both fixes, the selected runs passed 478 and failed
+the same two products cases.
 
 [inferred] A source check alone cannot protect the new emitter. Keep
 exact relative and absolute loader byte tests, the linked consumer and
@@ -293,3 +293,21 @@ binding skipped. It accepted 2,694 cases and checked 6,486 documents.
 See oracle/matrix-reruns.json for commands and both outputs. This
 changes scheduling and logging together. Neither rerun explains the
 failure. Preserve the original result in the integration counts.
+
+### First integration on 335a4d45
+
+Commit b6eeb81dd1 records the combined run started before the shared
+sanitizer changed. The full web suite passed 1,040, failed 44 and
+ignored 250. The trace contained 13,257,543 successful ABI calls.
+The 54 observed bindings each had an unmodified passing test fail
+when forced to return early. The dependent had 206,906 calls and
+matched stock on 86 passes, five failures and 21 ignored tests.
+
+The lead's merge at 549c1a092f changed the shared sanitizer and
+published base 007. All ten base files used here are byte-identical
+between 006 and 007. The sanitizer now carries the preceding dash
+count over chunk boundaries. The new check records dependency digests.
+To limit the cost of tracing, a test thread now holds its append
+descriptor until it exits. It still issues one write for each native
+call. The reader streams the trace without materializing millions
+of strings at once. No binding or test filter changed.

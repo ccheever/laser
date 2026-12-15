@@ -36,14 +36,14 @@ message-bench for message-baseline.csv.
 - The initial sample across all 15 K files rejected 87 of 93 mutations.
   All 40 message edits and 37 of the 40 common helper edits failed.
   The three equivalent edits in common.lsrk are explained individually
-  in mutation-survivors.tsv. See mutation-results.tsv for every outcome.
+  in mutation-survivors.tsv. See oracle/initial-mutations.tsv for that run.
 - The other three survivors exposed missing tests for a full diagnostic
   buffer, a non-object graph input and quoted world options. Five new
   tests include those cases and two integer and offset boundary checks.
   ./check.sh recheck matched both pins and the production source hash,
   passed 210 cases on each target and rejected all three repeated faults.
-  See oracle/recheck.json. The original combined run retains its failing
-  mutation status in evidence.json.
+  See oracle/recheck.json. Commit b6eeb81dd1 preserves the original
+  failing mutation status and full integration output.
 - The source check found 138 declarations, eight variable-needle sites
   and ten unique rows. New tests cover unequal slices, nonzero offsets,
   short writes, malformed layouts, stale replies and exact diagnostics.
@@ -97,10 +97,14 @@ references in 49,157 files. Raw logs are under scratch.
 
 ## Rust integration
 
-Stock Rust passed 478, failed two and ignored 117 in the selected web
-controls. Both failures are products Brotli output at 300 bytes against
-294. See oracle/stock-failures.txt. The remainder of the combined gate
-is running. No rung 3 claim is made.
+The first 335a4d45 run at b6eeb81dd1 passed 1,040 web tests, failed 44
+and ignored 250. Of those failures, 43 also failed on stock Rust.
+See oracle/stock-cases.json and oracle/stock-cases-failures.txt.
+The extra failure involved the owned-delayed-state and design-token
+combination in the mechanism matrix. Both stock Rust and the identical
+linked executable passed on isolated reruns. See oracle/matrix-reruns.json.
+This remains unexplained. The dependent matched the stock routes suite
+with 86 passes, five failures and 21 ignored tests.
 
 ## Remaining scope
 
