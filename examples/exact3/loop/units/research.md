@@ -60,7 +60,7 @@ changes have individual [reasons](mutation-survivors.tsv). Three include
 punctuation already allowed, two change a rejecting state to another
 rejecting state and one shifts a cursor inside a known root segment.
 
-[Raw times](oracle/bench.csv) use the pinned optimized Rust method and
+The first timing run used the pinned optimized Rust method and
 the generated ABI in the same process. Each sample scans 128 prepared
 rows 8,192 times with matched CPU and wall readings. After one warm-up,
 11 samples gave median times of 2.27 ns per predicate for Rust, 1.72 ns
@@ -126,3 +126,38 @@ check.sh: line 29: unexpected EOF while looking for matching `"'
 
 The stable file passed bash -n. Those samples were discarded and a
 separate run was started with the checked launcher undisturbed.
+
+## Timing on compiler update 4
+
+The unchanged launcher passed on rerun. [Budget samples](oracle/budget_bench.csv)
+compare 128 scans per sample after a warm-up. Each scan enters 128 rows
+twice and then closes them in reverse order twice, for 512 events. Its
+32 commands have different prices by row so changing the last active
+index matters. All paths return the same sum checksum. Each measurement
+includes initialization and release. There are eleven paired samples.
+The order reverses in alternate samples. The repeat gives a noise control.
+
+| Path | Median µs per scan | Median paired ratio (range) | Heap requests | Requested bytes |
+|---|---:|---:|---:|---:|
+| Rust | 36.17 | 1.00 | 59 | 17,668 |
+| Rust repeat | 36.34 | 1.00 (0.83–1.43) | unrecorded | unrecorded |
+| K with prepared input | 48.58 | 1.41 (1.18–1.93) | 1 | 8,200 |
+| Repack and K | 51.93 | 1.60 (1.27–2.03) | 18 | 28,620 |
+
+The Rust counting allocator sees the state loan and the packing work.
+K certifies allocation-free initialization and event processing within
+that loan. Stack and peak resident memory were not measured. The typed
+input comparison excludes projection. Both K paths include a generated
+ABI call for each event. No full discovery or report time was measured.
+K saved heap requests but took longer throughout this sample.
+
+The [updated predicate run](oracle/bench.csv) gave 2.43 ns per call for
+Rust, 2.48 for the repeat and 4.29 for K. The median paired K/Rust ratio
+was 1.77, with range 1.58–2.33. Both timed paths ran in release with
+Cargo LTO disabled. Keep Rust on both workloads.
+
+A nested `while end<n and lo_units_command_cmp(... )==1` failed the
+Lean cutpoint check. An equivalent loop with a separate guard and
+break passed. The reduced example and exact diagnostic are in the
+lead's friction report. The initial multiply assignment `width*=2`
+also gave `invalid assignment target`. Writing `width=width*2` worked.

@@ -93,7 +93,7 @@ the existing report consumes. Rust still constructs path and copy events,
 emits errors, ranks the cases and publishes the final distribution.
 
 Use `bash check.sh price-fault` for the sweep-specific mutation oracle.
-The second timed workload will run complete 512-event batches over 128
+The second timed workload runs complete 512-event batches over 128
 rows and 32 distinct commands. Compare the same checksums after each
 batch. Include initialization, updates and release. Measure projection
 separately. Report requested allocation bytes and a Rust repeat.
