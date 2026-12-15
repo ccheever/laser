@@ -251,3 +251,14 @@ command in mutate.py uses a different shell. Please replace
 `. "$LANE_ROOT/lane-env.sh"` or explicitly start Bash. Also surface
 the failed control before opening the absent TSV. Keep every seed and
 the existing survivor checks.
+
+## graphics and components
+
+Both groups can start against the frozen interfaces. For
+sharing.rs and svg.rs use cl_styles_fold mode 3 to select a known
+condition or return a limit. Mode 0 folds literal keyframes. Follow it
+with cl_styles_tokens when a colour needs a theme entry. The 106
+focused three-arm tests cover 1,330 Rust answers. See
+[graph and modes](styles/README.md#constant-evaluation). The caller
+owns the mapping from expression IDs to spans and the SVG memo.
+Keep the dynamic expr_code requests pending for expressions.

@@ -202,3 +202,12 @@ in sources.txt. The joined build uses one copy of each vendor-relative
 path. Plan paths in assets correspond to plan/semantics/paths in the
 lead snapshot. Subsequent copies must match after import removal and
 final newline normalization. Any other difference stops the join.
+
+### Components and graphics can start at 656e49ae2
+
+Use the frozen expression IDs for dynamic code requests. The
+[constant evaluator](styles/README.md#constant-evaluation) is available
+for sharing and SVG. Begin with the frame admission and sharing walks,
+or SVG hoisting and keyframe projection. Keep the expressions dependency
+for dynamic code generation and leave those calls open until the
+corresponding producer lands. No change to ownership or path assignment.
