@@ -75,7 +75,7 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames')
+    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames','replay')
     if mode=='frames':
         from frames import verify
         return verify(run,evidence)
@@ -87,6 +87,13 @@ def main():
         return
     body=build()
     if mode=='build': return
+    if mode=='replay':
+        stage=evidence['replay']=dict(commands=[])
+        replay(body,json.loads(Path('oracle/vectors.json').read_bytes()))
+        stage['sha256']=hashlib.sha256((work/'replay.lsrk').read_bytes()).hexdigest()
+        stage['wasm_calls']=int(run('node','oracle/wasm.mjs',work/'webbindings.wasm'))
+        Path('replay.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        return
     if not env.get('RUST_TREE'): raise ValueError('RUST_TREE is required for Rust comparisons')
     evidence.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
     if mode=="constant-bench":

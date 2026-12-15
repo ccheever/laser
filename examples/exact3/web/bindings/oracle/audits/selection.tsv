@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-selection.lsrk	6	1	<	<=	refused	1	for i in 0..<ops.len/2:
-selection.lsrk	7	1	ops[2*i]==7	true	refused	6	if ops[2*i]==7: return true
-selection.lsrk	7	1	true	false	refused	7	if ops[2*i]==7: return true
-selection.lsrk	10	1	(bits&3)!=0 or (bits&12)==0	true	refused	6	if (bits&3)!=0 or (bits&12)==0: continue
-selection.lsrk	10	1	(bits&3)!=0 or (bits&12)==0	false	refused	6	if (bits&3)!=0 or (bits&12)==0: continue
-selection.lsrk	10	1	or	and	refused	5	if (bits&3)!=0 or (bits&12)==0: continue
-selection.lsrk	11	1	==	!=	refused	6	if (flags&1)==0: return true
+selection.lsrk	6	1	<	<=	refused	0	for i in 0..<ops.len/2:
+selection.lsrk	7	1	ops[2*i]==7	true	refused	7	if ops[2*i]==7: return true
+selection.lsrk	7	1	true	false	refused	10	if ops[2*i]==7: return true
+selection.lsrk	10	1	(bits&3)!=0 or (bits&12)==0	true	refused	7	if (bits&3)!=0 or (bits&12)==0: continue
+selection.lsrk	10	1	(bits&3)!=0 or (bits&12)==0	false	refused	7	if (bits&3)!=0 or (bits&12)==0: continue
+selection.lsrk	10	1	or	and	refused	8	if (bits&3)!=0 or (bits&12)==0: continue
+selection.lsrk	11	1	==	!=	refused	9	if (flags&1)==0: return true
 selection.lsrk	11	1	(flags&1)==0	true	refused	6	if (flags&1)==0: return true
-selection.lsrk	11	1	true	false	refused	8	if (flags&1)==0: return true
-selection.lsrk	14	1	start>reads.len or count>reads.len-start	true	refused	6	if start>reads.len or count>reads.len-start: return false
-selection.lsrk	14	1	false	true	refused	7	if start>reads.len or count>reads.len-start: return false
-selection.lsrk	15	1	<	<=	refused	0	for j in 0..<ops.len/2:
+selection.lsrk	11	1	true	false	refused	9	if (flags&1)==0: return true
+selection.lsrk	14	1	start>reads.len or count>reads.len-start	true	refused	12	if start>reads.len or count>reads.len-start: return false
+selection.lsrk	14	1	false	true	refused	13	if start>reads.len or count>reads.len-start: return false
+selection.lsrk	15	1	<	<=	refused	1	for j in 0..<ops.len/2:
 selection.lsrk	16	1	ops[2*j]!=34	true	refused	7	if ops[2*j]!=34: continue
-selection.lsrk	26	1	!=	==	refused	7	if ops.len%2!=0 or derives.len%3!=0: return 0
-selection.lsrk	26	1	or	and	refused	8	if ops.len%2!=0 or derives.len%3!=0: return 0
-selection.lsrk	30	1	!=	==	refused	7	if (flags&8)!=0 or ((flags&16)!=0 and local): result+=4
-selection.lsrk	30	1	(flags&8)!=0 or ((flags&16)!=0 and local)	false	refused	5	if (flags&8)!=0 or ((flags&16)!=0 and local): result+=4
-selection.lsrk	30	1	or	and	refused	6	if (flags&8)!=0 or ((flags&16)!=0 and local): result+=4
-selection.lsrk	31	1	(flags&224)==128 and (local or retained or (flags&768)==768)	false	refused	5	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
-selection.lsrk	31	1	and	or	refused	7	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
-selection.lsrk	31	1	==	!=	refused	6	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
-selection.lsrk	31	1	(flags&224)==128 and (local or retained or (flags&768)==768)	true	refused	7	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
-selection.lsrk	32	1	web_bindings_derive_selected(flags:, ops:, derives:, reads:)	true	refused	6	if web_bindings_derive_selected(flags:, ops:, derives:, reads:): return result+3
-selection.lsrk	33	1	!=	==	refused	4	if retained or (flags&4)!=0: result+=2
-selection.lsrk	33	1	or	and	refused	4	if retained or (flags&4)!=0: result+=2
-selection.lsrk	33	1	retained or (flags&4)!=0	false	refused	6	if retained or (flags&4)!=0: result+=2
-selection.lsrk	40	1	kind==1	false	refused	3	if kind==1: return tag==2 and payload==0
-selection.lsrk	40	1	==	!=	refused	6	if kind==1: return tag==2 and payload==0
-selection.lsrk	40	1	and	or	refused	5	if kind==1: return tag==2 and payload==0
-selection.lsrk	40	1	==	!=	refused	5	if kind==1: return tag==2 and payload==0
-selection.lsrk	41	1	or	and	refused	4	if (kind==0 and tag==1) or (kind==2 and tag==3):
-selection.lsrk	41	1	==	!=	refused	3	if (kind==0 and tag==1) or (kind==2 and tag==3):
-selection.lsrk	41	1	(kind==0 and tag==1) or (kind==2 and tag==3)	false	refused	4	if (kind==0 and tag==1) or (kind==2 and tag==3):
+selection.lsrk	26	1	!=	==	refused	6	if ops.len%2!=0 or derives.len%3!=0: return 0
+selection.lsrk	26	1	or	and	refused	11	if ops.len%2!=0 or derives.len%3!=0: return 0
+selection.lsrk	30	1	!=	==	refused	10	if (flags&8)!=0 or ((flags&16)!=0 and local): result+=4
+selection.lsrk	30	1	(flags&8)!=0 or ((flags&16)!=0 and local)	false	refused	8	if (flags&8)!=0 or ((flags&16)!=0 and local): result+=4
+selection.lsrk	30	1	or	and	refused	9	if (flags&8)!=0 or ((flags&16)!=0 and local): result+=4
+selection.lsrk	31	1	(flags&224)==128 and (local or retained or (flags&768)==768)	false	refused	9	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
+selection.lsrk	31	1	and	or	refused	8	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
+selection.lsrk	31	1	==	!=	refused	9	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
+selection.lsrk	31	1	(flags&224)==128 and (local or retained or (flags&768)==768)	true	refused	10	if (flags&224)==128 and (local or retained or (flags&768)==768): result+=8
+selection.lsrk	32	1	web_bindings_derive_selected(flags:, ops:, derives:, reads:)	true	refused	8	if web_bindings_derive_selected(flags:, ops:, derives:, reads:): return result+3
+selection.lsrk	33	1	!=	==	refused	7	if retained or (flags&4)!=0: result+=2
+selection.lsrk	33	1	or	and	refused	9	if retained or (flags&4)!=0: result+=2
+selection.lsrk	33	1	retained or (flags&4)!=0	false	refused	7	if retained or (flags&4)!=0: result+=2
+selection.lsrk	40	1	kind==1	false	refused	9	if kind==1: return tag==2 and payload==0
+selection.lsrk	40	1	==	!=	refused	7	if kind==1: return tag==2 and payload==0
+selection.lsrk	40	1	and	or	refused	10	if kind==1: return tag==2 and payload==0
+selection.lsrk	40	1	==	!=	refused	11	if kind==1: return tag==2 and payload==0
+selection.lsrk	41	1	or	and	refused	9	if (kind==0 and tag==1) or (kind==2 and tag==3):
 selection.lsrk	41	1	==	!=	refused	7	if (kind==0 and tag==1) or (kind==2 and tag==3):
-selection.lsrk	41	1	==	!=	refused	5	if (kind==0 and tag==1) or (kind==2 and tag==3):
-selection.lsrk	41	1	(kind==0 and tag==1) or (kind==2 and tag==3)	true	refused	6	if (kind==0 and tag==1) or (kind==2 and tag==3):
-selection.lsrk	41	1	and	or	refused	9	if (kind==0 and tag==1) or (kind==2 and tag==3):
-selection.lsrk	42	1	payload!=0	true	refused	3	if payload!=0: return index!=0
-selection.lsrk	42	1	!=	==	refused	5	if payload!=0: return index!=0
-selection.lsrk	43	1	!=	==	refused	6	return index!=1
+selection.lsrk	41	1	(kind==0 and tag==1) or (kind==2 and tag==3)	false	refused	7	if (kind==0 and tag==1) or (kind==2 and tag==3):
+selection.lsrk	41	1	==	!=	refused	7	if (kind==0 and tag==1) or (kind==2 and tag==3):
+selection.lsrk	41	1	==	!=	refused	6	if (kind==0 and tag==1) or (kind==2 and tag==3):
+selection.lsrk	41	1	(kind==0 and tag==1) or (kind==2 and tag==3)	true	refused	8	if (kind==0 and tag==1) or (kind==2 and tag==3):
+selection.lsrk	41	1	and	or	refused	8	if (kind==0 and tag==1) or (kind==2 and tag==3):
+selection.lsrk	42	1	payload!=0	true	refused	7	if payload!=0: return index!=0
+selection.lsrk	42	1	!=	==	refused	7	if payload!=0: return index!=0
+selection.lsrk	43	1	!=	==	refused	11	return index!=1

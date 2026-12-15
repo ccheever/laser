@@ -36,3 +36,26 @@ to 984 tests, 244 byte results and 3,251 query rows. All 14 audit faults,
 [provider trial](combined.json) passed 22 derive calls into the new K
 set. The full bindings source stays partial because Rust still discovers
 dependencies and publishes first-use definitions and retained views.
+
+## Mutation sweeps
+
+Each of the 14 implementation files has [40 seeded edits](oracle/audits).
+The 11 updated sweeps used 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+The compiler team's Update 6 exception keeps the unchanged answer,
+print and visits sweeps from 9d7587d8ff26367b49c573e7b913cfbdd79e2d64.
+I reran every survivor on the new compiler.
+
+The sweeps initially refused 527 of 560 edits with zero timeouts. Seven
+row edits exposed missing cases. The [private row probe](oracle/private.lsrk)
+now covers a second region at the root, child and other parent, same
+and different arms, a nested child, an absent and out-of-range parent,
+a nested container and its node class. These edits all fail now.
+
+Splitting repeated operators on a line and deduplicating edits gave
+36 [rechecks](oracle/recheck.json) from the 33 surviving rows. On
+Update 6, 24 failed and the 12 accepted positions match the
+[equivalence ledger](mutation-survivors.tsv) exactly. No timeout or
+build failure counted as an explanation. The [final replay](replay.json)
+passed with RUST_TREE and LANE_ROOT unset. It includes these last row
+checks, also run by [the separate limits suite](limits.json). The
+production source hash is unchanged from the full linked run.

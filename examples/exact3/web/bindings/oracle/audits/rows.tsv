@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-rows.lsrk	13	1	op==0	true	refused	0	if op==0:
-rows.lsrk	14	1	enabled and not fast	true	refused	4	if enabled and not fast: return 2
-rows.lsrk	17	1	and	or	refused	3	if outer and enclosing.len==key.len and enclosing.eq_at(0,key): return 1
-rows.lsrk	29	1	op==5	false	refused	3	if op==5:
-rows.lsrk	31	1	flat	true	refused	0	if flat: return 7
-rows.lsrk	33	1	op==6	true	SURVIVED	4	if op==6:
-rows.lsrk	34	1	(flags&2)==0 or (flags&14336)!=0	false	refused	3	if (flags&2)==0 or (flags&14336)!=0: return 0
-rows.lsrk	55	1	not web_bindings_row_number(edit buf:, x: id)	false	refused	0	if not web_bindings_row_number(edit buf:, x: id): return -1
-rows.lsrk	56	1	not web_bindings_put(edit buf:, s: b"',k,")	true	refused	0	if not web_bindings_put(edit buf:, s: b"',k,"): return -1
-rows.lsrk	57	1	fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>")	true	refused	3	if fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>"): return -1
-rows.lsrk	57	1	fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>")	false	refused	3	if fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>"): return -1
-rows.lsrk	57	1	!=	==	refused	0	if fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>"): return -1
-rows.lsrk	58	1	not	(removed)	refused	0	if not web_bindings_put(edit buf:, s: version) or not buf.push(44): return -1
-rows.lsrk	59	1	not	(removed)	refused	0	if not flat and not web_bindings_put(edit buf:, s: b"()=>("): return -1
-rows.lsrk	59	1	not	(removed)	refused	0	if not flat and not web_bindings_put(edit buf:, s: b"()=>("): return -1
-rows.lsrk	60	1	not web_bindings_put(edit buf:, s: body)	true	refused	0	if not web_bindings_put(edit buf:, s: body): return -1
-rows.lsrk	61	1	not flat and not buf.push(41)	true	refused	0	if not flat and not buf.push(41): return -1
-rows.lsrk	65	1	not	(removed)	refused	0	if i>0 and not buf.push(44): return -1
-rows.lsrk	65	1	i>0 and not buf.push(44)	true	refused	0	if i>0 and not buf.push(44): return -1
-rows.lsrk	68	1	flat and not web_bindings_put(edit buf:, s: env)	true	refused	0	if flat and not web_bindings_put(edit buf:, s: env): return -1
-rows.lsrk	69	1	not buf.push(41)	true	refused	0	if not buf.push(41): return -1
-rows.lsrk	80	1	==	!=	refused	5	if a==parent and b==0: return 0
-rows.lsrk	81	1	and	or	refused	4	if a==0 and b==arm:
-rows.lsrk	81	1	==	!=	refused	5	if a==0 and b==arm:
-rows.lsrk	82	1	child!=0	true	refused	1	if child!=0: return 0
-rows.lsrk	90	1	==	!=	SURVIVED	4	if a==parent and b==0 and 8*i!=r: return false
-rows.lsrk	90	1	==	!=	SURVIVED	4	if a==parent and b==0 and 8*i!=r: return false
-rows.lsrk	91	1	==	!=	refused	0	if (a==0 or a==child) and b==arm: return false
-rows.lsrk	91	1	==	!=	refused	0	if (a==0 or a==child) and b==arm: return false
-rows.lsrk	91	1	and	or	refused	0	if (a==0 or a==child) and b==arm: return false
-rows.lsrk	95	1	<	<=	refused	0	for i in 0..<nodes.len/6:
-rows.lsrk	96	1	nodes[6*i]==child and nodes[6*i+1]==arm	false	refused	0	if nodes[6*i]==child and nodes[6*i+1]==arm: return false
-rows.lsrk	103	1	false	true	refused	0	if parent==0 or parent>nodes.len/6 or regions[r+2]!=0: return false
-rows.lsrk	105	1	or	and	refused	0	if nodes[container+1]!=0 or nodes[container+2]!=1: return false
-rows.lsrk	105	1	false	true	refused	0	if nodes[container+1]!=0 or nodes[container+2]!=1: return false
-rows.lsrk	107	1	false	true	refused	0	if child==0 or not web_bindings_neighbors(regions:, parent:, arm:, child:, r:): return false
-rows.lsrk	113	1	true	false	SURVIVED	4	if not cr_own(body: code.tail(key).take(regions[r+7]), index: true): return false
-rows.lsrk	118	1	first>bindings.len/2 or count>bindings.len/2-first	true	refused	6	if first>bindings.len/2 or count>bindings.len/2-first: return false
-rows.lsrk	118	1	>	>=	refused	0	if first>bindings.len/2 or count>bindings.len/2-first: return false
-rows.lsrk	131	1	false	true	SURVIVED	4	if flags!=0 or nodes.len%6!=0 or regions.len%8!=0 or bindings.len%2!=0: return false
+rows.lsrk	13	1	op==0	true	refused	13	if op==0:
+rows.lsrk	14	1	enabled and not fast	true	refused	10	if enabled and not fast: return 2
+rows.lsrk	17	1	and	or	refused	6	if outer and enclosing.len==key.len and enclosing.eq_at(0,key): return 1
+rows.lsrk	29	1	op==5	false	refused	8	if op==5:
+rows.lsrk	31	1	flat	true	refused	9	if flat: return 7
+rows.lsrk	33	1	op==6	true	refused	8	if op==6:
+rows.lsrk	34	1	(flags&2)==0 or (flags&14336)!=0	false	refused	7	if (flags&2)==0 or (flags&14336)!=0: return 0
+rows.lsrk	55	1	not web_bindings_row_number(edit buf:, x: id)	false	refused	9	if not web_bindings_row_number(edit buf:, x: id): return -1
+rows.lsrk	56	1	not web_bindings_put(edit buf:, s: b"',k,")	true	refused	13	if not web_bindings_put(edit buf:, s: b"',k,"): return -1
+rows.lsrk	57	1	fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>")	true	refused	13	if fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>"): return -1
+rows.lsrk	57	1	fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>")	false	refused	7	if fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>"): return -1
+rows.lsrk	57	1	!=	==	refused	8	if fast.len!=0 and not flat and not web_bindings_put(edit buf:, s: b"()=>"): return -1
+rows.lsrk	58	1	not	(removed)	refused	7	if not web_bindings_put(edit buf:, s: version) or not buf.push(44): return -1
+rows.lsrk	59	1	not	(removed)	refused	13	if not flat and not web_bindings_put(edit buf:, s: b"()=>("): return -1
+rows.lsrk	59	1	not	(removed)	refused	7	if not flat and not web_bindings_put(edit buf:, s: b"()=>("): return -1
+rows.lsrk	60	1	not web_bindings_put(edit buf:, s: body)	true	refused	8	if not web_bindings_put(edit buf:, s: body): return -1
+rows.lsrk	61	1	not flat and not buf.push(41)	true	refused	7	if not flat and not buf.push(41): return -1
+rows.lsrk	65	1	not	(removed)	refused	12	if i>0 and not buf.push(44): return -1
+rows.lsrk	65	1	i>0 and not buf.push(44)	true	refused	10	if i>0 and not buf.push(44): return -1
+rows.lsrk	68	1	flat and not web_bindings_put(edit buf:, s: env)	true	refused	9	if flat and not web_bindings_put(edit buf:, s: env): return -1
+rows.lsrk	69	1	not buf.push(41)	true	refused	9	if not buf.push(41): return -1
+rows.lsrk	80	1	==	!=	refused	11	if a==parent and b==0: return 0
+rows.lsrk	81	1	and	or	refused	9	if a==0 and b==arm:
+rows.lsrk	81	1	==	!=	refused	7	if a==0 and b==arm:
+rows.lsrk	82	1	child!=0	true	refused	9	if child!=0: return 0
+rows.lsrk	90	1	==	!=	refused	12	if a==parent and b==0 and 8*i!=r: return false
+rows.lsrk	90	1	==	!=	refused	8	if a==parent and b==0 and 8*i!=r: return false
+rows.lsrk	91	1	==	!=	SURVIVED	9	if (a==0 or a==child) and b==arm: return false
+rows.lsrk	91	1	==	!=	SURVIVED	8	if (a==0 or a==child) and b==arm: return false
+rows.lsrk	91	1	and	or	SURVIVED	8	if (a==0 or a==child) and b==arm: return false
+rows.lsrk	95	1	<	<=	refused	1	for i in 0..<nodes.len/6:
+rows.lsrk	96	1	nodes[6*i]==child and nodes[6*i+1]==arm	false	SURVIVED	10	if nodes[6*i]==child and nodes[6*i+1]==arm: return false
+rows.lsrk	103	1	false	true	SURVIVED	8	if parent==0 or parent>nodes.len/6 or regions[r+2]!=0: return false
+rows.lsrk	105	1	or	and	SURVIVED	8	if nodes[container+1]!=0 or nodes[container+2]!=1: return false
+rows.lsrk	105	1	false	true	SURVIVED	7	if nodes[container+1]!=0 or nodes[container+2]!=1: return false
+rows.lsrk	107	1	false	true	refused	12	if child==0 or not web_bindings_neighbors(regions:, parent:, arm:, child:, r:): return false
+rows.lsrk	113	1	true	false	refused	12	if not cr_own(body: code.tail(key).take(regions[r+7]), index: true): return false
+rows.lsrk	118	1	first>bindings.len/2 or count>bindings.len/2-first	true	refused	9	if first>bindings.len/2 or count>bindings.len/2-first: return false
+rows.lsrk	118	1	>	>=	refused	9	if first>bindings.len/2 or count>bindings.len/2-first: return false
+rows.lsrk	131	1	false	true	refused	7	if flags!=0 or nodes.len%6!=0 or regions.len%8!=0 or bindings.len%2!=0: return false
