@@ -29,7 +29,7 @@ def emit(start, end, size):
             print(f'\treturn sh_replay(input: b"{literal}",count: {len(part)})', file=f)
 
 
-assert len(rows) == 44467
+assert len(rows) == 44469
 results = []
 for start in range(0, len(rows), 4096):
     end = min(start + 4096, len(rows))

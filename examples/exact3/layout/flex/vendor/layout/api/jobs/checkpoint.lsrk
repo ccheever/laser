@@ -1,0 +1,42 @@
+// One task borrows this window. Unused credit rejoins the caller on return.
+record LaLayoutCheckpoints:
+	window: LaBudget
+	withheld: u32
+
+fn la_layout_checkpoints_default() -> LaLayoutCheckpoints:
+	return LaLayoutCheckpoints(window: la_budget_new(0), withheld: 0)
+
+fn la_layout_checkpoints_poll(budget: LaBudget) -> LaLayoutCheckpoints:
+	var visible=budget
+	var withheld: u32=0
+	if visible.remaining>1:
+		withheld=visible.remaining-1
+		visible.remaining=1
+	return LaLayoutCheckpoints(window: visible, withheld:)
+
+fn la_layout_checkpoints_charge(edit c: LaLayoutCheckpoints) -> bool:
+	var b=c.window
+	let ok=la_budget_charge(edit budget: b, units: 1)
+	c.window=b
+	return ok
+
+fn la_layout_checkpoints_restore(c: LaLayoutCheckpoints) -> LaBudget:
+	var b=c.window
+	b.remaining=b.remaining+c.withheld
+	return b
+
+// An exhaustive driver repeats only while credit remains.
+fn la_layout_checkpoints_run_to_completion(budget: LaBudget) -> LaLayoutCheckpoints:
+	return LaLayoutCheckpoints(window: budget, withheld: 0)
+
+const LA_JOB_SOLVERS: Slice[u8]=b"blockflexgridtablestickycolumnsshapesbalance"
+
+fn la_job_solver_name(solver: u32) -> LaSpan:
+	if solver==LA_SOLVER_BLOCK: return LaSpan(start: 0, count: 5)
+	if solver==LA_SOLVER_FLEX: return LaSpan(start: 5, count: 4)
+	if solver==LA_SOLVER_GRID: return LaSpan(start: 9, count: 4)
+	if solver==LA_SOLVER_TABLE: return LaSpan(start: 13, count: 5)
+	if solver==LA_SOLVER_STICKY: return LaSpan(start: 18, count: 6)
+	if solver==LA_SOLVER_COLUMNS: return LaSpan(start: 24, count: 7)
+	if solver==LA_SOLVER_SHAPES: return LaSpan(start: 31, count: 6)
+	return LaSpan(start: 37, count: 7)

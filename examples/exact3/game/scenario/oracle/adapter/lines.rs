@@ -115,8 +115,8 @@ impl Lines {
             10=>SaveLoad,11=>RecordReplay,
             tag=>return Line::Expect(match tag{
                 12=>Expect::World(condition()),
-                13|18=>Expect::Cue{kind:key,source:(tag==18).then_some(Entity{index:v[3] as _,generation:v[4] as _}),count:v[0] as usize,range},
-                14=>Expect::Message{topic:key,count:v[0] as usize,range},
+                13|18=>Expect::Cue{kind:key,source:(tag==18).then_some(Entity{index:v[3] as _,generation:v[4] as _}),count:usize::try_from(v[0]).expect("count exceeds usize"),range},
+                14=>Expect::Message{topic:key,count:usize::try_from(v[0]).expect("count exceeds usize"),range},
                 15=>Expect::Look(Look{target:if v[0]==0{LookTarget::Entity(Entity{index:v[1] as _,generation:v[2] as _})}
                     else{LookTarget::instance((v[1] as _,v[2] as _),blob)},view:v[3] as _,inside_view:v[4]!=0,inside_safe_area:v[5]!=0,
                     at_least_points:(v[6]!=0).then_some([f(v[7]),f(v[7]>>32)])}),

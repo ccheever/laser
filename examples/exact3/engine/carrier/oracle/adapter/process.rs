@@ -19,7 +19,7 @@ fn step(state: u32, event: u32) -> u32 {
     ffi::ec_process(state, event).unwrap()
 }
 pub(super) fn report(tag: u32, why: &str) -> String {
-    let mut dst = vec![0; why.len() + 80];
+    let mut dst = vec![0; crate::extent(why.len(), 1, 80).expect("diagnostic length")];
     let n = ffi::ec_io_error(tag, why.as_bytes(), &mut dst).unwrap();
     dst.truncate(n as usize);
     String::from_utf8(dst).unwrap()
@@ -53,14 +53,21 @@ impl Carrier {
         }
         let mut child = process.unwrap();
         let input = pipe.unwrap();
-        let output = child.stdout.take().unwrap();
+        let output = child.stdout.take();
+        if step(3, if output.is_some() { 0 } else { 5 }) == 11 {
+            panic!("piped output");
+        }
+        let output = output.unwrap();
         let (send, recv) = mpsc::channel::<Asked>();
         let heard = Arc::new(heard);
         let notify = heard.clone();
         let writer = input.clone();
         std::thread::spawn(move || {
             for a in recv {
-                let mut buf = vec![0; 80 + 6 * a.source.len() + 4 * a.args.len()];
+                let cap = crate::extent(a.source.len(), 6, 80).and_then(|prefix| {
+                    crate::extent(a.args.len(), 4, u32::try_from(prefix).unwrap())
+                });
+                let mut buf = vec![0; cap.expect("a call encodes")];
                 let n = ffi::ec_ask_line(a.key, a.source.as_bytes(), &a.args, &mut buf).unwrap();
                 let written = (&*writer).write_all(&buf[..n as usize]);
                 if ffi::ec_stream(0, 1, written.is_ok()).unwrap() == 2 {

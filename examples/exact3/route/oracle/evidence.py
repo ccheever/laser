@@ -49,11 +49,11 @@ for row in rows:
     for target in row["k_paths"].split():
         assert Path(target).exists(),target
 cert = re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual",log("native"))
-approved,total,residual = map(int,cert.groups())
-assert approved+residual==total
-assert f"{approved}/{total} sites Lean-certified" in (S/"verify.txt").read_text()
-assert f"LEAN {approved}/{total}" in log("wasm")
-assert f"{approved}/{total} CheckIr sites approved by Lean" in log("forced")
+approved,lean_total,residual = map(int,cert.groups())
+assert approved+residual==lean_total
+assert f"{approved}/{lean_total} sites Lean-certified" in (S/"verify.txt").read_text()
+assert f"LEAN {approved}/{lean_total}" in log("wasm")
+assert f"{approved}/{lean_total} CheckIr sites approved by Lean" in log("forced")
 vectors=(S/"vectors.jsonl").read_bytes()
 assert gzip.decompress(Path("oracle/vectors.jsonl.gz").read_bytes())==vectors
 n=len(vectors.splitlines())
@@ -62,12 +62,12 @@ assert n == count("wasm-run","Wasm32 responses") == count("asan","forced respons
 assert "refusal and retry passed" in log("compare")
 batches=[list(map(int,line.split()[3:])) for line in log("sample").splitlines() if line.startswith("laser test vectors ")]
 samples=[i for batch in batches for i in batch]
-assert len(set(samples))==len(samples) and set(range(5315,5325))<=set(samples)
+assert len(set(samples))==len(samples) and (set(range(5315,5325)) | {5609}) <= set(samples)
 parity=re.findall(r"(\d+)/(\d+) passed", log("sample"))
 private=sum(len(re.findall("^pub fn test_",src.read_text(),re.M)) for src in (S/"route.lsrk",Path("tests.lsrk")))
 assert len(parity)==len(batches)
-for batch,(passed,total) in zip(batches,parity):
-    assert int(passed)==int(total)==len(batch)+private
+for batch,(passed,batch_total) in zip(batches,parity):
+    assert int(passed)==int(batch_total)==len(batch)+private
 assert "1/1 passed" in log("hinge")
 ops=collections.Counter(json.loads(json.loads(v)[0])["op"] for v in vectors.splitlines())
 assert {json.loads(json.loads(vectors.splitlines()[i])[0])["op"] for i in samples}==set(ops)
@@ -113,7 +113,7 @@ report={
     "rungs":{
         "1":{"passed":True,"commands":["bash oracle/build.sh","bash oracle/hinge.sh"],
              "targets":["native64","wasm32"],"lean_approved":approved,
-             "lean_total":total,"lean_residual":residual,"hinge_cases":count("hinge","hinge cases")},
+             "lean_total":lean_total,"lean_residual":residual,"hinge_cases":count("hinge","hinge cases")},
         "2":{"passed":True,"commands":[
             "cargo test --offline --locked --release -p exact-route -- --test-threads=3",
             "bash oracle/reference.sh","HARVEST_ONLY=1 python3 oracle/compare.py",
@@ -144,5 +144,7 @@ report={
         "4":{"commands":[],"reviews":0,"credited":False}
     }
 }
+lean=report["rungs"]["1"]
+assert lean["lean_total"] == lean["lean_approved"] + lean["lean_residual"]
 (S/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 print("Wrote", S/"evidence.json", "Cumulative rung",report["coverage"]["cumulative_rung"])

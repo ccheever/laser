@@ -175,3 +175,22 @@ pub fn pc_straight_advance(a, b: PcStraight, n: GMV3, sigma, terminal, clock, el
 			pending[count+%1]=f32_from_bits(mid)
 			count=count+%2
 	return pc_grant(clock:, elapsed:, endpoint: lo)
+
+// The carrier takes precedence over the fixed support. The table
+// index is transient, while reported roots use full entity identities.
+@export_abi
+pub fn pc_path_source(own, carrier, fixed_by: u64) -> u64:
+	if carrier!=0xffffffffffffffff: return carrier
+	if fixed_by!=0xffffffffffffffff: return fixed_by
+	return own
+
+pub fn pc_path_refusal(a, b, first, second: u64) -> PcStepError:
+	var r=PcStepError(tag: PC_PRESCRIBED_SQUEEZE, field: 0, bound: 0, value_bits: 0, low: a, high: b, left_source: first, right_source: second, required: 0, limit: 0)
+	if first==a and second==b: r.tag=PC_INCOMPATIBLE_PATHS
+	if a==b: r.tag=PC_INVALID
+	if a>b:
+		r.low=b
+		r.high=a
+		r.left_source=second
+		r.right_source=first
+	return r

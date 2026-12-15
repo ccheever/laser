@@ -36,29 +36,34 @@ mirrors the BTreeSet borrowed by Rust solvers and raises debug assertions.
 A separate test uses the joined K producers. The Rust suites still use
 the Rust scheduler.
 
-The six production files total 937 K lines. Scaffolding is separate.
-The ten adapter sources in oracle/adapter total 637 lines including the
-installer. The remaining 27 direct source files in oracle total 1,268
-lines, plus eight lines in check.sh. Counts exclude vectors, sweep logs,
+The six production files total 1,002 K lines. Scaffolding is separate.
+The ten adapter sources in oracle/adapter total 673 lines including the
+installer. The remaining 28 direct source files in oracle total 1,499
+lines, plus twelve lines in check.sh. Counts exclude vectors, sweep logs,
 generated bindings and build output.
 
 ## Reproduce
 
-From this directory, use the pinned environment with LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE.
-The lane environment supplies the Rust path through LANE_ROOT when
-RUST_TREE is unset. Use the pinned Rust toolchain and offline Cargo
-cache, Python 3, Node, the native toolchain and Wasm linker. The check
-reads compiler-pin and exact3-pin under KPORT. Outside that environment
-it recognizes the recorded compiler binary and five-file source hashes,
-or accepts COMPILER_PIN and EXACT3_PIN for a separately verified build.
+Use the pinned environment with LASER, LASER_LEAN_CHECK, K_PIN (or
+LASER_PIN), EXACT3_PIN and RUST_TREE. The full and benchmark commands
+also accept EXACT3_BASE as the reference when RUST_TREE is unset.
+Set CARGO_TARGET_DIR and LASER_CACHE_DIR to keep output in designated
+scratch directories. Without them the check creates temporary storage.
+Use the reference's Rust toolchain and offline Cargo cache, Python 3,
+Node, a C compiler and the Wasm linker.
 
-* `./check.sh` runs the full gate and writes evidence.json on success.
+* `./check.sh` runs the full gate. It prints the location of fresh evidence
+  under `$CARGO_TARGET_DIR/observe/evidence.json`. The tracked snapshot
+  is updated separately after comparing a successful run. When the
+  lead removes the snapshot in a disposable copy under its build
+  directory, the check also creates the missing report there.
   It first builds without Rust. It links an unmodified exact-layout
   for a public probe, runs the two stock suites and instruments a
   separate scratch copy to observe private calls. It checks committed
   vectors, runs all three K test arms, executes the Wasm replay, rejects
-  seeded faults and exercises real K producers. The final pass replaces
+  seeded faults and exercises real K producers. An extra instrumented
+  build runs the replay and fails on any unentered production function.
+  The regular test arms and integration library use uninstrumented code. The final pass replaces
   the assigned methods and runs the unchanged layout and grid tests
   before adding five private probes. Test sources stay untouched.
 * `./check.sh build` verifies and builds both production targets without
@@ -66,8 +71,8 @@ or accepts COMPILER_PIN and EXACT3_PIN for a separately verified build.
   optimized native, native with sanitizers, and Pilot.
 * `./check.sh bench` prints paired optimized samples for development
   entry classification. See [research.md](research.md) for limits.
-* `OBS_API="$PWD/.." kmutate unfinished.lsrk --root . --run './check.sh replay'`
+* `OBS_API="$PWD/.." kmutate unfinished.lsrk --root . --run 'ulimit -t 12; ./check.sh replay'`
   repeats one exploratory sweep. Substitute any path from SOURCES.
   `python3 oracle/recheck.py` reapplies the recorded survivors, trying
   all matching columns, and writes observe/rechecked.json under
-  CARGO_TARGET_DIR. The two equivalent cases are in mutation-survivors.tsv.
+  CARGO_TARGET_DIR. The equivalent cases are in mutation-survivors.tsv.

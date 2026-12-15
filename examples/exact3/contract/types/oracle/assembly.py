@@ -11,7 +11,7 @@ CALL=re.compile(r'\b((?:Ct[A-Z]|ct_|CT_)\w+)\s*\(')
 
 def groups():
     rows=list(csv.DictReader(open("GROUPS.tsv"),delimiter="\t"))
-    files={r["rust_path"]:int(r["rust_lines"]) for r in csv.DictReader(open("coverage.csv"))}
+    files={r["rust_path"]:int(r["rust_lines"]) for r in csv.DictReader(open("inventory.tsv"),delimiter="\t")}
     seen=set()
     names=[]
     for r in rows:
@@ -24,6 +24,13 @@ def groups():
         owned=r["paths"].split(",")
         assert len(set(owned))==len(owned) and not seen.intersection(owned),name
         assert 800<=sum(files[p] for p in owned)<=6000,name
+        table=Path("coverage.csv") if name=="lead" else Path(name,"coverage.csv")
+        if table.is_file():
+            ledger=list(csv.DictReader(table.open()))
+            claims=[entry["rust_path"] for entry in ledger]
+            assert len(claims)==len(set(claims)) and set(claims)<=set(owned),name
+            if name=="lead": assert set(claims)==set(owned)
+            assert all(int(e["rust_lines"])==files[e["rust_path"]] for e in ledger),name
         seen.update(owned)
     assert seen==set(files) and len(files)==67
     return names

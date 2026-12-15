@@ -14,6 +14,7 @@ def harvest(work, workspace, run):
         ("write", "native/names.rs", "writes"),
         ("made", "native/names.rs", "made"),
         ("account", "native/names.rs", "account"),
+        ("model", "fault.rs", "model"),
     ]
     for key,target,source in observers:
         if source:
@@ -25,7 +26,7 @@ def harvest(work, workspace, run):
         paths.append(trace)
     output=run("rung2","cargo","test","--offline","--locked","--release",
                "-p","exact-store-file-host","--features","observe","--lib","fh_core_","--","--test-threads=1",cwd=root)
-    assert "6 passed; 0 failed; 0 ignored" in output, output
+    assert "7 passed; 0 failed; 0 ignored" in output, output
     return "".join(path.read_text() for path in paths)
 
 
@@ -38,6 +39,9 @@ def adapt(package):
     fault=package/"src/fault.rs"
     src=splice(fault.read_text(),"impl Kind {","#[derive(Clone)]\npub(super) struct Fault")
     src=splice(src,"    pub fn step(","\n}\n\nfn image(")
+    assert src.count("use exact_store_faults::{Files, Image};")==1
+    src=src.replace("use exact_store_faults::{Files, Image};","use exact_store_faults::Image;")
+    src+="\n"+Path("core/oracle/adapter/model.rs").read_text()
     fault.write_text(src+"\n"+Path("core/oracle/adapter/fault.rs").read_text())
 
     names=package/"src/native/names.rs"
@@ -50,6 +54,7 @@ def adapt(package):
     assert src.count("file.write_all_at(b, at)")==1
     src=src.replace("file.write_all_at(b, at)","fh_positioned(file, at, b)")
     for old,new in [
+        ("name.parent().ok_or(io::ErrorKind::InvalidInput)?", "fh_parent(name)?"),
         ("_n.io.renames += 1;", "_n.fh_work(11, 0, 0);"),
         ("_n.io.unlinks += 1;", "_n.fh_work(9, 0, 0);"),
         ("_n.io.directory_syncs += 1;", "_n.fh_work(22, 0, 0);"),

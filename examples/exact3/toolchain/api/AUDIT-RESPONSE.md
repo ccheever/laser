@@ -8,6 +8,7 @@ The artifact-only boundary already agreed with Rust. Its mutation now changes a 
 |---|---|---|
 | T1 | Replace the five build-time lookups with ABI calls for Target::tag, ArtifactTarget::tag, CatalogReleaseStatus::as_str, DistributionProfile::as_str and permits_native_code_ota. | The oracle calls tag-at, status-at and profile-at across every index and the first out-of-range index. It checks OTA decisions with profile parsing. The adapter reruns the API and exact-toolchain tests. |
 | T2 | Exercise the first artifact-only tag as a host, all other artifact-only tags and invalid spellings. | The `artifact as host` seed changes h>=4 to h>4. The platform request at zero-based vector 336 refuses it. |
+| T3 (round 2) | Exercise `tc_accepts` with browser targeting Linux and the last host tag followed by the first artifact-only tag. | Vector 416 reports a Windows host mismatch. Vector 417 reports an unknown iOS host. The `accepts host bound` seed changes the second result to a mismatch. |
 
 Only the four constants are generated from K at build time. Both Refusal constructors call K, including when a dependent supplies its own static error code. See [integration scope](README.md#integration-scope) for the test overlay's const qualifier change, borrowed results and the host boundary. The private SDK test also checks the explicit request and response sequence.
 

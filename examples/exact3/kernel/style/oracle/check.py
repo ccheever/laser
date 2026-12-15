@@ -72,7 +72,13 @@ def harvest():
     generated = cargo("stock","run","-p","exact-kernel-style","--example","generator")
     assert generated and generated==(oracle/"schema_vectors.txt").read_text(), "Rust schema drift"
     stage["schema_vector_sha256"] = hashlib.sha256(generated.encode()).hexdigest()
-    data+=generated
+    shutil.copy(oracle/"build_io.rs",examples)
+    entry=(w/"kernel/style/build.rs").read_text()
+    (examples/"entry.inc").write_text(entry[entry.index("fn main()"):])
+    events=cargo("stock","run","-p","exact-kernel-style","--example","build_io")
+    assert events and events==(oracle/"host_vectors.txt").read_text(), "build event drift"
+    stage["host_sha256"]=hashlib.sha256(events.encode()).hexdigest()
+    data+=generated+events
     groups = {}
     for row in data.splitlines():
         group, raw = row.split()
@@ -80,7 +86,7 @@ def harvest():
     stage["vectors"] = {key:len(rows) for key,rows in groups.items()}
     tests = {}
     for key, rows in groups.items():
-        if key in ("validate","rowcode","codec","defaults","storage","driver","error"):
+        if key in ("validate","rowcode","codec","defaults","storage","driver","error","input"):
             tests[key] = generator_vectors(key,rows)
             continue
         payload = "".join("\\x%02x"%b for b in b"".join(rows))
@@ -121,7 +127,7 @@ def replay(body, cases):
     stage.update(arms=arms,passed=result["passed"],refused=[])
     for group,name,before,after in csv.reader(open(oracle/"mutations.tsv"),delimiter="\t"):
         unit = {"tactic":"position_try","attempts":"position_try","pretty":"position_try","ratio":"ratio",
-                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","safe_area":"generated"}[group]
+                "basis":"style_viewport","length":"style_viewport","diagnostic":"lib","validate":"build_validate","rowcode":"build_codec","codec":"build_codec","defaults":"build_defaults","debug":"debug","storage":"build_storage","templates":"build_templates","driver":"build_driver","dynamic":"build_dynamic","sections":"build_sections","error":"error","safe_area":"generated","input":"build_input","shape":"build_shape","host":"build_host"}[group]
         original = source([unit])
         assert original.count(before)==1 and before!=after, (name,before)
         mutant = work/(group+"_"+name+".lsrk")
@@ -133,7 +139,7 @@ def replay(body, cases):
         else:
             test_body = body.replace(original,changed)
             assert test_body!=body
-        mutant.write_text(test_body+cases[{"debug":"defaults","templates":"storage","dynamic":"driver","sections":"driver"}.get(group,group)])
+        mutant.write_text(test_body+cases[{"debug":"defaults","templates":"storage","dynamic":"driver","sections":"driver","shape":"input"}.get(group,group)])
         result = json.loads(run(laser,"test",mutant,"--json",rejected=True))
         assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
         stage["refused"].append(group+"/"+name)
@@ -191,7 +197,7 @@ def check():
     errors = [name for name,item in writers.items() if item["check"]=="failed"]
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
     body = source([base_text]+numeric+["types","words","position_try","ratio","style_viewport"])
-    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error"]+landed+["lib"])
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","build_shape","build_input","build_host"]+landed+["lib"])
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)
@@ -260,7 +266,7 @@ def check():
     if bench:
         benchmark(work,cargo,env,report)
     else:
-        stage["files"] = ["src/generated.rs (SafeArea::bits)","src/error.rs (From and Display)","build.rs (generate)","build/validate.rs","build/codec.rs","build/rare.rs","build/cold.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
+        stage["files"] = ["src/generated.rs (SafeArea::bits)","src/error.rs (From and Display)","build.rs (input, generate, requests)","build/validate.rs","build/codec.rs","build/rare.rs","build/cold.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
         stage["stock"]=suites(cargo,"stock",None,{})
         stage["parse_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"])

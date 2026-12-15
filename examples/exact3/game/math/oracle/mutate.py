@@ -15,8 +15,8 @@ edits = []
 def fault(fn, before, after, label=None):
     name='gm_'+fn
     definition = re.search(r'^(?:pub )?fn '+name+r'\(.*?\n(?:\t[^\n]*\n)+',source,re.M)[0]
-    assert before in definition and before != after, (fn,before)
-    start=source.index(definition)+definition.index(before)
+    assert before in definition.split("\n",1)[1] and before != after, (fn,before)
+    start=source.index(definition)+definition.index(before, definition.index("\n"))
     edits.append((label or name,start,before,after))
 
 # Audit seeds and both sides of the drawn-turn threshold.
@@ -92,7 +92,11 @@ fault('typed_length','size-%2','size-%1')
 fault('typed','i+%2','i+%1')
 fault('length','end>pool.len','end>=pool.len')
 fault('joined','pool[j]','pool[start]')
-fault('shader_fns','pub fn gm_', 'pub fn gn_')
+fault('shader_fns','b"pub fn gm_"', 'b"pub fn gn_"')
+fault('min',' or a!=a','','N1')
+fault('max',' or a!=a','','N1-max')
+fault('powf','\t\tif ix==0x3f800000: return one\n','','N3')
+fault('joined','\tif result.size>as_u64(dst.len): return GMText(status: 4, size: result.size, at: 0)\n','','N6')
 fault('shape','fields=3','fields=2')
 fault('field','name: 31','name: 32')
 fault('about','tag==1 or tag==2','tag==1 and tag==2')
@@ -121,7 +125,7 @@ def run(edit):
         if result.returncode!=1 or not result.stdout.startswith('{'):
             raise RuntimeError((name,build.stderr,result.stderr))
         counts=json.loads(result.stdout)
-        assert counts['failed']>0 and counts['passed']+counts['failed']==22
+        assert counts['failed']>0 and counts['passed']+counts['failed']==23
         detail={'failed':'three-arm fixtures','count':counts['failed']}
     else:
         result=subprocess.run(['node',str(runner),str(wasm)],capture_output=True,text=True)
@@ -134,7 +138,7 @@ def run(edit):
 
 if __name__=='__main__':
     control=run(('control',0,'',''))[1]
-    assert control==dict(passed=22,overflow=4,streams=5)
+    assert control==dict(passed=23,overflow=4,streams=5)
     with ThreadPoolExecutor(2) as pool:
         results=dict(pool.map(run,edits))
     assert len(results)==len(edits)

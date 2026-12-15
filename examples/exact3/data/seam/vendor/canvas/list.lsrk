@@ -265,3 +265,22 @@ fn canvas_writer_push(edit dst: Slice[u8],state: u64,code: u32,values: Slice[u64
 fn canvas_record_word(raw: Slice[u8],index: u32) -> u64:
 	if index>=raw.len/8: return 0
 	return canvas_bits(s: raw,at: 8*index)
+
+// Writer and record views borrow the storage of the caller. Passing the
+// iterator position as a word lets the same record be read twice.
+@export_abi
+fn canvas_writer_info(state: u64,field: u32) -> u32:
+	if field==0: return as_u32(state)
+	if field==1: return as_u32(state>>32)
+	if (state>>32)==0: return 1
+	return 0
+
+@export_abi
+fn canvas_record_len(raw: Slice[u8]) -> u32:
+	return raw.len/8
+
+@export_abi
+fn canvas_operand_next(raw: Slice[u8],index: u32,edit dst: Slice[u64]) -> u32:
+	if index>=canvas_record_len(raw) or dst.len==0: return 0
+	dst[0]=canvas_record_word(raw:,index:)
+	return index+1

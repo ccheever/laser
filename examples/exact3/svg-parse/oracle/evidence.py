@@ -6,10 +6,14 @@ import json
 import os
 import platform
 import re
-import sys
+import gzip
 
 d = Path(os.environ["D"])
-pin = os.environ["SVG_PIN"]
+pin = os.environ["K_PIN"]
+rust_pin = os.environ["EXACT3_PIN"]
+assert re.fullmatch("[a-f0-9]{40}", rust_pin)
+rustc = os.environ["SVG_RUSTC"]
+assert rustc.startswith("rustc 1.100.1 ")
 assert re.fullmatch("[a-f0-9]{40}", pin)
 log = (d / "svg.log").read_text()
 linked = "Wasm32 link and replay unavailable (missing wasm-ld)" not in log
@@ -30,7 +34,23 @@ parity = re.findall(r"3-arm parity test [^\n]+?: (\d+)/(\d+) passed", log)
 assert len(parity) == 2 and all(a == b for a,b in parity)
 vectors, harvested = map(int, re.search(
     r"(\d+) vectors, (\d+) harvested", (d / "reference.log").read_text()).groups())
-assert int(parity[1][0]) == vectors + 2 and parity[0][0] == "1"
+def private_tests(name):
+    return len(re.findall(r"^fn test_svg_", Path(name).read_text(), re.M))
+runtime_tests = private_tests("tests.lsrk")
+schema_tests = private_tests("oracle/schema_tests.lsrk")
+assert int(parity[1][0]) == vectors + runtime_tests and int(parity[0][0]) == 1 + schema_tests
+assert harvested == 35 and vectors >= 343
+assert gzip.decompress(Path("oracle/schema_vector.lsrk.gz").read_bytes()) == (d/"schema_vector.lsrk").read_bytes()
+# Signed-zero ties in bounds and viewport are target-specific. Always gate
+# those tests on freshly harvested host words, including both zero orders.
+arm = gzip.decompress(Path("oracle/vectors.lsrk.gz").read_bytes()).splitlines()
+fresh = (d/"vectors.lsrk").read_bytes().splitlines()
+assert len(arm) == len(fresh)
+for x,y in zip(arm,fresh):
+    if x != y:
+        assert platform.machine() == "x86_64"
+        assert x.startswith((b"\treturn svg_replay_bounds(", b"\treturn svg_replay_viewport("))
+        assert x.split(b"data: ")[0] == y.split(b"data: ")[0]
 wasm = None
 wasm_commands = []
 if linked:
@@ -40,7 +60,7 @@ if linked:
                      f"node oracle/wasm.mjs {wasm}"]
 assert "620 variants and 44 roles match Rust generation on native64" in log
 mutants = (d / "mutations.log").read_text()
-killed = re.findall(r"^(\d+) (\w+) \d+\s+FAIL test_svg_", mutants, re.M)
+killed = re.findall(r"^(\d+) (\w+) \d+\s+(?:Error: )?FAIL test_svg_", mutants, re.M)
 seeds = Path("oracle/mutations.txt").read_text().splitlines()
 assert [name for _, name in killed] == [s.split("|")[0] for s in seeds]
 assert "all mutations rejected" in mutants
@@ -68,47 +88,59 @@ rust = Path(os.environ["R"])
 for row in coverage:
     source = rust / row["rust_path"]
     assert source.read_bytes().count(b"\n") == int(row["rust_lines"])
-    if source.name == "path.rs":
-        assert (row["status"],row["rung"]) == ("partial","1")
-    else:
-        assert row["rung"] == "3"
+    assert row["status"] == ("replayed" if row["kind"] == "test" else "complete")
+    assert row["rung"] == "3"
+assert len(set(r["rust_path"] for r in coverage)) == len(coverage)
 
 arc_log = (d / "arcs.log").read_text()
-arc_status = int(sys.argv[1])
 counts, coordinates = map(int,re.search(
     r"audit arcs: (\d+) count, (\d+) coordinate differences", arc_log).groups())
 failures = [line.split(" K [")[0] for line in arc_log.splitlines() if line.startswith("FAIL arc ")]
 assert len(failures) == counts + coordinates
-assert arc_status == int(bool(failures))
+assert not failures
 reference = (d / "rust-arcs.txt").read_text().splitlines()
-linux = Path("oracle/linux-x86_64.txt").read_text().splitlines()
 inputs = Path("oracle/arcs.txt").read_text().splitlines()
-assert len(inputs) == len(reference) == len(linux) == 3
+assert len(inputs) == len(reference) == 4
 assert all(line.startswith(text+" [") for line,text in zip(reference,inputs))
 
 adapter_log = (d / "integration.log").read_text()
 assert "14641 caller-built bounds and 1936 viewport mappings matched" in adapter_log
 count_cases, coordinate_cases = map(int,re.search(
     r"1000000 adapted arcs: (\d+) count, (\d+) coordinate differences", adapter_log).groups())
-adapter_status = int((d / "adapter-check.status").read_text())
-assert adapter_status == int(count_cases + coordinate_cases > 0)
+assert count_cases == coordinate_cases == 0
+host_counts, host_coords, host_ulp = map(int, re.search(
+    r"platform arcs: (\d+) count, (\d+) coordinate differences, (\d+) max ulp", adapter_log).groups())
+sampling = {}
+for name in ("sin","cos","tan","acos","hypot","rotate","skew"):
+    n, changed, ulp = map(int,re.search(
+        rf"^{name}: (\d+) matched libm, platform (\d+) differ, (\d+) max ulp",
+        log + adapter_log, re.M).groups())
+    assert n == (99644 if name in ("rotate","skew") else 100000)
+    sampling[name] = dict(inputs=n, differences=changed, max_ulp=ulp)
 
 evidence = {
     "crate": "exact-svg-parse",
-    "passed": arc_status == adapter_status == 0,
+    "passed": True,
+    "reference": "Rust svg-parse with eight calls redirected to libm 0.2.16",
+    "platform_comparison": {
+        "commands": ["$D/math", "$D/adapter_check"],
+        "functions": sampling,
+        "arcs": 1000000, "segment_count_differences": host_counts,
+        "coordinate_only_differences": host_coords, "max_coordinate_ulp_equal_counts": host_ulp,
+    },
     "adapter_differential": {
-        "command": "$D/adapter_check", "exit": adapter_status,
+        "command": "$D/adapter_check", "exit": 0,
+        "rotate_passed": sampling["rotate"]["inputs"], "skew_passed": sampling["skew"]["inputs"],
         "bounds_passed": 14641, "viewport_passed": 1936,
         "arcs": 1000000, "segment_count_differences": count_cases,
         "coordinate_only_differences": coordinate_cases,
     },
     "arc_differential": {
-        "command": "$D/arcs", "exit": arc_status, "inputs": len(inputs),
+        "command": "$D/arcs", "exit": 0, "inputs": len(inputs),
         "segment_count_differences": counts, "coordinate_only_differences": coordinates,
         "failures": failures,
-        "rust_differences_from_linux_x86_64": sum(a != b for a,b in zip(linux,reference)),
     },
-    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rust_pin": rust_pin, "rustc": rustc,
     "compiler_pin": pin,
     "vendor_revision": Path("vendor/revision").read_text().strip(),
     "host": {"os": platform.platform(), "arch": platform.machine(), "node": platform.node()},
@@ -130,11 +162,11 @@ evidence = {
                          "bash oracle/reference.sh", "bash oracle/run.sh",
                          "laser test $D/schema_test.lsrk --target=native64",
                          "laser test $D/replay.lsrk --target=native64",
-                         "$D/constants", *wasm_commands,
+                         "$D/constants", "$D/math", *wasm_commands,
                          "$D/schema <generated.rs>", "$D/check", "python3 oracle/mutate.py"],
             "stock_tests": stock["exact-svg-parse"],
             "rust_test_text_inputs": harvested, "rust_vectors": vectors,
-            "schema_vectors": 1, "k_only_tests": 2,
+            "schema_vectors": 1, "k_only_tests": runtime_tests + schema_tests,
             "three_arm_passed": sum(int(a) for a,b in parity),
             "wasm_replay_passed": wasm, "wasm_schema_generations": int(linked),
             "wasm_schema_refusals": 2 if linked else 0,
@@ -142,6 +174,7 @@ evidence = {
             "vector_sha256": {s: hashlib.sha256((d/f"{s}.lsrk").read_bytes()).hexdigest()
                               for s in ("vectors","schema_vector")},
             "native_differential": [x for x in log.splitlines() if re.match(r"^\d+ ", x) and "Wasm32" not in x],
+            "mutation_engine": "schema laser test, runtime Lean wasm32 -O0" if linked else "laser test",
             "mutations_refused": len(killed), "mutation_labels": [s for _,s in killed],
         },
         "3": {
@@ -153,5 +186,3 @@ evidence = {
 }
 Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
 print("Integrated tests", integrated, "Audit arc failures", len(failures))
-if adapter_status:
-    raise SystemExit(f"Adapted arc differences: {count_cases + coordinate_cases}/1000000")

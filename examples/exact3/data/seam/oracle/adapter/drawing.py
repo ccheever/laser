@@ -1,4 +1,7 @@
 def install(replace):
+    replace("canvas","default",'''let mut fields=[0;3];
+        assert!(seam_k::seam_canvas_limits(0,false,true,&mut fields).unwrap());
+        Self{max_side:fields[0] as u32,max_area:fields[1],budget:fields[2]}''')
     replace("canvas","native",'''let mut fields=[0;3];
         assert!(seam_k::seam_canvas_limits(physical,ios,false,&mut fields).unwrap());
         Self{max_side:fields[0] as u32,max_area:fields[1],budget:fields[2]}''')
@@ -13,13 +16,18 @@ def install(replace):
         }).collect();
         let notes=(0..crate::wire::take_word(&mut bytes)).map(|_|crate::wire::take_blob(&mut bytes)).collect();
         Self{lists,wants_frame:dst[1]!=0,error,notes}''')
-    replace("canvas","json",'''let mut tape=vec![if self.names.is_empty(){5}else{6}];
-        for (i,arg) in self.args.iter().enumerate(){
-            if !self.names.is_empty(){tape.push(8);crate::wire::blob(&mut tape,&self.names[i]);}
-            crate::wire::wire_value(&mut tape,arg,false);
+    replace("canvas","json",'''let (mut names,mut keys,mut values,mut ends)=(vec![],vec![],vec![],vec![]);
+        for name in self.names{
+            names.extend_from_slice(name.as_bytes());
+            keys.push(names.len() as u32);
         }
-        tape.push(7);
-        let args=crate::wire::write_tape(&tape,1).unwrap().0;
+        for arg in self.args{
+            crate::wire::wire_value(&mut values,arg,false);
+            ends.push(values.len() as u32);
+        }
+        let mut tape=vec![0;2+keys.len()*5+names.len()+values.len()];
+        let n=seam_k::seam_canvas_arguments(&names,&keys,&values,&ends,&mut tape).unwrap() as usize;
+        let args=crate::wire::write_tape(&tape[..n],1).unwrap().0;
         let f=&self.frame;
         let frame=[f.time.to_bits(),f.mounted.to_bits(),f.width.to_bits(),f.height.to_bits(),f.pixel_width as u64,f.pixel_height as u64,f.scale.to_bits(),f.cause.0 as u64];
         let color=self.current_color.map(|c|vec![c.r as u64,c.g as u64,c.b as u64,c.a.to_bits()]).unwrap_or_default();

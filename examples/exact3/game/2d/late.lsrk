@@ -18,3 +18,26 @@ pub fn g2_wait(ready, next, removed, present: bool, count: u32) -> u32:
 	if not present: return actions
 	if count==1: return actions|12
 	return actions|4
+
+// A clear only detaches the view. A ready sync detaches the list,
+// optionally requests the diagnostic scan, drains, then cancels the wait.
+@export_abi
+pub fn g2_drain(clear, ready, found, scan: bool) -> u32:
+	if not found: return 0
+	if clear: return 1
+	if not ready: return 0
+	if scan: return 15
+	return 13
+
+@export_abi
+pub fn g2_pivot(bytes: Slice[u8]) -> u64:
+	if bytes.len!=48: return 0
+	return as_u64(bytes.read_u32_le(8))|(as_u64(bytes.read_u32_le(12))<<32)
+
+@export_abi
+pub fn g2_wait_edit(action: u32, scope, payload: bool) -> u32:
+	if (action&2)!=0:
+		if not scope: return 3
+		if payload: return 4
+		return 2
+	return 0

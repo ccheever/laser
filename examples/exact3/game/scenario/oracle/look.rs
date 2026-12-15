@@ -1,6 +1,6 @@
 fn look_frame(report: &LookReport,target: &LookTarget)->Vec<u8>{
     fn key(buf:&mut Vec<u8>,tag:u8,a:u32,b:u32,bytes:&[u8]){
-        buf.extend((9+u32::try_from(bytes.len()).unwrap()).to_le_bytes());
+        buf.extend((u32::try_from(bytes.len()).unwrap().checked_add(9).expect("owner key too long")).to_le_bytes());
         buf.push(tag);
         buf.extend(a.to_le_bytes());
         buf.extend(b.to_le_bytes());
@@ -13,7 +13,7 @@ fn look_frame(report: &LookReport,target: &LookTarget)->Vec<u8>{
         }
     }
     let mut buf=Vec::new();
-    for n in [report.pixels[0],report.pixels[1],report.rejected.len() as u32,report.seen.len() as u32]{
+    for n in [report.pixels[0],report.pixels[1],u32::try_from(report.rejected.len()).expect("length exceeds field width"),u32::try_from(report.seen.len()).expect("length exceeds field width")]{
         buf.extend(n.to_le_bytes());
     }
     #[allow(unreachable_patterns)]

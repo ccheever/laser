@@ -17,9 +17,18 @@ Commit ec4429be captured the Rust answers before the K fixes. The earlier implem
 
 The five projection cases exercise negative floor division, choosing the larger lower bound, a contradictory interval, a zero coefficient and the minimum i128 coefficient. A reflexive equality with no edges, duplicate rhs, version 2^32, and escaped control bytes cover four more mutations. `test_cv_tokens` checks the leading-zero rejection in the Base scanner. `test_cv_syntax` covers the ED A0 and E0 9F invalid UTF-8 ranges. The first equality seed accidentally modified the candidate branch where i was out of scope. The corrected seed matches the goal return only. Build errors abort the check.
 
-Additional raw requests exposed four differences in the transport map. K now keeps the last wire and value keys, rejects undecodable outer names, and checks that the borrowed type name is unescaped. The last six vectors also distinguish escaped enum keys and escaped names inside an ignored object.
+Additional raw requests exposed four differences in the transport map. K now keeps the last wire and value keys, rejects undecodable outer names, and checks that the borrowed type name is unescaped. Vectors 278–283 also distinguish escaped enum keys and escaped names inside an ignored object.
 
 The [reader notes](README.md#text-and-typed-certificates) explain the Base 004 selection and the 64-bit reference width. The Rust crate has no tests. The dependent exercises the K replacement for validate through three tests.
+
+## Round 2
+
+| Finding | Change and regression check |
+|---|---|
+| G1 | Vector 284 decodes a positional VarDomain with finite true and integral false. Reading both flags from slot 2 loses the first flag. |
+| G2 | Vector 285 rejects a boolean payload for Add. Only null is accepted in this map form. |
+| G3 | Vectors 286 and 287 wrap FrameOnlyWrites in 62 and 63 SafeArith nodes. Rust accepts the first and refuses the second. Lowering the envelope limit to 128 rejects the first. |
+| M1 | The Rust driver's `typed` command saves the 70-level certificate and the result of `validate(&cert)` in `typed.jsonl`. It checks the return length before slicing. For each seed, `mutations.py` calls the adapter entry `cv_value` on this pair before testing text requests. The `typed depth` seed imposes the text limit only there. |
 
 ## Reproduction and mutation checks
 

@@ -73,13 +73,13 @@ t=t[:a]+'''    let mut op=laser_k::KinDelta::default();
     }
     let grows=op.grows;
 '''+t[b:]
-t=t.replace('if !d.changes.is_empty() {\n        publish(w, &mut d, most, seeds, &work);','''let mode=laser_k::kin_publish_mode(d.changes.len() as _,outside,has(seeds,Seed::PublishesWhole),early).unwrap();
+t=t.replace('if !d.changes.is_empty() {\n        publish(w, &mut d, most, seeds, &work);','''let mode=laser_k::kin_publish_mode(u32::try_from(d.changes.len()).expect("K change count exceeds u32"),outside,has(seeds,Seed::PublishesWhole),early).unwrap();
     if mode!=0 {
         publish(w,&mut d,most,seeds,&work,mode);''')
 t=t.replace('most: usize, seeds: u64, work: &WorkCell) {','most: usize, seeds: u64, work: &WorkCell, mode:u32) {')
 t=t.replace('if has(seeds, Seed::TouchingOutsideSaved) {\n        for c','if mode&4!=0 {\n        for c')
 t=t.replace('if has(seeds, Seed::BoundPerChange) {','if mode&3==3 {').replace('} else if whole {','} else if mode&3==2 {')
-t=t.replace('if c.phase == Phase::Began && len >= most {\n            refuse(len + 1, most);','''let n=laser_k::kin_each_limit(len as _,most as _,c.phase==Phase::Began).unwrap();
+t=t.replace('if c.phase == Phase::Began && len >= most {\n            refuse(len + 1, most);','''let n=laser_k::kin_each_limit(len as u64,most as u64,c.phase==Phase::Began).unwrap();
         if n!=0 {
             refuse(n as usize,most);''')
 a=t.index('fn touches<const SOURCED: bool>')
@@ -102,11 +102,11 @@ t=replace(t,'fn touches<const SOURCED: bool>', '''    let owners=if SOURCED {own
             _=>unreachable!()
         };
     }''')
-t=t.replace('let gone = |s: &Seen| !kept && s.rank >= of(s.owner, sources);','let gone=|s:&Seen|laser_k::kin_gone(&d.owners,word(s.owner),s.rank as _,by_owner,kept).unwrap();')
+t=t.replace('let gone = |s: &Seen| !kept && s.rank >= of(s.owner, sources);','let gone=|s:&Seen|laser_k::kin_gone(&d.owners,word(s.owner),u32::try_from(s.rank).expect("K source rank exceeds u32"),by_owner,kept).unwrap();')
 t=t.replace('    for (i, s) in sources.iter().enumerate() {','''    d.seen_rows.clear();
     d.seen_rows.extend(list(&d.seen).iter().map(|s|[word(s.owner),s.rank as u64]));
     for (i, s) in sources.iter().enumerate() {''')
-t=t.replace('let at = all.iter().position(|x| x.owner == owner && x.rank == rank);','''let slot=laser_k::kin_find_seen(d.seen_rows.as_flattened(),word(owner),rank as _).unwrap() as usize;
+t=t.replace('let at = all.iter().position(|x| x.owner == owner && x.rank == rank);','''let slot=laser_k::kin_find_seen(d.seen_rows.as_flattened(),word(owner),u32::try_from(rank).expect("K source rank exceeds u32")).unwrap() as usize;
         let at=all.get(slot).map(|_|slot);''')
 t=t.replace('.filter(|x| x.on == on || kept)', '.filter(|x|laser_k::kin_remember(x.on==on,kept,x.held.is_some()).unwrap())')
 a=t.index('        let keep=laser_k::kin_seen(')

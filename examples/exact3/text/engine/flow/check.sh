@@ -8,6 +8,10 @@ else
     : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}"
     export TMPDIR="${CARGO_TARGET_DIR:?}/exact-text-flow"
 fi
+if [[ -n "${ENGINE_SCRATCH:-}" ]]; then
+    export TMPDIR="$ENGINE_SCRATCH/flow"
+    export LASER_CACHE_DIR="$TMPDIR/cache" CARGO_TARGET_DIR="$TMPDIR/target"
+fi
 mkdir -p "$TMPDIR"
 export CLANG_MODULE_CACHE_PATH="$TMPDIR/clang"
 export PYTHONDONTWRITEBYTECODE=1

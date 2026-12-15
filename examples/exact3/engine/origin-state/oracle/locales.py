@@ -45,7 +45,7 @@ pub fn test_os_wall() -> bool:
         if op=='field':s+=f'\tlet id=os_field(name:{x},empty:false)\n\tif id==5: return {args[0]}==0\n\treturn id=={args[0]}\n'
         if op=='seed':s+=f'\treturn os_seed(s:{x},present:true)=={args[0]}\n'
         if op=='launched':s+=f'\tvar c:FixedArray[u32,5]=fixed_new()\n\treturn os_launched(s:{x},edit cuts:c.as_mut_slice())=={args[0]}\n'
-    return s
+    return s+'\n'+(O/'time_limits.lsrk').read_text()
 if __name__=='__main__':
     prepare_time()
     (S/'time_tests.lsrk').write_text(__import__('join').time_src()+time_tests())

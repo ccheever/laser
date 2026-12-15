@@ -12,7 +12,7 @@ for environment and integration.
 | Rust item | K counterpart | State and publication |
 |---|---|---|
 | ONE_FR | GD_ONE_FR | 2^43 raw units per fraction |
-| add_fr_weight, share, unit | gd_add_fr_weight, gd_share, gd_unit | Pure values. GdWide carries both limbs of i128. |
+| add_fr_weight, share, unit | gd_add_fr_weight, gd_share_refusal, gd_share, gd_unit | GdWide carries both limbs of i128. Check refusal before a general signed share. Grid spans use positive denominators and bounded products. |
 | FrRemainder, Default, expand | GdFrRemainder, gd_fr_remainder_default, gd_fr_remainder_expand | One binary32 carry per axis expansion, spent only at or above the base |
 | Breadth with Fixed, Auto, MinContent, MaxContent, Fit, Flex | GdBreadth, tags 0 through 5 | Value with raw size or two weight limbs |
 | counting_breadth | gd_counting_breadth | Borrows LaGridTrackSize and calculation data. Returns raw size or first diagnostic. |
@@ -33,8 +33,10 @@ surrounding solver, test driver and ABI transport in the overlay.
 
 Use the pins in [evidence.json](evidence.json). Set LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE as in PORTING.md. The lane
-environment supplies the defaults. The driver uses Python 3, Node, Clang,
-LLVM ar, wasm-ld and the Rust tree's offline Cargo cache. The build mode
+environment supplies the defaults. Set EXACT3_PIN and K_PIN (or LASER_PIN)
+to the source and compiler commits. The launcher defaults RUST_TREE to
+the local Rust copy when LANE_ROOT is set. The driver uses Python 3, Node, Clang,
+ar, wasm-ld and the Rust tree's offline Cargo cache. The build mode
 requires only K, the compiler tools and the K dependencies. [NOTES.md](NOTES.md)
 gives the exact join and the edited arena arguments.
 
@@ -42,10 +44,14 @@ gives the exact join and the edited arena arguments.
   session ABI under the target directory. The latter adds owner.lsrk.
 * `./check.sh` harvests the grid tests, replays the vectors, checks the
   mutants, runs the scratch integration and records the results. It
-  checks the reported Wasm arena failure and executes all replay tests
-  with fixed K storage. It separately compares two normally ignored block
-  tests on both implementations. One fails identically on both. See
+  checks the reported Wasm arena failure and executes the portable tests
+  with fixed K storage. The allocation rollback test uses a native arena.
+  The driver compares two normally ignored block tests on both builds. One fails identically on both. See
   [research.md](research.md) before interpreting the counts.
+* `./check.sh audit` repeats the seed-1 kmutate sweep on each implementation
+  file, including the session. It requires kmutate on PATH. Compare
+  [the raw outcomes](oracle/kmutate.tsv) and
+  [equivalence arguments](mutation-survivors.tsv).
 * `./check.sh bench` rebuilds and prints raw paired samples for fractional
   expansion. It rewrites [benchmark.json](oracle/benchmark.json).
 
@@ -59,9 +65,10 @@ Only the caller and the binding layer own transport buffers. On a
 successful K step the adapter forwards one action to the plan owner and
 adds its visit count to the debug budget.
 
-The 680-line assignment has 752 lines of K in SOURCES including the
-local length resolver. The native session adds 62 K lines. The adapter
-is 419 Rust lines plus 57 lines of field encoding shared with the
-harness. Other oracle and benchmark scaffolding totals 1,431 lines,
-plus the 11-line shell launcher. These counts exclude vendored code,
-test data, generated bindings and build products.
+The assigned source has 679 lines in the pinned checkout, one fewer
+than the assignment inventory. SOURCES contains 676 lines of K. The
+native session adds 71 K lines. The adapter has 432 Rust lines and
+shares 59 transport lines with the harness. Other oracle code totals
+1,981 lines of Rust, Python, K and JavaScript. The shell launcher adds
+12 lines. These counts exclude generated bindings, data and vendor files.
+See [research.md](research.md) for scope and costs.

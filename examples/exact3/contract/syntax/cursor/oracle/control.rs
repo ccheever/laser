@@ -60,6 +60,9 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    signatures();
+    literals();
+    file_close();
     resolve_calls();
     margin_values();
     arguments();
@@ -780,4 +783,151 @@ fn resolve_calls() {
     }
     std::fs::write("resolve.bin", out).unwrap();
     println!("{count} resolution vectors");
+}
+
+fn file_close() {
+    let mut out = vec![];
+    let mut count = 0;
+    for n in [0, 1, 2, 3, 7, 19, 20, 21, 37, 63, 79] {
+        for retired in [false, true] {
+            for seed in 0..3 {
+                let mut input = Vec::new();
+                for i in 0..n {
+                    let line = 1 + (n - i + seed) % (2 + seed);
+                    let col = 1 + (7 * i + seed) % 5;
+                    input.push(parser::SyntaxError {
+                        id: if retired && i + 1 == n {
+                            "syntax-method-form"
+                        } else {
+                            "syntax-expected"
+                        },
+                        span: cs_capture::Span::point(line, col),
+                        message: i.to_string(),
+                    });
+                }
+                let errors = parser::close_capture(input.clone());
+                put(&mut out, input.len());
+                put(&mut out, errors.len());
+                for e in &input {
+                    put(&mut out, e.span.line as usize);
+                    put(&mut out, e.span.col as usize);
+                    put(&mut out, contract_syntax::migrate::is_retired(e.id) as usize);
+                }
+                for e in errors {
+                    put(&mut out, e.message.parse().unwrap());
+                }
+                count += 1;
+            }
+        }
+    }
+    std::fs::write("closing.bin", out).unwrap();
+    println!("{count} file close vectors");
+}
+
+fn literals() {
+    let mut out = vec![];
+    let mut cases = vec![
+        "".to_owned(), ";".into(), "}".into(), "x=2; y=3".into(),
+        "x=1 y=2 z=true".into(), "height=12 width=5 other".into(),
+        "opacity=1.25 width=10zz".into(), "1".into(), "key".into(),
+        "x=false x=true".into(), "x:".into(), "x: \"a\\nb\"".into(),
+        "x: \"é\"".into(), "x: \"\\\"a\\\"\"".into(), "x: 0.125".into(),
+        "x: compute".into(), "value=2 }".into(), "color=1\nwidth=2".into(),
+    ];
+    for key in ["width", "other", "animation-timeline", "animationTimeline", "animationTimelinE"] {
+        for value in ["true", "false", "0", "3.125", "\"abc\"", "progress", "none", "1foo", "0.25unrecognized"] {
+            cases.push(format!("{key}={value}"));
+        }
+    }
+    let mut count = 0;
+    for context in ["style", "keyframes"] {
+        for s in &cases {
+            let (end, result) = parser::literal_capture(s, context);
+            text(&mut out, s);
+            text(&mut out, context);
+            put(&mut out, end);
+            match result {
+                Ok(rows) => {
+                    put(&mut out, 0);
+                    put(&mut out, rows.len());
+                    for row in rows {
+                        for word in row {
+                            put(&mut out, word);
+                        }
+                    }
+                }
+                Err(e) => {
+                    let code = match e.id {
+                        "syntax-expected-attr" => 28,
+                        "contract-style-literal" => 30,
+                        "syntax-unquoted-length" => 31,
+                        _ => panic!("{s:?} {e:?}"),
+                    };
+                    put(&mut out, code);
+                    arg_span(&mut out, e.span);
+                    text(&mut out, &e.message);
+                }
+            }
+            count += 1;
+        }
+    }
+    std::fs::write("literals.bin", out).unwrap();
+    println!("{count} literal line vectors");
+}
+
+fn signatures() {
+    let mut out = vec![];
+    let mut count = 0;
+    for action in [true, false] {
+        let (word, tail) = if action { ("action", "") } else { ("fn", " -> number = 1") };
+        let mut cases = vec![
+            format!("{word}"), format!("{word} if"), format!("{word} 0"),
+            format!("{word} doIt"),
+        ];
+        for args in [
+            "", "x", "x: number", "x: string,", "a: bool, b: number",
+            "x: number, x: string", "x: number, xx: string, x: bool",
+            "x: number, X: number,", "if: number", "1", ",", "x: number,,",
+            "x: number y: bool", "x 1", "a: number,b,c: string", "x, y, x",
+            "a: number, b: number, c: number, d: string",
+        ] {
+            cases.push(format!("{word} doIt({args}){tail}"));
+        }
+        if action {
+            for s in ["action doIt writes x", "action save(x) writes x", "action run(y: number) writes"] {
+                cases.push(s.into());
+            }
+        } else {
+            for s in ["fn get()", "fn get(): number = 1", "fn get(x: number): number = 1",
+                      "fn get(x: number) = 1", "fn get() -> number {}", "fn get() -> number",
+                      "fn get() -> number:", "fn get() -> number =\n  1\n",
+                      "fn get() -> number:\n  1\n"] {
+                cases.push(s.into());
+            }
+        }
+        for src in cases {
+            let (end, result) = parser::signature_capture(&src, action);
+            text(&mut out, &src);
+            put(&mut out, action as usize);
+            put(&mut out, end);
+            match result {
+                Ok(rows) => {
+                    text(&mut out, "");
+                    put(&mut out, rows.len());
+                    for [head, typed] in rows {
+                        put(&mut out, head);
+                        put(&mut out, typed);
+                    }
+                }
+                Err(e) => {
+                    text(&mut out, e.id);
+                    arg_span(&mut out, e.span);
+                    text(&mut out, &e.message);
+                }
+            }
+            count += 1;
+        }
+    }
+    std::fs::write("signatures.bin", out).unwrap();
+    println!("{count} signature vectors");
 }

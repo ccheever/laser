@@ -1,3 +1,4 @@
 digit: i, fmt: b"#" => digit: i+1, fmt: b"#"
 if base_validate(s)!=as_u64(s.len): return 0 => if false: return 0
 name: b"text"): return 6 => name: b"text"): return 7
+if base_validate(s)!=as_u64(s.len): return 0 => if base_validate(s)>as_u64(s.len): return 0

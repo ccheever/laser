@@ -1,4 +1,5 @@
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import subprocess
@@ -9,6 +10,16 @@ program = (tmp/'admit.lsrk').read_text()
 # Single, independently compiled source edits. A compilation failure is
 # never evidence of a detected semantic mutation.
 seeds = [
+    ('n1 template loan','cur.count+2>capacity','cur.count+1>capacity'),
+    ('n2 escaped start','cls==0 or (cls==1 and cur.used==lo)','cls==0'),
+    ('n3 precedence','  if ja_invalid(origin:,grants:,n:s.len,capacity:dst.len): return 1\n    if not ja_utf8(s): return 2',
+                      '  if not ja_utf8(s): return 2\n    if ja_invalid(origin:,grants:,n:s.len,capacity:dst.len): return 1'),
+    ('n4 escape line','code:err,line:cur.line,start:i','code:err,line:,start:i'),
+    ('n5 surrogate tail','s.len-end>=6','s.len-end>=7'),
+    ('n6 member constant','if a==JA_for: return not ja_member(b)','if a==JA_for: return true'),
+    ('n6b member operand','if a==JA_for: return not ja_member(b)','if a==JA_for: return not ja_member(a)'),
+    ('n7 interpolation braces','t[slot]=depth+1','t[slot]=depth'),
+    ('n8 EOF loan','n+4>capacity','n+3>capacity'),
     ('m01 lead','lead>244','lead>247'),
     ('m02 scratch','buf.len<s.len or ',''),
     ('m03 hex width','b-a>6','b-a>7'),
@@ -82,18 +93,18 @@ seeds = [
 ]
 def native(source):
     build = subprocess.check_output([os.environ['LASER'],'build',source+'.lsrk',
-        '--lean','--release','--target=native64','--json'], cwd=tmp)
+        '--lean','--release','--target=native64','--json'], cwd=tmp,timeout=120)
     obj = json.loads(build)['obj_path']
     subprocess.run(['rustc','--edition=2021','-C','panic=abort',script.with_suffix('.rs'),
-                    '-C','link-arg='+obj,'-o','mutation'],cwd=tmp,check=True)
-    return [tmp/'mutation']
+                    '-C','link-arg='+obj,'-o',source+'-mutation'],cwd=tmp,timeout=120,check=True)
+    return [tmp/(source+'-mutation')]
 
 def compare(module):
     hits = []
     commands=[['node',js,module] for js in (script,script.with_name('wasm.js'))]
     commands.append(native(Path(module).stem))
     for command in commands:
-        r=subprocess.run(command,cwd=tmp,capture_output=True,text=True)
+        r=subprocess.run(command,cwd=tmp,timeout=90,capture_output=True,text=True)
         if r.returncode==7 and r.stdout.startswith('mismatch '):
             hits.append(r.stdout.strip())
         else:
@@ -103,14 +114,19 @@ def compare(module):
     return hits
 
 assert not compare('admit.wasm')
-results={}
-for label,old,new in seeds:
+def attempt(item):
+    index,(label,old,new)=item
     assert old in program,old
-    (tmp/'changed.lsrk').write_text(program.replace(old,new,1))
-    subprocess.run([os.environ['LASER'],'build','changed.lsrk','--target=wasm32','--lean','--release'],
-                   cwd=tmp,stdout=subprocess.DEVNULL,check=True)
-    results[label]=compare('changed.wasm')
-    print(label,results[label],flush=True)
+    source='changed'+str(index)
+    (tmp/(source+'.lsrk')).write_text(program.replace(old,new,1))
+    subprocess.run([os.environ['LASER'],'build',source+'.lsrk','--target=wasm32','--lean','--release'],
+                   cwd=tmp,timeout=120,stdout=subprocess.DEVNULL,check=True)
+    hits=compare(source+'.wasm')
+    print(label,hits,flush=True)
+    return label,hits
+
+with ThreadPoolExecutor(2) as pool:
+    results=dict(pool.map(attempt,enumerate(seeds)))
 assert len(results)==len(seeds)
 misses=[name for name,hits in results.items() if not hits]
 assert not misses,misses

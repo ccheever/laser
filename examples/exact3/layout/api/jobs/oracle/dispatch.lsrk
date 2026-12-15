@@ -1,3 +1,12 @@
+fn la_jobs_observe_sequence(edit c: LaColdContext, staged: Slice[u64], snap: LaJobObservation, input: LaIntrinsicInput, edit row: Slice[u64], edit ops: Slice[u64]) -> bool:
+	facets fuel
+	for i in 0..<6:
+		let yes=la_job_observe_cold(edit c:, staged: staged, action: i, snapshot: snap, input:, measure: 3, edit row: row, edit ops: ops)
+		if yes!=(i>=2 and i<=4): return false
+		if i==2 and (ops[2]!=0 or row[10]!=1 or row[23]!=la_graph_xy(x: -3, y: 20)): return false
+		if i==3 and (ops[2]!=2 or row[10]!=2 or row[26]!=3): return false
+	return true
+
 fn la_jobs_fallback(edit slots: Slice[u32], cache, spaces: Slice[u64], value: LaConstraintSpace) -> bool:
 	facets fuel
 	for i in 0..<4:
@@ -206,11 +215,7 @@ pub fn test_la_jobs_observations() -> bool:
 	var row: FixedArray[u64, 74]=fixed_new()
 	var ops: FixedArray[u64, 19]=fixed_new()
 	if not la_cold_context_record_obs(edit c:, edit rows: staged.as_mut_slice(), obs: rec): return false
-	for i in 0..<6:
-		let yes=la_job_observe_cold(edit c:, staged: staged.as_slice(), action: i, snapshot: snap, input:, measure: 3, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice())
-		if yes!=(i>=2 and i<=4): return false
-		if i==2 and (ops[2]!=0 or row[10]!=1 or row[23]!=la_graph_xy(x: -3, y: 20)): return false
-		if i==3 and (ops[2]!=2 or row[10]!=2 or row[26]!=3): return false
+	if not la_jobs_observe_sequence(edit c:, staged: staged.as_slice(), snap:, input:, edit row: row.as_mut_slice(), edit ops: ops.as_mut_slice()): return false
 	if row[1]!=la_cold_key(parent) or row[2]!=8 or row[3]!=11 or row[4]!=6 or row[8]!=0 or row[10]!=3: return false
 	if row[13]!=LA_OBS_SOME or row[34]!=1 or row[36]!=7 or ops[2]!=3 or c.pass_serial!=8: return false
 	if ops[3]!=8589934592 or ops[4]!=4294967303 or ops[5]!=8589934592: return false

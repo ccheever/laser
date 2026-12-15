@@ -147,3 +147,65 @@ pub fn sc_view_index(ids: Slice[u32], id: u32) -> u32:
 	for i in 0..<ids.len:
 		if ids[i]==id: return i
 	return SC_NONE
+
+// A drive reader retains the phase, byte offset, argument end, remaining
+// event count and current pin offset. Values hold seed, logic, content,
+// enqueue tick. Request 1 lends the next InputEvent to core Data. Resume
+// at the end returned by that reader, using absolute refusal offsets.
+@export_abi
+pub fn sc_decode(edit state: Slice[u32], edit values: Slice[u64], src: Slice[u8], end: u32, ok: bool) -> u32:
+	if state.len!=5 or values.len!=4: return SC_NONE
+	let phase=state[0]
+	if phase==0:
+		if src.len<4: return 2
+		let size=src.read_u32_le(0)
+		state[1]=0
+		if size>src.len-4: return 3
+		let start=size+4
+		state[2]=start
+		if src.len-start<28: return 2
+		values[0]=src.read_u64_le(start)
+		values[1]=src.read_u64_le(start+8)
+		values[2]=src.read_u64_le(start+16)
+		state[1]=start+24
+		let n=src.read_u32_le(start+24)
+		if n>src.len-start-28: return 3
+		state[3]=n
+		state[1]=start+28
+	else if phase==1:
+		if not ok: return 5
+		if end<=state[1] or end>src.len or state[3]==0: return SC_NONE
+		state[1]=end
+		state[3]=state[3]-1
+	else: return SC_NONE
+	let at=state[1]
+	if state[3]!=0:
+		if src.len-at<8: return 2
+		values[3]=src.read_u64_le(at)
+		state[1]=at+8
+		state[0]=1
+		return 1
+	if src.len-at<4: return 2
+	let count=src.read_u32_le(at)
+	let left=src.len-at-4
+	if count>left: return 3
+	if count>left/16: return 2
+	state[4]=at+4
+	state[1]=at+4+16*count
+	if state[1]!=src.len: return 4
+	state[0]=2
+	return 0
+
+@export_abi
+pub fn sc_decode_error(code,at,size: u32, edit dst: Slice[u8]) -> u32:
+	if code==2: return sc_expand(pattern: b"the bytes end at offset \x01, inside a value",a: as_u64(size),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+	if code==3: return sc_expand(pattern: b"offset \x01 does not hold a count within the bytes",a: as_u64(at),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+	if code==4: return sc_expand(pattern: b"offset \x01 does not hold the end of the value",a: as_u64(at),b: 0,key: b"",detail: b"",scope: b"",edit dst:)
+	return SC_NONE
+
+@export_abi
+pub fn sc_read_pin(src: Slice[u8], at: u32, edit pin: Slice[u64]) -> bool:
+	if at>src.len or src.len-at<16 or pin.len!=2: return false
+	pin[0]=src.read_u64_le(at)
+	pin[1]=src.read_u64_le(at+8)
+	return true

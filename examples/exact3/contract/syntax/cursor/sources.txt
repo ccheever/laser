@@ -6,3 +6,5 @@ cst_build.lsrk
 cst.lsrk
 migration.lsrk
 resolution.lsrk
+attributes.lsrk
+signatures.lsrk

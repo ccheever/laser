@@ -1,0 +1,37 @@
+@export_abi
+fn test_ks_build_events() -> bool:
+	facets no_gc, fuel
+	let data=KS_HOST
+	let start=KsRequest(op: 0, key: 0, first: 0, count: 0)
+	var step=ks_build_action(previous: start, completion: 0)
+	var buf: FixedArray[u8,64]=fixed_new()
+	var p: u32=0
+	var traces: u32=0
+	while p<data.len:
+		let op=as_u32(data[p])
+		let status=as_u32(data[p+1])
+		let n=as_u32(data[p+2])
+		p+=3
+		if step.op!=op or step.count!=0 or step.first!=0: return false
+		if n!=0:
+			let size=ks_build_path(index: as_u32(step.key), edit dst: buf.as_mut_slice())
+			if size!=as_i64(n): return false
+			for i in 0..<n:
+				if buf[i]!=data[p+i]: return false
+		p+=n
+		if op==6 or op==7:
+			if ks_build_action(previous: step, completion: 0).op!=op: return false
+			traces+=1
+			step=ks_build_action(previous: start, completion: 0)
+		else:
+			if ks_build_action(previous: step, completion: 2).op!=8: return false
+			step=ks_build_action(previous: step, completion: status)
+	return traces==5 and step.op==1 and step.key==0
+
+@export_abi
+fn test_ks_build_cancel() -> bool:
+	let bad=KsRequest(op: 1, key: 4, first: 0, count: 0)
+	let canceled=ks_build_action(previous: bad, completion: 0)
+	if canceled.op!=8: return false
+	if ks_build_action(previous: canceled, completion: 0).op!=8: return false
+	return ks_build_action(previous: bad, completion: 1).op==8

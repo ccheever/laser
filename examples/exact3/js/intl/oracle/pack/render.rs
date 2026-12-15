@@ -823,6 +823,17 @@ fn main() {
     use StyleLength::*;
     let mut fresh = IntlCatalogue::from_postcard(&blob).unwrap();
     for (d, t, z, ms) in [
+        (Some(Medium), None, Some("Missing"), i64::MAX),
+        (Some(Medium), None, None, -8334601228800001),
+        (Some(Medium), None, None, -8334601228800000),
+        (Some(Medium), None, None, 8210266876799999),
+        (Some(Medium), None, None, 8210266876800000),
+        (Some(Medium), None, None, -377705116800001),
+        (Some(Medium), None, None, 253402300800000),
+        (Some(Medium), None, Some("Asia/Kolkata"), 253402300799999),
+        (Some(Medium), None, None, -377705116800000),
+        (Some(Medium), None, None, 253402300799999),
+        (Some(Medium), None, Some("America/Los_Angeles"), 253402300800000),
         (Some(Full), None, None, -1),
         (Some(Short), None, None, 0),
         (Some(Short), None, None, 4102444800000),
@@ -862,6 +873,11 @@ fn main() {
             Ok(s) => s.len() as i64,
             Err(s) if s.starts_with("unknown IANA") => -6,
             Err(s) if s.starts_with("timestamp out of range") => -7,
+            Err(s) if s.starts_with("invalid calendar date: The year = ") => {
+                let year = s.strip_prefix("invalid calendar date: The year = ").unwrap()
+                    .strip_suffix(" argument is out of range -9999..=9999").unwrap();
+                -1000000 - year.parse::<i64>().unwrap()
+            }
             Err(s) => panic!("{s}"),
         };
         println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: b\"en\", date: {}, time: {}, zoned: {}, zone: {}, db:, epoch: {ms}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={status}: return false",d.map_or(0,|x|x as u32+1),t.map_or(0,|x|x as u32+1),z.is_some(),lit(z.unwrap_or("").as_bytes()));

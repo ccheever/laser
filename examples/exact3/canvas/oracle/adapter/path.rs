@@ -66,7 +66,7 @@ impl Path2d {
         d.bytes.resize(n + 512, 0);
         let r = ffi::canvas_path_step(
             &mut d.bytes,
-            n as u32,
+            u32::try_from(n).expect("path offset exceeds u32"),
             op,
             args,
             &mut d.cursor,
@@ -93,7 +93,7 @@ impl Path2d {
         d.bytes.resize(n + source.bytes.len(), 0);
         let r = ffi::canvas_path_append(
             &mut d.bytes,
-            n as u32,
+            u32::try_from(n).expect("path offset exceeds u32"),
             &m.operands(),
             &source.bytes,
             &source.outline,

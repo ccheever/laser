@@ -7,10 +7,7 @@ import subprocess
 import sys
 
 def files():
-    with open("coverage.csv") as f:
-        complete = {name for row in csv.DictReader(f) if row["status"]=="complete"
-                    for name in row["k_paths"].split()}
-    return sorted(complete | {"digest.lsrk"})
+    return sorted(p.name for p in Path(".").glob("*.lsrk"))
 
 def read(path):
     with open(path) as f:

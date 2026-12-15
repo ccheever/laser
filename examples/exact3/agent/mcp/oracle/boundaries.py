@@ -16,7 +16,8 @@ def cases():
     packet=' '+json.dumps(request,ensure_ascii=False,separators=(',',':'))
     case=next(vectors.tests([(packet,st,reply)]))
     more=''.join(vectors.tests(invocation_cases(packets))).replace('test_mcp_', 'test_mcp_extra_invoke_')
-    return controls()+more+case.replace('test_mcp_0()', 'test_mcp_exact_query_page()')
+    refusals=''.join(vectors.tests(refusal_cases())).replace('test_mcp_', 'test_mcp_refusal_')
+    return controls()+refusals+more+case.replace('test_mcp_0()', 'test_mcp_exact_query_page()')
 
 def invocation_cases(packets):
     # Distinguish the row and field quantities from each other and the
@@ -140,3 +141,14 @@ def controls():
     ctx['active_route']='/n/:literal'
     result('context_colon',f'mcp_context(s: {arg([ctx,cfg])}, epoch: 0, {edit})',0)
     return ''.join(out)
+
+def refusal_cases():
+    # Each request is independent of the remaining budget. Reproduce the
+    # initialized session and its empty registration lists at the same step.
+    used=[0,0]
+    for dev,request,reply in vectors.load(Path('oracle/refusals.jsonl')):
+        cfg={} if dev else dict(a=None,c=None,d="test",l=[],m={},o=[],q=[])
+        packet=' '+json.dumps([request,[],cfg],separators=(',',':'),ensure_ascii=False,sort_keys=True)
+        state=[1024,64,256,1024,used[dev],0,0,0,0,1,int(dev),0]
+        yield packet,state,reply
+        used[dev]+=1

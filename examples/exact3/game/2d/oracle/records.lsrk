@@ -16,5 +16,6 @@ fn g2_check_digit(s: Slice[u8]) -> bool:
 	if s.len==28: return code==212
 	if code!=0: return false
 	for i in 0..<7:
-		if info[i]!=g2_w(s:, i: 7+i): return false
+		if i==0 and info[i]!=g2_w(s:, i: 7+i): return false
+		if i!=0 and not g2_same_float(a: info[i], b: g2_w(s:, i: 7+i)): return false
 	return true

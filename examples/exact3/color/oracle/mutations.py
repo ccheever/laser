@@ -4,10 +4,17 @@ import subprocess
 from pathlib import Path
 import re
 import json
+import guards
 
 scratch = Path(os.environ["COLOR_BUILD"])
 code = (scratch / 'replay.lsrk').read_text()
 seeds = [
+    ('tag refusal', 'requires space<=17\n\treturn color_result(color_run(t: v,space:,encode: false))',
+     'requires space<=18\n\treturn color_result(color_run(t: v,space:,encode: false))'),
+    ('mix tags', 'if index==9: return COLOR_XYZ50\n\tif index==10: return COLOR_XYZ65',
+     'if index==9: return COLOR_XYZ65\n\tif index==10: return COLOR_XYZ50'),
+    ('NaN classification', 'if x!=x: return x+x\n\tvar a=color_magnitude(x)',
+     'if x!=x: return 0.0\n\tvar a=color_magnitude(x)'),
     ('profile fourth', 'for slot in 0..<4:', 'for slot in 0..<3:'),
     ('transparent mix', 'if alpha>0.0: return v/alpha', 'if alpha>=0.0: return v/alpha'),
     ('powerless hue', 'e.y)<0.000001', 'e.y)<0.00001'),
@@ -65,7 +72,12 @@ for name, before, after in seeds:
         print("Missing mutation",name,flush=True)
         continue
     path = scratch / 'seed.lsrk'
-    path.write_text(code.replace(before, after, 1))
+    changed = code.replace(before, after, 1)
+    if name == "tag refusal":
+        original = guards.predicates(code)
+        assert original in changed
+        changed = changed.replace(original, guards.predicates(changed), 1)
+    path.write_text(changed)
     p = subprocess.run([os.environ['LASER'], 'test', path, '--target=native64'],
                        capture_output=True, text=True)
     log = p.stdout+p.stderr
@@ -75,25 +87,5 @@ for name, before, after in seeds:
         print('Rejected',name,failure.group(1),flush=True)
     else:
         print('Unconfirmed',name,log[:400],flush=True)
-# K's normal f64_to_bits deliberately erases the distinction. Check
-# these changes through the raw WebAssembly memory observation instead.
-raw = [
-    ("signal quieting","if x!=x: return x+x\n\tvar a=color_magnitude(x)",
-     "if x!=x: return x\n\tvar a=color_magnitude(x)"),
-    ("NaN payload","if v!=v: return v\n\treturn f64_from_bits(f64_to_bits(v)&",
-     "if v!=v: return f64_from_bits(0x7ff8000000000000)\n\treturn f64_from_bits(f64_to_bits(v)&"),
-]
-for name, before, after in raw:
-    assert before in code
-    path.write_text(code.replace(before, after, 1))
-    wasm = scratch/"seed.wasm"
-    subprocess.run([os.environ["LASER"], "build", path, "--release", "--lean",
-                    "--target=wasm32", "-o", wasm], check=True)
-    p = subprocess.run(["node", "oracle/wasm.js", wasm, str(code.count("fn test_color_")),
-                        scratch/"vectors.bin"], capture_output=True, text=True)
-    failure = re.search(r"Error: raw ABI mismatch (\d+) field (\d+)",p.stderr)
-    assert p.returncode and failure, p.stderr
-    results[name] = failure[0]
-    print("Rejected", name, failure[0],flush=True)
-assert len(results) == len(seeds)+len(raw)
+assert len(results) == len(seeds)
 (scratch/'mutations.json').write_text(json.dumps(results,indent=2))

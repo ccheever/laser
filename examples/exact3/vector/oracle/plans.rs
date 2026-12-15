@@ -5,7 +5,7 @@ fn words(v: &[u32]) -> Vec<u8> {
     v.iter().flat_map(|w| w.to_le_bytes()).collect()
 }
 fn segments(segs: &[Seg]) -> Vec<u32> {
-    let mut a = vec![segs.len() as u32];
+    let mut a = vec![u32::try_from(segs.len()).expect("length exceeds u32")];
     for s in segs {
         match *s {
             Seg::Move(x, y) => a.extend([0, x.to_bits(), y.to_bits()]),
@@ -44,14 +44,14 @@ fn record(r: &Record) -> Vec<u32> {
             Align::None => 0,
             Align::Fit(x, y) => (1 + x + 3 * y) as u32,
         },
-        r.nodes.len() as u32,
-        r.rows.len() as u32,
+        u32::try_from(r.nodes.len()).expect("length exceeds u32"),
+        u32::try_from(r.rows.len()).expect("length exceeds u32"),
     ];
     if let Some(v) = r.view_box {
         t.extend(v.map(f32::to_bits));
     }
     if let Some(s) = &r.label {
-        t.push(s.len() as u32);
+        t.push(u32::try_from(s.len()).expect("length exceeds u32"));
         t.extend(s.bytes().map(u32::from));
     }
     for n in &r.nodes {
@@ -82,7 +82,7 @@ fn record(r: &Record) -> Vec<u32> {
                 s.cap as u32,
                 s.join as u32,
                 s.miter.to_bits(),
-                s.dashes.len() as u32,
+                u32::try_from(s.dashes.len()).expect("length exceeds u32"),
             ]);
             t.extend(s.dashes.iter().map(|x| x.to_bits()));
             t.extend([s.dash_offset.to_bits(), s.stroke_opacity.to_bits()]);
@@ -110,7 +110,7 @@ fn plan(p: exact_plan::Plan) {
         for r in rejected {
             a.extend(r.site.to_le_bytes());
             for s in [r.what, r.fix] {
-                a.extend((s.len() as u32).to_le_bytes());
+                a.extend((u32::try_from(s.len()).expect("length exceeds u32")).to_le_bytes());
                 a.extend(s.as_bytes());
             }
         }
@@ -131,7 +131,7 @@ fn plan(p: exact_plan::Plan) {
             }
         }
         a.extend(r.site.to_le_bytes());
-        a.extend((t.len() as u32).to_le_bytes());
+        a.extend((u32::try_from(t.len()).expect("length exceeds u32")).to_le_bytes());
         a.extend(words(&t));
     }
     emit("bake", &a, &exact_vector::bake(&p).unwrap());
@@ -224,7 +224,7 @@ fn templates() {
         .iter()
         .enumerate()
         {
-            let mut data = vec![(i % 2) as u8, bounds.len() as u8];
+            let mut data = vec![(i % 2) as u8, u8::try_from(bounds.len()).expect("length exceeds u8")];
             data.extend(bounds.as_bytes());
             data.extend(paths.as_bytes());
             let mut answer = vec![];

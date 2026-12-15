@@ -1,5 +1,5 @@
 """Summarize retained pairing, including same-build noise and memory."""
-import csv, random, statistics
+import csv, random, statistics, sys
 from pathlib import Path
 
 def ratio(rows,a,b):
@@ -10,7 +10,9 @@ def ratio(rows,a,b):
         statistics.median(samples),bootstrap[249],bootstrap[9749],min(samples),max(samples)]))
 
 def read(file):
-    with Path(__file__).with_name(file).open() as f:
+    path=Path(__file__).with_name(file)
+    if len(sys.argv)>1 and file!='clock-first.csv': path=Path(sys.argv[1])/file
+    with path.open() as f:
         return list(csv.DictReader(f))
 
 for file in ['clock-first.csv','bench.csv']:
