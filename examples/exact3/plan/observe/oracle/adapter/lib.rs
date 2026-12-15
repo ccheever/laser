@@ -82,6 +82,7 @@ fn read(
         s, t.0, observed, &c.types, &c.fields, &c.names, &mut rows, &mut text, &mut meta,
     )
     .ok()?;
+    if meta[0] == u32::MAX { panic!("invalid observation plan row"); }
     if meta[0] != 0 {
         examined(meta[0] as usize - 1)
     }
