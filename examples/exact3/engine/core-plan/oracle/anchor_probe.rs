@@ -86,6 +86,11 @@ fn main() {
         "{} measurement and geometry operations matched",
         methods.iter().sum::<usize>()
     );
+    let scanned = replay_membership("fingerprints");
+    let snapshots = include_str!("vectors.tsv").lines()
+        .filter(|s| s.starts_with("trace\tfingerprints\t53\t")).count();
+    assert!(scanned >= snapshots && snapshots > 0);
+    println!("{snapshots} fingerprints matched");
     let membership = [
         "indexed",
         "indexed_overflow",
@@ -351,6 +356,7 @@ fn replay_membership(trace: &str) -> usize {
             }
             "34" => Ok(assert_eq!(segments[args[0] as usize], range(expected[0]))),
             "35" | "50" => continue,
+            "53" => Ok(assert_eq!(index.fingerprint().as_bytes(), data.as_slice())),
             "47" => Ok(assert_eq!(
                 [index.leading(), index.trailing(), index.item_gap()].map(f64::to_bits),
                 expected[..3]
@@ -404,6 +410,7 @@ fn replay_membership(trace: &str) -> usize {
                 | "48"
                 | "49"
                 | "51"
+                | "53"
         ) {
             assert_eq!(
                 work::entries() - before,

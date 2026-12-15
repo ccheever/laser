@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,657 and 2,087 production K lines respectively. All twenty
+and session, 1,741 and 2,087 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through 74a884c05. The
 lead answered their notes without changing the shared layout. All
@@ -46,16 +46,16 @@ layout turns still use Rust. See the two group READMEs.
 |---|---|---|
 | Lists group evidence | 823/823 on native and wasm32 | 16,190 replies over 815 plans, 173/176 mutations caught and three reported equivalent |
 | Index scalars | 1/1 and Node | 54 Rust vectors |
-| Index owner | 35/35 native and wasm32 | 2,180 operations in 30 traces plus five private tests |
-| Native index surface | 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
+| Index owner | 36/36 native and wasm32 | 2,198 operations in 31 traces plus five private tests |
+| Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 238/238 native and wasm32 | 3,738 operations in 193 traces plus 45 private tests |
 | Session portable subset | Node passed | 225 launch and modal cases |
 | Native session adapter | 3,738/3,738 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 10/10 | Eleven groups through op 82 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,978 references in 299 LLP documents |
 
-Lean certified 620/1,235 sites on the index trace, 2,249/3,298 on the
-session trace and 5,802/11,437 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 660/1,323 sites on the index trace, 2,249/3,298 on the
+session trace and 5,825/11,527 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
@@ -350,3 +350,13 @@ on native and wasm32 and matched all 18 observations on two threads.
 All four counter mutations were detected. The joined build passed
 all ten stages. Free disk space recovered to 18 GB before any new
 cleanup. The full run resumed with the bytecode mutations.
+
+The index now matches the original Debug spelling and work for all
+seven fingerprints. Native and wasm32 passed 36/36, all ten targeted
+mutations were caught and the eleven-group build passed 10/10.
+The first replay failed the Lean cutpoint check described in BLOCKERS.md.
+A separate kmutate run hit Errno 28 copying the intents fixture.
+I removed disposable Cargo debug outputs in two retired temporary
+combined builds. Their evidence, logs and the shared compiler caches
+are intact. The four gate samples were refused. Both samples will be
+rechecked with free space.

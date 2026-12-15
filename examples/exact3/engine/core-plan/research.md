@@ -1195,3 +1195,22 @@ All 18 matched. All four targeted mutations were detected, including
 a changed guard that charged a live index. The index trace passed
 35/35 natively and under wasm32, and the eleven-group build passed
 all ten stages with 5,802 of 11,437 sites certified.
+
+## Matching the original test fingerprint
+
+The earlier adapter compared a lossless diagnostic tuple but changed
+the text and work. K now walks the actual position table, orders it
+by UTF-8 key using a heap and copies every visible row and tree cell.
+The adapter supplies Debug spelling. All seven original strings and
+work readings match exactly, including embedded zero and newline,
+equal prefixes, non-ASCII text, stale measurements, both growth
+buffers, armed replacement and rollback. K compares all words and
+checks the required size without changing a short buffer.
+
+Native and wasm32 passed 36/36 across 2,198 operations. All ten
+targeted changes failed replay. The full graph passed ten steps,
+with 5,825 of 11,527 sites certified. The fingerprint decoder first
+failed Lean checking. Moving message comparisons to a helper restored
+verification. The session mutation runner now allows 120 CPU seconds
+because building the unchanged 238-case suite takes about 21 wall
+seconds on this machine.

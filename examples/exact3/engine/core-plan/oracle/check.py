@@ -132,6 +132,8 @@ def index(data):
     output=run(2,'./anchor_probe')
     samples,=re.findall(r"^(\d+) observer samples matched$",output,re.M)
     evidence['rungs']['2'][-1]['observer_samples']=int(samples)
+    snapshots,=re.findall(r"^(\d+) fingerprints matched$",output,re.M)
+    evidence['rungs']['2'][-1]['fingerprints']=int(snapshots)
     displays,=re.findall(r"^(\d+) error displays matched$",output,re.M)
     evidence['rungs']['2'][-1]['error_displays']=int(displays)
     cases,=re.findall(r'^(\d+) refused replacements matched$',output,re.M)

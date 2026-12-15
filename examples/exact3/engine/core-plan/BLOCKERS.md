@@ -398,3 +398,21 @@ I wanted the same bounded copy inside the main decoder. Factoring
 the ABI cases into cp_session_abi_trace and using a typed local
 `let limit: u32=9` for the range restored verification and all 238
 tests. The two changes have not been isolated.
+
+### Fingerprint frame at 9d7587d8
+
+Adding the following branch in cp_trace alongside the per-operation
+comparison loops failed verification. The checker identified the
+enclosing decoder at line 2511 and loops on 2578, 2590, 2594, 2619,
+2630 and 2638. The failure depends on the surrounding harness.
+
+```
+if op==53:
+	if not cp_trace_fingerprint(s:, nodes:, bytes:, expect: data.tail(pos), n: expected): return step*100+83
+	pos+=8*expected
+	continue
+```
+
+I wanted to keep all comparisons inline. Passing the old comparison
+loops to cp_trace_compare and returning the next position proved
+the decoder with this branch in place. All fields are still checked.

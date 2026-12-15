@@ -154,6 +154,7 @@ disarm or rollback. The caller rolls back an armed turn on refusal.
 | 47–49 | padding and gap fields, shared key presence, denoised height |
 | 50 | current sum-tree visits and successful membership rebuilds |
 | 52 | report work to a dedicated K observer or read its cumulative count |
+| fingerprint | borrow word storage for the ordered positions, rows, generations, both trees and read count |
 | format_error | required byte count, write IndexError text only when space suffices |
 
 The window shorthand supplies the viewport as both leads to operation
@@ -173,7 +174,7 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,865 lines and the index Rust adapter has 617. The
+root oracle has 3,952 lines and the index Rust adapter has 624. The
 session oracle has 6,270 lines and its adapter has 1,331 lines of Rust
 and 772 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
