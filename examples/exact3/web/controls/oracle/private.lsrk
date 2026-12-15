@@ -205,3 +205,42 @@ pub fn test_web_controls_dynamic_needle() -> bool:
 	if not web_controls_property(s: b"value!", name: b"value"): return false
 	if web_controls_marked(d: b"n.selectedOther;", at: 2, end: 16): return false
 	return web_controls_marked(d: b"n.selectedIndex;", at: 2, end: 16)
+
+pub fn test_web_controls_compact_report() -> bool:
+	var masks: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u32,11]=fixed_new()
+	var fields: FixedArray[u32,8]=fixed_new()
+	masks[2]=511
+	if web_control_index(combined: 1023, decision: 34, masks: masks.as_slice(), edit data: data.as_mut_slice().take_mut(10))!=-1: return false
+	if web_control_index(combined: 1023, decision: 35, masks: masks.as_slice(), edit data: data.as_mut_slice())!=-3: return false
+	if web_control_index(combined: 1024, decision: 1, masks: masks.as_slice(), edit data: data.as_mut_slice())!=-3: return false
+	if web_control_index(combined: 1023, decision: 0, masks: masks.as_slice(), edit data: data.as_mut_slice())!=-3: return false
+	if web_control_index(combined: 0, decision: 1, masks: masks.as_slice(), edit data: data.as_mut_slice())!=-3: return false
+	if web_control_index(combined: 1023, decision: 34, masks: masks.as_slice(), edit data: data.as_mut_slice())!=11: return false
+	if data[0]!=34 or data[6]!=2 or data[7]!=511: return false
+	fields[0]=1
+	fields[4]=7
+	fields[5]=3
+	fields[7]=4
+	if web_control_complete(edit data: data.as_mut_slice(), fields: fields.as_slice().take(7))!=-3: return false
+	if web_control_complete(edit data: data.as_mut_slice(), fields: fields.as_slice())!=511: return false
+	if data[1]!=1 or data[5]!=7 or data[8]!=3 or data[9]!=0 or data[10]!=4: return false
+	masks[2]=512
+	if web_control_index(combined: 0, decision: 1, masks: masks.as_slice(), edit data: data.as_mut_slice())!=-3: return false
+	if web_control_index(combined: 0, decision: 1, masks: masks.as_slice().take(0), edit data: data.as_mut_slice().take_mut(5))!=-1: return false
+	if web_control_complete(edit data: data.as_mut_slice().take_mut(5), fields: fields.as_slice())!=-3: return false
+	if web_control_complete(edit data: data.as_mut_slice().take_mut(7), fields: fields.as_slice())!=-3: return false
+	return web_control_index(combined: 0, decision: 1, masks: masks.as_slice().take(0), edit data: data.as_mut_slice().take_mut(6))==6 and data[0]==0
+
+pub fn test_web_controls_token_bounds() -> bool:
+	var state: FixedArray[u32,135]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	if web_control_token(json: b"1", edit state: state.as_mut_slice().take_mut(134), edit text: text.as_mut_slice())!=-1: return false
+	if web_control_token(json: b"1", edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=9 or state[5]!=1: return false
+	if web_control_token(json: b"1", edit state: state.as_mut_slice(), edit text: text.as_mut_slice())!=0: return false
+	var a: FixedArray[u32,135]=fixed_new()
+	if web_control_token(json: b"\"a\"", edit state: a.as_mut_slice(), edit text: text.as_mut_slice())!=6 or text[0]!=97 or a[5]!=1: return false
+	var b: FixedArray[u32,135]=fixed_new()
+	if web_control_token(json: b"\"ab\"", edit state: b.as_mut_slice(), edit text: text.as_mut_slice())!=-1: return false
+	var c: FixedArray[u32,135]=fixed_new()
+	return web_control_token(json: b"\"\\x\"", edit state: c.as_mut_slice(), edit text: text.as_mut_slice())==-3

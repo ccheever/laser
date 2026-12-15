@@ -30,3 +30,6 @@ web_control_text
 web_control_text_rows
 web_control_unconditional
 web_control_writer
+web_control_index
+web_control_complete
+web_control_token

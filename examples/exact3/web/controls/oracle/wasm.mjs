@@ -75,9 +75,13 @@ function compare(name,inputs,want,answer) {
     assert.equal(Number(run(name,...args,output)),answer);
     for(let j=0;j<want.length;j++) assert.equal(ram.readUInt32LE(at+j*4),want[j]);
 }
+assert.equal(run('level'),BigInt(records('level.tsv')[0]));
 for (const line of records('needs.jsonl')) {
     const [,doc,rows,want,union]=JSON.parse(line);
     compare('needs',[doc,rows],want,union);
+    const index=[(union&512)?34:0,0,0,0,0,0];
+    want.forEach((mask,id)=>{if(mask)index.push(id,mask,0,0,0)});
+    compare('index',[union,34,want],index,index.length);
 }
 for (const line of records('admit.jsonl')) {
     const [,x,want]=JSON.parse(line);

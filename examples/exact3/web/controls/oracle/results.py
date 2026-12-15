@@ -132,7 +132,7 @@ def bypass(work,run):
             if kind.startswith('&['):return '&[]'
             if kind.startswith('&'):return '&Default::default()'
             return 'Default::default()'
-        values=','.join(map(value,args.split(', ')))
+        values=','.join(map(value,filter(None,args.split(', '))))
         invocations.append('let _=ffi::'+name+'('+values+');')
         needle='let st = unsafe { laser_'+name+'('
         assert source.count(needle)==1

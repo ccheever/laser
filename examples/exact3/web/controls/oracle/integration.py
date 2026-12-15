@@ -95,8 +95,8 @@ def install():
         shutil.copyfile(Path('oracle/adapter',name+'.rs'),group/(name+'.rs'))
 
     needs=group/'needs.rs'
-    types=needs.read_text().split('impl Needs {')[0].replace('Default, serde::Serialize','Default')
-    needs.write_text(re.sub(r'(?m)^ +#\[serde.*?\]\n','',types)+Path('oracle/inputs.rs').read_text()+Path('oracle/adapter/needs.rs').read_text())
+    types=needs.read_text().split('#[derive')[0].replace('use std::{collections::BTreeSet, path::Path};','use std::path::Path;')
+    needs.write_text(types+Path('oracle/inputs.rs').read_text()+Path('oracle/adapter/needs.rs').read_text()+Path('oracle/adapter/value.rs').read_text())
 
     path=group/'admission.rs'
     src=path.read_text()

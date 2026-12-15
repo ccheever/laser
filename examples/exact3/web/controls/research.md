@@ -232,3 +232,35 @@ reads, provenance and the plan and report lifetimes at the publisher
 boundary. Full web assembly and both Cargo gates remain blocked. Keep
 the port at rung 2 and keep shipping Rust. No new language feature
 would supply those missing application owners.
+
+## Steering pass on needs
+
+[observed] The Update 4 compiler and Rust 1.100.1 were already selected.
+All base modules including integral matched snapshot 006. The audit found
+one dynamic needle in property matching. A different same-length string,
+a prefix, an identifier continuation and a complete property distinguish
+it from an always-true comparison. The comparison passed. The production
+unit contained no duplicate declaration, f32 arithmetic or Slice[i64].
+The existing local buffers were 60 and 10 bytes.
+
+[observed] The new report index compacts selected sites into five words
+each. K reserves six header words, accepts ordered completions for the
+requested projection and provenance fields, and returns the union.
+Controls, sources and the readonly iterator use the same rows. The old
+nested Rust label vectors and sorted set are gone. Base pull and unquote
+now supply the publisher with K-decoded events, replacing from_str.
+The adapter only creates the host containers required by the downstream
+JSON macro. No report derive remains. The differential harness reads
+Cargo artifact messages for the current build. The new index matched the
+121 mask inputs. A million report and a million token inputs matched,
+including malformed strings, nesting, framing errors and output shortages.
+All 90 assigned cases passed with this data path. The diagnostic enum
+ordinals are checked separately against the Rust definitions.
+
+[inferred] Using the caller's buffer across the whole document avoids
+loans into a growing report. Temporary completion fields cost 12 bytes
+per selected site plus 20 header bytes. Token transfer requires a
+540-byte cursor and temporary text as large as the serialized report.
+Decoding K's own output to feed the Rust API is an integration cost.
+A consumer accepting JSON bytes could remove this pass. No K language
+change is needed for that handoff.
