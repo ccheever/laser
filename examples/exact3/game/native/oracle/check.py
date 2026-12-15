@@ -22,15 +22,34 @@ def run(*args,fail=False,cwd=None):
     commands.append(desc if len(desc)<800 else desc.split(' -Ldependency=')[0]+' -Ldependency=<Cargo artifact directories>')
     r=subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=cwd)
     if fail:
-        if r.returncode and 'FAIL test_gn_' in r.stdout: return r.stdout
+        if r.returncode==1: return r.stdout
     elif not r.returncode: return r.stdout
     raise RuntimeError(desc+'\n'+r.stdout)
+
+def test_entry(path,mutant=False):
+    raw=run(laser,'test',path,'--json','--native-timeout-ms','3600000',fail=mutant)
+    report=json.loads(raw)
+    assert report['test_report_version']==2 and report['entry_errors']==0,raw
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete' and not entry['error'],raw
+    assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+    tests=entry['tests']
+    expected=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',path.read_text())
+    assert tests and sorted(expected)==sorted(t['name'] for t in tests)
+    assert all(t['status'] in ('passed','failed') for t in tests),raw
+    failed=[t['name'] for t in tests if t['status']=='failed']
+    assert report['failed']==len(failed) and report['passed']+len(failed)==len(tests)
+    if mutant:
+        assert not report['ok'] and any(name.startswith('test_gn_') for name in failed),raw
+    else:
+        assert report['ok'] and not failed,raw
+    return len(tests)
 
 commands=[]
 if 'replay' in sys.argv:
     src=work/'test.lsrk'
     src.write_text(program(sys.argv[2:] or files))
-    print(run(laser,'test',src))
+    print(test_entry(src),'tests passed on three arms')
     sys.exit()
 rust=P(env['RUST_TREE']).resolve()/'game/native/src'
 def vectors(name,code,extra=()):
@@ -137,10 +156,9 @@ else:
     print(proof['stress'],flush=True)
     suite=work/'replay.lsrk'
     suite.write_text(program(files))
-    report=run(laser,'test',suite)
-    print(report,flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
-    assert passed==total and total>=sum(counts.values())
+    total=test_entry(suite)
+    print(total,'tests passed on three arms',flush=True)
+    assert total>=sum(counts.values())
     mutations=[
      ('manifest', 'if dst.len<64', 'if dst.len<=64'),
      ('assets', 'b" (assets/"', 'b" (asset/"'),
@@ -221,7 +239,7 @@ else:
         src=program([name])
         assert old in src
         bad.write_text(src.replace(old,new,1))
-        run(laser,'test',bad,fail=True)
+        test_entry(bad,mutant=True)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=2) as jobs:
         list(jobs.map(mutate,range(len(mutations))))
