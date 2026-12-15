@@ -2,22 +2,24 @@ fn la_lists_children_handle(state: Slice[u64]) -> LaChildList:
 	return LaChildList(directory: as_u32(state[0]), count: as_u32(state[1]))
 
 @export_abi
-pub fn la_lists_child_call(edit a: Slice[u64], edit state: Slice[u64], op, index: u32, arena: u64, x, y: i32, id: u32, edit events: Slice[u64]) -> u64:
+pub fn la_lists_child_call(edit a: Slice[u64], edit state: Slice[u64], op, debug: u32, input, arena: u64, x, y: i32, id: u32, edit events: Slice[u64]) -> u64:
 	facets fuel
+	let index=as_u32(input)
+	let strict=debug!=0
 	var list=la_lists_children_handle(state)
 	let item=LaPlacedChild(offset: LaLayoutPoint(x:, y:), fragment: id)
 	var r=la_child_status(0)
 	if op==0: list=la_child_list_default()
 	if op==1: list=la_child_list_with_hint(edit a:, expected: index)
-	if op==2: r=la_child_list_extend(edit a:, edit list:, arena:, item:, edit events:)
-	if op==3: r=la_child_list_push_retained(edit a:, edit list:, arena:, item:, edit events:)
-	if op==4: r=la_child_list_replace(edit a:, list:, arena:, index:, item:, edit events:)
-	if op==5: r=la_child_list_shift_y_from(edit a:, list:, arena:, start: index, dy: y, edit events:)
-	if op==6: r=la_child_list_hold(edit a:, list:, arena:, edit events:)
+	if op==2 or op==3: r=la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: op==2, strict:, edit events:)
+	if op==4: r=la_child_replace_at(edit a:, list:, arena:, input:, item:, strict:, edit events:)
+	if op==5: r=la_child_shift(edit a:, list:, arena:, start: index, dy: y, strict:, edit events:)
+	if op==6: r=la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, strict:, edit events:)
 	if op==7:
 		if not la_child_list_give(edit a:, list:): r.status=3
 	if op==8: list=la_child_list_clone(edit a:, list:)
 	if op==9:
+		if input>as_u64(list.count): return 4<<32
 		let other=la_child_list_clone_prefix(edit a:, list:, count: index, arena:, edit events:)
 		list=other.list
 		r=LaChildEdit(status: other.status, events: other.events)
@@ -34,6 +36,7 @@ pub fn la_lists_child_call(edit a: Slice[u64], edit state: Slice[u64], op, index
 		if index>=list.count: r.status=4
 		else:
 			if not la_child_list_index_mut(edit a:, list:, index:, offset: item.offset): r.status=6
+			else: r.events=1
 	if list.directory==LA_LISTS_NONE: r.status=1
 	if r.status==0:
 		state[0]=as_u64(list.directory)

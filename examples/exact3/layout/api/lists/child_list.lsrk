@@ -52,6 +52,7 @@ fn la_child_directory(edit a: Slice[u64], cap, hint: u32) -> u32:
 	a[p+2]=as_u64(hint)
 	if hint>65535: a[p+2]=65535
 	a[p+3]=as_u64(size)
+	for i in 0..<8: a[p+4+i]=0
 	a[p+4+size]=0
 	return p
 
@@ -209,7 +210,9 @@ fn la_child_copy(edit a: Slice[u64], list: LaChildList, count: u32, prefix: bool
 	var result=LaChildList(directory: dir, count: 0)
 	if n==0:
 		let p=la_child_at(a:, list:, index: 0)
-		let _=la_lists_copy(edit a:, dst: dir+4, src: p, count: count*2)
+		var words=count*2
+		if not prefix: words=8
+		let _=la_lists_copy(edit a:, dst: dir+4, src: p, count: words)
 	for i in 0..<n:
 		let old=as_u32(a[list.directory+4+i])
 		var chunk=old
@@ -272,13 +275,13 @@ fn la_child_cancel(edit a: Slice[u64], head: u32) -> void:
 // Prepare [first,end) for writing. New owners bind every chunk. For a
 // writer touching one chunk, only that chunk is visited. A same-arena
 // first hold before a detach must still release its former edge set.
-fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, end, extra: u32, edit events: Slice[u64]) -> LaChildEdit:
+fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, end, extra: u32, strict: bool, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
 	if events.len<extra: return la_child_status(1)
 	if list.count==0: return la_child_status(0)
 	let dir=list.directory
 	let bind=a[dir]==0
-	if not bind and (a[dir]==2 or a[dir+1]!=arena): return la_child_status(3)
+	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
 	var at: u32=0
 	if list.count<=4:
 		if bind:
@@ -346,7 +349,7 @@ fn la_child_prepare(edit a: Slice[u64], list: LaChildList, arena: u64, first, en
 
 fn la_child_list_hold(edit a: Slice[u64], list: LaChildList, arena: u64, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
-	return la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, edit events:)
+	return la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, strict: true, edit events:)
 
 fn la_child_list_give(edit a: Slice[u64], list: LaChildList) -> bool:
 	if list.count==0: return true
@@ -367,13 +370,45 @@ fn la_child_list_clone_prefix(edit a: Slice[u64], list: LaChildList, count: u32,
 
 fn la_child_list_replace(edit a: Slice[u64], list: LaChildList, arena: u64, index: u32, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
-	let prior=la_child_list_get(a:, list:, index:)
-	if not prior.ok: return la_child_status(4)
-	if la_child_equal(x: prior.value, y: item): return la_child_status(0)
+	let r=la_child_replace_at(edit a:, list:, arena:, input: as_u64(index), item:, strict: true, edit events:)
+	if r.status>=7: return LaChildEdit(status: 4, events: r.events)
+	return r
+
+// Rust probes the logical index for equality, then holds the list before
+// indexing the actual backing buffer. One owns its sole chunk even for
+// a large index. Many looks up the directory first. Keep the hold and
+// detach events on a bounds panic so an unwinding caller can reuse it.
+fn la_child_replace_at(edit a: Slice[u64], list: LaChildList, arena, input: u64, item: LaPlacedChild, strict: bool, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	let n=list.count
+	if n==0: return la_child_status(9)
+	var index=as_u32(input)
+	var failure: u32=0
+	var chunk: u32=0
+	var end: u32=1
+	if n<=4:
+		if input>=4: failure=7
+	else:
+		if n<=32: index=index%32
+		else if input/32>=as_u64(la_child_chunks(n)):
+			failure=9
+			end=0
+		else:
+			chunk=index/32
+			end=chunk+1
+		if failure==0 and index>=n: failure=8
+	if failure!=0:
+		var r=la_child_prepare(edit a:, list:, arena:, first: chunk, end:, extra: 0, strict:, edit events:)
+		if r.status==0: r.status=failure
+		return r
+	var prior=la_child_list_get(a:, list:, index:)
+	if input<as_u64(n):
+		if la_child_equal(x: prior.value, y: item): return la_child_status(0)
+	else if n<=4:
+		prior.value=la_child_load(a:, p: list.directory+4+index*2)
 	var need: u32=0
 	if prior.value.fragment!=item.fragment: need=2
-	let chunk=index/32
-	var r=la_child_prepare(edit a:, list:, arena:, first: chunk, end: chunk+1, extra: need, edit events:)
+	var r=la_child_prepare(edit a:, list:, arena:, first: chunk, end:, extra: need, strict:, edit events:)
 	if r.status!=0: return r
 	let p=la_child_at(a:, list:, index:)
 	let _=la_child_write(edit a:, p:, v: item)
@@ -384,8 +419,12 @@ fn la_child_list_replace(edit a: Slice[u64], list: LaChildList, arena: u64, inde
 
 fn la_child_list_shift_y_from(edit a: Slice[u64], list: LaChildList, arena: u64, start: u32, dy: i32, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
+	return la_child_shift(edit a:, list:, arena:, start:, dy:, strict: true, edit events:)
+
+fn la_child_shift(edit a: Slice[u64], list: LaChildList, arena: u64, start: u32, dy: i32, strict: bool, edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
 	if dy==0 or start>=list.count: return la_child_status(0)
-	let r=la_child_prepare(edit a:, list:, arena:, first: start/32, end: la_child_chunks(list.count), extra: 0, edit events:)
+	let r=la_child_prepare(edit a:, list:, arena:, first: start/32, end: la_child_chunks(list.count), extra: 0, strict:, edit events:)
 	if r.status!=0: return r
 	let end=list.count
 	for i in start..<end:
@@ -396,12 +435,12 @@ fn la_child_list_shift_y_from(edit a: Slice[u64], list: LaChildList, arena: u64,
 
 // Building an unheld FromIterator uses the same slot transitions as
 // appending, but never claims graph edges.
-fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, held, retain: bool, edit events: Slice[u64]) -> LaChildEdit:
+fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, held, retain, strict: bool, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
 	let n=list.count
 	if n==0xffffffff: return la_child_status(4)
 	var dir=list.directory
-	if held and n!=0:
+	if strict and held and n!=0:
 		if a[dir]==0: return la_child_status(2)
 		if a[dir]!=1 or a[dir+1]!=arena: return la_child_status(3)
 	// An append is an exclusive write. Only replace and shift detach.
@@ -437,6 +476,8 @@ fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item:
 		if n==4:
 			let _=la_lists_copy(edit a:, dst: chunk+4, src: dir+4, count: 8)
 		if held:
+			a[dir]=1
+			a[dir+1]=arena
 			let _=la_child_chunk_retain(edit a:, p: chunk, arena:)
 		a[dir+4+ci]=as_u64(chunk)
 	list.count=n+1
@@ -450,11 +491,11 @@ fn la_child_append(edit a: Slice[u64], edit list: LaChildList, arena: u64, item:
 
 fn la_child_list_push(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
-	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: true, edit events:)
+	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: true, strict: true, edit events:)
 
 fn la_child_list_push_retained(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
-	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: false, edit events:)
+	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: false, strict: true, edit events:)
 
 fn la_child_list_extend(edit a: Slice[u64], edit list: LaChildList, arena: u64, item: LaPlacedChild, edit events: Slice[u64]) -> LaChildEdit:
 	facets fuel
@@ -464,7 +505,7 @@ fn la_child_list_from_iterator_from_iter(edit a: Slice[u64], edit list: LaChildL
 	facets fuel
 	if list.directory!=0 and a[list.directory]!=0: return false
 	var unused: FixedArray[u64, 1]=fixed_new()
-	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, edit events: unused.as_mut_slice())
+	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, strict: true, edit events: unused.as_mut_slice())
 	return r.status==0
 
 fn la_child_list_from_vec(edit a: Slice[u64], values: Slice[u64]) -> LaChildList:

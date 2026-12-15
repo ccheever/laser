@@ -49,7 +49,24 @@ pub fn debug_sink(f: &core::fmt::Formatter<'_>) -> (u64, Vec<u8>) {
     let width = f.width().unwrap_or(0);
     let mut fill = [0; 4];
     f.fill().encode_utf8(&mut fill);
-    let flags = u64::from(f.flags() & 63) | align | ((width as u64) << 16)
+    let flags = u64::from(f.flags() & 63)
+        | align
+        | ((width as u64) << 16)
         | (u64::from(u32::from_le_bytes(fill)) << 32);
     (flags, vec![0; 320 + 16 * width])
+}
+
+pub fn lists_published_edit_is_refused_before_lending_the_view() {
+    let arena = FragmentArena::default();
+    let fragment = arena.insert(Fragment::default());
+    let mut list = ChildList::default();
+    list.push(
+        &arena,
+        PlacedChild {
+            fragment,
+            offset: LayoutPoint::default(),
+        },
+    );
+    list.give();
+    list[0] = LayoutPoint::default();
 }

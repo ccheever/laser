@@ -84,10 +84,28 @@ pub fn cases() -> String {
             list.len()
         });
     }
+    for (name, n, i) in [("alias", 5, 32), ("tail", 5, 38), ("gone", 33, 64)] {
+        let mut list = ChildList::from(vec![v; n]);
+        record(&mut out, name, || {
+            let mut changed = v;
+            changed.offset.x = LayoutUnit::from_raw(7);
+            list.replace(&a, i, changed);
+            list[0].x.raw() as usize
+        });
+    }
     record(&mut out, "lane", || {
         lanes.set(5, item);
         lanes.len()
     });
+    #[cfg(lists_adapter)]
+    {
+        let mut probe = String::new();
+        record(&mut probe, "published", || {
+            lists_published_edit_is_refused_before_lending_the_view();
+            1
+        });
+        assert_eq!(probe, "published panic a list written alone\n");
+    }
     std::panic::set_hook(hook);
     out
 }

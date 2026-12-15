@@ -36,7 +36,11 @@ impl LaneItemList {
             match code {
                 0 => grow(&mut a),
                 1 => break,
-                _ => panic!("index out of bounds"),
+                _ => panic!(
+                    "index out of bounds: the len is {} but the index is {}",
+                    self.len() % 64,
+                    index % 64
+                ),
             }
         }
     }
@@ -101,14 +105,9 @@ impl core::fmt::Debug for LaneItemList {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let (flags, mut bytes) = crate::debug_sink(f);
         for i in 0..=self.len() {
-            let n = la_lists_lane_debug(
-                &self.mem.borrow(),
-                &self.state,
-                i as u32,
-                flags,
-                &mut bytes,
-            )
-            .unwrap();
+            let n =
+                la_lists_lane_debug(&self.mem.borrow(), &self.state, i as u32, flags, &mut bytes)
+                    .unwrap();
             assert_ne!(n, 0);
             f.write_str(core::str::from_utf8(&bytes[..n as usize]).unwrap())?;
         }

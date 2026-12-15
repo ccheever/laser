@@ -50,4 +50,7 @@ E27g panic index out of bounds: the len is 4 but the index is 4
 E27h panic index out of bounds: the len is 1 but the index is 8
 missing panic a child's chunk
 wide panic index out of bounds: the len is 4 but the index is 18446744073709551615
+alias len 7
+tail panic index out of bounds: the len is 5 but the index is 6
+gone panic a child's chunk
 lane panic index out of bounds: the len is 1 but the index is 5

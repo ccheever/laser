@@ -83,6 +83,7 @@ def compare_edges(ws,command,core,work,adapted_env):
     for arm,src,settings in [('rust',ws.RUST,os.environ),('k',work,adapted_env)]:
         env={**settings,'CARGO_PROFILE_RELEASE_PANIC':'unwind'}
         args=[x for x in core.rust(src,env=env) if x!='-Cpanic=abort']
+        if arm=='k': args.extend(['--cfg','lists_adapter'])
         binary=ws.OUT/('edges-'+arm)
         command('rustc',*args,'-Cpanic=unwind','-Cembed-bitcode=yes','-Clto=thin',
                 f'-Ldependency={ws.OUT}',HERE.parent/'flags.rs','-o',binary,cwd=src)

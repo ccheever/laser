@@ -50,7 +50,8 @@ fn run(
             &mut a,
             state,
             op,
-            u32::try_from(index).expect("child index out of range"),
+            cfg!(debug_assertions).into(),
+            index as u64,
             arena,
             item.offset.x.raw(),
             item.offset.y.raw(),
@@ -59,7 +60,7 @@ fn run(
         )
         .unwrap();
         match reply >> 32 {
-            0 | 5 => return reply,
+            0 | 5 | 7..=9 => return reply,
             1 => {
                 let cap = a.len().max(64) * 2;
                 assert!(cap <= u32::MAX as usize, "child list exhausted");
@@ -106,7 +107,10 @@ impl ChildList {
     fn flush(&self) {
         if let Some(i) = self.dirty.take() {
             let item = self.view.get().unwrap()[i];
-            run(&self.mem, &mut self.state.clone(), 14, i, 0, item, &mut []);
+            assert_eq!(
+                run(&self.mem, &mut self.state.clone(), 14, i, 0, item, &mut []),
+                1
+            );
         }
     }
     fn read(&self, op: u32, i: usize, dst: &mut [u64]) -> usize {
@@ -134,7 +138,7 @@ impl ChildList {
                 self.len() * 3 + 4
             }
         ];
-        let n = run(
+        let reply = run(
             &self.mem,
             &mut self.state,
             op,
@@ -142,7 +146,8 @@ impl ChildList {
             identity(arena),
             item,
             &mut events,
-        ) as usize;
+        );
+        let n = reply as u32 as usize;
         // The directory's writer tag controls the weak projection. A no-op
         // edit on a borrowed list leaves the owner unset.
         let dir = self.state[0] as usize;
@@ -151,6 +156,16 @@ impl ChildList {
             self.owner = Rc::downgrade(&arena.store);
         }
         apply(&self.mem, arena, &events[..n]);
+        match reply >> 32 {
+            7 => panic!("index out of bounds: the len is 4 but the index is {i}"),
+            8 => panic!(
+                "index out of bounds: the len is {} but the index is {}",
+                self.len() % 32,
+                i % 32
+            ),
+            9 => panic!("a child's chunk"),
+            _ => {}
+        }
         if op == 2 || op == 3 {
             if self.view.get().is_some() {
                 let mut d = [0; 2];
@@ -344,14 +359,9 @@ impl core::fmt::Debug for ChildList {
         self.flush();
         let (flags, mut bytes) = crate::debug_sink(f);
         for i in 0..=self.len() {
-            let n = la_lists_child_debug(
-                &self.mem.borrow(),
-                &self.state,
-                i as u32,
-                flags,
-                &mut bytes,
-            )
-            .unwrap();
+            let n =
+                la_lists_child_debug(&self.mem.borrow(), &self.state, i as u32, flags, &mut bytes)
+                    .unwrap();
             assert_ne!(n, 0);
             f.write_str(core::str::from_utf8(&bytes[..n as usize]).unwrap())?;
         }
@@ -419,7 +429,7 @@ impl core::ops::Index<usize> for ChildList {
 impl core::ops::IndexMut<usize> for ChildList {
     fn index_mut(&mut self, i: usize) -> &mut LayoutPoint {
         let v = *self.get(i).expect("a child");
-        run(&self.mem, &mut self.state, 14, i, 0, v, &mut []);
+        assert_eq!(run(&self.mem, &mut self.state, 14, i, 0, v, &mut []), 1);
         self.dirty.set(Some(i));
         &mut self.view.get_mut().unwrap()[i].offset
     }
