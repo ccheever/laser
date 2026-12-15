@@ -2,6 +2,7 @@ use exact_pkg_auth_session::*;
 fn main() {
     println!("{}", serde_json::to_string(&schema()).unwrap());
     urls();
+    lifecycle();
     for host in ["127.0.0.1", "[::1]", "localhost", "other"] {
         for port in ["0", "54321", "65535", "65536", "-1", "+80", "", "a"] {
             let cb = format!("http://{host}:{port}/auth/cb");
@@ -198,5 +199,126 @@ fn urls() {
                 (seed >> 8) as u8
             ),
         );
+    }
+}
+
+fn lifecycle() {
+    use exact_module_door::{CallContext, CallOrigin};
+    use std::collections::BTreeSet;
+    use AuthSessionError::*;
+    let mut ctx = CallContext {
+        session_id: 1,
+        generation: 1,
+        owner: 1,
+        request_id: 1,
+        origin: CallOrigin::UserGesture,
+        user_activation: true,
+        foreground: true,
+        parent_lease: None,
+        presentation_id: None,
+    };
+    let grants = BTreeSet::from(["cb".to_string()]);
+    let mut req = AuthSessionRequest {
+        auth_url: "https://x".into(),
+        callback_url: "cb".into(),
+        state: "s".into(),
+        ephemeral: true,
+    };
+    for state in [
+        "".to_owned(),
+        " ".to_owned(),
+        "s".repeat(512),
+        "s".repeat(513),
+        "ü".repeat(256),
+        "ü".repeat(257),
+    ] {
+        req.state = state;
+        let code = if validate_request(&req, &grants, &ctx).is_ok() {
+            0
+        } else {
+            15
+        };
+        println!(
+            "au_validate(st: {},active: true,gesture: true,cb: b\"cb\")=={code}",
+            bytes(&req.state)
+        );
+    }
+    req.state = "s".into();
+    for (a, g, cb) in [
+        (false, false, "cb"),
+        (false, true, "cb"),
+        (true, false, "cb"),
+        (true, true, "evil://steal"),
+    ] {
+        ctx.user_activation = a;
+        ctx.origin = if g {
+            CallOrigin::UserGesture
+        } else {
+            CallOrigin::App
+        };
+        req.callback_url = cb.into();
+        let result = match validate_request(&req, &grants, &ctx) {
+            Ok(_) => 0,
+            Err(UserActivationRequired) => 5,
+            Err(GrantDenied(_)) => 16,
+            x => panic!("{x:?}"),
+        };
+        println!("au_validate(st: b\"s\",active: {a},gesture: {g},cb: b{cb:?})=={result}");
+    }
+    req.callback_url = "cb".into();
+    for ephemeral in [true, false] {
+        let mut core = AuthSessionCore::default();
+        req.ephemeral = ephemeral;
+        core.begin(1, req.clone(), &grants, &ctx, None).unwrap();
+        let active = core.is_ephemeral_active().unwrap();
+        let busy = matches!(core.begin(2, req.clone(), &grants, &ctx, None), Err(Busy));
+        let wrong = matches!(core.complete_redirect(2, "cb?state=s"), Err(Cancelled));
+        let cancel_other = core.cancel(2);
+        let cancel = core.cancel(1);
+        let twice = core.cancel(1);
+        core.begin(1, req.clone(), &grants, &ctx, None).unwrap();
+        let missing = matches!(core.accept_loopback_callback(), Err(InvalidUrl(_)));
+        core.destroy();
+        let dead = matches!(
+            core.begin(1, req.clone(), &grants, &ctx, None),
+            Err(Destroyed)
+        );
+        println!("au_life(ephemeral: {ephemeral},active: {active},busy: {busy},wrong: {wrong},other: {cancel_other},cancel: {cancel},twice: {twice},missing: {missing},dead: {dead})");
+    }
+    use exact_module_doubles::*;
+    let env = StepEnv {
+        now_ms: 0,
+        target: exact_module_schema::Target::Ios,
+        provider: "default".into(),
+        grants: Default::default(),
+        binding: exact_module_door::Binding::Double,
+    };
+    let mut state = AuthSessionReducer.initial_state();
+    for busy in [false, true] {
+        if busy {
+            state.session["inFlight"] = 1.into()
+        }
+        let input = ReducerInput::Call {
+            request_id: 1,
+            operation: "openAuthSession".into(),
+            args: [
+                ("callback".into(), "exactapp://auth/callback".into()),
+                ("state".into(), "csrf-state-canonical-01".into()),
+                ("ephemeral".into(), true.into()),
+            ]
+            .into(),
+        };
+        let (_, effects) = AuthSessionReducer.step(&state, &input, &env);
+        let [ReducerEffect::Reply { result, .. }] = effects.as_slice() else {
+            panic!()
+        };
+        let t = if result.is_err() { 2 } else { 1 };
+        println!("au_reduce(kind: 1,name: b\"openAuthSession\",busy: {busy})=={t}");
+        if let Ok(value) = result {
+            println!(
+                "au_reply(expected: {})",
+                bytes(value["callbackUrl"].as_str().unwrap())
+            );
+        }
     }
 }
