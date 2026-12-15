@@ -6,7 +6,7 @@ game/camera/src/director.rs,293,src,complete,3,director.lsrk config.lsrk,K valid
 game/camera/src/follow.rs,328,src,complete,3,follow.lsrk config.lsrk,K owns constraint and motion state. Core admits world poses
 game/camera/src/frame.rs,474,src,complete,3,frame.lsrk config.lsrk,K controls batching and caching and computes both fits and outside counts. Rust lends query storage
 game/camera/src/lib.rs,272,src,complete,3,api.lsrk rig.lsrk types.lsrk codec.lsrk config.lsrk,K owns framed child and fault state. Host dispatches callbacks and clones handles
-game/camera/src/math.rs,386,src,complete,3,math.lsrk config.lsrk,K geometry and smoothing use unchanged game math. Two million seeded comparisons cover safe_rect and look_rotation
+game/camera/src/math.rs,386,src,complete,3,math.lsrk config.lsrk,K geometry and smoothing use unchanged game math. Over 2.5 million generated comparisons cover safe_rect and look_rotation
 game/camera/src/orbit.rs,392,src,complete,3,orbit.lsrk config.lsrk,K determines sweeps and cache lifetime. Host calls supplied clearance and aim
 game/camera/src/reframing_tests.rs,1088,test,replayed,3,oracle/adapter,unmodified through K
 game/camera/src/refusal.rs,130,src,complete,3,refusal.lsrk api.lsrk,K selects refusal and argument fields. Host raises native panic or typed payload. Fixed runs compare complete panic text

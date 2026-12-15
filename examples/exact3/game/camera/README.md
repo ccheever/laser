@@ -52,7 +52,7 @@ are reviewed snapshots. Running a check leaves them unchanged.
 | Command | Result |
 |---|---|
 | `./check.sh build` | Verify both targets with Lean. Build a static library, native example and freestanding wasm module. No Rust tree required |
-| `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, reject 14 named faults, run the camera and session suites, compare traces, panic text and generated inputs, detect skipped calls and write evidence.json |
+| `./check.sh` | Also regenerate and compare the vectors, run the three K builds, exercise both exports, reject 15 named faults, run the camera and session suites, compare traces, panic text and generated inputs, detect skipped calls and write evidence.json |
 | `./check.sh audit` | Additionally run kmutate on each first-party K file. Seed 1, up to 8 per file. The per-file TSVs go under the work directory. Requires kmutate on PATH. Only exact changes explained in mutation-survivors.tsv may survive |
 | `./check.sh bench` | Run one warmup and seven alternating release pairs of the unchanged 600-tick example. Prints samples and writes benchmark.json |
 
@@ -128,7 +128,7 @@ and selection callbacks. The K library does no system I/O.
 
 ## Scope of the evidence
 
-`oracle/record.py` links the unmodified crate. Rust generates 78 rectangle
+`oracle/record.py` links the unmodified crate. Rust generates 142 rectangle
 cases, 683 calls and completions, and 13 digest prefixes. The three K
 builds run all the rectangular and rig rows, private protocol checks and
 the first three prefixes. Optimized native and wasm32 also run all 13
@@ -142,7 +142,7 @@ exercise game-data alone and the Send test checks trait bounds only.
 
 The adapter reruns both vector generators. Their results and all 108
 panic messages must match the pinned Rust programs. The seeded numeric
-generator compares a million inputs each for `safe_rect` and `look_rotation`
+generator compares 1,262,144 inputs each for `safe_rect` and `look_rotation`
 and reports the first difference in hex. Camera has no text or byte parser.
 A separate test injects an early return into each of the five K bindings
 used by the adapter, then into each of the seven step paths. Each altered
@@ -156,8 +156,8 @@ integrated replacement does not link that helper.
 
 There are 1,962 first-party K lines and 2,030 vendored K lines. Scaffolding
 is excluded from both. The adapter uses 966 Rust lines plus 67 lines of
-shared packing. The other Rust harnesses use 1,710 lines. The replay and
-driver files under oracle comprise 211 K, 464 Python, 42 shell, 48 JS and
+shared packing. The other Rust harnesses use 1,742 lines. The replay and
+driver files under oracle comprise 211 K, 465 Python, 42 shell, 48 JS and
 71 C lines, including both example shims. The check and join scripts
 add 58 shell lines. Bindings are generated in scratch.
 See [research.md](research.md) for limitations and the benchmark.
