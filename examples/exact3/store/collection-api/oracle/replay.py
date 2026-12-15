@@ -7,7 +7,7 @@ from collections import Counter
 def join(parts):
     return '\n'.join(Path(p).read_text() for p in parts)
 parts=Path("oracle/order").read_text().split()
-extra=["oracle/ordered.lsrk","oracle/origin.lsrk"]
+extra=["oracle/ordered.lsrk","oracle/origin.lsrk","oracle/apart.lsrk"]
 driver=Path('oracle/replay.lsrk').read_text()
 body=join(parts+extra)+'\n'+driver
 (s/'collection.lsrk').write_text(body)

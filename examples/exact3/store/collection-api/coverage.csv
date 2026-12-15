@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-store/collection-api/src/apart.rs,573,src,untouched,0,,
+store/collection-api/src/apart.rs,573,src,partial,1,apart.lsrk schema.lsrk,"K field index, summaries, stored values, fill and codecs. Layout requests pending"
 store/collection-api/src/descriptor.rs,384,src,complete,1,descriptor.lsrk schema.lsrk,K projections and order keys. Updated pin rerun pending
 store/collection-api/src/digest.rs,33,src,complete,2,digest.lsrk,u32 slice length at entry
 store/collection-api/src/evolution.rs,138,src,complete,2,evolution.lsrk,
@@ -20,4 +20,4 @@ store/collection-api/tests/origin/edges.rs,362,test,partial,1,oracle/origin.lsrk
 store/collection-api/tests/origin/seeds.rs,196,test,partial,1,oracle/origin.lsrk,Native replay passed. Three-build trace replay pending
 store/collection-api/tests/ports.rs,775,test,partial,2,ports_tests.lsrk,validation and ordering pending
 store/collection-api/tests/source.rs,1345,test,partial,1,number_tests.lsrk,plan and reply tests pending
-store/collection-api/tests/support/apart_index.rs,92,test,untouched,0,,
+store/collection-api/tests/support/apart_index.rs,92,test,partial,1,oracle/apart.lsrk,Native replay passed. Three-build and prefix mutant pending

@@ -89,6 +89,10 @@ fn ca_replay(s: Slice[u8], edit h: Slice[u64], edit dst: Slice[u8]) -> u32:
 			if not ca_origin_case(edit h:, edit o:, edit rows:, edit positions:, op:, x: inputs.take(n), y: outputs.take(m), e:, edit dst:): return count
 			at=at+13+n+m
 			continue
+		if op==54 or op==55:
+			if not ca_apart_case(op:, x: inputs.take(n), y: outputs.take(m), e:, edit h:, edit dst:): return count
+			at=at+13+n+m
+			continue
 		if op>=50 and op<=53:
 			if not ca_map_case(edit m: map, op:, x: inputs.take(n), y: outputs.take(m), edit h:): return count
 		else:
