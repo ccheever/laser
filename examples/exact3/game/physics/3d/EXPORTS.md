@@ -42,3 +42,25 @@ cursor from two frames. `p3_walk_next` edits that cursor and returns a
 possibly absent pair. The ordinal and end are u64. `p3_walk_cold` passes
 through an ordinary cold cursor. `p3_walk_rediscovered` returns the
 absent override code for ordinary walks.
+
+## Contact workspace
+
+Import the row and operations from `shared/scratch.lsrk`. The enclosing
+K caller owns three separate arenas of u32. Each lease holds two sets of
+xyz points and one set of eight-word witnesses. The immutable table
+borrow stays separate. The public row contains no pointers.
+
+| Name | Contract |
+|---|---|
+| `P3ContactScratch` | The u64 owner key, per-arena record capacity, capacity limit, and accumulated u64 node, triangle and region counts. |
+| `p3_scratch_create(key, limit)` | Make an empty lease. A limit of zero forbids growth. At most 536,870,911 records fit the u32 witness word count. |
+| `p3_scratch_find(rows, key)` | Return the matching slot or the length. |
+| `p3_scratch_store(edit rows, row)` | Replace the same owner or append. The capacity must fit the limit. A failed append returns false. |
+| `p3_scratch_grow(edit row, edit poly, edit buffer, edit hits)` | Grow to eight, then double up to the limit. At the limit return false without editing. On allocation failure discard the temporary buffers. Only success changes capacity. |
+| `p3_scratch_charge(edit row, nodes, triangles, regions)` | Add three u32 charges to the counters together. Return false and preserve all three on overflow. |
+
+Geometry and terrain contacts start with an empty lease and retry a
+capacity refusal before publishing. Status 8 means the caller can retry
+with a higher limit or more memory. Status 9 means a diagnostic counter
+would overflow. Ignore the patch on either status. Capacity describes
+the last operation. Only an enclosing K caller can retain the buffers.

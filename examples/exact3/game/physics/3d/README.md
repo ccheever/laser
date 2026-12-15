@@ -59,13 +59,13 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 115 | 59 | 1329 |
+| Root and rotation | 506 | 160 | 115 | 60 | 1398 |
 | Mesh | 559 | 148 | 252 | 80 | 301 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
-| Geometry | 627 | 413 | 511 | 0 | 130 |
+| Geometry | 627 | 393 | 535 | 0 | 130 |
 | Bodies | 343 | 219 | 222 | 0 | 52 |
 | Broad | 225 | 138 | 161 | 0 | 80 |
-| Terrain | 405 | 192 | 353 | 0 | 77 |
+| Terrain | 405 | 188 | 374 | 0 | 77 |
 | Search | 245 | 123 | 139 | 0 | 70 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |
 | Packs | 250 | 446 | 183 | 0 | 41 |
@@ -73,7 +73,7 @@ test inputs and copies of the original test files.
 | Commit | 106 | 65 | 57 | 0 | 60 |
 | Solver | 68 | 81 | 70 | 0 | 41 |
 | Drift | 93 | 36 | 61 | 0 | 98 |
-| Shared modules | 0 | 0 | 264 | 0 | 0 |
+| Shared modules | 0 | 0 | 400 | 0 | 0 |
 
 Run `./GROUP/check.sh integrated` for each of convex, mesh, geometry,
 bodies, broad, terrain, rows, packs, search, drift, solver, commit and step to run

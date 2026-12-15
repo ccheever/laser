@@ -431,3 +431,16 @@ with six equivalent edits recorded. The two-target release join in
 shared/geometry-joined.json certified 3,958 sites and retained 1,603
 per target. The body and geometry graphs each passed three tests and
 three precondition checks. The combined check remains red on rotation.
+
+## Contact workspace publication
+
+The GeoScratch object initially affected eight partial rows with 6,116
+lines. The three contact entries now run with K arenas. The first
+joined release with the refreshed providers approved 4,245 sites and
+retained 1,699 per target. The three shared modules passed three direct
+tests apiece and eleven precondition probes. The geometry and terrain
+replays matched 1,695 and 837 Wasm vectors. The workspace change alone
+does not complete another file. The enclosing transactions and the
+remaining sweep and shape state still have Rust clients. The initial
+two interrupted mutation runs and the geometry fixture failure are
+described in research.md.

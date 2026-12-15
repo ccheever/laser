@@ -186,3 +186,61 @@ In `src/step.rs` (1,063), use the placed row and cursor for the active
 walk and the local row for sweep slop. The indexed path can choose a
 selected list instead of the full product. The World and Ground
 transaction remains open.
+
+## Contact storage on compiler update 6
+
+Import `P3ContactScratch`, `p3_scratch_create`, `p3_scratch_find`,
+`p3_scratch_store`, `p3_scratch_grow` and `p3_scratch_charge` from
+`shared/scratch.lsrk`. This replaces the clip, alternate and witness
+vectors and their retry loop for a contact. The four Rust vectors used
+two sets of witnesses. The contact paths share a single witness arena
+because each call selects just one of the two paths. Bind the side,
+travel and optional test controls at the call boundary. Never hang
+onto an arena pointer in a row.
+
+### geometry
+
+In `src/geometry/mod.rs` (755) call `p3_owned_contact` with the two
+borrowed stores. For a mesh route call `p3_owned_mesh_contact`.
+A refusal returns to the caller without accumulating visits. This
+replaces the Rust resize loops in parts.rs and mesh_contact.rs.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), pass the cluster and side in the
+request to `p3_owned_mesh_contact`. Use the accepted row for accumulated
+node and triangle counts. Keep the sealed store independent of temporary
+growth. Sealing and retained query storage have separate lifetimes.
+
+### terrain
+
+In `src/source_geometry.rs` (131) pass the visible and ghost table,
+orientation and request to `p3_owned_source_contact`. Its capacity
+refusal does not publish a patch or double-charge a retry. This removes
+the source adapter's resize loop. The World still owns source selection.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336) bind
+the approach side to the first sweep and use a fresh contact lease for
+each future placement. Charge regions through `p3_scratch_charge`.
+The search still needs the sweep collection and carried bracket.
+
+### drift
+
+In `src/ccd.rs` (740) use `p3_scratch_find` for the active owner,
+call the owned contact entry, then update the paid counters through
+`p3_scratch_store`. Keep limits and seeds local to that operation.
+
+### solver
+
+In `src/solver.rs` (1,198) borrow the contact workspace for each
+refresh or relaxation query. Use the resulting patch only on status
+zero. Solver row and body arrays have their own storage.
+
+### step
+
+In `src/step.rs` (1,063) create the workspace before contact generation
+and pass the core travel ends on the unswept path. Reset capacity at
+each new lease. The current ABI releases the arenas after a call.
+Cross-tick retained storage and the step transaction remain separate.

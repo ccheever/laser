@@ -67,3 +67,19 @@ and clips the triangle against the other part's faces. It returns
 admitted corners or a region with no witness. A short clip loan repeats
 selection with the saved rankings. The observer checks all callback
 arguments in order, both orientations, ties and witness sequences.
+
+## Owned contact storage
+
+The ordinary, mesh and source projections now call `p3_owned_contact`,
+`p3_owned_mesh_contact` and `p3_owned_source_contact`. K owns the
+three temporary arenas, the retry decision and the paid counters.
+The original slice entries remain public for callers lending storage.
+The replay checks both paths against the Rust patch and uses zero
+capacity to force a refusal. Rounded queries complete without growing
+either polygon. Overflow leaves the accumulated counts unchanged.
+
+A release join instantiates the same contact kernels for the three
+arena parameters. The input tables are still borrowed as immutable
+slices. See oracle/contact_arenas.py for the bounded prefix conversion.
+The ordinary cluster route, sweep side, core travel and test switches
+are passed across the projection boundary. No arena escapes a call.

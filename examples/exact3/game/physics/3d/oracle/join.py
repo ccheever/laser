@@ -22,6 +22,8 @@ def paths(group):
     result=[]
     if group=="bodies":
         result.append(Path("shared/body.lsrk"))
+    if group=="geometry":
+        result.append(Path("shared/scratch.lsrk"))
     if group=="terrain":
         result.extend([Path("shared/geometry.lsrk"),Path("shared/part_walk.lsrk")])
     for item in entries:
@@ -44,6 +46,9 @@ def library(extra="",groups=("rotation",)):
             code=re.sub(r"(?m)^pub (?=fn [^\n]+Arena\[)", "", code)
         return code
     body = "\n".join(source(p) for p in parts)
+    if "geometry" in groups:
+        from contact_arenas import contact_arenas
+        body+="\n"+contact_arenas(body,"terrain" in groups)
     deps = {}
     for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches", "admission", "schema"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
         for name in files:

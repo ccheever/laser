@@ -479,3 +479,29 @@ carries a u64 absolute offset. The mesh and geometry decoders start with
 the provider's gd_reader, so neither exporter needs a duplicate layout.
 These changes invalidate earlier source digests wherever the selected
 reader, contact bias or batching code appears.
+
+## Temporary storage for contacts
+
+An Arena on update 6 accepts element reads and writes but has no
+as_mut_slice method for borrowing its initialized prefix. The minimal
+reproducer is recorded in the lane blockers. The release join
+specializes the existing K contact functions for arena arguments,
+replaces two prefix lengths explicitly and preserves the slice versions
+for direct comparison. The adapter neither allocates nor grows the
+three buffers in the owned entries. The side, travel and test controls
+still cross the boundary. A future persistent tick owner can reuse
+capacity within one call.
+
+The first two mutation runs on the retry loop were interrupted. Replacing
+the entire growth test with false also removed the call and a refusal
+looped indefinitely. Those runs contribute no rejections. The revised
+loop has at most 32 attempts. Eight records, successive doublings up to
+2^28 and a final clamp fit in 27 growths. The shape that exposed the
+problem is still in the replay. An arena growth can also replace the
+Wasm memory buffer. The module check reloads the result view after the
+call. This fixed a detached view that previously returned undefined.
+
+The first geometry adapter fault run stopped when a substituted front
+normal broke the selection of a folded fixture. The observer now takes
+the cluster of the first saved input triangle from the topology.
+Unchanged vectors and the full fault list passed after that correction.
