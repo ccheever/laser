@@ -1,0 +1,19 @@
+file	seeded	refused	timed_out	survived	follow_up
+api_dg.lsrk	40	32	0	8	oracle/private/api.lsrk oracle/vectors mutation-survivors.tsv
+apply.lsrk	40	31	0	9	oracle/private/apply.lsrk oracle/vectors
+bridge.lsrk	40	23	1	16	oracle/private/bridge.lsrk
+build.lsrk	40	36	0	4	oracle/private/build.lsrk mutation-survivors.tsv oracle/private/ingest.lsrk
+catalog.lsrk	40	30	0	10	oracle/private/catalog.lsrk oracle/private/trees.lsrk
+emit.lsrk	40	26	0	14	oracle/private/emit.lsrk
+fixture.lsrk	40	34	2	4	oracle/private/bridge.lsrk oracle/private/catalog.lsrk
+ingest.lsrk	40	33	0	7	oracle/private/ingest.lsrk mutation-survivors.tsv
+json.lsrk	40	30	0	10	oracle/private/json.lsrk oracle/private/pool.lsrk
+parse.lsrk	40	31	1	8	oracle/private/parse.lsrk
+pool.lsrk	40	26	0	14	oracle/private/pool.lsrk
+record.lsrk	40	29	0	11	oracle/private/record.lsrk mutation-survivors.tsv
+render.lsrk	40	28	1	11	oracle/private/render.lsrk oracle/vectors mutation-survivors.tsv
+revision.lsrk	38	33	0	5	oracle/private/revision.lsrk oracle/vectors mutation-survivors.tsv
+text.lsrk	23	17	0	6	oracle/private/text.lsrk
+trees.lsrk	40	15	1	24	oracle/private/trees.lsrk oracle/vectors
+types.lsrk	0	0	0	0	-
+walk.lsrk	40	16	0	24	oracle/private/walk.lsrk oracle/vectors mutation-survivors.tsv oracle/private/ingest.lsrk
