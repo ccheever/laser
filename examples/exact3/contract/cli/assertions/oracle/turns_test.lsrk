@@ -1,0 +1,109 @@
+fn cli_check_turn_error(code,turns,index: u32,action,diff,lhs,rhs,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,64]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<expected.len:
+		if cli_turn_error(code:,turns:,index:,action:,diff:,lhs:,rhs:,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	let n=cli_turn_error(code:,turns:,index:,action:,diff:,lhs:,rhs:,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn cli_test_turn_name(role: u32,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<expected.len:
+		if cli_turn_binding(role:,step: 123,index: 42,edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	let n=cli_turn_binding(role:,step: 123,index: 42,edit dst: dst.as_mut_slice())
+	if expected.len==0: return n==-2
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_turn_names() -> bool:
+	facets no_gc, fuel
+	return cli_test_turn_name(role: 2,expected: b"__assert_req_123_42") and cli_test_turn_name(role: 3,expected: b"__assert_arg_123_42") and cli_test_turn_name(role: 5,expected: b"__assert_expect_123_lhs") and cli_test_turn_name(role: 6,expected: b"__assert_expect_123_rhs") and cli_test_turn_name(role: 1,expected: b"") and cli_test_turn_name(role: 4,expected: b"") and cli_test_turn_name(role: 7,expected: b"")
+
+pub fn test_cli_turn_protocol() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,8]=fixed_new()
+	if cli_turn_step(op: 0,tag: 0,count: 1,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice().take_mut(7))!=250: return false
+	if cli_turn_step(op: 0,tag: 0,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=100: return false
+	if cli_turn_step(op: 0,tag: 0,count: 2,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=1: return false
+	if cli_turn_step(op: 3,tag: 0,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=254: return false
+	if cli_turn_step(op: 1,tag: 3,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=254: return false
+	if cli_turn_step(op: 1,tag: 0,count: 2,args: 1,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=2: return false
+	if s[3]!=1 or s[6]!=0: return false
+	if cli_turn_step(op: 2,tag: 0,count: 0,args: 0,lhs: b"\x01\x01",rhs: b"",edit s: s.as_mut_slice())!=2 or s[6]!=1: return false
+	if cli_turn_step(op: 2,tag: 0,count: 0,args: 0,lhs: b"\x01\x01",rhs: b"",edit s: s.as_mut_slice())!=3 or s[6]!=0: return false
+	if cli_turn_step(op: 3,tag: 0,count: 0,args: 0,lhs: b"\x01\x00",rhs: b"",edit s: s.as_mut_slice())!=4 or s[6]!=1: return false
+	if cli_turn_step(op: 4,tag: 3,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=254: return false
+	if cli_turn_step(op: 4,tag: 0,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=1 or s[2]!=1: return false
+	if cli_turn_step(op: 1,tag: 2,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=5: return false
+	if cli_turn_step(op: 5,tag: 0,count: 0,args: 0,lhs: b"\x01\x00",rhs: b"",edit s: s.as_mut_slice())!=6: return false
+	if cli_turn_step(op: 6,tag: 0,count: 0,args: 0,lhs: b"\x01\x00",rhs: b"\x01\x00",edit s: s.as_mut_slice())!=100: return false
+	return s[2]==2 and s[3]==1 and s[7]==0
+
+fn cli_turn_bad(op,tag,code: u32,lhs,rhs: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,8]=fixed_new()
+	s[0]=op
+	s[1]=1
+	s[3]=64
+	s[4]=1
+	s[5]=1
+	let n=cli_turn_step(op:,tag:,count: 0,args: 0,lhs:,rhs:,edit s: s.as_mut_slice())
+	if code==0: return n==254
+	return n==101 and s[7]==code and s[2]==0 and s[3]==64
+
+pub fn test_cli_turn_reject() -> bool:
+	facets no_gc, fuel
+	if not cli_turn_bad(op: 1,tag: 0,code: 1,lhs: b"",rhs: b""): return false
+	if not cli_turn_bad(op: 2,tag: 0,code: 2,lhs: b"",rhs: b""): return false
+	if not cli_turn_bad(op: 2,tag: 0,code: 2,lhs: b"\x00\x01",rhs: b""): return false
+	if not cli_turn_bad(op: 2,tag: 0,code: 2,lhs: b"\x01\x00",rhs: b""): return false
+	if not cli_turn_bad(op: 3,tag: 0,code: 3,lhs: b"",rhs: b""): return false
+	if not cli_turn_bad(op: 3,tag: 0,code: 4,lhs: b"\x00\x00\x00\x00\x00\x00\x00\xf0\x7f",rhs: b""): return false
+	if not cli_turn_bad(op: 4,tag: 1,code: 5,lhs: b"",rhs: b""): return false
+	if not cli_turn_bad(op: 4,tag: 2,code: 6,lhs: b"",rhs: b""): return false
+	if not cli_turn_bad(op: 5,tag: 0,code: 7,lhs: b"",rhs: b""): return false
+	if not cli_turn_bad(op: 6,tag: 0,code: 8,lhs: b"\x01\x00",rhs: b""): return false
+	if not cli_turn_bad(op: 6,tag: 0,code: 9,lhs: b"\x01\x00",rhs: b"\x01\x01"): return false
+	if not cli_turn_bad(op: 5,tag: 0,code: 11,lhs: b"\x01\x00",rhs: b""): return false
+	if not cli_turn_bad(op: 7,tag: 0,code: 0,lhs: b"",rhs: b""): return false
+	if not cli_turn_bad(op: 5,tag: 0,code: 0,lhs: b"\xff",rhs: b""): return false
+	return cli_turn_bad(op: 5,tag: 0,code: 0,lhs: b"\x01\x01",rhs: b"\x01\x01")
+
+fn cli_turn_invalid(code: u32, action,diff,lhs,rhs: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	var stack: FixedArray[u32,16]=fixed_new()
+	return cli_turn_error(code:,turns: 0,index: 0,action:,diff:,lhs:,rhs:,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_turn_invalid() -> bool:
+	facets no_gc, fuel
+	if not cli_turn_invalid(code: 0,action: b"",diff: b"",lhs: b"",rhs: b""): return false
+	if not cli_turn_invalid(code: 13,action: b"",diff: b"",lhs: b"\x01\x00",rhs: b"\x01\x00"): return false
+	if not cli_turn_invalid(code: 1,action: b"\xff",diff: b"",lhs: b"",rhs: b""): return false
+	if not cli_turn_invalid(code: 2,action: b"",diff: b"\xff",lhs: b"",rhs: b""): return false
+	if not cli_turn_invalid(code: 4,action: b"",diff: b"",lhs: b"",rhs: b""): return false
+	if not cli_turn_invalid(code: 9,action: b"",diff: b"",lhs: b"",rhs: b"\x01\x01"): return false
+	return cli_turn_invalid(code: 9,action: b"",diff: b"",lhs: b"\x01\x01",rhs: b"")
+
+pub fn test_cli_turn_empty_lists() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,8]=fixed_new()
+	if cli_turn_step(op: 0,tag: 0,count: 3,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=1: return false
+	if cli_turn_step(op: 1,tag: 0,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=4: return false
+	if cli_turn_step(op: 4,tag: 0,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=1: return false
+	if cli_turn_step(op: 1,tag: 0,count: 0,args: 2,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=3: return false
+	if cli_turn_step(op: 3,tag: 0,count: 0,args: 0,lhs: b"\x01\x01",rhs: b"",edit s: s.as_mut_slice())!=3: return false
+	if cli_turn_step(op: 3,tag: 0,count: 0,args: 0,lhs: b"\x01\x00",rhs: b"",edit s: s.as_mut_slice())!=4: return false
+	if cli_turn_step(op: 4,tag: 0,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=1: return false
+	if cli_turn_step(op: 1,tag: 1,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=5: return false
+	if cli_turn_step(op: 5,tag: 0,count: 0,args: 0,lhs: b"\x01\x01",rhs: b"",edit s: s.as_mut_slice())!=100: return false
+	if s[2]!=3 or s[3]!=2: return false
+	s[0]=1
+	if cli_turn_step(op: 1,tag: 0,count: 0,args: 0,lhs: b"",rhs: b"",edit s: s.as_mut_slice())!=254: return false
+	s[2]=0
+	s[0]=2
+	s[4]=0
+	if cli_turn_step(op: 2,tag: 0,count: 0,args: 0,lhs: b"\x01\x01",rhs: b"",edit s: s.as_mut_slice())!=254: return false
+	s[0]=3
+	return cli_turn_step(op: 3,tag: 0,count: 0,args: 0,lhs: b"\x01\x01",rhs: b"",edit s: s.as_mut_slice())==254

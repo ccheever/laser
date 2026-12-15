@@ -5,10 +5,11 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate(subject=None):
-    families={'assert_flow.lsrk':['assert'],'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+    families={'turns.lsrk':['turnerr','turn'],'assert_flow.lsrk':['assert'],'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
               'vnext.lsrk':['assert','compare','format','derive','slot'],
               'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
     lines=[]
+    if subject in (None,'turns.lsrk'): lines.append(Path('turns_test.lsrk').read_text())
     if subject in (None,'assert_flow.lsrk'): lines.append(Path('flow_test.lsrk').read_text())
     if subject in (None,'page_pass.lsrk'):
         from pass_cases import tests
@@ -31,6 +32,9 @@ def generate(subject=None):
             paths.append(f'\tif not cli_check_page(mode: {mode},owner: {owner},pattern: {lit(pattern)},raw: {lit(raw)},url: {lit(url)},key: {lit(key)},other: {other},status: {want},edit h: words.as_mut_slice()): return false')
             continue
         lines += [f'pub fn test_cli_{kind}_{i}() -> bool:', '\tfacets no_gc, fuel']
+        if kind=='turnerr':
+            lines.append(f'\treturn cli_check_turn_error(code: {args[0]},turns: {args[1]},index: {args[2]},action: {lit(args[3])},diff: {lit(args[4])},lhs: {lit(args[5])},rhs: {lit(args[6])},expected: {lit(want)})')
+            continue
         if kind=='pagepass' or (kind=='pageerr' and subject=='page_pass.lsrk'):
             if kind=='pageerr':
                 code=int(args[0])

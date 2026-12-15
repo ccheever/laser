@@ -50,8 +50,13 @@ def install(work,rust):
         Ok(())
 ''' +sc[sc.index('    }\n}\n\nimpl PureScenario'):]
     sc=splice(sc,'        let saved = self.slots.clone();','    }\n}\n\n/// Evaluate every','action.rs')
-    sc=sc.replace('turns += 1;\n                if turns > MAX_ASSERT_TURNS {','''turns = cli_k::cli_eval_scenarios(turns as u32,true).unwrap() as usize;
-                if turns == u32::MAX as usize {''')
+    sc=splice(sc,"    let mut turns = 0usize;","fn check_component_purity","turns.rs")
+    for role,pattern,j in [(2,'req_{step_idx}_{req_idx}','req_idx'),(3,'arg_{step_idx}_{arg_idx}','arg_idx'),
+                           (5,'expect_{step_idx}_lhs','0'),(6,'expect_{step_idx}_rhs','0')]:
+        old='format!("__assert_'+pattern+'")'
+        assert sc.count(old)==1,old
+        sc=sc.replace(old,f'turn_name({role},step_idx,{j})')
+    sc=sc[:sc.index('/// Hard turn cap')]+sc[sc.index('const NAV_VERBS'):]
     sc=sc[:sc.index('fn value_is_finite')]+'''fn value_is_finite(v:&Value)->bool {
         cli_k::cli_value_is_finite(&crate::vnext::prefix(v)).unwrap()
     }

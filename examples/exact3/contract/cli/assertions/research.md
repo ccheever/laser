@@ -254,3 +254,23 @@ and cache reuse. Matching definitions and projecting their metadata
 still need the Rust AST and type views. Rust constructs serde_json
 values for provenance and converts the preview document to its public
 return type. These operations remain outside the coverage claim.
+
+## Scenario step execution
+
+The K cursor selects each statement, charges only actions, visits
+preconditions before arguments, and requests the right operand only
+for a two-sided expectation. An array of eight words carries the next
+request, bounds, cursor, turns, local counts, index and first error.
+Binding names are written by the same K entry when constructing the
+wrapper and looking up the evaluated derive. The host supplies typed
+values, actions and post-action invariant checks. It builds error
+records with K text and the span of the current statement.
+
+The Rust oracle extracted the ProductPicker base, two scenarios and two
+negative sources from llp1223_002.rs. The successful scenario compilation
+emitted byte-identical plan bytes to the base. Both failing inputs gave
+the expected ID and exact messages, including the fourth action's state
+and first action's slot diff. Twelve diagnostic vectors use the pinned
+Rust templates. The focused K replay passed 22 checks on all three
+arms, including short output at every byte, empty lists, malformed
+completions, failed requirements and action budget exhaustion.

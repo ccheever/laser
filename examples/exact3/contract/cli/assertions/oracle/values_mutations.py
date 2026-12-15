@@ -35,3 +35,8 @@ mutations += [
     ('operand','op==2 and pair','op==2 and not pair'),
     ('partial','op==6 and tag','op==6 and not tag'),
 ]
+mutations += [
+    ('turn_trap','code: tag+4,edit s:', 'code: tag+3,edit s:'),
+    ('turn_binding','b"req_"','b"Req_"'),
+    ('turn_error','precondition failed before','precondition failed after'),
+]

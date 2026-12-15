@@ -56,3 +56,36 @@ fn message_vectors() {
         }
     }
 }
+
+fn turn_vectors() {
+    let base=contract::compile(include_str!("picker.contract")).unwrap();
+    let with=contract::compile(include_str!("with_scenarios.contract")).unwrap();
+    assert_eq!(base.encode(),with.encode());
+    for code in 1..=12 {
+        let turns=if code==9 {1} else {4};
+        let action=if code>=9 {"do inc"} else {"inc"};
+        let arg_idx=2;
+        let last_action=action;
+        let snap=r#"count=6, size="M""#;
+        let e="trap\n\"λ\u{0301}";
+        let last_diff="count: 0 -> 2";
+        let diff=match code {2=>snap,6=>e,_=>last_diff};
+        let note=if code==12 {"; note: under IEEE-754, NaN === NaN is always false"} else {""};
+        let lhs=&match code {
+            4|12=>Value::Number(f64::NAN),2|11=>Value::Bool(false),_=>Value::Number(2.)
+        };
+        let rhs=&match code {
+            10=>Value::Unit,12=>Value::Number(f64::NAN),_=>Value::Number(99.)
+        };
+        let text={let code=if code==12 {9} else {code};include!("turn_fmt.rs")};
+        if code==2 || code==9 {
+            let fixture=if code==2 {include_str!("bad_requires.contract")} else {include_str!("bad_expect.contract")};
+            let err=contract::compile(fixture).unwrap_err();
+            assert_eq!(err.id,"assert-state-failed");
+            assert_eq!(text,err.message);
+        }
+        let left=if matches!(code,2|4|9..=12) {prefix(lhs)} else {vec![]};
+        let right=if matches!(code,9|10|12) {prefix(rhs)} else {vec![]};
+        println!("turnerr\t{code}\t{turns}\t{arg_idx}\t{}\t{}\t{}\t{}\t{}",hex(action.as_bytes()),hex(diff.as_bytes()),hex(&left),hex(&right),hex(text.as_bytes()));
+    }
+}
