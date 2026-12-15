@@ -2,10 +2,10 @@ from workspace import tree,work,workspace,crate,config,copy
 from pathlib import Path
 import os,shutil,subprocess
 
-def prepare():
+def prepare(fresh=True):
     if (crate/'build.rs').exists():
         (crate/'build.rs').unlink()
-    copy()
+    if fresh: copy()
     ex=crate/'examples'
     ex.mkdir(exist_ok=True)
     folder=ex/'ios_vectors'

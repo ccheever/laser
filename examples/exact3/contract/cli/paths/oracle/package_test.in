@@ -74,12 +74,38 @@ pub fn test_cli_package_capacity() -> bool:
 	var tmp: FixedArray[u8, 516]=fixed_new()
 	var aux: FixedArray[u8, 516]=fixed_new()
 	var value: FixedArray[u8, 516]=fixed_new()
-	for i in 0..<3:
-		var a: u32=515
-		var b: u32=515
-		if i==0: a=514
-		if i==1: b=514
-		let r=cli_package(member: false, pins: false, bounded: false, active: false, ok: true, spec: b"a", dir: b"", app: b"", importer: b"", policy: b"", sdk: b"", reply: b"", edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice().take_mut(a), edit base: base.as_mut_slice(), edit dst: dst.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(b), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit value: value.as_mut_slice())
-		if i<2 and (r!=-1 or state[0]!=0): return false
-		if i==2 and (r!=3 or state[0]!=16): return false
+	for i in 0..<12:
+		state[0]=0
+		state[3]=0
+		state[5]=0
+		var n_state: u32=32
+		if i==0: n_state-=1
+		var n_arena: u32=515
+		if i==1: n_arena-=1
+		var n_base: u32=515
+		if i==2: n_base-=1
+		var n_dst: u32=515
+		if i==3: n_dst-=1
+		var n_buf: u32=515
+		if i==4: n_buf-=1
+		var n_tmp: u32=515
+		if i==5: n_tmp-=1
+		var n_aux: u32=515
+		if i==6: n_aux-=1
+		var n_value: u32=515
+		if i==7: n_value-=1
+		if i==8:
+			state[3]=515
+		if i==9:
+			state[0]=2
+		if i==10:
+			state[3]=516
+		let r=cli_package(member: false, pins: false, bounded: false, active: false, ok: true, spec: b"a", dir: b"", app: b"", importer: b"", policy: b"", sdk: b"", reply: b"", edit state: state.as_mut_slice().take_mut(n_state), edit arena: arena.as_mut_slice().take_mut(n_arena), edit base: base.as_mut_slice().take_mut(n_base), edit dst: dst.as_mut_slice().take_mut(n_dst), edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(n_buf), edit tmp: tmp.as_mut_slice().take_mut(n_tmp), edit aux: aux.as_mut_slice().take_mut(n_aux), edit value: value.as_mut_slice().take_mut(n_value))
+		if i==0 or i==10:
+			if r!=-2: return false
+			continue
+		if i<=8:
+			if r!=-1 or state[0]!=0: return false
+		else:
+			if r!=3 or state[0]!=16: return false
 	return true

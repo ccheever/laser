@@ -319,6 +319,8 @@ def check():
         sources=list(Path("oracle/adapter").glob("*.rs"))
         for directory in writers.entries():
             sources.extend(d for d in directory.glob("*.rs") if d.stem not in ("examples","access","grammar"))
+            if directory.parent.name=="calc":
+                sources.append(directory/"overlay.py")
         required=set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "\n".join(p.read_text() for p in sources)))
         stage["skipped_calls"]=bypass.audit(work,target,run,abi,probes,required)
         print("overlay",stage["overlay"])

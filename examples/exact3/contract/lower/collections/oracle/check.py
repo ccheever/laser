@@ -51,7 +51,9 @@ def suite(rows):
             order='key field served ordered descending account paged result',
             bound='n words visits bound admission',set='fields key args expected')[tag].split()
         if tag in ('write','slot','subject','status','order'): values[-1]=bytes(values[-1])
-        args = ', '.join(f'{k}: {lit(v)}' for k,v in zip(labels,values,strict=True))
+        if len(labels)!=len(values):
+            raise ValueError(f'vector {i} ({tag}) expects {len(labels)} fields, got {len(values)}')
+        args = ', '.join(f'{k}: {lit(v)}' for k,v in zip(labels,values))
         code += f'\npub fn test_cl_col_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n  return cl_col_test_{tag}({args})\n'
     return code
 
@@ -64,6 +66,25 @@ def parity(source, tests, label, reject=False):
         assert '3-arm parity' in out and n==total and n>0
         return n
 
+def base_versions():
+    snapshots = lower.parents[1]/'base/snapshot'
+    versions = sorted(s for s in snapshots.glob('[0-9][0-9][0-9]') if s.is_dir())
+    files = sorted((lower/'vendor/base').rglob('*.lsrk'))
+    if not versions or not files:
+        sys.exit('missing shared base or published snapshots')
+    matches = {}
+    for file in files:
+        name = file.relative_to(lower/'vendor/base')
+        data = file.read_bytes()
+        match = next((v.name for v in reversed(versions)
+                      if (v/name).is_file() and (v/name).read_bytes()==data), None)
+        print('base',match or 'unpublished',name,flush=True)
+        if match is None:
+            sys.exit(f'unpublished base file {name}')
+        matches[str(name)] = match
+    return matches
+
+base = base_versions()
 source = library()
 names = re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',source)
 duplicates=[name for name,n in Counter(names).items() if n>1]
@@ -202,6 +223,11 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('served','count>127','count>=127'),
+    ('actions','table[p+3]<at[3]', 'at[3]<table[p+3]'),
+    ('actions','0..<4:\n    if table[(lo*6)+i]', '0..<3:\n    if table[(lo*6)+i]'),
+    ('flow','if (bits&0x7ff0000000000000)==0x7ff0000000000000: return 16','if false: return 16'),
+    ('writes','0..<numbers.len:\n    if numbers[i]!=cache[p+i]', '1..<numbers.len:\n    if numbers[i]!=cache[p+i]'),
     ('flow','if outer>=depth:', 'if outer>depth:'),
     ('flow','if not math_done and depth<8:', 'if not math_done and depth<=8:'),
     ('flow','if depth>=8: return 0','if depth>8: return 0'),
@@ -278,7 +304,7 @@ for name,item in integrated.items():
 counts['by_case_file']=dict(sorted(Counter(case.split('::')[0] for case in cases_seen).items()))
 counts['by_operation']=dict(Counter(json.loads(line)[0] for line in raw.splitlines()))
 exact=run('git','rev-parse','HEAD',cwd=tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
-info=dict(exact3=exact,laser=started[0],
+info=dict(exact3=exact,laser=started[0],base=base,
           compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
           rust=run('rustc','--version').strip(),host=platform.platform(),
           native_sha256=hashlib.sha256(native.encode()).hexdigest(),

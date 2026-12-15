@@ -24,6 +24,37 @@ fn message(f:impl FnOnce())->String {
 
 fn main() {
     std::panic::set_hook(Box::new(|_|{}));
+    for phase in [1.0e20_f32,f32::INFINITY] {
+        let text=message(|| {
+            #[cfg(adapter)]
+            {
+                let r=gc::gc_looks_sample_request(8,9,0,2,0,phase,false,0).unwrap();
+                if r.action==3 {panic!("attempt to add with overflow");}
+            }
+            #[cfg(not(adapter))]
+            {
+                use exact_game_core::{Track,Phase,Curve};
+                let t=Track{start:Tick(8),ticks:2,phase:Phase::from_bits(0),
+                    curve:Curve::Linear,value:10.0_f32,target:30.0};
+                t.at(Tick(9),phase);
+            }
+        });
+        println!("{text}");
+    }
+    let mut nonmono=Observer::default();
+    nonmono.since(None,0);
+    for e in [Event::Begin(1),Event::Clear(10),Event::Restored(Tick(5)),Event::Begin(20),
+              Event::Clear(21),Event::Clear(5),Event::Restored(Tick(3))] { nonmono.event(e); }
+    assert_eq!(nonmono.since(Some(5),5),Some(observer::Restart::AnotherHistory));
+    let mut boundary=Observer::default();
+    boundary.since(None,0);
+    for i in 5..=7 {
+        boundary.event(Event::Begin(i));
+        boundary.event(Event::Clear(i));
+    }
+    boundary.event(Event::Clear(7));
+    let mut names=publish::Names::default();
+    println!("{}",message(|| names.reserve(usize::MAX)));
     let empty=Looks::default();
     println!("{:?} {}",empty.publication_name_work(),
         message(|| empty.seed_publication_name_work([1,2])));

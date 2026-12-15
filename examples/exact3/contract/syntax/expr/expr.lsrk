@@ -246,6 +246,9 @@ fn cs_ex_reduce(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: C
     f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 14, a: f.left, b: f.key, c: child, d: 0, at: site)
     let mark=tokens[f.start*11+5]
     let _=cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: mark, kind: 30)
-  else if f.op==CS_NONE: f.left=cs_p_build_nullish_coalesce(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, lhs: f.left, rhs: child, at: site)
+    // A ternary is the complete expression. Its else operand may have
+    // left a percent suffix for the enclosing attribute parser.
+    return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_DONE)
+  if f.op==CS_NONE: f.left=cs_p_build_nullish_coalesce(edit p:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, lhs: f.left, rhs: child, at: site)
   else: f.left=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 13, a: f.op, b: f.left, c: child, d: 0, at: site)
   return cs_ex_record(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, edit f:, next: CS_EX_INFIX)

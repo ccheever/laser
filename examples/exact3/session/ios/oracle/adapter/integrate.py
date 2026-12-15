@@ -52,6 +52,7 @@ def install(tree,crate):
         if file=="pool": s=pool(s)
         if file=="carrier": s=carrier(s)
         if file=="replay": s=replay(s)
+        if file=="edit": s=edit(s)
         if file=="design": s=design(s)
         if file=="lib":
             s=library(s)
@@ -205,4 +206,55 @@ def replay(s):
         if prefix!=0 {
             let index=prefix-1;
 """+s[b:]
+    return s
+
+def edit(s):
+    s=patch(s,"with_candidate<",(here/"candidate.rs").read_text())
+    s=once(s,"""let held = exact_session_host::revision_of(&[], before.as_bytes());
+        if held != wanted {""","""let mut actual=[0;16];
+        if k::ios_preimage(before.as_bytes(),wanted.as_bytes(),&mut actual).unwrap()!=0 {
+            let held=std::str::from_utf8(&actual).unwrap();""")
+    a=s.index('        let session = if active.identifier')
+    b=s.index('        let out = self.lease',a)
+    s=s[:a]+'''        let session=match k::ios_replacement(launched.as_bytes(),active.identifier.as_bytes()).unwrap(){
+            -3=>return Err("the launch bundle needs a session id".into()),
+            -2=>"edit-b",
+            -1=>"edit-a",
+            offset=>&launched[offset as usize..]
+        };
+'''+s[b:]
+    s=once(s,"if range.is_some() {","if k::ios_token(range.is_some(),false,false,false,false,0,0).unwrap()==1 {")
+    s=once(s,"if let (Some(publication), Some(input)) = (publication, &change) {",
+           """if k::ios_token(false,publication.is_some(),change.is_some(),false,false,0,0).unwrap()==3 {
+            let (publication,input)=(publication.unwrap(),change.as_ref().unwrap());""")
+    s=once(s,'''if self.at.applied > revision || self.seed == "reload-kept" {
+                if self.seed != "reload-kept" {''','''let decision=k::ios_token(false,true,true,true,self.seed=="reload-kept",revision,self.at.applied).unwrap();
+            if matches!(decision,4|5) {
+                if decision==4 {''')
+    a=s.index("            if !matches!(\n                (record, &answer)")
+    b=s.index("                return Err(refused(format!",a)
+    s=s[:a]+'''            if !k::ios_edit_accept(record_tag(record),matches!(&answer,Answered::TokenSet(_)),
+                matches!(&answer,Answered::StyleSet(_)),
+                matches!(&answer,Answered::TokenSet(Applied::Replayed)|Answered::StyleSet(Applied::Replayed))).unwrap() {
+'''+s[b:]
+    a=s.index("            if let Some(id) = drafts")
+    b=s.index("            accept(candidate",a)
+    s=s[:a]+'''            let mut bytes=vec![];
+            let mut fields=|rows:&BTreeMap<u32,String>|{
+                let mut slots=vec![];
+                for (&id,value) in rows {
+                    slots.extend([id,bytes.len().try_into().unwrap(),value.len().try_into().unwrap()]);
+                    bytes.extend_from_slice(value.as_bytes());
+                }
+                slots
+            };
+            let left=fields(&drafts.fields);
+            let right=fields(&replayed);
+            match k::ios_drafts(&bytes,&left,&right).unwrap(){
+                -1=>{},
+                id=>return Err(Self::unrecorded_field(id.try_into().unwrap()))
+            }
+'''+s[b:]
+    s=once(s,'if self.product.manifest().declared && !app.join("app.json").is_file() {',
+           'if k::ios_relaunch(self.product.manifest().declared,app.join("app.json").is_file(),false,false).unwrap()==1 {')
     return s

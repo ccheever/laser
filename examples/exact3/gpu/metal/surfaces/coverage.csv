@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/surface.rs,744,src,partial,2,gm_surfaces.lsrk,K decides extent and visibility and format and retry budget. Rust holds the layer and pending loan and performs presentation and resizing.
-gpu/metal/src/window.rs,324,src,partial,2,gm_surfaces.lsrk,K ranks unseen causes. Rust owns window and main-thread requests and layer handoff.
-gpu/metal/src/host.rs,174,src,partial,2,gm_surfaces.lsrk,K owns claim release and count and exclusive reservation. Rust provides TLS and Rc and adapter lookup.
+gpu/metal/src/surface.rs,744,src,partial,3,gm_surfaces.lsrk,K decides extent and visibility and format and retry budget. Rust holds the layer and pending loan and performs presentation and resizing.
+gpu/metal/src/window.rs,324,src,partial,3,gm_surfaces.lsrk,K ranks unseen causes. Rust owns window and main-thread requests and layer handoff.
+gpu/metal/src/host.rs,174,src,partial,3,gm_surfaces.lsrk,K owns claim release and count and exclusive reservation. Rust provides TLS and Rc and adapter lookup.
 gpu/metal/src/window_change_tests.rs,429,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/src/window_tests.rs,396,test,untouched,0,,Original Rust fixture or implementation.
 gpu/metal/tests/surface.rs,454,test,untouched,0,,Original Rust fixture or implementation.

@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import re
 import subprocess
+import navigation
 
 
 def declarations(original):
@@ -49,6 +50,7 @@ def integration(root, work, flags, features, record):
     cmd = [*cargo,"--no-fail-fast"]
     record.append(" ".join(cmd))
     path.write_text(adapter)
+    nav_path, nav_src = navigation.install(root, package)
     print("+ full adapter suite",flush=True)
     result = suite(tree,cmd,env,work / "integrated.log")
     # Refuse a missing K call at each public forwarding entry. Require a
@@ -74,4 +76,8 @@ def integration(root, work, flags, features, record):
             print("refused bypass",name,flush=True)
     finally:
         path.write_text(adapter)
-    return dict(result, bypass_refused=refused)
+    refused += navigation.bypasses(nav_path, nav_src, tree, cargo, env, work, record, suite)
+    tabs = [*cargo, "--features", "back-to-first-tab", "--test", "predictive_back"]
+    record.append(" ".join(tabs))
+    tab_result = suite(tree,tabs,env,work/"back_to_first_tab.log")
+    return dict(result, bypass_refused=refused, back_to_first_tab=tab_result)

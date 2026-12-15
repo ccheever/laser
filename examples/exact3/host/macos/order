@@ -26,3 +26,7 @@ publish.lsrk
 admit.lsrk
 resources.lsrk
 documents.lsrk
+providers.lsrk
+vendor/base/pull.lsrk
+vendor/base/json.lsrk
+manifest.lsrk

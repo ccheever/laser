@@ -325,5 +325,14 @@ seeds=[
     ('position_punct', 'else: hit=cs_p_eat_punct(edit p:', 'else: hit=cs_p_at_punct(p:', 'cursor_position'),
     ('position_bounds', 'count==0 or mode>2: return invalid', 'count==0 or mode>3: return invalid', 'cursor_position'),
     ('position_sentinel', 'or mode>2: return invalid\n  if tokens[(count-1)*11]!=CS_T_EOF: return invalid', 'or mode>2: return invalid', 'cursor_position'),
+    ('recovery_needle', 'pos: i, word: b"option"): return true', 'pos: i, word: b"Option"): return true', 'cursor_recovery_mode'),
+    ('recovery_suffix', 'let limit=src.len-5', 'let limit=src.len-6', 'cursor_recovery_mode'),
+    ('recovery_file', 'if file!=CS_NONE: count=margins', 'if file==CS_NONE: count=margins', 'cursor_recovery_mode'),
+    ('recovery_lex', 'if lexed!=0: return CsResult(status: 1, value: count)', 'if lexed==0: return CsResult(status: 1, value: count)', 'cursor_recovery_mode'),
+    ('recovery_boundary', 'if after==CS_NONE: return value', 'if after==CS_NONE: return start', 'cursor_recovery_mode'),
+    ('recovery_end', 'after>=count: return CS_NONE\n  return after-1', 'after>=count: return CS_NONE\n  return after', 'cursor_recovery_mode'),
+    ('recovery_short', 'or count-start<=2: return CS_NONE', 'or count-start<2: return CS_NONE', 'cursor_recovery_mode'),
+    ('recovery_empty', 'if after<=value or after>=count', 'if after<value or after>=count', 'cursor_recovery_mode'),
+    ('recovery_eof', 'if after<=value or after>=count', 'if after<=value or after>count', 'cursor_recovery_mode'),
 ]
 run(tests,seeds)

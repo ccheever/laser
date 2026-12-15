@@ -76,6 +76,11 @@ pub fn cl_col_fixture(controls: u32, edit dst: Slice[u8]) -> u32:
     if n==CL_NONE: return CL_NONE
   return cl_put(edit dst:, pos: n, part: b"      list virtualized=true height=384 estimated-item-height=48\n        for row in entries\n          row height=48\n            text row.title\n")
 
+fn cl_col_filter_add(prior, size: u64) -> u64:
+  let visits=prior+size
+  if visits>0xffffffff: return 0xffffffffffffffff
+  return visits
+
 // One index per occupied bucket. Storing a site ordinal leaves all
 // argument offsets, including 0xffffffff, available to the decoder.
 @export_abi
@@ -96,8 +101,8 @@ pub fn cl_col_filter_visits(offsets: Slice[u32], edit table: Slice[u32]) -> u64:
       let prior=table[pos]
       if prior==CL_NONE:
         table[pos]=i
-        visits+=size
-        if visits>0xffffffff: return 0xffffffffffffffff
+        visits=cl_col_filter_add(prior: visits, size:)
+        if visits==0xffffffffffffffff: return visits
         break
       if offsets[prior]==key: break
       pos+=1

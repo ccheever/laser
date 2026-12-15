@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/auth/src/keychain.rs,499,src,untouched,0,,interface
-apple/auth/src/lib.rs,119,src,partial,2,answer.lsrk,sheet end only
-apple/auth/src/security.rs,264,src,untouched,0,,interface
+apple/auth/src/keychain.rs,499,src,partial,1,keychain.lsrk hold.lsrk,request machine built
+apple/auth/src/lib.rs,119,src,partial,1,answer.lsrk sheet.lsrk,sheet end differential at a25b10404
+apple/auth/src/security.rs,264,src,partial,1,security.lsrk,dictionary tags and success
 apple/auth/tests/host.rs,373,test,untouched,0,,Swift
 apple/auth/tests/keychain.rs,913,test,untouched,0,,pending
 apple/auth/tests/sheet.rs,268,test,partial,2,answer.lsrk,five answer calls
