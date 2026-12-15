@@ -93,6 +93,10 @@ pub fn gc_pose_packets(data: Slice[u8]) -> u32:
 
 // Exercise the private read protocol, invalid binding directions and release mode.
 fn gc_pose_protocol() -> bool:
+	facets fuel
+	if gd_variant_fingerprint(name: b"exact-game-core", variant: b"exact_game_core::pose")!=gc_pose_list_id(): return false
+	if gd_variant_fingerprint(name: b"\xff", variant: b"pose")!=0: return false
+	if gd_variant_fingerprint(name: b"core", variant: b"\xc0\x80")!=0: return false
 	if gc_read_admit_world_pose()!=2 or gc_read_admit_pose_slot()!=1: return false
 	if not gc_pose_bind_fallback(source: 0, destination: 2): return false
 	if gc_pose_bind_fallback(source: 2, destination: 0): return false

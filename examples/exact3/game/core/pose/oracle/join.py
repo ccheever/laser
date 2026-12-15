@@ -16,7 +16,8 @@ def joined(mode):
         files = [core / f for f in (core / "base/join").read_text().splitlines() if f]
         files += entries(core / "world")
     else:
-        files = [core / "types.lsrk", core / "vendor/game/data/digest.lsrk"]
+        files = [core / "types.lsrk", core / "vendor/game/data/text.lsrk",
+                 core / "vendor/game/data/digest.lsrk"]
     files += entries(pose)
     if mode in ("world", "replay"):
         files.append(pose / "oracle/replay.lsrk")
