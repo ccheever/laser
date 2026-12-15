@@ -280,5 +280,9 @@ fn surfaces(seed: &mut u32) {
     for row in list().looks {
         defaults.extend(row.id.to_le_bytes());
     }
+    let only = Solid::new(ShapeId(19), MaterialId(23)).emissive([4., 5., 6.]);
+    word(&mut defaults, only.shape.0);
+    word(&mut defaults, only.material.0);
+    over(&mut defaults, only.over);
     std::fs::write("defaults.bin", defaults).unwrap();
 }

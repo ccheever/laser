@@ -13,7 +13,7 @@ def generate(oracle,counts,literal):
         code.append(f'fn g3_same_{name}(v: G3{name}, row: Slice[u8]) -> bool:')
         code.extend(f'\tif v.{f}!=row.read_u32_le({4*i}): return false' for i,f in enumerate(fields))
         code.append('\treturn true')
-    for name,size in [('defaults',504),('finish',72),('light',100),('surface',400)]:
+    for name,size in [('defaults',568),('finish',72),('light',100),('surface',400)]:
         data=bytes.fromhex((oracle/(name+'.hex')).read_text())
         assert len(data)%size==0 and len(data)>0
         counts[name]=len(data)//size

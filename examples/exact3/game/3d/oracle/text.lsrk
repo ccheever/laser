@@ -36,3 +36,7 @@ pub fn test_g3_shader_modes() -> bool:
 	if dst[0]!=120 or dst[1]!=10 or dst[4]!=0: return false
 	if g3_kept(src: b"xyz", edit dst: dst.as_mut_slice().take_mut(1))!=4: return false
 	return dst[0]==120 and dst[1]==10
+
+@export_abi
+pub fn test_g3_full_width_cursor() -> bool:
+	return g3_values_next_line(end: 0xffffffff, size: 0xffffffff)==0xffffffff

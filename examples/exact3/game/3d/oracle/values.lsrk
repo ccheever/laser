@@ -94,6 +94,8 @@ pub fn test_g3_defaults() -> bool:
 		let id=g3_list(i)
 		if as_u32(id)!=d.read_u32_le(456+i*8): return false
 		if as_u32(id>>32)!=d.read_u32_le(460+i*8): return false
+	let only=g3_solid_emissive(value: solid, emissive_r: 0x40800000, emissive_g: 0x40a00000, emissive_b: 0x40c00000)
+	if not g3_same_Solid(v: only, row: d.tail(504)): return false
 	return g3_list(6)==0
 
 @export_abi

@@ -143,7 +143,7 @@ def replay(code,tests):
         assert json.loads(bad)['failed']>0, bad
     info['rungs'][2]=dict(test=r,mutations_refused=len(edits))
 
-if mode not in ('build','replay','check','harvest'):
+if mode not in ('build','replay','check','harvest','integrate','bench'):
     sys.exit('usage: check.sh [build|replay|harvest]')
 if mode in ('harvest','check'):
     flags=harvest()
@@ -154,7 +154,14 @@ if mode=='replay':
     sys.exit()
 verify()
 if mode=='build': sys.exit()
-replay(code,tests)
+if mode=='bench':
+    from bench import measure
+    measure(run,work,oracle,src)
+    sys.exit()
+if mode!='integrate': replay(code,tests)
+if mode in ('integrate','check'):
+    from adapter.overlay import integrate
+    info['rungs'][3]=integrate(run,work,tree)
 if mode=='check':
     Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 print(info['rungs'])
