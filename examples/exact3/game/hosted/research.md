@@ -27,7 +27,7 @@ The first two programs link the original public crate. The last includes
 the unedited private Rust publication module to reach values a healthy
 Publish cannot produce. Replay generates K calls from the recorded inputs
 and checks expected values, lengths, refusals and progress. Several timing
-rows share one history. The resulting suite includes 252 tests with the
+rows share one history. The resulting suite includes 253 tests with the
 private checks. All passed under native optimization, forced checks with
 ASan and UBSan, and Pilot. Lean approved 1,201 of 2,187 CheckIr sites.
 The other 986 retain runtime checks. No assembly proof or general proof of
@@ -181,7 +181,8 @@ directed faults. An additional development sweep using seed 61215
 tested 20 mutations per file. The two searches now use bounded loops
 so a changed termination comparison produces a failing case. New cases
 check the presentation flag independently of thermal pressure and
-exercise every buffer length through a complete one-key record.
+exercise every buffer length through a complete one-key record. A
+restore case distinguishes a valid empty name from a malformed escape.
 Neither sample exhausts all branches or effect sequences.
 
 Early survivors exposed missing checks for observer costs on a hit,
@@ -206,12 +207,12 @@ lifetime counters. A third run calls the same Rust function for noise
 control. [Raw rows](oracle/baseline.txt) give round, pushes, Rust ns, K ns,
 Rust bytes, K bytes and repeated Rust ns. Round zero warms the programs.
 
-For rounds 1 through 12 the medians were 0.638 ms for Rust and 0.788 ms
-for K. The median paired K/Rust ratio was 1.071. A percentile bootstrap
+For rounds 1 through 12 the medians were 0.643 ms for Rust and 0.655 ms
+for K. The median paired K/Rust ratio was 1.033. A percentile bootstrap
 of 20,000 resamples of the twelve ratios with seed 731 gives an approximate
-95% interval of 1.047 to 1.305. The repeated Rust/Rust ratio was 0.980
-with interval 0.865 to 1.002. The K path was slower on this run. The
-machine was shared and the sample is small. Retained object size plus deque capacity was 24,624 bytes
+95% interval of 0.488 to 1.060. The repeated Rust/Rust ratio was 0.997
+with interval 0.688 to 2.257. The shared machine was noisy, and these
+measurements do not establish a speed difference. Retained object size plus deque capacity was 24,624 bytes
 for Rust and 24,632 bytes for K. This excludes allocator metadata,
 transient stack and the rest of the world. No claim about whole-game
 latency or memory follows. Shipping Rust remains unchanged.

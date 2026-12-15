@@ -210,3 +210,17 @@ pub fn test_hw_snapshot_open() -> bool:
 	if hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" \t", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
 	if hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" [}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
 	return hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" {}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice())
+
+// Empty names are valid JSON. A negative decoded length alone is an error.
+pub fn test_hw_empty_member_name() -> bool:
+	var state: FixedArray[u64, 4]=fixed_new()
+	var rows: FixedArray[u32, 12]=fixed_new()
+	var key: FixedArray[u8, 8]=fixed_new()
+	var stack: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 6]=fixed_new()
+	if hw_declare(edit rows: rows.as_mut_slice(), used: 0, keys: b"", start: 0, id: 0, formed: true)!=12: return false
+	if hw_snapshot(edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: b"", src: b"{\"\\q\":1}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	let src=b"{\"\":1}"
+	if not hw_snapshot(edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), keys: b"", src:, edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if hw_object(rows: rows.as_slice(), keys: b"", data: src, edit dst: dst.as_mut_slice())!=6: return false
+	return gh_eq(a: dst.as_slice(), b: src)

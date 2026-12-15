@@ -65,6 +65,7 @@ def targeted(work):
         ('poll:withdraw', 'if prior!=0:', 'if true:'),
         ('change', 'if event==0: return 0', 'if false: return 0'),
         ('poll:retry', 'let retry=state[0]<old', 'let retry=state[0]<=old'),
+        ('snapshot:empty-key', 'if length<0: return false', 'if length<=0: return false'),
         ('snapshot:opening', 'if at==src.len or src[at]!=123:', 'if false:'),
         ('poll:M12', 'if n!=prior or not gh_eq(a: a.take(n), b: b.take(prior)):', 'if n!=prior:'),
         ('unhex', 'if text[j]==43: return 2', 'if false: return 2'),
