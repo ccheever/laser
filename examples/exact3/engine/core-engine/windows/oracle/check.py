@@ -68,7 +68,7 @@ def wake_cases():
         body.append("\tclosed=ce_window_waker_close()" if action=="close" else
                     "\tif ce_window_waker_wake(closed): n+=1")
         body.append(f"\tif ce_window_waker_is_closed(closed)!={state} or n!={n}: return false")
-    return "\n".join(body+["\treturn true", ""])
+    return "\n".join(body+["\treturn closed==1", ""])
 
 
 def replay(source, tests, faults):
@@ -93,8 +93,9 @@ def replay(source, tests, faults):
 
 
 def main():
-    source = Path("wake.lsrk").read_text()
-    tests = wake_cases()
+    import build as files, replay as vectors
+    source = files.implementation()
+    tests = wake_cases()+"\n"+vectors.generate()
     one = build(source)
     wake()
     if mode=="bench":

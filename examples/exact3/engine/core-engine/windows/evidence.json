@@ -12,12 +12,12 @@
     "1": {
       "sites": {
         "native64": {
-          "approved": 1,
-          "residual": 0
+          "approved": 189,
+          "residual": 175
         },
         "wasm32": {
-          "approved": 1,
-          "residual": 0
+          "approved": 189,
+          "residual": 175
         }
       },
       "commands": [
@@ -34,8 +34,8 @@
         "node oracle/wasm_test.js replay.wasm",
         "laser test per seeded mutation"
       ],
-      "tests": 1,
-      "wasm": 1,
+      "tests": 39,
+      "wasm": 39,
       "arms": [
         "optimized",
         "forced ASan/UBSan",

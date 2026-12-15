@@ -1,5 +1,5 @@
-use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::hint::black_box;
+use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::time::Instant;
 include!(env!("CE_BINDINGS"));
 use ffi::*;
@@ -7,7 +7,9 @@ use ffi::*;
 fn main() {
     let count = Arc::new(AtomicUsize::new(0));
     let cb = count.clone();
-    let w = WindowWaker::new(move || { cb.fetch_add(1, SeqCst); });
+    let w = WindowWaker::new(move || {
+        cb.fetch_add(1, SeqCst);
+    });
     if std::env::args().nth(1).is_none() {
         for action in ["wake", "wake", "close", "wake", "close", "wake"] {
             match action {
@@ -39,6 +41,10 @@ fn main() {
     for i in 0..10 {
         let a = sample(i % 2 == 0);
         let b = sample(i % 2 != 0);
-        if i % 2 == 0 { println!("{i} {b} {a}") } else { println!("{i} {a} {b}") }
+        if i % 2 == 0 {
+            println!("{i} {b} {a}")
+        } else {
+            println!("{i} {a} {b}")
+        }
     }
 }
