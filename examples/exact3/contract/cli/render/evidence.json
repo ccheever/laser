@@ -162,6 +162,9 @@
         "cwd": "$WORK",
         "command": "./sweep",
         "exit": 0,
+        "seed": "a32b11e8",
+        "per_entry": 1000000,
+        "invalid_utf8": 683479,
         "documents": 65025,
         "paths": 19600,
         "scalars": 1112064
@@ -174,20 +177,20 @@
         "vectors": 178
       },
       {
-        "name": "reject_tab",
-        "cwd": "$WORK/fault_tab",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 59,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_bom",
         "cwd": "$WORK/fault_bom",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 56,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_tab",
+        "cwd": "$WORK/fault_tab",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 59,
         "tests": 81,
         "refused": true
       },
@@ -309,21 +312,21 @@
         "refused": true
       },
       {
-        "name": "reject_cap",
-        "cwd": "$WORK/fault_cap",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 13,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_end",
         "cwd": "$WORK/fault_end",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
         "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_cap",
+        "cwd": "$WORK/fault_cap",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 13,
+        "tests": 18,
         "refused": true
       },
       {
@@ -615,20 +618,20 @@
         "refused": true
       },
       {
-        "name": "reject_quoted_utf8",
-        "cwd": "$WORK/fault_quoted_utf8",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 80,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_overlay_utf8",
         "cwd": "$WORK/fault_overlay_utf8",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_quoted_utf8",
+        "cwd": "$WORK/fault_quoted_utf8",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 80,
         "tests": 81,
         "refused": true
       },
@@ -642,8 +645,8 @@
         "refused": true
       },
       {
-        "name": "reject_file_absent",
-        "cwd": "$WORK/fault_file_absent",
+        "name": "reject_message_range",
+        "cwd": "$WORK/fault_message_range",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -651,8 +654,8 @@
         "refused": true
       },
       {
-        "name": "reject_message_range",
-        "cwd": "$WORK/fault_message_range",
+        "name": "reject_file_absent",
+        "cwd": "$WORK/fault_file_absent",
         "command": "$LASER test cap_test.lsrk",
         "exit": 1,
         "passed": 17,
@@ -705,20 +708,20 @@
         "refused": true
       },
       {
-        "name": "reject_right_limit",
-        "cwd": "$WORK/fault_right_limit",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 82,
-        "tests": 83,
-        "refused": true
-      },
-      {
         "name": "reject_left_limit",
         "cwd": "$WORK/fault_left_limit",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 78,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_right_limit",
+        "cwd": "$WORK/fault_right_limit",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
         "tests": 83,
         "refused": true
       },
@@ -747,7 +750,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "8",
+            "seconds": "7",
             "source": "while x<a.len or y<b.len:"
           }
         ]
@@ -768,7 +771,7 @@
             "was": "or",
             "became": "and",
             "result": "SURVIVED",
-            "seconds": "14",
+            "seconds": "10",
             "source": "if at>dst.len or part.len>dst.len-at: return 4294967295"
           },
           {
@@ -788,7 +791,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "14",
+            "seconds": "9",
             "source": "if first>count: first=count"
           },
           {
@@ -798,7 +801,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "13",
+            "seconds": "10",
             "source": "if count>140 and first>46: start=first-46"
           },
           {
@@ -808,7 +811,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "14",
+            "seconds": "9",
             "source": "if count-start>140: stop=start+140"
           }
         ]
@@ -836,10 +839,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "ed in 1.09s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "0 filtered out; finished in 0.30s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2274,
-          "failed": 117,
+          "passed": 2276,
+          "failed": 115,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -883,7 +886,6 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
@@ -928,7 +930,6 @@
           "rem::the_apps_percentage_follows_the_hosts_size",
           "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
           "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-          "sdk_root::under_exact_root_a_standard_module_is_that_checkouts",
           "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
           "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
           "shared_derives::executable_call_limit_names_the_load_instruction",
@@ -982,10 +983,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "ed in 0.77s\n\n     Running tests/hardening_and_reads.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s\n\n     Running tests/mcp.rs ($CARGO_TARGET_DIR/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "0 filtered out; finished in 0.25s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2274,
-          "failed": 117,
+          "passed": 2275,
+          "failed": 116,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -1074,7 +1075,6 @@
           "rem::the_apps_percentage_follows_the_hosts_size",
           "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
           "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-          "sdk_root::under_exact_root_a_standard_module_is_that_checkouts",
           "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
           "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
           "shared_derives::executable_call_limit_names_the_load_instruction",
@@ -1130,26 +1130,16 @@
     "cat $KPORT/compiler-pin"
   ],
   "vectors": 178,
+  "integration_target": "$WORK/tree/target",
   "integration_tmpdir": "$CARGO_TARGET_DIR/../contract-fixtures",
   "integration_delta": {
-    "only_in_adapter": [],
+    "only_in_adapter": [
+      "forma_rows_check::a_worst_case_write_is_checked_within_the_budget"
+    ],
     "only_in_stock": []
   },
   "failed_steps": [
     "reference_suite",
     "adapter_suite"
-  ],
-  "prior_attempts": [
-    {
-      "step": "compile_sweep",
-      "result": {
-        "name": "compile_sweep",
-        "cwd": "$RUST_TREE",
-        "command": "rustc @$WORK/sweep.args",
-        "exit": 1,
-        "error": "error[E0308]: mismatched types\n  --> $WORK/sweep.rs:77:23\n   |\n77 |     error.file = Some(path.to_owned());\n   |                  ---- ^^^^^^^^^^^^^^^ expected `Box<Path>`, found `PathBuf`\n   |                  |\n   |                  arguments to this enum variant are incorrect\n   |\n   = note: expected struct `Box<Path>`\n              found struct `PathBuf`\nhelp: the type constructed contains `PathBuf` due to the type of the argument passed\n  --> $WORK/sweep.rs:77:18\n   |\n77 |     error.file = Some(path.to_owned());\n   |                  ^^^^^---------------^\n   |                       |\n   |                       this argument influences the type of `Some`\nnote: tuple variant defined here\n  --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/option.rs:606:4\nhelp: call `Into::into` on this expression to convert `PathBuf` into `Box<Path>`\n   |\n77 |     error.file = Some(path.to_owned().into());\n   |                                      +++++++\n\nerror: aborting due to 1 previous error\n\nFor more information about this error, try `rustc --explain E0308`.\n"
-      },
-      "resolution": "Corrected the boxed path in the probe. Recompiled and reran the full sweep stage under the same pins."
-    }
   ]
 }

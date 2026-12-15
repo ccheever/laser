@@ -451,3 +451,14 @@ A scratch metadata-only Rust invocation with a hand-selected search path
 failed before the suite. It lacked included reference files, libc and a
 consistent set of serde artifacts. Only Cargo builds with the original
 lockfile are used for integration evidence.
+
+### Stock and render with the executable inside the checkout
+
+The original suite passed 2,276 Contract tests, failed 115 and ignored
+4. The render integration passed 2,275, failed 116 and ignored 4. Both
+passed 19 exact-agent-mcp cases. Both sdk_root cases passed on each
+side. The additional failure was the 10 ms Forma write limit with a
+best sample of 13.255608 ms. The same test had failed on both sides
+in a previous run. It remains a failure. The [group evidence](render/evidence.json)
+records the comparison. This run used snapshot 005 for the three render
+modules before adoption of 006 for strict JSON escapes.
