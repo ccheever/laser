@@ -9,37 +9,454 @@
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung1": {
     "commands": [
-      "$LASER verify $CARGO_TARGET_DIR/studio/studio.lsrk --lean --json"
+      "$LASER verify $CARGO_TARGET_DIR/studio/studio.lsrk --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/studio/studio.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/studio/abi --static-lib $CARGO_TARGET_DIR/studio/abi/libport.a"
     ],
     "approved": 525,
     "residual": 384
   },
   "rung2": {
     "commands": [
-      "$LASER test $TEMP/suite.lsrk --json"
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio --example vectors --example cases",
+      "$CARGO_TARGET_DIR/debug/examples/vectors",
+      "$CARGO_TARGET_DIR/debug/examples/cases",
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio-server --example harvest",
+      "$CARGO_TARGET_DIR/debug/examples/harvest",
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 build --offline --locked -p exact-studio --example vectors --example cases",
+      "$CARGO_TARGET_DIR/debug/examples/vectors",
+      "$CARGO_TARGET_DIR/debug/examples/cases",
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 rustc --offline --locked -p exact-studio-server --example manifests -- -Copt-level=3 -L $CARGO_TARGET_DIR/studio/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/manifests",
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 rustc --offline --locked -p exact-studio --example skips -- -L $CARGO_TARGET_DIR/studio/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_SKIP=new $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_SKIP=call $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_SKIP=worker $CARGO_TARGET_DIR/debug/examples/skips",
+      "STUDIO_SKIP=drop $CARGO_TARGET_DIR/debug/examples/skips",
+      "$LASER test $CARGO_TARGET_DIR/studio/suite.lsrk --json",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck",
+      "$LASER run $TEMP/replay.lsrk --entry studio_recheck"
+    ],
+    "vectors.lsrk": "6cea00533f403733c5628422938e1a8eded4b8f38dafd018ce3717233a528490",
+    "answers.txt": "850f06f17947fc0c450d3c63811fb3bc286247b0129f95b354c050887749b81d",
+    "operations": 145,
+    "scripts": 26,
+    "observations.lsrk": "cee9854407d204065bad83109de56256b3517dfc356e733f5b474d865d07012a",
+    "canvas_cases": 7,
+    "distinct_abi_steps": 1402,
+    "cases.lsrk": "ac13ebfae5c3ccc756ff603a2ebffdc59c5b7f9f6755864852fc7985c22c8922",
+    "manifests": 1000000,
+    "selected": 568979,
+    "skip_refused": [
+      "new",
+      "call",
+      "worker",
+      "drop"
     ],
     "suite": {
-      "passed": 111,
+      "passed": 123,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ]
+    },
+    "rejected": [
+      [
+        "if live>=limit:",
+        "if live>limit:",
+        1
+      ],
+      [
+        "if b[SB_FAULT]==1:",
+        "if b[SB_FAULT]==0:",
+        15
+      ],
+      [
+        "if host_equal(a:, b: other): return studio_request(edit b:, pc: 102)",
+        "if not host_equal(a:, b: other): return studio_request(edit b:, pc: 102)",
+        25
+      ],
+      [
+        "if x==0: return studio_request(edit b:, pc: 103)",
+        "if x==1: return studio_request(edit b:, pc: 103)",
+        18
+      ],
+      [
+        "if b[at+SB_OPEN]!=0: flags+=1",
+        "if b[at+SB_OPEN]==0: flags+=1",
+        15
+      ],
+      [
+        "if studio_current(b:, at:): flags+=4",
+        "if not studio_current(b:, at:): flags+=4",
+        15
+      ],
+      [
+        "b[SB_SERIAL]+=1",
+        "b[SB_SERIAL]+=2",
+        16
+      ],
+      [
+        "if b[SB_BUSY]>=b[SB_BOUND]",
+        "if b[SB_BUSY]>b[SB_BOUND]",
+        115
+      ],
+      [
+        "if b[p+SB_REFRESH]==generation:",
+        "if b[p+SB_REFRESH]!=generation:",
+        19
+      ],
+      [
+        "and generation==b[p+SB_EPOCH]",
+        "and generation!=b[p+SB_EPOCH]",
+        19
+      ],
+      [
+        "if b[SB_COUNT]==0 and b[SB_BUSY]>0:",
+        "if b[SB_COUNT]!=0 and b[SB_BUSY]>0:",
+        16
+      ],
+      [
+        "b[SB_ARG]=600000",
+        "b[SB_ARG]=600001",
+        104
+      ],
+      [
+        "b[SB_FAULT]!=3",
+        "b[SB_FAULT]==3",
+        31
+      ],
+      [
+        "return accepted!=0 or first_refusal==0",
+        "return accepted==0 or first_refusal==0",
+        16
+      ],
+      [
+        "if x==0: return studio_close(edit b:, at:, resume: 27)",
+        "if x!=0: return studio_close(edit b:, at:, resume: 27)",
+        32
+      ],
+      [
+        "if s[SW_ANSWERS]==64:",
+        "if s[SW_ANSWERS]==63:",
+        96
+      ],
+      [
+        "and host_equal(a: url, b: target)",
+        "and not host_equal(a: url, b: target)",
+        47
+      ],
+      [
+        "if x==7 and y!=as_u64(EA_ACCEPTED)",
+        "if x==7 and y==as_u64(EA_ACCEPTED)",
+        92
+      ],
+      [
+        "if pc==23 and x!=4:",
+        "if pc==23 and x==4:",
+        90
+      ],
+      [
+        "if pc==24 and x!=5:",
+        "if pc==24 and x==5:",
+        91
+      ],
+      [
+        "if s[SW_MODE]==1 and reason!=0:",
+        "if s[SW_MODE]==1 and reason==0:",
+        42
+      ],
+      [
+        "if s[SW_MODE]==2:",
+        "if s[SW_MODE]==1:",
+        42
+      ],
+      [
+        "is declared twice",
+        "is declared once",
+        97
+      ],
+      [
+        "if reason==6: return 6",
+        "if reason==6: return 5",
+        111
+      ],
+      [
+        "if b[SB_FAULT]==1:",
+        "if false:",
+        112
+      ],
+      [
+        "Restore the source and design before declaring the board",
+        "Restore the source before declaring the board",
+        116
+      ]
+    ],
+    "canvas_rejected": [
+      [
+        "return count==hits",
+        "return count!=hits",
+        4
+      ],
+      [
+        "return matches==expected",
+        "return matches!=expected",
+        4
+      ],
+      [
+        "b: app)==expected",
+        "b: app)!=expected",
+        1
+      ],
+      [
+        "(value>limit)==exceeded",
+        "(value<limit)==exceeded",
+        2
+      ]
+    ],
+    "km_sample": {
+      "command": "kmutate FILE --root . --max 12 --run './check.sh replay' --out FILE.tsv",
+      "files": [
+        "select.lsrk",
+        "board.lsrk",
+        "schedule.lsrk",
+        "worker.lsrk",
+        "text.lsrk",
+        "dependency.lsrk"
+      ],
+      "initial_results": "oracle/kmutate.tsv",
+      "seeded": 63,
+      "first_refused": 62,
+      "timed_out": 0,
+      "followup": "EagerDeclare disabled. Added test_fault_declaration and repeated this mutation in the manual suite."
     }
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "browser": "chrome-headless-shell",
+  "reference": {
+    "commands": [
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 test --offline --locked -p exact-studio --tests --no-run --message-format=json",
+      "TMPDIR=$TEMP $CARGO_TARGET_DIR/debug/build/exact-studio/6eafe2d27122e5d9/out/exact_studio-6eafe2d27122e5d9 --test-threads=1",
+      "TMPDIR=$SCRATCH/browser $CARGO_TARGET_DIR/debug/build/exact-studio/6eafe2d27122e5d9/out/exact_studio-6eafe2d27122e5d9 --test-threads=1 hourly",
+      "TMPDIR=$SCRATCH/s $SCRATCH/stock --test-threads=1 --skip hourly"
+    ],
+    "retry_binary": "stock is a copy of the locked reference test binary.",
+    "exact_studio": {
+      "passed": 9,
+      "cases": [
+        "original::capture::tests::hourly_the_board_on_the_web",
+        "original::capture::tests::seeded_a_board_that_launches_every_scenario_when_declared",
+        "original::capture::tests::seeded_a_preview_marked_current_that_was_made_before_the_edit",
+        "original::capture::tests::seeded_a_refresh_that_leaves_its_copy_live",
+        "original::capture::tests::seeded_a_scheduler_that_runs_past_its_bound",
+        "original::capture::tests::seeded_an_edit_that_reaches_one_of_two_live_copies",
+        "original::capture::tests::stale_refresh_does_not_overwrite_live_or_newer_preview",
+        "original::capture::tests::stale_refresh_failure_does_not_poison_newer_revision_or_live_card",
+        "original::capture::tests::the_board_on_the_engine"
+      ],
+      "abi_calls": 0
+    },
+    "board_operations": 98,
+    "synchronous_operations": 49
   },
   "wasm32": {
     "commands": [
       "clang -dumpversion",
       "rustc -vV",
       "rustc --print sysroot",
-      "$LASER build $TEMP/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $TEMP/studio.wasm",
-      "node oracle/cycle.js $TEMP/studio.wasm",
-      "node oracle/wasm.js $TEMP/studio.wasm"
+      "$LASER build $CARGO_TARGET_DIR/studio/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/studio/studio.wasm",
+      "node oracle/cycle.js $CARGO_TARGET_DIR/studio/studio.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/studio/studio.wasm"
     ],
     "cycle_steps": 54,
-    "passed": 111
+    "passed": 123
+  },
+  "rung3": {
+    "commands": [
+      "cargo --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 test --offline --locked -p exact-studio -p exact-studio-server --tests --no-run --message-format=json",
+      "TMPDIR=$TEMP $CARGO_TARGET_DIR/debug/build/exact-studio-server/0f53af696d7a6b83/out/canvas-0f53af696d7a6b83 --test-threads=1",
+      "TMPDIR=$TEMP $CARGO_TARGET_DIR/debug/build/exact-studio-server/734a346490d09c54/out/exact_studio_server-734a346490d09c54 --test-threads=1",
+      "TMPDIR=$TEMP $CARGO_TARGET_DIR/debug/build/exact-studio/9200ca4c03e3f1dc/out/exact_studio-9200ca4c03e3f1dc --test-threads=1",
+      "$LASER test $CARGO_TARGET_DIR/studio/live.lsrk --json",
+      "TMPDIR=$CARGO_TARGET_DIR/st2 $CARGO_TARGET_DIR/debug/build/exact-studio/9200ca4c03e3f1dc/out/exact_studio-9200ca4c03e3f1dc --skip hourly --test-threads=1",
+      "$LASER test $TEMP/live.lsrk --json"
+    ],
+    "canvas": {
+      "passed": 7,
+      "cases": [
+        "seeded_a_built_canvas_that_departs_from_the_cut_one_is_refused",
+        "seeded_a_reworded_refusal_holds_its_rung_and_another_code_does_not",
+        "seeded_absent_and_repeated_rung_anchors_are_refused",
+        "seeded_canvas_byte_growth_is_refused",
+        "seeded_rungs_that_are_lifted_or_misnamed_are_refused",
+        "the_canvas_page_holds_its_byte_ceiling",
+        "the_whole_canvas_stops_where_the_emitter_does"
+      ],
+      "abi_calls": 0
+    },
+    "exact-studio-server": {
+      "passed": 5,
+      "cases": [
+        "original::tests::confined_open_rejects_traversal_intermediate_symlinks_and_in_site_fifos",
+        "original::tests::host_origin_fetch_site_and_bearer_token_are_enforced",
+        "original::tests::malformed_post_paths_and_truncated_headers_return_400",
+        "original::tests::oversized_malformed_headers_and_connection_cap_are_enforced",
+        "original::tests::slow_trickle_header_hits_absolute_deadline_and_releases_slot"
+      ],
+      "abi_calls": 7
+    },
+    "initial_server_replay": {
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "initial_server_distinct": 3,
+    "archive": {
+      "passed": 65,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "synchronous_sha256": "5edc6856265d6b38dedbf9352c8a5075772c4d1961213d37ebe6b0da278c2d4f",
+    "calls_by_test": [
+      {
+        "name": "original::capture::tests::hourly_the_board_on_the_web",
+        "reference": 16,
+        "port": 16,
+        "compared": 8
+      },
+      {
+        "name": "original::capture::tests::seeded_a_board_that_launches_every_scenario_when_declared",
+        "reference": 1,
+        "port": 1,
+        "compared": 1
+      },
+      {
+        "name": "original::capture::tests::seeded_a_preview_marked_current_that_was_made_before_the_edit",
+        "reference": 9,
+        "port": 9,
+        "compared": 5
+      },
+      {
+        "name": "original::capture::tests::seeded_a_refresh_that_leaves_its_copy_live",
+        "reference": 13,
+        "port": 13,
+        "compared": 5
+      },
+      {
+        "name": "original::capture::tests::seeded_a_scheduler_that_runs_past_its_bound",
+        "reference": 13,
+        "port": 13,
+        "compared": 5
+      },
+      {
+        "name": "original::capture::tests::seeded_an_edit_that_reaches_one_of_two_live_copies",
+        "reference": 5,
+        "port": 5,
+        "compared": 5
+      },
+      {
+        "name": "original::capture::tests::stale_refresh_does_not_overwrite_live_or_newer_preview",
+        "reference": 18,
+        "port": 18,
+        "compared": 10
+      },
+      {
+        "name": "original::capture::tests::stale_refresh_failure_does_not_poison_newer_revision_or_live_card",
+        "reference": 7,
+        "port": 7,
+        "compared": 2
+      },
+      {
+        "name": "original::capture::tests::the_board_on_the_engine",
+        "reference": 16,
+        "port": 16,
+        "compared": 8
+      }
+    ],
+    "compared": 49,
+    "board_abi_calls": 2943,
+    "distinct_abi_steps": 1034,
+    "transcript": "The original web run and short-path non-web rerun cover all nine tests. The captured block set also includes calls in the first attempt.",
+    "exact_studio": {
+      "passed": 9,
+      "cases": [
+        "original::capture::tests::hourly_the_board_on_the_web",
+        "original::capture::tests::seeded_a_board_that_launches_every_scenario_when_declared",
+        "original::capture::tests::seeded_a_preview_marked_current_that_was_made_before_the_edit",
+        "original::capture::tests::seeded_a_refresh_that_leaves_its_copy_live",
+        "original::capture::tests::seeded_a_scheduler_that_runs_past_its_bound",
+        "original::capture::tests::seeded_an_edit_that_reaches_one_of_two_live_copies",
+        "original::capture::tests::stale_refresh_does_not_overwrite_live_or_newer_preview",
+        "original::capture::tests::stale_refresh_failure_does_not_poison_newer_revision_or_live_card",
+        "original::capture::tests::the_board_on_the_engine"
+      ],
+      "abi_calls": 2943
+    },
+    "board_operations": 98,
+    "synchronous_operations": 49
+  },
+  "integration": {
+    "method": "Aggregate of unmodified test executions. The initial combined command failed at socket creation. Retried the same binaries with a shorter TMPDIR. See research.md for the failed attempts.",
+    "reference_initial": {
+      "passed": 3,
+      "failed": 6,
+      "reason": "path must be shorter than SUN_LEN"
+    },
+    "rung3_initial": {
+      "passed": 3,
+      "failed": 6,
+      "reason": "path must be shorter than SUN_LEN"
+    }
+  },
+  "bench": {
+    "command": "./check.sh bench",
+    "workload": "live_bound",
+    "pairs": 10,
+    "iterations": 20000,
+    "samples": "oracle/bench.csv",
+    "combined_peak_rss_kib": 4160
+  },
+  "files": {
+    "integrated.lsrk": "34a7248e087c83a7d56cf6658de8525dd9f1535193196182384ed8bbbb61ae7c",
+    "board-cases.tsv": "2a9126e63fd5b4b154700ffe9e7eb093d198b3b7a35b2053a7703b81fe17ec7a",
+    "bench.csv": "0d23884911ee2295e783a08d9429c4b86b11d56c2c18a9555991ebe891c4f330",
+    "kmutate.tsv": "103d3ffe776e427c384aac50f5ede9a29ae3481cb3eb1e823fb4a34ccd101845"
   }
 }
