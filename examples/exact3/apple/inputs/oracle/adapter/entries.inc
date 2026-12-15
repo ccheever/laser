@@ -21,7 +21,13 @@ if crate::k::ai_session(2,engine.is_ok()).unwrap()!=0 {
 let s=&mut *raw.cast::<Session>();
 let engine=s.engine();
 if crate::k::ai_session(3,engine.is_ok()).unwrap()==0 {return}
-for id in engine.unwrap().engine.take_renewed_views() {emit(context,id)}
+let ids=engine.unwrap().engine.take_renewed_views();
+let mut cursor=0;
+loop {
+    cursor=crate::k::ai_next(cursor,ids.len() as u64).unwrap();
+    if cursor==0 {break}
+    emit(context,ids[usize::try_from(cursor-1).unwrap()]);
+}
 // @exact_session_live_clock
 let s=&mut *raw.cast::<Session>();
 let r=s.engine().and_then(|e|{

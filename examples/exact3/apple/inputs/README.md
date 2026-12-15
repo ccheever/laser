@@ -54,6 +54,18 @@ carrier calls. It also holds the actual callbacks and the worker's typed
 messages. The typed worker mailbox can use the sibling K port in a separate
 run. It is a dependency and earns no local source credit.
 
+### Session entry checks
+
+For each canvas clock the harness compiles entries.rs from the pin and
+a second copy with the entry adapter. Both receive identical scripted
+Session and engine completions. The Rust types for deadlines, tokens,
+targets, events and verdicts come from Cargo. Traces cover missing
+engines, every verdict, recorded and empty turns, token ownership, the
+callback sequence, failed posts, settlement and the exact float bits
+written to outputs. The check compares both traces, requires the K calls
+and forces one early return per entry. This is an isolated canvas driver.
+The default crate and dependent exercise the real desktop paths.
+
 ### Worker storage
 
 The shared AiRow definition in state/rows.lsrk generates the Rust loan
