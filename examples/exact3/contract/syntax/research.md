@@ -521,3 +521,11 @@ three spelling, state and part rows now match the tree group's rung 3
 coverage. The property-message seed with the qualified write and the
 grouped-use seed both failed their intended cursor tests. These are
 reruns, separate from the first combined check.
+
+[observed] The fifth snapshot's cursor check completed on the 23-source
+module (SHA-256 9332566a38aa7db05d89071c468a8c97d1dda3ff0b1529edae106121f3d7a923).
+It passed 43 parity tests, 76 seeded mutations, 117 Wasm trees and
+378 nodes, 167 syntax and one validation test. Both target builds
+approved 1,118 of 2,077 sites. Its evidence predates the file-close
+adapter. The 61-test lex check from the same snapshot passed. The
+long lexical corpus replay continues.
