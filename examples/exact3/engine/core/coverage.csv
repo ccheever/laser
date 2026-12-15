@@ -59,7 +59,7 @@ engine/core/src/style_ir/wire.rs,442,src,untouched,0,,E style
 engine/core/src/sub_arena.rs,976,src,partial,1,types.lsrk,N sub-arena identity. Operations remain in Rust.
 engine/core/src/table_work.rs,90,src,partial,1,types.lsrk lead/table_work.lsrk,A K stages publishes and reads counter snapshots. Caller closure sites still in Rust.
 engine/core/src/vm.rs,95,src,partial,1,types.lsrk,"G Budget fields. Budget calculation, plan, opcode and admission logic remain in Rust."
-engine/core/src/vm/action.rs,78,src,partial,1,types.lsrk,A action and error tags plus payload references. Operations remain in Rust.
+engine/core/src/vm/action.rs,78,src,partial,1,types.lsrk lead/action_bits.lsrk lead/action.lsrk vendor/base/text.lsrk,A K boundary constructors own names and held bits. Evaluator-specific payloads remain external.
 engine/core/src/vm/dispatch.rs,152,src,untouched,0,,G vm
 engine/core/src/vm/layout.rs,280,src,partial,1,types.lsrk,G layout descriptor. Operations remain in Rust.
 engine/core/src/vm/loader.rs,100,src,untouched,0,,G vm
