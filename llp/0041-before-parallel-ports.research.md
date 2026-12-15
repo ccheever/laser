@@ -725,3 +725,35 @@ leave edit places intact and keep the proof visitor's usual
 length rules. An affected array can require another temporary
 until optimization. Recheck large argument workloads before
 claiming a cost or stack bound.
+
+## Storage read indices
+
+[observed] On 750edac the following test checked, built with
+Lean and returned true in both native arms. Pilot stopped at
+the read with "expected int, got Float(1.5)". In the generated
+C the bounds comparison converted the float to uint64_t and
+the read converted it to size_t. The same issue was visible
+while trying an array inside an owner for request 18.
+
+```k
+pub fn from_array(i:f64) -> u8:
+  var a: FixedArray[u8,3]=fixed_new()
+  a[1]=71
+  return a[i]
+pub fn test_fraction() -> bool:
+  return from_array(i:1.5)==71
+```
+
+[inferred] Keep the existing u32 requirement and lossless byte
+read indices. An expected type guides literals but does not
+validate a variable or call result. Check the actual index type
+before building a K read, including scalar arrays and slices,
+little-endian reads, take and tail extents, arena reads and
+vector load offsets. Leave stores, row views and Beam unchanged.
+Use an explicit conversion when the caller intends one.
+
+[observed] The [regression](../crates/laser-cli/tests/outcomes/operators.rs)
+tests ten valid calls and forty invalid combinations. Native
+and Wasm builds refuse the float and the corrected source
+builds again. All 23 assembled Exact3 inputs still checked with
+the same site counts. These results describe those inputs only.
