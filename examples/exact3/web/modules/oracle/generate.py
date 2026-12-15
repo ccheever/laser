@@ -1,0 +1,30 @@
+"""Use the same Cargo artifacts as the fixed-vector harvester."""
+from pathlib import Path
+import json, os
+
+def compare(run,tmp):
+    src=Path(os.environ['RUST_TREE'])/'web/src'
+    program=Path('oracle/harvest.rs').read_text().split('fn main()')[0]
+    wire=Path('oracle/wire.rs').read_text().split('fn hex')[0].replace('mod active {','pub mod active {')
+    bundle=(src/'world_bundle.rs').read_text()
+    bridge=bundle[bundle.index('    #[derive(serde::Deserialize)]'):bundle.index('    let bridge: Bridge')]
+    code=program+'\n'+bridge+'\nmod original {\n'+wire+'''
+    pub fn attach(b: bool, s: String) -> Result<String,String> {
+        wire(&Plan{facts:Facts{worlds:Worlds(b)}},s)
+    }
+}
+use original::active;
+''' + Path('oracle/generated.rs').read_text()
+    (tmp/'generator.rs').write_text(code)
+    libs=json.loads((tmp/'oracle-libs.json').read_text())
+    run("rustc","--edition=2021","-O",tmp/'generator.rs',*libs,"-L",tmp,"-lstatic=webmodules","-o",tmp/'generator')
+    rows=[]
+    for line in run(tmp/'generator').splitlines():
+        print(line,flush=True)
+        rows.append(json.loads(line))
+    assert rows and all(row['cases']>=1_000_000 for row in rows)
+    return rows
+
+if __name__=='__main__':
+    import check
+    compare(check.run,check.tmp)

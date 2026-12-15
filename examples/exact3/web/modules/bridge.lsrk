@@ -1,3 +1,4 @@
+from "ignore.lsrk" import base_skip_field
 from "pull.lsrk" import base_pull
 from "json.lsrk" import base_json, base_unquote
 from "types.lsrk" import WebRequest, WebCompletion, WebProgress
@@ -8,7 +9,6 @@ from "types.lsrk" import WebRequest, WebCompletion, WebProgress
 @export_abi
 pub fn web_world_bridge(manifest: Slice[u8], edit tape, edit ends, edit meta: Slice[u32], edit names, edit topics: Slice[u8]) -> i64:
 	facets fuel
-	if not web_modules_valid(manifest): return -2
 	if meta.len<2: return -1
 	var state: FixedArray[u32, 135]=fixed_new()
 	var next: FixedArray[u32, 1]=fixed_new()
@@ -36,6 +36,12 @@ pub fn web_world_bridge(manifest: Slice[u8], edit tape, edit ends, edit meta: Sl
 			if length==10 and key.as_slice().eq_at(0,b"messagesIn"):
 				if messages: return -7
 				wanted=2
+			if wanted==0:
+				// Reuse the unfilled part of the name store. The caller lends
+				// one byte per manifest byte, including unused container depth.
+				let ignored=base_skip_field(s: manifest, edit state: state.as_mut_slice(), edit stack: names.tail_mut(pos))
+				if ignored== -1: return -1
+				if ignored<0: return -5
 			continue
 		if old==1 and tag!=4:
 			if wanted==1:

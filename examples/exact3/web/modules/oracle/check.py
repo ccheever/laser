@@ -130,12 +130,14 @@ def main():
         stats['rung2']['kmutate']=summarize(tmp)
         record()
         if mode=='isolated': return
+        from generate import compare
+        stats['generated']=compare(run,tmp)
         stats['origins']=origin_comparison()
         record()
         from integration import integrate
         stats['rung3']=integrate(tmp,True)
         record()
-        if stats['origins']['exit'] or any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
+        if any(row['different'] for row in stats['generated']) or stats['origins']['exit'] or any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
     elif mode in ('harvest','evidence'):
         stats['rung2']['kmutate']=summarize(tmp)
         record()

@@ -268,3 +268,56 @@ pub fn test_web_modules_bridge_declarations() -> bool:
 	let expected=b"{\"a\\\"\":{},\"b\":{\"x\":1}}"
 	let n=web_world_declarations(names: b"a\"b", ends: ends.as_slice(), topics: b"{}{\"x\":1}", offsets: offsets.as_slice(), edit dst: dst.as_mut_slice())
 	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_modules_message_internal_guards() -> bool:
+	facets fuel
+	if web_modules_get(doc: b"{\"q\":0", start: 0, key: b"\"r\"")!=6: return false
+	if web_modules_scalar(kind: 2, shape: b"{\"str\":+1}")!=0: return false
+	var pos: u32=0
+	var why: FixedArray[u8, 256]=fixed_new()
+	if web_modules_mismatch(kind: 4, shape: b"0", edit dst: why.as_mut_slice().take_mut(9), edit pos:): return false
+	var types: FixedArray[u32, 5]=fixed_new()
+	types[0]=6
+	types[3]=1
+	var field: FixedArray[u32, 1]=fixed_new()
+	var end: FixedArray[u32, 1]=fixed_new()
+	end[0]=1
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let doc=b"{\"record\":[[\"x\",\"Bool\"]]}"
+	if web_modules_project(doc:, root: 0, ty: 0, types: types.as_slice(), fields: field.as_slice().take(0), names: b"x", ends: end.as_slice(), edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	return web_modules_project(doc:, root: 0, ty: 0, types: types.as_slice(), fields: field.as_slice(), names: b"x", ends: end.as_slice(), edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())== -1
+
+pub fn test_web_modules_message_empty_topic() -> bool:
+	facets fuel
+	return web_modules_message_case(argc: 4, surface: b"\"g\"", topic: b"\"\"", value: b"x", id: b"0", request: b"", doc: b"{\"g\":{\"\":\"U8\"}}", expected: b"browserCommands.push([gameSend,\"g\",[\"\",(v=>v)(x)]]);", ok: true)
+
+pub fn test_web_modules_message_table_and_space() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 1]=fixed_new()
+	var scratch: FixedArray[u8, 16]=fixed_new()
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	for i in 0..<2:
+		let n=web_world_send(argc: 4, surface: b"\"g\"", topic: b"\"topic\"", value: b"x", id: b"0", request: b"", doc: b"{\"g\":{}}", types: words.as_slice().take(i), fields: words.as_slice().take(0), names: b"", ends: words.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if i==0 and n!= -1: return false
+		if i==1 and n!= -3: return false
+	return true
+
+pub fn test_web_modules_bridge_ignored_depth() -> bool:
+	facets fuel
+	var names: FixedArray[u8, 512]=fixed_new()
+	var topics: FixedArray[u8, 4]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var meta: FixedArray[u32, 2]=fixed_new()
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var raw: FixedArray[u8, 512]=fixed_new()
+	var pos: u32=0
+	if not web_modules_put(edit dst: raw.as_mut_slice(), edit pos:, s: b"{\"x\":"): return false
+	for i in 0..<160:
+		raw[pos]=91
+		pos+=1
+	for i in 0..<160:
+		raw[pos]=93
+		pos+=1
+	if not web_modules_put(edit dst: raw.as_mut_slice(), edit pos:, s: b",\"files\":[\"embed.mjs\"]}"): return false
+	return web_world_bridge(manifest: raw.as_slice().take(pos), edit tape: tape.as_mut_slice(), edit ends: ends.as_mut_slice(), edit meta: meta.as_mut_slice(), edit names: names.as_mut_slice(), edit topics: topics.as_mut_slice())==1
