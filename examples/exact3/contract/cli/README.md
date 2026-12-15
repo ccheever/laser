@@ -65,7 +65,10 @@ runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
 40 more sampled mutations per implementation file with kmutate, and
 the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [render/evidence.json](render/evidence.json).
-The root [evidence.json](evidence.json) indexes group checks and their exits. Each sampled
+The root [evidence.json](evidence.json) indexes group checks and their exits.
+Render, paths, agent and grants share a single integration build.
+A failure in an independent group still fails the root check. It leaves
+the shared integration runnable so the report retains both results. Each sampled
 mutation uses the same three-arm vector check in an isolated copy.
 [Survivors](mutation-survivors.tsv) require an equivalence explanation.
 An unexpected survivor fails the command. The native driver also
@@ -93,9 +96,9 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,497 | 231 |
+| Root and render | 1,505 | 231 |
 | Paths | 4,304 | 1,622 |
-| Agent | 2,152 | 792 |
+| Agent | 2,160 | 792 |
 | Grants | 2,128 | 501 |
 
 These counts exclude launch scripts, vectors, vendored sources and
