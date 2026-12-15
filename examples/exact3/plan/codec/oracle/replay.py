@@ -200,10 +200,12 @@ def observations(inputs,select):
                 yield fields
         assert i==len(data)
 
-def validations(inputs,schema):
+def validations(inputs,schema,extra):
     body=source(Path(__file__).with_name('validation.lsrk').read_text())
     rows=list(observations(inputs,12))
     assert len(rows)==40
+    rows.extend(observations(extra,12))
+    assert len(rows)==44
     for i,(raw,out,error) in enumerate(rows):
         assert not out
         tag,words=expected(schema,raw,error.decode())

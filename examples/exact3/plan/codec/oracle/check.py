@@ -218,10 +218,10 @@ def runtime(flags):
         ('design','marks[index]=1','marks[index]=0'),
         ('patch','dst[start+pos+j]=as_u8(rank','dst[start+pos+j]=as_u8((rank+1)')])
     evidence['structure_calls']=16
-    replay('validation',validations(inputs,json.loads((work/'format.json').read_text())),[
+    replay('validation',validations(inputs,json.loads((work/'format.json').read_text()),work/'extra'),[
         ('ignore_header','header.router>=slots','header.router>PLAN_NONE'),
         ('unchecked_code','if error.tag!=0: return plan_code_error_at(code: error, table: id','if error.tag==0: return plan_code_error_at(code: error, table: id')])
-    evidence['validation_calls']=40
+    evidence['validation_calls']=44
     replay('lifetime',lifetime(rows),[
         ('stale_loan','s: header.surface, base: text.len)','s: header.surface, base: text.len+1)'),
         ('pool_key','pool.id==0 or pool.count!=0: return plan_error(tag: PLAN_INVALID','pool.id==1 or pool.count!=0: return plan_error(tag: PLAN_INVALID')])

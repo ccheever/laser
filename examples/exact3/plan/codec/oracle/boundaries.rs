@@ -82,7 +82,14 @@ fn main() {
         tail.push(n);
         case(&wire(64, &tail));
     }
-    for (mask, key) in [(0, id), (1, 0), (bit, id), (bit | 1, id), (bit, 60), (bit, 128)] {
+    for (mask, key) in [
+        (0, id),
+        (1, 0),
+        (bit, id),
+        (bit | 1, id),
+        (bit, 60),
+        (bit, 128),
+    ] {
         let mut tail = mask.to_le_bytes().to_vec();
         tail.extend([1, key]);
         tail.extend(digest.to_le_bytes());
@@ -124,4 +131,30 @@ fn main() {
     }
     both.extend([0, 0]);
     save(&mut output, 11, &wire(24, &both));
+    // A real plan with several invalid header references distinguishes
+    // a missing bounds check from the later semantic router check.
+    let mut p = exact_plan::builder::PlanBuilder::new(0, 0)
+        .finish()
+        .unwrap();
+    p.snapshot_refresh = Some(exact_plan::SourcesId(0));
+    for field in 0..4 {
+        if field == 1 {
+            p.format = Some(exact_plan::SlotsId(0));
+        }
+        if field == 2 {
+            p.locale = Some(exact_plan::SlotsId(0));
+        }
+        if field == 3 {
+            p.router = Some(exact_plan::SlotsId(0));
+        }
+        let err = p.validate().unwrap_err();
+        output.write_all(&[12]).unwrap();
+        output.write_all(&0u128.to_le_bytes()).unwrap();
+        for part in [p.encode(), Vec::new(), format!("{err:?}").into_bytes()] {
+            output
+                .write_all(&(part.len() as u32).to_le_bytes())
+                .unwrap();
+            output.write_all(&part).unwrap();
+        }
+    }
 }
