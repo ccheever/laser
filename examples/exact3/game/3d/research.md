@@ -46,6 +46,29 @@ case rescales one inverse bind, so choosing the world matrix when
 the checksum asks for the palette is observable. The ordinary
 entry runs against the unmodified crowd matrices separately.
 
+## Independent mutation checks across the crate
+
+The directed edits in the receipts and the independent kmutate
+samples answer different questions. The former target a particular
+decision and run alongside the full replay. The latter edit one
+expression in a copy and invoke the group's Wasm replay. Of the 77
+implementation files, 76 supplied candidate expressions. The other
+file, [sun/templates.lsrk](sun/templates.lsrk), contains only shader
+bytes. Its unchanged replay passed and kmutate reported zero candidates.
+The independent runs span compiler updates. Unchanged inputs retain
+their prior sweep as specified in the compiler notes.
+
+The group mutation-survivors.tsv files and the [values ledger](mutation-survivors.tsv)
+record 82 explanations for equivalent edits. Sampling also found missed
+distinctions. For example, a caller could supply a complete camera and
+a short light row, or the converse. A fixture that truncated both did
+not distinguish the two guards. The revised atlas replay tests each
+truncation separately and checks that the allocation count stays
+unchanged. Of 26 positions revisited in atlas, sky and models, that
+guard was the last to need a new case. The [run log](REPORT.md)
+records the original miss and the failing assertion after the repair.
+The samples do not establish exhaustive coverage.
+
 ## Value ownership and dependencies
 
 Each operation here is value-oriented. K owns defaults, field selection,
@@ -77,7 +100,7 @@ are not reimplemented. No local substitute or platform transcendental
 function is used. The origin merge refreshed the available core modules.
 The joined library also links the math functions reached by the sun group.
 
-## Differential
+## Values differential
 
 The oracle links the pinned release library and includes its private
 shader and encode modules by path. It extracts the Rust inputs from
@@ -115,7 +138,7 @@ six capacities per shader across 16 source files. These tests add no
 credit for rendering, GPU device code, or the shader programs themselves.
 See REPORT.md for the development profile and command failures.
 
-## Mutations
+## Values mutations
 
 The differential refuses 21 directed mutants using the three-arm test
 command. The independent seed-1 kmutate runs use the Wasm replay of
