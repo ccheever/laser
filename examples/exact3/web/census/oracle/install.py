@@ -24,30 +24,10 @@ def install(admission, census):
                  '''        if k::web_census_static(!node.handlers.is_empty(),active,
             repeated(plan,node.parent,node.arm),crate::bindings::dead_length_site(plan,&node)).unwrap() {
 ''')
-    src = replace(src,'w.id == crate::app_data::types::SKIPPED.name',
-                  'k::web_census_warning(w.id.as_bytes()).unwrap()')
-    src = splice(src,'    let path = entry.file_name()', '    let compiled = match',
-                 '''    let orig = entry.to_string_lossy();
-    let base = root.to_string_lossy();
-    let name = entry.file_name().unwrap_or_default().to_string_lossy();
-    let mut dst = vec![0; orig.len() + base.len() + name.len() + 1];
-    let n = k::web_check_source(orig.as_bytes(),base.as_bytes(),name.as_bytes(),&mut dst).unwrap();
-    let path = std::path::PathBuf::from(census_text(&dst,n));
-    let entry = path.as_path();
-''')
-    src = splice(src,'    let parent = root.parent()', '    for range in findings',
-                 '''    let sources: std::collections::BTreeMap<_, _> = compiled.1.compiled_sources()
-        .filter_map(|(file,_)| {
-            let value = file.to_string_lossy();
-            let key = k::web_check_session(base.as_bytes(),value.as_bytes()).unwrap();
-            if key<0 { return None; }
-            Some((std::path::PathBuf::from(&value[(key>>32) as usize..]),
-                  std::path::PathBuf::from(&value[key as u32 as usize..])))
-        }).collect();
-''')
-    src = replace(src,'props::hatch_word(plan, h.expr).is_some_and(|word| !plan.handles_hatch(word, "web"))',
-                  '''let word=props::hatch_word(plan,h.expr);
-            k::web_census_hatch(true,word.is_some(),word.is_some_and(|w| plan.handles_hatch(w,"web"))).unwrap()==1''')
+    src = splice(src, 'pub fn check_session(', "enum Source", Path('oracle/adapter/session.rs').read_text())
+    src = splice(src, 'pub(crate) fn omit_native_hatch_props(', 'fn authored_hatches(', '')
+    src = splice(src, '            let diagnostic = |why: String|', '\n        }\n    }\n    Ok(())',
+                 Path('oracle/adapter/snapshot.rs').read_text())
     admission.write_text(src+'\n'+Path('oracle/adapter/admission.rs').read_text())
     src = census.read_text()
     src = splice(src,'        self.sites\n','\n    }','''        let sites: Vec<_> = self.sites.iter().map(|s| u8::from(s["origins"].get("omitted").is_some())).collect();
