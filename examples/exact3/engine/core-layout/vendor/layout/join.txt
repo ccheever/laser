@@ -76,6 +76,7 @@ leaf/frame.lsrk
 observe/unfinished.lsrk
 observe/observe.lsrk
 observe/summary.lsrk
+observe/index.lsrk
 observe/children.lsrk
 observe/compare.lsrk
 observe/state.lsrk
@@ -105,3 +106,6 @@ projection.lsrk
 boundary.lsrk
 observation.lsrk
 work.lsrk
+journal.lsrk
+roots.lsrk
+shaping.lsrk

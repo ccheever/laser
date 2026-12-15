@@ -45,7 +45,7 @@ The first adapter build gave E0463, can't find crate for exact_core_layout
 in engine/core-link/src/grid.rs. Passing -Ldependency for the generated
 rlib to downstream crates fixed this build failure.
 
-## Remaining implementation boundaries at 2f0700f0
+## Remaining implementation boundaries at 9d7587d8
 
 K now owns the template directory, select protocol, reservation versions,
 tagged undo records and edit protocol. There is no remaining compiler
@@ -76,9 +76,9 @@ could proceed independently of the missing operation.
 | [unmount.rs](repro/unmount.lsrk) | 7–8, 84 | 157/160 (98.1%) | L70 must step job removal with the undo journal and orphan progress. See api/src/incremental.rs:873. |
 
 Run `python3 repro/check.py` with RUST_TREE and the compiler environment.
-The check also runs inside `./check.sh`. The refresh to aa1a78cb3
+The check also runs inside `./check.sh`. The refresh to 49a000de2
 supersedes the original 12 missing-symbol probes. Eleven typed calls
-now compile against the 107-file layout/api join. Only the terminal
+now compile against the 111-file layout/api join. Only the terminal
 flush_sync probe still produces LSR0102. See
 [repro/diagnostics.txt](repro/diagnostics.txt). The probes verify the
 signatures and Rust source sites. They earn no coverage.
