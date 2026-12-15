@@ -748,3 +748,77 @@ invalidates the function mask even when the failed edge
 does not involve a particular access. Identify which edge
 and candidate caused the rejection before changing arithmetic
 rules. Keep the ordinary bounds checks on all unproved sites.
+
+## Sharing complete data declarations
+
+[observed] On compiler 91ed8193e and port 49a000de2,
+[request 10](https://github.com/ccheever/laser/blob/49a000de2/examples/exact3/feedback/COMPILER-REQUESTS.md#still-open-most-wanted-first)
+is first by reported workaround prevalence. The 123 directories
+include several requests grouped together. This number cannot
+predict the benefit of any single record change. The earlier
+[one-level import](0043.015.005-nested-import.rfc.md#assessment)
+would have removed no files from its first client's build.
+
+[observed] The [Dash harness](https://github.com/ccheever/laser/blob/49a000de2/examples/exact3/canvas-painter/dash/oracle/check.py)
+joins sixteen files before it appends the owner. Two are pure
+type files. The painter file defines fifteen records including
+a curve with four points and a fraction with a boolean. Dash
+defines nine more, including a split with a piece containing
+four painter points. These form an acyclic graph of ordinary
+values. The joined owner builds with 455/599 sites approved by
+Lean and 138 checks emitted. Even extracting just the already
+supported numeric point fails at the standalone option check
+in build_cmd.rs when selecting DashUnit.
+
+[observed] The K importer reserves local slots before remapping
+fields. ExportedRecord compares Ty values directly, so record
+children would be compared by module-local number. The public
+Sunfish hash includes directly exposed record arguments but
+does not follow a public record's imported children. The host
+owner command elaborates with no imports. Public records may
+also enter foreign headers independently of any function.
+
+[inferred] Can we share the two complete files without a new
+language construct, altered representation or extra code at
+runtime? Try explicit imports of plain copyable records across
+the graph, including all named children with a single origin.
+Keep ABI, row and ownership admission independent. A second
+experiment would allow owner builds to consume type declarations
+through the normal checked loader. Measure the cost of moving
+the declarations with the same callers, oracle and compiler.
+Check invalidation even when a leaf changes width or signedness
+but the containing record's size does not change.
+
+### Review and plan for Dash
+
+[observed] [Astra](reviews/0043-graph246.astra.md),
+[Fable](reviews/0043-graph246.fable.md) and
+[Neon](reviews/0043-graph246.neon.md) each found the owner
+build essential. Fable would keep booleans out of foreign
+headers. Neon wants complete declarations there. Existing K
+public functions also export an ABI (elaborate_fn), so a
+K-only call convention would require a separate change.
+
+[inferred] Try the [selected owner](0043.016-owner-imports.rfc.md)
+first, [nominal graphs](0043.017-record-graphs.rfc.md) with their
+cache keys next and [typed booleans](0043.018-boolean-fields.rfc.md)
+with explicit validity conditions last. Keep these decisions
+independently reversible. Require both files to leave the join
+before claiming the combination helps Dash. Directory counts
+do not predict the number of other beneficiaries. Measure compile
+effects separately. A structural change alone gives no reason
+to expect faster machine code. Reserve scalar replacement and
+per-module proof reuse for separate measurements.
+
+[observed] The first joint review by
+[Astra](reviews/0043-graph247.astra.md),
+[Fable](reviews/0043-graph247.fable.md) and
+[Neon](reviews/0043-graph247.neon.md) challenged all three
+admission rules. See the revised sections in each draft.
+
+[observed] In the [Astra](reviews/0043-graph248.astra.md),
+[Fable](reviews/0043-graph248.fable.md) and
+[Neon](reviews/0043-graph248.neon.md) second round, the remaining
+concerns included ambiguous pair identities, header collisions,
+malformed slot graphs and target layout assumptions. The final
+sections address them. No panel review ratifies a proposal.
