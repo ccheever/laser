@@ -235,6 +235,38 @@ fn lower_adapter_class_probe() {
     assert!(!registry.has_omissions());
     assert!(registry.omitted("Right").is_none());
     assert!(registry.get("right").is_none());
+    {
+        use crate::lower_index_k::{encode, index, publish};
+        use contract_syntax::{Param, StyleDecl};
+        let mut declarations = ["Fresh", "Fresh", "Right", "Fresh"].map(|name| StyleDecl {
+            name: name.into(),
+            base: None,
+            params: Vec::new(),
+            attrs: Vec::new(),
+            reduced_motion: Vec::new(),
+            span,
+        });
+        declarations[0].params.push(Param { name: "p".into(), span, ty: None });
+        let (_, bytes) = encode(std::iter::empty(), &declarations);
+        let mut cursor = [0; 4];
+        for (ordinal, duplicate) in [(1, 0), (2, 1), (3, 1)] {
+            let item = index(&registry, &bytes, &mut cursor).unwrap();
+            assert_eq!(item, (ordinal, duplicate));
+            let style = &declarations[ordinal];
+            let (action, error) = publish(style, item.1, 0);
+            assert_eq!(action, 1);
+            if duplicate == 0 {
+                assert!(error.is_none());
+            } else {
+                let error = error.unwrap();
+                assert_eq!(error.id, "lower-style-duplicate");
+                assert_eq!(error.span, span);
+                assert_eq!(error.message, format!("`style {}` is declared twice", style.name));
+            }
+            registry.store(&style.name, action, right.to_vec(), Vec::new());
+        }
+        assert_eq!(index(&registry, &bytes, &mut cursor), None);
+    }
     let styles = |name: &str| registry.get(name).map(Vec::as_slice);
     let attrs = [
         attr("class", choice),

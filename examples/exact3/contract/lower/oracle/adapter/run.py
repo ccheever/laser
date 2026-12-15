@@ -300,6 +300,8 @@ assert checks["style_values"] and {"style_values","component","component_error",
 assert "cl_styles_border_part" in checks["style_values"]["bindings_called"]
 checks["class"]=suite("class","lower_adapter_class_probe",binary=binary)
 assert checks["class"] and {"class_select","class_split","class_projection","four_sided","class_store","class_read","class_pairs","class_merge","class_cover"} <= set(checks["class"]["tag_traces"])
+assert {"cl_styles_class_store","cl_styles_class_read","cl_styles_class_index",
+        "cl_styles_class_publish"} <= set(checks["class"]["bindings_called"])
 checks["limits"]=suite("limits","lower_adapter_limits_probe",binary=binary)
 assert checks["limits"] and {"fold","fold_find","fold_diagnostic","fold_link","fold_reuse","fold_grow","computed_link","computed_reuse","computed_grow"} <= set(checks["limits"]["tag_traces"])
 checks["media"]=suite("media","lower_adapter_media_probe",binary=binary)
