@@ -213,3 +213,24 @@ preorder rows directly to cs_measure_edit_geometry. The K result
 reports changed lines, the slip result and balanced exact round-trip.
 The Wasm harness checks all three fields against the original Rust
 results. Hand-constructed Rust trees retain their own instance methods.
+
+## Function and action signatures
+
+Start cs_p_signature_next on the keyword with count zero and the
+keyword token ID as head. The next token supplies the declared name
+and its span. CS_SIG_TYPED requests a type and any refinement for
+the parameter named by the result token. CS_SIG_BARE identifies an
+untyped action parameter. Send the request and parsed type row to
+cs_p_signature_add. Loan two words per parameter, the name token and
+the type row or CS_NONE. On capacity failure keep the old count and
+retry the append in a larger loan. Resume cs_p_signature_next with
+the updated count and the same head.
+
+CS_SIG_ACTION leaves the body to the action grammar. CS_SIG_RETURN
+requests the return type and its refinement, followed by cs_p_fn_body.
+CS_SIG_INLINE requests an expression followed by a newline, and
+CS_SIG_BLOCK requests the indented body after its Indent token.
+On CS_SIG_REPEATED the result identifies the first declaration and
+the span belongs to the just-consumed parameter. Other refusals carry
+the offending token ID. Render them with cs_p_signature_message.
+The caller owns binding spans, refinement targets and final tree rows.

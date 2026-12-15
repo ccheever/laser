@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    signatures();
     literals();
     file_close();
     resolve_calls();
@@ -872,4 +873,61 @@ fn literals() {
     }
     std::fs::write("literals.bin", out).unwrap();
     println!("{count} literal line vectors");
+}
+
+fn signatures() {
+    let mut out = vec![];
+    let mut count = 0;
+    for action in [true, false] {
+        let (word, tail) = if action { ("action", "") } else { ("fn", " -> number = 1") };
+        let mut cases = vec![
+            format!("{word}"), format!("{word} if"), format!("{word} 0"),
+            format!("{word} doIt"),
+        ];
+        for args in [
+            "", "x", "x: number", "x: string,", "a: bool, b: number",
+            "x: number, x: string", "x: number, xx: string, x: bool",
+            "x: number, X: number,", "if: number", "1", ",", "x: number,,",
+            "x: number y: bool", "x 1", "a: number,b,c: string", "x, y, x",
+            "a: number, b: number, c: number, d: string",
+        ] {
+            cases.push(format!("{word} doIt({args}){tail}"));
+        }
+        if action {
+            for s in ["action doIt writes x", "action save(x) writes x", "action run(y: number) writes"] {
+                cases.push(s.into());
+            }
+        } else {
+            for s in ["fn get()", "fn get(): number = 1", "fn get(x: number): number = 1",
+                      "fn get(x: number) = 1", "fn get() -> number {}", "fn get() -> number",
+                      "fn get() -> number:", "fn get() -> number =\n  1\n",
+                      "fn get() -> number:\n  1\n"] {
+                cases.push(s.into());
+            }
+        }
+        for src in cases {
+            let (end, result) = parser::signature_capture(&src, action);
+            text(&mut out, &src);
+            put(&mut out, action as usize);
+            put(&mut out, end);
+            match result {
+                Ok(rows) => {
+                    text(&mut out, "");
+                    put(&mut out, rows.len());
+                    for [head, typed] in rows {
+                        put(&mut out, head);
+                        put(&mut out, typed);
+                    }
+                }
+                Err(e) => {
+                    text(&mut out, e.id);
+                    arg_span(&mut out, e.span);
+                    text(&mut out, &e.message);
+                }
+            }
+            count += 1;
+        }
+    }
+    std::fs::write("signatures.bin", out).unwrap();
+    println!("{count} signature vectors");
 }
