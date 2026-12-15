@@ -9,7 +9,7 @@ engine/core-eval/src/lib.rs,1084,untouched,,,Rust owns all
 engine/core-eval/src/lists.rs,326,untouched,,,Rust owns all
 engine/core-eval/src/native_props.rs,348,untouched,,,Rust owns all
 engine/core-eval/src/record.rs,75,untouched,,,Rust owns all
-engine/core-eval/src/strings.rs,445,untouched,,,Rust owns all
+engine/core-eval/src/strings.rs,445,partial,strings.lsrk,test_ce_order and oracle,Only order. Rust retains slice replace split search and escape.
 engine/core-eval/tests/format_locales.rs,264,untouched,,,Rust owns all
 engine/core-eval/tests/record.rs,58,untouched,,,Rust owns all
 engine/core-eval/tests/untrusted.rs,291,untouched,,,Rust owns all
