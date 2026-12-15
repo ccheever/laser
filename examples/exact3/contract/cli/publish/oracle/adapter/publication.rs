@@ -1,0 +1,297 @@
+use crate::CompileError;
+use exact_filesystem::Directory;
+use serde::Deserialize;
+use std::os::unix::ffi::OsStringExt;
+use std::{
+    collections::BTreeSet,
+    ffi::OsString,
+    fs::{self, File, OpenOptions},
+    hash::BuildHasher,
+    io::{self, Read},
+    path::{Path, PathBuf},
+};
+const JOURNAL_PENDING: &str = "journal.pending";
+const OWNER: &str = "exact-publication.owner";
+const JOURNAL_HEADER: &[u8] = b"exact-publication-journal 1\n";
+
+/// Publish a plan and its associated outputs.
+pub fn publish_plan<'a>(
+    output: &'a Path,
+    plan: &'a [u8],
+    publication: impl IntoIterator<Item = (&'a Path, Option<&'a [u8]>)>,
+) -> Result<(), CompileError> {
+    publish_plan_output(output, Some(plan), publication)
+}
+/// Preserve the primary when the optional plan is absent.
+pub fn publish_plan_output<'a>(
+    output: &'a Path,
+    plan: Option<&'a [u8]>,
+    publication: impl IntoIterator<Item = (&'a Path, Option<&'a [u8]>)>,
+) -> Result<(), CompileError> {
+    let input: Vec<_> = publication.into_iter().collect();
+    let mut cursor = [0; 12];
+    let n = u32::try_from(input.len()).map_err(|e| output_error(output, e))?;
+    let status =
+        cli_k::cli_publish_plan(&mut cursor, std::process::id(), 1, n, plan.is_some(), false)
+            .unwrap();
+    if status != 0 {
+        return Err(output_error(output, "too many publication outputs"));
+    }
+    let mut job = Transaction {
+        stage: PathBuf::new(),
+    };
+    let mut seen = BTreeSet::new();
+    let mut locks = Vec::new();
+    let mut artifacts = Vec::new();
+    let mut names = Vec::new();
+    let mut order = Vec::new();
+    let mut id = String::new();
+    let mut primary = PathBuf::new();
+    let mut rows = vec![0; cursor[5] as usize];
+    let mut failure = None;
+    let mut completion = [0u64; 9];
+    let mut request = [0u64; 9];
+    loop {
+        let status = cli_k::cli_publish_plan_output(
+            &mut cursor,
+            &rows,
+            order.len().try_into().unwrap(),
+            &completion,
+            &mut request,
+        )
+        .unwrap();
+        if status != 4 {
+            if let Some(e) = failure {
+                return Err(e);
+            }
+            assert_eq!(status, 0);
+            return Ok(());
+        }
+        let op = request[3];
+        let i = request[4] as usize;
+        let given = |j| input.get(j).copied().unwrap_or((output, plan));
+        let err = |e| output_error(output, e);
+        let result = (|| -> Result<(), CompileError> {
+            match op {
+                21 => {
+                    primary = absolute_file(output).map_err(err)?;
+                    job.stage = publication_path(&primary, ".exact-publication");
+                }
+                22 => {
+                    let path = given(i).0;
+                    let absolute = absolute_file(path).map_err(|e| output_error(path, e))?;
+                    if !seen.insert(absolute.clone()) {
+                        return Err(output_error(path, "output is listed twice"));
+                    }
+                    names.push(absolute);
+                }
+                23 => {
+                    id = job.id();
+                    seen.insert(primary.clone());
+                    if let Some((_, prior)) = job.read_journal().map_err(err)? {
+                        seen.extend(prior.into_iter().map(|r| r.path));
+                    }
+                    order.extend(seen.iter().cloned());
+                }
+                24 => locks.push(lock_output(&order[i])?),
+                25 | 41 => job.recover(&seen).map_err(err)?,
+                26 => {
+                    let (path, bytes) = given(i);
+                    let abs = &names[i];
+                    let had_file = match fs::symlink_metadata(abs) {
+                        Ok(m) if m.is_file() => true,
+                        Ok(_) => return Err(output_error(path, "output must be a regular file")),
+                        Err(e) if e.kind() == io::ErrorKind::NotFound => false,
+                        Err(e) => return Err(output_error(path, e)),
+                    };
+                    let slot = (abs.parent() != job.stage.parent())
+                        .then(|| kname(2, i, id.as_bytes()).into_string().unwrap());
+                    let a = Artifact {
+                        path: abs.clone(),
+                        had_file,
+                        replace: bytes.is_some(),
+                        slot,
+                    };
+                    rows[i] = flags(&a);
+                    artifacts.push(a);
+                }
+                27 => fs::create_dir(&job.stage).map_err(err)?,
+                28..=40 => job.effect(op, i, output, &artifacts, given(i))?,
+                42 => job.clean_committed(&artifacts).map_err(err)?,
+                43 => drop(locks.pop().unwrap()),
+                _ => unreachable!(),
+            }
+            Ok(())
+        })();
+        completion[..3].copy_from_slice(&request[..3]);
+        completion[3] = u64::from(result.is_err());
+        if let Err(e) = result {
+            if op == 41 {
+                let first: &mut CompileError = failure.as_mut().unwrap();
+                first.message.push_str(&format!(
+                    "; recovery failed in {}: {}",
+                    job.stage.display(),
+                    e.message
+                ));
+            } else if op < 40 {
+                failure = Some(e)
+            }
+        }
+    }
+}
+fn kname(kind: u32, i: usize, name: &[u8]) -> OsString {
+    let mut buf = vec![0; name.len() + 64];
+    let n = cli_k::cli_publish_name(kind, i.try_into().unwrap(), name, &mut buf).unwrap();
+    buf.truncate(n.try_into().unwrap());
+    OsString::from_vec(buf)
+}
+fn publication_path(path: &Path, suffix: &str) -> PathBuf {
+    path.with_file_name(kname(
+        u32::from(suffix.ends_with(".lock")),
+        0,
+        path.file_name().unwrap().as_encoded_bytes(),
+    ))
+}
+fn owned(i: usize) -> String {
+    kname(3, i, &[]).into_string().unwrap()
+}
+fn flags(a: &Artifact) -> u32 {
+    a.had_file as u32 | (a.replace as u32) << 1 | (a.slot.is_some() as u32) << 2
+}
+fn description(journal: &[Artifact]) -> io::Result<Vec<u8>> {
+    let mut data = Vec::new();
+    for i in 0..journal.len().max(1) {
+        let (bits, path, slot) = journal.get(i).map_or((0, &[][..], &[][..]), |a| {
+            (
+                flags(a),
+                a.path.as_os_str().as_encoded_bytes(),
+                a.slot.as_deref().unwrap_or("").as_bytes(),
+            )
+        });
+        let mut buf = vec![0; 128 + 6 * (path.len() + slot.len())];
+        let n =
+            cli_k::cli_publish_journal(i as u32, journal.len() as u32, bits, path, slot, &mut buf)
+                .unwrap();
+        if n < 0 {
+            return Err(io::Error::other("path contains invalid UTF-8 characters"));
+        }
+        data.extend_from_slice(&buf[..n as usize]);
+    }
+    Ok(data)
+}
+impl Transaction {
+    fn effect(
+        &self,
+        op: u64,
+        i: usize,
+        output: &Path,
+        journal: &[Artifact],
+        given: (&Path, Option<&[u8]>),
+    ) -> Result<(), CompileError> {
+        let err = |e| output_error(output, e);
+        let stage = |name: &str| self.stage.join(name);
+        let slot = || self.slot(i, &journal[i]);
+        let r = match op {
+            28 => File::create_new(stage(OWNER)).map(drop),
+            29 => fs::write(stage(JOURNAL_PENDING), description(journal).map_err(err)?),
+            30 => fs::rename(stage(JOURNAL_PENDING), stage("journal")),
+            31 => match fs::create_dir(slot()) {
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                    return Err(output_error(
+                        given.0,
+                        format!(
+                            "{} already exists; remove it if no publication is running",
+                            slot().display()
+                        ),
+                    ));
+                }
+                other => other,
+            },
+            32 => File::create(stage(&owned(i))).map(drop),
+            33 => fs::hard_link(&journal[i].path, slot().join("old")),
+            34 => fs::write(slot().join("new"), given.1.unwrap()),
+            35 => fs::hard_link(slot().join("new"), slot().join("install")),
+            36 => File::create(stage("ready")).map(drop),
+            37 => fs::rename(slot().join("install"), &journal[i].path),
+            38 => fs::remove_file(&journal[i].path),
+            39 => fs::remove_file(stage("ready")),
+            40 => fs::remove_dir(slot()),
+            _ => unreachable!(),
+        };
+        if matches!(op, 31..=35 | 37 | 38) {
+            r.map_err(|e| output_error(given.0, e))
+        } else {
+            r.map_err(err)
+        }
+    }
+
+    #[cfg(test)]
+    fn install(
+        &self,
+        output: &Path,
+        journal: &[Artifact],
+        destinations: &[(&Path, Option<&[u8]>)],
+    ) -> Result<(), CompileError> {
+        let mut cursor = [0; 12];
+        let rows: Vec<_> = journal.iter().map(flags).collect();
+        cli_k::cli_publish_plan(&mut cursor, 1, 1, rows.len() as u32, false, true).unwrap();
+        let mut reply = [0; 9];
+        loop {
+            let mut req = [0; 9];
+            if cli_k::cli_publish_plan_output(&mut cursor, &rows, 0, &reply, &mut req).unwrap() != 4
+                || req[3] >= 40
+            {
+                return Ok(());
+            }
+            let i = req[4] as usize;
+            self.effect(
+                req[3],
+                i,
+                output,
+                journal,
+                destinations.get(i).copied().unwrap_or((output, None)),
+            )?;
+            reply[..3].copy_from_slice(&req[..3]);
+        }
+    }
+    fn clean(
+        &self,
+        stage: Slot,
+        journal: &[Artifact],
+        mut slots: Vec<Option<Slot>>,
+    ) -> io::Result<()> {
+        let rows: Vec<_> = journal
+            .iter()
+            .zip(&slots)
+            .map(|(r, s)| flags(r) | ((s.is_some() as u32) << 3))
+            .collect();
+        let mut state = [0; 2];
+        loop {
+            let next = cli_k::cli_publish_cleanup(&rows, &mut state).unwrap();
+            let i = (next >> 32) as usize;
+            match next as u32 {
+                k @ 1..=4 => missing_ok(
+                    slots[i]
+                        .as_ref()
+                        .unwrap()
+                        .directory
+                        .unlink(["old", "new", "install", "undo"][k as usize - 1]),
+                )?,
+                5 => slots[i].take().unwrap().remove()?,
+                6 => {
+                    if let Ok(Some(slot)) = Slot::open(&self.slot(i, &journal[i])) {
+                        let _ = slot.remove();
+                    }
+                }
+                7 => missing_ok(stage.directory.unlink(&owned(i)))?,
+                k @ 8..=10 => missing_ok(
+                    stage
+                        .directory
+                        .unlink([JOURNAL_PENDING, "journal", OWNER][k as usize - 8]),
+                )?,
+                11 => return stage.remove(),
+                _ => unreachable!(),
+            }
+        }
+    }
+}

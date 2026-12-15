@@ -20,6 +20,7 @@ fn write_at(root: &Path, file: &str, seconds: u64, ns: u32) {
 fn main() {
     let dir = std::env::temp_dir().join(format!("surface-oracle-{}", std::process::id()));
     surfaces(&dir);
+    reference::capture(&dir);
     let clock = |path: &str| {
         let time = fs::metadata(dir.join(path))
             .unwrap()
@@ -106,3 +107,5 @@ fn main() {
     println!("{}", json!(["default", contract::SURFACE_ARGUMENTS_FILE]));
 }
 include!("cases/surfaces.rs");
+pub use contract::plan_digest;
+include!("cases/publication.rs");

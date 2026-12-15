@@ -1,0 +1,94 @@
+// Simulate the private install test at the same suspension point. The
+// pending write fails only after exclusive creation of the empty marker.
+fn cli_publish_owner_first(refused, regular: bool, size: u64) -> bool:
+	var cursor: FixedArray[u32, 12]=fixed_new()
+	var rows: FixedArray[u32, 1]=fixed_new()
+	var reply: FixedArray[u64, 9]=fixed_new()
+	var req: FixedArray[u64, 9]=fixed_new()
+	if cli_publish_plan(edit cursor: cursor.as_mut_slice(),session: 7,generation: 2,extras: 0,has_plan: false,install_only: true)!=0: return false
+	for j in 0..<4:
+		let r=cli_publish_plan_output(edit cursor: cursor.as_mut_slice(),rows: rows.as_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())
+		if j==3: return r==1 and refused and regular and size==0
+		if r!=4 or req[0]!=7 or req[1]!=2 or req[2]!=as_u64(j+1): return false
+		if j==0 and req[3]!=28: return false
+		if j==1 and req[3]!=29: return false
+		if j==2 and req[3]!=41: return false
+		for k in 0..<3: reply[k]=req[k]
+		reply[3]=0
+		if j==1: reply[3]=1
+	return false
+
+pub fn test_cli_publish_stale_completion() -> bool:
+	var c: FixedArray[u32, 12]=fixed_new()
+	var r: FixedArray[u32, 1]=fixed_new()
+	var a: FixedArray[u64, 9]=fixed_new()
+	var b: FixedArray[u64, 9]=fixed_new()
+	if cli_publish_plan(edit cursor: c.as_mut_slice(),session: 7,generation: 8,extras: 0,has_plan: true,install_only: false)!=0: return false
+	if cli_publish_plan_output(edit cursor: c.as_mut_slice(),rows: r.as_slice(),locks: 0,completion: a.as_slice(),edit request: b.as_mut_slice())!=4: return false
+	for j in 0..<3:
+		for k in 0..<3: a[k]=b[k]
+		a[j]+=1
+		if cli_publish_plan_output(edit cursor: c.as_mut_slice(),rows: r.as_slice(),locks: 0,completion: a.as_slice(),edit request: b.as_mut_slice())!=6: return false
+	return c[2]==1 and c[3]==21 and c[4]==0
+
+// Rows 0..3 are external replacement, deletion, absent deletion, primary.
+// No install may precede ready. Releases run in reverse lock order.
+fn cli_publish_trace(fault: u32, cancel: bool, expected: Slice[u8]) -> bool:
+	var c: FixedArray[u32, 12]=fixed_new()
+	var rows: FixedArray[u32, 4]=fixed_new()
+	rows[0]=7
+	rows[1]=1
+	rows[2]=0
+	rows[3]=2
+	var a: FixedArray[u64, 9]=fixed_new()
+	var b: FixedArray[u64, 9]=fixed_new()
+	if cli_publish_plan(edit cursor: c.as_mut_slice(),session: 7,generation: 8,extras: 3,has_plan: true,install_only: false)!=0: return false
+	var status: u32=0
+	for j in 0..<expected.len:
+		let r=cli_publish_plan_output(edit cursor: c.as_mut_slice(),rows: rows.as_slice(),locks: 2,completion: a.as_slice(),edit request: b.as_mut_slice())
+		if r!=4 or b[3]!=as_u64(expected[j]) or b[2]!=as_u64(j+1): return false
+		if b[3]==43 and b[4]!=as_u64(expected.len-1-j): return false
+		for k in 0..<3: a[k]=b[k]
+		a[3]=0
+		if b[3]==as_u64(fault):
+			a[3]=1
+			if cancel: a[3]=5
+			if fault<40: status=as_u32(a[3])
+	let final_status=cli_publish_plan_output(edit cursor: c.as_mut_slice(),rows: rows.as_slice(),locks: 2,completion: a.as_slice(),edit request: b.as_mut_slice())
+	if c[6]!=0 or final_status!=status: return false
+	return (c[10]==1)==(status==0)
+
+pub fn test_cli_publish_order() -> bool:
+	return cli_publish_trace(fault: 0,cancel: false,expected: b"\x15\x16\x16\x16\x16\x17\x18\x18\x19\x1a\x1a\x1a\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x1f\x21\x1f\x1f\x22\x23\x24\x25\x26\x25\x27\x2a\x2b\x2b")
+
+pub fn test_cli_publish_cancel() -> bool:
+	return cli_publish_trace(fault: 32,cancel: true,expected: b"\x15\x16\x16\x16\x16\x17\x18\x18\x19\x1a\x1a\x1a\x1a\x1b\x1c\x1d\x1e\x1f\x20\x28\x29\x2b\x2b")
+
+pub fn test_cli_publish_commit_failure() -> bool:
+	return cli_publish_trace(fault: 39,cancel: false,expected: b"\x15\x16\x16\x16\x16\x17\x18\x18\x19\x1a\x1a\x1a\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x1f\x21\x1f\x1f\x22\x23\x24\x25\x26\x25\x27\x29\x2b\x2b")
+
+pub fn test_cli_publish_committed_cleanup_failure() -> bool:
+	return cli_publish_trace(fault: 42,cancel: false,expected: b"\x15\x16\x16\x16\x16\x17\x18\x18\x19\x1a\x1a\x1a\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x1f\x21\x1f\x1f\x22\x23\x24\x25\x26\x25\x27\x2a\x2b\x2b")
+
+pub fn test_cli_publish_restores() -> bool:
+	var ids: FixedArray[u64, 9]=fixed_new()
+	if cli_publish_restore(row: 1,ids: ids.as_slice())!=3: return false
+	if cli_publish_restore(row: 2,ids: ids.as_slice())!=4: return false
+	ids[0]=1
+	ids[1]=1
+	ids[2]=22
+	if cli_publish_restore(row: 1,ids: ids.as_slice())!=1: return false
+	ids[3]=1
+	ids[4]=1
+	ids[5]=23
+	ids[6]=1
+	ids[7]=1
+	ids[8]=22
+	if cli_publish_restore(row: 3,ids: ids.as_slice())!=0: return false
+	ids[8]=23
+	if cli_publish_restore(row: 3,ids: ids.as_slice())!=1: return false
+	ids[7]=2
+	if cli_publish_restore(row: 3,ids: ids.as_slice())!=5: return false
+	ids[0]=0
+	ids[7]=1
+	return cli_publish_restore(row: 2,ids: ids.as_slice())==2

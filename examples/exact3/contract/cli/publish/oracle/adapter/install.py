@@ -16,6 +16,35 @@ def install(root,work,tree,rust,run):
         if not path.exists(): continue
         tests=ref[ref.index('#[cfg(test)]\nmod tests {'):] if '#[cfg(test)]\nmod tests {' in ref else ''
         code=path.read_text()
+        if module=='publication': code+=host_publication(ref)
         (tree/rel).write_text(code+'\n// '+hashlib.sha256(lib.read_bytes()).hexdigest()+'\n'+tests)
     os.environ.update(CLI_WORK=str(work),RUSTC_WRAPPER=str(root.parent/'oracle/adapter/compiler.py'),
         RUSTDOCFLAGS='-L dependency='+str(work)+' --extern cli_k='+str(lib))
+
+def host_publication(ref):
+    # Retain the reference's descriptor operations, journal reader and
+    # filesystem traversal. Never include the original publisher or install.
+    def part(a,b):
+        begin=ref.index(a)
+        return ref[begin:ref.index(b,begin)]
+    host=part('fn lock_output(', '    fn install(').replace('Serialize, Deserialize','Deserialize')
+    host=host.replace('crate::plan_digest(seed.as_bytes())[..32].to_owned()', '''{
+        let mut dst=[0;32];
+        assert!(cli_k::cli_publish_id(seed.as_bytes(),&mut dst).unwrap());
+        String::from_utf8(dst.to_vec()).unwrap()
+    }''').replace('self.stage.join(index.to_string())','self.stage.join(kname(4,index,&[]))')
+    host+=part('    fn read_journal(', '                let rest = name.strip_prefix')
+    host+='if !cli_k::cli_publish_slot_valid(name.as_bytes()).unwrap() {\n'
+    host+=part('                    return Err(io::Error::other(format!(\n                        "publication journal names slot','        let known =')
+    host+='''let rows:Vec<_>=journal.iter().map(flags).collect();
+        let known=|name:&str|cli_k::cli_publish_owned(name.as_bytes(),owner,&rows).unwrap();
+    '''
+    host+=part('        match names.iter().find','                if current != before && current != after')
+    host+='''let mut ids=[0;9];
+        for (index,id) in [before,after,current].into_iter().enumerate(){
+            if let Some((dev,ino))=id {ids[index*3..index*3+3].copy_from_slice(&[1,dev,ino]);}
+        }
+        let action=cli_k::cli_publish_restore(flags(artifact),&ids).unwrap();
+        if action==5 {\n'''
+    host+=part('                    return Err(io::Error::other(format!(\n                        "{} changed after publication','    fn clean(&self').replace('current != before','action!=0')
+    return host+'}\n'+part('fn parent_and_name(', '#[cfg(test)]\nmod tests {')

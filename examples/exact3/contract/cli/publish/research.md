@@ -30,3 +30,18 @@ bytes and materializes returned maps. It still walks directories and
 resolves plan-analysis callbacks. The shape selector consumes those
 callbacks, so this remains partial. The oracle now includes 21 documents
 per reader and compares the parser's diagnostic on syntax failures.
+
+## Transaction effects
+
+K issues one request at a time. A failure creating an external slot
+marker requests removal of only the empty directory before recovery.
+A failed commit requests rollback. A failed cleanup after commit still
+reports success. The private tests inspect the request sequence, stale
+completions, cancellation and restore identities. The Rust oracle also
+checks real owner files, the marker-before-pending failure, journal bytes,
+slot spellings and stage ownership. The adapter uses real file and
+directory handles. Its reference fragments are listed in
+[install.py](oracle/adapter/install.py). The Rust journal reader,
+canonicalization, lock set, recovery walk and diagnostic formatting
+prevent a complete row. The integration copy leaves the original tests
+intact. All 16 focused observations passed in the first adapted run.

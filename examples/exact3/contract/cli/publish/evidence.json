@@ -16,9 +16,9 @@
         "command": "$LASER build publisher.lsrk --release --lean --emit-abi abi --static-lib libpublisher.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 773,
-        "total": 1220,
-        "residual": 447
+        "approved": 880,
+        "total": 1368,
+        "residual": 488
       }
     ],
     "2": [
@@ -33,21 +33,21 @@
         "command": "$LASER test tests.lsrk",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 119,
-        "tests": 119
+        "passed": 225,
+        "tests": 225
       },
       {
         "name": "reverse_time",
         "command": "$LASER test fault.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 92,
-        "tests": 119,
+        "passed": 198,
+        "tests": 225,
         "refused": true
       }
     ],
     "3": []
   },
   "failed_steps": [],
-  "vectors": 119
+  "vectors": 224
 }

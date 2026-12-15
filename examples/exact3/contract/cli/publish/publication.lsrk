@@ -1,0 +1,258 @@
+// Staged output protocol. The active job owns its immutable destination
+// list, sorted lock IDs and one mutable cursor. A request is the first
+// eight CliRequest words and a zero offset. The host retains OS handles.
+// 21 primary, 22 output, 23 journal, 24 lock, 25 recover, 26 metadata,
+// 27 stage, 28 owner, 29 pending, 30 journal rename, 31 slot, 32 owned,
+// 33 backup, 34 write, 35 link, 36 ready, 37 install, 38 remove,
+// 39 commit, 40 discard empty slot, 41 recover failure, 42 clean,
+// 43 release lock. Each cursor is private to a session and generation.
+const CLI_PUB_HEADER: Slice[u8]=b"exact-publication-journal 1\n"
+const CLI_PUB_OWNER: Slice[u8]=b"exact-publication.owner"
+const CLI_PUB_PREFIX: Slice[u8]=b".exact-publication-"
+
+@export_abi
+pub fn cli_publish_plan(edit cursor: Slice[u32], session, generation, extras: u32, has_plan, install_only: bool) -> u32:
+	if cursor.len<12: return 2
+	if has_plan and extras==0xffffffff: return 7
+	for i in 0..<12: cursor[i]=0
+	cursor[0]=session
+	cursor[1]=generation
+	cursor[3]=21
+	cursor[5]=extras
+	if has_plan: cursor[5]+=1
+	if install_only: cursor[3]=28
+	return 0
+
+// Row bits are old=1, replacement=2 and external=4. Consult only
+// initialized rows. Every call either advances one matching completion
+// or leaves the job unchanged. Never issue the same effect a second time.
+@export_abi
+pub fn cli_publish_plan_output(edit cursor: Slice[u32], rows: Slice[u32], locks: u32, completion: Slice[u64], edit request: Slice[u64]) -> u32:
+	facets fuel
+	if cursor.len<12 or request.len<9: return 2
+	let count=cursor[5]
+	if count>rows.len: return 2
+	var op=cursor[3]
+	var i=cursor[4]
+	if op==0: return cursor[7]
+	if cursor[2]>0:
+		if completion.len!=9: return 6
+		for k in 0..<3:
+			if as_u64(cursor[k])!=completion[k]: return 6
+		if completion[3]!=0 and op<40:
+			cursor[7]=1
+			if completion[3]==5: cursor[7]=5
+			cursor[8]=op
+			cursor[9]=i
+			if op==32: op=40
+			else if op>=28: op=41
+			else: op=43
+		else if op==21:
+			op=22
+		else if op==22 or op==24 or op==26:
+			if op==24: cursor[6]+=1
+			i+=1
+		else if op==23:
+			i=0
+			op=24
+		else if op==25:
+			i=0
+			op=26
+		else if op==35:
+			i+=1
+			op=31
+		else if op==36:
+			i=0
+			op=37
+		else if op==37 or op==38:
+			i+=1
+			op=37
+		else if op==39:
+			cursor[10]=1
+			op=42
+		else if op==41 or op==42:
+			if completion[3]!=0 and op==41: cursor[11]=1
+			op=43
+		else if op==43:
+			cursor[6]-=1
+		else:
+			op+=1
+	while true:
+		if op==22 and i==count: op=23
+		if op==24 and i==locks: op=25
+		if op==26 and i==count:
+			i=0
+			op=27
+			if count==0: op=43
+		if op==31 and i==count: op=36
+		if op==32 and (rows[i]&4)==0: op=33
+		if op==33 and (rows[i]&1)==0: op=34
+		if op==34 and (rows[i]&2)==0:
+			op=31
+			i+=1
+			continue
+		if op==37:
+			if i==count: op=39
+			else if (rows[i]&2)==0:
+				if (rows[i]&1)!=0: op=38
+				else:
+					i+=1
+					continue
+		if op==43:
+			if cursor[6]==0:
+				cursor[3]=0
+				for j in 0..<9: request[j]=0
+				return cursor[7]
+			i=cursor[6]-1
+		break
+	if cursor[2]==0xffffffff: return 7
+	cursor[2]+=1
+	cursor[3]=op
+	cursor[4]=i
+	for j in 0..<5: request[j]=as_u64(cursor[j])
+	for j in 5..<9: request[j]=0
+	if i<count: request[5]=as_u64(rows[i])
+	return 4
+
+@export_abi
+pub fn cli_publish_slot_valid(name: Slice[u8]) -> bool:
+	if name.len<=CLI_PUB_PREFIX.len or not name.eq_at(0,CLI_PUB_PREFIX): return false
+	for i in CLI_PUB_PREFIX.len..<name.len:
+		let b=name[i]
+		if b==45 or (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122): continue
+		return false
+	return true
+
+@export_abi
+pub fn cli_publish_owned(name: Slice[u8], owner: bool, rows: Slice[u32]) -> bool:
+	if cli_pub_eq(a: name,b: CLI_PUB_OWNER): return owner
+	if rows.len==0: return owner and cli_pub_eq(a: name,b: b"journal.pending")
+	if cli_pub_eq(a: name,b: b"journal") or cli_pub_eq(a: name,b: b"ready"): return true
+	var start: u32=0
+	if name.len>=6 and name.eq_at(0,b"owned-"): start=6
+	if name.len==start or (name.len-start>1 and name[start]==48): return false
+	var n: u64=0
+	for i in start..<name.len:
+		if name[i]<48 or name[i]>57: return false
+		n=n*10+as_u64(name[i]-48)
+		if n>=as_u64(rows.len): return false
+	return ((rows[as_u32(n)]&4)!=0)==(start==6)
+
+// Each identity is presence, device and inode. Missing and inode zero
+// are distinct. Validate the entire restore list before any mutation.
+fn cli_publish_same(ids: Slice[u64], at: u32) -> bool:
+	if ids[at]!=ids[6]: return false
+	return ids[at]==0 or (ids[at+1]==ids[7] and ids[at+2]==ids[8])
+
+@export_abi
+pub fn cli_publish_restore(row: u32, ids: Slice[u64]) -> u32:
+	if ids.len!=9: return 6
+	if (row&1)!=0 and ids[0]==0: return 3
+	if (row&2)!=0 and ids[3]==0: return 4
+	if cli_publish_same(ids:,at: 0): return 0
+	if not cli_publish_same(ids:,at: 3): return 5
+	if (row&1)!=0: return 1
+	return 2
+
+// Assemble local paths in OS bytes. Only the journal requires UTF-8.
+@export_abi
+pub fn cli_publish_name(kind, index: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var p: u32=0
+	if kind==0 or kind==1:
+		p=cli_pub_put(edit dst:,pos: p,text: b".")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b".exact-publication")
+		if kind==1: p=cli_pub_put(edit dst:,pos: p,text: b".lock")
+	else:
+		if kind==2:
+			p=cli_pub_put(edit dst:,pos: p,text: CLI_PUB_PREFIX)
+			p=cli_pub_put(edit dst:,pos: p,text: name)
+			p=cli_pub_put(edit dst:,pos: p,text: b"-")
+		else if kind==3: p=cli_pub_put(edit dst:,pos: p,text: b"owned-")
+		else if kind!=4: return -2
+		p=cli_pub_dec(edit dst:,pos: p,n: as_u64(index))
+	if p==0xffffffff: return -1
+	return as_i64(p)
+
+fn cli_pub_bool(edit dst: Slice[u8], p: u32, value: bool) -> u32:
+	if value: return cli_pub_put(edit dst:,pos: p,text: b"true")
+	return cli_pub_put(edit dst:,pos: p,text: b"false")
+
+fn cli_pub_quote(edit dst: Slice[u8], p: u32, text: Slice[u8]) -> u32:
+	if p>dst.len: return 0xffffffff
+	let n=base_quote(s: text,edit dst: dst.tail_mut(p))
+	if n<0: return 0xffffffff
+	return p+as_u32(n)
+
+// One record at a time, preserving serde struct order. The empty
+// transaction writes a complete header and empty array in one call.
+@export_abi
+pub fn cli_publish_journal(index,count,row: u32, path,slot: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if base_validate(path)!=as_u64(path.len): return -2
+	var p: u32=0
+	if index==0:
+		p=cli_pub_put(edit dst:,pos: p,text: CLI_PUB_HEADER)
+		p=cli_pub_put(edit dst:,pos: p,text: b"[")
+	else: p=cli_pub_put(edit dst:,pos: p,text: b",")
+	if count!=0:
+		p=cli_pub_put(edit dst:,pos: p,text: b"{\"path\":")
+		p=cli_pub_quote(edit dst:,p:,text: path)
+		p=cli_pub_put(edit dst:,pos: p,text: b",\"had_file\":")
+		p=cli_pub_bool(edit dst:,p:,value: (row&1)!=0)
+		p=cli_pub_put(edit dst:,pos: p,text: b",\"replace\":")
+		p=cli_pub_bool(edit dst:,p:,value: (row&2)!=0)
+		if (row&4)!=0:
+			p=cli_pub_put(edit dst:,pos: p,text: b",\"slot\":")
+			p=cli_pub_quote(edit dst:,p:,text: slot)
+		p=cli_pub_put(edit dst:,pos: p,text: b"}")
+	if count==0 or index==count-1: p=cli_pub_put(edit dst:,pos: p,text: b"]")
+	if p==0xffffffff: return -1
+	return as_i64(p)
+
+// The guard has inspected every name and opened every owned slot.
+// Cleanup consumes a stable list. It must never enter an unowned slot.
+// Low word is action, high word the row. Zero means drained.
+@export_abi
+pub fn cli_publish_cleanup(rows: Slice[u32], edit state: Slice[u32]) -> u64:
+	facets fuel
+	if state.len<2: return 0xffffffffffffffff
+	var i=state[0]
+	var k=state[1]
+	while k<5:
+		if i==rows.len:
+			i=0
+			k=5
+			break
+		let flags=rows[i]
+		if (flags&8)==0:
+			i+=1
+			state[0]=i
+			if (flags&4)!=0: return (as_u64(i-1)<<32)|6
+			continue
+		let result=(as_u64(i)<<32)|as_u64(k+1)
+		k+=1
+		if k==5:
+			k=0
+			i+=1
+		state[0]=i
+		state[1]=k
+		return result
+	if k==5 and i<rows.len:
+		state[0]=i+1
+		state[1]=5
+		return (as_u64(i)<<32)|7
+	if k==5: k=6
+	if k>=10: return 0
+	state[1]=k+1
+	return as_u64(k+2)
+
+@export_abi
+pub fn cli_publish_id(seed: Slice[u8], edit dst: Slice[u8]) -> bool:
+	if dst.len<32: return false
+	var digest: FixedArray[u8, 32]=fixed_new()
+	let n=base_sha256(s: seed,edit dst: digest.as_mut_slice())
+	if n!=32: return false
+	for i in 0..<16:
+		dst[i*2]=base_hex_digit(n: as_u32(digest[i])>>4,upper: false)
+		dst[i*2+1]=base_hex_digit(n: as_u32(digest[i])&15,upper: false)
+	return true

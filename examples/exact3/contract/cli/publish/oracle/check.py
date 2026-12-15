@@ -56,7 +56,7 @@ def harvest():
     assert len(orders)==2
     rows=['vec!['+','.join('('+file+',110,0)' for file in order.split(', '))+',("logic/z.rs",120,0)]' for order in orders]
     (ex/'cases').mkdir(exist_ok=True)
-    shutil.copyfile(root/'oracle/surfaces.rs',ex/'cases/surfaces.rs')
+    for name in ('surfaces.rs','publication.rs'): shutil.copyfile(root/'oracle'/name,ex/'cases'/name)
     (ex/'mtime.rs').unlink(missing_ok=True)
     (ex/'cases/mtime.rs').write_text('vec!['+','.join(rows)+']')
     s=run(2,'harvest',['cargo','run','--quiet','--locked','--offline','-p','contract','--example','harvest'],tree)
@@ -72,7 +72,7 @@ def lit(text):
     return 'b"'+''.join('\\x%02x'%x for x in text.encode())+'"'
 
 def replay():
-    tests=[]
+    tests=[(root/'oracle/protocol.lsrk').read_text()]
     for i,line in enumerate((root/'oracle/vectors.jsonl').read_text().splitlines()):
         kind,*v=json.loads(line)
         if kind=='mtime':
@@ -96,6 +96,22 @@ def replay():
                 body+=f'let m=cli_surface_keys(s: {lit(doc)}, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())\n\t'
                 body+=f'return m=={len(want.encode())} and dst.as_slice().eq_at(0,{lit(want)})'
                 if want=='{}': body+=' or m==0'
+        elif kind=='name':
+            k,idx,src,want=v
+            body=f'var b: FixedArray[u8, 80]=fixed_new()\n\tlet n=cli_publish_name(kind: {k},index: {idx},name: {lit(src)},edit dst: b.as_mut_slice())\n\treturn n=={len(want)} and b.as_slice().eq_at(0,{lit(want)})'
+        elif kind=='journal':
+            bits,want=v
+            name='/out/a"b'
+            slot='.exact-publication-test-0'
+            body=f'var b: FixedArray[u8, 256]=fixed_new()\n\tlet n=cli_publish_journal(index: 0,count: 1,row: {bits},path: {lit(name)},slot: {lit(slot)},edit dst: b.as_mut_slice())\n\treturn n=={len(want)} and b.as_slice().eq_at(0,{lit(want)})'
+        elif kind=='owned':
+            owner,rows,name,result=v
+            body='var rows: FixedArray[u32, 2]=fixed_new()\n\trows[1]=4\n\t'
+            body+=f'return cli_publish_owned(name: {lit(name)},owner: {str(owner).lower()},rows: rows.as_slice().take({len(rows)}))=={str(result).lower()}'
+        elif kind=='slot':
+            body=f'return cli_publish_slot_valid({lit(v[0])})=={str(v[1]).lower()}'
+        elif kind=='install':
+            body=f'return cli_publish_owner_first(refused: {str(v[0]).lower()},regular: {str(v[1]).lower()},size: {v[2]})'
         elif kind=='default':
             body=f'var buf: FixedArray[u8, {len(v[0])}]=fixed_new()\n\tif cli_surface_newer_rust(edit dst: buf.as_mut_slice())!={len(v[0])}: return false\n\treturn buf.as_slice().eq_at(0,{lit(v[0])})'
         else: raise ValueError(kind)
