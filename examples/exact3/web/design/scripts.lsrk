@@ -126,6 +126,18 @@ pub fn web_design_scripts(text: Slice[u8], spans: Slice[u32], split: u32, compar
 	work[4]=candidate.bytes
 	work[5]=0
 	if compare==0: work[5]=candidate.bytes
+	if work.len>=8:
+		work[7]=0
+		if compare==1 and rows.len==1: work[7]=as_u64(rows.at(0).same)
 	work[6]=0
 	if web_design_matches(text:, installed:, candidate:, base:, rows:): work[6]=1
 	return 0
+
+// Streaming publication already owns a unique verdict per file.
+@export_abi
+pub fn web_design_agrees(related: bool, count: u32, seen: Slice[u8]) -> bool:
+	facets fuel
+	if not related or count!=seen.len: return false
+	for i in 0..<seen.len:
+		if seen[i]!=1: return false
+	return true

@@ -1,0 +1,54 @@
+pub fn test_web_design_scripts_malformed() -> bool:
+	var w: FixedArray[u64, 8]=fixed_new()
+	var s: FixedArray[u32, 7]=fixed_new()
+	w[0]=99
+	if web_design_scripts(text: b"", spans: s.as_slice().take(6), split: 0, compare: 0, related: 1, edit work: w.as_mut_slice())!=2: return false
+	if web_design_scripts(text: b"", spans: s.as_slice(), split: 2, compare: 0, related: 1, edit work: w.as_mut_slice())!=2: return false
+	if web_design_scripts(text: b"", spans: s.as_slice(), split: 0, compare: 2, related: 1, edit work: w.as_mut_slice())!=2: return false
+	if web_design_scripts(text: b"", spans: s.as_slice(), split: 1, compare: 0, related: 2, edit work: w.as_mut_slice())!=2: return false
+	if web_design_scripts(text: b"", spans: s.as_slice(), split: 1, compare: 0, related: 1, edit work: w.as_mut_slice().take_mut(6))!=1: return false
+	if web_design_scripts(text: b"?", spans: s.as_slice(), split: 1, compare: 0, related: 1, edit work: w.as_mut_slice())!=2: return false
+	s[6]=256
+	if web_design_scripts(text: b"", spans: s.as_slice(), split: 1, compare: 0, related: 1, edit work: w.as_mut_slice())!=2: return false
+	s[6]=0
+	s[0]=1
+	if web_design_scripts(text: b"", spans: s.as_slice(), split: 1, compare: 0, related: 1, edit work: w.as_mut_slice())!=2: return false
+	if web_design_scripts(text: b"\xff", spans: s.as_slice(), split: 1, compare: 0, related: 1, edit work: w.as_mut_slice())!=2: return false
+	s[1]=1
+	if web_design_scripts(text: b"\xc3\xa9", spans: s.as_slice(), split: 0, compare: 1, related: 1, edit work: w.as_mut_slice())!=2: return false
+	return w[0]==99
+
+pub fn test_web_design_streaming() -> bool:
+	var w: FixedArray[u64, 8]=fixed_new()
+	var s: FixedArray[u32, 14]=fixed_new()
+	s[1]=1
+	s[8]=1
+	if web_design_scripts(text: b"aa", spans: s.as_slice(), split: 1, compare: 1, related: 1, edit work: w.as_mut_slice())!=0 or w[7]!=1: return false
+	if web_design_scripts(text: b"ab", spans: s.as_slice(), split: 1, compare: 1, related: 1, edit work: w.as_mut_slice())!=0 or w[7]!=0: return false
+	if web_design_agrees(related: false, count: 1, seen: b"\x01"): return false
+	if web_design_agrees(related: true, count: 2, seen: b"\x01"): return false
+	if web_design_agrees(related: true, count: 2, seen: b"\x01\x00"): return false
+	return web_design_agrees(related: true, count: 2, seen: b"\x01\x01")
+
+pub fn test_web_design_table() -> bool:
+	let t=b"{\"dial_sites\":[],\"edit_css\":\"c\",\"inputs_sha256\":\"a\",\"sites\":1,\"styles\":{}}"
+	var buf: FixedArray[u8, 128]=fixed_new()
+	if web_design_table(styles: b"{}", sites: b"1", hash: b"\"a\"", dials: b"[]", css: b"\"c\"", edit dst: buf.as_mut_slice().take_mut(t.len-1))!=-1: return false
+	if web_design_table(styles: b"{}", sites: b"1", hash: b"\"a\"", dials: b"[]", css: b"\"c\"", edit dst: buf.as_mut_slice().take_mut(t.len))!=as_i64(t.len): return false
+	if not buf.as_slice().eq_at(0,t): return false
+	let minimal=b"{\"inputs_sha256\":0,\"sites\":0,\"styles\":0}"
+	if web_design_table(styles: b"0", sites: b"0", hash: b"0", dials: b"", css: b"", edit dst: buf.as_mut_slice().take_mut(minimal.len))!=as_i64(minimal.len): return false
+	return buf.as_slice().eq_at(0,minimal)
+
+pub fn test_web_design_private_gates() -> bool:
+	if web_design_sheet_change(count: 2, keys_equal: true, equal: false)!=2: return false
+	if web_design_sheet_change(count: 0, keys_equal: true, equal: false)!=2: return false
+	if web_design_prepare_source(changes: 127, sheet: 2, delta: true)!=0: return false
+	if web_design_prepare_token_edit(changes: 127, sheet: 2, dial: true, delta: true, pair: false)!=0: return false
+	if web_design_shift(paint: false, primary: true, dial: false, inherit_color: true, before_color: true, after_color: true, before_shadow: true, after_shadow: true): return false
+	if web_design_shift(paint: true, primary: false, dial: false, inherit_color: true, before_color: true, after_color: true, before_shadow: true, after_shadow: true): return false
+	if not web_design_shift(paint: true, primary: true, dial: true, inherit_color: true, before_color: false, after_color: false, before_shadow: false, after_shadow: false): return false
+	if web_design_shift(paint: true, primary: true, dial: true, inherit_color: false, before_color: true, after_color: true, before_shadow: true, after_shadow: true): return false
+	if not web_design_shift(paint: true, primary: true, dial: false, inherit_color: false, before_color: true, after_color: true, before_shadow: false, after_shadow: false): return false
+	if not web_design_shift(paint: true, primary: true, dial: false, inherit_color: false, before_color: false, after_color: false, before_shadow: true, after_shadow: true): return false
+	return not web_design_shift(paint: true, primary: true, dial: false, inherit_color: false, before_color: true, after_color: false, before_shadow: false, after_shadow: true)

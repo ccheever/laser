@@ -28,3 +28,22 @@ writer uses base 006 number and text with Unicode whitespace and checked
 byte columns. First run matched one million generated combinations from
 seed 137. Private method tests use the Rust source verbatim and minimal
 input records. These do not cover compilation or the installed host.
+
+## Shape and revision policy
+
+[observed] The shape oracle extracts the two refusal chains from tokens.rs
+and pairs them with the original Shape methods. It varies each fact and
+combinations where precedence matters. The table writer consumes admitted
+JSON fragments. The adapter still converts payloads to and from serde_json
+and maps refusal codes to public messages. The release link uses the edits
+group's K lexer, shift writer and field serialization calls. Arc references,
+the streaming verdict map and table payloads stay in the adapter.
+
+[inferred] The bridge replays an installed script log per route. This buys
+a portable test seam at the cost of repeated copying. For adoption, keep
+the accepted owner in the joined module and call the route fold against
+the already built table. No language extension is required for that change.
+A handle copy is isolated only when launch and candidate payloads survive
+until the last reader exits. The Rust bridge uses Arc and consumes checked
+values. Session tests exercise generation and transfer but do not prove
+an independent K collector for the host payloads.

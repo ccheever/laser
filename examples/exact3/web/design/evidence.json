@@ -5,14 +5,14 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser verify design.lsrk --lean",
-    "approved": 97,
-    "residual": 76,
+    "approved": 150,
+    "residual": 101,
     "release": "laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a"
   },
   "replay": {
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 132,
+    "passed": 175,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -22,15 +22,58 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 7142.693
+    "elapsed_ms": 7199.746
   },
   "wasm": {
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
-    "passed": 132,
-    "bytes": 212651
+    "passed": 175,
+    "bytes": 229915
   },
   "sweep": {
     "command": "./vectors sweep",
     "passed": 1000000
+  },
+  "integration": {
+    "reference": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test token_edits --test token_shape",
+      "exit": 101,
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0,
+      "binaries": 2,
+      "failures": [
+        "resident_publications_select_optional_paint_helpers"
+      ],
+      "output": "oracle/failures/reference.txt"
+    },
+    "linked": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test token_edits --test token_shape",
+      "exit": 101,
+      "passed": 4,
+      "failed": 1,
+      "ignored": 0,
+      "binaries": 2,
+      "failures": [
+        "resident_publications_select_optional_paint_helpers"
+      ],
+      "output": "oracle/failures/linked.txt"
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "exit": 101,
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "binaries": 1,
+      "failures": [
+        "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+        "declared_split::declared_split_byte_record",
+        "keyboard::seeded_keyboard_hostless_comparison",
+        "reference_server_refuses_the_seeded_root_fallback",
+        "routes_publication_awaits_named_lowering",
+        "tabs::routes_tabs_script_cost"
+      ],
+      "output": "oracle/failures/dependent.txt"
+    }
   }
 }

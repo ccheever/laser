@@ -55,6 +55,8 @@ def main():
                   rustc=run('rustc','--version').strip(),host=platform.platform(),
                   rung1=result,replay=replay(),wasm=replay(True),
                   sweep=dict(command='./vectors sweep',passed=sweep))
+    if mode=='checkpoint':
+        evidence['integration']={n:json.loads((work/(n+'.json')).read_text()) for n in ['reference','linked','dependent']}
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 
 if __name__=='__main__':

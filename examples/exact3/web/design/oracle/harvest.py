@@ -3,6 +3,8 @@ import os, shutil, subprocess
 tree=__import__('pathlib').Path(os.environ['RUST_TREE']).resolve()
 def harvest():
     tokens=(tree/'web/src/tokens.rs').read_text()
+    from shape import harvest_shape
+    yield "shape",harvest_shape(tokens)
     (work/'private.rs').write_text(tokens[tokens.index('pub(crate) fn retained'):tokens.index('type StoredScripts')])
     (work/'methods.rs').write_text(tokens[:tokens.index('#[derive(Clone)]\nstruct Shape')]+tokens[tokens.index('fn with_dial_range('):tokens.index('#[cfg(test)]\n#[test]')])
     shutil.copyfile(root/'oracle/adapter/messages.rs',work/'messages.rs')

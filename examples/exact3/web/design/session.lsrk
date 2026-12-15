@@ -1,0 +1,105 @@
+from "types.lsrk" import WebDesign, WebSourceEdit, WebTokenEdit
+
+// A session owner supplies fresh revision identities across *all* its
+// copies. A launch slot pins an immutable (design, entry) pair. The paint
+// handle denotes the post-apply publication prepared by edits.
+pub fn web_design_read(app, path, fragment, selection, launch, current, source, imports, assets: u32, fresh: u64) -> WebDesign:
+	return WebDesign(app:, design_path: path, fragment:, selection:, launched: launch, current:, source:, imported: imports, launched_imported: imports, shape: 0, launched_shape: 0, revision: fresh, assets:, paint: 0, launched_paint: 0, seed: 0)
+
+fn web_design_fresh(state: WebDesign, fresh: u64) -> bool:
+	return fresh!=0 and state.revision!=0 and fresh!=state.revision
+
+pub fn web_design_publish(edit state: WebDesign, success: bool, launch, shape, assets, paint: u32, fresh: u64) -> u32:
+	if not success: return 5
+	if launch==0 or shape==0 or not web_design_fresh(state:, fresh:): return 2
+	state.assets=assets
+	state.launched=launch
+	state.launched_imported=state.imported
+	state.shape=shape
+	state.launched_shape=shape
+	state.paint=paint
+	state.launched_paint=paint
+	state.revision=fresh
+	return 0
+
+pub fn web_design_reset(edit state: WebDesign, design, source: u32, fresh: u64) -> u32:
+	if not web_design_fresh(state:, fresh:) or design==0 or source==0: return 2
+	state.current=design
+	state.source=source
+	state.imported=state.launched_imported
+	state.shape=state.launched_shape
+	state.paint=state.launched_paint
+	state.revision=fresh
+	return 0
+
+pub fn web_design_copy(state: WebDesign, launch, design, source: u32, accepted: bool, fresh: u64) -> WebDesign:
+	if accepted:
+		return web_design_read(app: state.app, path: state.design_path, fragment: state.fragment, selection: state.selection, launch:, current: state.current, source: state.source, imports: state.imported, assets: state.assets, fresh:)
+	return web_design_read(app: state.app, path: state.design_path, fragment: state.fragment, selection: state.selection, launch:, current: design, source:, imports: state.launched_imported, assets: state.assets, fresh:)
+
+pub fn web_design_replacement(edit state: WebDesign, item: WebTokenEdit, launch: u32, fresh: u64) -> u32:
+	if item.reopen!=1 or item.base!=state.revision: return 7
+	if not web_design_fresh(state:, fresh:) or launch==0 or item.design==0: return 2
+	state=web_design_read(app: state.app, path: state.design_path, fragment: state.fragment, selection: state.selection, launch:, current: item.design, source: state.source, imports: state.imported, assets: item.assets, fresh:)
+	return 0
+
+pub fn web_design_accept_token_edit(edit state: WebDesign, item: WebTokenEdit, fresh: u64) -> u32:
+	if item.reopen!=0: return 6
+	if item.base!=state.revision: return 5
+	if not web_design_fresh(state:, fresh:) or item.design==0: return 2
+	state.current=item.design
+	state.assets=item.assets
+	if item.shape!=0: state.shape=item.shape
+	state.paint=item.paint
+	state.revision=fresh
+	return 0
+
+pub fn web_design_accept_source(edit state: WebDesign, item: WebSourceEdit, fresh: u64) -> u32:
+	if item.base!=state.revision: return 5
+	if not web_design_fresh(state:, fresh:) or item.source==0 or item.imported==0: return 2
+	state.source=item.source
+	state.imported=item.imported
+	state.assets=item.assets
+	if item.shape!=0: state.shape=item.shape
+	state.paint=item.paint
+	state.revision=fresh
+	return 0
+
+// Only the scratch adapter uses these relative handles. One is an accepted
+// payload, two a launch pin, three the candidate. The driver transfers
+// Rust references according to the returned handles, after success only.
+@export_abi
+pub fn web_design_transition(op, reopen, shape: u8, revision, base, fresh: u64, edit slots: Slice[u32]) -> u32:
+	if slots.len<7: return 1
+	if op>7 or reopen>1 or shape>1: return 2
+	var state=web_design_read(app: 1, path: 1, fragment: 0, selection: 0, launch: 2, current: 1, source: 1, imports: 1, assets: 1, fresh: revision)
+	state.launched_imported=2
+	state.launched_shape=2
+	state.launched_paint=2
+	state.shape=1
+	state.paint=1
+	let token=WebTokenEdit(table: 3, design: 3, reopen:, shape: as_u32(shape)*3, assets: 3, paint: 3, base:, fallback: 0)
+	var status: u32=0
+	if op==0:
+		status=web_design_publish(edit state:, success: true, launch: 3, shape: 3, assets: 3, paint: 3, fresh:)
+	if op==1:
+		status=web_design_reset(edit state:, design: 2, source: 2, fresh:)
+	if op==2 or op==3:
+		if not web_design_fresh(state:, fresh:): return 2
+		state=web_design_copy(state:, launch: 3, design: 2, source: 2, accepted: op==3, fresh:)
+	if op==4: status=web_design_replacement(edit state:, item: token, launch: 3, fresh:)
+	if op==5: status=web_design_accept_token_edit(edit state:, item: token, fresh:)
+	if op==6:
+		let source=WebSourceEdit(table: 3, source: 3, imported: 3, shape: as_u32(shape)*3, assets: 3, paint: 3, base:, fallback: 0)
+		status=web_design_accept_source(edit state:, item: source, fresh:)
+	if op==7:
+		status=web_design_publish(edit state:, success: false, launch: 0, shape: 0, assets: 0, paint: 0, fresh:)
+	if status!=0: return status
+	slots[0]=state.current
+	slots[1]=state.source
+	slots[2]=state.imported
+	slots[3]=state.shape
+	slots[4]=state.assets
+	slots[5]=state.paint
+	slots[6]=state.launched
+	return 0

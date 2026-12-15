@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/tokens.rs,1110,src,partial,1,retained.lsrk scripts.lsrk range.lsrk,Region writer and route logs and dial range insertion. Private vectors.
-web/tests/token_edits.rs,491,test,untouched,0,,Awaiting replay
-web/tests/token_shape.rs,90,test,untouched,0,,Awaiting replay
+web/src/tokens.rs,1110,src,partial,1,retained.lsrk scripts.lsrk range.lsrk policy.lsrk session.lsrk,Rust retains payloads and orchestrates publication and compilation
+web/tests/token_edits.rs,491,test,partial,0,oracle/adapter,Stock and linked tests stop at the resident helper assertion
+web/tests/token_shape.rs,90,test,replayed,1,oracle/adapter,Three linked tests pass. Whole web gate red

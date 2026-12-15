@@ -5,6 +5,10 @@ def literal(h):
     return 'b"'+''.join('\\x'+h[i:i+2] for i in range(0,len(h),2))+'"'
 
 def cases():
+    from shape import decisions
+    yield from decisions()
+    from guards import guards
+    yield from guards()
     for line in (root/'oracle/retained.tsv').read_text().splitlines():
         flat, js = line.split('\t')
         js = js.replace("\\'", "'")
@@ -72,3 +76,4 @@ def replay(wasm=False):
 if __name__=='__main__':
     import sys
     replay('wasm' in sys.argv)
+
