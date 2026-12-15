@@ -1,7 +1,8 @@
 # Synchronous byte store in K
 
 A Rust trait object becomes a synchronous SaRequest and a provider chosen
-when the sources are joined. The memory crate is the concrete store. A visitor pulls one borrowed row at a time and ends
+when the sources are joined. The memory crate is the concrete store.
+A visitor pulls one borrowed row at a time and ends
 the cursor to stop. Admission is split at the point the callback would run.
 Neither path retains a slice across a call.
 

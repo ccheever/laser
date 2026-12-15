@@ -82,11 +82,11 @@ their K encoding, rejects mutations, compares native and Wasm outputs
 and runs Cargo integration. Results go to
 `$CARGO_TARGET_DIR/exact3-sm/evidence.json`. The checked-in copy
 records the last measured run. `./check.sh bench` adds three alternating
-pairs after a warmup. A trap invalidates unpublished work. Keep all
+pairs after a warmup and an integrated 4,096-row comparison. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 410 local lines and 394 shared lines
-in store/api/oracle. The adapter has 340 local lines and 169
+The differential harness has 483 local lines and 394 shared lines
+in store/api/oracle. The adapter has 341 local lines and 169
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

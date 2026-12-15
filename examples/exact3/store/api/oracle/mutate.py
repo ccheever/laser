@@ -10,7 +10,7 @@ for line in (Path(directory)/'oracle/mutations.tsv').read_text().splitlines():
     after = after.replace(r"\n","\n").replace(r"\t","\t")
     mutant.write_text(src.replace(before,after))
     proc = subprocess.run([os.environ['LASER'],'test',str(mutant),'--target=native64','--json'],capture_output=True,text=True)
-    Path(id+'-'+name+'.log').write_text(proc.stdout+proc.stderr)
+    Path(id+'-mutation-'+name+'.log').write_text(proc.stdout+proc.stderr)
     try:
         result=json.loads(proc.stdout)
     except ValueError:

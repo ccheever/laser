@@ -20,18 +20,26 @@ Use the local store/api sources, including sa_utf8 and packed rows.
 The path component helper implements the Unix semantics of this host.
 No Windows path or parallel process execution was tested.
 
+## Audit rerun
+
+[Audit response](AUDIT-RESPONSE.md) lists the new failure cases and
+ownership boundaries. The portable Lean counts below exclude the
+separate native owner build. The timings measure the portable replay,
+including observation. They do not measure the integrated Rust adapter
+or establish performance for large stores.
+
 ## Checks
 
-[observed] [Evidence](evidence.json) records 3 K tests with
+[observed] [Evidence](evidence.json) records 5 K tests with
 468 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 468 debug and
-468 release commands. Tests rejected 14 source mutations.
-The Rust adapter runs passed 32 tests with 3 ignored.
+468 release commands. Tests rejected 23 source mutations.
+The Rust adapter runs passed 34 tests with 3 ignored.
 These counts include dependent tests.
 
-On compiler dc92ac9b Lean approved 319/611 sites on
-each target, leaving 292 checked. The joined module includes the
+On compiler dc92ac9b Lean approved 321/669 sites on
+each target, leaving 348 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
 Update 1 supports public integer record declarations. The functions
 here exchange records by value and some records have boolean fields.
@@ -50,13 +58,38 @@ machine. Use ./check.sh bench to repeat after ./check.sh.
 
 Pair | Rust ms | K ms | Rust peak B | K peak B
 ---|---:|---:|---:|---:
-1 | 2.0996 | 1.2931 | 2490368 | 2277376
-2 | 2.1269 | 1.2044 | 2490368 | 2277376
-3 | 2.2142 | 1.2343 | 2506752 | 2277376
+1 | 2.5657 | 1.5332 | 2523136 | 2277376
+2 | 2.2880 | 1.3366 | 2490368 | 2277376
+3 | 2.4961 | 1.3021 | 2506752 | 2277376
 
-449 frames per replay. K/Rust median 0.566, range 0.557 to 0.616.
+449 frames per replay. K/Rust median 0.584, range 0.522 to 0.598.
 
 [inferred] The K run reuses fixed work buffers. Rust clones returned values and
 creates vectors. This is a hostless integration baseline for the trace.
-Large registries remain unmeasured. The timing predates moving the epoch
-message and lease capacity request into K. Neither is on the timed path. The sample is too small for a shipping decision.
+The sample is too small for a shipping decision.
+
+## Larger integrated run
+
+[observed] The second workload in ./check.sh bench constructs a batch of
+4,096 distinct four-byte keys with 512-byte values before timing. Both
+executables use the original Rust Batch. One links stock memory and
+the other calls K through the adapter. Each commits once, fetches 256
+keys, then verifies every byte and the order in both directions.
+Each arm ran once to warm up and three more times in alternating order.
+Elapsed times in microseconds include marshaling and result checks.
+
+| Arm | Commit | 256 gets | Forward | Reverse |
+|---|---:|---:|---:|---:|
+| Rust | 675 | 51 | 81 | 81 |
+| K | 19899 | 3843 | 345 | 36983 |
+| K | 6710 | 4209 | 339 | 30630 |
+| Rust | 725 | 54 | 80 | 79 |
+| Rust | 786 | 61 | 72 | 70 |
+| K | 8780 | 3715 | 345 | 42279 |
+
+[inferred] The 449-frame replay masks scaling costs. K took longer
+in every column here. The packed lookup scans from the first key.
+Reverse visits repeatedly scan earlier rows for a predecessor. The
+median reverse scan took 36,983 µs through K and 79 µs through Rust.
+Arena initialization, batch marshaling and merging all fall inside
+the first commit. This measurement cannot separate those costs.
