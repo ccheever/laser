@@ -1199,3 +1199,17 @@ pub fn test_pt_protocol_detail_limit() -> bool:
 pub fn test_pt_schedule_axis_y() -> bool:
 	var dst: FixedArray[u64,6]=fixed_new()
 	return pt_schedule(kind: 5,player: 0,at: 0,hold: 0,limit: 1,x: 0,y: 0xff800000,pointers: 0,actions: 0,edit dst: dst.as_mut_slice())==2
+
+@export_abi
+pub fn test_pt_owners_guards() -> bool:
+	let r=PtRect(left: 0.0,top: 0.0,right: f32_from_bits(0x7f800000),bottom: 1.0)
+	let pt=pt_center(rect: r,w: 100,h: 100)
+	if pt.valid: return false
+	var names: FixedArray[u8,11]=fixed_new()
+	names[0]=1
+	names[4]=120
+	names[5]=2
+	names[9]=120
+	names[10]=121
+	if pt_owner_eq(src: names.as_slice(),a: 0,b: 5): return false
+	return pt_owner_eq(src: names.as_slice(),a: 5,b: 5)
