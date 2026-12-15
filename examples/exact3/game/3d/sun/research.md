@@ -14,7 +14,7 @@ the same K plan. Only static Rust constants use a build-time K call.
 ## Evidence
 
 The standalone replay compares 16 guard rows, seven classification
-boundaries, 201 camera fits, 20 shader outputs and 12 registration traces.
+boundaries, 217 camera fits, 20 shader outputs and 12 registration traces.
 The first 101 camera inputs follow the original maximum-radius and short
 padding cases. The remaining inputs vary projection, shift, orientation,
 aspect, clip distance, map size, quality and fault flags. The harness
@@ -23,6 +23,20 @@ the guard result and destination sentinels. Classification includes both
 neighbors of the tolerance and Rust's minimum with NaN. A separate Rust
 recorder executes the original rigid registration function. The command
 stream covers one to three cascades, local shadows and bias on and off.
+
+The public invariant can run before the producer validates the settings.
+A differential probe found that a four-cascade request succeeds on CPU
+even though the renderer refuses that configuration. Rust takes at most
+three array elements while its split calculation still divides by four.
+The first K version refused the CPU request. It now honors that distinction.
+Ten stock cases span counts 0, 3, 4, 5 and u32 maximum for both projections. Six more stock cases lock the basis change on either
+side of the exact positive and negative 0.99 thresholds.
+
+A second native comparison runs one million seeded cameras with varying
+pose, sun, shift, map size, quality, reach, snap and padding. All 15,626
+near-plane refusals matched. The other inputs agreed on all 48 output
+words, split boundaries and room classifications. Finite values and
+signed zeros use raw bits. Computed NaNs compare by class.
 
 The integrated test captures actual camera, direction, flags, room,
 settings and returned matrices. A second executable replays each input
@@ -38,13 +52,15 @@ threads and excludes anonymous workers.
 
 ## Mutation and timing results
 
-All 20 directed edits failed a native comparison. The separate seed-1
+All 21 directed edits failed a native comparison. The separate seed-1
 kmutate sweep rejected 40 of 40 cascade edits, 40 of 40 plan edits,
 40 of 40 shader edits and all 35 quality edits with no timeouts.
 The literal template file had no seedable expressions. The first sweep
 missed the NaN and exact tolerance branches and a write at zero capacity.
 Extracting the original classification tail into the oracle and testing
-zero- and one-byte shader loans caught all three. A concurrent fixture
+zero- and one-byte shader loans caught all three. After correcting the
+cascade count semantics a fresh sweep exposed the equality case at the
+axis change. The next six cases compare both signs at adjacent floats. A concurrent fixture
 refresh invalidated one unchanged-copy check. It passed after regeneration.
 
 The [recorded baseline](oracle/bench.json) compares 8,192 fits of the

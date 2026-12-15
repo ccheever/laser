@@ -44,7 +44,7 @@
       "exit": 0
     },
     {
-      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_sun_text_0 laser_test_g3_sun_text_1 laser_test_g3_sun_text_2 laser_test_g3_sun_text_3 laser_test_g3_sun_text_4 laser_test_g3_sun_text_5 laser_test_g3_sun_text_6 laser_test_g3_sun_text_7 laser_test_g3_sun_text_8 laser_test_g3_sun_text_9 laser_test_g3_sun_text_10 laser_test_g3_sun_text_11 laser_test_g3_sun_text_12 laser_test_g3_sun_text_13 laser_test_g3_sun_text_14 laser_test_g3_sun_text_15 laser_test_g3_sun_text_17 laser_test_g3_sun_text_18 laser_test_g3_sun_text_19 laser_test_g3_sun_text_20 laser_test_g3_sun_room laser_test_g3_sun_limits laser_test_g3_sun_plans laser_test_g3_sun_shader_bounds laser_test_g3_sun_fit_0 laser_test_g3_sun_fit_12 laser_test_g3_sun_fit_24 laser_test_g3_sun_fit_36 laser_test_g3_sun_fit_48 laser_test_g3_sun_fit_60 laser_test_g3_sun_fit_72 laser_test_g3_sun_fit_84 laser_test_g3_sun_fit_96 laser_test_g3_sun_fit_108 laser_test_g3_sun_fit_120 laser_test_g3_sun_fit_132 laser_test_g3_sun_fit_144 laser_test_g3_sun_fit_156 laser_test_g3_sun_fit_168 laser_test_g3_sun_fit_180 laser_test_g3_sun_fit_192",
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_sun_text_0 laser_test_g3_sun_text_1 laser_test_g3_sun_text_2 laser_test_g3_sun_text_3 laser_test_g3_sun_text_4 laser_test_g3_sun_text_5 laser_test_g3_sun_text_6 laser_test_g3_sun_text_7 laser_test_g3_sun_text_8 laser_test_g3_sun_text_9 laser_test_g3_sun_text_10 laser_test_g3_sun_text_11 laser_test_g3_sun_text_12 laser_test_g3_sun_text_13 laser_test_g3_sun_text_14 laser_test_g3_sun_text_15 laser_test_g3_sun_text_17 laser_test_g3_sun_text_18 laser_test_g3_sun_text_19 laser_test_g3_sun_text_20 laser_test_g3_sun_room laser_test_g3_sun_limits laser_test_g3_sun_plans laser_test_g3_sun_shader_bounds laser_test_g3_sun_fit_0 laser_test_g3_sun_fit_12 laser_test_g3_sun_fit_24 laser_test_g3_sun_fit_36 laser_test_g3_sun_fit_48 laser_test_g3_sun_fit_60 laser_test_g3_sun_fit_72 laser_test_g3_sun_fit_84 laser_test_g3_sun_fit_96 laser_test_g3_sun_fit_108 laser_test_g3_sun_fit_120 laser_test_g3_sun_fit_132 laser_test_g3_sun_fit_144 laser_test_g3_sun_fit_156 laser_test_g3_sun_fit_168 laser_test_g3_sun_fit_180 laser_test_g3_sun_fit_192 laser_test_g3_sun_fit_204 laser_test_g3_sun_fit_216",
       "exit": 0
     },
     {
@@ -139,6 +139,14 @@
       "command": "$LASER test bad.lsrk --json",
       "exit": 1,
       "mutation": [
+        "if i>=shadows.cascades: break",
+        "if i>shadows.cascades: break"
+      ]
+    },
+    {
+      "command": "$LASER test bad.lsrk --json",
+      "exit": 1,
+      "mutation": [
         "if n>=2: at=",
         "if n>2: at="
       ]
@@ -206,32 +214,49 @@
         "if index>=3: return 0",
         "if index>3: return 0"
       ]
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name g3_native abi/g3.rs -Lnative=. -lstatic=g3 -o libg3_native.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern k=libg3_native.rlib cameras.rs -o cameras",
+      "exit": 0
+    },
+    {
+      "command": "./cameras",
+      "exit": 0
     }
   ],
   "rungs": {
     "1": {
       "native64": {
-        "approved": 340,
-        "residual": 92
+        "approved": 342,
+        "residual": 90
       },
       "wasm32": {
-        "approved": 340,
-        "residual": 92
+        "approved": 342,
+        "residual": 90
       }
     },
     "2": {
       "test": {
         "ok": true,
-        "passed": 41,
+        "passed": 43,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "wasm": 41
+        "wasm": 43
       },
-      "mutations_refused": 20
+      "mutations_refused": 21,
+      "generated_cameras": {
+        "seed": "286ab3e178de0321",
+        "rows": 1000000,
+        "refused": 15626
+      }
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -251,7 +276,7 @@
   "vectors": {
     "room": 16,
     "thresholds": 7,
-    "fits": 201,
+    "fits": 217,
     "shaders": 20,
     "plans": 12
   }
