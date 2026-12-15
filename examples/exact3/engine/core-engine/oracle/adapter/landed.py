@@ -83,6 +83,12 @@ def main(package, abi):
     name = Path.cwd().name
     if name == 'data':
         install.install(package)
+        facts = src / 'data.rs'
+        code = facts.read_text()
+        start = code.index('        update(&mut next);', code.index('    pub fn update_host_facts('))
+        stop = code.index('\n    }', start)
+        transfer = Path(__file__).with_name('facts_update.rs').read_text().rstrip()
+        facts.write_text(code[:start] + transfer + code[stop:])
         state = src / 'state.rs'
         state.write_text(state.read_text().replace('!self.surface_messages.is_empty() as u64',
                                                    '(self.surface_messages.len() != 0) as u64'))

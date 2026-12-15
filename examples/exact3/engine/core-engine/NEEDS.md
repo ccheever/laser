@@ -54,3 +54,11 @@ The exact-engine-api owner must provide DialogCommand and its target
 Node loan with the original identity through acknowledgement. This
 affects dialogs.rs (366 group lines), input.rs (1,496) and publish.rs
 (620). The shared flight stores the receipt and count.
+
+## Stock integration fixture
+
+The exact-core-link owner needs to regenerate the tests/fixtures/body.expr
+initializer for exact-core-plan::Links at the reference pin. Both the
+unmodified and the adapted contract targets report E0063 for clipboard.
+The separate scratch diagnostic in oracle/adapter/run.py never changes
+the pinned fixture and cannot qualify the original target for rung 3.
