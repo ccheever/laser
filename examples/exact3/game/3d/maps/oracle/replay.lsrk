@@ -99,3 +99,47 @@ pub fn test_g3_draw_begin() -> bool:
 	if g3_model_draw_table(shadows: false, edit at: tiny.as_mut_slice()): return false
 	if g3_model_draw_cube(edit vertices: tiny.as_mut_slice(), edit indices: small.as_mut_slice()): return false
 	return true
+
+@export_abi
+pub fn test_g3_map_draws() -> bool:
+	facets fuel
+	var h: FixedArray[u32,26]=fixed_new()
+	var p: FixedArray[u32,24]=fixed_new()
+	var s: FixedArray[u32,24]=fixed_new()
+	var stream: FixedArray[u32,318]=fixed_new()
+	for i in 0..<96:
+		let b=G3_MAP_DRAW.tail(1548*i)
+		for j in 0..<26: h[j]=b.read_u32_le(4*j)
+		for j in 0..<24:
+			p[j]=b.read_u32_le(104+4*j)
+			s[j]=b.read_u32_le(200+4*j)
+		let q=g3_model_draw(h: h.as_slice(), parts: p.as_slice(), stands: s.as_slice(), edit dst: stream.as_mut_slice())
+		if q.status!=0 or q.detail!=b.read_u32_le(296) or q.completed!=6*as_u64(q.detail): return false
+		for j in 0..<q.detail*6:
+			if stream[j]!=b.read_u32_le(300+4*j): return false
+	return true
+
+@export_abi
+pub fn test_g3_map_draw_refusals() -> bool:
+	facets fuel
+	var h: FixedArray[u32,26]=fixed_new()
+	var p: FixedArray[u32,4]=fixed_new()
+	var stream: FixedArray[u32,54]=fixed_new()
+	var short: FixedArray[u32,53]=fixed_new()
+	let q=g3_model_draw(h: h.as_slice(), parts: p.as_slice(), stands: p.as_slice().take(0), edit dst: short.as_mut_slice())
+	if q.status!=10 or q.remaining!=54: return false
+	for i in 0..<12:
+		for j in 0..<26: h[j]=0
+		p[0]=0
+		p[1]=0
+		if i<8: h[i]=2
+		if i==8: h[9]=65536
+		if i==9: h[10]=0x1000000
+		if i==10: h[25]=65536
+		if i==11: p[0]=6
+		if g3_model_draw(h: h.as_slice(), parts: p.as_slice(), stands: p.as_slice().take(0), edit dst: stream.as_mut_slice()).status!=827: return false
+	p[0]=5
+	h[11]=1
+	p[1]=0xffffffff
+	if g3_model_draw(h: h.as_slice(), parts: p.as_slice(), stands: p.as_slice().take(0), edit dst: stream.as_mut_slice()).status!=827: return false
+	return g3_model_draw(h: h.as_slice().take(25), parts: p.as_slice(), stands: p.as_slice().take(0), edit dst: stream.as_mut_slice()).status==827

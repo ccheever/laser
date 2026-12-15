@@ -182,10 +182,10 @@ Visibility currently adds 101.
 Models currently adds 884.
 Animation currently adds 846.
 Sockets currently adds 393.
-Maps currently adds 153.
-The root, sun, cluster, effects, geometry, visibility, models, animation, sockets and maps oracles outside the adapters contain 7,615
-Rust, 2,592 Python, 4,543 K and 14 JavaScript lines. The adapters contain
-5,664 Rust and 1,299 Python lines including templates and observers.
+Maps currently adds 251.
+The root, sun, cluster, effects, geometry, visibility, models, animation, sockets and maps oracles outside the adapters contain 7,695
+Rust, 2,645 Python, 4,587 K and 14 JavaScript lines. The adapters contain
+5,719 Rust and 1,310 Python lines including templates and observers.
 The ten shell drivers have 80 lines. Scaffolding,
 generated bindings, data and unchanged provider copies are excluded
 from ported totals.

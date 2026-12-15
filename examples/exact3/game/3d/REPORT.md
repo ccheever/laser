@@ -1094,3 +1094,17 @@ failed the Lean cutpoint check. A separate length test with its own
 arrays passed. The malformed entry case initially trapped on a
 mutated search guard. The test now checks a valid append first and
 preserves both negative cases.
+
+## Rigid and animated draw commands
+
+The standalone run finished at 10:51. All eight batches passed and
+all 92 directed changes were detected. Each build recorded 371
+approvals and 222 residual checks. The native library refused all
+341 early returns. All 19 selected scene tests passed and 12 passed
+through g3_model_draw. Reference data uses the original two draw
+loops and captures command order, geometry choice, pipeline slots,
+index ranges, signed vertex offsets and sort intervals for 96 passes.
+The K planner takes the six registration offsets from the attached
+catalogue and stages each model in caller-owned output space. The
+producer still supplies its own stand-in batches and motion pipeline
+substitution through typed callbacks.

@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 base=Path('maps/oracle').resolve()
-vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208)}
+vectors={'material':(1,0),'register':(4,796),'cube':(1,1152),'pools':(8,208),'draw':(96,1548)}
 
 def harvest(run,work,src,flags,update):
     model=(src/'model_draw.rs').read_text()
@@ -24,6 +24,20 @@ def harvest(run,work,src,flags,update):
     shutil.copy(base/'register.rs',work)
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes',*flags,'register.rs','-o','register')
     run('./register')
+    parts=[]
+    for source,marks in [('models.rs',['CLASS','STAND','STOOD','MODEL_NO_CAST']),('producer.rs',['NO_CAST','BLENDED','MIRRORED'])]:
+        for name in marks:
+            mark='const '+name+':'
+            parts.append(mark+(src/source).read_text().split(mark,1)[1].split(';',1)[0]+';')
+    for name,body in [('rigid',model),('animated',anim)]:
+        body=body[body.index('let ([sun, lit], colour)'):].split('if cfg!(debug_assertions)',1)[0].rstrip()[:-1]
+        body=body.replace('let s = a.assets.0.borrow();','').split('for (i, m) in s.models.iter().enumerate() {')
+        assert len(body)==2
+        parts.append('fn '+name+'(a:&Table,solids:&Config,m:&Model,i:usize,pass:&mut Pass,at:[usize;2],role:Role)->u32{\n'+''.join(body)+'\n given\n}')
+    (work/'draw_loops.rs').write_text('\n'.join(parts))
+    shutil.copy(base/'draw.rs',work)
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','draw.rs','-o','draw')
+    run('./draw')
     for name,(n,size) in vectors.items():
         data=(work/(name+'.bin')).read_bytes()
         if size:assert len(data)==n*size,(name,len(data))
@@ -96,4 +110,43 @@ mutations += [
  ('entry=1+kind/2+3*sun','entry=1+kind/2+2*sun'),
  ('if sun==1: flags=1','if sun==1: flags=0'),
  ('if kind>=4: flags+=28','if kind>=4: flags+=24'),
+]
+mutations += [
+ ('dst[i+5]=key','dst[i+5]=key+1'),
+ ('h[2]==1 or (h[4]==1 and h[5]==1)','h[2]==1 or h[5]==1'),
+ ('h[4]==1 and h[5]==1','h[4]==1 and h[5]==0'),
+ ('h[0]==1 and (flags&2)==0','h[0]==1 and (flags&2)!=0'),
+ ('key=0x80000000|(h[9]<<8)','key=0x80000000|(h[9]<<7)'),
+ ('h[4]==0 or h[6]==0','h[4]==0 and h[6]==0'),
+ ('offset=2+2*h[7]+12*h[3]','offset=2+2*h[7]+11*h[3]'),
+ ('offset=2+2*h[7]+12*h[2]+6','offset=2+2*h[7]+12*h[2]+5'),
+ ('let blended=(cls&16)!=0','let blended=(cls&16)==0'),
+ ('let declined=(cls&8)!=0','let declined=(cls&8)==0'),
+ ('blended or (g3_map_shadow(h) and declined)','blended or declined'),
+ ('if blended: kind=4|(cls&1)','if blended: kind=4'),
+ ('if (cls&4)!=0: start=stands[i+3]','if (cls&4)==0: start=stands[i+3]'),
+ ('key: key|(cls<<24)|stands[i+1]','key: key|(cls<<24)'),
+ ('ready and (flags&4)==0','ready and (flags&4)!=0'),
+ ('or (flags&8)!=0','or (flags&8)==0'),
+ ('var slot=h[3]*2','var slot=h[3]+1'),
+ ('if not colour: slot=h[2]*2+1','if not colour: slot=h[2]*2'),
+ ('if kind>=4: return n','if kind>4: return n'),
+ ('slot=h[21+3*h[2]]+kind','slot=h[21]+kind'),
+ ('slot=h[22+3*h[3]]+kind-4','slot=h[22+3*h[3]]+kind-3'),
+ ('slot=h[20+3*h[3]]+kind','slot=h[20+3*h[3]]+kind+1'),
+ ('else if part!=0: return n','else if part>1: return n'),
+ ('var start=w*36','var start=w*35'),
+ ('var count: u32=36','var count: u32=35'),
+ ('start=parts[i+1]+w*h[11]','start=parts[i+1]'),
+ ('count=parts[i+2]','count=parts[i+3]'),
+ ('base=parts[i+3]','base=parts[i+2]'),
+ ('c>=2 and (flags&16)==0','c>2 and (flags&16)==0'),
+ ('c>=2 and (flags&16)==0','c>=2 and (flags&16)!=0'),
+ ('(flags&1)==0 and (h[12+2*c+w]==0','(flags&1)!=0 and (h[12+2*c+w]==0'),
+ ('or (c%2==1 and not stood)','or (c%2==0 and not stood)'),
+ ('let cls=64+8*c+4*w','let cls=64+4*c+8*w'),
+ ('let key=(cls<<24)|(h[10]+part)','let key=(cls<<24)|h[10]'),
+ ('let need=6+as_u64(stands.len)+48*as_u64(rows)','let need=7+as_u64(stands.len)+48*as_u64(rows)'),
+ ('h[9]>65535','h[9]>65536'),('h[20+j]>0xffff','h[20+j]>0x10000'),
+ ('parts[i*4]>5','parts[i*4]>6'),('parts[i*4+1]>0xffffffff-h[11]','parts[i*4+1]>0xffffffff')
 ]

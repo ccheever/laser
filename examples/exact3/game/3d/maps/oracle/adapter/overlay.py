@@ -20,6 +20,17 @@ def install(src):
         s=s[:a]+body+s[end:]
     a=s.index('    for (i, &count)',s.index('fn register_pools('))
     s=s[:a]+(here/'pools.rs').read_text()+s[s.index('\n}',a)+2:]
+    for moving in (False,True):
+        start=s.index('pub(super) mod animated {') if moving else 0
+        a=s.index('let ([sun, lit], colour)',start)
+        end=s.index('\n    }' if moving else '\n}',a)+(6 if moving else 2)
+        body=(here/'draw.rs').read_text().replace('MOVING',str(int(moving)))
+        body=body.replace('ATLAS','u32::from(pass.name()==crate::local_shadows::ATLAS_NAME)' if moving else '0')
+        body=body.replace('SOCKETS','a.motion.animation().borrow().sockets() as u32' if moving else '0')
+        body=body.replace('SOCKET_BATCH','3=>(a.missing[slot],solids.drawn.as_ref().unwrap().solids),' if moving else '')
+        pick="""let pipeline=if row[0]==3 {a.motion.animation().borrow().pick(pipeline,u64::MAX)}
+                else {a.motion.motion().map_or(pipeline,|motion|motion.borrow().pick(pipeline,m.entry.handle))};"""
+        s=s[:a]+body.replace('PICK',pick if moving else '')+s[end:]
     path.write_text(s)
     return ['model_draw.rs']
 
