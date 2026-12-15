@@ -1,5 +1,6 @@
 """Replace only the selected bodies in a scratch copy. Never rewrite tests."""
 from pathlib import Path
+import re
 
 def adapt(crate, work):
     src = crate/"src"
@@ -17,6 +18,13 @@ def adapt(crate, work):
         end = text.index("\n"+" "*indent+"}",start)
         path.write_text(text[:start]+"\n"+replacement+"\n"+text[end:])
 
+    # These are compile-time constants in the Rust API as well.
+    for name in ("COLUMN","ROW"):
+        value=re.search(r"const TERM_"+name+r": f32=([0-9.]+)",Path("lib.lsrk").read_text())[1]
+        path=src/"lib.rs"
+        updated,n=re.subn(r"pub const "+name+r": f32 = [0-9.]+;",f"pub const {name}: f32 = {value};",path.read_text())
+        assert n==1
+        path.write_text(updated)
     with (src/"lib.rs").open("a") as f:
         f.write('\n#[allow(unused_imports)] mod k { include!(env!("TERM_BINDINGS")); }\n')
     build = crate/"build.rs"

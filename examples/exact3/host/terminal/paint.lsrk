@@ -1,5 +1,5 @@
-const TERM_COLUMN: f32=8.0
-const TERM_ROW: f32=16.0
+// CSS dimensions come from lib.lsrk.
+// Terminal cells are addressed by their snapped edges.
 
 // Round halves away from zero before narrowing, without rounding an
 // intermediate sum to f32 just below a half.

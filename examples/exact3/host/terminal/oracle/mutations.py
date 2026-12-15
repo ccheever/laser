@@ -13,6 +13,7 @@ seeds = {
     "input_edit": ("ends[caret-1]<after","ends[caret-1]<=after"),
     "keys": ("st[11]!=0", "st[11]==0"),
     "measure": ("adjustment: f32=0.01","adjustment: f32=0.0"),
+    "lib": ("TERM_COLUMN: f32=8.0","TERM_COLUMN: f32=9.0"),
     "paint": ("v-0.5","v-0.4"),
     "pointer": ("return 0x80000000","return 0"),
     "reload": ("0x76181e","0x76181f"),
