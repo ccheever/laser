@@ -13,8 +13,13 @@ pub fn ash_wall(offset, boot: u64) -> u64:
 	return offset+%boot
 
 @export_abi
-pub fn ash_nanos(seconds, nanos: u64) -> u64:
-	return (seconds*1000000000)+nanos
+pub fn ash_nanos(seconds, nanos: u64, edit stamp: Slice[u64]) -> u32:
+	// A failed conversion must leave the previous stamp untouched.
+	if seconds>18446744073: return 1
+	let base=seconds*1000000000
+	if nanos>0xffffffffffffffff-base: return 2
+	stamp[0]=base+nanos
+	return 0
 
 // 0 done, 1 realtime, 2 boottime, 3 monotonic.
 // Launch requests realtime then boottime. A stamp pair reads boot then monotonic.

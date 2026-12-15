@@ -66,6 +66,7 @@ ash_occupied
 ash_offer
 ash_order
 ash_pad
+ash_pad_path
 ash_pad_stamp
 ash_pending_source
 ash_plan
@@ -100,6 +101,7 @@ ash_staged_slot
 ash_take_lifecycle
 ash_teardown
 ash_thermal_revision
+ash_union
 ash_update
 ash_wait
 ash_wait_ns

@@ -6,7 +6,13 @@ pub fn test_ash_requests() -> bool:
 	if ash_clock_request(launch: false, step: 1)!=3: return false
 	if ash_clock_request(launch: true, step: 2)!=0: return false
 	if ash_clock_request(launch: false, step: 3)!=0: return false
-	return ash_nanos(seconds: 2, nanos: 7)==2000000007
+	var value: FixedArray[u64,1]=fixed_new()
+	if ash_nanos(seconds: 2, nanos: 7, edit stamp: value.as_mut_slice())!=0 or value[0]!=2000000007: return false
+	if ash_nanos(seconds: 18446744073, nanos: 709551615, edit stamp: value.as_mut_slice())!=0 or value[0]!=0xffffffffffffffff: return false
+	if ash_nanos(seconds: 18446744073, nanos: 709551616, edit stamp: value.as_mut_slice())!=2: return false
+	if ash_nanos(seconds: 18446744074, nanos: 0, edit stamp: value.as_mut_slice())!=1: return false
+	if ash_nanos(seconds: 0xffffffffffffffff, nanos: 0xffffffffffffffff, edit stamp: value.as_mut_slice())!=1: return false
+	return value[0]==0xffffffffffffffff
 
 pub fn test_ash_view_loans() -> bool:
 	var r: FixedArray[u32, 17]=fixed_new()
@@ -70,11 +76,25 @@ pub fn test_ash_input_private() -> bool:
 	return ash_projectable(x: 1, y: 0, d: 1)
 
 pub fn test_ash_pad_exact_loan() -> bool:
-	if ash_pad_growth(0xfffffffd)!=2 or ash_pad_growth(0xfffffffe)!=0: return false
+	var path: FixedArray[u32,4]=fixed_new()
+	if not ash_pad_path(device: 0, edit path: path.as_mut_slice().take_mut(3)): return false
+	if ash_pad_path(device: -1, edit path: path.as_mut_slice().take_mut(3)): return false
+	if ash_pad_path(device: 0, edit path: path.as_mut_slice()): return false
+	if ash_pad_path(device: 0, edit path: path.as_mut_slice().take_mut(2)): return false
+	if not ash_pad_path(device: 2147483647, edit path: path.as_mut_slice().take_mut(3)): return false
+	if path[0]!=127 or path[1]!=255 or path[2]!=255: return false
+	if not ash_pad_path(device: 16909060, edit path: path.as_mut_slice().take_mut(3)): return false
+	if path[0]!=1 or path[1]!=2 or path[2]!=3: return false
+	if not ash_pad_path(device: 255, edit path: path.as_mut_slice().take_mut(3)) or path[2]!=0: return false
+	if not ash_pad_path(device: 256, edit path: path.as_mut_slice().take_mut(3)) or path[2]!=1: return false
 	if ash_spare(queued: 0xffffffff, pointers: 1, keys: 0, pads: 0)!=0: return false
 	var row: FixedArray[u64, 4]=fixed_new()
 	if ash_pad(edit t: row.as_mut_slice(), op: 1, device: 7, index: 0, value: 1, spare: 3)!=1: return false
-	return row[3]==4294967296
+	if row[3]!=4294967296: return false
+	if ash_pad(edit t: row.as_mut_slice(), op: 1, device: 7, index: 0, value: 0, spare: 0xffffffffffffffff)!=3: return false
+	if row[1]!=2 or row[3]!=4294967296: return false
+	if ash_pad(edit t: row.as_mut_slice(), op: 1, device: 7, index: 0, value: 0, spare: 0xfffffffffffffffe)!=1: return false
+	return row[3]==0 and row[1]==1
 
 fn ash_focus_trace(edges: u32) -> u32:
 	facets fuel
@@ -469,6 +489,8 @@ pub fn test_ash_settled() -> bool:
 pub fn test_ash_input_limits() -> bool:
 	var t: FixedArray[u64,4]=fixed_new()
 	if ash_pad(edit t: t.as_mut_slice(), op: 0, device: 0, index: 0, value: 1, spare: 3)!=1: return false
+	if t[3]!=1: return false
+	if ash_units(-33554432.0078125)!=-2147483648 or ash_units(-33554432.00781251)!=2147483648: return false
 	if ash_projectable(x: 0, y: 0, d: 0xbf800000) or ash_projectable(x: 0, y: 0, d: 0x7f800000): return false
 	if not ash_farther(ox: -40000000.0, oy: 0.0, ax: 1.0, ay: 0.0, bx: 0.0, by: 0.0): return false
 	if not ash_farther(ox: 1.0, oy: 0.0, ax: -40000000.0, ay: 0.0, bx: -33554431.0, by: 0.0): return false

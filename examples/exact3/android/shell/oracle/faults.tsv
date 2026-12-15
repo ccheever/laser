@@ -113,6 +113,14 @@ worker	if phase==1: return 3	if phase==1: return 4
 worker	if not registered: return 1	if not registered: return 3
 worker	if canceled: return 0	if canceled: return 3
 post	returned>0xfffffff7-q[1]	returned>=0xfffffff7-q[1]
-input	end>0xfffffffd	end>=0xfffffffd
+input	id>>24	id>>23
+input	spare==0xffffffffffffffff	spare==0xfffffffffffffffe
 input	)>ash_reach(x: bx-ox	)>=ash_reach(x: bx-ox
 lifecycle	if n>64: return 4	if n>=64: return 4
+post	for j in 0..<3:	for j in 0..<2:
+post	if rearm and q[1]!=0: q[5]=q[4]	if rearm and q[1]!=0 and q[1]<=128: q[5]=q[4]
+clock	seconds>18446744073	seconds>=18446744073
+clock	nanos>0xffffffffffffffff-base	nanos>=0xffffffffffffffff-base
+clock	if seconds>18446744073: return 1	if false: return 1
+clock	if nanos>0xffffffffffffffff-base: return 2	if false: return 2
+clock	if seconds>18446744073: return 1\nlet base=seconds*1000000000\nif nanos>0xffffffffffffffff-base: return 2\nstamp[0]=base+nanos	stamp[0]=(seconds*%1000000000)+%nanos

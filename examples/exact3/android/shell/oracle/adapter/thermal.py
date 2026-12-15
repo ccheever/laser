@@ -86,6 +86,7 @@ impl<W:Send+'static> MainHandle<W>{
         path.write_text(data)
     path=src/'clock.rs'
     data=path.read_text()
+    data=data.replace('#[cfg(any(target_os = "android", target_os = "linux"))]\nfn stamp_ns', '#[cfg(any(test, target_os = "android", target_os = "linux"))]\nfn stamp_ns')
     i=data.index('#[cfg(any(target_os = "android", target_os = "linux"))]\nimpl LaunchClock')
     data=data[:i]+'''
 #[cfg(all(test,target_os="macos"))]
@@ -96,7 +97,7 @@ fn sample(launch:bool,step:u32)->u64{
     };
     let mut ts=libc::timespec{tv_sec:0,tv_nsec:0};
     assert_eq!(unsafe{libc::clock_gettime(id,&mut ts)},0);
-    ash::ash_nanos(ts.tv_sec as u64,ts.tv_nsec as u64).unwrap()
+    stamp_ns(ts.tv_sec as u64,ts.tv_nsec as u64)
 }
 #[cfg(all(test,target_os="macos"))]
 fn boottime_ns()->u64 {sample(false,0)}

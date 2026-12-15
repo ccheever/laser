@@ -7,20 +7,7 @@ def replace(text, start, end, body):
     lo = text.index(start)
     return text[:lo] + body + text[text.index(end,lo):]
 
-def prepare(work,run):
-    root = Path(os.environ['RUST_TREE']).resolve()
-    dest = Path(os.environ['TMPDIR'])/'integration-tree'
-    if dest.exists():
-        if not (dest/'.ash-overlay').exists(): raise RuntimeError(dest)
-        shutil.rmtree(dest)
-    # Preserve workspace paths used by include_str!, JNI fixtures and Cargo.
-    shutil.copytree(root,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    (dest/'.ash-overlay').touch()
-    shell = dest/'android/shell'
-    src = shell/'src'
-    abi = shell/'ash'
-    abi.mkdir()
-    (abi/'Cargo.toml').write_text('[package]\nname="ash-shell-abi"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+def traced_bindings(work):
     # Record the first actual call of each generated binding per test process.
     # Constants compiled outside this crate are deliberately excluded.
     def mark(m):
@@ -38,13 +25,29 @@ def prepare(work,run):
     pattern = r'(?ms)^pub fn (ash_\w+)\([^\n]+\{\n(?:(?!^\}).)*?LaserError::from_status\(st\)\?;'
     traced,n = re.subn(pattern, mark, bindings)
     assert n == len(re.findall(r'(?m)^pub fn ash_',bindings)) and n
-    (abi/'lib.rs').write_text(traced+"""
+    return traced+"""
 fn trace_file()->&'static std::fs::File {
     static FILE:std::sync::OnceLock<std::fs::File>=std::sync::OnceLock::new();
     FILE.get_or_init(|| std::fs::OpenOptions::new().create(true).append(true)
         .open(std::env::var_os("ASH_CALLS").unwrap()).unwrap())
 }
-""")
+"""
+
+def prepare(work,run):
+    root = Path(os.environ['RUST_TREE']).resolve()
+    dest = Path(os.environ['TMPDIR'])/'integration-tree'
+    if dest.exists():
+        if not (dest/'.ash-overlay').exists(): raise RuntimeError(dest)
+        shutil.rmtree(dest)
+    # Preserve workspace paths used by include_str!, JNI fixtures and Cargo.
+    shutil.copytree(root,dest,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (dest/'.ash-overlay').touch()
+    shell = dest/'android/shell'
+    src = shell/'src'
+    abi = shell/'ash'
+    abi.mkdir()
+    (abi/'Cargo.toml').write_text('[package]\nname="ash-shell-abi"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
+    (abi/'lib.rs').write_text(traced_bindings(work))
     shutil.copy(work/'libash.a',abi)
     (abi/'build.rs').write_text('''fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
@@ -89,6 +92,11 @@ fn trace_file()->&'static std::fs::File {
         if 'tests' in rel.parts or path.name=='tests.rs':
             assert (shell/rel).read_bytes()==path.read_bytes()
     return dest/'game'
+
+def require_calls(records,expected):
+    missing=expected-{fn for _,fn in records}
+    if missing:
+        raise ValueError(sorted(missing))
 
 def integrate(work, run):
     with (work.parent/'overlay.lock').open('a') as lock:
@@ -151,25 +159,10 @@ def check_overlay(work,run):
         # The stock package supplies every correct answer while bypassing K.
         assert not passes(negative), 'accepted stock-only adapter for '+name
         controls[name]='stock bypass refused'
-    def require_calls(records,expected):
-        missing=expected-{fn for _,fn in records}
-        if missing:
-            raise ValueError(sorted(missing))
-
-    def verify_calls(records,expected):
-        require_calls(records,expected)
-        # An entry returning the stock answer before FFI emits no completed
-        # call. Replay the captured trace with each such omission in turn.
-        for skipped in expected:
-            try:
-                require_calls((r for r in records if r[1]!=skipped),expected)
-            except ValueError as exc:
-                assert exc.args==([skipped],),exc
-            else:
-                raise AssertionError('accepted bypass of '+skipped)
-        return len(expected)
-
-    omissions=verify_calls(completed,required)
+    # The public probe uses a separate executable. Do not allow its pad or
+    # clock calls to mask missing calls in either Cargo package.
+    required.remove('ash_union')  # separately required by public_contract
+    require_calls(completed,required)
     src=game.parent/'android/shell/src'
     if sys.platform=='darwin':
         thermal.darwin_fixture(src)
@@ -181,12 +174,12 @@ def check_overlay(work,run):
     specific={'ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
     if sys.platform=='darwin':
         specific.add('ash_message')
-    omissions+=verify_calls(rows,specific)
+    require_calls(rows,specific)
     test_groups['thermal::tests']=len(extra)
     fixture=dict(passed=len(extra),bindings=bindings,host=sys.platform,
                  extra_darwin_fixture=sys.platform=='darwin')
     return dict(test_groups=test_groups,thermal=fixture,passed=counts,runtime_calls=calls,stock_bypass=controls,
-                required_bindings=len(required),omitted_traces_refused=omissions,named_threads_with_calls=covered,
+                required_bindings=len(required),named_threads_with_calls=covered,
                 stock_test_names_identical=True)
 
 def patch_input(src,adapter):

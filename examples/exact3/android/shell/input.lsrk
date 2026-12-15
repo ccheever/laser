@@ -37,7 +37,18 @@ pub fn ash_farther(ox,oy,ax,ay,bx,by: f64) -> bool:
 	if (left<first)!=(right<second): return left<first
 	return left>right
 
-// Sorted, packed device/mask pairs following [device count, booked places].
+// All nonnegative i32 devices fit in a 7/8/8-bit directory and 8-bit leaf.
+// The directory is sparse. No operation shifts records from another leaf.
+@export_abi
+pub fn ash_pad_path(device: i32, edit path: Slice[u32]) -> bool:
+	if device<0 or path.len!=3: return false
+	let id=as_u32(device)
+	path[0]=id>>24
+	path[1]=(id>>16)&255
+	path[2]=(id>>8)&255
+	return true
+
+// Pairs follow [devices on this page, booked places across all pages].
 // op 0 button, 1 axis, 2 removal. Status 2 asks for two more backing words.
 // Refusal never grows a table or changes a held bit.
 @export_abi
@@ -81,9 +92,11 @@ pub fn ash_pad(edit t: Slice[u64], op: u32, device: i32, index, value: u32, spar
 	if held!=next:
 		if active: booked+=1
 		else: freed=1
+	// Rust checks spare + freed before it commits the new mask.
+	if freed!=0 and spare==0xffffffffffffffff: return 3
 	if spare<1+booked-freed: return 0
 	if not found:
-		if as_u64(end)+2>as_u64(t.len): return ash_pad_growth(end)
+		if end+2>t.len: return 2
 		var at=end
 		while at>pos:
 			at-=1
@@ -114,8 +127,3 @@ pub fn ash_projectable(x,y,d: u32) -> bool:
 	if not ash_density(d): return false
 	let density=f32_from_bits(d)
 	return ash_finite(f32_from_bits(x)/density) and ash_finite(f32_from_bits(y)/density)
-
-// A new pair must still fit the ABI after extending the loan.
-fn ash_pad_growth(end: u32) -> u32:
-	if end>0xfffffffd: return 0
-	return 2

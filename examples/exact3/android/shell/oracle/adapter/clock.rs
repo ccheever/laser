@@ -16,9 +16,20 @@ impl LaunchClock {
 }
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
+fn stamp_ns(seconds: u64, nanos: u64) -> u64 {
+    let mut stamp = [0];
+    match ash::ash_nanos(seconds, nanos, &mut stamp).unwrap() {
+        0 => stamp[0],
+        1 => panic!("attempt to multiply with overflow"),
+        2 => panic!("attempt to add with overflow"),
+        _ => unreachable!(),
+    }
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
 fn time_ns(clock: rustix::time::ClockId) -> u64 {
     let stamp = rustix::time::clock_gettime(clock);
-    ash::ash_nanos(stamp.tv_sec as u64, stamp.tv_nsec as u64).unwrap()
+    stamp_ns(stamp.tv_sec as u64, stamp.tv_nsec as u64)
 }
 
 #[cfg(any(target_os = "android", target_os = "linux"))]

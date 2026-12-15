@@ -12,7 +12,7 @@ android/shell/src/boundary/handlers.rs,342,src,partial,3,handlers.lsrk boundary.
 android/shell/src/boundary/handlers/tests.rs,1375,test,replayed,3,handlers.lsrk boundary.lsrk view.lsrk,All 34 named cases entered K with the original holder and report fixtures.
 android/shell/src/boundary/handlers/tests/events.rs,1278,test,replayed,3,events.lsrk queue.lsrk post.lsrk,All 33 event and haptic cases use the mixed decoder and queues.
 android/shell/src/boundary/handlers/tests/holders.rs,699,test,replayed,3,handlers.lsrk contacts.lsrk windows.lsrk,All 27 holder cases entered K including the injected callback failures.
-android/shell/src/clock.rs,52,src,partial,3,clock.lsrk,K computes launch offsets and clock requests. Overflow parity lacks a negative control.
+android/shell/src/clock.rs,52,src,complete,3,clock.lsrk,K computes launch offsets and clock requests. K refuses multiply and add overflow separately. Rust executes clock reads and raises the corresponding panic.
 android/shell/src/clock/tests.rs,38,test,partial,2,clock.lsrk,Recreation and shared seed replayed. Linux clock test unavailable.
 android/shell/src/crossing.rs,890,src,partial,3,crossing.lsrk lifecycle.lsrk deferred.lsrk coordination.lsrk,"Rust retains snapshot cloning, completion, ordering, invalidation, lifecycle_with branches and atomic state. K directs admission, drain and teardown."
 android/shell/src/crossing/diagnostics.rs,130,src,partial,2,platform.lsrk,K renders diagnostics and requests each fd operation. Linux fd adapter and SIGPIPE worker have no native run here.
@@ -27,8 +27,8 @@ android/shell/src/crossing/tests/release_order.rs,221,test,replayed,3,crossing.l
 android/shell/src/crossing/windows.rs,346,src,partial,3,windows.lsrk,"Rust pins window owners, maintains receipt and release lists and handles owner transfer. K selects slots and orders handoff."
 android/shell/src/input.rs,884,src,partial,3,input.lsrk moves.lsrk contacts.lsrk planning.lsrk queue.lsrk,"K controls credit, admission and move links. Rust retains typed queues, held pointer counters and the last removal timestamp."
 android/shell/src/lib.rs,44,src,untouched,0,,Platform cfg and Rust reexports only. K exports are in the individual module files.
-android/shell/src/post.rs,369,src,partial,2,post.lsrk,"K controls credit, batch order and locks. Rust stores text, wakes and haptic payloads. Release over-capacity wake differs from Rust."
-android/shell/src/view.rs,66,src,partial,3,view.lsrk,Direct public union calls lack integrated evidence. Projection and internal union run through K.
+android/shell/src/post.rs,369,src,partial,3,post.lsrk,"K controls credit, batch order and locks. Rust stores text, wakes and haptic payloads. Both assertion modes compare wake counts, occupied slots and subsequent admission."
+android/shell/src/view.rs,66,src,complete,3,view.lsrk,The public union probe requires ash_union and compares the adapter with stock. Both packages exercise K projection.
 android/shell/tests/boundary.rs,200,test,partial,2,boundary.lsrk,Native declarations and hash compared. Java source checks stay in the JVM suite.
 android/shell/tests/crossing.rs,843,test,replayed,3,view.lsrk lifecycle.lsrk crossing.lsrk queue.lsrk,"All top-level test threads called K, including the expected panic. The gate matches names with the stock suite."
 android/shell/tests/diagnostics/mod.rs,98,test,replayed,3,crossing.lsrk deferred.lsrk,Each saturated-pipe parent ran the holder child through ash_wait. The deliberately blocking inline write stays in Rust.

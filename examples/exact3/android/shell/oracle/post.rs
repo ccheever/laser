@@ -52,21 +52,23 @@ pub fn emit() {
     let inbox = HapticInbox::new();
     let mut result = vec![];
     println!("pub fn test_ash_haptic() -> bool:\n\tfacets fuel\n\tvar h: FixedArray[u32, 98]=fixed_new()\n\tvar c: FixedArray[u32, 96]=fixed_new()");
-    for (n, limit) in [(42, 64), (0, 0), (31, 2), (12, 0), (8, 32)] {
+    for (batch, (n, limit)) in [(42, 64), (0, 0), (31, 2), (12, 0), (8, 32)]
+        .into_iter().enumerate() {
+        let base = 0x7fc00001 + u32::try_from(batch).unwrap() * 256;
         let burst: Vec<_> = (0..n)
             .map(|i| HapticCue {
                 kind: (i % 7) as u8,
                 intensity: 0.8,
-                sharpness: 0.5,
+                sharpness: f32::from_bits(base + i),
             })
             .collect();
         let accepted = inbox.push_batch(&burst);
         println!(
-            "\tfor i in 0..<32:\n\t\tc[3*i]=i%7\n\t\tc[3*i+1]={}\n\t\tc[3*i+2]={}",
+            "\tfor i in 0..<32:\n\t\tc[3*i]=i%7\n\t\tc[3*i+1]={}\n\t\tc[3*i+2]={base}+i",
             0.8f32.to_bits(),
-            0.5f32.to_bits()
         );
         println!("\tif ash_haptic(edit ring: h.as_mut_slice(), drain: false, limit: {n}, edit cues: c.as_mut_slice())!={accepted}: return false");
+        println!("\tfor i in 0..<96:\n\t\tc[i]=0xdeadbeef");
         let drained = inbox.drain_into(&mut result, limit);
         println!("\tif ash_haptic(edit ring: h.as_mut_slice(), drain: true, limit: {limit}, edit cues: c.as_mut_slice())!={drained} or h[1]!={}: return false",inbox.len());
         for (i, v) in result.iter().enumerate() {

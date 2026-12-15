@@ -1,4 +1,6 @@
 from audit import sampled
+from contracts import public_contract
+from audio import configure
 from adapter.overlay import integrate, patch_motion
 import csv, re, json, os, platform, subprocess, sys, tempfile
 from pathlib import Path
@@ -96,6 +98,8 @@ def faults():
     tested = 0
     for row in Path('oracle/faults.tsv').read_text().splitlines():
         module, before, after = row.split('\t')
+        before=before.replace('\\n','\n\t')
+        after=after.replace('\\n','\n\t')
         fragment = Path(module+'.lsrk').read_text()
         assert fragment.count(before)==1, row
         program = work/'mutant.lsrk'
@@ -159,6 +163,13 @@ def main():
         return
     verified = verify_coverage()
     args = stock()
+    if mode in ('check','audit','integrate','public'):
+        probes=public_contract(work,run,args)
+        print('Public adapter checks',probes,flush=True)
+        if mode=='public':
+            return
+    if mode in ('check','audit','integrate'):
+        audio=configure(work)
     if mode=='integrate':
         print(integrate(work,run))
         return
@@ -219,10 +230,11 @@ def main():
     if mode=='wasm':
         print(result, lean, count)
         return
-    sample = sampled(modules,work,run,mode=='audit')
     refused = faults()
+    print('Directed faults refused',refused,flush=True)
+    sample = sampled(modules,work,run,True)
     mixed = integrate(work,run)
-    evidence = dict(generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
+    evidence = dict(audio_link=audio,public_contract=probes,generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,
                     commands=records)
     print({k:v for k,v in evidence.items() if k!='commands'})
