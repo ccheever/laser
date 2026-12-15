@@ -466,3 +466,14 @@ and read identities. A use enters its context. A slot pops through
 the nearest use of its own definition. Pass an offset in word 0.
 The answer begins with the number of uses still active, followed
 by their ids in outermost to innermost order starting at the offset.
+
+## Failure reads
+
+Op 65 folds an evaluation event into a failure observer. Supply
+the target kind (1 head, 2 later page, 3 mutation), target index,
+event code, read index and previous hit bit. K returns the updated
+bit in word 0. Events 0 through 8 are the pinned ResourcePart
+discriminants. Event 9 is a resource failure record. Events 10,
+11 and 12 are the mutation pending bit, failed bit and failure
+record. The observer retains a match across later reads. Rust
+passes through the evaluator's values and traps.

@@ -1,5 +1,11 @@
 fn cp_session_send(edit s: CpSessionMeta, edit anchors: Arena[CpSessionAnchor], edit rows: Arena[u64], edit drained: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	if op==65:
+		if not s.mounted or msg.len!=10 or msg[4]>1: return 8
+		let hit=cp_session_observe(target: msg[0], wanted: msg[1], event: msg[2], index: msg[3], hit: msg[4]!=0)
+		msg[0]=0
+		if hit: msg[0]=1
+		return 0
 	if op==64:
 		if not s.ready: return 8
 		return cp_session_chain(address: key, defs: args, edit msg:)

@@ -16,6 +16,98 @@
     "native",
     "session"
   ],
+  "group_base": {
+    "catalogue/vendor/base/005/json.lsrk": [
+      "004",
+      "005"
+    ],
+    "catalogue/vendor/base/005/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "catalogue/vendor/base/005/pull.lsrk": [
+      "004",
+      "005"
+    ],
+    "catalogue/vendor/base/005/radix.lsrk": [
+      "003",
+      "004",
+      "005"
+    ],
+    "catalogue/vendor/base/005/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "bytecode/vendor/base/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "clocks/vendor/base/004/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "clocks/vendor/base/005/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "clocks/vendor/base/005/libm/remainder.lsrk": [
+      "005",
+      "006"
+    ],
+    "paint/vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "links/vendor/base/004/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "links/vendor/base/004/number.lsrk": [
+      "003",
+      "004",
+      "005"
+    ],
+    "links/vendor/base/004/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "links/vendor/base/005/libm/integral.lsrk": [
+      "005",
+      "006"
+    ],
+    "display/vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "display/vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "sites/vendor/base/004/text.lsrk": [
+      "003",
+      "004"
+    ],
+    "native/vendor/base/ascii.lsrk": [
+      "005",
+      "006"
+    ],
+    "native/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "native/vendor/base/number.lsrk": [
+      "003",
+      "004",
+      "005"
+    ],
+    "native/vendor/base/text.lsrk": [
+      "003",
+      "004"
+    ]
+  },
   "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
   "checks": [
     {
@@ -72,15 +164,15 @@
         "native",
         "session"
       ],
-      "sha256": "a34daa6a3ebe49122a511aee7e6c260e40eea173c07683a4d342d900abb8565e",
-      "lean_approved": 4971,
+      "sha256": "7a8d663fa7a2df6a3dca694fc27fabce75d9aea1409464ec6956e3c40b63bbd3",
+      "lean_approved": 4980,
       "lean_residual": 4857
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 4971,
+      "lean_approved": 4980,
       "lean_residual": 4857
     },
     {

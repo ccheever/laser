@@ -63,3 +63,48 @@ fn record_chains(trace: &str, p: &Plan, s: &Session, failure: bool) {
     }
     assert!(cases > 0);
 }
+
+// Exercise the original page failure test's four expressions alongside
+// a mutation with its own pending, failed and optional failure reads.
+fn visible_reads() {
+    use exact_core_eval::ResourcePart::{Failed, FailedMore, FailureMore};
+    let (feed, _) = include_str!("page.contract").split_once("  view:").unwrap();
+    let source = feed.to_owned()
+        + "  mutation saved as shape number refreshes feed\n  action save:\n    send saved = write()\n"
+        + "  derive saveError = match failure(saved) { case some(f) => f.message, case none => \"\" }\n"
+        + include_str!("visible.contract")
+        + r#"      text `${pending(saved)}` testId="busy"
+      text `${failed(saved)}` testId="failed"
+      text saveError testId="saveError"
+"#;
+    let p = contract::compile(&source).unwrap();
+    let trace = "resource_reads";
+    let mut s = launch(trace, &p, 0., true).unwrap();
+    let work = s.take_calls().pop().unwrap();
+    let page = Value::record(vec![
+        Value::list(vec![Value::Number(0.), Value::Number(1.)]),
+        Value::some(Value::Number(1.)),
+    ]);
+    s.deliver_answer_at(work.capability, Ok(page), None).unwrap();
+    for (action, kind) in [(0, 2), (1, 1), (2, 3)] {
+        if let Some(rev) = s.take_revision() {
+            s.acknowledge(rev.epoch).unwrap();
+        }
+        s.action(ActionsId(action), &[]).unwrap();
+        let work = s.take_calls().pop().unwrap();
+        let error = exact_core_data::Failure::new("offline", "failed", "");
+        assert!(s.deliver_answer_at(work.capability, Err(error), None).unwrap().answer_committed);
+        for (name, event) in [
+            ("head", Failed as u64), ("headError", 9),
+            ("tail", FailedMore as u64), ("tailError", FailureMore as u64),
+            ("busy", 10), ("failed", 11), ("saveError", 12),
+        ] {
+            let slot = s.target(name).unwrap();
+            let sees = s.failure_read_target(&[slot], (kind != 3).then_some(0), (kind == 3).then_some(0)).unwrap();
+            if kind != 3 {
+                record(trace, 52, "", &[], &[(kind == 1) as u64, 1, 1, (kind == 2) as u64, 0], 0, &[kind]);
+            }
+            record(trace, 65, "", &[], &[kind, 0, event, 0, 0], 0, &[sees as u64]);
+        }
+    }
+}

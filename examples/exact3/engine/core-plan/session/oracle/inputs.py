@@ -27,6 +27,8 @@ def fixtures(rust, work):
     pages = (src / "src/state/list/work_tests/page_tests.rs").read_text()
     feed, = re.findall(r'const FEED: &str = r#"(.*?)"#;', pages, re.S)
     (work / "page.contract").write_text(feed)
+    visible = pages.split("fn a_visible_failure_read_must_match_the_failed_end_of_the_feed()", 1)[1]
+    (work / "visible.contract").write_text(visible.split('r#"', 1)[1].split('"#;', 1)[0])
     hooks = (src / "src/state/hooks.rs").read_text()
     if "self.port.component_chain(" in hooks:
         # The overlay exposes the private method for direct differential reads.

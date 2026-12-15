@@ -1010,3 +1010,22 @@ Ten are older than 006, listed by writer in LEAD-NOTES.md. A scratch
 copy with an appended newline was refused. The complete runner now
 copies the published snapshots into the same relative position
 beside engine/core-plan so group checks can resolve them there.
+
+## Visible resource and mutation failures
+
+The op 65 mounted adapter reproduced all 21 observed reads across
+three failed requests and all 2,800 operations. The linked route,
+state and regions suites passed 5/5, 2/2 and 34/34. The joined
+build passed ten stages with 4,980 of 9,837 sites certified in
+the helpers. All nine targeted faults changed at least one test.
+
+The pre-006 full run completed the index and catalogue stages
+before I retired its coordinator in favor of a full 006 run.
+Catalogue caught 60 source mutations and 44 bypasses. Both stock
+and adapted tests passed 457 plan and 25 cost cases, ignored six
+cost cases and failed only the census. Both census files had hash
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The parent now accounts for the named bypass dictionary, grouped
+counts and skipped entry lists. I checked the aggregation across
+all ten stored evidence files. It counted 514 of 518 caught for
+display and all recorded seeds for each other group.

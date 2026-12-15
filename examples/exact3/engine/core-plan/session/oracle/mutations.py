@@ -331,3 +331,15 @@ EDITS.update({
     "chain_page": ("chain.at(offset+i)", "chain.at(i)"),
     "chain_stack": ("if top>=first-1: return 8", "if top>=first-1: return 0"),
 })
+
+EDITS.update({
+    "failure_new_saved": ("if hit: return true", "if hit: return false"),
+    "failure_new_index": ("if wanted!=index: return false", "if wanted!=index: return true"),
+    "failure_new_head": ("event==2 or event==9", "event==0 or event==9"),
+    "failure_new_message": ("event==2 or event==9", "event==2 or event==8"),
+    "failure_new_tail": ("event==7 or event==8", "event==6 or event==8"),
+    "failure_new_more": ("event==7 or event==8", "event==7 or event==9"),
+    "failure_new_pending": ("event==11 or event==12", "event==10 or event==12"),
+    "failure_new_record": ("event==11 or event==12", "event==11 or event==10"),
+    "failure_new_kind": ("target==3 and (event==11", "target==1 and (event==11"),
+})

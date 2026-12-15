@@ -198,6 +198,7 @@ def install(root):
     install_sites(state, hooks)
     install_payload(state)
     install_canonical(hooks)
+    install_observer(hooks)
     replace(hooks, "    fn component_use_chain(", "slot: SlotId) -> Vec<u32>",
             "    pub fn component_use_chain(&self, ")
     replace(hooks, "        let digits = |text: &str|", "\n    }",
@@ -384,3 +385,34 @@ def install_canonical(hooks):
                     ticket_map = data.canonical_encode(options.omit_cached_resources_seed, out);
                 }
 """)
+
+
+def install_observer(hooks):
+    replace(hooks, "impl<S: Scope> Scope for FailureObserver", "    fn component_prop(",
+            """impl<S: Scope> FailureObserver<'_, S> {
+    fn observe(&mut self, event: u64, index: usize) {
+        let (target, wanted) = match self.target {
+            FailureTarget::Head(i) => (1, i),
+            FailureTarget::Tail(i) => (2, i),
+            FailureTarget::Mutation(i) => (3, i),
+        };
+        let before = self.hit;
+        self.hit = port::native::ffi::cp_session_observe(
+            target, wanted as u64, event, index as u64, before,
+        ).unwrap();
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K observe {target},{wanted},{event},{index},{} {}", before as u8, self.hit as u8);
+        }
+    }
+}
+
+impl<S: Scope> Scope for FailureObserver<'_, S> {
+""")
+    replace(hooks, "        use exact_core_eval::ResourcePart::{Failed, FailedMore, FailureMore};\n        self.hit",
+            "        self.inner.resource(", "        self.observe(part as u64, index as usize);\n")
+    for start, event in [
+        ("self.target == FailureTarget::Head(index)", "9"),
+        ("failed && self.target == FailureTarget::Mutation(index)", "10 + failed as u64"),
+        ("self.target == FailureTarget::Mutation(index)", "12"),
+    ]:
+        replace(hooks, "        self.hit |= " + start, "\n", f"        self.observe({event}, index);")

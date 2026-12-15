@@ -693,3 +693,19 @@ harvest hash is 815c423728b607de28d7c01d39dc7e85206c319a64859b26fd2b930250d29cb7
 The K private test adds nested pops, invalid identities, integer
 limits and pagination. All nine targeted seeds failed. The first
 build needed parentheses around the shifted tag before comparison.
+
+## Failure observer
+
+The harness takes the four page expressions directly from
+a_visible_failure_read_must_match_the_failed_end_of_the_feed.
+It adds a mutation pending flag, failed flag and optional failure
+message. A failed next page, a failed head refresh and a failed
+mutation exercise each expression. Only the matching two expressions
+observe each failure. The observer retains an earlier hit across
+subsequent reads and compares the entire index, including high bits.
+The 21 K events matched in order including inputs and outputs. All
+nine targeted faults failed replay. The mounted vector stream matched
+2,800 stock operations with SHA-256
+d637e9c973d6c6d77cb59efb54f6db743d723c669fce74013d3d942db7fbf40f.
+The evaluator still supplies the values and the actual sequence
+of calls. K decides whether the sequence observes a given target.

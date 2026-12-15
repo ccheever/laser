@@ -5,6 +5,7 @@ commands.lsrk
 names.lsrk
 sites.lsrk
 components.lsrk
+failure.lsrk
 canonical.lsrk
 canonical_routes.lsrk
 canonical_data.lsrk

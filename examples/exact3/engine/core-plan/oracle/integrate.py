@@ -148,6 +148,10 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"resource lookups or settlement decisions differ {views}")
     if not targets or failures != targets:
         raise RuntimeError(f"resource failure targets differ {failures}")
+    reads = [(row[4], row[6]) for row in resources if row[1] == "65"]
+    if not reads or re.findall(r"^K observe ([0-9,]+) ([01])$", log, re.M) != reads:
+        raise RuntimeError("failure observer events differ from the stock reads")
+    item["failure_reads"] = len(reads)
     chains = []
     for line in expected.splitlines():
         row = line.split("\t")

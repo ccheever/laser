@@ -10,7 +10,7 @@ and mutable arena loans still require a join. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,650 and 1,694 production K lines respectively. All twenty
+and session, 1,650 and 1,710 production K lines respectively. All twenty
 other groups can start from the published interfaces and linked slices.
 Eight collaborator directories have landed through 3b5476346. The
 lead answered their notes without changing the shared layout. All
@@ -47,22 +47,22 @@ layout turns still use Rust. See the two group READMEs.
 | Index scalars | 1/1 and Node | 54 Rust vectors |
 | Index owner | 34/34 native and wasm32 | 2,171 operations in 29 traces plus five private tests |
 | Native index surface | 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
-| Session owner | 197/197 native and wasm32 | 2,764 operations in 167 traces plus 30 private tests |
-| Session portable subset | Node passed | 205 launch and modal cases |
-| Native session adapter | 2,764/2,764 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
-| Joined graph | 10/10 | Through op 64 on base 006 with the upstream static site archive |
+| Session owner | 199/199 native and wasm32 | 2,800 operations in 168 traces plus 31 private tests |
+| Session portable subset | Node passed | 206 launch and modal cases |
+| Native session adapter | 2,800/2,800 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and numeric actions |
+| Joined graph | 10/10 | Through op 65 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 1,841 references in 299 LLP documents |
 
-Lean certified 615/1,229 sites on the index trace, 1,666/2,489 on the
-session trace and 4,971/9,828 on the joined helpers. Focused replay evidence is separate from the
+Lean certified 615/1,229 sites on the index trace, 1,681/2,504 on the
+session trace and 4,980/9,837 on the joined helpers. Focused replay evidence is separate from the
 older full evidence. Seven targeted mutations for replacement and
 splice work and four more for the end buffers and resize failed as expected. All ten preview mutations and eight measurement and splice mutations were detected. All eleven
 targeted end, rollback and visit mutations were detected. All five error formatting mutations, seven resource visibility changes, six page failure changes and two journal rollback changes were caught. The earlier 1,059-call command slice
-caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. The nine component mutations were also caught. The 2,764-call mounted harness observed 18
+caught all 87 seeded mutations. All nine site and role mutations and eight write-site mutations were caught. All eight payload mutations were caught on 9d7587d8. All 53 canonical encoding mutations were detected. All nine component mutations and nine observer mutations were caught. The 2,800-call mounted harness observed 18
 numeric actions and 31 stores, six nonempty journal batches, 21 journal
 views, 50 geometry
 calls, 589 name lookups including 273 resource, page and mutation queries,
-56 resource visibility decisions, 83 failure target selections, 14 component chains, 98 write-position reads, 14 timer snapshots, 45 completions,
+56 resource visibility decisions, 97 failure target selections, 21 failure observer events, 14 component chains, 98 write-position reads, 14 timer snapshots, 45 completions,
 111 canonical prefixes, 101 each of the router, graph cell and modal/timer sections,
 25 scene visits, 100 site lookups, 10 role queries, 20 handler queries, 105 payload decisions,
 six dialog queries, six router checks, ten predicate drains and seven
@@ -73,7 +73,11 @@ caught 146/146 mutations and matched all 2,117 mounted operations
 in that snapshot. Its evidence.json records the census
 failure with the same candidate hash in both configurations. Each
 passed 457 plan tests and 25 cost tests, with six cost tests ignored.
-The newer focused checks use the updated canonical encoder. The
+The catalogue stage caught all 60 mutations and 44 bypasses.
+Each side also passed 457 plan and 25 cost tests, ignored six cost
+cases and failed only the census, with the same hash. I stopped
+the older coordinator after catalogue to rerun on base 006.
+The newer focused checks use the updated canonical encoder and observer. The
 upstream data book still supplies its history and ticket map.
 
 The mounted route and state tests passed 5/5 and 2/2. The mounted page failure test passed 1/1. With the clocks adapter
