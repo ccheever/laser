@@ -1068,3 +1068,9 @@ The local saved string hid the saved module. The focused driver had
 called that module directly. Renamed the resource observations to
 resource_rows. Frozen full checks at 083fae14e and 40d7075f5 predate
 the correction and cannot validate the new engine group.
+
+The 247617322 image sample refused 40 of 40 with no timeouts. The
+audit of the same reports after the driver correction also exited
+zero. See oracle/audit-247617322.json. I stopped the obsolete
+40d7075f5 check at the state lock before its first group (exit 241).
+The full runner at that snapshot still had the shadowed module.
