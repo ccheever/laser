@@ -216,3 +216,25 @@ mappings and typed resource identities require game/core. Some host
 types and collections persist between calls, so their rows stay partial.
 The hand-written K implementation has 3,091 lines excluding vendor
 and replay scaffolding. The adapter and collector sizes are in README.
+
+### Dependency refresh at e1c90be60
+
+The second refresh brought 159 game dependency files, including the
+updated game/data about implementation. The optional GDOrder index
+cursor is outside the fixed-row codec join. Base snapshot 004 has the
+same order implementation. The refreshed production join has exactly
+the same SHA-256 as the one verified on compiler 378c10b8. The record
+import limits still require a join. All vendor files are byte copies.
+One upstream file, game/core/tree/index_types.lsrk, has an extra blank
+line at EOF reported by git diff --check. The copy preserves it.
+
+Game/core now offers an unsigned 64-bit numeric key and u32 values in
+pages/map.lsrk. A contact pair needs 128 key bits and a manifold needs
+192. Replacing the key with a truncated word or a digest would change
+total order and identity. World boundary exposes tick frequency and
+duration. Typed marks, typed registration and the retained compound
+map remain outstanding. Game/collide offers a contact validator and
+sorter. Physics computes the ordered difference of two sets before
+publication. Its own Pair constructor accepts a different error and
+writes both endpoints. The typed Collider constructors and defaults
+are still host entries in the collide interface.

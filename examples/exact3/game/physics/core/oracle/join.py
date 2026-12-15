@@ -20,6 +20,9 @@ def join():
     selected=[c for c in math if not (m:=re.match(r'(?:pub )?fn ((?:g[md]|co)_\w+)',c)) or m[1] in used]
     gd=Path('vendor/game/data/types.lsrk').read_text()
     local.remove(gd)
+    # The optional ordering cursor is used only by the game/data index.
+    # It does not participate in fixed row reads or writes.
+    gd=re.sub(r"(?m)^\nrecord GDOrder:\n(?:\t.*\n)+","",gd)
     return '\n'.join([local[0],gd,'const GD_NONE: u32=4294967295']+selected+local[1:])
 if __name__=='__main__':print(join())
 
