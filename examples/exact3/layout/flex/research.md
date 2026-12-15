@@ -403,3 +403,40 @@ vectors in 1,530 blocks. The three-module ABI passed Lean verification
 on native64 and wasm32 with 673 of 903 sites approved on each target.
 The tests for all 287 schema fields and the two nested API tests run
 separately from the vector blocks.
+
+## Timing after the compiler and API updates
+
+[observed] The new [arithmetic pairs](oracle/pin378-samples.csv) and
+[geometry pairs](oracle/pin378-geo-samples.csv) use the same decision
+rule, four warmups and twenty measured samples. Values are median
+paired changes in percent, with the same rank intervals. Positive
+values mean K took longer. Geometry uses the shipping implementation
+for the same operations. It has no matched compact control.
+
+| Workload | K versus shipping | K versus matched |
+|---|---:|---:|
+| Prefix | −22.56 [−23.46, 11.05] | +63.73 [63.56, 64.80] |
+| Packing before | +52.90 [52.04, 55.67] | +56.90 [54.74, 57.16] |
+| One credit | +566.72 [560.05, 596.51] | +90.62 [89.43, 90.98] |
+| 64 credits | +366.55 [366.01, 367.82] | +170.38 [169.82, 170.86] |
+| Cross alignment and sides | +203.14 [139.42, 814.97] | — |
+| Construct and place | +344.04 [341.92, 347.38] | — |
+| Source order | +212.19 [208.17, 243.75] | — |
+
+[observed] The [arithmetic-only example](oracle/pin378-edges.csv)
+changed −23.46% [−37.12, 3.14] against shipping and +1.93% [−25.09,
+29.06] against matched Rust. The [three-module example](oracle/pin378-geo-edges.csv)
+took 41.07 ms versus 40.46 ms. The paired change was +2.38% [−13.68,
+24.20]. The duplicate changed −8.66% [−36.30, 17.32]. Median peak RSS
+was 4,071,424 bytes for K and 4,104,192 for stock. Row and queue
+storage costs are unchanged. These measurements ran on a busy shared
+machine during verification. Control variability and the wide intervals
+leave integrated parity unresolved.
+
+[inferred] Keep shipping Rust. The new compiler addresses unknown calls,
+the system archiver and some Lean cutpoints. It does not remove the
+record call boundary, scratch conversion, repeated calculation-table
+copies or arena limitation on Wasm. The next integrated profiling pass
+should separately measure data projection, length resolution and calls
+per credit once the frame and item owners are present. This experiment
+proposes no new syntax or safety exception.
