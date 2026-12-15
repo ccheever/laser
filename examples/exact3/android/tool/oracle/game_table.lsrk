@@ -1,0 +1,141 @@
+// Game table vectors from oracle/game_cases.rs and oracle/texts.rs. A game
+// record holds Rust's measure answer for one archive: the status, then
+//   0: eleven u64 sizes and offsets in GameSizes order,
+//   3, 4, 5, 8: the entry name (u8 length, bytes),
+//   6: the defines_checked status (28 when the class is absent), the
+//      numbers its DEX error prints (3 x u64), and the DEX payload offset and
+//      length (2 x u32),
+//   7: the ELF status, 9: the index of the first missing entry.
+// Buffers are sized as oracle/adapter/game_measure.rs sizes them.
+
+fn tv_game_one(a, t: Slice[u8], k: u32) -> u32:
+	if a.len>4096: return 0
+	var scratch: FixedArray[u8,4096]=fixed_new()
+	var slots: FixedArray[u32,257]=fixed_new()
+	var totals: FixedArray[u64,11]=fixed_new()
+	var detail: FixedArray[u32,8]=fixed_new()
+	let code=at_game(data: a,edit buffer: scratch.as_mut_slice().take_mut(a.len),edit slots: slots.as_mut_slice().take_mut(a.len/16+1),edit totals: totals.as_mut_slice(),edit detail: detail.as_mut_slice())
+	if code!=tv_u8(t:,k:): return 0
+	if code==0:
+		for i in 0..<11:
+			if totals[i]!=tv_u64(t:,k: k+1+8*i): return 0
+		return k+89
+	if code==3 or code==4 or code==5 or code==8:
+		let n=tv_u8(t:,k: k+1)
+		if detail[1]!=n or detail[0]>a.len or n>a.len-detail[0]: return 0
+		for i in 0..<n:
+			if a[detail[0]+i]!=as_u8(tv_u8(t:,k: k+2+i)): return 0
+		return k+2+n
+	if code==6:
+		let sub=tv_u8(t:,k: k+1)
+		if detail[2]!=sub: return 0
+		if sub!=28 and not tv_dex_args(code: sub,info: detail.as_slice().tail(3),t:,k: k+2): return 0
+		if detail[0]!=tv_u32(t:,k: k+26) or detail[1]!=tv_u32(t:,k: k+30): return 0
+		return k+34
+	if code==7:
+		if detail[2]!=tv_u8(t:,k: k+1): return 0
+		return k+2
+	if code==9:
+		if detail[0]!=tv_u8(t:,k: k+1): return 0
+		return k+2
+	return k+1
+
+// Records of (u16 length, archive, answer).
+pub fn tv_game_list(t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_u16(t:,k:)
+		if len>4096: return false
+		for i in 0..<len:
+			buf[i]=as_u8(tv_u8(t:,k: k+2+i))
+		let next=tv_game_one(a: buf.as_slice().take(len),t:,k: k+2+len)
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Records of (j u16, flip u8, answer) against the archive s.
+pub fn tv_game_flips(s, t: Slice[u8], records: u32) -> bool:
+	if s.len>4096: return false
+	var buf: FixedArray[u8,4096]=fixed_new()
+	for i in 0..<s.len:
+		buf[i]=s[i]
+	var k: u32=0
+	for r in 0..<records:
+		let j=tv_u16(t:,k:)
+		let f=as_u8(tv_u8(t:,k: k+2))
+		buf[j]=buf[j]^f
+		let next=tv_game_one(a: buf.as_slice().take(s.len),t:,k: k+3)
+		buf[j]=buf[j]^f
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Shader bundles: records of (len u16, j u16, flip u8, ok u8). The flip
+// applies to byte j of s, then the first len bytes are checked.
+pub fn tv_shader_flips(s, t: Slice[u8], records: u32) -> bool:
+	if s.len>1024 or t.len!=records*12: return false
+	var buf: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<s.len:
+		buf[i]=s[i]
+	for r in 0..<records:
+		let k=r*6
+		let len=tv_u16(t:,k:)
+		let j=tv_u16(t:,k: k+2)
+		let f=as_u8(tv_u8(t:,k: k+4))
+		if len>s.len or j>=s.len: return false
+		buf[j]=buf[j]^f
+		let ok=at_shader(buf.as_slice().take(len))
+		buf[j]=buf[j]^f
+		if ok!=(tv_u8(t:,k: k+5)==1): return false
+	return true
+
+// Shader bundles: records of (u16 length, bytes, ok u8).
+pub fn tv_shader_list(t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_u16(t:,k:)
+		if len>1024: return false
+		for i in 0..<len:
+			buf[i]=as_u8(tv_u8(t:,k: k+2+i))
+		if at_shader(buf.as_slice().take(len))!=(tv_u8(t:,k: k+2+len)==1): return false
+		k+=3+len
+	return 2*k==t.len
+
+fn tv_signer_one(a, t: Slice[u8], k: u32) -> u32:
+	let span=at_signer(a)
+	let x=as_u32(span>>32)
+	let y=as_u32(span)
+	let ok=tv_u8(t:,k:)
+	if ok==0:
+		if x<=y: return 0
+		return k+1
+	let n=tv_u8(t:,k: k+1)
+	if x>y or y>a.len or y-x!=n: return 0
+	for i in 0..<n:
+		if a[x+i]!=as_u8(tv_u8(t:,k: k+2+i)): return 0
+	return k+2+n
+
+// Signer text with one snippet inserted: records of (pos u16, snippet u8,
+// ok u8, digest length u8, digest bytes).
+pub fn tv_signer(s, ins, t: Slice[u8], records: u32) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var k: u32=0
+	for r in 0..<records:
+		let len=tv_insert(s:,ins:,pos: tv_u16(t:,k:),idx: tv_u8(t:,k: k+2),edit dst: buf.as_mut_slice())
+		if len==0xffffffff: return false
+		let next=tv_signer_one(a: buf.as_slice().take(len),t:,k: k+3)
+		if next==0: return false
+		k=next
+	return 2*k==t.len
+
+// Arrays smaller than the adapter lends: the K API refuses with 10.
+pub fn test_game_abi_edges() -> bool:
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var totals: FixedArray[u64,11]=fixed_new()
+	var detail: FixedArray[u32,8]=fixed_new()
+	if at_game(data: b"",edit buffer: scratch.as_mut_slice(),edit slots: slots.as_mut_slice(),edit totals: totals.as_mut_slice().take_mut(10),edit detail: detail.as_mut_slice())!=10: return false
+	if at_game(data: b"",edit buffer: scratch.as_mut_slice(),edit slots: slots.as_mut_slice(),edit totals: totals.as_mut_slice(),edit detail: detail.as_mut_slice().take_mut(7))!=10: return false
+	return at_game(data: b"",edit buffer: scratch.as_mut_slice(),edit slots: slots.as_mut_slice(),edit totals: totals.as_mut_slice(),edit detail: detail.as_mut_slice())==1

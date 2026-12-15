@@ -234,4 +234,26 @@ pub fn harvest() {
         p.bindings.to_mut()[0].expr = code(&mut p, &b);
         f.case(3, pack(&p, 0), trace(row_dependencies(&p, RegionsId(0))));
     }
+    for depth in [62, 63, 64, 65] {
+        let mut p = Plan::default();
+        for i in 0..=depth {
+            p.arms.push(ArmsRow { region: RegionsId(i) });
+            p.regions.push(RegionsRow {
+                kind: RegionKind::Each, parent: None,
+                arm: if i == 0 { None } else { Some(ArmsId(i-1)) },
+                order: 0, subject: Code::default(), key: Code::default(),
+                arms: ArmsRange { start: i, len: 1 },
+            });
+        }
+        p.nodes.to_mut().push(NodesRow {
+            bindings: BindingsRange { start:0, len:1 },
+            ..node(Some(ArmsId(depth)))
+        });
+        for index in [1, 2, 62, 63, 64] {
+            let expr = code(&mut p, &[10,index,0,40]);
+            p.bindings.to_mut().clear();
+            p.bindings.to_mut().push(BindingsRow {expr,kind:BindingKind::Prop,id:0,written:false});
+            f.case(3,pack(&p,0),trace(row_dependencies(&p,RegionsId(0))));
+        }
+    }
 }

@@ -31,8 +31,8 @@ pub fn test_ost_selection_order() -> bool:
 
 pub fn test_ost_widths() -> bool:
 	if ost_width(4294967295)!=4294967295 or ost_width(4294967296)!=2: return false
-	if ost_capacity(name: 4294967295, detail: 0, app: 0)!=2: return false
-	if ost_capacity(name: 5, detail: 6, app: 7)!=178: return false
+	if ost_capacity(plan: b"\x01!", name: 4294967295, detail: 0, app: 0)!=4294967296: return false
+	if ost_capacity(plan: b"\x01\x02\x03", name: 5, detail: 6, app: 7)!=18: return false
 	if ost_time(seconds: 5, nanos: 3, bound: 5, fraction: 4): return false
 	if ost_time(seconds: 4, nanos: 5, bound: 5, fraction: 4): return false
 	if not ost_time(seconds: 5, nanos: 4, bound: 5, fraction: 4): return false
@@ -72,10 +72,74 @@ pub fn test_ost_admission_conflicts() -> bool:
 	if ost_admit(stage: 0, account: true, empty: false, absolute: true, partition: false, projected: true, writer: false, source: true, pages: true, ok: false)!=1: return false
 	if ost_admit(stage: 20, account: false, empty: false, absolute: true, partition: true, projected: true, writer: true, source: true, pages: true, ok: false)!=305: return false
 	if ost_admit(stage: 21, account: false, empty: false, absolute: true, partition: false, projected: true, writer: true, source: false, pages: true, ok: false)!=3: return false
-	if ost_capacity(name: 4294967135, detail: 0, app: 0)!=4294967295: return false
-	return ost_capacity(name: 4294967136, detail: 0, app: 0)==2
+	if not ost_fits(needed: 4294967295, available: 4294967295): return false
+	return not ost_fits(needed: 4294967296, available: 4294967295)
 
 pub fn test_ost_oversize_key() -> bool:
 	if ost_path_header(absolute: false, key_bytes: 4294967296)!=10: return false
 	if ost_path_header(absolute: true, key_bytes: 4294967360)!=11: return false
 	return ost_path_header(absolute: true, key_bytes: 64)==0
+
+// Envelope: the 45-byte prefix plus the detail fits exactly at u32::MAX.
+pub fn test_ost_capacity_edge() -> bool:
+	var buf: FixedArray[u8, 160]=fixed_new()
+	let n=ost_plan(kind: 1, family: 0, code: 0, edit dst: buf.as_mut_slice())
+	let plan=buf.as_slice().take(n)
+	if ost_capacity(plan:, name: 0, detail: 4294967250, app: 0)!=4294967295: return false
+	if ost_capacity(plan:, name: 0, detail: 4294967251, app: 0)!=4294967296: return false
+	if ost_capacity(plan:, name: 0, detail: 18446744073709551615, app: 0)!=0: return false
+	return ost_needs(plan:, field: 2) and not ost_needs(plan:, field: 1)
+
+pub fn test_ost_denied_edge() -> bool:
+	// A redacted diagnostic never contributes bytes to the result.
+	var buf: FixedArray[u8, 160]=fixed_new()
+	let n=ost_plan(kind: 7, family: 1, code: 8, edit dst: buf.as_mut_slice())
+	let plan=buf.as_slice().take(n)
+	if ost_needs(plan:, field: 2) or not ost_needs(plan:, field: 1): return false
+	return ost_capacity(plan:, name: 1, detail: 4294967295, app: 0)==as_u64(n)
+
+pub fn test_ost_exact_envelope() -> bool:
+	var d: FixedArray[u8, 46]=fixed_new()
+	let n=ost_message(kind: 1, family: 0, code: 0, name: b"", detail: b"x", app: b"", edit dst: d.as_mut_slice())
+	return n==46 and d[45]==120
+
+pub fn test_ost_defensive_install() -> bool:
+	if ost_admit(stage: 25, account: false, empty: false, absolute: true, partition: true, projected: false, writer: false, source: true, pages: false, ok: true)!=5: return false
+	return ost_admit(stage: 25, account: false, empty: false, absolute: true, partition: false, projected: false, writer: false, source: true, pages: false, ok: true)==6
+
+pub fn test_ost_stream() -> bool:
+	if ost_segmented(65536) or not ost_segmented(65537): return false
+	if not ost_segmented(4294967296): return false
+	var buf: FixedArray[u8, 81]=fixed_new()
+	var short: FixedArray[u8, 1]=fixed_new()
+	let key=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if ost_suffix(last: 47, key:, edit dst: buf.as_mut_slice())!=80: return false
+	if not buf.as_slice().eq_at(0,b"Accounts/"): return false
+	if ost_suffix(last: 46, key:, edit dst: buf.as_mut_slice())!=81: return false
+	if not buf.as_slice().eq_at(0,b"/Accounts/"): return false
+	if ost_suffix(last: 47, key: b"", edit dst: buf.as_mut_slice())!=11: return false
+	if ost_suffix(last: 47, key:, edit dst: short.as_mut_slice())!=2: return false
+	if ost_chunk(src: b"ab", edit dst: short.as_mut_slice())!=0: return false
+	if ost_chunk(src: b"x", edit dst: short.as_mut_slice())!=1 or short[0]!=120: return false
+	if ost_plan(kind: 1, family: 0, code: 0, edit dst: short.as_mut_slice())!=0: return false
+	if ost_plan(kind: 7, family: 2, code: 305, edit dst: short.as_mut_slice())!=1: return false
+	let plan=b"ab\x01\x02\x03c"
+	if ost_piece(plan:, pos: 0, edit dst: short.as_mut_slice())!=0: return false
+	if ost_piece(plan:, pos: 0, edit dst: buf.as_mut_slice())!=6 or not buf.as_slice().eq_at(0,b"ab"): return false
+	if ost_piece(plan:, pos: 2, edit dst: buf.as_mut_slice())!=1: return false
+	if ost_piece(plan:, pos: 3, edit dst: buf.as_mut_slice())!=2: return false
+	if ost_piece(plan:, pos: 4, edit dst: buf.as_mut_slice())!=3: return false
+	if ost_piece(plan:, pos: 5, edit dst: short.as_mut_slice())!=5 or short[0]!=99: return false
+	return ost_piece(plan:, pos: 6, edit dst: buf.as_mut_slice())==0
+
+pub fn test_ost_exact_limits() -> bool:
+	var small: FixedArray[u8, 45]=fixed_new()
+	if ost_message(kind: 1, family: 0, code: 0, name: b"", detail: b"x", app: b"", edit dst: small.as_mut_slice())!=0: return false
+	if small[0]!=0: return false
+	var tiny: FixedArray[u8, 2]=fixed_new()
+	if ost_message(kind: 7, family: 2, code: 305, name: b"x", detail: b"ok", app: b"", edit dst: tiny.as_mut_slice())!=2: return false
+	if not tiny.as_slice().eq_at(0,b"ok"): return false
+	if ost_capacity(plan: b"x\x01", name: 18446744073709551614, detail: 0, app: 0)!=18446744073709551615: return false
+	if ost_capacity(plan: b"x\x01", name: 18446744073709551615, detail: 0, app: 0)!=0: return false
+	if ost_capacity(plan: b"x\x01", name: 18446744073709551613, detail: 0, app: 0)!=18446744073709551614: return false
+	return not ost_absolute(b"") and not ost_absolute(b"x/") and ost_absolute(b"/")

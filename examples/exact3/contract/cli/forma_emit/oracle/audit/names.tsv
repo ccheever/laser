@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	5	1	true	false	refused	5	var first=true
+names.lsrk	6	1	false	true	SURVIVED	4	var lower=false
+names.lsrk	10	1	at<s.len	false	refused	0	while at<s.len:
+names.lsrk	10	1	<	<=	refused	4	while at<s.len:
+names.lsrk	13	1	x==0xffffffff	false	refused	5	if x==0xffffffff: return -2
+names.lsrk	13	1	==	!=	refused	1	if x==0xffffffff: return -2
+names.lsrk	13	1	x==0xffffffff	true	refused	5	if x==0xffffffff: return -2
+names.lsrk	15	1	==	!=	refused	4	if x==45 or x==46:
+names.lsrk	15	1	==	!=	refused	4	if x==45 or x==46:
+names.lsrk	15	1	or	and	refused	0	if x==45 or x==46:
+names.lsrk	15	1	x==45 or x==46	true	refused	6	if x==45 or x==46:
+names.lsrk	15	1	x==45 or x==46	false	refused	9	if x==45 or x==46:
+names.lsrk	16	1	true	false	refused	8	first=true
+names.lsrk	17	1	false	true	SURVIVED	5	lower=false
+names.lsrk	19	1	and	or	refused	6	if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+names.lsrk	19	1	snake and pos!=0 and (first or (lower and base_uppercase(x)))	true	refused	1	if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+names.lsrk	19	1	snake and pos!=0 and (first or (lower and base_uppercase(x)))	false	refused	0	if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+names.lsrk	19	1	and	or	refused	0	if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+names.lsrk	19	1	and	or	refused	1	if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+names.lsrk	19	1	or	and	refused	5	if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+names.lsrk	19	1	!=	==	refused	5	if snake and pos!=0 and (first or (lower and base_uppercase(x))):
+names.lsrk	20	1	pos==dst.len	true	refused	7	if pos==dst.len: return -1
+names.lsrk	20	1	pos==dst.len	false	refused	0	if pos==dst.len: return -1
+names.lsrk	20	1	==	!=	refused	5	if pos==dst.len: return -1
+names.lsrk	23	1	or	and	refused	4	lower=base_lowercase(x) or (x>=48 and x<=57)
+names.lsrk	23	1	and	or	refused	3	lower=base_lowercase(x) or (x>=48 and x<=57)
+names.lsrk	23	1	<=	<	SURVIVED	5	lower=base_lowercase(x) or (x>=48 and x<=57)
+names.lsrk	23	1	>=	>	SURVIVED	5	lower=base_lowercase(x) or (x>=48 and x<=57)
+names.lsrk	25	1	snake or first	false	refused	5	if snake or first:
+names.lsrk	25	1	or	and	refused	0	if snake or first:
+names.lsrk	25	1	snake or first	true	refused	8	if snake or first:
+names.lsrk	26	1	!=	==	refused	5	count=as_u32(base_char_case(x:, upper: snake or pos!=0, edit dst: mapped.as_mut_slice()))
+names.lsrk	26	1	or	and	refused	2	count=as_u32(base_char_case(x:, upper: snake or pos!=0, edit dst: mapped.as_mut_slice()))
+names.lsrk	29	1	<	<=	refused	1	for i in 0..<count:
+names.lsrk	31	1	end<0	true	refused	5	if end<0: return end
+names.lsrk	31	1	<	<=	refused	1	if end<0: return end
+names.lsrk	31	1	end<0	false	refused	1	if end<0: return end
+names.lsrk	33	1	false	true	refused	5	first=false
+names.lsrk	39	1	false	true	refused	2	return cli_fe_map(s:, snake: false, edit dst:)
+names.lsrk	44	1	true	false	refused	0	return cli_fe_map(s:, snake: true, edit dst:)

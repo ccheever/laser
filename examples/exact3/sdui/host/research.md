@@ -305,3 +305,50 @@ Fourteen equivalent changes are explained in the survivor table. No
 job timed out. Each follow-up applied the recorded edit again at every
 matching operator position where the line was ambiguous. This sample
 spans revisions of the tests as new cases were added.
+
+## Independent audit follow-up
+
+The reviewer found two sign errors that ordinary floating-point equality
+could hide. Replaying the Line and Bar examples against the old loop
+returned false in both Wasm exports. Both minima now have the binary32
+word 0x80000000. The loop compares finite binary64 encodings only on
+ties. PRJ1 has the opposite requirement. The Rust delta test uses
+numeric equality, so identical NaNs count as changed and the two zero
+signs count as unchanged. The new tests inspect the frame itself.
+
+The [audit response](AUDIT-RESPONSE.md) links each failure to a check.
+The first clean archive after those fixes was ad96f1802. With compiler
+91ed8193 and Rust 1.100.1, the unchanged vectors matched 425 observations
+from 152 frames. The three native test arms and release Wasm passed
+all 37 cases. The sanitizer stall seen by the reviewer did not recur.
+The new generated comparisons matched one million calls per writer.
+PRJ1 produced 375,000 full frames, 624,968 deltas and 32 refusals.
+Across the six marks the two implementations agreed on 966,043 successful
+charts and 33,957 refusals. The platform Pie comparison also found zero
+different charts on this macOS arm64 host. The trig functions in isolation
+still differ from the platform on some inputs, as recorded in the evidence.
+
+The new sample exposed six more chart gaps. A typed Rust string cannot
+exercise invalid UTF-8, and the public adapter provides a full wire
+buffer. The private K tests can supply raw bytes and short slices.
+They also test the two viewport limits independently, each delimiter
+and the error text for the size and coordinate failures. Repeating
+the edits against those tests left 14 explained equivalents in 400
+changes. This sample cannot establish exhaustive mutation coverage.
+
+The final archive 2f9c54c2e included the expanded private boundary unit.
+All 54,691 manifest entries matched after the full check, benchmark,
+standalone replay and development Wasm sample. The archive used the
+existing Cargo cache and a separate standalone target. The native
+build had 2,150 approved sites and 1,800 residual checks. The release
+Wasm suite had 3,334 approved and 1,879 residual. The separate boundary
+unit had 2,389 approved and 1,815 residual. These units overlap.
+All 17 host and 40 server tests passed. Every direct K entry used by
+the adapter had a failing skip control across those tests and the
+supplemental public caller.
+
+The [seven paired samples](bench.json) measured medians of 634,750 ns
+in Rust and 1,619,125 ns in K per million role lookups. Each run returned
+4,200,000. The K call includes crossing the binding, which is costly
+relative to a scalar lookup. The benchmark does not measure end-to-end
+chart or projection performance.

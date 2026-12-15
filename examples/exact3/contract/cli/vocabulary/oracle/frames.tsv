@@ -1,0 +1,156 @@
+0	partition	on an `iframe`: `persist:<name>` (1 to 64 of A-Z a-z 0-9 . _ -) keeps the guest's cookies and storage across launches, `<name>` keeps them in memory for the session; every frame naming one partition shares them. The guest is a top-level page, as a browser tab is: no `sandbox`, no `message=` and no `postMessage`, and only http(s) or about:blank sources. macOS and iOS honour the partition and provide its frame events and commands. The web publisher accepts sandboxed preview frames. Partitioned browser tabs need a native host (`contract vocab iframe`). Clear one with `clearSiteData` from `@exact/browser`; data code may call it only when the Contract names the send (`send m = clearSiteData(…)`, LLP 1133.002 D14) (LLP 1020.002 D1, D4)	741
+1	partition		0
+0	zoom	CSS `zoom`, on an `iframe` only: the frame's own lengths grow by it and its guest's page is zoomed by it (`pageZoom` on Apple), as Chrome zooms a frame; a frame sized by its container keeps its size (LLP 1020.002 D6)	216
+1	zoom		0
+0	apple.allowsBackForwardNavigationGestures	`WKWebView.allowsBackForwardNavigationGestures` on an `iframe`; unsaid, false, WebKit's default; inert on other platforms (LLP 1020.002 §9)	140
+1	apple.allowsBackForwardNavigationGestures		0
+0	apple.allowsMagnification	macOS `WKWebView.allowsMagnification` on an `iframe`; unsaid, false; inert elsewhere (LLP 1020.002 §9)	103
+1	apple.allowsMagnification		0
+0	apple.inactiveSchedulingPolicy	`WKPreferences.inactiveSchedulingPolicy` on an `iframe`: "suspend", "throttle" or "none"; unsaid, "throttle" for a partitioned frame (a hidden tab keeps running, throttled) and WebKit's default, "suspend", otherwise, which suspends the page about 4 minutes after its window is covered, or seconds after launch in a window never shown, so a page that keeps a socket open while hidden says "throttle". Whatever the policy, a hidden page's timers run about once a second: WebKit clamps them, and nothing public lifts that as `backgroundThrottling: false` does; inert elsewhere (LLP 1020.002 §9, "Stage 1 as built")	612
+1	apple.inactiveSchedulingPolicy		0
+0	currententrychange	on an `iframe`: the guest's document committed, or its title, icons or history changed with no navigation; the `FrameNavigation` record says what it shows now (LLP 1020.002 D2)	176
+1	currententrychange		0
+0	navigatesuccess	on an `iframe`: the guest's navigation finished loading; every navigation ends in this or `navigateerror` (LLP 1020.002 D2)	123
+1	navigatesuccess		0
+0	navigateerror	on an `iframe`: the guest's navigation failed, was stopped (`AbortError`) or refused (`NotSupportedError`), or its content process died (`crashed`, with `recovering` while another reload follows) (LLP 1020.002 D2)	213
+1	navigateerror		0
+0	newwindow	on an `iframe`: its guest asked for a window, with a `FrameNewWindow` record: a `new-window` (`window.open` with features, ⇧-click) from a partitioned frame has already opened as the platform's popup, a window (macOS) or a sheet (iOS) in the same partition, so OAuth's `postMessage` to its opener works, and from an unpartitioned frame opens nothing, as a tab; a `foreground-tab` or `background-tab` (`target=_blank`, ⌘-click, middle click, `window.open` without features) opens nothing, so the app opens a tab or calls `openURL`. A frame without it opens nothing. A scripted window needs a person's gesture, `about:blank` is refused, a POST to a new tab loads in the frame itself, and a URL that is not http(s) gets the platform's confirmation before its app opens, never this event. macOS and iOS; on the web the browser opens its own windows and this never fires (LLP 1020.002 D5)	887
+1	newwindow		0
+0	download	on an `iframe`: a download its guest started (a response WebKit cannot show, `Content-Disposition: attachment`, `<a download>`), with a `FrameDownload` record as it goes: `progressing` once it starts, then `completed` (with `path`), `cancelled` (no place was chosen) or `interrupted`. Unsaid, the platform asks where to save (a save panel on macOS; the export picker on iOS once it finishes). macOS and iOS; on the web the browser downloads on its own and this never fires (LLP 1020.002 D5)	490
+1	download		0
+0	FrameNewWindow	an `iframe` guest's window request: `url`, and `disposition`, name for it: `new-window` (a partitioned frame's popup opened; an unpartitioned frame's nothing opened), `foreground-tab` or `background-tab` (nothing opened; the app's to open) (LLP 1020.002 D5)	257
+1	FrameNewWindow		0
+0	FrameDownload	a download an `iframe`'s guest started: `url`, `suggestedFilename`, `state` (`DownloadItem` states: `progressing`, `completed`, `cancelled`, `interrupted`) and `path`, the saved file once `completed` (an `app:/` path under the agent's default, otherwise the place the person chose) (LLP 1020.002 D5)	299
+1	FrameDownload		0
+0	capture	on an `iframe`: the answer to `captureScreenshot`, with a `FrameCapture` record: `path` (the `app:/` path the command named, which ties the answer to its request), `width` and `height` (the PNG's pixels), or `error` (a DOMException name) and `message`. macOS and iOS; on the web it answers `NotSupportedError`, since a page cannot read a frame's pixels (LLP 1020.002 D7)	370
+1	capture		0
+0	userpromptopened	on an `iframe`: a dialog (`alert`, `confirm`, `prompt`) of a frame that `@exact/browser-automation` drives, with a `FrameUserPrompt` record; no sheet is shown, and data code answers it with `handleUserPrompt`. Once a person's input reaches the frame, the dialog is shown to them as the platform's sheet. macOS and iOS; on the web the browser shows its own (LLP 1020.002 D9)	373
+1	userpromptopened		0
+0	FrameUserPrompt	an agent-controlled `iframe`'s dialog, by WebDriver BiDi's `browsingContext.userPromptOpened`: `type` (`alert`, `confirm`, `prompt`), `message`, and `defaultValue` (a prompt's default text) (LLP 1020.002 D9)	207
+1	FrameUserPrompt		0
+0	FrameCapture	the answer to an `iframe`'s `captureScreenshot`: `path` (the `app:/` path it named), `width` and `height` (the PNG's pixels: the clip's size in view points times the screen's scale), `error` ("" when the file was written; otherwise a DOMException name: `NotSupportedError` on the web, `IndexSizeError` for a clip outside the viewport, `InvalidStateError` for a frame with no box, `UnknownError` for a failed write) and `message` (LLP 1020.002 D7)	446
+1	FrameCapture		0
+0	DOMRect	Geometry's `DOMRect`, built as `DOMRect(x=…, y=…, width=…, height=…)`: a rectangle, as `getBoundingClientRect()` gives one; an `iframe` capture's `clip=`, in the guest's CSS pixels relative to its viewport (LLP 1020.002 D7)	231
+1	DOMRect		0
+0	navigate	on an `iframe`: the guest began a navigation (a link, a script, `navigate(id, url)`, a redirect), its `FrameNavigation` record's `destination` set; on the navigation root it is a location from outside the app	208
+1	navigate	; `navigate("frame-id", url)` loads an http(s) URL or about:blank in that partitioned `iframe`, the Navigation API's `navigation.navigate(url)`; another app's scheme (`mailto:`) gets the platform's confirmation before that app opens, and `javascript:`, `file:`, `data:` and `blob:` are refused (LLP 1020.002 D3, D5)	315
+0	FrameNavigation	the Navigation API's names for what an `iframe`'s guest shows, seen from outside: `url` (committed), `destination` (in flight), `navigationId`, `navigationType` (push, replace, reload, traverse), `title`, `icons` (candidate URLs, then /favicon.ico), `canGoBack`, `canGoForward`, `loading`, `partitioned`, `controller`, and for `navigateerror` `error`, `message` and `recovering`. On Apple only a partitioned frame reports them; on the web a same-origin frame does, one that leaves the page's origin ends in `navigateerror` (`NotSupportedError`), and a cross-origin guest reports `load` only (LLP 1020.002 D2, §11)	614
+1	FrameNavigation		0
+0	traverseHistory		0
+1	traverseHistory	; `traverseHistory("frame-id", delta)` moves that partitioned `iframe` through its history, -1 back and 1 forward, as `history.go(delta)`; with no entry there it fires `navigateerror` with `InvalidStateError` (WebDriver BiDi's `browsingContext.traverseHistory`, LLP 1020.002 D3)	278
+0	reload		0
+1	reload	; bare `reload()` boots the app again (the development host's Reload); `reload("frame-id")` reloads that partitioned `iframe`'s page, `reload("frame-id", ignoreCache=true)` revalidates it end to end (LLP 1020.002 D3)	216
+0	stopLoading		0
+1	stopLoading	; `stopLoading("frame-id")` stops that partitioned `iframe`'s navigation in flight, which ends in `navigateerror` with `AbortError` (`WKWebView.stopLoading()`, LLP 1020.002 D3)	176
+0	captureScreenshot		0
+1	captureScreenshot	; `captureScreenshot("frame-id", "app:/tmp/shot.png")` writes a PNG of that `iframe`'s guest as it shows now, and `clip=DOMRect(x=…, y=…, width=…, height=…)` a part of it, in the guest's CSS pixels relative to its viewport (a `getBoundingClientRect()`), as a pinch or pan leaves it; the frame answers with `capture=` (WebDriver BiDi's `browsingContext.captureScreenshot`; macOS and iOS, any `iframe`, a PDF one too; `NotSupportedError` on the web; LLP 1020.002 D7)	472
+0	openDevTools		0
+1	openDevTools	; `openDevTools("frame-id")` opens the platform's inspector for that `iframe`'s guest in a window of its own, or brings it to the front when it is open (`<webview>.openDevTools()`); on macOS that is Safari's Web Inspector, through WebKit's private `_inspector`, and the frame becomes inspectable from Safari › Develop too; iOS makes the frame inspectable from a Mac's Safari › Develop and opens nothing; the web, which has no API for it, refuses it in the log, as does a host with no web view (LLP 1020.002 D11)	515
+0	time		0
+1	time		0
+0	ScrollEvent		0
+1	ScrollEvent		0
+0	scroll		0
+1	scroll		0
+0	press		0
+1	press		0
+0	selectionchange		0
+1	selectionchange		0
+0	padding		0
+1	padding		0
+0	appearance		0
+1	appearance		0
+0	exactMIDI		0
+1	exactMIDI		0
+0	range		0
+1	range		0
+0	navigationDetent		0
+1	navigationDetent		0
+0	column		0
+1	column		0
+0	header		0
+1	header		0
+0	navigationBar		0
+1	navigationBar		0
+0	button		0
+1	button		0
+0	paddin		0
+1	paddin		0
+0	fontSize		0
+1	fontSize		0
+0	setRootFontSize		0
+1	setRootFontSize		0
+0	formatNumber		0
+1	formatNumber		0
+0	slice		0
+1	slice		0
+0	performanceNow		0
+1	performanceNow		0
+0	push		0
+1	push		0
+0	path		0
+1	path		0
+0	filter		0
+1	filter		0
+0	formatNumbr		0
+1	formatNumbr		0
+0	formatDate		0
+1	formatDate		0
+0	RoundButton		0
+1	RoundButton		0
+0	EmptyState		0
+1	EmptyState		0
+0	swipe		0
+1	swipe		0
+0	scrollTop		0
+1	scrollTop		0
+0	every		0
+1	every		0
+0	reduce		0
+1	reduce		0
+0	stepper		0
+1	stepper		0
+0	titlebar		0
+1	titlebar		0
+0	transform		0
+1	transform		0
+0	tabs		0
+1	tabs		0
+0	tabz		0
+1	tabz		0
+0	segment		0
+1	segment		0
+0	state		0
+1	state		0
+0	symbol		0
+1	symbol		0
+0	direction		0
+1	direction		0
+0			0
+1			0
+0	ø		0
+1	ø		0
+0	Navigate		0
+1	Navigate		0
+0	FrameUserPromptX		0
+1	FrameUserPromptX		0
+0	scrollTop_		0
+1	scrollTop_		0
+0	stopLoading_		0
+1	stopLoading_		0
+0	stopLoading-		0
+1	stopLoading-		0
+0	navigate_		0
+1	navigate_		0
+0	formatDate-		0
+1	formatDate-		0
+0	segment_		0
+1	segment_		0
+0	column_		0
+1	column_		0
+0	navigatesuccess_		0
+1	navigatesuccess_		0
+0	DOMRectX		0
+1	DOMRectX		0
+0	titlebarX		0
+1	titlebarX		0

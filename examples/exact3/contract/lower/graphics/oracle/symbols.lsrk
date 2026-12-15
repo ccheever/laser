@@ -1,0 +1,34 @@
+fn cl_graphics_effects(actual: Slice[u32], n: u32, expected, bytes, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if n==CL_NONE or n!=expected.len/4: return false
+  for i in 0..<n:
+    let v=expected.read_u32_le(i*4)
+    if v!=4294967294 and actual[i]!=v: return false
+  return bytes.eq_at(0,message)
+
+fn cl_graphics_symbol_case(text, exprs, data, catalog: Slice[u8], op: u32, prior: bool, expected, message: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var e: FixedArray[u32,128]=fixed_new()
+  var cat: FixedArray[u32,256]=fixed_new()
+  var tmp: FixedArray[u8,256]=fixed_new()
+  var dst: FixedArray[u32,128]=fixed_new()
+  var bytes: FixedArray[u8,4096]=fixed_new()
+  let m=cl_graphics_load(raw: exprs,edit dst: e.as_mut_slice())
+  let k=cl_graphics_load(raw: catalog,edit dst: cat.as_mut_slice())
+  var n: u32=0
+  if op==3:
+    n=cl_symbols_literals(text:,e: e.as_slice().take(m),edit dst: dst.as_mut_slice())
+    if n==CL_NONE: return false
+    return cl_graphics_compare(data: dst.as_slice().take(n),expected:)
+  if op==4:
+    n=cl_symbols_constant(text:,e: e.as_slice().take(m),edit dst: bytes.as_mut_slice())
+    if prior: return n==CL_NONE
+    return n==message.len and bytes.as_slice().eq_at(0,message)
+  n=cl_symbols(text:,e: e.as_slice().take(m),data:,cat: cat.as_slice().take(k),op:,prior:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit bytes: bytes.as_mut_slice())
+  return cl_graphics_effects(actual: dst.as_slice(),n:,expected:,bytes: bytes.as_slice(),message:)
+
+@export_abi
+pub fn test_cl_graphics_symbols_empty_token() -> bool:
+  facets no_gc, fuel
+  var buf: FixedArray[u8,1]=fixed_new()
+  return cl_graphics_token(sf: b"",edit dst: buf.as_mut_slice(),pos: 1)==1

@@ -67,6 +67,13 @@ const pointer=(id,p,x,y,t,n=0)=>{call("m_gp_pointer",id,p,x,y,t,x,Infinity,n);ev
 for(let i=0;i<6;i++)call("m_gesture",i)
 call("m_settle")
 call("m_lower",0)
+// Adjacent representable values in the unsigned high half are distinct.
+const high=2**63
+transitions(high,"opacity -exact-spring(180, 12, 1)")
+for(const opacity of [0,1])call("m_observe",high,0,0,0,0,1,0,opacity,0,0,0,0)
+call("m_remove",high+2048)
+assert(call("m_lower",0).length>0)
+call("m_remove",high)
 call("m_in_f64",...Array(65).fill(1))
 call("m_in_f64",...Array(64).fill(1))
 call("m_gp_register_detents",9,0,65,.2)

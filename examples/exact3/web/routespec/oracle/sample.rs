@@ -80,6 +80,8 @@ fn routespec_samples() {
     s.routes[0].pattern = "/plain".into();
     s.has_open_window = true;
     sample(&s);
+    s.routes[0].notfound = true;
+    sample(&s);
 }
 
 #[test]

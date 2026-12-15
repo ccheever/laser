@@ -133,8 +133,8 @@ fn pt_token(s: Slice[u8], edit c: PtJson, edit text: Slice[u8]) -> u32:
 // The root starts at word 1. Word 0 gives the offending source range.
 @export_abi
 pub fn pt_parse(s: Slice[u8], edit tape: Slice[u64], edit text: Slice[u8]) -> u32:
-	if as_u64(s.len)>PT_MAX_JSON_LINE_BYTES: return 23
-	if text.len<s.len or tape.len<1+2*s.len: return 24
+	// Only the line protocol caps input bytes. Check the loan before narrowing.
+	if text.len<s.len or as_u64(tape.len)<1+2*as_u64(s.len): return 24
 	if base_validate(s)!=as_u64(s.len): return 22
 	var stack: FixedArray[u32,33]=fixed_new()
 	var depth: u32=0

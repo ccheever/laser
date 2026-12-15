@@ -30,7 +30,7 @@
         gate.is_some() as u32,scope.instances as u32,start as u32,env.len() as u32,left.len() as u32,right.len() as u32,
         route.is_some() as u32,tab.is_some_and(|t|scope.only_item_frame(t)) as u32,
         tab.is_some_and(|t|plan.facts.outer_item_reads.borrow().contains(&(t,visit))) as u32,
-        failed as u32,plan.facts.release_single_session as u32];
+        failed as u32,plan.facts.release_single_session as u32 | (((start as u64 >> 32) as u32) << 1)];
     if tab.is_some(){
         args.extend(plan.slots.iter().map(|s|inherited(s.owner) as u32));
         args.extend(plan.derives.iter().map(|s|inherited(s.owner) as u32));

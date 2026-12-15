@@ -61,7 +61,7 @@ python3 "$view/oracle/limits.py"
 node "$view/oracle/wasm.js" | tee wasm-test.log
 node "$view/oracle/wasm.js" graph.wasm | tee graph-test.log
 cmp wasm-test.log graph-test.log
-python3 "$view/oracle/focus.py" joined.lsrk "$view/oracle/requests.lsrk" "$view/oracle/guards.lsrk" all.lsrk tight.lsrk > requests.lsrk
+python3 "$view/oracle/focus.py" joined.lsrk "$view/oracle/requests.lsrk" "$view/oracle/guards.lsrk" all.lsrk tight.lsrk short.lsrk > requests.lsrk
 "$LASER" test requests.lsrk | tee requests.log
 source "$view/oracle/adapter/run.sh"
 VIEW_WORK="$here/mutations" "$view/oracle/mutate.sh" | tee mutations.log

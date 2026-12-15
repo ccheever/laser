@@ -1,45 +1,45 @@
 
-fn md_skip(a: u32, b: u32, w: Slice[u8]) -> u32:
+fn md_skip(a: u32, b: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=a
 	// The inline stream has one newline between successive content
 	// ranges. Keep the source offsets for fallback target extraction.
-	while i<b and md_space(c: w.read_u32_le(4*i)):
-		let join=w.read_u32_le(4*i)==10
+	while i<b and md_space(c: w[i]):
+		let join=w[i]==10
 		i+=1
 		if join:
-			while i<b and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_CONTENT)+i))==0: i+=1
+			while i<b and w[w[MD_COL_CONTENT]+i]==0: i+=1
 	return i
 
-fn md_title(a: u32, b: u32, w: Slice[u8]) -> u32:
+fn md_title(a: u32, b: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	var i=md_skip(a:, b:, w:)
-	if i<b and i>a and w.read_u32_le(4*i)!=41:
-		var d=w.read_u32_le(4*i)
+	if i<b and i>a and w[i]!=41:
+		var d=w[i]
 		if d==40: d=41
 		else if d!=39 and d!=34: return 0
 		i+=1
-		while i<b and w.read_u32_le(4*i)!=d:
-			if d==41 and w.read_u32_le(4*i)==40: return 0
-			if w.read_u32_le(4*i)==92 and i+1<b and md_punct(c: w.read_u32_le(4*(i+1))): i+=1
+		while i<b and w[i]!=d:
+			if d==41 and w[i]==40: return 0
+			if w[i]==92 and i+1<b and md_punct(c: w[i+1]): i+=1
 			i+=1
 		if i>=b: return 0
 		i=md_skip(a: i+1, b:, w:)
-	if i<b and w.read_u32_le(4*i)==41: return i
+	if i<b and w[i]==41: return i
 	return 0
 // Store the target independently from the closing parenthesis. Mode 1
 // requires strict CommonMark syntax, mode 2 requires an explicit title.
 
-fn md_destination(a: u32, b: u32, mode: u32, edit w: Slice[u8]) -> u32:
+fn md_destination(a: u32, b: u32, mode: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let x=md_skip(a:, b:, w:)
 	if x>=b: return 0
 	var i=x
-	if w.read_u32_le(4*x)==60:
+	if w[x]==60:
 		i+=1
-		while i<b and w.read_u32_le(4*i)!=62:
-			if w.read_u32_le(4*i)==60 or w.read_u32_le(4*i)==10 or w.read_u32_le(4*i)==13: return 0
-			if w.read_u32_le(4*i)==92 and i+1<b and md_punct(c: w.read_u32_le(4*(i+1))): i+=1
+		while i<b and w[i]!=62:
+			if w[i]==60 or w[i]==10 or w[i]==13: return 0
+			if w[i]==92 and i+1<b and md_punct(c: w[i+1]): i+=1
 			i+=1
 		if i==b: return 0
 		let _=md_store(i: MD_SA, x: x+1, edit w:)
@@ -48,9 +48,9 @@ fn md_destination(a: u32, b: u32, mode: u32, edit w: Slice[u8]) -> u32:
 	var depth: u32=0
 	let _=md_store(i: MD_SA, x: x, edit w:)
 	while i<b:
-		let c=w.read_u32_le(4*i)
+		let c=w[i]
 		if (mode==1 and (c<=32 or c==127)) or (mode!=1 and md_ws(i:, w:)): break
-		if c==92 and i+1<b and md_punct(c: w.read_u32_le(4*(i+1))): i+=1
+		if c==92 and i+1<b and md_punct(c: w[i+1]): i+=1
 		else if c==40:
 			if depth==32: break
 			depth+=1
@@ -60,34 +60,34 @@ fn md_destination(a: u32, b: u32, mode: u32, edit w: Slice[u8]) -> u32:
 				break
 			depth-=1
 		i+=1
-	if i>x and i<b and depth==0 and md_space(c: w.read_u32_le(4*i)):
+	if i>x and i<b and depth==0 and md_space(c: w[i]):
 		let hit=md_title(a: i, b:, w:)
 		if hit!=0:
 			let _=md_store(i: MD_SB, x: i, edit w:)
 			return hit
 	if mode!=0: return 0
-	let end=w.read_u32_le(4*(w.read_u32_le(4*MD_COL_D)+a-1))
+	let end=w[w[MD_COL_D]+a-1]
 	if end==0 or end>=b: return 0
-	let first=md_min(a: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_NON)+a)), b: end)
+	let first=md_min(a: w[w[MD_COL_NON]+a], b: end)
 	var last=end
 	if last>first and md_ws(i: md_prev(i: last, w:), w:): last=md_right(a: first, b: last, w:)
-	let e=md_min(a: w.read_u32_le(4*(w.read_u32_le(4*MD_COL_NWS)+first)), b: last)
-	if e<last and w.read_u32_le(4*(w.read_u32_le(4*MD_COL_NL)+first))<last and not md_has(c: w.read_u32_le(4*(w.read_u32_le(4*(w.read_u32_le(4*MD_COL_NON)+e)))), pat: b"\"'("): return 0
+	let e=md_min(a: w[w[MD_COL_NWS]+first], b: last)
+	if e<last and w[w[MD_COL_NL]+first]<last and not md_has(c: w[w[w[MD_COL_NON]+e]], pat: b"\"'("): return 0
 	let _=md_store(i: MD_SA, x: first, edit w:)
 	let _=md_store(i: MD_SB, x: e, edit w:)
 	return end
 
-fn md_decode_target(a: u32, b: u32, edit w: Slice[u8]) -> u32:
+fn md_decode_target(a: u32, b: u32, edit w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	let p=md_put(c: 0, edit w:)
 	var i=a
 	while i<b:
-		if w.read_u32_le(4*i)==92 and i+1<b and md_punct(c: w.read_u32_le(4*(i+1))): i+=1
-		let _=md_put(c: w.read_u32_le(4*i), edit w:)
+		if w[i]==92 and i+1<b and md_punct(c: w[i+1]): i+=1
+		let _=md_put(c: w[i], edit w:)
 		i+=1
 	return md_done(p:, edit w:)
 
-fn md_scheme(a: u32, b: u32, w: Slice[u8]) -> u32:
+fn md_scheme(a: u32, b: u32, w: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if md_starts(a:, b:, pat: b"https://", w:): return a+8
 	if md_starts(a:, b:, pat: b"http://", w:): return a+7

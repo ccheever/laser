@@ -13,6 +13,9 @@ def program(module):
     tests=replay.generate(Path('oracle/observed.txt').read_text(),tags.get(module,{'none'}))
     private=Path('oracle/private',module+'.lsrk')
     if private.exists():tests+=private.read_text()
+    if module=="catalog":
+        from vectors import catalog_edges
+        tests+=catalog_edges()
     if module in ('lib','links'):
         from vectors import cases
         tests+=cases(Path('oracle/vectors.txt').read_text())

@@ -1,0 +1,246 @@
+{
+  "adapter": {
+    "passed": 52,
+    "failed": 0,
+    "ignored": 1,
+    "bypass_refused": [
+      "ah_delta_revision",
+      "ah_delta_removed_mask",
+      "ah_delta_wire_role",
+      "ah_delta_rgba_to_argb",
+      "ah_delta_child_inert",
+      "ah_delta_extent",
+      "ah_delta_string",
+      "ah_delta_motion",
+      "ah_delta_encode_delta",
+      "ah_delta_writes_ids",
+      "ah_delta_header",
+      "ah_delta_node",
+      "ah_delta_geometry",
+      "ah_delta_paint",
+      "ah_delta_style",
+      "ah_delta_clip",
+      "ah_delta_scroll",
+      "ah_delta_children",
+      "ah_delta_values"
+    ]
+  },
+  "mechanical": {
+    "results": {
+      "delta/frame.lsrk": {
+        "tried": 24,
+        "refused": 24,
+        "equivalent": 0
+      },
+      "delta/motion.lsrk": {
+        "tried": 25,
+        "refused": 24,
+        "equivalent": 1
+      },
+      "delta/revision.lsrk": {
+        "tried": 20,
+        "refused": 20,
+        "equivalent": 0
+      },
+      "delta/rgba.lsrk": {
+        "tried": 10,
+        "refused": 10,
+        "equivalent": 0
+      },
+      "delta/rows.lsrk": {
+        "tried": 26,
+        "refused": 26,
+        "equivalent": 0
+      },
+      "delta/tree.lsrk": {
+        "tried": 25,
+        "refused": 25,
+        "equivalent": 0
+      }
+    },
+    "reproduce": "./check.sh audit",
+    "fresh": false
+  },
+  "faults": [
+    [
+      "((rgba&255)<<24)|(rgba>>8)",
+      "((rgba&255)<<16)|(rgba>>8)"
+    ],
+    [
+      "if not images and raw>=6",
+      "if not images and raw>6"
+    ],
+    [
+      "if dialogs: return true",
+      "if dialogs: return false"
+    ],
+    [
+      "dst[12]=as_u8(x[3])",
+      "dst[12]=0"
+    ],
+    [
+      "dst[4]=as_u8(mask)",
+      "dst[4]=0"
+    ],
+    [
+      "0x4c565841",
+      "0x4c565842"
+    ],
+    [
+      "dst[4+i]=s[i]",
+      "dst[4+i]=0"
+    ],
+    [
+      "if (state&x[33])!=0",
+      "if (state&x[33])==0"
+    ],
+    [
+      "if value>1000000: value=1000000",
+      "if value>1000000: value=999999"
+    ],
+    [
+      "scene_put32(edit dst:,i:0,v:ah_delta_rgba_to_argb(bg))",
+      "scene_put32(edit dst:,i:0,v:bg)"
+    ],
+    [
+      "if family>65535: family=65535",
+      "if family>65535: family=0"
+    ],
+    [
+      "if x[0]!=0: value=x[i+1]",
+      "if x[0]==0: value=x[i+1]"
+    ],
+    [
+      "if table==t[14]: return 132",
+      "if table==t[14]: return 128"
+    ],
+    [
+      "if t!=x[4]: continue",
+      "if t==x[4]: continue"
+    ],
+    [
+      "if x[at]==6:",
+      "if x[at]==7:"
+    ],
+    [
+      "if work[i]==0 or x[a+1]==0",
+      "if work[i]==1 or x[a+1]==0"
+    ],
+    [
+      "work[j]=work[j]|x[start+i*2+1]|256",
+      "work[j]=x[start+i*2+1]|256"
+    ],
+    [
+      "mask=mask&(223)",
+      "mask=mask&(255)"
+    ],
+    [
+      "if (x[a+3]&x[2])!=0: continue",
+      "if (x[a+3]&x[2])==0: continue"
+    ],
+    [
+      "if x[5]!=0:\n\t\t\tlo=x[6]",
+      "if x[5]==0:\n\t\t\tlo=x[6]"
+    ]
+  ],
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "reference": {
+    "passed": 53,
+    "failed": 0,
+    "ignored": 1,
+    "detail": {
+      "observed": 14363,
+      "unique": 2579
+    }
+  },
+  "native": {
+    "string": [
+      1000000,
+      27040,
+      785574
+    ],
+    "rgba": [
+      1000000
+    ]
+  },
+  "inputs": [
+    "vendor/scene/bytes.lsrk",
+    "delta/frame.lsrk",
+    "delta/motion.lsrk",
+    "delta/revision.lsrk",
+    "delta/rgba.lsrk",
+    "delta/rows.lsrk",
+    "delta/tree.lsrk"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 229,
+      "residual": 275
+    },
+    "wasm32": {
+      "approved": 229,
+      "residual": 275
+    }
+  },
+  "replay": {
+    "vectors": 2579,
+    "cases": {
+      "1": 20,
+      "10": 561,
+      "11": 887,
+      "12": 26,
+      "13": 40,
+      "14": 6,
+      "15": 104,
+      "16": 305,
+      "17": 3,
+      "18": 32,
+      "19": 19,
+      "2": 48,
+      "3": 6,
+      "4": 6,
+      "5": 220,
+      "6": 74,
+      "7": 80,
+      "8": 63,
+      "9": 79
+    },
+    "tests": 16,
+    "arms": 3
+  },
+  "wasm": 2579,
+  "commands": [
+    "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test regressions_1241 --test defect_pointer_occlusion",
+    "$LASER test cases.lsrk --pilot-fuel 200000000",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=2097152 -o cases.wasm",
+    "node $ROOT/oracle/group.js delta",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test regressions_1241 --test defect_pointer_occlusion --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test regressions_1241 --test defect_pointer_occlusion",
+    "AH_SKIP=ah_delta_revision exact_android incremental_delta_omits",
+    "AH_SKIP=ah_delta_removed_mask exact_android ah_delta_removal",
+    "AH_SKIP=ah_delta_wire_role exact_android ah_delta_low_level",
+    "AH_SKIP=ah_delta_rgba_to_argb exact_android ah_delta_low_level",
+    "AH_SKIP=ah_delta_child_inert exact_android ah_delta_low_level",
+    "AH_SKIP=ah_delta_extent regressions_1241 horizontal_scroll_container",
+    "AH_SKIP=ah_delta_string exact_android ah_delta_low_level",
+    "AH_SKIP=ah_delta_motion exact_android named_motion_survives",
+    "AH_SKIP=ah_delta_encode_delta exact_android incremental_delta_omits",
+    "AH_SKIP=ah_delta_writes_ids exact_android incremental_delta_omits",
+    "AH_SKIP=ah_delta_header exact_android incremental_delta_omits",
+    "AH_SKIP=ah_delta_node regressions_1241 wave3_accessibility_states",
+    "AH_SKIP=ah_delta_geometry regressions_1241 wave3_accessibility_states",
+    "AH_SKIP=ah_delta_paint regressions_1241 wave3_accessibility_states",
+    "AH_SKIP=ah_delta_style regressions_1241 wave3_accessibility_states",
+    "AH_SKIP=ah_delta_clip regressions_1241 wave3_accessibility_states",
+    "AH_SKIP=ah_delta_scroll regressions_1241 horizontal_scroll_container",
+    "AH_SKIP=ah_delta_children regressions_1241 wave3_accessibility_states",
+    "AH_SKIP=ah_delta_values regressions_1241 wave3_accessibility_states",
+    "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
+    "rustc --version"
+  ]
+}

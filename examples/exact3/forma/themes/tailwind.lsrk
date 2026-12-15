@@ -1,0 +1,46 @@
+fn forma_tsub(s: Slice[u8],start: u32) -> u32:
+	facets no_gc, fuel
+	for i in start..<s.len:
+		if s.len-i>=2 and s.eq_at(i,b"--"): return i
+	return s.len
+
+fn forma_ttstep(s,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let i=forma_tdash(s:)
+	if i>0 and i+1<s.len:
+		var digits=true
+		for j in i+1..<s.len:
+			if not forma_vdigit(s[j]): digits=false
+		if digits: return forma_tname(prefix:,kind: b"colour",group: s.take(i),rest: s.tail(i+1),split: false,edit dst:)
+	return forma_tname(prefix:,kind: b"colour",group: b"",rest: s,split: false,edit dst:)
+
+fn forma_ttpart(s,prefix,kind,group: Slice[u8],edit dst: Slice[u8]) -> u32:
+	return forma_tname(prefix:,kind:,group:,rest: s.take(forma_tsub(s:,start: 0)),split: false,edit dst:)
+
+fn forma_ttailwind(s,prefix: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if s.len>8 and forma_xprefix(s:,w: b"--color-"): return forma_ttstep(s: s.tail(8),prefix:,edit dst:)
+	if s.len>14 and forma_xprefix(s:,w: b"--font-weight-"): return forma_ttpart(s: s.tail(14),prefix:,kind: b"number",group: b"weight",edit dst:)
+	if s.len>14 and forma_xprefix(s:,w: b"--text-shadow-"): return forma_ttpart(s: s.tail(14),prefix:,kind: b"text-shadow",group: b"text-shadow",edit dst:)
+	if s.len>15 and forma_xprefix(s:,w: b"--inset-shadow-"): return forma_ttpart(s: s.tail(15),prefix:,kind: b"box-shadow (inset)",group: b"inset-shadow",edit dst:)
+	if s.len>9 and forma_xprefix(s:,w: b"--shadow-"): return forma_ttpart(s: s.tail(9),prefix:,kind: b"box-shadow",group: b"shadow",edit dst:)
+	if s.len>10 and forma_xprefix(s:,w: b"--spacing-"): return forma_ttpart(s: s.tail(10),prefix:,kind: b"length",group: b"space",edit dst:)
+	if s.len>9 and forma_xprefix(s:,w: b"--radius-"): return forma_ttpart(s: s.tail(9),prefix:,kind: b"length",group: b"radius",edit dst:)
+	if s.len>10 and forma_xprefix(s:,w: b"--leading-"): return forma_ttpart(s: s.tail(10),prefix:,kind: b"number",group: b"leading",edit dst:)
+	if s.len>11 and forma_xprefix(s:,w: b"--tracking-"): return forma_ttpart(s: s.tail(11),prefix:,kind: b"length",group: b"tracking",edit dst:)
+	if s.len>7 and forma_xprefix(s:,w: b"--ease-"): return forma_ttpart(s: s.tail(7),prefix:,kind: b"easing",group: b"ease",edit dst:)
+	if s.len>12 and forma_xprefix(s:,w: b"--font-size-"): return forma_ttpart(s: s.tail(12),prefix:,kind: b"type",group: b"type",edit dst:)
+	if s.len>7 and forma_xprefix(s:,w: b"--font-"): return forma_ttpart(s: s.tail(7),prefix:,kind: b"family",group: b"family",edit dst:)
+	if s.len>7 and forma_xprefix(s:,w: b"--text-"): return forma_ttpart(s: s.tail(7),prefix:,kind: b"type",group: b"type",edit dst:)
+	if forma_equal(a: s,b: b"--spacing"): return forma_tname(prefix:,kind: b"length",group: b"space",rest: b"base",split: false,edit dst:)
+	if forma_equal(a: s,b: b"--radius"): return forma_tname(prefix:,kind: b"length",group: b"radius",rest: b"",split: false,edit dst:)
+	if forma_equal(a: s,b: b"--shadow"): return forma_tname(prefix:,kind: b"box-shadow",group: b"shadow",rest: b"",split: false,edit dst:)
+	if forma_xprefix(s:,w: b"--breakpoint-"): return forma_twhy(s: b"no Forma kind: a breakpoint is layout, CSS's own",edit dst:)
+	if forma_xprefix(s:,w: b"--container-"): return forma_twhy(s: b"no Forma kind: a container size is layout",edit dst:)
+	if forma_xprefix(s:,w: b"--blur"): return forma_twhy(s: b"no Forma kind: blur",edit dst:)
+	if forma_xprefix(s:,w: b"--drop-shadow"): return forma_twhy(s: b"no Forma kind: drop-shadow",edit dst:)
+	if forma_xprefix(s:,w: b"--perspective-"): return forma_twhy(s: b"no Forma kind: perspective",edit dst:)
+	if forma_xprefix(s:,w: b"--aspect-"): return forma_twhy(s: b"no Forma kind: aspect ratio",edit dst:)
+	if forma_xprefix(s:,w: b"--animate-"): return forma_twhy(s: b"no Forma kind: an animation",edit dst:)
+	if forma_xprefix(s:,w: b"--default-"): return forma_twhy(s: b"Tailwind's own default, no theme value",edit dst:)
+	let p=forma_string(edit dst:,pos: 0,s: b"unnamed")
+	return forma_add(edit dst:,pos: p,s: b"a namespace Forma's Tailwind mapping does not name")

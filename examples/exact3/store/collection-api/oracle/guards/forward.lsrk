@@ -1,0 +1,30 @@
+// A truncated field fails immediately. A type mismatch is deferred
+// until the arity is known. A short row supersedes the deferred error.
+fn ca_case_order(input: Slice[u8], short: bool) -> bool:
+	var words: FixedArray[u64, 80]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:): return false
+	let plan=ca_alloc(edit h:, n: 6)
+	let f=ca_alloc(edit h:, n: 5)
+	h[f]=73
+	h[f+1]=4
+	let fields=ca_vec(edit h:, n: 2)
+	h[fields+1]=as_u64(f)
+	h[fields+2]=as_u64(f)
+	h[plan+2]=as_u64(fields)
+	let state=ca_view_start(edit h:, plan:, flat: true, list: true)
+	if ca_view_row(edit h:, state:, present: true, record: true)!=2: return false
+	let response=ca_view_field(edit h:, state:, present: true, input:)
+	if input.len==0: return response==0 and h[1]==2 and h[0]==as_u64(state)
+	if response!=2 or h[1]!=0 or h[state+7]!=211 or h[state+6]!=73: return false
+	if not short:
+		if ca_view_field(edit h:, state:, present: true, input: b"\x06")!=2: return false
+	if ca_view_field(edit h:, state:, present: false, input: b"")!=0: return false
+	if h[1]!=211 or h[0]!=as_u64(state) or h[2]!=0: return false
+	if short: return h[3]==as_u64(CA_NONE)
+	return h[3]==73
+
+pub fn test_ca_forward_arity_before_type() -> bool:
+	if not ca_case_order(input: b"", short: false): return false
+	if not ca_case_order(input: b"\x05", short: true): return false
+	return ca_case_order(input: b"\x05", short: false)

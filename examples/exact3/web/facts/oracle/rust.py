@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tomllib
+from address_cases import transform, instrument
 
 
 def compile_oracle(work, run):
@@ -37,6 +38,7 @@ def compile_oracle(work, run):
     with (src/'lib.rs').open('a') as f:
         f.write("""
 mod web_facts_probe;
+mod address_refusal_cases;
 #[cfg(web_list_compare)]
 mod list_compare;
 fn main() {
@@ -49,6 +51,8 @@ fn main() {
 """)
     shutil.copyfile('oracle/list_compare.rs',src/'list_compare.rs')
     shutil.copyfile('oracle/vectors.rs', src/'web_facts_probe.rs')
+    (src/'address_refusal_cases.rs').write_text(transform((package/'tests/routes/address_refusal.rs').read_text())[0])
+    (src/'address_payloads.rs').write_text(instrument((src/'address_payloads.rs').read_text()))
     args = [s for folder in sorted(folders) for s in ('-L', folder)]
     for name in sorted(paths):
         args.extend(['--extern', name+'='+paths[name]])

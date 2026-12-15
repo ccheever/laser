@@ -60,3 +60,45 @@ pub fn test_vfy_index_loans() -> bool:
   if vfy_bad_index(job_size: 6, cap: 0, links_size: 0, hashes_size: 0, digest_size: 32, saved_size: 0, count: 0, current: 0, prev: 0)!=1: return false
   if vfy_bad_index(job_size: 6, cap: 2, links_size: 2, hashes_size: 2, digest_size: 32, saved_size: 32, count: 1, current: 1, prev: 0)!=4: return false
   return true
+
+fn vfy_page_lookup(edit j: Slice[u64],a,b: Slice[u8]) -> u32:
+  var h: FixedArray[u32,2]=fixed_new()
+  var l: FixedArray[u32,2]=fixed_new()
+  var keys: FixedArray[u32,2]=fixed_new()
+  let digest=b"0123456789abcdef0123456789abcdef"
+  return vfy_index(edit job: j,edit heads: h.as_mut_slice(),edit links: l.as_mut_slice(),edit hashes: keys.as_mut_slice(),digest:,bytes: a,saved_digest: digest,saved: b,index: 71)
+
+@export_abi
+pub fn test_vfy_index_window() -> bool:
+  var j: FixedArray[u64,9]=fixed_new()
+  j[0]=1
+  j[3]=1
+  j[6]=4294967297
+  j[7]=4294967297
+  j[8]=4294967295
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"",b: b"")!=0: return false
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"x",b: b"x")!=5: return false
+  if j[8]!=4294967296 or j[3]!=1 or j[1]!=0 or j[2]!=0: return false
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"xx",b: b"x")!=0: return false
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"x",b: b"xx")!=0: return false
+  j[6]=4294967295
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"",b: b"")!=0: return false
+  j[6]=4294967297
+  j[7]=4294967295
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"",b: b"")!=0: return false
+  j[7]=4294967297
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"y",b: b"y")!=3: return false
+  if j[8]!=0 or j[3]!=0 or j[1]!=1 or j[5]!=71: return false
+  j[3]=1
+  j[8]=4294967296
+  j[7]=4294967298
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"x",b: b"x")!=4: return false
+  return j[8]==0 and j[2]==1 and j[1]==1
+
+@export_abi
+pub fn test_vfy_empty_final_window() -> bool:
+  var j: FixedArray[u64,9]=fixed_new()
+  j[0]=1
+  j[3]=1
+  if vfy_page_lookup(edit j: j.as_mut_slice(),a: b"",b: b"")!=3: return false
+  return j[5]==71 and j[1]==1 and j[2]==0

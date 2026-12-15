@@ -27,3 +27,15 @@ for size in ['64','4096']:
     ratio(rows,'k_ns','shipping_ns')
     ratio(rows,'k_ns','paired_ns')
     ratio(rows,'repeat_ns','paired_ns')
+
+# The parser samples are collected by the differential test. A bench-only
+# directory may have just the CSVs.
+import json
+evidence=(Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1])/'evidence.json'
+if evidence.exists():
+    samples=json.loads(evidence.read_text())['differential']['wide_objects']
+    for n in sorted({s['keys'] for s in samples}):
+        rows=[s for s in samples if s['keys']==n]
+        print(n,'keys,',rows[0]['bytes'],'bytes,',len(rows),'pairs. Median Rust and K ms',
+              *(round(statistics.median(r[k] for r in rows)/1e6,4) for k in ['rust_ns','k_ns']))
+        ratio(rows,'k_ns','rust_ns')

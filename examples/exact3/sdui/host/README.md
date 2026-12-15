@@ -151,7 +151,7 @@ The counts below describe scaffolding only.
 | Area | Rust | Python | K | Other |
 |---|---:|---:|---:|---|
 | Host adapter including call audit | 1060 | 276 | 0 | Python includes inline Rust snippets |
-| Host recorder, replay, checks and benchmark | 1054 | 378 | 1538 | 18 JavaScript and 13 shell lines |
+| Host recorder, replay, checks and benchmark | 1054 | 378 | 1576 | 18 JavaScript and 13 shell lines |
 | Vendored wire adapter | 1422 | 56 | 0 | Copied unchanged before scratch installation |
 
 The K harness count includes 509 vector lines. Mutation data, lockfiles,

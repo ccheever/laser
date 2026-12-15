@@ -1,4 +1,4 @@
-"""The wake and index sweep needs no startup or host bindings."""
+"""Set SES_STARTUP to the shared types file before calling kmutate."""
 from pathlib import Path
 import os,subprocess
 from generate import trace_tests

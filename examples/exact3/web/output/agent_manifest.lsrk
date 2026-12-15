@@ -1,0 +1,44 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+from "types.lsrk" import WebMeasure, WebProgress, WebRequest, WebCompletion
+from "text.lsrk" import base_validate, base_alphanumeric, base_whitespace, base_scalar, base_encode_scalar
+from "digest.lsrk" import base_sha256
+
+const WEB_OUTPUT_SIDECAR: Slice[u8]=b".well-known/exact-agent.json"
+
+@export_abi
+pub fn web_build_with_agent_manifest(fragment: bool, edit dst: Slice[u8]) -> i64:
+	return web_build_recorded_with_agent_manifest(fragment:, recording: false, edit dst:)
+
+@export_abi
+pub fn web_build_recorded_with_agent_manifest(fragment, recording: bool, edit dst: Slice[u8]) -> i64:
+	if fragment: return web_output_put(edit dst:, pos: 0, s: b"--agent-manifest cannot be combined with --fragment")
+	// Census flag, Automatic, Worker, ExactBrotli, optional recording.
+	if dst.len<5: return -1
+	dst[0]=1
+	dst[1]=0
+	dst[2]=0
+	dst[3]=0
+	dst[4]=as_u8(recording)
+	return 5
+
+// Files in map order, then asset keys. Keep the first spelling for the refusal.
+@export_abi
+pub fn web_output_agent_attach(names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	var at: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<at or stop>names.len: return -3
+		let name=names.tail(at).take(stop-at)
+		if base_validate(name)!=as_u64(name.len): return -2
+		var buf: FixedArray[u8,28]=fixed_new()
+		let len=web_output_folded(name:, edit dst: buf.as_mut_slice())
+		if len==as_i64(WEB_OUTPUT_SIDECAR.len) and buf.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR):
+			var n=web_output_put(edit dst:, pos: 0, s: b"Agent manifest sidecar overlaps existing output `")
+			n=web_output_put(edit dst:, pos: n, s: name)
+			n=web_output_put(edit dst:, pos: n, s: b"` (")
+			n=web_output_put(edit dst:, pos: n, s: WEB_OUTPUT_SIDECAR)
+			return web_output_put(edit dst:, pos: n, s: b")")
+		at=stop
+	if at!=names.len: return -3
+	return web_output_put(edit dst:, pos: 0, s: WEB_OUTPUT_SIDECAR)

@@ -6,6 +6,9 @@ const p = w.memory.grow(1) * 65536
 for (const name of tests) {
   const result = new Uint8Array(w.memory.buffer)
   result[p] = 0
-  if (w[name](p) || result[p] !== 1) throw Error(name)
+  const status = w[name](p)
+  // Allocating the door arena can grow memory and detach the old view.
+  const value = new Uint8Array(w.memory.buffer)[p]
+  if (status || value !== 1) throw Error(name + " status=" + status + " result=" + value)
 }
 console.log("Wasm tests", tests.length)
