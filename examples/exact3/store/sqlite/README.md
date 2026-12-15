@@ -11,9 +11,9 @@ distinguishes the complete marker scanner from the partial native module.
 | open_next_reserved_when, StoreDirectory::open_next, open_next_when | sq_open, sq_epoch, sq_advance, sq_transaction | K orders admission, checks the epoch fence and decides whether to advance. Rust invokes the supplied callback under lease. |
 | StoreDirectory::close, destroy | sq_close, sq_destroy, sq_kind, sq_format, sq_staged | K orders close, unlock, sidecar removal and sync and selects errors. Host releases resources. |
 | Sqlite, Store::opened_durable | sa_opened_durable | Rust trait default remains false |
-| Store::get, get_many, range, SqliteRead::read, read_many, visit | sq_key, sq_range, sq_limit, sq_bounds, sq_gather, sq_visit, sq_sql | K validates, requests snapshots and chooses cursor actions. Host steps statements and lends transient rows to the caller. |
-| Store::commit | sq_transaction, sq_credit, sq_budget, sq_write, sq_cell, sq_read_epoch, sq_write_epoch | K controls durability, credit, writes, sticky failure, rollback and commit. Host retains the transaction and error payload. |
-| Store::maintain, space | sq_checkpoint, sq_space | K selects checkpoint and counts bytes. Host supplies metadata and executes PRAGMA. |
+| Store::get, get_many, range, SqliteRead::read, read_many, visit | sq_key, sq_range, sq_limit, sq_bounds, sq_gather, sq_visit, sq_scan_sql, sq_sql | K validates, requests snapshots and chooses cursor actions. Host steps statements and lends transient rows to the caller. |
+| Store::commit | sq_transaction, sq_credit, sq_budget, sq_write, sq_delete, sq_cell, sq_read_epoch, sq_write_epoch | K controls durability, credit, writes, sticky failure, rollback and commit. Host retains the transaction and error payload. |
+| Store::maintain, space | sq_checkpoint, sq_owed, sq_space | K selects checkpoint and counts bytes. Host supplies metadata and executes PRAGMA. |
 | native::kind::before_sqlite (private) | sq_kind | K directs ordered directory probes and validates bytes. Host supplies filesystem completions and drops descriptors. |
 
 ## Reproduction
@@ -40,14 +40,15 @@ The 16 words passed to sq_open hold admission decisions and the pending
 release across calls. sq_destroy uses indices into sidecar names. The
 transaction driver asks for one effect at a time, including the rollback
 path. sq_sql supplies 28 statement texts at runtime. The adapter caches
-their bytes and owns the rusqlite bindings, cursor lifetimes, second step
-of DELETE RETURNING, live column loans, VFS and platform calls. SQLite
+their bytes and owns the rusqlite bindings, cursor lifetimes, live column
+loans, VFS and platform calls. K requests the second step of DELETE
+RETURNING before permitting body retirement. SQLite
 owns the query engine and persistent storage. These foreign objects
 remain substantial enough to keep native.rs partial.
 
 The integration replaces both production modules and keeps the original
-in-file test tail and test tree. The Rust oracle and benchmark total 661
-lines. Rust adapters total 1,556 lines, including 104 for the scanner
+in-file test tail and test tree. The Rust oracle and benchmark total 703
+lines. Rust adapters total 1,568 lines, including 104 for the scanner
 and 32 for the extra SQLite file-host schedules. Generated bindings,
 orchestration and vendor files are excluded. Other backends and the raw
 SQL controls of the schema suite remain Rust.
@@ -64,7 +65,7 @@ sample from the crate directory, run
 ```sh
 for file in *.lsrk
 do
-    kmutate "$file" --root . --max 40 --seed 1 --run './check.sh mutate'
+    kmutate "$file" --root . --max 40 --seed 5 --run './check.sh mutate'
 done
 ```
 
@@ -82,3 +83,10 @@ Each direct adapter entry needs a caller in the actual tests or fixtures.
 The runner bypasses one call at a time and requires its caller to fail
 with the injected contract error. The original bindings are restored
 after the probe.
+
+
+A second runtime probe lets each call finish, then changes its successful
+return. The check requires a failing caller or a mismatch with the Rust
+transcript. See `AUDIT-RESPONSE.md` for the individual findings and
+the coverage of these probes. The seed 1 sample is retained in
+`oracle/kmutate.tsv`. The expanded sample uses seed 5.

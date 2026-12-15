@@ -27,14 +27,15 @@ about trait-level throughput. Raw samples are in oracle/baseline.csv.
 
 ## Driver and reference model
 
-The driver uses the store/api and store/memory files copied unchanged
-from the starting checkout. No changes were made to the original examples
+The driver uses the local copies of store/api and store/memory.
+The memory copy was refreshed at the audit merge with the existing
+API prefix mapping. No changes were made to the original examples
 or other lanes. The reference is a private single-directory registry.
 The handle slots hold at most one current and one new writer. A step
 submits up to 279 initial writes, including the duplicate single-byte
 keys. Later writes cannot introduce more than two fresh keys, because
-only the first takeover commits the successor batch. The fixed 280-row
-index and 128 KiB per model loan cover those inputs. The adapter supplies
+only the first takeover commits the successor batch. The original fixed buffers covered those schedules but failed larger
+direct model tests. Both the registry and the row index now grow. The adapter supplies
 the backing loans, and K owns cursors, batch charging, last-write resolution,
 merge staging, publication and lease state. A refusal discards the stage.
 The first stale commit must fail before publication, and a second refusal
@@ -135,7 +136,7 @@ Rust and 15.395 ms K. The allocation counts matched the first samples.
 
 ## Archive audit
 
-The default sample now covers 40 faults per production file. Of 160
+The seed 1 sample covers 40 faults per production file. Of 160
 changes, 144 failed initially and 13 more failed in the expanded replay.
 Three equivalent edits are explained in mutation-survivors.tsv. The
 new cases include invalid UTF-8 on either side of a comparison, exact

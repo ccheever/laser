@@ -300,3 +300,29 @@ fn sc_credit_edges() -> bool:
 	let a=sm_read_rows(rows: b"", keys: b"k", single: true, edit dst: small.as_mut_slice())
 	let b=sm_read_rows(rows: b"", keys: b"k", single: true, edit dst: near.as_mut_slice())
 	return a.status==6 and a.detail==4 and b.status==6 and b.detail==6
+
+fn sc_drive_boundaries() -> bool:
+	facets no_gc, fuel
+	var bad: FixedArray[u64, 5]=fixed_new()
+	if sc_drive(edit state: bad.as_mut_slice(), steps: 1, scripted: true, tag: 0, rows: 0)!=99: return false
+	if sc_handover(count: 1, index: 6)!=7: return false
+	if sc_handover(count: 1, index: 7)!=9: return false
+	if sc_handover(count: 0, index: 7)!=8: return false
+	var dst: FixedArray[u8, 1060]=fixed_new()
+	var text: FixedArray[u8, 513]=fixed_new()
+	let full=text.as_slice()
+	if sc_difference(expected: full.take(512), found: full.take(512), edit dst: dst.as_mut_slice())!=1041: return false
+	if sc_difference(expected: full, found: full, edit dst: dst.as_mut_slice())!=1049: return false
+	return dst.at(1045)==32 and dst.at(1046)==226 and dst.at(1047)==128 and dst.at(1048)==166
+
+fn sc_byte_keys() -> bool:
+	facets no_gc, fuel
+	var pool: FixedArray[u8, 4096]=fixed_new()
+	var stream: FixedArray[u64, 1]=fixed_new()
+	if not sc_init(seed: 0, edit pool: pool.as_mut_slice(), edit state: stream.as_mut_slice()): return false
+	let data=pool.as_slice()
+	if data.read_u32_le(data.read_u32_le(80))<2: return false
+	for i in 0..<256:
+		let at=data.read_u32_le((i+21)*4)
+		if data.read_u32_le(at)!=1 or data[at+4]!=as_u8(i): return false
+	return true

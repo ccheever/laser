@@ -87,3 +87,18 @@ check('serial_edges', [f'sq_serial({n})!={size}' for width in range(1,5)
 check('delete_steps',[f'sq_delete(op: {op}, failed: {failed})!={next_op}' for op in range(3)
     for failed,next_op in [('false',(op+1)%3),('true',3)]])
 check('scan_sql',['sq_scan_sql(false)!=16','sq_scan_sql(true)!=17'])
+probe('nested_fallback',['if not sq_nested_fallback(): return false'])
+# Change just one header condition at a time after the application ID matches.
+def header_bytes(magic, n):
+    raw=bytearray(n)
+    raw[:len(magic)]=magic
+    raw[68:72]=b'EXST'
+    return 'b"'+''.join(f'\\x{x:02x}' for x in raw)+'"'
+probe('header_loans', ['var one: FixedArray[u32, 1]=fixed_new()','var two: FixedArray[u32, 2]=fixed_new()']+[
+    f'if sq_header(b: {header_bytes(magic,n)}, edit version: {dest}.as_mut_slice())!={want}: return false'
+    for magic,n,dest,want in [(b'SQLite format 3',100,'one',0),(b'SQLite format 3',99,'one',13),
+        (b'SQLite format 3',101,'one',13),(b'SQLite format 2',100,'one',13),(b'SQLite format 3',100,'two',13)]])
+check('creation_end',['sq_create(op: 11, layout: true, failed: false)!=12',
+    'sq_create(op: 12, layout: true, failed: false)!=0',
+    'sq_create(op: 13, layout: true, failed: false)!=99',
+    'sq_create(op: 12, layout: true, failed: true)!=99'])

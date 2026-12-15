@@ -154,7 +154,7 @@ oracle/paired-2f0700f0.csv. Placement medians were 3.631 ms Rust and
 
 ## Archive audit
 
-The default sample now covers 40 faults per production file. Of 200
+The seed 1 sample covers 40 faults per production file. Of 200
 changes, 192 failed initially. The expanded replay rejected the other
 eight, covering the lower ASCII digit, absent staged sibling,
 fixed selector and non-file probes, zero range limit, missing old row

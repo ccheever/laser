@@ -26,3 +26,5 @@ probe('slices',['var m: FixedArray[u64, 3]=fixed_new()']+[
 probe('output',['if not sc_output_test(): return false'])
 probe('visitor_refusals',['if not sc_visitor_refusals(): return false'])
 probe('credit_edges',['if not sc_credit_edges(): return false'])
+probe('drive_boundaries',['if not sc_drive_boundaries(): return false'])
+probe('byte_keys',['if not sc_byte_keys(): return false'])
