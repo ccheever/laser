@@ -404,3 +404,29 @@ price_event in the same binary failed with the expected registry
 selection assertion. The group driver now repeats both runs. The
 19-line test file has rung 2 replay evidence. This case is in the
 current crate. It supplies no dependent for rung 3.
+
+## Workspace sum and conflicting prices
+
+The Rust capture extracts the command insertion and sum sections of
+budget_report_for. It also logs both results around the intervening
+work in the original function, before adding any unrelated diagnostics.
+The adapter removes both sections. K uses the existing command grouping
+to keep the last blocking row per command. Check and optional prepare
+both participate in equality. Changing a budget on a measured command
+can emit an error without changing the amount charged. The output also
+preserves the work counter and ordered refusal text.
+
+The 99 generated catalogs contained 97 distinct examples, all passing
+in three K modes and Wasm replay. Wasm also checks checked overflow,
+wrapping addition, the maximum charge and short loans. All nine named
+changes failed comparison. The automatic sweep exited 1 after rejecting
+101 of 106 mutations with no timeout. The two altered base indices
+still select n words in the private cleared 2n-word region. Two altered
+masks expose a bit known to be zero on a blocking row. The final change
+merges absent and false gates, both of which are excluded.
+
+The full group passed 1,227 batches per arm. Wasm matched 201 wide
+budget calls including repetitions and the release driver matched one
+million new catalogs. The seven original adapter cases and the contract
+passed. Each of the 24 disabled entries failed the contract. The registry
+integration case passed separately and refused a price event bypass.

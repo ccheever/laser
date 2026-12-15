@@ -14,6 +14,7 @@ import triggers
 import resources
 import flags
 import lookup
+import wide
 
 
 def driver(run,tree,work,path,mode):
@@ -25,6 +26,7 @@ def driver(run,tree,work,path,mode):
     resources.add(dest,'adapter','compare')
     flags.generator(dest)
     lookup.add(dest,'adapter','compare')
+    wide.generator(dest)
     cmd = ['cargo','build','--release','--offline','--locked','-p','exact-loop',
            '--example','compare_units','--message-format=json']
     env = dict(os.environ,CARGO_TARGET_DIR=str(work/'release-target'))
@@ -40,9 +42,9 @@ def driver(run,tree,work,path,mode):
         Path('oracle/budget_bench.csv').write_text(prices)
         print(prices,end='')
         return
-    queries,events,ranks,closures,checks,products,options,lookups=map(int,output.split())
-    assert min(queries,events,ranks,closures,checks,products,options,lookups)>=1_000_000
-    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,
+    queries,events,ranks,closures,checks,products,options,lookups,costs=map(int,output.split())
+    assert min(queries,events,ranks,closures,checks,products,options,lookups,costs)>=1_000_000
+    return dict(command=' '.join(cmd)+' && compare_units compare',iterations=queries,price_events=events,rankings=ranks,closures=closures,triggers=checks,resources=products,flags=options,lookups=lookups,wide=costs,
                 entries=['gate','hourly_host','price','hard_over','file_unit','control',
                          'game_path','literal','read_only_prepare'])
 
@@ -56,6 +58,7 @@ def prepare_adapter(tree,dest):
     resources.adapter(dest)
     flags.adapter(dest)
     lookup.adapter(dest)
+    wide.adapter(dest)
 
 
 def adapter(run,tree,work,path,cargo,filters):
@@ -71,7 +74,7 @@ def adapter(run,tree,work,path,cargo,filters):
     assert contract in names
     binary = dest/re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
     denied = []
-    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file']:
+    for key in [*fixture.bypasses,'price_start','price_event','rank','closure','trigger_step','trigger_message','resources','resource_message','flags','flag_message','dirs','owner','reads_file','wide','wide_message']:
         output = run([binary,'--exact',contract],cwd=dest,
                      env=dict(os.environ,LOOP_UNIT_BYPASS=key),reject=True)
         assert f'test {contract} ... FAILED' in output

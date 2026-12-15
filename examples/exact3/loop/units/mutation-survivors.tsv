@@ -33,3 +33,8 @@ lookup.lsrk	5	2166136261	2166136260	Changing the hash redistributes entries. Ins
 lookup.lsrk	7	16777619	16777618	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
 lookup.lsrk	7	16777619	16777620	Changing the hash redistributes entries. Insert and lookup use the same hash and resolve collisions by full equality. The table is private.
 lookup.lsrk	15	0	1	Both walks skip slot zero on wrap. With at most n entries and at least 2n+1 slots there is always room in 1..2n for n positive. Empty tables never wrap.
+wide.lsrk	5	4	5	The extra low bit is zero on the current blocking row. Its gate tag is 2.
+wide.lsrk	5	4	5	The extra low bit is zero on the preceding blocking row. Its gate tag is 2.
+wide.lsrk	22	1	2	Moving n private slots by one still fits in the zeroed 2n-word region for n positive. Empty inputs access no slots.
+wide.lsrk	22	6	7	The last n zeroed words serve exactly as well as the first n. Both loops use the same base.
+wide.lsrk	26	3	2	The gate tags are absent 0 false 1 true 2. Mask 2 maps false to absent and only 2 still passes.

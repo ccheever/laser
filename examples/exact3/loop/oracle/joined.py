@@ -212,6 +212,9 @@ def combined(run, evidence, work, launch=True):
             report['lookups'] = int(run(['node','units/oracle/lookup.js',folder/'loop.wasm',
                                          'units/oracle/lookup.jsonl']))
             report['wasm_validation'].append('node units/oracle/lookup.js loop.wasm units/oracle/lookup.jsonl')
+            report['wide'] = int(run(['node','units/oracle/wide.js',folder/'loop.wasm',
+                                         'units/oracle/wide.jsonl']))
+            report['wasm_validation'].append('node units/oracle/wide.js loop.wasm units/oracle/wide.jsonl')
         if launch and 'units' in hooks and 'units' not in failed:
             unit = report['checks']['units']['evidence']
             assert unit['passed'] and unit['laser']==evidence['laser'] and unit['exact3']==evidence['exact3']

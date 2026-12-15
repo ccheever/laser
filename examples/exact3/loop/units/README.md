@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 1,536 Rust lines of capture and
-measurement, 406 lines of adapters and their local contracts, 24 lines
-of query contract, 1,403 Python lines, 695 JavaScript lines and 80 Bash
+Scaffolding outside the K port totals 1,628 Rust lines of capture and
+measurement, 461 lines of adapters and their local contracts, 25 lines
+of query contract, 1,543 Python lines, 765 JavaScript lines and 88 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -250,3 +250,17 @@ debug bypass because Cargo compiles the library without cfg(test)
 for integration tests. Only the scratch overlay has that switch.
 The replay covers the single case. Rust still builds the event stream
 and assembles the JSON selections.
+
+## Workspace budget
+
+lo_units_wide takes the same five words per row as the price sweep,
+the corresponding text and one flag byte per row. The low two bits
+hold the gate option. Bit 2 marks a present budget. Unused numeric
+payloads are zero. Every blocking row has a measurement or budget.
+Lend 3+8n u64 words for n rows. A short loan returns 1 with no write.
+A checked sum overflow returns 2 with no published output. In release
+mode addition wraps. Return 0 publishes the total, the number of
+blocking steps, the count of conflicting rows and their indices in
+declaration order. lo_units_wide_message uses the conflicting row
+identifier to report the required byte length or write the refusal.
+Use wide in the automatic mutation command with one worker.

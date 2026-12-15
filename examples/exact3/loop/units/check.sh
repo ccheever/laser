@@ -18,6 +18,14 @@ if [[ ${1:-} == step || ${1:-} == message ]]; then
     node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
     exit
 fi
+if [[ ${1:-} == wide ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    cat catalog.lsrk budget.lsrk resource_lines.lsrk wide.lsrk > "$probe/source.lsrk"
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/wide.js "$probe/check.wasm" oracle/wide.jsonl
+    exit
+fi
 if [[ ${1:-} == lookup ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT
