@@ -79,3 +79,37 @@ def diagnostics(lines,literal):
 	return n<160 and dst.as_slice().eq_at(0, b"`AB` is listed as a row type and is not a record")
 """)
     return tests
+
+def cursor(lines,literal):
+    good=next(l.split()[1] for l in lines if l.startswith('part ') and l.endswith(' 0 2'))
+    return f'''pub fn test_gc_content_private_cursor() -> bool:
+	let bytes={literal(good)}
+	var array: FixedArray[u64, 8]=fixed_new()
+	var types: FixedArray[u64, 2]=fixed_new()
+	types[1]=gd_fnv1a(b"Style")
+	let ids=types.as_slice()
+	let header=gc_content_part_unpack(bytes:, edit entries: array.as_mut_slice())
+	var part=header
+	if gc_content_part_next(edit part:, entries: array.as_slice().take(7), bytes:, ids:).action!=2: return false
+	part.decoded=3
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes:, ids:).action!=2: return false
+	part=header
+	let first=gc_content_part_next(edit part:, entries: array.as_slice(), bytes:, ids:)
+	if first.action!=1 or first.reader!=1 or first.first!=40 or first.count!=4 or first.name!=48 or first.size!=1: return false
+	let second=gc_content_part_next(edit part:, entries: array.as_slice(), bytes:, ids:)
+	if second.action!=1 or second.reader!=1 or part.decoded!=2: return false
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes:, ids:).action!=0: return false
+	part=header
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes:, ids: ids.take(1)).action!=2: return false
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes:, ids:).action!=2: return false
+	part=header
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes: bytes.take(39), ids:).action!=2: return false
+	part=header
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes: bytes.take(43), ids:).action!=2: return false
+	part=header
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes: bytes.take(47), ids:).action!=2: return false
+	part=header
+	if gc_content_part_next(edit part:, entries: array.as_slice(), bytes: bytes.take(48), ids:).action!=2: return false
+	part=header
+	return gc_content_part_next(edit part:, entries: array.as_slice(), bytes: bytes.take(49), ids:).action==1
+'''

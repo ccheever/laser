@@ -228,3 +228,8 @@ faults.extend([
 ])
 faults.append((['gc_content_eligible'],'b"a row type"','b"row"',467))
 faults.append((['gc_authoring_authored_list'],'tools.len<3 or role>6','tools.len<3 and role>6',459))
+for old,new in [('part.count>entries.len/4','part.count>=entries.len/4'),
+                ('r.size>bytes.len-r.name','r.size>=bytes.len-r.name'),
+                ('part.decoded==part.count','part.decoded!=part.count'),
+                ('if r.reader==GC_CONTENT_NONE','if false')]:
+    faults.append((['gc_content_part_next'],old,new,468))

@@ -42,7 +42,7 @@ skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
 listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
-assert {"*","gc_history_apply_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=19
+assert {"*","gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=20
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
 assert receipt['rung2']['checkpoint_cases']>=3
 receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')

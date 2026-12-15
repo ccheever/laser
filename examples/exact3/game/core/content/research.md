@@ -605,3 +605,14 @@ to own the typed roots and the general Checkpoint::open entry.
 valid role, the next invalid role, exact capacity and a one-word
 short buffer, checking unchanged output on both refusals. The second
 sample rejected all eight edits with no timeout.
+
+[Observed] LookPart now retains the validated bytes and K entry table
+for its lifetime. Each gc_content_part_next call advances the K cursor
+to the next user codec or returns a refusal or completion. The Rust
+transport no longer expands every row into a Vec and String on decode
+or re-encodes the whole table to read the digest. The two in-module
+unit tests construct a private Part and mutate its fields directly, so
+the test build projects those fields through K pack and unpack before
+the same read protocol. Both unmodified tests passed. One million
+seeded LookPart inputs matched Rust through both the closed and open
+reader paths. The two runs share inputs and are counted once.

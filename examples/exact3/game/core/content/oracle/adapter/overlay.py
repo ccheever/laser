@@ -62,6 +62,11 @@ def sub(file,a,b,expected=1):
 
 sub('look_rows.rs',", Option<Fragment>);",");")
 sub('look_rows.rs','#[derive(Clone, Data)]\nstruct ', 'struct ',2)
+sub('look_rows.rs','struct Part {',"""#[cfg(not(all(test,debug_assertions)))]
+type Part = Transport;
+#[cfg(all(test,debug_assertions))]
+struct Part {""")
+sub('look_rows.rs','struct LookBytes {','#[cfg(all(test,debug_assertions))]\nstruct LookBytes {')
 sub('look_rows.rs','    #[data(owned)]\n','',3)
 sub('look_rows.rs','self, fnv1a, refusal::Fragment','self, refusal::Fragment')
 sub('look_rows.rs','mod tests {','mod tests {\n    use crate::data::fnv1a;')
