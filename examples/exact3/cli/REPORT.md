@@ -2,7 +2,7 @@
 
 The CLI port remains experimental and incomplete. The lead group owns
 the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification and build explanation in K. Shipping Rust
+explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup and build explanation in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -10,9 +10,9 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 35 | 13,712 | 17 source files and 18 Rust test files |
+| 0 | 34 | 12,556 | 16 source files and 18 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 28 | 5,004 | Eleven complete sources, eleven partial sources and six replayed test files |
+| 2 | 29 | 6,160 | Eleven complete sources, twelve partial sources and six replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -349,5 +349,14 @@ The first empty-subject probe trapped in eq_at. Explicit length guards
 fixed it. Time increased 110.94% for revision queries, 493.96% for
 routing and 314.79% for results. Costs and intervals are in the
 release study.
+The host comparison on 335a4d45 matched 256 setup renders, eight
+signing diagnostics and two unmodified setup calls. The 256 probe
+traces check request order against the model. All 520 three-arm tests
+passed and the expanded release suite passed 7,270 Wasm calls. The
+first fault run stopped at an ambiguous match for unavailable. The
+narrowed selection rejected all 32 directed mutations. Setup took
+47.84% longer and signing took 30.93% longer on paired medians.
+See release/research.md for intervals, memory and provider assumptions.
+
 The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
 and Neon seats remain open. The port is experimental. Keep Rust in place.

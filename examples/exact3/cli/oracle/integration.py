@@ -120,6 +120,8 @@ def install(oracle, work, dest):
     shutil.copy(release/'adapter/update.rs',src/'ops/update.rs')
     sys.path.insert(0,str(release))
     try:
+        from setups import install as install_setup
+        install_setup(release,src/'ops/release.rs')
         from verify import install as install_verify
         install_verify(release,src/'ops/verify.rs')
     finally:
@@ -214,6 +216,8 @@ def compare_suites(oracle, work, tree):
     assert (dest/'cli/src/ops/fmt.rs').read_text().endswith(fmt[fmt.index('#[cfg(test)]'):])
     check=(tree/'cli/src/ops/check.rs').read_text()
     assert (dest/'cli/src/ops/check.rs').read_text().endswith(check[check.index('#[cfg(test)]'):])
+    release=(tree/'cli/src/ops/release.rs').read_text()
+    assert (dest/'cli/src/ops/release.rs').read_text().endswith(release[release.index('#[cfg(test)]'):])
     verify=(tree/'cli/src/ops/verify.rs').read_text()
     assert (dest/'cli/src/ops/verify.rs').read_text().endswith(verify[verify.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
@@ -224,7 +228,7 @@ def compare_suites(oracle, work, tree):
                                'cli/src/ops/explain.rs', 'cli/src/ops/fix.rs', 'cli/src/ops/fix/file.rs',
                                'cli/src/ops/fix/model.rs', 'cli/src/ops/fix/replace.rs', 'cli/src/ops/fmt.rs',
                                'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/module.rs',
-                               'cli/src/ops/operations.rs', 'cli/src/ops/update.rs',
+                               'cli/src/ops/operations.rs', 'cli/src/ops/release.rs', 'cli/src/ops/update.rs',
                                'cli/src/ops/verify.rs', 'cli/src/ops/version.rs',
                                'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/schema.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.

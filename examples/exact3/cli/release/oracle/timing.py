@@ -8,7 +8,7 @@ def measure(w,oracle,report,tasks=('argv','claims'),output='verify-timing.json')
     median=statistics.median
     results={k:report[k] for k in ('compiler','exact3','rustc','host')}
     for task in tasks:
-        repeat={'argv':11648,'claims':1680,'flags':4096,'provider':9216,'revision':4352,'route':10752,'answer':4352}[task]
+        repeat={'argv':11648,'claims':1680,'flags':4096,'provider':9216,'revision':4352,'route':10752,'answer':4352,'setup':4096,'signing':256}[task]
         samples=[]
         positions=list(itertools.permutations(('rust','adapter','control')))
         for i in range(18):
@@ -17,8 +17,12 @@ def measure(w,oracle,report,tasks=('argv','claims'),output='verify-timing.json')
             for variant in order:
                 suite='verify' if task in ('argv','claims') else 'update' if task in ('flags','provider') else 'why'
                 program=str(w/(('k' if variant=='adapter' else 'stock')+suite))
+                args=[program,task]
+                if task in ('signing','setup'):
+                    program=str(w/'setup_cases')
+                    args=[program,task,variant]
                 with (w/'time').open('w') as f:
-                    child=os.posix_spawn(program,[program,task],os.environ,
+                    child=os.posix_spawn(program,args,os.environ,
                         file_actions=[(os.POSIX_SPAWN_DUP2,f.fileno(),1)])
                     _,rc,usage=os.wait4(child,0)
                 assert rc==0

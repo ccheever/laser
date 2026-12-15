@@ -68,3 +68,20 @@ declarations. Rust still resolves the receipt and supplies the typed
 record from the web library. Session routing outside the build path
 still calls the session library. The application retains provider
 ownership until the display and structured result have both succeeded.
+
+## Setup and signing
+
+xcli_setup_probe advances six u32 words. Two identify the outstanding
+operation and the selected developer root. Four return iOS, macOS,
+Android and remote availability. Tags 1 through 7 request an Xcode
+path check, remote variable presence, developer variable lookup,
+symlink check, primary or secondary SDK directory check and the
+Android SDK provider. Tag 8 completes the probe. The host holds any
+developer directory as an OS string. A short output loan returns −1
+and preserves the outstanding request and all four answers.
+
+xcli_setup calls the toolchain API planner for each target. It writes
+a length-prefixed UTF-8 result and then the display text. A short
+result or scratch loan stays private. xcli_signing_unavailable
+returns a length-prefixed message, loss, title and argument list.
+The adapter constructs the typed diagnostic with the original ID.

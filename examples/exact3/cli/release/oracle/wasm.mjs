@@ -73,4 +73,47 @@ for(const [kind,...v] of JSON.parse(fs.readFileSync('why.json'))){
         }
     }
 }
+for(const [kind,...args] of JSON.parse(fs.readFileSync('setup.json'))){
+    const answer=args.pop()
+    if(kind==='signing'){
+        verify(dst=>k.laser_xcli_signing_unavailable(loan(0,args[0]),dst,base+128),answer)
+    }else if(kind==='setup'){
+        const [tag,check,bits]=args
+        for(let i=0;i<4;i++)mem.writeUInt32LE(bits>>i&1,at(1)+4*i)
+        const run=(dst,flags=4,size=1024)=>k.laser_xcli_setup(loan(0,tag),Number(check),slice(1,flags),slice(2,size),dst,base+128)
+        verify(dst=>run(dst),answer)
+        assert.equal(call(run(slice(9,2048),3)),-2)
+        assert.equal(call(run(slice(9,2048),4,0)),-1)
+    }else{
+        const [apple,bits]=args, result=Buffer.from(answer)
+        const state=mem.subarray(at(1),at(1)+24)
+        state.fill(0)
+        let found=0,p=0
+        const step=(cap,len=6)=>call(k.laser_xcli_setup_probe(Number(apple),found,slice(1,len),slice(9,cap),base+128))
+        assert.equal(step(128,5),-1)
+        while(p<result.length-16){
+            const n=result.readUInt32LE(p+8)
+            if(n){
+                const before=Buffer.from(state)
+                assert.equal(step(n-1),-1)
+                assert.deepEqual(state,before)
+            }
+            mem[at(9)+n]=0xdc
+            assert.equal(step(n),n)
+            assert.equal(mem[at(9)+n],0xdc)
+            assert.deepEqual(state.subarray(0,8),result.subarray(p,p+8))
+            assert.deepEqual(mem.subarray(at(9),at(9)+n),result.subarray(p+12,p+12+n))
+            found=bits>>state.readUInt32LE(0)&1
+            assert.equal(found,result.readUInt32LE(p+12+n))
+            p+=16+n
+        }
+        assert.equal(step(0),0)
+        assert.equal(state.readUInt32LE(),8)
+        assert.deepEqual(state.subarray(8),result.subarray(p))
+        assert.equal(step(0),-2)
+        state.writeUInt32LE(0)
+        state.writeUInt32LE(3,4)
+        assert.equal(step(128),-2)
+    }
+}
 console.log(calls)

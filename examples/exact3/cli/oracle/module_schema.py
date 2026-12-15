@@ -8,8 +8,8 @@ def select(folder):
         files=['marker']
         todo={'xtc_cache_digest'}
     if folder.name=='toolchain':
-        files=['types','writer','core']
-        todo={'tc_remedy'}
+        files=['types','writer','core','unicode','json','names','release','android_sdk']
+        todo={'tc_remedy','tc_host','tc_tag','tc_ReleasePlatform'}
     if folder.name=='keys':
         files=['common','rom','rows']
         todo={'sc_spelling','sc_row_id','sc_group','sc_ci'}

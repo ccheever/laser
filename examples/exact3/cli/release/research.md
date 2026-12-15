@@ -135,3 +135,54 @@ with a borrowed subject and one immutable filename. Pass a shared
 typed receipt directly from the web reader to the host writer to
 remove the JSON round trip. Test the original error order before
 judging the result. The current syntax supports both experiments.
+
+## Setup, host probes and signing
+
+[observed] On 335a4d45, the setup display comparison injected all
+16 combinations of four independent provider facts, with and without
+check mode. It used the four known host triples and four rejected
+tags, including a target-only tag and one with a trailing NUL. The
+Rust reference is the original setup body with explicit host facts
+in place of operating system calls. The two live commands also used
+the unmodified handler. Signing used the public Rust diagnostic.
+The results agreed across 256 renderings, eight signing diagnostics
+and two live invocations. The 256 host traces check request order,
+paths and final facts independently. They model the expected effect
+sequence. The Rust system calls were not instrumented.
+
+[observed] The [setup study](setup-comparison.json) passed 520 cases
+per arm. Native and Wasm approved 4,707 checks and retained 2,886.
+The release suite passed 7,270 Wasm calls, including retries with
+state snapshots. The first directed run stopped on an ambiguous
+mutation string matching both unavailable messages. The setup
+probe now matches the literal at the start of a display fragment.
+The rerun rejected all 32 directed changes.
+
+[observed] In [18 rotating triples](oracle/setup-timing.json),
+each process ran one implementation. Times are median ms per batch
+and memory is peak process RSS in bytes. Intervals use paired median
+changes with 10,000 resamples. The common executable links both
+arms. These timings include typed output construction and exclude
+SDK discovery. Signing measures the original diagnostic against
+the adapter. Rendering measures the same explicit inputs as the
+reference above.
+
+| Work per batch | Rust | K adapter | Paired change | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|---:|
+| 256 signing refusals | 0.132 | 0.173 | +30.93% [+12.27, +46.97] | 8,372,224 | 8,339,456 |
+| 4,096 setup requests | 16.076 | 23.042 | +47.84% [+10.13, +58.50] | 8,683,520 | 8,404,992 |
+
+[observed] Repeat Rust changes were −1.78% [−13.31, +13.75] and
++1.78% [−13.15, +45.04]. The probe samples the remote environment
+once for the iOS choice. The original queries it per platform. Only
+iOS uses that answer. Equivalence assumes stable environment variables
+during the command. Rust still provides the Android SDK result and
+the original operating system path services. The other build paths
+still have their own Rust host detection. Retain shipping Rust.
+
+[proposed] Profile passing a typed host and platform tag directly
+between K modules. The current toolchain row requires converting
+known tags to bytes and reading them again. A typed interface could
+also avoid constructing and then parsing a refusal array. The new
+shared records appear sufficient. Check binary size and live setup
+cost before changing the provider interface.
