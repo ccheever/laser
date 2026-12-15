@@ -1,2 +1,7 @@
 file	line	was	became	reason
 outline.lsrk	49	a!=1.0 or d!=1.0	true	The extra branch runs only when a and d are both exactly 1. The two extra f32 multiplications by positive one preserve the point coordinates including signed zero before the same translations.
+list.lsrk	101	not (h>0.0)	false	w is already nonnegative. A nonpositive or NaN h yields a nonpositive or NaN product, mapped to 0 by canvas_id in either case.
+list.lsrk	101	>	>=	The only additional input is signed zero. Either sign, including a NaN product with infinity, converts to 0 through canvas_id.
+list.lsrk	250	>	>=	At exactly SEAL_BYTES the clamped result and the u32 conversion of requested are both 1048576.
+curves.lsrk	11	<=	<	Equal nonzero finite magnitudes pass through to the final subtraction with equal normalized significands and exponents. That zero difference returns the same signed zero.
+curves.lsrk	16	(i>>63)==0	false	The subnormal dividend is initially above the divisor. Without normalization the division performs the omitted shifts before the first nonnegative subtraction. Those shifts have zero quotient bits and leave the same normalized operands.

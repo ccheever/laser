@@ -510,3 +510,29 @@ fn test_canvas_private_curve() -> bool:
 	a[5]=0.0
 	a[4]=2.0
 	return canvas_arc_to(a: a.as_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_canvas_private_write() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,24]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	if canvas_writer_new(edit dst: dst.as_mut_slice().take_mut(7))!=0: return false
+	if canvas_writer_new(edit dst: dst.as_mut_slice().take_mut(8))!=8: return false
+	if canvas_writer_op(edit dst: dst.as_mut_slice(),pos: 8,code: 88,values: args.as_slice())!=0: return false
+	if canvas_writer_op(edit dst: dst.as_mut_slice(),pos: 8,code: 41,values: args.as_slice())!=0: return false
+	if canvas_writer_op(edit dst: dst.as_mut_slice().take_mut(23),pos: 8,code: 14,values: args.as_slice())!=0: return false
+	if canvas_writer_op(edit dst: dst.as_mut_slice(),pos: 8,code: 14,values: args.as_slice())!=24: return false
+	if canvas_record_word(raw: dst.as_slice().tail(16),index: 1)!=0: return false
+	return canvas_writer_capacity(7)==8 and canvas_writer_capacity(1048577)==1048576
+
+fn canvas_replay_trig(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let result=canvas_sincos(canvas_at(s:,at: 0))
+	return f64_to_bits(result.s.h)==canvas_bits(s: want,at: 0) and f64_to_bits(result.c.h)==canvas_bits(s: want,at: 8)
+
+@export_abi
+fn test_canvas_private_trig() -> bool:
+	facets no_gc, fuel
+	let r=canvas_reduce(2.356194490192345)
+	let expected=svg_sum(a: 2.356194490192345-1.5707963267948966,b: -6.123233995736766e-17)
+	return r.q==1 and r.x.h==expected.h and r.x.l==expected.l

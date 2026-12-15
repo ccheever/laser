@@ -73,6 +73,16 @@ fn curves() {
             arc_to((a[0], a[1]), (a[2], a[3]), (a[4], a[5]), a[6]),
         );
     }
+    let r = [Radius { x: 1., y: 1. }];
+    for (w,h) in [(0.,-0.),(-0.,0.)] {
+        curve(2, &[-0., -0., w, h, 1., 1.], Some(round_rect(-0., -0., w, h, &r)));
+    }
+    // Move the argument reduction window across all significant limbs.
+    for i in 0..=32 {
+        let x=f64::from_bits(((2046-i*31) as u64)<<52);
+        let (s,c)=x.sin_cos();
+        emit("trig",&x.to_le_bytes(),&doubles(&[s,c]));
+    }
     let mut seed = 789u32;
     for i in 0..48 {
         let mut a = vec![
