@@ -42,3 +42,9 @@ Replace the per-view Surface table and keep a retired chain until its release is
 Replace OwnedEncoder and its pool loan. A shared or dedicated buffer returns only after its submitted serial completes.
 
 `GvEncoderLease`, `gv_encoder_find`, `gv_encoder_store`, `gv_encoder_release`
+
+## [flight](shared/flight.lsrk)
+
+Replace Flight payloads and advance the ordered completed prefix without dropping unaccepted resources.
+
+`GvFlightEntry`, `gv_flight_find`, `gv_flight_store`, `gv_flight_prefix`

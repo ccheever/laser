@@ -21,6 +21,10 @@
     "encoder": {
       "source": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
       "test": "8f2c5d0d77d3a67cc878e7b823cc38b75e11fdb0ba3ace294735d42b714b75c5"
+    },
+    "flight": {
+      "source": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+      "test": "6384e8d7b39983723943eab207a62ff9febb301b4adba6250ef783f772fdec1d"
     }
   },
   "commands": [
@@ -37,17 +41,17 @@
       "exit": 0
     }
   ],
-  "tests": 6,
+  "tests": 7,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 6,
-  "contracts": 9,
+  "wasm": 7,
+  "contracts": 10,
   "wasm_lean": [
-    30,
-    38
+    35,
+    44
   ],
-  "sweeps_sha256": "e54f9dc90d0a9d89b4d5eb3fc4fb6c2a93fd0650e832d51adfdb960406e221e6"
+  "sweeps_sha256": "87c79b852531b3762bf1ebe21b6e7d44893d919db24ac3b6e7a2b1366c0be159"
 }
