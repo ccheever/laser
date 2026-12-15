@@ -13,6 +13,9 @@ import tempfile
 from run import API, OUT, SOURCES, build, check_pin, provenance, verify
 
 
+SESSION = ("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk")
+
+
 def inventory():
     # Only the assigned writer publishes a coverage row. This manifest
     # also supplies line counts when building without a Rust source tree.
@@ -210,7 +213,7 @@ def combined(evidence, check_groups=True, checkpoint=None):
                 check_pin(evidence)
     # Session operations consume the four service interfaces after
     # every group's production definitions have been joined.
-    sources.extend(("projection.lsrk","boundary.lsrk","observation.lsrk","work.lsrk"))
+    sources.extend(SESSION)
     assert len(set(sources))==len(sources)
     result["symbols"]=names(sources)
     joined=OUT/"combined.lsrk"

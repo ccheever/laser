@@ -55,14 +55,16 @@ SEEDS=[
 ]
 
 
-def focused():
+def focused(joined=None, extra=""):
     # Keep the transitive definitions of the tests, in production order.
-    full=(OUT/"combined.lsrk").read_text()+"\n"+Path("oracle/boundary.lsrk").read_text()
+    if joined is None:
+        joined=(OUT/"combined.lsrk").read_text()
+    full=joined+"\n"+Path("oracle/boundary.lsrk").read_text()+"\n"+extra
     pattern=r"^(?:@[^\n]+\n)*(?:pub )?(?:fn|record|sum|slab|const|owner) (\w+)"
     declarations=list(re.finditer(pattern,full,re.M))
     blocks={m[1]:full[m.start():n.start() if n else None]
             for m,n in zip(declarations,declarations[1:]+[None])}
-    pending=[name for name in blocks if name.startswith("test_la_session_")]
+    pending=[name for name in blocks if name.startswith(("test_la_session_","test_la_graph_summary_"))]
     tests=pending.copy()
     keep=set()
     while pending:

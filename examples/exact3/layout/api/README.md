@@ -1268,6 +1268,14 @@ release behavior. It makes no claim about Rust const evaluation or debug
 counters. The Flex Wasm fixture links a freestanding object built from
 the compiler-generated C. Standalone K Wasm runs separately under Node.
 
+For an independent fault audit on a session file, use
+`kmutate work.lsrk --root . --jobs 1 --run 'python3 -B oracle/audit.py session'`.
+The runner joins the seeded copy, executes the private work cases
+and compares graph projections against the stock observation pairs.
+For a core file, run the same command without the session argument.
+Set LA_FIXTURES to the directory containing the four streams from the
+full check if it differs from CARGO_TARGET_DIR/layout-api.
+
 Run `./check.sh bench` for the one optional host workload. It prints raw
 paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research](research.md).
 
@@ -1277,7 +1285,7 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs, roots.rs | 1164 |
-| oracle/*.py excluding bench.py | 1368 |
+| oracle/*.py excluding bench.py | 1397 |
 | oracle/probe.lsrk, replay.lsrk, peers.lsrk, roots.lsrk, check.mjs, roots.mjs, boundary.lsrk, projection.lsrk, session.mjs | 1241 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
