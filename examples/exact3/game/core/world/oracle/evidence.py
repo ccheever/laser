@@ -298,6 +298,12 @@ assert '2/2 passed' in Path('columns-tests.log').read_text()
 column_edits = [line.split()[1] for line in Path('columns-mutants.log').read_text().splitlines()
                 if line.startswith('rejected ')]
 assert len(set(column_edits)) == len(column_edits) == 11
+assert '2/2 passed' in Path('column_owner/tests.log').read_text()
+assert 'Wasm matched 13856 saved column bytes' in Path('column_owner/wasm.log').read_text()
+assert digest('column_owner/columns.bin') == digest('columns.bin')
+column_owner_edits = [line.split()[1] for line in Path('column_owner/mutations.log').read_text().splitlines()
+                      if line.startswith('rejected ')]
+assert len(set(column_owner_edits)) == len(column_owner_edits) == 16
 map_events = len(Path('maps/maps.txt').read_text().splitlines())
 assert map_events == 242 and '2 passed; 0 failed' in Path('maps/rust.log').read_text()
 assert 'Wasm matched the map trace' in Path('maps/map-wasm.log').read_text()
@@ -642,6 +648,7 @@ mutations += [f'string_resource_{name}' for name in string_edits]
 mutations += [f'text_row_{name}' for name in text_edits]
 mutations += [f'fixed_row_{name}' for name in fixed_edits]
 mutations += [f'column_{name}' for name in column_edits]
+mutations += [f'column_owner_{name}' for name in column_owner_edits]
 mutations += [f'map_{name}' for name in map_edits]
 mutations += [f'anchor_{name}' for name in anchor_edits]
 mutations += [f'page_reason_{name}' for name in page_edits]
@@ -679,7 +686,7 @@ assert tests and tests[1] == tests[2]
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'staging_keys/owner/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
-             'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
+             'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'column_owner/tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
     assert passed == total and int(total) > 0, path
@@ -707,6 +714,9 @@ assert bypasses['gc_scratch_epoch'] == 'scratch_epochs'
 for method in ('new','create','admit','finish'):
     assert bypasses['stage_owner_'+method] == 'staging_keys'
 assert Path('staging_keys/owner/driver.lsrk').read_bytes().startswith(Path('stage-owner/stage_owner.lsrk').read_bytes())
+for method in ('new','create','add','find'):
+    assert bypasses['column_owner_'+method] == 'staging_keys'
+assert Path('column_owner/driver.lsrk').read_bytes().startswith(Path('column-owner/column_owner.lsrk').read_bytes())
 assert bypasses['gc_stage_admit'] == bypasses['gc_stage_finish'] == 'staging_keys'
 for operation in ('begin','finish','adopt'):
     assert bypasses[f'gc_world_{operation}_pose'] == 'pose_revision'
@@ -788,6 +798,9 @@ evidence = {
               'fixed_rows': {'attempts': fixed_events, 'bytes': fixed_size, 'sha256': digest('fixed_rows/rows.bin'),
                              'generated': fixed_counts, 'mutations_native': len(fixed_edits)},
               'column_events': column_events, 'column_sha256': digest('columns.bin'),
+              'column_owner': {'rows': column_events, 'mutations': len(column_owner_edits),
+                               'wasm_bytes': Path('column_owner/driver.wasm').stat().st_size,
+                               'sha256': digest('column_owner/columns.bin')},
               'map_events': map_events, 'map_sha256': digest('maps/maps.bin'),
               'map_mutations_wasm': len(map_edits), 'anchor_hashes': {'pairs': 4, 'sha256': digest(anchors), 'mutations_wasm': len(anchor_edits)},
               'page_refusals': {'cases': 2, 'sha256': digest('page_reason/pages.bin'),

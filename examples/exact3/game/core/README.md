@@ -74,7 +74,9 @@ also links the generated session binding for [pending pose
 breaks](world/break_owner.lsrk). A K arena holds the entities on
 each page across native calls. Rust holds the session directory.
 A second session keeps [staging occupancy](world/stage_owner.lsrk)
-in K until commit or cancellation. The generated owner bindings
+in K until commit or cancellation. A third holds the immutable
+[saved column directory](world/column_owner.lsrk) from the first
+lookup until the schema is released. The generated owner bindings
 are built from the same sources as the portable replays.
 Only Delivery's separate names helper uses RUSTC_BOOTSTRAP=gc_names
 for const_eval_select. Its runtime constructors call K. The game,
@@ -1008,9 +1010,9 @@ The full Cargo suites use uninstrumented bindings. The
 joined archive in a separate target with Delivery's probes and
 skip controls. It restores the private exposures after the run.
 
-The 1,529 lines of oracle/base code and 1,649 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 878
-lines bridge Rust calls, 108 exercise the adapter and 663 prepare
+The 1,537 lines of oracle/base code and 1,675 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 894
+lines bridge Rust calls, 108 exercise the adapter and 673 prepare
 and run the overlay and bypass checks.
 Another 394 lines in oracle/ build and diagnose the join, probe imports,
 verify the tools and count scaffolding. The 175 lines in oracle/ledger.py

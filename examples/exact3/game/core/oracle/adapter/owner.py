@@ -1,4 +1,4 @@
-"""Build both persistent owners and their private Rust session bindings."""
+"""Build the persistent owners and their private Rust session bindings."""
 from pathlib import Path
 import os
 import subprocess
@@ -24,6 +24,7 @@ def build(out):
     units = [
         ('break', 'GcBreakPage', 'breaks', (core/'world/break_owner.lsrk').read_text()),
         ('stage', 'GcStageKeys', 'stage', stage_source()),
+        ('column', 'GcStageDirectory', 'columns', (core/'world/column_owner.lsrk').read_text()),
     ]
     for kind, owner, archive, code in units:
         directory = out/(kind+'-owner')

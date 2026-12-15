@@ -1626,3 +1626,13 @@ line and the same two counts. Keep the release assertion and
 failure status visible. Keep the affected claim at rung 2
 pending a passing release run. The separate projection
 prefix resolved the earlier duplicate symbols on this host.
+
+### Pages on the earlier 14:18 snapshot
+
+The delayed run at 20:38 UTC repeated the release failure at
+cow_paging_020.rs:101:5 with left 0 and right 16. The checker
+then stopped at pages/oracle/evidence.py:28 on
+`assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)`
+with AssertionError. That launch crossed a compiler replacement.
+Keep the pin guard and run with one matching pair. The stock
+release failure above also occurs on the isolated 335a4d45 run.

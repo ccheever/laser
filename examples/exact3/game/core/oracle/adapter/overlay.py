@@ -174,12 +174,12 @@ mod {stem} {{
     from writes import write_bridge
     s = write_bridge(s)
     p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
-    # Pack the immutable schema once. K selects the physical slot
+    # Import the immutable schema once. K selects the physical slot
     # and handles column refusals before the typed store sees the row.
     p = src / 'registry.rs'
     s = p.read_text()
     for before, after in [
-        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,\n    pub(crate) boundary_hooks: std::cell::OnceCell<Vec<u8>>,'),
+        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<crate::staged::StageDirectory>,\n    pub(crate) boundary_hooks: std::cell::OnceCell<Vec<u8>>,'),
         ('Ok(Schema {', '            stage_directory: Default::default(),\n            boundary_hooks: Default::default(),'),
     ]:
         assert s.count(before) == 1
@@ -187,7 +187,7 @@ mod {stem} {{
     p.write_text(s)
     staged = (src/'staged.rs').read_text()
 
-    def staging(storage, init, reader):
+    def staging(storage, init, reader, directory, lookup):
         s = staged
         for before, after in [
             ('    staged: Staged,', f'    staged: Staged,\n    count: u32,\n    occupied: {storage},'),
@@ -198,18 +198,21 @@ mod {stem} {{
             assert s.count(before) == 1
             s = s.replace(before, after)
         s += (here / 'ordinals.rs').read_text()
+        s += f'\npub(crate) type StageDirectory = {directory};\n'
         start = s.index('        let found = schema')
         end = s.index('\n    }', start)
-        return s[:start] + (here/'columns.rs').read_text() + (here/reader).read_text().rstrip() + s[end:]
+        return s[:start] + (here/lookup).read_text() + (here/reader).read_text().rstrip() + s[end:]
 
     (out/'packed_staged.rs').write_text(staging('Vec<Vec<u64>>',
-        '        let occupied = vec![Vec::new(); self.schema.columns.len()];', 'staging_packed.rs'))
+        '        let occupied = vec![Vec::new(); self.schema.columns.len()];', 'staging_packed.rs',
+        'Vec<u64>', 'columns_packed.rs'))
     (src/'staged.rs').write_text(staging('crate::stage_owner::host::Session', """
         let count = u32::try_from(self.schema.columns.len()).unwrap();
         let mut occupied = crate::stage_owner::host::Session::new(count).unwrap();
         for column in 0..count {
             occupied.create(column).unwrap();
-        }""", 'staging_keys.rs'))
+        }""", 'staging_keys.rs',
+        'std::cell::RefCell<crate::column_owner::host::Session>', 'columns.rs'))
     # The host runs operations on its real histories. K schedules their
     # captures, steps, hashes, diagnostic and release, including early exit.
     p = src / 'scratch.rs'

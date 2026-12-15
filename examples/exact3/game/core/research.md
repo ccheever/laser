@@ -1759,3 +1759,22 @@ count from 64 to 65 while the ordinal remains modulo 64. Changing
 the modulus itself failed. The native adapter passed 38 controls
 with one ignored and refused 71 omissions. The full World receipt
 still predates both persistent owners.
+
+[observed] On 335a4d45 the [saved column directory](world/column_owner.lsrk)
+retains one ordered arena of typed entries per immutable schema. The
+first call imports the saved ids, physical slots and writer flags. A
+subsequent call passes just the requested id to K. The packed reader
+stays in the differential controls. The native session passed 38
+controls with one ignored and refused 75 omissions, including the
+four new session calls and the packed lookup.
+
+Two tests passed on three arms, including the same 92 requests as
+the packed reader. The portable driver approved 32/46 sites on each
+target with 14 residual. Its 5,154-byte Wasm module matched all
+13,856 input bytes and accepted the expected slot or refusal on every
+call. All 16 targeted edits failed. The automatic sweep refused
+41/43 with no timeouts. One survivor divides by three. The other
+retains a lower pivot and can cost linear work on a miss. Both
+preserve the returned result under the entry count bound. See
+[the interval argument](world/mutation-survivors.tsv). No new
+coverage is claimed from the focused runs.

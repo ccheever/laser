@@ -18,3 +18,5 @@ break_owner.lsrk	14	rows.len>=256	false	A 2048-byte arena admits exactly 256 GcE
 break_owner.lsrk	14	256	257	The only extra attempted push is at 256 rows. It fails on the byte budget and leaves the page unchanged.
 stage_owner.lsrk	12	64	65	The count argument bounds k modulo 64, so it admits exactly the same ordinals. With one word available the requested word already exists and the upper length guard accepts one for either count.
 stage_owner.lsrk	27	64	65	The count argument admits all local ordinals 0 through 63 and accepts the one-word loan with either value. The mask is computed from the unchanged local ordinal.
+column_owner.lsrk	25	2	3	The third-point pivot remains in [lo, hi). Each miss excludes at least one entry so the count bound suffices for the same match or refusal. Probe count is private.
+column_owner.lsrk	28	1	0	Keeping the smaller pivot still shrinks any interval of size at least two and never discards the target. At size one a miss can repeat until the entry count bound. It returns the same sentinel with more probes and never changes the directory.

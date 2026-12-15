@@ -207,6 +207,11 @@ if proof['2'].get('stage_owner', {}).get('rows') == 704 and all(
     paths, notes = changes['src/staged.rs']
     changes['src/staged.rs'] = (paths + ' stage_owner.lsrk',
         notes + ' A K arena retains occupancy across calls for each physical column.')
+if proof['2'].get('column_owner', {}).get('rows') == 92 and all(
+        'column_owner_'+method in proof['3']['adapter_bypasses_refused'] for method in ('new','create','add','find')):
+    paths, notes = changes['src/staged.rs']
+    changes['src/staged.rs'] = (paths + ' column_owner.lsrk',
+        notes + ' K retains the saved directory across lookups in the same schema.')
 if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' epochs.lsrk', notes + ' K refuses epoch exhaustion and emits the panic text.')

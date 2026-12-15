@@ -1,0 +1,40 @@
+// The Rust observer emits the whole schema image per lookup.
+fn gc_directory_request(input: Slice[u8], p, n: u32) -> bool:
+	facets no_gc, fuel
+	var directory: GcStageDirectory=GcStageDirectory()
+	for i in 0..<n:
+		let at=p+16+24*i
+		let slot=input.read_u64_le(at+8)
+		let writer=input.read_u64_le(at+16)
+		if slot>=4294967295 or writer>1: return false
+		if not directory.add(id: input.read_u64_le(at), slot: as_u32(slot), game: writer==1): return false
+	return directory.find(id: input.read_u64_le(p))==input.read_u32_le(p+8)
+
+@export_abi
+pub fn gc_columns_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<input.len:
+		if input.len-p<16: return p+1
+		let n=input.read_u32_le(p+12)
+		if n>(input.len-p-16)/24: return p+1
+		if not gc_directory_request(input:, p:, n:): return p+1
+		p+=16+n*24
+	return 0
+
+pub fn test_gc_directory_lifetime() -> bool:
+	facets no_gc, fuel
+	var directory: GcStageDirectory=GcStageDirectory()
+	if directory.find(id: 0)!=4294967295: return false
+	if not directory.add(id: 0, slot: 4294967294, game: true): return false
+	if directory.add(id: 0, slot: 3, game: false): return false
+	if not directory.add(id: 1, slot: 0, game: true): return false
+	if directory.add(id: 0, slot: 4, game: true): return false
+	if directory.add(id: 2, slot: 4294967295, game: true): return false
+	if not directory.add(id: 2, slot: 17, game: false): return false
+	if not directory.add(id: 18446744073709551615, slot: 1, game: true): return false
+	if directory.find(id: 18446744073709551614)!=4294967295: return false
+	if directory.find(id: 18446744073709551615)!=1: return false
+	if directory.find(id: 1)!=0: return false
+	if directory.find(id: 2)!=4294967295: return false
+	return directory.find(id: 0)==4294967294

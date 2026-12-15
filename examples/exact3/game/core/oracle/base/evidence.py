@@ -98,6 +98,9 @@ for method in ('new','create','admit','finish'):
     assert bypasses['stage_owner_'+method] == 'staging_keys'
 assert Path('stage-owner/stage_owner.lsrk').read_bytes().endswith((g/'world/stage_owner.lsrk').read_bytes())
 assert digest('break-owner/break_owner.lsrk') == digest(g/'world/break_owner.lsrk')
+for method in ('new','create','add','find'):
+    assert bypasses['column_owner_'+method] == 'staging_keys'
+assert digest('column-owner/column_owner.lsrk') == digest(g/'world/column_owner.lsrk')
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
 groups = collect(Path('receipts'), text('checks').splitlines(), text('compiler-pin'), text('exact3-pin'))
@@ -121,6 +124,11 @@ receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'stage_directory': {
+        'owner_sha256': digest('column-owner/column_owner.lsrk'),
+        'binding_sha256': digest('column-owner/abi/column_owner.rs'),
+        'archive_sha256': digest('libcolumns.a'),
+    },
     'stage_keys': {
         'owner_sha256': digest('stage-owner/stage_owner.lsrk'),
         'binding_sha256': digest('stage-owner/abi/stage_owner.rs'),

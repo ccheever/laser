@@ -49,7 +49,8 @@ owner_sites = {}
 bindings = {}
 for kind, label, test, expected in [
         ('break','owner','paged_breaks',{'append','take','read'}),
-        ('stage','stage_owner','staging_keys',{'admit','finish'})]:
+        ('stage','stage_owner','staging_keys',{'admit','finish'}),
+        ('column','column_owner','staging_keys',{'add','find'})]:
     binding = out/(kind+'-owner')/'abi'/(kind+'_owner.rs')
     owner = binding.read_text()
     methods = set(re.findall(r'pub fn r#(\w+)\(', owner)) | {'new','create'}
@@ -177,6 +178,8 @@ assert packed <= sites
 stage = set(re.findall(r'gc::(gc_stage_\w+)', (here/'staging_packed.rs').read_text()))
 assert stage == {'gc_stage_admit','gc_stage_finish'} and stage <= sites
 packed.update(stage)
+assert 'gc_staging_column' in sites
+packed.add('gc_staging_column')
 
 
 def recorded(names):
@@ -202,7 +205,8 @@ finally:
     stage_file.write_text(stage_code)
     for instrumented, binding in bindings.items():
         lib.write_text(lib.read_text().replace(str(instrumented), str(binding)))
-for test in ('break_publication','paged_breaks','staging_keys'):
+for test in ('break_publication','paged_breaks','staging_keys',
+             'staged::a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing'):
     assert not invoke('packed_'+test, '--exact', test, target='packed')
 sites.update(owner_sites)
 hits.update(recorded(packed))
@@ -214,6 +218,8 @@ for name in sorted(sites):
         test = 'pose_revision'
     if name in ('gc_stage_admit', 'gc_stage_finish'):
         test = 'staging_keys'
+    if name == 'gc_staging_column':
+        test = 'staged::a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing'
     if name == 'gc_scratch_epoch':
         test = 'scratch_epochs'
     if name == 'gc_resource_write_claim':
