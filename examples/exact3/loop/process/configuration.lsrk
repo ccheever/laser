@@ -89,7 +89,7 @@ fn lo_process_seen(edit s: Slice[u64], edit b: Slice[u8], count: u32) -> u32:
 	while i<as_u32(s[22]):
 		let n=b.read_u32_le(i)
 		i+=4
-		if n==count and b.eq_at(i,b.tail(from_pos).take(count)): return 1
+		if n==count and lo_process_equal_at(s: b, offset: i, key: b.tail(from_pos).take(count)): return 1
 		i+=n
 	if as_u64(count)+4>(s[20]*2)-s[22]: return 2
 	lo_process_set32(edit b:, at: i, x: count)

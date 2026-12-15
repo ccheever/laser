@@ -46,3 +46,13 @@ pub fn test_lo_process_short_command_buffers() -> bool:
 	let n=lo_process_channel(data: b"toolchain.channel='stable'", toml: true, edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: buf.as_mut_slice())
 	if n!=6 or buf[0]!=0: return false
 	return lo_process_resolve(answer: b"/cargo", inherited: b"", regular: true, edit dst: buf.as_mut_slice())==1
+
+pub fn test_lo_process_variable_needle() -> bool:
+	facets no_gc, fuel
+	let data=b"xbcy"
+	let needle=data.tail(1).take(2)
+	if not lo_process_equal_at(s: b"abc", offset: 1, key: needle): return false
+	if lo_process_equal_at(s: b"abd", offset: 1, key: needle): return false
+	if lo_process_equal_at(s: b"ab", offset: 1, key: needle): return false
+	if lo_process_equal_at(s: b"ab", offset: 3, key: b""): return false
+	return lo_process_equal_at(s: b"ab", offset: 2, key: b"")

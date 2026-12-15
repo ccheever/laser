@@ -23,6 +23,8 @@ def module():
             if filename not in {p.name for p in paths}:
                 imports.setdefault(filename,{}).update(dict.fromkeys(names.split(', ')))
     lines=[f'from "{name}" import '+', '.join(symbols) for name,symbols in imports.items()]
+    names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', '\n'.join(body), re.M)
+    assert len(set(names))==len(names), 'duplicate joined name'
     return '\n'.join(lines+body)+"\n"
 
 source=module()
@@ -261,11 +263,18 @@ def main():
     base=Path('vendor/base')
     version=(base/'SNAPSHOT').read_text().strip()
     snapshot=Path('../../base/snapshot')/version
-    for path in base.rglob('*.lsrk'):
+    assert snapshot==max(path for path in snapshot.parent.iterdir() if path.name.isdigit())
+    for path in sorted(base.rglob('*.lsrk')):
         assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
+        print(path,'snapshot',version,flush=True)
     with Path('coverage.csv').open() as stream:
         inventory=list(csv.DictReader(stream))
-    assert len(inventory)==5
+    assert len(inventory)==len({r['rust_path'] for r in inventory})==5
+    for ledger in [Path('../coverage.csv'),*Path('..').glob('*/coverage.csv')]:
+        if ledger.resolve()!=Path('coverage.csv').resolve():
+            with ledger.open() as stream:
+                other={row['rust_path'] for row in csv.DictReader(stream)}
+            assert not other.intersection(row['rust_path'] for row in inventory), ledger
     for row in inventory:
         assert len((tree/row['rust_path']).read_bytes().splitlines())==int(row['rust_lines'])
     pin=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN']
