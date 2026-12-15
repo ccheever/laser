@@ -113,3 +113,17 @@ declarations and the updated collision wide arithmetic. I checked the
 64 vendored files against the merged source tree, including the base
 libm routines and license. No generated table is read from Rust at K
 build time.
+
+## Local rerun
+
+The full run recorded compiler 2f0700f0 and rustc 1.100.1. All 134
+tests passed on each of the three arms and on wasm32. All 91 deliberate
+faults failed tests. The automatic survey refused 371 edits and reported
+the four documented equivalents, with no timeout. All 52 early returns
+were observed and detected. The unmodified Cargo runs agreed on every
+named outcome, including the sole failure. This host has Bun 1.3.14 and
+registration requires 1.4.5. Both Cargo commands exited 101, and
+`./check.sh` exited 1. [Stock](oracle/stock-failures.txt) and
+[adapter](oracle/adapter-failures.txt) retain the diagnostics. The
+auditor's earlier run on a different host cannot establish rung 3
+for these changes.
