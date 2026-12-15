@@ -113,7 +113,7 @@ def core():
     return code
 
 def canvas_exchange(code):
-    canvas=code+join('vendor/canvas-painter/store','vendor/canvas-painter/shapes',
+    canvas=code+join('vendor/gpu/painter/stroke','vendor/canvas-painter/store','vendor/canvas-painter/shapes',
                      'vendor/canvas-painter/strokes','vendor/canvas-painter/dashes','oracle/canvas')
     (work/'canvas.lsrk').write_text(canvas)
     run(2,laser,'test','canvas.lsrk','--json')
