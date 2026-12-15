@@ -130,8 +130,8 @@ failure, trap, missing test or disagreement between arms fails this gate.
 ## Costs and dependencies
 
 The final raw [samples](oracle/bench.csv) have median times of
-1,912,541 ns for Rust and 3,241,126 ns for K per 128,000 lookups.
-The median paired K/Rust ratio was 1.79. This is a shared-host measurement. Each checksum was 688,000.
+1,819,152 ns for Rust and 5,907,039 ns for K per 128,000 lookups.
+The median paired K/Rust ratio was 3.25. This is a shared-host measurement. Each checksum was 688,000.
 The 960 bytes are 30 descriptors of four u64 words. This is a working
 storage baseline, excluding the host vectors, names, binary size and
 schema construction. Each lookup scans linearly. Insertion ordering
@@ -434,3 +434,9 @@ diagnostics, builder and engine, 37 in layouts and 38 in rows.
 None timed out. The five equivalent changes are explained in
 [the ledger](mutation-survivors.tsv). It also explains the prior
 unreachable return and the auditor's A11 wrapping subtraction.
+
+The combined core join also verified and built on 49a000de2 with
+6,554 of 11,867 sites approved and 5,313 residual on each target.
+The refreshed bench used the release profile with Cargo LTO disabled
+for the external rustc link. Timing on this shared host varied between
+rounds. The samples do not establish a compiler performance trend.
