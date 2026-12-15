@@ -2,6 +2,7 @@ use exact_game_collide::Part;
 include!(concat!(env!("S"), "/cells.rs"));
 
 fn main() {
+    wide_oracle::cases();
     receipt::cases();
     for (slot,arity,code) in include!(concat!(env!("S"),"/diagnostics.rs")) {
         println!("co_diagnostic(slot: {slot},arity: {arity})=={code}");
@@ -215,5 +216,22 @@ mod receipt {
         sample(r,&zero_argument_bytes(&encode(r)));
         sample(all.iter().find(|r|r.code=="E0311").unwrap(),&[]);
         if let Some(r)=all.iter().find(|r|r.code=="E0353"){sample(r,&encode(all.last().unwrap()))}
+    }
+}
+
+mod wide_oracle {
+    include!(concat!(env!("S"),"/wide_cases.rs"));
+    pub fn cases(){
+        for a in [W::new(-3.,4.,-2.),W::ZERO] {
+            let b=W::new(2.,-2.,7.);
+            let scalar=|x|W::new(x,0.,0.);
+            for (op,v) in [Some(scalar(a.at(2))),Some(scalar(a.dot(b))),Some(scalar(a.length())),Some(scalar(a.most())),Some(a.cross(b)),Some(a.abs()),Some(a.max(b)),Some(a.min(b)),a.unit(),Some(a.across()),Some(a+b),Some(a-b),Some(-a),Some(a*b.x),Some(W::of(a.narrow())),Some(W::of(a.narrow()))].into_iter().enumerate(){
+                let words=|v:W|if op==15 {[v.x,v.y,v.z].map(|k|(k as f32).to_bits() as u64)}else{[v.x,v.y,v.z].map(f64::to_bits)};
+                let w=v.unwrap_or_default();
+                let result=if op==14{[w.x,w.y,w.z].map(|k|(k as f32).to_bits() as u64)}else{[w.x,w.y,w.z].map(f64::to_bits)};
+                let bytes=words(a).into_iter().chain(words(b)).chain(result).flat_map(u64::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+                println!("co_wide_case(op: {op},words: b\"{bytes}\",ok: {})",v.is_some());
+            }
+        }
     }
 }

@@ -25,3 +25,5 @@ pos: p,tag:,bits:,data: b""	pos: p,tag:,bits: 0,data: b""
 slot==0 and arity==	slot==99 and arity==
 if kind!=1: return 2	if kind==1: return 2
 if kind==0: return 1	if kind==0: return 0
+if index>=3: return false	if index>=2: return false
+co_mul(v: a,k: b.x)	co_mul(v: a,k: b.y)

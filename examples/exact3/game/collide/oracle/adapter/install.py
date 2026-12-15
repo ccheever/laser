@@ -200,3 +200,33 @@ t=p.read_text().replace('raise($code, vec![$($arg.into()),*]);','{let args=vec![
 t=t.replace('Fragment::new(format!($message), $code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::new(format!($message),diagnostic(stringify!($name),args.len()),args)}')
 t=t.replace('Fragment::delivery($code, vec![$($arg.into()),*])','{let args=vec![$($arg.into()),*];Fragment::delivery(diagnostic(stringify!($name),args.len()),args)}')
 p.write_text(t+Path('oracle/adapter/diagnostic.rs').read_text())
+p=src/'wide.rs'
+t=p.read_text()
+t=t[:t.index('/// A list of at most')]+t[t.index('/// The greatest'):]
+t=body(t,'pub fn of(','''let mut dst=[0;3];
+let [x,y,z]=[v.x,v.y,v.z].map(|n|n.to_bits() as u64);
+assert!(port_ffi::co_wide(15,&[x,y,z,0,0,0],0,&mut dst).unwrap());
+let [x,y,z]=dst.map(f64::from_bits);
+W::new(x,y,z)''')
+t=body(t,'pub fn narrow(','''let [x,y,z]=self.call(14,W::ZERO,0).unwrap().map(|n|f32::from_bits(n as u32));
+Vec3::new(x,y,z)''')
+for op,method in enumerate(['at','dot','length','most','cross','abs','max','min','unit','across','add','sub','neg','mul']):
+    arg='o' if op in [1,4,6,7,10,11] else ('W::new(k,0.,0.)' if op==13 else 'W::ZERO')
+    index='i as u64' if op==0 else '0'
+    call=f'self.call({op},{arg},{index})'
+    if op<4:code=f'f64::from_bits({call}.unwrap()[0])'
+    else:
+        code=call+'.map(|bits|{let [x,y,z]=bits.map(f64::from_bits);W::new(x,y,z)})'
+        if op!=8:code+='.unwrap()'
+    t=body(t,'fn '+method+'(',code)
+p.write_text(t+'''
+impl W {
+    fn call(self,op:u32,b:W,index:u64)->Option<[u64;3]>{
+        let mut dst=[0;3];
+        let src=[self.x,self.y,self.z,b.x,b.y,b.z].map(f64::to_bits);
+        port_ffi::co_wide(op,&src,index,&mut dst).unwrap().then_some(dst)
+    }
+}
+''')
+p=src/'near.rs'
+p.write_text(p.read_text().replace('use crate::wide::{clamp, Few, W};','use crate::wide::W;'))
