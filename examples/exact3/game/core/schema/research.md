@@ -620,3 +620,59 @@ passed with zero calls. The forced warning failed at declarations.rs
 line 348 with left "core/src/warn.rs" and right "core/tests/declarations.rs".
 The ordinary run retains its upstream ignore. The ledger passed for
 166 paths, with each of the six assigned paths counted exactly once.
+
+## Private reader and registered resources on 3214567e
+
+I reproduced the integration failure on 549c1a092f using the committed
+vectors. Four diagnostics referred to a cursor added upstream after
+Delivery took its reader snapshot. The fixture inputs now come from
+62b8929371. Without the live Game Data directory the audited prelude
+passed all 199 native tests after the fixture change. In the new lead
+prelude base_digits already exists. My first attempt omitted base_upper
+and base_shortest along with it. The compiler reported LSR0102 for
+base_shortest and LSR0105 for -4. The revised extraction keeps both
+decimal helpers independently of base_digits. The new prelude then
+also passed 199/199.
+
+Removing Content from the next export exposed a direct include of
+its Rust description projection. The private snapshot now contains
+that unchanged helper too. In scratch I appended one byte at a time
+to each of the eight pinned files. All eight edits were rejected by
+the checksum check before replay. The final export includes the schema
+group, shared lead files, Delivery and published Base 007. It omits
+both live lanes. The provider files are test inputs, excluded from
+the schema implementation count.
+
+### Resource binding and type checks
+
+A registered resource's ordinal determines the original list and its
+local entry. The slot API looks only at complete four-word descriptors
+from the admitted roster. It resets the local index at both kinds of
+list and uses the full declared u64 ID for kind. The adapter recovers
+the static callback at those coordinates. A successful registration
+has already excluded duplicate IDs. Calling this selector once per
+resource can scan the roster quadratically during construction. No
+new index or pool is retained by the Rust schema.
+
+A closed byte resource can use the same arena pair as its owner. The
+private tests retain a stale handle across release and slot reuse.
+The single-call ABI stages a fresh value, tests its type and copies
+the complete in-memory value only on success. Generation zero and a
+live zero-length payload are distinguishable. This form does not
+assume that Data serialization is the in-memory representation.
+The generated Rust oracle uses two different AnyResource types and
+the original downcast to check identity. A short limit and the exact
+destination size are additional pool and transport checks. The K
+reader is a specialization. The live game-defined decoder still
+receives its original Reader and may return an arbitrary resource.
+
+The first sample of 40 changes identified one missing assertion on
+the return fields for an invalid list. A second change only altered
+the initial local ordinal, which cannot reach a read before a list
+resets it. After adding all return fields to the assertion I ran all
+62 candidates in resource.lsrk. The latter was the only survivor.
+The previous six production samples are unchanged from compiler
+91ed8193ec878057442a32463ff2c33e4a7b57be. The new run used compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2. Combined, 296 of 302
+changes were refused with no timeouts. Separate targeted controls
+in the main check still exercise the audit witnesses.

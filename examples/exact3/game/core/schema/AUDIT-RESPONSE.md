@@ -27,10 +27,28 @@ saturation change in [rows.lsrk](mutation-survivors.tsv). The private
 saturation test covers the limit and its two neighbors. A distinguishing
 count fails the page budget before the ratio test can observe it.
 
+### Payload follow-up
+
+The integrated schema now selects resource slots through K. A separate
+closed specialization uses the published payload records, validates
+kind and generation before reads and distinguishes absence from empty
+values. The check compares a million ordinal lookups and a million
+payload cases against Rust, including unmodified output on refusal.
+The open typed factory, reader and live World are still Rust. Coverage
+remains partial for registry.rs.
+
+The first sample found a missing assertion on the absent binding's
+fields. The strengthened test checks all three. An exhaustive rerun
+refused 61 of 62 changes. The only surviving initialization is overwritten
+before any read, as recorded in mutation-survivors.tsv. The six older
+files retain their previous 235 refusals and five equivalent changes
+under 91ed8193. The new sweep ran under 3214567e. The [combined log](oracle/kmutate.tsv)
+keeps the individual results.
+
 ## Review of 513a16a27
 
 The second reviewer confirmed the six rows. The earlier cases remain
-in the check. I used the current Update 5 compiler and Lean checker
+in the check. I used the Update 5 compiler and Lean checker
 for this rerun. The earlier reviews below refer to their own runs.
 
 ### G1. Check the planner before the store
@@ -161,7 +179,7 @@ count immediately leaves that parent, so wrapping and checked subtraction
 have identical results. [The equivalence ledger](mutation-survivors.tsv)
 records this separately from [the kmutate sample](oracle/kmutate.tsv).
 
-The current six-file kmutate run rejected 235 of 240 substitutions,
+The earlier six-file kmutate run rejected 235 of 240 substitutions,
 with zero timeouts. The five survivors are the three earlier truncated
 layout checks and two redundant error checks at rows.lsrk lines 75
 and 86. The ledger also keeps A11 and the previous sample's unreachable

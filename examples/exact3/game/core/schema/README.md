@@ -91,7 +91,9 @@ gc_schema_has_cue and gc_schema_name.
 
 ## Runtime ownership
 
-The standalone join uses the lead's `base/join` and `base/data.join`. Append this directory's `join` in order.
+The standalone join uses the lead's `base/join`, `base/data.join` and
+the internal projection of `shared/payload.lsrk`. Append this directory's
+`join` in order.
 The full core join includes the rest of delivery and the other groups.
 
 * `registry.lsrk` decides defaults, rate and page admission, list
@@ -105,6 +107,14 @@ The full core join includes the rest of delivery and the other groups.
   options, assign list, maker and boundary slots, select supplied IDs
   in declaration order and locate each list's kind range. A standalone projection exposes spans,
   argument and event handles, tick rate and chance id for descriptions.
+* `resource.lsrk` resolves a resource ordinal to its list, entry and
+  stable declared ID. The integrated adapter binds the corresponding
+  static Rust callbacks. A separate closed byte reader stages an owned
+  value in the lead's payload pool. It checks claims, generation, kind
+  and exact size before copying. The pool lives for one call in this
+  probe. A caller in K can use `gc_schema_resource_read` on its own
+  retained arenas. Open typed readers and the live World keep their
+  Rust objects, including custom clone, encoding and drop operations.
 * `layouts.lsrk` walks canonical shape bytes in preorder. It compares
   repeated named subtrees and computes identities for the two shared
   paged shapes. `diagnostics.lsrk` renders all SimError variants
@@ -200,9 +210,12 @@ The runner also checks for that version in the user's versioned Bun directory.
   derive_names tests to the alternate row entry. The final gate writes
   [evidence.json](evidence.json). The run checks stock and integrated
   depth and allocation limits, observes successful ABI calls, requires
-  rejection of skipped calls and discarded answers, and runs seven
-  seeded million-case comparisons. The seventh compares the public
-  registration entry with stock Rust on custom and PagedMap rows.
+  rejection of skipped calls and discarded answers, and runs nine
+  seeded million-case comparisons. These include the public registration
+  entry on custom and PagedMap rows, a roster comparison by ordinal
+  and a comparison with downcasts of byte-backed AnyResource values.
+  The payload file also builds through actual K sibling imports on
+  both targets. Its three cases run again inside the joined replay.
   [The observation program](oracle/effects.rs) checks which caller
   outputs change after each K binding returns an altered result.
   The check removes the private observation helpers before running the
@@ -211,7 +224,8 @@ The runner also checks for that version in the user's versioned Bun directory.
   The overlay checks the original test files byte for byte. The differential harvest
   instruments separate copies. All logs stay in the printed build directory.
 * `python3 oracle/check_mutations.py` reproduces the separate kmutate
-  sample of 40 faults per production file. It runs the transitively
+  sample of 40 faults for each of the original six files and all
+  62 candidate changes in `resource.lsrk`. It runs the transitively
   affected tests from the committed vectors and private checks. Review
   the equivalent cases in [mutation-survivors.tsv](mutation-survivors.tsv).
 * `../check.sh build` verifies the combined group join.
@@ -225,8 +239,10 @@ including both signs of zero.
 ### Scaffolding
 
 Physical line counts exclude generated artifacts and data vectors.
-The production group has 989 K lines. The oracle has 2,117 Rust lines
-(including the benchmark), 1,031 Python lines, 569 K lines of private
-checks and 15 JavaScript lines. The adapter adds 504 Rust lines and
-495 Python lines. The shell entry has 16 lines. Shared source files
-in the adapter count once. No scaffolding earns source coverage.
+The production group has 1,035 K lines. The oracle has 2,229 Rust lines
+(including the benchmark), 1,063 Python lines, 625 K lines of private
+checks and 16 JavaScript lines. The adapter adds 515 Rust lines and
+503 Python lines. The shell entry has 16 lines. The direct import uses
+a one-line import header. The private dependency snapshot adds 1,141 K
+lines and 124 Rust lines. Shared source files in the adapter count once.
+No scaffolding earns source coverage.
