@@ -31,6 +31,7 @@ mod tree_abi {
 ''')
 shutil.copyfile(here/"validate.rs",src/"hier/validate.rs")
 h=(original/"hier.rs").read_text()
+h=h.replace("use std::iter::successors;", "")
 h=between(h,"/// Changes an entity's links","fn local(",(here/"links.rs").read_text())
 h=between(h,"fn ancestors(","/// An entity's world now","")
 h=h.replace("detach(w, e);","splice(w,e,None);")
@@ -103,25 +104,49 @@ h=body(h,"fn write(w:", """    let mask=k::gc_tree_write(parented,frame.is_some(
     if mask&2!=0 {w.store.insert(e,WorldPose(frame.unwrap().pose));}
     if mask&4!=0 {w.store.remove::<WorldMatrix>(e);}
     if mask&8!=0 {w.store.insert(e,WorldMatrix(frame.unwrap().matrix.unwrap().columns()));}""","")
-h=h.replace("match w.hier.fault(HierFault::SubtreesFromPoses) {","let mode=k::gc_tree_changed_subtrees(flags(&w.hier)).unwrap();\n    match mode&1!=0 {").replace("if w.hier.fault(HierFault::SubtreesYieldDescendants) {","if mode&2!=0 {")
-h=h.replace("(l.parent.is_none() && l.first.is_some()).then_some(e)","(k::gc_tree_rebuild(l.parent.is_some(),l.first.is_some(),false,false,poses).unwrap()==1).then_some(e)")
-h=h.replace("l.parent.map(|_| e)", "(k::gc_tree_rebuild(l.parent.is_some(),l.first.is_some(),false,false,false).unwrap()&2!=0).then_some(e)")
-h=between(h,"        match (poses, frame.matrix) {","\n    }\n}", """        match k::gc_tree_rebuild(parented,false,true,frame.matrix.is_some(),poses).unwrap() {
-            6=>w.store.insert(e, WorldPose(frame.pose)),
-            10=>w.store.insert(e, WorldMatrix(frame.matrix.unwrap().columns())),
-            _=>{}
-        }""")
+h=between(h,"/// Every parented entity","impl Rebuild for WorldPose","")
+h=h.replace("rebuild(w, true);","tree_restore(w, 0);").replace("rebuild(w, false);","tree_restore(w, 1);")
+i=h.index("impl Rebuild for InHierarchy")
+h=h[:i]+body(h[i:],"fn rebuild(", "        tree_restore(w, 2);")
+h=h[:h.index("/// The roots of the subtrees")]
+h=body(h,"fn frame_now(", """    chain.clear();
+    let mut current=Some(e);
+    let mut frame=ROOT;
+    let mut total=0;
+    loop {
+        let q=k::gc_tree_chain(bits(current),chain.len() as u32,total).unwrap();
+        match q.op {
+            0=>return frame,
+            1=>{
+                let x=current.unwrap();
+                chain.push(x);
+                total=chain.len() as u32;
+                current=links(w,x).parent;
+            }
+            2=>{
+                let x=chain[q.at as usize];
+                chain.truncate(q.at as usize);
+                frame=frame.child(local(w,x),&w.hier,q.mode!=0);
+            }
+            _=>unreachable!(),
+        }
+    }""","")
+h=body(h,"pub fn work(&self)", """        #[cfg(debug_assertions)]
+        return k::gc_tree_charge(&self.work.get().packed(),&[0;8],true).unwrap().into();
+        #[cfg(not(debug_assertions))]
+        k::gc_tree_reset().unwrap().into()""")
 shutil.copyfile(here/"frames.rs",src/"hier/affine.rs")
 h=h.replace("use affine::{finite, Frame, ROOT};","use affine::{Frame, ROOT};")
 h=h.replace("path: Vec<(Entity, Frame)>,","path: FrameLoans,").replace("path: &mut Vec<(Entity, Frame)>,","path: &mut FrameLoans,")
-h=h.replace("let (mut path, mut rows) = (Vec::new(), Vec::new());","let (mut path, mut rows) = (FrameLoans::default(), Vec::new());")
 h=body(h,"fn walk(",'''    let mut depth=0;
     for x in std::iter::once(root).chain(w.descendants(root)) {
         let parent=links(w,x).parent;
         let next=loop {
             let n=k::gc_tree_walk(&mut path.0,depth,bits(Some(x)),bits(parent)).unwrap();
             if n>0 {break n;}
-            path.0.resize((path.0.len()*2).max(4),0);
+            let cap=k::gc_tree_grow(path.0.len() as u32,1).unwrap();
+            assert_ne!(cap,0);
+            path.0.resize(cap as usize,0);
         };
         depth=next;
         path.1.truncate(depth as usize-1);
