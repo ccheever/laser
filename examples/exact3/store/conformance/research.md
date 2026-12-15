@@ -156,3 +156,24 @@ bytes, refusal text and Difference display. The adapter passes the
 visited row count at full width. For the private reference, even the
 unbounded range fits the offset loan. The generator has 277 initial
 keys and only the first takeover publishes two extra keys.
+
+## Fourth compiler update
+
+The previous tests depended on properties of the current generator.
+The reference can now accept a 131,073-byte value and return 281 rows.
+The linked Rust probes compare both behaviors with the memory store.
+A separate invalid generator exercises the independent validation step
+before the candidate builder. Both the refusal and the operation name
+must match. On mismatches the adapter supplies full Debug strings
+within the ABI width. K decides how to truncate and join them.
+
+The linked schedule check observes the actual decoded Step values
+and must fail with the shift changed from 30 to 29. The instrumented
+bindings also test whether callers depend on successful answers. The
+transcript includes missing keys as well as messages. See
+AUDIT-RESPONSE.md for the findings and the new 160 seeded mutations.
+
+Nine paired generation samples on 9d7587d8 are in oracle/paired-9d7587d8.csv.
+The medians were 16.361 ms for Rust and 15.387 ms for K. Each Rust
+sample requested 10,754,811 bytes and each K sample requested 3,715,072.
+These measurements cover schedule generation only.
