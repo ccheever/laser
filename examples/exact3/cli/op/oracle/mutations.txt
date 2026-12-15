@@ -33,3 +33,7 @@ s: b"\xef\xbf\xbd" => s: b"?"
 cwd[cwd.len-1]!=47 => cwd[cwd.len-1]==47
 if c==98: x=8 => if c==98: x=9
 return p==end => return p!=end
+or end==t[cwd]+1 => or false
+if j>=stop: return false => if j>=stop: return true
+path.len==0 or path[0]!= => path.len==1 or path[0]!=
+if j==0: return p => if j==0: return 0
