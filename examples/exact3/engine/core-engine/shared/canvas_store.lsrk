@@ -63,8 +63,9 @@ pub record CeSceneHead:
 pub fn ce_scene_retain(edit head: CeSceneHead, edit roots: Arena[u32], header, count: u32, children: Slice[u32], outer, inner: u64) -> bool:
 	facets fuel
 	if header==0 or count>children.len: return false
-	while roots.len<count:
-		if not roots.push(0): return false
+	if roots.len<count:
+		for i in roots.len..<count:
+			if not roots.push(0): return false
 	for i in 0..<count: roots[i]=children[i]
 	head.header=header
 	head.roots=CeSpan(first:0,count:)

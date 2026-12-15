@@ -47,3 +47,12 @@ fn test_ce_canvas_roots() -> bool:
 	if not ce_scene_retain(edit head:,edit roots:,header:9,count:1,children:nodes.as_slice(),outer:3,inner:3): return false
 	if ce_scene_roots(head:,edit roots:,edit result:result.as_mut_slice())!=1: return false
 	return result[0]==42 and roots.len==3 and result[1]==7
+
+@export_abi
+fn ce_probe_canvas_limit(children: Slice[u32]) -> u32:
+	var roots: Arena[u32]=arena_new(0)
+	var head=CeSceneHead(header:0,roots:CeSpan(first:0,count:0),outer:0,inner:0)
+	if not ce_scene_retain(edit head:,edit roots:,header:1,count:1,children:,outer:4,inner:2): return 0
+	if ce_scene_retain(edit head:,edit roots:,header:2,count:children.len,children:,outer:5,inner:3): return 0
+	if head.header!=1 or head.outer!=4 or head.inner!=2 or roots.len>=children.len: return 0
+	return 1

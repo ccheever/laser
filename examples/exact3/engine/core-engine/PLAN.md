@@ -37,7 +37,10 @@ The standard dependency names and IDs come from unchanged vendor snapshots.
   in oracle/records.py pass and return all 70 records and check all 335
   fields. The defining module also serves callers that keep a local
   Arena[Row] and pass it to a sibling taking edit rows: Arena[Row].
-  Each of the 70 records passes that test. Use this for internal
+  Each of the 70 records also passes an edit through an imported
+  two-element FixedArray. Lend its as_mut_slice() as a direct argument.
+  Keep total padded record arrays within 4096 bytes per function.
+  Use these borrowed rows for internal
   transfers during one invocation. Keep opaque session payloads and
   loans that outlive the invocation in the session owner.
   Use `laser test app.lsrk` and `laser build app.lsrk --lean

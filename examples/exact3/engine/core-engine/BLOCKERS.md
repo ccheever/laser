@@ -354,3 +354,20 @@ return an actual borrowed session slice, execute foreign evaluator
 steps or publish the owner's style and scene tables. An imported
 wire codec cannot grant any of those capabilities. The pinned fixture
 and stock native mirror failures above are independent of these gaps.
+
+### Resolved at 3214567e
+
+The local-array restriction reported by data and routes is lifted.
+oracle/records.py now passes a pair of each imported numeric record to
+a sibling for editing, checks all mutated fields and checks the other
+element stays empty. This also covers CeRoutesVisit and CeRouteFence.
+The large URL and header byte buffers remain separate from the numeric
+row descriptors. The private dependency example above still requires
+the combined build.
+
+The first canvas root mutation sweep dropped the growing push from
+a while condition and its native run hit the test timeout. The root
+and coverage cache reserve by counted deficit now. A bounded Wasm
+memory probe checks the result when growth fails. The original sweep
+was invalidated by that source change. Only the replacement sweep
+counts for the changed sources.

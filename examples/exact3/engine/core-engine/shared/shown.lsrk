@@ -47,8 +47,9 @@ pub fn ce_cover_save(edit cache: CeCoverStore, edit held: Arena[u64], words: Sli
 	facets fuel
 	if words.len==1: return false
 	if words.len>2 and words[2]>as_u64(words.len-3): return false
-	while held.len<words.len:
-		if not held.push(0): return false
+	if held.len<words.len:
+		for i in held.len..<words.len:
+			if not held.push(0): return false
 	for i in 0..<words.len: held[i]=words[i]
 	cache.count=words.len
 	return true

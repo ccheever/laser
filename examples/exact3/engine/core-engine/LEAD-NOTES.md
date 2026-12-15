@@ -912,3 +912,13 @@ The opportunity to call the callback expires when ce_facts_request
 returns its handle. ce_facts_updated selects the session handle.
 Return the original ce_update_host_facts operation to ce_facts_complete
 before installing the clone. The host still executes arbitrary captures.
+
+## All groups at 3214567e
+
+Update 7 supports imported fixed arrays of numeric records, including
+nested records. A local var array can now lend as_mut_slice() directly
+to an edit parameter. Keep larger tables in caller loans. Data and
+routes can retry the local span and visit arrays from their friction
+notes. The root still uses typed sibling imports with the full graph
+in a separate archive. laser test now runs every named file. Check its
+exit status and each file result, including empty and invalidated entries.
