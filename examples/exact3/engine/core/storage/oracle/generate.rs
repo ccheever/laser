@@ -94,6 +94,24 @@ fn pool(n: u32, name: &str) {
     word(&mut b, p.allocated_slots() as u64);
     save(name, &b);
 }
+fn retention() {
+    let mut b = Vec::new();
+    for n in [2730, 2731] {
+        let p = shared::Pool::default();
+        let held = (0..n)
+            .map(|key| p.put(key as u64).unwrap())
+            .collect::<Vec<_>>();
+        word(&mut b, n);
+        p.give_back();
+        word(&mut b, p.allocated_slots() as u64);
+        drop(held);
+        p.give_back();
+        word(&mut b, p.allocated_slots() as u64);
+        word(&mut b, p.reclaims());
+    }
+    save("retention", &b);
+}
+
 fn release(d: directory::Directory<u64>, b: &mut Vec<u8>) {
     use std::{
         future::Future,
@@ -205,6 +223,7 @@ fn cost(large: bool, name: &str) {
 }
 fn main() {
     pool(256, "pool");
+    retention();
     pool(slot::SLOT_LIMIT, "full_pool");
     dir(96, "short_directory");
     dir(2000, "directory");

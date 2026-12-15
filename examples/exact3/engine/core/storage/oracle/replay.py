@@ -7,6 +7,7 @@ group = src/"storage"
 laser = os.environ["LASER"]
 cases = [
     ("shared", "pool", "full_pool"),
+    ("retention", "retention", "retention"),
     ("directory", "short_directory", "directory"),
     ("ordered", "short_ordered", "ordered"),
     ("cost", "cost", "full_cost"),
@@ -18,6 +19,8 @@ seeds = [
     ("shared", "slot>=CORE_SLOT_LIMIT", "slot>=128"),
     ("shared", "pool.free=h.slot", "pool.free=CORE_NO_SLOT"),
     ("shared", "pool.reclaims+=1", "pool.reclaims+=2"),
+    ("retention", "pool.live==0 and", "pool.live!=0 and"),
+    ("retention", "*24>65536", "*24>65544"),
     ("directory", "node.refs+=1", "node.refs+=2"),
     ("directory", "nodes[owned-1]=leaf", "nodes[owned-1]=node"),
     ("directory", "16+(15-i)", "16+i"),
@@ -92,7 +95,8 @@ print(info["tests"])
 controls = set()
 for stem, before, after in seeds:
     module = "ordered" if stem == "cost" else stem
-    source = (src/"types.lsrk").read_text() + (group/(module+".lsrk")).read_text()
+    implementation = "shared" if module == "retention" else module
+    source = (src/"types.lsrk").read_text() + (group/(implementation+".lsrk")).read_text()
     if module == "wire": source = (src/"vendor/base/text.lsrk").read_text()+source
     if module in {"index","table"}:
         deps = ["directory"] + (["index"] if module == "table" else [])
