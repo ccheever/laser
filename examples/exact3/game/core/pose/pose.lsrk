@@ -18,8 +18,9 @@ record GcPoseAdmission:
 	pose: GcPose
 	count: u64
 
-fn gc_world_pose_admissions(a: GcPoseAdmission) -> u64:
-	return a.count
+@export_abi
+pub fn gc_world_pose_admissions(count: u64) -> u64:
+	return count
 
 // The row can still be stored while a parent change awaits propagation.
 fn gc_world_admit_world_pose(row: GcWorldPose, pages, own, copy_raw, debug: bool, count: u64) -> GcPoseAdmission:

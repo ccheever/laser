@@ -2,6 +2,21 @@
 import os, json, subprocess
 from pathlib import Path
 edits = [
+    ('field','tag: 0, fields: 1','tag: 1, fields: 1'),
+    ('canonical','return 0x7fc00000','return bits'),
+    ('input-progress','at: src.len&0xfffffffc','at: src.len'),
+    ('output-bound','or dst.len<kind*%4','or dst.len<=kind*%4'),
+    ('decode','words[i]=as_u32(gc_pose_data_read','words[0]=as_u32(gc_pose_data_read'),
+    ('skip','return available&0xfffffffc','return available'),
+    ('equal','gc_pose_math_pose_eq(a: gc_pose_math(gc_pose_unpack(a)), b: gc_pose_math(gc_pose_unpack(b)))','true'),
+    ('list','if index<5: return 3','if index<4: return 3'),
+    ('writer','if index==1: return 2','if index==1: return 1'),
+    ('name','b"exact.links"','b"Links"'),
+    ('slot','return pages and not','return true and not'),
+    ('row','gc_read_admit_world_pose() -> u32:\n\treturn 2','gc_read_admit_world_pose() -> u32:\n\treturn 1'),
+    ('column','gc_read_admit_pose_slot() -> u32:\n\treturn 1','gc_read_admit_pose_slot() -> u32:\n\treturn 2'),
+    ('binding','source==0 and destination==2','source==0 or destination==2'),
+    ('debug','if debug: next=count+1','if true: next=count+1'),
     ('admit','pages and own','pages or own'),
     ('counter','next=count+1','next=count'),
     ('copy','debug and copy_raw) or','debug and false) or'),

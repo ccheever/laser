@@ -4,8 +4,8 @@ const {instance:{exports:k}}=await WebAssembly.instantiate(readFileSync(process.
 const ret=k.__heap_base.value
 k.memory.grow(2)
 const mem=Buffer.from(k.memory.buffer)
-for (const [name,stride] of [['roots',88],['packets',264]]) {
-  const data=readFileSync(name+'.bin')
+for (const [name,stride] of [['data_vectors',17536],['roots',88],['packets',264]]) {
+  const data=readFileSync((name==='data_vectors'?'data':name)+'.bin')
   for (let i=0;i<data.length;i+=stride) {
     mem.writeUInt32LE(ret+32,ret+8)
     mem.writeUInt32LE(stride,ret+12)

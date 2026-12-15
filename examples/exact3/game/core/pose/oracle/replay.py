@@ -28,7 +28,7 @@ def run(text):
     assert report['ok'] and report['arms']==['native-o3','native-asan-ubsan','pilot']
     return report['passed']
 
-blocks=[test('roots','roots',roots)]
+blocks=[test('roots','roots',roots),test('data','data_vectors',Path('data.bin').read_bytes())]
 for i in range(0,len(calls),64):
     blocks.append(test(str(i),'packets',b''.join(calls[i:i+64])))
 print(len(calls),'packets',len(blocks),'blocks',flush=True)

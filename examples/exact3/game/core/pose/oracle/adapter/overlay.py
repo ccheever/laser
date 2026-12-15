@@ -1,6 +1,6 @@
 """Generate static Rust marker impls from K's frozen column declarations."""
 from pathlib import Path
-import os, shutil, subprocess
+import os, shutil
 out=Path.cwd()
 here=Path(__file__).resolve().parent
 rust=Path(os.environ['RUST_TREE'])

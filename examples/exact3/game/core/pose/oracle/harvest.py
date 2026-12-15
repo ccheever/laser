@@ -5,6 +5,7 @@ root = Path(os.environ['RUST_TREE'])
 here = Path(__file__).resolve().parent
 shutil.copytree(root, 'reference', symlinks=True)
 Path('trace').mkdir()
+Path('complete').mkdir()
 path = Path('reference/game/core/src/hier/affine.rs')
 code = path.read_text()
 

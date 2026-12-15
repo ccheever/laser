@@ -62,7 +62,7 @@ pub fn gc_pose_admit(src: Slice[f32], pages, own, copy_raw, debug: bool, count: 
 	let row=GcWorldPose(pose: gc_pose_unpack(src))
 	let got=gc_world_admit_world_pose(row:, pages:, own:, copy_raw:, debug:, count:)
 	let _=gc_pose_pack(edit dst:, p: got.pose)
-	return gc_world_pose_admissions(got)
+	return gc_world_pose_admissions(got.count)
 
 @export_abi
 pub fn gc_pose_is_finite(src: Slice[f32]) -> bool:

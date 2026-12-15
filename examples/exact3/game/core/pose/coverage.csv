@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/hier/affine.rs,279,src,complete,1,affine.lsrk frame.lsrk bridge.lsrk math.lsrk,Value operations and frame decisions. Full mutation run pending.
-game/core/src/pose.rs,81,src,partial,2,pose.lsrk math.lsrk,Admission and count verified. List and read adapter pending.
-game/core/src/tests/old_step.rs,355,test,partial,0,oracle/replay.lsrk,First instrumented test pass. Integrated run pending.
-game/core/tests/fallback_contract.rs,1166,test,partial,0,oracle/replay.lsrk,First instrumented test pass. Integrated run pending.
-game/core/tests/hier/compose.rs,466,test,partial,0,oracle/replay.lsrk,First instrumented test pass. Integrated run pending.
+game/core/src/hier/affine.rs,279,src,complete,2,affine.lsrk frame.lsrk bridge.lsrk math.lsrk,Frame selection and composition counts. Tree owns traversal and publication.
+game/core/src/pose.rs,81,src,complete,2,pose.lsrk math.lsrk bridge.lsrk data.lsrk,Admission and read requests plus component list and codecs. World and store own rows and loans.
+game/core/src/tests/old_step.rs,355,test,replayed,2,oracle/replay.lsrk,Four cases. All 1701738 recorded calls compared on native plus a deterministic three-arm sample.
+game/core/tests/fallback_contract.rs,1166,test,partial,0,oracle/replay.lsrk oracle/world.lsrk,Consolidated adapter receipt pending for watch and release timing cases.
+game/core/tests/hier/compose.rs,466,test,replayed,2,oracle/replay.lsrk,All 15 cases plus private threshold and singularity vectors.
