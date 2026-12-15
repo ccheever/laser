@@ -1,0 +1,2 @@
+file	line	was	became	reason
+head.lsrk	120	w.need!=0	false	kh_ask returns zero without consuming any reply once need is nonzero. All later kh_key calls then return zero. No pending route can be selected or added to the outgoing IDs. The caller returns the same pending request and discards private scratch. The guard saves work.

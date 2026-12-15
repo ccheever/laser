@@ -6,11 +6,11 @@
 colour and a boolean. One K call reads a 1,024-byte immutable binary32
 table, computes luminance and shades the channels, retaining alpha.
 The fixed input domain makes the nonlinear operation a constant table.
-The offline Decimal calculation in oracle/linear.py rounds intermediate
-binary32 operations and never calls Rust. The committed table builds
-without access to Exact3. No heap storage or host services are required.
-The normal Rust path calls powf for channels above the linear breakpoint.
-Its no-std libm alternative has no separate comparison here.
+The generator evaluates the transfer in K with base snapshot 005
+libm::powf. The committed table builds without Exact3. The check compares
+every entry with a locked Rust libm 0.2.16 harness, including all 245
+calls to powf, then compares the platform method separately. The K table
+needs no allocation or host service at runtime.
 
 [observed] The 264 rows include both colours from the private test's
 border, black, white, channel boundaries, threshold neighbours and a
@@ -430,3 +430,65 @@ three-arm test. The prior 53-input adapter report is archived in
 source hash. That check reproduced the fixture failure on both
 trees and passed 326 tests with six ignored only after replacing the
 external fixture in scratch. Its results do not cover the later join.
+
+## Joining the five group updates at 57ddbe47c
+
+[observed] The 121 production inputs give 17,638 source lines in scratch.
+Both target builds reported 6,314 Lean approvals and 7,209 residual sites
+per target. Both native record consumers read all 68 records. The carrier
+probe passed all three arms. See LEAD-NOTES.md for the stale base 002
+path and the two redundant declarations. Group joins now specify their
+own production subsets and the lead no longer cuts up their dependencies.
+
+[observed] The first adapter trial stopped at
+`AssertionError: style_snapshot/harness.rs` on new module aliases.
+The bridge redirects the builder and harness aliases to the same generated
+bindings as direct calls. It projects the window operation numbers and
+schema word from K, imports the state refusal payload types directly,
+and builds fields loans from the scene declaration Cargo actually used.
+The updated fields installer writes to stock in scratch. The bridge checks
+that each installer changed a source file. Eight unmodified development
+multi-window tests passed. The root ledger now carries only paint and
+the aggregate comes from the fixed inventory and each group's own ledger.
+
+## Finite colour transfer with base 005
+
+[observed] At 57ddbe47c, base 005 includes binary32 powf. The previous
+offline decimal generator did not establish libm equivalence. The new
+K program in oracle/srgb/channel.lsrk uses that snapshot unchanged.
+Wasm generated all 256 committed words. Eight tests on all four runtimes
+match the Rust libm oracle exactly. All three targeted mutations failed.
+The first harness attempt parsed a Cargo progress line as a channel
+(`ValueError: invalid literal for int() with base 10: 'Finished'`).
+Run Cargo with --quiet. Compare raw words as integers. Text-mode awk
+missed channel 125 because both words looked like decimal exponents.
+See [comparison](oracle/srgb/comparison.json).
+
+[observed] Linux x86-64 platform powf differs on 23 of the 245 nonlinear
+inputs by one ULP each. No RGB triple changed luminance region. No triple
+hit the upper threshold exactly. The new table matched every stock
+paint output in 33,554,432 native inset calls. The 264-vector comparison
+passed all 18 tests per arm including Wasm, refusing nine targeted
+mutations. The committed table still occupies 1,024 bytes. Generation
+cost is outside the runtime measurement.
+
+## Raw viewport admission
+
+[observed] The lifecycle replay had used an input-validity boolean and a
+comparison against one NaN payload. The new path passes the three raw
+words to K. It calls ce_windows_point from windows/bounds.lsrk for each
+dimension and tests the positive word interval of BodyFont::at. That
+interval is a local substitute for core/src/style_ir/range.rs until the
+core group publishes the same predicate. No allocation or extra retained
+state is needed. The wrapper can refuse without querying the event count.
+
+[observed] The stock lifecycle accepted 16 of 48 admission requests.
+The 48 rows include null, negative, subnormal and nonfinite sizes, both
+sides of the representable point and font limits, queue exhaustion and
+invalid samples after exhaustion. The entire trace contains 286 rows.
+The 17-test replay passed all three arms. The isolated engine built on
+both targets with 264 approvals and 183 residual checks each. Adding
+the windows source initially stopped the mutation pass with
+`AssertionError: ('closed revision', 'if not opened: return 0')`.
+The anchor now includes the indentation of the revision branch so that
+the windows modal check remains untouched. The extended audit is pending.

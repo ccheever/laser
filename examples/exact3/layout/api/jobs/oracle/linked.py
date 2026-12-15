@@ -16,6 +16,7 @@ def joined(api,here):
         manifest=api/name/"SOURCES"
         if manifest.exists():
             paths.extend(manifest.parent/p for p in manifest.read_text().splitlines() if p and not p.startswith("#"))
+    paths.extend([api/"projection.lsrk",api/"boundary.lsrk"])
     return "\n".join(p.read_text() for p in paths)
 
 def reachable(src):

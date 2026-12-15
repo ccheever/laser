@@ -52,18 +52,7 @@ impl LinExprLocal {
     }
     pub(crate) fn mk_le(a: &Self, b: &Self, off: i128) -> LinIneq {
         let d = a.sub(b);
-        let mut combined: BTreeMap<usize, i128> = BTreeMap::new();
-        for (v, k) in d.terms {
-            let e = combined.entry(v).or_insert(0);
-            *e += k;
-            if *e == 0 {
-                combined.remove(&v);
-            }
-        }
-        LinIneq {
-            coeffs: combined,
-            rhs: off - d.c,
-        }
+        LinIneq::from_terms(d.terms, off - d.c)
     }
 }
 
@@ -385,7 +374,7 @@ impl<'a> FnWitnessBuilder<'a> {
 
     pub(crate) fn extract_cut_invs_prefix(oct: &ClosedOctagon, vars: usize) -> Vec<LinIneq> {
         if oct.is_bottom() {
-            return vec![LinIneq { coeffs: BTreeMap::new(), rhs: -1 }];
+            return vec![LinIneq::from_terms([], -1)];
         }
         let n = vars.min(oct.vars());
         let bounds: Vec<(Option<i128>, Option<i128>)> = (0..n).map(|i| oct.bounds(i)).collect();

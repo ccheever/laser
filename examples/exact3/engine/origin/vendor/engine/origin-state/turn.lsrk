@@ -1,0 +1,254 @@
+fn os_merge_stage(edit h:Arena[u32], target,p:u32) -> unit:
+	if p==0: return
+	let dst=h[target]
+	if dst==0:
+		h[target]=p
+	else:
+		let steps=h[dst]
+		let src=h[p]
+		let _=os_append(edit h:,v:steps,src:)
+		let names=h[dst+1]
+		let other=h[p+1]
+		let n=h[other]
+		for i in 0..<n:
+			let name=h[h[other+1]+i]
+			if os_lookup(h:,v:names,key:h[name+1],off:1)==OS_NONE:
+				let _=os_add(edit h:,v:names,x:name)
+		let sites=h[dst+2]
+		let more=h[p+2]
+		let _=os_append(edit h:,v:sites,src:more)
+		if h[p+5]==2: h[dst+5]=2
+		if h[dst+3]==0: h[dst+3]=h[p+3]
+		if h[p+4]!=0: h[dst+4]=h[p+4]
+
+fn os_concluded(edit h:Arena[u32], refused:bool) -> unit:
+	let staged=h[OS_STAGED]
+	if not refused:
+		let _=os_merge_stage(edit h:,target:OS_KEPT,p:staged)
+	h[OS_STAGED]=0
+	h[OS_JOB]=0
+
+fn os_busy(h:Arena[u32]) -> u32:
+	if h[OS_PHASE]<2: return 1
+	if h[OS_PHASE]==3: return 2
+	if h[OS_PHASE]==4: return 3
+	if os_waiting(h:,committed:false)>=8: return 4
+	if os_waiting(h:,committed:true)>=64: return 5
+	if os_load(h:,p:OS_COUNTER)==18446744073709551615: return 6
+	return 0
+
+fn os_fix(edit h:Arena[u32], why:u32) -> u32:
+	if why==1: return os_text(edit h:,s:b"wait for the collection to open, then submit again")
+	if why==2: return os_text(edit h:,s:b"reopen the collection; its rows are kept")
+	if why==3: return os_text(edit h:,s:b"reopen and reconcile the pending operation")
+	if why==4: return os_text(edit h:,s:b"eight edits wait for their outcome: wait for one, then submit again")
+	if why==5: return os_text(edit h:,s:b"64 committed edits wait for a window to hold them: wait for it, then submit again")
+	if why==6: return os_text(edit h:,s:b"reopen the collection under a new writer epoch")
+	return os_text(edit h:,s:OS_MSG_36)
+
+fn os_code(edit h:Arena[u32], why:u32) -> u32:
+	if why==1: return os_text(edit h:,s:b"collection-opening")
+	if why==2: return os_text(edit h:,s:b"collection-unavailable")
+	if why==3: return os_text(edit h:,s:OS_RECOVERY)
+	if why<=5: return os_text(edit h:,s:b"collection-busy")
+	return os_text(edit h:,s:b"collection-exhausted")
+
+fn os_admission_failure(edit h:Arena[u32], why:u32) -> u32:
+	let code=os_code(edit h:,why:)
+	let message=os_fix(edit h:,why:)
+	let reason=os_text(edit h:,s:b"admission")
+	return os_failure(edit h:,code:,message:,reason:)
+
+fn os_prepare(edit h:Arena[u32], p,latest,writes:u32) -> u32:
+	let kept=h[OS_KEPT]
+	let staged=h[OS_STAGED]
+	if kept!=0 and h[kept+3]!=0: return h[kept+3]
+	if staged!=0 and h[staged+3]!=0: return h[staged+3]
+	let field=h[OS_ORDER]
+	let steps=h[p]
+	var prior=h[staged]
+	if h[prior]==0: prior=h[kept]
+	var floor:u64=0xfff0000000000000
+	var n=os_shown(h:,v:latest,limit:1)
+	if h[prior]!=0:
+		let last=h[h[prior+1]+h[prior]-1]
+		h[73]+=1
+		if h[last]!=1 and h[last]!=2: return 104
+		let row=h[last+2]
+		let err=os_numeric(h:,row:,field:)
+		if err!=0: return err
+		floor=os_load(h:,p:h[h[row+1]+field])
+		n=0
+	let why=os_stamp(edit h:,steps:,rows:latest,n:,field:,floor:)
+	if why>=101: return why
+	if why!=0 and h[prior]!=0:
+		let v=h[OS_SHOWN]
+		let list=os_list(edit h:,v:)
+		let window=h[OS_WINDOW]
+		let _=os_write(edit h:,v:writes,slot:window,val:list)
+		let restored=os_vec(edit h:,tag:0)
+		for j in 0..<2:
+			let stage=h[OS_KEPT-j]
+			if stage==0: continue
+			let names=h[stage+1]
+			let count=h[names]
+			for i in 0..<count:
+				let entry=h[h[names+1]+i]
+				let result=h[entry+1]
+				if os_lookup(h:,v:restored,key:result,off:1)!=OS_NONE: continue
+				let _=os_add(edit h:,v:restored,x:entry)
+				let pending=h[entry]
+				let old=h[entry+2]
+				let _=os_write(edit h:,v:writes,slot:pending,val:old)
+				if os_lookup(h:,v:h[p+1],key:result,off:1)==OS_NONE:
+					let failure=os_admission_failure(edit h:,why:)
+					let _=os_write(edit h:,v:writes,slot:result,val:failure)
+	return why
+
+fn os_finish(edit h:Arena[u32]) -> u32:
+	h[OS_PANIC]=0
+	let next=os_extra(h:,finish:false)
+	if next!=0:
+		let site=h[next+2]
+		let turn=os_load(h:,p:next)
+		let detail=os_pack(edit h:,a:22,b:site,c:0,d:0)
+		let err=os_head(edit h:,seq:turn,op:detail)
+		h[OS_REFUSAL]=err
+		h[OS_JOB]=0
+		return 0
+	let p=h[OS_JOB]
+	h[OS_JOB]=0
+	let steps=h[p]
+	let names=h[p+1]
+	h[71]+=h[steps]
+	let writes=os_vec(edit h:,tag:0)
+	if h[steps]==0: return writes
+	var latest=h[OS_SHOWN]
+	for j in 0..<2:
+		let stage=h[OS_KEPT-j]
+		if stage!=0 and h[stage+4]!=0: latest=h[stage+4]
+	var why=os_busy(h)
+	if why==0 and h[p+5]!=0: why=os_prepare(edit h:,p:,latest:,writes:)
+	if why>=101:
+		h[OS_PANIC]=why
+		return 0
+	h[p+3]=why
+	let n=h[names]
+	// A refused unnamed flat commit retains its line even if later
+	// commits of this turn have named sites.
+	if why!=0 and h[p+5]==0 and n==0: h[p+5]=2
+	for i in 0..<n:
+		let entry=h[h[names+1]+i]
+		let pending=h[entry]
+		let result=h[entry+1]
+		if why==0:
+			let yes=os_bool(edit h:,b:true)
+			let none=os_vec(edit h:,tag:6)
+			let _=os_write(edit h:,v:writes,slot:pending,val:yes)
+			let _=os_write(edit h:,v:writes,slot:result,val:none)
+		else:
+			let failure=os_admission_failure(edit h:,why:)
+			let _=os_write(edit h:,v:writes,slot:result,val:failure)
+	if why==0:
+		let run=os_clone(edit h:,v:latest)
+		let _=os_reset_cost(edit h:)
+		let _=os_apply(edit h:,v:run,steps:)
+		let _=os_charge(edit h:,base:latest,admission:true)
+		let list=os_list(edit h:,v:run)
+		let window=h[OS_WINDOW]
+		let _=os_write(edit h:,v:writes,slot:window,val:list)
+		h[p+4]=run
+	let _=os_merge_stage(edit h:,target:OS_STAGED,p:)
+	return writes
+
+fn os_log(edit h:Arena[u32], why,site:u32) -> u32:
+	let line=os_text(edit h:,s:b"write to ")
+	let name=h[OS_NAME]
+	let _=os_append(edit h:,v:line,src:name)
+	if site!=0:
+		let action=h[site+6]
+		let _=os_join_text(edit h:,v:line,s:b" at ")
+		let _=os_append(edit h:,v:line,src:action)
+		let _=os_join_text(edit h:,v:line,s:b" byte ")
+		var x=h[site+1]
+		var power:u32=1000000000
+		for i in 0..<10:
+			if power<=x or power==1:
+				let digit=48+(x/power)%10
+				let _=os_add(edit h:,v:line,x:digit)
+			power=power/10
+	let code=os_code(edit h:,why:)
+	let fix=os_fix(edit h:,why:)
+	let _=os_join_text(edit h:,v:line,s:b" refused at admission (")
+	let _=os_append(edit h:,v:line,src:code)
+	let _=os_join_text(edit h:,v:line,s:b"): ")
+	let _=os_append(edit h:,v:line,src:fix)
+	return line
+
+fn os_turn(edit h:Arena[u32], accepted,wrote:bool, logs:u32) -> bool:
+	h[OS_STAGED]=0
+	let p=h[OS_KEPT]
+	h[OS_KEPT]=0
+	let owed=h[OS_OWED]
+	let window=h[OS_WINDOW]
+	if not accepted:
+		if p==0: return false
+		let before=h[owed]
+		let names=h[p+1]
+		let n=h[names]
+		for i in 0..<n:
+			let entry=h[h[names+1]+i]
+			for j in 0..<2:
+				let slot=h[entry+j]
+				let val=h[entry+j+2]
+				if os_lookup(h:,v:owed,key:slot,off:0)==OS_NONE:
+					let _=os_owe(edit h:,slot:,val:)
+		if h[p+4]!=0 and os_lookup(h:,v:owed,key:window,off:0)==OS_NONE:
+			let _=os_window(edit h:)
+		return before!=h[owed]
+	if wrote: h[OS_LATCH]=0
+	h[OS_UNSHOWN]=0
+	if p!=0:
+		let names=h[p+1]
+		let why=h[p+3]
+		let attempts=h[OS_ATTEMPTS]
+		let n=h[names]
+		for i in 0..<n:
+			let entry=h[h[names+1]+i]
+			let result=h[entry+1]
+			let at=os_lookup(h:,v:attempts,key:result,off:1)
+			if at!=OS_NONE:
+				let _=os_remove(edit h:,v:attempts,i:at,swap:true)
+			let _=os_add(edit h:,v:attempts,x:entry)
+			let _=os_forget(edit h:,v:owed,slot:result)
+			if why==0:
+				let pending=h[entry]
+				let _=os_forget(edit h:,v:owed,slot:pending)
+		if why==0:
+			let epoch=os_load(h:,p:OS_EPOCH)
+			let counter=os_load(h:,p:OS_COUNTER)+1
+			let _=os_store(edit h:,p:OS_COUNTER,x:counter)
+			let op=os_op(edit h:,epoch:,counter:)
+			h[OS_SHOWN]=h[p+4]
+			let _=os_forget(edit h:,v:owed,slot:window)
+			let e=os_alloc(edit h:,n:6)
+			h[e]=op
+			h[e+1]=h[p]
+			h[e+2]=names
+			let edits=h[OS_EDITS]
+			let _=os_add(edit h:,v:edits,x:e)
+			let _=os_post(edit h:)
+		else:
+			let sites=h[p+2]
+			let count=h[sites]
+			if h[p+5]==2:
+				let line=os_log(edit h:,why:,site:0)
+				let _=os_add(edit h:,v:logs,x:line)
+			for i in 0..<count:
+				let site=h[h[sites+1]+i]
+				let line=os_log(edit h:,why:,site:)
+				let _=os_add(edit h:,v:logs,x:line)
+	if h[owed]==0:
+		h[OS_ROLLBACKS]=0
+		h[OS_REPLY]=0
+	return h[owed]!=0 and h[OS_LATCH]==0

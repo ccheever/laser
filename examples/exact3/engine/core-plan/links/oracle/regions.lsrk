@@ -65,3 +65,32 @@ pub fn test_cp_links_shape_requests() -> bool:
 	if cp_links_request(rule: 10, facts: 0, answers: 0)!=16: return false
 	if cp_links_request(rule: 9, facts: 0, answers: 1)!=16: return false
 	return cp_links_shape(rows: 0, lists: false, images: false, columns: true, style: true, id: 65536, rule: 0, facts: 0, answers: 0)==16
+
+pub fn test_cp_links_field_paths() -> bool:
+	var d: FixedArray[u32, 3]=fixed_new()
+	if cp_links_field(decision: 3, rule: 2, id: 0, payload: 1, extra: 0, written: false, edit dst: d.as_mut_slice())!=0 or d[0]!=8 or d[1]!=1: return false
+	if cp_links_field(decision: 3, rule: 7, id: 4, payload: 36, extra: 0, written: true, edit dst: d.as_mut_slice())!=0 or d[0]!=5 or d[1]!=36 or d[2]!=1: return false
+	if cp_links_field(decision: 5, rule: 4, id: 11, payload: 0, extra: 0, written: true, edit dst: d.as_mut_slice())!=0 or d[0]!=0 or d[1]!=11 or d[2]!=0: return false
+	if cp_links_field(decision: 5, rule: 5, id: 1, payload: 65535, extra: 0, written: false, edit dst: d.as_mut_slice())!=0 or d[0]!=0 or d[1]!=65535: return false
+	if cp_links_field(decision: 7, rule: 9, id: 1, payload: 0, extra: 0, written: false, edit dst: d.as_mut_slice())!=0 or d[0]!=6 or d[1]!=10: return false
+	return cp_links_field(decision: 3, rule: 8, id: 2, payload: 3, extra: 3, written: true, edit dst: d.as_mut_slice())==0 and d[0]==7 and d[1]==3 and d[2]==3
+
+pub fn test_cp_links_bad_field() -> bool:
+	var d: FixedArray[u32, 3]=fixed_new()
+	d[0]=99
+	if cp_links_field(decision: 3, rule: 8, id: 2, payload: 1, extra: 4, written: false, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_field(decision: 6, rule: 2, id: 0, payload: 2, extra: 0, written: false, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_field(decision: 3, rule: 7, id: 65536, payload: 0, extra: 0, written: false, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_field(decision: 3, rule: 7, id: 0, payload: 65536, extra: 0, written: false, edit dst: d.as_mut_slice())!=1: return false
+	if cp_links_field(decision: 3, rule: 7, id: 0, payload: 0, extra: 0, written: false, edit dst: d.as_mut_slice().take_mut(2))!=1: return false
+	return d[0]==99
+
+pub fn test_cp_links_region_edits() -> bool:
+	var d: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<9: d[i]=i+1
+	if cp_links_region_edit(descriptions: true, replace_rows: true, rows: 20, edit link: d.as_mut_slice().take_mut(8))!=1 or d[5]!=6: return false
+	if cp_links_region_edit(descriptions: true, replace_rows: false, rows: 20, edit link: d.as_mut_slice())!=0: return false
+	if d[0]!=1 or d[2]!=3 or d[5]!=0 or d[7]!=8 or d[8]!=9: return false
+	d[5]=6
+	if cp_links_region_edit(descriptions: false, replace_rows: true, rows: 20, edit link: d.as_mut_slice())!=0: return false
+	return d[0]==0 and d[1]==2 and d[2]==0 and d[3]==4 and d[4]==5 and d[5]==6 and d[6]==7 and d[7]==20 and d[8]==20

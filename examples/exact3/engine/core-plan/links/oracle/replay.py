@@ -32,11 +32,12 @@ def expression(kind,f):
         return f'cp_links_remove(key: {blob(bytes.fromhex(k))}, tabbed: {boolean(t)})=={boolean(v)}'
     if kind=="integral":
         x,t,r,_,_=f
-        return f'base_trunc({x})=={t} and base_round({x})=={r}'
+        return f'cp_links_fp_class(base_trunc({x}))=={t} and cp_links_fp_class(base_round({x}))=={r}'
     if kind=="publish":
         p,tag,inner,ok,bits,text,operand,*v=f
         return (f'cp_links_operand(outer: {tag}, inner: {inner})=={operand} and '
-                f'cp_publish(column: {p}, operand: {operand}, accepted: {boolean(ok)}, bits: {bits}, text: {blob(bytes.fromhex(text))}, edit dst: buf.as_mut_slice())==0 and '+words(v))
+                f'cp_publish(column: {p}, operand: {operand}, accepted: {boolean(ok)}, bits: {bits}, text: {blob(bytes.fromhex(text))}, edit dst: buf.as_mut_slice())==0 and '+words(v)+
+                f' and cp_links_write_trace(p: {p}, outer: {tag}, inner: {inner}, operand: {operand}, reply: {ok}, bits: {bits}, text: {blob(bytes.fromhex(text))}, expected: buf.as_slice())')
     if kind=="needs":
         n,r,layout,window,auth,rc,need=f
         return (f'cp_links_needs_layout(nodes: {n}, regions: {r})=={boolean(layout)} and '
@@ -54,6 +55,12 @@ def expression(kind,f):
     if kind=="held":
         x,y,ok=f
         return f'cp_links_number_test(x: {x}, y: {y})=={boolean(ok)}'
+    if kind=="textpair":
+        a,b,e=f
+        return f'cp_links_text_test(left: {blob(bytes.fromhex(a))}, right: {blob(bytes.fromhex(b))})=={boolean(e)}'
+    if kind=="border":
+        p,w,*v=f
+        return f'cp_links_field(decision: 6, rule: 7, id: 65535, payload: {p}, extra: 0, written: {boolean(w)}, edit dst: buf.as_mut_slice())==0 and '+words(v)
     if kind=="selection":
         sel,mask,nodes,has,shape=f
         return f'cp_links_selects_list(selection: {sel}, mask: {mask}, nodes: {blob(bytes.fromhex(nodes))})=={boolean(has)} and cp_links_selected_regions(present: true, selection: {sel}, mask: {mask}, has_list: {boolean(has)})=={shape}'
@@ -64,9 +71,9 @@ def expression(kind,f):
 
 def replay(data, group="all"):
     expressions=defaultdict(list)
-    families={"links":{"source","dispatch","mask","route","held"},
+    families={"links":{"source","dispatch","mask","route","held","textpair"},
               "catalogue":{"kinds","line","remove"},
-              "regions":{"forest","selection","shape"},
+              "regions":{"forest","selection","shape","border"},
               "columns":{"integral","publish","state","fixture0","fixture1","needs"}}
     for row in data.splitlines():
         kind,*f=row.split("\t")

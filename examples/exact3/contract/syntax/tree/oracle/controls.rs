@@ -92,7 +92,12 @@ fn control_vectors(cases: &mut BTreeSet<String>) {
     }
     let code = |s: Option<&str>| {
         s.map_or(u32::MAX, |s| {
-            types.iter().position(|&v| v == s).unwrap() as u32
+            types
+                .iter()
+                .position(|&v| v == s)
+                .unwrap()
+                .try_into()
+                .unwrap()
         })
     };
     for row in attrs {
@@ -149,10 +154,19 @@ fn control_vectors(cases: &mut BTreeSet<String>) {
         let mut v = View::default();
         v.control(e);
         let a = cs::unsupported_input_type(e).map_or(u32::MAX, |s| {
-            v.strings.iter().position(|&t| std::ptr::eq(s, t)).unwrap() as u32
+            v.strings
+                .iter()
+                .position(|&t| std::ptr::eq(s, t))
+                .unwrap()
+                .try_into()
+                .unwrap()
         });
         let b = cs::text_input_type(e) as u32;
-        let c = v.cells.into_iter().map(|x| x as u32).collect::<Vec<_>>();
+        let c = v
+            .cells
+            .into_iter()
+            .map(|x| u32::try_from(x).unwrap())
+            .collect::<Vec<_>>();
         cases.insert(format!(
             "cs_tree_test_type(r: {}, c: {}, p: {}, e: {}, text: {}, a: {a}, b: {b})",
             words(&v.rows),

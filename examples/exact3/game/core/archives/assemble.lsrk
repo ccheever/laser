@@ -1,0 +1,127 @@
+// Tape is a sequence of verified length-prefixed raw spans in root order.
+// First merge runs, then append rows, preserving the original row order.
+// All buffers remain unpublished until the whole candidate succeeds.
+record GcArchivesCursor:
+	pos: u32
+	end: u32
+	error: u32
+
+fn gc_archives_stop(code: u32) -> GcArchivesCursor:
+	return GcArchivesCursor(pos: 0, end: 0, error: code)
+
+@export_abi
+pub fn gc_archives_merge(tape: Slice[u8], begin, count: u32, edit dst: Slice[u8], marker: u32) -> GcArchivesCursor:
+	var pos=begin
+	var end=gd_open(edit dst:, at: marker)
+	if end==GD_NONE: return gc_archives_stop(GC_AR_FULL)
+	var runs: u32=0
+	var last: u32=0
+	var length: u32=0
+	for i in 0..<count:
+		if pos>tape.len or tape.len-pos<4: return gc_archives_stop(1)
+		let size=tape.read_u32_le(pos)
+		pos+=4
+		if size<4 or size>tape.len-pos: return gc_archives_stop(1)
+		let n=tape.read_u32_le(pos)
+		if n>(size-4)/8: return gc_archives_stop(2)
+		for j in 0..<n:
+			let at=pos+4+j*8
+			let start=tape.read_u32_le(at)
+			let len=tape.read_u32_le(at+4)
+			if len>4294967295-start: return gc_archives_stop(3)
+			if runs!=0 and last+length==start:
+				// start+len fits, so the shorter merged length fits too.
+				length+=len
+				let updated=gd_len(edit dst:, at: end-4, size: as_u64(length))
+			else:
+				let next=gd_len(edit dst:, at: end, size: as_u64(start))
+				end=gd_len(edit dst:, at: next, size: as_u64(len))
+				if end==GD_NONE: return gc_archives_stop(GC_AR_FULL)
+				last=start
+				length=len
+				runs+=1
+		pos+=size
+	let header=gd_len(edit dst:, at: marker, size: as_u64(runs))
+	pos=begin
+	for i in 0..<count:
+		let size=tape.read_u32_le(pos)
+		pos+=4
+		let skip=4+tape.read_u32_le(pos)*8
+		let rest=tape.tail(pos+skip)
+		end=gd_copy(edit dst:, at: end, src: rest.take(size-skip))
+		if end==GD_NONE: return gc_archives_stop(GC_AR_FULL)
+		pos+=size
+	return GcArchivesCursor(pos:, end:, error: 0)
+
+fn gc_archives_slice(src: Slice[u8], lo, hi: u32, edit dst: Slice[u8], at: u32) -> u32:
+	let rest=src.tail(lo)
+	return gd_copy(edit dst:, at:, src: rest.take(hi-lo))
+
+// index and tape come from the same successfully decoded root. Tags are
+// patched only in the unpublished header, after compression has decided.
+@export_abi
+pub fn gc_assemble_autosave(src: Slice[u8], index: Slice[u32], tape: Slice[u8], edit tags: Slice[u32], edit raw: Slice[u8], edit dst: Slice[u8]) -> GcBlockResult:
+	let cols=index[1]
+	let total=cols+index[2]
+	if tags.len<total: return gc_lz_full()
+	let tick=index[0]
+	let magic=gd_copy(edit dst:, at: 0, src: b"EXACT3GS")
+	let version=gd_len(edit dst:, at: magic, size: 5)
+	var at=gc_archives_slice(src:, lo: 32, hi: tick, edit dst:, at: version)
+	at=gd_len(edit dst:, at:, size: as_u64(cols))
+	for i in 0..<total:
+		if i==cols: at=gd_len(edit dst:, at:, size: as_u64(index[2]))
+		let p=16+i*4
+		let start=index[p]
+		at=gc_archives_slice(src:, lo: start, hi: start+8, edit dst:, at:)
+		if at>=dst.len: return gc_lz_full()
+		tags[i]=at
+		dst[at]=0
+		var shape=start+8
+		if i>=cols:
+			if src[shape]==0: dst[at]=1
+			shape+=1
+		at=gc_archives_slice(src:, lo: shape, hi: index[p+1], edit dst:, at: at+1)
+	if cols==total: at=gd_len(edit dst:, at:, size: 0)
+	at=gc_archives_slice(src:, lo: tick, hi: tick+16, edit dst:, at:)
+	let args=index[3]
+	let flag=args+4+src.read_u32_le(args)
+	at=gc_archives_slice(src:, lo: args, hi: flag, edit dst:, at:)
+	at=gc_archives_slice(src:, lo: flag+1, hi: index[4], edit dst:, at:)
+	let marker=at
+	at=gd_open(edit dst:, at:)
+	at=gd_len(edit dst:, at:, size: as_u64(src.read_u32_le(tick+20)))
+	var pos: u32=0
+	for i in 0..<2:
+		let merged=gc_archives_merge(tape:, begin: pos, count: index[11+i*4], edit dst:, marker: at)
+		if merged.error==GC_AR_FULL: return gc_lz_full()
+		if merged.error!=0: return gc_lz_invalid(merged.error)
+		pos=merged.pos
+		at=merged.end
+	if not gd_close(edit dst:, marker:, end: at): return gc_lz_full()
+	for i in 0..<total:
+		let p=16+i*4
+		let tag=tags[i]
+		if i<cols:
+			let merged=gc_archives_merge(tape:, begin: pos, count: index[p+3], edit dst: raw, marker: 0)
+			if merged.error==GC_AR_FULL: return gc_lz_full()
+			if merged.error!=0: return gc_lz_invalid(merged.error)
+			pos=merged.pos
+			let data=raw.take(merged.end)
+			at=gc_archives_pack(raw: data, edit dst:, pos: at, tag:, delta: false)
+		else:
+			let kind=src[index[p]+8]
+			if kind==0: at=gd_open(edit dst:, at:)
+			else if kind==1: at=gd_bytes(edit dst:, at:, src: b"\x00", text: false)
+			else:
+				if tape.len-pos<4: return gc_lz_invalid(1)
+				let n=tape.read_u32_le(pos)
+				pos+=4
+				if n>tape.len-pos: return gc_lz_invalid(1)
+				let rest=tape.tail(pos)
+				at=gc_archives_pack(raw: rest.take(n), edit dst:, pos: at, tag:, delta: false)
+				pos+=n
+		if at==GD_NONE: return gc_lz_full()
+	at=gd_copy(edit dst:, at:, src: src.tail(index[4]))
+	if at==GD_NONE: return gc_lz_full()
+	return gc_lz_success(at)

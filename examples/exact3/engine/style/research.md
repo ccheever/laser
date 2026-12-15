@@ -2,10 +2,10 @@
 
 ## Outcomes and misses
 
-The [evidence](evidence.json) records 164 replay tests. These include
-131 generated from Rust, 31 private K tests and two tests from the
+The [evidence](evidence.json) records 167 replay tests. These include
+131 generated from Rust, 34 private K tests and two tests from the
 schema dependency. All ran on optimized native, ASan/UBSan, Pilot and
-Wasm. Lean approved 1,216 sites and left 776 residual sites on each
+Wasm. Lean approved 1,231 sites and left 774 residual sites on each
 target. Residual checks remain in the build.
 
 A temporary workspace replaces all four style modules, keeps the seven
@@ -100,15 +100,11 @@ None timed out. [Original reports](oracle/km) retain discovery-time
 line numbers. [Equivalent edits](mutation-survivors.tsv) account for
 three. All other survivors led to tests. One recheck still accepted
 removing the range-capacity guard. A two-record input now also tests
-that the short output stays unmodified. The final step runs python3 oracle/recheck.py
-for the second operator in three lines with repeated comparisons. The
-property test for a short name now targets the replacement schema code.
-The 102 main edits and all three [additional edits](oracle/km/recheck.txt)
-were rejected by failing tests. The additional edits produced one, one
-and three failing tests respectively. The check wrapper gained that
-final step while the main suite was running. I ran the same step separately
-after the main suite finished. These are discovery runs and directed regressions. The first-pass
-counts do not represent an exhaustive mutation score.
+that the short output stays unmodified. The three repeated-operator
+edits from the [original recheck](oracle/km/recheck.txt) are now in
+the same 105-entry mutation list. Each uses enough context to select
+the correct occurrence in the join. These trials overlap the discovery
+runs and give no exhaustive mutation score.
 
 ## Baseline
 
@@ -124,3 +120,16 @@ The repeat above ran after repository checks completed. A first run
 variance. Schema lookup now walks the full vendored schema rows.
 The measurements establish a regression on this workload and do not
 separate schema traversal from FFI or validation cost.
+
+
+## Independent rerun preparation
+
+The audited checkout uses the unchanged base/narrow.lsrk from the
+merge at 0aeed45e1. base_extent checks the wide count and the capacity
+after multiplication and addition. The replay exercises zero, u32::MAX
+and the first unrepresentable values without allocating gigabytes.
+Direct comparisons cover light and dark token results, a missing row,
+a tuple index above u32, supplied corrupt sites and the four possible
+outcomes near usize::MAX for a successful omitted lookup. Separate K
+checks distinguish the first visit, test-only scan, final pair, wrapping
+mode and invalid winner before guard-count errors.

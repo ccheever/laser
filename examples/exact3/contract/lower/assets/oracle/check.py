@@ -3,8 +3,8 @@ import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 oracle=Path(__file__).resolve().parent
 src=oracle.parent
 env=os.environ
-tree=Path(env["RUST_TREE"]).resolve()
-lower=tree/"contract/lower/src"
+tree=Path(env["RUST_TREE"]).resolve() if env.get("RUST_TREE") else None
+lower=tree/"contract/lower/src" if tree else None
 target=Path(env["CARGO_TARGET_DIR"]).resolve()
 work=target/"lower-assets"
 work.mkdir(parents=True,exist_ok=True)
@@ -46,6 +46,9 @@ def replay(raw):
                 "confined":("missing dangling real expected size",[2]),
                 "family":("s code result raw",[0,2,3]),"faces":("raw want",[0,1]),
                 "missing_case":("target sf role others want",range(5)),
+                "fontdecl":("s supplied format_error want",[0,3]),
+                "sounddecl":("s supplied format_error want",[0,3]),
+                "role":("s want",[0]),
                 "draw":("name sf svg want step",[0,4]),"targets":("s text raw",range(3)),
                 "form":("sf view path svg want",range(5)),
                 "svg":("s view path odd why fix error",[0,1,2,4,5,6]),
@@ -81,7 +84,7 @@ def main():
         sys.argv=sys.argv[:1]
         runpy.run_path(str(oracle/'mutate.py'))
         return
-    assert mode in ([],['replay'],['harvest'],['bench']),mode
+    assert mode in ([],['k-only'],['replay'],['harvest'],['bench']),mode
     source=join()
     (work/"assets.lsrk").write_text(source)
     rawfile=oracle/"vectors.tsv"
@@ -89,13 +92,14 @@ def main():
         (work/"suite.lsrk").write_text(source+replay(rawfile.read_text())[0])
         run(laser,'test','suite.lsrk',log='replay')
         return
-    inputs()
-    if mode!=['bench']:
+    if mode!=['k-only']: inputs()
+    if mode not in (['bench'],['k-only']):
         run('rustc','--edition=2024','-O','axes.rs',log='compile')
         raw=run('./axes',log='vectors')
         raw+=harvest(lower,work,oracle,target,run,tree)
         if mode==['harvest']:
-            rawfile.write_text(raw)
+            (work/'vectors.tsv').write_text(raw)
+            print('Reference vectors written to',work/'vectors.tsv')
             return
         assert rawfile.read_text()==raw, "oracle drift"
     verify=run(laser,'verify','assets.lsrk','--lean',log='verify')
@@ -103,11 +107,15 @@ def main():
     print(n,'Lean approved,',m-n,'residual',flush=True)
     build=['build','assets.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libassets.a']
     run(laser,*build,log='native')
+    if mode==['k-only']: return
     if mode==['bench']:
         shutil.copy(work/'abi/assets.rs',work/'ffi.rs')
         run('rustc','--edition=2024','-O','axes.rs','--cfg','bench','-L.','-lstatic=assets',log='bench_compile')
-        cmd=['/usr/bin/time']+(['-l'] if sys.platform=='darwin' else ['-f','max_rss_kib=%M'])
-        print(run(*cmd,'./axes',log='bench'))
+        # Locate the external time utility on PATH, with the native flags.
+        timer=shutil.which('time')
+        assert timer, 'missing time utility'
+        flags=['-l'] if sys.platform=='darwin' else ['-f','max_rss_kib=%M']
+        print(run(timer,*flags,'./axes',log='bench'))
         return
     tests,cases=replay(raw)
     (work/'suite.lsrk').write_text(source+tests)
@@ -122,9 +130,10 @@ def main():
     print(run('node',oracle/'wasm.js',str(count),log='node'),flush=True)
     mutations=reject(source,tests,laser,work,run)
     integrated=integrate(tree,work,oracle,run)
-    pins=dict(exact3=env["EXACT3_PIN"],laser=env["K_PIN"])
+    pins=dict(exact3=env["EXACT3_PIN"],laser=env.get("K_PIN") or env["LASER_PIN"])
     ev=dict(pins=pins,host=platform.platform(),rust=run('rustc','--version').strip(),
         k_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        suite_sha256=hashlib.sha256((source+tests).encode()).hexdigest(),
         vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
         rung1=dict(commands=['laser verify assets.lsrk --lean','laser '+' '.join(build)],approved=n,residual=m-n),
         rung3=integrated,
@@ -135,6 +144,11 @@ def main():
         'rustc --edition=2024 --test confined.rs && ./confined --nocapture','laser test suite.lsrk',
         'laser build suite.lsrk --target=wasm32 --release --lean with each test exported','node wasm.js '+str(count),
         'laser test mut.lsrk with independent copies of each changed function and its callers'],vectors=cases,total=sum(cases.values()),three_arm=count,wasm=count,refused=mutations))
-    (src/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
+    payload=json.dumps(ev,indent=2)+'\n'
+    (work/'evidence.json').write_text(payload)
+    # The lead's disposable staging directory starts without evidence.
+    if not (src/'evidence.json').exists():
+        with (src/'evidence.json').open('x') as f: f.write(payload)
+    print('Evidence written to',work/'evidence.json')
 
 if __name__=='__main__': main()

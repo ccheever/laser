@@ -40,17 +40,18 @@ Memory grows with the ancestors visited. Tree's high-index fault charges
 dense touches without actually retaining a dense array.
 
 The World specialization uses the landed generation, break and Transform
-operations. The pose join currently supplies quaternion and vector helpers
-and root admission. affine.lsrk supplies the remaining value operations
-locally pending the pose join. The adapter replaces Frame arithmetic too.
+operations. The first pose join supplied quaternion and vector helpers
+and root admission. A temporary affine.lsrk supplied the remaining value operations
+locally pending the pose join. The adapter also replaces Frame arithmetic.
 The full hierarchy filter passed 88 tests including five hourly cases
 with those calls routed through K. Other groups still own store access,
 query hazards, observation recording, poison handling and presentation.
 
 The [raw samples](oracle/bench.csv) include a Rust ABI call per K cursor
 operation and the real Rust Store on both arms. With optimized builds
-and 200,000 mixed-direction cursors, the separate medians were 30.71 ms
-for Rust and 46.72 ms for K. Each median process peak was 2,304 KiB.
+and 200,000 mixed-direction cursors, the separate medians were 68.47 ms
+for Rust and 101.95 ms for K at 378c10b8. The earlier baseline at
+dc92ac9b measured 30.71 ms and 46.72 ms respectively. Each median process peak was 2,304 KiB.
 The matching checksums cover iterator order. RSS includes the process
 and the forest. The extra row read at cursor convergence, record conversion,
 link and machine contention confound a comparison of the cursor alone.
@@ -102,3 +103,60 @@ a u32 as a u64. The diagnostic was `[LSR0105] type mismatch: expected
 u64, found u32`. Giving the faulty value the right width let the test
 reject it at run time. The mutation driver requires a named failing
 test for each variant and refuses build failures.
+
+## Interface change in Pose
+
+The lead reproduced a failure in the joined tree at d45a2a5d3.
+
+```
+LSR0105 type mismatch: expected `u64`, found `GcPoseCount`
+```
+
+The previous call returned a scalar. The updated call reports overflow
+and count. In the batch, an overflow stops before publishing that row.
+The bridge starts its charge at zero each time. The shared data files
+now enter through base/data.join, once in each production library.
+
+## Additional test inputs
+
+The two internal tests and the whole hierarchy suite are run on the
+reference and in the overlay. The scripts compare passing case names
+against [cases.txt](oracle/cases.txt). This includes 15 compose cases
+owned by Pose. Their results are excluded from Tree coverage totals.
+Tests that use a generic store also exercise Rust behavior. In
+particular, borrow refusal tests first build and step two trees via K,
+then the Rust query owner enforces exclusions.
+
+Four breaks cases pass interpolation callbacks rather than changing a
+tree. The oracle invokes the original checks with observers passing
+the same two poses, phase and break flag into the selected Rust math
+function. K replays 31 calls through gm_between and its two seeded
+variants. The test join selects their dependencies from unchanged
+game/math snapshots in vendor/game/math. All ten output words must
+match. There is no platform transcendental call in the Tree algorithms.
+Two registration failures in follow.rs occur before World creation.
+The registration probe captures the original list ids, duplicate
+position and outcome. The K check calls the shared schema registry.
+
+Two reads cases inspect Rust source directly. The recorder keeps the
+Rust source parser and captures its ordered allowlist and signatures
+just before comparing them. The original, extra-function and missing-key
+inputs produced 18, 19 and 18 functions respectively. K compares names,
+World arguments and EngineKey requirements. The three K results matched
+the original success and the two different Rust refusal categories.
+The Rust test runner still checks exact diagnostic phrases.
+
+## Scope of the differential
+
+The vectors cover the cursor, forged saves, diagnostics, two 30-edit
+streams, registration, signatures and interpolation. The seeded streams
+start with eight live Transform slots. Each transition checks parent,
+children, depth-first order, break count and serials for all eight
+entities and local, world and optional matrix words for one observed
+entity. Private tests check short loans and retry, work accounting,
+queue and epoch limits, memo reuse, release, masked faults and publication.
+Large randomized worlds, drops, query conflicts and presentation effects
+are exercised in the integrated Rust tests. They are not fully transcribed
+into standalone Pilot vectors. The case manifest verifies that both
+runners execute the same cases. It cannot certify every path that a
+particular Rust test takes through the overlay.

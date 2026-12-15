@@ -1,0 +1,137 @@
+// The world lends ordered handles and supplies the addressed rolls.
+// State returned by K specifies how many operations to request.
+@export_abi
+pub fn game_space_swarm() -> SpaceSwarm:
+	facets no_gc
+	return SpaceSwarm(seed: 7, cell: 3.0, coarse: 16, population: 400, ticks: 60, hunters: 12, movers: 20, hunter_layer: 1, prey_layer: 6, prey_max: 40.0, singles: 40, width: 8)
+
+@export_abi
+pub fn game_space_parent(index: u32) -> u32:
+	facets no_gc
+	if index%17==1: return index-1
+	return 0xffffffff
+
+fn game_space_sample(roll: u64, lo, hi: f32) -> f32:
+	facets no_gc
+	let scale: f32=16777216.0
+	let r=f64_to_f32(u32_to_f64(as_u32(roll>>40)))
+	return lo+(hi-lo)*(r/scale)
+
+@export_abi
+pub fn game_space_spawn(rolls: Slice[u64]) -> SpaceSpawn:
+	facets no_gc
+	let zero=game_space_zero()
+	if rolls.len!=8: return SpaceSpawn(position: zero, half: zero, zero: 0.0, sine: 0.0, cosine: 0.0, layer: 0, ok: false)
+	let x=game_space_sample(roll: rolls[0], lo: -60.0, hi: 60.0)
+	let y=game_space_sample(roll: rolls[1], lo: -60.0, hi: 60.0)
+	let z=game_space_sample(roll: rolls[2], lo: -6.0, hi: 6.0)
+	let h: f32=0.5
+	let axis: f32=0.0
+	let angle=game_space_sample(roll: rolls[3], lo: -3.0, hi: 3.0)
+	let turn=gm_sin_cos(angle*h)
+	var size: f32=0.0
+	let i=rolls[4]%4
+	if i==1: size=0.4
+	if i==2: size=2.0
+	if i==3: size=9.0
+	let half=SpacePoint3(x: size, y: game_space_sample(roll: rolls[5], lo: 0.0, hi: size), z: size*h)
+	var layer: u32=0
+	if rolls[6]%3==0: layer=1<<as_u32(rolls[7]%3)
+	return SpaceSpawn(position: SpacePoint3(x:, y:, z:), half:, zero: axis*turn.sine, sine: turn.sine, cosine: turn.cosine, layer:, ok: true)
+
+@export_abi
+pub fn game_space_chase(a, b: SpacePoint3) -> SpacePoint3:
+	facets no_gc
+	let x=b.x-a.x
+	let y=b.y-a.y
+	let z=b.z-a.z
+	let length=f64_to_f32(f64_sqrt(f32_to_f64(x*x+y*y+z*z)))
+	let speed: f32=1.5
+	let zero: f32=0.0
+	if not (length>zero) or f32_to_bits(length)>=0x7f800000: return a
+	return SpacePoint3(x: a.x+(x/length)*speed, y: a.y+(y/length)*speed, z: a.z+(z/length)*speed)
+
+@export_abi
+pub fn game_space_move(a: SpacePoint3, dx, dy: u64) -> SpacePoint3:
+	facets no_gc
+	let zero: f32=0.0
+	return SpacePoint3(x: a.x+game_space_sample(roll: dx, lo: -2.0, hi: 2.0), y: a.y+game_space_sample(roll: dy, lo: -2.0, hi: 2.0), z: a.z+zero)
+
+@export_abi
+pub fn game_space_draw(roll: u64, count: u32) -> u32:
+	facets no_gc
+	if count==0: return 0xffffffff
+	return as_u32(roll%as_u64(count))
+
+@export_abi
+pub fn game_space_replacement(tick: u64) -> u64:
+	facets no_gc
+	if tick%4==1: return tick+1000
+	return 0
+
+fn game_space_translate(v: SpacePoint3, d: f32) -> SpacePoint3:
+	facets no_gc
+	return SpacePoint3(x: v.x+d, y: v.y+d, z: v.z+d)
+
+@export_abi
+pub fn game_space_survey(j: u32) -> SpaceSurvey:
+	facets no_gc
+	var i=j/5
+	var op=j%5
+	if j>=40:
+		i=(j-40)%8
+		op=5+(j-40)/8
+	let x=f64_to_f32(u32_to_f64(i)*13.0-50.0)
+	let y=f64_to_f32(30.0-u32_to_f64(i)*9.0)
+	let p=SpacePoint3(x:, y:, z: 0.0)
+	var q=SpaceSurvey(op:, a: p, b: game_space_zero(), distance: 0.0, k: 0, mask: 0xffffffff)
+	if i%2==1 and op<5: q.mask=3
+	if op==0: q.distance=7.5
+	else if op==1:
+		q.a=game_space_translate(v: p, d: -6.0)
+		q.b=game_space_translate(v: p, d: 4.5)
+	else if op==2: q.k=5
+	else if op==3 or op==4:
+		if op==4: q.a=SpacePoint3(x: -x, y: -y, z: -p.z)
+		q.b=SpacePoint3(x: 1.0, y: f64_to_f32(u32_to_f64(i)*0.25-1.0), z: 0.1)
+		q.distance=90.0
+	else if op==5: q.distance=5.0
+	else if op==6: q.b=game_space_translate(v: p, d: 8.0)
+	else if op==7:
+		q.b=SpacePoint3(x: 0.0, y: 1.0, z: 0.0)
+		q.distance=40.0
+	else: q.op=8
+	return q
+
+@export_abi
+pub fn game_space_hash_start() -> GDSip:
+	facets no_gc
+	return gd_keyed(lo: 0x61672e7463617865, hi: 0x31687361682e656d)
+
+fn game_space_hash_float(v: GDSip, x: f32) -> GDSip:
+	facets no_gc
+	return gd_word(v:, word: as_u64(f32_to_bits(x)), rounds: 1)
+
+fn game_space_hash_point(v: GDSip, p: SpacePoint3) -> GDSip:
+	facets no_gc
+	let x=game_space_hash_float(v:, x: p.x)
+	let y=game_space_hash_float(v: x, x: p.y)
+	return game_space_hash_float(v: y, x: p.z)
+
+@export_abi
+pub fn game_space_hash_answer(v: GDSip, op, id, generation: u32, distance: f32, point, normal: SpacePoint3) -> GDSip:
+	facets no_gc
+	if op==7: return game_space_hash_float(v:, x: distance)
+	let a=gd_word(v:, word: as_u64(id), rounds: 1)
+	let b=gd_word(v: a, word: as_u64(generation), rounds: 1)
+	if op<2 or op>4: return b
+	let c=game_space_hash_float(v: b, x: distance)
+	if op==2: return c
+	let d=game_space_hash_point(v: c, p: point)
+	return game_space_hash_point(v: d, p: normal)
+
+@export_abi
+pub fn game_space_hash_end(v: GDSip, world: u64) -> u64:
+	facets no_gc
+	let end=gd_word(v:, word: world, rounds: 1)
+	return gd_finish(v: end, rounds: 1, final_rounds: 3)

@@ -11,13 +11,13 @@ layout/grid/src/repeat.rs,120,src,complete,3,place/lines.lsrk place/repeat.lsrk,
 layout/grid/src/simple_inline.rs,1068,src,untouched,0,,simple group. Rust owns all behavior.
 layout/grid/src/simple_inline/patch.rs,1368,src,untouched,0,,patch group. Rust owns all behavior.
 layout/grid/src/simple_inline/patch_env.rs,637,src,untouched,0,,patch group. Rust owns all behavior.
-layout/grid/src/simple_inline/support.rs,822,src,untouched,0,,support group. Rust owns all behavior.
+layout/grid/src/simple_inline/support.rs,822,src,partial,2,shared.lsrk support/columns.lsrk support/boxes.lsrk support/leaf.lsrk,Placement and zero edges plus empty and measured sizing replayed. Intrinsic walks and guards still in Rust.
 layout/grid/src/sizing.rs,1015,src,complete,3,sizing/axis.lsrk sizing/flex.lsrk sizing/groups.lsrk sizing/step.lsrk sizing/spread.lsrk sizing/owner.lsrk tracks/math.lsrk tracks/stages.lsrk,Native owner. Track resolution remains with the track provider
 layout/grid/src/style.rs,100,src,complete,3,shared.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk,7880 comparisons on native and Wasm including captured cases. Integrated alongside repeat and names.
 layout/grid/src/tracks.rs,679,src,complete,3,shared.lsrk vendor/layout/api/shared.lsrk vendor/layout/unit/types.lsrk vendor/layout/unit/lib.lsrk vendor/layout/api/core/host.lsrk vendor/layout/api/lengths/percentage.lsrk tracks/math.lsrk tracks/stages.lsrk tracks/lengths.lsrk tracks/breadth.lsrk tracks/table.lsrk tracks/planned.lsrk tracks/spread.lsrk tracks/owner.lsrk,Native K with grid and block integration. See research.md for the Wasm arena limit and identical ignored block failure.
 layout/grid/tests/grid_lanes.rs,852,test,untouched,0,,lanes group. Rust owns all behavior.
 layout/grid/tests/grid_solver.rs,1499,test,untouched,0,,frame group. Rust owns all behavior.
-layout/grid/tests/grid_solver/empty_baseline.rs,188,test,untouched,0,,support group. Rust owns all behavior.
+layout/grid/tests/grid_solver/empty_baseline.rs,188,test,untouched,0,,Lead support group. Rust owns all behavior.
 layout/grid/tests/grid_solver/fractional_tracks.rs,57,test,replayed,3,sizing/oracle/fractional.tsv,All eight width vectors across two tests
 layout/grid/tests/grid_solver/incremental_patch.rs,368,test,untouched,0,,patch group. Rust owns all behavior.
 layout/grid/tests/grid_solver/repeated_lines.rs,69,test,replayed,3,place/repeat.lsrk names/template.lsrk names/resolve.lsrk oracle/vectors.tsv,Both stock tests exercise K including all four width-to-count calls before collapse.

@@ -12,6 +12,7 @@ for(const line of fs.readFileSync(process.argv[4]||'vectors','utf8').trim().spli
   assert(input.length<3999936)
   input.copy(mem,base+64)
   mem.fill(0,base+4000000,base+4000000+input.length*8)
+  mem[base+12000000]=0
   const status=(m.laser_ca_run||m.laser_ca_replay)(+op+1000*Number(process.argv[2]||0),slice(0,64,input.length),slice(8,4000000,2000000),slice(16,12000000,4000000),base+24)
   assert.equal(status,0,'trap '+count)
   const n=mem.readUInt32LE(base+24)

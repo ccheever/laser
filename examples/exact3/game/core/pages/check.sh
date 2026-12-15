@@ -73,6 +73,7 @@ cmp order.bin "$g/oracle/order.bin"
 ./maps > maps.bin
 cmp maps.bin "$g/oracle/maps.bin"
 node "$g/oracle/wasm.mjs" | tee wasm.log
+node "$g/oracle/block_wasm.mjs" | tee block-wasm.log
 cmp registration.txt "$g/oracle/registration.txt"
 cmp index.bin "$g/oracle/index.bin"
 python3 "$g/oracle/generate.py" > vectors.lsrk
