@@ -131,6 +131,9 @@ def main():
                     peak_rss_bytes=rss.ru_maxrss*(1 if sys.platform=='darwin' else 1024),host=ev['host'])
         print(sample)
         Path('baseline.json').write_text(json.dumps(sample,indent=2)+'\n')
+        import scale
+        census=scale.measure(work,ev)
+        Path('scale.json').write_text(json.dumps(census,indent=2)+'\n')
         return
     replay(src)
     stage['wasm_abi_calls']=int(run('node','oracle/wasm.mjs',work/'websplit.wasm'))
