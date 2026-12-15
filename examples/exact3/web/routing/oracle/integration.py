@@ -1,5 +1,6 @@
 from pathlib import Path
-import os, platform, re, shutil, subprocess, shlex
+import json, os, platform, re, shutil, subprocess
+from stock import compare, run_stock, totals
 from collections import Counter
 
 def replace_function(body,name,replacement=''):
@@ -87,17 +88,14 @@ def integrate(w,rust,run,stage,clean,full):
         with log.open('w') as f:
             code=subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT).returncode
         text=log.read_text()
-        counts=Counter()
-        for part in re.split(r'(?m)^ +(?:Running .*\.rs \(|Doc-tests )',text):
-            m=re.findall(r'(?m)^test result: [A-Zok]+\. (\d+) passed; (\d+) failed; (\d+) ignored',part)
-            if m: counts.update(dict(zip(['passed','failed','ignored'],map(int,m[-1]))))
+        counts=totals(text)
         calls=Counter()
         for line in trace.read_text().splitlines():
             calls[line.split('\t')[-2]]+=1
         stage[key]=dict(counts,exit=code,calls=dict(calls))
         print(key,stage[key],flush=True)
-        (w/'results.json').write_text(__import__('json').dumps(stage,indent=2))
-        if code or not counts['passed'] or not calls:
+        (w/'results.json').write_text(json.dumps(stage,indent=2))
+        if code or not counts.get('passed') or not calls:
             bad.append(key)
             d=Path('oracle/failures')
             d.mkdir(exist_ok=True)
@@ -107,5 +105,8 @@ def integrate(w,rust,run,stage,clean,full):
     if 'requests' in stage:
         from publication import control
         control(w,rust,stage,clean)
+    if full and 'web' in stage and 'dependent' in stage:
+        stage['stock']=run_stock(w,rust,clean)
+        compare(w,stage['stock'],stage)
     stage['complete']=full and not bad
     if bad: raise RuntimeError('failed integration: '+str(bad))

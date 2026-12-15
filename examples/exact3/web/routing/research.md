@@ -84,3 +84,58 @@ text validation and whole-script copies. Keep Rust. Measure the
 integrated path independently of the selector microbenchmark before
 considering any cost claim. Prefer a reusable cursor helper and explicit
 loops to adding language syntax. No independent review was permitted.
+
+## Publication and page writers
+
+[observed] The separate output paths reached K through a scratch copy of
+the original caller. The literal path walk accepts the root or nonempty
+segments in the ASCII alphanumeric, underscore and hyphen alphabet.
+A pattern shell uses the declaration index, including skipped static rows.
+For a missing route the literal path grows until it avoids authored names.
+Pattern mode repeats the missing component past the greatest route depth.
+The caller expands static pages and inserts their rows. K writes local
+maps in sorted key order with base_quote, then the host joins the list.
+The 74 local manifest vectors preserve the exact substrings from stock
+routes.json. Inventory comparison checks the final output including rows
+with later publisher-owned fields.
+
+[observed] Stateless startup, view completion, handler replacement and
+modal/navigation insertion use private drafts. The guarded suffix is
+optional for modals and required for input helpers. The compiler refused
+rebinding a borrowed slice in the helper selector. Passing each static
+literal to a private function made the lifetime clear. The ABI has no
+string return with a lifetime independent of the call. Rust still owns
+the control flow of the page transaction and sibling publication.
+
+[observed] The current immutable dependency is base snapshot 006, copied
+unchanged. The local helpers in bytes.lsrk cover exact delimiter search,
+checked splice, choice, hook counts and decimal formatting. The names
+table implements the path-parameter subset of exact-route. gates.lsrk
+and expressions.lsrk operate on a local representation of exact-plan
+launch terms. The href splitter makes no claim to implement the location
+resolver. The guard, owner, static page, canonical URL and codec providers
+have no integrated K boundary in this group. None of the temporary
+representations escape a call. The group never publishes accepted app
+data to persistent storage.
+
+[observed] The first two-fault sample on 12 sources caught 8 of 24.
+An empty choice at the exact delimiter width, capacity checks, the last
+closing marker, conditional script branches, invalid text, name exclusion
+and no-route-read cases had no witnesses. The extra private checks
+caught all 24. Adding publication and scripts exposed four more faults
+at the root, the ASCII upper limit and missing or invalid script seams.
+The second sample records those misses and the rerun covers 14 sources.
+This is a small deterministic sample. It says nothing about unsampled
+faults, equality of arbitrary host values or every plan projection.
+The combined deliberate seed is separately measured in evidence.json.
+
+[inferred] Retain the local byte writers and manual cursor form until
+the launch proof diagnostic identifies an actual missing construct.
+A possible library change is to share checked splice and UTF-8 draft
+utilities across groups. This requires no change to K. Measure it with
+the final publish path before adopting it. A fresh integrated comparison
+needs equivalent linked plans and caches, accepted and refused fixtures,
+matched optimized settings, publication bytes and peak live memory.
+The existing microbenchmark excludes the CLI and the full publisher.
+The raw sample distribution is wide and even its lower quartile is
+well above parity. The experiment remains a regression on that workload.

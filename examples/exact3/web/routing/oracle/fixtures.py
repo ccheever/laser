@@ -57,4 +57,13 @@ def tests(literal):
                 body+=array('own',own or [])+array('held',[])+array('tags',[0]*(len(words)//4))
                 body+=[f'let n=web_routing_decide({args}, name: {data(name.encode())}, fold: {int(own!=None)}, own: own.as_slice().take({len(own or [])}), held: held.as_slice().take(0), edit tags: tags.as_mut_slice())',f'return n=={value}']
         result.append(f'pub fn test_web_routing_{op}_{i}() -> bool:\n\t'+'\n\t'.join(body))
+    for i,line in enumerate(Path('oracle/manifests.jsonl').read_text().splitlines()):
+        row=json.loads(line)
+        raw=line.encode()
+        pattern=data(row['pattern'].encode())
+        dest=data(row['document'].encode())
+        body=['facets no_gc, fuel',f'var dst: FixedArray[u8,{len(raw)}]=fixed_new()',
+              f'let n=web_routing_manifest(redirect: 0, status: 0, pattern: {pattern}, target: {dest}, mapping: b"", edit dst: dst.as_mut_slice())',
+              f'return n=={len(raw)} and dst.as_slice().eq_at(0,{data(raw)})']
+        result.append(f'pub fn test_web_routing_manifest_{i}() -> bool:\n\t'+'\n\t'.join(body))
     return result

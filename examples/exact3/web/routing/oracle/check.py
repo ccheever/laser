@@ -119,7 +119,7 @@ def replay(k,seed=False):
     else:
         assert r['ok'] and r['passed']==t.read_text().count('pub fn test_web_')
         assert r['arms']==['native-o3','native-asan-ubsan','pilot']
-        stage.update(vectors=len(tests),templates=len(cases),terms_and_paths=len(tests)-len(cases),passed=r['passed'],arms=r['arms'])
+        stage.update(vectors=len(tests),templates=len(cases),terms_and_paths=len(Path('oracle/fixture.jsonl').read_text().splitlines()),manifest_rows=len(Path('oracle/manifests.jsonl').read_text().splitlines()),passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed')
 
 def mutations():
@@ -157,6 +157,7 @@ def main():
         replay(k)
         replay(k,True)
         stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))
+        assert stage['wasm']==stage['vectors']
     if mode in ('check','vectors'):
         mutations()
         (w/'vectors.json').write_text(json.dumps(data,indent=2)+'\n')

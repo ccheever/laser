@@ -67,6 +67,12 @@ for (const line of readFileSync("oracle/fixture.jsonl","utf8").trim().split("\n"
             Uint32Array.from(a??[]),new Uint32Array(0),new Uint32Array(words.length/4)],0,b)
     }
 }
+for (const line of readFileSync("oracle/manifests.jsonl", "utf8").trimEnd().split("\n")) {
+    const {pattern, document} = JSON.parse(line)
+    const expected = Buffer.from(line)
+    call("routing_manifest", [0, 0, Buffer.from(pattern), Buffer.from(document), Buffer.alloc(0)],
+        expected.length, expected)
+}
 console.log(calls)
 if(process.argv[3]==="private") {
     assert.equal(k.laser_web_routing_private(heap),0)

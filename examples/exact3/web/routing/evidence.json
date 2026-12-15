@@ -8,14 +8,14 @@
       "$LASER build $TMPDIR/webrouting.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebrouting.a",
       "$LASER build $TMPDIR/webrouting.lsrk --release --lean --target=wasm32 -o $TMPDIR/webrouting.wasm"
     ],
-    "sha256": "1911bc666cd7fc0e78c4c401d4a712338a8d93883a323604ae1091cfc570fbff",
+    "sha256": "0f6724b8df75fd328fecd0f12819fa205430261c3ebcf94c8678ad89944f4ac6",
     "native": {
-      "approved": 1273,
-      "residual": 710
+      "approved": 1367,
+      "residual": 740
     },
     "wasm32": {
-      "approved": 1273,
-      "residual": 710
+      "approved": 1367,
+      "residual": 740
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -23,18 +23,30 @@
     "commands": [
       "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
       "$TMPDIR/harvest",
+      "cargo test --offline --locked --no-run --message-format=json -p exact-static-web --test route_requests",
+      "rustc --edition=2021 $TMPDIR/fixture.rs @$TMPDIR/args -o $TMPDIR/fixture",
+      "$TMPDIR/fixture",
       "$LASER test $TMPDIR/replay.lsrk --json",
       "$LASER test $TMPDIR/replay.lsrk --json",
-      "node oracle/wasm.mjs $TMPDIR/webrouting.wasm"
+      "node oracle/wasm.mjs $TMPDIR/webrouting.wasm",
+      "python3 -B oracle/audit.py"
     ],
-    "vectors": 136,
-    "passed": 137,
+    "vectors": 388,
+    "templates": 136,
+    "terms_and_paths": 178,
+    "manifest_rows": 74,
+    "passed": 400,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "combined_seed_failed_tests": 87,
-    "wasm": 136
+    "wasm": 388,
+    "kmutate": {
+      "seed": 1212,
+      "files": 14,
+      "refused": 28
+    }
   }
 }

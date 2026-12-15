@@ -30,7 +30,26 @@ def control(w,rust,stage,clean):
         dest.write_text(out)
     stock=inventory(path)
     assert stock and stock==json.loads(Path('oracle/publication.json').read_text())
+    rows=manifest_rows(path)
+    assert rows==Path('oracle/manifests.jsonl').read_text()
+    stage['manifest_vectors']=len(rows.splitlines())
     linked=inventory(w/'linked-site')
     diff=sorted(k for k in stock.keys()|linked.keys() if stock.get(k)!=linked.get(k))
     stage['publication']=dict(stock=len(stock),linked=len(linked),differences=diff)
     if diff:raise ValueError(f'{len(diff)} publication differences')
+
+def manifest_rows(site):
+    """Keep original map bytes before parsing. The plan can add fields later."""
+    decoder=json.JSONDecoder()
+    rows=set()
+    for path in sorted(site.rglob('routes.json')):
+        raw=path.read_text()
+        assert raw.startswith('[') and raw.endswith(']')
+        i=1
+        while i<len(raw)-1:
+            row,end=decoder.raw_decode(raw,i)
+            if set(row)=={'pattern','document'}:
+                rows.add(raw[i:end])
+            assert raw[end] in ',]'
+            i=end+1
+    return ''.join(r+'\n' for r in sorted(rows))
