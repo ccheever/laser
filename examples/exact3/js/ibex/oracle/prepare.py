@@ -166,15 +166,15 @@ def hosts():
         ('agent: Option<AgentStream>', 'agent: Option<[u32;33]>'),
         ('AgentStream::new(seed, "typescript")','ibx_agent(seed,false)'),
         ('AgentStream::new(seed, "")','ibx_agent(seed,true)'),
-        ('while !out.is_empty() {','loop { let request=crate::k::ibx_draw(out.len() as u64,false,true,self.offset as u32).unwrap(); if request==0 {return Ok(())}'),
+        ('while !out.is_empty() {','loop { let request=crate::k::ibx_draw(out.len() as u64,false,true,u32::try_from(self.offset).expect("bounded entropy offset")).unwrap(); if request==0 {return Ok(())}'),
         ('if self.offset == ENTROPY_BUFFER_BYTES {','if request==3 {'),
-        ('self.offset = 0;', 'self.offset=crate::k::ibx_refilled(self.offset as u32,true).unwrap() as usize;'),
+        ('self.offset = 0;', 'self.offset=crate::k::ibx_refilled(u32::try_from(self.offset).expect("bounded entropy offset"),true).unwrap() as usize;'),
         ('data_ptr.is_null() || byte_offset.saturating_add(byte_len) > avail',
          '!crate::k::ibx_view(byte_offset as u64,byte_len as u64,ab_len as u64,ept_len as u64,!data_ptr.is_null()).unwrap()'),
         ('''            let count = out.len().min(ENTROPY_BUFFER_BYTES - self.offset);
             let (head, tail) = out.split_at_mut(count);
             head.copy_from_slice(&self.bytes[self.offset..self.offset + count]);''',
-         '''            let count=crate::k::ibx_entropy(&self.bytes[..],self.offset as u32,out).unwrap() as usize;
+         '''            let count=crate::k::ibx_entropy(&self.bytes[..],u32::try_from(self.offset).expect("bounded entropy offset"),out).unwrap() as usize;
             let (_,tail)=out.split_at_mut(count);'''),
         ('let uuid = crypto::format_uuid(bytes);','''let mut uuid_bytes=[0;36];
         assert_eq!(crate::k::crypto_format_uuid(&bytes,&mut uuid_bytes).unwrap(),36);
@@ -196,7 +196,7 @@ def hosts():
     a=s.index('let cbs: [CapCallback; PRELUDE_CAP_COUNT]')
     b=s.index('for (name, cb)',a)
     s=s[:a]+'let cbs:[CapCallback;PRELUDE_CAP_COUNT]=std::array::from_fn(|i|ibx_prelude_cb(&st,i));\n'+s[b:]
-    path.write_text(s.replace('for name in names {','for (i,name) in names.into_iter().enumerate() { assert_eq!(crate::k::ibx_prelude(i as u32,true).unwrap(),8);'))
+    path.write_text(s.replace('for name in names {','for (i,name) in names.into_iter().enumerate() { assert_eq!(crate::k::ibx_prelude(u32::try_from(i).expect("fixed prelude index"),true).unwrap(),8);'))
 
 
 def dispatch():
@@ -249,11 +249,11 @@ def dispatch():
          '!crate::k::ibx_currency(code.as_bytes()).unwrap()'),
         ('if !n.is_finite() || !(0.0..=21.0).contains(&n) {',
          'let digits=crate::k::ibx_fraction(n.to_bits()).unwrap(); if digits==256 {'),
-        ('Ok(Some(n as u8))','Ok(Some(digits as u8))')])
+        ('Ok(Some(n as u8))','Ok(Some(u8::try_from(digits).expect("validated fraction digits")))')])
     replace_bodies('web_events')
     change('web_events',[
         ('array_len(vm, arr_ptr).min(backing)',
-         'crate::k::ibx_stored(array_len(vm, arr_ptr) as u32,backing as u32).unwrap() as usize'),
+         'crate::k::ibx_stored(u32::try_from(array_len(vm, arr_ptr)).expect("guest array length"),u32::try_from(backing).expect("guest backing length")).unwrap() as usize'),
         ('if (step & 63) == 0 {','let charge=crate::k::ibx_poll(step as u64).unwrap(); if charge!=0 {'),
         ('vm.charge_runtime_fuel(64)','vm.charge_runtime_fuel(charge)'),
         ('vm.budget_exhausted() || vm.memory_exhausted()',

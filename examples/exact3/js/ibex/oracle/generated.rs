@@ -55,7 +55,7 @@ fn generated_frames() {
         bytes.clear();
         params.clear();
         let len = rng.n(5);
-        count(&mut bytes, 6, len as u32);
+        count(&mut bytes, 6, u32::try_from(len).unwrap());
         for _ in 0..len {
             let tag = rng.n(8);
             params.push(types[tag]);
@@ -67,7 +67,7 @@ fn generated_frames() {
                         bytes.push(5);
                     }
                     let n = rng.n(32);
-                    count(&mut bytes, 2, n as u32);
+                    count(&mut bytes, 2, u32::try_from(n).unwrap());
                     for _ in 0..n {
                         bytes.push((rng.word() & 127) as u8);
                     }
@@ -75,7 +75,7 @@ fn generated_frames() {
                 3 | 4 => bytes.push(tag as u8),
                 6 => {
                     let count_items = rng.n(5);
-                    count(&mut bytes, 6, count_items as u32);
+                    count(&mut bytes, 6, u32::try_from(count_items).unwrap());
                     for _ in 0..count_items {
                         number(&mut bytes, rng.word());
                     }
