@@ -884,3 +884,14 @@ inventory. Integration ref aa1a78cb3 introduced base 006. Refresh
 the entire copied snapshot together. Its JSON readers use
 base_hex4_strict so that a sign cannot enter an escape. Its six
 libm sources used by this build and the text table match 005.
+
+[observed] On compiler 2f0700f0 and Rust 1.100.1 the combined
+check at 6ff02d0e5 passed 399 tests on native O3, forced ASan
+and UBSan, Pilot and Node Wasm. There were 10,551 fixed vectors,
+19 million generated comparisons, 221 refused storage mutations
+and 27 each from environment and shapes. Both targets reported
+2,247 approved and 1,001 residual sites. The original and
+integrated suites both passed 153 style and 30 SVG dependent
+tests. All 73 skipped binding calls changed output or failed.
+The assignment table contains a provisional timelines row.
+No timeline code entered this run.
