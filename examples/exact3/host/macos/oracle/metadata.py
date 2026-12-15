@@ -18,10 +18,7 @@ def metadata(src, replace):
     replace(p,'    format!("{:x}", Sha256::digest(bytes))','\n}', '    crate::adapter::sha(bytes)')
     replace(p,'    let mut flags = if release {','\n}', '    crate::adapter::swift_job(work,release,help)')
     p=src/'prebuilt.rs'
-    replace(p,'    let mut input = fs::File::open(file)', '\n}', '''    let mut input = fs::File::open(file).map_err(|e| format!("read {}: {e}", file.display()))?;
-    let mut bytes=Vec::new();
-    std::io::Read::read_to_end(&mut input,&mut bytes).map_err(|e|e.to_string())?;
-    Ok(crate::adapter::sha(&bytes))''')
+    replace(p,'    let mut input = fs::File::open(file)', '\n}', open('oracle/adapter/digest.rs').read())
     p.write_text(p.read_text().replace('format!("{:x}", Sha256::digest(inputs))','crate::adapter::sha(&inputs)'))
     p=src/'package.rs'
     p.write_text(p.read_text().replace('reply.id.trim().is_empty() || reply.status != "Accepted"',
@@ -181,4 +178,16 @@ def metadata(src, replace):
             let Some(&(_, (kind,ty)))=nodes.get(found[index] as usize) else {
                 return Err(format!("host.macos.workspace references missing literal testId {id:?}"));
             };
+''')
+    for file in ['calls.rs','select.rs','build.rs']:
+        p=src/file
+        text=p.read_text().replace('exact_core_plan::has_app_sources(', 'crate::adapter::has_app_sources(')
+        p.write_text(text.replace('exact_core_plan::app_sources(', 'crate::adapter::app_sources('))
+    shutil.copyfile('oracle/adapter/queries.rs',src/'queries.rs')
+    shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',src/'tables.rs')
+    replace(src/'select.rs','pub fn macos_target_triple()', 'fn plan_uses_form_controls(',
+        '''pub fn macos_target_triple() -> &'static str {crate::adapter::macos_target_triple()}
+pub fn swift_target_triple(minimum_os:&str)->String{crate::adapter::swift_target_triple(minimum_os)}
+use crate::adapter::worker_font_weights;
+
 ''')

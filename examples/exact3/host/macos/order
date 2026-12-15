@@ -38,3 +38,14 @@ vendor/plan/code/layout.lsrk
 vendor/plan/code/decode.lsrk
 vendor/plan/code/unsettled.lsrk
 vendor/apple/tool/selection/literals.lsrk
+vendor/engine/core-plan/types.lsrk
+vendor/engine/core-plan/bytecode/scan.lsrk
+vendor/engine/core-plan/bytecode/flow.lsrk
+vendor/engine/core-plan/bytecode/tables.lsrk
+vendor/engine/core-plan/bytecode/clipboard.lsrk
+vendor/engine/core-plan/bytecode/branch.lsrk
+vendor/engine/core-plan/bytecode/domains.lsrk
+vendor/engine/core-plan/bytecode/choices.lsrk
+vendor/engine/core-plan/bytecode/queries.lsrk
+vendor/engine/core-plan/bytecode/orders.lsrk
+vendor/engine/core-plan/bytecode/dispatch.lsrk

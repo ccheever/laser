@@ -18,3 +18,17 @@ def verify_dependencies():
             continue
         if p.read_bytes() != (Path('../..')/rel).read_bytes():
             raise ValueError('stale dependency '+str(p))
+
+
+def bytecode_dependencies():
+    # Same projection used in core-plan/bytecode/oracle/join.py. The base
+    # comparator and plan code reader are already in this compilation.
+    import re
+    root=Path('vendor/engine/core-plan/bytecode/vendor')
+    def project(path, names):
+        blocks=re.split(r'(?=^(?:pub )?(?:fn|const|record) )',(root/path).read_text(),flags=re.M)
+        return ''.join(next(block for block in blocks if re.match(
+            r'(?:pub )?(?:fn|const|record) '+name+r'\b',block)) for name in names.split()).replace('@export_abi\n','')
+    return (project('core-eval/strings.lsrk','CE_BAD CE_SPACE')+
+        project('core-eval/wire.lsrk','CE_WIDTH ce_instruction')+
+        project('plan/sources.lsrk','PLAN_RUNNER_OWNED_SOURCES plan_semantics_words plan_is_account_source plan_runner_owned_source plan_host_owned_source')+'\n')

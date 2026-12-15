@@ -1,0 +1,201 @@
+rust_path	case	completed_calls
+host/macos/src/admit_tests.rs	macos_refuses_pull_to_refresh_even_when_unrelated_styling_enables_native_hints	mac_bundle_id=1 mac_present=1 mac_providers=1
+host/macos/src/build_tests.rs	seeded_output_alias_keeps_one_compiler_path	""
+host/macos/src/build_tests.rs	seeded_non_utf8_work_path_reports_the_fix	""
+host/macos/src/build_tests.rs	seeded_mac_swift_job_requires_all_cache_options	""
+host/macos/src/build_tests.rs	swift_reuses_unchanged_inputs_and_reads_changed_bindings	""
+host/macos/src/resources_tests.rs	only_declared_resources_ship_with_their_layout_and_execute_bits	mac_component=9
+host/macos/src/resources_tests.rs	refuses_ambiguous_paths_generated_names_and_overlapping_destinations	mac_component=62
+host/macos/src/resources_tests.rs	refuses_links_secrets_special_files_and_recursive_output	mac_component=32
+host/macos/src/resources_tests.rs	staging_refuses_source_substitution_and_existing_destinations	mac_component=7
+host/macos/tests/app_modules.rs	seeded_macos_native_view_requires_swift_and_selects_only_its_own_host	at_selection_literal_string=6 mac_bundle_id=7 mac_links=4 mac_manifest=7 mac_present=2 mac_providers=2 mac_window=7
+host/macos/tests/app_modules.rs	seeded_launch_requires_declared_local_sources_and_preserves_order	mac_bundle_id=14 mac_links=2 mac_manifest=14 mac_present=2 mac_providers=2 mac_window=7
+host/macos/tests/app_modules.rs	origin_does_not_link_the_core_text_scale_entry	mac_bundle_id=1 mac_links=2
+host/macos/tests/appkit_hardware.rs	windows_line_endings_collapse_to_one_space	""
+host/macos/tests/appkit_hardware.rs	seeded_text_area_undo_cannot_escape_the_edited_note	""
+host/macos/tests/appkit_hardware.rs	slice1a_builds_launches_and_measures_hello_appearance_and_text_against_appkit_floor	""
+host/macos/tests/appkit_hardware.rs	slice1b_verifies_tier2_exgl_fields_and_virtualized_list_work_laws	""
+host/macos/tests/appkit_hardware.rs	slice1c_verifies_vectors_images_transport_notes_and_dev_host_stamping	""
+host/macos/tests/appkit_hardware.rs	slice2_and_3_verifies_origin_control_server_metal_world_and_dmg_packaging	""
+host/macos/tests/appkit_hardware.rs	reversing_keyed_siblings_reorders_existing_views	""
+host/macos/tests/appkit_hardware.rs	slice4_verifies_alerts_navigation_hover_keys_and_full_shop_on_macos	""
+host/macos/tests/appkit_hardware.rs	appkit_reports_title_and_toolbar_bands_at_fixed_size	""
+host/macos/tests/appkit_hardware.rs	fieldbook_uses_real_appkit_editing_and_restores_the_workspace	""
+host/macos/tests/appkit_hardware.rs	fieldbook_workspace_on_main	""
+host/macos/tests/buttons/mod.rs	repainting_a_mounted_container_leaves_its_children_in_place	""
+host/macos/tests/buttons/mod.rs	nested_buttons_survive_row_background_changes	""
+host/macos/tests/buttons/mod.rs	appkit_symbol_captions_follow_state_and_appearance	""
+host/macos/tests/buttons/mod.rs	appkit_symbol_captions_without_navigation	""
+host/macos/tests/buttons/mod.rs	appkit_symbol_captions_on_worker	""
+host/macos/tests/buttons/mod.rs	direct_jump_survives_another_scrollers_completion	""
+host/macos/tests/fieldbook.rs	draft_ownership_ends_with_the_window_even_with_a_duplicate_handle	""
+host/macos/tests/fieldbook.rs	reopens_utf8_edits_and_rejects_stale_writes_and_deletes_across_windows	""
+host/macos/tests/fieldbook.rs	fieldbook_app_declares_the_workspace_and_receives_storage_calls	at_selection_literal_string=201 mac_bundle_id=2 mac_manifest=2 mac_providers=1 mac_window=2 mac_workspace_nodes=2
+host/macos/tests/fieldbook.rs	picking_the_current_timer_duration_keeps_the_countdown_running	""
+host/macos/tests/fieldbook.rs	edit_save_recover_a_stale_draft_and_reopen_through_the_real_contract	""
+host/macos/tests/fieldbook.rs	thousand_notes_page_search_and_edit_without_truncation	""
+host/macos/tests/fieldbook.rs	ten_thousand_notes_page_search_and_edit_without_truncation	""
+host/macos/tests/fieldbook.rs	simultaneous_creates_do_not_collide_and_unreadable_notes_are_preserved	""
+host/macos/tests/fieldbook.rs	seeded_duplicate_switches_highlight_and_editor_identity_even_for_equal_text	""
+host/macos/tests/fieldbook.rs	autosave_preserves_edits_made_during_io_and_refreshes_an_idle_sibling	""
+host/macos/tests/fieldbook.rs	only_abandoned_drafts_recover_and_never_overwrite_committed_work	""
+host/macos/tests/fieldbook.rs	revert_acknowledges_only_the_discarded_edit_and_recovers_later_typing	""
+host/macos/tests/fieldbook.rs	an_open_delete_alert_cannot_follow_a_siblings_change_of_selection	""
+host/macos/tests/fieldbook.rs	embedded_pictures_keep_their_source_out_of_search_summaries_and_writing_counts	""
+host/macos/tests/fieldbook.rs	writing_stats_follow_edits_and_reopen_at_the_reading_time_boundary	""
+host/macos/tests/fieldbook.rs	failed_checkpoint_does_not_resurrect_a_saved_then_deleted_note	""
+host/macos/tests/fieldbook.rs	failed_checkpoint_preserves_later_typing_but_honors_explicit_discard	""
+host/macos/tests/fieldbook.rs	native_typing_traits_select_field_hints_in_isolation	mac_bundle_id=1
+host/macos/tests/fieldbook.rs	native_typing_traits_require_text_and_booleans	""
+host/macos/tests/fieldbook.rs	markdown_editor_selects_only_editable_markdown_plans	at_selection_literal_string=3 mac_bundle_id=1 mac_links=5
+host/macos/tests/fieldbook.rs	window_focus_link_requires_a_page_with_the_field	mac_bundle_id=1 mac_links=5
+host/macos/tests/fieldbook.rs	glass_link_covers_each_native_button_style_and_leaves_plain_boxes_alone	mac_bundle_id=1 mac_links=7
+host/macos/tests/hostless.rs	scene_swift_table_and_array_ids_match_rust_and_compile_under_appkit_with_w1_seed	""
+host/macos/tests/hostless.rs	seeded_macos_swift_source_contract_enforces_perf_and_ownership_laws	""
+host/macos/tests/hostless.rs	swift_sources_pass_swift_format_on_macos	""
+host/macos/tests/hostless.rs	seeded_manifest_and_plist_validation_refuses_bad_bounds_and_escapes_xml	mac_bundle_id=2 mac_executable=1 mac_manifest=2 mac_window=4
+host/macos/tests/hostless.rs	single_archive_recipe_selector_matches_plan_capabilities_and_no_std_hello	at_selection_literal_string=43 mac_bundle_id=1 mac_links=5
+host/macos/tests/hostless.rs	macos_video_origin_image_schema_back_and_dialog_regressions_hold	mac_bundle_id=1 mac_links=3
+host/macos/tests/hostless.rs	macos_p1_incremental_hit_testing_field_ime_and_subsystem_regressions_hold	mac_bundle_id=1 mac_links=1
+host/macos/tests/hostless.rs	macos_wave4_dogfood_regressions_hold	mac_bundle_id=2 mac_links=2
+host/macos/tests/hostless.rs	macos_1253_incremental_apply_and_o1_key_dispatch_hold	at_selection_literal_string=3 mac_bundle_id=2 mac_links=2
+host/macos/tests/hostless.rs	macos_wave5_dogfood_regressions_hold	mac_bundle_id=1 mac_links=1
+host/macos/tests/hostless.rs	macos_wave6_dogfood_regressions_hold	mac_bundle_id=3 mac_executable=1 mac_links=1 mac_manifest=1 mac_window=2
+host/macos/tests/hostless.rs	llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold	mac_bundle_id=2 mac_manifest=1 mac_present=1 mac_providers=1 mac_window=1
+host/macos/tests/hostless.rs	llp_1258_000_macos_world_lifecycle_and_snapshot_links_hold	mac_bundle_id=1 mac_links=2
+host/macos/tests/hostless.rs	llp_1258_003_frame_timer_display_link_selection_and_p9_hold	mac_bundle_id=1 mac_links=3
+host/macos/tests/hostless.rs	seeded_appkit_viewport_uses_the_sessions_own_apple_bridge	mac_bundle_id=1 mac_links=3
+host/macos/tests/ibex.rs	seeded_ibex_admission_requires_compilable_code_and_an_unambiguous_carrier	mac_bundle_id=1 mac_manifest=1 mac_providers=1 mac_window=1
+host/macos/tests/ibex.rs	seeded_mac_uses_one_carrier_only_for_app_sources	at_selection_literal_string=4 mac_bundle_id=1 mac_links=4 mac_providers=1
+host/macos/tests/ibex.rs	seeded_mac_checks_imports_and_runs_a_shared_package_in_ibex	""
+host/macos/tests/ibex.rs	seeded_mixed_store_and_typescript_must_partition_the_plan	mac_bundle_id=1 mac_providers=5
+host/macos/tests/ibex.rs	local_packages_deliver_a_typed_event_and_answer_a_call	""
+host/macos/tests/ibex.rs	local_packages_deliver_on_the_release_list_worker	""
+host/macos/tests/ibex.rs	local_presenter_receives_only_a_pressed_mutation	""
+host/macos/tests/ibex.rs	local_presenter_receives_a_press_from_the_release_list_worker	""
+host/macos/tests/ibex.rs	embedded_framework_drives_and_retires_a_pdf_view	""
+host/macos/tests/ibex.rs	cold_protocol_link_reaches_the_routed_provider	""
+host/macos/tests/mail/clipboard.rs	committed_text_reaches_the_pasteboard	""
+host/macos/tests/mail/load/mod.rs	rejects_missed_input_stale_counts_blanks_and_absent_load	""
+host/macos/tests/mail/load/mod.rs	incoming_mail_during_key_repeat	""
+host/macos/tests/mail/mod.rs	seeded_missing_reordered_and_stale_thread_windows_are_rejected	""
+host/macos/tests/mail/mod.rs	ibex_returns_the_same_bounded_pages_as_the_store	""
+host/macos/tests/mail/mod.rs	bounded_mail_on_appkit	""
+host/macos/tests/mail/mod.rs	ibex_mail_on_appkit	""
+host/macos/tests/mail/mod.rs	list_fonts_on_appkit	""
+host/macos/tests/mail/mod.rs	list_fonts_on_main	""
+host/macos/tests/mail/mod.rs	scroll_actions_on_appkit	""
+host/macos/tests/mail/mod.rs	scroll_actions_on_main	""
+host/macos/tests/mail/mod.rs	list_navigation_on_appkit	""
+host/macos/tests/mail/mod.rs	list_navigation_on_main	""
+host/macos/tests/mail/mod.rs	list_windows_on_appkit	""
+host/macos/tests/mail/mod.rs	list_windows_on_main	""
+host/macos/tests/mail/mod.rs	fullscreen_dialog_on_main	""
+host/macos/tests/mail/mod.rs	list_video_on_appkit	""
+host/macos/tests/mail/mod.rs	list_video_on_main	""
+host/macos/tests/mail/mod.rs	list_fields_on_appkit	""
+host/macos/tests/mail/mod.rs	list_fields_on_main	""
+host/macos/tests/mail/mod.rs	list_keys_on_appkit	""
+host/macos/tests/mail/mod.rs	list_keys_on_main	""
+host/macos/tests/mail/mod.rs	list_pointer_on_appkit	""
+host/macos/tests/mail/mod.rs	list_pointer_on_main	""
+host/macos/tests/mail/mod.rs	system_label_widths_on_appkit	""
+host/macos/tests/mail/mod.rs	system_label_widths_on_main	""
+host/macos/tests/mail/mod.rs	section_headers_on_appkit	""
+host/macos/tests/mail/mod.rs	section_headers_on_main	""
+host/macos/tests/mail/mod.rs	list_shaped_text_on_appkit	""
+host/macos/tests/mail/mod.rs	mail_replay_attaches_to_the_shipping_entry	""
+host/macos/tests/mail/mod.rs	multiple_email_links_only_the_address_editor	mac_bundle_id=1 mac_links=5
+host/macos/tests/mail/mod.rs	spring_loaded_drop_on_appkit	""
+host/macos/tests/mail/mod.rs	spring_loaded_drop_on_main	""
+host/macos/tests/mail/mod.rs	collection_sides_on_appkit	""
+host/macos/tests/mail/mod.rs	collection_sides_on_main	""
+host/macos/tests/mail/mod.rs	list_share_on_appkit	""
+host/macos/tests/mail/mod.rs	list_share_on_main	""
+host/macos/tests/mail/network.rs	list_on_worker	""
+host/macos/tests/mail/network.rs	list_on_main	""
+host/macos/tests/mail/network.rs	list_with_ibex	""
+host/macos/tests/menus/mod.rs	menu_commands_follow_the_key_window	""
+host/macos/tests/menus/mod.rs	status_items_follow_the_primary_window	""
+host/macos/tests/menus/mod.rs	accessory_status_window_on_worker	""
+host/macos/tests/menus/mod.rs	accessory_status_window_on_main	""
+host/macos/tests/menus/mod.rs	status_icons_follow_the_source_image	""
+host/macos/tests/menus/mod.rs	menu_names_and_sections_keep_the_existing_placement_rules	""
+host/macos/tests/menus/mod.rs	dock_callback_follows_the_placement_token	at_selection_literal_string=33 mac_bundle_id=11 mac_links=11
+host/macos/tests/menus/mod.rs	standard_menu_settings_work_without_an_authored_command	mac_bundle_id=2
+host/macos/tests/menus/mod.rs	cached_window_menus_follow_the_current_plan	""
+host/macos/tests/menus/mod.rs	a_title_selects_tooltips_independently_of_menus	mac_bundle_id=2 mac_links=2
+host/macos/tests/menus/mod.rs	links_select_window_support_only_when_the_target_can_open_a_window	at_selection_literal_string=92 mac_bundle_id=1 mac_links=13
+host/macos/tests/menus/mod.rs	settings_link_opens_and_reuses_its_own_window	""
+host/macos/tests/motion_admission.rs	macos_refuses_press_feedback_and_unsupported_keyframes_even_with_opacity_and_box_shadow	mac_bundle_id=7 mac_present=7 mac_providers=3 mac_window=2
+host/macos/tests/motion_admission.rs	macos_plays_opacity_keyframes_only_when_selected	mac_bundle_id=4 mac_links=2 mac_present=3 mac_providers=3
+host/macos/tests/navigation_insets.rs	appkit_navigation_scroll_keeps_native_range_and_indicator_clearance	""
+host/macos/tests/navigation_insets.rs	spring_link_rechecks_the_window_hit_and_presented_destination	""
+host/macos/tests/navigation_insets.rs	appkit_frame_wakes_follow_the_active_display_link	""
+host/macos/tests/navigation_insets.rs	navigation_scroll_insets_link_only_for_native_viewport_sessions	at_selection_literal_string=3 mac_bundle_id=1 mac_links=3
+host/macos/tests/navigation_insets.rs	image_extension_follows_the_local_title_bar_with_one_bitmap	mac_bundle_id=1 mac_links=3
+host/macos/tests/navigation_insets.rs	route_owner_retry_keeps_the_latest_sample_or_clear_for_the_live_generation	""
+host/macos/tests/package/mod.rs	only_offscreen_fixtures_are_background_only	mac_bundle_id=1 mac_executable=1 mac_window=1
+host/macos/tests/package/mod.rs	seeded_bundle_damage_preserves_the_previous_release	""
+host/macos/tests/package/mod.rs	seeded_bundle_damage_preserves_a_verified_image	""
+host/macos/tests/package/mod.rs	dev_host_keeps_build_products_outside_disposable_generations	""
+host/macos/tests/package/mod.rs	seeded_probe_failures_do_not_claim_a_capture	""
+host/macos/tests/package/mod.rs	shop_loads_local_modules_in_the_search_tab	""
+host/macos/tests/package/mod.rs	shop_loads_local_modules_on_the_list_worker	""
+host/macos/tests/reader.rs	bundled_reader_admission_and_selected_hooks_agree	at_selection_literal_string=2 mac_bundle_id=3 mac_links=4 mac_present=1 mac_providers=1
+host/macos/tests/reader.rs	a_reader_beside_a_virtualized_list_uses_only_worker_handles	mac_bundle_id=1 mac_links=2
+host/macos/tests/reader.rs	seeded_unsupported_frames_are_refused_before_build	at_selection_literal_string=12 mac_bundle_id=7
+host/macos/tests/reader.rs	seeded_symlink_cannot_bundle_html_from_outside_the_app	at_selection_literal_string=2 mac_bundle_id=1
+host/macos/tests/reader.rs	seeded_local_policy_is_single_use_and_drops_stale_decisions	""
+host/macos/tests/reader.rs	seeded_reader_cannot_load_a_document_from_another_plan_generation	mac_bundle_id=1
+host/macos/tests/reader.rs	seeded_reactive_reader_admits_data_but_never_grants_navigation	at_selection_literal_string=11 mac_bundle_id=6 mac_present=2 mac_providers=2
+host/macos/tests/reader/mod.rs	bundled_reader_resizes_and_blocks_scripts	""
+host/macos/tests/reader/mod.rs	list_reader_resizes_and_blocks_scripts_on_worker	""
+host/macos/tests/select.rs	seeded_popup_is_linked_only_for_a_plan_with_choices	mac_bundle_id=2 mac_links=4 mac_manifest=2 mac_present=1 mac_providers=1 mac_window=2
+host/macos/tests/select.rs	pickup_choices_keep_distinct_values_and_follow_the_hours	""
+host/macos/tests/select.rs	spring_link_destination_and_source_are_independently_opt_in	at_selection_literal_string=4 mac_bundle_id=1 mac_links=4
+host/macos/tests/select.rs	local_drop_loads_without_a_field	at_selection_literal_string=1 mac_bundle_id=1 mac_links=1
+host/macos/tests/select.rs	mac_scale_pivot_uses_the_native_transform_and_only_links_when_needed	mac_bundle_id=1 mac_links=20
+host/macos/tests/select.rs	mac_mounts_select_their_own_transition_gate	mac_bundle_id=1 mac_links=5
+host/macos/tests/select.rs	sharing_requires_an_appkit_picker_only_when_used	mac_bundle_id=2 mac_links=4 mac_present=1 mac_providers=1
+host/macos/tests/select.rs	linear_background_uses_native_paint_and_refuses_unrepresented_stops	mac_bundle_id=1 mac_links=6
+host/macos/tests/select.rs	selectable_paragraph_only_links_the_native_reader_when_needed	mac_bundle_id=1 mac_links=4
+host/macos/tests/select.rs	mac_inline_runs_link_only_for_text_containers	mac_bundle_id=1 mac_links=4
+host/macos/tests/select/mod.rs	choosing_a_pickup_location	""
+host/macos/tests/tabs/mod.rs	selecting_a_product_section_in_appkit	""
+host/macos/tests/tabs/selection.rs	only_plans_with_selectable_plain_tabs_or_radios_link_a_strip	at_selection_literal_string=41 mac_bundle_id=1 mac_links=8
+host/macos/tests/updates.rs	seeded_no_delivery_host_on_hello	mac_bundle_id=1 mac_links=1
+host/macos/tests/updates.rs	seeded_worker_and_window_lifetimes_are_bounded	""
+host/macos/tests/updates.rs	seeded_split_ownership_requires_a_store_and_distinct_source_names	mac_bundle_id=4 mac_manifest=4
+host/macos/tests/updates.rs	seeded_mixed_app_links_both_carriers_and_only_opted_in_discard	mac_bundle_id=1 mac_links=4 mac_manifest=1 mac_window=1
+host/macos/tests/updates.rs	seeded_static_release_test_ids_select_the_session_abi_swift_calls	mac_bundle_id=1 mac_links=3
+host/macos/tests/worker.rs	only_a_callable_copy_action_links_the_clipboard_writer	mac_bundle_id=1 mac_links=2
+host/macos/tests/worker.rs	pointer_drag_input_is_selected_for_appkit_only	mac_bundle_id=1 mac_links=5
+host/macos/tests/worker.rs	layout_pan_selects_captured_input_without_pointer_handlers	mac_bundle_id=1
+host/macos/tests/worker.rs	mac_capture_links_for_a_panel_without_field_keydown	mac_bundle_id=1 mac_links=3
+host/macos/tests/worker.rs	editor_keys_link_only_for_fields_with_key_handlers	mac_bundle_id=1 mac_links=4
+host/macos/tests/worker.rs	caret_paint_links_only_for_mac_fields_with_a_scope	mac_bundle_id=1 mac_links=5
+host/macos/tests/worker.rs	idle_editor_preparation_requires_keyboard_focus_and_a_shared_editor	at_selection_literal_string=6 mac_bundle_id=1 mac_links=5
+host/macos/tests/worker.rs	worker_windows_only_buffer_opening_keys_when_the_plan_can_use_them	at_selection_literal_string=4 mac_bundle_id=22 mac_links=22
+host/macos/tests/worker.rs	tab_ranks_link_only_for_plans_with_a_tab_index	mac_bundle_id=1 mac_links=6
+host/macos/tests/worker.rs	return_presses_links_only_for_plans_with_a_policy	mac_bundle_id=1 mac_links=5
+host/macos/tests/worker.rs	retain_focus_links_only_for_plans_with_a_policy	mac_bundle_id=1 mac_links=4
+host/macos/tests/worker.rs	only_authored_mac_focus_rings_select_the_override	mac_bundle_id=1 mac_links=5
+host/macos/tests/worker.rs	only_grouped_header_candidates_link_appkit_pinning	mac_bundle_id=4 mac_links=4
+host/macos/tests/worker.rs	element_reveal_only_links_with_a_scroll_command	mac_bundle_id=2 mac_links=2
+host/macos/tests/worker.rs	window_commands_link_without_a_field_or_a_sibling	mac_bundle_id=7 mac_links=7
+host/macos/tests/worker.rs	worker_mail_links_have_one_owner_and_no_direct_session_borrows	at_selection_literal_string=156 mac_bundle_id=3 mac_links=6 mac_manifest=3 mac_window=2
+host/macos/tests/worker.rs	only_virtualized_local_lists_select_the_worker_without_a_store	at_selection_literal_string=4 mac_bundle_id=3 mac_links=29
+host/macos/tests/worker.rs	routed_lists_post_navigation_and_read_only_the_shown_viewport	at_selection_literal_string=52 mac_bundle_id=1 mac_links=4
+host/macos/tests/worker.rs	network_list_uses_the_same_owner_for_requests_replies_and_kept_answers	mac_bundle_id=1 mac_links=2
+host/macos/tests/worker.rs	multi_window_lists_share_the_app_but_each_window_owns_its_engine	mac_bundle_id=1 mac_links=2
+host/macos/tests/worker.rs	video_list_keeps_the_selected_owner_and_uses_snapshot_media	mac_bundle_id=1 mac_links=2
+host/macos/tests/worker.rs	shop_shapes_balanced_titles_on_the_list_worker_in_release	at_selection_literal_string=86 mac_bundle_id=1 mac_links=2 mac_manifest=1 mac_window=1
+host/macos/tests/worker.rs	fieldbook_workspace_waits_for_engine_and_store_before_discard	at_selection_literal_string=195 mac_bundle_id=1 mac_links=6 mac_manifest=1 mac_window=1
+host/macos/tests/worker.rs	worker_opens_only_a_literal_cover_root_before_the_first_frame	at_selection_literal_string=16 mac_bundle_id=1 mac_links=8
+host/macos/tests/workspace.rs	seeded_workspace_requires_one_unique_binding_per_divider	mac_bundle_id=6 mac_manifest=6
+host/macos/tests/workspace.rs	keep_running_selects_primary_window_retention_only_when_requested	mac_bundle_id=6 mac_executable=3 mac_links=3 mac_manifest=6 mac_window=6
+host/macos/tests/workspace.rs	accessory_launch_is_explicit_and_excludes_document_windows	mac_bundle_id=10 mac_executable=3 mac_manifest=10 mac_window=8
+host/macos/tests/workspace.rs	only_workspace_apps_declare_the_document_class	mac_bundle_id=2 mac_executable=2 mac_manifest=1 mac_window=3
+host/macos/tests/workspace.rs	seeded_workspace_native_rules	""
+host/macos/tests/workspace.rs	seeded_workspace_requires_mounted_control_kinds	at_selection_literal_string=50 mac_bundle_id=5 mac_manifest=5 mac_window=5 mac_workspace_nodes=5

@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 from replay import tests
-from vendor import policy, verify_dependencies
+from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
 from integrate import integration
 
@@ -52,8 +52,9 @@ def oracle():
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs', 'config_cases.rs','extra.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
+    shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
     build_source=(rust/'host/macos/src/build.rs').read_text()
     resources=(rust/'host/macos/src/resources.rs').read_text()
     helpers='use std::collections::BTreeMap;\n'
@@ -103,7 +104,7 @@ def oracle():
 
 
 def joined(paths):
-    code=policy()+'\n'.join(Path(p).read_text() for p in paths)
+    code=policy()+bytecode_dependencies()+'\n'.join(Path(p).read_text() for p in paths)
     code=re.sub(r'^from .* import .*$', '', code, flags=re.M)
     return re.sub(r'^(  )+', lambda m: '\t'*(len(m[0])//2), code, flags=re.M)
 
@@ -186,7 +187,7 @@ def main():
              for key in ['config','extra','permissions','emit','links','names']}
     evidence=dict(rust=env['EXACT3_PIN'], compiler=env['LASER_PIN'], rustc=run('rustc','--version').strip(),
                   host=platform.platform(), commands=commands, rung1=lean,
-                  rung2=dict(native_links=int((work/'link_count').read_text()), generated=generated,
+                  rung2=dict(worker_plans=int((work/'worker_count').read_text()),native_links=int((work/'link_count').read_text()), generated=generated,
                              vectors=vectors, replay=result, refused=mutations,
                              sweep_commands=['./check.sh sweeps'], recorded_sweeps=sweep_summary()),
                   rung3='unverified')

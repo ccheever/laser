@@ -257,3 +257,4 @@ pub(crate) fn workspace_nodes(ids:&[&String],nodes:&[&str])->Result<Vec<u32>,usi
     note("mac_workspace_nodes");
     if code==0 {Ok(result)}else{Err((code-1) as usize)}
 }
+include!("queries.rs");

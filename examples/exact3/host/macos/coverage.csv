@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 host/macos/src/admit.rs,200,src,partial,1,admit.lsrk,Refusal hint table and projected motion predicates. Rust owns extraction of guarded declarations and admission sites and whole-plan validation
-host/macos/src/admit_tests.rs,23,test,replayed,1,providers.lsrk validate.lsrk,1/1 named cases with recorded K calls. Provider validation reached K. Pull-to-refresh site extraction remains Rust
+host/macos/src/admit_tests.rs,23,test,replayed,1,admit.lsrk providers.lsrk validate.lsrk,1/1 named cases with recorded K calls. Provider validation reached K. Pull-to-refresh site extraction remains Rust
 host/macos/src/build.rs,1494,build,partial,1,build.lsrk prebuilt.lsrk manifest.lsrk,Swift job flags and plan digest and worlds detection. Rust owns tool orchestration and dev host caching
 host/macos/src/build_tests.rs,143,test,untouched,0,,0/4 named cases with recorded K calls. Path aliasing cases rely on stock canonicalization. Swift cache hardware probe is ignored
-host/macos/src/calls.rs,248,src,partial,1,calls.lsrk providers.lsrk bytes.lsrk,Rung 2 emitter. K assigns provider ownership and rejects invalid splits. Rust still resolves packages and compiles app.ts
+host/macos/src/calls.rs,248,src,partial,1,calls.lsrk providers.lsrk bytes.lsrk vendor/engine/core-plan/bytecode/dispatch.lsrk,"K emitter, app source query and provider assignment. Rust still resolves packages and compiles app.ts"
 host/macos/src/launch.rs,79,src,partial,1,launch.lsrk bytes.lsrk,Validation and emission plus directory walk and sorting decisions. Shim owns physical OS paths and retained vectors
 host/macos/src/lib.rs,406,src,partial,1,config.lsrk validate.lsrk manifest.lsrk,K indexes manifest fields and validates config. Rust converts field values and owns config construction and diagnostics
 host/macos/src/links.rs,1482,src,complete,2,links.lsrk weights.lsrk captured.lsrk,K owns header and Swift and image-source constant. Archive piece comparison delegated to K
@@ -12,15 +12,15 @@ host/macos/src/links_optional.rs,1337,src,complete,2,links_optional.lsrk,K owns 
 host/macos/src/native_views.rs,42,src,complete,2,native_views.lsrk bytes.lsrk,All worker and module and native-view combinations replayed
 host/macos/src/package.rs,296,src,partial,1,package.lsrk,Notary acceptance after decoding and disk image poll decision. Rust still owns tool commands and staging
 host/macos/src/plist.rs,233,src,complete,2,plist.lsrk validate.lsrk vendor/apple/tool/selection/literals.lsrk,K emits XML and workspace JSON and permissions and entitlements. Rust projects the ordered plan bindings and calls validation
-host/macos/src/prebuilt.rs,128,src,partial,2,prebuilt.lsrk,SHA-256 and hex cases through 1024 bytes. Rust still serializes the recipe and manages pack files
+host/macos/src/prebuilt.rs,128,src,partial,2,prebuilt.lsrk,"One-shot and streaming SHA-256 hex replay, split writes and EOF retry. Rust still serializes the recipe and manages pack files"
 host/macos/src/publish.rs,181,src,partial,1,publish.lsrk,Installation and rollback state and pack entry checks. Rust still walks source trees and prepares paths
 host/macos/src/reader.rs,204,src,partial,2,reader.lsrk documents.lsrk,K classifies sources and emits policy from vendored webview constants. Rust still enumerates nodes and bundles documents
 host/macos/src/resources.rs,412,src,partial,2,resources.lsrk,Component and private and reserved name vectors only. ICU folding and directory handles and collision map remain Rust
-host/macos/src/resources_tests.rs,176,test,untouched,0,,0/4 named cases with recorded K calls. Component checks via K. Directory descriptors and copy races remain Rust
-host/macos/src/select.rs,832,src,partial,1,select.lsrk,Worker eligibility and selected plan predicates. Rust still traverses the plan and builds the archive recipe
+host/macos/src/resources_tests.rs,176,test,replayed,1,resources.lsrk,4/4 named cases with recorded K calls. Component checks via K. Directory descriptors and copy races remain Rust
+host/macos/src/select.rs,832,src,partial,1,select.lsrk vendor/engine/core-plan/bytecode/dispatch.lsrk,"Worker eligibility, weight selection, app source queries and target triples. Rust still traverses the plan and builds the archive recipe"
 host/macos/src/updates.rs,74,src,complete,2,updates.lsrk bytes.lsrk,Both delivery and Ibex flags exhaustively replayed
 host/macos/src/workspace.rs,101,src,partial,1,workspace.lsrk validate.lsrk,K checks shape and matches names in plan order and verifies kinds. Rust supplies node binding projections and diagnostics
-host/macos/tests/app_modules.rs,161,test,replayed,1,links.lsrk manifest.lsrk providers.lsrk validate.lsrk,3/3 named cases with recorded K calls. Three module and launch cases called K. Swift discovery and compilation remain Rust
+host/macos/tests/app_modules.rs,161,test,replayed,1,admit.lsrk links.lsrk manifest.lsrk providers.lsrk validate.lsrk vendor/apple/tool/selection/literals.lsrk,3/3 named cases with recorded K calls. Three module and launch cases called K. Swift discovery and compilation remain Rust
 host/macos/tests/appkit_hardware.rs,1491,test,untouched,0,,0/11 named cases with recorded K calls. Physical AppKit execution and launch harness. Hardware cases ignored by default
 host/macos/tests/buttons/mod.rs,346,test,untouched,0,,0/6 named cases with recorded K calls. Ignored AppKit button and repaint fixtures
 host/macos/tests/fieldbook.rs,934,test,untouched,0,,"5/22 named cases with recorded K calls. Fieldbook storage, checkpoint and editor Swift scenarios and a hardware fixture"
@@ -32,7 +32,7 @@ host/macos/tests/mail/mod.rs,1058,test,untouched,0,,1/34 named cases with record
 host/macos/tests/mail/network.rs,127,test,untouched,0,,0/3 named cases with recorded K calls. Ignored transport and mail host scenarios
 host/macos/tests/mail/store.rs,61,test,untouched,0,,0/0 named cases with recorded K calls. Fixture helper without standalone test cases. Requires the mail host
 host/macos/tests/menus/mod.rs,351,test,untouched,0,,4/12 named cases with recorded K calls. Includes ignored status item and window hardware tests
-host/macos/tests/motion_admission.rs,122,test,replayed,1,links.lsrk providers.lsrk validate.lsrk,2/2 named cases with recorded K calls. Both cases reached K. Style parsing and declaration decoding remain upstream
+host/macos/tests/motion_admission.rs,122,test,replayed,1,admit.lsrk links.lsrk providers.lsrk validate.lsrk,2/2 named cases with recorded K calls. Both cases reached K. Style parsing and declaration decoding remain upstream
 host/macos/tests/navigation_insets.rs,148,test,untouched,0,,2/6 named cases with recorded K calls. Direct Swift tests include the stock resting offset failure
 host/macos/tests/package/mod.rs,336,test,untouched,0,,1/7 named cases with recorded K calls. Includes ignored signing and disk image host jobs
 host/macos/tests/reader.rs,161,test,untouched,0,,6/7 named cases with recorded K calls. Includes ignored Swift WebKit decision fixture
@@ -40,7 +40,7 @@ host/macos/tests/reader/mod.rs,91,test,untouched,0,,0/2 named cases with recorde
 host/macos/tests/select.rs,331,test,untouched,0,,9/10 named cases with recorded K calls. Includes a direct scene and measurement case without Mac host calls
 host/macos/tests/select/mod.rs,14,test,untouched,0,,0/1 named cases with recorded K calls. Ignored pickup UI test
 host/macos/tests/tabs/mod.rs,16,test,untouched,0,,0/1 named cases with recorded K calls. Ignored AppKit tabs fixture
-host/macos/tests/tabs/selection.rs,67,test,replayed,1,links.lsrk validate.lsrk,1/1 named cases with recorded K calls. All eight emitted pairs reached K through a selected Rust plan
+host/macos/tests/tabs/selection.rs,67,test,replayed,1,links.lsrk validate.lsrk vendor/apple/tool/selection/literals.lsrk,1/1 named cases with recorded K calls. All eight emitted pairs reached K through a selected Rust plan
 host/macos/tests/updates.rs,119,test,untouched,0,,4/5 named cases with recorded K calls. Includes source-only lifetime assertions without a runtime K call
-host/macos/tests/worker.rs,1043,test,replayed,1,links.lsrk manifest.lsrk validate.lsrk,24/24 named cases with recorded K calls. All worker cases reached K. Rust still selects most plan features
+host/macos/tests/worker.rs,1043,test,replayed,1,links.lsrk manifest.lsrk validate.lsrk vendor/apple/tool/selection/literals.lsrk,24/24 named cases with recorded K calls. All worker cases reached K. Rust still selects most plan features
 host/macos/tests/workspace.rs,183,test,untouched,0,,5/6 named cases with recorded K calls. Includes an ignored native workspace exercise

@@ -41,6 +41,7 @@ def audit(rust, work, log):
                 seen += 1
                 count += 1
             detail = ' '.join(f'{op}={n}' for op,n in sorted(entry.items()))
+            if not detail: detail = '""'
             lines.append(f'{path}\t{fn}\t{detail}')
         if functions and count==len(functions):
             complete.append(path)
