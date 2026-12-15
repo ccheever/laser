@@ -50,3 +50,55 @@ pub fn cases() {
         emit(15,&Doc::file(&f),ca::check_windows_shortcuts(&f));
     }
 }
+
+// Keep signatures and the expanded action bodies even where the
+// typechecker itself would reject the event before analysis.
+fn handler_case(src:&str) {
+    let file=parse(src).unwrap_or_else(|e|panic!("{src} {e:?}"));
+    let (head,_)=src.split_once("  view").unwrap();
+    let good=parse(&format!("{head}  view\n    text n\n")).unwrap();
+    let ck=contract_types::check(&good,|_|false).unwrap_or_else(|e|panic!("{src} {e:?}"));
+    let (types,mut expanded)=(ck.types,ck.expanded);
+    expanded.root.view=file.components[0].view.clone();
+    let ck=contract_types::Checked{file:&file,types,expanded};
+    emit(7,&Doc::checked(&ck),ca::check_all(&ck).err().unwrap_or_default())
+}
+
+pub fn handlers() {
+    // Supply every event from the pinned type checker. Use an action
+    // with extra parameters to force the full signature diagnostic.
+    for name in ca::HANDLERS {
+        for params in ["","(x: number, y: number, z: number)"] {
+            let src=format!("component App\n  state n = 1\n  action go{params}\n    n = 2\n  view\n    button \"go\" {name}=go\n");
+            handler_case(&src);
+        }
+        if let Some(record)=contract_types::event_record(name) {
+            let count=*contract_types::handler_arity(name,0).unwrap().start();
+            let mut ps=String::new();
+            for i in 0..count {ps.push_str(&format!("x{i}: number, "))}
+            handler_case(&format!("component App\n  state n = 1\n  action go({ps}ev: {record})\n    n = 2\n  view\n    button \"go\" {name}=go\n"));
+        }
+    }
+    for handler in ["pan","panrelease","resize","heightrelease","detentrelease"] {
+        handler_case(&format!("component App\n  state n = 1\n  action go(x: string, y: number)\n    n = 2\n  view\n    button \"go\" {handler}=go\n"));
+    }
+    for attr in ["input","change","select"] {
+        for tag in ["input","select","textarea","textarea markup=\"markdown\""] {
+            handler_case(&format!("component App\n  state n = 1\n  action go\n    n = 2\n  view\n    {tag} {attr}=go(n)\n"));
+        }
+    }
+}
+
+pub fn clock() {
+    let mut f=parse("component App\n  resource feed = fetch(0) as shape number\n  view\n    text \"ok\"\n").unwrap();
+    let at=f.components[0].span;
+    for live in [false,true] {
+        let body=if live {Expr::Ident("now".into(),at)} else {Expr::Number(0.,at)};
+        f.components[0].resources[0].args[0]=Expr::Let{name:"now".into(),value:Box::new(Expr::Call("performanceNow".into(),vec![],at)),body:Box::new(body),span:at};
+        emit(12,&Doc::file(&f),ca::resource_clock_warnings(&f));
+    }
+    for arg in ["clock()","wrapper()","plain()","later","earlier","performanceNow()","n","later+n","1"] {
+        let f=parse(&format!("fn wrapper() -> number = clock()\nfn clock() -> number = performanceNow()\nfn plain() -> number = 1\ncomponent App\n  state n = 0\n  derive later = earlier\n  derive earlier = wrapper()\n  resource feed = fetch({arg}) as shape number\n  view\n    text \"ok\"\n")).unwrap();
+        emit(12,&Doc::file(&f),ca::resource_clock_warnings(&f));
+    }
+}

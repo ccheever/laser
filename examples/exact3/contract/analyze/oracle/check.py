@@ -96,7 +96,7 @@ with (d/'tests.lsrk').open('w') as f:
         f.write(f"""
 pub fn test_ca_{i}() -> bool:
 	facets no_gc, fuel
-	var w: FixedArray[u32, {max(1,len(x))}]=fixed_new()
+	var w: FixedArray[u32, {max(1,len(x))+(16384 if op=='22' else 0)}]=fixed_new()
 	var d: FixedArray[u8, {max(4096 if op in ('7','8') else 1,len(y)//2)}]=fixed_new()
 	let n=ca_run(op: {op}, x: {literal(x)}, edit w: w.as_mut_slice(), edit d: d.as_mut_slice())
 	let expected={literal(y)}
@@ -124,6 +124,8 @@ mutations.extend([("the key's name, `key` (string)","empty payload"),('b"] "', '
 from seeds import mutate
 rereads=Path('rereads.lsrk').read_text().expandtabs(2)
 mutations.extend((rereads,mutate(rereads,i)) for i in range(4))
+from reviewer import faults
+mutations.extend(faults)
 from mutations import variants
 (d/'mutant.lsrk').write_text(variants(src, mutations))
 run(2,laser,'build','mutant.lsrk','--release','--lean',*wasm[:-1],'mutant.wasm',log='mutant.log')

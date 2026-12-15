@@ -124,3 +124,44 @@ pub fn cases() {
         probe(&f, &e, &ps)
     }
 }
+
+pub fn budgets() {
+    let test = |f:&File| {
+        let e=expand(f).unwrap();
+        let tests=[PropertyTest::Whole, PropertyTest::In(vec![V::Number(1.),V::Number(-1.)])];
+        let ps:Vec<_>=tests.into_iter().map(|test|prop(PropertyKind::Always,PropertyForm::Hold{name:"n".into(),test})).collect();
+        probe(f,&e,&ps)
+    };
+    for depth in [127,128,129] {
+        let mut f=parse("component App\n  state n = 1\n  view\n    text n\n").unwrap();
+        let at=f.components[0].span;
+        let mut e=Expr::Number(1.,at);
+        for _ in 1..depth {e=Expr::Unary(UnOp::Neg,Box::new(e),at)}
+        f.components[0].states[0].expr=e;
+        test(&f);
+    }
+    // Counting a call and its body, cost(0)=2 and cost(i)=2+2*cost(i-1).
+    // The condition is skipped by the abstract interpreter.
+    let mut functions="fn branch0() -> number = 1\n".to_string();
+    for i in 1..=10 {
+        let j=i-1;
+        functions+=&format!("fn branch{i}() -> number = true ? branch{j}() : branch{j}()\n");
+    }
+    for pad in 1..=3 {
+        let mut f=parse(&format!("{functions}component App\n  state n = branch10()\n  view\n    text n\n")).unwrap();
+        let at=f.components[0].span;
+        let n=&mut f.components[0].states[0].expr;
+        for _ in 0..pad {*n=Expr::Unary(UnOp::Neg,Box::new(n.clone()),at)}
+        test(&f);
+    }
+    for count in [31,32,33] {
+        let mut src="component App\n  state n = 0\n  action go\n".to_string();
+        for i in 1..count {src+=&format!("    n = {i}\n")}
+        test(&parse(&(src+"  view\n    text n\n")).unwrap());
+    }
+    for n in [1e-7,1e-5,1e-4,1e15,1e16,-1.75,0.0,-0.0,1.25e-18] {
+        let mut f=parse("component App\n  state n = 0\n  view\n    text n\n").unwrap();
+        f.components[0].states[0].expr=Expr::Number(n,f.components[0].span);
+        test(&f)
+    }
+}
