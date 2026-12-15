@@ -39,15 +39,29 @@ fn test_jv_memo() -> bool:
 	if retry[12]!=0: return false
 	return jv_same_shape(spec:, a: 1, b: 2)==0 and jv_same_shape(spec:, a: 2, b: 2)==1
 
+fn jv_search_probe(op: u32, key: Slice[u8]) -> u64:
+	var step=jv_seek(op:, lo: 0, hi: 3)
+	for i in 0..<2:
+		if step.action!=5: break
+		if step.slot==0:
+			step=jv_member(op:, lo: step.lo, hi: step.hi, name: b"a", key:)
+		else:
+			if step.slot==1:
+				step=jv_member(op:, lo: step.lo, hi: step.hi, name: b"aa", key:)
+			else:
+				step=jv_member(op:, lo: step.lo, hi: step.hi, name: b"c", key:)
+	return (as_u64(step.action)<<32)|as_u64(step.slot)
+
 @export_abi
 fn test_jv_slots() -> bool:
-	let keys=b"\x01\x00\x00\x00a\x02\x00\x00\x00aa\x01\x00\x00\x00c"
-	if jv_member(op: 0, names: keys, key: b"aa")!=0x100000001: return false
-	if jv_member(op: 1, names: keys, key: b"b")!=0x200000002: return false
-	if jv_member(op: 1, names: keys, key: b"c")!=0x300000002: return false
-	if jv_member(op: 2, names: keys, key: b"a")!=0x400000000: return false
-	if jv_member(op: 2, names: keys, key: b"z")!=3: return false
-	if jv_member(op: 3, names: keys, key: b"")!=0x200000000: return false
+	if jv_search_probe(op: 0, key: b"aa")!=0x100000001: return false
+	if jv_search_probe(op: 1, key: b"b")!=0x200000002: return false
+	if jv_search_probe(op: 1, key: b"c")!=0x300000002: return false
+	if jv_search_probe(op: 2, key: b"a")!=0x400000000: return false
+	if jv_search_probe(op: 2, key: b"z")!=3: return false
+	if jv_search_probe(op: 3, key: b"")!=0x200000000: return false
+	if jv_search_probe(op: 3, key: b"c")!=0x100000002: return false
+	if jv_search_probe(op: 0, key: b"")!=0: return false
 	if jv_payload(tag: 0, bits: 0, request: 9)!=5: return false
 	if jv_payload(tag: 7, bits: 0x8000000000000000, request: 8)!=7: return false
 	if jv_accessible(tag: 6, bits: 0x8000000000000000, request: 7): return false
@@ -359,7 +373,8 @@ fn test_jv_bulk() -> bool:
 	if jv_copy_tree(op: 2, s: input, edit dst: b.as_mut_slice())!=26: return false
 	if b[11]!=97 or b[21]!=98: return false
 	if jv_equal_tree(x: b"", y: input): return false
-	if jv_member(op: 1, names: b"", key: b"")!=0x200000000: return false
+	let empty=jv_seek(op: 1, lo: 0, hi: 0)
+	if empty.action!=2 or empty.slot!=0: return false
 	return jv_payload(tag: JV_POS, bits: 1, request: JV_FLOAT)==0x3ff0000000000000
 
 @export_abi
