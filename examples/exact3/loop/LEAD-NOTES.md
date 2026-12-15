@@ -49,6 +49,12 @@ All 38 replay batches passed per mode and all 14 named mutations
 were detected. Keep the Darwin failure in the group evidence until
 the original assertion passes there.
 
+The 17:11 UTC merge of 0b618a2e6 includes e78b559e3. The updated
+joined probe passed all five include walks on Linux, including the
+large configuration with 1,100 aliases. The main and nested archives
+share the same record layouts. No change to types.lsrk is needed.
+The separate digest archive and reader remain in the lead build.
+
 ## Inventory
 
 Please expose the read_json error path and message as LoSpan values

@@ -435,3 +435,18 @@ per mode. The joined adapter passed 16 original cases and two contracts,
 including 506 scheduler calls and 45 dependency lookups. Both bypasses
 failed the intended tests. This run predates the 17:11 UTC integration
 of the larger process buffers and the new typed piece-table source.
+
+## Process growth and the typed reader
+
+The 17:11 UTC merge of 0b618a2e6 added the typed piece-table source
+and updated api, parse and tests. The lead copied all twelve top-level
+K files unchanged and checked their set against the original. The
+piece-table TOML reader matches the vendored base 006 copy.
+
+The joined build probe on the sources of 9f6d1a963 passed all five
+include traversals, including 1,100 aliases that force growth. Native
+and Wasm each reported 1,827 approvals and 1,632 residual sites. Wasm
+also matched 71 covered paths, 300 chains and 425 workspace inputs.
+This probe builds the common graph without running the group suites.
+The unit group independently exercised its own overlays. Its evidence
+and mutation history are in units/research.md.
