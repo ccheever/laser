@@ -288,3 +288,27 @@ pub fn test_ls_ffi_boundary() -> bool:
 	if ls_publish(ok: false, refused: true, id: 8, port: 42, family: 4, edit record_words: rec.as_mut_slice())!=2: return false
 	if ls_publish(ok: false, refused: false, id: 8, port: 42, family: 4, edit record_words: rec.as_mut_slice())!=3: return false
 	return rec[0]==7 and rec[1]==92 and rec[2]==6
+
+pub fn test_ls_serve_once() -> bool:
+	if ls_close(phase: 0, unix: false, tcp_removed: false, unix_removed: false)!=1: return false
+	if ls_close(phase: 1, unix: false, tcp_removed: true, unix_removed: false)!=4: return false
+	if ls_close(phase: 1, unix: true, tcp_removed: true, unix_removed: false)!=2: return false
+	if ls_close(phase: 2, unix: true, tcp_removed: false, unix_removed: false)!=5: return false
+	if ls_close(phase: 2, unix: true, tcp_removed: false, unix_removed: true)!=3: return false
+	if ls_close(phase: 3, unix: true, tcp_removed: false, unix_removed: true)!=4: return false
+	var job: FixedArray[u64,2]=fixed_new()
+	if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: false)!=1: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=2: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=3 or job[1]!=1: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=3 or job[1]!=2: return false
+	for p in 4..<7:
+		if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=p: return false
+	if ls_serve(edit state: job.as_mut_slice(), headers: 2, failed: false)!=0: return false
+	job[0]=2
+	job[1]=0
+	if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: false)!=4: return false
+	for i in 0..<6:
+		job[0]=as_u64(i)
+		if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: true)!=7: return false
+		if ls_serve(edit state: job.as_mut_slice(), headers: 0, failed: false)!=0: return false
+	return true
