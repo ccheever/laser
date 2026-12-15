@@ -65,6 +65,7 @@ def vectors():
 def test():
     stage("rung2")
     shutil.copyfile("oracle/vectors.rs",crate/"examples/vectors.rs")
+    for f in P("oracle").glob("*.rs"): shutil.copyfile(f,crate/"examples"/f.name)
     oracle = run("cargo","run",*cargo,"--quiet","--example","vectors",cwd=ws)
     (work/"vectors.lsrk").write_text(oracle)
     assert oracle == P("oracle/vectors.lsrk").read_text(), "Rust oracle changed"

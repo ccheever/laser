@@ -1,14 +1,14 @@
 {
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "source_sha256": "2f664763ddb7106fee78c15d9948c8b62a009c124db9a0bdf4a7bf241eef2e84",
+  "source_sha256": "30a9e283e6f8c4a8c0097edced4912baa2a243f3f2a98ae4928e0a29ae14832c",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/oauth-check/oauth.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/oauth-check/abi --static-lib $CARGO_TARGET_DIR/oauth-check/abi/libport.a"
     ],
-    "approved": 266,
-    "residual": 114
+    "approved": 917,
+    "residual": 501
   },
   "tools": {
     "commands": [
@@ -21,11 +21,14 @@
     "commands": [
       "cargo run --offline --locked -p exact-auth-oauth --quiet --example vectors",
       "$LASER test $CARGO_TARGET_DIR/oauth-check/cases.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed0.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed0.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed1.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed2.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/oauth-check/seed3.lsrk --json"
     ],
-    "oracle": 35,
-    "sha256": "14fbfedc821d7bf3eb35887a72f7f98bb00521dba95cbc0ac239c78fea8af8ca",
-    "tests": 37,
+    "oracle": 112,
+    "sha256": "af28f3b394e87f97aa657bc949015746266a3be5733b1c822f1e3ace2b0453a8",
+    "tests": 114,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -36,6 +39,21 @@
         "identity: true",
         "identity: false",
         35
+      ],
+      [
+        "e==65965",
+        "e==65964",
+        2
+      ],
+      [
+        "status==400 or status==401",
+        "status==400 or status==402",
+        3
+      ],
+      [
+        "if not oa_bearer(a)",
+        "if oa_bearer(a)",
+        12
       ]
     ]
   },
@@ -46,6 +64,6 @@
       "$LASER build $CARGO_TARGET_DIR/oauth-check/cases.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=2097152 -o $CARGO_TARGET_DIR/oauth-check/oauth.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/oauth-check/oauth.wasm"
     ],
-    "passed": 37
+    "passed": 114
   }
 }

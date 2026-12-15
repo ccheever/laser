@@ -10,3 +10,21 @@ the length prefixes fails all 35 oracle checks. Lean leaves runtime checks
 positions and no heap or pre-concatenation. Base 005 supplies SHA compression,
 hex and UTF-8 unchanged. The borrowed array follows the explicit write and
 publication convention in LLP 0037. No change to the compiler is proposed.
+
+## Diagnostics and transport
+
+The error visitor reads every unknown value as JSON, while the token
+visitor skips unknown fields as serde IgnoredAny. Both preserve duplicate
+names until the schema can judge them. The K visitor accepts positional
+token records and validates the bearer and identity before publication.
+The initial replay compared acceptance, lifetime, refusal, retryability,
+display text and code. It did not compare all decoded fields or I/O.
+Base 005 supplies the cursor, string decoding and decimal conversion.
+The check joins unchanged vendor files, normalizing indentation and
+removing sibling imports. The name check uses secrets/lib and its grants
+text dependency verbatim.
+
+The first account_key benchmark in oracle/baseline.csv includes both
+implementations in the same optimized process. K was slower on all
+eight pairs. Peak RSS covers both, without a separate heap comparison.
+There is no independent noise control or adoption claim.
