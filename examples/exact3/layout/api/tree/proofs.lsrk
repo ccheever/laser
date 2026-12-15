@@ -39,7 +39,7 @@ fn la_tree_store_proof(edit m: Slice[u64], at: u32, p: LaTreeProof) -> void:
 
 fn la_tree_own(m, h: Slice[u64], r: u32, s: LaBoxStyle, t: LaTextStyle) -> LaTreeProof:
 	facets fuel
-	let table=la_layout_tree_calc_table(m)
+	let table=la_tree_calc_span(m)
 	var d=la_tree_read_subtree_deps(m: h, at: as_u32(m[r+5])+LA_TREE_BOX_STYLE_WORDS)
 	let td=la_tree_text_deps(t:, h:, table:)
 	var hints=la_tree_style_hints(s:, box: d)

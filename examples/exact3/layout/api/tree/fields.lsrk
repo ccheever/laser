@@ -214,9 +214,9 @@ fn la_tree_edge_bound(m, h: Slice[u64], v: LaLengthValue, old, fresh: i32) -> bo
 		let x=lu_quantize32(px: f32_from_bits(v.word), mode: LU_TRUNC)
 		return x.diagnostic==LU_NAN_INPUT or (old<=x.raw and fresh<=x.raw)
 	if v.tag==4:
-		let e=la_calc_table_get(m:, h:, id: v.word)
+		let e=la_tree_expression(h:, table: la_tree_calc_span(m), id: v.word)
 		if la_calc_expression_reads_basis(e): return true
-		let x=la_calc_table_resolve(m:, h:, id: v.word, basis: 0, round: LU_TRUNC, comparison: false, reply: 0.0)
+		let x=lu_saturating(px: la_calc_expression_at(e:, basis: 0), mode: LU_TRUNC)
 		return x.diagnostic==LU_NAN_INPUT or (old<=x.raw and fresh<=x.raw)
 	return true
 

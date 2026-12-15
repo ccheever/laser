@@ -18,23 +18,14 @@ fn la_tree_renders(class, rule: u32) -> bool:
 	if rule==4: return class!=1
 	return true
 
-fn la_tree_nonnegative(x: f32) -> bool:
-	let bits=f32_to_bits(x)
-	return bits==0x80000000 or bits<0x7f800000
-
 // Stable local reason codes. 1 = unsupported writing, 2 = NaN,
 // 3..6 identify the text property, 7..11 identify the size keyword.
 fn la_tree_property_refusal(s: LaBoxStyle, t: LaTextStyle, h: Slice[u64]) -> u32:
 	if not t.properties.present: return 0
 	let p=la_tree_read_text_properties(m: h, at: t.properties.id)
-	if p.transform.text_case!=0 or p.transform.full_width or p.transform.full_size_kana: return 3
-	let v=p.indent.amount
-	if p.indent.each_line or p.indent.hanging or v.tag==0 or v.tag==5: return 4
-	if s.display>=2 and s.display<=4 and s.writing.direction==1 and not la_length_value_is_zero_px(v): return 4
-	if p.has_tab_size:
-		if p.tab_size.tag==0 and not la_tree_nonnegative(p.tab_size.spaces): return 5
-		if p.tab_size.tag==1 and p.tab_size.length<0: return 5
-	if p.has_line_height_number and (t.line_height.present or not la_tree_nonnegative(p.line_height_number)): return 6
+	let shared=la_shared_text_properties_from_text_properties(p)
+	let reason=la_shared_text_properties_unsupported(shared:, has_height: t.line_height.present, paragraph: s.display>=2 and s.display<=4, writing: s.writing)
+	if reason!=0: return reason+2
 	return 0
 
 fn la_tree_keyword_refusal(v: LaLengthValue, all: bool) -> u32:

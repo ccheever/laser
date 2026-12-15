@@ -2,7 +2,7 @@ import json, os, platform, subprocess, sys
 from pathlib import Path
 
 here = Path.cwd()
-api = here.parent
+api = Path(os.environ.get("TREE_API",here.parent))
 out = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -33,10 +33,11 @@ def sources():
     recipe=ast.parse((api/"oracle/run.py").read_text())
     core=next(ast.literal_eval(a.value) for a in recipe.body if isinstance(a,ast.Assign) and getattr(a.targets[0],"id","")=="SOURCES")
     files=[api/n for n in core]
+    files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
     return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
 
-def vectors():
+def harvest():
     args=flags()
     run("rustc",*args,here/"oracle/answers.rs","-o",out/"answers",cwd=rust)
     raw=run("./answers")
@@ -48,6 +49,10 @@ def vectors():
     (out/"answers.txt").write_text(raw)
     if "record" in sys.argv: Path("oracle/answers.txt").write_text(raw)
     assert raw==Path("oracle/answers.txt").read_text()
+    return raw
+
+def vectors():
+    raw=Path("oracle/answers.txt").read_text() if os.environ.get("KMUTATE_ROOT") else harvest()
     tests=[]
     for i,line in enumerate(raw.splitlines()):
         if line.startswith(("length","edges")):
@@ -85,11 +90,33 @@ def vectors():
     evidence["vectors"]=len(tests)
     return "\n".join(tests)
 
-def check():
+def implementation():
     src=sources()+"\n"+Path("oracle/order.lsrk").read_text()+"\n"+Path("oracle/adapter/order.lsrk").read_text()
     src+="\n"+Path("oracle/adapter/admission.lsrk").read_text()
     src+="\n"+Path("oracle/adapter/reads.lsrk").read_text()
+    return src
+
+def replay_source(src):
+    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children"])+"\n"+vectors()
+
+def check():
+    src=implementation()
+    if "audit" in sys.argv:
+        import hashlib
+        replay=replay_source(src)
+        stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256(replay.encode()).hexdigest()
+        if not stamp.exists():
+            Path(out/"fault.lsrk").write_text(replay)
+            result=json.loads(run(laser,"test","fault.lsrk","--json"))
+            assert result["ok"] and result["passed"]==replay.count("pub fn test_la_")
+            stamp.touch()
+        return
     Path(out/"tree.lsrk").write_text(src)
+    evidence["compiler_sha256"]=run("sha256sum",laser).split()[0]
+    evidence["compiler_commit"]=run("cat",pin).strip()
+    if not "build" in sys.argv:
+        evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
+        assert evidence["rustc"].startswith("rustc 1.100.1 ")
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:
         arg="--target="+target
@@ -107,7 +134,7 @@ def check():
         run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
         print(run("./bench"))
         return
-    replay=src+"\n"+Path("oracle/lengths.lsrk").read_text()+"\n"+Path("oracle/trace.lsrk").read_text()+"\n"+Path("oracle/rollback.lsrk").read_text()+"\n"+Path("oracle/children.lsrk").read_text()+"\n"+vectors()
+    replay=replay_source(src)
     (out/"replay.lsrk").write_text(replay)
     r=json.loads(run(laser,"test","replay.lsrk","--json"))
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
@@ -136,7 +163,7 @@ def check():
         "if t.properties.present: hints.unproven_natural_height":("if false: hints.unproven_natural_height","restyle"),
         "let after=count-old+fresh":("let after=count-old+fresh+1","vertical_path"),
         "dst[2]=end-start":("dst[2]=0","order_16"),
-        "return (e.px*64.0+":("return (e.px*32.0+",r"length_\d+"),
+        "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
         "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
     }
     # The property contribution is observed independently of the flag bits.
