@@ -6,6 +6,26 @@ index is the intended K interface at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4
 Counts use the brief's newline split, including the final empty segment.
 Shipping and all unported behavior stay in Rust.
 
+## Landed group coverage
+
+At the a4758abd coordinator merge, six ledgers cover 61 files. The lead
+ledger records its own claims for the full inventory. Group ledgers
+record their own paths. Use the strongest claim per path. The joined
+build reports totals in combined.reported_coverage. These counts describe
+the writers' claims before independent review.
+
+| Highest rung | Complete | Partial | Untouched |
+|---|---:|---:|---:|
+| 3 | 3 | 4 | 0 |
+| 2 | 0 | 3 | 0 |
+| 1 | 1 | 1 | 0 |
+| 0 | 0 | 0 | 49 |
+
+[Lengths](lengths/coverage.csv) reports percentage. [Text](text/coverage.csv)
+covers part of lines, [lists](lists/coverage.csv) covers space normalization,
+[tree](tree/coverage.csv) covers part of style and [graph](graph/coverage.csv)
+covers part of fragment. No standalone Rust test file has a replay claim yet.
+
 ## Lead delivery
 
 The original types in [shared.lsrk](shared.lsrk) remain as frozen at
@@ -81,7 +101,7 @@ Reexports refer to the same entry as the definition.
 |---|---|
 | exact_layout | Joined la_ functions and La types under the session |
 | types, child_list, fragment, incremental, interim, job, lanes, leaf, receipt, shaper, space, style | Same-named source tables below, with nested modules identified by path |
-| no_std_collections::{HashMap, HashSet, DefaultHasher} | LaHashMap, LaHashSet and LaDefaultHasher in core. Implement the operations used here in K. |
+| no_std_collections::{HashMap, HashSet, DefaultHasher} | la_map_* with metadata and bucket loans, a set of unit payloads, and LaDefaultHasher in core. |
 | exact_layout_unit::{SCALE, FIT_ALLOWANCE, fits} | LU_SCALE, LU_FIT_ALLOWANCE, lu_fits from unit |
 | LayoutUnit::{SCALE, ZERO, MIN, MAX, from_raw, raw, add, sub, from_f32, from_f64, saturating_from_f64, to_f64} | Raw i32, LU_SCALE, 0, i32 bounds, identity, lu_add/sub, lu_quantize32, lu_quantize, lu_saturating, lu_pixels |
 | LayoutSum::{ZERO, from_raw, raw, add_unit, sub_unit, saturate_to_unit}, LayoutPos::{from_raw, raw} | Raw i64, LU_SUM_ZERO, identity, lu_sum and lu_narrow |
@@ -1101,11 +1121,11 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh | 18 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 973 |
-| oracle/*.py excluding bench.py | 750 |
+| oracle/*.py excluding bench.py | 781 |
 | oracle/probe.lsrk, replay.lsrk, check.mjs | 462 |
-| oracle/adapter sources | 816 |
+| oracle/adapter sources | 1061 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 891 |
+| oracle/storage sources | 980 |
 | core/tests.lsrk | 147 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

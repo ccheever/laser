@@ -304,3 +304,38 @@ replacement, value updates, deletion, reuse, set duplicates and membership.
 Iteration compares a commutative checksum because these hashbrown tables
 do not promise a particular key order. The first two runs matched. This
 additional corpus has no coverage credit on its own.
+
+The K map uses the shared base table for the first handle with a given
+hash. Another K-owned loan stores the live count, free chain, hash and
+links between unequal keys with the same hash. A lookup returns one key
+comparison at a time. An absent insertion can request a larger loan.
+Rebuilding indexes only the heads, so it leaves payload identity and
+collision order intact. Removal links the neighbors and returns the
+handle to the free chain. Enumeration skips removed slots.
+
+The map adapter lends generic Hash and Eq and stores pairs by K token.
+It uses the K DefaultHasher for unspecialized maps. Explicit build hashers
+remain those of their owners. Iteration follows token order, which can
+differ from hashbrown bucket order. Default hash state differs from
+hashbrown. The supported surface is the crate's operations, not the
+entire external package. The first isolated run passed 68 Pilot batches,
+both direct ABI replays, the Rust map generator through the adapter,
+nine answer mutations, five private mutations and all 48 original crate
+module tests. Keep lib.rs credit with the existing hasher until the next
+full gate covers these operations.
+
+## Joining the first five group manifests
+
+At a4758abd all five checks exited successfully. Lengths ran 276 vectors
+in 12 batches. Text passed 18 tests. Lists ran 307 vectors in five batches
+and its observed crate suite passed 112 tests. Tree passed 85 tests and
+graph passed 16. The merged translation unit had 726 distinct names and
+875 of 1,453 approved sites on both targets. These counts describe group
+checks and a joined build. They do not establish that the real callers
+between every pair of groups have already been switched to K.
+
+The scratch copy keeps each group's regenerated evidence out of the
+other writers' directories. The build summary takes each assigned group's
+coverage rows and the lead's rows, selects the highest rung for each
+reference path and counts each file once. At this merge 12 paths had
+at least one claim and 49 remained untouched.

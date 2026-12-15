@@ -30,9 +30,14 @@ fn batch(file: &mut impl Write, mask: u32, operations: &[(u32, u32, u32)]) {
                 Some(*old)
             }
             7 => Some(map.is_empty() as u32),
-            8 => Some(map.iter().fold(0u32, |h, (k, v)| {
-                h.wrapping_add(k.0.wrapping_mul(65599) ^ v)
-            })),
+            8 => {
+                let mut entries = map.iter();
+                let digest = entries.by_ref().fold(0u32, |h, (k, v)| {
+                    h.wrapping_add(k.0.wrapping_mul(65599) ^ v)
+                });
+                assert!(entries.next().is_none());
+                Some(digest)
+            }
             9 => Some(set.insert(key) as u32),
             10 => {
                 let answer = map.get_mut(&key);
