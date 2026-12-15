@@ -33,3 +33,54 @@ axes	when_dark	if base and	if not base and
 axes	tie_level	count>most:	count>=most:
 axes	mask_reset	most=count	most=count+1
 axes	tie_line	s.read_u32_le(first+12)	s.read_u32_le(first+16)
+names	key_case	if mode==0: return key[i]	if mode==0: return forma_vlower(key[i])
+names	prefix_byte	s: b"-exact-"	s: b"_exact-"
+names	role_abbrev	if fallback!=0 and	if fallback==0 and
+names	vocab_case	if s.read_u32_le(role+4)==0	if s.read_u32_le(role+4)!=0
+names	reserved_css	return color_parse(name).tag!=0	return color_parse(name).tag==0
+names	free_keyword	alpha transparent	other transparent
+names	icon_binding	tab[idx+5]=1	tab[idx+5]=0
+names	role_kind	if k<=4 and r!=0:	if k<=2 and r!=0:
+names	refuse_axis	k==5 or k==6	k==5 or k==8
+names	dup_prior	prev+4	prev+8
+names	refused_token	tab[t+1]=0	tab[t+1]=1
+names	token_dial	if tab[binding+3]!=0	if tab[binding+3]==0
+dials	num_kind	if kind==2: return bits	if kind==1: return bits
+dials	length_zero	(bits<<1)==0	(bits<<1)!=0
+dials	unit_px	b.eq_at(20,b"px")	b.eq_at(20,b"pt")
+dials	value_lo	f64_from_bits(bits)<f64_from_bits(lo)	f64_from_bits(bits)<=f64_from_bits(lo)
+dials	value_hi	f64_from_bits(bits)>f64_from_bits(hi)	f64_from_bits(bits)>=f64_from_bits(hi)
+dials	closed_order	f64_from_bits(lo)>f64_from_bits(hi)	f64_from_bits(lo)>=f64_from_bits(hi)
+dials	inherit_range	tab[d]=kind+4	tab[d]=kind+1
+dials	literal_role	key:,bare: false	key:,bare: true
+dials	duplicate_dial	if old!=0:	if old==0:
+dials	value_location	loc: row+16,edit dst:,pos:,id: b"forma-dial-range"	loc: row+4,edit dst:,pos:,id: b"forma-dial-range"
+dials	value_inherit	end-start==7	end-start==8
+dials	dial_literal	if reply==1:	if reply==0:
+infer	base_unset	forma_known_base(s:,key:) and	forma_known_base(s:,key:) or
+infer	lookup_vocab	left: 1,right: 1	left: 0,right: 0
+infer	duration_name	or k==6) and forma_find	or k==7) and forma_find
+infer	shadow_limit	count>=2 or inset	count>2 or inset
+infer	shadow_inset	word: b"inset"	word: b"outer"
+infer	shadow_zero	(items.read_u64_le(at+4)<<1)==0	(items.read_u64_le(at+4)<<1)!=0
+infer	walk_cycle	else if tab[t+6]!=0: kind=0	else if tab[t+6]!=0: kind=1
+infer	kind_guard	if depth[1]!=0: break	if depth[1]!=0: return as_u64(p)
+infer	rank_dimension	b"px rem em"	b"px abc em"
+infer	face_skip	tab[t+10]=face	tab[t+10]=0
+infer	kind_alias	return 9+j	return 0
+infer	deep_group	if tag==6 and forma_is_math(name): return 9	if tag==6 and forma_is_math(name): return 2
+infer	named_quantity	if forma_named_length(s:,key:,tab:): return 1	if forma_named_length(s:,key:,tab:): return 2
+infer	expr_resume	if tab[t+11]!=0 and kind!=1:	if tab[t+11]!=0 and kind==1:
+infer	timed_axis	if (k==5 or k==6) and forma_count	if (k==6 or k==6) and forma_count
+infer	shadow_function	forma_is_math(name) and forma_shadow_measures	false and forma_shadow_measures
+pairs	empty_member	if (shape>>32)!=0:	if (shape>>32)==0:
+pairs	self_reference	if id==i+1:	if id==0xfffffffe:
+pairs	unique_pair	if seen[slot+2]==p+1: p=next	if seen[slot+2]!=0: p=next
+pairs	non_color	if tab[k]!=0:	if tab[k]==9:
+pairs	when_fixed	if field==0: return 0	if field==0: return 0x100000000
+pairs	scheme_mark	word,b: b"fixed"	word,b: b"other"
+pairs	scheme_host	if tag>2 or	if tag>3 or
+pairs	pair_epsilon	x.alpha-y.alpha)<0.000000001	x.alpha-y.alpha)<=0.000000001
+pairs	pair_blue	u.z-v.z)<0.000000001	u.z-v.z)<1.0
+pairs	inherited_kind	if size==0:	if size==0 or size==60:
+pairs	first_color	kind: values.read_u32_le(0)	kind: values.read_u32_le(at)

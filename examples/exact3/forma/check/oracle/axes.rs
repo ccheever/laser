@@ -23,6 +23,7 @@ fn axes_cases(){
     design.axes=vec![axis(1,"scheme","abc xyz",false),axis(2,"contrast","c c",true),axis(3,"color-scheme","x",false)];
     run(&design);
     design.tokens.clear();
+    design.axes=vec![axis(3,"Scheme","x",false),axis(4,"Contrast","dark light",false)];run(&design);
     for n in [1,63,64,65,66]{
         let values=(0..n).map(|i|format!("v{i}")).collect();
         design.axes=vec![Axis{name:at(4,"length"),values,under_dark:false}];

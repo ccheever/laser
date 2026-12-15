@@ -9,7 +9,13 @@ def instrument(c,dst,example):
     body=f.read_text()
     init=body[body.index("    // A base name the design"):body.index("    let tuples = c.axes();")]
     probe='pub(crate) fn axis_probe(design:&Design,vocab:&Vocab)->(Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/axisprobe.rs').read_text()
+    body=body.replace('let folded = css::parse(&d.value.value)','CHECK_REQUESTS.with_borrow_mut(|q|q.push(i)); let folded = css::parse(&d.value.value)')
+    probe+='\nthread_local!{static CHECK_REQUESTS:std::cell::RefCell<Vec<usize>>=const{std::cell::RefCell::new(vec![])};}\n'
+    probe+='pub(crate) fn registry_probe(design:&Design,vocab:&Vocab,keys:&[&str])->(Vec<u8>,Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/registryprobe.rs').read_text()
+    probe+='\npub(crate) fn kind_probe(design:&Design,vocab:&Vocab)->(Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/kindprobe.rs').read_text()
+    probe+='\npub(crate) fn pair_probe(design:&Design,vocab:&Vocab,values:&[Vec<Value>])->(Vec<u8>,Vec<Diagnostic>){\n'+init+Path('check/oracle/pairprobe.rs').read_text()
     c.write(f,body+'\n'+probe)
+    example=example.replace('mod samples {','mod samples {\n'+Path('color/oracle/colorpack.rs').read_text())
     return example.replace('mod samples {','mod check_wire;\nmod samples {')
 
 def bypass(c,src,group):

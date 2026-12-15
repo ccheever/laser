@@ -22,7 +22,7 @@ fn limits(){
         let mut d=Design::default();
         d.dials.push(Dial{name:at(7,&word),value:at(8,&word),kind:DialKind::Number,range:r.clone(),meta:m.clone()});
         d.components.push(Component{name:at(9,&word),params:vec![Param{name:at(10,&word),value:at(11,&word),kind:word.clone(),range:r,meta:m.clone()}]});
-        preflight(&d);d.dials[0].range=None;d.components[0].params[0].range=None;
+        preflight(&d);d.name="(".repeat(33);d.dials[0].range=None;d.components[0].params[0].range=None;
         preflight(&d);
         let mut d=Design::default();
         d.tokens.push(Token{name:at(5,&word),value:at(6,&word),kind:Some(word.clone()),meta:m,whens:vec![

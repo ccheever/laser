@@ -24,3 +24,19 @@ in mixed radix and selects the most specific matching line. The
 second selection excludes dark-only axes. The reference probe
 runs the source checker methods and records every choice and
 diagnostic before final sorting.
+
+The registry keeps each exact or normalized spelling once, with independent
+token, dial, icon and refusal fields. A name may also resolve through
+a role's prefixed spelling. Numeric dials use the existing CSS item
+reader and preserve the input bits. K requests literal color folds,
+validates replies, retains the endpoints and distinguishes inherited
+from authored dials.
+
+Kind inference keeps a CSS stream for unwritten kinds and memoizes each
+result. The token row stores its caller, suspended operand offset and
+saved reference depth while active. The probes include cycles and 32
+tokens with nested functions reaching 510, 511 and 512 frames before
+a final token. The last case reports the first excess token. Pair
+metadata resolves to unique row spellings in first-use order. Scheme
+checks compare unquantized alpha and linear sRGB, including values at
+the exact tolerance.

@@ -6,6 +6,7 @@
         for t in 0..n {for &digit in c.digits(t).iter(){word(digit as u32)}}
         for token in &design.tokens{
             c.whens(token);
+            for w in &token.whens{word(w.conds.iter().any(|(a,_)|c.under(a)) as u32)}
             for t in 0..n{
                 let digits=c.digits(t);
                 for base in [false,true] {

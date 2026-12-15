@@ -1,3 +1,7 @@
 bounds.lsrk
 cache.lsrk
 axes.lsrk
+names.lsrk
+dials.lsrk
+infer.lsrk
+pairs.lsrk
