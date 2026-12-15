@@ -66,8 +66,20 @@ e['rung2']=dict(solid=len(data.splitlines()),mutations=len(seeds),arms=3)
 files='vendor/base/002/text vendor/canvas/types vendor/canvas/codes vendor/canvas/list vendor/canvas/geom vendor/gpu/painter/types vendor/gpu/painter/lib vendor/gpu/painter/destination vendor/gpu/painter/path vendor/turn solid types store records image gradient shapes strokes dashes paint translate collect'
 engine=join(files)
 build('engine',engine)
-import integrate
+import harvest, replay, integrate
+run("rustc","oracle/scenes.rs",*flags,"-o",s/"scenes")
+os.environ['CP_TRACE']=str(s/'scenes.bin')
+(s/'scenes.bin').unlink(missing_ok=True)
+run(s/'scenes')
+Path('oracle/scenes.bin').write_bytes((s/'scenes.bin').read_bytes())
+del os.environ["CP_TRACE"]
+tests=replay.cases()
+test("replay",engine+Path("oracle/replay.lsrk").read_text()+"".join(tests))
+e["rung2"]["sessions"]=len(tests)
+e["rung2"]["callbacks"]=sum(t.count("if not cp_replay(") for t in tests)
+
 integrate.integration(s,r,run,e)
+harvest.harvest(s,r,run,e)
 link=s/'link'
 link.mkdir(exist_ok=True)
 tool=Path(run('rustc','--print','sysroot').strip())/'lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld'

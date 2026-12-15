@@ -1,0 +1,13 @@
+framing	trace10	if n>left:	if n==left:
+linear	trace0	let complement: f32=gp_one-frac	let complement: f32=frac
+rollback	trace5	dst: 32,src: 132,n: 52	dst: 32,src: 132,n: 1
+shadow	trace7	h[p]=as_u64(shadow)	h[p]=h[shadow]
+ink	trace257	let r=cp_pre(c: v>>24,a:)	let r=v>>24
+clip	trace258	h[66]=as_u64(node)	h[66]=0
+cap	trace260	style.cap==1:	style.cap==0:
+stroke	trace3	let half=style.width*gp_half	let half=style.width*gp_one
+image	extra0	let ix: f32=gp_one-fx	let ix: f32=fx
+clear	extra1	(x+32768)/65536	(x+0)/65536
+radial	extra2	r+dr*u>=0.0	r+dr*u<0.0
+conic	extra3	phi=gp_one-phi	phi=gp_half-phi
+blur	extra6	cp_BLUR: u64=2097152	cp_BLUR: u64=2097152000

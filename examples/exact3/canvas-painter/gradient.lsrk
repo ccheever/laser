@@ -178,9 +178,10 @@ fn cp_line(q: Slice[u64],m: canvas_Matrix,px,py: f32) -> f64:
 		if mag!=gp_zero: scale=gp_one/mag
 		let co=dx*scale
 		let si=-(dy*scale)
+		let complement: f32=gp_one-co
 		sx=f32_to_f64(co*scale)
 		kx=f32_to_f64(-si*scale)
-		tx=f32_to_f64((si*y+(gp_one-co)*x-x)*scale)
+		tx=f32_to_f64((si*y+complement*x-x)*scale)
 	else:
 		let a=f32_to_f64(x)
 		let b=f32_to_f64(y)
@@ -274,7 +275,8 @@ pub fn cp_sample_gradient(q,v: Slice[u64],x,y: u32,dither: bool,edit dst: Slice[
 			else:
 				let at=f64_from_bits(v[3*(lo-1)])
 				let frac=f64_to_f32((param.t-at)/(f64_from_bits(v[3*lo])-at))
-				color[i]=cp_stop(v:,i: lo-1,k: i)*(gp_one-frac)+cp_stop(v:,i: lo,k: i)*frac
+				let complement: f32=gp_one-frac
+				color[i]=cp_stop(v:,i: lo-1,k: i)*complement+cp_stop(v:,i: lo,k: i)*frac
 	let alpha=color[3]*cp_f(h: q,i: 13)
 	let bias=cp_dither(x:,y:)/cp_white
 	for k in 0..<4:
