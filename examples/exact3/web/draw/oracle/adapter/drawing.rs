@@ -293,7 +293,7 @@ pub(crate) fn children(
     text(
         result(|_, dst| {
             k::web_draw_children(
-                site.try_into().unwrap(),
+                site as u64,
                 index as u32,
                 &args,
                 children.as_bytes(),

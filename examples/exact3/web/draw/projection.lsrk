@@ -46,11 +46,11 @@ pub fn web_draw_codes(slot: i64,count: u32,scale: bool,ordinal: u32) -> i64:
 	return -1
 
 @export_abi
-pub fn web_draw_children(site,index: u32,args,children: Slice[u8],edit dst: Slice[u8]) -> i64:
+pub fn web_draw_children(site: u64,index: u32,args,children: Slice[u8],edit dst: Slice[u8]) -> i64:
 	if not web_draw_text(children): return -2
 	var buf: Arena[u8]=arena_new(0)
 	if not web_draw_put(edit buf:, s: b"[{tag:'canvas',key:'c"): return -1
-	if not web_draw_num(edit buf:, x: as_u64(site)): return -1
+	if not web_draw_num(edit buf:, x: site): return -1
 	if not web_draw_put(edit buf:, s: b"'+k,attrs:{},children:[],draw:["): return -1
 	if not web_draw_num(edit buf:, x: as_u64(index)): return -1
 	if not web_draw_put(edit buf:, s: b",["): return -1
