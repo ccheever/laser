@@ -1,0 +1,6 @@
+corpus.rs::count_ci	llp_count	return if q.is_empty(){0}else{s.to_ascii_lowercase().match_indices(&q.to_ascii_lowercase()).count()};
+corpus.rs::parse_llp_number	llp_number
+corpus.rs::scan_corpus	llp_directory llp_entry llp_order
+lib.rs::call	llp_reader llp_request md_request
+corpus.rs::discover_default_root	llp_root
+lib.rs::starting_at	host

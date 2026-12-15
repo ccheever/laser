@@ -186,21 +186,16 @@ fault_dir=work/'early'
 if fault_dir.exists(): shutil.rmtree(fault_dir)
 shutil.copytree(root/'oracle/adapter', fault_dir)
 early=Path('oracle/early.tsv').read_text().splitlines()
-for spec in early:
-    file,method,value=spec.split('\t')
-    path=fault_dir/file
-    code=path.read_text()
-    start=code.index('impl HarnessData {') if name=='harness' and method=='new' else 0
-    pos=code.index('{', code.index('fn '+method+'(',start))+1
-    method=file+'::'+method
-    fault='if std::env::var("ORACLE_RETURN").as_deref()==Ok("'+method+'"){return '+value+';}'
-    path.write_text(code[:pos]+fault+code[pos:])
+import call_probe
+required, substitutes = call_probe.prepare(root, work, name, early)
 crate=pkg.replace('-','_')
 actual_deps=['exact_data_seam'] if name=='data' else deps
 out=fault_dir/('lib'+crate+'.rlib')
 compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
 libs[crate]=str(out)
 compile_rs(root/'oracle/ref.rs','early_replay',refdeps,'-L','.','--cfg','through_k')
+e['adapter_calls'] = call_probe.compare(work, vectors, required, substitutes)
+save()
 e['early_returns']=[]
 for spec in ['']+early:
     env=os.environ.copy()
