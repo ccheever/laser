@@ -32,3 +32,8 @@ shared/breaks.lsrk	11	1	>	>=	refused	4
 shared/breaks.lsrk	15	1	last.byte==entry.byte	false	refused	4
 shared/breaks.lsrk	26	1	as_u64(rows.at(m).byte)<byte	false	refused	3
 shared/breaks.lsrk	26	1	as_u64(rows.at(m).byte)<byte	true	refused	3
+shared/runs.lsrk	15	1	>	>=	refused	3
+shared/runs.lsrk	26	1	lo<rows.len and as_u64(rows.at(lo).start)<=byte	false	refused	3
+shared/runs.lsrk	32	1	false	true	refused	2
+shared/runs.lsrk	34	1	!=	==	refused	4
+shared/runs.lsrk	34	1	or	and	refused	3

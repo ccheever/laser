@@ -73,3 +73,15 @@ Use te_wait_new for a pending isolated shape, te_wait_reply for exactly one matc
 `te_break_store`, `te_break_lower`
 
 Replace the CssBreak vector and compact BreakPoint projection with te_break_store and te_break_lower. Use state IDs for the saved lookahead and restart snapshots. Replace only the last equal byte during coalescing.
+
+## Itemization.runs / InlineBox
+
+[shared/runs.lsrk](shared/runs.lsrk)
+
+`TeRunRange` (start: u32, end: u32, run: u32)
+
+`TeBoxRange` (start: u32, end: u32, parent: u32, payload: u32, closed: u32)
+
+`te_run_add`, `te_run_containing`, `te_box_enter`, `te_box_exit`
+
+Use te_run_add and te_run_containing for nonoverlapping byte ranges. Replace the box stack with te_box_enter and te_box_exit. Use the returned row IDs for contexts. Keep the frozen run and box payloads behind their IDs.
