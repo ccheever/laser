@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from adapter.prepare import prepare
 from tzdata import database, subset
-from mutate import FILES
+from mutate import FILES, combine
 import platform
 import re
 import shlex
@@ -34,6 +34,15 @@ def rust_pin():
 
 tree = Path(os.environ.get('RUST_TREE','')).resolve()
 evidence = dict(host=platform.platform(), compiler_pin=compiler_pin(), entry='./check.sh')
+snapshots = sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
+evidence['base'] = {}
+for path in sorted(Path('vendor/base').glob('*.lsrk')):
+    matches = [p.name for p in snapshots if (p/path.name).is_file()
+               and (p/path.name).read_bytes() == path.read_bytes()]
+    if not matches or matches[-1] != snapshots[-1].name:
+        raise ValueError(f'{path} must match base {snapshots[-1].name} (matched {matches})')
+    print(path, 'base', matches[-1], flush=True)
+    evidence['base'][path.name] = matches[-1]
 cargo = ['--offline','--locked','--release']
 log = evidence['setup'] = []
 
@@ -188,7 +197,7 @@ def pack():
     replay('format',joined(FILES),vectors+Path('oracle/boundaries.lsrk').read_text())
 
 def joined(names):
-    code=''.join(Path(name+'.lsrk').read_text() for name in names.split())
+    code=combine(names)
     definitions=re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)',code,re.M)
     assert len(definitions)==len(set(definitions))
     missing=set(re.findall(r'\b(intl_\w+)\(',code))-set(definitions)
@@ -214,7 +223,7 @@ examples = ref/'intl/examples'
 examples.mkdir()
 if sys.argv[1:]==['bench']:
     src=work/'catalogue.lsrk'
-    src.write_text(Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text())
+    src.write_text(joined('vendor/base/fields vendor/base/number catalogue'))
     build(src)
     (examples/'bench.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                     '\n'+Path('oracle/bench.rs').read_text())
@@ -236,7 +245,7 @@ vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example
 vectors=compare_vectors('oracle/vectors.txt',vectors)
 vectors,blobs=vectors.split('// blob\n')
 replay('blob',joined('vendor/base/text vendor/base/codec blob fallback load'),blobs)
-replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
+replay('catalogue',joined('vendor/base/fields vendor/base/number catalogue'),vectors)
 pack()
 log=evidence['rung3']=[]
 integrated=work/'integrated'

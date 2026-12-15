@@ -120,6 +120,18 @@ fn blobs() {
     decode(b"NOT_ICU");
     decode(b"NOT_ICU!\x00\x00");
     decode(&empty);
+    // Malformed sequence counts can exceed u32 on the 64-bit reference.
+    // The first malformed element still decides the diagnostic.
+    for body in [
+        &[0,218,169,240,251,162,103,113,119,45,169,0,174,63][..],
+        &[145,164,177,218,145,132,33,193,246,173,168,139,194,245,220,211,64],
+        &[0,132,207,212,189,168,209,208,97,127,21,247,166,117],
+        &[0,1,0,0,0,0,0,0,128,128,128,128,16,1,255],
+        &[0,128,128,128,128,16],
+        &[0,255,255,255,255,15,0,0,0,0,2],
+    ] {
+        decode(&[&empty[..8],body].concat());
+    }
     for body in [
         b"" as &[u8],
         b"\x00",

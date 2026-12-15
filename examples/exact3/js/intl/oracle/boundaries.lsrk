@@ -786,3 +786,32 @@ pub fn test_intl_zone_error_flow() -> bool:
 	if intl_calendar(src:, index: index.as_slice(), plan: plan.as_slice(), zone: b"", seconds: 0, offset: 3600, summer: false, edit fields: fields.as_mut_slice(), edit date: date.as_mut_slice(), edit time: time.as_mut_slice(), edit label: label.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!= -1: return false
 	if intl_calendar(src:, index: index.as_slice(), plan: plan.as_slice(), zone: b"", seconds: 0, offset: 3600, summer: false, edit fields: fields.as_mut_slice(), edit date: date.as_mut_slice(), edit time: time.as_mut_slice(), edit label: label.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=4: return false
 	return dst.as_slice().eq_at(0, b"GMT1")
+
+@export_abi
+pub fn test_intl_cache_compaction() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64, 5128]=fixed_new()
+	var keys: FixedArray[u8, 132]=fixed_new()
+	var plan: FixedArray[u64, 16]=fixed_new()
+	var key: FixedArray[u8, 2]=fixed_new()
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"old", category: 0, plan: plan.as_slice())!=7: return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"fr", category: 1, plan: plan.as_slice())!=1031: return false
+	for i in 0..<63:
+		key[0]=as_u8(97+i/26)
+		key[1]=as_u8(97+i%26)
+		if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: key.as_slice(), category: 0, plan: plan.as_slice())!=as_i64(23+16*i): return false
+	if state[6]!=131 or state[1]!=64 or state[2]!=1: return false
+	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"last", category: 0, plan: plan.as_slice())!=1015: return false
+	if state[6]!=132 or state[0]!=66 or state[1]!=64 or state[2]!=1: return false
+	if as_u32(state[1031])!=0 or as_u32(state[7])!=2 or as_u32(state[1015])!=128: return false
+	return keys.as_slice().eq_at(0, b"fraaab") and keys.as_slice().eq_at(128, b"last")
+
+@export_abi
+pub fn test_intl_case_delta_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	if intl_exception(ex: b"\x04\x10\x42", cp: 65, upper: true, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=0: return false
+	if not intl_exception(ex: b"\x04\x10\x41", cp: 65, upper: true, relevant: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==1 and dst[0]==0
