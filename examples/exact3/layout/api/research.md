@@ -1077,3 +1077,15 @@ and nine targeted faults failed. The four-stream Rust comparison
 matched native and Wasm release builds with ordinary and forced
 checks and the native sanitizer run. Each replay used 388,398 cases,
 83,218 marks, 1,753,581 page operations and 44,440 map operations.
+
+### Holes in the dense ring
+
+The initial dense directory audit rejected 30 of 40 changes. Two
+comparisons are equivalent. Keep page zero, insert and remove the
+next 511 pages, then drop page zero. The second chunk must be free
+when the last page in it disappears. The front must then advance
+past both holes. Look up a live page with a truncated header, and
+test the gap beyond the dense end and the left edge after eviction.
+The shared-bin wrap test also detects demoting an empty page. The
+private control passed 30/30 on all three arms. Replaying all eight
+remaining changes separately failed one or two tests per change.

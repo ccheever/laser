@@ -104,6 +104,14 @@ maps = [
     ("map head promotion", "if next==0: op=2", "if true: op=2"),
 ]
 private = [
+    ("interior ring hole","if number>meta[LA_PG_END] or (number>>8)<meta[LA_PG_BASE]:","if true:"),
+    ("outside dense ring","if number>meta[LA_PG_END] or (number>>8)<meta[LA_PG_BASE]:","if number>meta[LA_PG_END] and (number>>8)<meta[LA_PG_BASE]:"),
+    ("lookup truncated ring","if meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]==0:","if false:"),
+    ("both lookup guards","if meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]==0:","if meta.len<LA_PG_HEADER and meta[LA_PG_PAGES]==0:"),
+    ("ring past end","while first<end:","while first<=end:"),
+    ("stale empty front","if meta[LA_PG_RING+as_u32(first&63)]!=0: break","if true: break"),
+    ("empty full chunk","if (meta[chunk]>>32)==0 and (number>>8)<(meta[LA_PG_END]>>8):","if false:"),
+    ("demote absent pages","if page!=0:\n\t\t\tlet key=la_pg_key","if true:\n\t\t\tlet key=la_pg_key"),
     ("exact page header","if meta.len<LA_PG_HEADER: return false","if meta.len<=LA_PG_HEADER: return false"),
     ("short page count","if meta.len<LA_PG_HEADER: return 0\n\treturn as_u32(meta[LA_PG_LIVE])","if false: return 0\n\treturn as_u32(meta[LA_PG_LIVE])"),
     ("short page request","if meta.len<LA_PG_HEADER: return LA_PAGE_MORE_INDEX","if false: return LA_PAGE_MORE_INDEX"),

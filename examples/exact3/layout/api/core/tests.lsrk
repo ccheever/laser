@@ -532,3 +532,24 @@ fn test_la_page_recycled_chunk() -> bool:
 	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: wrap, value: 5)!=0: return false
 	if la_pages_get(meta: meta.as_slice(), pool: pool.as_slice(), key: dense)!=0x100000001: return false
 	return la_pages_get(meta: meta.as_slice(), pool: pool.as_slice(), key: wrap)==0x100000005
+
+fn test_la_page_dense_hole() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 515]=fixed_new()
+	let first=la_page_key_slot(lo: 0, hi: 0)
+	let middle=la_page_key_slot(lo: 65536, hi: 0)
+	let far=la_page_key_slot(lo: 262144, hi: 0)
+	if la_pg_needs_chunk(meta: meta.as_slice(), key: far): return false
+	if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: first, value: 7)!=0: return false
+	if la_pg_find(meta: meta.as_slice().take(80), pool: pool.as_slice(), key: first)!=0: return false
+	// Keep the first page while the second chunk fills and empties.
+	for i in 1..<512:
+		let key=la_page_key_slot(lo: as_u64(i)<<8, hi: 0)
+		if la_pages_insert(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:, value: i)!=0: return false
+		if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key:)!=(LA_PAGE_SOME|as_u64(i)): return false
+	if not la_pg_needs_chunk(meta: meta.as_slice(), key: middle): return false
+	if meta[LA_PG_BASE]!=0 or meta[LA_PG_END]!=512 or meta[LA_PG_RING+1]!=0: return false
+	if la_pages_remove(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), key: first)!=0x100000007: return false
+	if meta[LA_PG_BASE]!=2 or la_pg_dense_count(meta.as_slice())!=0: return false
+	return not la_pg_needs_chunk(meta: meta.as_slice(), key: first)
