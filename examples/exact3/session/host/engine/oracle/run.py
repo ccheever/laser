@@ -119,7 +119,7 @@ def bench():
     print(samples,end="")
     Path("oracle/bench.csv").write_text(samples)
     for side in ["rust","k"]:
-        print(side,run("/usr/bin/time","-f","max_rss_kib=%M",exe,side).splitlines()[-1])
+        print(side,run("time","-f","max_rss_kib=%M",exe,side).splitlines()[-1])
 
 def integrate():
     global section

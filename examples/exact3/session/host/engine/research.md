@@ -30,10 +30,10 @@ There are no shared plain record declarations to import. Joined private
 helpers reuse the engine API verdict table, host revision hash, diagnostic
 SHA implementation and base 002 UTF-8 code unchanged.
 
-The 159 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and seven private checks. They agreed across optimized native,
-forced sanitizer, Pilot and Wasm builds. Lean approved 238 sites with 94
-residual checks. All 25 mutations were rejected. Both integrated suites
+The 160 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and eight private checks. They agreed across optimized native,
+forced sanitizer, Pilot and Wasm builds. Lean approved 257 sites with 115
+residual checks. All 28 mutations were rejected. Both integrated suites
 passed, with 14 and 36 cases. The evidence file records the commands.
 
 The observer compares journal length, first secure index, applied and
@@ -44,9 +44,23 @@ tests exercise the full transport and replay ordering. No independent
 oracle covers every intermediate I/O error or all out-of-memory paths.
 
 K selects the main requests and diagnostic text. Rust still converts
-response variants and foreign errors, enumerates designs, copies captured
-source and design data, performs replay iteration and live work traversal,
+response variants and foreign errors, enumerates designs, supplies storage for the
+K capture table, performs replay iteration and live work traversal,
 and executes session actions using exact-session. A slice cannot keep a
 Client, Snapshot, FnOnce or OS path alive. The adapter still has some
-policy for those objects, including restoration of existing design files
-and capture of the first token preimage. This keeps lib.rs partial.
+policy for those objects, including the conversion of host errors,
+typed response matching and path resolution. This keeps lib.rs partial.
+
+## Timing and memory
+
+The declared admission workload cycles through the 22 verdicts and a
+deterministic checkpoint predicate one million times per arm. The two
+arms include the Rust host predicate and the generated K boundary
+respectively. The relevant Rust crates and the caller use opt-level 3.
+Each pair checks the admitted count (90,907). Nine pairs alternate order.
+Median Rust time was 2.749 ms and K took 5.262 ms. The median paired
+regression was 101.5%, with individual changes from +69.5% to +165.3%.
+Separate single-arm processes both peaked at 1,536 KiB RSS. Each call
+uses scalar storage. This measures a very small predicate across an ABI
+and says little about full replay cost. No end-to-end speed or heap parity
+claim follows. See oracle/bench.csv for the raw samples.

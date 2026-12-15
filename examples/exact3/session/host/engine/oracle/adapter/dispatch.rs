@@ -233,7 +233,7 @@ impl Interim {
                     Said::Located
                 )),
                 (35, _) => {
-                    if self.original.is_none() {
+                    if k::se_token(self.original.is_some(), 0).unwrap() == 35 {
                         let s =
                             exact_session::authored::Sources::read(&self.copy).map_err(refuse)?;
                         initial = s.app_design().map_err(refuse)?.map(|(p, text)| {
@@ -252,7 +252,9 @@ impl Interim {
                         value: value.clone(),
                     }))? {
                         Said::Answered(_) => {
-                            self.original = self.original.take().or(initial);
+                            if k::se_token(self.original.is_some(), 1).unwrap() == 2 {
+                                self.original = initial;
+                            }
                             self.about.design =
                                 exact_session_host::revision(&self.copy).map_err(internal)?;
                             Answered::TokenSet(Applied::Kept)
@@ -267,7 +269,7 @@ impl Interim {
                         .map_err(missing)?,
                 ),
                 (25, _) => {
-                    self.reload(&self.source.clone())?;
+                    self.reload(&self.capture.get(0, false).to_vec())?;
                     Answered::Relaunched
                 }
                 (26, _) => {

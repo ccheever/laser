@@ -1,15 +1,25 @@
 impl Interim {
     fn candidate(&self, dir: &Path, source: &[u8]) -> Result<Self, String> {
-        exact_session::copy_app(&self.copy, dir)
-            .map_err(|e| format!("copy {} to {}: {e}", self.copy.display(), dir.display()))?;
-        for (rel, b) in &self.designs {
-            let path = dir.join(rel);
-            if path.is_file() {
-                fs::write(&path, b).map_err(|e| format!("{}: {e}", path.display()))?
+        let mut action = 0;
+        let mut exists = false;
+        loop {
+            action = k::se_spawn(&self.capture.index, action, exists).unwrap();
+            let item = (action >> 32) as u32;
+            match action as u32 {
+                1 => exact_session::copy_app(&self.copy, dir).map_err(|e| {
+                    format!("copy {} to {}: {e}", self.copy.display(), dir.display())
+                })?,
+                2 => exists = dir.join(self.capture.path(item)).is_file(),
+                3 => {
+                    let path = dir.join(self.capture.path(item));
+                    fs::write(&path, self.capture.get(item, false))
+                        .map_err(|e| format!("{}: {e}", path.display()))?
+                }
+                4 => fs::write(dir.join("app.contract"), source).map_err(io)?,
+                5 => return Self::start(dir.into(), Some(self)),
+                _ => return Err("invalid launch capture".into()),
             }
         }
-        fs::write(dir.join("app.contract"), source).map_err(io)?;
-        Self::start(dir.into(), Some(self))
     }
     fn replay(&mut self, rows: &Journal) -> Done<(String, Pending)> {
         for i in 0..rows.len() {

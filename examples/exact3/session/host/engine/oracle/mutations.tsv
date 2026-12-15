@@ -23,3 +23,6 @@ return current*2	return current
 rows[i]=0	rows[i]=1
 base_compare(a: held.take(16), b: wanted)==0	base_compare(a: held.take(16), b: wanted)!=0
 the replayed reply answered	the replayed reply ignored
+if step==2 and exists	if step==2 and not exists
+if held: return 20	if held: return 35
+p: p+path.len	p: p

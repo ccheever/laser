@@ -6,3 +6,4 @@ storage.lsrk
 vendor/diag/sha.lsrk
 vendor/host/launch.lsrk
 diagnostic.lsrk
+capture.lsrk

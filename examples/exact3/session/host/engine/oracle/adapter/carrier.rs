@@ -28,8 +28,7 @@ pub struct Interim {
     scene: Snapshot,
     root: PathBuf,
     copy: PathBuf,
-    source: Vec<u8>,
-    designs: Vec<Saved>,
+    capture: Capture,
     original: Option<Saved>,
     manifest: bool,
     id: u64,
@@ -63,7 +62,7 @@ fn missing(s: impl Into<String>) -> Box<Diagnostic> {
 fn io(e: std::io::Error) -> String {
     e.to_string()
 }
-fn collect(root: &Path, dir: &Path, files: &mut Vec<Saved>) -> Result<(), String> {
+fn collect(root: &Path, dir: &Path, files: &mut Capture) -> Result<(), String> {
     for item in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
         let p = item.map_err(io)?.path();
         match k::se_collect(
@@ -74,10 +73,10 @@ fn collect(root: &Path, dir: &Path, files: &mut Vec<Saved>) -> Result<(), String
         .unwrap()
         {
             1 => collect(root, &p, files)?,
-            2 => files.push((
-                p.strip_prefix(root).unwrap_or(&p).into(),
-                fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?,
-            )),
+            2 => files.push(
+                p.strip_prefix(root).unwrap_or(&p),
+                &fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?,
+            )?,
             _ => {}
         }
     }
@@ -91,15 +90,13 @@ impl Interim {
         Self::start(copy, None)
     }
     fn start(copy: PathBuf, parent: Option<&Self>) -> Result<Self, String> {
-        let mut source = vec![];
-        let mut designs = vec![];
+        let mut capture = Capture::new();
         let mut manifest = false;
         let mut root = copy.parent().unwrap_or(&copy).to_owned();
         let mut id = 0;
         let mut state = [0; 5];
         if let Some(p) = parent {
-            source = p.source.clone();
-            designs = p.designs.clone();
+            capture = p.capture.clone();
             manifest = p.manifest;
             root = p.root.clone();
             id = p.id;
@@ -114,8 +111,11 @@ impl Interim {
         loop {
             step = k::se_start(parent.is_some(), step, fresh).unwrap();
             match step {
-                1 => source = fs::read(copy.join("app.contract")).map_err(io)?,
-                2 => collect(&copy, &copy, &mut designs)?,
+                1 => capture.push(
+                    Path::new(""),
+                    &fs::read(copy.join("app.contract")).map_err(io)?,
+                )?,
+                2 => collect(&copy, &copy, &mut capture)?,
                 3 => manifest = copy.join("app.json").is_file(),
                 4 => dir = exact_session::default_dir(&copy).map_err(io)?,
                 5 => id = exact_session::session_identity(&dir),
@@ -153,8 +153,7 @@ impl Interim {
                         scene: Snapshot::default(),
                         root,
                         copy,
-                        source,
-                        designs,
+                        capture,
                         original: None,
                         manifest,
                         id,
@@ -186,7 +185,9 @@ impl Interim {
             .unwrap();
             match step {
                 1 => exact_session::copy_app(&self.copy, &copy).map_err(io)?,
-                2 => fs::write(copy.join("app.contract"), &self.source).map_err(io)?,
+                2 => {
+                    fs::write(copy.join("app.contract"), self.capture.get(0, false)).map_err(io)?
+                }
                 3 => {
                     let (p, b) = self.original.as_ref().unwrap();
                     fs::write(copy.join(p), b).map_err(io)?
