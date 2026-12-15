@@ -12,7 +12,8 @@ fn la_views_protocol() -> u32:
 	if la_views_step(edit a: a.as_mut_slice(), revision: 42, action: 0, s: first.as_slice())!=1: return 1
 	if la_views_step(edit a: a.as_mut_slice(), revision: 43, action: 1, s: s.as_slice())!=10: return 2
 	if la_views_step(edit a: a.as_mut_slice(), revision: 42, action: 0, s: first.as_slice())!=1: return 3
-	if la_views_step(edit a: a.as_mut_slice(), revision: 42, action: 2, s: s.as_slice())!=18: return 4
+	var key: FixedArray[u32, 2]=fixed_new()
+	if la_views_step(edit a: a.as_mut_slice(), revision: 42, action: 2, s: key.as_slice())!=18: return 4
 	var tight: FixedArray[u32, 308]=fixed_new()
 	if la_views_step(edit a: tight.as_mut_slice(), revision: 12, action: 0, s: first.as_slice())!=1: return 5
 	if la_views_step(edit a: tight.as_mut_slice(), revision: 12, action: 1, s: s.as_slice())!=17: return 6

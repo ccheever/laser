@@ -79,31 +79,33 @@ SEEDS=[
     ("scratch limit","if needed>4294967295:","if false:"),
     ("operation guard","action!=a[1] or","false or"),
 ]
-def mutate(start=0):
-    original=probe()
-    rejected={}
-    failed=[]
-    p=OUT/"mutant.lsrk"
-    wasm=OUT/"mutant.wasm"
-    cache=OUT/"mutations"
-    cache.mkdir(exist_ok=True)
-    for i,(name,old,new) in enumerate(SEEDS):
-        if i<start:continue
+
+def mutate():
+    from concurrent.futures import ThreadPoolExecutor
+    original = probe()
+    def check(entry):
+        i,(name,old,new) = entry
+        folder = OUT/"mutations"/str(i)
+        folder.mkdir(parents=True,exist_ok=True)
+        p = folder/"mutant.lsrk"
+        wasm = folder/"mutant.wasm"
         if original.count(old)!=1:
-            failed.append((name,"matched "+str(original.count(old))))
-            print(failed[-1]); continue
+            return name,False,"matched "+str(original.count(old))
         p.write_text(original.replace(old,new))
         try:
             lead.build(p,"wasm32",["-o",wasm])
-            r=subprocess.run(["node",HERE/"oracle/wasm.mjs",wasm,OUT/"values.bin",OUT/"projections.bin"],capture_output=True,text=True,timeout=25)
-            if r.returncode==7 and r.stderr.startswith("mismatch "):
-                rejected[name]=r.stderr.strip()
-                print(i,name,rejected[name],flush=True)
-            else:
-                failed.append((name,r.stdout+r.stderr))
-                print(failed[-1])
+            r = subprocess.run(["node",HERE/"oracle/wasm.mjs",wasm,OUT/"values.bin",OUT/"projections.bin"],
+                               capture_output=True,text=True,timeout=25)
+            ok = r.returncode==7 and r.stderr.startswith("mismatch ")
+            return name,ok,(r.stdout+r.stderr).strip()
         except Exception as exc:
-            failed.append((name,str(exc)))
-            print(failed[-1])
-    assert not failed,failed
-    return rejected
+            return name,False,str(exc)
+    results = {}
+    failed = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for name,ok,output in pool.map(check,enumerate(SEEDS)):
+            print(name,output,flush=True)
+            if ok: results[name]=output
+            else: failed.append((name,output))
+    assert not failed and len(results)==len(SEEDS),failed
+    return results
