@@ -150,3 +150,9 @@ Replace TransientImage and LazyMemory ownership. Release the image before the bo
 Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities.
 
 `GvGenerationState`, `gv_generation_find`, `gv_generation_store`, `gv_generation_next`
+
+## [processor_record](shared/processor_record.lsrk)
+
+Replace the checked record process table. Keep the capacity list, most capable core and counter availability per interned process.
+
+`GvProcessRecord`, `gv_processor_record_find`, `gv_processor_record_store`, `gv_processor_record_counters`

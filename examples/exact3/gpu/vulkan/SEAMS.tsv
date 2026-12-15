@@ -22,7 +22,7 @@ view_lease	object	gpu/vulkan/src/encode.rs,gpu/vulkan/src/ffi/borrowed.rs,gpu/vu
 display_update	storage	gpu/vulkan/src/ffi/swapchain/chain.rs,gpu/vulkan/src/pacing.rs,gpu/vulkan/src/pacing/worker.rs,gpu/vulkan/src/present.rs	2283	published
 transient_image	object	gpu/vulkan/src/ffi/adapter.rs,gpu/vulkan/src/ffi/transient.rs,gpu/vulkan/src/render.rs,gpu/vulkan/src/resources.rs	2226	published
 generation	object	gpu/vulkan/src/generation.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/pacing.rs	2093	published
-processor_record	object	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/support/processor.rs	2042	open
+processor_record	object	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/support/processor.rs	2042	published
 processor_sample	storage	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/support/processor.rs	2042	open
 query_pool	storage	gpu/vulkan/src/encode.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/timestamps.rs	1840	open
 offscreen	map	gpu/vulkan/src/host.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/preflight.rs	1766	open

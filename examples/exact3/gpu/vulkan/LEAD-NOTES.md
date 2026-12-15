@@ -264,6 +264,8 @@ Import [shared/adapter.lsrk](shared/adapter.lsrk) for `src/preflight.rs`, `src/p
 
 Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `examples/reading/run.rs`. Replace Dealt.turn and Returned. Only the first completion releases a waiting second call. Use `GvCompileTurn`, `gv_compile_turn_find`, `gv_compile_turn_store`, `gv_compile_turn_return`.
 
+Import [shared/processor_record.lsrk](shared/processor_record.lsrk) for `examples/reading/run.rs`. Replace the checked record process table. Keep the capacity list, most capable core and counter availability per interned process. Use `GvProcessRecord`, `gv_processor_record_find`, `gv_processor_record_store`, `gv_processor_record_counters`.
+
 ### clock
 
 Import [shared/device_fault.lsrk](shared/device_fault.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace queued fault payloads. Keep reasons in the generation byte arena and publish each eligible reply once. Use `GvQueuedFault`, `gv_device_fault_find`, `gv_device_fault_store`, `gv_device_fault_publish`.
@@ -273,3 +275,7 @@ Import [shared/update_source.lsrk](shared/update_source.lsrk) for `src/pacing.rs
 Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/pacing.rs`, `src/pacing/worker.rs`. Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update. Use `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`.
 
 Import [shared/generation.lsrk](shared/generation.lsrk) for `src/pacing.rs`. Replace the recovery gate in GraphicsQueue. Retain the lost generation until replacement succeeds and refuse exhausted identities. Use `GvGenerationState`, `gv_generation_find`, `gv_generation_store`, `gv_generation_next`.
+
+### processor
+
+Import [shared/processor_record.lsrk](shared/processor_record.lsrk) for `tests/support/processor.rs`. Replace the checked record process table. Keep the capacity list, most capable core and counter availability per interned process. Use `GvProcessRecord`, `gv_processor_record_find`, `gv_processor_record_store`, `gv_processor_record_counters`.
