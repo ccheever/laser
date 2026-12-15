@@ -37,8 +37,10 @@ impl MeasuredLeaves {
                     self.entries.resize(need - 3, None);
                 }
                 7 => {
-                    self.undo.resize(need, 0);
+                    // Lend the actual callback capacity for the keep comparison.
                     self.saved.resize(need, None);
+                    self.saved.resize(self.saved.capacity(), None);
+                    self.undo.resize(self.saved.len(), 0);
                 }
                 8 => panic!("saved measured leaf"),
                 _ => panic!("leaf storage refusal {code}"),

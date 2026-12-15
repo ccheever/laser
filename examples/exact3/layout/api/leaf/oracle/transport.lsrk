@@ -72,7 +72,8 @@ fn la_leaf_wire_sides(w: Slice[u64]) -> LaLayoutSides:
 	return LaLayoutSides(top: la_leaf_raw(w[0]), right: la_leaf_raw(w[1]), bottom: la_leaf_raw(w[2]), left: la_leaf_raw(w[3]))
 
 fn la_leaf_wire_length(flags, bits, stretch: u64) -> LaLeafLength:
-	let keyword=as_u32(flags&255)
+	var keyword=as_u32(flags&255)
+	if (flags&2048)!=0 and ((flags>>32)&0x7fffffff)==0: keyword=LA_LEAF_ZERO_PX
 	var resolved=la_leaf_wire_resolved(bits)
 	if keyword==LA_SIZE_KEYWORD_STRETCH+1: resolved=la_leaf_wire_resolved(stretch)
 	return LaLeafLength(auto_value: (flags&256)!=0, keyword:, reads: (flags&512)!=0, percentage: (flags&1024)!=0, resolved:)

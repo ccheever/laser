@@ -23,15 +23,9 @@ TARGETS = ("native64", "wasm32")
 
 
 def compiler_commit():
-    # Laser has no --version subcommand. Query the checkout that supplied
-    # the executable. A relocated binary needs its build revision supplied.
-    import shutil
-    binary = Path(shutil.which(LASER)).resolve()
-    git = subprocess.run(["git", "-C", binary.parent, "rev-parse", "HEAD"],
-                         text=True, capture_output=True)
-    revision = git.stdout.strip() if not git.returncode else os.environ.get("LASER_COMMIT", "")
+    revision = os.environ.get("K_PIN") or os.environ.get("LASER_PIN", "")
     if not re.fullmatch("[0-9a-f]{40}", revision):
-        raise RuntimeError("supply LASER_COMMIT for a standalone Laser binary")
+        raise RuntimeError("supply the Laser build revision in K_PIN or LASER_PIN")
     return revision
 
 
@@ -157,7 +151,7 @@ def main():
         return bench()
     proof = differential(src)
     suites = integrated()
-    evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    evidence = dict(exact3=os.environ.get("EXACT3_PIN", "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
                     laser=compiler_commit(), host=platform.platform(),
                     rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
                     rung1=checks, rung2=proof, rung3=dict(suites=suites, adapter="oracle/integrate.py"))

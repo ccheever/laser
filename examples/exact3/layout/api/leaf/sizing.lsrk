@@ -1,5 +1,9 @@
 // Inputs are immutable projections of the tree and lengths services.
 // Keyword is one-based, including stretch. A zero keyword means absent.
+// Tag literal zero separately from calculated and rounded zero. It is
+// outside the one-based keyword range and only used on a minimum.
+const LA_LEAF_ZERO_PX: u32=0xffffffff
+
 record LaLeafLength:
 	auto_value: bool
 	keyword: u32
@@ -118,10 +122,14 @@ fn la_leaf_resolve(v: LaLeafLength, edge, deduction: i32, fallback: i32) -> i32:
 	if v.keyword==LA_SIZE_KEYWORD_STRETCH+1: return la_leaf_content(v: v.resolved.value.raw, edge:)
 	return la_leaf_content(v: v.resolved.value.raw, edge: deduction)
 
-fn la_leaf_bounds(axis: LaLeafAxis, edge: i32, border_box: bool, zero_lower: LaOptionalUnit) -> LaLeafBounds:
+fn la_leaf_default_min(v: LaLeafLength) -> bool:
+	return v.auto_value or v.keyword==LA_LEAF_ZERO_PX
+
+fn la_leaf_bounds(axis: LaLeafAxis, edge: i32, border_box, default_min: bool, zero_lower: LaOptionalUnit) -> LaLeafBounds:
 	var deduction=axis.gutter
 	if border_box: deduction=edge
-	var lower=la_leaf_resolve(v: axis.lower, edge:, deduction:, fallback: 0)
+	var lower: i32=0
+	if not default_min: lower=la_leaf_resolve(v: axis.lower, edge:, deduction:, fallback: 0)
 	var upper=la_leaf_resolve(v: axis.upper, edge:, deduction:, fallback: LU_MAX)
 	if zero_lower.present:
 		lower=la_leaf_max(a: zero_lower.raw, b: 0)
@@ -154,8 +162,11 @@ fn la_leaf_plan(f: LaLeafFrame) -> LaLeafPlan:
 	let cyclic=la_leaf_cyclic(f)
 	var zero=la_leaf_none()
 	if cyclic: zero=f.zero_lower.value
-	var x=la_leaf_bounds(axis: f.x, edge: first, border_box: f.border_box, zero_lower: zero)
-	let y=la_leaf_bounds(axis: f.y, edge: second, border_box: f.border_box, zero_lower: la_leaf_none())
+	// With two default minima the lower bound is zero in content units,
+	// even when a negative border would raise a resolved border-box zero.
+	let default_min=la_leaf_default_min(f.x.lower) and la_leaf_default_min(f.y.lower)
+	var x=la_leaf_bounds(axis: f.x, edge: first, border_box: f.border_box, default_min:, zero_lower: zero)
+	let y=la_leaf_bounds(axis: f.y, edge: second, border_box: f.border_box, default_min:, zero_lower: la_leaf_none())
 	let positioned=la_leaf_positioned(f.position)
 	let replaced=la_leaf_sizing_is_replaced(f.sizing)
 	if positioned and not replaced and insets and not x.known.present and (not y.known.present or not f.has_ratio) and not f.intrinsic and f.x.available.tag==LA_AVAILABLE_DEFINITE:

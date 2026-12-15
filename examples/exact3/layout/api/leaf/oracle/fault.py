@@ -17,7 +17,12 @@ def join(api, core, group, compact=False):
     paths = [api / p for p in core]
     for name in ("lengths", "lists", "tree", "graph"):
         if name == "tree":
-            paths.append(api.parents[1] / "base/snapshot/006/text.lsrk")
+            # The group runner lends published snapshots to isolated API copies.
+            base = api.parents[1] / "base/snapshot"
+            if not base.is_dir():
+                base = Path(os.environ["BASE_SNAPSHOTS"])
+            latest = max(p for p in base.iterdir() if p.name.isdigit() and p.is_dir())
+            paths.append(latest / "text.lsrk")
         paths.extend(sources(api / name))
     dependencies = "\n".join(p.read_text() for p in paths)
     local = "\n".join(p.read_text() for p in [

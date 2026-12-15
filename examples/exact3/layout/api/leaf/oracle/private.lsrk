@@ -120,7 +120,7 @@ fn la_leaf_precedence_contract() -> u32:
 	w[8]=as_u64(LA_AVAILABLE_MIN_CONTENT)
 	w[9]=91
 	let axis=la_leaf_wire_axis(w: w.as_slice(), gutter: 3)
-	let bounds=la_leaf_bounds(axis:, edge: 12, border_box: true, zero_lower: la_leaf_some(43))
+	let bounds=la_leaf_bounds(axis:, edge: 12, border_box: true, default_min: false, zero_lower: la_leaf_some(43))
 	if bounds.lower!=31: return 83
 	let offer=la_leaf_available(axis:, bounds:)
 	if offer.present: return 84
