@@ -124,10 +124,11 @@ several positions on one line. Each matching position was checked.
 Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 288 Rust vectors and
-17 private cases through all three test arms
-and Wasm. All 102 hand-selected faults were refused.
-The separate kmutate runs refused 80 of 80 changes.
+The check replayed 305 Rust vectors and
+48 private cases through all three test arms
+and Wasm. All 104 hand-selected faults were refused.
+The separate kmutate runs refused 357 of 400 changes initially.
+Follow-up tests caught 36 more. The remaining 7 are equivalent.
 The negative controls detected 8 adapter bypasses.
 
 | Generated comparison | Inputs |

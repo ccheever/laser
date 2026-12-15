@@ -236,12 +236,18 @@ The caller uses both helpers. Direct tests cover 2^32 minus two and
 The final lib.lsrk run supersedes two exploratory runs before extraction.
 The changed guards from those runs were also replayed on the helpers.
 
+[observed] Lean left 988 runtime checks on each target, one more than
+the earlier run. The count and EOF helpers preserve checked additions.
+The caller passes the delimiter at or before the input end. Runtime
+checks remain enabled. The extra tests reached the exact u32 limit
+without constructing a multi-gigabyte fixture.
+
 ## Recorded measurements
 
 [observed] Lean approved 932 sites on native64 with
-987 residual and 932 on wasm32 with
-987 residual. The generated comparisons in the README use
+988 residual and 932 on wasm32 with
+988 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-733,750 ns in Rust and 17,878,125 ns in K. The separate single-sided
+714,416 ns in Rust and 20,929,708 ns in K. The separate single-sided
 processes peaked at 2,015,232 and 2,015,232 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.
