@@ -1,3 +1,5 @@
+#[path = "tiles.rs"]
+mod tiles;
 use super::pack;
 use exact_gpu_painter::*;
 use std::fmt::Write;
@@ -48,6 +50,7 @@ include!(concat!(env!("S"), "/coverage.rs"));
 
 pub fn harvest() {
     fixtures();
+    tiles::cases();
     let id = Transform::identity();
     let far = 2f32.powi(80);
     for ps in [

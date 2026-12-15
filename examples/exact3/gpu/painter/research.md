@@ -61,3 +61,13 @@ larger canvases. Sixteen charge comparisons include nonfinite inputs and
 the two step-law sizes. A maximum u64 is the ABI refusal sentinel. Inputs
 larger than a job's approved budget must never enter the filtering path.
 The adapter still owns list-level admission.
+
+## GPU blur
+
+The tile planner writes ordered canvas, row, column and stripe copies and
+saves. Tests compare all fields for the four private halo cases plus two
+boundary cases, eleven weight arrays and two packed uniforms. The exponential
+uses local range reduction and a polynomial. Matching the sampled f32 bits
+does not establish rounding parity for every sigma. Rust still converts
+straight tint and owns pipeline and frame commands. The six integration
+failures precede GPU execution.

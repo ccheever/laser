@@ -12,6 +12,20 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 	remaining[0]=credit
 	dst[0]=0x12345678
 	var size: u64=0
+	if mode==8:
+		var array: FixedArray[u32,36]=fixed_new()
+		let radius=gp_gaussian_weights(sigma: f32_from_bits(src[0]),edit dst: array.as_mut_slice())
+		if radius!=answer.read_u32_le(0): return false
+		for i in 0..<36:
+			if array[i]!=answer.read_u32_le(i*4+4): return false
+		return true
+	if mode==9: size=gp_plan_tiles(src:,edit dst: dst.as_mut_slice())
+	if mode==10:
+		var words: FixedArray[u32,64]=fixed_new()
+		if not gp_uniform(src:,edit dst: words.as_mut_slice()): return false
+		for i in 0..<64:
+			if words[i]!=answer.read_u32_le(i*4): return false
+		return true
 	if mode==6 or mode==7:
 		let path=src.tail(2)
 		let sigma=f32_from_bits(src[1])

@@ -3,10 +3,11 @@ include!(concat!(env!("S"), "/private.rs"));
 mod geometry;
 #[path = "adapter/pack.rs"]
 mod pack;
+use CompositeOp::*;
+use exact_gpu_painter::Color;
 use exact_gpu_painter::*;
 use std::hint::black_box;
 use std::time::Instant;
-use CompositeOp::*;
 
 include!(concat!(env!("S"), "/ops.rs"));
 include!(concat!(env!("S"), "/abi/painter.rs"));

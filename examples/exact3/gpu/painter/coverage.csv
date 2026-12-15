@@ -7,7 +7,7 @@ gpu/painter/src/destination.rs,328,src,partial,2,destination.lsrk,reads_destinat
 gpu/painter/src/encode.rs,649,src,untouched,0,,
 gpu/painter/src/glyph.rs,1145,src,untouched,0,,
 gpu/painter/src/gpu.rs,1308,src,untouched,0,,
-gpu/painter/src/gpu_blur.rs,827,src,untouched,0,,
+gpu/painter/src/gpu_blur.rs,827,src,partial,2,gpu_blur.lsrk clip.lsrk raster.lsrk,Weights tile planner and uniforms. Straight tint conversion remains
 gpu/painter/src/gpu_tests.rs,1495,test,untouched,0,,
 gpu/painter/src/lib.rs,215,src,partial,2,lib.lsrk,unbounded only
 gpu/painter/src/path.rs,419,src,partial,2,types.lsrk path.lsrk,Flattening and clipping plus allowance. Rust builders and rotate

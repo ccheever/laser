@@ -56,6 +56,25 @@ def integrate(s,r,run,e):
     replace(src/'blur.rs','pub(crate) fn blur(', """let src=crate::pack::path_words(path,Transform::identity());
         let words=crate::adapter::output(|dst|gp_k::gp_blur(&src,rule as u32,sigma,width,height,cfg!(debug_assertions),dst).unwrap()).unwrap();
         crate::adapter::mask(&words)""")
+    shutil.copyfile(here/'tiles.rs',src/'tile_adapter.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod tile_adapter;\n')
+    replace(src/'gpu_blur.rs','pub fn gaussian_weights(', """let mut dst=[0;36];
+        let r=gp_k::gp_gaussian_weights(sigma,&mut dst).unwrap();
+        (r,dst.map(f32::from_bits))""")
+    replace(src/'gpu_blur.rs','pub(crate) fn plan_tiles(', 'crate::tile_adapter::plan(op,canvas_w,canvas_h)')
+    replace(src/'gpu_blur.rs','pub(crate) fn encode_blur_uniform(', """let mut words=dst_rect.map(f32::to_bits).to_vec();
+        words.extend(dst_size);
+        words.extend(src_offset.map(|v|v as u32));
+        words.extend(src_max);
+        words.extend([radius,tint.is_some() as u32]);
+        words.extend(tint.unwrap_or_default().map(f32::to_bits));
+        words.extend(weights.map(f32::to_bits));
+        let (origin,w)=mask_origin.unwrap_or_default();
+        words.extend([origin,w,mask_origin.is_some() as u32]);
+        let mut dst=[0;64];
+        assert!(gp_k::gp_uniform(&words,&mut dst).unwrap());
+        std::array::from_fn(|i|dst[i/4].to_le_bytes()[i%4])""")
     env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
     results={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-canvas-painter','.')]:
