@@ -57,6 +57,23 @@ tags. Public hits are imported on access. The reducer reply tag distinguishes
 short records, faults and cancellation before intent handling. The
 adapter still owns the external realm and the public Rust modal shape.
 
+## Additional checks
+
+The generator compares each loaded line and separator against Rust
+Buffer::from_text on one million seeded combinations including CRLF,
+blank lines, multi-byte scalars and controls. It also checks the loader
+on all 256 individual bytes. The buffer mutation run exposed a missing
+leading LF in pasted text. Both line modes and both insert positions now
+include that input. The private tests cover search wrap, row-relative
+history, short scratch space and split UTF-8 boundaries.
+
+A separate compiled adapter copy can return early from each method in
+oracle/early.tsv. Its inactive control must match every reference vector.
+One return is activated per process. A changed vector or a failed Rust
+assertion rejects the fault. The check records the individual outcomes.
+This checks the listed entry points. Other adapter branches may still
+escape. The generated inputs sample the named operations only.
+
 ## Results at the pin
 
 The three native arms and Wasm each passed 128 tests. All 11 seeded

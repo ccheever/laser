@@ -227,7 +227,7 @@ fn file_edges() {
     assert!(b.dirty && b.path.is_none());
     for linewise in [false, true] {
         for after in [false, true] {
-            for text in ["", "λ", "A\nB"] {
+            for text in ["", "λ", "A\nB", "\nZ"] {
                 let mut b = Buffer::from_text("old\nnext", None);
                 b.register.text = text.to_owned();
                 b.register.linewise = linewise;
