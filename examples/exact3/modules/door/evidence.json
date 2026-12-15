@@ -1,0 +1,31 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rung1": {
+    "commands": [
+      "$LASER build $WORK/origin.lsrk --lean --release --emit-abi $WORK --static-lib $WORK/liborigin.a",
+      "$LASER verify $WORK/origin.lsrk --lean --json",
+      "$LASER build $WORK/origin.lsrk --lean --release --target=wasm32 -o origin.wasm"
+    ],
+    "approved": 0,
+    "residual": 0
+  },
+  "rung2": {
+    "commands": [
+      "cargo run --offline --locked -p exact-module-door -q --example vectors",
+      "$LASER test $WORK/replay.lsrk --json",
+      "$LASER test $WORK/mutant.lsrk --json"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 5,
+    "refused": {
+      "interactive": 1
+    }
+  }
+}

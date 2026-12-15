@@ -1,0 +1,5 @@
+origin 0 true
+origin 1 true
+origin 2 false
+origin 3 false
+origin 4 false
