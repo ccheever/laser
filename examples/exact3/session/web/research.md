@@ -55,8 +55,9 @@ case runs against K. None of the eight files under tests meets that rule.
 
 An accepted inverse needs an authored graph, a selected design, overlays
 and a compiled plan. The vendored session/host splice and digest own
-the preimage checks. The session sources and editing groups and static web design
-do not yet supply these operations in this checkout. The controller requests these
+the preimage checks. The source index and shifts are now vendored
+from session/sources. The session editing group and the static web
+Design implementation still lack a K plan builder. The controller requests these
 operations and retains handle indices or asks the driver to retain the
 typed result. The driver still constructs and stores these objects in
 Rust. It also projects diagnostics and the serde Record and Answer
@@ -90,7 +91,7 @@ do not prohibit caller-supplied storage or explicit completion requests.
 
 Local stand-ins are the sw_* controller functions, the narrow control
 JSON reader and writer, and the borrowed input and object handles in
-place of a portable typed session graph. There is no substitute graph
+place of the full typed session objects. There is no substitute graph
 compiler or dummy successful publication. The native harness calls
 the original session and static web dependencies for those operations.
 No frozen types file was changed. The base snapshot and the selected
@@ -112,8 +113,8 @@ in K. No full browser test file is marked replayed.
 The adapter comparison covers the native public and private operations
 in the pipe fixture. Replay on all three K arms and on Wasm compares
 only the portable projections, including private transition and misuse
-checks. The one-million-input runs for each of key, session ID and
-manifest are native only. The generated checks use Rust predicates for
+checks. Generated comparisons are native only. The initial runs covered a
+million inputs each for key, session ID and manifest. The generated checks use Rust predicates for
 the latter two. They do not launch a million helpers. The stock lookup
 and pipe fixtures separately exercise the actual crate.
 
@@ -161,7 +162,7 @@ reruns for files that had survivors. The per-file logs are samples
 from development checkpoints. The regular named mutations run against
 the whole current suite.
 
-## Measurement and scope at handoff
+## Previous measurement and scope before the session merge
 
 Across eleven pairs of 100,000 owned receipt results the median was
 4,003,250 ns for Rust and 3,337,542 ns for K. See bench.json for every
@@ -185,9 +186,9 @@ returned for six. The exhaustive transition table covers all defined
 requests and failed completions. mutation-survivors.tsv records both
 equivalent changes and the reason neither can be observed.
 
-The final parser sample refused all 40 changes. Across the nine files,
+The first parser audit’s final sample refused all 40 changes. Across the nine files,
 358 of 360 sampled changes were refused, with the two equivalent restart
-survivors above. The final replay adds the value-as-key check for a total
+survivors above. That replay adds the value-as-key check for a total
 of 21 tests. Lean approved 508 sites. The remaining 186 retain checks
 at run time. The local origin was still up to date at the second merge.
 
@@ -195,3 +196,87 @@ After consolidating the two Cargo builds, the first end-to-end check
 failed with `KeyError: 'integration_attempt'` before running the linked
 Rust tests. The harness now initializes that evidence section before
 collecting the unit results.
+
+
+## Updated compiler and integrated source index
+
+Merge 152755a37 brought in the session sources lane. Its K and adapter
+files are vendored byte for byte, as is the frozen session types file.
+The check verifies their identity before selecting declarations. The
+graph index and Shift replace the earlier local boundary. File loading,
+contract discovery, typed plans and diagnostics still involve Rust.
+The joined program rejects duplicate declarations before Lean checks
+unresolved names. The old K had only literal eq_at needles. The new
+source code compares revisions, source snippets and raw file digests
+dynamically. Tests distinguish equal-length unequal strings, duplicate
+anchors and two distinct invalid UTF-8 files. The raw bytes must produce
+different revisions even though neither is valid text.
+The signed delta test checks both directions and a neighboring i64
+canary. Forty-eight identity movements compare original and adapted
+Rust, then replay the ranges, revision bytes, flags and stale results
+through K. No f32 arithmetic or large local arrays were found.
+
+The adapter projects candidates into tags for replay, source, token and
+inverse. A K request selects the borrowed claim slot before any writes.
+A denied claim does no I/O. A write or flush error still goes through
+offer cleanup. The fixture checks a failed stage, a successful stage
+followed by a refused claim, and a missing style target. K chooses the
+first matching source overlay and omits the root for design reload.
+Path equality comes from the platform. The two short programs in repro
+exercise the remaining data boundaries. An accepted splice can still
+fail contract compilation. Two replies with identical control bits can
+carry different Answered variants. The complete typed envelope codecs
+and checked plan compiler remain Rust dependencies.
+
+The first overlay compile reported “expected BTreeMap, found Vec”.
+The read_session projection now collects the K-selected rows into the
+required map. The first omission harness used u32 instead of i64 for
+the step name length. Another harvest mistook a two-element locate
+row for a receipt and failed with a Python TypeError. The receipt
+reader now checks the Result tag. Omitting launch causes the stock
+checkpoint assertion to report “The inputs for the launch publication
+changed”. The check requires an earlier changed trace row and that
+specific failure. Unexpected exits still fail the check.
+
+The first new undo sample accepted a fault that published a range after
+a rejected splice. A sentinel range now has to stay intact. All 40
+sampled undo mutations then failed. The carrier sample changes a field
+that transport never reads. Both earlier restart survivors also remain
+equivalent. The file and line arguments are in mutation-survivors.tsv.
+
+
+## Native comparison and benchmark after the merge
+
+The native oracle has 345 vectors, including 247 rows from the module
+probe and 98 from the standalone Rust harness. Original and adapted
+trace bytes agree. Each of ten independent omissions in the adapted
+driver changes the observed trace. The skipped launch also fails the
+checkpoint assertion. The six permitted Rust tests still pass. The
+other 62 unit cases, three conformance cases, ten CLI cases and nine
+dependent board cases were compiled and listed only. The lane forbids
+the hardcoded /tmp writes and browser network activity these suites need.
+No rung 3 credit is claimed.
+
+The paired generators run one million inputs for each of fifteen entry
+points. They share inputs across related functions. The groups cover
+receipt keys, IDs and manifests, then reply fields, package names, chunks,
+splices, changed ranges and shift construction, then control commands,
+reopen tables, port labels, revisions, graph selection and listener
+selection. There were 402,088 invalid replies and 254,465 refused splices.
+The splice generator also compares public error bytes. Rust predicates
+and serde provide the grammar and formatting reference where the original
+logic is inline. A separate pipe driver compares the original Rust
+implementation. The generated inputs are not separate browser sessions.
+
+The latest receipt benchmark measured median times of 3,498,458 ns for
+Rust and 3,005,167 ns for K over eleven alternating pairs of 100,000
+owned results. Both arms returned capacities of 64, 64, 69 and 69 bytes.
+K also used a 96-byte staging buffer. See bench.json for the raw samples.
+This is a receipt-path baseline only.
+
+The final ./check.sh run with LANE_ROOT unset passed 29 tests in each of
+native O3, ASan/UBSan, Pilot and Wasm. Lean approved 713 sites and left
+362 checked at runtime. All 30 named mutations failed the suite. Across
+the nine sampled logs, 357 of 360 mutations were refused. The remaining
+three equivalent changes are documented. A separate K-only check passed
+with no Rust tree and disposable build and compiler cache directories.
