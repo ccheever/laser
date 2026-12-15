@@ -365,3 +365,10 @@ first subtraction saturates and the second changes the result. The
 original layout resolver selects top before bottom independent of RTL.
 The API handles padding insets directly. Removed two uncalled helpers
 for selecting a length and forwarding that inset.
+
+The first complete runner after the compiler update also exposed stale
+Cargo fingerprints in the standalone sizing adapter. It failed with
+`ld: symbol(s) not found for architecture arm64` for the GdSizing
+methods, including method13. A fresh target for the joint overlay passed
+all tests. The staged sizing script now gets a separate Cargo target.
+This does not change any Rust input, assertion or K implementation.

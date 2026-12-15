@@ -139,6 +139,15 @@ def group_directory(group, work):
         assert script.count(flags)==1
         print('Linking the tracks harvest with -Clto=thin',flush=True)
         (stage/group.name/'oracle/check.py').write_text(script.replace(flags,flags+',"-Clto=thin"'))
+    if group.name=='sizing' and '--target-dir' not in (group/'oracle/integration.py').read_text():
+        # The binding archive changes with the owner hash, even at the same
+        # crate name/version. Keep Cargo fingerprints inside this run.
+        shell=stage/group.name/'check.sh'
+        anchor='mkdir -p "$CARGO_TARGET_DIR"'
+        content=shell.read_text()
+        assert content.count(anchor)==1
+        shell.write_text(content.replace(anchor,'export CARGO_TARGET_DIR="$PWD/../cargo"\n'+anchor))
+        print('Isolating sizing Cargo target',flush=True)
     return stage/group.name
 
 def checks(groups,work,details=None):

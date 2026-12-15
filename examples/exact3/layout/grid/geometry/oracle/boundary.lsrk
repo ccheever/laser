@@ -216,3 +216,12 @@ fn gd_natural_bytes(depth, budget, words: u32, data: Slice[u8]) -> u32:
 	let result=gd_natural_walk(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0, depth:, budget:, check_hint: false)
 	if gd_natural_grid_item(nodes: nodes.as_slice().take(words), rows: rows.as_slice().take(n), root: 0): return result|65536
 	return result
+
+@export_abi
+fn gd_stretch_bits(mode, direction: u32) -> u64:
+	facets fuel
+	let basis=LaOptionalUnit(present: true, raw: LU_MAX-10)
+	let margins=gd_sides(top: -64, right: 64, bottom: 64, left: -64)
+	let r=gd_resolve_box_value(value: gd_probe_length(4), basis:, calc: gd_none(), writing: LaWriting(mode:, direction:), axis: 0, edges: 0, margins:, margin_status: gd_none())
+	if not r.ok or not r.value.present: return 0
+	return as_u64(r.value.raw)

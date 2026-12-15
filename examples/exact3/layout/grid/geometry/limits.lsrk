@@ -1,9 +1,5 @@
 // Length replies come from the layout API. Preserve refusal order even when
 // the caller has already obtained later replies. Auto and keywords need none.
-fn gd_at_axis(values: LaLengthPair, axis: u32) -> LaLengthValue:
-	if axis==0: return values.first
-	return values.second
-
 fn gd_smaller(a, b: i32) -> i32:
 	if a<b: return a
 	return b
@@ -45,9 +41,6 @@ fn gd_apply_container_inline_keywords(preferred, minimum, maximum: LaLengthValue
 		if preferred.word==LA_SIZE_KEYWORD_MIN_CONTENT: return LaMinMaxSizes(min_content: a, max_content: a)
 		if preferred.word==LA_SIZE_KEYWORD_MAX_CONTENT: return LaMinMaxSizes(min_content: b, max_content: b)
 	return LaMinMaxSizes(min_content: a, max_content: b)
-
-fn gd_border_inset(s: LaBoxStyle) -> LaLayoutSides:
-	return la_box_style_padding_edge_inset(la_scroll_style(s))
 
 fn gd_gutter_extent(writing: LaWriting, overflow: LaIndexPair, gutter: LaLayoutSides, axis: u32) -> i32:
 	let style=LaScrollStyle(overflow:, mode: writing.mode, sizing: LA_BOX_SIZING_CONTENT_BOX, content_ratio: false, border: LaLayoutSides(top: 0, right: 0, bottom: 0, left: 0), gutter:)

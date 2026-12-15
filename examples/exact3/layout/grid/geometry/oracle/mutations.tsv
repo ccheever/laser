@@ -42,3 +42,4 @@ natural	if level==0 or (display!=LA_DISPLAY_BLOCK	if level==1 or (display!=LA_DI
 natural	if (parent&2)==0 or not independent	if (parent&2)!=0 or not independent
 natural	if final_leaf: return (left<<1)|1	if not final_leaf: return (left<<1)|1
 natural	if column and nodes[base+28]	if not column and nodes[base+28]
+stretch_bits	if mode==LA_WRITING_MODE_SIDEWAYS_LR: mode=LA_WRITING_MODE_VERTICAL_LR	if false: mode=LA_WRITING_MODE_VERTICAL_LR

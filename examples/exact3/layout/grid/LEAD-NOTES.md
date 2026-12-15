@@ -155,3 +155,13 @@ probe, mark the returned candidate. After the last item call
 gd_cells_clear_step until true, and then release both arenas together.
 Never reuse them for a new frame. The native session owner is in
 place/owner.lsrk and stays outside the common source join.
+
+## sizing
+
+On compiler update 2 the repeated standalone cargo test failed with
+`ld: symbol(s) not found for architecture arm64`, including
+`_laser_host__ko8_GdSizing_8898780157d105f6_method13`. The generated
+owner archive changes even when Cargo sees the same binding package.
+Pass an isolated --target-dir to the overlay builds in
+oracle/integration.py. The root runner uses a fresh target in its sizing
+stage until the script does this itself. The joint adapter passed.
