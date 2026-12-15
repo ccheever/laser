@@ -69,7 +69,7 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 4.60 and 61.52
+in oracle/bench-current.csv the respective medians were 4.03 and 47.28
 ms, and 2,228,224 and 2,473,984 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
@@ -130,7 +130,7 @@ None of their Rust test bodies is translated or edited.
 
 The mutation driver joins the production dependencies with committed K
 tests and generated calls to replay the fixed TSV. Every implementation
-file gets four trials at seed 1243. Each completed file also gets the
+file gets four trials at seed 1243. Each private file also gets the
 default seed and 40 trials against its smaller dependency closure. Each
 focused run checks for its corresponding Rust vector group before starting.
 Overlapping samples are trials, not unique source edits. A compiler refusal, a trap or a parity failure can
@@ -195,3 +195,33 @@ BLOCKERS.md records that output and the slice split that cleared it.
   in isolation. See the reduced example and line ranges in BLOCKERS.md.
   The direct ABI assertions complement the stock comparison. They do not
   establish that every service can be supplied by the current K entry.
+
+
+## Clean checkout audit
+
+A review of refusals found that the adapter omitted the backticks around
+the two quoted sortBy directions. The reference capture now takes that
+message from the original expression source and compares it byte for
+byte. K writes the public messages, including field names and counts
+above u32::MAX. The eight diagnostic vectors cover all five kinds.
+Additional tests cover short buffers, malformed UTF-8, missing targets
+in four tables, and the precedence of an oversized table over a missing
+index. Transport counters use checked conversion. Packed IDs, opcode
+ordinals and the two halves of an f64 still use explicit bit extraction.
+
+The first wider default sample reported eight survivors in expr, fourteen
+in callbacks and one in commands. Stock Plan bytes now cover the last
+item index and the no-op string formatId path. Direct tests exercise
+status opcodes, carrier and call precedence, an empty range at the end
+of the command text, scope and depth transitions, exhausted locals,
+unplaced labels and a full output arena. For the limits file, four edits
+are equivalent. The ledger identifies the effects of decimal formatting
+and the propagation of the failed append sentinel.
+
+The first new K tests failed on a reserved binding name and field
+order. The messages included `[LSR0002] expected binding name` and
+`[LSR0109] expected constructor field`. Renaming fail to refusal and
+listing expansions before steps fixed the tests. A standalone mutation
+trial outside the driver also reported "the command does not pass on
+the unchanged copy". With the same SDK discovery as the driver the
+unchanged program passed and all four seed-1243 edits were refused.

@@ -13,7 +13,7 @@ its charge. Only entry may publish the final plan.
 | expr module, command_args | cl_expr_command_args | K orders borrowed expression IDs and holes into the caller's destination |
 | LocalScope (scope, locals), FnBudget | ClLocalScope, ClFnBudget | K owns local accounting and counters. The live Rust visitor still owns scope lookup and ternary type identity |
 | compile_or_none, compile, compile_value | cl_expr_code on resolved input, cl_expr_visit, cl_expr_fragment and cl_expr_binary_step | Body owns work stack, instructions, patches and local accounting |
-| field_operand, members | cl_expr_field_operand, cl_expr_members | Foundation checks widths, expression pass selects the diagnostic and span |
+| field_operand, members | cl_expr_field_operand, cl_expr_members, cl_expr_limit_message | Foundation checks widths. K formats diagnostics from the full count. The caller preserves the source span |
 | declare_shapes | cl_declare_shapes | K schedules declarations, builder owns type interning and stops at first error |
 | emit_static_data_ref, emit_constant_value | cl_expr_static_binding, cl_expr_static_ref, cl_expr_static_program, cl_expr_static_emit | Job owns lazy derive map, each emitter owns a value work stack |
 | coerce_id, compile_format_id | cl_expr_coerce_id, cl_expr_format_id | Body selects the carrier conversion |
@@ -46,6 +46,7 @@ scope service and the exact limits of this claim are in BLOCKERS.md.
 | cl_expr_command_args | Argument rows contain outer and inner IDs and a name range. A missing name means positional. The result contains ordered IDs or absent holes. An invalid name or short output refuses before writing. |
 | cl_declare_shapes | Each shape is a UTF-8 range. Module rows hold event and options bits, name range and platform range. Enum requests follow shapes. The consumer calls ty_id in order and stops on its first failure. |
 | cl_expr_code | Each occurrence has five u32 words for tag, child start, count and two payloads. Children must have smaller IDs. The caller supplies the first free local and the scope ID. References are already resolved. The job discards private labels, patches, bytes and frames on refusal. |
+| cl_expr_checked_target | K checks the table size and index before narrowing. A missing slot, effect receiver, resource or send target has a distinct result. The adapter restores the corresponding Rust panic. |
 | cl_expr_action_step and cl_expr_block_next | The action advances through origin setup, block, interning, write relocation and publication. The block owns its statement and local counters. cl_expr_write_scan follows child counts in the breadth-first projection and compares all four span words. |
 | cl_expr_command_plan and cl_expr_send_plan | High words identify services. Low words select argument, field, or arity. The consumer stops at the first failed service. A retry fragment rebases both absolute targets to the live PC. |
 | cl_expr_variant_plan and cl_expr_match_step | The constructor pairs field ordinals with argument ordinals or inactive zeros. The match cursor owns phase, arm and binding count. A failed child discards that frame. |
@@ -70,8 +71,8 @@ not a change to the frozen ClStore schema.
 The lead's base snapshot supplies byte, UTF-8, number and table primitives.
 The vendored Plan files supply assembly and decoding, exact-num supplies the
 JavaScript number writer and contract-types supplies the width check. The
-group has 1,594 implementation lines, 2,083 lines of oracle and test code
-including the reproducer, and 1,529 lines of adapter code. Counts exclude
+group has 1,629 implementation lines, 2,306 lines of oracle and test code
+including the reproducer, and 1,552 lines of adapter code. Counts exclude
 vendors, the shell launcher, vectors, CSV data and generated bindings.
 
 The generator compares decoded floating-point NaNs by class. All other
@@ -84,21 +85,26 @@ entry separately. A missing trace alone cannot pass the negative check.
 
 Run `./check.sh` for a fresh oracle, three-arm replay, Lean, Wasm, generated
 decodes, mutation tests, adapter probes and both Cargo suites. The driver
-also runs the three ignored operand tests sequentially. It writes evidence
-only after all stages succeed. The environment must supply both pinned
+also runs the three ignored operand tests sequentially. Supply the pinned
 toolchains, EXACT3_PIN, K_PIN, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR and RUST_TREE. The default tree in a lane is its rust
-directory. Cargo uses locked offline resolution. Python, Node and kmutate
-must be on PATH. The driver keeps the modified Cargo workspace and compiler
-artifacts under CARGO_TARGET_DIR/lower_expressions.
+CARGO_TARGET_DIR and RUST_TREE. A lane can default to its rust directory.
+Use a scratch target outside the checkout. Cargo uses locked offline
+resolution. Python 3, Node and kmutate must be on PATH. On macOS the
+driver respects SDKROOT and can discover a compatible installed SDK.
 
-Run `./check.sh replay` without Rust to consume the committed vectors.
-Use `./check.sh harvest` to deliberately refresh them. The normal check
-rejects drift. `./check.sh mutate` runs four samples per private file
-with seed 1243 and the default 40 trials on each of the five finished
-sources. Use the modes `shapes`, `static`, `assertions`, `statements` or
-`tagged` to rerun a focused sample. The survivor ledger records equivalent
-changes only. `./check.sh core` omits the integration suites and the
-sampled mutations. `./check.sh bench` prints seven alternating pairs
-for the playSound workload. See research.md for interpretation and
-NOTES.md for the remaining interfaces.
+All generated files go under `$CARGO_TARGET_DIR/lower_expressions`.
+A successful full run writes `evidence.json` there. Review the file before
+copying it into the group. The normal check rejects Rust vector drift.
+Use `./check.sh harvest` to capture a candidate in `record/harvest.log`
+and review its diff against `oracle/vectors.tsv` before updating the TSV.
+
+Run `./check.sh replay` for native, sanitizer and Pilot tests without Rust.
+Run `./check.sh k-only` to include the release library, Lean and Wasm with
+RUST_TREE unset. Both modes use the committed K and vectors directly.
+`./check.sh mutate` runs four trials per private file with seed 1243
+and 40 default trials on each of the ten private files. Use the modes
+`shapes`, `static`, `assertions`, `statements` or `tagged` to rerun one
+of those focused samples. See mutation-survivors.tsv for the equivalent
+edits. `./check.sh core` omits integration and sampled mutations.
+`./check.sh bench` prints seven alternating pairs for playSound.
+See research.md for interpretation and NOTES.md for remaining interfaces.
