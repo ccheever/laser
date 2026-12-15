@@ -1,3 +1,5 @@
+mod limits;
+mod names;
 use exact_game_core::Tick;
 #[path="restarts.rs"]
 mod restarts;
@@ -36,4 +38,6 @@ fn main() {
             }
         }
     }
+    names::record();
+    limits::record();
 }
