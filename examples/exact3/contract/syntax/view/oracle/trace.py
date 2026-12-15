@@ -34,7 +34,7 @@ def selected(items):
     for x in items:
         op,pos,tokens,text,f,rows,keys,names,ctx,s,k,g,result,out,events=x
         key=(op,f[0],s,g[0],k if k<=6 or s==0 else None,out,
-             tuple(events[2::4]),f[20]==2, text if op==30 and s in (143,145) else None, f[7] if op in (7,8,29) else None)
+             tuple(events[2::4]),f[20]==2, text if op==30 else None, names if op==20 else None, f[7] if op in (7,8,29) else None)
         if key in seen:continue
         seen.add(key)
         yield x

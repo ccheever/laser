@@ -80,15 +80,13 @@ impl Object {
         o
     }
     fn command(&self, op: u32, key: &str) -> (u32, usize) {
-        let mut b = vec![];
-        for (s, _) in &self.0 {
-            bridge::blob(&mut b, s.as_bytes());
+        let len = u32::try_from(self.0.len()).unwrap();
+        let mut step = k::jv_seek(op, 0, len).unwrap();
+        while step.action == 5 {
+            let name = self.0[step.slot as usize].0.as_bytes();
+            step = k::jv_member(op, step.lo, step.hi, name, key.as_bytes()).unwrap();
         }
-        let reply = k::jv_member(op, &b, key.as_bytes()).unwrap();
-        (
-            u32::try_from(reply >> 32).unwrap(),
-            usize::try_from(reply & 0xffff_ffff).unwrap(),
-        )
+        (step.action, step.slot as usize)
     }
     pub fn get(&self, key: &str) -> Option<&Json> {
         match self.command(0, key) {

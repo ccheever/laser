@@ -1,0 +1,33 @@
+fn tui_frames_case(op: u32,w,h,count: u64,mask: u32,fmt,mode,fit: Slice[u8],width,height,f,m,s: u64,err: Slice[u8]) -> bool:
+	facets fuel
+	var frame: FixedArray[u64, 5]=fixed_new()
+	var dst: FixedArray[u8, 200]=fixed_new()
+	frame[0]=77
+	let n=tui_frame(op:,width: f64_from_bits(w),height: f64_from_bits(h),available: count,mask:,fmt:,raster: mode,fit:,edit frame: frame.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n!=err.len: return false
+	if n!=0: return frame[0]==77 and dst.as_slice().eq_at(0,err)
+	return frame[0]==width and frame[1]==height and frame[2]==f and frame[3]==m and frame[4]==s
+
+fn tui_frames_mount(bits,mount: u64,accepted: bool) -> bool:
+	var v: FixedArray[u64, 1]=fixed_new()
+	let present=tui_surface_mount(n: f64_from_bits(bits),edit value: v.as_mut_slice())
+	return (not present or v[0]==mount)==accepted
+
+pub fn test_tui_frames_refusal() -> bool:
+	facets fuel
+	var frame: FixedArray[u64, 5]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	if tui_surface_mount(n: 0.0,edit value: frame.as_mut_slice().take_mut(0)): return false
+	if not tui_surface_mount(n: 9223372036854775808.0,edit value: frame.as_mut_slice()) or frame[0]!=0x8000000000000000: return false
+	if not tui_surface_mount(n: 18446744073709551616.0,edit value: frame.as_mut_slice()) or frame[0]!=0xffffffffffffffff: return false
+	if tui_surface_size(n: 4294967296.0,pixels: false)!=4294967296: return false
+	if tui_surface_size(n: 4294967296.0,pixels: true)!=4294967295: return false
+	if tui_surface_size(n: 4294967294.0,pixels: true)!=4294967294: return false
+	if tui_frame_error(prefix: b"x",value: b"a",edit dst: dst.as_mut_slice().take_mut(3))!=3: return false
+	if tui_frame_error(prefix: b"x",value: b"a",edit dst: dst.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if tui_frame_error(prefix: b"x",value: b"",edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	for i in 0..<3:
+		if tui_frame(op: 5,width: 1.0,height: 1.0,available: 3,mask: 1<<i,fmt: b"\x80",raster: b"\x80",fit: b"\x80",edit frame: frame.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_frame(op: 5,width: 1.0,height: 1.0,available: 3,mask: 8,fmt: b"",raster: b"",fit: b"",edit frame: frame.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_frame(op: 5,width: 1.0,height: 1.0,available: 3,mask: 0,fmt: b"",raster: b"",fit: b"",edit frame: frame.as_mut_slice().take_mut(4),edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return tui_frame(op: 7,width: 1.0,height: 1.0,available: 3,mask: 0,fmt: b"",raster: b"",fit: b"",edit frame: frame.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffff

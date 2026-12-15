@@ -7,6 +7,7 @@ import registry_tests
 import parent_tests
 import viewport_tests
 import wake_tests
+import kind_tests
 import subprocess
 import sys
 import tempfile
@@ -51,6 +52,9 @@ def checker():
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
+        if "kind_rows" in r:
+            lines.extend(kind_tests.comparison(r))
+            continue
         if "wake_rows" in r:
             lines.extend(wake_tests.comparison(r))
             continue

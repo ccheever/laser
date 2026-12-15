@@ -65,10 +65,72 @@ needs at most 32 comparisons. A per-arm runtime fuel budget for seeded
 runs would keep the original spelling practical. The rerun refused 39
 of 40. Equality was already returned before the surviving comparison.
 
+### Private functions in published helper modules
+
+The Rust overlay and diagnostics in reload.rs use helpers corresponding
+to private gr_number, gr_put and kh_debug in the dependency ports.
+Two scratch files reproduce the inability to import these helpers.
+
+`hidden.lsrk`
+
+```
+fn tui_private(x: u32) -> u32:
+	return x
+```
+
+`consume.lsrk`
+
+```
+from "hidden.lsrk" import tui_private
+pub fn tui_read(x: u32) -> u32:
+	return tui_private(x)
+```
+
+`laser check consume.lsrk` reports
+
+    consume.lsrk:   [LSR0102] Error line 3:2 (71..92): unknown K function `tui_private`
+    consume.lsrk:   [LSR0203] Error line 1:1 (0..37): module `hidden` does not export public symbol `tui_private`
+
+The portable API would benefit from public helper exports in the
+provider. The consumer currently joins unchanged private helper files.
+
+### One Rust binding for a multi-module archive
+
+The Rust integration uses one ffi module for all TUI operations.
+Two files reproduce the difference between archive and binding exports.
+
+`export.lsrk`
+
+```
+@export_abi
+pub fn tui_exported(x: u32) -> u32:
+	return x
+```
+
+`app.lsrk`
+
+```
+from "export.lsrk" import tui_exported
+@export_abi
+pub fn tui_read(x: u32) -> u32:
+	return tui_exported(x)
+```
+
+`laser build app.lsrk --release --lean --emit-abi . --static-lib app.a`
+succeeds. The archive defines both laser_tui_exported and laser_tui_read.
+`grep 'pub fn tui_' app.rs` prints only
+
+    pub fn tui_read(x: u32) -> Result<u32, LaserError> {
+
+Separate module bindings are possible. A combined binding would let the
+existing single-module adapter call all exports. The driver joins the
+implementation bodies for that binding. It imports the shared records
+without joining their definitions. All 20 passed on all four targets.
+
 ## Work assigned to other writers
 
-GROUPS.tsv leaves 16 files, 12,720 Rust lines, with the six ready
-groups surface, serve, kernel, build, worker and driver. Each includes
+GROUPS.tsv leaves 14 files, 11,678 Rust lines, with the five ready
+groups serve, kernel, build, worker and driver. Each includes
 the test file it owns, where applicable. These groups are outside the
 lead writer's allocation. None of their bodies or test files is counted
 in the lead coverage. In particular the two net tests in
@@ -86,3 +148,4 @@ machinery, exception handling and host channels. The adapter still owns
 some dispatch decisions, allocation and resource tables. Source-level
 replacement of the whole module needs that VM boundary and a worker
 owner. No K stand-in for those effects is credited.
+

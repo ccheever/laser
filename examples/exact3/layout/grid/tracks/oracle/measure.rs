@@ -85,6 +85,8 @@ pub fn cases(lines: Vec<String>) {
         (99, 1, 1 << 63),
         (5, 1 << 70, 3),
         (i64::MAX, 1 << 63, 1 << 64),
+        // The high product is u64::MAX before adding the low limb's carry of two.
+        (3, 0x5555_5555_5555_5555_ffff_ffff_ffff_ffff, 1),
     ] {
         math(&format!("share {t} {w} {d}"));
     }

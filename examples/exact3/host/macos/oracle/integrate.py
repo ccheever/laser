@@ -30,10 +30,12 @@ def overlay(rust, work):
         print('\nmod adapter;', file=f)
     shutil.copyfile('oracle/adapter/flags.rs', src / 'flags.rs')
     replace(src / 'lib.rs', 'mod links_desktop;', 'pub mod package;', '')
-    (src / 'links.rs').write_text(
+    p=src/'lib.rs'
+    p.write_text(p.read_text().replace('pub mod links;', '#[path="k_links.rs"] pub mod links;'))
+    (src / 'k_links.rs').write_text(
         'pub use crate::adapter::emit_links;\n'
         'pub(crate) use crate::adapter::emit_with_updates;\n'
-        'pub(crate) const IMAGE_PIXELS: &str = include_str!("../../../apple/image-pipeline/ImagePixels.swift");\n')
+    )
     for name in ('reader', 'calls', 'launch'):
         path = src / (name+'.rs')
         path.write_text(path.read_text().split('pub(crate) fn emit(')[0])
@@ -68,7 +70,9 @@ def integration(rust, work, scratch):
             record['failures'] = re.findall(r'^test (.+) \.\.\. FAILED$', text, re.M)
             record['diagnostics'] = [line.replace(str(tree), '$OVERLAY').replace(str(scratch), '$SCRATCH')
                                      for line in text.splitlines() if 'Precondition failed:' in line
-                                     or line.startswith(('error:', 'error[', 'assertion failed:'))][:40]
+                                     or line.startswith(('error:', 'error[', 'assertion failed:', 'push.evolution-refused:'))
+                                     or 'The candidate failed the ' in line][:40]
+            record['diagnostics']=[line[:400] for line in record['diagnostics']]
         print(record, flush=True)
         results[package] = record
     return results

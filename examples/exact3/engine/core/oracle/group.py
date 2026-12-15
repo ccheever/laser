@@ -129,9 +129,22 @@ evidence["lean"]["production"]=verify("unit.lsrk","native64")
 run(laser,"build","unit.lsrk","--release","--lean","--target=native64","--emit-abi","native",rung=1)
 if hasattr(harvest,"generated"):
     evidence["generated"]=harvest.generated(lib,run)
+# Retain the completed comparisons while waiting for the shared Cargo
+# target. The integration gate is separate and always runs on full checks.
+def record_progress():
+    Path("progress.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
+evidence["integration_status"]="pending"
+record_progress()
 with (tmp/"adapter.lock").open("a") as lock:
     fcntl.flock(lock,fcntl.LOCK_EX)
-    run("bash",src/"oracle/group_adapter.sh",name,rung=3)
+    evidence["integration_status"]="running"
+    try:
+        run("bash",src/"oracle/group_adapter.sh",name,rung=3)
+    except subprocess.CalledProcessError:
+        evidence["integration_status"]="adapter failed"
+        record_progress()
+        raise
     results=evidence["integration"]={}
     for package in ["exact-core","exact-sdui-host","exact-core-plan",*getattr(harvest,"dependents",[])]:
         log=Path(package+".log").read_text()
@@ -144,9 +157,12 @@ with (tmp/"adapter.lock").open("a") as lock:
         results[package]=dict(command=Path(package+".cmd").read_text().strip(),passed=passed,failed=failed,ignored=ignored,calls=hits)
     if hasattr(harvest,"example"):
         evidence["example"]=harvest.example()
+    evidence["integration_status"]="checking calls"
+    record_progress()
     for symbol in harvest.required:
         assert results["exact-core"]["calls"].get("laser_"+symbol,0)>0,symbol
     for package,symbol in getattr(harvest,"required_calls",[]):
         assert results[package]["calls"].get("laser_"+symbol,0)>0,symbol
     assert results["exact-core-plan"]["calls"]
+evidence["integration_status"]="passed"
 (folder/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

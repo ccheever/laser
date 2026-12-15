@@ -531,3 +531,25 @@ with their unmodified 006 copies, add 006 fields.lsrk alongside number,
 update the standalone checks and regenerate evidence. Each of these files
 belongs to its group. The common unit already uses 006. The root check
 reports all matching snapshot numbers and fails on an unknown digest.
+
+## Admission through 47dcc1815
+
+### account
+
+The complete inner reader is now available. Use
+plan_collection_plan_decode_with and the same three admission numbers
+as for framing. Set charged for account-work. It installs the work
+index on the selected declaration. The plan loans its ordinary body
+from normalized and its declaration from source. Retain both.
+A retry with fresh candidate stores follows plan_collection_room
+in collection/admission.lsrk. The sizes are in elements. Reader
+checks populate the first resource_pages.rows words of scratch.
+plan_collection_plan_from_plan accepts the builder's text, byte and
+instruction loans. Successful emission leaves the ordinary plan alone
+and patches only the separate body buffer.
+
+### format
+
+PlanConstruction.blank now uses the K default with zero stacks.
+PlanConstruction.begin creates the eight generic stacks. All 94
+generated owner bindings passed the omission check at 229a00d03.

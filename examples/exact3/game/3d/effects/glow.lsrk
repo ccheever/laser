@@ -1,0 +1,41 @@
+from "types.lsrk" import G3Glow
+
+// Each emitted track is 11 raw words. An owner supplies the track index,
+// not a pointer, so compacting the backing store cannot invalidate a loan.
+@export_abi
+pub fn g3_glow_new(track: u32) -> G3Glow:
+	return G3Glow(track:)
+
+@export_abi
+pub fn g3_glow_check(glow: G3Glow, tracks: Slice[u32]) -> bool:
+	if glow.track>=tracks.len/11: return false
+	let at=glow.track*11
+	for i in 0..<6:
+		if not g3_values_nonnegative(tracks[at+i]): return false
+	return true
+
+// Packing is lossless even for values refused at admission. The six
+// emission lanes are raw float words. The curve alone converts to f32.
+@export_abi
+pub fn g3_glow_words(glow: G3Glow, tracks: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if glow.track>=tracks.len/11 or dst.len<12: return false
+	let at=glow.track*11
+	for c in 0..<3:
+		dst[c]=tracks[at+c]
+		dst[c+4]=tracks[at+3+c]
+	dst[3]=0x3f800000
+	dst[7]=f32_to_bits(gc_sampling_f32(tracks[at+10]))
+	for i in 0..<4:
+		dst[8+i]=tracks[at+6+i]
+	return true
+
+@export_abi
+pub fn g3_glow_drawn(words: Slice[u32], tick: u64, phase: u32, edit dst: Slice[u32]) -> bool:
+	if words.len<12 or dst.len<3: return false
+	let curve=gc_sampling_u32(f32_from_bits(words[7]))
+	let fraction=gc_sampling_exact_track_fraction(tick_lo: as_u32(tick), tick_hi: as_u32(tick>>32), phase: f32_from_bits(phase), start_lo: words[8], start_hi: words[9], start_phase: words[10], ticks: words[11], curve:, full: false)
+	for c in 0..<3:
+		let value=f32_from_bits(words[c])
+		let goal=f32_from_bits(words[c+4])
+		dst[c]=f32_to_bits(gc_sampling_exact_track_f32(value:, goal:, fraction:, curve:))
+	return true

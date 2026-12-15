@@ -47,7 +47,8 @@ pub fn ls_read(phase, err: u32, oauth, stopping, expired: bool, used, got: u32, 
 		if err!=0: return 10
 		if used==0: return 7
 		return 8
-	if used+got>ls_limits(0): return 9
+	if used>ls_limits(0) or got>ls_limits(0)-used: return 9
+	if used+got>data.len: return 9
 	var start: u32=0
 	if used>3: start=used-3
 	if base_find(s: data.take(used+got), needle: b"\r\n\r\n", start:)>=0: return 3

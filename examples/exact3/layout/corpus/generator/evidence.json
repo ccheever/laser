@@ -37,7 +37,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 233,
+    "passed": 235,
     "failed": 0
   },
   "native": {
@@ -46,11 +46,11 @@
     "residual": 374
   },
   "wasm32": {
-    "approved": 1728,
-    "total": 2117,
+    "approved": 1733,
+    "total": 2122,
     "residual": 389
   },
-  "wasm_tests": 233,
+  "wasm_tests": 235,
   "differential": {
     "families": [
       1000,

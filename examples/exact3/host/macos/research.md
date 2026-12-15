@@ -94,3 +94,29 @@ The shim uses saturation above u64 nanoseconds. Digest now uses base 006
 SHA-256 and radix. The prebuilt adapter reads the complete file into memory
 instead of streaming. Large files above the slice limit remain unsupported.
 The name timing says nothing about this memory regression.
+
+## Manifest and providers
+
+The sorted object tape from base 006 ends at the closing brace. A first
+lookup loop incorrectly treated the document length as the only terminator
+and hung in the optimized test. Checking the token at the next offset fixed
+it. The regression covers escaped names, last-key-wins, precedence of null,
+launch handler ordering, duplicate worlds and trailing junk. K selects
+the offsets of 20 fields and two derived decisions. The adapter still
+uses Rust deserialization for selected subtrees and for original error
+wording. It lends one u32 per source byte. An invocation does not retain
+borrowed input.
+
+Provider selection consumes two length-prefixed lists and a bit per source.
+It keeps manifest order, reports the first unrecognized native source by
+index and distinguishes a store-only product, compilation and a missing
+provider. Bytecode, package resolution and contract declarations remain
+external. Reader source classification precedes canonicalization. Resource
+name checks consume an ICU-folded key from Rust. This is a real external
+dependency, including normalization on case-sensitive filesystems.
+
+The second overlay replaced links.rs on disk. One source-text test then
+reported a missing areaScroll.writingSettings line, even though the emitted
+links agreed. The new overlay keeps that path untouched and redirects the
+module to k_links.rs. It must be counted as an original source assertion,
+not evidence about K runtime behavior.

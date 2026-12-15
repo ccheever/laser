@@ -1,6 +1,6 @@
 impl Graph {
     fn containers(&self) -> Vec<NodeKey> {
-        let mut keys = vec![0; self.columns.len() / 5];
+        let mut keys = vec![0; self.columns.len() / 7];
         let used = k::la_graph_containers(&self.columns, &mut keys).unwrap();
         assert_ne!(used, u32::MAX);
         keys[..used as usize]
@@ -35,26 +35,30 @@ impl Graph {
             .map(|h| ids(self.records.get(&h).unwrap()))
             .unwrap_or_default();
         let mut args = [1, key(node), 0, 0, 0, 0, 0];
-        let handle = self.handle();
+        let handle = record.as_ref().map(|_| self.handle());
         if let Some(r) = &record {
-            args[2] = opt(Some(handle));
+            args[2] = opt(handle);
             args[3] = key(r.node);
             args[4] = r.content.0 as u64;
             args[5] = xy(r.column_width, r.block_size);
             args[6] = u64::from(span_len(r.columns.len()));
             if self.columns_call(&[3, key(node)], &[], &[]) == u32::MAX as u64 {
-                self.columns.resize(self.columns.len() * 2 + 5, 0);
+                Self::grow_table(&mut self.columns, 7);
             }
         }
         self.reserve(held.len() as u64);
         if self.columns_call(&args, &fresh, &held) == 0 {
+            if let Some(h) = handle {
+                self.recycle(h);
+            }
             return false;
         }
         if let Some(h) = old {
             self.records.remove(&h);
+            self.recycle(h);
         }
         if let Some(r) = record {
-            self.records.insert(handle, Rc::new(r));
+            self.records.insert(handle.unwrap(), Rc::new(r));
         }
         true
     }
@@ -63,9 +67,11 @@ impl Graph {
         self.reserve(1);
         let result = self.columns_call(&[2, cursor as u64], &[], &[]);
         if result == 0 {
+            self.recycle(cursor);
             return false;
         }
         let record = Rc::unwrap_or_clone(self.records.remove(&(result as u32)).unwrap());
+        self.recycle(result as u32);
         let steps = ColumnSteps {
             record,
             store: Rc::downgrade(store),

@@ -1,5 +1,5 @@
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
-export src="$PWD" d="$CARGO_TARGET_DIR/coretext-k"
+export src="$PWD" d="${CT_SCRATCH:-$CARGO_TARGET_DIR/coretext-k}"
 mkdir -p "$d/tmp" "$d/bin"
 export TMPDIR="$d/tmp"
 if [[ $(uname) == Darwin ]]; then
