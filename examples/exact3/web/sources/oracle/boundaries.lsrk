@@ -337,3 +337,32 @@ pub fn test_web_sources_argument_access() -> bool:
 		if i==0 and n!= -78: return false
 		if i!=0 and n!=0: return false
 	return true
+
+pub fn test_web_sources_count_limit() -> bool:
+	if web_sources_count(0)!=0 or web_sources_count(4294967295)!=4294967295: return false
+	return web_sources_count(4294967296)== -3 and web_sources_count(0xffffffffffffffff)== -3
+
+pub fn test_web_sources_state_refusals() -> bool:
+	var args: FixedArray[u32,1]=fixed_new()
+	let missing=4294967295
+	if web_sources_state(index: missing, router: 0, owner: true, late: false, persist: true, code: b"", flags: b"", args: args.as_slice())!= -81: return false
+	if web_sources_state(index: missing, router: 0, owner: false, late: false, persist: true, code: b"", flags: b"", args: args.as_slice())!= -82: return false
+	if web_sources_state(index: 0, router: 0, owner: true, late: false, persist: false, code: b"", flags: b"", args: args.as_slice())!= -3: return false
+	return web_sources_state(index: 0, router: 0, owner: false, late: false, persist: true, code: b"\x06", flags: b"\x00", args: args.as_slice())==0
+
+pub fn test_web_sources_bad_reference() -> bool:
+	var ids: FixedArray[u32,1]=fixed_new()
+	var marks: FixedArray[u8,1]=fixed_new()
+	var map: FixedArray[u32,1]=fixed_new()
+	ids[0]=4294967295
+	if web_sources_positions(edit positions: ids.as_mut_slice(), edit marks: marks.as_mut_slice())!= -3: return false
+	if web_sources_omit_unread_viewport(platform: b"\x00", refs: ids.as_slice(), pages: ids.as_slice().take(0), edit mapping: map.as_mut_slice())!= -3: return false
+	ids[0]=0
+	return web_sources_positions(edit positions: ids.as_mut_slice(), edit marks: marks.as_mut_slice())==1
+
+pub fn test_web_sources_diagnostics() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_sources_cycle(edit dst: dst.as_mut_slice())!=13 or not dst.as_slice().eq_at(0,b"derives.cycle"): return false
+	let message=b"source state initializer instruction: DecodeError { pc: 4294967295 }"
+	let n=web_sources_decode_error(pc: 4294967295, edit dst: dst.as_mut_slice())
+	return n==as_i64(message.len) and dst.as_slice().eq_at(0,message)

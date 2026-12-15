@@ -211,3 +211,8 @@ pub fn web_sources_element(elem: u32) -> i64:
 pub fn web_sources_arity(params, argc: u32) -> i64:
 	if params!=argc: return -77
 	return 0
+
+// Explicit scalar counts have the same range as an ABI slice length.
+pub fn web_sources_count(value: u64) -> i64:
+	if value>4294967295: return -3
+	return as_i64(value)

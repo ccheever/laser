@@ -3,11 +3,11 @@ use super::*;
 // Indices and widths follow the vendor's bytecode/tables schema.
 fn engine_order(plan: &Plan) -> Checked<Vec<u32>> {
     let mut p = vec![0u32; 12];
-    p[1] = p.len() as u32;
+    p[1] = portable_count(p.len());
     for d in &plan.derives {
         p.extend([d.body.offset, d.body.len, 0, 0, 0]);
     }
-    p[2] = p.len() as u32;
+    p[2] = portable_count(p.len());
     p[8] = p[2];
     for r in &plan.resources {
         p.extend([
@@ -22,11 +22,11 @@ fn engine_order(plan: &Plan) -> Checked<Vec<u32>> {
             r.gate.len,
         ]);
     }
-    p[9] = p.len() as u32;
+    p[9] = portable_count(p.len());
     for arg in &plan.args {
         p.extend([arg.expr.offset, arg.expr.len]);
     }
-    p[10] = p.len() as u32;
+    p[10] = portable_count(p.len());
     for page in &plan.resource_pages {
         p.extend([
             page.resource.0,
@@ -36,7 +36,7 @@ fn engine_order(plan: &Plan) -> Checked<Vec<u32>> {
             page.next_expr.len,
         ]);
     }
-    p[11] = p.len() as u32;
+    p[11] = portable_count(p.len());
     let mut w = vec![0; 4 * (plan.derives.len() + plan.resources.len()) + 1];
     let mut dst = vec![0; plan.resources.len() + 1];
     loop {
@@ -115,7 +115,15 @@ fn projection_checks(plan: &Plan, resource: exact_plan::ResourcesId) -> String {
     for (i, derive) in plan.derives.iter().enumerate() {
         let mut v = [0; 4];
         let found = k::project::plan_code_project(
-            &plan.code, true, i as u32, &rows, &pages, &resources, &types, &fields, &mut v,
+            &plan.code,
+            true,
+            u32::try_from(i).unwrap(),
+            &rows,
+            &pages,
+            &resources,
+            &types,
+            &fields,
+            &mut v,
         )
         .unwrap();
         let action = k::web_sources_view(found as i64, v[0], resource.0).unwrap();
@@ -138,7 +146,7 @@ pub(crate) fn row(plan: &Plan, page: &exact_plan::ResourcePagesRow) -> Checked<S
     if id < 0 {
         return Err(write_k(128, |out| k::web_sources_error(id, out))?);
     }
-    let elem = TypesId(id as u32);
+    let elem = TypesId(u32::try_from(id).unwrap());
     let mut gate = None;
     let (mut checks, mut query, mut next, mut args, mut input, mut decode) = (
         String::new(),
@@ -177,8 +185,8 @@ pub(crate) fn row(plan: &Plan, page: &exact_plan::ResourcePagesRow) -> Checked<S
     }
     write_k(1024, |out| {
         k::web_sources_paginated_row(
-            page.max_pages as u32,
-            source as u32,
+            u32::try_from(page.max_pages).unwrap(),
+            u32::try_from(source).unwrap(),
             app as u8,
             gate.is_some(),
             name.as_bytes(),

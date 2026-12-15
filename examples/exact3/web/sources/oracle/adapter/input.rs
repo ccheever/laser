@@ -26,7 +26,8 @@ impl Types {
                     t.elem.map_or(u32::MAX, |e| e.0),
                     t.fields.start,
                     t.fields.len,
-                    plan.list_maximum(TypesId(i as u32)).map_or(0, |v| v.get()),
+                    plan.list_maximum(TypesId(u32::try_from(i).unwrap()))
+                        .map_or(0, |v| v.get()),
                 ]
             })
             .collect();

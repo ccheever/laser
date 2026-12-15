@@ -90,7 +90,7 @@ pub(super) fn trial(
             ][rand[7] as usize % 7]
         };
         let elem = if index < depth {
-            Some(TypesId(index as u32 + 1))
+            Some(TypesId(u32::try_from(index).unwrap() + 1))
         } else {
             None
         };
@@ -139,8 +139,12 @@ pub(super) fn trial(
         body.as_bytes(),
         s.as_bytes(),
         h.as_bytes(),
-        &[0, header.len() as u32, h.len() as u32],
-        n as u32,
+        &[
+            0,
+            u32::try_from(header.len()).unwrap(),
+            u32::try_from(h.len()).unwrap(),
+        ],
+        u32::try_from(n).unwrap(),
         &rows,
         &[0, 0][..n],
         &[0, 1, 2][..=n],

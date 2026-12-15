@@ -5,6 +5,10 @@ import json,re
 # The witness is the unchanged passing test with only its callee renamed.
 # A helper fault also needs its immediate consumer under the same suffix.
 FAULTS=[
+    ('count_limit','count','value>4294967295','value>=4294967295'),
+    ('state_refusals','state','if owner and persist:', 'if owner or persist:'),
+    ('diagnostics','cycle','derives.cycle','derives.order'),
+    ('bad_reference','omit_unread_viewport','if refs[i]>=platform.len: return -3','if refs[i]>=platform.len: return -1'),
     ('mark_after_child','decode','marks[0]=1','marks[0]=0'),
     ('gate_range','gates','index>4294967295-start','index>=4294967295-start'),
     ('admission_precedence','resource','if placeholder:', 'if false:'),

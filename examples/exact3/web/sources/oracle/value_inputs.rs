@@ -12,7 +12,7 @@ fn packed(i: usize, bytes: &[u8], s: &str, dst: &mut [u8]) {
         }
         3 => {
             data.push(2);
-            data.extend((s.len() as u32).to_le_bytes());
+            data.extend((u32::try_from(s.len()).unwrap()).to_le_bytes());
             data.extend(s.as_bytes())
         }
         4 => data.extend([2, 1, 0, 0, 0, bytes[3]]),
