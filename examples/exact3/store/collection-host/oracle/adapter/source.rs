@@ -127,7 +127,15 @@ impl<S: SourceStore> Source<S> {
         engine.map(Self).map_err(|_| error(status))
     }
     pub fn read(&self, op: u8, bytes: &[u8]) -> Answer {
-        let (cmd, [id, _, _]) = request(op, bytes, false, false);
+        let mut h = vec![0; 512 + bytes.len()];
+        let cmd = loop {
+            let cmd = k::ch_read(op.into(), bytes, &mut h).unwrap();
+            if cmd != 63 {
+                break cmd;
+            }
+            h.resize(h.len() * 2, 0);
+        };
+        let id = h[5];
         let id = id as u32;
         let mut reply = Vec::new();
         match cmd {
@@ -141,14 +149,6 @@ impl<S: SourceStore> Source<S> {
                         bare(cmd, true, row.shape, row.version, &reply)
                     }
                 }
-            }
-            4 => {
-                let mut b = &bytes[4..];
-                let key = Key::read(&mut b).unwrap();
-                let cut = Cut::read(&mut b).unwrap();
-                let before = bool::read(&mut b).unwrap();
-                let state = self.0.coverage(id, &key, &cut, before).map_err(remedy)?;
-                bare(cmd, matches!(state, Coverage::Loaded), 0, 0, &[])
             }
             _ => Err(error(cmd)),
         }
@@ -296,8 +296,20 @@ impl<S: SourceStore> Source<S> {
             k::ch_lifetime(27, 2, more.is_ok(), kind).unwrap() == 1,
         )
     }
-    pub fn coverage(&self, b: &[u8]) -> Answer {
-        self.read(4, b)
+    pub fn coverage(&self, bytes: &[u8]) -> Answer {
+        let (cmd, [id, _, _]) = request(4, bytes, false, false);
+        let id = id as u32;
+        match cmd {
+            4 => {
+                let mut b = &bytes[4..];
+                let key = Key::read(&mut b).unwrap();
+                let cut = Cut::read(&mut b).unwrap();
+                let before = bool::read(&mut b).unwrap();
+                let state = self.0.coverage(id, &key, &cut, before).map_err(remedy)?;
+                bare(cmd, matches!(state, Coverage::Loaded), 0, 0, &[])
+            }
+            _ => Err(error(cmd)),
+        }
     }
     pub fn begin_page(&mut self, g: u64, b: &[u8]) -> Answer {
         self.page(g, 5, b).map(Option::unwrap)

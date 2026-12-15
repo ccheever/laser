@@ -42,7 +42,10 @@ pub fn test_ch_messages() -> u32:
         if op<=6:
             tests+=f"\tif ch_source(op: {op}, data: {literal(data)}, text: false, light: false, edit h: h.as_mut_slice())!={cmd}: return {i}\n"
         else:
-            tests+=f"\tif ch_view(port: port.as_slice(), op: {op}, data: {literal(data)}, edit h: h.as_mut_slice())!={cmd}: return {i}\n"
+            if op==15:
+                tests+=f"\tif ch_take(port: port.as_slice(), edit h: h.as_mut_slice())!={cmd}: return {i}\n"
+            else:
+                tests+=f"\tif ch_view(port: port.as_slice(), op: {op}, data: {literal(data)}, edit h: h.as_mut_slice())!={cmd}: return {i}\n"
             if cmd in [7,8,9,10,15]:
                 kind=2 if err else (1 if tag else 0)
                 body=[23] if err else answer[2:]
@@ -113,6 +116,20 @@ pub fn test_ch_bare() -> bool:
 	if ch_bare(command: 1, present: true, shape: 1, version: 1, fields: b"", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=53: return false
 	return ch_bare(command: 1, present: false, shape: 0, version: 0, fields: b"", edit dst: dst.as_mut_slice().take_mut(0), edit h: h.as_mut_slice())==13
 """
+    tests+="""
+pub fn test_ch_direct_reads() -> bool:
+	var h: FixedArray[u64, 256]=fixed_new()
+	var port: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 80]=fixed_new()
+	port[0]=77
+	port[1]=99
+"""
+    for view,op,data,msg in map(json.loads,Path("oracle/direct.jsonl").read_text().splitlines()):
+        read="ch_view(port: port.as_slice(), " if view else "ch_read("
+        tests+=f"\tif true:\n\t\tlet cmd={read}op: {op}, data: {literal(data)}, edit h: h.as_mut_slice())\n"
+        tests+=f"\t\tif ch_reason(code: cmd, edit dst: dst.as_mut_slice())!={len(msg)}: return false\n"
+        tests+=f"\t\tif not dst.as_slice().eq_at(0, {literal(msg.encode())}): return false\n"
+    tests+="\treturn port[0]==77 and port[1]==99\n"
     return tests
 
 
@@ -129,6 +146,9 @@ def portable(d,run,rustc,env,root,libs,laser,verify,replay):
     run(laser,"build",src,"--lean","--release","--emit-abi",d/"so","--static-lib",d/"libsource.a")
     tests=packet_test(raw)+Path("oracle/directives.lsrk").read_text()
     seeds=[
+        ("encode the view size refusal","encode the view receipt"),
+        ("op!=CH_RESUME and op!=CH_LOOKUP","op!=CH_RESUME and op==CH_LOOKUP"),
+        ("if h[1]!=0: return 42","if h[1]!=0: return 47"),
         ("dst[0]=as_u8(present)","dst[0]=0"),
         ("h[p+1]=as_u64(version)","h[p+1]=0"),
         ("if command==CH_COVERAGE or not present","if command==CH_COVERAGE or present"),

@@ -16,6 +16,13 @@ fn ch_malformed(h: Slice[u64], code: u32) -> u32:
 	if h[1]==as_u64(CA_FULL): return CH_SPACE
 	return code
 
+// Source.read admits only the two public reads, even when the bytes
+// would be valid for a different worker command.
+pub fn ch_read(op: u32, data: Slice[u8], edit h: Slice[u64]) -> u32:
+	if data.len<4: return 33
+	if op!=CH_RESUME and op!=CH_LOOKUP: return 34
+	return ch_source(op:, data:, text: false, light: false, edit h:)
+
 pub fn ch_source(op: u32, data: Slice[u8], text, light: bool, edit h: Slice[u64]) -> u32:
 	let d=ch_catalog(edit h:, text:)
 	if d==0: return CH_SPACE
