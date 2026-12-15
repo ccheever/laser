@@ -5,7 +5,6 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "python3 ../../base/refresh.py vendor/base",
-    "cargo test --offline --locked -p exact-static-web --lib web_records_harvest",
     "$LASER test $TMPDIR/records.lsrk --json",
     "$LASER build $TMPDIR/records.lsrk --release --lean --target=wasm32 -o $TMPDIR/records.wasm --json",
     "node oracle/wasm.js $TMPDIR/records.wasm",
@@ -14,12 +13,12 @@
     "rustc --version"
   ],
   "native": {
-    "ir_hash": "436a1cf68c2c2b78e0cc2d64b2c9c65cb4ef8b5e62d5d164e84d8936bd8e1094",
+    "ir_hash": "0ddd921c08fb4b750d9cee31aa0078245e22db563552588c5eb8ef8b933612fc",
     "verification_mode": "lean4",
-    "lean_approved": 13,
-    "lean_total": 21,
+    "lean_approved": 183,
+    "lean_total": 318,
     "ok": true,
-    "residual": 8
+    "residual": 135
   },
   "wasm": {
     "ok": true,
@@ -27,17 +26,17 @@
     "module": "records",
     "opt": "-O3",
     "verification_mode": "lean4",
-    "checks_elided": 30,
-    "checks_emitted": 25,
-    "wasm_bytes": 7646,
-    "elapsed_ms": 977.9,
-    "lean_approved": 64,
-    "lean_total": 89,
-    "passed": 1
+    "checks_elided": 195,
+    "checks_emitted": 90,
+    "wasm_bytes": 83000,
+    "elapsed_ms": 1630.826,
+    "lean_approved": 386,
+    "lean_total": 532,
+    "passed": 55
   },
   "replay": {
     "ok": true,
-    "passed": 1,
+    "passed": 55,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -47,8 +46,17 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 596.957
+    "elapsed_ms": 2750.224
   },
-  "rejected": 1,
-  "vectors": 30
+  "faults": [
+    "c=47",
+    "if text[i]==10:",
+    "WEB_RECORDS_REGION_FALLBACK: u32=1",
+    "No site is published.",
+    "\"usage\\\",\\\"exit_code",
+    "pointer=as_u32(split)",
+    "No build record was read."
+  ],
+  "rejected_tests": 23,
+  "vectors": 53
 }

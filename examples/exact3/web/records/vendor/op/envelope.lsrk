@@ -1,0 +1,68 @@
+const OP_VERSION: u32=1
+
+fn op_outcome(b: Slice[u8], t: Slice[u32], mode: u32, edit dst: Slice[u8]) -> u32:
+	if mode==11: return op_write(edit dst:, p: 0, s: b"[null,\"\",[],[],[]]")
+	if mode==10:
+		var p=op_write(edit dst:, p: 0, s: b"[null,\"\",")
+		p=op_emit(edit dst:, p:, b:, t:, a: 4)
+		return op_write(edit dst:, p:, s: b",[],[]]")
+	var p=op_write(edit dst:, p: 0, s: b"[")
+	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 0))
+	p=op_write(edit dst:, p:, s: b",")
+	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 1))
+	return op_write(edit dst:, p:, s: b",[],[],[]]")
+
+fn op_envelope(b: Slice[u8], t: Slice[u32], mode: u32, strict: bool, edit order: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var roots=op_nth(t:, a: 4, i: 3)
+	if mode==8: roots=4
+	if roots==0 or b[t[roots]]!=91: return 0
+	let rank=op_verdict(b:, t:, roots:, strict:)
+	if rank>4: return 0
+	var word: FixedArray[u8, 16]=fixed_new()
+	let n=op_word(rank:, edit dst: word.as_mut_slice())
+	var p: u32=0
+	if mode==8:
+		p=op_write(edit dst:, p:, s: b"[\"")
+	else:
+		p=op_write(edit dst:, p:, s: b"{\"envelope\":")
+		if p>=dst.len: return OP_BAD
+		dst[p]=as_u8(48+OP_VERSION)
+		p=op_write(edit dst:, p: p+1, s: b",\"verb\":")
+		p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 0))
+		p=op_write(edit dst:, p:, s: b",\"verdict\":\"")
+	p=op_copy(edit dst:, p:, s: word.as_slice(), lo: 0, hi: n)
+	if mode==8: p=op_write(edit dst:, p:, s: b"\",")
+	else: p=op_write(edit dst:, p:, s: b"\",\"exit_code\":")
+	if p>=dst.len: return OP_BAD
+	dst[p]=as_u8(48+rank)
+	p+=1
+	if mode==8: return op_write(edit dst:, p:, s: b"]")
+	p=op_write(edit dst:, p:, s: b",\"result\":")
+	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 1))
+	p=op_write(edit dst:, p:, s: b",\"findings\":")
+	p=op_emit(edit dst:, p:, b:, t:, a: roots)
+	p=op_write(edit dst:, p:, s: b",\"next\":")
+	p=op_commands(b:, t:, roots:, next: op_nth(t:, a: 4, i: 4), edit seen: order, edit dst:, at: p)
+	p=op_write(edit dst:, p:, s: b",\"artifacts\":")
+	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 5))
+	p=op_write(edit dst:, p:, s: b",\"receipt\":")
+	p=op_emit(edit dst:, p:, b:, t:, a: op_nth(t:, a: 4, i: 6))
+	return op_write(edit dst:, p:, s: b"}")
+
+@export_abi
+fn op_run(mode: u32, strict: bool, s,key: Slice[u8], edit buf: Slice[u8], edit tape: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if base_validate(key)!=as_u64(key.len): return 0
+	if buf.len<s.len or as_u64(tape.len)<4*as_u64(s.len)+4: return OP_BAD
+	if op_parse(s:, edit buf:, edit t: tape)==0: return 0
+	if buf[tape[4]]!=91: return 0
+	if mode==8 or mode==0: return op_envelope(b: buf, t: tape, mode:, strict:, edit order:, edit dst:)
+	if mode==1: return op_input(b: buf, t: tape, edit order:, edit dst:)
+	if mode>=2 and mode<=6: return op_lookup(b: buf, t: tape, mode:, key:, edit dst:)
+	if mode==7: return op_emit(edit dst:, p: 0, b: buf, t: tape, a: op_nth(t: tape, a: 4, i: 2))
+	if mode==12: return op_record(keys: b"argv why applicability ", b: buf, t: tape, edit dst:)
+	if mode==13: return op_record(keys: b"path revision bytes ", b: buf, t: tape, edit dst:)
+	if mode==14: return op_record(keys: b"tool version argv input elapsed_ms ", b: buf, t: tape, edit dst:)
+	if mode==15: return op_record(keys: b"envelope verb verdict exit_code result findings next artifacts receipt ", b: buf, t: tape, edit dst:)
+	if mode==16: return op_visits(b: buf, t: tape, edit order:)
+	if mode>=9 and mode<=11: return op_outcome(b: buf, t: tape, mode:, edit dst:)
+	return 0

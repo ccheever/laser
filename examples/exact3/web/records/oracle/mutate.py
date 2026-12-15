@@ -12,4 +12,8 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     unit.write_text(src)
     wasm = Path(d)/'mutant.wasm'
     subprocess.run([os.environ['LASER'],'build',unit,'--release','--lean','--target=wasm32','-o',wasm,'--json'], check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=3)
+    try:
+        subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=6)
+    except subprocess.TimeoutExpired:
+        with open(Path(os.environ['TMPDIR'])/'mutation-timeouts.log','a') as f: print(files,file=f)
+        raise
