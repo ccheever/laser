@@ -1,32 +1,32 @@
 file	line	class	was	became	result	seconds	source
 builder.lsrk	58	1	(r>>32)==0	true	refused	3	if (r>>32)==0: return 0
-capabilities.lsrk	71	1	<	<=	refused	10	if p.len<5 or p[0]!=5 or p.len>0x10000000: return 1
+capabilities.lsrk	71	1	<	<=	refused	25	if p.len<5 or p[0]!=5 or p.len>0x10000000: return 1
 contract_screen.lsrk	195	1	ss_match(s:,span: semantic,word: b"deferred-slot",fold: false)	false	refused	7	if ss_match(s:,span: semantic,word: b"deferred-slot",fold: false):
 demo.lsrk	4	1	end==0	false	refused	2	if end==0: c.err=5
-demo_payload.lsrk	18	1	k==3	false	refused	20	if k==3:
+demo_payload.lsrk	18	1	k==3	false	refused	70	if k==3:
 demo_screen.lsrk	60	1	style[j]!=124	false	refused	7	if style[j]!=124: continue
-demo_widgets.lsrk	16	1	doc[i]!=10	false	refused	46	if doc[i]!=10: continue
+demo_widgets.lsrk	16	1	doc[i]!=10	false	refused	100	if doc[i]!=10: continue
 diagnostics.lsrk	115	1	and	or	refused	2	if id==alias or (alias==255 and ss_edit(a: key,b: cand,fold: false)):
-diagram.lsrk	196	1	<	<=	refused	0	for i in 0..<n:
+diagram.lsrk	196	1	<	<=	refused	1	for i in 0..<n:
 example.lsrk	123	1	root==0 or tape[root+1]!=7	true	refused	17	if root==0 or tape[root+1]!=7: return 3
 expr_parser.lsrk	265	1	!=	==	refused	4	if e!=0: return e
-hints.lsrk	27	1	not sw_same(b: pool,a: a[at+2+i],d: key)	false	refused	39	if not sw_same(b: pool,a: a[at+2+i],d: key): continue
+hints.lsrk	27	1	not sw_same(b: pool,a: a[at+2+i],d: key)	false	refused	74	if not sw_same(b: pool,a: a[at+2+i],d: key): continue
 hub.lsrk	6	1	or	and	refused	4	if dir.len<2 or dir[0]>keys.len or dir[1]>dir.len-2: return 0
 jsonl.lsrk	131	1	>=	>	refused	5	if (op==1 and counts[1]>=32) or (op==2 and counts[2]>=4) or (op==3 and counts[3]>=256) or (op==4 and counts[4]>=64) or (op==5 and counts[5]>=4) or (op==6 and counts[6]>=512): return 7
-lib.lsrk	24	1	sizes[k]==0	false	refused	24	if sizes[k]==0: continue
+lib.lsrk	24	1	sizes[k]==0	false	refused	58	if sizes[k]==0: continue
 lower.lsrk	53	1	not	(removed)	refused	4	if not sw_utf8(b: pool,s: span): return 0x104
 manifest.lsrk	158	1	and	or	refused	6	if not ss_alpha(x) and not (k>0 and ss_digit(x)) and x!=95 and x!=36: ident=false
-math.lsrk	178	1	stage==5	true	refused	9	if stage==5:
+math.lsrk	178	1	stage==5	true	refused	54	if stage==5:
 messages.lsrk	59	1	status==10	false	refused	6	if status==10: return ss_msg_put(edit b:,at: 0,s: b"UNKNOWN_KIND")
-node.lsrk	69	1	j==4 and t[i+1]==2	true	refused	53	if j==4 and t[i+1]==2:
+node.lsrk	69	1	j==4 and t[i+1]==2	true	refused	80	if j==4 and t[i+1]==2:
 parser_messages.lsrk	45	1	==	!=	refused	5	if code==10: return ss_msg_put(edit b:,at: 0,s: b"missing \\right delimiter")
-patch.lsrk	82	1	j==0	false	refused	41	if j==0:
-preview.lsrk	23	1	a[attr]!=0 or a[attr+1]>2	true	refused	131	if a[attr]!=0 or a[attr+1]>2: continue
+patch.lsrk	82	1	j==0	false	refused	78	if j==0:
+preview.lsrk	23	1	a[attr]!=0 or a[attr+1]>2	true	refused	80	if a[attr]!=0 or a[attr+1]>2: continue
 push.lsrk	180	1	op==6 and kind!=0	false	refused	4	if op==6 and kind!=0: return 13
 request.lsrk	163	1	ss_http_eq(a: rel,b: b"artifacts/index.html")	false	refused	17	if ss_http_eq(a: rel,b: b"artifacts/index.html"): return r|4294967296
 scope.lsrk	50	1	pending==0 or kids[k+1]>as_u64(n) or kids[k+2]>1	true	refused	4	if pending==0 or kids[k+1]>as_u64(n) or kids[k+2]>1: return 1
 sdk.lsrk	35	1	!=	==	refused	2	if (as_u32(host[j])|32)!=as_u32(name[j]): return false
-stream.lsrk	170	1	or	and	refused	80	if state.len<1825 or sizes.len<2: return 8
+stream.lsrk	170	1	or	and	refused	66	if state.len<1825 or sizes.len<2: return 8
 template.lsrk	235	1	idx==0	true	refused	4	if idx==0: return ss_hint(words: SW_SURFACE,pool: key,key: word,edit dst:)
 transport.lsrk	46	1	i==s.len	true	refused	5	if i==s.len: return false
-widget.lsrk	130	1	op==2	false	refused	139	if op==2:
+widget.lsrk	130	1	op==2	false	refused	95	if op==2:
