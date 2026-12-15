@@ -384,3 +384,11 @@ several primitive controls and platform calls remain in Rust.
 The ten-source admission sample had median times of 1,819,084 ns in
 Rust and 2,908,250 ns in K. Process peaks were 2,260,992 and 2,244,608
 bytes. This measures admission only, without path handling.
+
+The ten-module root check at ff3c572c6 passed 37,902 observations
+in 499 K tests on all three arms and rejected each of 164 targeted
+changes. Lean approved 162 sites with 111 left at runtime. The stock
+test name and outcome comparison matched all 1,187 entries, including
+ignored cases. Two hourly cases passed separately, bringing the total
+to 1,065. The error explorer reported 5,459 failed operations
+and no findings. The number of attempted faults varies across runs.
