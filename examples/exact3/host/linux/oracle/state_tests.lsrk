@@ -197,3 +197,65 @@ pub fn test_lx_frame_bounds() -> bool:
   if lx_scaled(src: c.as_slice(),w: 2,h: 2,scale: 2,edit dst: dst.as_mut_slice()): return false
   if not lx_scaled(src: c.as_slice().take(3),w: 2,h: 2,scale: 2,edit dst: dst.as_mut_slice()): return false
   return dst[0]==1 and dst[3]==2 and dst[4]==1 and dst[7]==2 and dst[8]==3 and dst[11]==3
+
+pub fn test_lx_pointer_edges() -> bool:
+  facets fuel
+  var state: FixedArray[u64,10]=fixed_new()
+  var reply: FixedArray[u64,2]=fixed_new()
+  if lx_contact_boot(edit state: state.as_mut_slice().take_mut(9)): return false
+  if not lx_contact_boot(edit state: state.as_mut_slice()) or state[9]!=1090519040: return false
+  if lx_pointer(edit state: state.as_mut_slice().take_mut(9),event: 0,id: 0,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())!=0: return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 0,id: 0,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice().take_mut(1))!=0: return false
+  var ports: FixedArray[i32,12]=fixed_new()
+  ports[0]=3
+  ports[3]=8
+  ports[4]=8
+  ports[5]=1
+  ports[6]=4
+  ports[9]=4
+  ports[10]=4
+  if lx_scroller(x: 0.0,y: 0.0,ports: ports.as_slice(),fallback: true)!=4294967299: return false
+  ports[5]=0
+  if lx_scroller(x: 0.0,y: 0.0,ports: ports.as_slice(),fallback: true)!=4294967300: return false
+  if lx_scroller(x: 0.0,y: 0.0,ports: ports.as_slice(),fallback: false)!=0: return false
+  if lx_scroller(x: 4.0,y: 0.0,ports: ports.as_slice(),fallback: true)!=4294967299: return false
+  if lx_scroller(x: -0.1,y: 0.0,ports: ports.as_slice(),fallback: true)!=0: return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 9,id: 0,x: 0.0,y: 1.0,hit: 0,edit reply: reply.as_mut_slice())!=1: return false
+  if lx_pointer(edit state: state.as_mut_slice(),event: 9,id: 0,x: 0.0,y: 1.0,hit: 4294967299,edit reply: reply.as_mut_slice())!=6: return false
+  if reply[0]!=4294967299 or reply[1]!=1065353216: return false
+  if lx_aim(target: 4294967296,disabled: true,takes: true)!=8589934592: return false
+  if lx_aim(target: 0,disabled: true,takes: false)!=0 or lx_aim(target: 1,disabled: false,takes: false)!=0: return false
+  for i in 0..<16:
+    var want: u32=0
+    if (i&7)==7: want=1
+    if (i&11)==9: want=2
+    if lx_activate(enabled: (i&1)!=0,editable: (i&2)!=0,keypad: (i&4)!=0,pressable: (i&8)!=0)!=want: return false
+  return true
+
+pub fn test_lx_release() -> bool:
+  var state: FixedArray[u64,10]=fixed_new()
+  var reply: FixedArray[u64,2]=fixed_new()
+  for cancel in 0..<3:
+    if lx_pointer(edit state: state.as_mut_slice(),event: 0,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=2: return false
+    if cancel==1:
+      if lx_pointer(edit state: state.as_mut_slice(),event: 2,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=0: return false
+    var hit: u64=5
+    if cancel==2: hit=6
+    let action=lx_pointer(edit state: state.as_mut_slice(),event: 1,id: 0,x: 0.0,y: 0.0,hit:,edit reply: reply.as_mut_slice())
+    if (action==3)!=(cancel==0): return false
+    if lx_pointer(edit state: state.as_mut_slice(),event: 1,id: 0,x: 0.0,y: 0.0,hit: 5,edit reply: reply.as_mut_slice())!=0: return false
+    if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: -1,x: 3.0,y: 3.0,hit: 4,edit reply: reply.as_mut_slice())!=0: return false
+    if lx_pointer(edit state: state.as_mut_slice(),event: 3,id: 2,x: 1.0,y: 2.0,hit: 6,edit reply: reply.as_mut_slice())!=0: return false
+    if cancel==1:
+      if lx_pointer(edit state: state.as_mut_slice(),event: 6,id: 2,x: 1.0,y: 2.0,hit: 6,edit reply: reply.as_mut_slice())!=0: return false
+    let tap=lx_pointer(edit state: state.as_mut_slice(),event: 5,id: -1,x: 0.0,y: 0.0,hit: 0,edit reply: reply.as_mut_slice())
+    if (tap==4)!=(cancel!=1): return false
+    if tap==4 and reply[0]!=4: return false
+  return true
+
+fn lx_test_edit(before,name,after: Slice[u8]) -> bool:
+  facets fuel
+  var bytes: FixedArray[u8,64]=fixed_new()
+  let n=lx_edit(text: before,name:,edit dst: bytes.as_mut_slice())
+  if n==0xffffffff: return lx_eq(s: before,word: after)
+  return n==after.len and bytes.as_slice().eq_at(0,after)

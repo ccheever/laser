@@ -91,10 +91,7 @@ where
     }
     pub fn wheel(&mut self, x: f32, y: f32, dy: f32) -> Result<(), String> {
         let id = self.scroller(x, y, dy, false);
-        if id != 0 {
-            self.scroll_node(id as u32, dy);
-        }
-        self.settle()
+        self.pointer(9, 0, 0., dy, id)
     }
     pub fn touch_down(&mut self, id: i32, x: f32, y: f32) {
         self.pointer(3, id, x, y, self.hit(x, y)).unwrap();

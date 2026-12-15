@@ -13,7 +13,7 @@ def install(root, d):
     text=text[:start]+'    contact: pointer::Contact,'+text[end:]
     start=text.index("            slop: TOUCH_SLOP,")
     end=text.index("            contact: None,",start)+len("            contact: None,")
-    text=text[:start]+'            contact: [0,0,0,0,0,0,0,0,0,TOUCH_SLOP.to_bits() as u64],'+text[end:]
+    text=text[:start]+'            contact: { let mut state=[0;10]; assert!(crate::k::lx_contact_boot(&mut state).unwrap()); state },'+text[end:]
     (src/"host.rs").write_text(text)
     shutil.copy(d/"linux.rs",src/"k.rs")
     with (src/"lib.rs").open("a") as f:

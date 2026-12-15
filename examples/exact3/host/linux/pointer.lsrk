@@ -1,5 +1,14 @@
 // Session-local slots hold pressed, active, id, down coordinates, target,
 // pan flag, scroller, last y, slop. Node options use the high presence bit.
+@export_abi
+pub fn lx_contact_boot(edit state: Slice[u64]) -> bool:
+  if state.len!=10: return false
+  for i in 0..<state.len:
+    state[i]=0
+  let slop: f32=8.0
+  state[9]=as_u64(f32_to_bits(slop))
+  return true
+
 fn lx_floor(x: f32) -> i32:
   return f64_to_i32_sat(f32_to_f64(f32_from_bits(base_floorf(f32_to_bits(x)))))
 
@@ -37,6 +46,11 @@ pub fn lx_scroller(x,y: f32,ports: Slice[i32],fallback: bool) -> u64:
 @export_abi
 pub fn lx_pointer(edit state: Slice[u64],event: u32,id: i32,x,y: f32,hit: u64,edit reply: Slice[u64]) -> u32:
   if state.len<10 or reply.len<2: return 0
+  if event==9:
+    if hit==0: return 1
+    reply[0]=hit
+    reply[1]=as_u64(f32_to_bits(y))
+    return 6
   if event==0:
     state[0]=hit
     reply[0]=hit
