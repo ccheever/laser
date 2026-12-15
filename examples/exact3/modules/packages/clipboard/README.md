@@ -17,7 +17,7 @@ a trap. A synchronous host request has exactly one completion.
 | ffi::ExactClipboardStatus (all variants), ALL, of, code | status ordinal and code. K names wire results |
 | ffi::ExactClipboardBuffer {ptr,len}, exact_clipboard_buffer_free | buffer. Host holds and releases ABI storage, K decides release and reset |
 | ffi::sanitize_html_bytes, sanitize_png_bytes, exact_clipboard_sanitize_html, exact_clipboard_sanitize_png, exact_clipboard_status_code | buffer, html, png, code. Host crosses raw pointers |
-| Java_exact_modules_exact_1clipboard_ExactClipboardSanitizer_sanitizeHtml and _sanitizePng | same byte calls. JVM arrays and exception transport stay with JNI |
+| Java_exact_modules_exact_1clipboard_ExactClipboardSanitizer_sanitizeHtml and _sanitizePng | bridge, exception and byte calls. JNI performs VM requests |
 | schema | schema. K owns the ordered declaration. Caller receives ModuleSchema |
 | ClipboardTempTracker::default, track, paths, discard, sweep_expired, destroy | tracker. K orders keys, replaces expiry and requests unlink. Host provides path storage and OS calls |
 | ClipboardReducer, L1Reducer::initial_state, step | initial, op, reserve, reduce, publish. K selects current item, state publication, effects and errors. Session retains durable values |
@@ -38,7 +38,8 @@ wire writer. The private tag record contains a bool and stays local to the
 joined compilation unit. No Exact3 source is needed to build the K library.
 The vendored Door and Doubles files document the adjacent interfaces. The
 Rust tests supply a live ModuleDoor and the traits from those dependencies.
-The adapter uses the original JNI transport when enabled.
+K requests array conversion, dispatch, publication and exception creation.
+The shim performs only pointer, storage and VM operations for these requests.
 
 A sanitizer returns a u64. The high word is zero on success or a wire status
 from 1 through 10. Internal status 11 asks for a larger output loan. The low

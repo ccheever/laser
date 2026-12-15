@@ -179,3 +179,18 @@ in the same process. The first million seeded HTML documents, their plain
 projections, another million malformed UTF-8 byte strings and a million PNG
 streams with checksums all agreed. Of those images 280,885 were accepted and
 719,115 refused. This is a seeded sample, with counts recorded by the run.
+
+## FFI completion
+
+The adapter no longer extracts any of the pinned implementation. K selects
+whether the next action is to read a Java byte array, sanitize HTML or PNG,
+publish to the caller, propagate a failed VM operation or raise a named
+argument exception with a wire status. C buffer reset, consumption and
+release follow the prior loan protocol. Rust implements the requested raw
+storage and VM operations. The host build with JNI, default adapter and
+stock Rust each passed 33 unchanged cases. The registry passed 42 with 23
+ignored. The VM actions are tested as requests, without a live Android VM.
+While refreshing the oracle I edited the launcher before an older capture
+process finished reading it. Its shell reported a syntax error near
+`then` after 306 checks. The saved file passed bash -n and the integration
+run. Subsequent full runs use the saved launcher throughout.

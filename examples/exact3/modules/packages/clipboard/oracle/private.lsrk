@@ -152,3 +152,36 @@ pub fn test_clip_projection_case() -> bool:
 	if not b.as_slice().eq_at(0, b"ab"): return false
 	if clip_plain(s: b"a<p>b", edit dst: b.as_mut_slice())!=3: return false
 	return b.as_slice().eq_at(0, b"a\x0ab")
+
+pub fn test_clip_bridge_transport() -> bool:
+	facets fuel
+	if clip_bridge(phase: 0, java: true, png: false, status: 0)!=0x100000000: return false
+	if clip_bridge(phase: 1, java: true, png: true, status: 1)!=0x800000000: return false
+	if clip_bridge(phase: 1, java: true, png: true, status: 0)!=0x300000000: return false
+	if clip_bridge(phase: 1, java: true, png: false, status: 0)!=0x200000000: return false
+	if clip_bridge(phase: 0, java: false, png: false, status: 0)!=0x200000000: return false
+	if clip_bridge(phase: 0, java: false, png: true, status: 0)!=0x300000000: return false
+	if clip_bridge(phase: 2, java: false, png: true, status: 0)!=0x400000000: return false
+	if clip_bridge(phase: 2, java: true, png: false, status: 0)!=0x500000000: return false
+	for i in 1..<11:
+		if clip_bridge(phase: 2, java: true, png: false, status: i)!=(0x600000000|as_u64(i)): return false
+		if clip_bridge(phase: 2, java: false, png: true, status: i)!=(0x700000000|as_u64(i)): return false
+	for i in 0..<8:
+		if clip_status(i)!=i+1: return false
+	if clip_status(8)!=10: return false
+	var a: FixedArray[u8, 34]=fixed_new()
+	var b: FixedArray[u8, 33]=fixed_new()
+	if clip_exception(edit dst: b.as_mut_slice())!=0: return false
+	if clip_exception(edit dst: a.as_mut_slice())!=34: return false
+	return a.as_slice().eq_at(0, b"java/lang/IllegalArgumentException")
+
+pub fn test_clip_projection_invalid() -> bool:
+	facets fuel
+	var b: FixedArray[u8, 5]=fixed_new()
+	var link: FixedArray[u8, 1]=fixed_new()
+	if clip_plain(s: b"\xff", edit dst: b.as_mut_slice())!=0x900000000: return false
+	if clip_plain(s: b"<>x", edit dst: b.as_mut_slice())!=1 or b[0]!=120: return false
+	// The closing prefix fits but the name does not.
+	if clip_html(s: b"<b>", edit dst: b.as_mut_slice(), edit link: link.as_mut_slice())!=CLIP_SHORT: return false
+	if clip_html(s: b"<a href='http://'>", edit dst: b.as_mut_slice(), edit link: link.as_mut_slice())!=CLIP_SHORT: return false
+	return true

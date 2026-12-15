@@ -36,3 +36,5 @@ scenario	hello exact	hello Exact
 publication	capacity>0x7fffffff	capacity>=0x7fffffff
 reduce	fields[2]=2	fields[2]=1
 publication	if take: counts[i]=0	if not take: counts[i]=0
+bridge	if phase==0 and java	if phase==0 or java
+bridge	if variant<8	if variant<7
