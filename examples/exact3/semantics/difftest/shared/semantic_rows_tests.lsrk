@@ -1,4 +1,4 @@
-from "semantic_rows.lsrk" import DtTypeItem, dt_type_item_add, dt_type_item_find, dt_type_item_set, dt_type_kind_add, dt_type_kind_find, dt_type_kind_set, DtTypeRole, dt_type_role_add, dt_type_role_find, dt_type_role_set
+from "semantic_rows.lsrk" import DtTypeItem, dt_type_item_add, dt_type_item_find, dt_type_item_set, dt_type_kind_add, dt_type_kind_find, dt_type_kind_set, DtTypeRole, dt_type_role_add, dt_type_role_find, dt_type_role_set, DtArithmeticCase, dt_arithmetic_case_add, dt_arithmetic_case_find, dt_arithmetic_case_set
 from "shared.lsrk" import DtKind
 
 pub fn test_dt_type_item_rows() -> u32:
@@ -67,4 +67,24 @@ pub fn test_dt_type_role_rows() -> u32:
 	bad0.tag=3
 	if dt_type_role_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
 	if dt_type_role_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_arithmetic_case_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtArithmeticCase]=arena_new(0)
+	let item=DtArithmeticCase(a_bits: 5, b_bits: 6, n: 7, numeral: 8, from_text: 9, to_text: 10, d: 11, g: 12)
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 0)!=0xffffffff: return 1
+	if dt_arithmetic_case_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_arithmetic_case_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.numeral=103
+	if dt_arithmetic_case_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 1)!=0xffffffff: return 5
+	if dt_arithmetic_case_find(rows:, numeral: other.numeral, start: 0)!=1: return 6
+	if dt_arithmetic_case_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_arithmetic_case_set(edit rows:, id: 1, value: item): return 8
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 1)!=1: return 9
+	if dt_arithmetic_case_find(rows:, numeral: item.numeral, start: 0)!=0: return 10
+	if rows.at(1).g!=item.g: return 11
+
 	return 0

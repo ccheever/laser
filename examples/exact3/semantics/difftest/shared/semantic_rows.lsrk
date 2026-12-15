@@ -76,3 +76,34 @@ pub fn dt_type_role_set(edit rows: Arena[DtTypeRole], id: u32, value: DtTypeRole
 	if value.tag>=3: return false
 	rows[id]=value
 	return true
+
+// arith::Case. Retain both operands bit for bit with natural, decimal and date parameters.
+pub record DtArithmeticCase:
+	a_bits: u64
+	b_bits: u64
+	n: u64
+	numeral: u32
+	from_text: u32
+	to_text: u32
+	d: u32
+	g: u32
+
+pub fn dt_arithmetic_case_find(rows: Arena[DtArithmeticCase], numeral: u32, start: u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.numeral==numeral: return i
+	return 0xffffffff
+
+pub fn dt_arithmetic_case_add(edit rows: Arena[DtArithmeticCase], value: DtArithmeticCase, limit: u32) -> u32:
+	facets no_gc, fuel
+	requires rows.len<=limit
+	let id=rows.len
+	if id==limit: return 0xffffffff
+	if not rows.push(value): return 0xffffffff
+	return id
+
+pub fn dt_arithmetic_case_set(edit rows: Arena[DtArithmeticCase], id: u32, value: DtArithmeticCase) -> bool:
+	requires id<rows.len
+	rows[id]=value
+	return true
