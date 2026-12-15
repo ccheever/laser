@@ -1184,3 +1184,12 @@ structural acceptance and evaluator validation, the new
 intrinsic size and keyframe probes and the treatment of floating
 point numbers in row JSON. The unchanged codec path remains
 available to the schema digest in the private workspace.
+
+[observed] The combined root check on 335a4d45 compared
+38,111 fixed records and 135,000,000 generated inputs across entries.
+All 1609 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 883 seeded changes
+and distinguished all 251 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 5,666 approved and 2,538 residual
+sites. Wasm had 5,666 approved and 2,538 residual sites.
