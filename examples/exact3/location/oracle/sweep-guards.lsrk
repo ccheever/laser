@@ -1,0 +1,53 @@
+// Extra white-box tests for the per-file mutation runner. These checks inspect
+// transient workspace details which are deliberately outside the value ABI.
+pub fn test_loc_sweep_cold_width() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 2048]=fixed_new()
+  let cfg=b"a|/a||M\nb|/b||M||||a\nr|/||M||||b"
+  let p=loc_call(edit a: a.as_mut_slice(), op: 82, raw: LOC_EDGE_FRAME, replies: b"", config: cfg)
+  if a[2]!=0 or p==0 or a[p+2]!=1: return false
+  let w=loc_call(edit a: a.as_mut_slice(), op: 83, raw: LOC_EDGE_FRAME, replies: b"", config: cfg)
+  return a[2]==0 and w!=0 and a[w+2]==2
+
+pub fn test_loc_sweep_tickets() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 1024]=fixed_new()
+  let nodes=loc_call(edit a: a.as_mut_slice(), op: 53, raw: b"/", replies: b"", config: LOC_EDGE_ROW)
+  if a[2]!=0 or nodes==0: return false
+  let start=a[0]
+  let n=loc_measure(edit a: a.as_mut_slice(), nodes: nodes, retained: nodes)
+  // One original activation (list, pair, entry), then the ticket list.
+  // The final two words before the count belong to the replacement ticket.
+  let tickets=start+3+2+4
+  if a[tickets+2]!=1 or n==0: return false
+  let original=a[a[tickets]+1]
+  return a[original+1]==1 and a[n-1]==1 and a[n-2]==a[original] and loc_is(a: a.as_slice(), s: n, b: b"1")
+
+pub fn test_loc_sweep_failures() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 2048]=fixed_new()
+  let _=loc_call(edit a: a.as_mut_slice(), op: 65, raw: b"", replies: b"", config: b"a|/|%zz:0:0|M")
+  if a[2]!=3 or a[20]!=0: return false
+  let _=loc_call(edit a: a.as_mut_slice(), op: 66, raw: b"", replies: b"", config: LOC_EDGE_ROW)
+  let url=loc_lit(edit a: a.as_mut_slice(), b: b"/other")
+  let mark=a[0]
+  if loc_parse(edit a: a.as_mut_slice(), s: url)!=0 or a[2]!=5 or a[mark]!=0: return false
+  let _=loc_reset_error(edit a: a.as_mut_slice())
+  a[27]=1
+  if loc_parse(edit a: a.as_mut_slice(), s: url)!=0 or a[19]!=0: return false
+  let _=loc_call(edit a: a.as_mut_slice(), op: 65, raw: b"", replies: b"", config: b"a|/a|id:0:1|M\nb|/b||M||||a")
+  let name=loc_lit(edit a: a.as_mut_slice(), b: b"b")
+  let row=loc_row(a: a.as_slice(), name: name)
+  let child=loc_location(edit a: a.as_mut_slice(), row: row, params: 0)
+  return loc_validate_node(edit a: a.as_mut_slice(), v: child)==0 and a[2]==8
+
+pub fn test_loc_sweep_entities() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u32, 2048]=fixed_new()
+  let cfg=b"r|/a/:id|id:0:1|M|||||0|+ok\n>|/x/:p|r|id:p|301"
+  let _=loc_run(edit a: a.as_mut_slice(), op: 34, raw: b"/x/no", key: b"", config: cfg)
+  if a[2]!=5 or not loc_is(a: a.as_slice(), s: a[3], b: b"/x/no"): return false
+  // Successful filtering validates a second, stripped destination and
+  // computes its chain before writing it.
+  let id=loc_run(edit a: a.as_mut_slice(), op: 34, raw: b"/", key: b"", config: LOC_EDGE_ROW)
+  return id!=0 and a[2]==0 and a[0]==449

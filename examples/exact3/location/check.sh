@@ -23,12 +23,13 @@ if [[ ${1:-} == bench ]]; then
   exit
 fi
 (cd "$RUST_TREE" && rustc --version) | tee "$S/rustc.log"
-for name in rust debug build verify wasm wasm-run native-replay forced-replay test three mutations probe adapter forced harvest url native-loans forced-loans wasm-loans; do : > "$S/$name.log"; done
+for name in rust debug build verify wasm wasm-run native-replay forced-replay test three mutations probe adapter forced harvest corpus url native-loans forced-loans wasm-loans; do : > "$S/$name.log"; done
 trap 'python3 oracle/evidence.py "$?"' EXIT
 (cd "$RUST_TREE" && cargo test --offline --locked --release -p exact-location) | tee "$S/rust.log"
 (cd "$RUST_TREE" && cargo test --offline --locked -p exact-location) | tee "$S/debug.log"
 fail=0
 bash oracle/harvest.sh | tee "$S/harvest.log"
+python3 oracle/corpus.py | tee "$S/corpus.log"
 bash oracle/build.sh
 "$LASER" verify "$S/location.lsrk" --target=native64 --lean > "$S/verify.log"
 "$LASER" build "$S/location.lsrk" --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean -o "$S/location.wasm" | tee "$S/wasm.log"
