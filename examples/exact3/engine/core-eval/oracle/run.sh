@@ -1,6 +1,6 @@
 set -eu
 source oracle/env.sh
-cat strings.lsrk > "$S/ce.lsrk"
+cat strings.lsrk strings_test.lsrk > "$S/ce.lsrk"
 "$LASER" test "$S/ce.lsrk" --target=native64
 "$LASER" build "$S/ce.lsrk" --target=native64 --release --lean --emit-abi "$S/out" --static-lib "$S/out/libce.a" > "$S/build.log"
 head -3 "$S/build.log"

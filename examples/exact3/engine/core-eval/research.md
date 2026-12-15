@@ -16,3 +16,12 @@ The isolated manifest initially missed exact_stdlib (E0433), then all
 Benchmark rule fixed before measurement. Alternate optimized Rust and K
 on identical UTF-8 pairs, check result sums and retain raw elapsed times,
 a Rust repeat and memory costs. No shipping or integrated parity inference.
+
+The UTF-16 cursor carries the low surrogate when a substitution splits
+a pair. Clamping uses saturating conversion for truncation including NaN.
+Five three-arm and Wasm tests cover the small vectors. The 10,000 byte
+quadratic case runs in the native oracle with a full MiB destination.
+2,048 seeded tuples matched including split endpoints and replacement
+failures. All five edits in oracle/mutate.py failed. The portable writer
+uses no heap and returns a separate space refusal. Matching rescans each
+candidate and templates are read at each occurrence. No speed claim.
