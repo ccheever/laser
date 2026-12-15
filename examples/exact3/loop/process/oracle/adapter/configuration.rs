@@ -17,6 +17,13 @@
             80=>std::fs::metadata(path).map(|_|Vec::new()),
             81=>path.canonicalize().map(|p|p.as_os_str().as_bytes().to_vec()),
             82=>std::fs::read(path),
+            83=>{
+                let mut frames=vec![0;s[10] as usize];
+                let parent=&bytes[s[24] as usize..][..s[25] as usize];
+                let n=k::ffi::lo_process_includes(data,parent,s[9] as u32,&mut frames).unwrap();
+                if n<0 {r[2]=(-n) as u64;frames.clear();} else {frames.truncate(n as usize);}
+                Ok(frames)
+            }
             89=>{
                 let mut dst=vec![0;32];
                 assert_eq!(digest_k::ffi::base_sha256(data,&mut dst).unwrap(),32);

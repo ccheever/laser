@@ -8,7 +8,24 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 if not __debug__ or mode not in ('check','bench','integration','fault','harvest'):
     raise RuntimeError('Expected enabled assertions and a supported check mode')
 vectors = Path('oracle/vectors.json')
-source = '\n'.join(line for p in Path('order').read_text().splitlines() for line in Path(p).read_text().splitlines() if not line.startswith('from '))
+def module():
+    paths = [Path(name) for listing in ('order','services')
+             for name in Path(listing).read_text().splitlines()]
+    imports = {}
+    body = []
+    for path in paths:
+        for line in path.read_text().splitlines():
+            match = re.fullmatch(r'from "([^"]+)" import (.+)',line)
+            if not match:
+                body.append(line)
+                continue
+            filename,names=match.groups()
+            if filename not in {p.name for p in paths}:
+                imports.setdefault(filename,{}).update(dict.fromkeys(names.split(', ')))
+    lines=[f'from "{name}" import '+', '.join(symbols) for name,symbols in imports.items()]
+    return '\n'.join(lines+body)+"\n"
+
+source=module()
 cargo = ['cargo','test','--offline','--locked','-p','exact-loop','--lib','--']
 filters = ['process::tests::','tests::environment::','lock_excludes_second_writer',
            'expired_lease_refuses_landing','--test-threads=1']
@@ -200,6 +217,7 @@ def integration():
 
 def main():
     shutil.copy('vendor/base/digest.lsrk',d)
+    shutil.copy('vendor/base/text.lsrk',d)
     if mode!='fault':
         shutil.copy('../types.lsrk',d)
     if mode=='integration':

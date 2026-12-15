@@ -75,3 +75,36 @@ The Rust generator reused a previous mode's rustup directory for a new
 inherited environment. The generator now uses one root per inheritance mask.
 K chooses the variable source IDs and visit count. Filesystem discovery and
 the final loop applying the declared variables remain host operations.
+
+## Integration results and limits
+
+[observed] Median times for the original seven optimized pairs were
+16.477 ms for Rust and 29.665 ms for K, with 1,480,000 matches per run.
+Both peaks were 2,113,536 bytes. These samples predate the reader split.
+The exact-loop process files call no piece-table API. The local K helpers
+cover Unix path splitting, decimal formatting, suffix scans, UTF-8 replacement,
+duration saturation, command formatting and the Holder schema. Base 006
+provides JSON, TOML, Unicode, numeric conversion and SHA-256.
+
+[observed] Linking with units exposed duplicate text exports. A shared text
+import alone then broke the reader's no_alloc certificate. The K callback
+for include expansion keeps that proof local. The lead's combined probe
+with group launches disabled passed native and Wasm Lean (1,297 approved,
+1,157 residual each), all three test arms, 89 records, 503 fields, 978
+scheduler observations and 4,897 unit observations. That probe tests the
+joined modules and layouts. The standalone driver also exercises both
+nested libraries. No combined business-logic overlay has been established.
+
+[observed] The selected stock and adapter tests both pass 12 of 13.
+The remaining test expects the nonce to survive a shell exec. It is absent
+from the wide ps output on this Darwin host. This failure remains visible
+in evidence.json. Cargo metadata lists no dependent. No rung 3 claim.
+
+The differential is selective. For config rows Rust tree::digest hashes
+an explicitly supplied traversal and the malformed classes are fixture
+expectations. Three unmodified process tests check actual traversal. Busy
+errors compare the corrupt category only. Synthetic completion streams
+test transitions and expiry boundaries without claiming exact wall-clock
+traces. Fixture vectors compare assignment sets and visit counts. The
+fixture tests separately check key bytes and buffer capacities. The pinned
+test binaries exercise original OS calls in private temporary directories.

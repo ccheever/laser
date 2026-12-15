@@ -38,6 +38,14 @@ fn lo_process_test_config(doc, expected: Slice[u8], child: bool, err: u64) -> u3
 			else:
 				if not child or read!=2: return 1
 				r[5]=as_u64(lo_process_put(edit dst: b, at: pos, src: b"include='config.toml'")-pos)
+		if s[4]==83:
+			var frames: FixedArray[u8,512]=fixed_new()
+			let size=lo_process_includes(doc: b.tail(offset).take(n), path: b.tail(as_u32(s[24])).take(as_u32(s[25])), offset: pos, edit frames: frames.as_mut_slice())
+			if size<0:
+				r[2]=as_u64(0-size)
+			else:
+				let end=lo_process_put(edit dst: b, at: pos, src: frames.as_slice().take(as_u32(size)))
+				r[5]=as_u64(end-pos)
 		if s[4]==89:
 			if base_sha256(s: b.tail(offset).take(n), edit dst: hash.as_mut_slice())!=32: return 2
 			r[5]=as_u64(lo_process_put(edit dst: b, at: 0, src: hash.as_slice()))
@@ -68,4 +76,46 @@ pub fn test_lo_process_config_limits() -> u32:
 	s[10]=128
 	reply[5]=129
 	if lo_process_config_reply(edit s:, edit b:, r: reply.as_slice())!=0 or s[15]!=85: return 5
+	return 0
+
+pub fn test_lo_process_includes_sizes() -> u32:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,8]=fixed_new()
+	let b=bytes.as_mut_slice()
+	if lo_process_includes(doc: b"include='f'", path: b"/hh/c", offset: 0, edit frames: b)!=-85: return 1
+	if lo_process_includes(doc: b"include='f'", path: b"/c", offset: 0, edit frames: b)!=7: return 2
+	if not b.eq_at(0,b"/f"): return 3
+	if lo_process_includes(doc: b"", path: b"", offset: 4294967290, edit frames: b)!=-85: return 4
+	return 0
+
+pub fn test_lo_process_reader_edges() -> u32:
+	facets no_gc, fuel
+	var frames: FixedArray[u8,32]=fixed_new()
+	let b=frames.as_mut_slice()
+	if lo_process_includes(doc: b"include=''", path: b"/a/c", offset: 0, edit frames: b)!=8: return 1
+	if not b.eq_at(0,b"/a/"): return 2
+	if lo_process_includes(doc: b"include='/x'", path: b"/a/c", offset: 0, edit frames: b)!=7: return 3
+	if not b.eq_at(0,b"/x"): return 4
+	var exact: FixedArray[u8,4]=fixed_new()
+	var events: FixedArray[u32,64]=fixed_new()
+	let dst=exact.as_mut_slice()
+	let e=events.as_mut_slice()
+	if lo_process_channel(data: b"  edge ", toml: false, edit events: e, edit text: b, edit dst:)!=4: return 5
+	if not dst.eq_at(0,b"edge"): return 6
+	if lo_process_channel(data: b"toolchain.channel=' fast '", toml: true, edit events: e, edit text: b, edit dst:)!=4: return 7
+	if not dst.eq_at(0,b"fast"): return 8
+	return 0
+
+pub fn test_lo_process_root_precedence() -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var bytes: FixedArray[u8,512]=fixed_new()
+	let s=state.as_mut_slice()
+	let b=bytes.as_mut_slice()
+	s[20]=28
+	if lo_process_candidate(edit s:, edit b:, dir: b"/", home: false): return 1
+	if s[21]!=0: return 2
+	let input=b"\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00/r"
+	if lo_process_configuration(input:, edit s:, edit b:)!=6: return 3
+	if s[8]!=16 or not b.eq_at(as_u32(s[7]),b"/r/.cargo/config"): return 4
 	return 0

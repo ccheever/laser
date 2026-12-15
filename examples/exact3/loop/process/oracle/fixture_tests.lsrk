@@ -11,3 +11,29 @@ fn lo_process_test_fixture(mask, mode, size: u32, visits: u64, expected: u32) ->
 		if (bits&bit)!=0: return false
 		bits=bits|bit
 	return visits==count and bits==expected
+
+pub fn test_lo_process_fixture_strings() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	var short: FixedArray[u8,2]=fixed_new()
+	let b=buf.as_mut_slice()
+	if lo_process_fixture_text(key: 0, edit b:)!=25 or not b.eq_at(0,b"target/fixture-cargo-home"): return 1
+	if lo_process_fixture_text(key: 1, edit b:)!=4 or not b.eq_at(0,b"PATH"): return 2
+	if lo_process_fixture_text(key: 2, edit b:)!=4 or not b.eq_at(0,b"HOME"): return 3
+	if lo_process_fixture_text(key: 3, edit b:)!=6 or not b.eq_at(0,b"TMPDIR"): return 4
+	if lo_process_fixture_text(key: 4, edit b:)!=13 or not b.eq_at(0,b"DEVELOPER_DIR"): return 5
+	if lo_process_fixture_text(key: 5, edit b:)!=10 or not b.eq_at(0,b"CARGO_HOME"): return 6
+	if lo_process_fixture_text(key: 6, edit b:)!=11 or not b.eq_at(0,b"RUSTUP_HOME"): return 7
+	if lo_process_fixture_text(key: 7, edit b:)!=10 or not b.eq_at(0,b"CARGO_HOME"): return 8
+	if lo_process_fixture_text(key: 8, edit b:)!=22 or not b.eq_at(0,b"CARGO_NET_OFFLINE=true"): return 9
+	if lo_process_fixture_text(key: 9, edit b:)!=11 or not b.eq_at(0,b"RUSTUP_HOME"): return 10
+	if lo_process_fixture_text(key: 10, edit b:)!=19 or not b.eq_at(0,b"CARGO_INCREMENTAL=0"): return 11
+	if lo_process_fixture_text(key: 11, edit b:)!=18 or not b.eq_at(0,b"CARGO_BUILD_JOBS=6"): return 12
+	if lo_process_fixture_text(key: 12, edit b:)!=38 or not b.eq_at(0,b"CARGO_CACHE_AUTO_CLEAN_FREQUENCY=never"): return 13
+	if lo_process_fixture_text(key: 13, edit b:)!=21 or not b.eq_at(0,b"RUSTUP_AUTO_INSTALL=0"): return 14
+	if lo_process_fixture_text(key: 14, edit b:)!=16 or not b.eq_at(0,b"RUSTUP_TOOLCHAIN"): return 15
+	if lo_process_fixture_text(key: 15, edit b:)!=0 or not b.eq_at(0,b""): return 16
+	if lo_process_fixture_text(key: 1, edit b: short.as_mut_slice())!=4 or short[0]!=0: return 17
+	var exact: FixedArray[u8,4]=fixed_new()
+	if lo_process_fixture_text(key: 1, edit b: exact.as_mut_slice())!=4 or not exact.as_slice().eq_at(0,b"PATH"): return 18
+	return 0

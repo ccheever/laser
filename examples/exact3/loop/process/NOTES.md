@@ -4,7 +4,22 @@ The interface is in README.md. Shared definitions stay in types.lsrk.
 
 ## For the lead
 
-No shared type change requested.
+Keep types.lsrk unchanged. Stage vendor/base/text.lsrk once as text.lsrk
+beside the joined process module, as the units build currently does.
+The production step requests two nested K operations. Flag 83 needs
+lo_process_includes and flag 89 needs base_sha256. Toolchain lookup
+also needs lo_process_channel. For a standalone process library,
+oracle/check.py joins order plus services and builds digest separately.
+For the combined host, stage the same auxiliary library with a distinct
+symbol prefix to avoid collisions with the main graph, or share the
+reader with its text dependency in the same module. The record probe
+does not execute these callbacks. The standalone adapter does.
+
+The inventory group owns read_json and write_json. Please expose the
+read path, error text, line and column as text spans and u32 positions,
+or supply a typed decoder when available. The local Holder decoder
+distinguishes corrupt data, missing records and successful reads. It
+does not reproduce every serde message.
 
 ## Protocol
 
@@ -52,11 +67,15 @@ untrusted directory. The deadline refusal starts at word 9's offset.
 Operation 5 takes root length and home length followed by both byte strings.
 The current projection accepts an absolute root and optional home. K walks
 the ancestors and processes include frames. The driver answers stat 80,
-canonicalize 81 (op 37), read 82 and nested SHA-256 callback 89. For 89
+canonicalize 81 (op 37), read 82 and callbacks 83 and 89. At 83 lend
+the document in words 7 and 8, path in 24 and 25 and a fresh frame
+slice sized by word 10. Supply word 9 as its base. Copy the returned
+frame prefix there and complete with its length or negate a negative
+result into the error word. K emits children in reverse order. At 89
 the adapter calls base_sha256 in an independent K library built unchanged
 from vendor/base/digest.lsrk. Please stage this dependency separately
 for the complete adapter. Its indentation differs from the group's source.
-The 006 TOML and JSON files are already in order. K keeps bounded regions
+The 006 JSON files are in order, the TOML reader in services. K keeps bounded regions
 for frames, seen paths, hash input and replies. Current adapter provisions
 64 KiB each. Reader text is 8192 bytes with 8192 event words.
 
@@ -71,12 +90,3 @@ All slots start in generation one inside a fresh, single-use host table.
 The fixture module under oracle/ is test-only. Its generated ABI is linked
 only in the overlay. The adapter redirects test_environment in the copied
 lib.rs and still uses the original support file for filesystem setup.
-
-## Remaining coordination
-
-For the lead, the shared read_json and write_json boundary belongs to
-inventory. This group needs the original typed error information for
-a malformed Holder. Please expose the read path, error text, line and
-column as text spans and u32 positions, or supply a typed decoder when
-available. The local decoder distinguishes corrupt data, missing records
-and successful reads. It does not reproduce every serde message.

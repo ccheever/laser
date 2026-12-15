@@ -1,3 +1,4 @@
+from "text.lsrk" import base_find, base_whitespace
 const LO_PROCESS_ROW: Slice[u8]=b"EXACT_HOURLY_GUARD_ROOT"
 const LO_PROCESS_GROUPS: Slice[u8]=b"EXACT_HOURLY_CHILD_GROUPS"
 const LO_PROCESS_MACHINE: Slice[u8]=b"machine-limit:"

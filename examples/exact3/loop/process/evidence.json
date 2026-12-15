@@ -1,28 +1,36 @@
 {
+  "passed": false,
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "base": "006",
+  "source_sha256": "164ab51f62373815ff244ca5d21cb2bb1901702c894be1469731eeafde1d387f",
+  "vector_sha256": "799aff5e05d833f48b4778350653870fa93f85cb08cd78554954f2c4f19d68db",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "passed": false,
   "oracle": {
     "command": "cargo test --offline --locked -p exact-loop --lib -- process::lo_process_vectors --exact",
-    "vectors": 315
+    "vectors": 362
   },
   "rung1": {
     "native": {
       "command": "laser build process.lsrk --release --lean --emit-abi abi --static-lib libprocess.a --json",
-      "approved": 1412,
-      "residual": 1073
+      "approved": 1497,
+      "residual": 1184
     },
     "wasm": {
       "command": "laser build process.lsrk --release --lean --target=wasm32 -o process.wasm --json",
-      "approved": 1412,
-      "residual": 1073
+      "approved": 1497,
+      "residual": 1184
     },
     "digest": {
       "command": "laser build digest.lsrk --release --lean --emit-abi digest_abi --static-lib libdigest.a --json",
       "approved": 142,
       "residual": 17
+    },
+    "fixture": {
+      "command": "laser build fixture.lsrk --release --lean --emit-abi fixture_abi --static-lib libfixture.a --json",
+      "approved": 24,
+      "residual": 21
     }
   },
   "wasm": {
@@ -32,7 +40,7 @@
   "rung2": {
     "replay": {
       "command": "laser test replay.lsrk --json",
-      "passed": 22,
+      "passed": 33,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -75,6 +83,26 @@
       [
         "tag: b\"path\", start: pos",
         "tag: b\"Path\", start: pos"
+      ],
+      [
+        "b\"exact-watch-\"",
+        "b\"exact-watcH-\""
+      ],
+      [
+        "b\"sh\\x00-c\\x00\"",
+        "b\"sh\\x00-e\\x00\""
+      ],
+      [
+        "b\"channel\"",
+        "b\"chenNEl\""
+      ],
+      [
+        "if phase==121: s[24]=2",
+        "if phase==121: s[24]=1"
+      ],
+      [
+        "visits+=2",
+        "visits+=3"
       ]
     ]
   },
@@ -82,23 +110,54 @@
     "command": "cargo test --offline --locked -p exact-loop --lib -- process::tests:: tests::environment:: lock_excludes_second_writer expired_lease_refuses_landing --test-threads=1",
     "tests": {
       "adapter": {
+        "cases": {
+          "process::tests::blocking_scrub_removes_compiler_documentation_and_runner_overrides": "ok",
+          "process::tests::caller_cargo_configuration_outside_the_tree_keys_receipts": "ok",
+          "process::tests::cargo_config_precedence_and_alias_symlinks_key_receipts": "ok",
+          "process::tests::included_cargo_configuration_keys_receipts_through_every_form_and_a_cycle": "ok",
+          "process::tests::leader_matches_reads_wide_ps_output_under_80_columns": "FAILED",
+          "process::tests::pending_stop_prevents_spawn_and_takes_precedence_over_fast_completion": "ok",
+          "process::tests::reap_child_groups_verifies_identity_and_propagates_timeout": "ok",
+          "queue::tests::expired_lease_refuses_landing_and_cannot_be_stolen_while_live": "ok",
+          "queue::tests::lock_excludes_second_writer_and_releases_on_drop": "ok",
+          "tests::environment::fixture_environment_work_visits_declared_entries_and_fixture_ancestors": "ok",
+          "tests::environment::independent_cargo_homes_extract_registry_sources_into_their_own_directories": "ok",
+          "tests::environment::parent_cargo_build_directory_does_not_reach_nested_builds": "ok",
+          "tests::environment::parent_outputs_do_not_select_fixture_builds_or_receipts": "ok"
+        },
         "passed": 12,
         "exit": 101,
         "failed": [
           "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
         ],
-        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 59.10s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 65.34s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
       },
       "stock": {
+        "cases": {
+          "process::tests::blocking_scrub_removes_compiler_documentation_and_runner_overrides": "ok",
+          "process::tests::caller_cargo_configuration_outside_the_tree_keys_receipts": "ok",
+          "process::tests::cargo_config_precedence_and_alias_symlinks_key_receipts": "ok",
+          "process::tests::included_cargo_configuration_keys_receipts_through_every_form_and_a_cycle": "ok",
+          "process::tests::leader_matches_reads_wide_ps_output_under_80_columns": "FAILED",
+          "process::tests::pending_stop_prevents_spawn_and_takes_precedence_over_fast_completion": "ok",
+          "process::tests::reap_child_groups_verifies_identity_and_propagates_timeout": "ok",
+          "queue::tests::expired_lease_refuses_landing_and_cannot_be_stolen_while_live": "ok",
+          "queue::tests::lock_excludes_second_writer_and_releases_on_drop": "ok",
+          "tests::environment::fixture_environment_work_visits_declared_entries_and_fixture_ancestors": "ok",
+          "tests::environment::independent_cargo_homes_extract_registry_sources_into_their_own_directories": "ok",
+          "tests::environment::parent_cargo_build_directory_does_not_reach_nested_builds": "ok",
+          "tests::environment::parent_outputs_do_not_select_fixture_builds_or_receipts": "ok"
+        },
         "passed": 12,
         "exit": 101,
         "failed": [
           "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
         ],
-        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 64.31s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 76.78s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
       }
     },
     "established": false,
+    "metadata": "cargo metadata --offline --locked --no-deps --format-version 1",
     "dependents": [],
     "matched_stock": true
   }

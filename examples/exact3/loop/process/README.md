@@ -2,11 +2,11 @@
 
 This experimental group supplies K decision logic and a Unix driver in a disposable
 Rust overlay. See [coverage](coverage.csv) for the evidence boundary and
-[NOTES](NOTES.md) for request layouts. The pin has no dependent crate.
+[NOTES](NOTES.md) for request layouts. The pin has no dependent crate. The process check exits nonzero on this host.
 The stock and adapter runs both exercise seven process cases, four fixture
 environment cases and two queue lease cases. A stock failure remains a failed check.
 Build from this directory with `bash check.sh` in the port environment with RUST_TREE
-set to the pin. `bash check.sh bench` compares filtering the ordered override list.
+set to the pin and K_PIN set by the tool environment. Supply EXACT3_PIN for a Rust tree without git metadata. `bash check.sh bench` compares filtering the ordered override list.
 Use alternating paired wall times, check equal counts and report peak RSS separately.
 No speed claim or shipping substitution follows from this microbenchmark.
 
@@ -56,5 +56,5 @@ Adapter scaffolding comprises adapter.py, commands.py and adapter/*.rs.
 Generated bindings live only under CARGO_TARGET_DIR. See research.md for
 line counts and measurements.
 
-Excluding generated files, the oracle and check harness have 498 source
-lines, plus 609 lines of adapter scaffolding. None count toward the port.
+Excluding generated files, the oracle and check harness have 516 source
+lines, plus 616 lines of adapter scaffolding. None count toward the port.
