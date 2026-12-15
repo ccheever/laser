@@ -121,8 +121,11 @@ def assemble(groups, order):
     # Run its own assembly in a separate interpreter to keep the group's
     # join.py distinct from the lead module of the same name.
     if 'fields' in selected and Path('fields/join.list').exists() and 'scene_utf8' not in symbols:
-        body = subprocess.check_output([sys.executable, '-B', '../oracle/dependencies.py'],
-                                       cwd='fields', text=True)
+        args = [sys.executable, '-B', '../oracle/dependencies.py']
+        if 'base_m_integral' in symbols:
+            assert 'base_ceilf' in symbols
+            args.append('--state-math')
+        body = subprocess.check_output(args, cwd='fields', text=True)
         append('fields/oracle/join.py (shared providers)', body.splitlines())
     append('vendor/engine/core-plan/bytecode/scan.lsrk (with providers)',
            ce_providers.bytecode('\n'.join(chunks)).splitlines())

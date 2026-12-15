@@ -327,3 +327,10 @@ The two remaining vendor updates for native are number and radix.
 The isolated retry of snapshot's unchanged harvest() used the same
 source copy and profile flags with a dedicated Cargo target. All 126
 vectors matched. This confirms the public source needs no fix here.
+
+## fields subset at f871cbfb9
+
+The lead join with paint, engine and fields failed with nine LSR0102
+errors for base_m_integral. The lead now drops the two matching
+integral functions only when the graph already provides them. Keep
+the fields manifest and the shared declarations unchanged.

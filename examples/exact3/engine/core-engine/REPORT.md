@@ -351,3 +351,36 @@ a count-only store before looking up any existing key.
 The snapshot retry ran the original harvest function with the same
 source, features and profile. With an isolated Cargo target the
 stock binary compiled and matched all 126 committed rows.
+
+## Joining 006 and native at f871cbfb9
+
+At 8e7a0926d the 103-input build reported 8,915 approvals and 7,747
+residuals on each target. Its differential checks passed. The adapter
+failed while compiling the integrated capture.
+
+```text
+error[E0308]: `match` arms have incompatible types
+    --> engine/core-engine/src/lib.rs:1028:22
+1026 |                 1 => self.sync_auth_fence(),
+     |                      ---------------------- this is found to be of type `bool`
+1028 |                 2 => reply = self.refuses_raw_clock(&event),
+     |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `bool`, found `()`
+```
+
+The stock post method discards the fence's Boolean result. I restored
+that behavior in the scratch adapter and gave the fixture the same
+return type as the real method. The posted capture state remains
+observable to K after synchronization.
+
+After native updated, the 105-input build at 354792f6a compiled on
+both targets with 8,935 approvals and 7,751 residuals each. The native
+subset passed 34 probes on each of the three arms. The parent-chain
+probe at that revision matched the result or refusal and reader order
+for 256 chains. Its 32 tests passed on all three arms and Wasm and it
+rejected six targeted mutations. See oracle/ancestry-comparison.json.
+
+The fields subset without state failed with nine occurrences of
+`LSR0102 unknown K function base_m_integral`. The join had omitted the
+math functions when the state group existed on disk. It now checks
+the definitions included in this build. The full graph retained its
+SHA-256 of 4ea40c09473b37be07129df0309c7984aa7ff56cf5a21750040c0b081532a24a.
