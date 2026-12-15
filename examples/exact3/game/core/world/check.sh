@@ -21,6 +21,8 @@ pin() {
 pin > compiler-pin
 bash "$here/oracle/record.sh" "$out"
 cmp staging.txt "$here/oracle/staging.txt"
+bash "$here/oracle/scratch/record.sh" "$out"
+python3 "$here/oracle/scratch/vectors.py"
 python3 "$here/oracle/assemble.py"
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
 python3 "$here/oracle/mutate.py" | tee mutations.log

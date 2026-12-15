@@ -4,6 +4,23 @@ from pathlib import Path
 import subprocess
 
 edits = {
+    'epoch': ('slots[0]+=1', 'slots[0]+=2'),
+    'exhaustion': ('if slots[0]==GC_SCRATCH_MAX:', 'if slots[0]!=GC_SCRATCH_MAX:'),
+    'busy': ('status: 1, slot:)', 'status: 2, slot:)'),
+    'slot_limit': ('status: 2, slot:)', 'status: 1, slot:)'),
+    'ticket_limit': ('if slots[2]==GC_SCRATCH_MAX:', 'if slots[2]!=GC_SCRATCH_MAX:'),
+    'clear_limit': ('clear and slots[3]==GC_SCRATCH_MAX', 'clear and slots[3]!=GC_SCRATCH_MAX'),
+    'nested': ('if slots[gc_scratch_at(i)+2]!=0:', 'if false:'),
+    'retry': ('slots[at+1]=epoch-%1', 'slots[at+1]=epoch'),
+    'ticket': ('+2]==ticket', '+2]!=ticket'),
+    'stale_loan': ('let ticket=slots[2]+1', 'let ticket=as_u64(1)'),
+    'retained': ('if used>=slots[at+4]: slots[at+4]=used+1', 'if used>=slots[at+4]: slots[at+4]=used'),
+    'repeat': ('!=epoch or repeated','!=epoch or false'),
+    'fresh': ('fresh: clear and fresh', 'fresh: false'),
+    'charges': ('slots[3]+=1','slots[3]+=0'),
+    'proof_open': ('kept!=loaded or kept!=opened', 'kept!=loaded'),
+    'proof_load': ('kept!=loaded or kept!=opened', 'kept!=opened'),
+    'used': ('keys[count]=slots[at]', 'keys[count]=0'),
     'size': ('store.len<GC_WORLD_HEAD', 'store.len<=GC_WORLD_HEAD'),
     'column': ('column!=GC_WORLD_TRANSFORM', 'column==GC_WORLD_TRANSFORM'),
     'count': ('if k>=count:', 'if k>count:'),

@@ -21,11 +21,15 @@ def digest(name):
 
 
 traces = json.loads(Path('staging.json').read_text())
+loans = json.loads(Path('loans.json').read_text())
+assert len(loans) == 10
+loan_events = sum(sum(t['events'].values()) for t in loans.values())
+assert '9 passed; 0 failed; 1 ignored' in Path('loans.log').read_text()
 assert len(traces) == 5 and 'seeded' in traces
 assert '5 passed; 0 failed' in Path('fixtures.log').read_text()
 mutations = [line.split()[1] for line in Path('mutations.log').read_text().splitlines()
              if line.startswith('rejected ')]
-assert len(set(mutations)) == len(mutations) >= 26
+assert len(set(mutations)) == len(mutations) >= 43
 tests = re.search(r'(\d+)/(\d+) passed', Path('tests.log').read_text())
 assert tests and tests[1] == tests[2]
 evidence = {
@@ -40,16 +44,20 @@ evidence = {
               'commands': ['laser verify library.lsrk --lean --target={native64,wasm32} --json',
                            'laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a',
                            'laser build library.lsrk --lean --release --target=wasm32 -o library.wasm']},
-        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs'],
-              'scope': 'empty bundles and Transform staging, leaf removal and break queue',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs'],
-              'events_per_arm': sum(sum(row.values()) for row in traces.values()),
+        '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/src/scratch.rs'],
+              'scope': 'empty bundles and Transform staging, leaf removal, breaks, scratch loans and proof comparison',
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs'],
+              'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
+              'scratch_rust': {'passed': 10, 'ignored': 1},
+              'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': loan_events + sum(sum(row.values()) for row in traces.values()),
               'fixture_cases': len(traces)-1, 'seeded_worlds': traces['seeded']['0'],
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
               'arms': ['native-O3', 'ASan/UBSan with forced checks', 'Pilot', 'wasm32'],
               'native_tests': int(tests[1]), 'mutations_rejected': len(mutations),
               'mutations_survived': 0, 'rejected': mutations,
-              'commands': ['bash oracle/record.sh $out', 'python3 oracle/assemble.py',
+              'commands': ['bash oracle/record.sh $out', 'bash oracle/scratch/record.sh $out',
+                           'python3 oracle/scratch/vectors.py', 'python3 oracle/assemble.py',
                            'laser test tests.lsrk --target=native64', 'python3 oracle/mutate.py',
                            'laser build driver.lsrk --lean --release --target=wasm32 -o driver.wasm',
                            'node oracle/wasm.mjs']},

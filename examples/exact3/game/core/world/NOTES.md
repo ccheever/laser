@@ -29,3 +29,22 @@ The store group has no staged implementation in the merged snapshot.
 No claim for generic game columns, hierarchy traversal, live component
 loans or arbitrary hook dispatch follows from this slice. These remain
 open along with the resource, scratch and dense query paths.
+
+## Scratch
+
+[observed] The suite's scratch filter ran nine cases, including one
+content setup case. One proof attribution case was already ignored.
+An additional nested-loan seed passed. The ten traces include 204
+epoch advances, 405 requests, 365 returns and 15 three-way proof
+checks, of which three diverged. The largest proof used 42 independent
+scratch owners, exceeding the recorder's initial 32-world test limit.
+The harness now reserves room for 48. A failed request retains its
+prior owner. Clear and callback unwinds invalidate the epoch before retry.
+
+[observed] K owns slot search, exclusive tickets, epoch validity, clear
+accounting, fixed-capacity vector allocation, retry and the ordered proof
+diagnostic. These tests compare at the loan boundary. The original Rust
+games run their own clear, tick and rebuild callbacks, hash and history
+creation. Keep the two test files untouched until those inputs can run
+through complete K simulations. Limits 15 to 17 in WORKAROUNDS.md cover
+open traits and callbacks. No K call falls through to Rust.

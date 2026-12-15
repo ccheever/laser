@@ -69,3 +69,47 @@ pub fn test_gc_world_inflight_guard() -> bool:
 	if not gc_staging_commit(edit store:): return false
 	if gc_staging_entity(store:, k: 0).index!=GC_WORLD_RETIRED: return false
 	return gc_world_break(store:, i: 3).generation==1
+
+pub fn test_gc_scratch_capacity_and_ticket() -> bool:
+	facets no_gc
+	var mem: FixedArray[u64, 10]=fixed_new()
+	var raw: FixedArray[u64, 2]=fixed_new()
+	let slots=mem.as_mut_slice()
+	if gc_scratch_init(edit slots: slots.take_mut(3)): return false
+	if not gc_scratch_init(edit slots:): return false
+	let one=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: false)
+	if one.status!=0 or not one.clear: return false
+	if gc_scratch_begin(edit slots:): return false
+	let other=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	if other.status!=2: return false
+	if not gc_scratch_clear(edit slots:, loan: one): return false
+	if not gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 42): return false
+	if not gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 43): return false
+	if gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 44): return false
+	if raw[0]!=42 or raw[1]!=43: return false
+	if not gc_scratch_return(edit slots:, slot: 0, ticket: one.ticket, success: true): return false
+	if not gc_scratch_begin(edit slots:): return false
+	let two=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: false)
+	if gc_scratch_return(edit slots:, slot: 0, ticket: one.ticket, success: true): return false
+	if gc_scratch_clear(edit slots:, loan: one): return false
+	if gc_scratch_push(edit slots:, edit data: raw.as_mut_slice(), loan: one, value: 45): return false
+	if not gc_scratch_clear(edit slots:, loan: two): return false
+	if slots[7]!=0 or slots[8]!=2: return false
+	if not gc_scratch_return(edit slots:, slot: 0, ticket: two.ticket, success: false): return false
+	let three=gc_world_with_scratch(edit slots:, key: 1, repeated: false, fresh: true)
+	return three.clear and three.fresh and slots[8]==0
+
+pub fn test_gc_scratch_exhaustion() -> bool:
+	facets no_gc
+	var mem: FixedArray[u64, 10]=fixed_new()
+	let slots=mem.as_mut_slice()
+	if not gc_scratch_init(edit slots:): return false
+	slots[0]=GC_SCRATCH_MAX
+	if gc_scratch_begin(edit slots:): return false
+	slots[2]=GC_SCRATCH_MAX
+	let a=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	if a.status!=3 or slots[1]!=0: return false
+	slots[2]=0
+	slots[3]=GC_SCRATCH_MAX
+	let b=gc_world_with_scratch(edit slots:, key: 2, repeated: false, fresh: false)
+	return b.status==3 and slots[1]==0
