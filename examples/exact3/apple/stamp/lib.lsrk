@@ -34,3 +34,13 @@ pub fn ast_event(done: bool) -> u32:
 	// phase, status present and elapsed present
 	if done: return 7
 	return 0
+
+@export_abi
+pub fn ast_error(code,message: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(code)!=as_u64(code.len) or base_validate(message)!=as_u64(message.len): return -1
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:,edit dst:,s: code)
+	let _=ast_put(edit w:,edit dst:,s: b": ")
+	let _=ast_put(edit w:,edit dst:,s: message)
+	return as_i64(w.n)

@@ -227,6 +227,8 @@ pub fn harvest() {
         },
     ];
     o.allows_arbitrary_loads = true;
+    o.allows_local_networking = false;
+    cases::render_info_plist(&o);
     o.allows_local_networking = true;
     o.multiple_scenes = true;
     o.high_refresh = true;
@@ -259,6 +261,74 @@ pub fn harvest() {
             3 + o.get_task_allow as u32,
             wire::ent(&o),
             render_entitlements_plist(&o),
+        );
+    }
+}
+
+pub fn defaults() {
+    for sdk in [SdkTarget::Device, SdkTarget::Simulator] {
+        let sim = sdk == SdkTarget::Simulator;
+        let m = HostPackManifest::default_for(sdk);
+        let d = &m.sdk;
+        let h = &m.hosts[0];
+        for (id, s) in [
+            &d.name,
+            &d.build,
+            &d.platform_name,
+            &d.platform_version,
+            &d.minimum_os_version,
+            &d.xcode,
+            &d.xcode_build,
+            &h.id,
+            &h.engine,
+            h.core_admission_digest.as_deref().unwrap_or(""),
+            &h.bundle_dir,
+            &h.executable_name,
+            &h.style_column,
+            &h.flavor,
+            &m.commit,
+            &h.executable_sha256,
+            HOST_MANIFEST_REL_PATH,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            vector(
+                "host_manifest",
+                format!("ast_host_matches(id: {id},sim: {sim},expected: {})", lit(s)),
+            );
+        }
+    }
+    for mask in [
+        0,
+        1,
+        0xaff7,
+        1u128 << 64,
+        1u128 << 127,
+        u128::MAX,
+        exact_plan::table_id::ALL_MASK,
+    ] {
+        let c = PlanFormatContract::for_admitted_mask(mask);
+        vector(
+            "host_manifest",
+            format!(
+                "ast_mask_matches(low: {},high: {},expected: {})",
+                mask as u64,
+                (mask >> 64) as u64,
+                lit(c.admitted_tables_mask)
+            ),
+        );
+    }
+    for (code, message) in [("stamp.io", ""), ("stamp.refuse", "x: y 🚀"), ("", "")] {
+        let e = exact_apple_stamp::StampError::new(code, message);
+        vector(
+            "lib",
+            format!(
+                "ast_error_matches(code: {},message: {},expected: {})",
+                lit(code),
+                lit(message),
+                lit(e.to_string())
+            ),
         );
     }
 }

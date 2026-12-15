@@ -76,3 +76,19 @@ pub fn ast_catalogue(sites, pairs: Slice[u8], edit dst: Slice[u8]) -> i64:
 		let _=vector_store32(edit dst:,p: pos,v: fields/2)
 		let _=vector_copy(edit dst:,pos: pos+4,s: pairs)
 	return as_i64(len)
+
+// The vector dependency returns the number of words or bytes in the high
+// half, with status in the low half. 23 requests a larger unpublished loan.
+@export_abi
+pub fn ast_shape(bounds, paths: Slice[u8], even: bool, edit rows: Slice[u32], edit cmds: Slice[u32], edit tape: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let result=vector_template(bounds:,paths:,even_odd: even,edit rows:,edit commands: cmds,edit dest: tape)
+	if as_u32(result)!=0: return result
+	return vector_try_encode(r: tape.take(as_u32(result>>32)),edit dst:)
+
+@export_abi
+pub fn ast_shape_error(result: u64, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let status=as_u32(result)
+	if status>=33 and status<=35: return vector_template_error(status:,edit dst:)
+	return vector_encode_error(result:,edit dst:)

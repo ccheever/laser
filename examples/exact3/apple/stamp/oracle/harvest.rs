@@ -94,8 +94,10 @@ fn main() {
         stamp_tests::run();
         template_icons::run();
         extra::harvest();
+        extra::defaults();
         cases::path_vectors();
         cases::privacy_vectors();
+        schema_vectors();
     }
     if let Some(arm) = std::env::args().nth(1) {
         return bench(&arm);
@@ -152,3 +154,61 @@ mod extra;
 #[path = "adapter/wire.rs"]
 mod wire;
 include!(env!("AST_FIXTURES"));
+
+// Retain the schema inputs that affect build.rs and drop descriptive metadata.
+fn schema_vectors() {
+    use serde_json::Value;
+    fn compact(obj: &Value, role: u32) -> Value {
+        let mut out = serde_json::Map::new();
+        for (k, v) in obj["properties"].as_object().unwrap() {
+            let mut leaf = serde_json::json!({"x-ios-impact":v["x-ios-impact"]});
+            if let Some(next) = match (role, k.as_str()) {
+                (0, "app") => Some(1),
+                (0, "host") => Some(2),
+                (2, "ios") => Some(3),
+                _ => None,
+            } {
+                leaf["properties"] = compact(v, next);
+            }
+            out.insert(k.clone(), leaf);
+        }
+        Value::Object(out)
+    }
+    let root = std::path::PathBuf::from(std::env::var_os("RUST_TREE").unwrap());
+    let schema = |path: &str| {
+        serde_json::from_slice::<Value>(&std::fs::read(root.join(path)).unwrap()).unwrap()
+    };
+    let browser = schema("tools/browser/app.schema.json");
+    let app = serde_json::json!({"properties":compact(&browser,0)});
+    let apple = schema("apple/app.schema.json");
+    let properties = apple["properties"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(|k| (k.clone(), serde_json::json!({})))
+        .collect::<serde_json::Map<_, _>>();
+    for (s, apple) in [
+        (app.clone(), false),
+        (serde_json::json!({"properties":properties}), true),
+    ] {
+        vector(
+            "build",
+            format!("ast_schema(s: {},apple: {apple})==0", lit(s.to_string())),
+        );
+    }
+    for path in [
+        "/properties/app/properties",
+        "/properties/host/properties/ios/properties",
+    ] {
+        let mut missing = app.clone();
+        let map = missing.pointer_mut(path).unwrap().as_object_mut().unwrap();
+        map.remove(&map.keys().next().unwrap().clone());
+        vector(
+            "build",
+            format!(
+                "ast_schema(s: {},apple: false)==7",
+                lit(missing.to_string())
+            ),
+        );
+    }
+}

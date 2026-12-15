@@ -56,6 +56,20 @@ def adapt(name, transform):
     p.write_text(s)
 
 def host(s):
+    s=cut(s,'    pub fn for_admitted_mask','    /// Check that this host contract')
+    s=cut(s,'pub fn current_kernel_schema_digest','pub fn sha256_hex')
+    s=cut(s,'impl SdkMetadata {','#[derive(')
+    s=cut(s,'    pub fn supports_surface','}\n\npub fn parse_style_column(raw:')
+    s=s.replace('self.core_digest == expected_core','crate::ast::ast_matches(self.core_digest.as_bytes(),exact_plan::FORMAT_DIGEST).unwrap()')
+    s=s.replace('self.optional_table_digests.get(name).map(String::as_str) == Some(want.as_str())','crate::ast::ast_matches(self.optional_table_digests.get(name).map(String::as_bytes).unwrap_or_default(),digest).unwrap()')
+    s=cut(s,'        let (id, engine, admission) = match sdk','        Self {','''        let field=|id|host_text(sdk,id);
+        let id=field(7);
+        let digest=field(9);
+        let admission=(!digest.is_empty()).then_some(digest);
+''')
+    for old,new in [('id: id.into(),','id: id.clone(),'),('engine: engine.into(),','engine: field(8),'),('format!("apple/{id}/Hello.app")','field(10)'),('"Hello".into()','field(11)'),('"web".into()','field(12)'),('"development".into()','field(13)'),('"0".repeat(40)','field(14)'),('"0".repeat(64)','field(15)')]:
+        s=s.replace(old,new)
+
     s=s.replace('use sha2::{Digest, Sha256};','')
     s=cut(s,'pub fn sha256_hex','pub fn empty_surface_set')
     s=cut(s,'pub fn parse_style_column(raw:', '#[derive(')
@@ -97,6 +111,10 @@ def plist(s):
     return cut(s,'fn parse_ver','fn apple_category')
 
 def common(s):
+    s=s.replace('write!(f, "{}: {}", self.code, self.message)','''let mut d=vec![0;self.code.len()+self.message.len()+2];
+        let n=crate::ast::ast_error(self.code.as_bytes(),self.message.as_bytes(),&mut d).unwrap();
+        f.write_str(std::str::from_utf8(&d[..n as usize]).unwrap())''')
+
     s=cut(s,'        match raw.to_ascii_lowercase()', '                "stamp.unknown-sdk",','''        let folded=raw.to_ascii_lowercase();
         let other=&folded;
         match crate::ast::ast_sdk(raw.as_bytes()).unwrap(){

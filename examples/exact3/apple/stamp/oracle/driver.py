@@ -47,22 +47,26 @@ if mode!='portable':
     env['CARGO_TARGET_DIR']=str((Path(target)/'ast-reference').resolve())
     artifacts=run(*cargo,cwd=rust,capture=True)
     env['CARGO_TARGET_DIR']=target
-    libs={}
-    dirs=set()
-    for line in artifacts.splitlines():
-        msg=json.loads(line)
-        if msg['reason']=='compiler-message':
-            print(msg['message']['rendered'])
-        for filename in msg.get('filenames', []):
-            path=Path(filename)
-            dirs.add(path.parent)
-            if path.suffix=='.rlib':
-                libs[msg['target']['name']]=path
-    deps=[f'-Ldependency={d}' for d in sorted(dirs)]
-    for name in 'exact_apple_stamp exact_vector exact_plan exact_core_plan exact_schema exact_module_schema exact_toolchain_api contract tempfile serde_json sha2 exact_plan_kernel_helpers'.split():
-        deps+=['--extern',f'{name}={libs[name]}']
+    def link(artifacts,exe,integrated=False):
+        libs={}
+        dirs=set()
+        for line in artifacts.splitlines():
+            msg=json.loads(line)
+            if msg['reason']=='compiler-message':
+                print(msg['message']['rendered'])
+            for filename in msg.get('filenames', []):
+                path=Path(filename)
+                dirs.add(path.parent)
+                if path.suffix=='.rlib':
+                    libs[msg['target']['name']]=path
+        deps=[f'-Ldependency={d}' for d in sorted(dirs)]
+        for name in 'exact_apple_stamp exact_vector exact_plan exact_core_plan exact_schema exact_module_schema exact_toolchain_api contract tempfile serde_json sha2 exact_plan_kernel_helpers'.split():
+            deps+=['--extern',f'{name}={libs[name]}']
+        if integrated:
+            deps+=['--extern','ast='+str(libs['ast']),'-Lnative='+str(work)]
+        run('rustc','--edition=2021','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,*([] if integrated else ['--extern',f'ast={work}/libast.rlib']),'oracle/harvest.rs','-o',exe)
     exe=work/'harvest'
-    run('rustc','--edition=2021','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,'--extern',f'ast={work}/libast.rlib','oracle/harvest.rs','-o',exe)
+    link(artifacts,exe)
     if mode=='bench':
         import resource
         pairs=[]
@@ -97,7 +101,7 @@ if mode!='portable':
     assert trace.read_bytes()==gzip.decompress((root/'oracle/trace.jsonl.gz').read_bytes()), 'trace differs'
     assert actual==vectors.read_text(), 'Rust vectors differ, compare with ast_work/vectors.tsv'
     counts=Counter(line.split('\t')[0] for line in actual.splitlines())
-    evidence['checks'].append(dict(rung=2,commands=[' '.join(cargo),'rustc -O oracle/harvest.rs','harvest | cmp - oracle/vectors.tsv'],vectors=counts))
+    evidence['checks'].append(dict(rung=2,commands=[' '.join(cargo),'rustc oracle/harvest.rs','harvest (compare vectors and trace)'],vectors=counts))
 else:
     counts=Counter(line.split('\t')[0] for line in vectors.read_text().splitlines())
     evidence['reference_run']='committed vectors only'
@@ -115,13 +119,25 @@ for target in ['native64','wasm32']:
 run(laser,'build',replay,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',work/'suite.wasm',log='wasm.log')
 run('node','oracle/run.js',work/'suite.wasm',str(tests))
 evidence['checks'].append(dict(rung=2,command='laser build suite.lsrk --release --lean --target=wasm32 && node oracle/run.js suite.wasm',tests=tests))
-for name,before,after in [('manifest_impact','return as_u32(table[tag])','return 0')]:
-    mutant=work/'mutant.lsrk'
-    src=replay.read_text()
-    assert src.count(before)==1
-    mutant.write_text(src.replace(before,after))
-    log=run(laser,'test',mutant,fail=True,log=f'{name}.log')
-    assert 'test_ast_' in log, log[-500:]
-    evidence['checks'].append(dict(rung=2,command='laser test mutant.lsrk',refused=name,fault=[before,after]))
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+from seeds import seeded
+evidence['checks'].append(dict(rung=2,command='./check.sh seeds',refusals=seeded(root,work,laser)))
+if mode=='check':
+    from integration import integration
+    checks=integration()
+    assert all(row['exit']==0 for row in checks) and checks[0]['passed']==21 and checks[1]['passed']==13,checks
+    evidence['integration']=dict(scope='mixed K and Rust. Only replaced bodies are exercised through the ABI.',checks=checks)
+    env['AST_LINK']=str(work)
+    overlay=work/'overlay'
+    cmd=['cargo','build','--offline','--locked','-p','exact-apple-stamp','--message-format=json']
+    adapted=work/'adapted'
+    link(run(*cmd,cwd=overlay,capture=True),adapted,True)
+    env['AST_TRACE']=str(work/'adapted.jsonl')
+    compared=Path(env['AST_TRACE'])
+    compared.unlink(missing_ok=True)
+    output=run(adapted,capture=True)
+    assert ''.join(row[2:] for row in output.splitlines(keepends=True) if row.startswith('V\\t'))==actual,'adapter vectors differ'
+    assert compared.read_bytes()==trace.read_bytes(),'adapter trace differs'
+    evidence['integration'].update(differential_commands=[' '.join(cmd),'rustc oracle/harvest.rs','adapted (compare vectors and trace)'],trace=trace_rows,vectors=sum(counts.values()))
+dest=root/'evidence.json' if mode=='check' else work/(mode+'.json')
+dest.write_text(json.dumps(evidence,indent=2)+'\\n')
 print(counts)

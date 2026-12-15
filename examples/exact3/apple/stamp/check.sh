@@ -9,5 +9,6 @@ export PATH="$TMPDIR:$(rustc --print sysroot)/lib/rustlib/$(rustc -vV | sed -n '
 if command -v wasm-ld >/dev/null; then
     ln -sf "$(command -v wasm-ld)" "$TMPDIR/wasm-ld-$(clang -dumpversion | cut -d. -f1)"
 fi
+if [[ ${1:-} == seeds ]]; then exec python3 oracle/seeds.py; fi
 if [[ ${1:-} == fault ]]; then exec python3 oracle/fault.py; fi
 exec python3 oracle/driver.py "$@"

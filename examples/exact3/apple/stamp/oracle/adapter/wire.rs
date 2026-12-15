@@ -2,7 +2,7 @@ pub fn gesture(plan: &exact_plan::Plan) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
     let nodes = plan
         .nodes
         .iter()
-        .map(|n| exact_core_plan::presentation::has_gesture(plan, &n) as u8)
+        .map(|n| exact_apple_stamp::gesture::has_gesture(plan, &n) as u8)
         .collect();
     let events = plan.handlers.iter().map(|h| h.event as u8).collect();
     let bindings = plan

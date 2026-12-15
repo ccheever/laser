@@ -1,3 +1,7 @@
 file	line	mutation	reason
 manifest_impact.lsrk	24	< to <=	The equal case returns on line 23.
 stamp.lsrk	22	> to >=	At equal size both branches return zero.
+classify.lsrk	18	scope!=0 to false	At this point all non-root native keys and host.ios have returned. None of the remaining app or platform or iOS keys matches a subsequent payload exception or scoped root.
+classify.lsrk	21	host test to true	The frozen top-level scoped keys are app and host. The app branch returned already.
+build.lsrk	65	< to <=	The empty annotation maps to tag zero and fails with the same code 5.
+info.lsrk	100	upper false to true	The case flag cannot change decimal digits.

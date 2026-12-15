@@ -16,7 +16,7 @@ def fixtures(rust,work):
                 s=re.sub(r'(?<![\w:])'+name+r'\(', 'crate::cases::'+name+'(',s)
             s=s.replace('exact_apple_stamp::gesture::needs_gesture_bridge(', 'crate::cases::gesture(')
         else:
-            s=s.replace('needed(&p)','crate::cases::needed(&p)').replace('bake(&p)','crate::cases::bake(&p)')
+            s=s.replace('exact_vector::lower::template(', 'crate::cases::observe_template(').replace('needed(&p)','crate::cases::needed(&p)').replace('bake(&p)','crate::cases::bake(&p)')
         calls=''.join(f'crate::cases::trace("case", "{name}"); {name}();\n' for name in cases)
         parts.append('mod '+mod+' {\n'+s+'\npub fn run(){\n'+calls+'}\n}\n')
     path=work/'fixtures.rs'

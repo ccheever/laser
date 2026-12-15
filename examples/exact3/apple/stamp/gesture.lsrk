@@ -23,3 +23,9 @@ pub fn ast_presentation(id: u32, gesture: bool) -> u32:
 		if id==KH_StyleId_Rotate or id==KH_StyleId_RotateAxis: return 1
 		if id==KH_StyleId_LayoutTransition: return 0
 	return 2
+
+@export_abi
+pub fn ast_dataset(kind, id: u32, code: Slice[u32], text: Slice[u8], edit stack: Slice[u8]) -> bool:
+	facets fuel
+	if kind!=0 or id!=KH_PropId_Dataset: return false
+	return cp_presentation_has_gesture(code:,text:,edit stack:)

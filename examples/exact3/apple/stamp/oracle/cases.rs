@@ -232,7 +232,7 @@ pub fn bake(p: &exact_plan::Plan) -> Result<Vec<u8>, String> {
         }
         let mut pairs = vec![];
         for (name, i) in records {
-            let rec = exact_vector::lower::template(i.view_box, i.path, i.even_odd).unwrap();
+            let rec = observe_template(i.view_box, i.path, i.even_odd).unwrap();
             wire::frame(&mut pairs, name.as_bytes());
             wire::frame(&mut pairs, &exact_vector::record::try_encode(&rec).unwrap());
         }
@@ -474,4 +474,28 @@ pub fn privacy_vectors() {
             lit(expected)
         ),
     );
+}
+
+pub fn observe_template(
+    bounds: &str,
+    d: &str,
+    even: bool,
+) -> Result<exact_vector::record::Record, String> {
+    let answer = exact_vector::lower::template(bounds, d, even);
+    let bytes = answer
+        .as_ref()
+        .map(|r| exact_vector::record::try_encode(r).unwrap())
+        .unwrap_or_else(|e| e.as_bytes().to_vec());
+    vector(
+        "vectors",
+        format!(
+            "ast_shape_matches(bounds: {},paths: {},even: {},ok: {},expected: {})",
+            lit(bounds),
+            lit(d),
+            even,
+            answer.is_ok(),
+            lit(bytes)
+        ),
+    );
+    answer
 }

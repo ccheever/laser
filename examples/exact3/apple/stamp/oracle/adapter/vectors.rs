@@ -39,9 +39,32 @@ pub fn bake(p: &Plan) -> Result<Vec<u8>, String> {
             2 => &path[8..],
             _ => unreachable!(),
         };
-        let record = exact_vector::lower::template(bounds, d, rule == 2)
-            .and_then(|r| exact_vector::record::try_encode(&r))
-            .map_err(|why| format!("icon {name:?}: {why}"))?;
+        let mut size = 256;
+        let record = loop {
+            let mut out = vec![0; size * 4 + 128];
+            let r = ast::ast_shape(
+                bounds.as_bytes(),
+                d.as_bytes(),
+                rule == 2,
+                &mut vec![0; size],
+                &mut vec![0; size],
+                &mut vec![0; size],
+                &mut out,
+            )
+            .unwrap();
+            match r as u32 {
+                23 => size *= 2,
+                0 => {
+                    out.truncate((r >> 32) as usize);
+                    break out;
+                }
+                _ => {
+                    let n = ast::ast_shape_error(r, &mut out).unwrap() as usize;
+                    let why = std::str::from_utf8(&out[..n]).unwrap();
+                    return Err(format!("icon {name:?}: {why}"));
+                }
+            }
+        };
         wire::frame(&mut pairs, name.as_bytes());
         wire::frame(&mut pairs, &record);
     }

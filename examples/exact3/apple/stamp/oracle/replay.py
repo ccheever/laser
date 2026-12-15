@@ -7,10 +7,12 @@ import re
 root = Path(__file__).resolve().parents[1]
 dest = Path(sys.argv[1])
 only = os.environ.get('AST_ONLY')
-files = ['vendor/base/'+name for name in ['text','radix','ascii','codec','cursor','digest','fields','pull','json']]
+files = ['vendor/base/'+name for name in ['text','radix','ascii','codec','cursor','digest','fields','pull','json','number']]
 files += ['vendor/plan/kernel-helpers/schema','vendor/plan/semantics/paths']
 files += ['vendor/kernel/schema/'+n for n in ['types','common','symbols']]
-files += ['vendor/plan/kernel-helpers/bridge','vendor/vector/lib']
+files += ['vendor/plan/kernel-helpers/bridge']
+files += [str(p.relative_to(root).with_suffix('')) for p in sorted((root/'vendor/vector').rglob('*.lsrk'))]
+files += ['vendor/engine/core-plan/native/nodes','vendor/engine/core-plan/native/presentation']
 files += ['vendor/toolchain/api/'+n for n in ['types','json','writer','release']]
 files += ['types','lib','manifest_impact','gesture','host_manifest','plist','info','privacy','classify','build','fs_confined','publication','stamp','vectors']
 decls = {}

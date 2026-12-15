@@ -231,3 +231,169 @@ pub fn test_ast_plist_boundaries() -> bool:
 	if ast_fonts(path: b"assets/.x.ttf",discovered: true): return false
 	if not ast_fonts(path: b"assets/x.otF",discovered: true): return false
 	return ast_fonts(path: b"x.ttf",discovered: false)
+
+fn ast_shape_matches(bounds, paths: Slice[u8], even, ok: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,512]=fixed_new()
+	var cmds: FixedArray[u32,512]=fixed_new()
+	var tape: FixedArray[u32,512]=fixed_new()
+	var dest: FixedArray[u8,2176]=fixed_new()
+	let result=ast_shape(bounds:,paths:,even:,edit rows: rows.as_mut_slice(),edit cmds: cmds.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dest.as_mut_slice())
+	if (as_u32(result)==0)!=ok: return false
+	var n=as_u32(result>>32)
+	if not ok: n=ast_shape_error(result:,edit dst: dest.as_mut_slice())
+	return ast_eq(a: dest.as_slice().take(n),b: expected)
+
+@export_abi
+pub fn test_ast_gesture_dataset() -> bool:
+	facets fuel
+	var tape: FixedArray[u32,12]=fixed_new()
+	var stack: FixedArray[u8,3]=fixed_new()
+	tape[1]=2
+	tape[3]=13
+	tape[5]=1
+	tape[9]=46
+	tape[10]=1
+	for i in 0..<3:
+		if ast_dataset(kind: i/2,id: 219+i%2,code: tape.as_slice(),text: b"exact-gesture",edit stack: stack.as_mut_slice())!=(i==0): return false
+	return true
+
+@export_abi
+pub fn test_ast_vectors_capacity() -> bool:
+	facets fuel
+	if not ast_needed(nodes: b"\x07",templates: b""): return false
+	if ast_icon(sf: b"",svg: b"",path: b"p")!=0: return false
+	var buf: FixedArray[u8,16]=fixed_new()
+	buf[4]=42
+	if ast_catalogue(sites: b"site",pairs: b"",edit dst: buf.as_mut_slice())!=4 or buf[4]!=42: return false
+	if ast_catalogue(sites: b"site",pairs: b"\x00\x00\x00\x00\x00\x00\x00\x00",edit dst: buf.as_mut_slice())!=16: return false
+	return buf[4]==1
+
+@export_abi
+pub fn test_ast_info_incomplete() -> bool:
+	facets fuel
+	var d: FixedArray[u8,8]=fixed_new()
+	if ast_fields(b"\x02\x01\x00\x00\x00\xff") or ast_fields(b"\x01"): return false
+	let data=b"\x01\x00\x00\x00\x00\x02\x00\x00\x00\x00\x03\x00\x00\x00\x00\x05\x00\x00\x00\x00\x06\x00\x00\x00\x00\x09\x00\x00\x00\x00\x1a\x00\x00\x00\x00\x03\x00\x00\x00\x00"
+	for i in 0..<6:
+		if ast_info(data: data.take(5*i),family: b"",flags: 0,edit dst: d.as_mut_slice())!=-1: return false
+	if ast_info(data:,family: b"",flags: 0,edit dst: d.as_mut_slice())!=-1: return false
+	var w=AstWriter(n: 0)
+	if not ast_names(edit w:,edit dst: d.as_mut_slice(),data: b""): return false
+	return ast_scene(edit w:,edit dst: d.as_mut_slice(),data: b"",flags: 0)
+
+@export_abi
+pub fn test_ast_privacy_edges() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4]=fixed_new()
+	var t: FixedArray[u8,136]=fixed_new()
+	var w=AstWriter(n: 0)
+	if not ast_grant(edit w:,edit dst: buf.as_mut_slice(),prefix: b"x",value: b"") or buf[0]!=1: return false
+	if not ast_grants_match(data: b"",slots: b"\x00",c: false,expected: b""): return false
+	if ast_privacy(data: b"\x01\x08\x00\x00\x00storage.",edit scratch: t.as_mut_slice(),edit dst: buf.as_mut_slice())<600: return false
+	return ast_privacy(data: b"\x01\x03\x00\x00\x00fs.",edit scratch: t.as_mut_slice(),edit dst: buf.as_mut_slice())>=600
+
+@export_abi
+pub fn test_ast_classify_keys() -> bool:
+	facets fuel
+	if ast_key(scope: 0,key: b"app",value: b"{}",ibex: false,rust_off: false,deploy: false)!=8: return false
+	if ast_key(scope: 0,key: b"host",value: b"{}",ibex: false,rust_off: false,deploy: false)!=9: return false
+	if ast_key(scope: 2,key: b"ios",value: b"{}",ibex: false,rust_off: false,deploy: false)!=10: return false
+	if ast_key(scope: 3,key: b"entitlements",value: b"{}",ibex: false,rust_off: false,deploy: false)!=2: return false
+	if ast_key(scope: 3,key: b"backgroundModes",value: b"[]",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"env",value: b"",ibex: false,rust_off: false,deploy: false)!=5: return false
+	if ast_key(scope: 0,key: b"env",value: b"",ibex: true,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"link",value: b"[]",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"link",value: b"[\"other\",\"sqlite\"]",ibex: false,rust_off: false,deploy: false)!=6: return false
+	if ast_key(scope: 0,key: b"link",value: b"{\"a\":\"sqlite\"}",ibex: false,rust_off: false,deploy: false)!=7: return false
+	if ast_key(scope: 0,key: b"modules",value: b"[]",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"widgets",value: b"[]",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"live_activities",value: b"[]",ibex: false,rust_off: false,deploy: false)!=0: return false
+	if ast_key(scope: 0,key: b"shortcuts",value: b"[]",ibex: false,rust_off: false,deploy: false)!=0: return false
+	return ast_key(scope: 0,key: b"data",value: b"[]",ibex: false,rust_off: false,deploy: false)==0
+
+@export_abi
+pub fn test_ast_classify_scan() -> bool:
+	facets fuel
+	if not ast_ignore(b".git") or ast_ignore(b"file"): return false
+	if ast_scan(name: b"modules",root: true,dir: true,file: false,ibex: true)!=2: return false
+	if ast_scan(name: b"a.m",root: true,dir: false,file: false,ibex: false)!=0: return false
+	if ast_scan(name: b"a.m",root: true,dir: false,file: true,ibex: false)!=4: return false
+	if ast_scan(name: b"a.cpp",root: true,dir: false,file: true,ibex: false)!=4: return false
+	if ast_scan(name: b"app.ts",root: true,dir: false,file: true,ibex: false)!=3: return false
+	if ast_scan(name: b"app.ts",root: false,dir: false,file: true,ibex: false)!=0: return false
+	return ast_scan(name: b"app.ts",root: true,dir: false,file: true,ibex: true)==0
+
+@export_abi
+pub fn test_ast_classify_sites() -> bool:
+	facets fuel
+	var parents: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var m: FixedArray[u8,2]=fixed_new()
+	b[0]=2
+	if ast_sites(parents: parents.as_slice(),boundaries: b.as_slice(),edit marked: m.as_mut_slice())!=0: return false
+	m[0]=1
+	parents[0]=4294967295
+	if ast_sites(parents: parents.as_slice(),boundaries: b.as_slice(),edit marked: m.as_mut_slice())!=0 or m[1]!=1: return false
+	if ast_descendant(ids: b.as_slice(),marked: m.as_slice()): return false
+	b[0]=1
+	if not ast_descendant(ids: b.as_slice(),marked: m.as_slice()): return false
+	return ast_sites(parents: parents.as_slice(),boundaries: b.as_slice(),edit marked: m.as_mut_slice())==1
+
+@export_abi
+pub fn test_ast_classify_styles() -> bool:
+	if not ast_row_default(style: true,written: false,conflict: false,id: 87,node: 0,value: b"break-word",fixed: false,unset: false): return false
+	if ast_row_default(style: true,written: false,conflict: false,id: 87,node: 0,value: b"",fixed: false,unset: false): return false
+	if not ast_row_default(style: true,written: true,conflict: false,id: 178,node: 1,value: b"none",fixed: false,unset: false): return false
+	if ast_row_default(style: true,written: true,conflict: false,id: 153,node: 1,value: b"",fixed: false,unset: true): return false
+	if ast_row_default(style: true,written: false,conflict: false,id: 153,node: 0,value: b"",fixed: false,unset: false): return false
+	return not ast_carried(id: 1,conflict: false,trim: false,basic: false,presentation: false,scale: false,scene: false,row: false,plain: false,group: false,selection: false,selectable: false,visible: false,heading_only: false,heading: false)
+
+@export_abi
+pub fn test_ast_build_roles() -> bool:
+	facets fuel
+	if ast_schema(s: b"{\"\":true,\"properties\":{\"apple\":{\"notes\":1,\"x-ios-impact\":\"native-binary\"}}}",apple: false)!=7: return false
+	if ast_schema(s: b"{\"properties\":{\"apple\":{\"x-ios-impact\":\"\"}}}",apple: false)!=5: return false
+	if ast_role(role: 5,key: b"unknown")!=9: return false
+	if ast_role(role: 8,key: b"id")!=9 or ast_role(role: 1,key: b"unrelated")!=0: return false
+	return ast_role(role: 4,key: b"properties")==8
+
+@export_abi
+pub fn test_ast_classify_native() -> bool:
+	facets fuel
+	if ast_key(scope: 0,key: b"auth",value: b"[]",ibex: false,rust_off: false,deploy: false)!=3: return false
+	if ast_scan(name: b"a.swift",root: false,dir: false,file: true,ibex: false)!=4: return false
+	if ast_scan(name: b"a.mm",root: false,dir: false,file: true,ibex: false)!=4: return false
+	return ast_scan(name: b"a.c",root: false,dir: false,file: true,ibex: false)==4
+
+fn ast_host_matches(id: u32, sim: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,64]=fixed_new()
+	let n=ast_host_text(id:,sim:,edit dst: d.as_mut_slice())
+	return n==as_i64(expected.len) and ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+fn ast_mask_matches(low,high: u64,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,32]=fixed_new()
+	if ast_hex(low:,high:,wide: true,edit dst: d.as_mut_slice())!=32: return false
+	return ast_eq(a: d.as_slice(),b: expected)
+
+fn ast_error_matches(code,message,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=ast_error(code:,message:,edit dst: d.as_mut_slice())
+	return n==as_i64(expected.len) and ast_eq(a: d.as_slice().take(expected.len),b: expected)
+
+@export_abi
+pub fn test_ast_host_manifest_tables() -> bool:
+	facets fuel
+	var ids: FixedArray[u8,3]=fixed_new()
+	if ast_contract(low: 3,high: 9,opt_low: 5,opt_high: 9,count: 128,edit ids: ids.as_mut_slice())!=3: return false
+	if ids[0]!=0 or ids[1]!=64 or ids[2]!=67: return false
+	if ast_contract(low: 3,high: 9,opt_low: 5,opt_high: 9,count: 67,edit ids: ids.as_mut_slice())!=2: return false
+	if ast_contract(low: 0,high: 0,opt_low: 0,opt_high: 0,count: 129,edit ids: ids.as_mut_slice())!=-1: return false
+	if ast_matches(actual: b"01",expected: 1) or not ast_matches(actual: b"00000000000000ab",expected: 171): return false
+	let data=b"\x01\x01\x00\x00\x00a\x02\x01\x00\x00\x00b\x01\x0d\x00\x00\x00runtime/ibex3\x02\x01\x00\x00\x00x"
+	if not ast_surface(data:,pkg: b"a",symbol: b"b",ibex: false): return false
+	if ast_surface(data:,pkg: b"a",symbol: b"x",ibex: false): return false
+	return ast_surface(data:,pkg: b"",symbol: b"",ibex: true)
