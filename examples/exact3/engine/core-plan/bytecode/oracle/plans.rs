@@ -385,6 +385,11 @@ fn commands() {
     p.code.to_mut()[1] = 10;
     plan(&p);
     clipboard(&p, "alias");
+    // Equal lengths, different first or final byte. Neither is the module alias.
+    clipboard(&p, "Alias");
+    clipboard(&p, "aliat");
+    clipboard(&p, "alia");
+    clipboard(&p, "alias!");
     p.modules[0].live = true;
     plan(&p);
     clipboard(&p, "alias");
