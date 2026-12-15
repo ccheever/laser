@@ -29,6 +29,6 @@ report.lsrk
 examples.lsrk
 live.lsrk
 vendor/game/data/index.lsrk
-vendor/base/snapshot/004/fields.lsrk
-vendor/base/snapshot/004/number.lsrk
+vendor/base/snapshot/006/fields.lsrk
+vendor/base/snapshot/006/number.lsrk
 colours.lsrk

@@ -14,14 +14,28 @@ fn ca_in(x: Slice[u8], i: u32, names: Slice[u8]) -> bool:
 		a=b+1
 	return false
 
+fn ca_input_kind(x: Slice[u8], node: u32) -> u32:
+	facets no_gc, fuel
+	let kind=ca_child(x:, i: ca_attr(x:, node:, key: b"type"))
+	if ca_tag(x:, i: kind)!=CA_STR: return 0
+	let name=x.tail(kind+25).take(ca_len(x:, i: kind))
+	if ct_url_eq(a: name, b: b"checkbox"): return 1
+	if ct_url_eq(a: name, b: b"radio"): return 2
+	if ct_url_eq(a: name, b: b"range"): return 3
+	if ct_url_eq(a: name, b: b"file"): return 4
+	if ct_url_eq(a: name, b: b"date") or ct_url_eq(a: name, b: b"time") or ct_url_eq(a: name, b: b"datetime-local"): return 5
+	return 0
+
 fn ca_control(x: Slice[u8], node: u32) -> u32:
 	facets no_gc, fuel
 	if ca_is(x:, a: node, s: b"iframe"): return 1
-	if ca_is(x:, a: node, s: b"textarea"): return 2
-	if ca_is(x:, a: node, s: b"input"):
-		let kind=ca_child(x:, i: ca_attr(x:, node:, key: b"type"))
-		if ca_tag(x:, i: kind)==CA_STR and ca_in(x:, i: kind, names: b"checkbox|radio|file|range|date|time|datetime-local"): return 0
-		return 2
+	if ca_is(x:, a: node, s: b"textarea"):
+		let markup=ca_attr(x:, node:, key: b"markup")
+		if markup==0: return 2
+		let value=ca_child(x:, i: markup)
+		if ca_tag(x:, i: value)==CA_STR and ca_is(x:, a: value, s: b"none"): return 2
+		return 3
+	if ca_is(x:, a: node, s: b"input") and ca_input_kind(x:, node:)==0: return 2
 	return 0
 
 fn ca_record(x: Slice[u8], i: u32) -> u32:
@@ -34,6 +48,8 @@ fn ca_record(x: Slice[u8], i: u32) -> u32:
 		var n: u32=0
 		if control==1:
 			n=cs_typed_event(event:, control: b"iframe", edit dst: dst.as_mut_slice())
+		else if control==3:
+			n=cs_typed_event(event:, control: b"markdown", edit dst: dst.as_mut_slice())
 		else:
 			n=cs_typed_event(event:, control: b"field", edit dst: dst.as_mut_slice())
 		if n<64:

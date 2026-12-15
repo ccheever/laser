@@ -98,7 +98,7 @@ impl Web {
             child,
             input,
             output,
-            pipe_failed: false,
+            pipe_failed: false, fields: [0;15],
             dir,
             design,
             launched_sources: sources.clone(),

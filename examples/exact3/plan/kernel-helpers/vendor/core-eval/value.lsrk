@@ -76,26 +76,26 @@ fn ce_bool(edit dst: Slice[u8], edit w: CeWriter, bit: bool) -> bool:
 // Projected type rows contain tag, element, first field, field count and
 // maximum length. Fields carry type and name offset into counted strings.
 // Status 1 type mismatch, 2 nonfinite, 3 excess string length.
-pub fn ce_check_value(s: Slice[u8], ty: u32, capture: bool, rows, fields: Slice[u32], names: Slice[u8]) -> u32:
+pub fn ce_check_value(s: Slice[u8], ty: u32, capture: bool, rows, fields: Slice[u32], names: Slice[u8], edit stack: Slice[u32]) -> u32:
 	facets fuel
 	if not ce_valid_value(s): return 1
-	var next: FixedArray[u32, 66]=fixed_new()
-	var left: FixedArray[u32, 66]=fixed_new()
-	var record_fields: FixedArray[u32, 66]=fixed_new()
+	// Stack triples hold next type/field, children remaining, record flag.
+	if stack.len<3: return CE_WORDS
+	stack[2]=0
 	var level: u32=0
 	var p: u32=0
 	var finite=true
-	left[0]=1
-	next[0]=ty
-	while left[0]!=0 or level!=0:
-		if left[level]==0:
-			level-=1
+	stack[1]=1
+	stack[0]=ty
+	while stack[1]!=0 or level!=0:
+		if stack[level+1]==0:
+			level-=3
 			continue
-		left[level]-=1
-		var id=next[level]
-		if record_fields[level]!=0:
+		stack[level+1]-=1
+		var id=stack[level]
+		if stack[level+2]!=0:
 			if id>=fields.len/2: return 1
-			next[level]+=1
+			stack[level]+=1
 			id=fields[id*2]
 		if id>=rows.len/5: return 1
 		let r=id*5
@@ -118,22 +118,22 @@ pub fn ce_check_value(s: Slice[u8], ty: u32, capture: bool, rows, fields: Slice[
 				if ce_is(s:, p:, word: name): found=true
 			if not found: return 1
 		if tag==5 or tag==13 or tag==14:
-			if level>=65: return 1
-			level+=1
-			next[level]=rows[r+1]
-			record_fields[level]=0
-			if tag!=13 and next[level]>=rows.len/5: return 1
+			if stack.len-level<6: return CE_WORDS
+			level+=3
+			stack[level]=rows[r+1]
+			stack[level+2]=0
+			if tag!=13 and stack[level]>=rows.len/5: return 1
 			if tag==5:
 				p+=1
-				left[level]=1
+				stack[level+1]=1
 			else:
 				let n=s.read_u32_le(p+1)
 				if tag==13:
 					if n!=rows[r+3]: return 1
-					record_fields[level]=1
-					next[level]=rows[r+2]
+					stack[level+2]=1
+					stack[level]=rows[r+2]
 				if tag==14 and rows[r+4]!=0 and n>rows[r+4]: return 1
-				left[level]=n
+				stack[level+1]=n
 				p+=5
 		else:
 			p=ce_end(s:, at: p)

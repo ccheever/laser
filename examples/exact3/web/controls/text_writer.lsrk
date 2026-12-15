@@ -1,0 +1,143 @@
+fn web_controls_sample(h: WebControlsState, single: bool, edit d: Slice[u8], edit p: i64) -> bool:
+	let unread=h.unread or h.unread_row
+	let closed=h.disabled or h.inert
+	if unread or closed:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(")
+		if unread: let _=web_controls_put(edit d:, edit p:, s: b"read")
+		if unread and closed: let _=web_controls_put(edit d:, edit p:, s: b"&&")
+		if closed:
+			if single:
+				let _=web_controls_put(edit d:, edit p:, s: b"!n.matches('")
+				let _=web_controls_closed(h:, edit d:, edit p:)
+				let _=web_controls_put(edit d:, edit p:, s: b"')")
+			else: let _=web_controls_put(edit d:, edit p:, s: b"!disabled")
+		let _=web_controls_put(edit d:, edit p:, s: b")")
+	let _=web_controls_put(edit d:, edit p:, s: b"readers.set(n,{p,run:(refused,p)=>textEarly(n,p,read,refused)});")
+	return p>=0
+
+@export_abi
+pub fn web_control_text(bits: u64, adopt: u8, edit d: Slice[u8]) -> i64:
+	let h=web_controls_state(bits)
+	let adopting=adopt!=0
+	let early=web_controls_early(h)
+	let unread=h.unread or h.unread_row
+	var p: i64=0
+	if h.text_writer:
+		let _=web_controls_put(edit d:, edit p:, s: b"function writeTextarea(n,value){\n  const old=n.value;\n  if(old===value)return;\n  if(n!==n.ownerDocument?.activeElement||!old||(n.localName!=='textarea'&&!/^(text|search|url|tel|password)$/.test(n.type))||typeof n.setRangeText!=='function'){n.value=value;return;}\n  if(n.localName==='input')value=value.replace(/[\\r\\n]/g,'');\n  const common=Math.min(old.length,value.length);\n  let prefix=0,suffix=0;\n  while(prefix<common&&old[prefix]===value[prefix])prefix++;\n  while(suffix<common-prefix&&old[old.length-1-suffix]===value[value.length-1-suffix])suffix++;\n  const end=old.length-suffix,text=value.slice(prefix,value.length-suffix);\n  const {selectionStart,selectionEnd,selectionDirection}=n;\n  const carry=p=>p<=prefix?p:p>=end?p+text.length-(end-prefix):prefix+text.length;\n  n.setRangeText(text,prefix,end,'preserve');\n  n.setSelectionRange(carry(selectionStart),carry(selectionEnd),selectionDirection);\n}\n")
+	let _=web_controls_put(edit d:, edit p:, s: b"function controlRead(n){return {value:n.value}}function controlRepair(n){if(")
+	if h.presses: let _=web_controls_put(edit d:, edit p:, s: b"!n._replay&&")
+	if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"n.model!==undefined&&")
+	let _=web_controls_put(edit d:, edit p:, s: b"!n.composing")
+	if early: let _=web_controls_put(edit d:, edit p:, s: b"&&!n._hold")
+	let _=web_controls_put(edit d:, edit p:, s: b"&&n.value!==n.model){n._heard=undefined;")
+	if early and h.routed and not h.text_node: let _=web_controls_put(edit d:, edit p:, s: b"delete n._restored;")
+	let _=web_controls_write(h:, edit d:, edit p:)
+	let _=web_controls_put(edit d:, edit p:, s: b"}}function controlPublish(n,value){")
+	if h.development: let _=web_controls_put(edit d:, edit p:, s: b"$work.controlVisits=($work.controlVisits||0)+1;")
+	let _=web_controls_put(edit d:, edit p:, s: b"n.model=value;controlRepair(n);}function controlRun(n,e,run,p){")
+	let missing=unread or h.general_events
+	let detached=h.removable or h.general_events
+	if missing or detached:
+		let _=web_controls_put(edit d:, edit p:, s: b"if(")
+		if missing: let _=web_controls_put(edit d:, edit p:, s: b"!run")
+		if missing and detached: let _=web_controls_put(edit d:, edit p:, s: b"||")
+		if detached: let _=web_controls_put(edit d:, edit p:, s: b"n._retired||!r.isConnected||!r.contains(n)")
+		let _=web_controls_put(edit d:, edit p:, s: b")return 'Dropped';")
+	if h.general_events: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._control)return run(e);")
+	let _=web_controls_blocked(h:, edit d:, edit p:)
+	if early: let _=web_controls_put(edit d:, edit p:, s: b"if(n._hold&&e){if(document.hidden)return 'Dropped';n._hold=false;if(e.isComposing)n.composing=true;}")
+	if h.general_events: let _=web_controls_put(edit d:, edit p:, s: b"if(p&&n.composing)n._heard=p.value;")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"if(n.composing)n._heard=p.value;")
+	let _=web_controls_put(edit d:, edit p:, s: b"try{return run(p?{target:p,stopPropagation:()=>e?.stopPropagation?.()}:e)}finally{")
+	if h.removable: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._retired)")
+	let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);}}function controlEditor(n){")
+	if h.cold_ime and adopting and not h.presses: let _=web_controls_put(edit d:, edit p:, s: b"r._ime?.abort();r._ime=r.oninput=null;")
+	let _=web_controls_put(edit d:, edit p:, s: b"n.oninput=e=>{")
+	if h.routed and h.presses: let _=web_controls_put(edit d:, edit p:, s: b"if(e._controlRead)return;e._controlRead=true;if(n._observed!==undefined){const value=n._observed;delete n._observed;if(value===e||n.value===value&&n.model===value)return;}")
+	let _=web_controls_put(edit d:, edit p:, s: b"if(n.composing&&!e.isComposing)return finish(e);const p=controlRead(n),end=n._heard;if(!n.composing)n._heard=undefined;if(end!==p.value)return controlRun(n,e,n._input,p);};n.addEventListener('compositionstart',()=>{n.composing=true;")
+	if early: let _=web_controls_put(edit d:, edit p:, s: b"n._hold=false;")
+	let _=web_controls_put(edit d:, edit p:, s: b"n._heard=")
+	if h.routed: let _=web_controls_put(edit d:, edit p:, s: b"n.value")
+	else: let _=web_controls_put(edit d:, edit p:, s: b"undefined")
+	let _=web_controls_put(edit d:, edit p:, s: b";});function finish(e){if(!n.composing")
+	if h.removable: let _=web_controls_put(edit d:, edit p:, s: b"||n._retired")
+	let _=web_controls_put(edit d:, edit p:, s: b")return;")
+	if early: let _=web_controls_put(edit d:, edit p:, s: b"if(n._hold?.value!==n.value)n._hold=false;")
+	let _=web_controls_put(edit d:, edit p:, s: b"const value=n.value;if(n._input&&n._heard!==value)controlRun(n,e,n._input,{value});n.composing=false;controlRepair(n);n._heard=n.value;}n.addEventListener('compositionend',finish);n.addEventListener('focusout',e=>{if(!document.hidden)finish(e);});}")
+	if early and adopting: let _=web_controls_put(edit d:, edit p:, s: b"function textHold(n,p){n._hold=p;const release=()=>{if(n._hold&&!document.hidden){n._hold=false;controlRepair(n);}};n.addEventListener('keyup',e=>{if(!e.isComposing)release();});n.addEventListener('blur',release);}")
+	if early and adopting:
+		let _=web_controls_put(edit d:, edit p:, s: b"function textEarly(n,p,read,refused){if(n.composing)n._heard=p.value;if(refused)return;const result=read.call(n,{target:p,stopPropagation(){}});if(result!=='CommitRefused'&&n._hold===p&&")
+		if h.freeze_gestures: let _=web_controls_put(edit d:, edit p:, s: b"(n.model===p.value||n.hasAttribute('data-gesture-slot'))")
+		else: let _=web_controls_put(edit d:, edit p:, s: b"n.model===p.value")
+		let _=web_controls_put(edit d:, edit p:, s: b")n._hold=false;")
+		if h.removable: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._retired)")
+		let _=web_controls_put(edit d:, edit p:, s: b"controlRepair(n);}")
+	if h.text_node:
+		let _=web_controls_put(edit d:, edit p:, s: b"function textSync(n,early){const p=controlRead(n),cold=early&&p.value===n.defaultValue;")
+		if early and h.presses:
+			let _=web_controls_put(edit d:, edit p:, s: b"if(early){const read=n._input;")
+			let _=web_controls_sample(h:, single: true, edit d:, edit p:)
+			let _=web_controls_put(edit d:, edit p:, s: b"}")
+		let _=web_controls_put(edit d:, edit p:, s: b"if(p.value!==n.model&&(early||p.value!==n._hold?.value)){if(early&&!cold&&n===document.activeElement)textHold(n,p);if(cold)controlRepair(n);else ")
+		if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"if(early||n.model!==undefined)")
+		if early and h.presses:
+			let _=web_controls_put(edit d:, edit p:, s: b"{const read=n._input;if(early)staged.set(n,refused=>textEarly(n,p,read,refused));else controlRun(n,{},read,p);}")
+		else:
+			if early: let _=web_controls_put(edit d:, edit p:, s: b"if(early)textEarly(n,p,n._input);else ")
+			let _=web_controls_put(edit d:, edit p:, s: b"controlRun(n,{},n._input,p);")
+		let _=web_controls_put(edit d:, edit p:, s: b"}}")
+	else:
+		let _=web_controls_put(edit d:, edit p:, s: b"function textSync(nodes){")
+		if h.many: let _=web_controls_put(edit d:, edit p:, s: b"const active=document.activeElement,rows=[];")
+		let _=web_controls_put(edit d:, edit p:, s: b"for(const n of nodes)if(n._control")
+		if h.unbound_text: let _=web_controls_put(edit d:, edit p:, s: b"&&n.model!==undefined")
+		let _=web_controls_put(edit d:, edit p:, s: b"){const p=controlRead(n);")
+		if early and h.routed: let _=web_controls_put(edit d:, edit p:, s: b"if(n._restored!==undefined){const seen=n._restored;delete n._restored;if(p.value===seen)continue;}")
+		let _=web_controls_put(edit d:, edit p:, s: b"if(p.value!==n.model")
+		if early: let _=web_controls_put(edit d:, edit p:, s: b"&&p.value!==n._hold?.value")
+		let _=web_controls_put(edit d:, edit p:, s: b")")
+		if h.many: let _=web_controls_put(edit d:, edit p:, s: b"rows.push([n,p]);")
+		else:
+			if unread: let _=web_controls_put(edit d:, edit p:, s: b"{if(!n._input)controlRepair(n);else ")
+			let _=web_controls_put(edit d:, edit p:, s: b"controlRun(n,{},n._input,p);")
+			if unread: let _=web_controls_put(edit d:, edit p:, s: b"}")
+		let _=web_controls_put(edit d:, edit p:, s: b"}")
+		if h.many:
+			let _=web_controls_put(edit d:, edit p:, s: b"for(const [n,p]of rows.sort(([a],[b])=>(a===active)-(b===active))){")
+			if unread: let _=web_controls_put(edit d:, edit p:, s: b"if(!n._input)controlRepair(n);else ")
+			let _=web_controls_put(edit d:, edit p:, s: b"controlRun(n,{},n._input,p);}")
+		let _=web_controls_put(edit d:, edit p:, s: b"}")
+		if early and adopting:
+			if not h.presses: let _=web_controls_put(edit d:, edit p:, s: b"let controlEarly;")
+			let _=web_controls_put(edit d:, edit p:, s: b"function controlAdopt(n,value){n.model=value;const p=controlRead(n),read=n._input")
+			if h.disabled or h.inert:
+				let _=web_controls_put(edit d:, edit p:, s: b",disabled=n.matches('")
+				let _=web_controls_closed(h:, edit d:, edit p:)
+				let _=web_controls_put(edit d:, edit p:, s: b"')")
+			let _=web_controls_put(edit d:, edit p:, s: b";")
+			if h.presses: let _=web_controls_sample(h:, single: false, edit d:, edit p:)
+			let _=web_controls_put(edit d:, edit p:, s: b"if(p.value===value){if(n.composing)n._heard=value;return;}const cold=")
+			if unread: let _=web_controls_put(edit d:, edit p:, s: b"!read||")
+			let _=web_controls_put(edit d:, edit p:, s: b"p.value===n.defaultValue")
+			if h.disabled or h.inert: let _=web_controls_put(edit d:, edit p:, s: b"||disabled")
+			let _=web_controls_put(edit d:, edit p:, s: b";if(!cold){")
+			if h.routed: let _=web_controls_put(edit d:, edit p:, s: b"if(document.readyState!=='complete'&&performance.getEntriesByType('navigation')[0]?.type==='back_forward')n._restored=p.value;")
+			let _=web_controls_put(edit d:, edit p:, s: b"if(n===document.activeElement)textHold(n,p);}const run=refused=>{if(cold)controlRepair(n);else textEarly(n,p,read,refused);};")
+			if h.presses: let _=web_controls_put(edit d:, edit p:, s: b"staged.set(n,run);}")
+			else:
+				let _=web_controls_put(edit d:, edit p:, s: b"(controlEarly??=[]).push([n,run]);}function controlActivate(refused){const items=controlEarly;controlEarly=null;if(items)for(const [,run] of items")
+				if h.many: let _=web_controls_put(edit d:, edit p:, s: b".sort(([a],[b])=>!!a._hold-!!b._hold)")
+				let _=web_controls_put(edit d:, edit p:, s: b")run(refused);}")
+	return web_controls_owned(h:, edit d:, p:)
+
+@export_abi
+pub fn web_control_history(bits: u64, node: u32, edit d: Slice[u8]) -> i64:
+	let h=web_controls_state(bits)
+	var p: i64=0
+	let _=web_controls_put(edit d:, edit p:, s: b"addEventListener('pageshow',e=>{if(hidden||e.persisted||performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return;textSync(")
+	if h.text_node:
+		let _=web_controls_put(edit d:, edit p:, s: b"n")
+		let _=web_controls_decimal(edit d:, edit p:, n: node)
+	else: let _=web_controls_put(edit d:, edit p:, s: b"r.querySelectorAll('input')")
+	let _=web_controls_put(edit d:, edit p:, s: b");});")
+	return p

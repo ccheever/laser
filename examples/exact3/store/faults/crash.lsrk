@@ -90,9 +90,9 @@ fn sf_states(edit b: Arena[u8], files: Arena[sfFile], pending: Arena[sfOp], q: s
 	var ordered: Arena[sfOp]=arena_new(0)
 	var digits: Arena[u8]=arena_new(0)
 	if not sf_crash(files: files, ops: pending, edit ordered: ordered, edit digits: digits): return SF_CAP
-	return sf_enumerate(edit b: b,files: files,ordered: ordered,edit digits: digits,q: q,edit dst: dst)
+	return sf_enumerate(edit b: b,files: files,ordered: ordered,edit digits: digits,q: q,bound: as_u64(q.id),samples: as_u64(q.n),edit dst: dst)
 
-fn sf_enumerate(edit b: Arena[u8], files: Arena[sfFile], ordered: Arena[sfOp], edit digits: Arena[u8], q: sfRequest, edit dst: Arena[u8]) -> u32:
+fn sf_enumerate(edit b: Arena[u8], files: Arena[sfFile], ordered: Arena[sfOp], edit digits: Arena[u8], q: sfRequest, bound, samples: u64, edit dst: Arena[u8]) -> u32:
 	facets no_gc, fuel
 	var paths: Arena[u8]=arena_new(0)
 	var exhaustive: u32=0
@@ -102,7 +102,7 @@ fn sf_enumerate(edit b: Arena[u8], files: Arena[sfFile], ordered: Arena[sfOp], e
 		for i in 0..<length:
 			if paths.at(i)==0: return 1
 	else:
-		exhaustive=sf_paths(ops: ordered, edit digits: digits, seed: q.at, bound: q.id, samples: q.n, edit paths: paths)
+		exhaustive=sf_paths(ops: ordered, edit digits: digits, seed: q.at, bound: bound, samples: samples, edit paths: paths)
 		if exhaustive==SF_CAP: return SF_CAP
 	var states: Arena[sfImage]=arena_new(0)
 	var saved: Arena[sfFile]=arena_new(0)

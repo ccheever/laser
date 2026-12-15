@@ -1,3 +1,9 @@
 file	line	was	became	reason
-owner.lsrk	11	33554432	33554433	A publication and its staged replacement are each at most 16777216 bytes. No push can use an extra byte.
-session.lsrk	12	mark!=0	true	With an empty old publication the loop only copies each byte to itself and the pop loop runs zero times.
+read.lsrk	9	false	true	Every caller discards labi_emit's bool return (let _=labi_emit(...)); error state lives in r.error.
+read.lsrk	90	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; labi_num, labi_read_span and labi_emit are no-ops once r.error!=0 and line 107 returns r.error==0.
+dispatch.lsrk	55	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; labi_num and labi_emit are no-ops once r.error!=0 and line 62 returns r.error==0.
+dispatch.lsrk	71	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; once r.error!=0 all reader helpers are no-ops, labi_num returns 0 (tag<=1, answered==0) and line 90 returns r.error==0.
+dispatch.lsrk	172	r.error!=0	false	Early-exit optimization in labi_count-bounded loop; once r.error!=0 all reader helpers are no-ops, labi_num returns 0 (op==0, flag==0, tag==0), labi_value skips while r.error==0, and labi_result returns r.error==0.
+decode.lsrk	10	r.error!=0	false	Only reachable when b.len==4 with a valid version: labi_num sets r.error=PLAN_TRUNCATED (1) and returns op==0. Every mode 0..=6 then returns false with r.error, r.pos, r.x, r.y and r.count unchanged, because labi_emit, labi_num and labi_read_span are no-ops once r.error!=0 and labi_fail never overwrites a set error.
+session.lsrk	12	mark!=0	true	When mark==0, output.len==data.len; the compaction loop writes output.at(i) back to output[i] unchanged and the trailing pop loop runs 0 times.
+owner.lsrk	11	33554432	33554433	labi_publish rejects data.len>LABI_MAX (16 MiB) at line 5, so output.len never exceeds 16 MiB before a call and mark+data.len never exceeds 2*LABI_MAX=33554432.

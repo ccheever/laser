@@ -1,0 +1,24 @@
+{
+  "workload": "joined-position",
+  "pairs": 15,
+  "k_change_percent": [
+    71.73,
+    72.8,
+    74.35
+  ],
+  "rust_control_change_percent": [
+    -1.59,
+    -0.57,
+    0.57
+  ],
+  "rust_rss_bytes": [
+    3817472,
+    3817472,
+    3817472
+  ],
+  "k_rss_bytes": [
+    4096000,
+    3997696,
+    4014080
+  ]
+}
