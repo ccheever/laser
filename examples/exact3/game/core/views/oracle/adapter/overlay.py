@@ -16,6 +16,8 @@ lib.write_text(adapter+"""
 pub mod kv {
     pub use crate::tree_abi::*;
     include!(env!("VIEWS_TRACK"));
+    #[cfg(debug_assertions)]
+    pub fn presented(sim: &crate::Sim) -> u64 { sim.presented().0 }
 }
 """)
 
@@ -35,22 +37,39 @@ def sub(text,a,b):
 
 p=src/'around.rs'
 p.write_text(method(p.read_text(),'pub fn advance_around(', 'around.rs'))
+# Lend only the raw revision and stale flag. Frames supplies the K decision.
+p=src/'present.rs'
+p.write_text(p.read_text()+'''
+#[cfg(debug_assertions)]
+impl Scopes {
+    pub(crate) fn views_revision(&self) -> u64 { self.since.0 }
+}
+''')
 p=src/'sim/presentation.rs'
 s=method(p.read_text(),'pub fn copy_audit(', 'audit.rs')
 s=replace(s,'    pub fn present(', "    /// Runs the game's `view`", (here/'present.rs').read_text())
 s=replace(s,"    /// Runs the game's `view`","    /// The looks `present` declared.",(here/'visit.rs').read_text())
+s=sub(s,'self.scopes.since()', 'crate::Revision(crate::kv::gc_sim_presented(self.scopes.stale, self.scopes.views_revision()).unwrap())')
 p.write_text(s)
 p=src/'view.rs'
 s=method(p.read_text(),'pub fn validate(', 'lens.rs')
 s=sub(s,'(points * self.scale + 0.5) as u32','crate::kv::gc_views_pixels(points,self.scale).unwrap()')
 s=sub(s,'linear_scene: Option<SceneCheck>,','linear_scene: bool,')
-s=sub(s,'type SceneCheck = fn(bool, fn() -> !);','')
+s=sub(s,'type SceneCheck = fn(bool, fn() -> !);','''
+const ANCHOR_BYTES: usize = 65536;
+struct AnchorPage {
+    table: Vec<u32>,
+    names: Vec<u8>,
+    split: bool,
+    more: bool,
+}
+''')
 s=replace(s,'        self.linear_scene = Some(', '        self\n    }', '        self.linear_scene=true;\n')
 s=sub(s,'self.linear_scene.is_some()', 'self.linear_scene')
 s=sub(s,'if let Some(check) = self.linear_scene {\n            check(supported, refuse);',
       'if !crate::kv::gc_views_scene(self.linear_scene,supported).unwrap(){refuse();')
 s=sub(s,'pub fn id(&self) -> ViewId {\n        self.id','pub fn id(&self) -> ViewId {\n        ViewId(crate::kv::gc_views_identity_slot(self.id.0).unwrap())')
-s=sub(s,'anchors: Vec<(String, Rect)>,','anchors: Vec<u32>, anchor_names: Vec<u8>,')
+s=sub(s,'anchors: Vec<(String, Rect)>,','anchors: Vec<AnchorPage>,')
 s=method(s,'pub fn with_anchor(', 'anchors.rs')
 s=method(s,'pub fn anchor(', 'lookup.rs')
 s=sub(s,'if from.save() != to.save() {','''let source=from.save();
@@ -101,8 +120,9 @@ s=sub(s,'if self.kept.lifetime.as_ref() == Some(sim.lifetime()) && !stale {','''
         if action!=2 {''')
 s=sub(s,'return !ready;','return action==1;')
 s=replace(s,'        let mut shot = if same_tick {','            let shot = rig.step(read, &at);','''
+'''+(here/'key.rs').read_text()+'''
         let action=crate::kv::gc_views_projection(same_tick,collapsed,
-            rig.reframe_key().as_ref()==Some(&key),self.kept.shot.is_some()).unwrap();
+            same_key,self.kept.shot.is_some()).unwrap();
         let mut shot=match action {
             0=>return None,
             2=>{

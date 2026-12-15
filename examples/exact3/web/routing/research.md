@@ -139,3 +139,60 @@ matched optimized settings, publication bytes and peak live memory.
 The existing microbenchmark excludes the CLI and the full publisher.
 The raw sample distribution is wide and even its lower quartile is
 well above parity. The experiment remains a regression on that workload.
+
+## Joining providers and checking the reference
+
+[observed] The local integration branch gained history and expressions
+at 74a884c05. The first whole-package pass links routing only. The second
+probe compiles the unchanged scroll writer and script wrapper and the
+private helpers they call in the declared group order. Its eight actual
+publication cases reached history 1,096 times and expressions twice.
+The 505 files still match, and the same ten size checks fail. See
+[providers.json](providers.json). The script wrapper is needed only in
+the stateless branch. No other group is credited to this lane.
+
+[observed] A stock control rebuilt the two packages from the unmodified
+sources under the same host restrictions as the linked run. Both web
+runs passed 1,038, failed 46 and ignored 250. Both dependent runs passed
+85, failed six and ignored 21. The failing test names agree for each
+package. The stock control owns a writable target folder in its scratch
+copy. An earlier dependent run without it lost two additional report
+writers. The comparison counts outer results only. The browser fixture
+itself starts nested test programs. A failed release publication still
+leaves a complete output inventory for comparison. No test, threshold,
+fixture, expected value or ignore attribute was changed to obtain a pass.
+
+[inferred] The agreement bounds the regression risk on this corpus. It
+cannot prove full code replacement. In particular a source-only test
+still looks at the unmodified Rust text. The adapter calculates flags
+eagerly and transports host strings, so an early sibling error or a cost
+difference can escape vector checks. The remaining plan, codec, owner
+and history transitions need integrated counterparts before adoption.
+
+## Integrated cost diagnostic
+
+[observed] Four alternating pairs ran the same publish_route_requests
+case, with a fresh destination and tracing off. Each run reproduced the
+same 505 files and ten size failures. The workload rebuilds several
+development and production outputs. [Raw pairs](publication-cost.json)
+include process startup and publication, excluding Cargo, file hashing
+and cleanup. Both Rust hosts use the unoptimized test profile without
+debug info. K uses release code with the history and expression writers.
+The median paired elapsed ratio was 1.27, range 1.11 to 1.83. Median
+paired CPU ratio was 1.22, range 1.20 to 1.25. Process peak RSS medians
+were 211.2 MiB for stock and 203.3 MiB for the joined case. The paired
+memory ratio ranged from 0.95 to 1.01. RSS covers the host and allocator,
+so it cannot identify K scratch cost in isolation.
+
+[inferred] All four pairs were slower on this host. Parallel builds,
+different filesystem cache states and the test profile constrain that
+comparison. Four samples provide a range without a reliable confidence
+bound. The separate optimized selector comparison also regressed. Retain
+Rust. Profile repeated validation and template walks once the rest of
+the plan lowering is available. No language change proposed.
+
+[observed] The last ignored route_publication_walk ran for 705.80
+seconds. Its 380,121 traced writer calls include 8,500 session builds
+and 4,848 manifest rows. The earlier routing slice also passed this walk.
+These are instrumented test runs with different scope and machine load.
+Their wall times do not measure a speedup.

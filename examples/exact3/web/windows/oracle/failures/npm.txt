@@ -1,0 +1,16 @@
+Checking caps tests
+ok    missing rules file fails
+ok    unparseable budget fails closed
+ok    over the word cap fails
+ok    too many blocking checks fails
+ok    unfilled product-latency row fails
+caps tests: spawnSync node ETIMEDOUT
+
+Checking issues
+issues: spawnSync node ETIMEDOUT
+
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+4 check(s) failed in 60.57s.

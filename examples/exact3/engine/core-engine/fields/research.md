@@ -73,14 +73,26 @@ construction. Each sample also compares every sorted pair.
 The original video test round-trips its Boolean columns through a real
 Set. Other differential inputs include 15 keyboard records, 11 sources,
 4 native module payloads, 18 policy words, 8 progress fractions, 14 range
-cases, 20 material rows, 12 floating values, 26 Markdown inputs, five
-gap ordinals and 7 side table operations. These are 140 rows in addition to video, sites and
+cases, 20 material rows, 15 floating values, 26 Markdown inputs, five
+gap ordinals and 7 side table operations. These are 143 rows in addition to video, sites and
 publication. The oracle extracts the nine glass inputs from the two
 native tests in carried.rs. It uses the original gap closure and group
 match with a real layout style and column set. This checks their numeric
 policy. It does not exercise the native rendering pipeline.
 
-The 12 floating examples check ordinary and scientific formatting,
+A second harvest uses an extra stock unit test on Linux with
+exact_native and exact_host_appkit. Its 42 rows include a site for
+publication and 41 more carried examples. The projection checks use
+the real numbered slot and retained string order. The journal fixture
+has no entries. Positive journal order and section matches also have
+handwritten K tests. The stock side and keyed traces now drive both
+the compact stores and the per-entry operations used by the adapter.
+For keyed patches the old key is checked separately. Only an insertion
+publishes a destination and key. A first test incorrectly checked the
+unused slots after removal and failed. The corrected test checks the
+operation mask and every published word against the Rust trace.
+
+The 15 floating examples check ordinary and scientific formatting,
 signed zero, a subnormal boundary and nonfinite values. They do not
 prove Debug formatting on every payload. The parser takes the pinned
 base 006 number and text sources. Range snapping uses the unchanged
@@ -115,7 +127,14 @@ integer words, float values and text, returning an operation for the
 table. The adapter has no raw-layout casts and never reads struct
 padding. This replaces the need for the engine to intern comparable
 row tuples before calling fields. The bulk implementation has linear
-lookup and can be quadratic across a large merge.
+lookup and can be quadratic across a large merge. The overlay passes
+at most one current candidate per incoming key, with two transient
+payload handles. Rust supplies a lower bound and writes the selected
+payload back to the typed table. The same lower-bound loan lets K
+reject a nonmatching successor on an erase. These are logarithmic
+lookups per entry on the shared BTreeMaps. Other groups access those
+maps directly, including writes to the public backs set. The overlay
+therefore has no independent persistent K copy of those indexes.
 
 ## Mutation and performance observations
 
@@ -142,8 +161,8 @@ and exposed a missing short bounds slice test. The additional case
 caught that fault.
 
 In the eight checked batches of 128,000 calls, median elapsed time was
-27.57 ms for Rust and 31.11 ms for K including packing and the FFI.
-The mean times were 28.56 and 31.55 ms. Each checksum was 2,614,000.
+39.43 ms for Rust and 41.92 ms for K including packing and the FFI.
+The mean times were 38.54 and 40.26 ms. Each checksum was 2,614,000.
 Both inner loops read the same 128 immutable inputs with zero per-call
 heap allocations by inspection. K uses one u32 input word, a bundled
 Boolean, a u32 result and scalar locals. No caller scratch buffer is
@@ -164,21 +183,29 @@ its own common number and text providers. Its dependencies.py obtains
 the fields provider list through join.py with two shared libm functions
 from state. See lead.json for the order.
 
-The Markdown reader uses the current upstream sources at aa1a78cb3.
+The Markdown reader uses the current upstream sources at 49a000de2.
 The previous private table had 1,682 Unicode alphanumeric boundaries.
 The current table and pinned Rust agree on 1,710. The checker compares
 the four shared base tables and Markdown boundaries over all 1,112,064
 scalar values. The generated comparison also checks every scalar's
 whitespace treatment via the exported shortcut function.
 
-Four unchanged dependency files have older upstream revisions. The
-core-plan words from ebf926b02 compare ASCII inline. The common schema
-from b1b6c45a7 has the lead's capacity check inline. Scene types from
-cd4ee57c3 precede a field on SceneProducer, which fields never uses.
-The reorder payload from 832358591 supplies only scene_utf8. Two newer
-tests in that file are outside the selection. None is a base snapshot
-or a private edit. The generated inputs exercise settings shortcuts,
-including Unicode whitespace and ASCII case.
+The private copies of native words, schema common, scene types and
+reorder payload now match their providers at 49a000de2. The old words
+file compared ASCII inline. The new file uses base_ascii_eq from
+snapshot 006. The standalone and lead joins include the two ASCII
+functions needed from that file. All vendored base files, including the
+license, are compared with the latest numbered snapshot.
+
+The prior Markdown workspace used 640 bytes per input byte plus
+16,384 bytes. The binding rejected a 4,294,967,424-byte slice for
+6,710,861 bytes of text. A u32 word slice now lets the reader report
+its own minimum. K copies ASCII alphanumeric words directly. The
+full reader handles the same byte count with an emphasis pair around
+the text. New retries replace the old storage and grow only the short
+loan. This avoids doubling the output on every scratch retry. Complex
+documents remain memory intensive. The structured minimum and ABI
+ceiling are in README.md.
 
 The native check enables exact_native and exact_host_appkit
 on Linux to exercise the extra Rust bodies. It runs no host app.

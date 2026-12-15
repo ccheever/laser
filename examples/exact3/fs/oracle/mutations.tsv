@@ -102,3 +102,10 @@ control	M5 JSON control cost	size+=6	size+=5
 private_lock_chain	unlink lock	slots[4]=as_u64(at)	slots[4]=0
 private_balance	balance height	rows[node+6]=height+1	rows[node+6]=height+2
 private_rehash	rehash slots	slots[bucket]=as_u64(pos)	slots[bucket]=0
+private_right_heavy	m2 right rotation threshold	right>left+1	right>left+2
+components	m8 dot separator	s[1]==47	s[1]==46
+numeric	m9 timeout cap	return 600000	return 599999
+numeric	m10 chmod high bit	as_u32(dst[0])&4095	as_u32(dst[0])&2047
+private_copy_alias	copy inode	dev==to_dev and ino==to_ino	dev!=to_dev and ino==to_ino
+private_window	window parent width	dots and n==2	dots and n==3
+private_window_contract	window exact fit	end-at>st[3]	end-at>=st[3]

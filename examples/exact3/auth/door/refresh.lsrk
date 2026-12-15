@@ -78,9 +78,9 @@ pub fn ad_advance_refresh(parked, busy, alive, joined, available: bool, refresh_
 // following may retire the engine. Never reuse a sequence after detach.
 // [sequence, idle/issued/claimed, door high, door low, revision, turn]
 @export_abi
-pub fn ad_issue(edit flight: Slice[u64], hi, lo, revision, turn: u64) -> u64:
-	if flight.len!=6 or flight[1]!=0 or flight[0]==18446744073709551615: return 0
-	flight[0]+=1
+pub fn ad_issue(edit flight: Slice[u64], hi, lo, revision, turn: u64, wrap: bool) -> u64:
+	if flight.len!=6 or flight[1]!=0 or (flight[0]==18446744073709551615 and not wrap): return 0
+	flight[0]=flight[0]+%1
 	flight[1]=1
 	flight[2]=hi
 	flight[3]=lo
@@ -165,6 +165,15 @@ pub fn ad_sweep(edit state: Slice[u64], event: u32, empty: bool, turn, generatio
 	if event==2:
 		state[2]=count
 		return 2
+	// Event 5 consumes a slot without debug accounting. Event 6 resumes
+	// the rejected visit after the host confirms unchecked arithmetic.
+	if event==5 or event==6:
+		if state[2]==0: return 1
+		if event==6:
+			if state[3]!=18446744073709551615: return 0
+			state[3]=0
+		state[2]-=1
+		return 3
 	if event==3:
 		if state[2]==0: return 1
 		if state[3]==18446744073709551615: return 4

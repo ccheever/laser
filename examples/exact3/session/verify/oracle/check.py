@@ -41,11 +41,13 @@ def test():
     assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     return {k:r[k] for k in ('passed','failed','fuel_exhausted','arms')}
 
+private_groups={'urls','served','facts','properties','replay','call_failures','requests','failure_replay','authored','call_ordering','results'}
+
 def compare():
-    groups={'requests':'requests','call_failures':'call_failures','replay':'replay','orbit':'orbit','symmetry':'symmetry','world':'world','key':'key','child':'child','seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
+    groups={'urls':'urls','served':'served','facts':'facts','properties':'properties','results':'results','call_ordering':'call_ordering','authored':'authored','failure_replay':'failure_replay','requests':'requests','call_failures':'call_failures','replay':'replay','orbit':'orbit','symmetry':'symmetry','world':'world','key':'key','child':'child','seed':'seed','failure_view':'failure_view','reference': None, 'scan': 'scan', 'index':'index', 'inventory':'inventory','scene':'scene'}
     observed={}
     for key,mode in groups.items():
-        args = [work/'reference'] if mode is None else [work/('private' if key in ('replay','call_failures','requests') else 'extended'),mode]
+        args = [work/'reference'] if mode is None else [work/('private' if key in private_groups else 'extended'),mode]
         run=subprocess.run(args,check=True,capture_output=True)
         file=vector_file if mode is None else Path(f'oracle/{mode}.jsonl')
         assert run.stdout==file.read_bytes(),f'{key} vectors differ'
@@ -54,12 +56,12 @@ def compare():
             observed[key]=observed[key].splitlines()[-1]
             assert observed[key]=='seed 2 restored panics in 6 launches'
         print(key,observed[key],flush=True)
-    entries={'requests':['request','refused','work_field','request_claim','reason_order','request_text'],'call_failures':['call_probe','call_text'],'replay':['step','directory','replay','record_input','viewport','replay_error','drive'],'orbit':['orbit','orbit_scope'],'symmetry':['sym_visit','sym_event','eligible','reason'],'world':['history','pending','provider','same_call','world_text','settle','outstanding','process'],'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
+    entries={'urls':['url','url_text','url_part'],'served':['serve','wire','serve_text'],'facts':['fact','termination','fact_text'],'properties':['written','eval','prop','value_text','prop_text'],'results':['results','result_claim','sample','packet','result_text'],'call_ordering':['ordering','order_root','order_text'],'authored':['schedule','authored','issued','author_text'],'failure_replay':['admit','witness_text','contract'],'requests':['request','refused','work_field','request_claim','reason_order','request_text'],'call_failures':['call_probe','call_text'],'replay':['step','directory','replay','record_input','viewport','replay_error','drive'],'orbit':['orbit','orbit_scope'],'symmetry':['sym_visit','sym_event','eligible','reason'],'world':['history','pending','provider','same_call','world_text','settle','outstanding','process'],'key':['schema','hash','visible','route','read_order','depth','control','key_text','image','state'],'child':['journal_io','child','child_text','previous','input','record','noted','journal'],'seed':['seed','seed_answer'],'failure_view':['target','guard','witness','release','read'], 'scene':['passed','ancestor','pointer','modal','focus','cover','interactive','scroll','message'],
              'reference':['canonical'],'scan':['scan'],'index':['index','rehash'],
              'inventory':['root','entry','order','static_class','inventory','visit']}
     skipped=[]
     for key,names in entries.items():
-        args=[work/'reference_skip'] if key=='reference' else [work/('private_skip' if key in ('replay','call_failures','requests') else 'extended_skip'),key]
+        args=[work/'reference_skip'] if key=='reference' else [work/('private_skip' if key in private_groups else 'extended_skip'),key]
         for name in names:
             entry='vfy_'+name
             r=subprocess.run(args,env=dict(env,VFY_SKIP=entry),capture_output=True,timeout=60)
@@ -138,6 +140,8 @@ def main(mode):
                   rung1={'laser build --release --lean':native,'laser build --target=wasm32 --release --lean':wasm},
                   rung2={'laser test':results,'node oracle/wasm.js':count,
                          'python3 oracle/cargo.py + reference':n,'extended':observed,'bypasses_refused':skipped,'forced_digest_mutant_refused':True,'archived_kmutate':len(mutations)},rung3=None)
+    if env.get('VFY_BENCH')=='1':
+        benchmark()
     if mode=='check':
         evidence['rung3']=integrated(work)
     print(evidence)

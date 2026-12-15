@@ -9,6 +9,7 @@
     let mut bytes=vec![0;262144];
     let mut op=k::ffi::lo_process_step(0,5,&input,&mut s,&mut bytes,&[]).unwrap();
     let mut message=String::new();
+    let mut pending=Vec::new();
     while op!=0 {
         let mut r=[s[1],0,0,s[2],s[3],0];
         let data=&bytes[s[7] as usize..][..s[8] as usize];
@@ -20,10 +21,24 @@
             83=>{
                 let mut frames=vec![0;s[10] as usize];
                 let parent=&bytes[s[24] as usize..][..s[25] as usize];
-                let n=k::ffi::lo_process_includes(data,parent,s[9] as u32,&mut frames).unwrap();
+                let mut events=vec![0;13*(data.len()+2).min(1024)];
+                let mut text=vec![0;data.len()];
+                let n=loop {
+                    let size=k::ffi::lo_process_includes(data,parent,s[9] as u32,
+                        &mut frames,&mut events,&mut text).unwrap();
+                    if size == -86 {events.resize(2*events.len(),0);continue;}
+                    if size>frames.len() as i64 {frames.resize(size as usize,0);continue;}
+                    break size;
+                };
                 if n<0 {r[2]=(-n) as u64;frames.clear();} else {frames.truncate(n as usize);}
                 Ok(frames)
             }
+            86|88=>{
+                let size=s[6] as usize;
+                if bytes.try_reserve(size-bytes.len()).is_err() {r[2]=85;} else {bytes.resize(size,0);}
+                Ok(Vec::new())
+            }
+            87=>Ok(std::mem::take(&mut pending)),
             89=>{
                 let mut dst=vec![0;32];
                 assert_eq!(digest_k::ffi::base_sha256(data,&mut dst).unwrap(),32);
@@ -35,6 +50,7 @@
             Ok(v)=>{
                 r[5]=v.len() as u64;
                 if r[5]<=s[10] { bytes[s[9] as usize..][..v.len()].copy_from_slice(&v); }
+                if matches!(s[4],81..=83) { pending=v; }
             }
             Err(e)=>{message=e.to_string();r[2]=1;}
         }
