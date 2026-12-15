@@ -1,0 +1,7 @@
+file	line	was	became	result	seconds
+fix/model.lsrk	35	a==0 or b==0	false	refused	3.9
+fix/model.lsrk	66	tag>3	false	refused	4.0
+fix/model.lsrk	163	false	true	refused	5.6
+fix/model.lsrk	215	false	true	refused	4.4
+fix/findings.lsrk	58	g.read_u32_le(item+28)!=0 or g.read_u32_le(item+32)!=0	false	refused	7.9
+fix/findings.lsrk	62	and	or	refused	3.6

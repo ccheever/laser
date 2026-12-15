@@ -1,0 +1,49 @@
+file	line	class	was	became	result	seconds	source
+fix/model.lsrk	13	1	lo!=0 and i==lo+1 and s[lo]==46	false	refused	5	if lo!=0 and i==lo+1 and s[lo]==46: continue
+fix/model.lsrk	35	1	a==0 or b==0	false	SURVIVED	4	if a==0 or b==0: return false
+fix/model.lsrk	47	1	!=	==	refused	8	if g.read_u32_le(a+4*k)!=g.read_u32_le(b+4*k): return false
+fix/model.lsrk	60	1	>	>=	refused	4	if w.len<5 or n>(w.len-5)/4: return false
+fix/model.lsrk	60	1	<	<=	refused	4	if w.len<5 or n>(w.len-5)/4: return false
+fix/model.lsrk	66	1	tag>3	false	SURVIVED	6	if tag>3: return false
+fix/model.lsrk	85	1	true	false	refused	4	return true
+fix/model.lsrk	96	1	!=	==	refused	5	while member!=0:
+fix/model.lsrk	101	1	tag==0	false	refused	4	if tag==0: xcli_p_b(edit d:, edit p:, s: b"applied")
+fix/model.lsrk	102	1	==	!=	refused	6	else if tag==1: xcli_p_b(edit d:, edit p:, s: b"would-apply")
+fix/model.lsrk	103	1	tag==2	false	refused	4	else if tag==2: xcli_p_b(edit d:, edit p:, s: b"skipped")
+fix/model.lsrk	103	1	==	!=	refused	5	else if tag==2: xcli_p_b(edit d:, edit p:, s: b"skipped")
+fix/model.lsrk	140	1	i==2	true	refused	4	else if i==2: xcli_p_b(edit d:, edit p:, s: b" skipped, ")
+fix/model.lsrk	151	1	g.read_u32_le(item+8)!=0	true	refused	8	if g.read_u32_le(item+8)!=0: continue
+fix/model.lsrk	163	1	false	true	SURVIVED	6	if size<0: return false
+fix/model.lsrk	211	1	i!=0	false	refused	4	if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+fix/model.lsrk	211	1	!=	==	refused	7	if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+fix/model.lsrk	215	1	false	true	SURVIVED	5	if not xcli_f_q(g:, ref: g.read_u32_le(item+4), edit d:, edit p:): return false
+fix/model.lsrk	221	1	not xcli_f_reason(g:, item:, edit d:, edit p:)	true	refused	4	if not xcli_f_reason(g:, item:, edit d:, edit p:): return false
+fix/model.lsrk	223	1	not xcli_f_q(g:, ref: g.read_u32_le(record), edit d:, edit p:)	true	refused	4	if not xcli_f_q(g:, ref: g.read_u32_le(record), edit d:, edit p:): return false
+fix/model.lsrk	223	1	not xcli_f_q(g:, ref: g.read_u32_le(record), edit d:, edit p:)	false	refused	9	if not xcli_f_q(g:, ref: g.read_u32_le(record), edit d:, edit p:): return false
+fix/model.lsrk	239	1	not xcli_f_result(g:, w: work, n:, dry:, edit d: dst, edit p:)	true	refused	4	if not xcli_f_result(g:, w: work, n:, dry:, edit d: dst, edit p:): return -1
+fix/model.lsrk	249	1	query>7	true	refused	6	if query>7: return -2
+fix/model.lsrk	261	1	tag>=2	true	refused	3	if tag>=2: return as_i64(p)+4294967296
+fix/findings.lsrk	9	1	false	true	refused	4	if g.read_u32_le(r+8)!=0: return false
+fix/findings.lsrk	12	1	g.read_u32_le(item+40)==i	true	refused	4	if g.read_u32_le(item+40)==i: return false
+fix/findings.lsrk	17	1	title and not xcli_f_equal(g:, a: g.read_u32_le(a), b: g.read_u32_le(b))	false	refused	5	if title and not xcli_f_equal(g:, a: g.read_u32_le(a), b: g.read_u32_le(b)): return false
+fix/findings.lsrk	44	1	!=	==	refused	4	if g.read_u32_le(action+4)!=1: continue
+fix/findings.lsrk	58	1	g.read_u32_le(item+28)!=0 or g.read_u32_le(item+32)!=0	false	SURVIVED	5	if g.read_u32_le(item+28)!=0 or g.read_u32_le(item+32)!=0: return 0
+fix/findings.lsrk	58	1	!=	==	refused	3	if g.read_u32_le(item+28)!=0 or g.read_u32_le(item+32)!=0: return 0
+fix/findings.lsrk	62	1	and	or	SURVIVED	6	if xcli_p_equal(g:, ref: id, text: b"fix.edit-invalid") and xcli_p_equal(g:, ref: title, text: b"An edit does not fit its file"): return 2
+fix/findings.lsrk	63	1	xcli_p_equal(g:, ref: id, text: b"fix.not-machine-applicable") and xcli_p_equal(g:, ref: title, text: b"An edit needs a reader")	true	refused	3	if xcli_p_equal(g:, ref: id, text: b"fix.not-machine-applicable") and xcli_p_equal(g:, ref: title, text: b"An edit needs a reader"): return 3
+fix/findings.lsrk	113	1	id==3	true	refused	7	if id==3:
+fix/findings.lsrk	116	1	==	!=	refused	4	if id==0: xcli_p_b(edit d:, edit p:, s: b"cannot replace ")
+fix/findings.lsrk	116	1	id==0	false	refused	5	if id==0: xcli_p_b(edit d:, edit p:, s: b"cannot replace ")
+fix/findings.lsrk	120	1	id==1	false	refused	5	if id==1: xcli_p_b(edit d:, edit p:, s: b" changed after its fix was computed")
+fix/findings.lsrk	123	1	==	!=	refused	5	if count==1: xcli_p_b(edit d:, edit p:, s: b" needs a reader")
+fix/findings.lsrk	126	1	id==3	false	refused	5	if id==3:
+fix/findings.lsrk	126	1	==	!=	refused	5	if id==3:
+fix/findings.lsrk	126	1	id==3	true	refused	4	if id==3:
+fix/findings.lsrk	137	1	id==2	true	refused	5	else if id==2: xcli_p_s(edit d:, edit p:, s: b"replacements inside the file, on character boundaries, that do not overlap")
+fix/findings.lsrk	142	1	==	!=	refused	7	if id==1 and producer!=0:
+fix/findings.lsrk	142	1	and	or	refused	3	if id==1 and producer!=0:
+fix/findings.lsrk	150	1	id==2	true	refused	5	else if id==2:
+fix/findings.lsrk	152	1	==	!=	refused	2	else if id==3:
+fix/findings.lsrk	157	1	member!=0	false	refused	8	while member!=0:
+fix/findings.lsrk	181	1	==	!=	refused	4	if size==0:
+fix/findings.lsrk	204	1	not xcli_f_remaining(g:, n:, i:)	false	refused	7	if not xcli_f_remaining(g:, n:, i:): continue

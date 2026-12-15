@@ -21,6 +21,7 @@ if mode in ('all','bench'):
     (w/'cases.rs').write_bytes((source/'model_tests.rs').read_bytes()+b'\n'+(oracle/'cases.rs').read_bytes())
     run.link(w/'harvest.rs','harvest')
     report['generated']=int(run.run(w/'harvest'))
+    (w/'answers.bin').rename(w/'stock.bin')
     assert (w/'rows.bin').read_bytes()==(oracle/'rows.bin').read_bytes()
 if mode!='sample':
     run.build(body)
@@ -28,9 +29,9 @@ if mode!='sample':
     report['tests']=run.replay(body,tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
-    (w/'manual.lsrk').write_text(body)
+    (w/'manual.lsrk').write_text(body+'\n'+(oracle/'probes.lsrk').read_text())
     info=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
-                         '--target=wasm32','--wasm-export','laser_xcli_fix_rows','--json'))
+                         '--target=wasm32','--wasm-export','laser_xcli_fix_rows','--wasm-export','laser_xcli_fix_class','--wasm-export','laser_xcli_fix_probe','--json'))
     assert info['ok'] and info['verification_mode']=='lean4'
     report['wasm32']=dict(approved=info['lean_approved'],residual=info['lean_total']-info['lean_approved'],
                           calls=int(run.run('node',oracle/'wasm.mjs')))
@@ -39,8 +40,24 @@ if mode in ('all','bench'):
     os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
     run.link(w/'harvest.rs','bridge','--cfg','bridge','-L','.','-lstatic=manual')
     report['compared']=int(run.run(w/'bridge'))
-    assert report['generated']==report['compared']==4002
-    print('Compared',report['compared'],flush=True)
+    assert report['generated']==report['compared']==4007
+    from integration import install_model
+    from filecmp import cmp
+    assert cmp(w/'stock.bin',w/'answers.bin',shallow=False)
+    dest=w/'typed_model'
+    dest.mkdir()
+    shutil.copy(w/'model.rs',dest)
+    install_model(oracle/'adapter',dest/'model.rs')
+    parse=Path('parse/oracle/adapter/parse.rs').read_text()
+    (w/'parse.rs').write_text(parse[parse.index('pub(crate) struct Reader'):parse.index('    fn fix(')]+'}\n')
+    run.link(w/'harvest.rs','typed','--cfg','typed','-L','.','-lstatic=manual')
+    report['adapter_lists']=int(run.run(w/'typed'))
+    assert report['adapter_lists']==report['compared']
+    assert cmp(w/'stock.bin',w/'answers.bin',shallow=False)
+    print('Compared',report['compared'],'including the adapter',flush=True)
+if mode=='bench':
+    from timing import measure
+    measure(w,oracle,report)
 if mode=='all':
     from faults import mutations
     report['mutations']=mutations(run,body,tests)

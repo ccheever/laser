@@ -36,5 +36,9 @@ all lists and check the stored vectors. Query zero projects everything.
 Queries one through four produce counts and row membership, JSON, text
 and artifacts respectively. A short output or work slice returns −1.
 Discard the unpublished result in full. Rust materializes foreign
-values and retains references to the original items. It still owns
-command selection, findings and all file operations.
+values and retains references to the original items. Queries five through seven give error records without edits, ordered next
+commands and findings. The third header word refers to optional
+producer arguments. K decides which original record, range, fix or
+outcome can be reused and supplies the bytes of new fields. The Rust
+adapter maps indices back to the original loans and constructs the
+foreign values. The host still owns all file operations.

@@ -16,6 +16,18 @@ def builder(oracle,work,module="joined"):
     return binary
 
 
+def install_model(fix,target):
+    original=target.read_text()
+    # Keep the Rust types, field constructor and original test declaration.
+    body=original[:original.index('impl Outcome {')]
+    body+=original[original.index('/// An edit of a record'):original.index('/// The items grouped')]
+    body+=original[original.index('/// How many items'):original.index('pub fn counts(')]
+    tests=original[original.index('#[cfg(test)]'):]
+    shutil.copy(fix/'loan.rs',target.parent)
+    target.write_text(body+(fix/'model.rs').read_text()+'\n'+tests)
+    assert target.read_text().endswith(tests)
+
+
 def install(oracle, work, dest):
     src = dest / 'cli/src'
     impl = (src/'spec.rs').read_text()
@@ -55,18 +67,7 @@ def install(oracle, work, dest):
     for name in ['version','help','explain']:
         (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
-    fix=oracle.parent/'fix/oracle/adapter'
-    target=src/'ops/fix/model.rs'
-    model=target.read_text()
-    for start,stop in [('/// The items grouped','/// How many items'),
-                       ('pub fn counts(', '/// The error records'),
-                       ('/// One file per applied', 'fn help_step('),
-                       ('/// The result, as', '#[cfg(test)]')]:
-        a=model.index(start)
-        model=model[:a]+model[model.index(stop,a):]
-    shutil.copy(fix/'loan.rs',target.parent)
-    end=model.index('#[cfg(test)]')
-    target.write_text(model[:end]+(fix/'model.rs').read_text()+'\n'+model[end:])
+    install_model(oracle.parent/'fix/oracle/adapter',src/'ops/fix/model.rs')
     builder(oracle,work)
     (dest/'cli/build.rs').write_text("""fn main() {
     let root=std::path::PathBuf::from(std::env::var_os("XCLI_BUILD").unwrap());
