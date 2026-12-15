@@ -1053,3 +1053,18 @@ and rejected all six targeted image changes. All 101,982 image encodings
 and 1,000,369 decode comparisons matched. See
 engine/oracle/full-prefix-comparison.json. The new full check includes
 the current fields bridge.
+
+## Driver correction after 247617322
+
+The joined run at 91ed9354b with the old fields installer exited
+1 with the same structural_rows_move_whole_tables_into_empty_destinations
+failure, 89 passed, one failed, four ignored and E0063. At 40d7075f5
+the current whole graph built with 10,701 approvals and 6,757 residuals
+on each target.
+
+The full standalone engine run at 247617322 failed in engine/oracle/run.py
+line 310 on `AttributeError: 'str' object has no attribute 'compare'`.
+The local saved string hid the saved module. The focused driver had
+called that module directly. Renamed the resource observations to
+resource_rows. Frozen full checks at 083fae14e and 40d7075f5 predate
+the correction and cannot validate the new engine group.
