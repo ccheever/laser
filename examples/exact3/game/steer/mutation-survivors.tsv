@@ -5,3 +5,4 @@ motion.lsrk	203	gm_v3_eq(a: v,b: gm_v3_zero())	false	With zero velocity and fini
 blend.lsrk	99	l.fault==8	true	The only consumer st_motion immediately clamps the nonnegative speed to the same f32 limit. Fault 8 returns the projected raw vector with the same facing.
 blend.lsrk	99	==	!=	The branch changes only the speed before the same clamp in st_motion. The returned fault-8 vector bypasses that speed and facing is independent of it.
 school.lsrk	147	>	>=	At equality the extra assignment copies movers into lists, already initialized to the equal retained count.
+motion.lsrk	21	<=	<	The square root of a finite sum of squares is at most sqrt(f64::MAX). Infinity and NaN fail both upper bounds, so n cannot equal f64::MAX.

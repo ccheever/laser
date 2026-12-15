@@ -1,0 +1,4 @@
+// The formatter round trip uses contract_syntax directly.
+pub fn cli_probe_static_data(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return cs_format(src:,edit dst:)

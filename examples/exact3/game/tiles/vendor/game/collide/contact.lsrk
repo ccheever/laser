@@ -10,29 +10,49 @@ fn co_later(a,b,phase,c,d,next: u64,by_phase: bool) -> bool:
 	if b!=d: return b>d
 	return by_phase and phase>next
 
-// Stable insertion on the caller's loan. Return the second row of the
-// first invalid transition (one-based). Decode validates without sorting.
+fn co_contact_after(rows: Slice[u64],a,b: u32) -> bool:
+	let i=a*3
+	let j=b*3
+	return co_later(a: rows[i],b: rows[i+1],phase: rows[i+2],c: rows[j],d: rows[j+1],next: rows[j+2],by_phase: true)
+
+fn co_contact_swap(edit rows: MutSlice[u64],a,b: u32) -> bool:
+	for i in 0..<3:
+		let tmp=rows[3*a+i]
+		rows[3*a+i]=rows[3*b+i]
+		rows[3*b+i]=tmp
+	return true
+
+fn co_contact_sift(edit rows: MutSlice[u64],root,n: u32) -> bool:
+	facets no_gc, fuel
+	var at=root
+	while at<n/2:
+		var child=at*2+1
+		if child+1<n and co_contact_after(rows:,a: child+1,b: child): child+=1
+		if not co_contact_after(rows:,a: child,b: at): break
+		let swapped=co_contact_swap(edit rows:,a: at,b: child)
+		at=child
+	return true
+
+// Phase is one bit. Decorate it with the original ordinal for stable pair
+// order, then restore it before validating. The seeded order uses phase alone.
+// Sorting uses O(n log n) comparisons, constant space and no recursion.
 @export_abi
 pub fn co_contacts(edit rows: MutSlice[u64],sort,by_phase: bool) -> u32:
 	facets no_gc, fuel
 	if rows.len%3!=0: return 0xffffffff
 	let n=rows.len/3
 	if sort:
+		if not by_phase:
+			for i in 0..<n: rows[3*i+2]=(as_u64(i)<<1)|rows[3*i+2]
+		let half=n/2
+		for i in 0..<half:
+			let built=co_contact_sift(edit rows:,root: half-1-i,n:)
 		for i in 1..<n:
-			let at=i*3
-			let a=rows[at]
-			let b=rows[at+1]
-			let phase=rows[at+2]
-			var j=at
-			while j>0:
-				if not co_later(a: rows[j-3],b: rows[j-2],phase: rows[j-1],c: a,d: b,next: phase,by_phase:): break
-				rows[j]=rows[j-3]
-				rows[j+1]=rows[j-2]
-				rows[j+2]=rows[j-1]
-				j=j-3
-			rows[j]=a
-			rows[j+1]=b
-			rows[j+2]=phase
+			let last=n-i
+			let moved=co_contact_swap(edit rows:,a: 0,b: last)
+			let fixed=co_contact_sift(edit rows:,root: 0,n: last)
+		if not by_phase:
+			for i in 0..<n: rows[3*i+2]=rows[3*i+2]&1
 	for i in 0..<n:
 		let j=i*3
 		if not sort and rows[j]>=rows[j+1]: return i+1

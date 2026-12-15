@@ -8,15 +8,17 @@ parent of CARGO_TARGET_DIR and prebuilding exact-cli with Cargo offline
 eliminated those errors. That rerun is in checks/oracle/short-path-run.json.
 The Rust fixture corpus still fails without the adapter. Keep the tests,
 fixture bytes, dependency versions and expected values unchanged. The
-brief excludes installing the missing playwright-core module.
+brief excludes installing the missing playwright-core module. The waits
+writer identified a cached 1.65.2 copy. Subsequent scratch runs link it
+when the cached manifest matches the pinned development dependency.
 
 ### Session and verifier failures at the pin
 
 The K run has exactly the same top-level failures as the control.
 The case names and captured output are in checks/evidence.json.
 
-* Five secure-journal and reader tests cannot start the web host.
-  Its playwright-core module is missing.
+* Five secure-journal and reader tests could not start the web host
+  in the original run without the cached package. All five now pass.
 * Two compiled-argument selection cases cannot select the expected
   badge or rebind the shared selection.
 * The Notes driver sees four tests where its assertion expects three.
@@ -34,9 +36,11 @@ The case names and captured output are in checks/evidence.json.
 ### Remaining owners
 
 The 15 open rows in GROUPS.tsv are reserved for the coordinator's
-writers. At 49a000de2 archive still needs its wire and host integration,
-waits has only a presentation slice, and carriers has an interface only.
-The other 12 directories are absent. The lead retains checks, sources and editing.
+writers. At 74a884c05 archive retains public projections, file operations
+and buffer loans in Rust. Waits needs the contract frontend and a dedicated
+iOS simulator. The carriers writer reports an answer timeout on both
+control and linked runs. See carriers/oracle/pipe-initial.txt. The other
+12 group directories are absent. The lead retains checks, sources and editing.
 Projecting typed values and publishing errors, hits and carrier counts
 still involves the Rust driver and resident. The mutex and callback
 live on that side. The current portable ABI cannot represent more than
@@ -51,6 +55,11 @@ The engine owns development tables and scene objects. Two style fixtures
 exercise the engine and style crates directly. They do not enter session
 code. One needs a macOS retired-instructions counter and is ignored on
 its target. Neither receives session replay credit.
+
+The writer still depends on host lease operations, path projection,
+permission handles and Rust allocations. The contract parser, style
+vocabulary, compile proof, component targets and selection still run
+in Rust. The edit test module does not have complete input replay.
 
 ## Friction
 
@@ -156,3 +165,35 @@ The build gives `[LSR0102] unknown K function \`private_helper\`` and
 `[LSR0203] module \`internals\` does not export public symbol \`private_helper\``.
 The checks formatter uses a scratch join for private syntax helpers.
 Public functions and the fixed descriptors need no such join.
+
+### Certification through a public import
+
+Plan's plan_utf8 calls base_validate and certifies no_alloc. The
+session join with the imported validator failed on both plan_utf8
+and plan_reader_str. This reproduces the failure at 9d7587d8.
+
+In provider.lsrk
+
+```text
+pub fn valid(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return s.len>0
+```
+
+In reader.lsrk
+
+```text
+from "provider.lsrk" import valid
+pub fn probe(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	return valid(s)
+```
+
+`laser verify reader.lsrk --lean --json` reported
+`reader.probe failed certify no_alloc`. I wanted to keep this import
+and certify the transitive call. With the import removed and the
+provider prepended unchanged, both ok and lean_certify_ok were true.
+The real join retains the Plan claims and includes the matched base
+files once. It also brings base_unit, base_emit and BASE_JSON_HEX
+into scope for the observation reader.

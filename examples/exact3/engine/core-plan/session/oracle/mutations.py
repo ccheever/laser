@@ -406,3 +406,92 @@ EDITS.update({
     "argument_new_enum": ("ce_check_value(s: value, ty:, capture:", "ce_check_value(s: value, ty: 0, capture:"),
     "argument_new_text": ("if count>value.len-pos: return 1", "if count>=value.len-pos: return 1"),
 })
+
+EDITS.update({
+    "canvas_new_type": ("if msg[1]!=10 or msg[2]==0", "if false or msg[2]==0"),
+    "canvas_new_presence": ("msg[2]==0 or not matched", "false or not matched"),
+    "canvas_new_drawer": ("let matched=msg[0]!=0xffffffff", "let matched=true"),
+    "canvas_new_cancel": ("if reply==2: return 0", "if reply==1: return 0"),
+    "canvas_new_range": ("if next>=count: return 8", "if next>count: return 8"),
+    "canvas_new_mode": ("if next<count: msg[0]=1+state", "if next<count: msg[0]=1"),
+    "canvas_new_end": ("if next<count: msg[0]=1+state", "if next<=count: msg[0]=1+state"),
+})
+
+EDITS.update({
+    "window_new_bit": ("changed: true, old:, next:", "changed: false, old:, next:"),
+    "window_new_flip": ("if cd_host_reads_window(source:", "if not cd_host_reads_window(source:"),
+    "window_new_resume": ("msg[0]=as_u64(row)\n\t\t\t\tbreak", "msg[0]=as_u64(row+1)\n\t\t\t\tbreak"),
+    "window_new_index": ("msg[used]=as_u64(row)", "msg[used]=as_u64(row+1)"),
+    "window_new_count": ("msg[1]=as_u64(used-2)", "msg[1]=as_u64(used-1)"),
+    "window_new_full": ("if used==msg.len:", "if used+1==msg.len:"),
+})
+
+EDITS.update({
+    "terminal_new_owner": ("included and not plan_runner_owned_source(name)", "included and plan_runner_owned_source(name)"),
+    "terminal_new_unlinked": ("if data and included", "if true and included"),
+    "terminal_new_names": ("let included=ends.len==0 or msg[0]!=0xffffffff", "let included=ends.len==0"),
+    "terminal_new_empty": ("let included=ends.len==0 or msg[0]!=0xffffffff", "let included=msg[0]!=0xffffffff"),
+})
+
+EDITS.update({
+    "refuse_new_text": ("if use_case==1 or status==CE_WORDS", "if false or status==CE_WORDS"),
+    "refuse_new_limits": ("if status==3: return 0\n\tif use_case", "if status==3: return 3\n\tif use_case"),
+    "refuse_new_nonfinite": ("if use_case==3 and status!=0", "if use_case>=2 and status!=0"),
+    "refuse_new_wrong": ("if use_case==3 and status!=0: return 4", "if use_case==3 and status!=0: return 1"),
+    "refuse_new_stack": ("if use_case==1 or status==CE_WORDS", "if use_case==1"),
+})
+
+EDITS.update({
+    "refuse_new_prefix": ("if code!=0 and code!=3: return i+1", "if code!=0 and code!=3: return i"),
+    "refuse_new_valid": ("if status==0: return n\n\tvar pos", "if status==0: return 0\n\tvar pos"),
+    "refuse_new_clear": ("stack[0]=visited", "stack[0]=0"),
+})
+
+EDITS.update({
+    "fold_new_last": ("ids[order[i+1]]==id: continue", "ids[order[i+1]]!=id: continue"),
+    "fold_new_id": ("order[kept]=at", "order[kept]=i"),
+    "fold_new_route": ("if as_u64(id)+1==router:", "if as_u64(id)==router:"),
+    "fold_new_high": ("route=as_u64(kept)", "route=as_u64(kept-1)"),
+    "fold_new_limit": ("router>0x100000000 or not base_sort32", "router>=0x100000000 or not base_sort32"),
+})
+
+EDITS.update({
+    "spend_new_live": ("if verdict==2: return 0", "if verdict==2: return 3"),
+    "spend_new_refuse": ("if verdict==1: return 3", "if verdict==1: return 2"),
+    "spend_new_landed": ("if failed and not landed: return 2", "if failed: return 2"),
+    "spend_new_success": ("if failed and not landed: return 2", "if not landed: return 2"),
+    "spend_new_bad": ("if verdict>2: return 8", "if verdict>3: return 8"),
+})
+
+EDITS.update({
+    "gate_new_kind": ("if not derive: return false", "if not derive: return true"),
+    "gate_new_router": ("router<=0xffffffff and slot==router", "router<0xffffffff and slot==router"),
+    "gate_new_hold": ("hold<=0xffffffff and slot==hold", "hold<=0xffffffff and slot!=hold"),
+    "gate_new_refuse": ("if kind==0: return 1\n\tif kind==1:", "if kind==0: return 0\n\tif kind==1:"),
+    "gate_new_set": ("if slot: return 2", "if slot: return 4"),
+    "gate_new_reset": ("if reset: writes=24", "if reset: writes=8"),
+    "gate_new_clear": ("if slot and holding: writes+=4", "if slot or holding: writes+=4"),
+    "gate_new_admit": ("if not admitted: return 1", "if not admitted: return 8"),
+})
+
+EDITS.update({
+    "intent_new_linked": ("if not linked: return 8", "if linked: return 8"),
+    "intent_new_allowed": ("if not allowed or kind>3", "if kind>3"),
+    "intent_new_declared": ("if slots[i]==id: return true", "if slots[i]!=id: return true"),
+    "intent_new_book": ("if not book or not cp_session_declares", "if not cp_session_declares"),
+    "intent_new_scope": ("if not root and not local: return 19", "if not root or not local: return 19"),
+    "intent_new_command": ("if kind==2: return 0\n\tif not linked", "if kind==2: return 8\n\tif not linked"),
+    "intent_new_merge": ("tag=ce_merge(a: tag, b:", "tag=ce_merge(a: 0, b:"),
+    "intent_new_tag": ("if tags[i]>4: return 0xffffffff", "if tags[i]>5: return 0xffffffff"),
+    "intent_new_group": ("resources[order[at]]==resource:", "resources[order[at]]!=resource:"),
+    "intent_new_capacity": ("or output.len<resources.len", "or output.len==0"),
+})
+
+EDITS.update({
+    "scalar_new_destination": ("tag>1 or heap[at]!=tag", "tag>1"),
+    "scalar_new_source": ("if op==6: tag=tags[as_u32(arg)]", "if op==6: tag=0"),
+    "scalar_new_param": ("else: tag=tags[roots.len+as_u32(arg)]", "else: tag=0"),
+    "scalar_new_out": ("(as_u64(tag)<<32)|arg", "arg"),
+    "scalar_new_bool": ("mem: mem.as_mut_slice(), value: value!=0", "mem: mem.as_mut_slice(), value: value==0"),
+    "scalar_new_invalid": ("if value>1: return 8\n\t\t\t\terr=ce_push_bool", "if value>2: return 8\n\t\t\t\terr=ce_push_bool"),
+})

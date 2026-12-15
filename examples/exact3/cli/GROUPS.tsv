@@ -1,6 +1,6 @@
 group	paths	needs	ready	state
 manual	cli/src/spec.rs,cli/src/help.rs,cli/src/reference.rs,cli/tests/table.rs	-	yes	done
-parse	cli/src/parse.rs,cli/src/ops/mod.rs,cli/tests/arguments.rs,cli/tests/hosts.rs	-	yes	lead
+parse	cli/src/parse.rs,cli/src/ops/mod.rs,cli/tests/arguments.rs,cli/tests/hosts.rs	-	yes	done
 admission	cli/src/ops/check.rs,cli/src/ops/check_admit.rs,cli/src/ops/check_overlays.rs,cli/src/ops/fmt.rs,cli/src/ops/module.rs,cli/tests/module.rs,cli/tests/table/authored.rs	-	yes	open
 fix	cli/src/ops/fix.rs,cli/src/ops/fix/file.rs,cli/src/ops/fix/model.rs,cli/src/ops/fix/model_tests.rs,cli/src/ops/fix/replace.rs,cli/src/ops/fix/replace_tests.rs,cli/tests/fix.rs,cli/tests/fix_scenario.rs	-	yes	open
 dev	cli/src/ops/dev.rs,cli/src/ops/dev/server.rs,cli/src/ops/dev/terminal.rs,cli/src/ops/dev/watch.rs,cli/src/ops/dev/watch/publisher_tests.rs,cli/tests/studio.rs	-	yes	open
