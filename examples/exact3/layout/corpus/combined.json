@@ -115,6 +115,16 @@
       "columns/column_short.lsrk",
       "columns/columns.lsrk",
       "columns/fragment_baseline.lsrk"
+    ],
+    "grid": [
+      "grid/grid_block_constraint.lsrk",
+      "grid/grid_fractions.lsrk",
+      "grid/grid_positioned_padded.lsrk",
+      "grid/grid_ratio_heights.lsrk",
+      "grid/grid_span_limits.lsrk",
+      "grid/grid_static_rtl.lsrk",
+      "grid/grid_stretch.lsrk",
+      "grid/grid_track_minimum.lsrk"
     ]
   },
   "checks": {
@@ -127,7 +137,8 @@
     "controls": 0,
     "inline": 0,
     "blocks": 0,
-    "columns": 0
+    "columns": 0,
+    "grid": 0
   },
   "mode": [
     "full"
@@ -239,7 +250,7 @@
       "006"
     ]
   },
-  "sha256": "acc51455735ef907d27dea0ecf395c4c96003ffc62dc19a604fa5409ba863652",
+  "sha256": "002e6fe7388c22e53344f6a3ccdc00b2a957a9a4e505004b9def4170bf460f83",
   "shared": {
     "records": [
       "LcSpan",
@@ -285,14 +296,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 6140,
-    "total": 8332,
-    "residual": 2192
+    "approved": 6528,
+    "total": 8749,
+    "residual": 2221
   },
   "wasm32": {
-    "approved": 6140,
-    "total": 8332,
-    "residual": 2192
+    "approved": 6528,
+    "total": 8749,
+    "residual": 2221
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -306,19 +317,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 66,
+    "claimed": 74,
     "rungs": {
       "0": {
-        "files": 36,
-        "lines": 8181
+        "files": 28,
+        "lines": 6397
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 66,
-        "lines": 21761
+        "files": 74,
+        "lines": 23545
       },
       "3": {
         "files": 0,
@@ -335,12 +346,12 @@
         "lines": 3838
       },
       "partial": {
-        "files": 48,
-        "lines": 17636
+        "files": 56,
+        "lines": 19420
       },
       "untouched": {
-        "files": 36,
-        "lines": 8181
+        "files": 28,
+        "lines": 6397
       },
       "replayed": {
         "files": 1,
