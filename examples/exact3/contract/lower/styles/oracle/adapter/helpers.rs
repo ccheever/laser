@@ -71,3 +71,54 @@ pub(crate) fn text(mut bytes: Vec<u8>, count: u32) -> String {
     bytes.truncate(count as usize);
     String::from_utf8(bytes).unwrap()
 }
+
+pub(crate) fn sides_literal(
+    name: &str,
+    text: &str,
+    span: Span,
+) -> Result<Option<Vec<contract_syntax::Expr>>, crate::LowerError> {
+    use contract_syntax::Expr;
+    let mut rows = [0; 8];
+    let mut dst = vec![0; name.len() + text.len() + 256];
+    let code = cl_ffi::cl_styles_sides_literal(
+        name.as_bytes(),
+        text.as_bytes(),
+        false,
+        &mut rows,
+        &mut dst,
+    )
+    .unwrap();
+    record("sides_literal");
+    if code == 0 {
+        return Ok(None);
+    }
+    if code >> 32 == 1 {
+        let (id, message) = std::str::from_utf8(&dst[..code as u32 as usize])
+            .unwrap()
+            .split_once('\0')
+            .unwrap();
+        let id = ["lower-attr-value", "lower-css-shorthand"]
+            .into_iter()
+            .find(|&key| key == id)
+            .unwrap();
+        return Err(crate::LowerError {
+            id,
+            message: message.into(),
+            span,
+        });
+    }
+    assert!(matches!(code, 2 | 4));
+    Ok(Some(
+        rows[..2 * code as usize]
+            .chunks_exact(2)
+            .map(|row| match row[0] {
+                1 => Expr::Str(
+                    text[(row[1] >> 32) as usize..row[1] as u32 as usize].into(),
+                    span,
+                ),
+                2 => Expr::Number(f64::from_bits(row[1]), span),
+                _ => unreachable!(),
+            })
+            .collect(),
+    ))
+}

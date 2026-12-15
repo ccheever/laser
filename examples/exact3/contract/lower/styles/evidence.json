@@ -92,5 +92,43 @@
         "axes": 9
       }
     }
+  },
+  "literal_sides": {
+    "source_sha256": "99ef7eae50ecb5abfff286d079dc8145f439d852c560c2733638aaf235066b50",
+    "vectors_sha256": "1e8c30e2f49d151d4978fc361f6f19bb8d44ee3b65ee07acbc0098eaf71eaf04",
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test suite.lsrk",
+      "laser build portable.lsrk --target=wasm32 --release --lean -o suite.wasm --wasm-export laser_test_cl_styles_* (each test)",
+      "node oracle/wasm.js 224"
+    ],
+    "approved": 1260,
+    "residual": 795,
+    "tests": 224,
+    "wasm_tests": 224,
+    "vectors": {
+      "sides": 319,
+      "side_arm": 203,
+      "line_width": 108,
+      "px": 108,
+      "measure": 108,
+      "type_rows": 288,
+      "tokens": 72,
+      "press": 1,
+      "row_name": 256,
+      "target": 22,
+      "state": 154,
+      "lint": 336,
+      "value": 336,
+      "atoms": 300,
+      "decorations": 300,
+      "scheme": 143,
+      "atom": 143,
+      "short": 143,
+      "rows": 17,
+      "long": 16,
+      "trim": 40,
+      "axes": 9
+    }
   }
 }

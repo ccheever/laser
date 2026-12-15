@@ -1,0 +1,115 @@
+// The kernel/style values, pick and elliptical projections. Only the
+// first four ranges can be selected. Count every word for refusals.
+fn cl_styles_scan_sides(text: Slice[u8], edit ranges: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  var depth: u32=0
+  var start=CL_NONE
+  var count: u32=0
+  var ellipse: u64=0
+  for i in 0..<text.len:
+    let c=text[i]
+    if c==40: depth+=1
+    if c==41 and depth>0: depth-=1
+    if depth==0 and c==47: ellipse=1
+    if depth==0 and (c==32 or c==9 or c==10 or c==12 or c==13):
+      if start!=CL_NONE:
+        if count<ranges.len: ranges[count]=(as_u64(start)<<32)|as_u64(i)
+        count+=1
+        start=CL_NONE
+    else if start==CL_NONE:
+      start=i
+  if start!=CL_NONE:
+    if count<ranges.len: ranges[count]=(as_u64(start)<<32)|as_u64(text.len)
+    count+=1
+  return (ellipse<<32)|as_u64(count)
+
+fn cl_styles_side_pick(count, index: u32) -> u32:
+  facets no_gc
+  if count<2: return 0
+  if count==2: return index%2
+  if count==3 and index==3: return 1
+  return index
+
+fn cl_styles_side_width(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_styles_symmetric_logical(name): return 2
+  if cl_same(a: name, b: b"gap") or cl_same(a: name, b: b"overflow") or cl_same(a: name, b: b"overscroll-behavior"): return 2
+  return 4
+
+fn cl_styles_logical_error(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var pair: FixedArray[u8,32]=fixed_new()
+  let len=cl_styles_longhands(name:, edit dst: pair.as_mut_slice())
+  if len==CL_NONE: return CL_TAGS_BAD
+  let bytes=pair.as_slice()
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` only admits a single symmetric value (asymmetric start/end values depend on text direction); write `")
+  for i in 0..<len:
+    if bytes[i]==0:
+      n=cl_put(edit dst:, pos: n, part: bytes.take(i))
+      n=cl_put(edit dst:, pos: n, part: b"` and `")
+      n=cl_put(edit dst:, pos: n, part: bytes.take(len).tail(i+1))
+      n=cl_put(edit dst:, pos: n, part: b"` instead")
+      return cl_tags_failure(p: 1, size: n)
+  return CL_TAGS_BAD
+
+fn cl_styles_side_error(name, text: Slice[u8], scan: u64, width: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let count=as_u32(scan)
+  let radius=cl_same(a: name, b: b"border-radius")
+  if radius and (scan>>32)!=0:
+    var size=cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`border-radius` takes one to four corners, each one length (top-left, top-right, bottom-right, bottom-left); \"")
+    size=cl_put(edit dst:, pos: size, part: text)
+    size=cl_put(edit dst:, pos: size, part: b"\" is an elliptical radius (`/`), which no host draws")
+    return cl_tags_failure(p: 1, size:)
+  if count>1 and cl_styles_symmetric_logical(name):
+    return cl_styles_logical_error(name:, edit dst:)
+  if count<=width: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  if radius:
+    n=cl_put(edit dst:, pos: n, part: b"` takes one to four values (top-left, top-right, bottom-right, bottom-left; no `/` elliptical radii)")
+  else if cl_same(a: name, b: b"gap"):
+    n=cl_put(edit dst:, pos: n, part: b"` takes one or two values (row, column)")
+  else if width==2:
+    n=cl_put(edit dst:, pos: n, part: b"` takes one or two values (x, y)")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"` takes one to four values (top, right, bottom, left)")
+  n=cl_put(edit dst:, pos: n, part: b"; \"")
+  n=cl_put(edit dst:, pos: n, part: text)
+  n=cl_put(edit dst:, pos: n, part: b"\" has ")
+  if n==CL_NONE: return CL_TAGS_BAD
+  n=cl_decimal(edit dst:, pos: n, value: count)
+  return cl_tags_failure(p: 1, size: n)
+
+// Zero keeps the original expression. A sibling may force projection.
+// Two u64s per row: 1 and a half-open byte range, or 2 and f64 bits.
+// Diagnostics return the span selector and byte length of id NUL message.
+@export_abi
+pub fn cl_styles_sides_literal(name, text: Slice[u8], force: bool, edit rows: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(text): return CL_TAGS_BAD
+  var ranges: FixedArray[u64,4]=fixed_new()
+  let scan=cl_styles_scan_sides(text:, edit ranges: ranges.as_mut_slice())
+  let count=as_u32(scan)
+  let width=cl_styles_side_width(name)
+  let error=cl_styles_side_error(name:, text:, scan:, width:, edit dst:)
+  if error!=0: return error
+  if count<2 and not force: return 0
+  if rows.len<width*2: return CL_TAGS_BAD
+  if count==0: ranges[0]=as_u64(text.len)
+  for i in 0..<width:
+    let pick=cl_styles_side_pick(count:, index: i)
+    let span=ranges[pick]
+    let piece=text.take(as_u32(span)).tail(as_u32(span>>32))
+    var end=piece.len
+    if end>=2 and piece.eq_at(end-2,b"px"): end-=2
+    let number=num_css_f64(piece.take(end))
+    if number.status==0:
+      rows[2*i]=2
+      rows[2*i+1]=number.bits
+    else:
+      rows[2*i]=1
+      rows[2*i+1]=span
+  return as_u64(width)

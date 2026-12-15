@@ -95,3 +95,18 @@ when contract/syntax/tree/state landed at d45a2a5d3. The vendored
 syntax helper uses the shared scalar and Unicode validation routines.
 The lead refreshed direct base modules from snapshot 005. The
 typeface dependency remains absent in the refreshed kernel snapshot.
+
+## Sides of literal boxes
+
+The Rust probe includes sides and template_words verbatim from
+shorthands.rs and exercises 319 direct values and 203 forced arms.
+A two-value sibling forces the arm to split. Symmetric logical names
+do not admit that sibling. K uses the num producer's records, decimal
+and lib sources for CSS parsing, including signed zero. Until kernel/style
+publishes values, pick and elliptical, cl_styles_scan_sides and
+cl_styles_side_pick implement those three operations locally. The
+negative-depth behavior differs from the words function in this same
+Rust module. Count every word, retaining only four byte ranges. Reject
+ellipses before count errors and logical pairs before width errors.
+The remaining branch and template processing, computed lists and
+component grammars still run in Rust.

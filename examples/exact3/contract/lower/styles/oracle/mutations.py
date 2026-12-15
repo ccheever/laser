@@ -9,7 +9,7 @@ seeds = [
     ('scheme','if i==0: return false','if i==1: return false'),
     ('scheme','c!=45','c!=44'),
     ('short','depth>0 or not atom','depth>0 or atom'),
-    ('short','or c==12','or c==11'),
+    ('short','var space=c==32 or c==9 or c==10 or c==12','var space=c==32 or c==9 or c==10 or c==11'),
     ('atom','if atom: space=base_whitespace(c)','if not atom: space=base_whitespace(c)'),
     ('atom','if depth==0 and space','if depth!=0 and space'),
     ('rows','family: 6','family: 5'),
@@ -59,4 +59,18 @@ seeds += [
     ('tokens','if depth==0 and (c==44', 'if depth!=0 and (c==44'),
     ('tokens','c==44 or base_whitespace(c)', 'c==44 and base_whitespace(c)'),
     ('tokens','or cl_tags_named(a: theme, p: role, name: part)', 'and cl_tags_named(a: theme, p: role, name: part)'),
+]
+seeds += [
+    ('sides','if c==41 and depth>0:', 'if c==41 and depth>1:'),
+    ('sides','if depth==0 and c==47:', 'if depth!=0 and c==47:'),
+    ('sides','if depth==0 and (c==32 or c==9 or c==10 or c==12','if depth==0 and (c==32 or c==9 or c==10 or c==11'),
+    ('sides','if count==2: return index%2','if count==2: return 0'),
+    ('sides','if count==3 and index==3: return 1','if count==3 and index==3: return 0'),
+    ('sides','if count<=width: return 0','if count<width: return 0'),
+    ('sides','if count>1 and cl_styles_symmetric_logical', 'if count>2 and cl_styles_symmetric_logical'),
+    ('sides','if radius and (scan>>32)!=0:', 'if radius and (scan>>32)==0:'),
+    ('sides','if end>=2 and piece.eq_at(end-2,b"px"):', 'if end>=2 and piece.eq_at(end-2,b"PX"):'),
+    ('sides','rows[2*i+1]=number.bits','rows[2*i+1]=0'),
+    ('side_arm','if count<2 and not force:', 'if count<2 or not force:'),
+    ('side_arm','if count==0: ranges[0]=as_u64(text.len)','if count==0: ranges[0]=0'),
 ]

@@ -63,3 +63,16 @@ cl_styles_tokens takes paired string and boolean attribute rows as
 specified in [research](research.md). A high word of 1 selects the
 first axis diagnostic. A high word of 0 publishes the substituted
 string. The low word is its length. All ones discards private work.
+
+## Literal box values
+
+Call cl_styles_sides_literal with the authored key, string, a force flag,
+eight u64 result slots and diagnostic space. A nonzero high word selects
+the input span and the low word counts the ID, NUL and message bytes.
+CL_TAGS_BAD means invalid input or short storage. Otherwise zero keeps
+the expression intact and two or four give the number of rows. Each row
+is a tag and payload. Tag 1 borrows the input between the high and low
+u32 offsets. Tag 2 carries exact f64 bits. Set force only for an arm of
+an expression whose other arm needs more than one value. No storage
+outlives its job. The adapter forwards direct strings and retains the
+input span when constructing the selected expressions.

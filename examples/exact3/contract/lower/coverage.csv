@@ -90,7 +90,7 @@ contract/lower/src/scroll_bounds.rs,164,src,untouched,0,,attributes
 contract/lower/src/selection.rs,649,src,untouched,0,,sites
 contract/lower/src/shape_types.rs,32,src,untouched,0,,expressions
 contract/lower/src/sharing.rs,807,src,untouched,0,,components
-contract/lower/src/shorthands.rs,1190,src,partial,2,styles/words.lsrk styles/shorthands.lsrk,"Row IDs, words, longhand names and trim admission. Rust owns expression and value expansion."
+contract/lower/src/shorthands.rs,1190,src,partial,2,styles/words.lsrk styles/shorthands.lsrk styles/sides.lsrk,"Row IDs, words, names and trim at rung 2. Literal sides replayed separately. Rust owns components and computed expressions."
 contract/lower/src/sites.rs,484,src,partial,2,sites/regions.lsrk,Region count and diagnostic only
 contract/lower/src/sites/region_tests.rs,195,test,untouched,0,,sites
 contract/lower/src/sounds.rs,229,src,partial,2,assets/sounds.lsrk,WAV parsing and SHA256
