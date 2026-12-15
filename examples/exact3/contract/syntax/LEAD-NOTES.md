@@ -39,3 +39,13 @@ groups or requests for schema changes in the merge. Cursor now exposes
 cs_p_expected_message, cs_p_newline_message and cs_p_name_message.
 Each takes the offending token ID and returns the byte length written
 or CS_NONE for an insufficient loan. The combined run is in progress.
+
+## Fifth merge at ff3c572c6
+
+The coordinator branch was unchanged. No group requests were pending.
+Snapshot 004 supplies base fields, text, radix and number. The 23-source
+join certified 1,118 of 2,077 sites and built for native64 and Wasm.
+The full check is running in a separate snapshot. The focused suites
+passed 61 lex and 43 cursor checks on three builds. Use the cursor
+README for declaration requests, argument keys, authored margins and
+retired view edits. The shared syntax records have not changed.
