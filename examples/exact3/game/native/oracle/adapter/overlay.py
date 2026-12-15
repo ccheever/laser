@@ -135,12 +135,19 @@ def install(src):
             2=>Err(SURFACE_LOSS.into()),n=>Ok(n==1)
         }''')
     body('lib.rs','        !self.held || self.window', '\n    }', '''        gn::gn_displays(self.held,self.window,self.screenshot.is_some(),self.report.is_some()).unwrap()''')
-    body('chosen.rs','    if !bundle {','        let line = format!', '''    if gn::gn_choice(bundle,false,false).unwrap()==0 {''')
-    body('chosen.rs','    match native() {','\n}', '''    let result=native();
+    body('chosen.rs','    format!("{cause}: the host stays on wgpu")','\n}', '''    choice_line(3,&cause)
+}
+fn choice_line(selection:u32,text:&str)->String{
+    let render=|dst:&mut[u8]|gn::gn_choice_line(selection,NAME.as_bytes(),text.as_bytes(),dst).unwrap() as usize;
+    let mut buf=vec![0;render(&mut [])];
+    render(&mut buf);
+    String::from_utf8(buf).unwrap()''')
+    body('chosen.rs','    if !bundle {','\n}', '''    if gn::gn_choice(bundle,false,false).unwrap()==0 {return (None,choice_line(0,""));}
+    let result=native();
     match gn::gn_choice(bundle,true,result.is_ok()).unwrap(){
         2=>{
             let (screen,made)=result.unwrap();
-            (Some(made),format!("the host runs on the {NAME} screen ({screen})"))
+            (Some(made),choice_line(2,&screen))
         }
         3=>(None,stay(result.err().unwrap())),
         _=>unreachable!(),

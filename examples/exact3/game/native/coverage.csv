@@ -14,7 +14,7 @@ game/native/examples/support/wharf_keys.rs,26,example,complete,3,wharf.lsrk,K em
 game/native/examples/wharf-metal.rs,85,example,partial,3,gates.lsrk admission.lsrk examples.lsrk,"K validates the key table, checks the pin and emits refusals. Rust supplies the build pin and executor. A bundle exceeding the u32 slice range lacks a segmented decoder."
 game/native/examples/wharf-vulkan.rs,40,example,partial,3,gates.lsrk,K chooses the screen and emits the platform refusal. Vulkan registration and the manifest handle stay with the Linux device.
 game/native/examples/wharf.rs,20,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
-game/native/src/chosen.rs,288,src,partial,3,display.lsrk,K owns bundle and fallback choice. Rust performs construction.
+game/native/src/chosen.rs,288,src,partial,3,display.lsrk choice.lsrk,"K owns bundle and fallback choice and emits every choice line. Rust retains the Both trait, FnOnce factories, device construction and channels."
 game/native/src/chosen/tests.rs,964,test,untouched,0,,Includes Linux device selection cases outside this build.
 game/native/src/display.rs,640,src,partial,3,display.lsrk submission.lsrk,"K compares textures, classifies replies, selects readback slots and recovery, handles stale submissions and builds diagnostics. Rust retains Screen, GPU commands and readback handles."
 game/native/src/durable.rs,441,src,partial,3,writer.lsrk store.lsrk names.lsrk transaction.lsrk,"K owns replacement state and temporary names and requests directory creation, cleanup, read, replacement, deletion, iteration and heap ordering. Rust holds handles, logs, strings and iterators."

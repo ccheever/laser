@@ -33,3 +33,4 @@ actions
 transaction
 admission
 polling
+choice
