@@ -178,11 +178,11 @@ fn main() {
         let mut ends = vec![0u32];
         for j in 0..raw_names.len() {
             if rand(4) == 0 {
-                ends.push(j as u32);
+                ends.push(u32::try_from(j).unwrap());
             }
         }
-        ends.push(raw_names.len() as u32);
-        let mut expected: Vec<_> = (0..ends.len() as u32 - 1).collect();
+        ends.push(u32::try_from(raw_names.len()).unwrap());
+        let mut expected: Vec<_> = (0..u32::try_from(ends.len()).unwrap() - 1).collect();
         expected.sort_by_key(|j| {
             &raw_names[ends[*j as usize] as usize..ends[*j as usize + 1] as usize]
         });
