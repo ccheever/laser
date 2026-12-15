@@ -11,6 +11,19 @@
         "sites": 5,
         "approved": 5,
         "residual": 0
+      },
+      {
+        "command": "$LASER verify dash.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "sites": 238,
+        "approved": 181,
+        "residual": 57
+      },
+      {
+        "command": "$LASER build dash.lsrk --lean --release --emit-abi abi --static-lib libdash.a",
+        "cwd": "$WORK",
+        "exit": 0
       }
     ],
     "2": [

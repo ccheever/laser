@@ -74,9 +74,18 @@ def accept():
         (work/name).write_text(test.replace(before,after))
         run(2,laser,'test',name,'--json',refuse=True)
 
+def core():
+    parts=['vendor/gpu/painter/types','vendor/gpu/painter/path','types','cursor','pattern','measure']
+    code='\n'.join((src/(p+'.lsrk')).read_text() for p in parts)
+    (work/'dash.lsrk').write_text(code)
+    run(1,laser,'verify','dash.lsrk','--lean','--json')
+    run(1,laser,'build','dash.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libdash.a')
+    return code
+
 if __name__=='__main__':
     try:
         accept()
+        core()
         evidence['ok']=True
     finally:
         (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
