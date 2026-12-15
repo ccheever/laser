@@ -9,3 +9,4 @@ cmap.lsrk	89	encoding>65535 to false	A missing encoding implies the later offset
 typesetter.lsrk	65	< to <=	At count one with start in bounds the fallback and ordinary return paths both return start+1, including the last unit.
 shaper.lsrk	36	false to true	The local request only enters la_shape_request_is_valid, which reads size, context, target and paragraph, never shared.present.
 shaper.lsrk	198	n>0 to n>=0	At the first cluster p=q=0 so g[p] equals b. ct_edge rejects a>=b before reading a scalar or emitting any request.
+word_cache.lsrk	278	next!=word.len to false	For a single glyph its cluster must equal base. On a validated multi-scalar word the last scalar starts at positive p and the final check requires that same cluster to equal base+p. ct_harvest checks addition fits, so the later check always rejects.

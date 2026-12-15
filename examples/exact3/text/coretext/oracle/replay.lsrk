@@ -371,6 +371,8 @@ pub fn test_ct_cache_limits() -> bool:
 	if ct_word_ok(b"") or ct_word_ok(text.as_slice().take(65)) or not ct_word_ok(text.as_slice().take(64)): return false
 	for i in 1..<4097: text[i]=32
 	if ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word: b"a", safe: true)==0: return false
+	if ct_try_batch(text: b"a",key: key.as_slice(),a: a.as_slice()) or not ct_try_batch(text: b"a ",key: key.as_slice(),a: a.as_slice()): return false
+	if ct_batch(text: b"a ",key: key.as_slice(),a: a.as_slice(),self_safe: true,edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffff: return false
 	if ct_batch(text: text.as_slice().take(4096), key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice().take_mut(4096))!=0: return false
 	if ct_batch(text: text.as_slice(), key: key.as_slice(), a: a.as_slice(), self_safe: true, edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	var g: FixedArray[u32,8]=fixed_new()
@@ -533,6 +535,7 @@ pub fn test_ct_packet_retry() -> bool:
 	if ct_packet_size(lanes: 10,cuts: 1,count: 65536)!=0 or ct_packet_size(lanes: 10,cuts: 1,count: 65535)!=13: return false
 	if ct_packet(glyphs: lanes.as_slice(),cuts: cuts.as_slice(),count: 2,edit packet: packet.as_mut_slice().take_mut(12)): return false
 	if not ct_packet(glyphs: lanes.as_slice(),cuts: cuts.as_slice(),count: 2,edit packet: packet.as_mut_slice()): return false
+	if ct_emit(packet: packet.as_slice(),base: 1,joint: false,first: true,edit glyphs: lanes.as_mut_slice().take_mut(9),edit flags: flags.as_mut_slice())!=0: return false
 	if ct_emit(packet: packet.as_slice(),base: 0xfffffffe,joint: false,first: true,edit glyphs: lanes.as_mut_slice(),edit flags: flags.as_mut_slice())!=0: return false
 	if lanes[4]!=0: return false
 	if ct_emit(packet: packet.as_slice(),base: 0xfffffffd,joint: false,first: true,edit glyphs: lanes.as_mut_slice(),edit flags: flags.as_mut_slice())!=2: return false
@@ -769,3 +772,62 @@ pub fn test_ct_thai_edges() -> bool:
 	g[2]=0x3f800000
 	if ct_cut(text: b"ab",g: g.as_slice(),pos: 1,index: 1,start: false)!=0xffffffffffffffff: return false
 	return ct_cut(text: b"ab",g: g.as_slice(),pos: 1,index: 1,start: true)==0x6100000062
+
+pub fn test_ct_cache_edge_guards() -> bool:
+	facets fuel
+	var g: FixedArray[u32,12]=fixed_new()
+	g[4]=1
+	g[8]=1
+	if ct_edges(word: b"ab",g: g.as_slice(),begin: 0,end: 12,base: 0,space: 3): return false
+	if ct_edges(word: b"ab",g: g.as_slice().take(4),begin: 0,end: 4,base: 0,space: 3): return false
+	if ct_edges(word: b"\tab",g: g.as_slice().take(8),begin: 0,end: 8,base: 0,space: 3): return false
+	if ct_edges(word: b"\tb",g: g.as_slice().take(8),begin: 0,end: 8,base: 0,space: 3): return false
+	if ct_edges(word: b"b",g: g.as_slice().take(8),begin: 4,end: 8,base: 1,space: 3): return false
+	g[1]=3
+	if not ct_edges(word: b"b",g: g.as_slice().take(8),begin: 4,end: 8,base: 1,space: 3): return false
+	if ct_interior(bits: b"\x00\x01\x00",edit ids: g.as_mut_slice())!=1 or g[0]!=2: return false
+	if not ct_rebase(edit clusters: g.as_mut_slice().take_mut(2),base: 3,relative: true) or g[0]!=0 or g[1]!=0: return false
+	if not ct_space_valid(id: 3,space: 3,x: 0,y: 0,advance: 0,same: true): return false
+	if ct_space_valid(id: 4,space: 3,x: 0,y: 0,advance: 0,same: true): return false
+	return not ct_space_valid(id: 3,space: 3,x: 0,y: 0,advance: 0,same: false)
+
+pub fn test_ct_partition_edges() -> bool:
+	facets fuel
+	var g: FixedArray[u32,12]=fixed_new()
+	var cursor: FixedArray[u32,4]=fixed_new()
+	var cert: FixedArray[u64,6147]=fixed_new()
+	cert[6144]=4
+	cert[6145]=3
+	g[1]=3
+	g[4]=4096
+	g[5]=4
+	g[8]=4097
+	g[9]=3
+	if ct_partition(g: g.as_slice(),word: b"a",start: 4096,space: 3,rtl: false,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=4: return false
+	cursor[0]=0
+	g[1]=4
+	if ct_partition(g: g.as_slice(),word: b"a",start: 4096,space: 3,rtl: false,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=0: return false
+	if ct_partition(g: g.as_slice().take(4),word: b"\xd7\x87",start: 0,space: 3,rtl: true,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=1: return false
+	cursor[0]=0
+	if ct_partition(g: g.as_slice().take(4),word: b"\xd7\x88",start: 0,space: 3,rtl: true,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=3: return false
+	cursor[0]=0
+	if ct_partition(g: g.as_slice().take(4),word: b"\xd9\x9f",start: 0,space: 3,rtl: true,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=1: return false
+	cursor[0]=0
+	return ct_partition(g: g.as_slice().take(4),word: b"\xdb\xad",start: 0,space: 3,rtl: true,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())==1
+
+pub fn test_ct_cascade_refusals() -> bool:
+	facets fuel
+	var state: FixedArray[u64,9]=fixed_new()
+	var mask: FixedArray[u64,2]=fixed_new()
+	var spans: FixedArray[u64,12]=fixed_new()
+	mask[1]=0x4000000000000000
+	if ct_cascade(text: b"~\xd7\x90",requested: 1,mask: mask.as_slice(),event: 0,answer: 0,known: false,edit state: state.as_mut_slice(),edit spans: spans.as_mut_slice())!=2: return false
+	if ct_cascade(text: b"~\xd7\x90",requested: 1,mask: mask.as_slice(),event: 4,answer: 0,known: true,edit state: state.as_mut_slice(),edit spans: spans.as_mut_slice())!=0: return false
+	state[0]=0
+	if ct_cascade(text: b"\xe2\x80\x90\xd7\x90",requested: 1,mask: mask.as_slice(),event: 4,answer: 0,known: false,edit state: state.as_mut_slice(),edit spans: spans.as_mut_slice())!=0: return false
+	var key: FixedArray[u32,5]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var ranges: FixedArray[u32,4]=fixed_new()
+	spans[0]=0
+	spans[1]=1
+	return ct_misses(text: b"abc",spans: spans.as_slice().take(2),fallback: 1,key: key.as_slice(),a: key.as_slice(),edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())==0xffffffffffffffff
