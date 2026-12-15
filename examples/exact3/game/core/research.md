@@ -1390,3 +1390,13 @@ The generated calls had 337,534 accepts, 83,887 short reads,
 lengths and 164,112 UTF-8 refusals. Both stores committed 458,752
 entities with 295,389 strings. The staged.rs row remains partial
 until there is a generic codec and live storage replacement.
+
+[observed] The 13:18 snapshot ran the Looks suite after Update 5
+with its original 9d7587d8 environment. It emitted the 91ed8193
+binary digest under the older pin. The combined runner now checks
+the compiler pair at each group boundary before capturing evidence.
+Reported tool hashes must match the initial pair at capture and at
+final collection. An unchanged Motion result passed. The captured
+Looks data failed against the new pin and against the old compiler
+hash. Substituting a checker digest and changing the expected pair
+before collection were also refused.

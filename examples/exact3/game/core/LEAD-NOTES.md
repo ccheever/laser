@@ -1143,3 +1143,26 @@ AssertionError
 
 This process inherited 9d7587d8. Keep the gate and regenerate
 with the 91ed8193 pair before publishing those results.
+
+## 17:55 UTC
+
+### Looks
+
+The 13:18 run passed 138 + 58 three-arm cases and Wasm replays,
+Core 887 with 19 ignored, Session 261 and 68 refusals including
+18 adapter skips. This confirms that the adapter builds with
+the corrected lookup. Its receipt combined two different builds.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+compiler_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+That digest belongs to the installed 91ed8193 binary. The earlier
+9d7587d8 digest starts with f6fc6201. Reject a stale environment
+in looks/oracle/check.py when using the shared compiler. Compare
+the revision to the shared compiler-pin as well as checking the
+fingerprint at both ends. Retain the option of using a separate
+pinned compiler for historical runs. The combined runner now checks
+the compiler and checker before capturing each receipt, and compares
+reported hashes to the joined build at capture and publication.
