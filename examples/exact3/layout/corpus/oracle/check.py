@@ -29,7 +29,7 @@ os.execv(cc, [cc]+[a for a in sys.argv[1:] if a != '-fuse-ld=lld'])
     cc.chmod(0o755)
     os.environ['PATH']=str(tools)+os.pathsep+os.environ['PATH']
 COMMANDS = []
-SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
+SOURCES = ['vendor/base/fields.lsrk','vendor/base/cursor.lsrk','vendor/base/number.lsrk','shared.lsrk','shared/properties.lsrk','frames/geometry.lsrk','vendor/base/text.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','frames/ranges.lsrk','frames/box_page.lsrk','frames/scroll_hosts.lsrk']
 
 
 def run(*args, env=None, cwd=None, failure=False):
@@ -53,6 +53,10 @@ def join(paths):
     # only leading whitespace in the disposable translation unit.
     def module(path):
         text=re.sub('^from .*$', '', Path(path).read_text(), flags=re.M)
+        # A public sibling lending an arena is internal to the graph.
+        # A joined entry would instead export the borrowed arena to Wasm.
+        if Path(path).parent == Path('shared'):
+            text=re.sub('^pub fn ', 'fn ', text, flags=re.M)
         return re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),text,flags=re.M)
     return '\n'.join(map(module,paths))
 
