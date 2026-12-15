@@ -1514,3 +1514,11 @@ the name against the plan string table and consumes its arguments
 in stack order. The integrated adapter reads all effects before
 publishing either stores or commands. The queue and instruction
 comparisons use different seeds. See session/research.md.
+
+The first command interpreter overlay matches all 458 plan outcomes
+including the known census failure. It retains 156,056 bytes at one
+row, 1,056 above the cost test limit. The generated owner reserves
+1,024 inline bytes plus its descriptor per arena. The two plan
+value arenas raised the count to six. Reuse an existing u64 arena
+for the drained frames, taking care to preserve all attached rows,
+a suspended traversal and any queued binding work.

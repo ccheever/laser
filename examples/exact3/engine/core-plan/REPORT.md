@@ -54,7 +54,7 @@ and clock faults ran before both compiler changes.
 | Native index surface | seven fingerprints, 18 thread samples, 187 membership operations, 505 measurement and geometry calls, 12 preview edits, two refused replacements and nine error displays matched | Original indexed, splice, resize and anchor observations |
 | Session owner | 355/355 native and wasm32 | 8,353 operations in 285 traces, 69 private tests and one provider test |
 | Session portable subset | Node passed | 249 launch and modal cases |
-| Native session adapter | 8,286/8,286 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
+| Native session adapter | 8,353/8,353 stock operations matched | Mounted plan, batch commands, timers, geometry, names, write sites and scalar actions |
 | Joined graph | 13/13 | Eleven groups through op 122 on base 006 with the upstream static site archive |
 | Repository gate | Passed | 22/22 budget tests, issue checks and 2,169 references in 328 LLP documents |
 
@@ -853,4 +853,27 @@ exceptional loans. With command execution the replay passed
 355/355 on both targets. One million generated action bodies
 matched the Exact3 evaluator across two million commands and
 26,465,565 bytes. All 13 joined checks passed at b6a8643bd7.
-The committed focused replay evidence still predates these runs.
+The focused replay refreshed both evidence files at bb54ed476d.
+
+At bb54ed476d the adapter matched all 8,353 stock operations with
+45 commands, one exceptional loan, 29 bounded value actions, 41
+stores and six command instructions in those actions. The original
+kept-order regression passed 1/1, the allocation case passed 1/1
+and the components suite passed 2/2.
+
+The full plan rerun in that overlay passed 457 cases and failed only
+tests/census.rs:344. All outcomes and the census bytes matched the
+stock run at 7a1f147452. The cost suite passed 24, failed one and
+ignored six. The failure was the_first_revision_holds_what_its_rows_use
+at engine/core-cost/tests/phases.rs:158. Output was "HELD first
+revision: one row 156056 bytes, 10,000 rows 81684140, 8153 a row"
+and "156056 bytes at one row". The one-row budget is 155,000.
+This measurement includes the two new arenas for pending values
+and the command cache. The six-arena owner failed the budget.
+
+The 335a4d45 full run at 7a1f147452 finished catalogue. It passed
+112/112 on native and wasm32 across 5,403 vectors, caught 74
+sampled changes, both audit faults and 46 entry bypasses. Both
+stock and adapted passed 457 plan tests and failed the census
+with identical output. Each passed 25 cost tests and ignored six.
+The group reports "Rust integration failed, see evidence.json".
