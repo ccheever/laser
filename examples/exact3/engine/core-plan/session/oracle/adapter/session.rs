@@ -259,3 +259,126 @@ impl Port {
         }
     }
 }
+
+// Host callbacks can depend on earlier calls. Invoke each exactly once
+// and transfer its answer. K returns the stable order and split point.
+type Command = (String, Vec<super::Value>);
+
+pub(super) fn drain(
+    commands: &mut Vec<Command>,
+    mut pred: impl FnMut(&str, usize) -> bool,
+) -> Vec<Command> {
+    let mut source = core::mem::take(commands);
+    let answers = source
+        .iter()
+        .map(|(key, args)| pred(key, args.len()) as u64)
+        .collect::<Vec<_>>();
+    let mut ids = vec![0; answers.len()];
+    let answer = native::ffi::cp_session_command_order(&answers, &mut ids).unwrap();
+    assert_eq!(answer >> 32, 0);
+    #[cfg(not(exact_core_no_std))]
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K drain {} selected {answer}", answers.len());
+    }
+    let mut project = |indices: &[u32]| {
+        indices
+            .iter()
+            .map(|&i| core::mem::take(&mut source[i as usize]))
+            .collect::<Vec<_>>()
+    };
+    let (selected, kept) = ids.split_at(answer as usize);
+    *commands = project(kept);
+    project(selected)
+}
+
+// The graph owns each borrowed Value. K decides its position and
+// lifetime in the pending table. The slot id serves as its opaque key.
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn set_direct(&self, slot: super::SlotsId) -> usize {
+        let mut msg = [0; 10];
+        msg[0] = slot.0.into();
+        msg[1] = msg[0];
+        assert_eq!(self.call(30, &mut msg), 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K direct {} at {}", slot.0, msg[0]);
+        }
+        msg[0] as usize
+    }
+
+    pub(super) fn direct<'a>(
+        &self,
+        id: super::SlotsId,
+        values: &'a [(super::SlotsId, super::Value)],
+    ) -> Option<&'a super::Value> {
+        let mut msg = [0; 10];
+        msg[0] = id.0.into();
+        assert_eq!(self.call(31, &mut msg), 0);
+        if msg[0] == 0 {
+            return None;
+        }
+        let (slot, value) = &values[msg[2] as usize];
+        assert_eq!(*slot, id);
+        Some(value)
+    }
+}
+
+#[cfg(not(exact_core_no_std))]
+impl Port {
+    pub(super) fn named<'a>(
+        &self,
+        query: &str,
+        rows: impl Iterator<Item = (&'a str, bool)>,
+    ) -> Option<u32> {
+        let mut bytes = String::from(query);
+        let mut ends = Vec::new();
+        for (name, scoped) in rows {
+            bytes.push_str(name);
+            let end = u32::try_from(bytes.len()).expect("plan name offset");
+            ends.push(u64::from(end) | (u64::from(scoped) << 32));
+        }
+        let mut msg = [0; 10];
+        msg[0] = query.len() as u64;
+        let status = self
+            .0
+            .borrow_mut()
+            .send(0, 33, bytes.as_bytes(), &ends, &mut msg)
+            .unwrap();
+        assert_eq!(status, 0);
+        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+            std::eprintln!("K name {} result {}", ends.len(), msg[0]);
+        }
+        (msg[0] != u64::from(u32::MAX)).then_some(msg[0] as u32)
+    }
+}
+
+pub(super) fn timer_initial(row: &exact_plan::TimersRow, now: f64) -> [u64; 7] {
+    let flags = u32::from(row.frame)
+        | (u32::from(row.once) << 1)
+        | (u32::from(row.change) << 2)
+        | (u32::from(row.gated) << 3)
+        | (u32::from(row.keyed) << 4);
+    let mut slot = [0; 7];
+    let status = native::ffi::cp_clocks_init(flags, row.interval_ms, now, &mut slot).unwrap();
+    assert_eq!(status, 0);
+    slot
+}
+
+#[cfg(not(exact_core_no_std))]
+pub(super) fn armed(timers: &[super::timers::TimerSlot]) -> Vec<(usize, f64)> {
+    let mut rows = Vec::with_capacity(timers.len() * 2);
+    for slot in timers {
+        rows.extend([u64::from(slot.armed), slot.next_ms.to_bits()]);
+    }
+    let mut out = vec![0; rows.len() + 1];
+    let status = native::ffi::cp_session_armed(true, &rows, &mut out).unwrap();
+    assert_eq!(status, 0);
+    let total = out[0] as usize;
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K timers {} armed {total}", timers.len());
+    }
+    out[1..1 + total * 2]
+        .chunks_exact(2)
+        .map(|pair| (pair[0] as usize, f64::from_bits(pair[1])))
+        .collect()
+}

@@ -186,6 +186,7 @@ impl LineTable for InternedLines {
                 .unwrap()
             {
                 let size = store.len() + data.len() + 8;
+                u32::try_from(size).expect("line store exceeds K capacity");
                 store.resize(size, 0);
                 assert!(
                     k::la_text_offer(&mut store, &data, n, job.hash, job.supplied, &mut job.state)
@@ -196,6 +197,7 @@ impl LineTable for InternedLines {
         }
         let capacity = self.views.len() * 18 + 23;
         if self.tree.len() < capacity {
+            u32::try_from(capacity).expect("line index exceeds K capacity");
             self.tree.resize(capacity, 0);
         }
         job.state[19] = budget.remaining;

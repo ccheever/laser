@@ -1,4 +1,5 @@
 from pathlib import Path
+import skip
 import os, shutil, sys, re, subprocess, json
 
 here=Path(__file__).resolve().parent
@@ -13,6 +14,9 @@ path.write_text(s[:s.index('trait Observed')]+(here/'restarts.rs').read_text()+s
 p=src/'publish.rs'
 s=p.read_text().replace('#[cfg(debug_assertions)]\nmod name_work;', '')
 s=s[:s.index('fn publication_limit(')]+(here/'limit.rs').read_text()+s[s.index('#[derive(Clone, Debug, PartialEq, Eq)]\npub(crate) struct Published'):]
+s=s.replace('    values: Vec<Publish>,','    values: Vec<Publish>,\n    births: Vec<u64>,')
+a=s.index('    pub fn record(&mut self, serial:')
+s=s[:a]+(here/'project.rs').read_text()+s[s.index('\n}',a):]
 p.write_text(s[:s.index('/// Publication names to their places')]+(here/'names.rs').read_text()+'\n'+s[s.index("/// The publication list's projection"):])
 from looks import route
 p=src/'looks.rs'
@@ -29,7 +33,7 @@ mod gc {
 for path in (root/'game').rglob('*.rs'):
     if 'tests' in path.parts or path.name.endswith('_tests.rs'):
         assert path.read_bytes()==(reference/path.relative_to(root)).read_bytes()
-env=dict(os.environ,LOOKS_ABI=str(work/'abi/looks.rs'),RUSTFLAGS=f'-Lnative={work}',
+env=dict(os.environ,LOOKS_ABI=skip.instrument(work,src),LOOKS_SKIP="",RUSTFLAGS=f'-Lnative={work}',
          CARGO_TARGET_DIR=str(work/'integrated'),CARGO_PROFILE_DEV_DEBUG='0',CARGO_PROFILE_DEV_OPT_LEVEL='1')
 result={}
 for package in ['exact-game-core','exact-game-session']:
@@ -44,4 +48,5 @@ for package in ['exact-game-core','exact-game-session']:
     assert counts and all(int(v[1])==0 for v in counts)
     result[package]=dict(command=' '.join(cmd),passed=sum(int(v[0]) for v in counts),ignored=sum(int(v[2]) for v in counts))
     print(result[package],flush=True)
+    result[package]['bypass_refusals']=skip.check(package,root/'game',env,work)
 (work/'adapter.json').write_text(json.dumps(result))

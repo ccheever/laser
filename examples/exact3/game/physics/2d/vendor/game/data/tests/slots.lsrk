@@ -1,0 +1,14 @@
+@export_abi
+pub fn test_gd_plan_misuse() -> bool:
+	var tags: FixedArray[u64, 2]=fixed_new()
+	tags[0]=3
+	tags[1]=9
+	let fields=tags.as_slice()
+	let alt=gd_alt(ty: 8, tag: 9, variants: fields)
+	let bad=gd_alt(ty: 8, tag: 5, variants: fields)
+	if alt.reads!=1 or bad.code!=5 or bad.ty!=8 or bad.tag!=5: return false
+	if gd_repeat(index: 0, count: 0, fault: 1)!=0: return false
+	if gd_repeat(index: 0, count: 1, fault: 1)!=2: return false
+	var shortbuf: FixedArray[u32, 1]=fixed_new()
+	let full=gd_slot_next(ty: 1, saved: fields, declared: fields, edit offsets: shortbuf.as_mut_slice(), index: 1, pos: 0)
+	return full.code==8

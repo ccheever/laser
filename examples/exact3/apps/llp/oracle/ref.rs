@@ -1,4 +1,11 @@
 fn main() {
+    let mut reader = LlpReader::starting_at("/books");
+    for src in ["start", "typo", ""] {
+        let mut b = vec![];
+        let v = reader.call(src, &[]).unwrap_or_else(|e| Value::str(&e));
+        encode(&v, &mut b);
+        println!("llp_startcase(src: b\"{src}\",expected: b\"{}\")", esc(&b));
+    }
     fixtures();
     catalog();
     edges();

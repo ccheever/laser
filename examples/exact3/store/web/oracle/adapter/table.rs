@@ -99,11 +99,7 @@ fn start<'a>(
         Bound::Included(k) => (k, true),
         Bound::Excluded(k) => (k, false),
     };
-    let inclusive = if reverse {
-        included
-    } else {
-        inner || !included
-    };
+    let inclusive = k::sw_tree_inclusive(inner, reverse, included).unwrap();
     let below = search(n, key, inclusive, get);
     k::sw_table_start(n as u32, below as u32, inner, reverse).unwrap() as usize
 }

@@ -50,3 +50,113 @@ pub fn host_changed(before, after: Slice[u8], edit span: Slice[u32]) -> u32:
 
 pub fn host_timings(ios, clear, present: bool) -> bool:
 	return not ios and not clear and present
+
+fn host_input(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let prefix=host_write(edit w:, edit dst:, s: b"input ")
+	let file=host_field(src:, edit r:, edit w:, edit dst:)
+	if host_byte(src:, edit r:)==0: return host_write(edit w:, edit dst:, s: b" changed")
+	for i in 0..<4:
+		if i==2:
+			let dash=host_write(edit w:, edit dst:, s: b"-")
+		else:
+			let colon=host_write(edit w:, edit dst:, s: b":")
+		let n=host_count(src:, edit r:)
+		let decimal=host_dec(edit w:, edit dst:, x: as_u64(n))
+	return host_write(edit w:, edit dst:, s: b" changed (source before this edit)")
+
+fn host_publication(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=host_count(src:, edit r:)
+	for i in 0..<count:
+		if r.bad or w.failed: return false
+		let a=host_write(edit w:, edit dst:, s: b"  ")
+		let name=host_field(src:, edit r:, edit w:, edit dst:)
+		let b=host_write(edit w:, edit dst:, s: b" ")
+		let value=host_field(src:, edit r:, edit w:, edit dst:)
+		let c=host_write(edit w:, edit dst:, s: b"\n")
+	let cache=host_write(edit w:, edit dst:, s: b"  cache key ")
+	let key=host_field(src:, edit r:, edit w:, edit dst:)
+	let bundle=host_write(edit w:, edit dst:, s: b"\n  bundle ")
+	let size=host_dec(edit w:, edit dst:, x: host_wide(src:, edit r:))
+	let exec=host_write(edit w:, edit dst:, s: b" bytes, executable ")
+	let bytes=host_dec(edit w:, edit dst:, x: host_wide(src:, edit r:))
+	let end=host_write(edit w:, edit dst:, s: b" bytes\n")
+	let reused=host_byte(src:, edit r:)
+	if reused==1:
+		let opened=host_write(edit w:, edit dst:, s: b"  opened the publication\n")
+	if reused==2:
+		let running=host_write(edit w:, edit dst:, s: b"  open reused the running publication\n")
+	if host_byte(src:, edit r:)!=0:
+		let installed=host_write(edit w:, edit dst:, s: b"  reinstalled the publication\n")
+	if host_byte(src:, edit r:)!=0:
+		let plan=host_write(edit w:, edit dst:, s: b"  plan replaced in place\n    ")
+		let input=host_input(src:, edit r:, edit w:, edit dst:)
+		let next=host_write(edit w:, edit dst:, s: b"\n")
+	if host_byte(src:, edit r:)!=0:
+		let live=host_write(edit w:, edit dst:, s: b"  live plan applied revision ")
+		let revision=host_dec(edit w:, edit dst:, x: host_wide(src:, edit r:))
+		let newline=host_write(edit w:, edit dst:, s: b"\n")
+	return not r.bad and not w.failed
+
+fn host_build_step(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8], clear: bool, rebuilt: bool) -> bool:
+	facets no_gc, fuel
+	let step=host_write(edit w:, edit dst:, s: b"  step ")
+	let name=host_field(src:, edit r:, edit w:, edit dst:)
+	if rebuilt:
+		let build=host_write(edit w:, edit dst:, s: b" rebuilt\n")
+	else:
+		let reuse=host_write(edit w:, edit dst:, s: b" reused\n")
+	let reason=host_byte(src:, edit r:)!=0
+	if reason:
+		let spaces=host_write(edit w:, edit dst:, s: b"    ")
+		let text=host_field(src:, edit r:, edit w:, edit dst:)
+		let end=host_write(edit w:, edit dst:, s: b"\n")
+	let count=host_count(src:, edit r:)
+	if not reason and rebuilt and count==0:
+		let absent=host_write(edit w:, edit dst:, s: b"    input absent\n")
+	for j in 0..<count:
+		if r.bad or w.failed: return false
+		let indent=host_write(edit w:, edit dst:, s: b"    ")
+		let item=host_input(src:, edit r:, edit w:, edit dst:)
+		let nl=host_write(edit w:, edit dst:, s: b"\n")
+	if host_byte(src:, edit r:)!=0:
+		let ms=host_wide(src:, edit r:)
+		if host_timings(ios: false, clear:, present: true):
+			let pre=host_write(edit w:, edit dst:, s: b"    elapsed ")
+			let number=host_dec(edit w:, edit dst:, x: ms)
+			let suffix=host_write(edit w:, edit dst:, s: b" ms\n")
+	return not r.bad and not w.failed
+
+pub fn host_build_text(src: Slice[u8], single, clear: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	var r=HostReader(pos: 0, bad: false)
+	if single:
+		let input=host_input(src:, edit r:, edit w:, edit dst:)
+	else:
+		let count=host_count(src:, edit r:)
+		if r.bad or count>src.len-r.pos: return -2
+		var unchanged=true
+		for i in 0..<count:
+			if host_byte(src:, edit r:)!=0: unchanged=false
+		let target=host_write(edit w:, edit dst:, s: b"target ")
+		let name=host_field(src:, edit r:, edit w:, edit dst:)
+		if unchanged:
+			let same=host_write(edit w:, edit dst:, s: b"\n  did not rebuild; unchanged key ")
+		else:
+			let changed=host_write(edit w:, edit dst:, s: b"\n  key ")
+		let key=host_field(src:, edit r:, edit w:, edit dst:)
+		let nl=host_write(edit w:, edit dst:, s: b"\n")
+		if host_byte(src:, edit r:)!=0:
+			let prior=host_write(edit w:, edit dst:, s: b"  previous key ")
+			let previous=host_field(src:, edit r:, edit w:, edit dst:)
+			let end=host_write(edit w:, edit dst:, s: b"\n")
+		if host_byte(src:, edit r:)!=0:
+			let publication=host_publication(src:, edit r:, edit w:, edit dst:)
+		for i in 0..<count:
+			if r.bad or w.failed: break
+			let step=host_build_step(src:, edit r:, edit w:, edit dst:, clear:, rebuilt: src[4+i]!=0)
+	if w.failed: return -1
+	if r.bad or r.pos!=src.len: return -2
+	return host_result(w)

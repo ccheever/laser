@@ -1,0 +1,179 @@
+// Rebuild the material through every public builder and compare all fields.
+fn g3_test_build(m: G3Material) -> G3Material:
+	var v=g3_material_new(r: m.base_r, g: m.base_g, b: m.base_b)
+	v=g3_material_metallic(value: v, metallic: m.metallic)
+	v=g3_material_roughness(value: v, roughness: m.roughness)
+	v=g3_material_emissive(value: v, emissive_r: m.emissive_r, emissive_g: m.emissive_g, emissive_b: m.emissive_b)
+	v=g3_material_alpha(value: v, alpha: m.alpha, cutoff: m.cutoff)
+	v=g3_material_double_sided(value: v, double_sided: m.double_sided)
+	v=g3_material_casts(value: v, casts: m.casts)
+	v=g3_material_receives(value: v, receives: m.receives)
+	v=g3_material_grid(value: v, grid_cell: m.grid_cell, grid_width: m.grid_width, grid_darken: m.grid_darken)
+	v=g3_material_clearcoat(value: v, clearcoat: m.clearcoat)
+	v=g3_material_rim(value: v, rim: m.rim)
+	v=g3_material_sway(value: v, sway: m.sway)
+	v=g3_material_opacity(value: v, opacity: m.opacity)
+	v=g3_material_surface_fx(value: v, surface_fx: m.surface_fx)
+	v=g3_material_pattern(value: v, pattern: m.pattern, pattern_scale: m.pattern_scale, pattern_strength: m.pattern_strength)
+	v=g3_material_translucency(value: v, translucency: m.translucency)
+	// Rust exposes base alpha as a field, outside its RGB constructor.
+	v.base_a=m.base_a
+	return v
+
+fn g3_test_surface(row: Slice[u8]) -> bool:
+	facets fuel
+	let input=g3_read_Material(row)
+	let m=g3_test_build(input)
+	if not g3_same_Material(v: m, row: row): return false
+	let v=g3_override_apply(over: g3_read_Override(row.tail(104)), material: m)
+	if not g3_same_Material(v:, row: row.tail(160)): return false
+	if g3_check(m: v, cutoff: v.cutoff)!=(row.read_u32_le(264)==1): return false
+	if g3_pack_fx_and_pattern(v)!=row.read_u32_le(268): return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if not g3_encode(m: v, edit dst: dst.as_mut_slice()): return false
+	for i in 0..<128:
+		if dst[i]!=row[272+i]: return false
+	return true
+
+fn g3_test_light(row: Slice[u8]) -> bool:
+	let a=g3_read_Sun(row)
+	let s=g3_sun_new(dx: a.dx, dy: a.dy, dz: a.dz, illuminance: a.illuminance)
+	let c=g3_sun_colour(value: s, red: a.red, green: a.green, blue: a.blue)
+	let v=g3_sun_shadows(value: c, shadows: a.shadows)
+	if not g3_same_Sun(v:, row:): return false
+	let f=g3_fill_new(dx: a.dx, dy: a.dy, dz: a.dz, illuminance: a.illuminance)
+	let fill=g3_fill_colour(value: f, red: a.red, green: a.green, blue: a.blue)
+	if not g3_same_Fill(v: fill, row:): return false
+	if g3_check_sun(v)!=(row.read_u32_le(88)==1): return false
+	if g3_check_fill(fill)!=(row.read_u32_le(92)==1): return false
+	return g3_check_environment(g3_read_Environment(row.tail(32)))==(row.read_u32_le(96)==1)
+
+@export_abi
+pub fn test_g3_finishes() -> bool:
+	facets fuel
+	let data=G3_FINISH_CASES
+	if g3_finish_count()!=data.len/72: return false
+	var dst: FixedArray[u8, 9]=fixed_new()
+	for i in 0..<11:
+		let row=data.tail(i*72)
+		let n=row.read_u32_le(0)
+		if g3_finish_name(index: i, edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return false
+		if g3_finish_name(index: i, edit dst: dst.as_mut_slice().take_mut(n))!=n: return false
+		for j in 0..<n:
+			if dst[j]!=row[4+j]: return false
+		if not g3_same_Override(v: g3_finish(i), row: row.tail(16)): return false
+	if g3_finish_name(index: 11, edit dst: dst.as_mut_slice())!=0: return false
+	return g3_same_Override(v: g3_finish(11), row: G3_DEFAULTS_CASES.tail(104))
+
+@export_abi
+pub fn test_g3_defaults() -> bool:
+	facets fuel
+	let d=G3_DEFAULTS_CASES
+	let m=g3_material_new(r: 0x3e4ccccd, g: 0x3f19999a, b: 0x3f666666)
+	if not g3_same_Material(v: m, row: d): return false
+	if not g3_same_Override(v: g3_override_default(), row: d.tail(104)): return false
+	if not g3_same_Environment(v: g3_environment_day(), row: d.tail(160)): return false
+	let sun=g3_sun_new(dx: 0x3f000000, dy: 0xbf800000, dz: 0x40000000, illuminance: 0x43160000)
+	if not g3_same_Sun(v: sun, row: d.tail(216)): return false
+	let fill=g3_fill_new(dx: 0x3f000000, dy: 0xbf800000, dz: 0x40000000, illuminance: 0x43160000)
+	if not g3_same_Fill(v: fill, row: d.tail(248)): return false
+	let solid=g3_solid_new(shape: 19, material: 23)
+	if not g3_same_Solid(v: solid, row: d.tail(276)): return false
+	let tinted=g3_solid_base(value: solid, base_r: 0x3f800000, base_g: 0x40000000, base_b: 0x40400000, base_a: 0x3f000000)
+	let lit=g3_solid_emissive(value: tinted, emissive_r: 0x40800000, emissive_g: 0x40a00000, emissive_b: 0x40c00000)
+	if not g3_same_Solid(v: lit, row: d.tail(340)): return false
+	if g3_shadow_quality_default()!=d.read_u32_le(416): return false
+	if not g3_same_Shadows(v: g3_shadows_default(), row: d.tail(404)): return false
+	var config=g3_shadows_cascades(value: g3_shadows_new(), cascades: 2)
+	config=g3_shadows_size(value: config, size: 512)
+	config=g3_shadows_distance(value: config, distance: 0x41900000)
+	config=g3_shadows_quality(value: config, quality: 1)
+	config=g3_shadows_filter_radius(value: config, filter_radius: 0x3fc00000)
+	if not g3_same_Shadows(v: config, row: d.tail(424)): return false
+	if not g3_same_Fog(v: g3_fog_default(), row: d.tail(444)): return false
+	for i in 0..<6:
+		let id=g3_list(i)
+		if as_u32(id)!=d.read_u32_le(456+i*8): return false
+		if as_u32(id>>32)!=d.read_u32_le(460+i*8): return false
+	let only=g3_solid_emissive(value: solid, emissive_r: 0x40800000, emissive_g: 0x40a00000, emissive_b: 0x40c00000)
+	if not g3_same_Solid(v: only, row: d.tail(504)): return false
+	return g3_list(6)==0
+
+@export_abi
+pub fn test_g3_buffers() -> bool:
+	var words: FixedArray[u32, 33]=fixed_new()
+	var buf: FixedArray[u8, 129]=fixed_new()
+	buf[0]=99
+	buf[128]=87
+	if g3_bytes(slots: words.as_slice(), edit dst: buf.as_mut_slice()): return false
+	if g3_bytes(slots: words.as_slice().take(31), edit dst: buf.as_mut_slice()): return false
+	if g3_bytes(slots: words.as_slice().take(32), edit dst: buf.as_mut_slice().take_mut(127)): return false
+	if buf[0]!=99: return false
+	words[31]=0xffc01234
+	if not g3_bytes(slots: words.as_slice().take(32), edit dst: buf.as_mut_slice()): return false
+	return buf[0]==0 and buf[124]==52 and buf[125]==18 and buf[126]==192 and buf[127]==255 and buf[128]==87
+
+fn g3_test_wire(row: Slice[u8]) -> bool:
+	facets fuel
+	let src=row.tail(12).take(row.read_u32_le(0))
+	let code=row.read_u32_le(4)
+	let at=row.read_u32_le(8)
+	var dst: FixedArray[u32, 15]=fixed_new()
+	for i in 0..<15:
+		dst[i]=99
+	let short=g3_override_read(src:, skip: false, edit dst: dst.as_mut_slice().take_mut(13))
+	if short.status!=2 or short.detail!=14 or short.completed!=0 or short.remaining!=as_u64(src.len): return false
+	let skip=g3_override_read(src:, skip: true, edit dst: dst.as_mut_slice().take_mut(0))
+	let r=g3_override_read(src:, skip: false, edit dst: dst.as_mut_slice().take_mut(14))
+	if r.completed!=as_u64(at) or r.remaining!=as_u64(src.len-at) or r.detail!=code: return false
+	if skip.completed!=r.completed or skip.remaining!=r.remaining or skip.detail!=code or skip.status!=r.status: return false
+	if dst[14]!=99: return false
+	if code!=0:
+		for i in 0..<14:
+			if dst[i]!=99: return false
+		return r.status==1
+	if r.status!=0: return false
+	for i in 0..<14:
+		if dst[i]!=row.read_u32_le(76+i*4): return false
+	var v=g3_read_Override(row.tail(76))
+	var raw: FixedArray[u8, 61]=fixed_new()
+	for i in 0..<61:
+		raw[i]=165
+	if g3_override_encode(v:, edit dst: raw.as_mut_slice().take_mut(at-1))!=0: return false
+	for i in 0..<61:
+		if raw[i]!=165: return false
+	if g3_override_encode(v:, edit dst: raw.as_mut_slice().take_mut(at))!=at: return false
+	for i in 0..<60:
+		if raw[i]!=row[132+i]: return false
+	v.mask=256
+	return raw[60]==165 and g3_override_encode(v:, edit dst: raw.as_mut_slice())==0
+
+@export_abi
+pub fn test_g3_names() -> bool:
+	facets fuel
+	let data=G3_METADATA_CASES
+	if g3_list_count()!=data.read_u32_le(8): return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<15:
+		let r=data.tail(i*48)
+		let n=r.read_u32_le(12)
+		var size: u32=0
+		if i<6:
+			if g3_list_name(slot: i, edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return false
+			size=g3_list_name(slot: i, edit dst: dst.as_mut_slice().take_mut(n))
+		else:
+			let tag=i-6
+			if g3_override_name(tag:, edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return false
+			size=g3_override_name(tag:, edit dst: dst.as_mut_slice().take_mut(n))
+			if tag<8:
+				if tag!=r.read_u32_le(0) or g3_override_width(tag)!=r.read_u32_le(8): return false
+			else:
+				let id=g3_override_id()
+				if as_u32(id)!=r.read_u32_le(0) or as_u32(id>>32)!=r.read_u32_le(4): return false
+				if r.read_u32_le(8)!=8: return false
+		if size!=n: return false
+		for j in 0..<size:
+			if dst[j]!=r[16+j]: return false
+	if g3_list_name(slot: 6, edit dst: dst.as_mut_slice())!=0: return false
+	if g3_override_width(8)!=0: return false
+	return g3_override_name(tag: 9, edit dst: dst.as_mut_slice())==0

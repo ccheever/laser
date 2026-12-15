@@ -1,0 +1,81 @@
+file	line	was	became	result
+measure/contribution.lsrk	13	i==1	true	refused
+measure/contribution.lsrk	15	preferred==1	false	refused
+measure/contribution.lsrk	15	preferred==1	true	refused
+measure/contribution.lsrk	16	preferred==2	false	refused
+measure/contribution.lsrk	17	preferred==0 and fx_has(mask: m[16], axis: a)	true	refused
+measure/contribution.lsrk	17	and	or	refused
+measure/contribution.lsrk	19	(d[107]&2147483647)==0 and sum	true	refused
+measure/contribution.lsrk	19	==	!=	refused
+measure/contribution.lsrk	20	==	!=	refused
+measure/contribution.lsrk	31	!=	==	refused
+measure/contribution.lsrk	34	!=	==	refused
+measure/contribution.lsrk	34	or	and	refused
+measure/contribution.lsrk	35	row	true	refused
+measure/contribution.lsrk	36	==	!=	refused
+measure/contribution.lsrk	36	a==0 and (d[104]!=0 or fx_intrinsic_kw(d:, a:))	false	refused
+measure/contribution.lsrk	36	and	or	refused
+measure/contribution.lsrk	36	!=	==	refused
+measure/contribution.lsrk	38	!=	==	refused
+measure/contribution.lsrk	39	<	<=	refused
+measure/contribution.lsrk	40	==	!=	refused
+measure/contribution.lsrk	40	or	and	refused
+measure/contribution.lsrk	43	sum	true	refused
+measure/contribution.lsrk	45	s[4]!=0	true	refused
+measure/contribution.lsrk	45	s[4]!=0	false	refused
+measure/contribution.lsrk	46	outer>value	false	refused
+measure/contribution.lsrk	46	>	>=	SURVIVED
+measure/contribution.lsrk	46	outer>value	true	refused
+measure/contribution.lsrk	49	m[40]==LA_ALIGN_ITEMS_BASELINE or m[40]==LA_ALIGN_ITEMS_LAST_BASELINE	false	refused
+measure/contribution.lsrk	50	==	!=	refused
+measure/contribution.lsrk	54	false	true	refused
+measure/contribution.lsrk	55	d[6]!=0 or event[5]==0 or event[6]!=0 or event[7]!=0	true	refused
+measure/contribution.lsrk	55	==	!=	refused
+measure/contribution.lsrk	55	or	and	refused
+measure/contribution.lsrk	55	!=	==	refused
+measure/contribution.lsrk	55	!=	==	refused
+measure/contribution.lsrk	65	!=	==	refused
+measure/contribution.lsrk	65	error!=0	true	refused
+measure/contribution.lsrk	68	fx_intrinsic_skip(event:, d:, m: m.as_slice(), parallel:)	true	refused
+measure/contribution.lsrk	74	==	!=	refused
+measure/contribution.lsrk	74	c[7]==0 and (m[54]&2)==0	false	refused
+measure/intrinsic.lsrk	6	and	or	refused
+measure/intrinsic.lsrk	8	<	<=	refused
+measure/intrinsic.lsrk	30	fx_intrinsic_keyword(d:, at: 56)	true	refused
+measure/intrinsic.lsrk	33	fx_intrinsic_keyword(d:, at: 72)	false	refused
+measure/intrinsic.lsrk	39	fx_intrinsic_keyword(d:, at: 64)	false	refused
+measure/intrinsic.lsrk	39	fx_intrinsic_keyword(d:, at: 64)	true	refused
+measure/intrinsic.lsrk	40	d[65]==LA_SIZE_KEYWORD_MIN_CONTENT	true	refused
+measure/intrinsic.lsrk	42	!=	==	refused
+measure/intrinsic.lsrk	49	or	and	refused
+measure/intrinsic.lsrk	49	==	!=	refused
+measure/intrinsic.lsrk	49	false	true	refused
+measure/intrinsic.lsrk	49	or	and	refused
+measure/intrinsic.lsrk	50	or	and	refused
+measure/intrinsic.lsrk	50	==	!=	refused
+measure/intrinsic.lsrk	59	fx_intrinsic_columns(d:, s:) and s[5]==0	true	refused
+measure/intrinsic.lsrk	71	(m[23]&2)!=0	true	refused
+measure/intrinsic.lsrk	74	r!=0	true	refused
+measure/intrinsic.lsrk	74	!=	==	refused
+measure/intrinsic.lsrk	79	s[5]!=0	true	refused
+measure/intrinsic.lsrk	91	and	or	refused
+measure/intrinsic.lsrk	91	>=	>	refused
+measure/intrinsic.lsrk	92	<	<=	refused
+measure/intrinsic.lsrk	94	!=	==	refused
+measure/intrinsic.lsrk	94	s[8]!=0	true	refused
+measure/intrinsic.lsrk	95	!=	==	refused
+measure/intrinsic.lsrk	95	(tag!=3 and tag!=4) or event[1]!=s[9] or event[2]!=s[10]	false	refused
+measure/intrinsic.lsrk	95	or	and	refused
+measure/intrinsic.lsrk	95	!=	==	refused
+measure/intrinsic.lsrk	95	and	or	refused
+measure/intrinsic.lsrk	97	<	<=	refused
+measure/intrinsic.lsrk	98	<	<=	refused
+measure/intrinsic.lsrk	106	or	and	refused
+measure/intrinsic.lsrk	106	s[5]!=0 or tag==0	false	refused
+measure/intrinsic.lsrk	106	!=	==	refused
+measure/intrinsic.lsrk	106	s[5]!=0 or tag==0	true	refused
+measure/intrinsic.lsrk	107	==	!=	refused
+measure/intrinsic.lsrk	107	tag==1	false	refused
+measure/intrinsic.lsrk	108	tag!=2	false	refused
+measure/intrinsic.lsrk	108	tag!=2	true	refused
+measure/intrinsic.lsrk	108	!=	==	refused

@@ -81,7 +81,9 @@ pub fn emit() {
         record(7, 255, 0, super::encode(f), P::role(f, 255));
         record(17, a, b, side as u32, P::transform_origin(pair, side as u8));
     }
-    record(7, 1, 0, 0, P::role(F::Background, 1));
+    for f in [F::Background, F::Corner(3), F::Stroke, F::Opacity] {
+        record(7, 1, 0, super::encode(f), P::role(f, 1));
+    }
     for (i, c, n) in [
         (0, C::None, 0),
         (1, C::Current, 0),

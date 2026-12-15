@@ -38,3 +38,44 @@ s=body(s,"pub fn text_box_edge(","        core_k::core_text_box_edge(self.text_b
 s=body(s,"pub fn white_space(","        core_k::core_white_space(self.typography().whitespace).unwrap()")
 s=body(s,"pub fn opacity(","        f32::from_bits(core_k::core_opacity(self.opacity_u8).unwrap())")
 p.write_text(s)
+
+# Carry the original link choice through the ABI. Addresses of
+# independent promoted Rust constants need not agree.
+p=style/"named.rs"
+s=p.read_text().replace("pub struct Named {","pub struct Named {\n    pub(super) k_link: u32,")
+for name,link in [("BODY_READERS",4),("NAMED_STYLES",5),("LENGTHS_ONLY",6),("WITH_LENGTHS",7)]:
+    signature=f"pub const {name}: NamedStyles = &Named {{"
+    assert s.count(signature)==1
+    s=s.replace(signature,signature+f"\n    k_link: {link},")
+s=s.replace("self.1.map_or(0, |v| if v.lengths.is_empty() {4} else {6})","self.1.map_or(0,|v| v.k_link)")
+p.write_text(s)
+p=style/"literal.rs"
+s=p.read_text()
+prefix=s[:s.index("/// Clear spellings")]
+baked=s[s.index("/// The selected product"):s.index("/// Preserve the point")]
+p.write_text(prefix+baked+(here/"literal.rs").read_text())
+p=style/"named.rs"
+s=body(p.read_text(),"fn start(style:",(here/"start.rs").read_text())
+s=body(s,"pub fn from_index(","""        core_k::core_font_column_from_index(column as u64).unwrap().then_some(Self(column as u8, None))""")
+s=body(s,"pub(super) fn heading(","        core_k::core_font_column_heading(self.0.into()).unwrap() as u16")
+s=body(s,"pub(crate) fn leading_flags(","        core_k::core_leading_flags(self.leading_kind as u32).unwrap()")
+s=body(s,"pub(super) fn set_leading(","""
+        let (tag, bits) = match v {
+            StyleValue::Length(n) => (1,n as u32),
+            StyleValue::Points(n) => (17,n),
+            StyleValue::Factor(n) => (13,n),
+            StyleValue::Auto => (3,0),
+            _ => (0,0),
+        };
+        let r = core_k::core_set_leading(tag,bits).unwrap();
+        if r==1<<63 { return Err(MalformedStyle) }
+        self.leading_kind=k_kind((r>>32) as u32);
+        self.leading=r as u32;
+        Ok(())""")
+s+="""
+fn k_kind(kind:u32) -> LeadingKind {
+    [LeadingKind::Fallback,LeadingKind::Shorthand,LeadingKind::Number,
+     LeadingKind::Points,LeadingKind::Normal][kind as usize]
+}
+"""
+p.write_text(s)

@@ -20,3 +20,4 @@ libs+=("-Lnative=$TMPDIR")
 . "$GROUP/oracle/harvest.sh"
 "$TMPDIR/reference" > "$TMPDIR/adapter-vectors"
 cmp "$TMPDIR/adapter-vectors" "$TMPDIR/vectors"
+(cd "$TMPDIR"; python3 "$GROUP/oracle/adapter/skip.py")

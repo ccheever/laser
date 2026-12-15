@@ -17,7 +17,10 @@ fn ga_replay_variants(b: Slice[u8]) -> bool:
 	let payload=b.tail(6)
 	let err=ga_variants(b: payload.take(n), supported: as_u32(b[0]), digest: false, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: count.as_mut_slice())
 	if b[1]!=0: return err==819+as_u32(b[1])
-	return err==0 and ga_same(a: payload.tail(n), b: dst.as_slice().take(count[0]))
+	if err!=0 or not ga_same(a: payload.tail(n), b: dst.as_slice().take(count[0])): return false
+	if b[0]==15 and not ga_write_multi(payload.take(n)): return false
+	if ga_variants(b: payload.take(n), supported: 15, digest: true, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice().take_mut(15), edit count: count.as_mut_slice())!=838 or count[0]!=16: return false
+	return ga_variants(b: payload.take(n), supported: 15, digest: true, edit dst: dst.as_mut_slice(), edit keys: keys.as_mut_slice(), edit count: count.as_mut_slice())==0 and count[0]==16
 
 fn ga_replay_levels(b: Slice[u8]) -> bool:
 	let size=b.read_u32_le(16)

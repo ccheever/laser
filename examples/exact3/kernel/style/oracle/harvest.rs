@@ -349,6 +349,10 @@ fn diagnostic_cases() {
 
 fn pretty_cases() {
     use exact_kernel_style::position_try::PositionTryFallbacks;
+    assert_eq!(
+        PositionTryFallbacks::default(),
+        PositionTryFallbacks::parse("none").unwrap()
+    );
     for text in [
         "none",
         "flip-start",

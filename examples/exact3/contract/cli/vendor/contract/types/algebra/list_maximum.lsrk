@@ -1,0 +1,153 @@
+// Maximum proofs borrow the file and never evaluate its expressions.
+// Rows for tag queries are (tag,maximum). Syntax stops at an action,
+// resolved types include every action parameter. Tag 13 means pages.
+const CT_AG_NONE: u64=0x100000000
+const CT_AG_INFER: u64=0x200000000
+const CT_AG_INVALID: u64=0x300000000
+
+@export_abi
+pub fn ct_ag_maximum(p: Slice[u32]) -> u64:
+	if p.len<1 or p.len%2==0: return CT_AG_INVALID
+	if p[0]==0:
+		if p.len==3 and p[1]==9: return as_u64(p[2])
+		return CT_AG_NONE
+	let count=p.len/2
+	for i in 0..<count:
+		let tag=p[1+i*2]
+		if tag==9 or (p[0]==2 and tag==13): return 1
+	return 0
+
+// Expressions are breadth-first. Each row is eight words beginning at
+// 5+8*i. Children form a contiguous, strictly later range of rows.
+// Number payloads are raw binary64. A call borrows name bytes in names.
+fn ct_ag_call(p: Slice[u32], i: u32, names: Slice[u8]) -> u32:
+	if p[i]!=4 or p[i+5]!=0: return 0
+	let s=names.tail(p[i+3]).take(p[i+4])
+	if ct_ag_eq(a: s, b: b"concat"): return 1
+	if ct_ag_eq(a: s, b: b"map") or ct_ag_eq(a: s, b: b"sortBy"): return 2
+	if ct_ag_eq(a: s, b: b"filter"): return 3
+	if ct_ag_eq(a: s, b: b"flat"): return 4
+	if ct_ag_eq(a: s, b: b"range"): return 5
+	if ct_ag_eq(a: s, b: b"slice"): return 6
+	if ct_ag_eq(a: s, b: b"split"): return 7
+	if ct_ag_eq(a: s, b: b"min"): return 8
+	if ct_ag_eq(a: s, b: b"length"): return 9
+	return 0
+
+fn ct_ag_literal(p: Slice[u32], i: u32) -> u64:
+	if p[i]!=1: return CT_AG_NONE
+	let bits=(as_u64(p[i+4])<<32)|as_u64(p[i+3])
+	if (bits&0x7fffffffffffffff)==0: return 0
+	let exp=bits>>52
+	if exp<1023 or exp>1054: return CT_AG_NONE
+	let shift=as_u32(1075-exp)
+	if (bits&((as_u64(1)<<shift)-1))!=0: return CT_AG_NONE
+	return ((bits&0xfffffffffffff)|0x10000000000000)>>shift
+
+fn ct_ag_decl(p: Slice[u32], i: u32) -> u64:
+	if p[i+6]==0xffffffff: return CT_AG_INFER|as_u64((i-5)/8)
+	if p[i+6]==9: return as_u64(p[i+7])
+	return CT_AG_NONE
+
+fn ct_ag_range(p: Slice[u32], i: u32, names: Slice[u8]) -> u64:
+	let op=ct_ag_call(p:, i:, names:)
+	let first=5+8*p[i+1]
+	let count=p[i+2]
+	if op==9 and count==1: return ct_ag_decl(p:, i: first)
+	if op!=8: return ct_ag_literal(p:, i:)
+	var upper=CT_AG_NONE
+	for j in 0..<count:
+		let value=ct_ag_literal(p:, i: first+8*j)
+		if value<upper: upper=value
+	return upper
+
+fn ct_ag_clamp(x, low, high: u64) -> u64:
+	var n=x
+	if n>high: n=high
+	if n<=low: return 0
+	return n-low
+
+fn ct_ag_slice(p: Slice[u32], i: u32, x: u64) -> u64:
+	if p[i+2]!=3: return CT_AG_NONE
+	let first=5+p[i+1]*8
+	let low=ct_ag_literal(p:, i: first+8)
+	let high=ct_ag_literal(p:, i: first+16)
+	if low==CT_AG_NONE or high==CT_AG_NONE: return CT_AG_NONE
+	return ct_ag_clamp(x:, low:, high:)
+
+// Mode 0 proves fits. Modes 1 and 2 return range and slice bounds.
+// A request for inference carries the exact child index. Replay with
+// the response installed there. No other expression is inferred.
+@export_abi
+pub fn ct_ag_length(p: Slice[u32], names: Slice[u8], edit z: Slice[u64]) -> u64:
+	if p.len<13 or (p.len-5)%8!=0: return CT_AG_INVALID
+	let count=(p.len-5)/8
+	for j in 0..<count:
+		let i=5+j*8
+		if p[i+1]<=j or p[i+1]>count or p[i+2]>count-p[i+1]: return CT_AG_INVALID
+		if p[i]==4 and (p[i+3]>names.len or p[i+4]>names.len-p[i+3]): return CT_AG_INVALID
+	if p[0]==1: return ct_ag_range(p:, i: 5, names:)
+	if p[0]==2: return ct_ag_slice(p:, i: 5, x: CT_AG_NONE)
+	if count>z.len/4 or p[0]!=0: return CT_AG_INVALID
+	// Frames hold parent, child cursor, minimum and maximum. A completed
+	// child folds into the parent before the next request is published.
+	var node: u32=0
+	z[1]=0
+	while true:
+		let i=5+8*node
+		let frame=4*node
+		let op=ct_ag_call(p:, i:, names:)
+		let n=p[i+2]
+		let first=p[i+1]
+		var start=first
+		var items: u32=0
+		if op==1 and n==2: items=2
+		else if ((op==2 or op==3) and n==2) or (op==6 and n!=0): items=1
+		else if op==4 and n==1 and p[5+8*first]==3:
+			start=p[6+8*first]
+			items=p[7+8*first]
+		let cursor=as_u32(z[frame+1])
+		if cursor==0:
+			z[frame+2]=0
+			z[frame+3]=0
+		if cursor<items:
+			let child=start+cursor
+			z[frame+1]=as_u64(cursor)+1
+			z[4*child]=as_u64(node)
+			z[4*child+1]=0
+			node=child
+			continue
+		var lo=z[frame+2]
+		var hi=z[frame+3]
+		if p[i]==3:
+			lo=as_u64(n)
+			hi=lo
+		else if op==5 and n==1:
+			let arg=5+8*first
+			hi=ct_ag_range(p:, i: arg, names:)
+			if p[arg]==1 and hi<CT_AG_NONE: lo=hi
+		else if op==6 and n!=0:
+			let cap=ct_ag_slice(p:, i:, x: hi)
+			if cap==CT_AG_NONE: lo=0
+			else:
+				lo=ct_ag_slice(p:, i:, x: lo)
+				hi=cap
+		else if op==3 and n==2: lo=0
+		else if items==0 and not (op==4 and n==1 and p[5+8*first]==3):
+			hi=CT_AG_NONE
+			if node==0 and p[3]==9: hi=as_u64(p[4])
+			else if p[i]==2: hi=ct_ag_decl(p:, i:)
+		if hi>CT_AG_NONE: return hi
+		if node==0:
+			let bound=as_u64(p[1])
+			if hi<=bound or (p[2]!=0 and lo<=bound and op>=1 and op<=7): return 1
+			return 0
+		node=as_u32(z[frame])
+		let parent=4*node
+		let min_sum=z[parent+2]+lo
+		let max_sum=z[parent+3]+hi
+		if min_sum>=CT_AG_NONE: z[parent+2]=CT_AG_NONE-1
+		else: z[parent+2]=min_sum
+		if max_sum>CT_AG_NONE: z[parent+3]=CT_AG_NONE
+		else: z[parent+3]=max_sum
+	return CT_AG_INVALID

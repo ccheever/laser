@@ -1,0 +1,41 @@
+file	line	was	became	initial	after_tests	witness
+session.lsrk	5	sv_eq(s:, a: op, t: b"walk")	true	refused	refused	-
+session.lsrk	5	sv_eq(s:, a: op, t: b"walk")	false	refused	refused	-
+session.lsrk	6	sv_eq(s:, a: op, t: b"evidence")	true	refused	refused	-
+session.lsrk	11	true	false	SURVIVED	refused	difference 140
+session.lsrk	12	status!=1	false	refused	refused	-
+session.lsrk	14	sv_eq(s:, a: op, t: b"invocation")	false	refused	refused	-
+session.lsrk	16	<	<=	refused	refused	-
+session.lsrk	26	==	!=	refused	refused	-
+session.lsrk	26	i==3	true	refused	refused	-
+session.lsrk	29	field==0	true	refused	refused	-
+session.lsrk	29	==	!=	refused	refused	-
+session.lsrk	29	field==0	false	refused	refused	-
+session.lsrk	32	and	or	refused	refused	-
+session.lsrk	32	false	true	refused	refused	-
+session.lsrk	35	>	>=	refused	refused	-
+session.lsrk	35	and	or	refused	refused	-
+session.lsrk	35	not	(removed)	refused	refused	-
+session.lsrk	39	true	false	refused	refused	-
+session.lsrk	49	!=	==	refused	refused	-
+session.lsrk	49	s.at(a)==7 and sv_get(s:, a:, key: b"merge")!=0	false	refused	refused	-
+session.lsrk	52	not	(removed)	refused	refused	-
+session.lsrk	52	depth!=0 and not sv_uint(s:, a: depth, limit: 4294967295)	true	refused	refused	-
+session.lsrk	53	deepest!=0 and not sv_uint(s:, a: deepest, limit: 4294967295)	false	refused	refused	-
+session.lsrk	54	s.at(a)>=6	true	refused	refused	-
+session.lsrk	54	s.at(a)>=6	false	refused	refused	-
+session.lsrk	63	root==0	true	refused	refused	-
+session.lsrk	63	root==0	false	refused	refused	-
+session.lsrk	64	root==1	false	refused	refused	-
+session.lsrk	70	false	true	refused	refused	-
+session.lsrk	71	game or sv_eq(s:, a: op, t: b"unavailable")	false	refused	refused	-
+session.lsrk	71	or	and	refused	refused	-
+session.lsrk	72	not	(removed)	refused	refused	-
+session.lsrk	72	not sv_game(edit d: tmp, edit w:, s:, a: root, game:)	true	refused	refused	-
+session.lsrk	73	>	>=	SURVIVED	refused	test_sv_receipt_capacity
+session.lsrk	73	w.n>as_u64(tmp.len)	false	SURVIVED	refused	test_sv_receipt_capacity
+session.lsrk	76	==	!=	refused	refused	-
+session.lsrk	76	a==1	false	refused	refused	-
+session.lsrk	77	==	!=	refused	refused	-
+session.lsrk	79	not sv_dispatch(edit d:, edit w:, s:, a: root, display:, exit_only:)	false	refused	refused	-
+session.lsrk	79	not	(removed)	refused	refused	-

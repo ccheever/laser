@@ -122,3 +122,21 @@ Path("generators.rs").write_text("".join(
 Path("native_emitter.rs").write_text(build[build.index("macro_rules! w"):build.index("/// The stored fields")]+
     build[build.index("/// A "+chr(96)+"#[repr(u32)]"):build.index("fn rust_type(")]+
     '#[path="'+str(src/'native_build.rs')+'"] mod native_build;\n')
+
+# The recorder exposes the original private ordered relation without
+# reconstructing its keys or duplicating the update algorithm.
+Path("entry_oracle.rs").write_text((src/"src/entry_index.rs").read_text().replace("//!", "//")+"""
+impl EntryIndex {
+    pub fn words(&self) -> Vec<u64> {
+        self.0.iter().flat_map(|k| [k.0,k.1,k.2]).collect()
+    }
+}
+""")
+
+# Compare decoded records, with every f32 serialized by its bit pattern.
+oracle=Path(__file__).parent
+wire=(oracle/"wire.rs").read_text()
+doc=(oracle/"exgl.rs").read_text()
+Path("pack.rs").write_text(doc[doc.index("fn document("):doc.index("fn decode_raw(")]+
+                          wire[wire.index("fn layers("):wire.index("fn encode_bytes(")]+
+                          wire[wire.index("fn easing("):wire.index("type Pair=")])

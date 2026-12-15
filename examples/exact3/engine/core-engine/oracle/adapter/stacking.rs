@@ -9,19 +9,20 @@ pub(super) fn can_change(plan: &exact_plan::Plan, site: Site) -> bool {
     if !k::ce_declaration(site.declaration).unwrap() {
         return false;
     }
-    plan.node(exact_plan::NodesId(site.declaration))
-        .bindings
-        .iter()
-        .any(|id| {
-            let b = plan.binding(id);
-            k::ce_can_change(
-                site.declaration,
-                b.kind == exact_plan::BindingKind::Style,
-                b.id.into(),
-                plan.code(b.expr),
-            )
-            .unwrap()
-        })
+    let mut bindings = Vec::new();
+    for id in plan.node(exact_plan::NodesId(site.declaration)).bindings.iter() {
+        let b = plan.binding(id);
+        let style = b.kind == exact_plan::BindingKind::Style;
+        let field = u32::from(b.id) | ((style as u32) << 16);
+        bindings.extend_from_slice(&field.to_le_bytes());
+        bindings.extend_from_slice(&b.expr.offset.to_le_bytes());
+        bindings.extend_from_slice(&b.expr.len.to_le_bytes());
+    }
+    match k::ce_stack_bindings(site.declaration, &bindings, &plan.code).unwrap() {
+        0 => false,
+        1 => true,
+        n => panic!("malformed plan binding loan {n}"),
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

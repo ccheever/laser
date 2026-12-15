@@ -9,6 +9,7 @@ import re
 import sys
 
 import bench
+from bypass import check_bypass
 import groups
 from mutations import changes
 import vectors
@@ -161,6 +162,7 @@ def main():
         "scope":"bands.rs, margin_trim.rs, logical.rs and geometry.rs",
         "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
         "supplemental_vertical":vertical_extra,
+        "adapter_bypasses":check_bypass(link),
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
         "limitations":["Wasm uses bounded u64 tables instead of native arenas.",
                        "Separate layout-corpus comparison fails two paragraph-edge checks. See research.md."],

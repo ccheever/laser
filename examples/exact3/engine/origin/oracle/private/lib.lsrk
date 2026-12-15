@@ -1,0 +1,18 @@
+@export_abi
+pub fn test_eo_slots() -> bool:
+	var a: FixedArray[u32, 3]=fixed_new()
+	var smalltable: FixedArray[u32, 2]=fixed_new()
+	var table: FixedArray[u32, 3]=fixed_new()
+	var smallfirst: FixedArray[u32, 2]=fixed_new()
+	var first: FixedArray[u32, 3]=fixed_new()
+	a[0]=1
+	a[1]=4
+	a[2]=1
+	let flags=b"\x01\x01\x01"
+	first[0]=99
+	if eo_set_places(offsets: a.as_slice(), sets: flags.take(2), edit table: table.as_mut_slice(), edit first: first.as_mut_slice())!=0xffffffff: return false
+	if eo_set_places(offsets: a.as_slice(), sets: flags, edit table: smalltable.as_mut_slice(), edit first: first.as_mut_slice())!=0xffffffff: return false
+	if eo_set_places(offsets: a.as_slice(), sets: flags, edit table: table.as_mut_slice(), edit first: smallfirst.as_mut_slice())!=0xffffffff: return false
+	if first[0]!=99: return false
+	if eo_set_places(offsets: a.as_slice(), sets: flags, edit table: table.as_mut_slice(), edit first: first.as_mut_slice())!=2: return false
+	return first[0]==1 and first[1]==2 and first[2]==1

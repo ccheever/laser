@@ -12,12 +12,22 @@ fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], nodes: Slice[u64]) -> bo
 		let kind=as_u32(nodes[p])
 		var n: u32=0
 		var fields: u32=0
-		if kind<12:
+		if kind<11:
 			if not gd_leaf(edit r:, src:, kind:): return false
+		else if kind==11:
+			let length=gd_blob(edit r:, src:, text: true)
+			if r.code!=0: return false
+			let cap=as_u32(nodes[p+7])
+			if length>cap: return gd_error(edit r:, code: 6, at: cap, why: length)
 		else if kind==12:
-			n=gd_length(edit r:, src:, count: true)
-			let begin=r.pos
-			if n!=0 and nodes[p+13]==0: return gd_error(edit r:, code: 2, at: begin, why: 9)
+			let cap=as_u32(nodes[p+7])
+			if cap==GD_NONE:
+				n=gd_length(edit r:, src:, count: true)
+				let begin=r.pos
+				if n!=0 and nodes[p+13]==0: return gd_error(edit r:, code: 2, at: begin, why: 9)
+			else:
+				n=gd_seq_length(edit r:, src:, cap:)
+				if nodes[p+13]==0: n=0
 		else if kind==13:
 			if nodes[p+13]!=0: n=as_u32(nodes[p+2])
 		else if kind==14:
@@ -49,10 +59,22 @@ fn gc_delivery_fields(edit r: GDReader, src: Slice[u8], nodes: Slice[u64]) -> bo
 // The caller supplies the declaration (game/data Shape encoding).
 // Return scalar bits for leaves and a checked, complete canonical range
 // for composite values. Consumers materialize their own typed fields.
-fn gc_delivery_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+fn gc_delivery_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
 	facets fuel
 	var r=gd_shape_decode(src: shape, edit nodes:)
 	if not gd_end(edit r:, limit: shape.len): return r
+	// The wire shape omits capacities. A typed declaration supplies one
+	// LE32 per string or sequence in preorder. Empty selects wire defaults.
+	if caps.len!=0:
+		var c=gd_reader()
+		let count=as_u32(nodes[4])/8
+		for i in 0..<count:
+			let at=i*8
+			if nodes[at]==11 or nodes[at]==12:
+				let cap=gd_read(edit r: c, src: caps, kind: 3)
+				if c.code!=0: return c
+				nodes[at+7]=cap
+		if not gd_end(edit r: c, limit: caps.len): return c
 	r=gd_reader()
 	let kind=as_u32(nodes[0])
 	if kind<11:
@@ -64,14 +86,14 @@ fn gc_delivery_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDRea
 	return r
 
 @export_abi
-pub fn gc_message_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+pub fn gc_message_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
 	facets fuel
-	return gc_delivery_value(shape:, payload:, edit nodes:)
+	return gc_delivery_value(shape:, payload:, caps:, edit nodes:)
 
 @export_abi
-pub fn gc_cue_value(shape, payload: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
+pub fn gc_cue_value(shape, payload, caps: Slice[u8], edit nodes: Slice[u64]) -> GDReader:
 	facets fuel
-	return gc_delivery_value(shape:, payload:, edit nodes:)
+	return gc_delivery_value(shape:, payload:, caps:, edit nodes:)
 
 // Read into detached stores. On an error no header references the
 // partially reconstructed offsets. Only the owner may pair and install
