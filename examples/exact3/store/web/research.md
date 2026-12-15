@@ -771,3 +771,18 @@ during the scheduled suite. It cannot publish a proof on the
 new pin. The gate now puts each compiler's logs in a different
 scratch directory. The local integration ref still pointed to
 75f76676 and did not contain 9d7587d8 at the time of this run.
+
+## Combined run on 9d7587d8
+
+[observed] At ebd8b12c the gate passed 3,568 native comparisons
+on all three builds and on Wasm. One million generated trials
+and all 970 seeded changes passed their respective checks. Each
+target approved 3,721 sites and kept 2,263 residual checks. The
+ordinary run passed 347 library, three allocation and 106 dependent
+cases. The separate scheduled run passed all 100 store and 41 host
+cases. The feature run passed 457 cases. The negative control
+failed the checksum comparison as required. The branch now has
+a single evidence file for these results. The 61 replayed sources
+include seven helper modules whose consumers ran in these suites.
+Integrated coverage reflects only the paths named for each of the
+20 partial sources. It does not show replacement of every Rust body.
