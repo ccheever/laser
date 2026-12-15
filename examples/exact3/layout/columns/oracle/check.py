@@ -124,11 +124,12 @@ def differential(body):
     e['rung2']['stock'] = observed
     code, names = tests(s/'observed')
     e['rung2']['bounded_frames'] = len(names)
-    source = body+'\n'+joined(['oracle/replay', 'oracle/private'])+'\n'+replay(rows)+'\n'+code
+    private = joined(['oracle/replay', 'oracle/private'])
+    source = body+'\n'+private+'\n'+replay(rows)+'\n'+code
     (s/'test.lsrk').write_text(source)
     result = json.loads(run(2, laser, 'test', 'test.lsrk', '--json'))
     print(result)
-    assert result['ok'] and result['passed'] == len(names)+3 and len(result['arms']) == 3
+    assert result['ok'] and result['passed'] == len(names)+1+private.count('fn test_lc_') and len(result['arms']) == 3
     from refusals import check_exits
     exits = check_exits(run, s, laser, body)
     print('diagnostic substitutions', exits)
@@ -160,6 +161,11 @@ def main():
     try:
         stock = differential(body)
         e['rung3']['overlay_target'] = '$TMPDIR/bridge-target'
+        for mode in ('prepare', 'cover'):
+            out = run(3, 'python3', '-B', 'oracle/probe.py', mode, 'owner', cwd=Path.cwd())
+        print(out.splitlines()[-1])
+        hits = (s.parent/'columns-probe/hits').read_text().splitlines()
+        e['rung3']['native_probe'] = dict(bodies=len(hits), entered=hits)
         work = install(s, rust)
         actual = harvest(run, s, work, 'actual')
         e['rung2']['native_owner'] = actual

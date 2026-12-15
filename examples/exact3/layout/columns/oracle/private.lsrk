@@ -50,3 +50,81 @@ fn test_lc_refusals() -> bool:
 		let valid=i==28 or i==40 or i==52
 		if lc_decode(bytes: view.take(i),edit opened:,edit value: at)!=valid: return false
 	return true
+
+fn test_lc_styles() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var tree: Arena[LcStyle]=arena_new(0)
+	var s=lc_style(d.as_slice())
+	if not tree.push(s): return false
+	s.node=LaNodeKey(index: 1,generation: 2)
+	if la_graph_node(s.node)!=8589934593 or la_graph_option(LaOptionalUnit(present: true,raw: -1))!=8589934591: return false
+	s.first=2
+	s.n=1
+	s.display=1
+	if not tree.push(s): return false
+	var c=s
+	c.node=LaNodeKey(index: 2,generation: 2)
+	c.first=3
+	c.columns=true
+	c.position=1
+	if not tree.push(c): return false
+	var child=s
+	child.node=LaNodeKey(index: 3,generation: 2)
+	child.position=2
+	child.insets=26
+	child.height=1
+	child.n=0
+	if not tree.push(child): return false
+	if not lc_nested_positioned_height(tree:,node: s.node): return false
+	child.display=4
+	tree[3]=child
+	if lc_nested_positioned_height(tree:,node: s.node): return false
+	child.button=true
+	child.height=2
+	tree[3]=child
+	if lc_nested_button(tree:,node: s.node): return false
+	child.display=1
+	tree[3]=child
+	if not lc_nested_button(tree:,node: s.node): return false
+	if lc_nested_button(tree:,node: LaNodeKey(index: 1,generation: 1)): return false
+	var f=lc_load_box(d.as_slice())
+	f.real_parent=s.node
+	f.node=c.node
+	if not lc_direct_sequence(tree:,f:): return false
+	f.node=child.node
+	if lc_direct_sequence(tree:,f:): return false
+	c.n=0
+	c.empty=true
+	c.auto_break=true
+	tree[2]=c
+	return lc_direct_sequence(tree:,f:)
+
+fn test_lc_parallel() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[i32,80]=fixed_new()
+	var boxes: Arena[LcBox]=arena_new(0)
+	var f=lc_load_box(d.as_slice())
+	f.display=1
+	f.h=10
+	if not boxes.push(f) or not boxes.push(f): return false
+	var row=f
+	row.n=1
+	if not lc_aligned_leaf(boxes:,f: row): return false
+	f.decorated=true
+	boxes[0]=f
+	if lc_aligned_leaf(boxes:,f: row): return false
+	row.display=2
+	if lc_parallel_items(boxes:,f: row): return false
+	row.n=2
+	if not lc_parallel_items(boxes:,f: row): return false
+	row.direction=2
+	if lc_parallel_items(boxes:,f: row): return false
+	row.wrap=true
+	if not lc_parallel_items(boxes:,f: row): return false
+	row.wrap=false
+	row.display=3
+	if not lc_parallel_items(boxes:,f: row): return false
+	f.position=2
+	boxes[0]=f
+	return not lc_parallel_items(boxes:,f: row)
