@@ -253,3 +253,15 @@ pub fn test_term_mounts() -> bool:
 	if term_key_indices(data:,keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice().take_mut(2)): return false
 	if term_key_indices(data: data.take(11),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice()): return false
 	return not term_key_indices(data: data.take(5),keys: keys.as_slice(),queries: queries.as_slice(),edit slots: slots.as_mut_slice(),edit indices: hits.as_mut_slice())
+
+pub fn test_term_startup() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,40]=fixed_new()
+	let raw=b"ab\x1b]11;rgb:0/0/0\x07xyz"
+	let n=term_copy(edit dst: buf.as_mut_slice(),p: 0,s: raw)
+	if term_unix_reply(edit buf: buf.as_mut_slice().take_mut(n-4))!=0: return false
+	if not term_equal(a: buf.as_slice().take(n),b: raw): return false
+	if term_unix_reply(edit buf: buf.as_mut_slice().take_mut(n))!=4294967301: return false
+	if not term_equal(a: buf.as_slice().take(5),b: b"abxyz"): return false
+	let m=term_copy(edit dst: buf.as_mut_slice(),p: 0,s: b"\x1b]11;rgb:f/f/f\x1b\x5c")
+	return term_unix_reply(edit buf: buf.as_mut_slice().take_mut(m))==8589934592

@@ -25,6 +25,7 @@ seeds = {
     "surface_lookup": ("op: 1,value: i+1", "op: 1,value: i"),
     "surface": ("guarded and a!=slot[3]", "guarded and a==slot[3]"),
     "unix": ("luma<threshold","luma>threshold"),
+    "unix_reply": ("buf[dst]=buf[src]", "buf[dst]=0"),
     "vt": ("delta-rows", "delta+rows"),
     "vt_progress": ("bytes[i]==10","bytes[i]==13"),
 }

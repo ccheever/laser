@@ -514,6 +514,15 @@ fn binary(count: usize) {
             buf.push(i as u8);
         }
         let mut span = [0; 2];
+        let mut kept=buf.clone();
+        let actual=k::term_unix_reply(&mut kept).unwrap();
+        let mut rust=buf.clone();
+        let want=parse_osc11_dark(&buf).map_or(0,|(dark,first,last)| {
+            rust.drain(first..last);
+            (if dark {1u64} else {2})<<32 | rust.len() as u64
+        });
+        assert_eq!(actual,want,"startup {i} {buf:02x?}");
+        assert_eq!(rust,&kept[..rust.len()],"startup bytes {i} {buf:02x?}");
         let code = k::term_unix_osc11(&buf, &mut span).unwrap();
         let expected = parse_osc11_dark(&buf).map(|(d, a, b)| {
             (
