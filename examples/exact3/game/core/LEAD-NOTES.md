@@ -358,11 +358,12 @@ before unchecked native past and fraction calls on arbitrary words.
 ### Pages linker failure on 2f0700f0
 
 In the 11:38 combined run at 3215674d8, Pages passed its initial
-checks. The debug Cargo adapter failed at link time. Both the
+checks. Both Cargo profiles failed at link time. Both the
 libexact_game_core and libexact_game_store rlibs contained the
-same exported Data functions. The two diagnostics ended with
+same exported Data functions. The four full adapter logs report
 
 ```text
+rust-lld: error: duplicate symbol: laser_gd_hex16
 rust-lld: error: duplicate symbol: laser_gd_utf8
 rust-lld: error: duplicate symbol: laser_gd_decimal
 rust-lld: error: duplicate symbol: laser_gd_signed
@@ -372,6 +373,8 @@ rust-lld: error: duplicate symbol: laser_gd_replacen
 rust-lld: error: duplicate symbol: laser_gd_replace
 error: could not compile `exact-game-drift` (lib) due to 1 previous error
 error: could not compile `exact-game-physics-kinematic` (example "kinematic_digest") due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (test "kinematic") due to 1 previous error
 ```
 
 Reproduce with `bash pages/check.sh` on Linux. Both the Pages archive
@@ -382,3 +385,17 @@ helpers private when assembling it. Retain the single shared Data
 implementation in the production join. Rerun both adapter profiles
 and preserve the existing release copy-count comparison. The merge
 at aa1a78cb3 still has the same two archive recipes.
+
+The short logs omitted the first of the eight symbols. I tested
+this exact command on the unmodified projection from the failed run.
+
+```bash
+"$LASER" build projection.lsrk --release --lean --target=native64 \
+    --symbol-prefix gc_projection_ --emit-abi projection --static-lib libprojection.a
+```
+
+The two global symbol lists then had no intersection and
+`ld -r --whole-archive libpages.a libprojection.a --no-whole-archive -o joined.o`
+succeeded. Use this flag on the projection in pages/oracle/store.sh.
+The emitted bindings select the new names. The isolated link check
+does not establish either Rust test result.
