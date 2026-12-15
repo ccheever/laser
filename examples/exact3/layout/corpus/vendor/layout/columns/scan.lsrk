@@ -1,0 +1,186 @@
+// Scan in document order with an explicit stack. The first overflowing
+// perfect point closes the search, but remains visible to balancing.
+fn lc_push(edit cut: LcCut, edit candidates: Arena[LcCandidate], node: LaNodeKey, ordinal: u32, pos,fit: i32, appeal: u32, forced,holds: bool) -> bool:
+	facets no_gc
+	if cut.done: return true
+	let after=cut.at.after
+	let start=cut.at.start
+	var rank=appeal
+	if lc_here(at: after,node:) and after.ordinal==ordinal:
+		if after.forced==forced and pos==start:
+			cut.started=true
+			return true
+		if ordinal!=LC_NONE: rank=0
+	if pos<start or (pos==start and not (cut.started and holds)): return true
+	if fit>cut.end and rank==3: cut.done=true
+	let at=lc_break(node:,ordinal:,forced:)
+	return candidates.push(LcCandidate(at:,pos:,fit:,appeal: rank))
+
+fn lc_block_end(boxes: Arena[LcBox], edit cut: LcCut, edit candidates: Arena[LcCandidate], f: LcBox, top,content: i32, avoid,parallel: bool) -> bool:
+	facets no_gc, fuel
+	if cut.end<content or lc_same(a: f.node,b: boxes.at(0).node): return true
+	let floor=lu_add(a: lu_add(a: top,b: f.bt),b: f.pt)
+	let ceiling=lu_sub(a: lu_sub(a: lu_add(a: top,b: f.h),b: f.bb),b: f.pb)
+	if floor>=cut.end or cut.at.start>=cut.end or cut.end>=ceiling: return true
+	if parallel:
+		let children=f.n
+		for i in 0..<children:
+			let c=boxes.at(f.first+i)
+			let y=lu_add(a: top,b: c.y)
+			if y>=cut.end or lu_add(a: y,b: c.h)<=cut.end: continue
+			if c.position>=2 and lc_aligned_leaf(boxes:,f: c): continue
+			if c.n!=0 or c.lines or lc_monolithic(c) or c.avoid: return true
+	var appeal: u32=3
+	if avoid or f.avoid: appeal=1
+	let end=cut.end
+	return lc_push(edit cut:,edit candidates:,node: f.node,ordinal: LC_NONE,pos: end,fit: end,appeal:,forced: false,holds: false)
+
+fn lc_lines(boxes: Arena[LcBox], lines: Arena[LcLine], edit cut: LcCut, edit candidates: Arena[LcCandidate], f: LcBox, top: i32, avoid: bool) -> u32:
+	facets no_gc, fuel
+	let children=f.n
+	for i in 0..<children:
+		let c=boxes.at(f.first+i)
+		if not c.inline_box: return 114
+	var first: u32=0
+	let line_count=f.length
+	for i in 0..<line_count:
+		let l=lines.at(f.line+i)
+		cut.tallest=lc_max(x: cut.tallest,y: l.h)
+		if i==0: cut.tallest=lc_max(x: cut.tallest,y: lu_add(a: l.y,b: l.h))
+		if lu_add(a: top,b: l.y)<cut.at.start: first=i+1
+	var fit=lu_add(a: lu_add(a: top,b: f.bt),b: f.pt)
+	for i in 0..<line_count:
+		let l=lines.at(f.line+i)
+		let pos=lu_add(a: top,b: l.y)
+		if i>=first:
+			var appeal: u32=3
+			if (i-first)<f.orphans or (f.length-i<f.widows and f.length>=f.orphans+f.widows): appeal=2
+			if avoid: appeal=1
+			if i==0: appeal=0
+			if not lc_push(edit cut:,edit candidates:,node: f.node,ordinal: i,pos:,fit:,appeal:,forced: false,holds: false): return LC_FULL
+			if cut.done: return 0
+		fit=lu_add(a: pos,b: l.h)
+	if not lc_block_end(boxes:,edit cut:,edit candidates:,f:,top:,content: fit,avoid:,parallel: false): return LC_FULL
+	return 0
+
+fn lc_scan_begin(boxes: Arena[LcBox], id: u32,top,start: i32,avoid: bool) -> LcScan:
+	facets no_gc, fuel
+	let i=lc_first(boxes:,f: boxes.at(id),top:,y: start)
+	return LcScan(box: id,top:,avoid:,i:,previous: LC_NONE,fit: 0,holds: false,end: LU_MIN,resuming: false)
+
+fn lc_boundary(boxes: Arena[LcBox],edit cut: LcCut,edit candidates: Arena[LcCandidate], s: LcScan, p,f: LcBox,top,bottom: i32) -> u32:
+	facets no_gc, fuel
+	let id=p.first+s.i
+	if s.previous==LC_NONE:
+		if s.box!=0 or f.floating or top<=s.top or cut.at.after.valid or f.lines or not lc_monolithic(f): return 0
+		if (s.i==0 and f.n==0 and not f.oof) or (cut.left==0 and f.h==0 and not p.auto_fill):
+			cut.tallest=lc_max(x: cut.tallest,y: lu_sub(a: bottom,b: s.top))
+			if bottom>cut.end:
+				if not lc_push(edit cut:,edit candidates:,node: p.node,ordinal: s.i,pos: top,fit: s.top,appeal: 3,forced: false,holds: false): return LC_FULL
+		return 0
+	let before=lc_edge_break(boxes:,id: s.previous,last: true)
+	var after: u32=0
+	if not f.floating: after=lc_edge_break(boxes:,id:,last: false)
+	if not f.margin_ok: return 101
+	let forced=before==2 or after==2
+	if forced:
+		let kept=lc_following_margin(boxes:,id:)
+		if kept<0: return 101
+		if lc_monolithic(f): cut.tallest=lc_max(x: cut.tallest,y: lu_add(a: kept,b: f.h))
+		let pos=lc_max(x: lu_sub(a: top,b: kept),y: s.fit)
+		if not lc_push(edit cut:,edit candidates:,node: p.node,ordinal: s.i,pos:,fit: s.fit,appeal: 3,forced: true,holds: s.holds): return LC_FULL
+	if not f.floating:
+		var appeal: u32=3
+		if not forced and (s.avoid or before==1 or after==1): appeal=1
+		if not lc_push(edit cut:,edit candidates:,node: p.node,ordinal: s.i,pos: lc_max(x: top,y: s.fit),fit: s.fit,appeal:,forced: false,holds: s.holds): return LC_FULL
+	return 0
+
+fn lc_check_items(boxes: Arena[LcBox],f: LcBox,parallel: bool) -> u32:
+	facets no_gc, fuel
+	let root=boxes.at(0)
+	let children=f.n
+	for i in 0..<children:
+		let c=boxes.at(f.first+i)
+		if c.position<2: continue
+		if f.button and not f.scroll and lc_percent(c):
+			let error=lc_fragment_child(root:,p: f,f: c)
+			if error!=0: return error
+		if parallel:
+			let contained=f.parent==0 and f.position==1 and not f.scroll and c.n==0 and not c.lines and c.position==2 and (c.insets&144)==144 and c.width==1 and c.y>=0 and (lu_add(a: c.y,b: c.h)<=f.h or lc_can_place(f:,root:))
+			if (not lc_same(a: c.real_parent,b: f.node) and (c.insets&5)==5) or c.columns or (lc_percent(c) and not contained): return 115
+	return 0
+
+fn lc_scan(boxes: Arena[LcBox],lines: Arena[LcLine],edit cut: LcCut,edit candidates: Arena[LcCandidate]) -> u32:
+	facets no_gc, fuel
+	var stack: Arena[LcScan]=arena_new(0)
+	let root=boxes.at(0)
+	if not stack.push(lc_scan_begin(boxes:,id: 0,top: 0,start: cut.at.start,avoid: false)): return LC_FULL
+	while stack.len!=0 and not cut.done:
+		let slot=stack.len-1
+		var s=stack.at(slot)
+		let p=boxes.at(s.box)
+		if p.lines:
+			let err=lc_lines(boxes:,lines:,edit cut:,edit candidates:,f: p,top: s.top,avoid: s.avoid)
+			if err!=0: return err
+			stack.pop()
+			continue
+		if s.i>=p.n:
+			if p.n==0:
+				let edges=lu_add(a: lu_add(a: lu_add(a: p.bt,b: p.pt),b: p.pb),b: p.bb)
+				if p.h==edges: cut.tallest=lc_max(x: cut.tallest,y: edges)
+			if not lc_block_end(boxes:,edit cut:,edit candidates:,f: p,top: s.top,content: s.end,avoid: s.avoid,parallel: false): return LC_FULL
+			stack.pop()
+			continue
+		let id=p.first+s.i
+		let f=boxes.at(id)
+		let top=lu_add(a: s.top,b: f.y)
+		let bottom=lu_add(a: top,b: f.h)
+		if not s.resuming:
+			if s.box==0 and (s.i<cut.left or s.i>=cut.right):
+				s.i+=1
+				stack[slot]=s
+				continue
+			let err=lc_fragment_child(root:,p:,f:)
+			if err!=0: return err
+			if f.position>=2:
+				s.i+=1
+				stack[slot]=s
+				continue
+			let boundary=lc_boundary(boxes:,edit cut:,edit candidates:,s:,p:,f:,top:,bottom:)
+			if boundary!=0 or cut.done: return boundary
+			s.end=lc_max(x: s.end,y: bottom)
+			let parallel=f.display!=1 and not lc_stacked(boxes:,f:)
+			let item=lc_check_items(boxes:,f:,parallel:)
+			if item!=0: return item
+			if parallel and (f.display==2 or f.display==3) and not lc_monolithic(f) and bottom>cut.at.start:
+				if lc_parallel_items(boxes:,f:):
+					let reason=lc_parallel_edges(boxes:,id:,depth: stack.len)
+					if reason!=0: return reason
+				if not lc_block_end(boxes:,edit cut:,edit candidates:,f:,top:,content: LU_MIN,avoid: s.avoid,parallel: true): return LC_FULL
+				if cut.done: return 0
+			if f.columns:
+				let nested=lc_check_nested(boxes:,edit cut:,s:,f:,top:)
+				if nested!=0: return nested
+			if parallel or lc_monolithic(f):
+				cut.tallest=lc_max(x: cut.tallest,y: f.h)
+			else:
+				if bottom>cut.at.start:
+					if f.avoid: cut.tallest=lc_max(x: cut.tallest,y: f.h)
+					if stack.len>=LC_DEPTH: return 110
+					s.resuming=true
+					stack[slot]=s
+					if not stack.push(lc_scan_begin(boxes:,id:,top:,start: cut.at.start,avoid: s.avoid or f.avoid)): return LC_FULL
+					continue
+		if not f.floating:
+			if lc_here(at: cut.at.after,node: p.node) and cut.at.after.ordinal==s.i: cut.started=true
+			s.previous=id
+			s.fit=bottom
+			s.holds=cut.started
+		else:
+			if s.previous!=LC_NONE and lc_edge_break(boxes:,id: s.previous,last: true)==2:
+				s.previous=id
+				s.holds=cut.started
+		s.i+=1
+		s.resuming=false
+		stack[slot]=s
+	return 0

@@ -1,0 +1,55 @@
+// Rust vectors have a 20-byte header followed by input and output.
+fn gm_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	var p: u32=0
+	var index: u32=1
+	while p<data.len:
+		let op=data.read_u32_le(p)
+		let cfg=data.read_u32_le(p+4)
+		let n=data.read_u32_le(p+8)
+		let status=data.read_u32_le(p+12)
+		let size=data.read_u32_le(p+16)
+		let tail=data.tail(p+20)
+		let s=tail.take(n)
+		let rest=tail.tail(n)
+		let expected=rest.take(size)
+		let actual=gm_call(op:, cfg:, s:, edit dst: dst.as_mut_slice())
+		if actual!=((as_u64(status)<<32)|as_u64(size)): return index
+		if not gm_eq(s: dst.as_slice(), p: 0, text: expected): return index
+		p+=20+n+size
+		index+=1
+	return 0
+
+pub fn test_gm_short_retry() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	var small: FixedArray[u8, 31]=fixed_new()
+	if gm_call(op: 3, cfg: 0, s: b"", edit dst: small.as_mut_slice())!=GM_SPACE: return false
+	if gm_call(op: 3, cfg: 0, s: b"", edit dst: dst.as_mut_slice())!=32: return false
+	if gm_call(op: 5, cfg: 0, s: b"\xc0\x80", edit dst: dst.as_mut_slice())<GM_BAD: return false
+	return not gm_source(b"")
+
+fn gm_checkpoint(start, n: u32, initial, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 24]=fixed_new()
+	var block: FixedArray[u8, 8192]=fixed_new()
+	for i in 0..<8:
+		h[i]=initial.read_u32_le(i*4)
+	for i in 0..<n:
+		block[i]=97
+	let end=gm_feed(edit h:, at: as_u64(start), s: block.as_slice(), p: 0, n:)
+	if end==1000000:
+		var dst: FixedArray[u8, 32]=fixed_new()
+		let _=gm_finish(edit h:, at: end, edit dst: dst.as_mut_slice())
+		return gm_eq(s: dst.as_slice(), p: 0, text: expected)
+	for i in 0..<8:
+		if h.at(i)!=expected.read_u32_le(4*i): return false
+	return true
+
+// instructions already rejects this name. Exercise the map independently.
+pub fn test_gm_map_nul() -> bool:
+	facets no_gc, fuel
+	let s=b"\x02\x00\x00\x00\x00\x00\x00\x00v\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let e=gd_ShaderEntryReflection(name: 0, stage: 0, bindings: 10, vertex_inputs: 0)
+	return not gm_map(s:, e:, dx: false) and gm_map(s:, e:, dx: true)

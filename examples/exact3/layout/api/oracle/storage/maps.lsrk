@@ -10,7 +10,11 @@ fn la_map_replay_grow(edit buckets: Slice[u64], meta: Slice[u64], capacity: u32)
 fn la_map_replay_find(edit buckets: Slice[u64], meta: Slice[u64], keys: Slice[u32], key: u32, hash: u64) -> u64:
 	facets no_gc, fuel
 	var result=la_map_probe(edit buckets:, meta:, hash:, id: 0, equal: 0)
+	// A collision chain visits each live token at most once.
+	var remaining=la_map_len(meta)
 	while (result>>32)==2:
+		if remaining==0: return LA_MAP_BAD
+		remaining=remaining-1
 		let candidate=as_u32(result)
 		var equal: u32=0
 		if keys[candidate]==key: equal=1
@@ -77,6 +81,12 @@ fn la_map_replay_one(edit meta: Slice[u64], edit buckets: Slice[u64], edit keys:
 		if not found or op==13: values[id]=input
 		answer=values[id]
 	if op==14: answer=la_map_len(meta)
+	if op==15:
+		let digest=la_map_replay_pairs(meta:, keys:, values:)
+		if digest>0xffffffff: return 0xffffffff
+		answer=as_u32(digest)
+	if op==16 or op==17:
+		answer=la_map_replay_equal(meta:, values:, replace: op==16, changed: id, value: input)
 	if op==7: answer=la_map_empty(meta)
 	if op==8: answer=la_map_replay_digest(meta: meta, keys: keys, values: values)
 	if op==9 and not found: answer=1
@@ -108,3 +118,38 @@ fn la_map_replay(data: Slice[u8], is_set: u32) -> u32:
 	var keys: FixedArray[u32, 65]=fixed_new()
 	var values: FixedArray[u32, 65]=fixed_new()
 	return la_map_stream(edit meta: meta.as_mut_slice(), edit buckets: buckets.as_mut_slice(), edit keys: keys.as_mut_slice(), edit values: values.as_mut_slice(), data:, is_set:)
+
+// Compare the commutative digest used by the stock hashbrown generator.
+// Verify every remaining size and repeated exhaustion independently.
+fn la_map_replay_pairs(meta: Slice[u64], keys, values: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	let n=la_map_len(meta)
+	var cursor=la_map_pairs_start(meta)
+	if cursor!=(as_u64(n)<<32): return LA_MAP_BAD
+	var digest: u32=0
+	for i in 0..<n:
+		let next=la_map_pairs_next(meta:, cursor:)
+		let id=as_u32(next)
+		if id<=as_u32(cursor) or (next>>32)!=as_u64(n-1-i): return LA_MAP_BAD
+		digest=digest+%((keys[id]*%65599)^values[id])
+		cursor=next
+	let end=la_map_pairs_next(meta:, cursor:)
+	if end!=0 or la_map_pairs_next(meta:, cursor: end)!=0: return LA_MAP_BAD
+	return as_u64(digest)
+
+// The right map is an immutable clone with at most one overwritten key.
+// All other key/value callbacks match by construction.
+fn la_map_replay_equal(meta: Slice[u64], values: Slice[u32], replace: bool, changed, value: u32) -> u32:
+	facets no_gc, fuel
+	var other=la_map_len(meta)
+	if replace and changed==0: other=other+1
+	var after: u32=0
+	var matched: u32=0
+	while true:
+		let action=la_map_equal(meta:, other:, after:, matched:)
+		if action<=1: return as_u32(action)
+		if (action>>32)!=2 or as_u32(action)<=after: return 2
+		after=as_u32(action)
+		matched=1
+		if replace and after==changed and values[after]!=value: matched=0
+	return 2

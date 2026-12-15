@@ -45,7 +45,7 @@ type import under cfg(test) was enough. No changes to the tests.
 
 ## Reassessment after the steering change
 
-[observed] The final compiler is dc92ac9b. It can import an integer
+[observed] The round 1 environment specified dc92ac9b. It can import an integer
 record declaration. The only shared record here crosses the helper
 boundary as a value. op_value returns OpValue and op_compare takes two.
 The new import capability cannot remove that join. There is still just
@@ -262,3 +262,39 @@ Rust assertions. The unmodified 33 crate and 19 dependent tests
 passed on the adapter. The flagged build file is partial at rung 3,
 as the integrated adapter consumes the generated declarations but
 the pinned reader and writer bodies remain handwritten K.
+
+## Round 2 verification
+
+[observed] Rust and K agreed on the new inputs. The first draft of
+the eight-row test got Stored at field 4 because the fixture supplied
+no old value. Supplying integer zero at fields 5 through 12 produced
+Changed with eight rows and 64 fields before denial. A wrong approval
+takes precedence over both zero budgets. The raw request path can
+carry invalid values that the typed Rust trait cannot produce.
+
+[observed] The wasm32 ABI passes the address of a slice descriptor.
+One page reserved above the initial memory holds the descriptor, a
+24,900-byte workspace and a disjoint result byte. The harness fills
+the workspace with 0xa5 before each loan. All 32 generated tests and
+23 other focused tests passed on wasm32 and the three native test arms.
+A new receipt case initially attempted to mutate a still-borrowed
+input and failed LSR1003. The test uses a separate destination. I
+discarded the affected sweep attempts and repeated them on fixed copies.
+
+[observed] Cargo's default release library produced “requires panic
+strategy `abort` which is incompatible with this crate's strategy of
+`unwind`”. The test build's JSON identifies the compatible library,
+even when a target directory contains multiple builds. The schema
+mutation once failed nine tests. With the added unknown limit name
+it fails ten. The K compiler provides no version subcommand. The gate
+checks the deployment revision when available and records executable
+digests before and after the run. The earlier timing sample remains
+historical. This audit adds no adoption or timing claim.
+
+[observed] The final run passed 611,993 decodes and 368,517
+executions in 28,137 chunks. All four Round 2 mutations failed
+one focused test each. The mandatory gate rejected 65 runtime edits,
+two generator edits, an inserted allocation and four extra integration
+controls. The crate passed 33 tests on both surfaces and the dependent
+passed 19 on the adapter. The separate source sweep and the four
+equivalence arguments are recorded in AUDIT-RESPONSE.md.

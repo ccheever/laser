@@ -7,7 +7,7 @@ impl<T: LayoutTree> LayoutJob<T> {
             .tables_mut();
         let p = w.posting.as_mut().unwrap().posting();
         let frame = w.stack.last_mut().unwrap();
-        let mut state = [0, w.received.try_into().unwrap(), w.next_run, 0, 0];
+        let mut state = [0, crate::job::job_count(w.received), w.next_run, 0, 0];
         let mut input = None;
         let mut node = NodeKey::default();
         let mut cached = None;
@@ -28,7 +28,7 @@ impl<T: LayoutTree> LayoutJob<T> {
                         node = n;
                         input = Some(i);
                         cached = Some(c);
-                        (offset.try_into().unwrap(), false, true)
+                        (crate::job::job_count(offset), false, true)
                     }
                     None => {
                         let (n, i) = p.inputs.next().unwrap();
@@ -122,6 +122,7 @@ impl<T: LayoutTree> LayoutJob<T> {
                 12 => return Some(w.posting.take().unwrap().finish(self.state.serial, tables)),
                 13 => return None,
                 14 => panic!("job run index exhausted"),
+                15 => panic!("shape reply count exhausted"),
                 _ => unreachable!(),
             };
         }

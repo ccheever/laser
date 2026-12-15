@@ -13,7 +13,9 @@ groups related operations. Several Rust methods can share one K entry point.
 [Evidence](evidence.json) lists the exact Rust methods replaced in
 the integration overlay under `rung3.replacements`. A row's highest
 rung applies to those operations only. The original crate and its
-dependents remain necessary.
+dependents remain necessary. There are 19 complete source rows, six
+partial source rows and three replayed test rows. Only the lib row is
+at rung 2. The other 27 rows have integrated coverage.
 
 ### Reproduction
 
@@ -41,32 +43,40 @@ The portable source order is in `order`. The hosted build appends
 `order-native`. All seam record definitions are in `types.lsrk`.
 Native K can now import plain integer records, but these modules also
 pass nested records and editable arguments. The join removes the
-individual imports and scopes one private codec name. Vendor files
-are unchanged copies from a4758abd and base snapshot 003. See
+individual imports. It rejects duplicate declarations and unresolved prefixed calls. Vendor files
+are unchanged copies from d45a2a5d3 and base snapshot 005. See
 [research](research.md) for the original build, subsequent dependency
 refresh and remaining differences.
 
-The Rust harness and drivers in oracle comprise 2,849 source lines,
-plus 1,014 lines of adapter source and the 15-line check script.
-Those totals exclude the vector file, mutation definitions, timing
-samples, generated bindings and generated test batches. None counts
-toward the K port. The mutation pass changes one unique expression
-at a time and replays its dependent vectors on the three arms.
-A compile failure fails the gate. The complete positive suites run
-with all dependencies joined.
+The oracle has 4,387 lines of Rust, K, Python, shell and JavaScript at
+its top level, with 1,469 more under adapter and a 15-line check script.
+These totals exclude data, logs, bindings and generated batches. None
+counts toward the port. The main mutation pass changes
+one unique expression at a time and replays its dependent vectors on
+the three arms. A compile failure fails the gate. The complete positive
+suites run with all dependencies joined.
+
+Run `./oracle/audit.sh` for the separate seeded kmutate audit, or give it
+a module such as `store/socket` to run a single file. The command copies
+the crate per fault and runs a focused join in that copy. It uses the
+transitive callers and callees of the module, committed Rust vectors
+and direct K tests for ABI boundaries. The audit checks each survivor
+against [the equivalence notes](mutation-survivors.tsv). See
+[the sampled mutations](oracle/kmutate.tsv) for the results. The
+[compiler probes](repro/README.md) are outside both build orders.
 
 ### Live interfaces
 
 | Area | K operations and ownership | What still crosses into Rust or the host |
 |---|---|---|
 | Requests | `seam_request_class` computes ordered, plain, effectful, held, native, auth and process bits. HTTP setters publish the checked preload name and prefetch bit. Upload messages include the event, NUL id and body. The body, ceiling, timeout and long-poll routines select failures. Protocol diagnostics use the native Plan string writer. `seam_request_reply` consumes the delivery state. | Request and response allocation, headers, message aggregation, callbacks, trait implementors and some static error strings. |
-| Launch | `seam_launch_env_*` manages cache rows and text offsets. `seam_request_preload_step` orders URL validation, marker testing and secret lookups. | Process locking, environment access, template iteration, resolved secrets, opaque origin equality and the launch thread. |
-| Auth | `seam_auth_load`, `json`, `summary`, `accept`, `loopback`, `check`, `refusal` and `carrier` validate and encode lent fields. | Environment selection, collection wrappers and some public URL conveniences. |
+| Launch | K manages cached rows and text offsets, context registration, marker and URL checks, indexed secrets and template assembly. | Process lock, environment reads, opaque URL comparison, callback objects and the launch thread. |
+| Auth | K selects environment fields, parses and validates sessions, queries and origins, selects callbacks and writes responses. | Reading named environment variables and binding fields to borrowed Rust views. |
 | Wire values | `seam_fetch_template_write` consumes tagged events. `seam_lib_untyped` imports Plan values and releases them after writing. `seam_fetches_body` processes shared shape rows. `jv_project_source` projects successful responses. | Borrowing the plan and arguments, constructing the row and event loans, assembling request objects, header iteration and handling some invalid plans. Plan and js/value arenas need the native build. |
-| Graphics | `seam_canvas_draw`, `limits`, `reply`, `fetch`, `image`, `read` own formatting and parsing. `seam_canvas_capture_step` describes serialized job transitions. | Geometry and settings wrappers, actual capture job locks, weak lifetime tokens, recorder and image storage. |
-| Grants and I/O | `seam_grants_normalized` retains trimmed source, order, diagnostics and seal. `seam_grants_admitting`, `seam_request_surface`, listener and reach checks use the shared grants code. | Parsed grant collection, complete grammar, physical path resolution, permission atomics, connections, process clocks and payload delivery. |
-| Store | `seam_store_step` owns a caller-backed transaction slab, byte frontier, slot offsets, undo and write logs. `seam_store_change` and `seam_store_read` select integrated actions. Presence and socket functions select occupancy, byte limits, stale tickets and failure. | The overlay applies actions to the existing Rust map. Snapshot lifetime, grant scopes, kept records, socket payload queues, canonical projection and full checkpoint storage remain Rust. |
-| Source | K selects native handler, sync key, cache action and target text. Retirement generations, wake transitions and lease actions have separate scalar interfaces. | Arc, Weak, Mutex, dynamic traits, actual publication and cancellation, cross-thread identity and callback release. The lease protocol has build evidence only. |
+| Graphics | `seam_canvas_draw`, `limits`, `reply`, `fetch`, `image`, `read` own formatting and parsing. `seam_canvas_capture_step` describes serialized job transitions. | Loans for geometry, settings and Plan values, capture job locks, weak lifetime tokens, recorder and image storage. |
+| Grants and I/O | K scans ordered rows, requests validation, collects diagnostics, selects names, detects duplicates, normalizes and seals, admits origins and checks scope. K owns listener defaults, addresses and limits, local permission decisions, process request construction and clock actions. | Lent source lines, validator calls, path resolution, atomic primitives, connections, clock reads and delivery. |
+| Store | `seam_store_step` owns a caller-backed transaction slab, byte frontier, slot offsets, undo and write logs. `seam_store_change` and `seam_store_read` select integrated actions. Presence and socket functions select occupancy, byte limits, stale tickets and failure. | The overlay applies actions to the existing Rust map. Snapshot lifetime, grant scopes, kept records, retained socket payloads, canonical projection and full checkpoint storage remain Rust. Socket operation staging, overload and presence snapshot decisions run in K. |
+| Source | K selects native handler, sync key, cache action and target text. K tracks retirement generations, wake transitions and lease actions. The adapter replaces both secret provider defaults. | Arc, Weak, Mutex, dynamic traits, actual publication and cancellation, cross-thread identity and callback release. |
 
 All portable wire lengths and offsets use u32. Byte charges, timestamps
 and tickets use u64. A caller supplies disjoint byte and metadata loans.

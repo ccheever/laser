@@ -42,12 +42,6 @@ pub struct Effect {
     pub additive: bool,
     pub world: bool,
 }
-macro_rules! setters {
-    ($($method:ident($ty:ty) => $field:ident;)*) => {$(
-        #[doc = concat!("Sets `", stringify!($field), "`; the table validates its bounds.")]
-        pub const fn $method(mut self, value: $ty) -> Self { self.$field = value; self }
-    )*};
-}
 /// One particle frame; the producer resolves its atlas or file bounds as for a sprite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Frame {
@@ -119,24 +113,49 @@ impl Effect {
         assert!(ct::fx_effect(0, rate.to_bits(), &mut w));
         from_fields(w)
     }
-    setters! { life_ticks(f32) => life; jitter(f32) => jitter; spread(f32) => spread;
-    gravity([f32; 3]) => gravity; drag(f32) => drag; spin(f32) => spin;
-    stretch(f32) => stretch; size_curve(Curve) => size_curve; colour_curve(Curve) => colour_curve; }
-    pub const fn life(mut self, ticks: u32) -> Self {
-        self.life = ticks as f32;
-        self
+    const fn edit(self, op: u32, x: u32, y: u32, z: u32) -> Self {
+        let mut w = fields::fields(self);
+        assert!(ct::fx_style_edit(&mut w, op, x, y, z));
+        from_fields(w)
     }
-    pub const fn speed(mut self, low: f32, high: f32) -> Self {
-        self.speed = [low, high];
-        self
+    pub const fn life_ticks(self, x: f32) -> Self {
+        self.edit(1, x.to_bits(), 0, 0)
     }
-    pub const fn size(mut self, from: f32, to: f32) -> Self {
-        self.size = [from, to];
-        self
+    pub const fn jitter(self, x: f32) -> Self {
+        self.edit(2, x.to_bits(), 0, 0)
     }
-    pub const fn colour(mut self, from: [u8; 4], to: [u8; 4]) -> Self {
-        self.colour = [from, to];
-        self
+    pub const fn spread(self, x: f32) -> Self {
+        self.edit(3, x.to_bits(), 0, 0)
+    }
+    pub const fn gravity(self, x: [f32; 3]) -> Self {
+        self.edit(4, x[0].to_bits(), x[1].to_bits(), x[2].to_bits())
+    }
+    pub const fn drag(self, x: f32) -> Self {
+        self.edit(5, x.to_bits(), 0, 0)
+    }
+    pub const fn spin(self, x: f32) -> Self {
+        self.edit(6, x.to_bits(), 0, 0)
+    }
+    pub const fn stretch(self, x: f32) -> Self {
+        self.edit(7, x.to_bits(), 0, 0)
+    }
+    pub const fn size_curve(self, x: Curve) -> Self {
+        self.edit(8, x as u32, 0, 0)
+    }
+    pub const fn colour_curve(self, x: Curve) -> Self {
+        self.edit(9, x as u32, 0, 0)
+    }
+    pub const fn life(self, ticks: u32) -> Self {
+        self.edit(10, ticks, 0, 0)
+    }
+    pub const fn speed(self, x: f32, y: f32) -> Self {
+        self.edit(11, x.to_bits(), y.to_bits(), 0)
+    }
+    pub const fn size(self, x: f32, y: f32) -> Self {
+        self.edit(12, x.to_bits(), y.to_bits(), 0)
+    }
+    pub const fn colour(self, x: [u8; 4], y: [u8; 4]) -> Self {
+        self.edit(13, u32::from_le_bytes(x), u32::from_le_bytes(y), 0)
     }
     const fn shape(self, kind: u32, v: [f32; 3]) -> Self {
         let mut w = fields::fields(self);
@@ -164,13 +183,11 @@ impl Effect {
             frames,
         }
     }
-    pub const fn additive(mut self) -> Self {
-        self.additive = true;
-        self
+    pub const fn additive(self) -> Self {
+        self.edit(14, 0, 0, 0)
     }
-    pub const fn world(mut self) -> Self {
-        self.world = true;
-        self
+    pub const fn world(self) -> Self {
+        self.edit(15, 0, 0, 0)
     }
     pub const fn definition(self) -> Definition {
         Definition::Particle(self)
@@ -207,21 +224,28 @@ impl TrailEffect {
         self.style = self.style.colour(from, to);
         self
     }
-    pub const fn curve(mut self, curve: Curve) -> Self {
-        self.style.size_curve = curve;
-        self.style.colour_curve = curve;
-        self
+    const fn edit(self, op: u32, x: u32, y: u32) -> Self {
+        let mut w = fields::raw(self.definition());
+        assert!(ct::fx_style_edit(&mut w, op, x, y, 0));
+        Self {
+            points: w[29],
+            style: from_fields(w),
+            spacing: f32::from_bits(w[30]),
+            repeat: w[31] != 0,
+        }
     }
-    pub const fn picture(mut self, cell: u32, repeat: bool) -> Self {
-        self.style = self.style.picture(cell, 1);
-        self.repeat = repeat;
-        self
+    pub const fn curve(self, x: Curve) -> Self {
+        self.edit(16, x as u32, 0)
     }
-    pub const fn additive(mut self) -> Self {
-        self.style = self.style.additive();
-        self
+    pub const fn picture(self, cell: u32, repeat: bool) -> Self {
+        self.edit(17, cell, repeat as u32)
     }
-    setters! { spacing(f32) => spacing; }
+    pub const fn additive(self) -> Self {
+        self.edit(14, 0, 0)
+    }
+    pub const fn spacing(self, x: f32) -> Self {
+        self.edit(18, x.to_bits(), 0)
+    }
     pub const fn definition(self) -> Definition {
         Definition::Trail(self)
     }
@@ -296,11 +320,9 @@ impl Compiled {
     }
 }
 const fn compiled(row: Named, w: [u32; 7]) -> Compiled {
-    let effect = match row.definition {
-        Definition::Particle(e) => e,
-        Definition::Trail(t) => t.style,
-        Definition::Framed(e, f) => e.picture(0, f.len() as u32),
-    };
+    let mut raw = fields::raw(row.definition);
+    assert!(ct::fx_materialize(&mut raw));
+    let effect = from_fields(raw);
     Compiled {
         name: row.name,
         effect,
@@ -508,22 +530,28 @@ impl<const N: usize> Constants<N> {
         const EMPTY: Named = Named::new("", Effect::burst(1).definition());
         let mut rows = [(EMPTY, EMPTY.checked(1)); N];
         let mut packed = [[0; 192]; N];
-        let mut regions = false;
-        let mut at = 0;
-        while at < N {
-            let compiled = match checked_row(named[at], hz) {
-                Ok(compiled) => compiled,
-                Err(refusal) => return Err(refusal),
-            };
-            regions |= matches!(named[at].definition, Definition::Framed(..));
-            assert!(ct::fx_payload(
-                &fields::fields(compiled.effect),
-                &fields::metadata(&compiled),
-                &mut packed[at]
-            ));
-            rows[at] = (named[at], compiled);
-            at += 1;
+        let mut cursor = [0; 2];
+        while (cursor[0] as usize) < N {
+            let at = cursor[0] as usize;
+            let row = named[at];
+            let mut meta = [0; 7];
+            let code = ct::fx_stage(
+                &fields::raw(row.definition),
+                hz,
+                u32::MAX,
+                true,
+                false,
+                0,
+                &mut cursor,
+                &mut meta,
+                &mut packed[at],
+            );
+            if code != 0 {
+                return Err(error(code, row.name));
+            }
+            rows[at] = (row, compiled(row, meta));
         }
+        let regions = cursor[1] != 0;
         Ok(Self {
             named,
             rows,
@@ -597,13 +625,19 @@ impl<const N: usize> Content for &'static Constants<N> {
         self.regions
     }
     fn compile(self, hz: u32, cells: u32) -> Result<Prepared, Refusal> {
-        for (row, c) in &self.rows {
-            let code = abi::fx_install(
+        let mut cursor = [0; 2];
+        while (cursor[0] as usize) < N {
+            let (row, c) = &self.rows[cursor[0] as usize];
+            let code = abi::fx_stage(
                 &fields::raw(row.definition),
-                c.hz,
                 hz,
                 cells,
                 valid(*row, cells),
+                true,
+                c.hz,
+                &mut cursor,
+                &mut [],
+                &mut [],
             )
             .unwrap();
             if code != 0 {

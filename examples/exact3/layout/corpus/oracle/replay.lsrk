@@ -1,0 +1,21 @@
+fn lc_load(data: Slice[u8], edit words: Slice[i32]) -> u32:
+	facets fuel
+	let count=data.len/4
+	for i in 0..<count: words[i]=as_i32(data.read_u32_le(i*4))
+	return count
+
+fn lc_check_frames(a, b, missing: Slice[u8]) -> bool:
+	facets fuel
+	var w: FixedArray[i32, 2048]=fixed_new()
+	var g: FixedArray[i32, 2048]=fixed_new()
+	let nw=lc_load(data: a, edit words: w.as_mut_slice())
+	let ng=lc_load(data: b, edit words: g.as_mut_slice())
+	let want=w.as_slice().take(nw)
+	let got=g.as_slice().take(ng)
+	var ids: FixedArray[u32, 64]=fixed_new()
+	let count=lc_geometry_unpublished_in(want:, got:, edit nodes: ids.as_mut_slice())
+	let m=missing.len/4
+	if count!=as_i64(m): return false
+	for i in 0..<m:
+		if ids[i]!=missing.read_u32_le(i*4): return false
+	return true
