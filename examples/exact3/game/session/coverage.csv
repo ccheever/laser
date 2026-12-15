@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/session/examples/appkit/session.rs,129,example,untouched,0,,
-game/session/examples/elapsed_level.rs,184,example,untouched,0,,
+game/session/examples/appkit/session.rs,129,example,partial,1,examples.lsrk,K updates score position and key mapping. AppKit host owns session handles and windows.
+game/session/examples/elapsed_level.rs,184,example,partial,1,examples.lsrk clock.lsrk,K tracks elapsed credit and updates level state. Core owns save and replay. Host lends events and log.
 game/session/src/arrive.rs,387,src,partial,1,arrive.lsrk,K chooses encodings bound and gate. Asset and renderer own uploads and catalogue.
 game/session/src/clock.rs,188,src,complete,3,types.lsrk clock.lsrk,Sampling credit rest and phase with development faults
 game/session/src/deliver.rs,270,src,partial,2,deliver.lsrk types.lsrk,K owns retention reader window loss and acknowledgement. Core delivers payloads and Rust owns lifetime and checkpoint.

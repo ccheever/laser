@@ -46,3 +46,8 @@ record GsRemoval:
 	fill: u32
 	moved: u32
 	visits: u32
+
+record GsLevel:
+	elapsed: u64
+	position: u32
+	phase: u32

@@ -124,7 +124,7 @@ for line in P('oracle/mutations.tsv').read_text().splitlines():
         'views':'safe|dirty', 'origin':'splitblob', 'arrive':'open|bound|encodings',
         'hosted':'rebuild|supported|reopen','keys':'keys','publications':'history|changed',
         'tape':'queue|retry|commit','reload':'kept|reconcile','refusal':'refusal',
-        'seed':'seeded','report':'paint'
+        'seed':'seeded','report':'paint','examples':'walk|key|level|pending'
     }.items():
         focus[file+'.lsrk']='policy_('+tests_for_file+')'
     if module=='clock.lsrk':

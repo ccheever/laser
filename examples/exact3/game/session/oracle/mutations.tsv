@@ -105,3 +105,13 @@ perimeter	let two: f32=2.0	let two: f32=1.0
 centres	let half: f32=0.5	let half: f32=0.0
 depth	depth>=f32_from_bits	depth>f32_from_bits
 tint	<<32)|as_u64(tint)	<<32)|as_u64(0)
+walk	if walk: pos=pos+%1	if walk: pos=pos+%2
+score	collect and score<4294967295	collect and score<9
+app-key	if code==124: return 2	if code==124: return 1
+app-space	if code==49: return 1	if code==49: return 2
+elapsed	if sampled and playing:	if sampled or playing:
+pickup	level.phase==0 and tag==2	level.phase==0 and tag==9
+gate	level.phase==1 and tag==3	level.phase==1 and tag==9
+split-time	splits[count]=level.elapsed	splits[count]=0
+next-level	level.phase==2 and tag==5	level.phase==2 and tag==9
+restart	level.phase==0 and tag==6	level.phase==0 and tag==9

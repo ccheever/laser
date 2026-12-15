@@ -172,3 +172,15 @@ actual dirty index update and derives the changed positions. Real integration
 still uses the unmodified reference types. The first harness build failed
 with E0433 (cannot find core in the crate root). Reexporting the pinned
 core dependency at the original path fixed it.
+
+## Examples
+
+[observed] The example adapter called K to update a level, accumulate eligible
+time, process AppKit key codes and advance the actor. The stock elapsed script
+with its original save, replay, asserts and core returned splits of 781 and
+10 ms in the overlay. The private harness extracts the tick body and actor
+update. The host still owns AppKit lifetimes, World, playback and typed
+messages. Projecting each message costs 16 bytes plus 8 bytes reserved for
+a possible split. A first K build rejected elif with 'use an explicit return,
+binding or assignment'. The message tags are disjoint, so independent ifs
+also preserve the order.

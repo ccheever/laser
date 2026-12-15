@@ -10,6 +10,7 @@ def harvest(src,w):
         return text[a:text.index(end,a)]
     def body(text,start):
         return span(text,start,'\n'+' '*(len(start)-len(start.lstrip()))+'}')+'\n}\n'
+    level(src,w)
     views=file('views')
     code=body(views,'fn validate_safe_area(')
     code+='impl ViewIndex {\n'+body(views,'    fn remove_dirty(')+body(views,'    fn touch_dirty(')+'}\n'
@@ -40,6 +41,7 @@ def harvest(src,w):
     (w/'policies.rs').write_bytes(P('oracle/policies.rs').read_bytes())
 
 def replay(op,args):
+    if op=='level':return op,test_level(args)
     if op=='check':
         name,v,*args=args
         src='\n'.join(P(f).read_text() for f in P('join').read_text().split() if 'vendor/' not in f)
@@ -76,3 +78,27 @@ def replay(op,args):
             a+=f'\tif not gs_paint(edit plane: plane.as_mut_slice(), width: 4, height: 3, {f}, depth: f32_from_bits({d}), tint: {t}): return false\n'
         for j,x in enumerate(args):a+=f'\tif plane[{j}]!={x}: return false\n'
         return op,a+'\treturn true\n'
+
+def level(src,w):
+    app=(src.parent/'examples/appkit/session.rs').read_text()
+    game=(src.parent/'examples/elapsed_level.rs').read_text()
+    def span(text,a,b):
+        i=text.index(a)
+        return text[i:text.index(b,i)]
+    code='fn update(actor:&mut Actor,player:Buttons){'+span(app,'actor.x =','\n    }')+'}\n'
+    code+='fn key(code:u16)->Option<&\'static str>{'+span(app,'let key = match code','    checked(').replace('return false','return None')+'Some(key)}\n'
+    code+='fn tick(level:&mut Level,input:&Messages){'+span(game,'if level.phase == Phase::Playing','\n    }')+'}\n'
+    code+='fn charge(pending:&mut u64,now_ns:u64,previous:u64){'+span(game,'self.pending_ns +=','\n').replace('self.pending_ns','*pending')+'}\n'
+    (w/'scripts_level.rs').write_text(code)
+    (w/'examples.rs').write_bytes(P('oracle/examples.rs').read_bytes())
+
+def test_level(args):
+    phase,result,pos,elapsed,n,*rest=args
+    n=int(n)
+    code=f'\tvar level=GsLevel(elapsed: 31, position: 8, phase: {phase})\n'
+    code+=f'\tvar msgs: FixedArray[u64, {max(1,2*n)}]=fixed_new()\n'
+    for i,t in enumerate(rest[:n]):code+=f'\tmsgs[{2*i}]={t}\n\tmsgs[{2*i+1}]=19\n'
+    code+='\tvar splits: FixedArray[u64, 8]=fixed_new()\n'
+    code+=f'\tif gs_tick(edit level:, messages: msgs.as_slice().take({2*n}), edit splits: splits.as_mut_slice())!={len(rest)-n}: return false\n'
+    for i,x in enumerate(rest[n:]):code+=f'\tif splits[{i}]!={x}: return false\n'
+    return code+f'\treturn level.phase=={result} and level.position=={pos} and level.elapsed=={elapsed}\n'

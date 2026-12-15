@@ -184,3 +184,32 @@ section('report.rs','        let x0 =','        if let Some(entry) = colours.get
     for word in painted {
         let rgba=(word as u32).to_le_bytes();
 ''')
+# The two examples keep their original Game implementations, World views,
+# interfaces, derives and assertions. Replace the portable state updates.
+app='../examples/appkit/session.rs'
+elapsed='../examples/elapsed_level.rs'
+section(app,'        actor.x =','\n    }','''
+        let both=session_k::ffi::gs_walk(actor.x,actor.coins,player.held("walk"),player.pressed("collect")).unwrap();
+        actor.x=both as u32;
+        actor.coins=(both>>32) as u32;''')
+replace(app,'match code {\n        49 => "Space",\n        124 => "ArrowRight",','match session_k::ffi::gs_key(code.into()).unwrap(){\n        1=>"Space",\n        2=>"ArrowRight",')
+section(elapsed,'        // The frame belongs','\n    }','''
+        let mut state=session_k::ffi::GsLevel{
+            elapsed:level.elapsed_ns,position:level.position,phase:level.phase as u32
+        };
+        let rows:Vec<_>=input.messages().iter().flat_map(|msg|match msg.topic.as_str(){
+            "elapsed"=>[1,msg.value::<u64>().unwrap()],
+            "last-pickup"=>[2,0],"gate-open"=>[3,0],"enter-exit"=>[4,0],
+            "next"=>[5,0],"restart"=>[6,0],_=>[0,0]
+        }).collect();
+        let mut splits=vec![0;rows.len()/2];
+        let n=session_k::ffi::gs_tick(&mut state,&rows,&mut splits).unwrap();
+        level.position=state.position;
+        level.phase=[Phase::Playing,Phase::Reveal,Phase::Results][state.phase as usize];
+        level.elapsed_ns=state.elapsed;
+        level.splits.extend_from_slice(&splits[..n as usize]);''')
+section(elapsed,'        if let Some(previous) = self.previous.replace(now_ns)', '        let (ticks, _) = self.clock.due','''
+        let previous=self.previous.replace(now_ns);
+        self.pending_ns=session_k::ffi::gs_pending(self.pending_ns,previous.unwrap_or(0),now_ns,
+            previous.is_some(),sim.world().resource::<Level>().phase==Phase::Playing).unwrap();
+''')
