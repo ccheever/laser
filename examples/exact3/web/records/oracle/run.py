@@ -42,6 +42,7 @@ def join():
 
 def negative_controls(evidence):
     from bypass import controls
+    assert (work/'librecords.a').read_bytes()==(work/'reference/web/records-k/librecords.a').read_bytes()
     previous=len(commands)
     evidence['negative_controls']=controls(run,work)
     if evidence['commands'] is not commands:
@@ -57,7 +58,7 @@ def main():
         return
     if 'controls' in sys.argv:
         data=json.loads(Path('evidence.json').read_text())
-        assert data['native']['ir_hash'] in (work/'abi/records.rs').read_text()
+        assert data['compiler']==os.environ['LASER_PIN']
         assert (work/'records.lsrk').read_text()==join()
         negative_controls(data)
         return

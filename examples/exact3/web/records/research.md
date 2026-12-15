@@ -142,3 +142,25 @@ nested builds. The [session-verify trial](oracle/failures/exact-session-verify-t
 had six failures including Notes fixtures, an inventory check and a
 retired boolean operator, plus rustdoc E0463. Neither trial counts as a
 completed dependent gate. The designated dependent is exact-sdui-server.
+
+## Mutation checks
+
+The grouped per-file [kmutate reports](mutations.json) use a fresh copy
+for each change. The latest run of each of the 12 implementation files
+accounts for 432 seeds. The runner refused 424. Eight survive with the
+same result on the checked domain, explained in the
+[survivor ledger](mutation-survivors.tsv). These include the duplicate
+sticky failure check and comparisons that differ only for an impossible
+empty successful result. The writer bridge itself offered zero sites.
+
+Counts use kmutate's classification. A runner timeout on a nonterminating
+mutant is a nonzero command exit, counted as refused by kmutate, even
+when the outer tool reports zero timeouts. Some path and reader loop
+changes were stopped by the inner Node time limit. Do not interpret every
+refusal as an observed differing byte. Initial survivors led to tests
+for truncated frames, pool exhaustion, exact-fit buffers, invalid text,
+clock fields, URL lists, absent ranges, surrogate escapes, directory
+limits and sticky status on short returns. The script rechecks the
+unmodified Wasm replay before each sweep. The [23 selected faults](seeds.json)
+also failed individually at the named Wasm assertions. The combined
+mutation replay checks the three Laser arms.

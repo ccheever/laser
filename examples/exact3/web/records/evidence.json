@@ -14,7 +14,35 @@
     "rustc --version",
     "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib provenance::tests:: -- --test-threads=2 --include-ignored",
     "python3 $GROUP/oracle/offline.py cargo run --offline --locked -p exact-static-web --example web_records_diff",
-    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2"
+    "python3 $GROUP/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web -- --test-threads=2",
+    "rustc --edition=2021 -O $TMPDIR/negative.rs -L $TMPDIR -lstatic=records -o $TMPDIR/negative",
+    "$TMPDIR/negative",
+    "$TMPDIR/negative web_records_build_refusal",
+    "$TMPDIR/negative web_records_sidecar",
+    "$TMPDIR/negative web_build_record_why",
+    "$TMPDIR/negative web_records_io",
+    "$TMPDIR/negative web_records_catalog",
+    "$TMPDIR/negative web_records_refusal",
+    "$TMPDIR/negative web_records_diagnostic",
+    "$TMPDIR/negative web_usage",
+    "$TMPDIR/negative web_records_compiler_file",
+    "$TMPDIR/negative web_records_compiler_refusal",
+    "$TMPDIR/negative web_records_input_error",
+    "$TMPDIR/negative web_records_inputs",
+    "$TMPDIR/negative web_records_path",
+    "$TMPDIR/negative web_records_consulted",
+    "$TMPDIR/negative web_records_key",
+    "$TMPDIR/negative web_why",
+    "$TMPDIR/negative web_records_location",
+    "$TMPDIR/negative web_records_lines",
+    "$TMPDIR/negative web_records_indexed",
+    "$TMPDIR/negative web_records_binding",
+    "$TMPDIR/negative web_records_write_key",
+    "$TMPDIR/negative web_records_expression",
+    "$TMPDIR/negative web_records_site_css",
+    "$TMPDIR/negative web_records_origin",
+    "$TMPDIR/negative web_records_sites",
+    "$TMPDIR/negative web_records_stage"
   ],
   "native": {
     "ir_hash": "1561bdfe43ed0a705138a267bdd4a3d0ae72ae69eab63ac077983f3437f6bde3",
@@ -117,5 +145,36 @@
         "build_record_why": 1000000
       }
     }
+  },
+  "negative_controls": {
+    "passed": 26,
+    "rejected": [
+      "web_records_build_refusal",
+      "web_records_sidecar",
+      "web_build_record_why",
+      "web_records_io",
+      "web_records_catalog",
+      "web_records_refusal",
+      "web_records_diagnostic",
+      "web_usage",
+      "web_records_compiler_file",
+      "web_records_compiler_refusal",
+      "web_records_input_error",
+      "web_records_inputs",
+      "web_records_path",
+      "web_records_consulted",
+      "web_records_key",
+      "web_why",
+      "web_records_location",
+      "web_records_lines",
+      "web_records_indexed",
+      "web_records_binding",
+      "web_records_write_key",
+      "web_records_expression",
+      "web_records_site_css",
+      "web_records_origin",
+      "web_records_sites",
+      "web_records_stage"
+    ]
   }
 }
