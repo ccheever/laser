@@ -1,6 +1,5 @@
 """Test the selected replay families in a kmutate working copy."""
 import gzip
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -19,6 +18,7 @@ with tempfile.TemporaryDirectory() as directory:
     source = (work / (crate + '.lsrk')).read_text()
     kinds = sys.argv[1:]
     extra = re.findall(r'^fn (test_canvas_private_\w+)\(', source, re.M)
+    extra = [name for name in extra if name.split('_')[3] in kinds]
     for kind in kinds:
         assert ('\tif not %s_replay_%s(' % (crate, kind)) in source
     status, output = run(work, 'probe', subset(source, kinds, extra))

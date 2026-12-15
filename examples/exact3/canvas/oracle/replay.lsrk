@@ -124,6 +124,8 @@ fn test_canvas_private_matrix() -> bool:
 	if canvas_matrix(op: 6,a: m.as_slice().take(5),b: m.as_slice(),edit dst: r.as_mut_slice())!=0: return false
 	if canvas_matrix(op: 1,a: m.as_slice(),b: m.as_slice().take(5),edit dst: r.as_mut_slice())!=0: return false
 	if canvas_matrix(op: 2,a: m.as_slice(),b: m.as_slice().take(1),edit dst: r.as_mut_slice())!=0: return false
+	m[0]=1.0
+	m[3]=1.0
 	if canvas_matrix(op: 7,a: m.as_slice(),b: m.as_slice(),edit dst: r.as_mut_slice())!=0: return false
 	return r[0]==1.0 and r[3]==1.0
 
@@ -374,3 +376,29 @@ fn test_canvas_writer_publication() -> bool:
 	if canvas_writer_push(edit dst: dst.as_mut_slice(),state: first,code: 1,values: values.as_slice().take(0))!=0x200000028: return false
 	let raw=dst.as_slice().tail(16).take(16)
 	return canvas_record_word(raw:,index: 0)==values[0] and canvas_record_word(raw:,index: 1)==values[1]
+
+@export_abi
+fn test_canvas_private_outline() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[f64,6]=fixed_new()
+	var b: FixedArray[f64,6]=fixed_new()
+	var state: FixedArray[u32,12]=fixed_new()
+	if canvas_opposite(m: a.as_slice(),clamp: true,edit dst: b.as_mut_slice().take_mut(5)): return false
+	if canvas_opposite(m: a.as_slice().take(5),clamp: false,edit dst: b.as_mut_slice()): return false
+	if canvas_outline(edit state: state.as_mut_slice(),op: 6,args: a.as_slice().take(0)): return false
+	if canvas_outline(edit state: state.as_mut_slice().take_mut(11),op: 2,args: a.as_slice().take(0)): return false
+	if canvas_outline(edit state: state.as_mut_slice(),op: 4,args: a.as_slice()): return false
+	state[0]=7
+	return not canvas_outline(edit state: state.as_mut_slice(),op: 2,args: a.as_slice().take(0))
+
+@export_abi
+fn test_canvas_private_base64() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	if canvas_base64_decode(s: b"AA",edit dst: dst.as_mut_slice().take_mut(2))!=0: return false
+	if canvas_base64_decode(s: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
+	let c=canvas_Cursor(at: 7,used: 0,err: 2,detail: 34)
+	if canvas_diagnostic(edit dst: dst.as_mut_slice().take_mut(25),c:,tmp: b"")!=0: return false
+	dst[0]=0
+	if canvas_diagnostic(edit dst: dst.as_mut_slice().take_mut(2),c:,tmp: b"")!=0: return false
+	return dst[0]==1 and canvas_hex4(s: b"0099",at: 0)==153
