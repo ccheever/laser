@@ -6,8 +6,10 @@ fn word(e: Option<Entity>) -> u64 {
 }
 
 include!("validation.rs");
+include!("trace.rs");
 fn main() {
     validation();
+    trace(0x5eed);trace(0x0b5e);
     let mut sim = forest(30).unwrap();
     let all = entities(&sim);
     let mut roll = Roll(0x5eed);

@@ -39,15 +39,39 @@ fn gc_tree_frame_write(edit data: Slice[u32], frame: GcTreeFrame) -> bool:
 	let _=gc_tree_vec_write(edit data:, at: 17, v: m.z)
 	return gc_tree_vec_write(edit data:, at: 20, v: m.t)
 
+// Assign the live results directly. An arithmetic NaN produced by
+// zero times infinity has a sign which f32_to_bits would canonicalize.
+fn gc_tree_float3(edit dst: Slice[f32], at: u32, v: GcPoseMathV3) -> bool:
+	dst[at]=v.x
+	dst[at+1]=v.y
+	dst[at+2]=v.z
+	return true
+
 @export_abi
-pub fn gc_tree_compose(edit data: Slice[u32], local: Slice[u32], root: bool, faults: u64) -> u32:
-	if data.len<23 or (local.len!=0 and local.len<10): return 2
+pub fn gc_tree_compose(data, local: Slice[u32], root: bool, faults: u64, edit dst: Slice[f32]) -> u32:
+	if data.len<23 or dst.len<23 or (local.len!=0 and local.len<10): return 2
+	var f=gc_tree_frame(data)
+	var charge: u32=1
 	if local.len==0:
-		if gc_tree_fault(mask: faults, bit: 27): return 0
-		return 1
-	let frame=gc_tree_child(parent: gc_tree_frame(data), local: gc_tree_pose(local), root:, faults:)
-	let _=gc_tree_frame_write(edit data:, frame:)
-	return 1
+		if gc_tree_fault(mask: faults, bit: 27): charge=0
+	else: f=gc_tree_child(parent: f, local: gc_tree_pose(local), root:, faults:)
+	let p=f.pose
+	let q=p.q
+	let _=gc_tree_float3(edit dst:, at: 0, v: p.t)
+	dst[3]=q.x
+	dst[4]=q.y
+	dst[5]=q.z
+	dst[6]=q.w
+	let _=gc_tree_float3(edit dst:, at: 7, v: p.s)
+	dst[10]=0.0
+	if f.shear:
+		dst[10]=1.0
+		let m=f.matrix
+		let _=gc_tree_float3(edit dst:, at: 11, v: m.x)
+		let _=gc_tree_float3(edit dst:, at: 14, v: m.y)
+		let _=gc_tree_float3(edit dst:, at: 17, v: m.z)
+		let _=gc_tree_float3(edit dst:, at: 20, v: m.t)
+	return charge
 
 fn gc_tree_finite(p: GcPoseMathPose) -> bool:
 	let q=p.q

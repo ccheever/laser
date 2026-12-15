@@ -64,9 +64,12 @@ if mode=="bench":
 history=(game/"core/tests/hier/history.rs").read_text()
 Path("broken.rs").write_text(re.search(r"type Forged = .*",history)[0]+"\n"+history[history.index("const BROKEN:"):history.index("\n];")+3])
 Path("validation.rs").write_text((here/"validation.rs").read_text())
+Path("trace.rs").write_text((here/"trace.rs").read_text())
 compile_driver("record")
 vectors=run("./record",save="vectors.txt").splitlines()
 rows=[r for r in vectors if r[0].isdigit()]
+assert Path("vectors.txt").read_bytes()==(here/"vectors.txt").read_bytes()
+assert len(rows)==int(run("node",here/"wasm.mjs",save="wasm.log"))
 saved=[r.split()[1:] for r in vectors if r.startswith("v ")]
 def literal(data):
     return 'b"'+''.join('\\x%02x'%x for x in data)+'"'
@@ -76,7 +79,12 @@ tests+=(here/"private.lsrk").read_text()
 for i,case in enumerate(saved):
     blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))
     tests+=f"\npub fn test_gc_tree_saved_{i}() -> bool:\n\treturn gc_tree_replay_validation({blob})\n"
-Path("tests.lsrk").write_text(source+tests)
+tests+=(here/"trace.lsrk").read_text()
+for i,case in enumerate(sorted(Path.cwd().glob("trace*.bin"))):
+    assert case.read_bytes()==bytes.fromhex((here/(case.stem+".hex")).read_text())
+    blob=literal(case.read_bytes())
+    tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
+Path("tests.lsrk").write_text(full+tests)
 output=run(laser,"test","tests.lsrk","--target=native64",save="tests.log")
 print(output[-500:])
 edits=[
@@ -95,7 +103,7 @@ edits=[
 ]
 for name,old,new in edits:
     assert source.count(old)==1,old
-    Path("mutant.lsrk").write_text(source.replace(old,new)+tests)
+    Path("mutant.lsrk").write_text(pre+source.replace(old,new)+tests)
     trial=subprocess.run([laser,"test","mutant.lsrk","--target=native64"],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     Path(name+".log").write_text(trial.stdout)
     assert trial.returncode and "FAIL test_gc_tree_" in trial.stdout,(name,trial.stdout[-500:])

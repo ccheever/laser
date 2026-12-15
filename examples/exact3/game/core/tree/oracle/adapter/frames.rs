@@ -36,9 +36,10 @@ impl Frame {
         a
     }
     pub(super) fn child(self,p:Option<Pose>,h:&Hier,root:bool)->Self {
-        let mut a=self.packed();
+        let mut dst=[0.0;23];
         let data=p.map(words);
-        let charge=k::gc_tree_compose(&mut a,data.as_ref().map_or(&[],|w| &w[..]),root,flags(h)).unwrap();
+        let charge=k::gc_tree_compose(&self.packed(),data.as_ref().map_or(&[],|w| &w[..]),root,flags(h),&mut dst).unwrap();
+        let a=dst.map(f32::to_bits);
         assert!(charge<2);
         h.count(|c|c.compositions+=charge as u64);
         let matrix=(a[10]!=0).then(||{
@@ -59,8 +60,9 @@ impl Frame {
         Self{pose:w.store.require::<WorldPose>(e).0,matrix:w.store.get::<WorldMatrix>(e).map(|m|Matrix(m.0))}
     }
     fn admit(self,h:&Hier)->Self {
-        let mut a=ROOT.packed();
-        assert_eq!(k::gc_tree_compose(&mut a,&words(self.pose),true,flags(h)).unwrap(),1);
+        let mut dst=[0.0;23];
+        assert_eq!(k::gc_tree_compose(&ROOT.packed(),&words(self.pose),true,flags(h),&mut dst).unwrap(),1);
+        let a=dst.map(f32::to_bits);
         Self{pose:pose(&a),matrix:None}
     }
 }
