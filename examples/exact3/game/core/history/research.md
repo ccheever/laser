@@ -182,3 +182,15 @@ unwind. The protocol tests cover open and restore with either trace
 mode, zero to three capabilities and an interruption at each request.
 Rust still materializes the provider payloads, including typed saved
 capabilities. No complete store capture implementation is claimed.
+
+## Call dispatch
+
+The K dispatch table selects each operation during setup, tick, edit
+and rebuild with explicit phases. It controls content admission,
+callback scheduling, clock publication and the debug pause backlog.
+The driver keeps the typed game functions and provider effects in
+Rust. It passes a completion only on normal return. A callback panic
+leaves the existing poison guard set. Private tests cover each dispatch
+arm with and without optional content, every failed continuation,
+the final representable tick, a held confirmation and backlog overflow.
+The overlay compiled with cargo check and all 165 three-arm cases passed.

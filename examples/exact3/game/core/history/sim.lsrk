@@ -181,3 +181,87 @@ fn gc_history_advance_next(edit job: GcHistoryAdvance, edit s: GcSim, ok: bool) 
 			job.tick=s.state.clock.tick
 			job.waiting=2
 	return job.waiting
+
+// A closed table of effects shared by setup, tick and edit. The driver
+// executes exactly one requested provider operation, then returns its
+// completion. All state which survives suspension is an integer or tag.
+sum GcHistoryCall:
+	Setup
+	Tick
+	Edit
+	Rebuild
+
+// 1 install content, 2 arguments, 3 queue, 4 admit supplied content,
+// 5 begin scratch, 6 setup, 7 tick, 8 finish input, 9 propagate,
+// 10 publish clock, 11 boundary, 12 edit, 13 publish edit, 14 rebuild,
+// 15 done, 16 failed. Only a completion can advance a pending phase.
+fn gc_history_dispatch(call: GcHistoryCall, phase: u32, content: bool) -> u32:
+	match call:
+		GcHistoryCall.Setup:
+			if phase==0:
+				if content: return 1
+				return 2
+			if phase==1 and content: return 2
+			if phase==2: return 6
+			if phase==6: return 9
+			if phase==9: return 11
+		GcHistoryCall.Tick:
+			if phase==0: return 3
+			if phase==3:
+				if content: return 4
+				return 5
+			if phase==4 and content: return 5
+			if phase==5: return 7
+			if phase==7: return 8
+			if phase==8: return 9
+			if phase==9: return 10
+			if phase==10: return 11
+		GcHistoryCall.Edit:
+			if phase==0: return 5
+			if phase==5: return 12
+			if phase==12: return 13
+			if phase==13: return 9
+			if phase==9: return 11
+		GcHistoryCall.Rebuild:
+			if phase==0: return 5
+			if phase==5: return 14
+			if phase==14: return 11
+	if phase==11 or phase==15: return 15
+	return 16
+
+@export_abi
+pub fn gc_history_effect(call, phase: u32, content, ok: bool) -> u32:
+	if not ok: return 16
+	if call==0: return gc_history_dispatch(call: GcHistoryCall.Setup, phase:, content:)
+	if call==1: return gc_history_dispatch(call: GcHistoryCall.Tick, phase:, content:)
+	if call==2: return gc_history_dispatch(call: GcHistoryCall.Edit, phase:, content:)
+	if call==3: return gc_history_dispatch(call: GcHistoryCall.Rebuild, phase:, content:)
+	return 16
+
+record GcHistoryClock:
+	next: u64
+	confirmed: u64
+	full: bool
+
+@export_abi
+pub fn gc_history_publish(tick, confirmed: u64, holding: bool) -> GcHistoryClock:
+	if tick==GC_HISTORY_NONE: return GcHistoryClock(next: tick, confirmed:, full: true)
+	let next=tick+1
+	return GcHistoryClock(next:, confirmed: gc_history_after_tick(holding:, confirmed:, next:), full: false)
+
+// Only a debug fault accumulates a pause backlog. A normal suspended
+// simulation never owes ticks when it resumes.
+record GcHistorySteps:
+	steps: u64
+	deferred: u64
+	full: bool
+
+@export_abi
+pub fn gc_history_steps(n: u64, paused, accumulate: bool, backlog: u64) -> GcHistorySteps:
+	var total=n
+	if accumulate:
+		if backlog>GC_HISTORY_NONE-n: return GcHistorySteps(steps: 0, deferred: backlog, full: true)
+		total+=backlog
+	if not paused: return GcHistorySteps(steps: total, deferred: 0, full: false)
+	if not accumulate: total=0
+	return GcHistorySteps(steps: 0, deferred: total, full: false)

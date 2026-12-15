@@ -45,13 +45,11 @@ section('if through.0 >= self.world.tick', '        Ok(())', '''let r = k::gc_si
         }
         self.confirmed = r.value;
 ''')
-section('if self.is_paused() {\n                break;', '            self.begin();', '''let r = k::gc_history_admit(self.is_paused(), self.fork.is_some(), self.fork.unwrap_or(0)).unwrap();
-            if r.status == 8 { break; }
-            assert!(r.status == 0, "this fork has run the ticks its budget gave it; fork with a larger `ForkBudget::ticks`");
-            self.fork = self.fork.map(|_| r.value);
-''')
-section('if !sim.holding {', '                // After the tick', '''sim.confirmed = k::gc_history_after_tick(sim.holding, sim.confirmed, sim.world.tick).unwrap();
-''')
+section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text())
+section('        if let Some(install) = resources {', '    /// A simulation over a world',
+        Path(__file__).with_name('setup.rs').read_text())
+section('        self.changing("`edit`"', '    /// The last tick that can no longer',
+        Path(__file__).with_name('edit.rs').read_text())
 section('let last = !go', '                #[cfg(all(test', '''let frame = k::gc_history_frame(n - i, go, ticked, paused, report.is_some()).unwrap();
             let last = frame.last;
             if frame.present {
