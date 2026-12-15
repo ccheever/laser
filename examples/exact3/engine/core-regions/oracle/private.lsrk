@@ -564,3 +564,19 @@ pub fn test_cr_mut_template() -> bool:
 	if cr_next(data: b"::", start: 0)!=0: return false
 	if cr_next(data: b":1xa", start: 0)!=0: return false
 	return cr_next(data: b":3:a", start: 0)==0
+
+pub fn test_cr_mut_landing() -> bool:
+	var state: FixedArray[u32, 2]=fixed_new()
+	var places: FixedArray[u32, 1]=fixed_new()
+	state[0]=2
+	state[1]=2
+	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 1, runs: true, answer: 1)!=0: return false
+	state[0]=1
+	state[1]=5
+	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 1, runs: true, answer: 1)!=0: return false
+	state[0]=0
+	state[1]=6
+	if cr_delivered(edit state: state.as_mut_slice(), places: places.as_slice(), size: 1, runs: true, answer: 1)!=0: return false
+	var slots: FixedArray[u64, 4]=fixed_new()
+	if cr_fresh(runs: places.as_slice().take(0), old: 0, keys: b"\xff", start: 0, edit slots: slots.as_mut_slice()): return false
+	return cr_landing(phase: 0, ok: false, fields: 0, bits: 0)==1
