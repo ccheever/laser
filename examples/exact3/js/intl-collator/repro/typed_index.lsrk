@@ -10,9 +10,8 @@ pub fn typed_index() -> u32:
 	if r.error!=0: return 0
 	return index.len
 
-// A malformed inner payload currently reaches the generic status 6.
-// The marker diagnostic formatter cannot identify the failed payload.
+// Status 901 identifies a malformed CollationRootV1.
 pub fn typed_diagnostic() -> u32:
 	facets no_gc, fuel
 	var dst: FixedArray[u8, 256]=fixed_new()
-	return jc_missing(tag: b"en", status: 6, edit dst: dst.as_mut_slice())
+	return jc_missing(tag: b"en", status: 901, edit dst: dst.as_mut_slice())

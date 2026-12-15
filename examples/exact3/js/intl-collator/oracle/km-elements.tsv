@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+elements.lsrk	40	1	or	and	refused	1	if perm.len!=256 or primary==0: return primary
+elements.lsrk	42	1	!=	==	refused	1	if lead!=0: return (lead<<24)|(primary&0xffffff)
+elements.lsrk	48	1	(primary|65535)<pair	false	refused	1	if (primary|65535)<pair: return primary+%(pair<<24)
+elements.lsrk	48	1	(primary|65535)<pair	true	refused	1	if (primary|65535)<pair: return primary+%(pair<<24)
+elements.lsrk	58	1	n>=dst.len	true	refused	1	if n>=dst.len: return 4294967295
+elements.lsrk	59	1	and	or	refused	1	if numeric and jc_digit(b:, t: d.root, cp:)<10:
+elements.lsrk	65	1	n>dst.len	false	SURVIVED	0	if n>dst.len: return 4294967295
+elements.lsrk	67	1	and	or	refused	1	if cp==775 and (d.flags&64)!=0 and i<count:
+elements.lsrk	84	1	cp>=4352 and cp<4608	true	refused	1	if cp>=4352 and cp<4608: v=jc_u32(b:, s: d.jamo, i: cp-4352)
+elements.lsrk	86	1	(v&255)==202	false	refused	1	if (v&255)==202: v=jc_u32(b:, s: t.ce32, i: v>>13)
+elements.lsrk	95	1	==	!=	refused	1	if tag==197 or tag==198:
+elements.lsrk	95	1	==	!=	refused	1	if tag==197 or tag==198:
+elements.lsrk	99	1	tag==197	false	refused	1	if tag==197:
+elements.lsrk	99	1	tag==197	true	refused	1	if tag==197:
+elements.lsrk	99	1	==	!=	refused	1	if tag==197:
+elements.lsrk	111	1	false	true	refused	1	var shifted=false
+elements.lsrk	116	1	<=	<	refused	1	if primary!=0: shifted=(d.flags&256)!=0 and primary>0x02000000 and primary<=d.variable
+elements.lsrk	116	1	!=	==	refused	1	if primary!=0: shifted=(d.flags&256)!=0 and primary>0x02000000 and primary<=d.variable
+elements.lsrk	121	1	upper and (lower&0xff3f)>256	false	refused	1	if upper and (lower&0xff3f)>256:
+elements.lsrk	121	1	upper and (lower&0xff3f)>256	true	refused	1	if upper and (lower&0xff3f)>256:
+elements.lsrk	122	1	(lower>>16)!=0	true	refused	1	if (lower>>16)!=0:
+elements.lsrk	122	1	!=	==	refused	1	if (lower>>16)!=0:
+elements.lsrk	131	1	level==3	true	refused	1	if level==3: return as_u32(x>>32)
+elements.lsrk	131	1	==	!=	refused	1	if level==3: return as_u32(x>>32)
+elements.lsrk	134	1	level==1	false	refused	1	if level==1: return as_u32(x>>16)&65535
+elements.lsrk	134	1	==	!=	refused	1	if level==1: return as_u32(x>>16)&65535
+elements.lsrk	135	1	level==2	false	refused	1	if level==2: return as_u32(x)&0xff3f
+elements.lsrk	141	1	<	<=	refused	0	for i in start..<stop:
+elements.lsrk	143	1	p!=0 and p<=0x02000000	true	refused	1	if p!=0 and p<=0x02000000: return i
+elements.lsrk	143	1	!=	==	refused	1	if p!=0 and p<=0x02000000: return i
+elements.lsrk	150	1	x<na or y<nb	false	refused	1	while x<na or y<nb:
+elements.lsrk	150	1	or	and	refused	1	while x<na or y<nb:
+elements.lsrk	158	1	>	>=	refused	1	while i>x and l==0:
+elements.lsrk	168	1	<	<=	SURVIVED	1	if x<na: x+=1
+elements.lsrk	168	1	x<na	true	SURVIVED	1	if x<na: x+=1
+elements.lsrk	174	1	>	>=	refused	1	if na>a.len or nb>b.len or strength>3: return 4
+elements.lsrk	174	1	>	>=	refused	1	if na>a.len or nb>b.len or strength>3: return 4
+elements.lsrk	174	1	or	and	refused	1	if na>a.len or nb>b.len or strength>3: return 4
+elements.lsrk	179	1	!=	==	refused	1	if result!=2: return result
+elements.lsrk	189	1	==	!=	refused	1	while j<nb and right==0:
