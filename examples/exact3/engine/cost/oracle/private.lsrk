@@ -363,3 +363,17 @@ pub fn test_ec_rows_extra() -> bool:
 	if ec_press_key(i: 0, edit d: d.as_mut_slice())!=32 or not d.as_slice().eq_at(0,b"rows.core.1.press-first.10-10000"): return false
 	if ec_press_key(i: 2, edit d: d.as_mut_slice())!=31 or not d.as_slice().eq_at(0,b"rows.core.1.press-last.10-10000"): return false
 	return ec_press_key(i: 4, edit d: d.as_mut_slice())==33 and d.as_slice().eq_at(0,b"rows.core.1.press-positions.10000")
+
+pub fn test_ec_argument_fields() -> bool:
+	var d: FixedArray[u8, 16]=fixed_new()
+	if ec_argument(op: 114, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"row-1"): return false
+	if ec_argument(op: 115, edit dst: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"save"): return false
+	if ec_argument(op: 116, edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"title"): return false
+	if ec_argument(op: 102, edit dst: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"refresh"): return false
+	if ec_argument(op: 103, edit dst: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"/notes"): return false
+	if ec_argument(op: 104, edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"/refresh"): return false
+	if ec_argument(op: 100, edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"/notes/1"): return false
+	if ec_argument(op: 109, edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"/notes/1"): return false
+	if ec_argument(op: 101, edit dst: d.as_mut_slice())!=7 or not d.as_slice().eq_at(0,b"Note 1x"): return false
+	if ec_argument(op: 111, edit dst: d.as_mut_slice())!=1 or d[0]!=47: return false
+	return ec_work(count: 1, method: b"GET", url: b"/notes", expected: b"GET", suffix: b"/notes")

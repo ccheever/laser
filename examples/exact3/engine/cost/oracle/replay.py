@@ -80,6 +80,12 @@ for i,line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
              'if not ec_summary(rows: a.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: stats.as_mut_slice()): return false']+
             exact(f'ec_report(meta: meta.as_slice(), stats: stats.as_slice(), pubs: pubs.as_slice(), names: {literal(strings)}, edit d: buf.as_mut_slice())',want))
     if kind=='drive':
+        labels={'open+list-reply':'O','press':'P','list-reply':'L','detail-reply':'D','type':'T',
+                'back':'B','send':'S','mutation-reply':'M','refresh-reply':'R','layout+scene':'V',
+                'acknowledge':'A','blocked-publication':'K'}
+        for label in y['phases']:
+            op=ord(labels[label])
+            tests[f'label_{op}']=exact(f'ec_phase(op: {op}, edit dst: buf.as_mut_slice())',label)
         for payload in y['bodies']:
             if payload[0]=='[':
                 mode=min(2,payload.count('x"'))

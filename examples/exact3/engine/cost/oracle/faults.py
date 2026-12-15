@@ -35,3 +35,15 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as folder:
     wasm=dst/'fault.wasm'
     subprocess.run([os.environ['LASER'],'build',trial,'--target=wasm32','--release','--lean','-o',wasm],check=True)
     subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=8)
+    if sys.argv[1]=='text.lsrk':
+        # Returning the same refusal after traversing an arbitrarily long
+        # list is observable in Pilot via fuel. Keep this test independent
+        # of machine-specific timeouts.
+        credit=dst/'credit.lsrk'
+        required=closure(['ec_bodies'])
+        credit.write_text('\n'.join(v for k,v in defs.items() if k in required)+'''
+pub fn test_ec_stop_after_short_write() -> bool:
+	var d: FixedArray[u8, 2]=fixed_new()
+	return ec_bodies(n: 1000000, mode: 0, edit dst: d.as_mut_slice())==EC_SHORT
+''')
+        subprocess.run([os.environ['LASER'],'test',credit],check=True)
