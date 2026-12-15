@@ -144,3 +144,28 @@ pub fn equal(a: SubtreeHints, b: SubtreeHints, equal: bool) {
     words.push(equal as u32);
     save(&words);
 }
+
+pub fn valid(m: LeafMetrics, known: [Option<LayoutUnit>; 2], answer: bool) {
+    let mut w = vec![16];
+    w.extend(m.size.map(|x| x.raw() as u32));
+    for v in m.contributions {
+        w.extend([v.min_content.raw() as u32, v.max_content.raw() as u32]);
+    }
+    w.push(m.ratio.is_some() as u32);
+    push(&mut w, m.ratio.unwrap_or_default().to_bits());
+    for x in known {
+        w.extend([x.is_some() as u32, x.unwrap_or_default().raw() as u32]);
+    }
+    w.push(answer as u32);
+    save(&w);
+}
+
+thread_local! {
+    static LOOKUPS: RefCell<Vec<(LengthValue, Option<LayoutUnit>)>> = const { RefCell::new(Vec::new()) };
+}
+pub fn lookup(length: LengthValue, basis: Option<LayoutUnit>) {
+    LOOKUPS.with(|l| l.borrow_mut().push((length, basis)));
+}
+pub fn take() -> Vec<(LengthValue, Option<LayoutUnit>)> {
+    LOOKUPS.take()
+}

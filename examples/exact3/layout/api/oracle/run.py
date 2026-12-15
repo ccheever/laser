@@ -19,9 +19,9 @@ def run(*args, capture=False, cwd=API):
                           stdout=subprocess.PIPE if capture else None).stdout
 
 
-def rust():
+def rust(work=ROOT / "rust", *opts):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
-                    "-p", "exact-layout", "--message-format=json", cwd=ROOT / "rust", capture=True)
+                    "-p", "exact-layout", "--message-format=json", *opts, cwd=work, capture=True)
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
             if a["reason"] == "compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
     return ["--edition=2024", "-Copt-level=3", "-Cpanic=abort", "-Ccodegen-units=1",
@@ -50,30 +50,13 @@ def build(src, target, args):
     assert json.loads(data)["ok"]
 
 
-def main():
-    core = OUT / "core.lsrk"
-    core.write_text(join())
-    tests = OUT / "tests.lsrk"
-    tests.write_text(join(["core/tests.lsrk"]))
-    run(LASER, "test", tests, "--target=native64", "--json")
-    probe = OUT / "layout.lsrk"
-    probe.write_text(join(["oracle/probe.lsrk"]))
-    for target in ["native64", "wasm32"]:
-        verify(core, target)
-        verify(probe, target)
-    flags = rust()
-    os.environ["LA_BINDING"] = str(OUT / "layout.rs")
-    exe = OUT / "check"
+def generate():
     wire = OUT / "cases.bin"
-    wasm = OUT / "layout.wasm"
-    for extra in [[], ["--force-all-checks"]]:
-        print("forced checks" if extra else "release")
-        build(probe, "native64", ["--emit-abi", OUT, "--static-lib", OUT / "liblayout.a", *extra])
-        run("rustc", *flags, f"-Lnative={OUT}", "-lstatic=layout", API / "oracle/check.rs", "-o", exe, cwd=ROOT / "rust")
-        run(exe, wire)
-        build(probe, "wasm32", ["-o", wasm, *extra])
-        run("node", "oracle/check.mjs", wasm, wire)
-
-
-if __name__ == "__main__":
-    main()
+    os.environ["LA_QUERIES"] = str(OUT / "lookups.txt")
+    for observed in [True, False]:
+        flags = rust(OUT / "harvest", "--target-dir", OUT / "target-harvest") if observed else rust()
+        if observed:
+            flags += ["--cfg", "observed", "-Aunused", "-Aunreachable_code"]
+        run("rustc", *flags, API / "oracle/check.rs", "-o", OUT / "make", cwd=ROOT / "rust")
+        run(OUT / "make", wire, OUT / "inputs.txt")
+    return wire

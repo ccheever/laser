@@ -71,7 +71,7 @@ def harvest():
     work = mirror("harvest")
     src = work / "layout/api/src"
     with (src / "lib.rs").open("a") as f:
-        f.write('\nmod la_trace;\n')
+        f.write('\npub mod la_trace;\n')
     shutil.copyfile(API / "oracle/trace.rs", src / "la_trace.rs")
     path = src / "types.rs"
     text = path.read_text().replace("pub const fn", "pub fn").replace("pub(crate) const fn", "pub(crate) fn")
@@ -103,9 +103,17 @@ def harvest():
         "let reply=source.measure([None; 2]); crate::la_trace::host(axes,reply); let metrics=reply?;")
     text = method(text,"used",trace+"used(self.axes,self.extent,rect,end_margin);")
     path.write_text(text)
+    path = src / "leaf.rs"
+    text = method(path.read_text(),"fixed",trace+"save(&[17,size[0].raw() as u32,size[1].raw() as u32]);",start=path.read_text().index("impl LeafMetrics"))
+    path.write_text(method(text,"valid","let answer={","}; crate::la_trace::valid(*self,known,answer); answer",start=text.index("impl LeafMetrics")))
+    path = src / "style/resolve.rs"
+    path.write_text(method(path.read_text(),"resolve_length",trace+"lookup(value,basis);"))
+    path = src / "job.rs"
+    text = path.read_text()
+    path.write_text(method(text,"new",trace+"save(&[6,units,0,0]);",start=text.index("impl Budget {")))
     log = OUT / "observed.tsv"
     log.write_text("")
-    counts = suite(work,"exact-layout",env={"LA_LOG":str(log)})
+    counts = suite(work,"exact-layout","--","--include-ignored",env={"LA_LOG":str(log)})
     lines = sorted(set(log.read_text().splitlines()))
     inputs = sorted(set(line.split("\t")[1] for line in lines), key=lambda s:tuple(map(int,s.split())))
     (OUT / "inputs.txt").write_text("\n".join(inputs)+"\n")

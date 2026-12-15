@@ -16,7 +16,7 @@ fn writing(mode: u32, dir: u32) -> Writing {
         },
     }
 }
-fn sides(w: &[u32]) -> LayoutSides {
+pub fn sides(w: &[u32]) -> LayoutSides {
     LayoutSides {
         top: unit(w[0]),
         right: unit(w[1]),
@@ -24,7 +24,7 @@ fn sides(w: &[u32]) -> LayoutSides {
         left: unit(w[3]),
     }
 }
-fn position(n: u32) -> Position {
+pub fn position(n: u32) -> Position {
     [
         Position::Static,
         Position::Relative,
@@ -257,6 +257,13 @@ fn eval(c: &mut Cases, v: Words) {
             c.check(v, &[offer.raw() as u32, offset.raw() as u32]);
         }
         11 => forwarded(c, v),
+        17 => {
+            let m=LeafMetrics::fixed([unit(v[1]),unit(v[2])]);
+            let mut answer=vec![m.size[0].raw() as u32,m.size[1].raw() as u32,m.has_natural_size as u32];
+            for x in m.contributions { answer.extend([x.min_content.raw() as u32,x.max_content.raw() as u32]); }
+            answer.extend([m.ratio.is_some() as u32,m.baseline.is_some() as u32]);
+            c.check(v,&answer);
+        }
         _ => panic!("unrecognized input {v:?}"),
     }
 }
@@ -273,6 +280,7 @@ pub fn harvested(c: &mut Cases, path: String) {
             8 => 49,
             9 => 16,
             13 => 11,
+            16 => 14,
             _ => words.len(),
         };
         let mut v = [0; 64];
