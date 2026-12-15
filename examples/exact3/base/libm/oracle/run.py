@@ -39,7 +39,7 @@ def run(*args,fail=False,**kw):
 
 def signature(i):
     f=names[i//2*2]
-    arity={'hypot':2,'copysign':2,'fma':3,'atan2':2,'fmod':2,'pow':2,'rem_euclid':2,'powi':2,'sincos':2}.get(f,1)
+    arity={'fmin':2,'fmax':2,'hypot':2,'copysign':2,'fma':3,'atan2':2,'fmod':2,'pow':2,'rem_euclid':2,'powi':2,'sincos':2}.get(f,1)
     labels=['y','x'] if f=='atan2' else ['x','y','z'][:arity]
     if f=='sincos': labels[1]='cosine'
     if f=='powi': labels[1]='n'

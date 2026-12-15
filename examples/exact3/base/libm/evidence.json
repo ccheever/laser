@@ -3,7 +3,7 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "libm": "0.2.16",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "sha256": "b96ee3da703f1712074655388c1d012e25614ec67f361ef938ca398233516c3d",
+  "sha256": "1f63e65929dc39ae0f4776334a587e9a04ad13443357402ee2683b8a4e634088",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/scalar.lsrk --target=native64 --lean --json",
@@ -25,7 +25,7 @@
   },
   "harvest": {
     "tests": 115,
-    "calls": 4943,
+    "calls": 5199,
     "commands": [
       "cargo metadata --format-version=1 --manifest-path oracle/Cargo.toml --offline --locked",
       "cargo test --manifest-path $WORK/capture/Cargo.toml --offline --locked --lib -- --nocapture --test-threads=1"
@@ -121,10 +121,22 @@
       "$WORK/driver vectors to_degreesf",
       "$WORK/driver vectors to_radians",
       "$WORK/driver vectors to_radiansf",
+      "$WORK/driver vectors fmin",
+      "$WORK/driver vectors fminf",
+      "$WORK/driver vectors fmax",
+      "$WORK/driver vectors fmaxf",
       "$LASER test $WORK/cases_60.lsrk",
       "$LASER build $WORK/cases_60.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
-      "node oracle/wasm.js $WORK/cases.wasm 26",
-      "$LASER test $WORK/mutants_60.lsrk"
+      "node oracle/wasm.js $WORK/cases.wasm 42",
+      "$LASER test $WORK/mutants_60.lsrk",
+      "$WORK/driver vectors next_up",
+      "$WORK/driver vectors next_upf",
+      "$WORK/driver vectors next_down",
+      "$WORK/driver vectors next_downf",
+      "$LASER test $WORK/cases_72.lsrk",
+      "$LASER build $WORK/cases_72.lsrk --target=wasm32 --release --lean -o $WORK/cases.wasm",
+      "node oracle/wasm.js $WORK/cases.wasm 12",
+      "$LASER test $WORK/mutants_72.lsrk"
     ],
     "hypot": {
       "vectors": 398,
@@ -601,6 +613,62 @@
       "mutation": "scale: f32=0.017453292519943295 -> scale: f32=0.017",
       "refused": true,
       "wasm": true
+    },
+    "fmin": {
+      "vectors": 424,
+      "tests": 4,
+      "mutation": "<f64_from_bits(y) -> >f64_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "fminf": {
+      "vectors": 392,
+      "tests": 4,
+      "mutation": "<f32_from_bits(y) -> >f32_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "fmax": {
+      "vectors": 424,
+      "tests": 4,
+      "mutation": "<f64_from_bits(y) -> >f64_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "fmaxf": {
+      "vectors": 392,
+      "tests": 4,
+      "mutation": "<f32_from_bits(y) -> >f32_from_bits(y)",
+      "refused": true,
+      "wasm": true
+    },
+    "next_up": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "if a==0: return 0x1 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "next_upf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "if a==0: return 0x1 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "next_down": {
+      "vectors": 322,
+      "tests": 3,
+      "mutation": "if a==0: return 0x8000000000000001 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
+    },
+    "next_downf": {
+      "vectors": 282,
+      "tests": 3,
+      "mutation": "if a==0: return 0x80000001 -> if a==0: return 0",
+      "refused": true,
+      "wasm": true
     }
   },
   "rung3": {
@@ -616,8 +684,8 @@
     "libm_doctests": 1,
     "exact_color": 22,
     "public_adapter": {
-      "entries": 56,
-      "calls": 42298
+      "entries": 60,
+      "calls": 44588
     }
   }
 }
