@@ -5,7 +5,7 @@ import re
 STACK = 1 << 20
 # Only intrinsics used in this crate, exercised on nonzero operands.
 BUILTINS = set("""
-as_slice as_mut_slice take eq_at tail at as_u64 read_u64_le read_u16_le
+as_slice as_mut_slice tail_mut take eq_at tail at as_u64 read_u64_le read_u16_le
 fixed_new f64_from_bits as_u32 as_u8 read_u32_le as_i64 f64_to_i64_sat
 """.split())
 

@@ -74,6 +74,10 @@ def replace_bodies(stem):
 def extra_harvest(names):
     for name in names:
         extra = Path('oracle',name+'.rs').read_text()
+        if name=='origins':
+            with (src/'actor.rs').open('a') as f:
+                print('#[cfg(test)] mod origins {use super::*; mod harvest {',extra,'}}',file=f)
+            continue
         if name == 'response':
             cases=(src.parent/'tests/capsec_phase_b.rs').read_text()
             extra+=cases[cases.index('const POLICY_JSON:'):cases.index('struct MapResolver')]
@@ -113,22 +117,22 @@ def engine():
                    'k::ibx_frames(self.config.max_stack_bytes as u64).unwrap() as usize')])
     with (src/'lib.rs').open('a') as f:
         print(Path("oracle/adapter/message.rs").read_text(),file=f)
-    change('actor', [('''    now_ms: i64,
-    next_timer_id: u64,
-    timers: BTreeMap<u64, ScheduledTimer>,''','''    clock: [u64; 6],
+    path=src/'actor.rs'
+    code=path.read_text().split('fn parse_actor_origin(')[0]
+    fields=code[code.index('    mode: ExecutionMode,'):code.index('\n}',code.index('pub struct IbexActorRuntime'))]
+    code=code.replace(fields,"""    engine: Option<IbexEngine>,
+    keys: Vec<u8>,
+    clock: [u64; 6],
     slots: Vec<u64>,
-    labels: Vec<Option<String>>,'''),
-                     ('''            now_ms: 0,
-            next_timer_id: 1,
-            timers: BTreeMap::new(),''','''            clock: [0,1,0,match mode {
-                ExecutionMode::StatefulActor=>0, ExecutionMode::DrivenVerify=>1,
-                ExecutionMode::StatelessCall=>2, ExecutionMode::BuildBake=>3
-            },0,account_partition_epoch],
-            slots: Vec::new(),
-            labels: Vec::new(),'''),
-                     ('if self.state != ActorState::Running {',
-                      'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),
-                     ('if epoch != self.account_partition_epoch {','if gate==2 {')])
+    labels: Vec<Option<String>>,""")
+    path.write_text(code+Path("oracle/adapter/origins.rs").read_text())
+    change('actor',[('if self.state != ActorState::Running {',
+                   'let gate=crate::k::ibx_can_turn(&self.clock,epoch).unwrap(); if gate==1 {'),
+                   ('if epoch != self.account_partition_epoch {','if gate==2 {'),
+                   ('self.state)', 'self.state())'),
+                   ('self.account_partition_epoch\n','self.account_partition_epoch()\n'),
+                   ('self.mode == ExecutionMode::BuildBake && outcome.entropy_draws > 0',
+                    '!crate::k::ibx_actor_result(&self.clock,outcome.entropy_draws).unwrap()')])
 
 
 def hosts():

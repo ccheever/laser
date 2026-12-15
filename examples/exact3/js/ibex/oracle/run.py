@@ -16,6 +16,7 @@ import deps
 import prepare
 from prepare import rust_tree, work, overlay
 
+subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
 laser = os.environ["LASER"]
 abi = work / ("replay-abi" if sys.argv[1:] else "native")
 source = work / "ibx.lsrk"
@@ -133,7 +134,7 @@ def strings(body):
         ("return 0xfffd","return 0xfffc"),("dst[start]=2","dst[start]=3"),
         ("as_u64(size)>left","as_u64(size)>=left"),("bound-=16","bound-=15"),("if not wide: return as_u32(raw[i])",
           "if not wide: return as_u32(raw[i])&127")]]
-    replay("text", body, helper+''.join(inputs), mutations)
+    if not subset: replay("text", body, helper+''.join(inputs), mutations)
 
 
 def integration():
@@ -156,9 +157,10 @@ def integration():
 body = Path("strings.lsrk").read_text()
 combined = Path("vendor/base/text.lsrk").read_text()+body+Path("wire.lsrk").read_text()
 core=combined
-extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response"]
+extra=["actor","lib","host","capsec","capsec_carriers","turn_host","runtime","carrier","local","intl","web_events","typed","response","origins"]
 components = {name:Path(name+".lsrk").read_text() for name in extra}
 components["host"] = deps.crypto()+components["host"]
+components["origins"]=deps.origins()+components["origins"]
 combined += ''.join(components.values())
 build(combined)
 if sys.argv[1:]==["build"]:
@@ -169,7 +171,7 @@ else:
     phase = report["rung2"] = dict(commands=[])
     strings(body)
     wire_cases = Path("oracle/wire_cases.txt").read_text()
-    replay("wire", core, wire_cases, [
+    if not subset: replay("wire", core, wire_cases, [
         ("if d==64:", "if d==63:",wire_cases),
         ("==2047: return 3","==2046: return 3",wire_cases),
         ("count>67108864","count>=67108864",wire_cases),
@@ -177,6 +179,7 @@ else:
         ("state[0]&1023","state[0]&511",wire_cases),
         ("48+as_u8(v%10)","49+as_u8(v%10)",wire_cases)])
     for name in extra:
+        if subset and name not in subset: continue
         vs=Path("oracle/"+name+"_cases.txt").read_text()
         if name in ("typed","response"): vs=Path("oracle",name+".lsrk").read_text()+vs
         changes=[row.split("\t") for row in Path('oracle/mutations.tsv').read_text().splitlines()]
@@ -187,6 +190,11 @@ else:
         assert edits and all(a in components[name] and a not in prefix for a,_,_ in edits),name
         replay(name,prefix+components[name],vs,edits)
     phase = report["rung3"] = dict(commands=[])
-    if not sys.argv[1:]:
+    if subset:
+        assert subset<=set(extra)
+        prepare.adapt(abi)
+        log = run(*cargo, "--all-features", "--lib", cwd=overlay)
+        print(log.split("test result: ")[-1])
+    elif not sys.argv[1:]:
         integration()
     (work/"replay.json" if sys.argv[1:] else Path("evidence.json")).write_text(json.dumps(report,indent=2)+"\n")
