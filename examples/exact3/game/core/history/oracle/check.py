@@ -66,6 +66,7 @@ def record():
                                    (here / 'loaded.rs').read_text())
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
                                     (here / 'interruptions.rs').read_text() +
+                                    (here / 'retries.rs').read_text() +
                                     (here / 'adapter/scenario.rs').read_text())
     run('rustc', *flags, 'record.rs', '-o', 'record',
         env=dict(os.environ, CARGO_PKG_NAME='exact-game-core'))
@@ -138,6 +139,9 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('job.outgoing=gc_history_retire(job.candidate.state)', 'job.outgoing=gc_history_retire(gc_history_empty())'),
              ('if index==GD_NONE or as_u64(index)!=(rank>>32):', 'if index==GD_NONE:'),
              ('folded=plan.folded\n\tlet used=', 'folded=false\n\tlet used='),
+             ('view.reset=true','view.reset=false'),
+             ('if not callback: return 1','if false: return 1'),
+             ('if i==stop:', 'if false:'),
              ('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),

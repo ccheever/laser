@@ -12,6 +12,8 @@ Edges — The shared argument and resource owners now cover Signed and Keeper. F
 
 Simulation — The closed queue uses the shared argument arena. Generic Sim still needs Calls registration, decode, setup and tick implementations for each admitted game, including supplied content. A word and a pause flag cannot invoke a game or carry an arbitrary user-defined Args.
 
+Poison — For Brittle and Dialed the closed retry and retirement paths can represent an interruption. To replace the remaining host calls we need a component clone/drop completion with row identity, a retained overlay root per View, and the original panic cause from each game hook. Keep the failed suffix alive while propagating that cause.
+
 ### Saves
 
 Use gc_history_load_idle once per staging slot. The decoder owns the

@@ -35,7 +35,8 @@ def production(core, group, extra='', graph=False):
         assert m[1] not in blocks, m[1]
         blocks[m[1]] = m[0]
     needed = set(re.findall(r'\w+', body)) | {'gc_sim_set_args', 'gc_queue_trace', 'gc_outbox_message',
-                                              'gc_outbox_new', 'gc_delivery_new'}
+                                              'gc_outbox_new', 'gc_delivery_new', 'gc_args_at',
+                                              'gc_buffer_new', 'gc_look_rule'}
     while True:
         count = len(needed)
         for key in list(needed):
