@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/asserts.rs,343,src,untouched,0,,Evaluation plans
+contract/lower/src/expr.rs,1352,src,untouched,0,,Expression assembly
+contract/lower/src/shape_types.rs,31,src,untouched,0,,Shape declarations
+contract/lower/src/static_data.rs,191,src,untouched,0,,Constant assembly and caching
+contract/lower/src/stmts.rs,642,src,untouched,0,,Action bodies
+contract/lower/src/tagged_enums.rs,242,src,untouched,0,,Variants and matches
+contract/lower/tests/operand_limits.rs,141,test,untouched,0,,Three ignored full-width tests
