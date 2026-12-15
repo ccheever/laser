@@ -25,7 +25,10 @@ def prepare(run,work,rust):
     tree=work/"overlay"
     # A regular copy keeps every source and build out of the reference tree.
     if not tree.exists():
-        shutil.copytree(rust,tree,symlinks=True)
+        target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+        def ignore(folder,names):
+            return [n for n in names if n in {".git","target"} or (Path(folder)/n)==target]
+        shutil.copytree(rust,tree,symlinks=True,ignore=ignore)
     plan=tree/"plan"
     for name in ["asm","bytecode","unsettled"]:
         path=plan/"src"/(name+".rs")

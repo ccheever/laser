@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/build/check_code.rs,82,src,complete,3,generate.lsrk layout.lsrk decode.lsrk check_code.lsrk,compiled descriptor dispatch and runtime validator
-plan/src/asm.rs,299,src,complete,3,asm.lsrk patch.lsrk owner.lsrk,assembler session with forward patch resolution
-plan/src/bytecode.rs,398,src,complete,3,bytecode.lsrk decode.lsrk page.lsrk unsettled.lsrk number.lsrk vendor/base/number.lsrk,raw bits and instruction walks with runtime JS helpers
-plan/src/unsettled.rs,239,src,complete,3,unsettled.lsrk,frame request cursor and alias resolution
+plan/build/check_code.rs,81,src,complete,3,generate.lsrk layout.lsrk decode.lsrk check_code.lsrk,compiled descriptor dispatch and runtime validator
+plan/src/asm.rs,298,src,complete,3,asm.lsrk patch.lsrk owner.lsrk,assembler session with forward patch resolution
+plan/src/bytecode.rs,397,src,complete,3,bytecode.lsrk decode.lsrk page.lsrk unsettled.lsrk number.lsrk vendor/base/number.lsrk,raw bits and instruction walks with runtime JS helpers
+plan/src/unsettled.rs,238,src,complete,3,unsettled.lsrk,frame request cursor and alias resolution

@@ -1,4 +1,4 @@
-"""Build and test only in lane scratch. Save the executed commands and their results."""
+"""Build and test in fresh scratch. Save the executed commands and their results."""
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -6,16 +6,20 @@ env = os.environ
 laser = env["LASER"]
 rust = Path(env.get("RUST_TREE", "NO_RUST_INPUT"))
 work = Path(tempfile.mkdtemp(dir=env["TMPDIR"],prefix="code."))
-if shutil.which("llvm-ar"):
-    (work/"ar").symlink_to(shutil.which("llvm-ar"))
-env["PATH"]=str(work)+":"+env["PATH"]
 print(work,flush=True)
 oracle = Path(__file__).resolve().parent
 src = oracle.parent
 release = Path(env["CARGO_TARGET_DIR"])/"release"
 results = dict(host=platform.platform(), ok=False, rungs={"1":[],"2":[],"3":[]})
-results.update(compiler_pin="dc92ac9bdf9c69cb80b57c2959c232341494323a",
-               exact3_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f")
+def pin(name, variable, directory):
+    if env.get("KPORT"):
+        path=Path(env["KPORT"])/(name+"-pin")
+        if path.is_file():
+            return path.read_text().strip()
+    if variable in env:
+        return env[variable]
+    return subprocess.check_output(["git","-C",directory,"rev-parse","HEAD"],text=True).strip()
+
 def paths(value):
     for path,label in [(work,"$WORK"),(src,"$CODE"),(release,"$RELEASE"),(rust,"$RUST_TREE")]:
         value=value.replace(str(path),label)
@@ -72,7 +76,7 @@ def build(name,code,options=("--target=native64",)):
 def generate():
     from schema import projection
     (work/"schema.bin").write_bytes(projection(rust/"plan/tables/format.json"))
-    shared=join("../types","../entry","../reader")
+    shared=join("../vendor/base/text","../types","../entry","../reader")
     build("gen",shared+join("generate"))
     env["PLAN_SCHEMA"]=str(work/"genabi/gen.rs")
     run(1,env["PLAN_RUSTC"],"--edition=2021",oracle/"schema.rs","-L.","-lstatic=gen","-o","schema")
@@ -99,12 +103,16 @@ def libraries(shared):
 
 def main():
     if sys.argv[1:]==["build"]:
-        shared=join("../types","../entry","../reader")
+        shared=join("../vendor/base/text","../types","../entry","../reader")
         build("gen",shared+join("generate"))
         libraries(shared+join("layout"))
         return
     if sys.argv[1:] not in ([],["bench"]):
         raise SystemExit("usage: ./check.sh [bench|build]")
+    results.update(compiler_pin=pin("compiler","LASER_COMMIT",Path(laser).resolve().parent),
+                   compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+                   exact3_pin=pin("exact3","EXACT3_PIN",rust),
+                   rustc=run(2,env["PLAN_RUSTC"],"--version",cwd=rust).strip())
     run(2,"cargo","build","--offline","--locked","--release","-p","exact-plan",cwd=rust)
     shared=generate()
     portable=shared+join("bytecode","decode")
@@ -114,7 +122,7 @@ def main():
         rustc("bench","-L.","-lstatic=decode")
         samples=run(0,"./bench")
         print(samples)
-        (src/"bench.csv").write_text(samples)
+        (work/"bench.csv").write_text(samples)
         return
     fixture=(rust/"plan/tests/format.rs").read_text().split("#[test]")[0]
     (work/"fixtures.rs").write_text(fixture[fixture.index("use exact_plan"):])
@@ -183,11 +191,17 @@ def main():
         rows=list(csv.DictReader(f))
     assert len(rows)==len({r["rust_path"] for r in rows})==4
     for row in rows:
-        assert len((rust/row["rust_path"]).read_bytes().split(b"\n"))==int(row["rust_lines"])
+        assert (rust/row["rust_path"]).read_bytes().count(b"\n")==int(row["rust_lines"])
     results["files"]={r["rust_path"]:3 for r in rows}
     results["ok"]=True
 
 try:
     main()
 finally:
-    if not sys.argv[1:]: (src/"evidence.json").write_text(json.dumps(results,indent=2)+"\n")
+    if not sys.argv[1:]:
+        receipt=json.dumps(results,indent=2)+"\n"
+        (work/"evidence.json").write_text(receipt)
+        # The aggregate runner requests a receipt by removing it in its private copy.
+        if not (src/"evidence.json").exists() and os.access(src,os.W_OK):
+            with (src/"evidence.json").open("x") as f:
+                f.write(receipt)
