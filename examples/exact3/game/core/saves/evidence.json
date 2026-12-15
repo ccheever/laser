@@ -2,15 +2,20 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "laser_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "platform": [
+    "Linux",
+    "x86_64"
+  ],
+  "laser_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "sha256": {
-    "saves.lsrk": "f028f5277c6d463d95ac396355abcef124f1d146c9dfc314aa472dc3190b1459",
-    "libsaves.a": "25afc078cc7e829924fc4bcb9059796990fc0e62e231df6aab0017907a474959",
-    "abi/saves.rs": "9a6f08630e681f9abc1160e1ed541d21c80a1af4c75cf07ec53f54fe1081a14d",
+    "saves.lsrk": "27b0abc2758f0e600380c6cd2051f89a8bbcdbad45df42b901bf0a84e310dedc",
+    "libsaves.a": "0cc717c5a1e9890769df2fca18ba16f49ea18cf55e4d2a857cdf2647e6dbe1dd",
+    "abi/saves.rs": "8ab31531eeae4b1a2e05c06f25ad3a12e0274497abcc8e14d891238d20e1ec07",
     "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
-    "saves.wasm": "afc6f41396844f2caaf120411a557ced0e621c394a40b7e42a8d659b6bcc7b5d",
-    "vectors.lsrk": "3eaad38dee2ec04ecd65d779936d9ed0c1088f822c949c8bfeed62b73c0ff489"
+    "saves.wasm": "ef37377eb9d28d407c69cbd701a222c7afb82ee82554df9b5c16ba386615d16b",
+    "vectors.lsrk": "13dcc4ae8e91c515250c97da8906a09d026f7d889a5d13e1644c1432b8b15c53"
   },
   "rung1": {
     "commands": [
@@ -19,12 +24,12 @@
       "laser build saves.lsrk --release --lean --target=wasm32 -o saves.wasm"
     ],
     "native64": {
-      "approved": 1381,
-      "residual": 984
+      "approved": 1419,
+      "residual": 996
     },
     "wasm32": {
-      "approved": 1381,
-      "residual": 984
+      "approved": 1419,
+      "residual": 996
     }
   },
   "rung2": {
@@ -92,18 +97,63 @@
       "work": 10
     },
     "distinct_inspections": 56,
-    "passed": 213,
+    "passed": 218,
     "wasm": {
       "heads": 70,
       "cases": 92,
       "cuts": 1918,
       "work": 10
     },
-    "mutations_refused": 28,
+    "mutations_refused": 31,
+    "mutation_names": [
+      "omitbyte",
+      "overflow",
+      "wrapping",
+      "head",
+      "storage",
+      "order",
+      "content",
+      "pending",
+      "route",
+      "refusal",
+      "outcome",
+      "writer",
+      "hash",
+      "plan",
+      "classes",
+      "legacy",
+      "frame",
+      "wire",
+      "normalize",
+      "conflict",
+      "capacity",
+      "binary",
+      "truncated",
+      "shortcap",
+      "removal",
+      "nested",
+      "record",
+      "change",
+      "policy",
+      "slot",
+      "rate"
+    ],
     "message_tests": 26
   },
   "rung3": {
+    "release_checked": true,
+    "head_results": {
+      "rows": 70,
+      "changed": {
+        "logic": 8,
+        "content": 8,
+        "status": 8
+      }
+    },
+    "wide_rows": 21,
+    "wide_sha256": "f2f36cbd8f2892970b6c90b59851cddcd61040f712ec4b8d803661b3a6f83473",
     "commands": [
+      "cargo check --offline --locked --release -p exact-game-core",
       "cargo test --offline --locked -p exact-game-core",
       "cargo test --offline --locked -p exact-game-drift",
       "cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption",
@@ -122,7 +172,7 @@
     },
     "message_rows": 25,
     "extra_save_check_files": 11,
-    "bypasses_refused": 40,
+    "bypasses_refused": 41,
     "bypass_cases": {
       "gc_events_hash_moves": [
         "probe_integrated",
@@ -283,6 +333,10 @@
       "gd_field_change": [
         "saves_adoption",
         "main"
+      ],
+      "gd_sort": [
+        "probe_integrated",
+        "main"
       ]
     },
     "extra_save_check": {
@@ -297,6 +351,6 @@
     },
     "registration_and_adoption_rows": 122,
     "candidate_results": 6,
-    "scope": "K adoption requests and partial save and migration paths. Typed game hooks, world construction and publication remain Rust."
+    "scope": "K adoption requests and partial save and migration paths. Rust retains typed game hooks, segmented reads beyond the K slice width, world construction and publication."
   }
 }
