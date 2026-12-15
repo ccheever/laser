@@ -1,10 +1,9 @@
 #!/bin/bash
 set -euo pipefail
-source "$LANE_ROOT/lane-env.sh"
 export CARGO_TARGET_DIR="$S/target"
 here="$PWD/oracle/adapter"
 if [[ ! -d "$S/overlay" ]]; then
-    cp -a "$LANE_ROOT/rust" "$S/overlay"
+    cp -a "$RUST_TREE" "$S/overlay"
 fi
 python3 "$here/overlay.py"
 diff -r "$R/tests" "$S/overlay/game/asset/tests"
@@ -25,3 +24,6 @@ rustc --edition 2021 --crate-type rlib --crate-name ga_ffi -O "$here/bridge.rs" 
 for package in exact-game-asset exact-game-clips; do
     cargo test --locked --offline -p "$package" | tee "$S/$package.log"
 done
+rustc --edition 2021 "$here/example.rs" --extern "ga_ffi=$S/libga_ffi.rlib" \
+    "${libs[@]}" -L "$S" -o "$S/example"
+"$S/example" >"$S/example.log"

@@ -21,3 +21,5 @@ vendor/base/002/order.lsrk
 facts.lsrk
 bundle.lsrk
 arrival.lsrk
+asset_refusals_wasm.lsrk
+example_inputs.lsrk

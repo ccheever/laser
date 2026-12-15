@@ -26,4 +26,6 @@ for pkg in ['exact-game-asset','exact-game-clips']:
     (d/(pkg+'.cases')).write_text(json.dumps(rows,indent=2))
     results[pkg]=dict(passed=sum(v=='ok' for _,v in rows),ignored=sum(v=='ignored' for _,v in rows),
                       case_sha256=hashlib.sha256(json.dumps(rows).encode()).hexdigest())
+expected={k:int.from_bytes(bytes.fromhex(row)[:4 if k=="motion_counts" else 8],"little") for k,row in (line.split() for line in (d/"vectors").read_text().splitlines()) if k in ("verdicts","model_verdicts","motion_counts")}
+assert list(map(int,(d/"example.log").read_text().split()))==[expected[k] for k in ("verdicts","model_verdicts","motion_counts")]
 print(json.dumps(results))

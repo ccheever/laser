@@ -29,6 +29,7 @@ mutations=[
 ('writer','writer','v: names.len)','v: names.len+1)'),
 ('compose','compose','dst[i*4+3]=pose[i]','dst[i*4+3]=GA_ZERO'),
 ('example','verdicts','hash=gd_fnv1a(b"")','hash=gd_fnv1a(b"x")'),
+('motion_counts','motion_counts','==827: total+=1','==826: total+=1'),
 ('seeded','seeded','if seed!=4: return 827','if seed!=44: return 827'),
 ('geometry','geometry','if j==5: p=ga_put(edit b: dst, p:, v: 0)','if j==5: p=ga_put(edit b: dst, p:, v: 1)'),
 ('paint','paint','dst[7]=1','dst[7]=0'),

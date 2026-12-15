@@ -15,7 +15,6 @@ for file in Path('modules').read_text().split():
     else:
         parts.append(text)
 joined='\n'.join(parts)
-calls=set(re.findall(r'\b((?:g[acmd]|base)_\w+)\(',joined))
-declared=set(re.findall(r'\bfn (\w+)\(',joined))
-assert not calls-declared,calls-declared
+from audit import audit
+audit(joined)
 print(joined)
