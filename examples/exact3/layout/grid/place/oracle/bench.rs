@@ -31,7 +31,7 @@ fn main() {
         if words.next() != Some("line") {
             continue;
         }
-        let v: Vec<i64> = words.map(|s| s.parse().unwrap()).collect();
+        let v: Vec<i64> = words.skip(1).map(|s| s.parse().unwrap()).collect();
         if v[0] != 0 {
             continue;
         }

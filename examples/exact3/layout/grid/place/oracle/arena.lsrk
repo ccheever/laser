@@ -1,0 +1,5 @@
+@export_abi
+pub fn gd_arena_probe(value: u64) -> bool:
+	facets no_gc
+	var words: Arena[u64]=arena_new(0)
+	return words.push(value)

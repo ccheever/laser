@@ -1,0 +1,469 @@
+const GD_GATHER: u32=0
+const GD_SORT: u32=1
+const GD_START: u32=2
+const GD_PROBE: u32=3
+const GD_MARK: u32=4
+const GD_PLACED: u32=5
+const GD_LOCK_ROWS: u32=6
+const GD_CLEAR: u32=7
+const GD_DONE: u32=8
+const GD_RETIRED: u32=9
+
+const GD_PLACE_MORE: u32=0
+const GD_PLACE_DONE: u32=1
+const GD_PLACE_LIMIT: u32=2
+const GD_PLACE_STORAGE: u32=3
+const GD_PLACE_STALE: u32=4
+
+record GdCandidate:
+	x: i64
+	y: i64
+	cx: i64
+	cy: i64
+
+record GdPlaceState:
+	view: GdPlacement
+	generation: u32
+	phase: u32
+	sequence: u32
+	columns: i64
+	rows: i64
+	maximum: u32
+	column: bool
+	dense: bool
+	zero: u32
+	head0: u32
+	head1: u32
+	head2: u32
+	tail0: u32
+	tail1: u32
+	tail2: u32
+	group: u32
+	current: u32
+	locked_first: i64
+	auto_span: i64
+	row: i64
+	cursor_x: i64
+	cursor_y: i64
+	walk: GdCandidate
+
+record GdPlaceChild:
+	event: u32
+	node_index: u32
+	node_generation: u32
+	position: u32
+	order: i32
+	columns: GdPair
+	rows: GdPair
+
+record GdQueued:
+	item: GdItem
+	following: u32
+
+fn gd_candidate_new(x, y: i64) -> GdCandidate:
+	return GdCandidate(x:, y:, cx: x, cy: y)
+
+fn gd_placement_new(columns, rows: u32, column, dense: bool, has_override: bool, maximum, slot, generation: u32) -> GdPlaceState:
+	var limit=GD_MAX_GRID_TRACKS
+	if has_override: limit=maximum
+	let view=GdPlacement(slot:, items: 0, item_count: 0, out_of_flow: 0, out_of_flow_count: 0, first_inline: 0, end_inline: as_i64(columns), first_block: 0, end_block: as_i64(rows), coverage_inline: 0, coverage_block: 1, has_coverage: 0)
+	return GdPlaceState(view:, generation:, phase: GD_GATHER, sequence: 0, columns: as_i64(columns), rows: as_i64(rows), maximum: limit, column:, dense:, zero: 0, head0: GD_PLACE_NONE, head1: GD_PLACE_NONE, head2: GD_PLACE_NONE, tail0: GD_PLACE_NONE, tail1: GD_PLACE_NONE, tail2: GD_PLACE_NONE, group: 0, current: GD_PLACE_NONE, locked_first: 0, auto_span: 0, row: 0, cursor_x: 0, cursor_y: 0, walk: gd_candidate_new(x: 0, y: 0))
+
+fn gd_placement_admit(s: GdPlaceState) -> u32:
+	if s.columns>as_i64(s.maximum) or s.rows>as_i64(s.maximum): return GD_PLACE_LIMIT
+	return GD_PLACE_MORE
+
+@export_abi
+fn gd_item_range(item: GdItem, axis: u32, first: i64) -> GdRange:
+	var start=item.start_inline-first
+	var span=item.span_inline
+	if axis!=0:
+		start=item.start_block-first
+		span=item.span_block
+	return GdRange(start: as_u32(start), end: as_u32(start+span))
+
+fn gd_place_axis(block: bool, x, y: i64) -> i64:
+	if block: return y
+	return x
+
+// None is encoded by a negative end. Every grid includes the origin.
+fn gd_extent_after(first, end, start, span: i64, maximum: u32) -> i64:
+	if span<0 or span>as_i64(maximum): return -1
+	var hi=start+%span
+	if hi<start: return -1
+	if hi<end: hi=end
+	var lo=first
+	if start<lo: lo=start
+	let size=hi-%lo
+	if size<0 or size>as_i64(maximum): return -1
+	return hi
+
+fn gd_place_gather_axis(edit s: GdPlaceState, block: bool, axis: GdResolvedAxis, both: bool) -> bool:
+	if axis.span>as_i64(s.maximum): return false
+	if not axis.left and not axis.right:
+		if block==s.column and axis.span>s.auto_span: s.auto_span=axis.span
+		return true
+	var v=s.view
+	let first=gd_place_axis(block:, x: v.first_inline, y: v.first_block)
+	let end=gd_place_axis(block:, x: v.end_inline, y: v.end_block)
+	let hi=gd_extent_after(first:, end:, start: axis.start, span: axis.span, maximum: s.maximum)
+	if hi<0: return false
+	if block:
+		v.end_block=hi
+		if axis.start<first: v.first_block=axis.start
+	else:
+		v.end_inline=hi
+		if axis.start<first: v.first_inline=axis.start
+	s.view=v
+	if block==s.column and both and axis.start<s.locked_first: s.locked_first=axis.start
+	return true
+
+fn gd_place_enqueue(edit s: GdPlaceState, edit items: Arena[GdQueued], item: GdItem) -> u32:
+	facets no_gc
+	let slot=items.len
+	if not items.push(GdQueued(item:, following: GD_PLACE_NONE)): return GD_PLACE_STORAGE
+	var prev=GD_PLACE_NONE
+	if item.definite==3:
+		prev=s.tail0
+		if prev==GD_PLACE_NONE: s.head0=slot
+		s.tail0=slot
+	else if (s.column and item.definite==1) or (not s.column and item.definite==2):
+		prev=s.tail1
+		if prev==GD_PLACE_NONE: s.head1=slot
+		s.tail1=slot
+	else:
+		prev=s.tail2
+		if prev==GD_PLACE_NONE: s.head2=slot
+		s.tail2=slot
+	if prev!=GD_PLACE_NONE:
+		var old=items.at(prev)
+		old.following=slot
+		items[prev]=old
+	var v=s.view
+	v.item_count+=1
+	s.view=v
+	return GD_PLACE_MORE
+
+fn gd_place_begin(edit s: GdPlaceState) -> u32:
+	s.phase=GD_START
+	s.current=s.head0
+	return GD_PLACE_MORE
+
+fn gd_place_gather(edit s: GdPlaceState, edit items: Arena[GdQueued], edit oof: Arena[LaNodeKey], edit heap: Arena[GdOrdered], child: GdPlaceChild) -> u32:
+	facets no_gc, fuel
+	if child.event==0: return GD_PLACE_MORE
+	var v=s.view
+	if child.event==1:
+		if heap.len==0: return gd_place_begin(edit s:)
+		// Keep the zero-order prefix alive while merging into a fresh suffix.
+		v.items=items.len
+		v.item_count=0
+		s.view=v
+		s.head0=GD_PLACE_NONE
+		s.head1=GD_PLACE_NONE
+		s.head2=GD_PLACE_NONE
+		s.tail0=GD_PLACE_NONE
+		s.tail1=GD_PLACE_NONE
+		s.tail2=GD_PLACE_NONE
+		s.phase=GD_SORT
+		return GD_PLACE_MORE
+	let sequence=s.sequence
+	s.sequence+=1
+	if child.position==LA_POSITION_ABSOLUTE or child.position==LA_POSITION_FIXED:
+		if not oof.push(LaNodeKey(index: child.node_index, generation: child.node_generation)): return GD_PLACE_STORAGE
+		v.out_of_flow_count=oof.len
+		s.view=v
+		return GD_PLACE_MORE
+	let x=gd_placement(pair: child.columns, explicit: s.columns)
+	let y=gd_placement(pair: child.rows, explicit: s.rows)
+	var definite: u8=0
+	if x.left or x.right: definite=1
+	if y.left or y.right: definite=definite|2
+	// @ref LLP 0040#grid-placement — keep axis one on a second-axis refusal.
+	if not gd_place_gather_axis(edit s:, block: false, axis: x, both: definite==3): return GD_PLACE_LIMIT
+	if not gd_place_gather_axis(edit s:, block: true, axis: y, both: definite==3): return GD_PLACE_LIMIT
+	let item=GdItem(node_index: child.node_index, node_generation: child.node_generation, definite:, definite_inline: x.start, definite_block: y.start, start_inline: 0, start_block: 0, span_inline: x.span, span_block: y.span)
+	if child.order==0: return gd_place_enqueue(edit s:, edit items:, item:)
+	if not gd_order_insert(edit heap:, value: GdOrdered(order: child.order, sequence:, item:)): return GD_PLACE_STORAGE
+	return GD_PLACE_MORE
+
+fn gd_place_sort(edit s: GdPlaceState, edit items: Arena[GdQueued], edit heap: Arena[GdOrdered]) -> u32:
+	facets no_gc, fuel
+	let v=s.view
+	var negative=false
+	if heap.len!=0:
+		let next=heap.at(0)
+		negative=next.order<0
+	if not negative and s.zero<v.items:
+		let old=items.at(s.zero)
+		s.zero+=1
+		return gd_place_enqueue(edit s:, edit items:, item: old.item)
+	if heap.len==0: return gd_place_begin(edit s:)
+	let item=gd_order_take(edit heap:)
+	return gd_place_enqueue(edit s:, edit items:, item:)
+
+fn gd_minor_fixed(item: GdItem, column: bool) -> bool:
+	if column: return (item.definite&2)!=0
+	return (item.definite&1)!=0
+
+fn gd_dense_key(item: GdItem, column: bool) -> u64:
+	if not gd_minor_fixed(item:, column:): return 0x8000000000000000
+	return as_u64(gd_place_axis(block: column, x: item.definite_inline, y: item.definite_block))
+
+fn gd_span_key(item: GdItem) -> u64:
+	return (as_u64(item.span_inline)<<32)|as_u64(item.span_block)
+
+fn gd_place_group(edit s: GdPlaceState) -> u32:
+	if s.group==2:
+		s.phase=GD_CLEAR
+		return GD_PLACE_MORE
+	s.group+=1
+	if s.group==1:
+		s.current=s.head1
+		return GD_PLACE_MORE
+	s.current=s.head2
+	var v=s.view
+	let first=gd_place_axis(block: s.column, x: v.first_inline, y: v.first_block)
+	let end=gd_place_axis(block: s.column, x: v.end_inline, y: v.end_block)
+	let hi=gd_extent_after(first:, end:, start: first, span: s.auto_span, maximum: s.maximum)
+	if hi<0: return GD_PLACE_LIMIT
+	if s.column: v.end_block=hi
+	else: v.end_inline=hi
+	s.view=v
+	s.cursor_x=v.first_inline
+	s.cursor_y=v.first_block
+	return GD_PLACE_MORE
+
+fn gd_place_publish_start(edit s: GdPlaceState, edit items: Arena[GdQueued]) -> u32:
+	facets no_gc
+	var node=items.at(s.current)
+	var item=node.item
+	let walk=s.walk
+	item.start_inline=walk.x
+	item.start_block=walk.y
+	node.item=item
+	items[s.current]=node
+	s.phase=GD_PLACED
+	return GD_PLACE_MORE
+
+fn gd_place_start(edit s: GdPlaceState, edit items: Arena[GdQueued], locked, saved: Arena[GdPlaceNode]) -> u32:
+	facets no_gc, fuel
+	if s.current==GD_PLACE_NONE: return gd_place_group(edit s:)
+	let node=items.at(s.current)
+	let item=node.item
+	if s.group==0:
+		s.walk=gd_candidate_new(x: item.definite_inline, y: item.definite_block)
+		if s.head1==GD_PLACE_NONE and s.head2==GD_PLACE_NONE:
+			return gd_place_publish_start(edit s:, edit items:)
+		s.phase=GD_MARK
+		return GD_PLACE_MORE
+	let v=s.view
+	let col=s.column
+	var minor=gd_place_axis(block: col, x: v.first_inline, y: v.first_block)
+	var major=gd_place_axis(block: not col, x: v.first_inline, y: v.first_block)
+	s.phase=GD_PROBE
+	if s.group==1:
+		major=gd_place_axis(block: not col, x: item.definite_inline, y: item.definite_block)
+		minor=s.locked_first
+		if not s.dense:
+			let i=gd_place_find(nodes: locked, hi: as_u64(major), lo: 0)
+			if i!=GD_PLACE_NONE:
+				let row=locked.at(i)
+				minor=row.x
+	else:
+		if s.dense:
+			let i=gd_place_find(nodes: saved, hi: gd_dense_key(item:, column: col), lo: gd_span_key(item))
+			if i!=GD_PLACE_NONE:
+				let prior=saved.at(i)
+				s.walk=gd_candidate_new(x: prior.x, y: prior.y)
+				return GD_PLACE_MORE
+		else:
+			minor=gd_place_axis(block: col, x: s.cursor_x, y: s.cursor_y)
+			major=gd_place_axis(block: not col, x: s.cursor_x, y: s.cursor_y)
+		if gd_minor_fixed(item:, column: col):
+			let line=gd_place_axis(block: col, x: item.definite_inline, y: item.definite_block)
+			if line<minor: major+=1
+			minor=line
+	if col: s.walk=gd_candidate_new(x: major, y: minor)
+	else: s.walk=gd_candidate_new(x: minor, y: major)
+	return GD_PLACE_MORE
+
+fn gd_candidate_advance(edit c: GdCandidate, item: GdItem) -> bool:
+	c.cx+=1
+	if c.cx==c.x+item.span_inline:
+		c.cx=c.x
+		c.cy+=1
+	return c.cy==c.y+item.span_block
+
+fn gd_occupancy_is_set(narrow: Arena[u64], wide: Arena[GdPlaceNode], x, y: i64) -> bool:
+	facets no_gc, fuel
+	let col=as_u32(x)
+	let row=as_u32(y)
+	let mask=as_u64(1)<<(col&63)
+	if col<64:
+		if row>=narrow.len: return false
+		return (narrow.at(row)&mask)!=0
+	let i=gd_place_find(nodes: wide, hi: as_u64(row), lo: as_u64(col>>6))
+	if i==GD_PLACE_NONE: return false
+	let n=wide.at(i)
+	return (as_u64(n.x)&mask)!=0
+
+fn gd_occupancy_set(edit narrow: Arena[u64], edit wide: Arena[GdPlaceNode], x, y: i64) -> bool:
+	facets no_gc, fuel
+	let col=as_u32(x)
+	let row=as_u32(y)
+	let mask=as_u64(1)<<(col&63)
+	if col<64:
+		while row>=narrow.len:
+			if not narrow.push(0): return false
+		let old=narrow.at(row)
+		narrow[row]=old|mask
+		return true
+	let hi=as_u64(row)
+	let lo=as_u64(col>>6)
+	let i=gd_place_find(nodes: wide, hi:, lo:)
+	if i==GD_PLACE_NONE: return gd_place_store(edit nodes: wide, hi:, lo:, x: as_i64(mask), y: 0)
+	var n=wide.at(i)
+	n.x=as_i64(as_u64(n.x)|mask)
+	wide[i]=n
+	return true
+
+fn gd_place_probe(edit s: GdPlaceState, item: GdItem, narrow: Arena[u64], wide: Arena[GdPlaceNode]) -> u32:
+	facets no_gc, fuel
+	// A refused probe leaves the previous candidate intact.
+	var c=s.walk
+	let v=s.view
+	let shift_y=s.column!=(s.group==2 and gd_minor_fixed(item:, column: s.column))
+	for i in 0..<GD_CELLS_PER_CHARGE:
+		if s.group==2:
+			if s.column and c.y+item.span_block>v.end_block:
+				c=gd_candidate_new(x: c.x+1, y: v.first_block)
+			if not s.column and c.x+item.span_inline>v.end_inline:
+				c=gd_candidate_new(x: v.first_inline, y: c.y+1)
+		if c.x==c.cx and c.y==c.cy:
+			if gd_extent_after(first: v.first_inline, end: v.end_inline, start: c.x, span: item.span_inline, maximum: s.maximum)<0: return GD_PLACE_LIMIT
+			if gd_extent_after(first: v.first_block, end: v.end_block, start: c.y, span: item.span_block, maximum: s.maximum)<0: return GD_PLACE_LIMIT
+		if gd_occupancy_is_set(narrow:, wide:, x: c.cx-v.first_inline, y: c.cy-v.first_block):
+			if shift_y: c=gd_candidate_new(x: c.x, y: c.y+1)
+			else: c=gd_candidate_new(x: c.x+1, y: c.y)
+		else if gd_candidate_advance(edit c:, item:):
+			s.walk=gd_candidate_new(x: c.x, y: c.y)
+			s.phase=GD_MARK
+			return GD_PLACE_MORE
+	s.walk=c
+	return GD_PLACE_MORE
+
+fn gd_place_mark(edit s: GdPlaceState, edit items: Arena[GdQueued], edit narrow: Arena[u64], edit wide: Arena[GdPlaceNode]) -> u32:
+	facets no_gc, fuel
+	let node=items.at(s.current)
+	var c=s.walk
+	let v=s.view
+	for i in 0..<GD_CELLS_PER_CHARGE:
+		if not gd_occupancy_set(edit narrow:, edit wide:, x: c.cx-v.first_inline, y: c.cy-v.first_block): return GD_PLACE_STORAGE
+		if gd_candidate_advance(edit c:, item: node.item):
+			return gd_place_publish_start(edit s:, edit items:)
+	s.walk=c
+	return GD_PLACE_MORE
+
+fn gd_place_next(edit s: GdPlaceState, node: GdQueued) -> u32:
+	s.current=node.following
+	s.phase=GD_START
+	return GD_PLACE_MORE
+
+fn gd_place_cover(edit s: GdPlaceState, edit coverage: Arena[GdPlaceNode], block: bool, start, span: i64) -> u32:
+	facets no_gc, fuel
+	var v=s.view
+	let first=gd_place_axis(block:, x: v.first_inline, y: v.first_block)
+	let end=gd_place_axis(block:, x: v.end_inline, y: v.end_block)
+	let hi=gd_extent_after(first:, end:, start:, span:, maximum: s.maximum)
+	if hi<0: return GD_PLACE_LIMIT
+	if block: v.end_block=hi
+	else: v.end_inline=hi
+	s.view=v
+	if (block and (v.has_coverage&2)!=0) or (not block and (v.has_coverage&1)!=0):
+		if not gd_place_delta(edit nodes: coverage, line: start, by: 1): return GD_PLACE_STORAGE
+		if not gd_place_delta(edit nodes: coverage, line: start+span, by: -1): return GD_PLACE_STORAGE
+	return GD_PLACE_MORE
+
+fn gd_place_finish(edit s: GdPlaceState, node: GdQueued, edit saved, edit inline_cov, edit block_cov: Arena[GdPlaceNode]) -> u32:
+	facets no_gc, fuel
+	let item=node.item
+	let a=gd_place_cover(edit s:, edit coverage: inline_cov, block: false, start: item.start_inline, span: item.span_inline)
+	if a!=GD_PLACE_MORE: return a
+	let b=gd_place_cover(edit s:, edit coverage: block_cov, block: true, start: item.start_block, span: item.span_block)
+	if b!=GD_PLACE_MORE: return b
+	if s.group==1 and not s.dense:
+		s.row=gd_place_axis(block: not s.column, x: item.start_inline, y: item.start_block)
+		s.phase=GD_LOCK_ROWS
+		return GD_PLACE_MORE
+	if s.group==2:
+		var x=item.start_inline
+		var y=item.start_block
+		if s.dense:
+			if s.column!=gd_minor_fixed(item:, column: s.column): y=y+item.span_block
+			else: x=x+item.span_inline
+			if not gd_place_store(edit nodes: saved, hi: gd_dense_key(item:, column: s.column), lo: gd_span_key(item), x:, y:): return GD_PLACE_STORAGE
+		else:
+			s.cursor_x=x
+			s.cursor_y=y
+	return gd_place_next(edit s:, node:)
+
+fn gd_place_lock(edit s: GdPlaceState, node: GdQueued, edit locked: Arena[GdPlaceNode]) -> u32:
+	facets no_gc, fuel
+	let item=node.item
+	let right=item.start_inline+item.span_inline
+	let bottom=item.start_block+item.span_block
+	var end=gd_place_axis(block: s.column, x: right, y: bottom)
+	let hi=as_u64(s.row)
+	let i=gd_place_find(nodes: locked, hi:, lo: 0)
+	if i!=GD_PLACE_NONE:
+		let old=locked.at(i)
+		if old.x>end: end=old.x
+	if not gd_place_store(edit nodes: locked, hi:, lo: 0, x: end, y: 0): return GD_PLACE_STORAGE
+	s.row+=1
+	if s.row==gd_place_axis(block: not s.column, x: right, y: bottom): return gd_place_next(edit s:, node:)
+	return GD_PLACE_MORE
+
+fn gd_placement_step(edit s: GdPlaceState, generation: u32, child: GdPlaceChild, edit items: Arena[GdQueued], edit oof: Arena[LaNodeKey], edit heap: Arena[GdOrdered], edit narrow: Arena[u64], edit wide: Arena[GdPlaceNode], edit locked: Arena[GdPlaceNode], edit saved: Arena[GdPlaceNode], edit inline_cov: Arena[GdPlaceNode], edit block_cov: Arena[GdPlaceNode]) -> u32:
+	facets no_gc, fuel
+	if generation!=s.generation or s.phase==GD_RETIRED: return GD_PLACE_STALE
+	if s.phase==GD_GATHER: return gd_place_gather(edit s:, edit items:, edit oof:, edit heap:, child:)
+	if s.phase==GD_SORT: return gd_place_sort(edit s:, edit items:, edit heap:)
+	if s.phase==GD_START: return gd_place_start(edit s:, edit items:, locked:, saved:)
+	if s.phase==GD_PROBE:
+		let node=items.at(s.current)
+		return gd_place_probe(edit s:, item: node.item, narrow:, wide:)
+	if s.phase==GD_MARK: return gd_place_mark(edit s:, edit items:, edit narrow:, edit wide:)
+	if s.phase==GD_PLACED: return gd_place_finish(edit s:, node: items.at(s.current), edit saved:, edit inline_cov:, edit block_cov:)
+	if s.phase==GD_LOCK_ROWS: return gd_place_lock(edit s:, node: items.at(s.current), edit locked:)
+	if s.phase==GD_CLEAR:
+		narrow.clear()
+		for i in 0..<GD_CELLS_PER_CHARGE:
+			if gd_place_release(edit nodes: wide): continue
+			if gd_place_release(edit nodes: locked): continue
+			if gd_place_release(edit nodes: saved): continue
+			s.phase=GD_DONE
+			return GD_PLACE_DONE
+		return GD_PLACE_MORE
+	return GD_PLACE_DONE
+
+fn gd_placement_retire(edit s: GdPlaceState, generation: u32, edit narrow: Arena[u64]) -> bool:
+	facets no_gc
+	if generation!=s.generation or s.phase==GD_RETIRED: return false
+	narrow.clear()
+	var v=s.view
+	v.has_coverage=0
+	s.view=v
+	s.phase=GD_RETIRED
+	return true
+
+fn gd_track_limit_for(maximum: u32) -> LaRefusal:
+	return LaRefusal(tag: LaLayoutRefusal.GridTrackLimit, name: LaSpan(start: 0, count: 0), detail: maximum)
+
+fn gd_track_limit() -> LaRefusal:
+	return gd_track_limit_for(GD_MAX_GRID_TRACKS)
+
+@export_abi
+fn gd_place_maximum() -> u32:
+	let refusal=gd_track_limit()
+	return refusal.detail

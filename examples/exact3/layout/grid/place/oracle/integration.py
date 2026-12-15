@@ -22,6 +22,7 @@ def overlay(rust, abi, work, files):
     (native/'lib.rs').write_text('#![no_std]\n'+(abi/'place.rs').read_text())
     shutil.copyfile(abi/'libplace.a',native/'libplace.a')
     (native/'build.rs').write_text('''fn main() {
+    println!("cargo:rerun-if-env-changed=GD_PLACE_RUN");
     println!("cargo:rerun-if-changed=libplace.a");
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
     println!("cargo:rustc-link-lib=static=place");
@@ -34,4 +35,16 @@ def overlay(rust, abi, work, files):
     replace('layout/grid/Cargo.toml','[dependencies]', '[dependencies]\ngd-place = { path = "bindings" }')
     key = 'name = "exact-layout-grid"\nversion = "0.1.0"\ndependencies = ['
     replace('Cargo.lock',key,'name = "gd-place"\nversion = "0.0.1"\n\n[[package]]\n'+key+'\n "gd-place",')
+    if 'placement.rs' in files:
+        # Keep coverage in its K owner. Change only the view type and its
+        # construction and read sites in the two scratch consumers.
+        replace('layout/grid/src/lib.rs','.map(|_| BTreeMap::new())','.map(|_| placement.coverage_view(axis))')
+        sizing=grid/'src/sizing.rs'
+        text=sizing.read_text()
+        for old,new in [('use alloc::collections::BTreeMap;', ''),
+                        ('Option<&BTreeMap<i64, i64>>','Option<&crate::placement::Coverage>'),
+                        ('coverage.get(&index).copied().unwrap_or_default()', 'coverage.read(index)')]:
+            assert text.count(old)==1,old
+            text=text.replace(old,new)
+        sizing.write_text(text)
     return dst

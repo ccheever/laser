@@ -1,0 +1,131 @@
+fn gd_read_trace_pair(s: Slice[u8], i: u32) -> GdPair:
+	return GdPair(first_tag: as_u32(gd_word(s:, i:)), first: as_i64(s.read_u64_le((i+1)*8)), last_tag: as_u32(as_i64(s.read_u64_le((i+2)*8))), last: as_i64(s.read_u64_le((i+3)*8)))
+
+fn gd_trace_coverage(nodes: Arena[GdPlaceNode], s: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	let count=gd_place_entries(nodes)
+	if as_i64(count)!=as_i64(s.read_u64_le((pos)*8)): return false
+	pos+=1
+	for j in 0..<count:
+		let line=as_i64(s.read_u64_le((pos)*8))
+		if gd_place_find(nodes:, hi: as_u64(line), lo: 0)==GD_PLACE_NONE: return false
+		if gd_placement_coverage(nodes:, line:)!=as_i64(s.read_u64_le((pos+1)*8)): return false
+		pos+=2
+	return true
+
+fn gd_trace_items(v: GdPlacement, done: bool, items: Arena[GdQueued], oof: Arena[LaNodeKey], s: Slice[u8], edit pos: u32) -> bool:
+	facets no_gc, fuel
+	let n=v.item_count
+	for j in 0..<n:
+		let node=items.at(v.items+j)
+		let item=node.item
+		if as_i64(item.node_index)!=as_i64(s.read_u64_le((pos)*8)) or as_i64(item.node_generation)!=as_i64(s.read_u64_le((pos+1)*8)): return false
+		pos+=2
+		for axis in 0..<2:
+			let block=axis==1
+			let definite=gd_place_axis(block:, x: item.definite_inline, y: item.definite_block)
+			let start=gd_place_axis(block:, x: item.start_inline, y: item.start_block)
+			let span=gd_place_axis(block:, x: item.span_inline, y: item.span_block)
+			if as_i64((as_u32(item.definite)>>axis)&1)!=as_i64(s.read_u64_le((pos)*8)): return false
+			if definite!=as_i64(s.read_u64_le((pos+1)*8)) or start!=as_i64(s.read_u64_le((pos+2)*8)) or span!=as_i64(s.read_u64_le((pos+3)*8)): return false
+			pos+=4
+			if done:
+				let first=gd_place_axis(block:, x: v.first_inline, y: v.first_block)
+				let r=gd_item_range(item:, axis:, first:)
+				if as_i64(r.start)!=as_i64(s.read_u64_le((pos)*8)) or as_i64(r.end)!=as_i64(s.read_u64_le((pos+1)*8)): return false
+				pos+=2
+	for j in 0..<oof.len:
+		let key=oof.at(j)
+		if as_i64(key.index)!=as_i64(s.read_u64_le((pos)*8)) or as_i64(key.generation)!=as_i64(s.read_u64_le((pos+1)*8)): return false
+		pos+=2
+	return true
+
+fn gd_replay_place(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var p=gd_placement_new(columns: as_u32(as_i64(s.read_u64_le((0)*8))), rows: as_u32(as_i64(s.read_u64_le((1)*8))), column: as_i64(s.read_u64_le((2)*8))==1, dense: as_i64(s.read_u64_le((3)*8))==1, has_override: as_i64(s.read_u64_le((4)*8))==1, maximum: as_u32(as_i64(s.read_u64_le((5)*8))), slot: 0, generation: 7)
+	let admit=gd_placement_admit(p)
+	if as_i64(admit)!=as_i64(s.read_u64_le((7)*8)) or as_i64(p.maximum)!=as_i64(s.read_u64_le((8)*8)): return false
+	if admit!=0: return s.len==72
+	var initial=p.view
+	initial.has_coverage=as_u8(as_i64(s.read_u64_le((6)*8)))
+	p.view=initial
+	var items: Arena[GdQueued]=arena_new(0)
+	var oof: Arena[LaNodeKey]=arena_new(0)
+	var heap: Arena[GdOrdered]=arena_new(0)
+	var narrow: Arena[u64]=arena_new(0)
+	var wide: Arena[GdPlaceNode]=arena_new(0)
+	var locked: Arena[GdPlaceNode]=arena_new(0)
+	var saved: Arena[GdPlaceNode]=arena_new(0)
+	var inline_cov: Arena[GdPlaceNode]=arena_new(0)
+	var block_cov: Arena[GdPlaceNode]=arena_new(0)
+	let none=GdPair(first_tag: 0, first: 0, last_tag: 0, last: 0)
+	let empty=GdPlaceChild(event: 0, node_index: 0, node_generation: 0, position: 0, order: 0, columns: none, rows: none)
+	let stale=gd_placement_step(edit s: p, generation: 8, child: empty, edit items:, edit oof:, edit heap:, edit narrow:, edit wide:, edit locked:, edit saved:, edit inline_cov:, edit block_cov:)
+	if stale!=GD_PLACE_STALE: return false
+	var pos: u32=10
+	let steps=as_u32(as_i64(s.read_u64_le((9)*8)))
+	for i in 0..<steps:
+		var budget=la_budget_new(1)
+		if not la_budget_charge(edit budget:, units: 1): return false
+		var child=empty
+		if p.phase==GD_GATHER:
+			child.event=as_u32(as_i64(s.read_u64_le((pos)*8)))
+			pos+=1
+			if child.event==2:
+				child.node_index=as_u32(as_i64(s.read_u64_le((pos)*8)))
+				child.node_generation=as_u32(as_i64(s.read_u64_le((pos+1)*8)))
+				child.position=as_u32(as_i64(s.read_u64_le((pos+2)*8)))
+				child.order=as_i32(as_i64(s.read_u64_le((pos+3)*8)))
+				child.columns=gd_read_trace_pair(s:, i: pos+4)
+				child.rows=gd_read_trace_pair(s:, i: pos+8)
+				pos+=12
+		let status=gd_placement_step(edit s: p, generation: 7, child:, edit items:, edit oof:, edit heap:, edit narrow:, edit wide:, edit locked:, edit saved:, edit inline_cov:, edit block_cov:)
+		if as_i64(status)!=as_i64(s.read_u64_le((pos)*8)) or as_i64(p.phase)!=as_i64(s.read_u64_le((pos+1)*8)): return false
+		if as_i64(budget.remaining)!=as_i64(s.read_u64_le((pos+2)*8)) or as_i64(budget.spent)!=as_i64(s.read_u64_le((pos+3)*8)): return false
+		let v=p.view
+		if v.first_inline!=as_i64(s.read_u64_le((pos+4)*8)) or v.first_block!=as_i64(s.read_u64_le((pos+5)*8)): return false
+		if v.end_inline!=as_i64(s.read_u64_le((pos+6)*8)) or v.end_block!=as_i64(s.read_u64_le((pos+7)*8)): return false
+		if as_i64(v.item_count)!=as_i64(s.read_u64_le((pos+8)*8)) or as_i64(v.out_of_flow_count)!=as_i64(s.read_u64_le((pos+9)*8)): return false
+		if as_i64(p.group)!=as_i64(s.read_u64_le((pos+10)*8)) or as_i64(heap.len)!=as_i64(s.read_u64_le((pos+11)*8)): return false
+		if as_i64(gd_place_entries(wide))!=as_i64(s.read_u64_le((pos+12)*8)): return false
+		if as_i64(gd_place_entries(locked))!=as_i64(s.read_u64_le((pos+13)*8)): return false
+		if as_i64(gd_place_entries(saved))!=as_i64(s.read_u64_le((pos+14)*8)): return false
+		pos+=15
+		if p.phase==GD_GATHER:
+			if as_i64(p.sequence)!=as_i64(s.read_u64_le((pos)*8)): return false
+			pos+=1
+		else if p.phase==GD_LOCK_ROWS:
+			if p.row!=as_i64(s.read_u64_le((pos)*8)): return false
+			pos+=1
+		else if p.phase==GD_PROBE or p.phase==GD_MARK:
+			let c=p.walk
+			if c.x!=as_i64(s.read_u64_le((pos)*8)) or c.y!=as_i64(s.read_u64_le((pos+1)*8)): return false
+			if c.cx!=as_i64(s.read_u64_le((pos+2)*8)) or c.cy!=as_i64(s.read_u64_le((pos+3)*8)): return false
+			pos+=4
+	if not gd_trace_items(v: p.view, done: p.phase==GD_DONE, items:, oof:, s:, edit pos:): return false
+	if not gd_trace_coverage(nodes: inline_cov, s:, edit pos:): return false
+	if not gd_trace_coverage(nodes: block_cov, s:, edit pos:): return false
+	if gd_placement_retire(edit s: p, generation: 6, edit narrow:): return false
+	if not gd_placement_retire(edit s: p, generation: 7, edit narrow:): return false
+	if gd_placement_retire(edit s: p, generation: 7, edit narrow:): return false
+	let retired=p.view
+	if retired.has_coverage!=0 or narrow.len!=0: return false
+	let refused=gd_placement_step(edit s: p, generation: 7, child: empty, edit items:, edit oof:, edit heap:, edit narrow:, edit wide:, edit locked:, edit saved:, edit inline_cov:, edit block_cov:)
+	return refused==GD_PLACE_STALE and pos*8==s.len
+
+fn gd_replay_probe(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let columns=as_u32(as_i64(s.read_u64_le((0)*8)))
+	var p=gd_placement_new(columns:, rows: 1, column: false, dense: false, has_override: false, maximum: 0, slot: 0, generation: 0)
+	var narrow: Arena[u64]=arena_new(0)
+	var wide: Arena[GdPlaceNode]=arena_new(0)
+	for i in 0..<columns:
+		if not gd_occupancy_set(edit narrow:, edit wide:, x: as_i64(i), y: 0): return false
+	let item=GdItem(node_index: 0, node_generation: 0, definite: 0, definite_inline: 0, definite_block: 0, start_inline: 0, start_block: 0, span_inline: 1, span_block: 1)
+	p.group=2
+	p.phase=GD_PROBE
+	for j in 0..<16:
+		if gd_place_probe(edit s: p, item:, narrow:, wide:)!=GD_PLACE_MORE or p.phase!=GD_PROBE: return false
+		let c=p.walk
+		if c.x!=as_i64(s.read_u64_le((1+j*2)*8)) or c.y!=as_i64(s.read_u64_le((2+j*2)*8)): return false
+	return true

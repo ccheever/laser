@@ -1,14 +1,16 @@
+import os
 from integration import overlay
 import re
 
 def integration(run,rust,abi,work,files):
     dst=overlay(rust,abi,work,files)
+    os.environ["GD_PLACE_RUN"]=work.name
     info={"bypassed":["layout/grid/src/"+f for f in files]}
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--test-threads=2"]
         if crate=="exact-layout-grid":
             extra.append("--include-ignored")
-        log=run("cargo","test","--offline","--locked","-p",crate,*extra,cwd=dst)
+        log=run("cargo","test","--target-dir",work.parent/"place-integrated","--offline","--locked","-p",crate,*extra,cwd=dst)
         (work/(crate+".log")).write_text(log)
         cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
         passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))

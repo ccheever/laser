@@ -6,6 +6,7 @@ use exact_layout::*;
 // module too, so no change in visibility is needed in the reference.
 mod placement {
     include!(concat!(env!("GRID_REF"), "/src/placement.rs"));
+    include!("places.rs");
 
     pub fn lines() {
         use GridLine::*;
@@ -28,7 +29,7 @@ mod placement {
             let (t, x) = show(a);
             let (u, y) = show(b);
             println!(
-                "line {} {} {t} {x} {u} {y} {} {} {} {} {} {n}",
+                "line 2 {} {} {t} {x} {u} {y} {} {} {} {} {} {n}",
                 p.first[0],
                 p.end[0],
                 l.is_some() as u8 + 2 * r.is_some() as u8,
@@ -86,4 +87,5 @@ fn main() {
     );
     placement::lines();
     repeat::cases();
+    placement::cases();
 }

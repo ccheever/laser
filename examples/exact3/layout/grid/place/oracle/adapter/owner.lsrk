@@ -1,0 +1,139 @@
+// The ABI owns one placement per session slot. No borrow outlives a call.
+owner GdPlace:
+	state: Arena[GdPlaceState]=arena_new(0)
+	items: Arena[GdQueued]=arena_new(0)
+	oof: Arena[LaNodeKey]=arena_new(0)
+	heap: Arena[GdOrdered]=arena_new(0)
+	narrow: Arena[u64]=arena_new(0)
+	wide: Arena[GdPlaceNode]=arena_new(0)
+	locked: Arena[GdPlaceNode]=arena_new(0)
+	saved: Arena[GdPlaceNode]=arena_new(0)
+	inline_cov: Arena[GdPlaceNode]=arena_new(0)
+	block_cov: Arena[GdPlaceNode]=arena_new(0)
+
+	fn begin(columns, rows: u32, column, dense, has_override: bool, maximum, generation: u32, edit detail: Slice[u32]) -> u32:
+		facets no_gc
+		if state.len!=0: return GD_PLACE_STALE
+		let s=gd_placement_new(columns:, rows:, column:, dense:, has_override:, maximum:, slot: 0, generation:)
+		let status=gd_placement_admit(s)
+		if status!=GD_PLACE_MORE:
+			let error=gd_track_limit_for(s.maximum)
+			detail[0]=error.detail
+			return status
+		if not state.push(s): return GD_PLACE_STORAGE
+		return GD_PLACE_MORE
+
+	fn phase() -> u32:
+		let s=state.at(0)
+		return s.phase
+
+	fn step(generation, event, index, gen, position: u32, order: i32, a: u32, x: i64, b: u32, y: i64, c: u32, z: i64, d: u32, w: i64, mask: u32, edit change: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		var s=state.at(0)
+		if generation!=s.generation: return GD_PLACE_STALE
+		if s.phase==GD_GATHER:
+			var v=s.view
+			v.has_coverage=as_u8(mask)
+			s.view=v
+		let columns=GdPair(first_tag: a, first: x, last_tag: b, last: y)
+		let rows=GdPair(first_tag: c, first: z, last_tag: d, last: w)
+		let child=GdPlaceChild(event:, node_index: index, node_generation: gen, position:, order:, columns:, rows:)
+		let previous=s.view
+		let current=s.current
+		let status=gd_placement_step(edit s:, generation:, child:, edit items:, edit oof:, edit heap:, edit narrow:, edit wide:, edit locked:, edit saved:, edit inline_cov:, edit block_cov:)
+		let updated=s.view
+		change[0]=GD_PLACE_NONE
+		if updated.item_count>previous.item_count: change[0]=updated.item_count-1
+		if s.phase==GD_PLACED: change[0]=current-updated.items
+		state[0]=s
+		return status
+
+	fn view(edit dst: Slice[u64]) -> bool:
+		let s=state.at(0)
+		let v=s.view
+		if s.phase==GD_RETIRED: return false
+		dst[0]=as_u64(v.first_inline)
+		dst[1]=as_u64(v.first_block)
+		dst[2]=as_u64(v.end_inline)
+		dst[3]=as_u64(v.end_block)
+		dst[4]=as_u64(v.item_count)
+		dst[5]=as_u64(v.out_of_flow_count)
+		dst[6]=as_u64(s.maximum)
+		return true
+
+	fn item(index: u32, edit dst: Slice[u64]) -> bool:
+		let s=state.at(0)
+		let v=s.view
+		if s.phase==GD_RETIRED or index>=v.item_count: return false
+		let row=items.at(v.items+index)
+		let t=row.item
+		dst[0]=as_u64(t.node_index)
+		dst[1]=as_u64(t.node_generation)
+		dst[2]=as_u64(t.definite)
+		dst[3]=as_u64(t.definite_inline)
+		dst[4]=as_u64(t.definite_block)
+		dst[5]=as_u64(t.start_inline)
+		dst[6]=as_u64(t.start_block)
+		dst[7]=as_u64(t.span_inline)
+		dst[8]=as_u64(t.span_block)
+		return true
+
+	fn key(index: u32) -> u64:
+		let key=oof.at(index)
+		return as_u64(key.index)|(as_u64(key.generation)<<32)
+
+	fn coverage(axis: u32, line: i64) -> i64:
+		facets no_gc, fuel
+		let s=state.at(0)
+		if s.phase!=GD_DONE: return 0
+		if axis==0: return gd_placement_coverage(nodes: inline_cov, line:)
+		return gd_placement_coverage(nodes: block_cov, line:)
+
+	fn retire(generation: u32, edit sizes: Slice[u32]) -> bool:
+		facets no_gc
+		var s=state.at(0)
+		if not gd_placement_retire(edit s:, generation:, edit narrow:): return false
+		state[0]=s
+		sizes[0]=heap.len
+		sizes[1]=gd_place_entries(wide)
+		sizes[2]=gd_place_entries(locked)
+		sizes[3]=gd_place_entries(saved)
+		sizes[4]=gd_place_entries(inline_cov)
+		sizes[5]=gd_place_entries(block_cov)
+		return true
+
+	fn release(which: u32) -> bool:
+		facets no_gc
+		let s=state.at(0)
+		if s.phase!=GD_RETIRED: return false
+		if which==0:
+			if heap.len==0: return false
+			heap.pop()
+			return true
+		if which==1: return gd_place_release(edit nodes: wide)
+		if which==2: return gd_place_release(edit nodes: locked)
+		if which==3: return gd_place_release(edit nodes: saved)
+		if which==4: return gd_place_release(edit nodes: inline_cov)
+		if which==5: return gd_place_release(edit nodes: block_cov)
+		return false
+
+	// Private Rust unit test enters directly at an occupied probe.
+	fn occupy(x, y: i64) -> bool:
+		facets no_gc, fuel
+		return gd_occupancy_set(edit narrow:, edit wide:, x:, y:)
+
+	fn probe(group: u32, x, y, cx, cy: i64, fixed: u32, width, height: i64, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		var s=state.at(0)
+		s.walk=GdCandidate(x:, y:, cx:, cy:)
+		s.group=group
+		s.phase=GD_PROBE
+		let item=GdItem(node_index: 0, node_generation: 0, definite: as_u8(fixed), definite_inline: 0, definite_block: 0, start_inline: 0, start_block: 0, span_inline: width, span_block: height)
+		let status=gd_place_probe(edit s:, item:, narrow:, wide:)
+		if status!=0: return status
+		let c=s.walk
+		dst[0]=as_u64(c.x)
+		dst[1]=as_u64(c.y)
+		dst[2]=as_u64(c.cx)
+		dst[3]=as_u64(c.cy)
+		return s.phase

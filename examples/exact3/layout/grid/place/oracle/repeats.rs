@@ -31,6 +31,16 @@ mod repeat {
         let kind = QuestionKind::Layout(space);
         let public = exact_layout_grid::auto_repeat_count(style, axis, &kind, &calc);
         let geo = BoxGeometry::new(style, &kind, &calc).unwrap();
+        trace(style, axis, &geo, &calc, Some(public));
+    }
+
+    pub(crate) fn trace(
+        style: &BoxStyle,
+        axis: usize,
+        geo: &BoxGeometry,
+        calc: &CalcTable,
+        public: Option<Result<usize, LayoutRefusal>>,
+    ) {
         let [min, max] = geo.limits[axis];
         let basis = geo.basis[axis];
         let limit = basis
@@ -55,8 +65,8 @@ mod repeat {
             limit.is_some() as i64,
             limit.unwrap_or_default().raw() as i64,
             gap.unwrap_or_default().unwrap_or_default().raw() as i64,
-            code(&public) as i64,
-            public.unwrap_or_default() as i64,
+            0,
+            0,
         ];
         loop {
             let value = fixed
@@ -80,6 +90,12 @@ mod repeat {
                 plan.expanded as i64,
             ]);
             if status != 0 {
+                let counted = public.unwrap_or_else(|| match r {
+                    None => Err(LayoutRefusal::UnsupportedSpace),
+                    Some(group) => result.map(|_| plan.expanded / group.tracks.len()),
+                });
+                fields[13] = code(&counted) as i64;
+                fields[14] = counted.unwrap_or_default() as i64;
                 break;
             }
         }
@@ -116,14 +132,7 @@ mod repeat {
             }
             fields.extend(answer);
         }
-        println!(
-            "repeat {}",
-            fields
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(" ")
-        );
+        crate::placement::print_case("repeat", fields);
     }
 
     pub fn cases() {
