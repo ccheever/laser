@@ -47,7 +47,7 @@ The full hierarchy filter passed 88 tests including five hourly cases
 with those calls routed through K. Other groups still own store access,
 query hazards, observation recording, poison handling and presentation.
 
-The [raw samples](oracle/bench.csv) include a Rust ABI call per K cursor
+The samples include a Rust ABI call per K cursor
 operation and the real Rust Store on both arms. With optimized builds
 and 200,000 mixed-direction cursors, the separate medians were 68.47 ms
 for Rust and 101.95 ms for K at 378c10b8. The earlier baseline at
@@ -369,3 +369,30 @@ directory without its integrated workspace reported
 `FileNotFoundError: [Errno 2] No such file or directory`. The runner
 requires the scratch game directory and executables from the positive
 run. The default check supplies them.
+
+### Updated benchmark
+
+The [seven raw pairs](oracle/bench.csv) on compiler 2f0700f0 measure
+200,000 mixed cursors on the same Forest(1000). The Rust median was
+83.46 ms. K took 98.02 ms, about 17 percent longer. Both median peak
+resident sizes were 2,304 KiB. Every paired checksum matched. The
+samples are noisy, so this measures one shared-machine run and the
+per-call ABI cost is included. A trial measuring child resource use
+directly with Python wait4 reported an identical 23,040 KiB in all
+14 runs. This included the Python launcher's high-water mark. The
+final check uses the system time executable in both arms and converts
+its peak memory units to KiB.
+
+The final integrated check with the read probe passed all 88 hierarchy
+cases with ignored tests enabled, both internal cases, 887 default core
+tests with 19 ignored and 147 camera tests. The hierarchy cases overlap
+the default run. All 90 names matched the reference. The probe matched
+26 lines from stock Rust. All 47 expected ABI entries produced a call
+record. The final bypass stage ran against the same compiled test
+executables and rejected all 47 independent early returns.
+
+The ledger counts only the 1,394 source lines assigned to Tree.
+The 3,491 test lines are replay coverage. Three Rust files include
+cases that do not exercise a Tree body in the integrated program.
+The separate three-arm callback, registration and source-inspection
+vectors remain their highest whole-file evidence.

@@ -1,8 +1,8 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "joined_sha256": "b783a7afd2d60d37e4656daf099d67141c670e5a81dc2c8c7b6ba8652cfeed48",
+  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "joined_sha256": "7130090e77b276c94b08cf7cd3a578ed67e097b80607c0beaeede290be52b0da",
   "rung1": {
     "commands": [
       "laser verify tree.lsrk --target=native64 --lean --json",
@@ -12,12 +12,12 @@
     ],
     "sites": {
       "native64": {
-        "approved": 1559,
-        "residual": 1165
+        "approved": 1604,
+        "residual": 1182
       },
       "wasm32": {
-        "approved": 1559,
-        "residual": 1165
+        "approved": 1604,
+        "residual": 1182
       }
     }
   },
@@ -25,6 +25,9 @@
   "rung2": {
     "commands": [
       "rustc --version",
+      "cargo build --offline --locked -p exact-game-core --message-format=json",
+      "rustc --edition=2021 ./generate.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -O -Lnative=. -lstatic=tree -o ./generate",
+      "./generate",
       "cargo build --offline --locked -p exact-game-core --message-format=json",
       "rustc --edition=2021 ./record.rs --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib -o ./record",
       "./record",
@@ -35,6 +38,16 @@
       "laser test mutants.lsrk --target=native64"
     ],
     "reference_cases": 90,
+    "generated": {
+      "decode": {
+        "accepted": 590363,
+        "refused": 409637
+      },
+      "relation": {
+        "accepted": 413166,
+        "refused": 586834
+      }
+    },
     "cursors": 261,
     "wasm_cursors": 261,
     "saved": 14,
@@ -98,6 +111,18 @@
       "decode",
       "require",
       "error",
+      "probe",
+      "walklimit",
+      "writelimit",
+      "report",
+      "flat",
+      "feed",
+      "chain",
+      "grow",
+      "presence",
+      "advance",
+      "observe",
+      "runerror",
       "digits",
       "sample0",
       "sample4",
@@ -125,11 +150,19 @@
       "sample59",
       "sample62",
       "sample64",
-      "sample69"
+      "sample69",
+      "sample108",
+      "sample112",
+      "sample116",
+      "sample128",
+      "sample132",
+      "sample138",
+      "sample139",
+      "sample143"
     ],
-    "tests": 51,
+    "tests": 61,
     "vectors_sha256": "286b1ba3b20cbe643b294246bc42e3305a283263372faab5901ff7b129e86884",
-    "test_join_sha256": "3fa62581c382bb7158e419ca2d8c4c5b815f61a487a5e54a200fa01fa7ea4cc5"
+    "test_join_sha256": "99e36f84425edd178bc6f3ca6a0d5cd15a197b0fcfbbcacc2ea516569c40461d"
   },
   "rung3": {
     "wide": {
@@ -148,7 +181,351 @@
       "ignored": 19
     },
     "matching_hierarchy_cases": 90,
-    "library_sha256": "d9dca898895ba0a3819127189d5f8a5690c145b61b875618a60e6e1725e322dc",
+    "public_reads": {
+      "lines": 26,
+      "sha256": "57185dc86bd0ceb45ef97b38e6080a2ee2e3eb2e0f53c4532a5fe9a1a5ffc409",
+      "commands": [
+        "cargo build --offline --locked -p exact-game-core --message-format=json",
+        "rustc --edition=2021 probe.rs --extern exact_game_core=<cargo-artifact>",
+        "./stock",
+        "./adapted"
+      ]
+    },
+    "abi_calls": [
+      "gc_read_epochs_start_over",
+      "gc_read_pose_epoch",
+      "gc_read_poses_marked",
+      "gc_tree_begin",
+      "gc_tree_chain",
+      "gc_tree_changed",
+      "gc_tree_charge",
+      "gc_tree_check",
+      "gc_tree_compose",
+      "gc_tree_decode",
+      "gc_tree_dependency",
+      "gc_tree_despawn",
+      "gc_tree_epoch",
+      "gc_tree_fault",
+      "gc_tree_feed",
+      "gc_tree_grow",
+      "gc_tree_inject",
+      "gc_tree_keep",
+      "gc_tree_links",
+      "gc_tree_message",
+      "gc_tree_next",
+      "gc_tree_next_back",
+      "gc_tree_patch",
+      "gc_tree_placement",
+      "gc_tree_presence",
+      "gc_tree_rebuild",
+      "gc_tree_relation",
+      "gc_tree_report",
+      "gc_tree_reset",
+      "gc_tree_restore",
+      "gc_tree_resume",
+      "gc_tree_root",
+      "gc_tree_scan",
+      "gc_tree_seeded_exit",
+      "gc_tree_sorted",
+      "gc_tree_start_over",
+      "gc_tree_stored_source",
+      "gc_tree_tick",
+      "gc_tree_union",
+      "gc_tree_walk",
+      "gc_tree_write",
+      "gc_world_children",
+      "gc_world_descendants",
+      "gc_world_forge_links",
+      "gc_world_parent",
+      "gc_world_pose_now",
+      "gc_world_set_parent"
+    ],
+    "bypass": [
+      {
+        "skipped": "gc_read_epochs_start_over",
+        "case": "hier::breaks::the_epochs_start_over_at_a_restore_a_load_and_an_open",
+        "command": "suite hier::breaks::the_epochs_start_over_at_a_restore_a_load_and_an_open --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_read_pose_epoch",
+        "case": "hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing",
+        "command": "suite hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_read_poses_marked",
+        "case": "adapted",
+        "command": "./adapted",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_begin",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_chain",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_changed",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_charge",
+        "case": "hier::work::compositions_are_rows_and_ancestors_are_read_once_a_root_at_two_sizes",
+        "command": "suite hier::work::compositions_are_rows_and_ancestors_are_read_once_a_root_at_two_sizes --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_check",
+        "case": "hier::history::a_load_refuses_each_broken_rule_of_the_relation_by_entity",
+        "command": "suite hier::history::a_load_refuses_each_broken_rule_of_the_relation_by_entity --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_compose",
+        "case": "hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix",
+        "command": "suite hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_decode",
+        "case": "hier::history::a_load_refuses_each_broken_rule_of_the_relation_by_entity",
+        "command": "suite hier::history::a_load_refuses_each_broken_rule_of_the_relation_by_entity --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_dependency",
+        "case": "read::route_tests::every_read_route_agrees_with_full_presentation",
+        "command": "core-unit read::route_tests::every_read_route_agrees_with_full_presentation --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_despawn",
+        "case": "hier::lists::a_despawn_takes_each_entity_after_its_descendants_the_last_attached_first",
+        "command": "suite hier::lists::a_despawn_takes_each_entity_after_its_descendants_the_last_attached_first --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_epoch",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_fault",
+        "case": "hier::lists::seeded_a_set_parent_that_allows_a_cycle_is_refused",
+        "command": "suite hier::lists::seeded_a_set_parent_that_allows_a_cycle_is_refused --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_feed",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_grow",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_inject",
+        "case": "hier::lists::seeded_a_set_parent_that_allows_a_cycle_is_refused",
+        "command": "suite hier::lists::seeded_a_set_parent_that_allows_a_cycle_is_refused --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_keep",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_links",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_message",
+        "case": "hier::lists::a_cycle_a_dead_entity_and_its_own_parent_are_refused_by_name",
+        "command": "suite hier::lists::a_cycle_a_dead_entity_and_its_own_parent_are_refused_by_name --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_next",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_next_back",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_patch",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_placement",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_presence",
+        "case": "adapted",
+        "command": "./adapted",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_rebuild",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_relation",
+        "case": "hier::history::a_load_refuses_each_broken_rule_of_the_relation_by_entity",
+        "command": "suite hier::history::a_load_refuses_each_broken_rule_of_the_relation_by_entity --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_report",
+        "case": "hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing",
+        "command": "suite hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_reset",
+        "case": "hier::work::compositions_are_rows_and_ancestors_are_read_once_a_root_at_two_sizes",
+        "command": "suite hier::work::compositions_are_rows_and_ancestors_are_read_once_a_root_at_two_sizes --exact --include-ignored",
+        "detected": "missing call"
+      },
+      {
+        "skipped": "gc_tree_restore",
+        "case": "hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks",
+        "command": "suite hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_resume",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "missing call"
+      },
+      {
+        "skipped": "gc_tree_root",
+        "case": "hier::work::compositions_are_rows_and_ancestors_are_read_once_a_root_at_two_sizes",
+        "command": "suite hier::work::compositions_are_rows_and_ancestors_are_read_once_a_root_at_two_sizes --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_scan",
+        "case": "hier::work::a_tick_propagates_the_subtrees_under_what_it_changed",
+        "command": "suite hier::work::a_tick_propagates_the_subtrees_under_what_it_changed --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_seeded_exit",
+        "case": "adapted",
+        "command": "./adapted",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_sorted",
+        "case": "hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing",
+        "command": "suite hier::breaks::a_teleport_breaks_its_subtree_and_a_plain_move_breaks_nothing --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_start_over",
+        "case": "hier::breaks::the_epochs_start_over_at_a_restore_a_load_and_an_open",
+        "command": "suite hier::breaks::the_epochs_start_over_at_a_restore_a_load_and_an_open --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_stored_source",
+        "case": "hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks",
+        "command": "suite hier::history::a_save_keeps_the_hierarchy_and_its_poses_over_two_hundred_ticks --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_tick",
+        "case": "hier::work::a_tick_propagates_the_subtrees_under_what_it_changed",
+        "command": "suite hier::work::a_tick_propagates_the_subtrees_under_what_it_changed --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_union",
+        "case": "hier::subtrees::changed_subtrees_yields_each_root_once_and_no_descendant",
+        "command": "suite hier::subtrees::changed_subtrees_yields_each_root_once_and_no_descendant --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_walk",
+        "case": "hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix",
+        "command": "suite hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_tree_write",
+        "case": "hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix",
+        "command": "suite hier::compose::a_world_pose_is_its_chain_composed_and_a_shear_is_a_matrix --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_world_children",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_world_descendants",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_world_forge_links",
+        "case": "hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose",
+        "command": "suite hier::subtrees::changed_subtrees_reports_a_pose_taken_off_and_a_group_with_no_pose --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_world_parent",
+        "case": "hier::lists::two_thousand_random_operations_keep_every_list_whole",
+        "command": "suite hier::lists::two_thousand_random_operations_keep_every_list_whole --exact --include-ignored",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_world_pose_now",
+        "case": "adapted",
+        "command": "./adapted",
+        "detected": "result"
+      },
+      {
+        "skipped": "gc_world_set_parent",
+        "case": "hier::lists::a_cycle_a_dead_entity_and_its_own_parent_are_refused_by_name",
+        "command": "suite hier::lists::a_cycle_a_dead_entity_and_its_own_parent_are_refused_by_name --exact --include-ignored",
+        "detected": "result"
+      }
+    ],
+    "bypass_driver": "python3 oracle/adapter/bypass.py",
+    "library_sha256": "5f082ad87dd3e1d19cfb95f9fe5a2a7ac69048d8bd58656a00312d99be4428b0",
     "driver": "python3 oracle/adapter/run.py"
   }
 }
