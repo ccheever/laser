@@ -66,3 +66,26 @@ the separator and checking defaults and aliases directly fixed it.
 Lean approves 186/305 sites with the K reader included on each target,
 leaving 119 residual. The test UTF-8 checker adapts the local grapheme
 example. No language change was needed.
+
+## Vector replay under the revised rules
+
+[observed] The recorder reads all 59 character arguments in the five
+unit cases, the integration seed and the version and size. It includes
+11 boundaries, 10,000 deterministic draws and the full code point range.
+The three-arm replay expands consecutive identical answers in K and
+checks every one of the 1,124,183 rows including counts and order.
+The run passed 222 entries per arm (217 vector and metadata entries,
+five checks of private helpers, boundaries and the existing UCD port).
+The direct unit restatements have been removed. The original K port
+of the separate integration test is retained per the steering update.
+
+[observed] Pilot falsification on arbitrary private arguments originally
+reported two counterexamples, both for 2147483647. In tt_bidi_mapping,
+`bytes.at(1048575) out of bounds (len=544)`. In tt_extension_offset,
+`slice.read_le(4294967294, w=2) out of bounds (len=242)`. The public
+calls already restricted these domains. Guarding both private functions
+and exercising those exact values now leaves zero library counterexamples.
+Lean approves 63/132 sites on each target. Runtime guards remain at
+69 sites. The requested claims pass. Neither the table contents nor
+absence of traps for every private argument is proved. Thirty source
+mutations are refused by compiled tests.

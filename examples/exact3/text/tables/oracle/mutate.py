@@ -5,8 +5,10 @@ from pathlib import Path
 import subprocess
 
 scratch = Path(os.environ["TMPDIR"])
-source = (scratch / "tests.lsrk").read_text()
+source = (scratch / "fixtures.lsrk").read_text()
 cases = [
+    ("private_cp", "fn tt_bidi_mapping(cp: u32) -> u32:\n\tfacets no_gc\n\tif not tt_is_scalar(cp): return TT_INVALID", "fn tt_bidi_mapping(cp: u32) -> u32:\n\tfacets no_gc\n\tif not tt_is_scalar(cp): return 0"),
+    ("private_tag", "tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return TT_INVALID", "tag>=TT_SCRIPT_EXT_OFFSETS.len/2: return 0"),
     ("budget", "bytes<=60000", "bytes<=60001"),
     ("utf8", "a<194", "a<193"),
     ("packed", "shift=bit&7", "shift=bit&3"),
