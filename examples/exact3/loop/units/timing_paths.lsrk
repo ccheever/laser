@@ -1,0 +1,63 @@
+// Compare a reference with a relative timing path as Unix components.
+// Strip repeated leading ./ as the Rust scanner does before parsing.
+fn lo_units_timing_match(value, path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	for step in 0..<value.len/2:
+		if value.len-i<2 or not value.eq_at(i,b"./"): break
+		i+=2
+	if i==value.len or value[i]==47: return false
+	var start=i
+	var matched: u32=0
+	let limit=value.len
+	for k in i..<limit:
+		if value[k]==47:
+			if start!=k and (start+1!=k or value[start]!=46):
+				if matched!=0:
+					if matched>=path.len or path[matched]!=47: return false
+					matched+=1
+				let count=k-start
+				if count>path.len-matched or not path.eq_at(matched,value.tail(start).take(count)): return false
+				matched+=count
+			start=k+1
+	if start!=limit and (start+1!=limit or value[start]!=46):
+		if matched!=0:
+			if matched>=path.len or path[matched]!=47: return false
+			matched+=1
+		if limit-start>path.len-matched or not path.eq_at(matched,value.tail(start)): return false
+		matched+=limit-start
+	return matched==path.len
+
+// Bits follow BTreeSet byte order. The paths belong to the replay and
+// pieces groups. Exact declarations are checked before normalization.
+fn lo_units_timing_bits(value: Slice[u8], exact: bool) -> u32:
+	facets no_gc, fuel
+	let a=b"loop/src/hourly/recorded.jsonl"
+	let b=b"loop/src/hourly/replay-ceilings.toml"
+	let c=b"loop/tables/recorded.jsonl"
+	let d=b"loop/tables/replay-ceilings.toml"
+	if exact:
+		if lo_units_equal(text: value, word: a): return 1
+		if lo_units_equal(text: value, word: b): return 2
+		if lo_units_equal(text: value, word: c): return 4
+		if lo_units_equal(text: value, word: d): return 8
+		return 0
+	if lo_units_timing_match(value:, path: a): return 1
+	if lo_units_timing_match(value:, path: b): return 2
+	if lo_units_timing_match(value:, path: c): return 4
+	if lo_units_timing_match(value:, path: d): return 8
+	return 0
+
+fn lo_units_timing_word(word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var mask: u32=0
+	var start: u32=0
+	for i in 0..<word.len:
+		let c=word[i]
+		let digit=c>=48 and c<=57
+		let letter=(c>=65 and c<=90) or (c>=97 and c<=122)
+		if not digit and not letter and c!=47 and c!=46 and c!=95 and c!=45:
+			if i>start: mask=mask|lo_units_timing_bits(value: word.tail(start).take(i-start), exact: false)
+			start=i+1
+	if start<word.len: mask=mask|lo_units_timing_bits(value: word.tail(start), exact: false)
+	return mask

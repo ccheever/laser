@@ -1,0 +1,136 @@
+// One invocation owns the scratch arena. Header words store the next
+// free word, pending task, completed visits, provider environments
+// and output cursor. The remaining header flags cache component scopes.
+// Zero is the null link. A retry discards every tentative word.
+fn ct_pa_reserve(size: u32,edit h: Slice[u32]) -> u32:
+	let at=h[0]
+	if size>h.len-at: return 0
+	h[0]=at+size
+	return at
+
+fn ct_pa_emit(op,key,arg: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> bool:
+	var n=ct_ca_selector(n: h[4],k: op,edit dst:)
+	n=ct_ca_selector(n:,k: key,edit dst:)
+	h[4]=ct_ca_selector(n:,k: arg,edit dst:)
+	return h[4]!=0xffffffff
+
+fn ct_pa_task(kind,ptr,scope,env,fill,depth,sites,cursor: u32,edit h: Slice[u32]) -> bool:
+	if ptr==0: return true
+	let t=ct_pa_reserve(size: 9,edit h:)
+	if t==0: return false
+	h[t]=h[1]
+	h[t+1]=kind
+	h[t+2]=ptr
+	h[t+3]=scope
+	h[t+4]=env
+	h[t+5]=fill
+	h[t+6]=depth
+	h[t+7]=sites
+	h[t+8]=cursor
+	h[1]=t
+	return true
+
+// A provider group comes from a single immutable declaration and
+// component scope. Intern the pair (parent, declaration range) so
+// sibling uses can share an environment without hashing types.
+fn ct_pa_extend(parent,start,count,scope: u32,edit h: Slice[u32],edit dst: Slice[u8],p: Slice[u32]) -> u32:
+	for i in 0..<count:
+		if not ct_pa_emit(op: 1,key: p[start+3*i+2],arg: scope,edit h:,edit dst:): return 0
+	var cur=h[3]
+	while cur!=0:
+		if h[cur+1]==parent and h[cur+2]==start: return cur
+		cur=h[cur]
+	let at=ct_pa_reserve(size: 4,edit h:)
+	if at==0: return 0
+	h[at]=h[3]
+	h[at+1]=parent
+	h[at+2]=start
+	h[at+3]=count
+	h[3]=at
+	return at
+
+fn ct_pa_provider(p: Slice[u32],a,key: Slice[u8],env: u32,h: Slice[u32]) -> u32:
+	var cur=env
+	while cur!=0:
+		let count=h[cur+3]
+		for i in 0..<count:
+			let row=h[cur+2]+3*(count-i-1)
+			if ct_ag_eq(a: key,b: a.tail(p[row]).take(p[row+1])): return p[row+2]+1
+		cur=h[cur+1]
+	return 0
+
+fn ct_pa_target(p: Slice[u32],a,key: Slice[u8]) -> u32:
+	for i in 0..<p[0]:
+		let row=6+9*i
+		if ct_ag_eq(a: key,b: a.tail(p[row]).take(p[row+1])): return row
+	return 0
+
+fn ct_pa_closed(p: Slice[u32],a,key: Slice[u8]) -> bool:
+	for i in 0..<p[4]:
+		let row=p[5]+2*i
+		if ct_ag_eq(a: key,b: a.tail(p[row]).take(p[row+1])): return true
+	return false
+
+fn ct_pa_requests(p: Slice[u32],a: Slice[u8],row,env: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> bool:
+	for i in 0..<p[row+5]:
+		let at=p[row+6]+4*i
+		let key=a.tail(p[at]).take(p[at+1])
+		let id=ct_pa_provider(p:,a:,key:,env:,h:)
+		if id==0: continue
+		if p[at+3]==11:
+			if not ct_pa_emit(op: 2,key: id-1,arg: p[at+2],edit h:,edit dst:): return false
+		if not ct_pa_emit(op: 3,key: id-1,arg: p[at+2],edit h:,edit dst:): return false
+
+	return true
+
+// Publish only on return from a non-slot component. Both dimensions
+// have to be covered on reuse, even when the provider stack is shared.
+fn ct_pa_prior(row,env: u32,h: Slice[u32]) -> u32:
+	var link=h[2]
+	while link!=0:
+		if h[link+2]==row and h[link+4]==env: return link
+		link=h[link]
+	return 0
+
+fn ct_pa_commit(t: u32,edit h: Slice[u32]) -> bool:
+	let prior=ct_pa_prior(row: h[t+2],env: h[t+4],h:)
+	if prior==0:
+		h[t]=h[2]
+		h[2]=t
+		return true
+	if h[t+6]>h[prior+6]: h[prior+6]=h[t+6]
+	if h[t+7]>h[prior+7]: h[prior+7]=h[t+7]
+	return true
+
+fn ct_pa_use(p: Slice[u32],a: Slice[u8],t,node: u32,edit h: Slice[u32],edit dst: Slice[u8]) -> bool:
+	let name=a.tail(p[node+4]).take(p[node+5])
+	let row=ct_pa_target(p:,a:,key: name)
+	if row==0: return true
+	let scope=h[t+3]
+	let env=h[t+4]
+	let outer=h[t+5]
+	let depth=h[t+6]
+	let sites=h[t+7]
+	if not ct_pa_requests(p:,a:,row:,env:,edit h:,edit dst:): return false
+	if depth>=32:
+		if not ct_pa_emit(op: 11,key: p[node+1],arg: 0,edit h:,edit dst:): return false
+		h[1]=0
+		return true
+	if ct_pa_closed(p:,a:,key: name):
+		return ct_pa_task(kind: 0,ptr: p[node+3],scope:,env:,fill: outer,depth: depth+1,sites:,cursor: 0,edit h:)
+	var fill: u32=0
+	if p[row+2]!=0:
+		fill=t
+	else:
+		let old=ct_pa_prior(row:,env:,h:)
+		if old!=0 and depth<=h[old+6] and sites<=h[old+7]: return true
+		if not ct_pa_task(kind: 1,ptr: row,scope:,env:,fill: 0,depth:,sites:,cursor: 0,edit h:): return false
+	let id=(row-6)/9
+	if h[5+id]==0:
+		if not ct_pa_emit(op: 4,key: id,arg: 0,edit h:,edit dst:): return false
+		h[5+id]=1
+	var inner=env
+	if p[row+3]!=0:
+		inner=ct_pa_extend(parent: env,start: p[row+4],count: p[row+3],scope: id+1,edit h:,edit dst:,p:)
+		if inner==0: return false
+	return ct_pa_task(kind: 0,ptr: p[row+7],scope: id+1,env: inner,fill:,depth: depth+1,sites:,cursor: 0,edit h:)

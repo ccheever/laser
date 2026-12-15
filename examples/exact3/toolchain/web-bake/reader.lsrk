@@ -1,0 +1,163 @@
+// Binary reading with wasmparser 0.228's errors. A reader is a window
+// [pos, end) of one module. The first failure is kept with its offset
+// and arguments; later reads return zero and change nothing, so callers
+// test r.code at the points where the Rust returns.
+// @ref LLP 0041#parallel-handoff — the reader owns position and failure.
+
+fn wb_fail(edit r: WbRd, code: u32, at: u32, x, y: u64) -> bool:
+	if r.code==0:
+		r.code=code
+		r.at=at
+		r.x=x
+		r.y=y
+	return false
+
+// A failure at the current position.
+fn wb_err(edit r: WbRd, code: u32) -> bool:
+	let at=r.pos
+	return wb_fail(edit r:, code:, at:, x: 0, y: 0)
+
+fn wb_rd(start, end: u32) -> WbRd:
+	return WbRd(pos: start, end:, code: 0, at: 0, x: 0, y: 0, wide: false)
+
+fn wb_ok(r: WbRd) -> bool:
+	return r.code==0
+
+fn wb_u8(s: Slice[u8], edit r: WbRd) -> u32:
+	if r.code!=0: return 0
+	if r.pos>=r.end or r.pos>=s.len:
+		let _=wb_err(edit r:, code: WE_EOF)
+		return 0
+	let b=as_u32(s[r.pos])
+	r.pos+=1
+	return b
+
+fn wb_has(edit r: WbRd, n: u32) -> bool:
+	if r.code!=0: return false
+	if r.pos>r.end or n>r.end-r.pos: return wb_err(edit r:, code: WE_EOF)
+	return true
+
+fn wb_bytes(edit r: WbRd, n: u32) -> u32:
+	if not wb_has(edit r:, n:): return 0
+	let at=r.pos
+	r.pos+=n
+	return at
+
+fn wb_u32le(s: Slice[u8], edit r: WbRd) -> u32:
+	if not wb_has(edit r:, n: 4): return 0
+	let v=s.read_u32_le(r.pos)
+	r.pos+=4
+	return v
+
+fn wb_u64le(s: Slice[u8], edit r: WbRd) -> u64:
+	if not wb_has(edit r:, n: 8): return 0
+	let lo=as_u64(s.read_u32_le(r.pos))
+	let hi=as_u64(s.read_u32_le(r.pos+4))
+	r.pos+=8
+	return lo|(hi<<32)
+
+// var_u32 and var_u64. The error names the byte that overflowed.
+fn wb_var(s: Slice[u8], edit r: WbRd, wide: bool) -> u64:
+	facets fuel
+	let first=wb_u8(s:, edit r:)
+	var result=as_u64(first&127)
+	if (first&128)==0: return result
+	var shift: u32=7
+	var limit: u32=25
+	var bits: u32=32
+	var long=WE_U32_LONG
+	if wide:
+		limit=57
+		bits=64
+		long=WE_U64_LONG
+	while r.code==0:
+		let b=wb_u8(s:, edit r:)
+		if r.code!=0: return 0
+		result=result|(as_u64(b&127)<<shift)
+		if shift>=limit and (b>>(bits-shift))!=0:
+			var code=long
+			if (b&128)==0: code=long+1
+			let _=wb_fail(edit r:, code:, at: r.pos-1, x: 0, y: 0)
+			return 0
+		shift+=7
+		if (b&128)==0: return result
+	return 0
+
+fn wb_u32(s: Slice[u8], edit r: WbRd) -> u32:
+	facets fuel
+	return as_u32(wb_var(s:, edit r:, wide: false))
+
+// var_i32, var_i64 and var_s33 as two's complement bit patterns.
+// kind 0 is i32, 1 is i64, 2 is s33.
+fn wb_signed(s: Slice[u8], edit r: WbRd, kind: u32) -> u64:
+	facets fuel
+	var result: u64=0
+	var shift: u32=0
+	var limit: u32=25
+	var width: u32=32
+	var long=WE_I32_LONG
+	if kind==1:
+		limit=57
+		width=64
+		long=WE_I64_LONG
+	if kind==2:
+		width=33
+		long=WE_S33_LONG
+	while r.code==0:
+		let b=wb_u8(s:, edit r:)
+		if r.code!=0: return 0
+		result=result|(as_u64(b&127)<<shift)
+		if shift>=limit:
+			let more=(b&128)!=0
+			// (byte << 1) as i8 >> (width - shift), sign extended.
+			let low7=((b<<1)&255)
+			var signed_low=as_i32(low7)
+			if low7>=128: signed_low=signed_low-256
+			let amount: u32=width-shift
+			let unused=shr_arith(signed_low, amount)
+			if more or (unused!=0 and unused!=-1):
+				var code=long
+				if not more and kind!=2: code=long+1
+				let _=wb_fail(edit r:, code:, at: r.pos-1, x: 0, y: 0)
+				return 0
+			if kind==0: return wb_sx(x: result, bits: 32)&0xffffffff
+			return result
+		shift+=7
+		if (b&128)==0:
+			if kind==0: return wb_sx(x: result, bits: shift)&0xffffffff
+			return wb_sx(x: result, bits: shift)
+	return 0
+
+// Sign extension from bits to 64 bits.
+fn wb_sx(x: u64, bits: u32) -> u64:
+	if bits>=64: return x
+	let sign=as_u64(1)<<(bits-1)
+	let mask=(sign<<1)-%1
+	return ((x&mask)^sign)-%sign
+
+// Strings are at most 100,000 bytes and valid UTF-8. Returns the start.
+fn wb_rstr(s: Slice[u8], edit r: WbRd, edit len: u32) -> u32:
+	facets fuel
+	len=wb_u32(s:, edit r:)
+	if r.code!=0: return 0
+	if len>100000:
+		let _=wb_fail(edit r:, code: WE_STRING_SIZE, at: r.pos-1, x: 0, y: 0)
+		return 0
+	let at=wb_bytes(edit r:, n: len)
+	if r.code!=0: return 0
+	let tail=s.tail(at)
+	if base_validate(tail.take(len))!=as_u64(len):
+		let _=wb_fail(edit r:, code: WE_UTF8, at: r.pos-1, x: 0, y: 0)
+		return 0
+	return at
+
+// read_size: a count checked against a limit, naming the reader.
+fn wb_size(s: Slice[u8], edit r: WbRd, limit: u32, desc: u32) -> u32:
+	facets fuel
+	let at=r.pos
+	let n=wb_u32(s:, edit r:)
+	if r.code!=0: return 0
+	if n>limit:
+		let _=wb_fail(edit r:, code: WE_SIZE_BOUNDS, at:, x: as_u64(desc), y: 0)
+		return 0
+	return n

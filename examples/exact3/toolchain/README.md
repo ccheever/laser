@@ -1,8 +1,8 @@
 # exact-toolchain in Laser K
 
 Experimental port at Exact3 fa6a2bcc. [Coverage](coverage.csv) records the lead's
-payload and storage work. [Transport](transport/coverage.csv) and
-[signing](signing/coverage.csv) keep separate ledgers.
+payload and storage work. [Transport](transport/coverage.csv),
+[signing](signing/coverage.csv) and [archive](archive/coverage.csv) keep separate ledgers.
 [Inventory](oracle/inventory.csv) fixes the 46 inputs. The harness checks
 their ownership and totals every row, counting missing groups at zero. This table fixes the interface before implementation.
 A planned entry earns no port credit. See [PLAN.md](PLAN.md) for the shared
@@ -86,16 +86,25 @@ workspaces, generated K, host driver and Cargo logs are under xtc/
 there. The CLI uses the caller's temporary directory for session work. The root coverage
 ledger excludes the nested API and vendored sources.
 
-Run `./storage/check.sh`, `./transport/check.sh` or `./signing/check.sh`
+Run `./storage/check.sh`, `./transport/check.sh`, `./signing/check.sh`,
+`./archive/check.sh` or `./origin/check.sh`
 for a single group. Use
 `./check.sh joined` for the record probes, group checks and linked build.
 The default `./check.sh` also replays payload and runs Cargo through the payload, storage,
-transport and signing adapters. The call audit reports K entries missing from the unmodified
+transport, signing, archive and origin adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
-and [signing](signing/README.md) for the checkpoint byte layout.
+and [signing](signing/README.md) for checkpoint loans, root checks and
+role thresholds. See [archive](archive/README.md) for part installation, Windows path rules, tar writing, extraction, manifest encoding and validation and bootstrap arguments. Every completed call records a fingerprint of the
+linked archive and overlay sources. The original archive, target and origin tests also run one case at a time.
+[Recorded call counts](archive/oracle/case-replay.json) distinguish
+the Python retention test from the other 38 archive and target cases.
+The [origin audit](origin/oracle/case-replay.json) covers both unit
+tests and all eight recovery cases. See [origin](origin/README.md)
+for staging, directory cleanup, sequence and time ownership. A stale executable from another
+workspace fails the audit even when the set of symbols matches.
 
 The driver and byte layout are in [PLAN.md](PLAN.md). See the
 [study](research.md) for unported modules, host limits and test gaps.
@@ -111,7 +120,9 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 1,935 | 372 |
+| oracle | 1,958 | 464 |
 | storage/oracle | 2,949 | 1,274 |
 | transport/oracle | 3,530 | 1,317 |
-| signing/oracle | 610 | 89 |
+| signing/oracle | 1,003 | 155 |
+| archive/oracle | 2,625 | 700 |
+| origin/oracle | 938 | 282 |

@@ -56,5 +56,5 @@ fn ce_trace(wire, plan, slots: Slice[u8], initial, reads: u64, edit dst: Slice[u
 			p=q
 	else:
 		if not ce_byte(edit dst:, edit w:, b: 2): return CE_SPACE
-		if not ce_debug_trap(edit dst:, edit w:, code:, pc: as_u32(state[10]), op: as_u32(state[11]), detail: as_u32(state[12])): return CE_BAD
+		if not ce_debug_trap(edit dst:, edit w:, code:, pc: state[10], op: as_u32(state[11]), detail: state[12]): return CE_BAD
 	return w.pos

@@ -1,16 +1,10 @@
 from "policy.lsrk" import xtc_component_id
 
-// Local selection table until the archive group's parts_for lands.
-// The ordinals are the API's Use and Component declarations. Usage 7
-// selects everything. Core is required even for hostless commands.
+// Usage 7 is the unfiltered release. Every filtered set includes core
+// and the exact same optional parts used by the archive installer.
 fn xtc_release_wants(usage: u32, component: u32) -> bool:
 	if component==0 or usage==7: return true
-	if usage==2: return component==3
-	if usage==3: return component==10 or component==4
-	if usage==4: return component==1 or component==2
-	if usage==5: return component==6
-	if usage==6: return component==7
-	return false
+	return xtc_parts_wants(usage:,component:)
 
 fn xtc_release_advance(edit job: Slice[u64]) -> u32:
 	if job[3]==job[5]: return xtc_http_done(edit job:,tag: 0)

@@ -28,11 +28,32 @@ groups['history']=groups['scene']+['history.lsrk']
 groups['orbit']=groups['scene']+['vendor/base/digest.lsrk','orbit.lsrk']
 groups['symmetry']=groups['scene']+['symmetry.lsrk']
 
-groups['replay']=groups['scene']+['statics.lsrk','vendor/base/json.lsrk','replay.lsrk']
+groups['replay']=groups['scene']+['statics.lsrk','vendor/base/radix.lsrk','vendor/base/pull.lsrk','vendor/base/json.lsrk','replay.lsrk']
+groups['authored']=groups['child']+groups['replay']+['vendor/session-checks/'+s+'.lsrk' for s in [
+    'syntax/shared','syntax/lex/lib','syntax/lex/text','syntax/lex/debug_ranges','syntax/lex/type_display',
+    'debug','failure','faults','body','wire']]+['authored.lsrk']
 
 groups['call_failures']=groups['scene']+['call_failures.lsrk']
 
 groups['requests']=groups['scene']+['statics.lsrk','requests.lsrk']
+
+groups['failure_replay']=groups['child']+['failure_replay.lsrk']
+
+groups['call_ordering']=groups['scene']+['call_ordering.lsrk']
+
+groups['results']=groups['replay']+['call_ordering.lsrk','results.lsrk']
+
+groups['properties']=groups['child']+groups['replay']+['properties.lsrk']
+
+groups['facts']=groups['child']+['requests.lsrk','facts.lsrk']
+
+groups['served']=groups['scene']+['served.lsrk']
+
+groups['urls']=groups['child']+['urls.lsrk']
+
+groups['walk']=groups['child']+['requests.lsrk','walk.lsrk']
+
+groups['lib']=groups['facts']+['lib.lsrk']
 
 def literal(data):
     if isinstance(data,str):
@@ -74,6 +95,37 @@ def cases(group):
     elif group=='requests':
         for count,detail in records(group):
             yield f'vfy_http_case(count: {count},detail: {literal(detail)})'
+    elif group=='failure_replay':
+        for row in records(group):
+            args=','.join(name+': '+literal(value) for name,value in zip(('method','url','target','kind','detail','trigger','failure','quoted','source'),row))
+            yield f'vfy_admit_case({args})'
+    elif group=='authored':
+        for method,url,body,want in records(group):
+            yield f'vfy_issued_case(method: {literal(method)},url: {literal(url)},body: {literal(body)},expected: {literal(want)})'
+    elif group=='call_ordering':
+        for count,detail in records(group):
+            yield f'vfy_order_case(count: {count},detail: {literal(detail)})'
+    elif group=='results':
+        for count,detail in records(group):
+            yield f'vfy_result_case(count: {count},detail: {literal(detail)})'
+    elif group=='properties':
+        for x,tag,bits,text in records(group):
+            yield f'vfy_written_case(raw: {literal(x)},tag: {tag},bits: {bits},text: {literal(text)})'
+    elif group=='lib':
+        for pattern,n,want in records(group):
+            yield f'vfy_root_case(s: {literal(pattern)},n: {n},want: {literal(want)})'
+    elif group=='walk':
+        for tag,s,n,want in records(group):
+            yield f'vfy_walk_case(tag: {tag},s: {literal(s)},n: {n},want: {literal(want)})'
+    elif group=='urls':
+        for value,ok,idx in records(group):
+            yield f'vfy_url_case(s: {literal(value)},ok: {str(ok).lower()},n: {idx})'
+    elif group=='served':
+        for value,tag in records(group):
+            yield f'vfy_serve(op: 3,a: false,b: false,x: {literal(value)},n: 0,m: 0)=={tag}'
+    elif group=='facts':
+        for tag,count,states,detail in records(group):
+            yield f'vfy_fact_case(tag: {tag},count: {count},states: {states},detail: {literal(detail)})'
     elif group=='replay':
         for x,quoted,ok,y in records('replay'):
             yield f'vfy_step_case(input: {literal(x)},quote: {str(quoted).lower()},ok: {str(ok).lower()},expected: {literal(y)})'
@@ -122,8 +174,14 @@ def k_source(path):
     body=Path(path).read_text()
     deps={'vendor/num/writer.lsrk':['num_byte','num_char'],
           'vendor/kernel-style/position_try.lsrk':['ks_append']}
-    if path=='vendor/base/json.lsrk':
-        body='\n'.join(re.search(r'^'+pattern+r'.*(?:\n\t.*)*',body,re.M)[0] for pattern in ['const BASE_JSON_HEX:',r'fn base_escape\(',r'pub fn base_quote\('])
+    selected={'syntax/shared':['CS_NONE'],'syntax/lex/lib':['cs_bytes'],
+              'syntax/lex/text':['CsScalar','cs_decode','cs_invalid_utf8'],
+              'syntax/lex/type_display':['cs_debug_unicode','cs_debug_char','cs_type_word'],
+              'failure':['ses_append'],'faults':['SES_NONE']}
+    if path.startswith('vendor/session-checks/'):
+        name=path.split('session-checks/')[1][:-5]
+        if name in selected:
+            body='\n'.join(re.search(r'^(?:fn|const|record) '+item+r'\b.*(?:\n[ \t].*)*',body,re.M)[0] for item in selected[name])
     if path in deps:
         body='\n'.join(re.search(r'^fn '+name+r'\(.*(?:\n\t.*)*',body,re.M)[0] for name in deps[path])
     return body.splitlines()

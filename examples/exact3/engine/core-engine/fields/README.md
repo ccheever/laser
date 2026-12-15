@@ -19,13 +19,13 @@ discards unpublished writes on trap. Lengths are u32 and byte totals u64.
 | range_bounds_from_props, sanitize_range_value, form_control_row | ce_range_bounds_from_props, ce_sanitize_range_value, ce_form_control_row | K owns parsing, snapping and authored state update. |
 | shortcut_prop, uses_reorder, Sites::publish_refresh | ce_shortcut_prop, ce_uses_reorder, ce_publish_refresh | Plan owns usage and handler facts. K decides presence and flags. |
 | transform_row, scroll_edge_row, press_feedback_row, keyframe_anim_row | ce_transform_row, ce_scroll_edge_row, ce_press_feedback_row, ce_fields_motion_document, ce_keyframe_anim_row | K projects paint and policy into candidate side rows and wire buffers. |
-| remove_table_key, merge_sides, diff_node_sides, remove_rows | ce_remove_table_key, ce_merge_sides, ce_diff_node_sides, ce_remove_rows, ce_fields_side_visit, ce_fields_record_equal | K updates candidate tables and removal order. Held scene stays borrowed during diff. |
+| remove_table_key, merge_sides, diff_node_sides, remove_rows | ce_remove_table_key, ce_merge_sides, ce_diff_node_sides, ce_remove_rows, ce_fields_side_visit, ce_fields_record_equal | K computes edits over borrowed rows. Rust stores the scene's typed maps and applies those edits in the test overlay. |
 | uses_pointer, keyboard_hints, pointer_target | ce_uses_pointer, ce_keyboard_hints, ce_pointer_target | K scans usage, event and binding rows, candidate owns retained text. |
 | markdown_text, markdown, target_prop, control_type_of | ce_markdown_text, ce_markdown, ce_target_prop, ce_control_type_of | K selects retained words and concatenates Markdown pieces. |
 | dialog_command_of, run_dialog_command_button | ce_dialog_command_of, ce_fields_dialog_target, ce_run_dialog_command_button | K checks command and target. Session owns modal state. |
 | image_edges, image_is_lazy, progress_valued_state | ce_image_edges, ce_image_is_lazy, ce_progress_valued_state | K resolves image direction, load policy and fraction. |
 | Sites::repeated_site, header_flags, editor_flags | ce_repeated_site, ce_fields_binding, ce_fields_bind_step, ce_fields_site_facts, ce_fields_section_step, ce_header_flags, ce_editor_flags | Projection holds declaration cache across reads. Live role and value stay with the row. |
-| Keyed { backs, nodes, by_key }, holds, walked_with_key, put | ce_keyed_holds, ce_keyed_walked_with_key, ce_keyed_put, ce_fields_keyed_patch | K owns node membership and key order until projection release. |
+| Keyed { backs, nodes, by_key }, holds, walked_with_key, put | ce_keyed_holds, ce_keyed_walked_with_key, ce_keyed_put, ce_fields_keyed_patch | K stores compact keyed rows in replay. In the overlay K decides membership and returns a patch for the shared Rust indexes. |
 | is_split_placeholder, navigates, extent, fault, sort_removals | ce_is_split_placeholder, ce_navigates, ce_extent, ce_fault, ce_sort_removals | K computes predicates, totals and diagnostic bytes, then orders borrowed removals by schema rank and key. |
 | DevelopmentSites::read, sources, node_site | ce_site_read, ce_site_sources, ce_site_node | K validates XST, indexes entries and interns paths in lookup order. Each table owns immutable bytes and mutable index until drop. |
 
@@ -45,7 +45,8 @@ default is the published snapshot directory in the checkout.
 
 * `./check.sh build` verifies and builds native64 and wasm32 from K alone.
 * `./check.sh generate` builds the Rust reference, checks fixed answers
-  and runs the million-round comparisons in oracle/generate.rs. Each
+  including the native stock rows, compares large documents through the
+  production adapter and runs the million rounds in oracle/generate.rs. Each
   round exercises text, bytecode, XST, numeric, control and Markdown
   readers. A mismatch prints the triggering input. The same driver
   measures reverse-ordered site reads and removals at six sizes.
@@ -69,6 +70,8 @@ default is the published snapshot directory in the checkout.
 * `./check.sh native` additionally enables exact_native and
   exact_host_appkit and runs the engine library tests through K. It uses
   the same scratch overlay as the default check. Run them in sequence.
+  It also replays the additional stock test through the adapter and
+  compares every emitted row with the committed Rust answers.
 * `./check.sh recheck carried effects projection publication sites`
   replays each matching occurrence of a surviving replacement from
   oracle/mutations. It writes separate *.retest.tsv files. Use
@@ -81,12 +84,21 @@ default is the published snapshot directory in the checkout.
 The scratch overlay replaces the assigned bodies at their existing
 Rust signatures. It preserves the test modules and test dependencies.
 The compiled Rust oracle uses the unmodified pin.
-The extra test in oracle/probes.rs compares four weakly exercised
+The default check first adds oracle/stock_rows.rs inside the stock
+material test module in scratch. It uses the original boot fixture,
+session, plan, scene and private Rust bodies to record 42 more answers.
+These rows include shadow and animation wires, press activity, retained
+strings, command actions and site facts. They also run in the K-only
+replay. The extra test in oracle/probes.rs compares four weakly exercised
 entries with their original bodies. Test instrumentation records a
 binding only after its native return passes the status check. The same
 Cargo executable runs with early returns enabled in all bindings. A
 second control supplies correct Rust answers for the extra comparisons.
 It passes output equality and must fail the call requirement. The
+worker and library gates also require the named binding returns seen
+in the previous audit for their product. Removing any one required name
+from a passing trace must fail the gate. This tests missing calls, and
+does not prove that a caller consumes every returned value. The
 installation check separately inspects delegation in private bodies.
 A source check never counts as an executed test.
 
@@ -106,13 +118,18 @@ Rust schema, build step or source is needed for the K-only build.
 * Projection owns its public map storage and the Sites::kind classifier.
   K drives declaration cache requests, last-writer property resolution,
   first-cursor selection, section traversal, flag computation and keyed
-  map edits. The binding applies the insertions and removals to the
-  same maps accessed by the other engine groups.
+  map edits. The adapter borrows the first key at or above the requested
+  node in each index. K checks the candidate, including a nonmatching
+  successor. Rust supplies bucket sizes and maintains the shared BTreeMap
+  and BTreeSet storage as directed by the returned patch.
 * K can operate on indexed side tables or a stream of borrowed schema
   rows. For the latter, it compares typed fields, including nested
   records, and the text payload. K decides which tables count, which
   rows are upserts and which keys are removed. The adapter executes
   those commands on the caller's maps and copies out scene records.
+  K requests a whole-table move for an empty destination. Otherwise
+  the adapter passes the candidate and incoming row to ce_merge_sides.
+  Erase passes the lower bound to ce_remove_rows or ce_remove_table_key.
 * Native paint input is a loan of tagged columns. K selects owned lists
   even when empty. It packs stop options, serializes shadow and motion
   documents, and writes wire or diagnostic bytes. Transition timing
@@ -123,14 +140,31 @@ Rust schema, build step or source is needed for the K-only build.
   encoded NaNs differ there. Both Unicode tables are rebuilt with the
   pinned Rust compiler during the full check and compared byte for byte.
 
+## Markdown storage
+
+ce_markdown_text takes UTF-8 and output as byte slices and scratch as a
+slice of u32 words. A single ASCII alphanumeric word needs no parsing
+storage. Other input uses the upstream pieces reader. On -1 retry with
+more words, using the minimum in word zero when supplied. On -3 grow
+only the output. Invalid UTF-8 returns -2. The adapter starts with 4,096
+words and at least the input length in output bytes. The caller may
+discard both buffers on failure.
+
+The ABI can represent at most u32::MAX elements per slice. Structured
+input starts at 4,096 + 51 times the byte length + 16 times the LF
+count in words and needs additional space for pieces. The large tests
+exercise the old byte overflow, including a structured document. They
+do not establish equivalence beyond the word limit or on allocation
+failure. See oracle/markdown_limits.rs for the exact input recipes.
+
 ## Storage and source counts
 
-The nine implementation files contain 1,520 lines of K. The
+The nine implementation files contain 1,534 lines of K. The
 Markdown table is part of the vendored reader. Vendor code, tests and
 bindings are excluded from the implementation count.
 
-* The oracle has 2,992 lines (1,518 Rust, 882 Python, 577 K, 15 JS).
-* The adapter has 1,192 lines (481 Rust, 711 Python).
-* The shell check driver has 24 lines.
+* The oracle has 3,497 lines (1,775 Rust, 1,118 Python, 589 K, 15 JS).
+* The adapter has 1,285 lines (526 Rust, 759 Python).
+* The shell check driver has 25 lines.
 
 See research.md for working storage and REPORT.md for measured results.

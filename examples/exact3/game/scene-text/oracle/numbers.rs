@@ -32,7 +32,7 @@ fn check(s: &str, radix: u32, exponent: bool, record: bool) {
             },
         ];
         bytes.extend(want.unwrap_or(0).to_le_bytes());
-        bytes.extend((s.len() as u32).to_le_bytes());
+        bytes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
         bytes.extend(s.bytes());
         for b in bytes {
             print!("{b:02x}")

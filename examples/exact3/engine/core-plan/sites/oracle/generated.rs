@@ -57,6 +57,10 @@ fn instruction(code: &mut Vec<u8>, tag: u8, bits: u64) {
 
 #[test]
 fn readers() {
+    // Check the rejection ceilings in cp_sites_valid against the wire API.
+    assert_eq!(BindingKind::ALL.len(), 2);
+    assert_eq!(exact_plan::RegionKind::ALL.len(), 3);
+    assert_eq!(exact_plan::EventKind::ALL.len(), 92);
     let words: Vec<_> = WORDS.split_ascii_whitespace().collect();
     let mut seed = 0x5be11u64;
     let mut rand = || {
@@ -111,6 +115,21 @@ fn readers() {
     plan[26..31].copy_from_slice(&[none, none, 8, 0, 2]);
     plan[36..40].copy_from_slice(&[15, 1, 0, 23]);
     plan[53] = none;
+    // Give the Rust predicates actual string pool entries. The K side
+    // receives only the ID returned by its own classifier.
+    let mut usage = original.clone();
+    let mut view = node;
+    view.node_type = NodeType::View as u8;
+    let lookup = |expr| crate::direct(usage.code(expr), Opcode::Str).unwrap();
+    let token = lookup(ty.expr);
+    let role = lookup(value.expr);
+    usage.bindings.to_mut()[1].id = PropId::AccessibilityRole as u16;
+    usage.strings.set(role as usize, "switch");
+    let mut projection = plan;
+    projection[51] = 21;
+    projection[54] = k::cp_sites_word(b"switch").unwrap();
+    let mut controls = Count::default();
+    let mut tables = Count::default();
     for i in 0..1_148_576u32 {
         let r = rand();
         let byte = i as u8;
@@ -179,6 +198,34 @@ fn readers() {
         let expected = from_utf8(&text).map_or(none, word);
         assert_eq!(k::cp_sites_word(&text), Ok(expected), "word {i} {text:?}");
         vocabulary.record(expected == none);
+        let string = String::from_utf8_lossy(&text);
+        usage.strings.set(token as usize, string.as_ref());
+        projection[39] = k::cp_sites_word(string.as_bytes()).unwrap();
+        let mut result = [0];
+        for (op, kind, row, prop, count) in [
+            (16, NodeType::View, &view, PropId::SemanticTag, &mut tables),
+            (17, NodeType::Control, &node, PropId::Type, &mut controls),
+        ] {
+            usage.bindings.to_mut()[0].id = prop as u16;
+            let expected = if op == 16 {
+                table_part(&usage, row)
+            } else {
+                form_control(&usage, row)
+            };
+            projection[28] = kind as u32;
+            projection[36] = prop as u32;
+            assert_eq!(
+                k::cp_sites_query(&projection, &[], op, 0, 0, 0, &mut result),
+                Ok(0),
+                "classification {i} {op} {string:?}"
+            );
+            assert_eq!(
+                result[0],
+                expected.map_or(none, |kind| kind as u32),
+                "classification {i} {op} {string:?}"
+            );
+            count.record(expected.is_none());
+        }
 
         let mut joined = text.clone();
         let mut sizes = vec![joined.len() as u32];
@@ -297,6 +344,8 @@ fn readers() {
         ("cp_sites_diagnostic", diagnostics),
         ("cp_sites_may_emit_none", instructions),
         ("cp_sites_query", queries),
+        ("table_part", tables),
+        ("form_control", controls),
     ] {
         log.push_str(&format!("{name}\t{}\t{}\n", c.total, c.negative));
     }

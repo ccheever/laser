@@ -13,6 +13,7 @@ pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: 
 	if s.len>0 and arg.len==0 and md_unconfigured(data: kinds) and md_unconfigured(data: faces):
 		let quick=md_simple(op:, a:, b:, s:, edit w:)
 		if quick!=4: return quick
+		if op==3 and s.len>16384: return md_plain_stream(s:, a:, b:, batch: 16384, edit w:)
 	let error=md_init(op:, s:, arg:, edit w:)
 	if error!=0: return error
 	if not md_valid(s: kinds) or not md_valid(s: faces): return 2

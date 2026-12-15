@@ -2,6 +2,7 @@
 import csv
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import shutil
@@ -30,16 +31,23 @@ def inputs(group):
                 path = (folder / item).resolve()
                 if not path.is_relative_to(ROOT) or path.suffix != ".lsrk":
                     raise ValueError(f"{group} has an invalid release input {item!r}")
+                if path == ROOT / "media/vendor/color/platform_x86_64.lsrk" and platform.machine() not in ("x86_64", "AMD64"):
+                    path = path.with_name("platform.lsrk")
                 yield path
     else:
         for path in sorted(folder.glob("*.lsrk")):
             if not path.stem.endswith(("_test", "_tests")) and path.stem != "tests":
+                if path == ROOT / "media/vendor/color/platform_x86_64.lsrk" and platform.machine() not in ("x86_64", "AMD64"):
+                    path = path.with_name("platform.lsrk")
                 yield path
 
 
 def joined(work, landed):
     # The scene byte writer is private. All its consumers share one definition.
     paths = [ROOT / "vendor/scene/bytes.lsrk"]
+    if "media" in landed:
+        # SVG certifies no_alloc along the complete UTF-8 call graph.
+        paths.append(ROOT / "vendor/base/text.lsrk")
     for group in landed:
         paths.extend(inputs(group))
     code = []
@@ -64,6 +72,12 @@ def joined(work, landed):
             # The only route declaration entries_delta consumes.
             bit, = [l for l in body.splitlines() if l.startswith(b"const RT_PLACEHOLDER_VISIT_BIT:")]
             body = bit
+        # Symbol lookup uses only the schema suffix test. SVG segment
+        # storage needs the transform module's short-buffer marker.
+        if path == ROOT / "media/vendor/schema/numbers.lsrk":
+            body = body[body.index(b"fn sc_suffix("):]
+        if path == ROOT / "media/vendor/svg/transform.lsrk":
+            body, = [l for l in body.splitlines() if l.startswith(b"const SVG_FULL:")]
         if body == shared_types or body in seen:
             continue
         seen.add(body)
@@ -87,7 +101,10 @@ def joined(work, landed):
         code.insert(0, shared_types.decode())
     for module in imports:
         candidates = [ROOT / module, ROOT / "vendor/base" / module]
-        candidates.extend(p.parent / module for p in paths if p.parent != ROOT / "vendor/scene")
+        # Only the frozen hybrid declarations are imported by that name.
+        # Vendored schema/types.lsrk is already joined as a private input.
+        if module!="types.lsrk":
+            candidates.extend(p.parent / module for p in paths if p.parent != ROOT / "vendor/scene")
         sources = {p.read_bytes() for p in candidates if p.is_file()}
         if len(sources) != 1 or Path(module).name != module:
             raise ValueError(f"unresolved or conflicting module {module} in {landed}")
@@ -180,6 +197,9 @@ def main():
                 failures.append(f"{group} did not regenerate evidence.json")
                 continue
             evidence = json.loads(path.read_text())
+            for name, pin in (("compiler", "K_PIN"), ("exact3", "EXACT3_PIN")):
+                if evidence.get(name) != os.environ[pin]:
+                    failures.append(f"{group} has stale {name} evidence")
             report["evidence"] = f"{group}/evidence.json"
             if "oracle/group.py" in (cwd/"check.sh").read_text():
                 with (ROOT / "GROUPS.tsv").open() as manifest:

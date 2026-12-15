@@ -11,7 +11,9 @@ InvalidFrameOrigin. The ratchet signature and error layout are in
 chunk_api.lsrk. No shared type change requested.
 
 Add chunk_documents after chunk_policy. web_inline_scripts returns a count
-of WebSpan pairs. web_policies input rows contain filename span, HTML span,
+of WebSpan pairs. On short output it returns -1 and writes the required
+pair count to spans[0] if supplied. web_policies input rows contain
+filename span, HTML span,
 map presence flag, relative start and end, and digest span. Output triples
 give the document index and policy span. On error read info[0] for the
 document and pass info[1..3] with the status and filename to web_chunks_message.
@@ -33,32 +35,24 @@ demonstrated. The K closure functions never call it.
   Other domain failures are -9 for no session function and -10 for a
   context declaration. -12 is an unsupported or malformed module.
 
-## For the lead
-
-No change to the shared type file. The broader JavaScript dependency
-needs an ECMAScript parser and scope graph with Oxc-compatible diagnostics.
-
-At the integration merge, the lead's build with embed and chunks passed
-for native and Wasm. The full assembly stopped at conflicting json.lsrk
-vendors including records/vendor/op and records/vendor/base. Omitting
-records stopped in sanitize/vendor/contract/url.lsrk with missing
-CtUrlRefusal from shared.lsrk. Please resolve the vendor names with
-those groups. No change to either dependency is made here.
-
 Map offsets are independent prefix-end and suffix-start positions. Their
 ranges can overlap. A row flag of 3 denotes an absent file and returns
 -13 only if reached. For that result and an out-of-range slice the
 adapter reproduces the reference panic class. Earlier errors take priority.
 
-The follow-up at 49a000de2 also tried the eight groups left after
-excluding records and sanitize. The join reported "K line 5487: mixed
-indentation" at the first field of WebEditsShift in edits/paint_ranges.lsrk.
-A scratch-only conversion to two spaces exposed 12 Lean cutpoint failures
-in draw, including web_draw_difference and web_layout_from_contract.
-Please coordinate the indentation and proofs with edits and draw.
+## For the lead
 
-From web, oracle/join.py build with the ordered list
-`["embed","chunks","facts","images","styles","modes"]` passed unchanged
-on native64 and wasm32. Each target had 1,798 approved and 1,040 residual
-sites. The embed runner made 189 Wasm calls. This supplemental assembly
-used the lead's harness and does not change the default two-group check.
+Shared types and ordering are unchanged. The closure module needs an
+ECMAScript parser and scope graph with Oxc-compatible diagnostics.
+
+The previous vendor collision reports are historical. The current attempt
+to assemble all 41 groups with top-level K files stops on NumWidth in
+edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk. The
+same conflict remains with records omitted. The web lead can resolve
+the duplicate number declarations in the shared assembly. Chunks makes
+no change to either owner.
+
+[The current builds](oracle/joined.json) link every chunk export with
+embed on native64 and wasm32. The wider release assembly adds sanitize,
+facts, images, draw and edits. It also exposes the 13 chunk exports and
+passes 189 embed Wasm calls.

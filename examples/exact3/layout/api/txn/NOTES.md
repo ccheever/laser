@@ -5,7 +5,7 @@ then projection.lsrk and boundary.lsrk. All fifteen production entries
 are listed in SOURCES. Only the oracle join includes the Rust ABI probes.
 
 The combined Rust adapter uses the jobs stack, scheduler, cold paths,
-shape table and release owner from the integration at f871cbfb9. It also uses
+shape table and release owner from the integration at 513a16a27. It also uses
 the observed row and summary bridge. The K transaction requests the
 current frame by job and slot, and sends the result back to the same
 producer. On escalation the unequal box is released first. HeldAnswers
@@ -47,12 +47,21 @@ first, then tests the combined style and job bindings and the private
 transaction fixtures. The adapter call list lives in
 oracle/adapter/entries.txt. Each listed binding must fail its bypass test.
 
-### Base snapshots at f871cbfb9
+### Shared inputs at 513a16a27
 
-There are no vendored files in txn. The group follows PLAN.md and
-joins the lead's table and the text group's text source. Compared
-byte for byte, ../vendor/base/table.lsrk matches snapshot 002 and
-../text/vendor/base/text.lsrk matches 001 and 002. The current
-snapshot is 006. Please refresh both at their owners and include
-the snapshot check in the shared join. The transaction group will
-then pick them up without separate copies.
+The transaction group has no vendored base files. The lead table and
+lengths math sources now match 006. The text group's vendor/base/text.lsrk
+and tree's vendor/base/002/text.lsrk still match 001 and 002. Please
+refresh both in their owner groups. Only the text group's copy appears
+in the production manifest. The transaction code uses base_map64 from
+the lead's table. The transaction join now uses oracle/run.py's unit
+product and the shared base check, with a digest catalog for detached
+API copies. The parent pin now matches compiler update 5.
+The root-key loan is one u64 per key in caller order. The new eviction
+command takes a patched flag. Only the transaction bridge calls it.
+The session journal and shared root directory formats are unchanged.
+
+The rollback row is partial. Integrating the five replay-only restore
+helpers needs a producer loan for tree rows, slot identities, child
+vectors, field snapshots and the same pending ancestor walk used by
+the live job. The Rust job still owns these objects.

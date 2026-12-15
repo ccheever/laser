@@ -14,6 +14,18 @@ def prepare(rust,work,mode):
         shutil.copyfile('oracle/probe.rs',src/'sites_probe/mod.rs')
         shutil.copyfile('oracle/adapter/facts.rs',src/'sites_probe/facts.rs')
         with (src/'lib.rs').open('a') as f: f.write('\nmod sites_probe;\n')
+        # Wrappers only expose private functions to this sibling observer.
+        with (src/'sites.rs').open('a') as f: f.write('''
+pub(super) fn observed_height(p:&Plan,n:&exact_plan::NodesRow,port:bool)->Option<f64> {
+    frame_height(p,n,port)
+}
+pub(super) fn observed_right(p:&Plan,id:NodesId,ltr:&mut Option<bool>)->bool {
+    scrolls_right(p,id,ltr)
+}
+''')
+        with (src/'tags.rs').open('a') as f: f.write('''
+pub(super) fn observed_tag(p:&Plan,n:&NodesRow)->Option<BindingsRow> { tags(p,n).next() }
+''')
         entry=src/'inspection.rs'
         point='    let mut a = Admission::default();'
         assert entry.read_text().count(point)==1
@@ -37,6 +49,9 @@ def prepare(rust,work,mode):
         if mode=="adapter":
             from instrument import generated
             generated(src,rust/crate/"src")
+            shutil.copyfile('oracle/committed.rs',src/'sites_committed.rs')
+            shutil.copyfile('oracle/sample.hex',src/'sample.hex')
+            with (src/'lib.rs').open('a') as f: f.write('\n#[cfg(test)] mod sites_committed;\n')
     return dest
 
 if __name__=='__main__':

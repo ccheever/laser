@@ -1,4 +1,5 @@
 from pathlib import Path
+import pages
 import json, os, platform, re, shlex, shutil, subprocess, sys
 
 env = os.environ
@@ -29,6 +30,15 @@ def rust():
     assert info['rustc'].split()[1] in (root/'rust-toolchain.toml').read_text()
     src=(root/'web/src/sources.rs').read_text()
     body=src[src.index('#[derive(Clone, Copy, Debug)]\npub(crate) enum Carrier'):src.index('/// Sources that post')]
+    if mode=='bench':
+        src=work/'bench.rs'
+        src.write_text(body+Path('oracle/carrier.rs').read_text().split('fn main')[0]+Path('oracle/bench.rs').read_text())
+        run('rustc','--edition=2021','-O',src,'-L',work,'-lstatic=websources','-o',work/'bench',env=dict(env,BINDINGS=str(work/'websources.rs')))
+        pairs=run(work/'bench')
+        print(pairs)
+        info['carrier']=dict(iterations=800000,columns=['rust_ns','k_ns'],pairs=[list(map(int,p.split())) for p in pairs.splitlines()],heap_bytes_per_call=[0,0])
+        Path('baseline.json').write_text(json.dumps(info,indent=2)+'\n')
+        return
     src=work/'reference.rs'
     src.write_text(body+Path('oracle/carrier.rs').read_text())
     run('rustc','--edition=2021','-O',src,'-o',work/'reference')
@@ -47,7 +57,7 @@ def cases():
 \tif web_sources_carrier_error(edit dst: buf.as_mut_slice())!={n}: return false
 \treturn buf.as_slice().eq_at(0,b"{msg}")""")
     lines.append('pub fn test_web_sources_invalid() -> bool:\n\treturn web_sources_carrier(8)==-3 and web_sources_carrier(255)==-3')
-    return '\n'.join(lines)+'\n'
+    return '\n'.join(lines)+'\n'+pages.tests()
 
 def replay(code, reject=False):
     p=work/'replay.lsrk'
@@ -65,10 +75,18 @@ def main():
     src=work/'websources.lsrk'
     code='\n'.join(f.read_text() for f in sorted(Path('.').glob('*.lsrk')))
     src.write_text(code)
+    for file in Path('vendor/base/006').glob('*.lsrk'):
+        if mode!='replay':
+            assert file.read_bytes()==(Path('../../base/snapshot/006')/file.name).read_bytes()
+            print(file.name,'matches base 006')
+        shutil.copyfile(file,work/file.name)
     if mode=='replay':
         replay(code)
         return
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    if mode=='pages':
+        Path('oracle/pages.tsv').write_text(pages.harvest(Path(env['RUST_TREE']),work,run))
+        return replay(code)
     for target,flags in [('native64',['--emit-abi',work,'--static-lib',work/'libwebsources.a']),
                           ('wasm32',['--target=wasm32','-o',work/'websources.wasm'])]:
         log=run(laser,'build',src,'--release','--lean',*flags)
@@ -77,8 +95,12 @@ def main():
         a,t=v['lean_approved_sites'],v['lean_total_sites']
         stage[target]=dict(approved=a,residual=t-a)
     stage=info['rung2']={'commands':[]}
+    if mode=="bench": return rust()
     vectors=Path('oracle/carrier.tsv')
     if mode!='k':
+        page_rows=pages.harvest(Path(env['RUST_TREE']),work,run)
+        assert page_rows==Path('oracle/pages.tsv').read_text()
+        stage['page_vectors']=len(page_rows.splitlines())
         data=rust()
         if mode=='harvest':
             vectors.write_text(data)

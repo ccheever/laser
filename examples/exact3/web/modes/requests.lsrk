@@ -14,3 +14,19 @@ pub fn web_modes_leaf_step(names, count, seen, first, shadows, flags, current: u
 @export_abi
 pub fn web_modes_start_ink(names, sites: u32) -> bool:
 	return names!=0 and sites!=0
+
+// Errors from the first tuple retain their original text. Subsequent
+// bridge or printer errors identify the first recorded token instead.
+@export_abi
+pub fn web_modes_leaf_error(prior: u32, style, name, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if prior!=0:
+		return web_modes_message(style:,debug:name,reason:b"",shape:1,edit dst:)
+	if not web_modes_valid(error): return -2
+	var p: i64=0
+	web_modes_put(edit dst:,edit p:,s:error)
+	return p
+
+@export_abi
+pub fn web_modes_leaf_insets(previous, local: u32) -> u32:
+	return previous|local

@@ -29,3 +29,4 @@ RUST_TEST_THREADS=3
 export RUSTFLAGS RUST_TEST_THREADS
 cargo test --offline --locked -p exact-trust -p exact-delivery --no-fail-fast
 sh "$here/oracle/public.sh"
+sh "$here/oracle/skipk.sh"

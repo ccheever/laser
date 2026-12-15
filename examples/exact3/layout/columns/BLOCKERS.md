@@ -1,9 +1,17 @@
 # Compiler feedback
 
-The open target limitation is Wasm support for owners and arenas.
+The open target limitation is Wasm support for persistent owners.
 The other items describe workarounds used on native.
 
 ## Friction
+
+### Compiler update 9d7587d8
+
+The local arena example below now builds for wasm32 (657 bytes). I also
+built the solver functions with a local arena test and ran the pushed
+crossing cases in Node. The Queue owner still fails with
+`--target requires check, verify, build or native test on a source file`.
+I would like to export the same persistent session on wasm32 as on native.
 
 ### Compiler update 2f0700f0
 
@@ -83,7 +91,7 @@ verify and the native build succeeded. The two gap tests failed with
 builtins omit floor and f64_to_u64_sat. Used lc_floor and split the
 unsigned conversion at 2^63. I'd like an unknown function error.
 
-### Wasm owner and arena
+### Wasm owner and arena (original diagnostics)
 
 Columns owns variable-length vectors of retained cuts, pieces and stack
 frames in Rust. K can do that natively. I want the same owner ABI and
@@ -94,7 +102,7 @@ allocation on wasm32. The compiler rejects the combination
 --target requires standalone check, verify, build or native test
 ```
 
-Even with no owner, `laser build mini.lsrk --target=wasm32 --release --lean -o mini.wasm` on
+Before update 4, even without an owner, `laser build mini.lsrk --target=wasm32 --release --lean -o mini.wasm` on
 
 ```
 @export_abi

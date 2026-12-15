@@ -69,7 +69,7 @@ access for storage proportional to all declarations, even with few
 cell rows. The benchmark excludes both costs.
 
 Seven alternating pairs of 370,000 calls each gave matching checksums.
-Median elapsed nanoseconds were 93,509,086 for Rust and 379,552,541
+Median elapsed nanoseconds were 56,107,511 for Rust and 233,843,615
 for K. Both median peak RSS values were 11,648 KiB on this Linux
 host. Each run includes process startup in the RSS high-water mark.
 The launcher's own memory can obscure small differences. The samples
@@ -85,10 +85,11 @@ from the vendored num source.
 
 ## Differential scope
 
-The expanded corpus has 815 distinct snapshots and 16,190 ordered
+The expanded corpus has 821 distinct snapshots and 16,440 ordered
 replies. Each includes operations 1 and 10, both contextual choices
 for 7 and 8, and operations 6 and 9 for each declaration. Operations
-2 to 5 each appear 862 times. The probe adds a synthetic boundary
+2 to 5 each appear 870 times. Operation 6 also runs 154 times with
+two existing rules. The probe adds a synthetic boundary
 test derived from row-estimate.contract. It includes direct table
 edits to exercise states beyond the source language. Cases include
 initial counts around 1 and 64, fixed point precision, large and
@@ -103,7 +104,8 @@ Plan snapshots are deduplicated and sorted by length and bytes.
 oracle/plans.z holds length-prefixed snapshots compressed with zlib.
 The first two little-endian u32 words give the fact word count and
 the trailing UTF-8 pool length in bytes. Between the facts and the
-pool are records of operation, id, reply length and reply words.
+pool are records of operation, id, argument, reply length and reply
+words.
 The check compares the unpacked corpus against fresh observations.
 The Rust linked reader checks the public repair strings directly.
 The support lookup oracle uses the admission input table because
@@ -130,3 +132,45 @@ points in a disposable copy. The normal control must pass every
 probe. The faulty copy must fail all 12 including operations where
 a successful status is zero. The probes check the outputs as well
 as the status code.
+
+## Update 4 audit
+
+The integration scan classified all seven earlier core-plan findings
+as false alarms. The standalone library joins 283 declarations with
+no duplicate names. The check now rejects a duplicate before invoking
+the compiler. The joined sources have no Slice[i64] and no exported
+arena. The arm walk and enclosing-path validation use internal arenas and
+check every push.
+The numeric expressions that multiply by 64 or 100 operate on binary64
+after widening. The decimal reader's single-precision products and
+quotients use two converted operands.
+
+Three comparisons take a slice as their needle. Whole text and word
+comparison guard the lengths. Substring search checks the span before
+visiting the last possible start. Update 2 fixed these calls. The new
+private test compares equal and unequal borrowed slices of the same
+size, a short haystack, a final match at an offset and a match that
+would overrun the value into the next part of the text pool.
+
+The largest generated replay declares 447,800 bytes of fixed arrays
+in one test. The wasm linker receives a 2 MiB stack and Node runs
+the exports. These large arrays are test storage. In the production
+source the largest sum of fixed array declarations in one function
+is 960 bytes in base_magnitude.
+
+The margin comparison retains the original 96 cases and adds four
+Rust results for zero multiplied by infinity, negative infinity, a
+payload NaN and signed zero. Both the K comparison and the native
+harness compare NaNs by class. The lookup generator records actual
+hit and miss counts. Rust gets its dependency paths from Cargo's
+artifact messages. None of the three list sources uses serde or
+performs host I/O.
+
+
+## Independent audit and compiler update 5
+
+AUDIT-RESPONSE.md describes the nested arm, individual reach handler
+and prefilled rule tests. It records the before and after costs for
+parent chains. The current benchmark and comparison use 91ed8193.
+The new parent marks are private byte storage. All exported slices
+still use u32 indices. The port needs no special wide multiply shim.

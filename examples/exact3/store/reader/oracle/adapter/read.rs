@@ -141,7 +141,7 @@ pub(super) fn moving(
             &data,
             &names,
             &lengths,
-            attempts.try_into().unwrap(),
+            attempts as u64,
             &mut progress,
             &mut dst,
         )

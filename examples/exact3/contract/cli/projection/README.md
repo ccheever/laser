@@ -37,3 +37,12 @@ Compare optimized calls on identical declarations, including packing,
 result allocation and drop. Alternate order, check bytes, report elapsed
 nanoseconds and allocation bytes. This exploratory run establishes no
 replacement threshold.
+
+The second workload enumerates test IDs for two Badge mounts from
+compiled_components/reviewed.rs. Include plan packing, resolution,
+evaluation and destruction on every call. Time 20 groups of 512 calls
+after two warmups, reversing each three-call order. Columns are shipping
+Rust, integrated K, and a second Rust measurement as noise control.
+Report median paired ratios and the middle 80% of pairs. Count requested
+Rust heap bytes including growth separately. The K arena uses a 1024-byte
+inline buffer per live arena before spilling.

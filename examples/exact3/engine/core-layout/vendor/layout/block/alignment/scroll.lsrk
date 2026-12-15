@@ -1,0 +1,38 @@
+// Saturate in layout sums until the scrollport is known.
+fn lb_ac_sum(r: Slice[u8],i: u32) -> i64:
+	return as_i64(as_u64(lb_ac_word(r:,i:))|(as_u64(lb_ac_word(r:,i: i+1))<<32))
+
+fn lb_ac_content(r: Slice[u8]) -> LaScrollContent:
+	return LaScrollContent(left: lb_ac_sum(r:,i: 1),top: lb_ac_sum(r:,i: 3),right: lb_ac_sum(r:,i: 5),bottom: lb_ac_sum(r:,i: 7),visits: 0)
+
+fn lb_ac_sides(r: Slice[u8],i: u32) -> LaLayoutSides:
+	return LaLayoutSides(top: lb_ac_unit(r:,i:),right: lb_ac_unit(r:,i: i+1),bottom: lb_ac_unit(r:,i: i+2),left: lb_ac_unit(r:,i: i+3))
+
+fn lb_ac_rect(a: LaLayoutRect,at: u32,edit d: Slice[u32]) -> void:
+	d[at]=as_u32(a.x)
+	d[at+1]=as_u32(a.y)
+	d[at+2]=as_u32(a.width)
+	d[at+3]=as_u32(a.height)
+
+fn lb_ac_finish(r: Slice[u8],edit d: Slice[u32]) -> void:
+	let pair=LaIndexPair(first: lb_ac_word(r:,i: 9),second: lb_ac_word(r:,i: 10))
+	let style=LaScrollStyle(overflow: pair,mode: lb_ac_word(r:,i: 11),sizing: lb_ac_word(r:,i: 12),content_ratio: false,border: lb_ac_sides(r:,i: 17),gutter: lb_ac_sides(r:,i: 21))
+	let size=LaLayoutSize(width: lb_ac_unit(r:,i: 13),height: lb_ac_unit(r:,i: 14))
+	let reverse=LaAxes(x: lb_ac_word(r:,i: 15)!=0,y: lb_ac_word(r:,i: 16)!=0)
+	let answer=la_scroll_content_finish(c: lb_ac_content(r:),style:,size:,reverse:)
+	if not answer.present: return
+	d[0]=1
+	let _=lb_ac_rect(a: answer.value.port,at: 1,edit d:)
+	let _=lb_ac_rect(a: answer.value.overflow,at: 5,edit d:)
+
+fn lb_ac_wide(n: i64,at: u32,edit d: Slice[u32]) -> void:
+	d[at]=as_u32(as_u64(n))
+	d[at+1]=as_u32(as_u64(n)>>32)
+
+fn lb_ac_shift(r: Slice[u8],edit d: Slice[u32]) -> void:
+	var c=lb_ac_content(r:)
+	let _=la_scroll_content_shift_block(edit c:,shift: lb_ac_unit(r:,i: 9))
+	let _=lb_ac_wide(n: c.left,at: 0,edit d:)
+	let _=lb_ac_wide(n: c.top,at: 2,edit d:)
+	let _=lb_ac_wide(n: c.right,at: 4,edit d:)
+	let _=lb_ac_wide(n: c.bottom,at: 6,edit d:)

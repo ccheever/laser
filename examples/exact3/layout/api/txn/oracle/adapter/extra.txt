@@ -1,3 +1,22 @@
+TXN drained true
+TXN escalation true
+TXN reserve true
+TXN debit false 1 Some(1)
+TXN debit true 0 None
+TXN eviction false
+TXN warm 1 true
+TXN inside false 1 1 0 false
+TXN warm 1 true
+TXN inside true 1 1 0 true
+TXN depth 1 0
+TXN leaf 2 2 1
+TXN wide None 128 1
+TXN wide None 127 0
+TXN wide Some(2) 127 0
+TXN epochs 73 81
+TXN suspend None false
+TXN reattach Some(1) true 73 81
+TXN commit false true false
 TXN value 0 4621537642612260864
 TXN infinite 1 true 18442240474082181120
 TXN infinite 2 true 18442240474082181120

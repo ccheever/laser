@@ -215,13 +215,13 @@ pub fn test_parity_24() -> bool:
   return db_equal(a: b"\x5b\x43\x61\x6c\x6c\x43\x61\x6e\x63\x65\x6c\x6c\x65\x64\x2c\x20\x53\x65\x73\x73\x69\x6f\x6e\x44\x65\x73\x74\x72\x6f\x79\x65\x64\x5d", b: b"\x5b\x5d")==false
 pub fn test_schedule_0() -> bool:
   var dst: FixedArray[u32, 1]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 0, bound: 2, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 0, bound: 2, checked: true, edit dst: dst.as_mut_slice())
   if n!=1: return false
   if dst[0]!=0: return false
   return true
 pub fn test_schedule_1() -> bool:
   var dst: FixedArray[u32, 5]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 1, bound: 2, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 1, bound: 2, checked: true, edit dst: dst.as_mut_slice())
   if n!=5: return false
   if dst[0]!=1: return false
   if dst[1]!=0: return false
@@ -231,7 +231,7 @@ pub fn test_schedule_1() -> bool:
   return true
 pub fn test_schedule_2() -> bool:
   var dst: FixedArray[u32, 14]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 2, bound: 2, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 2, bound: 2, checked: true, edit dst: dst.as_mut_slice())
   if n!=14: return false
   if dst[0]!=2: return false
   if dst[1]!=0: return false
@@ -250,7 +250,7 @@ pub fn test_schedule_2() -> bool:
   return true
 pub fn test_schedule_3() -> bool:
   var dst: FixedArray[u32, 22]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 3, bound: 2, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 3, bound: 2, checked: true, edit dst: dst.as_mut_slice())
   if n!=22: return false
   if dst[0]!=3: return false
   if dst[1]!=0: return false
@@ -277,7 +277,7 @@ pub fn test_schedule_3() -> bool:
   return true
 pub fn test_schedule_4() -> bool:
   var dst: FixedArray[u32, 32]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 4, bound: 2, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 4, bound: 2, checked: true, edit dst: dst.as_mut_slice())
   if n!=32: return false
   if dst[0]!=4: return false
   if dst[1]!=0: return false
@@ -314,14 +314,14 @@ pub fn test_schedule_4() -> bool:
   return true
 pub fn test_schedule_5() -> bool:
   var dst: FixedArray[u32, 2]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 1, bound: 0, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 1, bound: 0, checked: true, edit dst: dst.as_mut_slice())
   if n!=2: return false
   if dst[0]!=1: return false
   if dst[1]!=0: return false
   return true
 pub fn test_schedule_6() -> bool:
   var dst: FixedArray[u32, 14]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 2, bound: 4, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 2, bound: 4, checked: true, edit dst: dst.as_mut_slice())
   if n!=14: return false
   if dst[0]!=2: return false
   if dst[1]!=0: return false
@@ -340,13 +340,13 @@ pub fn test_schedule_6() -> bool:
   return true
 pub fn test_schedule_7() -> bool:
   var dst: FixedArray[u32, 1]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 0, bound: 0, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 0, bound: 0, checked: true, edit dst: dst.as_mut_slice())
   if n!=1: return false
   if dst[0]!=0: return false
   return true
 pub fn test_schedule_8() -> bool:
   var dst: FixedArray[u32, 14]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 2, bound: 6, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 2, bound: 6, checked: true, edit dst: dst.as_mut_slice())
   if n!=14: return false
   if dst[0]!=2: return false
   if dst[1]!=0: return false
@@ -365,7 +365,7 @@ pub fn test_schedule_8() -> bool:
   return true
 pub fn test_schedule_9() -> bool:
   var dst: FixedArray[u32, 14]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 2, bound: 3, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 2, bound: 3, checked: true, edit dst: dst.as_mut_slice())
   if n!=14: return false
   if dst[0]!=2: return false
   if dst[1]!=0: return false
@@ -384,7 +384,7 @@ pub fn test_schedule_9() -> bool:
   return true
 pub fn test_schedule_10() -> bool:
   var dst: FixedArray[u32, 22]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 3, bound: 2, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 3, bound: 2, checked: true, edit dst: dst.as_mut_slice())
   if n!=22: return false
   if dst[0]!=3: return false
   if dst[1]!=0: return false
@@ -411,7 +411,7 @@ pub fn test_schedule_10() -> bool:
   return true
 pub fn test_schedule_11() -> bool:
   var dst: FixedArray[u32, 59]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 4, bound: 5, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 4, bound: 5, checked: true, edit dst: dst.as_mut_slice())
   if n!=59: return false
   if dst[0]!=4: return false
   if dst[1]!=0: return false
@@ -475,7 +475,7 @@ pub fn test_schedule_11() -> bool:
   return true
 pub fn test_schedule_12() -> bool:
   var dst: FixedArray[u32, 31]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 3, bound: 3, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 3, bound: 3, checked: true, edit dst: dst.as_mut_slice())
   if n!=31: return false
   if dst[0]!=3: return false
   if dst[1]!=0: return false
@@ -511,7 +511,7 @@ pub fn test_schedule_12() -> bool:
   return true
 pub fn test_schedule_13() -> bool:
   var dst: FixedArray[u32, 94]=fixed_new()
-  let n=db_bounded_reorder_schedules(n: 6, bound: 3, edit dst: dst.as_mut_slice())
+  let n=db_bounded_reorder_schedules(n: 6, bound: 3, checked: true, edit dst: dst.as_mut_slice())
   if n!=94: return false
   if dst[0]!=6: return false
   if dst[1]!=0: return false

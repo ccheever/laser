@@ -1,0 +1,91 @@
+// Each place borrows line, column, digest offset and digest length. Check all
+// revisions before any duplicate. Return the offending index in order[0].
+@export_abi
+pub fn cli_splice(text, hashes: Slice[u8], places: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	if places.len%4!=0 or base_validate(text)!=as_u64(text.len) or base_validate(hashes)!=as_u64(hashes.len): return -2
+	let n=places.len/4
+	if n>order.len: return -1
+	var digest: FixedArray[u8, 32]=fixed_new()
+	if base_sha256(s: text, edit dst: digest.as_mut_slice())!=32: return -2
+	for i in 0..<n:
+		let p=i*4
+		let at=places[p+2]
+		let size=places[p+3]
+		if at>hashes.len or size>hashes.len-at: return -2
+		var stale=size!=64
+		if not stale:
+			for j in 0..<32:
+				let x=as_u32(digest[j])
+				if hashes[at+j*2]!=CLI_FE_HEX[x>>4] or hashes[at+j*2+1]!=CLI_FE_HEX[x&15]: stale=true
+		if stale:
+			order[0]=i
+			return -4
+	for i in 0..<n:
+		let line=places[i*4]
+		let col=places[i*4+1]
+		var j=i
+		while j>0:
+			let prior=order[j-1]
+			let y=places[prior*4]
+			let x=places[prior*4+1]
+			if y==line and x==col:
+				order[0]=i
+				return -5
+			if y>line or (y==line and x>col): break
+			order[j]=prior
+			j-=1
+		order[j]=i
+	return as_i64(n)
+
+// The syntax owner lends attributes in declaration order, then Node::walk
+// order. Indices are one-based, with zero for an absent written attribute.
+@export_abi
+pub fn cli_attr_at(spans: Slice[u32], line,col: u32) -> i64:
+	if spans.len%3!=0: return -2
+	var found: u32=0
+	for i in 0..<spans.len/3:
+		let p=3*i
+		if spans[p]>1: return -2
+		if found==0 and spans[p]==1 and spans[p+1]==line and spans[p+2]==col: found=i+1
+	return as_i64(found)
+
+// Expression tags 0 other, 1 number, 2 string, 3 negation. The second
+// tag describes the child of a negation, including nested unary operators.
+@export_abi
+pub fn cli_plain(tag,child: u32) -> bool:
+	return tag==1 or tag==2 or (tag==3 and child==1)
+
+fn cli_fe_covers(have,want: Slice[u32]) -> bool:
+	if want.len==0: return false
+	for i in 0..<want.len:
+		var seen=false
+		for j in 0..<have.len:
+			if have[j]==want[i]: seen=true
+		if not seen: return false
+	return true
+
+// Each attribute borrows a name and two ranges of lowered style ids.
+// Select the last written exact row even if a shorthand follows it.
+@export_abi
+pub fn cli_style_attr(names,row: Slice[u8], attrs,ids: Slice[u32]) -> i64:
+	if attrs.len%7!=0 or base_validate(row)!=as_u64(row.len): return -2
+	var exact: u32=0
+	var shorthand: u32=0
+	for i in 0..<attrs.len/7:
+		let p=i*7
+		let start=attrs[p+1]
+		let size=attrs[p+2]
+		let a=attrs[p+3]
+		let n=attrs[p+4]
+		let b=attrs[p+5]
+		let m=attrs[p+6]
+		if attrs[p]>1 or start>names.len or size>names.len-start: return -2
+		if a>ids.len or n>ids.len-a or b>ids.len or m>ids.len-b: return -2
+		let name=names.tail(start).take(size)
+		if base_validate(name)!=as_u64(size): return -2
+		if attrs[p]==1 and cs_state_of(name)==CLI_FE_NONE:
+			if cli_fe_same(a: name, b: row): exact=i+1
+			else if cli_fe_covers(have: ids.tail(a).take(n), want: ids.tail(b).take(m)): shorthand=i+1
+	if exact!=0: return as_i64(exact)
+	return as_i64(shorthand)

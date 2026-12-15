@@ -3,6 +3,8 @@ from pathlib import Path
 from collections import Counter
 
 env=os.environ
+for key in ('CARGO_TARGET_DIR','LASER_CACHE_DIR','RUST_TREE'):
+    if env.get(key): env[key]=str(Path(env[key]).resolve())
 for control in ['AST_CASE','AST_FOCUS','AST_WATCH','AST_SKIP']:
     env.pop(control,None)
 root=Path(__file__).resolve().parents[1]
@@ -16,6 +18,9 @@ if mode!='replay':
     env.pop('AST_ONLY',None)
 evidence=dict(compiler=env['K_PIN'],reference=env['EXACT3_PIN'],host=platform.platform(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),checks=[])
+snapshots=sorted((root.parent.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
+assert snapshots and (root/'vendor/base/SNAPSHOT').read_text().strip()==snapshots[-1].name
+evidence['base']=dict(snapshot=snapshots[-1].name,files=sorted(p.name for p in (root/'vendor/base').glob('*.lsrk')))
 def run(*args, cwd=root, capture=False, fail=False, log=None):
     p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE if capture or log else None,stderr=subprocess.STDOUT if log else None)
     if log:
@@ -91,7 +96,7 @@ if mode!='portable':
             deps+=['--extern',f'{name}={libs[name]}']
         if integrated:
             deps+=['--extern','ast='+str(libs['ast']),'-Lnative='+str(work)]
-        run('rustc','--edition=2021','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,*([] if integrated else ['--extern',f'ast={work}/libast.rlib']),'oracle/harvest.rs','-o',exe)
+        run('rustc','--edition=2021','-Cstrip=debuginfo','-Aunused_imports',*(['-O'] if mode=='bench' else []),*deps,*([] if integrated else ['--extern',f'ast={work}/libast.rlib']),'oracle/harvest.rs','-o',exe)
         return libs,deps
     exe=work/'harvest'
     rust_libs,rust_deps=link(artifacts,exe)
@@ -113,7 +118,7 @@ if mode!='portable':
             assert pair['k']['checksum']==pair['rust']['checksum']
             print(pair)
             pairs.append(pair)
-        (root/'baseline.json').write_text(json.dumps(dict(host=platform.platform(),pairs=pairs),indent=2)+'\n')
+        (work/'baseline.json').write_text(json.dumps(dict(host=platform.platform(),pairs=pairs),indent=2)+'\n')
         sys.exit()
     
     trace=Path(env['AST_TRACE'])
@@ -164,7 +169,14 @@ if mode=='check':
     with (root/'coverage.csv').open() as f:
         rows=list(csv.DictReader(f))
     assert len(rows)==len(set(row['rust_path'] for row in rows))
-    assert all(len((rust/row['rust_path']).read_text().splitlines())==int(row['rust_lines']) for row in rows)
+    scope=rust/'apple/stamp'
+    expected={str(p.relative_to(rust)) for p in [scope/'build.rs',*scope.glob('src/**/*.rs'),*scope.glob('tests/**/*.rs')]}
+    assert expected=={r['rust_path'] for r in rows}
+    for row in rows:
+        assert (rust/row['rust_path']).read_bytes().count(b'\n')==int(row['rust_lines']),row
+        assert (row['kind']=='test')==(row['status']=='replayed'),row
+        assert all((root/p).is_file() for p in row['k_paths'].split()),row
+        assert int(row['rung'])==(3 if row['status']=='complete' else 2),row
     complete=[r['rust_path'] for r in rows if r['status']=='complete']
     evidence['integration']=dict(rung=3,files=complete,whole_crate=False,scope='Complete rows through mixed adapter. Separate Apple Tool library failures in oracle/dependent-failures.txt.',checks=checks)
     env['AST_LINK']=str(work)
@@ -190,6 +202,7 @@ if mode=='check':
     assert ''.join(row[2:] for row in output.splitlines(keepends=True) if row.startswith('V\t'))==actual,'adapter vectors differ'
     assert compared.read_bytes()==trace.read_bytes(),'adapter trace differs'
     evidence['integration'].update(differential_commands=[' '.join(cmd),'rustc oracle/harvest.rs','adapted (compare vectors and trace)'],trace=trace_rows,vectors=sum(counts.values()))
-dest=root/'evidence.json' if mode=='check' else work/(mode+'.json')
+dest=work/('evidence.json' if mode=='check' else mode+'.json')
 dest.write_text(json.dumps(evidence,indent=2)+'\n')
 print(counts)
+print('Evidence written to',dest)

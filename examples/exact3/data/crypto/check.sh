@@ -14,7 +14,7 @@ run_phase() {
     echo "stage $1 failed" >&2
     exit 1
   fi
-  grep -E 'passed|LEAN |vector operations|mutation refused|public rows' "$log" || true
+  grep -E 'passed|LEAN |vector operations|mutation refused|public rows|reached through' "$log" || true
   python3 oracle/evidence.py crypto "$1" "sh $2" "$log"
 }
 if [ "${1:-}" = bench ]; then

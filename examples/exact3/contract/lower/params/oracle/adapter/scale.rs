@@ -57,7 +57,11 @@ pub(crate) fn ranged(value: &str) -> Option<Vec<(&'static str, f32)>> {
 }
 pub(crate) fn unfolded(value: &str) -> Option<&'static str> {
     let expr = request(value, 0)?;
-    let results = scale::COLUMNS.map(|(_, c)| scale::evaluate(&expr, c).is_none() as u8);
+    let results = scale::COLUMNS
+        .iter()
+        .enumerate()
+        .map(|(i, _)| evaluate(&expr, i).is_none() as u8)
+        .collect::<Vec<_>>();
     Some(scale::COLUMNS[first_failed(&results)?].0)
 }
 pub(crate) fn shadow_columns(value: &str) -> Option<Vec<(&'static str, Option<String>)>> {
@@ -65,12 +69,8 @@ pub(crate) fn shadow_columns(value: &str) -> Option<Vec<(&'static str, Option<St
     Some(
         scale::COLUMNS
             .iter()
-            .map(|(n, c)| {
-                (
-                    *n,
-                    scale::fold_lengths(&expr, |name| scale::of(name, *c).map(scale::css)),
-                )
-            })
+            .enumerate()
+            .map(|(i, (name, _))| (*name, shadow(&expr, i)))
             .collect(),
     )
 }

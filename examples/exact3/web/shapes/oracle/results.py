@@ -28,6 +28,28 @@ def runner():
     return []
 
 
+def message_differences(linked,stock):
+    """Compare the first diagnostic line after each panic, ignoring temp names."""
+    def messages(log):
+        text=re.sub(r'/\.tmp[\w-]+/', '/.tmp/', clean(log))
+        return dict(re.findall(r"(?m)^thread '([^']+)' .*?panicked at [^\n]+:\n([^\n]+)",text))
+    left,right=messages(linked),messages(stock)
+    return sorted(name for name in errors(linked) if name not in left or left[name]!=right.get(name))
+
+
+def restore_stock(work):
+    tree=work/'stock-tree'
+    rust=Path(os.environ['RUST_TREE'])
+    if not tree.exists():
+        shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    shutil.rmtree(tree/'web/src')
+    shutil.copytree(rust/'web/src',tree/'web/src')
+    shutil.copyfile(rust/'web/build.rs',tree/'web/build.rs')
+    shutil.copyfile(rust/'web/Cargo.toml',tree/'web/Cargo.toml')
+    (tree/'web/build-shapes.rs').unlink(missing_ok=True)
+    return tree
+
+
 def report(work, linked):
     """A matching stock failure still fails the integration gate."""
     packages=('exact-static-web','exact-web-routes-check')
@@ -44,13 +66,7 @@ def report(work, linked):
         if not targets or not failed:
             continue
         # Use an unmodified copy, including build.rs and the entire web source.
-        tree=work/'stock-tree'
-        rust=Path(os.environ['RUST_TREE'])
-        if not tree.exists():
-            shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-        shutil.rmtree(tree/'web/src')
-        shutil.copytree(rust/'web/src',tree/'web/src')
-        shutil.copyfile(rust/'web/build.rs',tree/'web/build.rs')
+        tree=restore_stock(work)
         cmd=runner()+['cargo','test','--offline','--locked','--no-fail-fast',
                       '--manifest-path',str(tree/'Cargo.toml'),'-p',package,
                       *(word for target in targets for word in target.split()),
@@ -64,5 +80,6 @@ def report(work, linked):
         entry['stock']=dict(totals(output),exit=rc,cmd=clean(' '.join(cmd)),
             output=diagnostics('stock-'+package,output,clean),
             only_linked=sorted(failed-stock),only_stock=sorted(stock-failed),
-            location_differences=location_differences(text,output))
+            location_differences=location_differences(text,output),
+            message_differences=message_differences(text,output))
     return result

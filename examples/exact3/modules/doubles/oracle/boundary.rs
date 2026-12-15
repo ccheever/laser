@@ -1,0 +1,162 @@
+// Additional adapter probes. The source test module supplies sample_schema.
+#[test]
+fn duplicate_and_protocol_boundaries() {
+    assert_eq!(
+        bounded_reorder_schedules(&[7], 1),
+        vec![vec![7], vec![7, 7]]
+    );
+    let model = BTreeMap::from([("p".into(), ("v".into(), Binding::Double))]);
+    let report = ProtocolCoverage::evaluate(&BTreeSet::from(["p".into()]), &model);
+    assert!(report.coverage_complete);
+    assert_eq!(
+        report.receipt_lines(),
+        vec!["verified assuming protocol p@v (double)"]
+    );
+}
+
+#[test]
+fn gap_and_callback_deadline() {
+    struct Callback;
+    impl L1Reducer for Callback {
+        fn initial_state(&self) -> ReducerState {
+            DemoReducer.initial_state()
+        }
+        fn step(
+            &self,
+            s: &ReducerState,
+            i: &ReducerInput,
+            _: &StepEnv,
+        ) -> (ReducerState, Vec<ReducerEffect>) {
+            let fx = match i {
+                ReducerInput::Call { request_id, .. } => vec![ReducerEffect::InvokeCallback {
+                    request_id: *request_id,
+                    callback_name: "cb".into(),
+                    args: Default::default(),
+                }],
+                _ => vec![],
+            };
+            (s.clone(), fx)
+        }
+    }
+    let mut door = ModuleDoor::new(
+        1,
+        1,
+        Target::Ios,
+        vec![sample_schema()],
+        SessionGrants::default(),
+        false,
+    )
+    .unwrap();
+    door.bind_package(
+        "@exact/demo",
+        "default",
+        Binding::Double,
+        BTreeSet::from(["core".into()]),
+        true,
+        PermissionState::Granted,
+    )
+    .unwrap();
+    let mut coords = HostCoordinatorRegistry::default();
+    let mut h = L1SessionHost::new("@exact/demo", "default", Binding::Double, Callback);
+    assert!(h.snapshot(&door).pending_requests.is_empty());
+    h.apply_input(
+        &mut door,
+        &mut coords,
+        ReducerInput::Gap {
+            stream_name: "ticks".into(),
+            dropped_count: 2,
+            first_lost_seq: 3,
+            last_lost_seq: 4,
+        },
+    )
+    .unwrap();
+    assert_eq!(h.pending_gaps["ticks"], 2);
+    let (ctx, _) = h
+        .call(
+            &mut door,
+            &mut coords,
+            "inspect",
+            Default::default(),
+            1,
+            CallOrigin::App,
+            false,
+            true,
+            None,
+        )
+        .unwrap();
+    assert_eq!(h.pending_callbacks[&ctx.request_id].deadline_ms, 50);
+    h.pending_gaps.insert("ticks".into(), u64::MAX);
+    let overflow = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        h.apply_input(
+            &mut door,
+            &mut coords,
+            ReducerInput::Gap {
+                stream_name: "ticks".into(),
+                dropped_count: 1,
+                first_lost_seq: 5,
+                last_lost_seq: 5,
+            },
+        )
+        .unwrap();
+    }));
+    assert_eq!(overflow.is_err(), cfg!(debug_assertions));
+    assert_eq!(
+        h.pending_gaps["ticks"],
+        if cfg!(debug_assertions) { u64::MAX } else { 0 }
+    );
+}
+
+#[test]
+fn preserve_float_min() {
+    let v = f64::from_bits(15270209699236307230);
+    assert_eq!(
+        default_value_for_type(
+            &sample_schema(),
+            &TypeRef::Float {
+                min: Some(v),
+                max: None
+            }
+        )
+        .as_f64()
+        .unwrap()
+        .to_bits(),
+        v.to_bits()
+    );
+}
+
+#[test]
+fn schedule_bound_panics_at_usize_overflow() {
+    let item = [0, 1, 2, 3];
+    let panic = std::panic::catch_unwind(|| bounded_reorder_schedules(&item, usize::MAX));
+    assert_eq!(panic.is_err(), cfg!(debug_assertions));
+}
+
+#[test]
+fn signed_zero_purity() {
+    struct Zero(std::cell::Cell<bool>);
+    impl L1Reducer for Zero {
+        fn initial_state(&self) -> ReducerState {
+            DemoReducer.initial_state()
+        }
+        fn step(
+            &self,
+            state: &ReducerState,
+            _: &ReducerInput,
+            _: &StepEnv,
+        ) -> (ReducerState, Vec<ReducerEffect>) {
+            let mut next = state.clone();
+            let previous = self.0.replace(!self.0.get());
+            next.session = serde_json::json!([if previous { -0.0 } else { 0.0 }]);
+            (next, vec![])
+        }
+    }
+    let env = StepEnv {
+        now_ms: 10,
+        target: Target::Ios,
+        provider: "default".into(),
+        grants: BTreeSet::new(),
+        binding: Binding::Double,
+    };
+    let schedule = [(env, ReducerInput::Timer { wake_id: 1 })];
+    assert!(verify_reducer_purity(&Zero(std::cell::Cell::new(false)), &schedule, 0).is_ok());
+}

@@ -208,7 +208,8 @@ style and uses the name group's separate pass.
 The installed lex_cst loans five words per possible leaf to K, then
 decodes the returned SyntaxKind and byte ranges. For edit geometry
 the parser still supplies the result of parsing the slipped program. The adapter lends the builder's published
-preorder rows directly to cs_measure_edit_geometry. The K result
+preorder rows and raw tokens to cs_measure_edit_geometry. A delimiter
+must occupy the full token at either end of the group. The K result
 reports changed lines, the slip result and balanced exact round-trip.
 The Wasm harness checks all three fields against the original Rust
 results. Hand-constructed trees use the query stream below.
@@ -830,7 +831,7 @@ cs_p_expr_effects reads the initialized four-word records added by
 one expression child. Pass its in-block bit and distinct map, pending
 call and repair buffers. State stores their three published counts
 in records. Append only the new child suffix. The child has already
-advanced its parser counters.
+advanced occurrence and retirement counters. Call counts publish later.
 
 - Kinds 0 and 1 retain their occurrence ranges and typed hole tokens.
 - Kind 5 becomes a kind 2 cursor binding.
@@ -857,3 +858,64 @@ Number text is the original decimal spelling, so 3.0 remains distinct
 from 3. Decoded strings keep their lexical values. Discard both output
 buffers on failure. Retry CS_TOKEN_FULL or CS_TEXT_FULL with more room.
 CS_DECL_INPUT rejects a missing raw number or out-of-range spelling.
+
+## Preparing expression calls for resolution
+
+Once all successful expression suffixes have been imported,
+cs_p_collect_calls consumes the complete initialized pending prefix
+for one document generation. Give it the same valid token and text
+loans, initialized list ranges and kinds, and a parser whose free
+call and method counts are zero. Keep the token indices of expanded
+expressions valid. The resolver can then borrow the original text
+with its declared and hidden name ranges.
+
+Loan five words per call plus one index per call for links. Each
+link points back to the original pending row and its diagnostic
+token. The output places free calls first and methods second,
+retaining encounter order within each section. The two counts
+publish together. A free call's last two words select edit triples
+in a separate buffer. Each triple contains a token and a half-open
+range in the replacement bytes. The success value is the byte
+count. Pass the rows and original parser to cs_p_finish_calls.
+Only apply the edits it selects.
+
+Discard all four scratch outputs on error. Retry CS_TOKEN_FULL
+with additional rows or CS_TEXT_FULL with additional replacement
+bytes. CS_NONE rejects a busy parser or inconsistent pending rows.
+An invalid closing cursor can yield CS_P_EXPECTED.
+
+## Checking the installed calls
+
+`check.sh` runs the audit. To repeat it, run `bash omissions.sh "$work"` from this directory after check.sh,
+where work is the cursor scratch directory printed on its first line.
+In a root run this is the first line of cursor.log. Keep the Cargo
+target and checked workspace together. The audit uses the original
+stock outputs and compiles fresh drivers against the generated
+bindings. It does not write into the installed parser.
+
+The audit finds every binding in the installed crate except the
+lexer calls tested by the parent. It requires one target per name in
+oracle/omissions/targets.txt. The match driver compares eleven
+binary streams. The repair driver compares the printed attribute,
+element and optional rewrites. The output driver also observes CST
+addresses, leaf fields, geometry, binder names, hints, diagnostic
+ordering and edits. It appends identical observations to copies of
+the original and installed parsers.
+
+Controls must agree before the audit runs one binary at a time
+with the selected call returning its default value. A changed result
+or a Rust panic counts only after observing the selected binding.
+A timeout or a missing call fails the audit.
+
+## Generated trees
+
+The cursor check compares one million seeded sources against the
+unchanged Rust crate. For every input it compares the lossless
+leaves, all node fields including addresses, query results at a
+sampled byte offset, edit geometry and the Debug representation of
+the partial parse. The generation includes stray closers, lone
+controls, interrupted strings, slashdash, nested view elements,
+truncated declarations, properties, overloaded names and invalid
+numbers. The first difference prints its case index, source, offset,
+source identity and the two differing output windows. The parser
+still delegates several productions and normalization to Rust.

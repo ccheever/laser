@@ -42,6 +42,23 @@ theorem checkScaledProduct_sound {ρ : Env} {hyps : List LinIneq} {ty : ScalarTy
     exact ⟨decide_eq_true hLo, decide_eq_true hHi⟩
   · contradiction
 
+theorem evalExpr_sumOperand {o o' : Oracle} {ρ : Env} {hyps : List LinIneq}
+    {ty : ScalarTy} {e : CExpr} {le : LinExpr} {v : Int}
+    (hHyps : hypsHold ρ hyps) (hLin : sumOperand hyps ty e = some le)
+    (hEval : evalExpr o ρ e = .ok v o') : v = evalLinExpr ρ le := by
+  unfold sumOperand at hLin
+  split at hLin
+  · rename_i x
+    split at hLin
+    · rename_i hFits
+      have hb := exprValueFitsTy_sound (o := o) (o' := o) (v := ρ x) hHyps hFits rfl
+      have hw : wrapTy .u64 (ρ x) = ρ x := by
+        apply wrapTy_in_range <;> simp [ScalarTy.minVal, ScalarTy.maxVal] at hb ⊢ <;> omega
+      simp only [evalExpr, hw, EvalRes.ok.injEq] at hEval
+      exact hEval.1.symm.trans (evalExpr_linearizeExact (o := o) (o' := o) hLin rfl)
+    · contradiction
+  · exact evalExpr_linearizeExact hLin hEval
+
 theorem checkExprSites_sound {o : Oracle} {ρ : Env} {hyps : List LinIneq} {w : FnWitness}
     {e : CExpr} {sid : SiteId} {k : TrapKind}
     (hHyps : hypsHold ρ hyps)
@@ -204,12 +221,12 @@ theorem checkExprSites_sound {o : Oracle} {ρ : Env} {hyps : List LinIneq} {w : 
                 · exact hsNot (List.mem_append_right _ (checkExprSites_subset hyps w r sid h2))
               intro hMem
               simp only [checkExprSites] at hMem
-              cases op <;> simp only [] at hTrap hMem
+              cases op <;> simp only [siteOperand] at hTrap hMem
               case add =>
                 split at hTrap
                 · contradiction
                 · rename_i hNotIb
-                  cases hL : linearizeExact l <;> cases hR : linearizeExact r <;> simp only [hL, hR] at hMem
+                  cases hL : sumOperand hyps ty l <;> cases hR : sumOperand hyps ty r <;> simp only [hL, hR] at hMem
                   · exact hNotSub hMem
                   · exact hNotSub hMem
                   · exact hNotSub hMem
@@ -226,8 +243,8 @@ theorem checkExprSites_sound {o : Oracle} {ρ : Env} {hyps : List LinIneq} {w : 
                                 split at hMem
                                 · rename_i hOk
                                   simp only [Bool.and_eq_true] at hOk
-                                  have h1 := evalExpr_linearizeExact hL hel
-                                  have h2 := evalExpr_linearizeExact hR her
+                                  have h1 := evalExpr_sumOperand hHyps hL hel
+                                  have h2 := evalExpr_sumOperand hHyps hR her
                                   have hpLo := (mkLe_holds_iff ρ _ _ 0).mp (checkCert_sound ρ hyps _ loPf hHyps hOk.1)
                                   have hpHi := (mkLe_holds_iff ρ _ _ 0).mp (checkCert_sound ρ hyps _ hiPf hHyps hOk.2)
                                   simp only [LinExpr.add, evalLinExpr, evalTerms_append, evalTerms] at h1 h2 hpLo hpHi

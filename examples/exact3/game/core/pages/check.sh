@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export CARGO_PROFILE_RELEASE_LTO=false
 g=$(cd "$(dirname "$0")" && pwd -P)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${CARGO_TARGET_DIR:?}" "${LASER_CACHE_DIR:?}"
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
@@ -26,6 +27,7 @@ while IFS= read -r file; do parts+=("$file"); done < join
 cat "${parts[@]}" >> "$w/pages.lsrk"
 cd "$w"
 python3 "$g/oracle/audit.py" pages.lsrk | tee audit.log
+python3 -c 'import hashlib,os,pathlib; print(hashlib.sha256(pathlib.Path(os.environ["LASER"]).read_bytes()).hexdigest())' > compiler.sha256
 for target in native64 wasm32; do
     "$LASER" verify pages.lsrk --lean --target="$target" --json > "$target.json"
 done

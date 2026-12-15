@@ -211,11 +211,19 @@ impl<K, V> IntoIterator for Map<K, V> {
     }
 }
 impl<K, V> Map<K, V> {
+    fn cardinality(&self) -> (usize, bool) {
+        let mut a = [0; 10];
+        a[2] = self.first.len() as u64;
+        a[4] = self.rest.len() as u64;
+        a[6] = self.len as u64;
+        let present = ca_boundary::ffi::ca_leaf_action(5, &mut a).unwrap();
+        (a[6] as usize, present == 0)
+    }
     pub fn len(&self) -> usize {
-        self.len
+        self.cardinality().0
     }
     pub fn is_empty(&self) -> bool {
-        self.first_key_value().is_none()
+        self.cardinality().1
     }
     pub fn clear(&mut self) {
         self.retain(|_, _| false);

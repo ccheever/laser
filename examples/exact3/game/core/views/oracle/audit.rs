@@ -99,3 +99,33 @@ pub fn record() {
         );
     }
 }
+
+// Call the pinned release Store's occupancy implementation via the
+// unmodified copy_audit body. The caller mutes only the expected panic.
+pub fn overflow() {
+    let edge = 1usize << 32;
+    for (page_rows, live_rows, allocated_pages) in [
+        (edge - 1, 1, edge + 1),
+        (edge, 1, edge),
+        (edge, 0, edge),
+        (usize::MAX, 1, 3),
+        (usize::MAX, 1, 1 << 55),
+    ] {
+        let c = ColumnStats {
+            id: 0, name: "C", class: Class::Saved, page_rows, live_rows,
+            allocated_pages, row_bytes: 16, page_slots: 0, pages_copied: 0,
+            bytes_copied: 0, rows_written: 0, copied_subpages_64: 0,
+        };
+        let overflow = match std::panic::catch_unwind(|| Columns(c).copy_audit()) {
+            Ok(_) => false,
+            Err(error) => {
+                let message = error.downcast_ref::<&str>().copied()
+                    .or_else(|| error.downcast_ref::<String>().map(String::as_str));
+                assert_eq!(message, Some("attempt to multiply with overflow"));
+                true
+            }
+        };
+        println!("overflow {} {} {} {} {} {}", page_rows as u32, page_rows >> 32,
+            live_rows, allocated_pages as u32, allocated_pages >> 32, overflow as u32);
+    }
+}

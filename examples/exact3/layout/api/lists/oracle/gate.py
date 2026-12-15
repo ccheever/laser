@@ -75,7 +75,7 @@ def join():
     return core.join()+'\n'+'\n'.join(Path(f).read_text() for f in Path('SOURCES').read_text().split())+'\n'
 
 def generate():
-    flags=core.rust()+['-Cembed-bitcode=yes','-Clto=thin']
+    flags=core.rust()
     command('rustc',*flags,ROOT/'oracle/make.rs','-o',OUT/'make',cwd=RUST)
     command(OUT/'make')
     data=(OUT/'cases').read_bytes()
@@ -149,6 +149,19 @@ def main(e):
     from bench import bench
 
     files=[*core.SOURCES,*map(Path,Path('SOURCES').read_text().split())]
+    snapshots=Path(os.environ.get('BASE_SNAPSHOTS',API.parents[1]/'base/snapshot'))
+    table=(API/'vendor/base/table.lsrk').read_bytes()
+    if snapshots.is_dir():
+        versions={p.parent.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                  for p in snapshots.glob('[0-9]*/table.lsrk')}
+    else:
+        # The lead copies only layout/api for each group. Its parent gate
+        # checks the actual snapshots before it creates the isolated copy.
+        versions=json.loads(Path('oracle/table-snapshots.json').read_text())
+    matches=sorted(v for v,digest in versions.items() if digest==hashlib.sha256(table).hexdigest())
+    assert matches and matches[-1]==max(versions), ('stale shared table',matches)
+    print('Shared vendor/base/table.lsrk matches base snapshots', ', '.join(matches))
+    e['base_table']=dict(matches=matches,sha256=hashlib.sha256(table).hexdigest())
     e['production_symbols']=names(files)
     e['production_sha256']=hashlib.sha256(join().encode()).hexdigest()
     src=join()+''.join(Path('oracle',f+'.lsrk').read_text() for f in ['probe','lane_abi','child_abi'])
@@ -179,8 +192,8 @@ def main(e):
     assert result['ok'] and result['passed'] and not result['failed']
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     e['rung2']=r=dict(commands=[
-        'cargo build --offline --locked --release -p exact-layout --message-format=json',
-        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Cembed-bitcode=yes -Clto=thin oracle/make.rs --extern exact_layout=<rlib> -o make',
+        'CARGO_PROFILE_RELEASE_LTO=false cargo build --offline --locked --release -p exact-layout --message-format=json',
+        'rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 oracle/make.rs --extern exact_layout=<rlib> -o make',
         './make','laser test replay.lsrk --json','node oracle/check.mjs',
         'laser build tests.lsrk --target=wasm32 --release --lean -o tests.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
         'node oracle/wasm.mjs','laser test changed.lsrk --json per control and executable mutation'],
@@ -206,10 +219,12 @@ def main(e):
     assert r['wasm_normalization']==r['traces']['cases']['count']
     r['rejected']=mutate.reject(LASER,OUT,replay.read_text())
     r['mutations_rejected']=len(r['rejected'])
-    suites,skipped=adapt(ws,command,core)
+    suites,skipped,edges=adapt(ws,command,core)
     audit_result=dict(sha256=hashlib.sha256(audit).hexdigest(),bytes=len(audit))
-    e['rung3']={'suites':suites,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
+    e['rung3']={'suites':suites,'release_edges':edges,'skip_faults':skipped,'audit':audit_result,'scope':'space.rs, lanes.rs, child_list.rs',
         'commands':['rustc --edition=2024 --crate-type=rlib --crate-name=lists_k -Copt-level=3 instrumented.rs -Lnative=. -lstatic=lists',
+                    'CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_PANIC=unwind cargo build --offline --locked --release -p exact-layout --message-format=json for both flags.rs arms',
+                    'rustc --edition=2024 -Copt-level=3 -Cpanic=unwind -Ccodegen-units=1 oracle/flags.rs --extern exact_layout=<rlib>',
                     'cargo tree --offline --locked -p exact-layout-grid',
                     'relink oracle/make.rs --cfg lists_adapter against adapted exact-layout, compare eight streams, rerun with LISTS_SKIP for each binding']}
     assert e['rung3']['suites'][0]['passed']==trace['passed']
@@ -220,7 +235,10 @@ def main(e):
 
 def compiler_commit():
     pin=os.environ.get("K_PIN") or os.environ["LASER_PIN"]
-    core.check_pin({"compiler_pin":pin})
+    assert os.environ.get('LASER_PIN',pin)==pin
+    if 'KPORT' in os.environ:
+        assert pin==core.PIN.read_text().strip()
+    assert pin==Path('oracle/compiler-pin').read_text().strip(), 'rerun with the recorded compiler pin'
     assert re.fullmatch('[a-f0-9]{40}',pin), pin
     return pin
 
