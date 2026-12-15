@@ -1,0 +1,17 @@
+// One tree projection per charged visit. 0 yields, 1 asks Block, 2 refuses,
+// 3 consumes the intrinsic response. The cursor survives a yield.
+@export_abi
+fn lc_intrinsic_step(edit cursor: Slice[u32], children, flags: u32) -> u32:
+	facets no_gc
+	requires cursor.len>=4
+	if cursor[1]!=0: return 3
+	if cursor[0]<children:
+		var budget=LaBudget(remaining: cursor[2], spent: cursor[3])
+		if not la_budget_charge(edit budget:, units: 1): return 0
+		cursor[2]=budget.remaining
+		cursor[3]=budget.spent
+		if lc_spans(flags): return 2
+		cursor[0]+=1
+		if cursor[0]<children: return 0
+	cursor[1]=1
+	return 1

@@ -5,8 +5,8 @@ layout/columns/src/cut/edges.rs,113,src,untouched,0,,Pending
 layout/columns/src/cut/leading.rs,101,src,untouched,0,,Pending
 layout/columns/src/cut/resume.rs,141,src,untouched,0,,Pending
 layout/columns/src/cut/scope.rs,416,src,untouched,0,,Pending
-layout/columns/src/intrinsic.rs,111,src,untouched,0,,Pending
-layout/columns/src/lib.rs,1239,src,untouched,0,,Pending
+layout/columns/src/intrinsic.rs,111,src,partial,2,intrinsic.lsrk,Admission only. No finish yet
+layout/columns/src/lib.rs,1239,src,partial,2,lib.lsrk,Spanner classification only
 layout/columns/src/positioned_flow.rs,279,src,untouched,0,,Pending
 layout/columns/src/record.rs,181,src,untouched,0,,Pending
 layout/columns/src/scope.rs,196,src,untouched,0,,Pending

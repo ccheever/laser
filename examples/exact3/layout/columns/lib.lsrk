@@ -1,0 +1,5 @@
+// Flags are independent style projections (span, positioned, floating,
+// block/flex/grid). The graph does not classify column spanners.
+fn lc_spans(flags: u32) -> bool:
+	facets no_gc
+	return (flags&15)==9
