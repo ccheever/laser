@@ -7,8 +7,8 @@ import platform
 import re
 import subprocess
 
-root=Path(os.environ["KPORT"])
-d=Path(os.environ["LANE_ROOT"])/"scratch/u"
+
+d=Path(os.environ["OUT_DIR"])
 def read(name):
     return (d/name).read_text()
 def load(name):
@@ -31,8 +31,10 @@ def lean(module):
     return dict(approved=approved,total=total,residual=total-approved)
 def command(*args):
     return subprocess.check_output(args,text=True).splitlines()[0]
-assert (root/"compiler-pin").read_text().strip()==os.environ["LU_COMPILER_PIN"], "compiler changed during check.sh"
-pin=(root/"exact3-pin").read_text().strip()
+compiler=os.environ["LU_COMPILER_PIN"]
+if "KPORT" in os.environ:
+    assert (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()==compiler, "compiler changed during check.sh"
+pin=os.environ["EXACT3_PIN"]
 assert pin=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
 checks={key:suite(key) for key in ["tests","replayed","audit_tests"]}
 mutants=load("mutations.json")
@@ -45,9 +47,9 @@ log=read("workspace-k.log").splitlines()
 errors=[line for line in log if not line.startswith(("SITE ","CLASS "))]
 assert len(errors)==5 and "Identical site, class and refusal lines" in read("live.log")
 report={
-    "crate":"exact-layout-unit","exact3_pin":pin,"compiler_pin":(root/"compiler-pin").read_text().strip(),
+    "crate":"exact-layout-unit","exact3_pin":pin,"compiler_pin":compiler,
     "host":{"os":platform.system(),"release":platform.release(),"arch":platform.machine(),
-            "rustc":command("rustc","--version"),"clang":command("clang","--version"),
+            "rustc":command("rustc","--version"),"clang":command(os.environ["CC"],"--version"),
             "node":command("node","--version")},
     "command":"bash check.sh",
     "rungs":{

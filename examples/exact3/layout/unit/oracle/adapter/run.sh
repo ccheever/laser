@@ -1,21 +1,19 @@
-source /Users/ccheever/k-port/lanes/layout-unit/lane-env.sh
 set -eu
-export TMPDIR="$LANE_ROOT/scratch" CARGO_NET_OFFLINE=true
-d="$TMPDIR/u"
+d="$OUT_DIR"
 mkdir -p "$d/integration/adapter"
 cp oracle/adapter/lib.rs "$d/integration/adapter/"
-clang -dynamiclib "$d/lib.o" -o "$d/unit.dylib"
+"$CC" -shared -fPIC "$d/lib.o" -o "$d/unit.dylib"
 python3 oracle/adapter/generate.py
 rustc --edition 2021 -O --crate-name laser_unit --crate-type rlib "$d/lib.rs" -o "$d/liblaser_unit.rlib"
 cd "$d/integration"
 mkdir -p tools/browser
-cp "$LANE_ROOT/rust/tools/browser/cargo.rs" tools/browser/
+cp "$RUST_TREE/tools/browser/cargo.rs" tools/browser/
 cp "$d/workspace"/Cargo.{toml,lock} .
 for dir in layout/{unit,api,block,columns,grid,flex,shapes} text/{engine,balance,tables}; do
     mkdir -p "${dir%/*}"
-    if ! test -e "$dir"; then cp -R "$LANE_ROOT/rust/$dir" "$dir"; fi
+    cp -R "$RUST_TREE/$dir" "$dir"
 done
-cat "$LANE_ROOT/rust/layout/unit/Cargo.toml" >layout/unit/Cargo.toml
+cat "$RUST_TREE/layout/unit/Cargo.toml" >layout/unit/Cargo.toml
 printf '\n[lib]\npath = "../../adapter/lib.rs"\n' >>layout/unit/Cargo.toml
 export RUSTFLAGS="-Ldependency=$d --extern laser_unit=$d/liblaser_unit.rlib -C link-arg=$d/lib.o"
 export RUSTDOCFLAGS="$RUSTFLAGS"

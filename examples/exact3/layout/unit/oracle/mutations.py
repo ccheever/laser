@@ -2,7 +2,7 @@
 import json,os,subprocess,struct
 from collections import Counter
 from pathlib import Path
-d=Path(os.environ["LANE_ROOT"])/"scratch/u"
+d=Path(os.environ["OUT_DIR"])
 # A compact selection of captured calls supplements the original K cases.
 data=(d/"arithmetic.bin").read_bytes()
 p=0
