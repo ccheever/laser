@@ -91,6 +91,10 @@ if 'large_snapshots' in proof['2'].get('copy', {}):
     paths, notes = changes['tests/cow_paging_020.rs']
     changes['tests/cow_paging_020.rs'] = (paths + ' ../views/audit.lsrk',
         notes.replace('The full copy audit and Sim hash remain in Rust.', 'Views checks all four columns. The Sim hash remains in Rust.'))
+if 'notes_frame' in proof['2']:
+    paths, notes = changes['tests/cow_paging_020.rs']
+    changes['tests/cow_paging_020.rs'] = (paths + ' oracle/notes/frame.lsrk oracle/notes/digest.lsrk oracle/notes/replay.lsrk',
+        notes.replace('The Sim hash remains in Rust.', 'K saves and reloads the Notes map and checks both simulation hashes.'))
 if replays.get('differences') == 1:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' difference.lsrk', notes + ' K compares retained identities and emits presence labels.')
@@ -119,6 +123,10 @@ for row in rows:
     name = path.removeprefix('game/core/')
     if (name == 'tests/scratch_boundaries.rs' and 'scratch_edges' in proof['2']
             and proof['2']['callback_events'] == 193 and path not in proof['2']['partial']):
+        row['status'] = 'replayed'
+    if (name == 'tests/cow_paging_020.rs' and 'notes_frame' in proof['2']
+            and 'large_snapshots' in proof['2']['copy'] and 'map_snapshots' in proof['2']
+            and path not in proof['2']['partial']):
         row['status'] = 'replayed'
     if name in changes:
         extra, row['notes'] = changes[name]

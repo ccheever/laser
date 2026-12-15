@@ -102,6 +102,16 @@ assert drift_rows == 1800
 drift_edits = [line.split()[1] for line in Path('drift/mutations.log').read_text().splitlines()
                if line.startswith('rejected ')]
 assert len(set(drift_edits)) == len(drift_edits) == 14
+notes = Path('notes')
+notes_hashes = (notes/'notes.hashes').read_text().split()
+assert len(notes_hashes) == 2 and notes_hashes == (root/'oracle/notes/notes.hashes').read_text().split()
+assert digest('notes/notes.save') == (root/'oracle/notes/notes.sha256').read_text().split()[0]
+notes_size = (notes/'notes.save').stat().st_size
+assert (notes/'notes.bin').stat().st_size == notes_size + len(notes_hashes)*8
+assert f'Wasm matched {notes_size+16} Notes bytes' in (notes/'wasm.log').read_text()
+notes_edits = [line.split()[1] for line in (notes/'mutations.log').read_text().splitlines()
+               if line.startswith('rejected ')]
+assert len(set(notes_edits)) == len(notes_edits) == 12
 entities = json.loads(Path('entities/counts.json').read_text())
 assert entities == dict(begin=6, spawn=27, despawn=11, put=36, save=6, load=6, prune=6, after=6)
 assert '3 passed; 0 failed' in Path('entities/rust.log').read_text()
@@ -362,6 +372,7 @@ mutations += [f'transform_{name}' for name in transform_edits]
 mutations += [f'fallback_{name}' for name in fallback_edits]
 mutations += [f'change_{name}' for name in change_edits]
 mutations += [f'drift_{name}' for name in drift_edits]
+mutations += [f'notes_{name}' for name in notes_edits]
 mutations += [f'wide_{name}' for name in wide_edits]
 mutations += [f'entity_{name}' for name in entity_edits]
 mutations += [f'stage_frames_{name}' for name in stage_edits]
@@ -393,7 +404,7 @@ assert tests and tests[1] == tests[2]
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
 for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'emission/tests', 'resource_text/tests', 'order/tests',
-             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
+             'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'guards/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests',
              'writes-tests', 'directory-tests'):
     (passed, total), = re.findall(r'3-arm parity test .*?: (\d+)/(\d+) passed', Path(path+'.log').read_text())
@@ -433,7 +444,7 @@ evidence = {
                            'laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm']},
         '2': {'files': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/tests/staged.rs', 'game/core/tests/boundary.rs', 'game/core/tests/lending.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/examples/dense_digest.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs', 'game/core/tests/scratch_boundaries.rs'],
               'scope': 'empty bundles, Transform staging, direct edits, guards, first-write marks and queries, saved column selection, leaf removal, breaks, scratch loans, proof scheduling, Example and Delay scratch callbacks and their simulation hashes, retained resize and caught clear or callback failures, Counter resource transactions, hash dispatch, registered slot bindings and lookup, resource write stamps, release order, capture seals and ordered restore, clock, capability boundaries and ordered type searches, Value lending, a copy-on-write Hot column, EntityMap resource round trip and generation pruning, Anchor guard conflicts, checkpoint and fork Body rows, Loose and Fragile page ownership, small PagedMap forks, u64 row updates, set and poison windows, Summing traversal order, WorldPose fallback and parentless counters, and the dense digest example',
-              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/cow_paging_020.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs'],
+              'partial': ['game/core/src/world.rs', 'game/core/src/staged.rs', 'game/core/src/scratch.rs', 'game/core/src/resources.rs', 'game/core/tests/dense/twins.rs', 'game/core/tests/dense.rs', 'game/core/tests/miri.rs', 'game/core/tests/scratch.rs'],
               'callback_events': callback_events, 'callback_sha256': digest('callbacks.bin'),
               'callback_rust': {'passed': 9, 'ignored': 1},
               'capabilities': capabilities, 'capabilities_vectors_sha256': digest('capabilities/capabilities.bin'),
@@ -443,6 +454,7 @@ evidence = {
               'fallback_costs': fallback_costs, 'fallback_costs_sha256': digest('fallback/cost.bin'),
               'guarded_transforms': change_rows, 'changes_sha256': digest('transform_guard/changes.bin'),
               'drift_bodies': drift_rows, 'drift_sha256': digest('drift/drift.bin'),
+              'notes_frame': {'hashes': len(notes_hashes), 'bytes': notes_size, 'sha256': digest('notes/notes.save')},
               'map_snapshots': wide_rows, 'map_traces_sha256': digest('entities/ergonomics.txt'),
               'entities': entities, 'entities_vectors_sha256': digest('entities/entities.bin'),
               'proof': proof, 'computed_scratch_hashes': sum(proof[k] for k in ('kept', 'loaded', 'opened')),
@@ -485,7 +497,7 @@ evidence = {
               'scratch_traces': loans, 'staging_events': sum(sum(row.values()) for row in traces.values()),
               'resource_events': resources, 'resource_vectors_sha256': digest('resources.bin'),
               'lending_traversals': lending, 'lending_vectors_sha256': digest('lending.bin'),
-              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
+              'events_per_arm': len(stage_rows) + stage_count + len(edge_rows) + len(history_rows) + len(reasons) + len(emissions) + change_rows + fallback_rows + fallback_costs + transform_rows + drift_rows + diff_count + wide_rows + len(notes_hashes) + 1 + capabilities['searches'] + sum(entities.values()) + sum(proof.values()) + sum(owned.values()) + directory['binding'] + directory['lookup'] + sum(writes.values()) + column_events + map_events + restores['capture'] + restores['restore'] + sum(hash_actions.values()) + order['ticks'] + callback_events + guard_events + cow['snapshots'] + sum(dense['three_arm'].values()) + sum(lending.values()) + sum(resources.values()) + loan_events + sum(sum(row.values()) for row in traces.values()),
               'staging_cases': len(traces)-1, 'boundary_cases': 3, 'lending_cases': 3, 'seeded_worlds': traces['seeded']['0'],
               'generated_native_staging': generated_rows,
               'counts_by_operation': traces, 'vectors_sha256': digest('staging.bin'),
@@ -510,7 +522,7 @@ evidence = {
                            'laser test difference_tests.lsrk --target=native64',
                            'laser build difference_driver.lsrk --lean --release --target=wasm32 -o difference.wasm',
                            'python3 oracle/mutate.py difference',
-                           'bash oracle/entities/check.sh $out', 'laser test entities_test.lsrk --target=native64',
+                           'bash oracle/entities/check.sh $out', 'bash oracle/notes/check.sh $out', 'laser test entities_test.lsrk --target=native64',
                            'laser build entities_driver.lsrk --lean --release --target=wasm32 -o entities.wasm',
                            'python3 oracle/mutate.py entities', 'bash oracle/ergonomics/check.sh $out',
                            'laser test wide_tests.lsrk --target=native64',

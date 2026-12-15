@@ -787,3 +787,13 @@ ASan/UBSan, Pilot and Wasm. The two three-arm batches passed 14
 and 29 tests, including two private controls. All 20 targeted
 changes failed. This extends the 12-world three-arm check. The
 first receipt after b7979ac57 still exercises the earlier scope.
+
+## EntityMapGame frame and load
+
+The debug Rust observation records the 640-byte save and both
+Sim hashes. World and Pages construct the game and write the map.
+Saves writes the whole frame. After a byte comparison the replay
+loads that K frame into fresh storage. One native three-arm test and
+Wasm agreed on 656 bytes, and all 12 targeted mutations reached
+their individual rejection conditions. The claim writer waits for
+a full receipt with the wide map, the Views audit and these hashes.
