@@ -15,7 +15,7 @@ def benchmark(c, stock, local):
     for i in range(5):
         row={}
         for key in (['stock','k','control'] if i%2==0 else ['control','k','stock']):
-            args=['/usr/bin/time','-l' if sys.platform=='darwin' else '-v',binary,key]
+            args=[shutil.which('time'),'-l' if sys.platform=='darwin' else '-v',binary,key]
             p=subprocess.run(args,capture_output=True,text=True,check=True,env=dict(os.environ,LC_ALL='C'))
             ns,n,h=map(int,p.stdout.split())
             if control is None: control=n,h
