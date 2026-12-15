@@ -146,6 +146,9 @@ def check():
         run('oracle/audit.sh')
         return conclude()
     if mode in ('proof','check'):
+        run('rustc','--edition=2021','-O','oracle/debug_table.rs','-o',work/'debug_table')
+        assert run(work/'debug_table').strip()==P('diagnostic.lsrk').read_text().splitlines()[0]
+        report['rung1']['debug_table']='all Unicode scalars match rustc'
         refresh=run('python3','../../base/refresh.py','vendor/base')
         print(refresh,flush=True)
         report['rung1']['base']=clean(refresh.splitlines()[-1])

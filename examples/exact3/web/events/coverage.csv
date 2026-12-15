@@ -3,7 +3,7 @@ web/src/commands.rs,819,src,partial,2,commands.lsrk selection.lsrk scheme.lsrk,"
 web/src/destructive.rs,120,src,partial,2,destructive.lsrk,Rust walks ancestors and engine snapshots and retains the live set.
 web/src/dialog_popover_tests.rs,113,test,replayed,0,oracle/integrate.py,Both popover cases passed against linked commands.
 web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,"Rust obtains plan facts, sequences edits and collects strings. Reach geometry and row template come from siblings."
-web/src/focus.rs,200,src,partial,2,focus.lsrk,Rust selects candidate aliases and extracts active arm constants from the plan.
+web/src/focus.rs,200,src,partial,2,focus.lsrk diagnostic.lsrk,Rust enumerates sites and supplies expression and idref facts. K selects aliases and arms and formats ambiguity errors.
 web/src/press_haptic.rs,54,src,complete,2,press_haptic.lsrk press.lsrk,"K owns cue scans, lazy cache and emission deltas, attributes and scripts. Facts and page owners apply the outputs."
 web/src/press_rows.rs,54,src,complete,2,press_rows.lsrk encoding.lsrk press.lsrk,"K owns template lookup, alias and fallback order, source slots, flags and manifest. Rust converts slots to the caller map."
 web/src/shortcuts.rs,33,src,partial,2,shortcuts.lsrk policy.lsrk encoding.lsrk,"Rust retains manifest shape, policy vectors and diagnostics."

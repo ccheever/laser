@@ -642,3 +642,32 @@ pub fn test_web_events_dynamic_needles() -> bool:
 	templates[2]=2
 	var dst: FixedArray[u8, 64]=fixed_new()
 	return web_events_press_map(data: b"ab", routes: routes.as_slice(), templates: templates.as_slice(), redirects: 0, edit scratch: rows.as_mut_slice(), edit sources: sources.as_mut_slice(), edit dst: dst.as_mut_slice())==-4
+
+pub fn test_web_focus_arm_protocol() -> bool:
+	facets fuel
+	var ops: FixedArray[u32, 4]=fixed_new()
+	ops[1]=33
+	ops[2]=40
+	if web_focus_arm(kind: 0, arm: 3, yes: 3, no: 4, tag: 1, payload: 1, ops: ops.as_slice(), callee: 0, bits: 0)!=1: return false
+	if web_focus_arm(kind: 0, arm: 3, yes: 3, no: 4, tag: 1, payload: 0, ops: ops.as_slice(), callee: 0, bits: 0)!=0: return false
+	if web_focus_arm(kind: 0, arm: 4, yes: 3, no: 4, tag: 0, payload: 0, ops: ops.as_slice(), callee: 0, bits: 0)!=2: return false
+	if web_focus_arm(kind: 2, arm: 3, yes: 3, no: 4, tag: 2, payload: 7, ops: ops.as_slice(), callee: 0, bits: 0)!=7: return false
+	if web_focus_arm(kind: 2, arm: 3, yes: 3, no: 4, tag: 0, payload: 0, ops: ops.as_slice(), callee: 57, bits: 0)!=0xffffffff: return false
+	if web_focus_arm(kind: 2, arm: 3, yes: 3, no: 4, tag: 0, payload: 0, ops: ops.as_slice().take(3), callee: 57, bits: 0x4000000000000000)!=2: return false
+	if web_focus_arm(kind: 2, arm: 3, yes: 3, no: 4, tag: 0, payload: 0, ops: ops.as_slice().take(3), callee: 56, bits: 0)!=0xffffffff: return false
+	if web_focus_named(present: 0, name: b"", id: b""): return false
+	if not web_focus_named(present: 1, name: b"", id: b""): return false
+	if web_focus_named(present: 1, name: b"i", id: b"I"): return false
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if web_focus_error(command: b"\xff", id: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_focus_error(command: b"", id: b"\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_events_debug_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var pos: i64=0
+	if not web_events_debug(text: b"\x1f\x20\x7e\x7f", edit dst: dst.as_mut_slice(), edit pos:): return false
+	if pos!=16 or not dst.as_slice().eq_at(0,b"\x22\\u{1f} ~\\u{7f}\x22"): return false
+	pos=0
+	if web_events_debug(text: b"\x1f", edit dst: dst.as_mut_slice().take_mut(7), edit pos:): return false
+	return pos==-1 and not web_events_escaped(32) and web_events_escaped(31)

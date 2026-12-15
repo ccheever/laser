@@ -42,6 +42,7 @@ fn harvest_web_events() {
     crate::commands::command_vectors(&mut rows);
     crate::regions::press_vectors(&mut rows);
     policies(&mut rows);
+    focus_errors(&mut rows);
     markers(&mut rows);
     for flags in 0u32..16 {
         let bit = |i: u32| flags & (1 << i) != 0;
@@ -128,5 +129,25 @@ fn markers(rows: &mut Vec<serde_json::Value>) {
                 rows.push(json!(["attribute", [code], value.unwrap_or("")]));
             }
         }
+    }
+}
+
+fn focus_errors(rows: &mut Vec<serde_json::Value>) {
+    let compiled = contract::compile(include_str!(
+        "../../apps/web-fixture/dialog-command/app.contract"
+    ))
+    .unwrap();
+    let plan = crate::plan::Plan::new(&compiled);
+    for id in [
+        "abc",
+        "☃\u{301}\u{200b}\\\n\r\t\0\"'",
+        "\u{1}\u{7f}\u{80}\u{2028}\u{10ffff}",
+        "🦀",
+    ] {
+        plan.facts
+            .dialog_row_ids
+            .replace([(0, id.into()), (1, id.into())].into_iter().collect());
+        let error = crate::focus::validate(&plan, None, id, "focus").unwrap_err();
+        rows.push(serde_json::json!(["focus_error", ["focus", id], error]));
     }
 }
