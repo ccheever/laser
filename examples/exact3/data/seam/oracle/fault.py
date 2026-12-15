@@ -13,7 +13,7 @@ def focus(key):
     modules = Path("order").read_text().split() + Path("order-native").read_text().split()
     assert key in modules
     decls, roots = {}, set()
-    for module in modules + ["oracle/tests","oracle/native","oracle/guards"]:
+    for module in modules + ["oracle/tests","oracle/native","oracle/guards","oracle/native_guards"]:
         src = Path(module+".lsrk").read_text()
         for p in re.split(r"(?m)(?=^(?:pub )?(?:fn|record|sum|const) )", src):
             m = re.match(r"(?:pub )?(?:fn|record|sum|const) (\w+)", p)

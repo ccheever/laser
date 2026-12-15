@@ -92,7 +92,10 @@ native_source=checked_join([*files.values(),*native_files.values()])
 host=d/"host.lsrk"
 host.write_text(native_source)
 native_replay=d/"native_replay.lsrk"
-native_replay.write_text(native_source+"\n"+Path("oracle/native.lsrk").read_text()+render(native_lines))
+native_guards=Path("oracle/native_guards.lsrk").read_text()
+private_host=[n+"()" for n in re.findall(r"(?m)^fn (seam_guard_\w+)\(",native_guards)]
+host_tests=render(native_lines+private_host)
+native_replay.write_text(native_source+"\n"+Path("oracle/native.lsrk").read_text()+"\n"+native_guards+host_tests)
 result=json.loads(run(laser,"test",replay,"--json"))
 assert result["ok"] and result["passed"]==tests.count("pub fn test_") and len(result["arms"])==3
 print("Replay",len(lines),result)
@@ -104,7 +107,7 @@ j=json.loads(run(laser,"verify",host,"--lean","--target=native64","--json"))
 assert j["ok"] and j["lean_certify_ok"]
 proof["hosted"]=dict(approved=j["lean_approved_sites"],residual=j["lean_total_sites"]-j["lean_approved_sites"],functions=j["total_fns"])
 hosted=json.loads(run(laser,"test",native_replay,"--target=native64","--json"))
-assert hosted["ok"] and hosted["passed"]==render(native_lines).count("pub fn test_")+2 and len(hosted["arms"])==3
+assert hosted["ok"] and hosted["passed"]==host_tests.count("pub fn test_")+2 and len(hosted["arms"])==3
 print("Hosted",len(native_lines),hosted)
 (d/"native").mkdir(exist_ok=True)
 native_lib=d/"native/seam.lsrk"
@@ -142,5 +145,5 @@ data=dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     host=platform.platform(),reference=counts,commands=log,
     k_sha256=hashlib.sha256(source.encode()).hexdigest(),
     hosted_sha256=hashlib.sha256(native_source.encode()).hexdigest(),
-    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,arms=result["arms"],wasm=n,refused=refused))
+    rung3=dict(scope="Selected bodies only",replacements=bindings,counts=integrated_counts,paired_vector_rows=len(paired.splitlines())),rung1=proof,rung2=dict(hosted=hosted,native_vectors=len(native_lines),vectors=len(lines),tests=tests.count("pub fn test_"),private=private,native_private=private_host,arms=result["arms"],wasm=n,refused=refused))
 evidence.write_text(json.dumps(data,indent=2)+"\n")

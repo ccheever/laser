@@ -98,5 +98,14 @@ fn seam_guard_network() -> bool:
 	if seam_local_network_decode(255)!=4: return false
 	if seam_local_network_step(op: 4,phase: 0,value: 5,observed: 0)!=SEAM_NONE: return false
 	if seam_local_network_step(op: 4,phase: 0,value: 0,observed: 0)!=SEAM_NONE: return false
+	if seam_local_network_step(op: 2,phase: 0,value: 0,observed: 0)!=1024: return false
 	if seam_local_network_step(op: 2,phase: 1,value: 0,observed: 1)!=1: return false
 	return seam_test_network(op: 1,value: 0,prior: 4,ask: false,result: 0,state: 1,prompts: false)
+
+fn seam_guard_launch_edge() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	var state: FixedArray[u32,4]=fixed_new()
+	let x=seam_launch_env_value(name: b"A",disabled: false,completed: true,value: b"",edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit state: state.as_mut_slice())
+	return x==0 and state[0]==1 and state[1]==1 and data[0]==65

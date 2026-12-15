@@ -404,6 +404,7 @@ seam_request_socket_url(b"wsss:")==false
 seam_request_socket_url(b"https:")==false
 seam_request_socket_url(b"")==false
 seam_request_socket_url(b"ws")==false
+seam_test_protocol(url: b"https://example.test",s: b"",a: 0,b: 0,c: 0,count: 0)==0
 seam_request_socket_error(status: 3,name: b"a",edit dst: buf.as_mut_slice())==32 and gr_eq(a: buf.as_slice().take(32),b: b"duplicate WebSocket protocol \x22a\x22")
 seam_test_protocol(url: b"wss://example.test",s: b"aba",a: 1,b: 2,c: 3,count: 3)==8589934595
 seam_request_socket_error(status: 3,name: b"bb",edit dst: buf.as_mut_slice())==33 and gr_eq(a: buf.as_slice().take(33),b: b"duplicate WebSocket protocol \x22bb\x22")

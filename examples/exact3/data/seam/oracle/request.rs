@@ -418,6 +418,8 @@ pub fn harvest() {
     for url in ["ws:", "WS:", "Wss:test", "w:", "wsss:", "https:", "", "ws"] {
         println!("seam_request_socket_url({})=={}",lit(url),Request::get(url).protocols(["token"]).is_ok());
     }
+    let empty=Request::get(base).protocols(Vec::<String>::new());
+    println!("seam_test_protocol(url: {},s: {},a: 0,b: 0,c: 0,count: 0)=={}",lit(base),lit(""),u32::from(empty.is_err()));
     for names in [
         vec!["a","b","a"],
         vec!["a","bb","bb"],

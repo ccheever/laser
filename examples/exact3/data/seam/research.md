@@ -357,3 +357,11 @@ K decides when to request each operation, the next value and whether the
 fact moved. The collector runs launch_once twice, refuses a second
 callback, and compares all sixteen ordered report transitions. This
 tests the serialized protocol. No scheduler exploration was performed.
+
+The first network fault run hid a missing prompts load because the
+simulated prompt bit was false. The command trace now asserts the load
+itself. An empty WebSocket offer with an HTTP address separates an
+absent offer from a bad address. A full one-byte cache can publish the
+negative row for a one-byte setting without asking for more storage.
+Native diagnostic checks include invalid UTF-8, invalid status, exact
+fit and both short prefix and short quote destinations.
