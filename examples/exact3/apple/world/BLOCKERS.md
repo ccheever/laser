@@ -240,7 +240,7 @@ With compiler 9d7587d8, three more isolated M4 pairs passed 0/3 stock
 and 1/3 integrated. The same five failures recurred. The second anchor
 series again passed 20/20 in each configuration. Later runs replace the raw repeat logs.
 
-### Current run after the host changes
+### Before the independent audit
 
 Stock and integrated each passed 73/74. Both reported the M4 diagnostic
 above with pictures and hidden count equal to three. The isolated M4
@@ -264,3 +264,15 @@ sets Next::Rest and disables updates. No deadline remained. The next
 wake was logged after the test panicked. The missing update inside the
 Metal wait remains unexplained. Changing the mount or the executor
 would cross the lane boundary. This probe is excluded from parity.
+
+### Borrowing short EXAW metadata buffers
+
+I wanted to pass a shorter writable view of the 30-byte metadata
+array to the refusal test. Passing `edit dst: meta.as_mut_slice().take(29)`
+gave `[LSR0105]` because the prefix was a Slice and the callee needed a
+MutSlice. Reading a view and then editing that same array in the test
+also hit `[LSR1003]`. I used distinct 29-byte and 30-byte fixed arrays
+and finished writes before borrowing the header and trailer. A writable
+prefix with a scoped reborrow would let both tests share storage.
+The integrated codec now sends three short windows and a u64 total.
+The caller still owns the game and queue payloads.

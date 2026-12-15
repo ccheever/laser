@@ -94,7 +94,7 @@ malformed envelopes through the point where the reference reads the
 simulation. Its random small payloads are not successful simulation
 restores. Valid games and save/relaunch are exercised by the live tests.
 
-The build joins selected declarations from 297 unchanged K files
+The build joins selected declarations from 300 unchanged K files
 across the dependency and base snapshots. Only game/host and base
 declarations enter this library. The Rust game, mount, session, hosted
 renderer, GPU device and Metal boundaries are still invoked in the
@@ -356,7 +356,7 @@ calls the registered game. The guest and its component registration are
 still Rust. The overlay passed all 33 library tests and the joined suite
 passed 59 tests on each of three arms.
 
-## Rerun after the source changes
+## Before the independent audit
 
 The native comparison generated one million inputs per entry listed
 in evidence.json. It exercised EXAW with 206,020 cases reaching the
@@ -414,7 +414,7 @@ integrated. The repository check passed all budgets, 22 regression
 cases, issue validation and 1,840 references across 299 LLPs.
 
 The streaming helpers cover names, C UTF-8 and file comparisons.
-The hosted EXAW codec still uses single u32 loans for the typed game's
+At this point the hosted EXAW codec still used single u32 loans for the typed game's
 serialized buffers. The generated and live cases exercise small saved
 games. They do not establish behavior for a multi-gigabyte combined
 simulation and queue. The hosted source row stays partial.

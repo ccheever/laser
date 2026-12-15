@@ -1,11 +1,9 @@
 # Apple world host
 
-Experimental port of exact-apple-world. Run `./check.sh` with the pinned
-Laser, Lean checker, K_PIN, EXACT3_PIN, RUST_TREE, CARGO_TARGET_DIR and
-LASER_CACHE_DIR set.
-All work trees and products belong under the target directory.
-See coverage.csv for the implemented subset. This table specifies the
-interface first. Entries without evidence are plans.
+Experimental port of exact-apple-world at rung 2. The
+[audit response](AUDIT-RESPONSE.md) describes the clean checkout,
+adapter controls and remaining limits. See [Running](#running) for
+the environment and the location of fresh results.
 
 ## Current boundary
 
@@ -23,9 +21,9 @@ and the [status report](REPORT.md).
 |---|---|
 | clocks.lsrk stores the epoch and mark, computes elapsed time and exact timestamp rounding, and requests fallback | Wall, continuous and monotonic clock reads |
 | store.lsrk selects paths, slot search, lock and IO order, comparison, inhibition, failure and diagnostic bytes | Path conversion, file lifetime, IO buffers, atomic operations and temporary chunk loans |
-| ffi.lsrk and session.lsrk validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
+| ffi.lsrk and session.lsrk order mount text loans and validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
 | host.lsrk and session.lsrk own deadlines, park decisions, output flags, refusal ring order, capability masks, save actions and wakes | Thread parks, atomics, locks, layer, executor, reply payloads and retained saves |
-| lib.lsrk, controls.lsrk and session.lsrk own view and safe-area state, newest-record retry, gamepad and message admission, startup, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, string storage, audio and thread lifetime |
+| lib.lsrk, controls.lsrk and session.lsrk own view and safe-area state, newest-record retry, gamepad and message admission, readiness publication before gamepad demand, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, string storage, audio and thread lifetime |
 | hosted.lsrk, envelope.lsrk, controls.lsrk, fixture.lsrk and scene.lsrk own fixture observations, release order, frame debt, absence, input gates, key retention, origin, EXAW, restoration route, scene state and texture lifecycle | Sim, registration, typed queue, application logic, ECS queries, held strings and GPU command payloads |
 | rendered.lsrk owns callback order, anchor comparison, publication, refusal, sequence, device admission, side limits and wake policy | Rust game-hosted rendering, guest dispatch, locks and payloads |
 
@@ -48,7 +46,7 @@ already be visible. Rust owns native references and callback lifetimes.
 | AppleWindow (Host, Standalone, Headless), AppleMetalHost, HeadlessHost, FrameHost | attach, unbind, executor, output, save_actions, fault | Frame thread owns device and layer requests. OS owns layer binding. |
 | HeadlessPacer, FrameExecutor, NullDevice, new, Device | wait, pacing, null, enqueue, poll | Pacer owns deadlines and update requests. Device owns ordered replies. |
 | hosted, AppleDeviceEvent (Pointer, Contact, Action, PadLeft, PadButton, PadAxis, Step) | input, pad | Session lends typed payloads through completion. |
-| HostedWorld, new, make, FIXTURE | restore, read, write, identity, fixture_record, fixture_anchor, fixture_haptics | World owns restore choice, identity admission, queued input, fixture counts and saved envelope. Game owns simulation. |
+| HostedWorld, new, make, FIXTURE | restore, head, tail, metadata, read, write, identity, fixture_record, fixture_anchor, fixture_haptics | World owns restore choice, identity admission, queued input, fixture counts and saved envelope. Game owns simulation. |
 | HostedWorld as World, shaders, view, admit, frame, record, state, pressure, replies, save | ticks, state, draw, origin, republish, advance, write | Frame thread owns tick debt, release order, texture generation, visibility, absence, pending records and sequence. |
 | rendered, RenderedWorld, from_hosted, from_hosted_with_surface, inner | rendered, project, refresh, anchor_equal | Rendered world owns game-hosted handle, custom surface and side publication. inner borrows. |
 | RenderedWorld as World, shaders, view, admit, frame, record, state, pressure, replies, save | map_device, refresh, record, game/hosted requests | Game hosted world owns simulation and GPU frame. Adapter lends typed callbacks. |
@@ -65,7 +63,7 @@ already be visible. Rust owns native references and callback lifetimes.
 | take_record, take_record_fit, take_anchors, take_haptics | inbox, fits, drain | Session retains short-buffer record for retry. Other slots drain once. |
 | close, close_detached, Drop | run | Session requests unmount then joins or transfers join to reaper. |
 | project_world_anchor, AnchorTable, WorldAnchor, WorldHaptic, HAPTIC_IMPACT_LIGHT, HAPTIC_IMPACT_MEDIUM, HAPTIC_IMPACT_HEAVY, HAPTIC_NOTIFY_SUCCESS, HAPTIC_NOTIFY_WARNING, HAPTIC_NOTIFY_ERROR, HAPTIC_SELECTION | game/host anchors and types | Reexports owned by game host. |
-| ffi, ExactWorldHandle, mount_c, mount_in | mount_next, lookup | ABI retains wake context and live session or ended refusal. |
+| ffi, ExactWorldHandle, mount_c, mount_in | mount_text, mount_next, lookup | ABI retains wake context and live session or ended refusal. |
 | hid_usage_to_w3c_code | hid | Static code table. |
 | exact_world_resize, exact_world_set_safe_area, exact_world_pointer, exact_world_contact, exact_world_key, exact_world_key_usage, exact_world_post_message | pixels, phase, contact, hid, accepts | FFI validates borrowed inputs then requests session delivery. |
 | exact_world_gamepad_ready, exact_world_gamepad_left, exact_world_gamepad_button, exact_world_gamepad_axis | pad | Session owns opt-in and admission. |
@@ -86,13 +84,14 @@ See the [raw measurements](oracle/bench.txt). This is a baseline only.
 
 ## Running
 
-Use the pinned environment and set `RUST_TREE` to the Exact3 root. The
-full run requires the offline Cargo cache, rustc 1.100.1, Python 3,
-Node and kmutate. The macOS cases need the Apple SDK, Swift and Metal.
-Other hosts record the Apple-only skips. Only the macOS run has been
-tested here. The portable library and
-tests build from committed K alone. Keep build and cache directories
-outside the checkout. Run stages sequentially when sharing a target.
+Set `LASER`, `LASER_LEAN_CHECK`, `K_PIN` and `EXACT3_PIN` from the
+pinned environment. Set `RUST_TREE` to the Exact3 root, or use
+`EXACT3_BASE`. Supply absolute external `CARGO_TARGET_DIR` and
+`LASER_CACHE_DIR` directories. If omitted, the script creates a
+temporary target and uses a cache under it. Run stages sequentially
+when sharing a target. The full run needs offline Cargo dependencies,
+rustc 1.100.1, Python 3, Node and kmutate. On macOS the Apple SDK,
+Swift and Metal are needed too. Other hosts record Apple-only skips.
 
 ```bash
 ./check.sh
@@ -100,37 +99,49 @@ outside the checkout. Run stages sequentially when sharing a target.
 python3 -B oracle/memory.py
 ```
 
-The full command re-harvests the clock and private reference vectors,
-executes K tests in three arms, checks Lean, builds the archive, runs
-Wasm and libm comparisons, then exercises generated cases, stock Rust,
-Chronobounce and the integrated Apple suite. It samples up to 40 faults per
-implementation with seed 17, reports survivors and writes evidence even
-on a red integrated test. The fault runner uses the crate as its copy
-root. Each mutant runs the committed replay tests
-that transitively call the changed function. The runner limits CPU time
-for non-returning variants. The native check repeats the isolated M4 test
-in three alternating pairs of stock and integrated binaries, saving each
-outcome to oracle/resume.json. It also repeats the anchor test 20 times
-per configuration with stock, integrated and traced integrated binaries
-and records the results in oracle/anchors.json.
-A separate build enables two contacts and, on macOS, offscreen snapshot
-readback. It records its commands, selected calls and outcomes in
-oracle/contacts.json. The final evidence combines these outcomes and
-rejects stale or mismatched repeat runs. The overall exit
-is nonzero when a required run fails. The observed M4 and anchor failures are documented
-in research.md. No default test is filtered out of the full run.
+The full command prints the report directory,
+`$CARGO_TARGET_DIR/aw/reports`. It writes fresh `vectors.txt`,
+`answers.txt`, `evidence.json`, `resume.json`, `anchors.json` and
+`contacts.json` there. The first two must equal the committed Rust
+answers byte for byte. The committed reports are reviewed snapshots.
+All builds, overlays, mutation tables and repeat logs go under the
+target directory. The full command clears old reports before starting
+and only repeats binaries from a completed core run. A failed
+assertion remains in the evidence and causes a nonzero exit.
 
-Use `./check.sh k` without Rust for replay, Lean and the archive.
-`replay`, `wasm`, `integrate`, `contacts` and `mutations` select narrower
-runs. `refresh` deliberately rewrites the tracked vectors from the pin.
-The integration-only audit records successful returns on named Rust
-test threads. The normal run requires calls on specific test threads in both crates.
-A separate executable calls every generated wrapper with neutral inputs,
-then repeats the calls with immediate successful returns before K.
-The trace must reject every bypass. This control checks reachability.
-A recorded call establishes execution of the named
-operation. A complete replacement also requires ownership of every
-body, allocation and failure in the source row.
+`./check.sh k` runs replay on three arms, Lean verification and the
+archive build without Rust sources. `./check.sh wasm` also runs the
+Wasm tests with the default stack. `replay`, `integrate`, `contacts`
+and `mutations` select narrower runs. `refresh` and `capture` harvest
+answers into the same external report directory. The full check
+validates the entire vendored inventory against [its digest list](vendor.sha256)
+and separately requires the six base files to match the newest
+snapshot. The other dependency directories need not be checked out.
+
+The full command compares generated inputs and locked libm results,
+runs stock Rust and integrates the K archive with Chronobounce and
+Apple world. NaNs compare by class and other rounding results by
+bits, including signed zero. Each original Rust test runs unfiltered
+in the default suites. The trace checks required K calls on named test
+threads. A separate executable calls every binding, then checks that
+early returns prevent observations. To check result use,
+[seven additional probes](oracle/influence.py) run through the actual
+adapters with ordinary and deliberately changed K answers. Each
+source file has one such probe. Unprobed results can still be ignored
+without these controls noticing.
+
+The mutation survey runs seed 17 with up to 40 faults per implementation
+in private copies. Each mutant runs the committed tests that transitively
+call the affected function, with a CPU limit for nontermination. To
+repeat just the independent reviewer's 14 faults, run
+`source oracle/sdk.sh` and `python3 -B oracle/audit_mutations.py` with
+the target directory set. See [the recorded failures](oracle/audit-mutations.json).
+
+On macOS the full run alternates three pairs of isolated M4 trials and
+runs the anchor case 20 times each on stock, integrated and traced
+integrated binaries. A separate build enables two contacts and, on
+macOS, offscreen snapshot readback. The final summary rejects missing
+or stale results. See [the report](REPORT.md) for the observed failures.
 
 On macOS, run `python3 -B oracle/diagnose.py` separately to trace
 scheduling before and after suspension in a disposable stock build.
@@ -162,13 +173,13 @@ inline Rust fragments.
 
 | Component | Lines |
 |---|---:|
-| Local K implementation and shared declarations | 1,276 |
-| Unchanged dependency K | 31,163 |
-| Rust adapter files and include fragments | 615 |
-| Python overlay and native linker | 605 |
-| Rust probes, differential and benchmark | 392 |
-| K replay and private checks | 763 |
-| Other Python harness | 757 |
+| Local K implementation and shared declarations | 1,322 |
+| Unchanged dependency K | 31,689 |
+| Rust adapter files and include fragments | 648 |
+| Python overlay and native linker | 617 |
+| Rust probes, differential and benchmark | 406 |
+| K replay and private checks | 798 |
+| Other Python harness | 898 |
 | Node runner | 15 |
-| Shell entry and SDK selection | 35 |
+| Shell entry and SDK selection | 46 |
 | Rejected K interface examples | 10 |
