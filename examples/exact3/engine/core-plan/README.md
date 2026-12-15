@@ -155,8 +155,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 3,445 lines and the index Rust adapter has 598. The
-session oracle has 3,003 lines and its adapter has 730 lines of Rust
-and 319 lines of Python. Shell launchers are separate. These counts
+session oracle has 3,000 lines and its adapter has 715 lines of Rust
+and 323 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file

@@ -867,3 +867,15 @@ The seven pin mutations and both re-anchored counter seeds were
 detected. The live completion projection now delegates deadline
 selection to the current clocks functions. See session/research.md
 for the keyed phase and the remaining data-book boundary.
+
+## Mounted clocks
+
+The first completion overlay compared all 1,824 calls and passed the
+three original timers tests, four expressions tests and four cost phase
+tests with one ignored. The subsequent overlay also replaces timer
+initialization, gate stepping, publication, firing and completion with
+the clocks group's own adapter. It passed the same 1,824 calls and
+three timer tests. Both use the original test modules. Session and
+clocks share one set of timer functions and one stored change key.
+Rust retains the slot buffer, evaluates expressions and executes
+actions outside the numeric subset.

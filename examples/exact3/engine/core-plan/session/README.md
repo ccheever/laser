@@ -242,8 +242,10 @@ no active timers. A malformed input returns 8.
 The mounted graph can call cp_session_armed with the same snapshot
 and an output buffer of one plus twice the timer count, skipping zero.
 The result then fits in one call. Rust retains the live slots, borrowed
-code and keys. The adapter initializes each slot through cp_clocks_init
-before the Rust gate step, which still processes key and gate effects.
+code and keys. The native overlay uses the clocks group's timer adapter with
+the same CpSession change key. K performs initialization, gate and
+key comparison, publication, due selection, stepping and completion.
+Rust supplies evaluator answers and runs the selected actions.
 
 Op 36 stores the optional change time on a mounted session. Word 0
 is presence (0 or 1) and word 1 holds the raw f64 bits. Op 37 reads

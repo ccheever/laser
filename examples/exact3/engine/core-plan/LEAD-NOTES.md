@@ -66,6 +66,16 @@ interface and coverage arrived without production K at 95645d51d.
 
 ## clocks
 
+The lead session overlay now mounts clocks/oracle/adapter/timers.rs
+and all of clocks/timers.lsrk. It uses the CpSession change key and
+publishes the deadline through the adapter's seven-word slot. The
+session check verifies the adapter edits against your file before
+applying them in scratch. Please flag any change to that representation
+or the adapter path in NOTES.md. No shared type changes are needed.
+The mounted harvest matched all 1,824 operations and the three original
+timer tests passed.
+
+
 At 95645d51d the per-group check exits 1 during
 `$LASER verify clocks.lsrk --lean`. It currently joins only the
 schema and timers. The exact diagnostics are

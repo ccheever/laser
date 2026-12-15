@@ -560,3 +560,15 @@ they passed 69/69 with 1,111 of 1,761 sites approved, plus 87 portable
 vectors. Including the base integral helper made the old overload
 mutation ambiguous. The seed now identifies the original row arity
 branch and was caught again.
+
+## Joint timer and session overlay
+
+Use the clocks group's timer adapter before the original Rust test
+module. The temporary source points to the session FFI and the session
+change-key store. The clocks slot words are authoritative. Completion
+sets word 3 and projects the public timer view from those words.
+All 1,824 mounted operations matched, including 45 logged decisions,
+18 numeric actions and 31 stores. The three original timer tests passed
+unchanged. The full clock source raised the trace count to 1,154
+approved and 668 residual sites. All 69 traces and private tests passed,
+as did all 87 portable vectors.
