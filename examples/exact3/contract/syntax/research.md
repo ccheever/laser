@@ -1436,3 +1436,12 @@ checks. The 115 statement traces matched, all 14 parity tests passed
 and all 37 joint mutations were refused. The passing tree, members,
 walk and cursor runs in the earlier base 006 check remain scoped to
 39a698bc3. The nineteenth tree, members and walk runs are separate.
+
+## Mutation selection before compilation
+
+The runner now checks uniqueness for the whole sweep and the matching
+test family before the first compile. It reuses each family's source
+for all its mutations. Compared the generated programs byte for byte
+with the prior selection algorithm on the 420 cursor mutations and
+37 joint mutations. All matched. An invalid second selector stopped
+preparation before compilation.

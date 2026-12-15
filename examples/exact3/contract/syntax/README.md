@@ -770,7 +770,7 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 2,784 lines in check.sh and
+Scaffolding measured with wc -l comprises 2,796 lines in check.sh and
 the top level of oracle/, plus 555 lines in oracle/adapter/. The cursor
 check and oracle add 8,335 lines, including its adapter. The compiler
 emits bindings in scratch. None of these lines count as ported.
