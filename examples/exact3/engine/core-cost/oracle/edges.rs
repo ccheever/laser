@@ -62,4 +62,30 @@ fn main() {
     let unbilled = vec![("apply".into(), u64::MAX), ("apply".into(), 1)];
     assert_eq!(drive::total(&unbilled), 0);
     println!("independent total and kind");
+    publication();
+}
+
+// A caller can pass a nonempty sample to present. Debug overflow must
+// preserve the writes before the failing field, including publications.
+fn publication() {
+    use exact_core_cost::{decode, product};
+    use exact_engine_api::Engine;
+    use exact_engine_cost::Sample;
+    use exact_scene::Snapshot;
+    for field in 0..3 {
+        let plan = decode(product::rows::BYTES);
+        let mut engine = product::rows::core(&plan);
+        engine.open("/").unwrap();
+        let mut s = Sample::default();
+        match field {
+            0 => s.bytes = usize::MAX,
+            1 => s.changed = usize::MAX,
+            _ => s.revisions = usize::MAX,
+        }
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drive::present(&mut engine, &mut Snapshot::default(), &mut s, &drive::Options::default());
+        }));
+        assert_eq!(result.is_err(), cfg!(debug_assertions));
+        println!("publication {field} {} {} {} {:?}", s.bytes, s.changed, s.revisions, s.publications);
+    }
 }

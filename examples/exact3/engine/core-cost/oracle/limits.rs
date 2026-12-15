@@ -41,6 +41,14 @@ fn main() {
             errors += 1;
         }
     }
+    let max = std::hint::black_box(u64::MAX);
+    let width = std::hint::black_box(i32::MAX);
+    let captured = cc_capture(1, true, max, 1);
+    let widened = cc_dirty(true, true, true, width);
+    if captured.as_ref().ok() != Some(&(max + 1)) || widened.as_ref().ok() != Some(&(width + 64)) {
+        eprintln!("layout capture {captured:?}, dirty width {widened:?}");
+        errors += 1;
+    }
     assert_eq!(errors, 0);
     let mut count = 0;
     for c in (0..=0x10ffff).filter_map(char::from_u32) {
