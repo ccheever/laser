@@ -21,21 +21,47 @@ def trial(fields, consumer, cmd='check', extra=()):
                            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     return built.returncode,built.stdout.replace(str(work)+'/', '')
 
+# Field types a public record may hold since compiler update 6: fixed-
+# width numbers, floats, bool and other public records.
+SCALARS = {'u8':'1','u32':'1','u64':'1','i32':'1','i64':'1','bool':'true','f32':'1.0','f64':'1.0'}
+
+def fields_of(name):
+    return [tuple(part.strip() for part in line.split(':',1)) for line in rows[name].splitlines()]
+
+def nested(name, seen=None):
+    """name and every record its fields hold, innermost first."""
+    seen = [] if seen is None else seen
+    for _, ty in fields_of(name):
+        if ty in rows and ty not in seen:
+            nested(ty, seen)
+    if name not in seen:
+        seen.append(name)
+    return seen
+
+def value(ty):
+    if ty in SCALARS:
+        return SCALARS[ty]
+    if ty in rows:
+        return ty+'('+', '.join(f'{key}: {value(t)}' for key, t in fields_of(ty))+')'
+    return '0'
+
 def user(name, fields, idx):
-    params = [field.strip().split(':')[0] for field in fields.splitlines()]
-    args = ', '.join(f'{key}: 1' for key in params)
+    """Build one value of every field's type and read one field back."""
+    key, ty = next(((k, t) for k, t in fields_of(name) if t in SCALARS), fields_of(name)[-1])
+    read = f'x.{key}' if ty=='bool' else f'x.{key}=={SCALARS[ty]}' if ty in SCALARS else 'true'
     return (f'pub fn plan_record_{idx}() -> bool:\n\tfacets no_gc\n'
-            f'\tlet x={name}({args})\n\treturn x.{params[-1]}==1\n')
+            f'\tlet x={value(name)}\n\treturn {read}\n')
 
 for i,(name, fields) in enumerate(rows.items()):
-    provider=f'pub record {name}:\n{fields}'
-    consumer=f'from "fields.lsrk" import {name}\n'+user(name,fields,i)
+    family=nested(name)
+    provider=''.join(f'pub record {n}:\n{rows[n]}' for n in family)
+    consumer=f'from "fields.lsrk" import {", ".join(family)}\n'+user(name,fields,i)
     status,log=trial(provider,consumer)
     if status:
         if 'require a fixed-width integer' not in log:
             raise RuntimeError(name+': '+log[:800])
         result['rejected'][name]=[line.strip() for line in fields.splitlines()
-                                  if line.split(': ')[1] not in ('u8','u32','i32','u64','i64')]
+                                  if line.split(': ')[1] not in SCALARS and line.split(': ')[1] not in rows]
     else:
         result['supported'].append(name)
 
@@ -55,7 +81,7 @@ load='from "fields.lsrk" import PlanPage\n'
 use='pub fn plan_probe() -> u32:\n\tlet x=PlanPage(bits: 0)\n\treturn x.bits\n'
 for key,defs,body,extra in [
     ('private',field[4:],load+use,()),
-    ('bool',field.replace('u32','bool'),load+use,()),
+    ('bool',field.replace('u32','bool'),load+use.replace('-> u32','-> bool').replace('bits: 0','bits: false'),()),
     ('nested',field+'pub record PlanOuter:\n\tpage: PlanPage\n',load+use,()),
     ('sum','pub sum PlanStatus:\n\tOk\n\tFull\n','from "fields.lsrk" import PlanStatus\npub fn plan_test() -> bool:\n\treturn PlanStatus.Ok==PlanStatus.Full\n',()),
     ('function',field+'fn plan_helper() -> u32:\n\treturn 0\n',load+use,()),
