@@ -57,7 +57,10 @@ for file in ('hello','notes','forma-starter','duo-lab'):
     commands[probe]=work/'corpus-adapted'
     observations[probe]=check(commands[probe],probe)
 
+commands['corpus::conditional']=work/'corpus-adapted'
+observations['corpus::conditional']=check(work/'corpus-adapted','corpus::conditional')
 def needed(name):
+    if name=='corpus::conditional':return {'cli_token_links','cli_loc_selections'}
     if name.startswith('source_locations::'):return set()
     if name.startswith('map::'):
         if name.endswith('portable_paths_refuse_absolute_parent_and_platform_paths'):

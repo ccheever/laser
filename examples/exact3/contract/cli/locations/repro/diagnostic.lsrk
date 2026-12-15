@@ -1,5 +1,5 @@
 // Provider probe for the template-spacing case. Stage the CLI driver as
-// driver.lsrk beside this file. Both inputs require the real compiler.
+// driver.lsrk beside this file. This input requires the real compiler.
 from "driver.lsrk" import cli_compile
 
 pub fn cli_loc_spaced() -> Slice[u8]:

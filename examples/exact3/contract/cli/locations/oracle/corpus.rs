@@ -30,7 +30,11 @@ fn main() {
     }
     paths.sort();
     if let Some(file) = std::env::args_os().nth(1) {
-        paths.retain(|p| p.as_os_str() == file);
+        if file == "conditional" {
+            paths = vec![PathBuf::from("../conditional/app.contract")];
+        } else {
+            paths.retain(|p| p.as_os_str() == file);
+        }
         assert_eq!(paths.len(), 1);
     }
     let mut out = io::BufWriter::new(io::stdout().lock());

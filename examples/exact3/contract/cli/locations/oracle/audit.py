@@ -16,8 +16,10 @@ def validate(path,name,n):
     allowed={key(r) for r in rows(Path('mutation-survivors.tsv')) if r['reason']}
     report=rows(path)
     assert len(report)==n,(path,n,len(report))
+    lines=Path(name).read_text().splitlines()
     for item in report:
         assert item['file']==name
+        assert lines[int(item['line'])-1].strip().startswith(item['source']),item
         assert item['result']=='refused' or (item['result']=='SURVIVED' and key(item) in allowed),item
     return report
 
@@ -36,7 +38,7 @@ else:
         writer.writerows(outcomes)
     path=Path(os.environ.get('LOC_EVIDENCE','evidence.json'))
     data=json.loads(path.read_text())
-    data['audit']=dict(command='./check.sh audit',seed=1,files=len(files),sampled=len(outcomes),
+    data['audit']=dict(compiler_pin=os.environ['K_PIN'],command='./check.sh audit',seed=1,files=len(files),sampled=len(outcomes),
                        refused=sum(r['result']=='refused' for r in outcomes),
                        survived=[key(r) for r in outcomes if r['result']=='SURVIVED'],
                        explanations='mutation-survivors.tsv',results='oracle/mutations.tsv')
