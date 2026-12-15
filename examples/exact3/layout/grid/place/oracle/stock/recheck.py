@@ -13,6 +13,7 @@ oracle = Path("oracle")
 suite = c.phase_helpers() + (oracle / "edges.lsrk").read_text() + (oracle / "replay.lsrk").read_text()
 suite += scaled_growth() + (oracle / "stock/limits.lsrk").read_text()
 boundary = (oracle / "stock/boundaries.txt").read_text().splitlines()
+boundary += (oracle / "stock/extent_boundaries.txt").read_text().splitlines()
 suite += "\n".join(c.replay(boundary))
 for name in ("line_test", "extent_test", "cell_replay", "phase_replay"):
     suite = suite.replace("fn gd_" + name + "(", "pub fn gd_" + name + "(")

@@ -1,0 +1,22 @@
+"""Compile the private helper and independent parts of the fixture verbatim."""
+import os
+from pathlib import Path
+import subprocess
+s=Path(os.environ['EA_BUILD'])
+tests=Path(os.environ['RUST_TREE'])/'engine/api/tests/completions'
+private=(tests/'private_fields.rs').read_text()
+host=(tests/'harness.rs').read_text()
+def block(start,end):
+    return host[host.index(start):host.index(end,host.index(start))]
+(s/'fixture_sources.rs').write_text('''#[allow(dead_code)]
+mod private {
+'''+private+'''
+pub fn refusal(field:Field)->Verdict {field.refusal()}
+}
+mod fixture {
+use exact_engine_api::*;
+use exact_scene::Snapshot;
+'''+block('pub struct Fixed;', 'impl StyledPlatform')+block('pub fn response(', 'pub struct Drive')+
+host[host.index('pub fn unchanged('):]+'}\n')
+subprocess.run(['python3','oracle/link.py','vectors.artifacts','fixtures','fixtures','exact_engine_api','exact_scene'],check=True)
+(s/'fixtures.lsrk').write_bytes(subprocess.check_output([s/'fixtures']))

@@ -67,22 +67,20 @@ fn bad() -> RuntimeFault {
     }
 }
 pub fn decode_arg_list(data: &[u8]) -> Result<Vec<Value>, RuntimeFault> {
-    let words = data
-        .len()
-        .checked_mul(2)
-        .and_then(|n| i32::try_from(n).ok())
-        .ok_or_else(bad)?;
-    let mut nodes = vec![0; words as usize];
-    let n = k::ja_plan_decode(data, &mut nodes).unwrap() as usize;
+    let n = k::ja_node_count(data).map_err(|_| bad())? as usize;
     if n == 0 {
+        return Err(bad());
+    }
+    let mut tags = vec![0; n];
+    let mut values = vec![0; n];
+    if k::ja_plan_columns(data, &mut tags, &mut values).unwrap() as usize != n {
         return Err(bad());
     }
     // Project the K node tape into exact_plan's public Rust variants.
     let mut stack = Vec::new();
-    for row in nodes[2..2 * n].rchunks_exact(2) {
-        let x = row[1];
+    for (&tag, &x) in tags[1..].iter().zip(&values[1..]).rev() {
         let mut children = || stack.drain(stack.len() - x as usize..).rev().collect();
-        let value = match row[0] {
+        let value = match tag {
             0 => Value::Number(f64::from_bits(x)),
             1 => Value::Bool(x != 0),
             2 => Value::str(

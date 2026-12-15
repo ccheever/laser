@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+json_error.lsrk	15	1	==	!=	refused	4	if code==28: return wb_put(edit dst:, at: 0, s: b"invalid unicode code point")
+json_error.lsrk	21	1	==	!=	refused	4	if code==34: return wb_put(edit dst:, at: 0, s: b"unexpected end of hex escape")
+json_error.lsrk	21	1	code==34	false	refused	4	if code==34: return wb_put(edit dst:, at: 0, s: b"unexpected end of hex escape")
+json_error.lsrk	28	1	true	false	refused	4	while true:
+json_error.lsrk	30	1	==	!=	refused	4	if code==0: return 0
+json_error.lsrk	36	1	<	<=	refused	0	for i in 0..<end:

@@ -12,3 +12,43 @@ pub fn aa_security(kind: u32, edit tags: Slice[u8]) -> u32:
 @export_abi
 pub fn aa_sec_success(status: i32) -> bool:
 	return status==0
+
+// Each response is the operation to execute next. Hold the last status
+// through teardown. K releases each creation reference after the last use.
+// Kind 6 transfers a query to the original private test, without calling SecItem.
+@export_abi
+pub fn aa_sec_step(kind, phase: u32, ok: bool, length: u64) -> u32:
+	if phase==0:
+		if kind==2 or kind==3: return 1
+		if kind==1 or kind==5 or kind==6: return 2
+		return 99
+	if phase==1: return 2
+	if phase==2: return 3
+	if phase==3:
+		if kind==6: return 18
+		return 4
+	if phase==4 or phase==18: return 5
+	if phase==5: return 6
+	if phase==6:
+		if kind==1: return 8
+		if kind==2: return 9
+		if kind==3: return 7
+		if kind==5: return 11
+		return 22
+	if phase==7: return 10
+	if phase==8:
+		if ok: return 12
+		return 16
+	if phase==9 or phase==11: return 16
+	if phase==10: return 15
+	if phase==12:
+		if length==0: return 14
+		return 13
+	if phase==13: return 14
+	if phase==14 or phase==15: return 16
+	if phase==16:
+		if kind==2 or kind==3: return 17
+	else:
+		if phase!=17: return 99
+	if ok: return 20
+	return 21

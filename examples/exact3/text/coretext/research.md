@@ -30,11 +30,16 @@ pairs again. Median wall time was 6.41 ms for Rust and 45.44 ms for K.
 The same storage capacities were reported. These are separate runs on
 a shared machine. Their difference does not isolate a compiler effect.
 
-[observed] Running `record bench` from the final release comparison
+[observed] Running `record bench` from the earlier release comparison
 produced [eleven more pairs](oracle/bench-steer.txt). Median Rust time
 was 3.11 ms and median K time 27.70 ms. Rust won every pair. Retained
 capacities were unchanged. The benchmark includes neither CFString
 creation nor the K adapter's u16 copy.
+
+[observed] The [audit repeat](oracle/bench-audit.txt) from the refreshed
+release recorder matched the same vectors and capacities. Median time
+for 32 passes was 5.90 ms for Rust and 33.10 ms for K. All 11 pairs
+favored Rust. The machine was running other checks during this sample.
 
 ## Face certificate
 
@@ -76,6 +81,12 @@ cuts. The Rust adapter still copies the run into scalar lanes and owns
 CF extraction. The native scalar comparison covers every Unicode scalar,
 the portable replay checks both ends of each constant range. Geometry
 vectors use actual system face runs with perturbed widths.
+
+[observed] CF token locations and lengths now enter K as signed pairs
+in 64-bit lanes. K converts start and end to clamped byte positions
+before sorting and deduplicating. This matters for a boundary inside a
+surrogate pair. Two UTF-16 offsets can name one byte offset. The mixed
+fast-path oracle compares actual tokenization with the uncached host.
 
 ## Word cache
 
@@ -225,9 +236,9 @@ fresh overlay was used for the wider rerun.
 use a bounded byte loop, including tests for truncation and mismatch.
 The wasm linker reserves 1 MiB for the test stack. The active class map
 uses one bit per glyph, reducing the 65,536-byte temporary to 8,192
-bytes. The release build has 1,101 approved sites and 945 residual
-checks out of 2,046. The portable test build has 2,127 approved and
-1,247 residual out of 3,374. The residual checks remain enabled.
+bytes. The release build has 1,112 approved sites and 948 residual
+checks out of 2,060. The portable test build has 2,679 approved and
+1,385 residual out of 4,064. The residual checks remain enabled.
 
 [observed] The original Rust modules accepted five of eleven installed
 faces and refused six. The K request driver agreed on every terminal
@@ -235,17 +246,25 @@ state and all 3,604,480 proof queries across the full glyph domain.
 It matched 110 cold and warm bounds queries. The Rust scalar oracle
 checks all 1,112,064 Unicode scalar values, including the three
 certification predicates. Each of kern, GPOS, GSUB and cmap now has
-a separate million generated inputs. The 70 fixed layout records
+a separate million generated inputs. The 98 fixed layout records
 include the class, version and truncation cases found by mutation.
 
-[observed] The [last mutation runs](oracle/mutation/) sampled 40
-faults per implementation file for the two complete rows. Certification
-refused 40, cmap 37 and tables 39. There were no timeouts. The four
-survivors are two equal-value assignments and two redundant short-read
-guards. [Each equivalence](mutation-survivors.tsv) is recorded separately.
-The mutation tool counts compiler rejections as refusals. The separate
-17 deterministic negative controls must compile and run, alongside 70
-ordinary checks, on native O3, sanitizer, Pilot and Node wasm.
+[observed] The [final samples](oracle/mutation/) cover 40 single
+faults for each of the eight implementation files. Across 320 edits,
+312 were refused and eight preserved behavior. The [equivalence
+ledger](mutation-survivors.tsv) also retains explanations from earlier
+samples. The tool counts compilation failures as refusals. Its own
+timeout count was zero. A ten-second alarm in the native runner stops
+a non-progressing binary search when the UTF-16 loop uses an inclusive
+upper bound. One cmap worker was paused for scheduling during its sample.
+The elapsed times are unsuitable for benchmarking.
+
+[observed] Separately, 21 deterministic negative controls must compile
+and return the expected boolean alongside 85 ordinary checks in native
+O3, ASan/UBSan, Pilot and Node wasm. The [audit response](AUDIT-RESPONSE.md)
+records ten independent edits replayed without those controls. The
+headless comparison ran on macOS using the portable path. Testing on a
+Linux machine was outside this lane.
 
 [observed] The K session and resource jobs now choose reset order,
 system face slots, option slots, bundled file actions and first-error
@@ -267,7 +286,7 @@ release Lean gate and ABI emission. The portable build excludes them.
 |---|---:|---|---|
 | ffi.rs | 973/1,014 (96.0%) | Native u16 unit and glyph loans for CF calls | [units](repro/units.lsrk) |
 | fonts.rs | 248/498 (49.8%) | Retained catalogue owner for shared face slots | [owner](repro/owner.lsrk) |
-| shaper.rs | 426/1,147 (37.1%) | Retained session windows across run borrows | [window](repro/window.lsrk) |
+| shaper.rs | 421/1,147 (36.7%) | Retained session windows across run borrows | [window](repro/window.lsrk) |
 | shaper/word_cache.rs | 353/1,053 (33.5%) | Growable packet storage retained across requests | [packet](repro/packet.lsrk) |
 | typesetter.rs | 517/862 (60.0%) | Mutable engine cell and edge owner loans | [paragraph](repro/paragraph.lsrk) |
 
@@ -297,7 +316,7 @@ lines. The mixed suite, release measurements and selected product
 sessions together exercised 87 distinct K exports on 55 named threads.
 All 47 named inputs in the seven replayed test files called K. The
 remaining threads come from five judge cases, the private library test
-and two Apple sessions. All 60 required exports appeared in the named
+and two Apple sessions. All 61 required exports appeared in the named
 traces. Removing each one from the trace failed the completeness check.
 
 [observed] A separate audit enumerated every K entry used by the
@@ -309,9 +328,10 @@ and recorded no completed call to the skipped symbol. The audit used
 one process per entry. These checks detect bypass. The value comparisons
 and mutation tests provide the behavioral evidence.
 
-[observed] A fresh git archive with a missing Rust tree, no target
-directory and an empty compiler cache passed all 87 checks in each
-execution mode. The two plan-specific mixed Apple sessions called 36
+[observed] A clean export passed all 106 checks per execution mode.
+A portable run compared the raw parsers live. A second run reused its
+scratch without a Rust tree and reported no live comparison. Both
+returned incomplete status and left the exported files unchanged. The two plan-specific mixed Apple sessions called 36
 and 33 distinct K entries respectively, including ct_shape in both.
 
 [observed] The stock and adapted suites each reported 57 Core Text

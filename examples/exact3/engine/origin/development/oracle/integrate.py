@@ -14,30 +14,95 @@ def requests(work, source):
         f"const {name}: u32 = {value};\n" for name, value in constants))
 
 
-def install(work, crate, oracle, source):
-    requests(work, source)
-    # Mark each successful generated binding once per process, after native return.
-    bindings = work / "development.rs"
-    def mark(m):
-        return m[0] + '''
+# The ordered return trace observes each successful FFI call. Large byte
+# windows contribute their lengths and result, never process addresses.
+arguments = {
+    "eo_for_admitted_plan": "facts",
+    "eo_select": "(facts, links)",
+    "eod_compiled_with_application": "authored",
+    "eod_open_next": "(request, ok, accounts)",
+    "eod_inner": "request",
+    "eod_compare": "(running.len(), again.len())",
+    "eod_compare_next": "(running, again, equal)",
+    "eod_text": "(request, &dst[..out_ret as usize])",
+    "eod_viewport": "words",
+    "eod_trace_next": "(request, ok)",
+}
+
+
+def mark(m):
+    name = m[1]
+    return m[0] + '''
     static HIT: std::sync::Once = std::sync::Once::new();
     HIT.call_once(|| {
         if let Some(path) = std::env::var_os("EOD_CALLS") {
             std::fs::write(std::path::PathBuf::from(path).join("FUNCTION"), []).unwrap();
         }
-    });'''.replace("FUNCTION", m[1])
-    code, count = re.subn(r'^pub fn (eod_\w+|eo_for_admitted_plan)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',
-                          mark, bindings.read_text(), flags=re.M)
-    assert count > 0
-    bindings.write_text(code)
+    });
+    if let Some(path) = std::env::var_os("EOD_TRACE") {
+        use std::io::Write;
+        let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
+        writeln!(file, "FUNCTION\\t{:?}\\t{:?}", ARGUMENTS, out_ret).unwrap();
+    }'''.replace("FUNCTION", name).replace("ARGUMENTS", arguments.get(name, "()"))
+
+
+def instrument(bindings):
+    code, count = re.subn(r'^pub fn (eod_\w+|eo_for_admitted_plan|eo_select)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',
+                          mark, bindings, flags=re.M)
+    expected = re.findall(r'^pub fn (eod_\w+|eo_for_admitted_plan|eo_select)\(', bindings, re.M)
+    assert count and count == len(expected), (count, expected)
+    return code
+
+
+def install(work, crate, oracle, source):
+    requests(work, source)
+    bindings = work / "development.rs"
+    bindings.write_text(instrument(bindings.read_text()))
     adapter = oracle / "adapter"
-    shutil.copyfile(adapter / "lib.rs", crate / "src/lib.rs")
+    # Observe the actual argument to origin. The core's viewport_sample is
+    # independent of the private viewport stored by Collecting.
+    lib = (adapter / "lib.rs").read_text()
+    viewport = re.search(r'Collecting::opened_selected\(\s+selection.unwrap\(\),\s+session,\s+(Viewport \{[^}]+\})', lib)[1]
+    lib = lib.replace(viewport, "observe(" + viewport + ")")
+    lib += '''
+fn observe(v: Viewport) -> Viewport {
+    if let Some(bits) = std::env::var_os("EOD_VIEWPORT") {
+        let supplied = format!("{} {} {}", v.width.to_bits(), v.height.to_bits(), v.font.to_bits());
+        assert_eq!(supplied, bits.to_str().unwrap(), "viewport handed to origin");
+    }
+    v
+}
+'''
+    (crate / "src/lib.rs").write_text(lib)
     shutil.copyfile(adapter / "compare.rs", crate / "src/compare.rs")
     shutil.copyfile(adapter / "build.rs", crate / "build.rs")
 
 
+def browser_path():
+    for name in ("google-chrome", "chromium", "chromium-browser"):
+        if shutil.which(name):
+            return shutil.which(name)
+    home = Path.home()
+    mac = Path(home.anchor) / "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    if mac.is_file():
+        return str(mac)
+    for cache in (home / ".cache", home / "Library/Caches"):
+        for shell in ("chrome-headless-shell", "headless_shell"):
+            paths = sorted((cache / "ms-playwright").glob("chromium_headless_shell-*/*/" + shell))
+            if paths:
+                return str(paths[-1])
+
+
+def session_results(log):
+    return sorted(re.findall(r"^test (\S+) \.\.\. (ok|FAILED|ignored).*?$", log, re.M))
+
+
 def integrate(work, tree, crate, oracle, source, cargo, data, run):
     results = {}
+    viewport, = [row.split("\t")[1:] for row in data.splitlines() if row.startswith("viewport\t")]
+    os.environ["EOD_VIEWPORT"] = " ".join(viewport)
+    trace = work / "calls.tsv"
+    trace.unlink(missing_ok=True)
     ref = Path(os.environ["RUST_TREE"])
     for label, package in (("stock", "exact-session"),
                            ("crate", "exact-engine-origin-development"),
@@ -58,11 +123,11 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
             os.environ["EXACT_SESSION_TEST_PREBUILT"] = "1"
             os.environ["RUST_TEST_THREADS"] = "2"
             # Keep room for the Unix socket suffix even under a deep build tree.
-            short = work.parent / "tmp"
+            short = Path(os.environ.get("EOD_SESSION_TMP", work.parent / "tmp"))
             short.mkdir(exist_ok=True)
             os.environ["TMPDIR"] = str(short)
             if not (tree / "node_modules/playwright-core").exists():
-                browser = shutil.which("google-chrome") or shutil.which("chromium")
+                browser = browser_path()
                 if browser:
                     os.environ.setdefault("CHROME", browser)
         if package:
@@ -84,9 +149,13 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
                 assert cases and all(f"test {case} ... " in log for case in cases)
         else:
             args = cargo
+            os.environ["EOD_TRACE"] = str(trace)
             log = run(*args, cwd=tree)
+            del os.environ["EOD_TRACE"]
+            assert trace.read_bytes() == (oracle / "calls.tsv").read_bytes(), "ordered native calls differ"
             assert log == data, "linked answers differ from the Rust reference"
-            result = dict(matched_rows=len(log.splitlines()))
+            result = dict(matched_rows=len(log.splitlines()), native_returns=len(trace.read_text().splitlines()),
+                          calls_sha256=hashlib.sha256(trace.read_bytes()).hexdigest(), viewport_bits=viewport)
             (work / (label + ".log")).write_text(log)
         calls = sorted(p.name for p in directory.iterdir())
         del os.environ["EOD_CALLS"]
@@ -103,9 +172,11 @@ def integrate(work, tree, crate, oracle, source, cargo, data, run):
             assert "eod_compare" in calls and "eod_trace_next" in calls
         if label == "oracle":
             expected = set(re.findall(r'@export_abi\npub fn (eod_\w+)', source))
-            expected.add("eo_for_admitted_plan")
+            expected.update(("eo_for_admitted_plan", "eo_select"))
             assert set(calls) == expected, (calls, expected)
     results["same_session_failures"] = results["stock"]["failures"] == results["dependent"]["failures"]
+    a, b = [session_results((work / (label + ".log")).read_text()) for label in ("stock", "dependent")]
+    results["same_session_results"] = bool(a) and a == b
     return results
 
 

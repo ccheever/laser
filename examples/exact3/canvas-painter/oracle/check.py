@@ -50,6 +50,23 @@ def test(name,src,reject=False):
     assert (passed<total if reject else passed==total) and total==src.count('pub fn test_cp_'), log[-500:]
     e['runs'][-1].update(passed=passed,total=total,expect_failure=reject)
     print(log[-250:],flush=True)
+def verify_base():
+    snapshots=Path("../base/snapshot")
+    latest=max(d for d in snapshots.iterdir() if d.is_dir() and d.name.isdecimal())
+    verified={}
+    vendor=Path("vendor/base")
+    for path in sorted(vendor.rglob("*")):
+        if not path.is_file(): continue
+        version,*parts=path.relative_to(vendor).parts
+        shared=latest.joinpath(*parts)
+        if version!=latest.name or not shared.is_file() or shared.read_bytes()!=path.read_bytes():
+            sys.exit(f"{path} differs from published {shared}")
+        print(path,"matches base snapshot",latest.name,flush=True)
+        verified[str(path)]=latest.name
+    assert verified
+    return verified
+
+e["base"]=verify_base()
 solid=join('vendor/gpu/painter/destination solid')
 build('solid',solid)
 engine=join(files)
@@ -146,15 +163,21 @@ ld.symlink_to(tool)
 os.environ['PATH']=str(link)+':'+os.environ['PATH']
 for name in ['solid','engine']:
     cmd=[laser,'build',str(s/(name+'.lsrk')),'--lean','--release','--target=wasm32','-o',str(s/(name+'.wasm'))]
-    p=subprocess.run(cmd,capture_output=True,text=True)
-    result=dict(command=norm(' '.join(cmd)),exit=p.returncode)
-    e['wasm_'+name]=result
-    if p.returncode:
-        result['output']=p.stderr[:600]
-        print('wasm32',name,'failed',p.stderr[:150])
-        assert name=='engine' and 'LaserArena' in p.stderr,p.stderr
+    if name=='engine':
+        # Export every painter entry. Leave uncalled dependency APIs private.
+        header=(s/'abi/engine.h').read_text()
+        entries=re.findall(r'\b(laser_cp_\w+)\(',header)
+        assert entries and len(entries)==len(set(entries))
+        for symbol in ['__heap_base',*entries]: cmd+=['--wasm-export',symbol]
+    run(*cmd)
+    result=e['wasm_'+name]=dict(e['runs'][-1])
     if name=='solid':
         run('node','oracle/wasm.js')
         result['vectors']=len(data.splitlines())
+    else:
+        result['exports']=len(entries)
+        result['vectors']=int(run('node','oracle/engine.js'))
+        assert result['vectors']>0
+    print('wasm32',name,result['vectors'],'vectors passed',flush=True)
 (s/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 print('Evidence written to',s/'evidence.json')

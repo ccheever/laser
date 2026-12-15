@@ -1,0 +1,54 @@
+// Raw pin, part and projection decisions. Flags encode written, option, hr,
+// pattern, motion, linked printer and pointer binding. The low three bits
+// select the next action. Other bits set scope policy and dynamic dispatch.
+@export_abi
+pub fn web_bindings_style_action(id, flags: u32) -> u32:
+	if id==211 or id==157 or id==213 or id==214 or id==254 or id==205: return 0
+	if (flags&1)==0 and ((flags&4)!=0 or ((flags&2)!=0 and id==31)): return 0
+	if (flags&8)!=0 and (id==112 or id==113 or id<=1): return 1
+	let motion=(flags&16)!=0
+	let translation=id==60 or id==179 or id==158
+	if translation and not motion and id!=60: return 0
+	if (not translation or motion) and (flags&32)==0:
+		if motion: return 3
+		return 2
+	if (flags&64)!=0: return 4
+	var bits: u32=5
+	if id==47: bits+=8
+	if motion and (id==62 or id==61 or id==48 or id==1): bits+=16
+	if id==60 and not motion: bits+=32
+	if id==76: bits+=64
+	if id==75: bits+=128
+	return bits
+
+fn web_bindings_css_literal(s: Slice[u8]) -> bool:
+	facets fuel
+	let start=base_space(s:, start: 0)
+	if start==s.len or s[start]!=34: return false
+	var at=start+1
+	while at<s.len:
+		let next=base_unit(s:, at:)
+		if next==0: return false
+		at=as_u32(next>>32)
+		if as_u32(next)==0: return base_space(s:, start: at)==s.len
+	return false
+
+// serde_json string admission and Rust split_ascii_whitespace semantics.
+@export_abi
+pub fn web_bindings_css(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return 0
+	var flags: u32=0
+	if web_bindings_css_literal(s): flags=1
+	var words: u32=0
+	var gap=true
+	for i in 0..<s.len:
+		let b=s[i]
+		if b==37: return flags
+		if b==9 or b==10 or b==12 or b==13 or b==32:
+			gap=true
+		else:
+			if gap: words+=1
+			gap=false
+			if words>2: return flags
+	return flags+2

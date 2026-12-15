@@ -11,66 +11,33 @@ mean UnsupportedSpace, GridTrackLimit and InvalidLength. For the public
 count check gd_repeat_needs_geometry before constructing geometry and
 read gd_auto_repeat_count on completion. No style reference survives a call.
 
-### G1 correction for the grid lead
+### G1 resolved in the integration branch
 
-At the audited parent revision 49a000de2, change the parent placement
-entry from complete to partial at rung 3. Use exactly this row if
-rendering the parent view with crate-relative paths.
+The parent now consumes both group rows exactly once. Its inventory
+checks all 22 files. The lead applied the cancellation fix in f33ada5af,
+so the former partial status and the two historical patches in oracle/stock
+no longer apply. The adapter now holds the session through queued frame
+releases. The original 440 stopping points and 2,484 additional ones all
+match the Rust queue. The original two summaries remain in retirement.prefixes.
+The other 16 schedules are in additional_prefixes and total_prefixes counts
+every stop. All five batch omissions fail the comparison.
 
-```csv
-layout/grid/src/placement.rs,576,src,partial,3,shared.lsrk place/lines.lsrk place/cells.lsrk place/order.lsrk place/cursors.lsrk place/phases.lsrk place/owner.lsrk,"Native placement session owns child intake, stable order, occupancy, dense and locked cursors, coverage and publication. API supplies BoxChildren replies. Cancelled drafts skip queued release work in Placement::retire."
-```
+### Parent evidence refresh after merging 0b618a2e6
 
-The canonical rows belong only in place/coverage.csv under R6. Remove
-both placement.rs and repeat.rs from the parent CSV and consume the
-group rows for the joined view. Repeat stays complete at rung 3 with
-120 lines. The parent comparison currently fails on the placement status.
+The group uses the integrated owner, forwarding files and arena replay.
+It retains the audited deletion of the unreachable low-bound guard in
+lines.lsrk and the new limit cases. The adapter evidence keeps the 24
+original binding checks and adds retirement_skips_refused for retire and
+release. The 14 repeat vectors and five extent vectors have separate
+files and counts.
 
-### Placement retirement requires a lead change
-
-The integrated Placement::retire destroys unfinished storage and retires
-only the transferred coverage maps. Rust also queues remaining ordered
-items, wide occupancy, sparse locks or dense resumes, and unpublished
-coverage. After ten steps, Rust requires ten drain operations and the
-adapter requires none. The original two 36-child cases disagree at 370
-of 440 stops. The expanded set disagrees at 2,412 of 2,924 stops, including
-cancellation after a track-limit refusal. The ordinary solver tests pass.
-
-The [proposed change](oracle/stock/retirement.patch) adds retire and
-release to GdPlacementCells, takes the session once in the adapter and
-lends it to the frame's release iterators. The owner counts new coverage
-keys while it advances. Its existing cursor count covers sparse locks or
-dense resumes. Published coverage stays with the frame. The proposal
-matches all 2,924 stops in scratch. Reproduce in a disposable copy with
-`python3 oracle/stock/retire.py --patch --integrate`. The affected files
-are owner.lsrk and oracle/adapter/{occupancy,placement}.rs. The change
-requires no schema edit.
-
-### Audit handoff
-
-The repeat adapter now calls gd_repeat_host_count for counts outside
-the u32 sum and gd_repeat_oversize for lengths outside GdRepeatAxis.
-Both exports are in repeat.lsrk. No join order changes are needed.
-
-The read-only group check
-prints its evidence path and writes to CARGO_TARGET_DIR/grid-place-*/evidence.json.
-The parent currently reads the previously committed group evidence.
-
-[grid-manifest.patch](oracle/stock/grid-manifest.patch) is a proposed
-parent change for the current unpatched owner. From a disposable grid
-copy run `git apply --no-index --unidiff-zero place/oracle/stock/grid-manifest.patch`.
-It removes the two duplicate rows, checks group paths and line counts,
-lists the implemented placement methods in the partial manifest and
-collects the fresh report in a separate target. Refresh joined evidence
-and consumers of repeat.lsrk after integration. If adopting the retirement
-fix, recheck cancellation, restore the complete row and omit the partial
-manifest entry.
-
-Before the latest merge, the staged proposal validated all 22 Rust
-files and collected the fresh report and all four ABI artifacts.
-At 49a000de2 the patch still applies in scratch. The two place rows
-are unique there and pass the path and line checks. The full parent
-inventory now stops at `('layout/grid/src/geometry.rs', 'status')`
-before reaching place. The parent and geometry manifests also disagree
-on the geometry rung and style notes. The parent sample lacks
-geometry/live.lsrk and simple/scan.lsrk. These are separate lead issues.
+The parent mutation sample still refers twice to the removed comparison
+at place/lines.lsrk line 83. Replace the 40 place/lines.lsrk rows in
+oracle/mutation-sample.tsv with those from place/oracle/stock/linux/kmutate.tsv.
+Replace only the place/lines.lsrk entries in the parent mutation-survivors.tsv
+with their counterparts from place/mutation-survivors.tsv. The combined
+join and any dependent source hashes need regeneration from the merged
+sources. Rerun the grid check and its audit after collecting the fresh
+group reports. In a scratch copy of 0b618a2e6 the sample correction
+passed the 72-file check with 1,081 rejected edits and 35 explained
+survivors. The shared type declarations and join order are unchanged.

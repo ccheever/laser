@@ -1,0 +1,97 @@
+// A full output loan is a retry, never a partial publication.
+const PA_FULL: u32=4294967295
+// The two lengths above the maximum publishable prefix signal a bad
+// public index or a result outside the portable domain. Neither retries.
+const PA_RANGE: u32=4294967294
+const PA_LIMIT: u32=4294967293
+
+@export_abi
+pub fn pa_fits(n: u64) -> bool:
+	return n<=4294967295
+
+fn pa_flag(v: bool) -> u32:
+	if v: return 1
+	return 0
+
+fn pa_byte(edit d: Slice[u8], p, v: u32) -> u32:
+	if p>=d.len: return PA_FULL
+	d[p]=as_u8(v)
+	return p+1
+
+fn pa_word(edit d: Slice[u8], p, v: u32) -> u32:
+	if p>d.len or d.len-p<4: return PA_FULL
+	for i in 0..<4: d[p+i]=as_u8(v>>(8*i))
+	return p+4
+
+fn pa_long(edit d: Slice[u8], p: u32, v: u64) -> u32:
+	let q=pa_word(edit d:, p:, v: as_u32(v))
+	return pa_word(edit d:, p: q, v: as_u32(v>>32))
+
+fn pa_add(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	if p>d.len or s.len>d.len-p: return PA_FULL
+	for i in 0..<s.len: d[p+i]=s[i]
+	return p+s.len
+
+fn pa_text(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	let q=pa_word(edit d:, p:, v: s.len)
+	return pa_add(edit d:, p: q, s:)
+
+fn pa_string(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	let q=pa_byte(edit d:, p:, v: 2)
+	return pa_text(edit d:, p: q, s:)
+
+fn pa_bool(edit d: Slice[u8], p: u32, v: bool) -> u32:
+	let q=pa_byte(edit d:, p:, v: 1)
+	return pa_byte(edit d:, p: q, v: pa_flag(v))
+
+fn pa_number(edit d: Slice[u8], p: u32, v: f64) -> u32:
+	let q=pa_byte(edit d:, p:, v: 0)
+	return pa_long(edit d:, p: q, v: f64_to_bits(v))
+
+fn pa_eq(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+// ROM vocabularies use | between entries, including empty entries.
+fn pa_find(s, key: Slice[u8]) -> u32:
+	var n: u32=0
+	var a: u32=0
+	for i in 0..<s.len:
+		if s[i]==124:
+			if pa_eq(a: s.tail(a).take(i-a), b: key): return n
+			a=i+1
+			n+=1
+	if pa_eq(a: s.tail(a), b: key): return n
+	return PA_FULL
+
+fn pa_pick(edit d: Slice[u8], p: u32, s: Slice[u8], id: u32) -> u32:
+	var n: u32=0
+	var a: u32=0
+	for i in 0..<s.len:
+		if s[i]==124:
+			if n==id: return pa_string(edit d:, p:, s: s.tail(a).take(i-a))
+			a=i+1
+			n+=1
+	if n==id: return pa_string(edit d:, p:, s: s.tail(a))
+	return p
+
+fn pa_at(s: Slice[u8], i: u32, key: Slice[u8]) -> bool:
+	if i>s.len or key.len>s.len-i: return false
+	return pa_eq(a: s.tail(i).take(key.len), b: key)
+
+fn pa_cut(s: Slice[u8], id, sep: u32) -> PlanBytes:
+	var a: u32=0
+	var n: u32=0
+	for i in 0..<s.len:
+		if as_u32(s[i])==sep:
+			if n==id: return PlanBytes(offset: a, len: i-a)
+			a=i+1
+			n+=1
+	return PlanBytes(offset: a, len: s.len-a)
+
+fn pa_item(s: Slice[u8], pos, id: u32) -> PlanBytes:
+	var p=pos
+	for i in 0..<id: p+=4+s.read_u32_le(p)
+	return PlanBytes(offset: p+4, len: s.read_u32_le(p))

@@ -1,0 +1,41 @@
+     Running tests/delivery.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/cca9a584ca2db461/out/delivery-cca9a584ca2db461)
+
+running 6 tests
+test opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite ... FAILED
+
+failures:
+
+---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
+
+thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (1844183) panicked at web/tests/delivery.rs:360:53:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+
+failures:
+    opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite
+
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 32.14s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery`
+     Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/546426032ff1e554/out/draft-546426032ff1e554)
+
+running 3 tests
+test draft_is_emitted_before_publication ... FAILED
+
+failures:
+
+---- draft_is_emitted_before_publication stdout ----
+
+thread 'draft_is_emitted_before_publication' (1850480) panicked at web/tests/draft.rs:42:13:
+draft.raw = 7138: growth needs a recorded exception
+
+
+failures:
+    draft_is_emitted_before_publication
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+error: test failed, to rerun pass `-p exact-static-web --test draft`
+error: 2 targets failed:
+    `-p exact-static-web --test delivery`
+    `-p exact-static-web --test draft`

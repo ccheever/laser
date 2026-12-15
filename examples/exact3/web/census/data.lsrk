@@ -1,0 +1,40 @@
+// Pinned dataset host words, projector markers, head fields and paint exceptions.
+const WEB_CENSUS_RESERVED: Slice[u8]=b"|accept|accessibilitybusy|accessibilitydisabled|accessibilitymodal|accessibilityvaluetext|action|activate|agent-part|agent-view|alertpart|app-poster|app-src|atom-faces|atom-styles|atomfaces|atoms|atomstyles|audio-session|autofocus|bitmapheight|bitmapwidth|boot|boot-ms|button-style|carry-type|color-space|color-type|colorspace|colortype|context-preview|control-blank|control-press|dataset|decoration-styles|decorations|decorationstyles|defaultsurface|depth|destructive|digest|disabledstyled|done|error|estimateditemheight|estimateditemwidth|exact-app|exact-gesture|exact-inst|exact-preview|exact-world|exiting|fetchpriority|flow-fragment|flow-hold|focusable|fontshorthand|frame-callback-ms|gesture-slot|gpu-input|gpu-ms|gpu-refusal|groupedrowseparator|hatch|head|head-description|head-status|head-title|headcanonical|headdescription|headedited|headimage|headrobots|headstatus|headtitle|heightdragfor|hyphen|initialitemcount|intersectmargin|k|keepmounted|keyboarddismissmode|listitemkey|listrows|liststyle|loading|module|module-ready|multiple|native|nativeid|nativeviewmodulename|nativeviewprops|navigationbar|navigationdetent|navigationgrabber|navigationhistory|navigationinitialdetent|navigationscroll|num|paragraph-dirs|pressed|preview-origins|quote|reachmargin|refreshing|reorderfor|reordergroup|returnpresses|route-col|route-frame|route-list|route-min|route-modal|route-navigate|route-pane|route-split-empty|route-split-fold-hide|route-split-host|route-split-rail|route-split-sep|route-top|route-window|scroll|scrolldocument|scrolllocked|scrollrestoration|scrollstart|selectable|selection|seq|shared-element|showsscrollindicator|site|submit|surface|svgrelativefontweight|symbol-fill|symbol-path|symboleffectvalue|testid|time-end|time-format|time-reservation|time-shown|time-start|toolbarplacement|tooltip-shortcut|transformdragfor|view|virtualized|wasm|window-item|world-cursor|world-options|world-pressed|wrap-flow|x|x-accent|x-b|x-modes|x-pin|x-scrub|"
+const WEB_CENSUS_PAINT: Slice[u8]=b"|exact-backdrop-color|exact-backdrop-filter|exact-scrollbar-color|exact-selection-background|exact-selection-color|exact-slider-fill|exact-slider-thumb-active-shadow|exact-slider-thumb-color|exact-slider-thumb-hover-shadow|exact-slider-thumb-shadow|exact-slider-thumb-size|exact-slider-thumb-transition|exact-slider-track-color|exact-slider-track-height|exact-swatch-border|exact-swatch-radius|"
+
+fn web_census_contains(words,key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	while start<words.len:
+		let found=base_find(s: words,needle: key,start:)
+		if found<0: return false
+		let i=as_u32(found)
+		if i>0 and words[i-1]==124 and i+key.len<words.len and words[i+key.len]==124: return true
+		start=i+1
+	return false
+
+fn web_census_under(word,prefix: Slice[u8]) -> bool:
+	return word.len>=prefix.len and word.eq_at(0,prefix) and (word.len==prefix.len or word[prefix.len]==45)
+
+@export_abi
+pub fn web_census_data(word: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(word)!=as_u64(word.len): return -2
+	var initial=true
+	for i in 0..<word.len:
+		let c=word[i]
+		if c>=97 and c<=122:
+			initial=false
+		else if not initial and c==45:
+			initial=true
+		else if initial or c<48 or c>57:
+			initial=true
+			break
+	if not initial:
+		let reserved=web_census_under(word:,prefix: b"exact") or web_census_under(word:,prefix: b"bitmap") or web_census_under(word:,prefix: b"symbol") or web_census_contains(words: WEB_CENSUS_RESERVED,key: word)
+		if not reserved or web_census_contains(words: WEB_CENSUS_PAINT,key: word): return 0
+	var pos=web_census_put(edit dst:,pos: 0,s: b"data-")
+	pos=web_census_put(edit dst:,pos:,s: word)
+	if initial:
+		return web_census_put(edit dst:,pos:,s: b" needs lowercase words separated by hyphens")
+	return web_census_put(edit dst:,pos:,s: b" is reserved by the web host; choose another data word")

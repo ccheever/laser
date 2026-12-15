@@ -18,7 +18,7 @@ The controls consumer uses these field queries.
 | textarea, growing_textarea | at_selection_textarea, at_selection_growing_textarea | semantic tag and field sizing bindings |
 | field_policy, secure_field_text, field_type_may_be_secure | at_selection_field_policy, at_selection_secure_field_text, at_selection_field_type_may_be_secure | values, types, editability and per-node handlers |
 | field_handles, field_submit, field_completion | at_selection_field_handles, at_selection_field_submit, at_selection_field_completion | events by node |
-| app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_app_canvas, at_selection_resident_canvas, at_selection_drawing_worker | caller plan, request state and completions |
+| app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_canvas_entry for both routes, at_selection_drawing_worker | caller plan, request state and completions |
 
 Only coverage.csv and the replay establish implemented behavior.
 
@@ -281,10 +281,28 @@ allow the entire decode in one call. The return value counts tuples.
 For tuple i the three words at 3i are the start and exclusive end
 in the UTF-8 name buffer and the argument count. The order, duplicates
 and empty names are all preserved. Discard both buffers after -1 for
-a short loan or -2 for invalid input. Invalid input diagnostic wording
-is still a separate Rust responsibility.
+a short loan or -2 for invalid input. For diagnostics call
+at_selection_drawer_error with the same input, the desired prefix,
+one scratch byte per input byte and a destination. A positive result
+counts all written bytes including the prefix. Zero means the parse
+succeeded. On valid input an empty prefix needs neither name scratch
+nor message storage. On -1 discard both buffers and retry with more room.
 
 ### Canvas admission
+
+at_selection_canvas_entry accepts a resident bit, the compile-only bit
+and the manifest reply used by at_selection_app_drawers_requested.
+When resident is set, 2 calls the selector with the original target.
+In application mode 0 publishes an empty list and 1 requests the
+ordinary Canvas selection and publication. A larger positive number
+requests a file probe on the supplied relative path. A negative number
+requests that many bytes of buffer space in absolute value. Reuse the
+same input until the operation completes. The caller owns and releases
+the paths, worker handle and output loans. The published selection
+streams together represent CanvasSelection.
+
+After ./check.sh build, run python3 -B oracle/canvas_seeds.py with the
+same environment to replay the five targeted changes in scratch.
 
 at_selection_canvas_selection takes node and binding tables, derive
 words, surface pairs of name ID and argument count, code, string spans,
@@ -302,7 +320,9 @@ exceeds capacity. Keep the same completion for every retry.
 
 Once complete, the first two row words are the entry count and undrawn
 bit. Each triple contains a tag, key and exclusive byte end. Consume
-in order. Tag 1 selects a plan name ID. Tag 2 appends a refusal for the
+in order, preserving each of the four independent streams. For instance,
+a GPU diagnostic has no position in the list of refusals. Tag 1 selects
+a plan name ID. Tag 2 appends a refusal for the
 site. Tag 3 supplies the optional single refusal. Tag 4 writes a GPU
 diagnostic for the site. The last two carry no extra newline.
 
@@ -338,11 +358,114 @@ state or event. Take state[1] bytes of output for each request.
 
 Reply 1 for success and 2 for failure with the error bytes. A subprocess
 that ran but failed uses 3 with raw stderr. Retain stdout through the
-parse and all buffer retries. Only the parser error suffix still comes
-from serde_json. The worker and subprocess handles never enter K.
+parse and all buffer retries. On operation 9 pass the bytes to at_selection_drawer_error
+as the prefix. The worker and subprocess handles never enter K.
 
 For at_selection_canvas supply the contiguous refusal text and exclusive
 u32 ends, the optional single refusal bytes and a separate presence bit.
 Zero selects the drawer list, -1 rejects an invalid range and a positive
 result is one plus the required error length. Discard a short output
 and retry the same selection. No fetch is repeated during publication.
+
+## Gesture conflicts
+
+at_selection_pan_conflict takes the node index, product flag and borrowed
+transform columns. It returns bit 0 for a native gesture, bit 1 for a
+reorder handle and bit 2 for a competing pan. Value 8 means that the
+index is invalid or the expression scratch is short. Canvas competes
+with every local pan. Other products require a gesture, a reorder handle
+or a height or transform drag binding. at_selection_gesture_carried_style
+recognizes styles that may follow the moving layer.
+
+## Admission and text promotion
+
+at_selection_style_scope writes one byte per site. Bit 0 excludes the
+authored SVG subtree and bit 1 marks sites where a glyph promotion
+affects Hyphens and TextBoxTrim. The caller lends the display projection
+and its pool, site and parent tables, boundary parents and binding bytes.
+It also lends one ID and one mark per node, the ancestor stack, promotion
+triples and the result bytes. The query returns 0 on success, 2 for
+short storage and 3 for inconsistent counts. The adapter publishes
+only a successful result.
+
+## Drag handles
+
+at_selection_invalid_handles consumes the original site table, nodes,
+bindings, code and event bytes. Lend seven words per node, a byte for
+each occurrence of an event and up to two output words per node.
+Each output pair contains the original site and property ID, 75 for
+heightDragFor and 76 for transformDragFor. The return value counts
+output words. PLAN_NONE rejects the loan without publishing a list.
+
+## Style refusals by product
+
+at_selection_style_requests consumes nodes, bindings and the site masks
+from at_selection_style_scope and at_selection_pan_conflict. It emits
+triples of site, binding index and flags. Bit 0 requests gesture handling
+and bit 1 supplies the glyph conflict. Call at_selection_stamp_answers
+to produce one carried byte per triple. at_selection_style_rows takes the requests,
+answers, tier and product flags and the invalid-handle pairs. It emits
+ordered site and code pairs. Codes below 65536 are style IDs, 65536
+means pan and the two remaining codes are 65536 plus a handle property
+ID. Both calls return a word count or PLAN_NONE. Publish only the
+successful prefix. The adapter resolves names through the scene table.
+
+at_selection_presentation_flags accepts the core-plan bytecode tables,
+their text and code, the request triples and the low three catalogue
+bits per request. Lend one work word per table word, a byte per text
+byte and a destination byte per request. Start the u64 value loan at
+twice the sum of table words and code bytes plus eight. Double that
+loan after PLAN_NONE on validated input with the other sizes satisfied.
+Discard partial results on retry. K walks guarded alternatives and
+parses timings, numeric rotations, axes, touch action and corner shape.
+The returned bytes feed the stamp classifier.
+
+at_selection_stamp_answers receives plan columns, a sites table, the
+request triples and two columns of classification inputs. Per request,
+bits 0 through 4 are basic UIKit, heading-only, scene, presentation and
+planar rotation. Per string, bits 0 and 1 report a fixed theme value
+and a Web metric of unset. The K classifier reads the direct expression,
+written flag, gesture bit and conflict bit itself. Lend the site table
+length plus 15 words per binding for facts, 8 plus four words per binding
+for the display view, one word per binding for packed keys and an
+ancestor stack. Start with twice the site table length plus four words
+for the stack. PLAN_NONE on a validated request and correctly sized
+columns calls for a larger stack. Discard partial answers on retry.
+The adapter owns and releases the loans once the result is copied.
+
+## Native catalogue
+
+at_selection_native_hints reads nodes, bindings, code, string spans and
+text. It takes one byte per route in order, the K foreground blur
+answer and the K press-haptic answer. The second tab root selects the
+catalogue independently of property hints. The query shares cl_layers
+with box transforms for the background-image decision.
+
+at_selection_foreground_blur borrows the core-plan bytecode tables,
+name bytes and instruction pool. Supply one work word per table word
+and two u64 slots per table word and code byte, plus eight. On result
+2 discard scratch and increase the loan. A result of 1 means at least
+one style filter could require foreground blur. A result of 0 means no
+filter, or only closed outcomes whose lists are empty or contain one
+zero-radius blur. Non-string and open outcomes conservatively select 1.
+
+## Origin collections
+
+The caller keeps the admitted collection, name and clock entries alive
+until the last call returns. Pack the following facts into bits 0 through
+6 in order. They are mapped fields, composite key, served order, projected
+order, paging, notebook write stamps and presence of a served declaration.
+at_selection_origin_kind returns 0 for flat, 1 for projected and 2 for
+notebook. at_selection_origin_recipe returns the constructor ID in the low
+byte, feature set in the next byte and entry mask above them. The feature
+IDs 1, 2 and 3 select no additional features, projected-order and
+notebook-write-stamps. Constructor IDs follow the kind order.
+
+Pass the declared name bytes and candidate kind to at_selection_origin_check.
+Zero accepts. A positive length publishes the complete refusal. On -1
+discard the output and retry with a larger buffer. An unknown kind returns
+-2 here and PLAN_NONE from the recipe. at_selection_origin_suffix takes
+the wall and elapsed clock flags. A negative result requests that many
+bytes in absolute value. Success returns the total size of a little-endian
+u32 header length, the C declaration and the Swift binding. Append each
+piece to the corresponding string from the registry.

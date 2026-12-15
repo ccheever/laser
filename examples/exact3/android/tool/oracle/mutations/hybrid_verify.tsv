@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hybrid_verify.lsrk	7	1	start>end	true	refused	2	if start>end: return -1
+hybrid_verify.lsrk	12	1	true	false	refused	2	dot=true
+hybrid_verify.lsrk	14	1	and	or	refused	2	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	or	and	refused	2	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	c!=45 and not at_letter(c) and (c<48 or c>57)	false	refused	2	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	>	>=	refused	2	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	14	1	and	or	refused	2	if c!=45 and not at_letter(c) and (c<48 or c>57): return -1
+hybrid_verify.lsrk	15	1	not dot	true	refused	2	if not dot: return -1
+hybrid_verify.lsrk	16	1	>	>=	refused		if end-start>dst.len: return -2
+hybrid_verify.lsrk	19	1	c==45	false	refused	2	if c==45: c=95
+hybrid_verify.lsrk	26	1	"at_eq(a: s,b: b""classes.dex"")"	true	refused	2	"if at_eq(a: s,b: b""classes.dex""): return 1"
+hybrid_verify.lsrk	27	1	not	(removed)	refused	2	"if s.len<12 or not s.eq_at(0,b""classes"") or not s.eq_at(s.len-4,b"".dex"") or s[7]==48: return 0"
+hybrid_verify.lsrk	29	1	<	<=	refused	0	for i in 7..<s.len-4:
+hybrid_verify.lsrk	30	1	or	and	refused	2	if s[i]<48 or s[i]>57: return 0
+hybrid_verify.lsrk	32	1	>	>=	refused	2	if n>(0xffffffffffffffff-digit)/10: return 0
+hybrid_verify.lsrk	39	1	false	true	refused		if s.len<suffix.len: return false
+hybrid_verify.lsrk	43	1	<=	<	refused		if c>=65 and c<=90: c+=32
+hybrid_verify.lsrk	44	1	false	true	refused	2	if c!=suffix[i]: return false
+hybrid_verify.lsrk	44	1	c!=suffix[i]	true	refused	2	if c!=suffix[i]: return false
+hybrid_verify.lsrk	45	1	true	false	refused	2	return true
+hybrid_verify.lsrk	51	1	base_validate(s)!=as_u64(s.len)	false	refused		if base_validate(s)!=as_u64(s.len): return 0
+hybrid_verify.lsrk	55	1	c==92 or (first and (c==47 or c==46))	false	refused	2	if c==92 or (first and (c==47 or c==46)): return 0
+hybrid_verify.lsrk	59	1	"at_ext(s:,suffix: b"".mp4"") or at_ext(s:,suffix: b"".m4v"")"	true	refused	2	"if at_ext(s:,suffix: b"".mp4"") or at_ext(s:,suffix: b"".m4v""): return 2"
+hybrid_verify.lsrk	60	1	"at_ext(s:,suffix: b"".ttf"") or at_ext(s:,suffix: b"".otf"")"	false	refused	2	"if at_ext(s:,suffix: b"".ttf"") or at_ext(s:,suffix: b"".otf""): return 3"
+hybrid_verify.lsrk	79	1	"at_eq(a: flag,b: b""--app-dir"")"	true	refused	2	"if at_eq(a: flag,b: b""--app-dir""): slot=1"
+hybrid_verify.lsrk	79	1	"at_eq(a: flag,b: b""--app-dir"")"	false	refused	2	"if at_eq(a: flag,b: b""--app-dir""): slot=1"
+hybrid_verify.lsrk	80	1	"at_eq(a: flag,b: b""--package"")"	false	refused	2	"else if at_eq(a: flag,b: b""--package""): slot=2"
+hybrid_verify.lsrk	81	1	"at_eq(a: flag,b: b""--expect-world"")"	false	refused	2	"else if at_eq(a: flag,b: b""--expect-world""): slot=3"
+hybrid_verify.lsrk	82	1	"at_eq(a: flag,b: b""--no-world"")"	true	refused	2	"else if at_eq(a: flag,b: b""--no-world""):"
+hybrid_verify.lsrk	86	1	"at_eq(a: flag,b: b""--unstripped-surface"")"	true	refused	2	"else if at_eq(a: flag,b: b""--unstripped-surface""): slot=5"
+hybrid_verify.lsrk	87	1	"at_eq(a: flag,b: b""--allow-cleartext"")"	false	refused	2	"else if at_eq(a: flag,b: b""--allow-cleartext""): state[6]=1"
+hybrid_verify.lsrk	88	1	"at_eq(a: flag,b: b""--expect-dynamic-colours"")"	true	refused	2	"else if at_eq(a: flag,b: b""--expect-dynamic-colours""): state[7]=1"
+hybrid_verify.lsrk	89	1	"at_eq(a: flag,b: b""--expect-native-views"")"	true	refused	2	"else if at_eq(a: flag,b: b""--expect-native-views""):"
+hybrid_verify.lsrk	93	1	state[8]==1	true	refused	2	if state[8]==1: return 7
+hybrid_verify.lsrk	100	1	i>=n	false	refused	2	if i>=n: return slot+1
+hybrid_verify.lsrk	101	1	==	!=	refused		if slot==2 or slot==3:
+hybrid_verify.lsrk	101	1	==	!=	refused		if slot==2 or slot==3:
+hybrid_verify.lsrk	101	1	slot==2 or slot==3	false	refused		if slot==2 or slot==3:
+hybrid_verify.lsrk	103	1	!=	==	refused	2	if base_validate(value)!=as_u64(value.len): return slot+1
+hybrid_verify.lsrk	103	1	base_validate(value)!=as_u64(value.len)	false	refused		if base_validate(value)!=as_u64(value.len): return slot+1

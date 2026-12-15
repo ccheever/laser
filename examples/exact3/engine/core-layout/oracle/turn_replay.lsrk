@@ -2,18 +2,19 @@ fn cl_turn_cases(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets fuel
 	var tmp: FixedArray[u32, 4]=fixed_new()
 	if op==11:
-		var left=src[0]
+		var left=as_u64(src[0])
+		var wide: FixedArray[u64, 3]=fixed_new()
 		let rounds=dst.len/4
 		for i in 0..<rounds:
 			var units: u32=1
 			if i==0: units=0
 			if i==2: units=2
 			if i==4: units=100
-			if not cl_drain_undo(count: left, remaining: units, spent: src[2], edit result: tmp.as_mut_slice()): return 1
-			left-=tmp[0]
-			dst[4*i]=left
-			dst[4*i+1]=tmp[1]
-			dst[4*i+2]=tmp[2]
+			if not cl_drain_undo(count: left, remaining: units, spent: src[2], edit result: wide.as_mut_slice()): return 1
+			left-=wide[0]
+			dst[4*i]=as_u32(left)
+			dst[4*i+1]=as_u32(wide[1])
+			dst[4*i+2]=as_u32(wide[2])
 			dst[4*i+3]=0
 			if left==0: dst[4*i+3]=1
 		if left!=0: return 2
@@ -63,18 +64,23 @@ fn cl_turn_cases(op: u32, src: Slice[u32], edit dst: Slice[u32]) -> u32:
 pub fn test_cl_turn_guards() -> bool:
 	facets fuel
 	var small: FixedArray[u32, 2]=fixed_new()
-	if cl_drain_undo(count: 1, remaining: 1, spent: 0, edit result: small.as_mut_slice()): return false
+	var wide: FixedArray[u64, 6]=fixed_new()
+	if cl_drain_undo(count: 1, remaining: 1, spent: 0, edit result: wide.as_mut_slice().take_mut(2)): return false
 	if cl_root_meta(space: true, viewport: true, width: 3, height: 4, slot: 1, generation: 1, edit words: small.as_mut_slice())!=4: return false
 	if cl_delta_frame(participates: true, edit frame: small.as_mut_slice()): return false
-	var exact: FixedArray[u32, 3]=fixed_new()
+	var exact: FixedArray[u64, 3]=fixed_new()
 	if not cl_drain_undo(count: 1, remaining: 1, spent: 0, edit result: exact.as_mut_slice()): return false
 	var dst: FixedArray[u32, 6]=fixed_new()
-	if not cl_drain_undo(count: 31, remaining: 2, spent: 0, edit result: dst.as_mut_slice()): return false
-	if dst[0]!=31 or dst[1]!=1: return false
-	if not cl_drain_undo(count: 33, remaining: 1, spent: 0, edit result: dst.as_mut_slice()): return false
-	if dst[0]!=32: return false
-	if not cl_drain_undo(count: 65, remaining: 2, spent: 0, edit result: dst.as_mut_slice()): return false
-	if dst[0]!=64: return false
+	if not cl_drain_undo(count: 31, remaining: 2, spent: 0, edit result: wide.as_mut_slice()): return false
+	if wide[0]!=31 or wide[1]!=1: return false
+	if not cl_drain_undo(count: 33, remaining: 1, spent: 0, edit result: wide.as_mut_slice()): return false
+	if wide[0]!=32: return false
+	if not cl_drain_undo(count: 65, remaining: 2, spent: 0, edit result: wide.as_mut_slice()): return false
+	if wide[0]!=64: return false
+	if not cl_drain_undo(count: 4294967297, remaining: 134217729, spent: 0, edit result: wide.as_mut_slice()): return false
+	if wide[0]!=4294967297 or wide[1]!=0: return false
+	if not cl_drain_undo(count: 18446744073709551615, remaining: 4294967295, spent: 8, edit result: wide.as_mut_slice()): return false
+	if wide[0]!=137438953440 or wide[2]!=4294967295: return false
 	dst[3]=4294967295
 	if cl_delta_frame(participates: true, edit frame: dst.as_mut_slice()): return false
 	if cl_leaf_sizing(kind: 5, position: 0, content_sized: true, ratio_auto: true, has_ratio: false)!=1: return false

@@ -124,6 +124,15 @@ def corpus():
         tests.append(f'pub fn test_dt_corpus_{i}() -> u32:\n\treturn {call}')
     return '\n'.join(tests)
 
+def record():
+    tests=[Path('oracle/record_replay.lsrk').read_text()]
+    for i,row in enumerate(Path('oracle/record.hex').read_text().splitlines()):
+        fields=[literal(bytes.fromhex(t)) for t in row.split('\t')]
+        text,sizes,lines,want=fields
+        call=f'dt_record_test(text: {text}, sizes: {sizes}, lines: {lines}, want: {want})'
+        tests.append(f'pub fn test_dt_record_{i}() -> u32:\n\treturn {call}')
+    return '\n'.join(tests)
+
 if __name__=='__main__':
     from stage import production
     name = sys.argv[1]

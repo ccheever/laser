@@ -28,7 +28,7 @@ including a final empty split in each of 115 files. The ledger uses
 The combined check includes [catalogue](catalogue/README.md),
 [bytecode](bytecode/README.md), [clocks](clocks/README.md),
 [links](links/README.md), [sites](sites/README.md) and
-[native](native/README.md). It also includes [paint](paint/README.md)
+[native](native/README.md). It also includes [lists](lists/README.md), [paint](paint/README.md)
 and [display](display/README.md). All other group directories are pending.
 The pinned census fails in both stock and adapted plan suites.
 See [the report](REPORT.md) for counts, [evidence](evidence.json)
@@ -81,7 +81,7 @@ step to a log there. Failures retain that directory.
 ## Running session interface
 
 See [session/README.md](session/README.md) for the CpSession protocol,
-numeric root action subset and staged turn operations. Run
+numeric and Boolean root actions and staged turn operations. Run
 `session/check.sh` for fresh Rust session vectors, three-arm replay,
 the native owner, the wasm32 scalar projection and manual mutations.
 Use `session/check.sh bench` for the paired modal workload. The
@@ -92,7 +92,10 @@ the full public session harvest against that overlay, including modal
 readback across multiple calls. For a dense numeric snapshot the
 adapter asks K for ordered action stores and their program counters.
 It handles up to 256 root slots and 512 parameter and declared-write
-words. Hooks, unsupported actions, mixed values and graph settlement
+words. Before evaluation K checks typed parameters and capture rules
+against the declared plan schema. The same evaluator checks writes, derives
+and replies before publication. K selects the last submitted value for
+each slot and finds the proposed router. Hooks, mixed action bodies and graph settlement
 still use Rust. The reharvest counts K evaluations and stores. The adapter
 selects journal lines at mount, settlement and list feedback through
 cp_session_once. The owner reserves and publishes the selected
@@ -169,9 +172,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 3,647 lines and the index Rust adapter has 598. The
-session oracle has 4,274 lines and its adapter has 1,034 lines of Rust
-and 418 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 3,799 lines and the index Rust adapter has 598. The
+session oracle has 6,270 lines and its adapter has 1,331 lines of Rust
+and 772 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
@@ -923,7 +926,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `CpSession.send` 24 for supported numeric bodies | session |
+| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars for numeric and Boolean actions | session |
 
 ### `src/state/boot.rs`
 

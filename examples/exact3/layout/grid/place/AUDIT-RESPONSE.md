@@ -2,38 +2,34 @@
 
 The independent review of 49a000de2 confirmed repeat.rs at rung 3
 and placement.rs as partial at rung 3. The review found no discrepancy
-in repeat results. The [group table](coverage.csv) retains these two
-ratings. The line counts are 120 and 576 respectively.
+in repeat results. The integration branch subsequently incorporated
+the missing retirement behavior in f33ada5af. The [group table](coverage.csv)
+now records both files as complete at rung 3, with 120 and 576 lines
+respectively. This is the group's integration result. No independent
+rung 4 review is claimed.
 
-## G1. The parent table overstates placement
+## G1. The parent table overstated placement
 
-[For the lead](NOTES.md#for-the-lead) gives the corrected placement
-row and the change to use the group's two canonical rows under R6.
-The parent table and the production retirement implementation belong
-to the lead. The parent still calls placement complete. The [parent
-proposal](oracle/stock/grid-manifest.patch) removes both duplicates
-and collects fresh evidence from scratch. At 49a000de2 its place
-rows pass the uniqueness, path and length checks. The full parent
-inventory stops earlier on an unrelated geometry status mismatch
-detailed in the handoff.
+The lead removed the duplicates. The parent now reads the group's
+two rows directly, and the combined inventory verifies 22 distinct
+paths. [For the lead](NOTES.md#for-the-lead) describes the evidence
+refresh after merging these tests.
 
-The group keeps placement partial because the integrated adapter
-discards queued work when a draft is cancelled. Run
-`python3 oracle/stock/retire.py` from this directory. The original
-370 differences in 440 prefixes reproduce. The expanded comparison
-finds 2,412 differences in 2,924 prefixes. It covers both axes,
-each coverage mask, refusals after seven to nine queued entries
-and cleanup that crosses a 64-entry batch.
+The old adapter discarded queued work when a draft was cancelled.
+It differed at 370 of 440 stops in the original comparison and at
+2,412 of 2,924 in the expanded one. The integrated owner hands the
+pending counts to the frame, which holds the session and calls K to
+consume one record for each iterator item.
 
-Run `python3 oracle/stock/retire.py --patch --integrate` to check the
-[proposed fix](oracle/stock/retirement.patch) separately. It holds
-the K owner for the frame and consumes one record for each iterator
-item. The [proposal results](oracle/stock/retirement.json) show the
-queue comparisons and the native test counts. The test also interleaves
-two batches of nine entries and checks that both are exhausted.
-`python3 oracle/stock/mutations.py` drops each of five batches in turn.
-All five fail on the queue comparison. The production check uses
-the original owner and adapter.
+Run `python3 oracle/stock/retire.py --integrate` to reproduce the
+[queue and native checks](oracle/stock/retirement.json). Both original
+schedules and 16 additional ones agree at all 2,924 stops, covering
+both flow axes, each coverage mask, refusals after seven to nine
+ordered entries and cleanup across a 64-entry batch. The test also
+interleaves two batches of nine and checks exhaustion.
+`python3 oracle/stock/mutations.py` removes each of five batches from
+a copy of the actual owner in turn. The default `./check.sh` includes
+these comparisons and mutations.
 
 ## G2. The review machine lacked wasm-ld
 
@@ -62,8 +58,9 @@ failure count for each control.
 
 The remaining ten K changes already failed the reviewer's original replay.
 The check retains the [binding controls](oracle/stock/calls.py) that
-caught F1, the Rust replacement for track lookup. All 24 individual
-skips must reach their named bypass and fail.
+caught F1, the Rust replacement for track lookup. The 24 original skips and two
+additional retire and release skips must each reach their named bypass
+and fail.
 
 ## Independent sampling and evidence scope
 
@@ -79,5 +76,4 @@ See the [study](oracle/stock/research.md) for reproduction and results.
 
 This group has no vendored base files, text decoder, floating-point K
 operations or serde adapter. Its K sources are committed. The
-`./check.sh build` mode requires no Rust source tree. No audit rung
-was raised.
+`./check.sh build` mode requires no Rust source tree. Both rows remain at rung 3.

@@ -32,7 +32,8 @@ vectors and allocation refusals. Each trace uses private arenas within
 a call.
 
 [boundaries.rs](boundaries.rs) derives additional refusal and limit
-answers in [boundaries.txt](boundaries.txt) from the Rust methods.
+answers in [boundaries.txt](boundaries.txt) and
+[extent_boundaries.txt](extent_boundaries.txt) from the Rust methods.
 [limits.lsrk](limits.lsrk) covers private state, misuse and allocation.
 [growth.py](growth.py) adds two instances of the actual K growth routines
 with the ceiling reduced to eight so the boundary is affordable. The
@@ -47,22 +48,24 @@ separate neighboring inputs of the equivalent kmutate edits.
 [calls.rs](calls.rs) links both the original and the forwarding code.
 [calls.py](calls.py) builds a separate binding that can return a wrong
 value before each K call. The control must pass without any bypass and
-fail on each bypass independently. The unmodified tests use clean bindings.
+fail on each bypass independently. The original 24 checks and the two
+additional retirement controls are recorded separately. The unmodified
+tests use clean bindings.
 
 ## Reproducing the cancellation finding
 
-Run `python3 oracle/stock/retire.py` from place to see the unresolved
-release queue differences. The following commands test the proposed
-[retirement patch](retirement.patch) in a scratch copy. Both print
+The production owner now retires all five batches. The default check
+runs the prefix comparisons and release mutations on that owner.
+For a separate run with grid and block integration, use these commands
+from the group directory. Both print
 the path of their separate result under CARGO_TARGET_DIR.
 
 ```sh
-python3 oracle/stock/retire.py --patch --integrate
+python3 oracle/stock/retire.py --integrate
 python3 oracle/stock/mutations.py
 ```
 
-The driver checks the original K owner hash before applying the
-zero-context K hunks. Eighteen combinations stop after every possible
+The driver records the production owner hash. Eighteen combinations stop after every possible
 prefix, including publication or refusal. They cover both flow axes,
 sparse and dense packing, four coverage masks, the eight-key retirement
 threshold and a wide map that crosses a 64-entry clear batch.
@@ -70,7 +73,7 @@ The test drops the placement objects before draining each queue one
 step at a time. It checks terminal results and queue lengths, plus early
 release, short loans, double retirement, use after retirement and
 exhaustion of two interleaved release batches. The optional integration
-run uses a fresh Cargo target and verifies the patched method occurs
+run uses a fresh Cargo target and verifies the retirement call occurs
 in the staged Rust source.
 See [retirement.json](retirement.json).
 
@@ -80,11 +83,10 @@ Line counts use wc -l. They are excluded from ported source totals.
 
 | Scope | Rust | Python | Node | K tests | Shell |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| oracle/adapter | 449 | 0 | 0 | 0 | 0 |
-| oracle, direct files | 1,200 | 269 | 27 | 174 | 0 |
-| oracle/stock, direct files | 852 | 514 | 32 | 220 | 0 |
+| oracle/adapter | 472 | 0 | 0 | 0 | 0 |
+| oracle, direct files | 1,200 | 272 | 27 | 174 | 0 |
+| oracle/stock, direct files | 866 | 529 | 32 | 220 | 0 |
 | check.sh | 0 | 0 | 0 | 0 | 21 |
 
-Neither the retirement proposal nor the proposed parent manifest is
-part of the production join. [Results and diagnostics](research.md)
-include the failing cancellation comparison and the mutation commands.
+[Results and diagnostics](research.md) include the original cancellation
+failure, the integrated fix and the mutation commands.

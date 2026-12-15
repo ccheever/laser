@@ -121,10 +121,15 @@ fn schedule(dense: bool, column: bool, mask: u8, count: i32, refuse: bool) -> (u
         longest = longest.max(expected);
         if outcome != Ok(false) {
             assert_eq!(outcome.is_err(), refuse);
-            println!(
-                "dense={dense}, column={column}, mask={mask}, children={count}, refused={refuse}, prefixes={}, mismatches={mismatches}, max={longest}",
-                stop + 1
-            );
+            let prefixes = stop + 1;
+            if !column && mask == 3 && count == 36 && !refuse {
+                // Preserve the two original rows consumed by the grid audit.
+                println!(
+                    "dense={dense}, prefixes={prefixes}, mismatches={mismatches}, max={longest}"
+                );
+            } else {
+                println!("dense={dense}, column={column}, mask={mask}, children={count}, refused={refuse}, prefixes={prefixes}, mismatches={mismatches}, max={longest}");
+            }
             return (stop + 1, mismatches);
         }
     }
@@ -132,7 +137,6 @@ fn schedule(dense: bool, column: bool, mask: u8, count: i32, refuse: bool) -> (u
 }
 
 // Refuse reentry, early cleanup, malformed loans and double retirement.
-#[cfg(proposal)]
 fn guards() {
     let mut s = gd_place::cells::host::Session::new(1).unwrap();
     s.create(0).unwrap();
@@ -202,6 +206,5 @@ fn main() {
     }
     println!("total={total}, mismatches={mismatches}");
     assert_eq!(mismatches, 0, "unequal release queue lengths");
-    #[cfg(proposal)]
     guards();
 }

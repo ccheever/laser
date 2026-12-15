@@ -6,7 +6,7 @@ crate owns two synchronous operations. It has no state between calls.
 | Public Rust item | K counterpart | Ownership |
 | --- | --- | --- |
 | `Development: Sized` and its impl for `Collecting` | Closed open and trace request protocols in `development.lsrk` | K selects the operation. The caller owns the app and the collecting engine. |
-| `Development::compiled` | `eod_compiled`, `eod_open_next`, `eo_for_admitted_plan` | K requests open admission of the envelope, resolution of admitted links, selection and a normal selected open in order. Origin owns the admitted plan and links, including paging. |
+| `Development::compiled` | `eod_compiled`, `eod_open_next`, `eo_for_admitted_plan`, `eo_select` | K requests admission, selects the callback mask, checks compatibility and requests a normal selected open. Origin decodes the plan and constructs the checked selection. |
 | `Development::compiled_selected` | `eod_compiled_selected` | K consumes the caller's existing selection without another admission and selects an ordinary development open. |
 | `compiled_with_application` | `eod_compiled_with_application`, `eod_open_next` | K requests a directory copy, the default viewport and a mapped inner engine. K selects ordinary, account or authored construction from the opened plan's classification. Origin takes the selection, session and origin, checks the resulting engine and publishes it. |
 | `Development::style_trace` | `eod_style_trace` | K starts the same trace protocol as the free function. The caller lends the engine exclusively for one call. |
@@ -50,48 +50,38 @@ from passed rungs. See [research](research.md) for the pinned suite failures.
 ## Scope and counts
 
 [Development](development.lsrk) has 125 K lines. The unchanged vendor
-snapshots total 3,730 lines, of which 955 join the executable. The
-[origin link code](vendor/engine/origin/links.lsrk) chooses the callback
-mask from the seven admitted plan facts. The Rust adapter binds the
-corresponding typed constructors. The [origin session check](vendor/engine/origin/opening.lsrk)
-covers the direct origin fixture in replay. See [research](research.md)
-for the remaining dependency calls.
+snapshots total 3,824 lines. The join uses 735 lines from five files,
+including just the default function from API viewport. The [origin link
+code](vendor/engine/origin/links.lsrk) selects the mask and checks callback
+compatibility. The adapter binds the private typed constructors. The
+[session check](vendor/engine/origin/opening.lsrk) covers the direct origin
+fixture in replay. Both rows in [coverage.csv](coverage.csv) reach rung 2.
+The unmodified dependent fails on the pin with both implementations.
+See [evidence](evidence.json) and [panic output](oracle/session-failures.txt).
 
-Both rows in [coverage.csv](coverage.csv) reach rung 2. The unmodified
-session suite fails on the pin with both implementations. See the
-[integration evidence](evidence.json) and [panic output](oracle/session-failures.txt).
-
-The following scaffolding earns no port coverage.
+The harness, tests, generated bindings, characterizations and benchmarks
+earn no source coverage. The driver checks Cargo's archive path, records
+its digest and compares the linked results with stock Rust. It compares
+every successful oracle call in order. It also changes individual K
+answers to check that the adapter uses them. See the
+[audit response](AUDIT-RESPONSE.md) for the linked controls and mutation
+scope. The direct session mismatch test calls origin itself. Both session
+identities are exercised separately through K in replay.
 
 | Scaffolding | Lines |
 | --- | ---: |
-| Rust capture and seeded comparison | 292 + 60 |
-| Adapter, slice loans and link script | 267 + 16 + 9 |
-| K protocol tests | 120 |
-| Python check and integration drivers | 264 + 133 |
-| Python adapter fault injection | 44 |
+| Rust oracle and seeded comparison | 297 + 60 |
+| Rust adapter, slice loans and build script | 275 + 16 + 9 |
+| K protocol and origin tests | 139 + 75 |
+| Python check, integration and fault drivers | 306 + 204 + 174 |
 | Shell and Node launchers | 4 + 13 |
 | Rust and Python benchmark | 46 + 41 |
-| Captured TSV and targeted edits | 59 + 25 |
-
-The driver derives the Rust request constants from the K declarations and
-uses compiler-generated FFI wrappers. The driver checks the library path
-reported by Cargo and records the archive hash before testing.
-It records which wrappers completed
-after native calls. As a negative control, [bypass.py](oracle/bypass.py)
-supplies the correct next request in Rust for each public entry in turn.
-The oracle must still match and the corresponding native call must disappear.
-The overlay replaces the entire library source and builds the session CLI
-in the same private tree. The unmodified Rust tests
-still exercise real filesystem, compiler, engine, collection and style calls.
-The direct session mismatch case remains an origin test in that suite.
-Two replay inputs cover its guard independently. The only hand-written
-Rust outside the harness and adapter is in the pinned dependencies.
 
 The default run also needs the Rust wasm32-unknown-unknown standard library
 for the session CLI and the platform tools used by the Exact3 session suite.
 Session tests create short Unix socket paths in the system temporary
-directory. For the web tests set `CHROME` to a local browser executable when
+directory. Use a short `EOD_SESSION_TMP` if the default path leaves
+insufficient space for a Unix socket name. For the web tests set `CHROME` to a local browser executable when
 Playwright is absent. On Linux the following optional Cargo runner confines
 the session tests to loopback and gives them a private short socket path.
 

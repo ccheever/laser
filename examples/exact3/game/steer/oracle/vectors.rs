@@ -12,6 +12,22 @@ fn main(){
         println!("st_diagnostic(slot: {slot},arity: {arity})=={code}");
     }
     moves();
+    // The goal is perpendicular to identity's forward vector. Exercise the
+    // exact quarter-turn and one binary32 step on each side.
+    for rate in [0x3fc90fda,0x3fc90fdb,0x3fc90fdc] {
+        use exact_game_math::{Pose,Vec3};
+        let l=Limits::new(4.,f32::from_bits(rate),1);
+        for (x,y) in [(1.,0.),(0.,1.),(-1.,0.),(3.,0.)] {
+            let a=Pose::IDENTITY;
+            let t=Vec3::new(x,y,0.);
+            let v=Vec3::new(-1.,2.,0.);
+            for (op,s) in [arrive(a,t,4.,0.,l),pursue(a,t,v,7,0.,l),evade(a,t,v,4.,7,l)].into_iter().enumerate() {
+                let (d,q)=(s.velocity,s.facing);
+                let lit=[x,y,0.,d.x,d.y,d.z,q.x,q.y,q.z,q.w].into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+                println!("st_rate_case(op: {op},p: 0,bytes: b\"{lit}\",roll: 0,rate: {rate},hz: 1)");
+            }
+        }
+    }
     for roll in [0x1fffe00000000000_u64,0x613456789abcdef0,0xd555555555555555] {
         let s=wander(exact_game_math::Pose::IDENTITY,|i|if i==0 {0} else {roll},Limits::new(4.,2.,10));
         let (d,q)=(s.velocity,s.facing);

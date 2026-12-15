@@ -1,4 +1,5 @@
 """Rebuild stock vectors in an offline disposable workspace and replay K."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -24,13 +25,15 @@ phase="rung1"
 def run(*cmd,cwd=None,reject=False,raw=False):
     line=shlex.join(list(map(str,cmd))).replace(laser,"$LASER")
     line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
-    report.setdefault(phase,{}).setdefault("commands",[]).append(line)
+    if not reject:
+        report.setdefault(phase,{}).setdefault("commands",[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,capture_output=True,text=True)
     if p.returncode and not reject:
         print((p.stdout+p.stderr)[-3000:],flush=True)
         raise RuntimeError(line)
     if reject:
         assert p.returncode and json.loads(p.stdout)["failed"],line
+        return line
     return p if raw else p.stdout
 
 
@@ -97,14 +100,23 @@ def main():
     if mode=="k-only":
         return
     rejected=[]
+    mutants=[]
     for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
         old,new=seed.split("\t")
         assert old in source,old
         path=dest/f"mutant_{i}.lsrk"
         path.write_text(source.replace(old,new,1)+"\n"+tests)
-        run(laser,"test",path,"--json",reject=True)
-        rejected.append(seed)
-        print("refused",i+1,old,flush=True)
+        mutants.append((path,seed))
+    def reject(item):
+        path,seed=item
+        return run(laser,"test",path,"--json",reject=True),seed
+    # Cargo and the baseline replay have finished. Keep the report in
+    # seed order even if the second isolated test finishes first.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for i,(command,seed) in enumerate(pool.map(reject,mutants)):
+            report[phase]["commands"].append(command)
+            rejected.append(seed)
+            print("refused",i+1,seed.split("\t")[0],flush=True)
     report[phase]["rejected"]=rejected
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 

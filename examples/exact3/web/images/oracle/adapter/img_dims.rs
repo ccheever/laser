@@ -16,7 +16,7 @@ fn render(plan: &Plan, site: usize, tag: &str, mode: u32) -> String {
         rows.extend([
             b.kind as u32,
             b.id as u32,
-            exact_plan::bytecode::is_literal(plan, plan.code(b.expr)) as u32,
+            crate::image_literal(plan, plan.code(b.expr)) as u32,
         ]);
     }
     let slot = k::web_img_dims_binding(

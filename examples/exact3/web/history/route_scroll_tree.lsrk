@@ -1,0 +1,143 @@
+// Node and binding ordinals, then (node type, count, kind/id pairs).
+@export_abi
+pub fn web_scroll_kinds(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<5: return -3
+	var p: u32=5
+	var count: u32=0
+	while p<m.len:
+		if m.len-p<2 or m[p+1]>(m.len-p-2)/2: return -3
+		if count>=dst.len: return -1
+		var hit=m[p]==m[0] or m[p]==m[1]
+		let size=m[p+1]
+		p+=2
+		for i in 0..<size:
+			if m[p]==m[2] and (m[p+1]==m[3] or m[p+1]==m[4]): hit=true
+			p+=2
+		dst[count]=0
+		if hit: dst[count]=1
+		count+=1
+	return as_i64(count)
+
+fn web_history_dom(m: Slice[u32], parent: u32) -> u32:
+	facets fuel
+	var p=parent
+	var depth: u32=0
+	while p>m[0]:
+		if depth>=m[1] or p-m[0]>m[1]: return 0xffffffff
+		p=m[2+p]
+		depth+=1
+	return p
+
+// Parent indices use zero for the document, 1..nodes for nodes and the
+// remaining positions for arms. Stack membership includes only tab regions
+// actually referenced by a stack. Other Each parents can share a path.
+@export_abi
+pub fn web_scroll_tree(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<3 or m[0]>m.len-3 or m[1]>m.len-3-m[0]: return -3
+	let start=3+m[0]+m[1]
+	if m[2]>(m.len-start)/4: return -3
+	if m[2]==0 and m.len-start==2 and m[start]==0xffffffff:
+		let id=web_history_dom(m:, parent: m[start+1])
+		if id==0xffffffff: return -3
+		return web_history_word(edit dst:, pos: 0, x: id)
+	let regions=m[2]
+	let nodes=m[0]+1
+	var stacks: Arena[u8]=arena_new(0)
+	var repeated: Arena[u8]=arena_new(0)
+	let status=web_history_repetitions(m:, start:, regions:, nodes:, edit stacks:, edit repeated:)
+	if status!=0: return status
+	return web_history_shared(m:, repeated:, end: start+4*m[2], edit dst:)
+
+fn web_history_shared(m: Slice[u32], repeated: Arena[u8], end: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len==0: return -1
+	dst[0]=0
+	let n=m.len-end
+	for i in 0..<n:
+		var site=m[end+i]
+		if site>=m[0]: return -3
+		var depth: u32=0
+		while true:
+			if depth>=m[0]: return -3
+			let parent=web_history_dom(m:, parent: m[3+site])
+			if parent==0xffffffff: return -3
+			if repeated.at(parent)==1: dst[0]=1
+			if parent==0: break
+			site=parent-1
+			depth+=1
+	return 1
+
+// Cold, joined, split, eligible, scroller count, tab stack, then route pairs.
+@export_abi
+pub fn web_scroll_enabled(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<6 or m.len%2!=0: return -3
+	if dst.len==0: return -1
+	var roots: u32=0
+	let count=(m.len-6)/2
+	for i in 0..<count:
+		if m[6+i*2]==0 and m[7+i*2]==0: roots+=1
+	dst[0]=0
+	if m[0]==0 and m[1]!=0 and (m[2]!=0 or m[3]==0) and roots>1 and m[4]!=0 and m[5]!=0: dst[0]=1
+	return 1
+
+// Mode 0 emits the two mount fragments separated by a NUL. Mode 1
+// recognizes the depth projection from opcode and 64-bit operand triples.
+@export_abi
+pub fn web_scroll_mount(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if data.len!=0 or m.len==0: return -3
+	if m[0]==0:
+		return web_history_add(edit dst:, pos: 0, s: b"routeScrollAdd(node);\x00if(row.scrollFrame!==undefined)routeScrollFrames.set(node,row.scrollFrame);")
+	if m[0]!=1 or m.len<2: return -3
+	if dst.len==0: return -1
+	dst[0]=0
+	if m.len==14 and m[2]==10 and m[5]==12 and m[6]==0 and m[7]==0 and m[8]==33 and m[9]==m[1] and m[10]==0 and m[11]==40:
+		dst[0]=1
+		let n=web_history_word(edit dst:, pos: 1, x: m[3])
+		return web_history_word(edit dst:, pos: n, x: m[4])
+	return 1
+
+fn web_history_repetitions(m: Slice[u32], start, regions, nodes: u32, edit stacks: Arena[u8], edit repeated: Arena[u8]) -> i64:
+	facets fuel
+	for j in 0..<regions:
+		if not stacks.push(0): return -1
+	for i in 0..<nodes:
+		if not repeated.push(0): return -1
+	for j in 0..<regions:
+		let a=start+j*4
+		if m[a]>1 or m[a+2]>3: return -3
+		if m[a+2]==1 or m[a+2]==2: stacks[j]=1
+		if m[a+2]==2:
+			if m[a+3]>=m[2]: return -3
+			let id=m[a+3]
+			stacks[id]=1
+	for j in 0..<regions:
+		let a=start+j*4
+		if m[a]==1 and stacks.at(j)==0:
+			let parent=web_history_dom(m:, parent: m[a+1])
+			if parent==0xffffffff: return -3
+			repeated[parent]=1
+	return 0
+
+// Frame tag and depth are a response from the lexical scope lookup.
+// Return both presence flags and the shifted depth when a tab owns it.
+// The last pairs are pane status and element namespace for each site.
+@export_abi
+pub fn web_scroll_scope(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if data.len!=0 or m.len<4 or m.len%2!=0 or m[0]>3: return -3
+	if dst.len<3: return -1
+	dst[0]=0
+	dst[1]=0
+	dst[2]=0
+	if m[0]==1 or m[0]==2: dst[0]=1
+	let count=(m.len-4)/2
+	for i in 0..<count:
+		if m[4+i*2]==1 and m[5+i*2]==1: dst[2]=1
+	if m[0]!=2: return 3
+	dst[1]=1
+	let depth=(as_u64(m[1])|(as_u64(m[2])<<32))+as_u64(m[3])
+	let n=web_history_word(edit dst:, pos: 3, x: as_u32(depth))
+	return web_history_word(edit dst:, pos: n, x: as_u32(depth>>32))

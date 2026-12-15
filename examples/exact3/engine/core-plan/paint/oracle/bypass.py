@@ -5,6 +5,34 @@ from pathlib import Path
 from integrate import install
 
 
+# Required callers of exports used in several places. Each occurrence
+# must be reached, including both registration paths and the two handle
+# transitions in each of new and drop. Do not infer this contract from
+# the adapter under test: a deleted invocation must still be required.
+SHARED = {
+    "cp_baked_scalar_clear": ("scalar_clear", "needs_table", "region_value", "collect"),
+    "cp_paint_lifetime": ("new", "new", "drop", "drop"),
+    "cp_paint_register": ("prepare", "prepare"),
+}
+
+
+def verify_callers(src, sites):
+    callers={}
+    for site in sites:
+        name,location=site.split("@")
+        file,line,_=location.split(":")
+        # Resolve the location recorded by Rust's track_caller against
+        # the actual scratch module. Edits can move source lines freely.
+        lines=(src/"engine/core-plan/src"/file).read_text().splitlines()
+        methods=re.findall(r"\bfn (\w+)", "\n".join(lines[:int(line)]))
+        callers[site]=methods[-1]
+    for name,expected in SHARED.items():
+        seen=Counter(fn for site,fn in callers.items() if site.startswith(name+"@"))
+        if seen!=Counter(expected):
+            raise ValueError(f"{name} missing or unexpected call sites: expected {expected}, reached {seen}")
+    return callers
+
+
 def probe(root, work, rust, log, paths, flags, vectors, run, evidence):
     out=work/"probe"
     src=out/"adapted"
@@ -34,8 +62,15 @@ def probe(root, work, rust, log, paths, flags, vectors, run, evidence):
         value="1" if name in refusal else "Default::default()"
         if name in {"cp_reader_list_generation","cp_reader_list_total_count"}: value="1u64<<32"
         if name in {"cp_baked_finish","cp_paint_inline_binding"}: value="u32::MAX"
-        return (signature+'\n    if std::env::var("CP_SKIP").as_deref()==Ok("'+name+'") '
-                '{return Ok('+value+');}'+body+'\n    eprintln!("K '+name+'");')
+        return ('#[track_caller]\n'+signature+"""
+    let site = {
+        let at = std::panic::Location::caller();
+        let file = std::path::Path::new(at.file()).file_name().unwrap().to_str().unwrap();
+        format!("NAME@{}:{}:{}", file, at.line(), at.column())
+    };
+    if let Ok(skip) = std::env::var("CP_SKIP") {
+        if skip == "NAME" || skip == site { return Ok(VALUE); }
+    }""".replace("NAME",name).replace("VALUE",value)+body+'\n    eprintln!("K {site}");')
     bindings=(work/"abi/paint.rs").read_text()
     source,n=re.subn(r'(pub fn (cp_\w+)\([^\n]*\) -> Result<\w+, LaserError> \{)(.*?LaserError::from_status\(st\)\?;)',instrument,bindings,flags=re.S)
     assert n==bindings.count("pub fn cp_") and n>0
@@ -68,9 +103,12 @@ def probe(root, work, rust, log, paths, flags, vectors, run, evidence):
         proc=subprocess.run(["./adapter_vectors"],cwd=work,env=dict(os.environ,CP_SKIP=skip),
                             capture_output=True,text=True,timeout=20,
                             preexec_fn=lambda:resource.setrlimit(resource.RLIMIT_CORE,(0,0)))
-        trace=Counter(re.findall(r"^K (cp_\w+)$",proc.stderr,re.M))
+        trace=Counter(re.findall(r"^K (cp_\w+@\w+\.rs:\d+:\d+)$",proc.stderr,re.M))
         return proc,trace
-    normal,calls=harvest("")
+    normal,sites=harvest("")
+    calls=Counter()
+    for site,count in sites.items():
+        calls[site.split("@")[0]]+=count
     if normal.returncode or normal.stdout!=expected:
         (out/"observed.tsv").write_text(normal.stdout)
         raise ValueError("adapter vector differential "+normal.stderr[-500:])
@@ -79,11 +117,21 @@ def probe(root, work, rust, log, paths, flags, vectors, run, evidence):
     print("Adapter calls",calls,flush=True)
     if required-calls.keys():
         raise ValueError(f"unexercised adapter entries {required-calls.keys()}")
-    evidence.append(dict(command="./adapter_vectors",exit=0,vectors=len(vectors.splitlines()),private=len(normal.stdout.splitlines())-len(vectors.splitlines()),calls=calls))
-    for name in sorted(calls):
-        proc,trace=harvest(name)
-        if trace[name] or (not proc.returncode and proc.stdout==expected):
-            raise ValueError("undetected bypass "+name)
+    callers=verify_callers(src,sites)
+    evidence.append(dict(command="./adapter_vectors",exit=0,vectors=len(vectors.splitlines()),
+                         private=len(normal.stdout.splitlines())-len(vectors.splitlines()),
+                         calls=calls,sites={site:dict(caller=callers[site],calls=sites[site]) for site in sorted(sites)}))
+    # Keep the whole-export faults. A single caller of an export is
+    # already isolated by that test. For a shared export, bypass just
+    # one source location while its other callers still execute K.
+    multiplicity=Counter(site.split("@")[0] for site in sites)
+    shared=[site for site in sites if multiplicity[site.split("@")[0]]>1]
+    for target in sorted(calls)+sorted(shared):
+        proc,trace=harvest(target)
+        if any(s==target or s.split("@")[0]==target for s in trace):
+            raise ValueError("skip still called K "+target)
+        if not proc.returncode and proc.stdout==expected:
+            raise ValueError("undetected bypass "+target)
         reason="abort" if proc.returncode else "vectors"
-        evidence.append(dict(command=f"CP_SKIP={name} ./adapter_vectors",exit=proc.returncode,
-                             refused=True,detected_by=reason))
+        evidence.append(dict(command=f"CP_SKIP={target} ./adapter_vectors",exit=proc.returncode,
+                             refused=True,detected_by=reason,scope="caller" if "@" in target else "export"))

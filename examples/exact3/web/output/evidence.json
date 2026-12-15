@@ -1,0 +1,37 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "rustc --version",
+    "rustc --edition=2021 -O $TMPDIR/harvest.rs -o $TMPDIR/harvest",
+    "$TMPDIR/harvest",
+    "$LASER test $TMPDIR/replay.lsrk --json",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --static-lib $TMPDIR/liboutput.a --emit-abi $TMPDIR",
+    "$LASER build $TMPDIR/output.lsrk --lean --release --target=wasm32 -o $TMPDIR/output.wasm"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 73,
+  "test": {
+    "ok": true,
+    "passed": 73,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 163068.44
+  },
+  "native64": {
+    "approved": 77,
+    "residual": 52
+  },
+  "wasm32": {
+    "approved": 77,
+    "residual": 52
+  }
+}

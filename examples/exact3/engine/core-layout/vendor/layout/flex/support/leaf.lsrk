@@ -1,0 +1,74 @@
+// Known widths constrain a leaf. In a column, a missing width is
+// measurable only on the max-content path. Preserve memo fields on
+// decline, including the last block cap that protected a baseline.
+fn fx_s_content(v,edge: u32) -> i32:
+	return fx_larger(a: 0, b: lu_sub(a: as_i32(v), b: as_i32(edge)))
+
+fn fx_s_row_height(d: Slice[u32], h: i32) -> i32:
+	let low=fx_s_content(v: d[7], edge: d[5])
+	var high=LU_MAX
+	if d[9]!=FX_OPT_NONE: high=fx_s_content(v: d[9], edge: d[5])
+	return fx_larger(a: low, b: fx_smaller(a: h, b: high))
+
+@export_abi
+fn fx_s_leaf(d: Slice[u32], edit q: Slice[u32]) -> void:
+	facets no_gc
+	requires d.len>=27 and q.len>=13
+	for i in 0..<13: q[i]=0
+	for i in 0..<6: q[1+i]=d[10+i]
+	for i in 0..<3: q[7+i]=d[18+i]
+	let row=d[0]==0
+	let fixed=d[3]!=FX_OPT_NONE
+	let max=not row and not fixed
+	if max and d[1]==0: return
+	var w=as_i32(d[2])
+	var h=as_i32(d[2])
+	var reuse=(d[10]&16)!=0
+	if row:
+		if fixed: h=fx_s_content(v: d[3], edge: d[5])
+		reuse=reuse and w>=as_i32(d[11])
+	else if fixed:
+		w=fx_s_content(v: d[3], edge: d[4])
+		reuse=(d[10]&32)!=0
+	let known_h=not row or fixed
+	var present=d[14]!=0
+	var baseline=as_i32(d[15])
+	var nat_h=as_i32(d[12])
+	var nat_w=as_i32(d[11])
+	if not reuse or not fx_s_baseline(present:, baseline: d[15], cap: d[13], has: known_h, req: as_u32(h)):
+		if d[21]==0:
+			q[0]=2
+			if not max:
+				q[10]=1
+				q[11]=as_u32(w)
+			if known_h:
+				q[10]=q[10]|2
+				q[12]=as_u32(h)
+			return
+		if d[21]!=1: return
+		nat_w=as_i32(d[22])
+		nat_h=as_i32(d[23])
+		present=d[24]!=0
+		baseline=as_i32(d[25])
+		if max:
+			q[1]=d[10]|16
+			q[2]=d[22]
+			q[3]=d[23]
+			q[4]=as_u32(h)
+			q[5]=d[24]
+			q[6]=d[25]
+	q[0]=1
+	if row:
+		if not fixed: h=nat_h
+		h=fx_s_row_height(d:, h:)
+		q[7]=as_u32(lu_add(a: h, b: as_i32(d[5])))
+	else if fixed:
+		q[7]=d[3]
+	else:
+		let width=lu_add(a: nat_w, b: as_i32(d[4]))
+		q[7]=fx_s_clamp(v: as_u32(width), low: d[6], high: d[8])
+	q[8]=as_u32(present)
+	q[9]=0
+	if present:
+		let offset=lu_add(a: fx_smaller(a: baseline, b: h), b: as_i32(d[16]))
+		q[9]=as_u32(lu_add(a: offset, b: as_i32(d[17])))

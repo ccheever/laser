@@ -112,7 +112,7 @@ def main():
     binary = c.work / "boundaries"
     c.run("rustc", c.root / here / "boundaries.rs", *c.harness(), "-o", binary, cwd=c.rust)
     fresh = c.run(binary)
-    assert fresh == (here / "boundaries.txt").read_text()
+    assert fresh == (here / "boundaries.txt").read_text() + (here / "extent_boundaries.txt").read_text()
     boundary_kinds = Counter(row.split()[0] for row in fresh.splitlines())
     data["repeat_boundaries"] = boundary_kinds["repeat"]
     data["extent_boundaries"] = boundary_kinds["extent"]

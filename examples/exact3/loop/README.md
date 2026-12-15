@@ -5,7 +5,8 @@ queue and hourly runner. [PLAN.md](PLAN.md) defines the common projections,
 effect protocol, publication and release. [GROUPS.tsv](GROUPS.tsv) lists all
 107 files. [coverage.csv](coverage.csv) tracks the scheduler's three files.
 The lead also owns [units](units/README.md) with its own ten rows. The
-remaining 94 belong to the fourteen other writers. The following table is the
+[process](process/README.md) and lease drivers cover five more paths. The
+other thirteen groups account for the remaining 89. The following table is the
 interface design. A mapping by itself claims no implementation.
 
 ## Public API and intended owner
@@ -114,7 +115,12 @@ the physical lines for each highest reported rung. Unreported groups
 remain separate from rung zero until their coverage tables land.
 The combined entry
 records which group sources landed, their checks in dependency order,
-the native and Wasm builds and the cross-module record round trips.
+the native and Wasm builds, cross-module record round trips and the
+joint Rust adapter. Its cases overlap the group suites. Count originals
+once across the two adapters. For process, the joined native test
+links the prefixed reader and digest libraries. It tests configuration
+include traversal and channel values. The standalone process check
+also runs the original Rust cases and reports its own stock failures.
 See [the recipe](PLAN.md#combined-check) and [lead notes](LEAD-NOTES.md).
 
 For schedule, the check works as follows. Stock runs the thirteen
@@ -137,7 +143,7 @@ and [raw paired times](oracle/bench.csv). Keep shipping Rust.
 
 Physical lines exclude generated build products and reference tests.
 The oracle outside adapter/ uses 753 Rust lines (capture, frozen, bench),
-696 Python lines, 127 JavaScript lines and a 54-line K test template.
+869 Python lines, 171 JavaScript lines and a 54-line K test template.
 The adapter directory contains 270 lines of Rust marshalling, constants
 and forwarding, 34 lines of test code and a 37-line Python installer.
 The 21-line Bash launcher is separate. None counts as ported Rust.
