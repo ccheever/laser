@@ -59,6 +59,7 @@ Import `shared/strings.lsrk` for `observe.rs`, `oracle.rs`. Use push and next fo
 * For `observe.rs`, replace `observe::Driver` with `DtDriver` via `shared/runner.lsrk`. Use `dt_driver_row_` with add, find, set. Keep plan, optional live runner, oracle and current step together.
 * For `observe.rs`, replace `observe::Control` with `DtControl` via `shared/runner.lsrk`. Use `dt_live_control_` with add, find, set. Index currently rendered controls by test ID. Keep press and change labels separate.
 * For `observe.rs`, `oracle.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
+* For `observe.rs`, `oracle.rs`, replace `Oracle.transcript` with `DtTranscriptEntry` via `shared/oracles.lsrk`. Use `dt_transcript_` with add, find, set. Append calls without coalescing repeated source names. Find subsequent calls by offset.
 
 ### scripts
 
@@ -90,6 +91,7 @@ Import `shared/strings.lsrk` for `leanrun.rs`, `arith.rs`, `types.rs`. Use push 
 * For `leanrun.rs`, replace `Vec<PathBuf>` with `DtPaths` via `shared/ordered.lsrk`. Use `dt_paths_` with new, push, find, next. Preserve path bytes and duplicates. Traverse a copy to retain the original list.
 * For `leanrun.rs`, replace `Oracle.stored` with `DtStoredFact` via `shared/oracles.lsrk`. Use `dt_stored_fact_` with add, find, set. Keep persisted names and their typed values in plan order.
 * For `leanrun.rs`, replace `leanrun::LeanCase` with `DtLeanCase` via `shared/outcomes.lsrk`. Use `dt_lean_case_row_` with add, find, set. Retain the program, oracle text and ordered event strings for each Lean job.
+* For `leanrun.rs`, replace `Oracle.transcript` with `DtTranscriptEntry` via `shared/oracles.lsrk`. Use `dt_transcript_` with add, find, set. Append calls without coalescing repeated source names. Find subsequent calls by offset.
 
 ### compare
 

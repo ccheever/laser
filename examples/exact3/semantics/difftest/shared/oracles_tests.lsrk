@@ -1,5 +1,5 @@
 from "shared.lsrk" import DtOracle, DtCase
-from "oracles.lsrk" import dt_oracle_row_add, dt_oracle_row_find, dt_oracle_row_set, dt_oracle_row_bind, DtStoredFact, dt_stored_fact_add, dt_stored_fact_find, dt_stored_fact_set
+from "oracles.lsrk" import dt_oracle_row_add, dt_oracle_row_find, dt_oracle_row_set, dt_oracle_row_bind, DtStoredFact, dt_stored_fact_add, dt_stored_fact_find, dt_stored_fact_set, DtTranscriptEntry, dt_transcript_add, dt_transcript_find, dt_transcript_set
 
 pub fn test_dt_oracle_row_rows() -> u32:
 	facets no_gc, fuel
@@ -55,5 +55,25 @@ pub fn test_dt_stored_fact_rows() -> u32:
 	if dt_stored_fact_find(rows:, name: item.name, start: 1)!=1: return 9
 	if dt_stored_fact_find(rows:, name: item.name, start: 0)!=0: return 10
 	if rows.at(1).value!=item.value: return 11
+
+	return 0
+
+pub fn test_dt_transcript_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtTranscriptEntry]=arena_new(0)
+	let item=DtTranscriptEntry(source: 5, call_id: 6)
+	if dt_transcript_find(rows:, source: item.source, start: 0)!=0xffffffff: return 1
+	if dt_transcript_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_transcript_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.source=103
+	if dt_transcript_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_transcript_find(rows:, source: item.source, start: 1)!=0xffffffff: return 5
+	if dt_transcript_find(rows:, source: other.source, start: 0)!=1: return 6
+	if dt_transcript_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_transcript_set(edit rows:, id: 1, value: item): return 8
+	if dt_transcript_find(rows:, source: item.source, start: 1)!=1: return 9
+	if dt_transcript_find(rows:, source: item.source, start: 0)!=0: return 10
+	if rows.at(1).call_id!=item.call_id: return 11
 
 	return 0
