@@ -99,6 +99,18 @@ fn main() {
                    {"format_extension":"b"},{"format_extension":"c"}]
     });
     case("edges", &edges, &[0, 1, 2], true);
+    for (id, ext, panic) in [
+        ("scalar_null", Value::Null, true),
+        ("scalar_bool", json!(false), false),
+    ] {
+        audit(
+            id,
+            &json!({"a":1,"tables":[false],"p":2,"opcodes":[{"format_extension":ext},{"format_extension":"😀"}],"z":3,"_z":4}),
+            2,
+            0,
+            panic,
+        );
+    }
     audit("empty", &json!({}), 1, 0, false);
     let only = json!({"tables":[{"name":"a"}]});
     audit("no_opcodes", &only, 1, 0, false);

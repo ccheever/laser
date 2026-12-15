@@ -4,17 +4,22 @@
 pub fn col_probe_given(edit counts: Slice[u64],key: Slice[u8],put: bool,size: u64) -> bool:
 	if counts.len<5: return false
 	if put:
+		if counts[0]==18446744073709551615 or as_u64(key.len)>18446744073709551615-counts[1]: return false
+		if size>18446744073709551615-counts[2]: return false
+		if key.len>=7 and key[0]==67 and key[1]==1 and key[6]==6 and counts[4]==18446744073709551615: return false
 		counts[0]=counts[0]+1
 		counts[1]=counts[1]+as_u64(key.len)
 		counts[2]=counts[2]+size
 		if key.len>=7 and key[0]==67 and key[1]==1 and key[6]==6: counts[4]=counts[4]+1
 	else:
+		if counts[3]==18446744073709551615: return false
 		counts[3]=counts[3]+1
 	return true
 
 @export_abi
 pub fn col_probe_ask(edit asked: Slice[u64],gets,ranges,keys: u64) -> bool:
 	if asked.len<3: return false
+	if gets>18446744073709551615-asked[0] or ranges>18446744073709551615-asked[1] or keys>18446744073709551615-asked[2]: return false
 	asked[0]=asked[0]+gets
 	asked[1]=asked[1]+ranges
 	asked[2]=asked[2]+keys
@@ -127,5 +132,39 @@ pub fn col_probe_close(panicking,success: bool) -> bool:
 pub fn col_probe_io(edit total: Slice[u64],sample: Slice[u64],commit,offer: bool) -> bool:
 	if total.len<10 or sample.len<10: return false
 	if offer and not commit: return true
+	for i in 0..<10:
+		if sample[i]>18446744073709551615-total[i]: return false
 	for i in 0..<10: total[i]+=sample[i]
 	return true
+
+// Resource driver. 1 acquires the exclusive SQLite VFS scope, 2
+// creates a native store, 3 opens SQLite, 4 closes the bootstrap
+// handle, 5 clears the meter and 6 hands over to the workload.
+// Failed open or close returns the host refusal before any workload.
+@export_abi
+pub fn col_probe_resource(sqlite: bool,completed: u32,success: bool,edit request: Slice[u64]) -> u32:
+	if request.len<2 or not success: return 7
+	request[0]=1
+	request[1]=1
+	if completed==0:
+		if sqlite: return 1
+		return 2
+	if completed==1 and sqlite: return 3
+	if completed==2 or completed==3: return 4
+	if completed==4:
+		if sqlite: return 5
+		return 6
+	if completed==5: return 6
+	return 0
+
+// A measured commit has two timestamps, an I/O sample, and one
+// event. With no measurement only the Store operation is needed.
+@export_abi
+pub fn col_probe_timed(measured: bool,completed: u32) -> u32:
+	if completed==0:
+		if measured: return 1
+		return 2
+	if completed==1: return 2
+	if completed==2 and measured: return 3
+	if completed==3: return 4
+	return 0

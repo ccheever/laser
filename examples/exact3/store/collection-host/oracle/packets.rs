@@ -149,6 +149,13 @@ fn main() {
             .unwrap_or_default();
         println!("[{op},{b:?},{reason:?},{tag},{},{bytes:?}]", view.lease());
     }
+    // A real receipt with the lease on either side of the high-byte boundary.
+    let mut receipt = src.engine().open_for(17, demand).unwrap();
+    for lease in [(1u64 << 56) - 1, 1u64 << 56, u64::MAX] {
+        receipt.lease = lease;
+        let reply = encode(&SCHEMA, &receipt).unwrap();
+        println!("[{lease},{reply:?}]");
+    }
     let row = Row {
         shape: 1,
         version: 1,

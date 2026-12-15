@@ -53,6 +53,7 @@
       "facts/vendor/plan/values/text.lsrk",
       "facts/vendor/plan/values/value.lsrk",
       "facts/baked_arms.lsrk",
+      "bindings/vendor/base/006/number.lsrk",
       "bindings/emit.lsrk",
       "bindings/hooks.lsrk",
       "bindings/queries.lsrk",
@@ -60,25 +61,25 @@
       "bindings/stops.lsrk",
       "bindings/vendor/base/006/radix.lsrk",
       "bindings/runtime.lsrk",
-      "bindings/visits.lsrk"
+      "bindings/visits.lsrk",
+      "bindings/print.lsrk"
     ],
     "sha256": {
       "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
-      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
       "types.lsrk": "c82d3a0e6779e812da2435a622b517ecb7e20b72a37228e659cbd14056fe8f6a",
-      "webjoined.lsrk": "6fd669f73cbc37dd77c3535094ac6d15fd9f5bbaac141ef536b95f4940d4e402"
+      "webjoined.lsrk": "3a590a61f0c6bde859b97d03e1389e17a8b7c558d5129191017b64ea59f47831"
     },
     "native64": {
-      "approved": 1203,
-      "residual": 638
+      "approved": 1234,
+      "residual": 641
     },
     "wasm32": {
-      "approved": 1203,
-      "residual": 638
+      "approved": 1234,
+      "residual": 641
     },
     "embed": {
       "calls": 189,
-      "bytes": 222478
+      "bytes": 225951
     }
   }
 }

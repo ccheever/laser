@@ -23,3 +23,11 @@ edits to the existing backs, nodes and by_key maps. ce_fields_side_visit
 and ce_fields_record_equal work on individual rows without a global
 intern table. The bulk API ce_diff_node_sides also accepts active table
 IDs in visitor order with handles canonical across both snapshots.
+
+## Markdown ABI after the second audit
+
+Regenerate fields bindings. ce_markdown_text now borrows u32 scratch
+words. Both text and destination still use bytes. See the retry loop
+in oracle/adapter/markdown.rs. The selector also supplies the pair of
+ASCII helpers used by the refreshed native words. Shared types and
+join.list did not change.

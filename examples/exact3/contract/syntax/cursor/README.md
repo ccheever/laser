@@ -830,7 +830,7 @@ cs_p_expr_effects reads the initialized four-word records added by
 one expression child. Pass its in-block bit and distinct map, pending
 call and repair buffers. State stores their three published counts
 in records. Append only the new child suffix. The child has already
-advanced its parser counters.
+advanced occurrence and retirement counters. Call counts publish later.
 
 - Kinds 0 and 1 retain their occurrence ranges and typed hole tokens.
 - Kind 5 becomes a kind 2 cursor binding.
@@ -857,3 +857,28 @@ Number text is the original decimal spelling, so 3.0 remains distinct
 from 3. Decoded strings keep their lexical values. Discard both output
 buffers on failure. Retry CS_TOKEN_FULL or CS_TEXT_FULL with more room.
 CS_DECL_INPUT rejects a missing raw number or out-of-range spelling.
+
+## Preparing expression calls for resolution
+
+Once all successful expression suffixes have been imported,
+cs_p_collect_calls consumes the complete initialized pending prefix
+for one document generation. Give it the same valid token and text
+loans, initialized list ranges and kinds, and a parser whose free
+call and method counts are zero. Keep the token indices of expanded
+expressions valid. The resolver can then borrow the original text
+with its declared and hidden name ranges.
+
+Loan five words per call plus one index per call for links. Each
+link points back to the original pending row and its diagnostic
+token. The output places free calls first and methods second,
+retaining encounter order within each section. The two counts
+publish together. A free call's last two words select edit triples
+in a separate buffer. Each triple contains a token and a half-open
+range in the replacement bytes. The success value is the byte
+count. Pass the rows and original parser to cs_p_finish_calls.
+Only apply the edits it selects.
+
+Discard all four scratch outputs on error. Retry CS_TOKEN_FULL
+with additional rows or CS_TEXT_FULL with additional replacement
+bytes. CS_NONE rejects a busy parser or inconsistent pending rows.
+An invalid closing cursor can yield CS_P_EXPECTED.

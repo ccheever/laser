@@ -62,5 +62,11 @@ def digest(folder):
     # stream, independently of Rust's map hash and test scheduling order.
     for d in sorted(hashlib.sha256(f.read_bytes()).digest() for f in files):
         h.update(d)
-    for f in files: count+=len(unpack(f.read_bytes())[1])
-    return dict(plans=len(files),replies=count,sha256=h.hexdigest())
+    from collections import Counter
+    operations=Counter()
+    for f in files:
+        ops=unpack(f.read_bytes())[1]
+        operations.update(op for op,*_ in ops)
+        count+=len(ops)
+    return dict(plans=len(files),replies=count,sha256=h.hexdigest(),
+                operations={str(k):operations[k] for k in sorted(operations)})

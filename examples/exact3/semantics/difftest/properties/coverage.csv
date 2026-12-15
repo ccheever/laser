@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/difftest/src/finding.rs,106,src,partial,2,steps.lsrk,"K extracts action names for predicate identity. Rust owns predicate sets, holding logic and store rendering."
+semantics/difftest/src/property.rs,672,src,partial,2,steps.lsrk ../scripts/script.lsrk,"K parses labels, ran triples, configuration, omissions, clock ownership and numeric bits. Rust keeps property evaluation, serde_json String decoding and reports."
+semantics/difftest/src/suggest.rs,514,src,partial,2,steps.lsrk,"K selects eligible clock and handler frames. Rust accumulates writers, checks forms and prints suggestions."
+semantics/difftest/src/suggest_tests.rs,225,test,untouched,0,,Stock Caltrain test fails before all expectations can be verified. No complete accepted replay.

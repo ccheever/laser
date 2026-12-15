@@ -181,6 +181,11 @@ fn plan_schema_type(s: Slice[u8], ends: Slice[u32], p: u32, param: bool) -> bool
 			i+=1
 	return plan_schema_choice(s:, a:, b: end, last: true)
 
+// Empty defaults require a quoted literal type in canonical JSON.
+fn plan_schema_quoted(s: Slice[u8], a: u32) -> bool:
+	facets no_gc
+	return s[a+1]==92 and s[a+2]==34
+
 fn plan_schema_std(s: Slice[u8], ends: Slice[u32], std: u32) -> bool:
 	facets no_gc, fuel
 	if not plan_schema_named(s:, ends:, arr: std, strings: false): return false
@@ -205,7 +210,7 @@ fn plan_schema_std(s: Slice[u8], ends: Slice[u32], std: u32) -> bool:
 				if plan_schema_is(s:, p: def, text: b"Number.MAX_VALUE"):
 					if not plan_schema_is(s:, p: a, text: b"number"): return false
 				else if plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22"):
-					if s[a+1]!=92 or s[a+2]!=34: return false
+					if not plan_schema_quoted(s:, a:): return false
 				else:
 					return false
 		p=ends[p]+1

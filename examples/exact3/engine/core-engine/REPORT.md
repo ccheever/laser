@@ -8,7 +8,7 @@ Merge 95645d51d brought state, windows, fields, native and snapshot.
 Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 49a000de2
+## Coverage by highest rung at 74a884c05
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
@@ -889,3 +889,52 @@ evidence.json records this run, before ce_product used ce_sample.
 Individual group checks are separate. At 1d6071480 the state check
 also reached E0063. The new measurement and session samples at
 d1a55a319 each rejected 40 of 40 with zero timeouts.
+
+## Stacking workspace
+
+K now sizes flags and masks from the widest sibling set and checks
+all cumulative ends before editing the candidate map. After LSR0010
+on two unparenthesized shifts in the tests, the corrected build
+passed 76 tests per arm and Wasm and rejected four focused changes.
+The oracle reproduced 234 stock observations and checked 500,000
+valid and 500,000 malformed offset tables. Coverage remains partial.
+
+## Snapshot check and viewport update
+
+The a1c13045c snapshot check passed 169 K cases on each native arm,
+seven dependent tests, 94 engine library tests with four ignored
+and 160 other engine tests with two ignored. The stock and adapted
+contract builds failed with E0063. The group exited 1.
+
+Only viewport changed in this crate at 74a884c05. Its ledger adds
+more partial implementation of the same path. No totals change.
+The updated adapter stages with the common archive. The lead
+constructor fixture selects the sample loop including the 189
+previous inputs, leaving the new drivers to the full group check.
+The updated aggregate is awaiting a build slot. At d1a55a319 the
+revised product sample also rejected 40 of 40 with zero timeouts.
+
+## Engine at 9678f7049
+
+The engine check exited zero with 54 lifecycle and four initial-value
+tests on each native arm and Wasm. All 196 lifecycle changes and four
+initial-value changes were refused. The harness matched the 551 public
+observations and 189 constructor samples plus one million generated
+constructor inputs. See engine/evidence.json for the full breakdown.
+This is before the new schema column and settings bridge. The d1a55a319
+sampling of row pairs and lib.rs rejected 40 of 40 each with no timeouts.
+
+## Settings at 31f941fd6 and sampled changes at d1a55a319
+
+All 56 tests passed on three native arms and Wasm. All 18 targeted
+mutations failed. Both targets had 473 approvals and 383 residuals.
+The 1,280 configuration cases and 173 column and refusal cases
+matched. The viewport constructor matched the updated sample loop
+and one million generated inputs. See engine/oracle/settings-comparison.json.
+The full check with 128 inputs is running. In the 1d6071480 run
+windows passed 41 worker tests plus 248 selected engine tests with
+six ignored. The contract still failed at E0063.
+
+The sampled audit at d1a55a319 finished with 240 of 240 refused and
+no timeouts for measure, session, product, pairs, lib and turn. See
+oracle/audit-d1a55a319.json. This predates the new settings code.

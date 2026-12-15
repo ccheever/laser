@@ -112,3 +112,97 @@ fn lx_test_guard(id: u32) -> bool:
     if id==18 or id==21: op=2
     return not lx_raster(edit pixels: p.as_mut_slice(),w: 2,h: 1,op:,s: s.as_slice(),colours: colours.as_slice())
   return not lx_snap(x: f32_from_bits(0xcf000000),y: 0.0,w: f32_from_bits(0x4f800000),h: 1.0,edit dst: d.as_mut_slice())
+
+fn lx_test_review(id: u32) -> u64:
+  facets fuel
+  let bad: u64=4294967296
+  let hi: i32=2147483647
+  let lo=as_i32(0x80000000)
+  var p: FixedArray[u32,192]=fixed_new()
+  if not lx_new(edit pixels: p.as_mut_slice(),w: 16,h: 12,ground: 0x10203040): return bad
+  var s: FixedArray[i32,33]=fixed_new()
+  var colours: FixedArray[u32,4]=fixed_new()
+  for i in 0..<4:
+    colours[i]=255
+    s[i+12]=1
+  s[0]=4
+  s[1]=4
+  s[2]=6
+  s[3]=3
+  s[18]=16
+  s[19]=12
+  if id<=1: s[3]= -3
+  if id==2 or id==3: s[2]= -3
+  if id>=4 and id<=8:
+    s[20]=1
+    s[21]=4
+    s[22]=4
+    s[23]= -3
+    s[24]=3
+    if id!=8: s[3]=0
+  if id==9 or id==10:
+    s[0]=0
+    s[1]=0
+    s[2]=10
+    s[3]=10
+    for j in 12..<16:
+      s[j]=hi
+    if id==10:
+      for j in 4..<12:
+        s[j]=3
+      s[12]=lo
+      s[13]=0
+      s[14]=0
+      s[15]=0
+    var result: FixedArray[i32,12]=fixed_new()
+    if not lx_inner(s: s.as_slice(),edit dst: result.as_mut_slice()): return bad
+    return 0
+  if id>=11 and id<=13:
+    var rows: FixedArray[i32,10]=fixed_new()
+    rows[0]=1
+    rows[3]=1
+    rows[4]=1
+    var v: u64=0
+    if id==11: v=lx_nearest(d: 0,x: hi,y: hi,w: 1,h: 1,stops: rows.as_slice().take(5))
+    if id==12:
+      rows[1]=hi
+      rows[2]=hi
+      v=lx_nearest(d: 0,x: 0,y: 0,w: 1,h: 1,stops: rows.as_slice().take(5))
+    if id==13:
+      rows[1]=3
+      rows[2]=1
+      rows[5]=2
+      rows[6]=1
+      rows[7]=7
+      rows[8]=1
+      rows[9]=1
+      v=lx_nearest(d: 3,x: 0,y: 0,w: 1,h: 1,stops: rows.as_slice())
+    if (v>>32)>1: return bad
+    return v&0xffffffff
+  if id>=14 and id<=18: s[0]=hi
+  if id==19: return as_u64(lx_pixels(0x4f400000))
+  if id==20: return as_u64(lx_blend(over: 0x0100007f,under: 0xff000000))
+  if id==21 or id==22:
+    for j in 0..<4:
+      s[4+(j*2)]=hi
+      s[5+(j*2)]=1
+    if id==22: s[3]=0
+  if id==23:
+    s[2]= -3
+    s[3]=0
+  if id==24:
+    s[1]=lo
+    s[3]=0
+  var op: u32=0
+  if id==1 or id==3 or id==5 or id==15: op=2
+  if id==6 or id==16 or id==23: op=1
+  if id==7 or id==17:
+    if not lx_picture(edit pixels: p.as_mut_slice(),w: 16,h: 12,s: s.as_slice(),image: colours.as_slice().take(1),pw: 1,ph: 1): return bad
+  else if id==8 or id==18:
+    if not lx_draw_text(edit pixels: p.as_mut_slice(),w: 16,h: 12,s: s.as_slice(),text: b"A",scale: 1,colour: 255): return bad
+  else:
+    if not lx_raster(edit pixels: p.as_mut_slice(),w: 16,h: 12,op:,s: s.as_slice(),colours: colours.as_slice()): return bad
+  var changed: u64=0
+  for j in 0..<192:
+    if p[j]!=0xff102030: changed+=1
+  return changed

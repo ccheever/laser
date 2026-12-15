@@ -2,7 +2,8 @@
 
 **Partial port. Keep shipping Rust.** [Coverage](coverage.csv) gives the
 scope of each claim. The stock Metal hardware timestamp test fails on this
-host, including through the mixed adapter. Rung 3 is open.
+host, including through the mixed adapter. Rung 3 is open. See the
+[audit response](AUDIT-RESPONSE.md) for the scope of the checks.
 
 ## Interface
 
@@ -13,7 +14,7 @@ A failed request cannot publish its candidate. A trap discards the unpublished w
 
 | Rust public item | K counterpart or platform operation | State and publication |
 |---|---|---|
-| WgpuDevice, new, new_native_comparison | wg_features, wg_comparison, request adapter/device | One session owns generations and resources. The host holds opaque handles. |
+| WgpuDevice, new, new_native_comparison | wg_features, wg_comparison, wg_interstage, request adapter/device | One session owns generations and resources. The host holds opaque handles. |
 | WgpuShaderSource { wgsl, reflection }, register_shaders | wg_change, reflection key and host WGSL string | Comparison session retains sources over recovery. |
 | Device::compiles_source, capabilities, generation | host constant true, wg_open session fields | Immutable during a generation. |
 | Device::submit, submit_with_shader_origin | wg_start, gd_begin, gd_step, wg_limit, wg_dimensions, wg_scope, wg_drive | One staged frame, ordered waiters. Commit changes after successful creation scopes, roll back all new keys on refusal. Host resolves source labels. |
@@ -32,6 +33,12 @@ A failed request cannot publish its candidate. A trap discards the unpublished w
 | window_is_hdr, window_setup, window_presented, window_paces | wg_hdr, wg_setup, host outcome and FIFO predicate | Read the active setup and last submission. |
 | set_window_frame_latency, read_window | wg_latency, wg_arm | Drop held texture before configure. Publish setup and read ID only after success. |
 | acquire_window, release_window, seed_transposed_blit | wg_window_image, wg_acquire, wg_give_back, blit shader | Window owns at most one acquired texture. Host performs drop and configure. |
+
+The matched example has a separate driver. K uses wg_fixture to request
+the next argument or the file read and to refuse missing or extra arguments.
+Rust supplies OS paths, opens the device, reads the recorded file and runs
+the shared quad checker. wg_platform_reason writes setup, polling,
+resource-limit, latency and readback mapping errors.
 
 ## Boundary and storage
 
@@ -76,55 +83,57 @@ A failed request cannot publish its candidate. A trap discards the unpublished w
 
 ## Reproduction
 
-Use the [port environment](../../PORTING.md), an offline Cargo cache,
-Python 3, Node, kmutate and a working native GPU. Supply LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN
-and the pinned Rust toolchain. Set RUST_TREE to the Exact3 checkout.
-Run these commands sequentially.
+Use the [port environment](../../PORTING.md), Python 3, Node, kmutate,
+and an offline Cargo cache. Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and the pinned Rust toolchain. Set
+RUST_TREE to the Exact3 checkout for Rust comparisons. Keep the cache and
+target outside the source tree. Run the commands sequentially.
 
-```sh
-./check.sh build
-./check.sh replay
-./check.sh repro
-./check.sh
-./check.sh bench
-```
+| Command | Work performed |
+|---|---|
+| `./check.sh build` | Build the K library with Lean on native and Wasm. No Rust checkout needed. |
+| `./check.sh replay` | Run committed vectors and private checks on three K arms. No Rust checkout needed. |
+| `./check.sh repro` | Run the five boundary probes without the Rust checkout. |
+| `./check.sh portable` | Regenerate GPU-free Rust vectors, run all saved K cases and release comparisons, compile both libraries and exercise portable adapter decisions. |
+| `./check.sh mutations` | Sample every implementation module. Optional file names restrict this run. |
+| `./check.sh check` | Run the portable checks, then probe for a GPU and run integration where available. Read the committed mutation archive. |
+| `./check.sh` | Sample fresh mutations and run the full comparison and integration. |
+| `./check.sh bench` | Remeasure the release conversion workload and write the paired samples and memory data. |
+| `./check.sh record` | Refresh committed vectors from Rust. Requires a device. |
 
-The first three need no Rust source. The full check verifies the direct
-and nested base files against the published snapshots before sampling.
-It prints every matching snapshot and requires the newest one. These
-checks need the base snapshots in the same Laser checkout. The default check reruns the mutation
-sweep, builds native and freestanding Wasm with Lean, compares Rust's
-answers with committed data, replays on all three arms and in Node,
-runs the Cargo suites and checks the matched-quad example. After running
-the untouched timestamp tests, it executes the split and empty blocks as
-separate probes. Each observed binding is made to return early in a new
-process. The intended case has to fail with a marker from that binding.
-The blend worker and high-water upload pool have explicit bypass checks.
-An additional capability bypass must fail its original assertion.
-The [evidence](evidence.json) retains both successful and unsuccessful
-suite results. The expected exit here is nonzero because of the Metal
-failure. Command numbers are one-based. Logs are under
-`$CARGO_TARGET_DIR/wgpu-check/runN.log`. The observed run logs command
-ranges in a separate scratch copy. The stock and adapter suites use the
-original test sources. [Executor calls](oracle/adapter.tsv) and
-[dependent calls](oracle/bake.tsv) list completed K functions per named
-thread. The wg_ prefix identifies this executor and gd_ the device port.
-A dash means the observer saw none. The check records retained host source
-with oracle/retained.py. Matching lines include comments and declarations.
-Only the regions listed in evidence.json enter these counts.
+The default command compares every nested and direct base copy against the
+published snapshots in the same checkout. It samples into
+`$CARGO_TARGET_DIR/wgpu-mutations` and checks each report immediately
+against [the explanations](mutation-survivors.tsv). The full gate consumes
+these fresh reports. The portable and check modes identify archived results
+in their evidence. Only record and bench intentionally refresh source data.
 
-Use `./check.sh mutations` for the sampler alone, optionally followed
-by implementation filenames. The check also rejects one independent
-fault per implementation module. The mutation archive omits elapsed
-time. [Survivors](mutation-survivors.tsv) records equivalent changes.
-`./check.sh record` refreshes scalar, message, product and direct device
-vectors. The default check replays the union of live and saved command
-ranges to allow for different capabilities.
+The Rust portable harvest runs first. It checks the committed prefix and
+replays the remaining device vectors and dispatch ranges as saved inputs.
+Live runs regenerate the rest of the vector file and replay any new ranges.
+If Rust reports no adapter, evidence identifies unrun stages and records a
+null suite verdict. The Metal failure here produces a false verdict and a
+nonzero exit. The supplemental split and empty timestamp probes preserve
+the original assertions even when the first batched assertion fails.
 
-The port has 1,146 lines in its top-level K files, including the Unicode
-transition data. Scaffolding comprises 1,257 lines in oracle/adapter,
-3,015 lines directly in oracle and 16 lines in check.sh. The sibling
+The paired decision tests first require identical Rust and adapter results.
+Changing a successful K output must then change the selected observation.
+Separate early-return checks require both a binding marker and a failed
+case. Additional controls cover a blend worker, the upload pool and a
+capability decision. See [the audit response](AUDIT-RESPONSE.md).
+
+The live run writes evidence.json, adapter.tsv and bake.tsv under
+`$CARGO_TARGET_DIR/wgpu-check`. Logs there use one-based runN.log names.
+The committed [evidence](evidence.json), [executor calls](oracle/adapter.tsv)
+and [dependent calls](oracle/bake.tsv) are snapshots of the recorded run.
+A dash means no completed K binding was seen on that named thread. The
+wg_ prefix identifies the executor and gd_ the device port. Matching
+host lines from oracle/retained.py include comments and declarations in
+the regions listed in evidence.json.
+
+The port has 1,199 lines in its top-level K files, including the Unicode
+transition data. Scaffolding comprises 1,272 lines in oracle/adapter,
+3,520 lines directly in oracle and 17 lines in check.sh. The sibling
 adapter adds 630 unchanged lines, including its 14-line K import helper.
 The five platform cases add 28 K lines. A separate six-line reproducer
 under repro/device records a dependency loan that is too small. Run
