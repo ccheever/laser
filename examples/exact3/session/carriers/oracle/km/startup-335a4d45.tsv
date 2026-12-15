@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+startup.lsrk	23	1	collection	false	refused	25	if collection: links=ses_carriers_with_collection_module(links)
+startup.lsrk	28	1	stage==0	false	refused	26	if stage==0:
+startup.lsrk	39	1	collection	true	refused	28	if collection:
+startup.lsrk	53	1	==	!=	refused	32	return request.session==answer.session and request.epoch==answer.epoch and request.serial==answer.serial and answer.count<=request.capacity and answer.status==0
+startup.lsrk	53	1	and	or	refused	28	return request.session==answer.session and request.epoch==answer.epoch and request.serial==answer.serial and answer.count<=request.capacity and answer.status==0
+startup.lsrk	57	1	not	(removed)	refused	30	return not delivered and not expired
+startup.lsrk	57	1	and	or	refused	24	return not delivered and not expired
+startup.lsrk	61	1	words>=2147483648	false	refused	28	if words>=2147483648: return 4294967295
+startup.lsrk	61	1	>=	>	refused	25	if words>=2147483648: return 4294967295
+startup.lsrk	68	1	end<=as_u64(dst.len)	false	refused	29	if end<=as_u64(dst.len):
+startup.lsrk	68	1	<=	<	refused	31	if end<=as_u64(dst.len):
+startup.lsrk	74	1	or	and	refused	27	if base_validate(source)!=as_u64(source.len) or base_validate(why)!=as_u64(why.len) or base_validate(status)!=as_u64(status.len): return 18446744073709551615
+startup.lsrk	74	1	base_validate(source)!=as_u64(source.len) or base_validate(why)!=as_u64(why.len) or base_validate(status)!=as_u64(status.len)	false	refused	26	if base_validate(source)!=as_u64(source.len) or base_validate(why)!=as_u64(why.len) or base_validate(status)!=as_u64(status.len): return 18446744073709551615
+startup.lsrk	75	1	==	!=	refused	37	if tag==2: return ses_c_append(edit dst:, pos: 0, s: b"An origin collection requires the collection host. Open it with the collection host entry point.")
+startup.lsrk	75	1	tag==2	true	refused	26	if tag==2: return ses_c_append(edit dst:, pos: 0, s: b"An origin collection requires the collection host. Open it with the collection host entry point.")
+startup.lsrk	76	1	tag==3	true	refused	36	if tag==3: return ses_c_append(edit dst:, pos: 0, s: b"Both app.ts and data/Cargo.toml exist. Keep one app source implementation.")
+startup.lsrk	76	1	tag==3	false	refused	26	if tag==3: return ses_c_append(edit dst:, pos: 0, s: b"Both app.ts and data/Cargo.toml exist. Keep one app source implementation.")
+startup.lsrk	78	1	tag==5	false	refused	29	if tag==5: return ses_c_append(edit dst:, pos: 0, s: b"The app.ts module thread closed. Reopen the session.")
+startup.lsrk	79	1	==	!=	refused	33	if tag==1:
+startup.lsrk	85	1	!=	==	refused	29	if tag!=0: return 18446744073709551615
+startup.lsrk	95	1	h.len<4	false	refused	30	if h.len<4: return 0
+startup.lsrk	97	1	==	!=	refused	29	if kind==1: op=10
+startup.lsrk	98	1	kind==2	false	refused	28	if kind==2: op=20
+startup.lsrk	98	1	kind==2	true	refused	30	if kind==2: op=20
+startup.lsrk	99	1	kind>2	true	refused	32	if kind>2: return 0
+startup.lsrk	99	1	kind>2	false	refused	29	if kind>2: return 0
+startup.lsrk	99	1	>	>=	refused	28	if kind>2: return 0
+startup.lsrk	112	1	op==1	false	refused	29	if op==1: return 2
+startup.lsrk	112	1	op==1	true	refused	27	if op==1: return 2
+startup.lsrk	113	1	op==12	false	refused	25	if op==12:
+startup.lsrk	114	1	==	!=	refused	26	if ses_carrier_engine(sources)==1: return 13
+startup.lsrk	117	1	op>=10 and op<=15	true	refused	31	if op>=10 and op<=15: return op+1
+startup.lsrk	117	1	<=	<	refused	26	if op>=10 and op<=15: return op+1
+startup.lsrk	118	1	and	or	refused	25	if op>=20 and op<=24: return op+1
+startup.lsrk	118	1	<=	<	refused	25	if op>=20 and op<=24: return op+1
+startup.lsrk	123	1	h.len<4	true	refused	25	if h.len<4: return 4294967295
+startup.lsrk	123	1	<	<=	refused	22	if h.len<4: return 4294967295
+startup.lsrk	126	1	next==0	true	refused	32	if next==0: return 4294967295
+startup.lsrk	126	1	==	!=	refused	30	if next==0: return 4294967295
+startup.lsrk	132	1	not ok	false	refused	26	if not ok:

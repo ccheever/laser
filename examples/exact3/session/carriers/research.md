@@ -152,3 +152,10 @@ four words and a short projection. Rerunning the same 40 edits refused
 39. The ignored return in ses_c_free remains equivalent. The wake
 sample still has only the two equivalent OR changes. The older ignored
 return in ses_c_replace is now on line 71.
+
+The 335a4d45 startup sweep refused all 40 edits. In the final three
+samples 117 of 120 edits were refused with no timeouts. All 16 directed
+source edits and all 23 skipped binding calls were refused. The full
+portable rerun with the new slot boundaries again passed 25 cases per
+arm. Lean approved 148 of 289 sites on each target. The other 141 sites
+retain their checks.
