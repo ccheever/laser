@@ -82,7 +82,9 @@ fn read(
         s, t.0, observed, &c.types, &c.fields, &c.names, &mut rows, &mut text, &mut meta,
     )
     .ok()?;
-    if meta[0] == u32::MAX { panic!("invalid observation plan row"); }
+    if meta[0] == u32::MAX {
+        panic!("invalid observation plan row");
+    }
     if meta[0] != 0 {
         examined(meta[0] as usize - 1)
     }
@@ -109,6 +111,7 @@ pub fn state_schema(p: &Plan) -> Result<String, String> {
         .unwrap()
         {
             1 => return Ok(String::from_utf8(dst.to_vec()).unwrap()),
+            3 => panic!("invalid observation plan row"),
             2 => return Err("state schema exceeds 64 levels; simplify the state type".into()),
             _ => {
                 width(buf.len() * 2).ok_or(LIMIT)?;

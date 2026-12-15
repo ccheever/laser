@@ -24,3 +24,16 @@ pub fn test_obs_schema_loans() -> bool:
 	if buf[31]!=2: return false
 	if obs_name(names: b"a", off: 2, len: 0, edit buf: buf.as_mut_slice(), pos: 0)!=0: return false
 	return obs_name(names: b"a", off: 0, len: 1, edit buf: buf.as_mut_slice(), pos: 55)==0
+
+pub fn test_obs_missing_schema_row() -> bool:
+	var ty: FixedArray[u32,7]=fixed_new()
+	var slots: FixedArray[u32,4]=fixed_new()
+	var memo: FixedArray[u8,33]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	slots[0]=1
+	if obs_schema(types: ty.as_slice(), fields: slots.as_slice(), slots: slots.as_slice(), names: b"", edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	slots[0]=0
+	ty[1]=OBS_NONE
+	ty[3]=1
+	return obs_schema(types: ty.as_slice(), fields: slots.as_slice().take(0), slots: slots.as_slice(), names: b"", edit buf: buf.as_mut_slice(), edit memo: memo.as_mut_slice(), edit dst: dst.as_mut_slice())==3

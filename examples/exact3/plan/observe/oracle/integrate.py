@@ -32,3 +32,21 @@ def integrate(d,rust,rel,pkg,dependent,run):
         results[name]['errors']=[s for s in log.splitlines() if s.startswith('error') or 'panicked at' in s or s.strip().startswith(('left:','right:'))]
         print(name,results[name],flush=True)
     return results
+
+def refusals(d,rust,rel,pkg,run):
+    # Separate targets preserve the counts for the original test suites.
+    stock=d/'stock'
+    copy_workspace(rust,stock,run)
+    counts={}
+    for root in (stock,d/'workspace'):
+        probe=root/rel/'tests/k_refusals.rs'
+        probe.parent.mkdir(exist_ok=True)
+        shutil.copyfile('oracle/refusals.rs',probe)
+        try:
+            log=run('cargo','test','--offline','--locked','-p',pkg,'--test','k_refusals',cwd=root)
+            (d/(root.name+'-refusals.log')).write_text(log)
+            counts[root.name]=int(re.search(r'test result: ok\. (\d+) passed',log)[1])
+            assert counts[root.name]==3
+        finally:
+            probe.unlink()
+    return counts

@@ -167,5 +167,6 @@ run(laser,'build',test,'--release','--lean','--target=wasm32','-o',d/'suite.wasm
 evidence['wasm']=int(run('node','oracle/wasm.js',d/'suite.wasm'))
 assert evidence['wasm']==test_count
 evidence['rung3']=integrate.integrate(d,rust,rel,pkg,'contract-difftest',run)
+evidence['refusals']=integrate.refusals(d,rust,rel,pkg,run)
 (d/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 assert all(r.get('passed') and not r['failed'] and not r['errors'] for r in evidence['rung3'].values())
