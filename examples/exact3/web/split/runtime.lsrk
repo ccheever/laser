@@ -1,0 +1,45 @@
+from "text.lsrk" import base_validate
+
+fn web_split_put(edit dst: Slice[u8], edit pos: u32, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if text.len>dst.len-pos: return false
+	for j in 0..<text.len:
+		dst[pos+j]=text[j]
+	pos+=text.len
+	return true
+
+@export_abi
+pub fn web_split_runtime(library: Slice[u8], present: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if present>1 or (present==0 and library.len!=0): return -3
+	if base_validate(library)!=as_u64(library.len): return -2
+	var pos: u32=0
+	if not web_split_put(edit dst:, edit pos:, text: library): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"const regionLoaded=globalThis.__exactLoaded=new Map(),regionLoads=new Map();"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"function regionModule(name){let load=regionLoads.get(name);if(!load){"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"load=import(regionPaths[name]).then(m=>{regionLoaded.set(name,m);return m},"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"e=>{regionLoads.delete(name);throw e});regionLoads.set(name,load);}return load}"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"let regionOpening=null;"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"export default function(regionScript,routes,door){"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"const rs=(globalThis.navigation?navigation.currentEntry?.getState():history.state)?.router;"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"const stack=rs?.stack;"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(Array.isArray(stack))for(const e of stack)"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(Object.hasOwn(regionPaths,e?.[1])&&!routes.includes(e[1]))routes.push(e[1]);"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(Array.isArray(rs?.tabs))for(const t of rs.tabs)"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(t?.[0]===rs.tab&&Array.isArray(t?.[1]))for(const e of t[1])"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(Object.hasOwn(regionPaths,e?.[1])&&!routes.includes(e[1]))routes.push(e[1]);"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"return regionOpening??=Promise.all(routes.map(regionModule)).then(([m])=>{"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"const r=regionScript.parentElement,held=door.held,map=regionScript.previousElementSibling,"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"now=door.values(),put=(values,was)=>{for(const[i,[n,value,checked]]of values.entries())"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(n.isConnected&&(n.value!==value||n.checked!==checked)&&!(was?.[i]?.[1]===value&&was[i][2]===checked)){"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"n.value=value;n.checked=checked;"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"for(const type of['input','change'])n.dispatchEvent(new Event(type,{bubbles:true}));}};"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"r.removeEventListener('click',door,true);door.held=null;"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(map?.type==='importmap')map.remove();r.exactLaunchScript?.remove();"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"m.default(regionScript"): return -1
+	if present==1:
+		if not web_split_put(edit dst:, edit pos:, text: b",regionLibrary"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b");"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"let last;for(const[n,values]of held){put(values,last);last=values;if(n.isConnected&&r.contains(n))n.click();}"): return -1
+	if not web_split_put(edit dst:, edit pos:, text: b"if(last)put(now,last);},error=>{regionOpening=null;throw error;});}"): return -1
+	return as_i64(pos)
