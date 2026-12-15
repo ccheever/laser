@@ -75,7 +75,7 @@ pub fn test_vim_no_rows() -> bool:
 		if op==7: continue
 		let ok=vim_edit(edit m: m.as_mut_slice(),edit d: d.as_mut_slice(),edit h: h.as_mut_slice(),edit tmp: tmp.as_mut_slice(),op:,row: 0,col: 0,er: 0,ec: 0,flags: 0,text: b"")
 		if ok!=((op>=3 and op<=5) or op>=10): return false
-		if m[0]!=0 or m[1]!=0 or m[6]!=0: return false
+		if m[0]!=0 or m[1]!=0 or m[6]!=0 or m[12]!=2: return false
 	for i in 0..<3:
 		var op: u32=7
 		if i==1: op=11

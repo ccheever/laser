@@ -239,3 +239,8 @@ pub fn test_ex_plus_overflow() -> bool:
 	if vim_ex(s: b"+3",lines: 5,dirty: false,edit result: a.as_mut_slice())!=1 or a[0]!=2: return false
 	if vim_ex(s: b"18446744073709551615",lines: 10,dirty: false,edit result: a.as_mut_slice())!=1 or a[0]!=9: return false
 	return vim_ex(s: b"18446744073709551616",lines: 10,dirty: false,edit result: a.as_mut_slice())==10 and a[0]==20
+
+pub fn test_line_index() -> bool:
+	if vim_line_index(row: 1,lines: 2)!=1: return false
+	if vim_line_index(row: 2,lines: 2)!=0xffffffff: return false
+	return vim_line_index(row: 0,lines: 0)==0xffffffff

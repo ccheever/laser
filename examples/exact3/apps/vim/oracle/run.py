@@ -13,6 +13,8 @@ bench = 'bench' in sys.argv
 e = dict(compiler=None,
          exact3='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
+from verify_vendor import verify_vendor
+e["vendor"] = verify_vendor()
 def save():
     if not bench and not build_only:
         (work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')

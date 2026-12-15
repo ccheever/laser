@@ -2,6 +2,8 @@
 set -eu
 cd "$(dirname "$0")"
 export CARGO_PROFILE_DEV_DEBUG=0
+export CARGO_PROFILE_RELEASE_LTO=false
+export PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$CARGO_TARGET_DIR/app-tmp"
 mkdir -p "$TMPDIR"
 python3 oracle/run.py "$@"
