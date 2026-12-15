@@ -29,3 +29,9 @@ catalog/derive.lsrk	26	1	==	!=	refused	2	if phase==1:
 catalog/derive.lsrk	30	1	not xtc_release_decode(s: record,edit dst: expected.as_mut_slice()) or not hash.as_slice().take(size).eq_at(0,expected.as_slice())	true	refused	3	if not xtc_release_decode(s: record,edit dst: expected.as_mut_slice()) or not hash.as_slice().take(size).eq_at(0,expected.as_slice()):
 catalog/derive.lsrk	30	1	not	(removed)	refused	3	if not xtc_release_decode(s: record,edit dst: expected.as_mut_slice()) or not hash.as_slice().take(size).eq_at(0,expected.as_slice()):
 catalog/derive.lsrk	36	1	or	and	refused	2	if core.len!=data.len or not data.eq_at(0,core):
+catalog/signatures.lsrk	8	1	or	and	refused	2	if keys.len%64!=0 or keys.len/64!=order.len or order.len!=ranks.len: return 0xffffffff
+catalog/signatures.lsrk	8	1	keys.len%64!=0 or keys.len/64!=order.len or order.len!=ranks.len	true	refused	2	if keys.len%64!=0 or keys.len/64!=order.len or order.len!=ranks.len: return 0xffffffff
+catalog/signatures.lsrk	8	1	or	and	refused	2	if keys.len%64!=0 or keys.len/64!=order.len or order.len!=ranks.len: return 0xffffffff
+catalog/signatures.lsrk	12	1	xtc_signature_put(edit row:,edit order:,keys:,id: i+1,replace: last)==0xffffffff	false	refused	0	if xtc_signature_put(edit row:,edit order:,keys:,id: i+1,replace: last)==0xffffffff: return 0xffffffff
+catalog/signatures.lsrk	12	1	==	!=	refused	2	if xtc_signature_put(edit row:,edit order:,keys:,id: i+1,replace: last)==0xffffffff: return 0xffffffff
+catalog/signatures.lsrk	13	1	<	<=	refused	0	for i in 0..<row.count:

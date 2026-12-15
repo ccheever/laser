@@ -149,3 +149,11 @@ pub(crate) fn checked(
         }
     }
 }
+
+pub(crate) fn key_ranks(ids: &[String], last: bool) -> (usize, Vec<u32>) {
+    let mut order = vec![0; ids.len()];
+    let mut ranks = vec![0; ids.len()];
+    let count = xtc::xtc_catalog_keys(ids.concat().as_bytes(), last, &mut order, &mut ranks).unwrap();
+    assert_ne!(count, u32::MAX);
+    (count as usize, ranks)
+}

@@ -1958,3 +1958,16 @@ origin comparisons passed and the fixed transcripts were unchanged.
 The standalone test, four invalid calls and two six-edit sweeps passed.
 Joined native reported 6,287 approved checks and 3,010 residuals.
 Joined Wasm replay passed.
+
+### Signatures by key
+
+The public key index computes one-based signature ranks and duplicate
+selection. It preserves the first ID in catalog and supports the last-ID
+policy in trust publication. Rust still calls ring. No private key is
+passed to the index. A million generated comparisons checked each policy
+against an ordered Rust map across a mixture of inputs. All eight
+million catalog comparisons passed. All 724 fixed cases replayed.
+The standalone test and five invalid calls passed. A sampled shape
+edit exposed writes before refusal. The new sentinels caught it.
+The final sweep refused all twelve changes. Joined native reported
+6,307 approved checks and 3,038 residuals. Joined Wasm replay passed.

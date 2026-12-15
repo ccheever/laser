@@ -31,6 +31,22 @@ fn xtc_test_digest(s: Slice[u8],ok: bool,expected: Slice[u8]) -> bool:
 
 pub fn test_xtc_catalog_private() -> bool:
 	facets no_gc, fuel
+	var ids: FixedArray[u8,192]=fixed_new()
+	ids[0]=2
+	ids[64]=1
+	ids[128]=2
+	var order: FixedArray[u32,3]=fixed_new()
+	var ranks: FixedArray[u32,3]=fixed_new()
+	if xtc_catalog_keys(keys: ids.as_slice(),last: false,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=2: return false
+	if ranks[0]!=2 or ranks[1]!=1 or ranks[2]!=0: return false
+	if xtc_catalog_keys(keys: ids.as_slice(),last: true,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=2: return false
+	if ranks[0]!=0 or ranks[1]!=1 or ranks[2]!=2: return false
+	order[0]=0x12345678
+	ranks[0]=0x87654321
+	if xtc_catalog_keys(keys: ids.as_slice().take(129),last: true,edit order: order.as_mut_slice().take_mut(2),edit ranks: ranks.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if xtc_catalog_keys(keys: ids.as_slice().take(128),last: false,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=0xffffffff: return false
+	if xtc_catalog_keys(keys: ids.as_slice(),last: false,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if order[0]!=0x12345678 or ranks[0]!=0x87654321: return false
 	var b: FixedArray[u8,127]=fixed_new()
 	var a: FixedArray[u32,3]=fixed_new()
 	if xtc_catalog_step(commits: b"",offsets: a.as_slice().take(0),edit withdrawn: b.as_mut_slice().take_mut(0)): return false

@@ -574,3 +574,21 @@ ValidatedOriginChain::root_digest now uses the K operation. The
 src/trust_publish_floor.rs checks read through that method. Keep
 verified digest order starting at root version one. The trust owner
 must still provide authenticated metadata and transition results.
+
+## Signatures by public key ID
+
+Import XtcSignatureIndex, xtc_signatures_new, xtc_signature_find and
+xtc_signature_put from shared/signatures/xtc_signatures.lsrk.
+
+### catalog
+
+src/catalog.rs now uses xtc_catalog_keys for the set of seen IDs and
+the final sorting step. Pass false for replacement. Each retained
+key is signed in original order. Its rank directs the result into
+the sorted output. Cryptographic signing stays with ring.
+
+### signing
+
+For the ordered map in src/trust_publish.rs, enable replacement.
+Its last duplicate value wins. Preserve the empty-signer refusal and
+do not suppress owner errors. This is independent of key loading.

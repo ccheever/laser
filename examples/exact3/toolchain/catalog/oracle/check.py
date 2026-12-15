@@ -60,7 +60,7 @@ def harvest():
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=catalog'])
     exe=target/'release/xtc-catalog-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['withdraw','validity','number','digest','text','anchor','derive']
+    assert [r['kind'] for r in results]==['withdraw','validity','number','digest','text','anchor','derive','signatures']
     assert all(r['ok']+r.get('refused',r.get('with_withdrawal',0))>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r.get('refused',r.get('with_withdrawal',0)) for r in results),'generated catalog comparisons',flush=True)
@@ -103,6 +103,8 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('catalog Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/signatures/check.sh'])
+        report['signatures_sha256']=sha((root/'shared/signatures/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

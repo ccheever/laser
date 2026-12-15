@@ -212,3 +212,18 @@ distinct, nonzero predecessor. Bad input preserves the previous binding.
 output. It checks the whole u64 version and the borrowed list size
 before copying. Invalid versions leave the output unchanged. The
 caller must authenticate the input chain. Run `./shared/chain/check.sh`.
+
+## shared/signatures/xtc_signatures.lsrk
+
+XtcSignatureIndex holds a count. Keep it with the sorted u32 ID loan
+and the concatenated 64-byte public key identifiers. The index neither
+contains private keys nor performs cryptography.
+
+| Operation | Caller contract and result |
+|---|---|
+| `xtc_signatures_new()` | Create an empty index. |
+| `xtc_signature_find(row, order, keys, key)` | Require space for the current count and an identifier of 64 bytes. Return a one-based row or zero for absence. |
+| `xtc_signature_put(edit row, edit order, keys, id, replace)` | Require space for the current count and a positive source ID. Return the previous row or zero for a fresh insert. On duplicates keep the first row unless replacement was requested. |
+
+0xffffffff means a bad input or insufficient capacity. Only mutate
+the sorted loan through the index. Run `./shared/signatures/check.sh`.
