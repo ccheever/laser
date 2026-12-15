@@ -967,13 +967,13 @@ the binding, requires the omission marker and a failed test, and
 records the test name. Any unexercised binding fails the audit.
 The full Cargo suites use uninstrumented bindings.
 
-The 1,447 lines of oracle/base code and 883 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 526
-lines forward Rust calls, 31 exercise the adapter and 326 prepare
+The 1,447 lines of oracle/base code and 922 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 561
+lines forward Rust calls, 31 exercise the adapter and 330 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 151 lines in oracle/ledger.py
+compiler errors to their source files. The 160 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration
