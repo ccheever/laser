@@ -23,6 +23,7 @@ code/walk.lsrk
 code/slots.lsrk
 code/tables.lsrk
 code/schema.lsrk
+code/defaults.lsrk
 vendor/draw/bytes.lsrk
 vendor/draw/turn.lsrk
 vendor/routing/bytes.lsrk

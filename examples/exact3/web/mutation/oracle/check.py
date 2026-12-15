@@ -195,7 +195,8 @@ def main():
     report['generated_mount']=mount.generated(work,run)
     report['generated_scripts']=frames.generated(work,run)
     if mode=='matrix': return
-    import table_cases
+    import table_cases,defaults
+    report["style_defaults"]=defaults.check(work,run)
     report['generated_tables']=table_cases.generated(work,item,run)
     report['wasm_rows']=int(run('node','oracle/wasm.mjs',work/'webmutation.wasm'))
     assert report['wasm_rows']==len(vectors.load())+len(rows)
@@ -228,20 +229,34 @@ def main():
                 reused=True
         if not reused: mutants.audit(source,cases,5)
         report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=env['K_PIN'])
+        if reused and (root/'source_logs.json').exists():
+            report['mutation_inputs']['samples']=json.loads((root/'source_logs.json').read_text())
         (work/'dep-retry.log').unlink(missing_ok=True)
         suites.suites(work,False,run,True,prepared=True)
-        compare_suites.contrast(work)
+        report["mode_repeats"]=suites.mode_repeats(work)
         suites.hourly(work)
+        compare_suites.contrast(work)
         suites.hourly(work,True)
+        import history_results
+        report['stock_histories']=history_results.stock(work,mode=='resume')
+        report['equal_histories']=report['stock_histories']['reports']==report['scenarios']['reports']
     report['sample']=summary.sample(work)
     report['joins']=combine.check(work)
     report['integration']=summary.suite_log(work,folder)
     report['hourly']=summary.hourly(folder,work)
+    with Path('oracle/integration-output.txt').open('a') as notes:
+        for label in ['linked','stock']:
+            notes.write('\n'+label+' history audit\n'+(work/(label+'-history-summary.txt')).read_text())
+    hourly=report['hourly']
+    report['hourly_observed']=bool(hourly['adapter']['calls'] and not hourly['rust']['calls']
+        and hourly['adapter']['batches'] and hourly['rust']['batches'])
     report['rung3']=False
     report['ownership_gap']='Borrowed plan and census state, projection and edit publication still need sibling owners.'
     report['suites_passed']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-    if not report['suites_passed'] or report['hourly']['adapter']['exit']:
+    if not report['hourly_observed']:sys.exit('Missing linked or stock hourly observations')
+    if (not report['suites_passed'] or any(hourly[side]['exit'] for side in ('adapter','rust'))
+        or report['stock_histories']['exit'] or report['scenarios']['exit'] or not report['equal_histories']):
         sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')
     if any(r['exit'] for r in report['joins']): sys.exit('Sibling join failed. See evidence.json')
 main()

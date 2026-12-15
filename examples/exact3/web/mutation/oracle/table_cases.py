@@ -14,7 +14,7 @@ def generated(work,item,run):
     shutil.copy('oracle/adapter/bridge.rs',work)
     c=src.index('        js.push_str(if routed {',b)
     (work/'schema-reference.rs').write_text('{\n'+src[b:c]+'}\n')
-    (work/'schema-adapter.rs').write_text('{\n'+Path('oracle/adapter/schema.rs').read_text()+'}\n')
+    (work/'schema-adapter.rs').write_text('{\n'+Path('oracle/schema_projection.rs').read_text()+'}\n')
     shutil.copy('oracle/schema_cases.rs',work)
     shutil.copy('oracle/table_cases.rs',work)
     os.environ['BINDINGS']=str(work/'webmutation.rs')

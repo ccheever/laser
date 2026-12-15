@@ -154,7 +154,13 @@ def prepare(work,reference,run):
         build=build.replace('fn main() {','''fn main() {
         println!("cargo:rustc-link-search={}",env!("TMPDIR"));
         println!("cargo:rerun-if-changed={}/libmutation_bridge.rlib",env!("TMPDIR"));''')
-    (web/'build.rs').write_text(build)
+    # Use a distinct path so a cached stock build script cannot stand in
+    # for the one that names the generated bridge. Restore it for capture.
+    manifest=(rust/'web/Cargo.toml').read_text()
+    if not capture:
+        manifest=manifest.replace('[package]','[package]\nbuild = "mutation_link.rs"',1)
+    (web/'Cargo.toml').write_text(manifest)
+    (web/('build.rs' if capture else 'mutation_link.rs')).write_text(build)
     (web/'src/lib.rs').write_text(lib)
     for file,patch in [('mutation',main),('mutation_gates',gates),('mutation_host',host)]:
         file='web/src/'+file+'.rs'

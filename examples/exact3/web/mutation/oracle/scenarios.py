@@ -33,19 +33,27 @@ mod witness {
             code=subprocess.run(offline(cmd),cwd=tree,stdout=out,stderr=subprocess.STDOUT).returncode
     finally:target.unlink()
     text=log.read_text()
-    if code:raise RuntimeError(text[-1600:])
     counts=totals(text)
+    import history_results
+    history_results.report_case(work,'linked',log)
+    if code and (counts['failures']!=['saves_hourly_distinct_histories'] or
+                 'every candidate must resolve to the first equal program history' not in text):
+        raise RuntimeError(text[-1600:])
+    reports=history_results.reports(tree,text)
     a,b,c=map(int,re.search(r'mutation_support (\d+) (\d+) (\d+)',text).groups())
     assert 0<b<a and c==2*(1<<16)
     histories=[list(map(int,h)) for h in re.findall(r'mutation_histories (\d+) (\d+) (\d+)',text)]
     assert max(h[0] for h in histories)==a and len(histories)==5
     product=list(map(int,re.search(r'mutation_product (\d+) (\d+) (\d+) (\d+)',text).groups()))
-    assert product[:3]==max(histories)
+    table=__import__('json').loads((tree/'apps/web-fixture/saves/histories.json').read_text())
+    assert product[:3]==[a,table['histories'],len(table['ranges'])]
+    assert max(histories)==[a,reports['unique'],reports['ranges']['count']]
+    assert counts['passed']+counts['failed']==8
     decoded=list(map(int,re.search(r'mutation_actions (\d+) (\d+) (\d+)',text).groups()))
     assert sum(decoded)==1000000 and min(decoded)>0
     walked=list(map(int,re.search(r'mutation_walk (\d+) (\d+)',text).groups()))
     assert sum(walked)==1000000 and min(walked)>0
-    return dict(walk=walked,actions=decoded,histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
+    return dict(exit=code,reports=reports,walk=walked,actions=decoded,histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
 
 def fixtures(work,run,refresh=False):
     import shutil

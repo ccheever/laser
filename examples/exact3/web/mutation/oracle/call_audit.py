@@ -29,7 +29,7 @@ def audit(folder):
     totals=Counter()
     for (case,op),n in actual.items(): totals[op]+=n
     assert {'actions','walk','slots','slot_edit','label','assemble','schedule','gate',
-            'site_host','request','tables','schema','wire','mount'}<=totals.keys()
+            'site_host','request','tables','defaults','wire','mount'}<=totals.keys()
     # One missing return must fail even if the test result stayed identical.
     for key in actual:
         truncated=actual.copy()

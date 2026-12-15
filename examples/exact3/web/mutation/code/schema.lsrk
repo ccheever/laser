@@ -24,11 +24,18 @@ fn web_mutation_style_string(text: Slice[u8], pos: i64, edit dst: Slice[u8]) -> 
 @export_abi
 pub fn web_mutation_schema(rows, css: Slice[WebMutationStyle], bytes: Slice[u8], ids, bindings: Slice[u32], transition: u8, edit raw: Slice[u8], edit tape: Slice[u32], edit sorted: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	var owned: Arena[WebMutationStyle]=arena_new(0)
+	for i in 0..<rows.len:
+		if not owned.push(rows[i]): return -1
+	return web_mutation_style_rows(rows: owned, css:, bytes:, ids:, bindings:, transition:, edit raw:, edit tape:, edit sorted:, edit dst:)
+
+fn web_mutation_style_rows(rows: Arena[WebMutationStyle], css: Slice[WebMutationStyle], bytes: Slice[u8], ids, bindings: Slice[u32], transition: u8, edit raw: Slice[u8], edit tape: Slice[u32], edit sorted: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
 	if ids.len==0 or transition>1: return -3
 	var n=web_mutation_put(edit dst: raw, pos: 0, text: b"{")
 	var j: u32=0
 	for i in 0..<rows.len:
-		let row=rows[i]
+		let row=rows.at(i)
 		if row.id!=i or row.start>row.middle or row.middle>=row.end or row.end>bytes.len or row.flag>1: return -3
 		if i!=0: n=web_mutation_put(edit dst: raw, pos: n, text: b",")
 		n=web_mutation_style_string(text: bytes.tail(row.start).take(row.middle-row.start), pos: n, edit dst: raw)
