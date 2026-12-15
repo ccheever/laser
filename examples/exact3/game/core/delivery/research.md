@@ -75,8 +75,9 @@ A failed direct rustc link (E0463) required Cargo's artifact directories.
 Using the default Bun 1.3.14 failed the registration check. The runner
 selects installed 1.4.5 from the workspace pin. Enabling the intrinsic
 on the whole core with nightly or a feature-enabled stable build changed
-the diagnostic checks for ten compile-fail tests (E0271 versus required
-E0277). Isolating it in the adapter preserved all 74 ordinary doctests.
+ten compile-fail diagnostics. Nine gave E0271 in place of E0277. One
+gave E0061 in place of E0057. The isolated adapter preserved all 74
+ordinary doctests.
 
 ## Cue baseline
 
@@ -97,3 +98,22 @@ outbox storage. The small noisy sample shows a regression and cannot
 establish shipping parity. Keep the Rust engine in production. A future
 measurement should separate the cross-language call and materialization
 from table and digest costs.
+
+## Integrated result
+
+The unchanged core tests passed through the shared base and the delivery
+adapter. Cargo reported 887 passes, including 74 doctests, and 19 ignored.
+The Drift dependent passed all 16. The separate harvest passed 15 of 15
+in both builds, including all six cue cases and seven hash cases. The
+12 histories matched byte for byte across 149,976 cues, 852 messages
+and 316 takes. The [receipt](evidence.json) gives per-case counts and
+SHA-256 hashes. The adapter passes the two output lists back to Rust for
+typed construction. The host still checks lifetime, confirmation, sealing
+and fork restrictions. These runs cover the delivery group in the shared
+core crate. The other groups retain their own coverage decisions.
+
+Of 1,080 assigned Rust lines, 341 are the lead's three previously
+verified base rows. The new source row covers 289 lines and the two
+replayed Rust test rows cover 450. No K reimplementation of the Rust
+tests is counted for these new rows. Independent review remains with
+the coordinator.
