@@ -57,6 +57,10 @@ def mutations():
         assert rows
         all_rows.extend(rows)
         result[stem]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows))
+    with (work/'mutations.tsv').open('w',newline='') as f:
+        writer=csv.DictWriter(f,fieldnames=all_rows[0],delimiter='\t',lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(all_rows)
     assert all(row['result']=='refused' for row in all_rows)
     return result
 
@@ -98,8 +102,8 @@ def main():
         '2':commands[3:integration_start]+commands[mutation_start:],
         '3':commands[integration_start:mutation_start],
     }
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-    print('worker evidence written',flush=True)
+    (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    print('worker evidence written to',work/'evidence.json',flush=True)
 
 
 if __name__=='__main__':
