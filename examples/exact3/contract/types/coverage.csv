@@ -21,9 +21,9 @@ contract/types/src/decorations.rs,63,src,untouched,0,,events group
 contract/types/src/each.rs,114,src,untouched,0,,patterns group
 contract/types/src/enums.rs,295,src,untouched,0,,algebra group
 contract/types/src/failure.rs,100,src,untouched,0,,events group
-contract/types/src/frame.rs,50,src,untouched,0,,lead group
+contract/types/src/frame.rs,50,src,complete,3,lead/frame.lsrk,K owns ordered bindings and first-match index. Rust lends payloads and storage.
 contract/types/src/frame_commands.rs,75,src,untouched,0,,events group
-contract/types/src/frames.rs,55,src,untouched,0,,lead group
+contract/types/src/frames.rs,55,src,complete,3,lead/frames.lsrk lead/frame.lsrk,Four K frame constructors and record field selection. Rust retains the enclosing Scope and Shapes.
 contract/types/src/geometry.rs,102,src,untouched,0,,events group
 contract/types/src/held.rs,89,src,untouched,0,,algebra group
 contract/types/src/holes.rs,1440,src,untouched,0,,holes group
@@ -50,7 +50,7 @@ contract/types/src/refinements/mod.rs,1080,src,untouched,0,,facts group
 contract/types/src/routes.rs,1416,src,untouched,0,,routes group
 contract/types/src/routes_guards.rs,208,src,untouched,0,,routes group
 contract/types/src/routes_pages.rs,136,src,untouched,0,,routes group
-contract/types/src/scope_tests.rs,732,test,untouched,0,,driver group
+contract/types/src/scope_tests.rs,732,test,untouched,0,,driver group. Four frame fixtures harvested. Full file replay outstanding.
 contract/types/src/selection.rs,550,src,untouched,0,,events group
 contract/types/src/shadows.rs,59,src,untouched,0,,records group
 contract/types/src/sink.rs,59,src,untouched,0,,records group

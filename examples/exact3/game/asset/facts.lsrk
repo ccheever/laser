@@ -1,0 +1,128 @@
+// Each row holds six scalar values in declaration order. K owns the
+// permutation. The host projects the resulting order onto its Fact slice.
+@export_abi
+pub fn ga_facts_sort(handles: Slice[u64], edit order: Slice[u32]) -> bool:
+	return base_sort64(keys: handles, edit p: order)
+
+@export_abi
+pub fn ga_resolve(rows: Slice[u64], edit refused: Slice[u64]) -> u32:
+	let n=rows.len/6
+	for i in 0..<n:
+		let p=i*6
+		let id=rows[p]
+		let mask=rows[p+1]
+		if i>0 and rows[p-6]>=id:
+			refused[0]=id
+			return 800
+		var held: u64=0
+		if rows[p+2]!=0: held=1
+		if rows[p+3]!=0 or rows[p+4]!=0: held=held|2
+		if rows[p+5]!=0: held=held|4
+		if mask>7 or (mask&held)!=held:
+			refused[0]=id
+			return 801
+	return 0
+
+@export_abi
+pub fn ga_fact(rows: Slice[u64], id, bit: u64, edit answer: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len/6
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid*6]<=id: lo=mid+1
+		else: hi=mid
+	if lo==0: return 802
+	let p=(lo-1)*6
+	if rows[p]!=id or (rows[p+1]&bit)==0: return 802
+	if bit==1: answer[0]=as_u32(rows[p+2])
+	else if bit==2:
+		answer[0]=as_u32(rows[p+3])
+		answer[1]=as_u32(rows[p+4])
+	else: answer[0]=as_u32(rows[p+5])
+	return 0
+
+// Hand-specialized Data records. Shape tags start at zero in each row.
+// 1,2,3,5 are the public handle kinds. 7=Fact, 8=Facts.
+@export_abi
+pub fn ga_schema(kind: u32, edit fields: Slice[u32]) -> u64:
+	if kind==8:
+		fields[0]=7
+		fields[1]=1
+		return gd_fnv1a(b"exact.asset.facts")
+	if kind==7:
+		fields[0]=8
+		fields[1]=1
+		for i in 2..<6:
+			fields[i]=4
+		return gd_fnv1a(b"exact.asset.fact")
+	fields[0]=8
+	if kind==1: return gd_fnv1a(b"exact.asset.picture")
+	if kind==2: return gd_fnv1a(b"exact.asset.sound")
+	if kind==5: return gd_fnv1a(b"exact.asset.model")
+	if kind==3:
+		fields[1]=4
+		return gd_fnv1a(b"exact.asset.rectangle")
+	return 0
+
+@export_abi
+pub fn ga_data(kind: u32, values: Slice[u64], edit dst: Slice[u8]) -> u32:
+	var n: u32=1
+	var p: u32=0
+	if kind==8:
+		n=values.len/6
+		p=ga_put(edit b: dst, p:, v: n)
+	if kind==7 or kind==8:
+		for i in 0..<n:
+			p=ga_wide(edit b: dst, p:, v: values[i*6])
+			dst[p]=as_u8(values[i*6+1])
+			p+=1
+			for j in 2..<6:
+				p=ga_put(edit b: dst, p:, v: as_u32(values[i*6+j]))
+	else:
+		p=ga_wide(edit b: dst, p:, v: values[0])
+		if kind==3: p=ga_put(edit b: dst, p:, v: as_u32(values[1]))
+	return p
+
+@export_abi
+pub fn ga_decode(kind: u32, b: Slice[u8], edit values: Slice[u64]) -> u32:
+	var n: u32=1
+	var p: u32=0
+	if kind==8:
+		if b.len<4: return 820
+		n=b.read_u32_le(0)
+		p=4
+	if kind==7 or kind==8:
+		if n>(b.len-p)/25: return 820
+		if n>values.len/6: return 838
+		for i in 0..<n:
+			values[i*6]=ga_long(b:, p:)
+			values[i*6+1]=as_u64(b[p+8])
+			for j in 2..<6:
+				values[i*6+j]=as_u64(b.read_u32_le(p+1+j*4))
+			p+=25
+	else:
+		if b.len<8 or (kind==3 and b.len<12): return 820
+		values[0]=ga_long(b:, p: 0)
+		p=8
+		if kind==3:
+			values[1]=as_u64(b.read_u32_le(8))
+			p=12
+	if p!=b.len: return 827
+	return 0
+
+@export_abi
+pub fn ga_declare(kind, code, line: u32, name, path, file: Slice[u8], facts: u32, edit row: Slice[u64]) -> u32:
+	if not gd_utf8(name) or not gd_utf8(file) or not gd_utf8(path): return 824
+	if kind==3:
+		let err=ga_rectangle(b: path, edit dst: row)
+		if err!=0: return err
+	else:
+		if kind<1 or kind>5: return 822
+		row[0]=ga_named(path)
+		row[1]=0
+	row[2]=as_u64(kind)
+	row[3]=as_u64(code)
+	row[4]=as_u64(facts)
+	row[5]=as_u64(line)
+	return 0

@@ -1,7 +1,7 @@
 """Extract inputs from the Rust tests, preserving fixture construction and assertions."""
 import os
 from pathlib import Path
-src = Path(os.environ["LANE_ROOT"]) / "rust/scene"
+src = Path(os.environ["RUST_TREE"]) / "scene"
 reorder = (src / "src/reorder_payload.rs").read_text()
 cases = reorder.split("#[test]\n    fn parses_valid_reorder_drop_payloads_and_refuses_malformed()",1)[1]
 Path("payload.rs").write_text("fn payload_fixtures() " + cases.rsplit("}",1)[0])
@@ -78,3 +78,8 @@ build=(src/"build.rs").read_text()
 Path("vectors.rs").write_text('#[path="'+str(src/'vector_build.rs')+'"] mod vector_build;\n'+
     build[build.index("fn omit(table"):build.index("fn with_typography(")]+
     build[build.index("fn add_typography("):build.index("fn scene_colours(")])
+
+# Compile the original private selection methods on a transparent local
+# wrapper. The underlying entry, its constructor and stack() are stock.
+revision=(src/"src/revision.rs").read_text()
+Path("orders.rs").write_text(revision[revision.index("fn len32("):revision.index("#[cfg(test)]\n#[test]\nfn dimensions_entry")])

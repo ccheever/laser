@@ -1,7 +1,14 @@
-import os, pathlib, subprocess
-d = pathlib.Path(os.environ["LANE_ROOT"]) / "scratch"
-src = (d/"tests.lsrk").read_text()
-for old, new in [
+"""Mutate only the implementation. Compilation failure never counts as refusal."""
+import os
+from pathlib import Path
+import subprocess
+
+d = Path(os.environ["d"])
+laser = os.environ["LASER"]
+library = (d/"num.lsrk").read_text()
+src = (d/"literals.lsrk").read_text()
+assert src.startswith(library)
+original = [
     ("days+%719468", "days+%719467"),
     ("s: b\"February\"", "s: b\"Feb\""),
     ("s: b\"Thursday\"", "s: b\"Thu\""),
@@ -33,16 +40,56 @@ for old, new in [
     ("if tag==5: return num_float", "if tag==7: return num_float"),
     ("let start=as_u32(value>>32)", "let start=as_u32(value>>33)"),
     ("c: 240|(c>>18)", "c: 241|(c>>18)"),
-    ("if c==244: hi=143", "if c==244: hi=144"),
+    ("lead==244 and b>=144", "lead==244 and b>=145"),
     ("c<55296 or c>=57344", "c<55297 or c>=57344"),
     ("if c==after: skip=true", "if c==after: skip=false"),
     ("next=next+2", "next=next+0"),
     ("end: at, left: cap-at, needed: pos", "end: 0, left: cap-at, needed: pos"),
-]:
-    assert src.count(old) == 1 and old != new, old
-    path = d/"bad.lsrk"
-    path.write_text(src.replace(old, new))
-    p = subprocess.run([os.environ["LASER"], "test", path, "--target=native64"], capture_output=True, text=True)
-    log = p.stdout + p.stderr
-    assert p.returncode and "FAIL test_num_" in log, log
-    print(old, "->", new, next(line for line in log.splitlines() if "FAIL" in line))
+]
+audit = {
+    "fast-window": ("scale<=f.power:", "scale<=f.power+1:"),
+    "medium-window": ("scale<=27:", "scale<=28:"),
+    "civil-checked": ("days+%719468", "days+719468"),
+    "digit-loop": ("for place in 0..<17:", "for place in 0..<16:"),
+    "special-len": ("n!=3 and n!=8", "n<3"),
+    "center-split": ("left=extra/2", "left=extra-extra/2"),
+    "pad-width": ("width: u64=2", "width: u64=1"),
+    "odd-args": (" or (args.len&1)!=0", ""),
+    "utf8-f5": ("lead>244", "lead>245"),
+    "utf8-f0-overlong": ("lead==240 and b<144", "lead==240 and b<128"),
+    "debug32-large": ("large: f32=10000000000000000.0", "large: f32=1000000000000000.0"),
+    "format32-high": ("certify no_alloc\n\tif mode>4 or (mode==1 and bits>4294967295):", "certify no_alloc\n\tif mode>4:"),
+    "prefix-js": ("if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)\n\tlet pos=num_float", "if at>dst.len: return num_reject(cap: dst.len, at:)\n\tlet pos=num_float"),
+}
+more = {
+    "segment-short": ("part.pos>as_u64(dst.len)", "part.pos>=as_u64(dst.len)"),
+    "segment-cursor": ("if start>template.len: return bad", "if start>=template.len: return bad"),
+    "debug32-high": ("if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4 or (mode==1 and bits>4294967295)", "if mode==4: return num_format(edit dst:, bits:, mode:, frac:)\n\tif mode>4"),
+    "error-style": ("style>2 or align>2", "style>3 or align>2"),
+    "error-align": ("style>2 or align>2", "style>2 or align>3"),
+    "error-scalar": (" or not num_scalar_valid(fill)", ""),
+}
+seeds = {f"original-{i+1}": pair for i, pair in enumerate(original)}
+seeds.update(audit)
+seeds.update(more)
+path = d/"bad.lsrk"
+wasm = d/"bad.wasm"
+for name, (old, new) in seeds.items():
+    assert library.count(old) == 1 and old != new, old
+    mutated = library.replace(old, new)
+    path.write_text(mutated + src[len(library):])
+    p = subprocess.run([laser, "test", path, "--target=native64"], capture_output=True, text=True)
+    if p.returncode:
+        log = p.stdout + p.stderr
+        failure = next((line for line in log.splitlines() if "FAIL test_num_" in line), None)
+        assert failure, log
+    else:
+        # The two decimal window mutants need the generated binary stream.
+        path.write_text(mutated + (d/"tests.lsrk").read_text()[len(library):])
+        subprocess.run([laser, "build", path, "--target=wasm32", "--lean", "--release", "-o", wasm],
+                       check=True, stdout=subprocess.DEVNULL)
+        result = subprocess.run(["node", Path("oracle/replay.mjs").resolve(), wasm], cwd=d,
+                                capture_output=True, text=True)
+        assert result.returncode == 3 and result.stdout.startswith("refused binary case "), (name, result)
+        failure = result.stdout.strip()
+    print(name, failure)

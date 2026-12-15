@@ -57,7 +57,7 @@
       "code": 0
     },
     {
-      "command": "rustc --edition=2021 -Ldependency=/home/ccheever/k-port/lanes/game-mesh-and3/scratch/target/debug -Ldependency=/home/ccheever/k-port/lanes/game-mesh-and3/scratch/target/debug/build/exact-game-host/d297b46a5f4a873d/out -Ldependency=/home/ccheever/k-port/lanes/game-mesh-and3/scratch/target/debug/build/exact-game-os-text/d12986fe11346f88/out -Ldependency=/home/ccheever/k-port/lanes/game-mesh-and3/scratch/target/debug/build/exact-gpu-device/cab8c50684452c45/out -Ldependency=/home/ccheever/k-port/lanes/game-mesh-and3/scratch/target/debug/build/exact-gpu-painter/f9e7d75b0046c540/out --extern exact_game_os_text=$CARGO_TARGET_DIR/debug/libexact_game_os_text.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/libexact_game_host.rlib $HERE/oracle/vectors.rs -o $OUT/record",
+      "command": "rustc --edition=2021 -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-host/d297b46a5f4a873d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-os-text/d12986fe11346f88/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/cab8c50684452c45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/f9e7d75b0046c540/out --extern exact_game_os_text=$CARGO_TARGET_DIR/debug/libexact_game_os_text.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_game_host=$CARGO_TARGET_DIR/debug/libexact_game_host.rlib $HERE/oracle/vectors.rs -o $OUT/record",
       "code": 0
     },
     {

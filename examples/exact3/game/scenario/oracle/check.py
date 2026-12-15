@@ -96,6 +96,8 @@ def main():
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
     count=sum(t.count('pub fn test_') for t in tests.values())
     assert int(wasm.split()[0])==count
+    from adapter.overlay import integrated
+    integrated(s,r,run,ev)
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         group,old,new=line.split('\t')
@@ -104,13 +106,13 @@ def main():
         mutant.write_text(body.replace(old,new)+replay+tests[group])
         result=run(laser,'test',mutant,reject=True)
         if 'test_sc_'+group not in result: raise RuntimeError(result[-1000:])
+        if not re.search('FAIL test_sc_'+group+'_',result): raise RuntimeError(result[-1000:])
         killed.append(line)
+        print('refused',len(killed),group,flush=True)
     ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,
                         tests_per_arm=count,wasm=wasm.strip())
     print(wasm.strip(),len(killed),'mutations refused',flush=True)
     assert (port/'compiler-pin').read_text().strip()==ev['laser']
-    from adapter.overlay import integrated
-    integrated(s,r,run,ev)
     ev['passed']=True
 try:
     main()

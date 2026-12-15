@@ -49,6 +49,9 @@ def suite(work, package="exact-layout-flex", *, release=True, env=None):
     if package == "exact-layout-flex":
         cmd += ["--", "--include-ignored"]
     label = f"{work.name}-{package}-{'release' if release else 'debug'}"
+    env = dict(env or {})
+    if work != RUST:
+        env["CARGO_TARGET_DIR"] = str(OUT / ("target-" + work.name))
     p = run(*cmd, cwd=work, env=env, log=label + ".log")
     counts = re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored", p.stdout)
     assert counts and all(int(x[1]) == 0 for x in counts)
@@ -83,6 +86,14 @@ def harvest():
     shutil.copyfile(HERE / "oracle/trace.rs", src / "trace.rs")
     axis = src / "alignment.rs"
     tap(axis, "share_prefix", 'crate::trace::save(&[0, free as u64, index as u64, count as u64, reverse as u64]);')
+    shutil.copyfile(HERE / "oracle/packing.rs", src / "packing.rs")
+    with (src / "lib.rs").open("a") as f:
+        f.write('\n#[cfg(not(target_arch="wasm32"))] mod packing;\n')
+    for tag, name, key in [(1,"justify","j"), (2,"lines","a"), (3,"cross_packing","a")]:
+        tap(axis, name, f'crate::trace::save(&[{tag}, {key} as u64, 0, 0, reverse as u64]);')
+    tap(axis, "before", 'crate::trace::save(&[4,free as u64,index as u64,count as u64,crate::packing::tag(self)]);')
+    tap(axis, "static_alignment", 'crate::trace::save(&[5,crate::packing::tag(self),flex_reverse as u64,0,reverse as u64]);')
+    tap(axis, "cross_offset", 'crate::trace::save(&[6,free as u64,a as u64,0,reverse as u64]);')
     raw = OUT / "observed.tsv"
     raw.write_text("")
     stats = suite(work, env={"FX_TRACE": str(raw)})

@@ -1,5 +1,6 @@
 // Route zero denotes absence. The selected visit sequence and retained
 // root set stay with the router for the duration of a selection pass.
+@export_abi
 fn scene_stack(selected: u32) -> u32:
 	return selected
 
@@ -81,3 +82,40 @@ fn test_scene_selection_comparisons_for_return_scale_with_retained_visits() -> b
 fn test_scene_seeded_linear_selection_exceeds_bound() -> bool:
 	facets no_gc, fuel
 	return scene_selection_case(count: 64, linear: true)
+
+// Each occupied slot names a visit in the immutable selected sequence.
+// Retain this sequence with the slots until the selection pass ends.
+@export_abi
+fn scene_positions(visits: Slice[u64], edit slots: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var work: u64=0
+	if not scene_index(visits:, edit slots:, edit work:): return 18446744073709551615
+	return work
+
+// Entry words pack order below presented_stack. No selection leaves
+// both fields untouched. A miss clears order and keeps the old stack.
+@export_abi
+fn scene_present(visits: Slice[u64], slots: Slice[u32], route: u32, active, linear: bool, visit, entry: u64, edit comparisons: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	if comparisons.len==0: return entry
+	comparisons[0]=0
+	if not active: return entry
+	let old=as_u32(entry>>32)
+	if linear:
+		for i in 0..<visits.len:
+			comparisons[0]+=1
+			if visits[i]==visit: return scene_node_key(node: scene_entry_order(as_u64(i)), generation: route)
+		return as_u64(old)<<32
+	var work: u64=0
+	let selected=scene_select(visits:, slots:, route:, old:, visit:, edit work:)
+	comparisons[0]=work
+	return selected
+
+@export_abi
+fn test_scene_short_position_storage() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64, 2]=fixed_new()
+	var slots: FixedArray[u32, 1]=fixed_new()
+	slots[0]=17
+	if scene_positions(visits: ids.as_slice(), edit slots: slots.as_mut_slice())!=18446744073709551615: return false
+	return slots[0]==17

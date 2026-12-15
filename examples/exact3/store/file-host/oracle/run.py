@@ -1,5 +1,9 @@
 """Rebuild the unmodified store subset in scratch and replay private calls."""
+import capture
+import integrate
+from replay import tests
 import csv
+import gzip
 import hashlib
 import json
 import os
@@ -12,7 +16,7 @@ import subprocess
 import sys
 
 lane = Path(os.environ["LANE_ROOT"])
-work = lane / "scratch/fh"
+work = lane / "scratch" / ("fh_bench" if sys.argv[1:] == ["bench"] else "fh")
 work.mkdir(exist_ok=True)
 if platform.system() == "Darwin":
     (work/"bin").mkdir(exist_ok=True)
@@ -30,11 +34,13 @@ evidence = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 rung3=dict(commands=[], passed=0))
 
 
-def run(stage, *args, cwd=work, reject=False):
+def run(stage, *args, cwd=work, reject=False, inputs=None):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
-    evidence[stage]["commands"].append(cmd)
-    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    evidence[stage]["commands"].append("cd " + str(cwd).replace(str(lane), "$LANE_ROOT") + " && " + cmd)
+    print(stage, cmd.split(" --json")[0], flush=True)
+    p = subprocess.run(args, cwd=cwd, input=inputs, capture_output=True, text=True)
     if (p.returncode != 0) != reject:
+        (work/"failure.log").write_text(p.stderr+p.stdout)
         raise RuntimeError(cmd + "\n" + p.stderr[-4000:] + p.stdout[-2000:])
     return p.stdout
 
@@ -53,7 +59,7 @@ def workspace(root):
     return root/"store/file-host"
 
 
-def harvest():
+def harvest(inputs):
     crate = workspace(stock)
     held = (crate/"src/held_tests.rs").read_text()
     fixture = held.split("fn a_light_request_is_32_entries_and_65_536_request_bytes()", 1)[1].split("\n}", 1)[0]
@@ -62,25 +68,14 @@ def harvest():
     values = ",".join("("+a+","+b+")" for a,b in pairs)
     (crate/"examples/held_inputs.rs").write_text(
         "fn held_inputs()->impl Iterator<Item=(u64,u64)>{[" + values + "].into_iter()}")
+    mixed = (crate/"src/service_tests.rs").read_text().split("fn mixed(",1)[1].split("\n}",1)[0]
+    with (crate/"examples/held_inputs.rs").open("a") as f:
+        f.write("\nfn mixed("+mixed+"\n}\n")
     shutil.copyfile("oracle/vectors.rs", crate/"examples/fh_vectors.rs")
     with (crate/"Cargo.toml").open("a") as f:
         f.write('\n[[example]]\nname="fh-vectors"\npath="examples/fh_vectors.rs"\n')
     return run("rung2", "cargo", "run", "--offline", "--locked", "--release",
-               "-p", "exact-store-file-host", "--features", "observe", "--example", "fh-vectors", cwd=stock)
-
-
-def tests(rows):
-    code = []
-    for i,row in enumerate(rows):
-        name,*args = row.split()
-        if name == "unit":
-            answer = f"fh_unit()=={args[0]}"
-        else:
-            assert name == "light"
-            a,b,expected = args
-            answer = f"fh_light(bytes: {a}, entries: {b})=={['false','true'][int(expected)]}"
-        code.append(f"@export_abi\npub fn test_fh_{name}_{i}() -> bool:\n\treturn {answer}\n")
-    return "\n".join(code)
+               "-p", "exact-store-file-host", "--features", "observe", "--example", "fh-vectors", cwd=stock, inputs=inputs)
 
 
 def replay(raw, code, name, reject=False):
@@ -107,32 +102,74 @@ def build(raw):
         "--static-lib", work/"libfh.a")
 
 
-def check():
+def sources():
     shutil.copyfile("types.lsrk", work/"types.lsrk")
-    files = ["vendor/web/types.lsrk", "A/pool.lsrk", "A/request.lsrk"]
-    raw = 'from "types.lsrk" import FhRequest\n' + "\n".join(Path(p).read_text() for p in files)
-    evidence.update(sources=["types.lsrk"]+files, sha256=hashlib.sha256(
+    providers = ["vendor/web/types.lsrk", "vendor/api/api.lsrk"]
+    files = ["A/pool.lsrk", "A/request.lsrk", "A/service.lsrk"]
+    raw = 'from "types.lsrk" import FhService, FhCharge, FhRequest, FhBounds\n'
+    for f in providers:
+        raw += "\n".join(line for line in Path(f).read_text().splitlines() if line.startswith("const "))+"\n"
+    for f in files:
+        raw += Path(f).read_text()+"\n"
+    evidence.update(sources=["types.lsrk"]+providers+files, sha256=hashlib.sha256(
         (Path("types.lsrk").read_text()+raw).encode()).hexdigest())
-    vectors = harvest()
-    (work/"vectors.txt").write_text(vectors)
-    assert vectors == Path("oracle/vectors.txt").read_text(), "Rust reference output changed"
-    rows = vectors.splitlines()
-    evidence["rung2"].update(vectors=len(rows), rejected={})
-    code = tests(rows)
+    return raw
+
+
+def check():
+    raw = sources()
     build(raw)
-    replay(raw, code, "replay")
+    counts, distinct = capture.capture(work/"tap", workspace, run)
+    evidence["rung2"].update(observed=counts, distinct=len(distinct))
+    vectors = harvest("\n".join(distinct)+"\n")
+    (work/"vectors.txt").write_text(vectors)
+    rows = vectors.splitlines()
+    boundary, observed = rows[:-len(distinct)], rows[-len(distinct):]
+    assert boundary == Path("oracle/vectors.txt").read_text().splitlines(), "fixture vectors changed"
+    answers = dict(zip(distinct, observed))
+    assert all(answers[k].startswith(k+" ") for k in distinct)
+    trace = []
+    for line in (work/"tap/calls.txt").read_text().splitlines():
+        name, key = line.split(" ", 1)
+        trace.append(name+" "+answers[key])
+    saved = ("\n".join(trace)+"\n").encode()
+    assert gzip.decompress(Path("oracle/service.txt.gz").read_bytes()) == saved, "service trace changed"
+    ordered = boundary + [row.split(" ",1)[1] for row in trace]
+    evidence["rung2"].update(vectors=len(ordered), boundary_and_seeded=len(boundary),
+                             trace_sha256=hashlib.sha256(saved).hexdigest(),
+                             fixture_sha256=hashlib.sha256(Path("oracle/vectors.txt").read_bytes()).hexdigest(),
+                             rejected={})
+    replay(raw, tests(ordered), "replay")
+    targeted = tests(boundary)
     for name,a,b in csv.reader(Path("oracle/mutations.tsv").read_text().splitlines(), delimiter="\t"):
-        assert raw.count(a) == 1
-        n = replay(raw.replace(a,b), code, name, True)
+        assert raw.count(a) == 1, name
+        n = replay(raw.replace(a,b), targeted, name, True)
         evidence["rung2"]["rejected"][name] = n
-    print("Three arms passed", len(rows), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]))
+    print("Three arms passed", len(ordered), "vectors. Mutations rejected", len(evidence["rung2"]["rejected"]), flush=True)
+    info = evidence["rung3"]
+    info.update(scope="A only, bypass src/debt.rs and src/pool.rs in scratch", whole_crate=False)
+    root = integrate.prepare(work, workspace, run)
+    integrate.suite(work, root, False, run, info)
+    integrate.suite(work, root, True, run, info)
+    integrate.suite(work, root, False, run, info, hourly=True)
+
+
+def bench():
+    import measure
+    build(sources())
+    measure.benchmark(work, workspace, run, evidence)
 
 
 if __name__ == "__main__":
-    try:
-        check()
-    except Exception as e:
-        evidence["failure"] = str(e)
-        raise
-    finally:
-        Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")
+    if sys.argv[1:] == ["bench"]:
+        bench()
+    elif sys.argv[1:]:
+        raise SystemExit("usage: ./check.sh [bench]")
+    else:
+        try:
+            check()
+        except Exception as e:
+            evidence["failure"] = str(e)
+            raise
+        finally:
+            Path("evidence.json").write_text(json.dumps(evidence, indent=2)+"\n")

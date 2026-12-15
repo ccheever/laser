@@ -1,0 +1,95 @@
+// A host handle retains the sequence of completed commands. Reconstructing
+// it is linear in commands, with extent copies private to this invocation.
+// Snapshots are immutable byte strings in the same layout as sf_snapshot.
+fn sf_freeze(b: Arena[u8], files: Arena[sfFile], ops: Arena[sfOp], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var ordered: Arena[sfOp]=arena_new(0)
+	var digits: Arena[u8]=arena_new(0)
+	if not sf_crash(files: files, ops: ops, edit ordered: ordered, edit digits: digits): return false
+	if not sf_num(edit dst: dst, value: as_u64(files.len), n: 4): return false
+	for j in 0..<files.len:
+		let f=files.at(j)
+		if not sf_num(edit dst: dst, value: as_u64(f.id), n: 4) or not sf_num(edit dst: dst, value: as_u64(f.durable), n: 4) or not sf_append(edit dst: dst, b: b, p: f.base, n: f.durable): return false
+	if not sf_num(edit dst: dst, value: as_u64(ordered.len), n: 4): return false
+	for i in 0..<ordered.len:
+		let w=ordered.at(i)
+		if not dst.push(as_u8(w.kind)) or not sf_num(edit dst: dst, value: as_u64(w.id), n: 4): return false
+		if not sf_num(edit dst: dst, value: as_u64(w.at), n: 4) or not sf_num(edit dst: dst, value: as_u64(w.n), n: 4) or not sf_append(edit dst: dst, b: b, p: w.bytes, n: w.n): return false
+	return true
+
+fn sf_point(b: Arena[u8], files: Arena[sfFile], ops: Arena[sfOp], call: u64, kind: u32, edit trace: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if not sf_num(edit dst: trace, value: call, n: 8) or not trace.push(as_u8(kind)): return false
+	return sf_freeze(b: b, files: files, ops: ops, edit dst: trace)
+
+@export_abi
+pub fn sf_driver(input: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var b: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var trace: Arena[u8]=arena_new(0)
+	var files: Arena[sfFile]=arena_new(0)
+	var ops: Arena[sfOp]=arena_new(0)
+	var disk=sfDisk(call: 0,edits: 0,fault: 0,status: 0,next: 0)
+	var tracing=false
+	var reads=false
+	var pos: u32=0
+	var status: u32=0
+	while pos<input.len:
+		if input.len-pos<17: return SF_NONE
+		let op=as_u32(input[pos])
+		let id=input.read_u32_le(pos+1)
+		let at=as_u64(input.read_u32_le(pos+5))|(as_u64(input.read_u32_le(pos+9))<<32)
+		let n=input.read_u32_le(pos+13)
+		pos+=17
+		let p=b.len
+		if op==3 or op==9:
+			if n>input.len-pos: return SF_NONE
+			for j in 0..<n:
+				if not b.push(input[pos+j]): return SF_NONE
+			pos+=n
+		let last=pos==input.len
+		dst.clear()
+		status=0
+		if op==14:
+			disk.next=id
+			continue
+		if op==15:
+			if last and not sf_append(edit dst: dst, b: trace, p: 0, n: trace.len): return SF_NONE
+			trace.clear()
+			tracing=true
+			reads=id!=0
+			continue
+		if op==16:
+			if last and not sf_freeze(b: b, files: files, ops: ops, edit dst: dst): return SF_NONE
+			continue
+		if op==17:
+			if not sf_num(edit dst: dst, value: disk.edits, n: 8) or not sf_num(edit dst: dst, value: as_u64(disk.next), n: 4): return SF_NONE
+			continue
+		if op==18:
+			let i=sf_find(files: files, id: id)
+			if i==SF_NONE:
+				status=1
+				continue
+			let f=files.at(i)
+			if f.removed or at>as_u64(f.size) or n>f.size-as_u32(at):
+				status=1
+				continue
+			if not sf_append(edit dst: dst, b: b, p: f.live+as_u32(at), n: n): return SF_NONE
+			continue
+		if op==0 or op>10: return SF_NONE
+		if tracing and op<=5 and (op>=3 or reads):
+			var kind=op
+			if kind<=2: kind=0
+			if not sf_point(b: b, files: files, ops: ops, call: disk.call+1, kind: kind, edit trace: trace): return SF_NONE
+			if op==5 and not sf_point(b: b, files: files, ops: ops, call: disk.call+1, kind: 6, edit trace: trace): return SF_NONE
+		let q=sfRequest(op: op,id: id,at: at,n: n,p: p)
+		status=sf_step(edit d: disk, edit b: b, edit files: files, edit ops: ops, q: q, edit dst: dst)
+		if status==SF_CAP: return SF_NONE
+	let total=dst.len
+	let need=total+1
+	if need<=output.len:
+		output[0]=as_u8(status)
+		for i in 0..<total:
+			output[i+1]=dst.at(i)
+	return need

@@ -2,6 +2,18 @@ mod k {
     include!(concat!(env!("S"), "/out/ce.rs"));
 }
 fn dec(s: &mut &[u8]) -> Value {
+    unpack(s, None)
+}
+// When decoding an in-place update, map unchanged wire spans to the
+// original Rust handles. K performs both normalization and bit comparison.
+fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
+    if let Some(old) = original {
+        let bytes = val(old);
+        if k::ce_equal(&bytes, &s[..bytes.len()], true).unwrap() == 1 {
+            *s = &s[bytes.len()..];
+            return old.clone();
+        }
+    }
     fn take<'a>(s: &mut &'a [u8], n: usize) -> &'a [u8] {
         let (a, b) = s.split_at(n);
         *s = b;
@@ -13,13 +25,29 @@ fn dec(s: &mut &[u8]) -> Value {
         1 => Value::Bool(take(s, 1)[0] != 0),
         3 => Value::NONE,
         4 => Value::Unit,
-        5 => Value::some(dec(s)),
+        5 => Value::some(unpack(
+            s,
+            match original {
+                Some(Value::Option(Some(v))) => Some(v.as_ref()),
+                _ => None,
+            },
+        )),
         _ => {
             let n = u32::from_le_bytes(take(s, 4).try_into().unwrap()) as usize;
             if t == 2 {
                 return Value::str(std::str::from_utf8(take(s, n)).unwrap());
             }
-            let xs = (0..n).map(|_| dec(s)).collect();
+            let xs = (0..n)
+                .map(|i| {
+                    unpack(
+                        s,
+                        match original {
+                            Some(Value::Record(xs) | Value::List(xs)) => xs.get(i),
+                            _ => None,
+                        },
+                    )
+                })
+                .collect();
             match t {
                 13 => Value::record(xs),
                 14 => Value::list(xs),
@@ -60,6 +88,27 @@ pub mod native_props {
     }
 }
 pub mod format {
+    fn builtin(id: u32, args: &[Value]) -> Option<Value> {
+        let bytes = seq(args);
+        output(|dst| k::ce_format(id, &bytes, &[], dst).unwrap())
+            .ok()
+            .map(Value::from)
+    }
+    pub fn fixed(args: &[Value]) -> Option<Value> {
+        builtin(49, args)
+    }
+    pub fn decimal(args: &[Value]) -> Option<Value> {
+        builtin(50, args)
+    }
+    pub fn format_date(args: &[Value]) -> Option<Value> {
+        builtin(29, args)
+    }
+    pub fn format_day(args: &[Value]) -> Option<Value> {
+        builtin(51, args)
+    }
+    pub fn format_number(args: &[Value]) -> Option<Value> {
+        builtin(30, args)
+    }
     use super::*;
     pub fn formatting(f: exact_plan::Stdlib, args: &[Value], p: &Plan) -> Option<Value> {
         let mut tables = vec![];
@@ -152,6 +201,12 @@ fn trap(tag: u32, pc: usize, op: u8, arg: u32) -> Trap {
 #[derive(Clone, Copy)]
 pub struct ValueSize([u64; 5]);
 impl ValueSize {
+    pub fn add(&mut self, child: Self, pc: usize) -> Result<(), Trap> {
+        match k::ce_budget_add(&mut self.0, &child.0).unwrap() {
+            0 => Ok(()),
+            e => Err(trap(e, pc, 0, 0)),
+        }
+    }
     pub fn container() -> Self {
         let mut state = [0; 5];
         assert_eq!(k::ce_budget(&mut state, 0, &[]).unwrap(), 0);
@@ -191,6 +246,7 @@ pub fn instruction(r: &mut Reader<'_>) -> Result<(Opcode, [u64; 3]), Trap> {
     ))
 }
 pub struct Frame<'a> {
+    token: u32,
     pub plan: &'a Plan,
     pub scope: &'a mut dyn Scope,
 }
@@ -200,10 +256,26 @@ pub struct Step {
     pub run: Handler,
     pub pc: usize,
     pub operand: u64,
-    head: u64,
 }
-fn linked(_: &mut Frame<'_>, _: &Step) -> Result<(), Trap> {
-    unreachable!("lowered step executed by K")
+fn projected(f: &mut Frame<'_>, _: &Step) -> Result<(), Trap> {
+    f.token = 62;
+    Ok(())
+}
+fn symbol(head: u32) -> Option<Handler> {
+    SYMBOLS
+        .iter()
+        .find(|(tag, _)| *tag == head)
+        .map(|(_, f)| *f)
+}
+pub fn supports(name: &str) -> bool {
+    k::ce_opcode(name.as_bytes()).unwrap() != BAD
+}
+pub fn handler(op: Opcode) -> Option<Handler> {
+    if matches!(op, Opcode::Call) {
+        None
+    } else {
+        symbol(op as u32)
+    }
 }
 pub fn linked_body(bytes: &[u8]) -> Result<String, String> {
     let mut steps = vec![0; bytes.len() * 2];
@@ -227,10 +299,9 @@ pub fn lower(bytes: &[u8]) -> Result<Vec<Step>, String> {
     Ok(steps[..n as usize * 2]
         .chunks_exact(2)
         .map(|p| Step {
-            run: linked,
+            run: symbol(p[0] as u32).unwrap(),
             pc: (p[0] >> 32) as usize,
             operand: p[1],
-            head: p[0],
         })
         .collect())
 }
@@ -275,10 +346,10 @@ fn drive(
 }
 impl Step {
     pub fn projected_length(&mut self, slot: SlotsId, index: u32) {
-        let mut words = [self.head, self.operand];
+        let mut words = [0, self.operand];
         assert!(k::ce_projected_length(slot.0, index, &mut words).unwrap());
-        [self.head, self.operand] = words;
-        self.run = linked;
+        self.operand = words[1];
+        self.run = symbol(words[0] as u32).unwrap();
     }
 }
 type Marker<'a> =
@@ -320,14 +391,16 @@ fn execute(
     for ty in &p.types {
         word(&mut plan, ty.fields.len as usize)
     }
-    if let Some(r)=scope.routes(){plan.extend(table_bytes(r))}
+    if let Some(r) = scope.routes() {
+        plan.extend(table_bytes(r))
+    }
     let mut code = vec![];
     for s in steps {
-        let head = if std::ptr::fn_addr_eq(s.run, linked as Handler) {
-            s.head as u32
-        } else {
-            61
-        };
+        let tag = SYMBOLS
+            .iter()
+            .find(|(_, f)| std::ptr::fn_addr_eq(s.run, *f))
+            .map_or(61, |(head, _)| *head);
+        let head = k::ce_handler_word(tag, s.operand).unwrap();
         code.extend([(s.pc as u64) << 32 | head as u64, s.operand])
     }
     assert_eq!(k::ce_mark_steps(&mut code, wire, markers).unwrap(), 0);
@@ -339,6 +412,9 @@ fn execute(
     let mut aux = vec![0; 1 << 19];
     let mut text = vec![0; 1 << 20];
     let mut schema = vec![0; 1 << 20];
+    // Keys are the actual offsets assigned by ce_accept. Preserve the host
+    // allocation when K returns its input handle (e.g. an all-kept filter).
+    let mut handles = std::collections::BTreeMap::<u32, Value>::new();
     let mut reply = seq(locals);
     loop {
         let tag = k::ce_drive(
@@ -357,7 +433,12 @@ fn execute(
         let pc = state[10] as usize;
         let op = state[11] as u8;
         let arg = state[12] as u32;
-        let read = |i: usize| dec(&mut &h[mem[i] as usize..]);
+        let read = |i: usize| {
+            handles
+                .get(&mem[i])
+                .cloned()
+                .unwrap_or_else(|| dec(&mut &h[mem[i] as usize..]))
+        };
         let off = state[3] as usize;
         let args = |n: usize| (off..off + n).map(read).collect::<Vec<_>>();
         let operand = || steps[state[7] as usize - 1].operand;
@@ -367,8 +448,13 @@ fn execute(
                 .map(u32::from)
                 .unwrap_or(BAD)
         };
-        reply = val(&match tag {
-            0 => return Ok(dec(&mut &h[arg as usize..state[13] as usize])),
+        let response = match tag {
+            0 => {
+                return Ok(handles
+                    .get(&arg)
+                    .cloned()
+                    .unwrap_or_else(|| dec(&mut &h[arg as usize..state[13] as usize])))
+            }
             102 => Value::str(p.str(exact_plan::StrId(arg))),
             106 | 162 => {
                 if tag == 106 && state[2] != 0 {
@@ -479,22 +565,210 @@ fn execute(
             110 => scope.item(arg as u16, pc)?,
             111 => scope.bound(arg as u16, pc)?,
             147 => scope.index(arg as u16, pc)?,
-            165|166=>{
-                if tag==165{
-                    let msg=dec(&mut &tmp[..arg as usize]);
-                    let id=(code[(state[7]as usize-1)*2]>>8)&255;
-                    let intent=["open","push","replace","back","select","go","reset"][(id-8) as usize];
-                    scope.refuse(intent,msg.as_str().unwrap())
-                }else{scope.note_route_reset()}
-                reply.clear();continue
+            165 | 166 => {
+                if tag == 165 {
+                    let msg = dec(&mut &tmp[..arg as usize]);
+                    let id = (code[(state[7] as usize - 1) * 2] >> 8) & 255;
+                    let intent = ["open", "push", "replace", "back", "select", "go", "reset"]
+                        [(id - 8) as usize];
+                    scope.refuse(intent, msg.as_str().unwrap())
+                } else {
+                    scope.note_route_reset()
+                }
+                reply.clear();
+                continue;
             }
             161 => {
                 let s = &steps[state[7] as usize - 1];
-                (s.run)(&mut Frame { plan: p, scope }, s)?;
+                (s.run)(
+                    &mut Frame {
+                        token: 0,
+                        plan: p,
+                        scope,
+                    },
+                    s,
+                )?;
                 reply.clear();
                 continue;
             }
             e => return Err(trap(e, pc, op, arg)),
-        });
+        };
+        reply = val(&response);
+        if tag != 162 {
+            handles.insert(state[8] as u32, response);
+        }
+    }
+}
+pub const ONE_NAN: u64 = 0x7ff8000000000000;
+pub fn held_bits(n: f64) -> u64 {
+    k::ce_held_bits(n.to_bits()).unwrap()
+}
+pub fn same(a: &Value, b: &Value) -> bool {
+    let shared = match (a, b) {
+        (Value::List(x), Value::List(y)) | (Value::Record(x), Value::Record(y)) => {
+            exact_plan::Items::ptr_eq(x, y)
+        }
+        (Value::Option(Some(x)), Value::Option(Some(y))) => std::rc::Rc::ptr_eq(x, y),
+        (exact_plan::str_value!(), _) => Value::same_str(a, b),
+        _ => false,
+    };
+    k::ce_same(&val(a), &val(b), shared).unwrap()
+}
+pub fn one_nan(v: Value) -> Value {
+    let mut data = val(&v);
+    assert!(k::ce_one_nan(&mut data).unwrap());
+    unpack(&mut &data[..], Some(&v))
+}
+#[derive(Clone, Copy)]
+pub enum ValueError {
+    Type,
+    NonFinite,
+    StringTooLong,
+}
+pub fn check_value(
+    p: &Plan,
+    ty: exact_plan::TypesId,
+    v: &Value,
+    capture: bool,
+) -> Result<(), ValueError> {
+    use exact_plan::TypeKind::*;
+    let mut rows = vec![];
+    let mut fields = vec![];
+    let mut names = vec![];
+    for (i, row) in p.types.iter().enumerate() {
+        let tag = match row.kind {
+            Number => 0,
+            Bool => 1,
+            String => 2,
+            Unit => 4,
+            Option => 5,
+            Record => 13,
+            List => 14,
+        };
+        rows.extend([
+            tag,
+            row.elem.map_or(BAD, |id| id.0),
+            (fields.len() / 2) as u32,
+            row.fields.len as u32,
+            p.list_maxima.get(i).map_or(0, |m| m.maximum),
+        ]);
+        for id in row.fields.iter() {
+            let field = p.field(id);
+            fields.extend([field.ty.0, names.len() as u32]);
+            let s = p.str(field.name);
+            word(&mut names, s.len());
+            names.extend(s.as_bytes());
+        }
+    }
+    match k::ce_check_value(&val(v), ty.0, capture, &rows, &fields, &names).unwrap() {
+        0 => Ok(()),
+        2 => Err(ValueError::NonFinite),
+        3 => Err(ValueError::StringTooLong),
+        _ => Err(ValueError::Type),
+    }
+}
+
+// Flatten public error discriminants to the K message interface.
+impl Trap {
+    fn tuple(&self) -> ([u32; 8], &'static str) {
+        use Trap::*;
+        let (code, pc, op, detail, text) = match self {
+            Reader { site, cause } => {
+                let (mut e, text) = cause.tuple();
+                let (tag, id) = match site {
+                    ReadSite::Derive(d) => (1, d.0),
+                    ReadSite::Binding(b) => (2, b.0),
+                    ReadSite::Resource(r) => (3, *r as u32),
+                    ReadSite::Region(r) => (4, *r as u32),
+                };
+                assert!(k::ce_at(&mut e, tag, id).unwrap());
+                return (e, text);
+            }
+            Question { site, cause } => {
+                let (mut e, text) = cause.tuple();
+                let (tag, id) = match site {
+                    QuestionSite::Gate => (1, 0),
+                    QuestionSite::Argument(i) => (2, *i as u32),
+                    QuestionSite::List => (3, 0),
+                    QuestionSite::Key => (4, 0),
+                    QuestionSite::PageKey => (5, 0),
+                    QuestionSite::Continuation => (6, 0),
+                };
+                assert!(k::ce_asking(&mut e, tag, id).unwrap());
+                return (e, text);
+            }
+            Malformed { pc } => (1, *pc, 0, 0, ""),
+            StackUnderflow { pc } => (2, *pc, 0, 0, ""),
+            UnwrapNone { pc } => (3, *pc, 0, 0, ""),
+            TypeMismatch { pc, op } => (4, *pc, *op as u32, 0, ""),
+            WriteNotDeclared { pc, slot } => (5, *pc, 0, *slot, ""),
+            BadParam { pc, index } => (6, *pc, 0, *index as u32, ""),
+            BadScope { pc, depth } => (7, *pc, 0, *depth as u32, ""),
+            BadField { pc, index } => (8, *pc, 0, *index as u32, ""),
+            BadJump { pc, target } => (9, *pc, 0, *target, ""),
+            StringTooLong { pc } => (10, *pc, 0, 0, ""),
+            CallDepth { pc } => (11, *pc, 0, 0, ""),
+            ValueTooLarge { pc } => (12, *pc, 0, 0, ""),
+            ValueTooDeep { pc } => (13, *pc, 0, 0, ""),
+            IterationLimit { pc } => (14, *pc, 0, 0, ""),
+            RangeCount { pc, non_finite } => (15, *pc, 0, *non_finite as u32, ""),
+            PathParameter { pc } => (16, *pc, 0, 0, ""),
+            Arity { pc, expected } => (17, *pc, 0, *expected as u32, ""),
+            CallLimit { pc } => (18, *pc, 0, 0, ""),
+            NonFiniteKey { pc } => (19, *pc, 0, 0, ""),
+            NoResult => (20, 0, 0, 0, ""),
+            NonFiniteSourceArgument { pc, argument } => {
+                (21, pc.unwrap_or(usize::MAX), 0, *argument as u32, "")
+            }
+            Constraint(s) => (22, 0, 0, 0, *s),
+            SlotValue { slot, typed } => (23, *slot, 0, *typed as u32, ""),
+            MissingCapability { pc, capability } => (24, *pc, 0, 0, *capability),
+        };
+        ([code, pc as u32, op, detail, 0, 0, 0, 0], text)
+    }
+    pub fn at(self, site: ReadSite) -> Self {
+        let (mut tuple, _) = self.tuple();
+        let before = tuple[4];
+        assert!(k::ce_at(&mut tuple, 1, 0).unwrap());
+        if before == tuple[4] {
+            return self;
+        }
+        Self::Reader {
+            site,
+            cause: Box::new(self),
+        }
+    }
+    pub fn constraint(&self) -> Option<&'static str> {
+        let (e, t) = self.tuple();
+        let n = k::ce_constraint(e[0], t.as_bytes()).unwrap();
+        t.get(..n as usize)
+    }
+    pub fn refused(&self) -> bool {
+        let tag = match self {
+            Self::Reader { .. } | Self::Question { .. } => 0,
+            _ => self.tuple().0[0],
+        };
+        k::ce_refused(tag).unwrap()
+    }
+    fn show(&self, p: &Plan, request: bool) -> String {
+        let (e, t) = self.tuple();
+        let name = match e[4] {
+            1 => p.str(p.derive(exact_plan::DerivesId(e[5])).name),
+            3 => p.str(p.resources[e[5] as usize].name),
+            _ => "",
+        };
+        let text = if e[0] == 23 {
+            p.str(p.slots[e[1] as usize].name)
+        } else {
+            t
+        };
+        output(|dst| k::ce_message(&e, name.as_bytes(), text.as_bytes(), request, dst).unwrap())
+            .unwrap()
+    }
+    pub fn request_message(&self, p: &Plan) -> String {
+        self.show(p, true)
+    }
+    pub fn message(&self, p: &Plan) -> String {
+        self.show(p, false)
     }
 }

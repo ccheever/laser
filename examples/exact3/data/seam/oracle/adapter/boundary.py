@@ -1,0 +1,46 @@
+def install(replace):
+    replace('request','io_grants','crate::wire::text(spec.len(),|dst|seam_k::seam_request_io_grants(spec.as_bytes(),dst))')
+    replace('grants','own','seam_k::seam_grants_own(line.as_bytes()).unwrap()')
+    replace('grants','redacted','let mut b=vec![0;url.len()];let r=seam_k::seam_grants_redacted(url.as_bytes(),&mut b).unwrap();b.truncate(r as u32 as usize);(String::from_utf8(b).unwrap(),r>>32!=0)')
+    replace('grants','admitting','''let s=scope.unwrap_or(spec);
+        let n=1024+8*(spec.len()+s.len()+url.len());
+        let v=seam_k::seam_grants_admitting(spec.as_bytes(),s.as_bytes(),url.as_bytes(),scope.is_some(),crate::listen::SUN_PATH as u32,&mut vec![0;n],&mut vec![0;n],&mut vec![0;n],&mut vec![0;n]).unwrap();
+        crate::wire::span(s,v)''')
+    replace('listen','grant_prefix','crate::wire::span(line,seam_k::seam_listen_grant_prefix(line.as_bytes()).unwrap())')
+    replace('listen','grant_refusal','seam_k::seam_listen_grant_refusal(line.as_bytes()).unwrap().then(||format!("\x60{line}\x60: net.listen admits unix: or unix:<absolute path prefix>"))')
+    replace('listen','under','seam_k::seam_listen_under(path.as_bytes(),prefix.as_bytes()).unwrap()')
+    replace('listen','refusal','''crate::wire::reason(&["","exactListen: firstLineTimeout is 1 to 600000 ms","exactListen: maxLineBytes is 1 to 1048576","exactListen: maxConnections is 1 to 64"],seam_k::seam_listen_refusal(self.first_line_timeout_ms.is_some(),self.first_line_timeout_ms.unwrap_or_default(),self.max_line_bytes,self.max_connections).unwrap())''')
+    replace('listen','unix_path','''match seam_k::seam_listen_unix_path(address.as_bytes(),SUN_PATH as u32).unwrap(){
+        0=>Ok(&address[5..]),
+        1=>Err(format!("exactListen: an address is unix:<absolute path>, not {address}")),
+        2=>Err("exactListen: a unix: path is absolute".into()),
+        3=>Err("exactListen: a unix: path has no NUL byte".into()),
+        4=>Err(format!("exactListen: a unix: path is at most {} bytes here",SUN_PATH-1)),
+        _=>Err("exactListen: a unix: path names a file, with no . or .. segment".into())}''')
+    replace('listen','admitting','''let s=scope.unwrap_or(spec);
+        let mut cursor=[0;5];
+        let mut real:Option<String>=None;
+        loop{
+            match seam_k::seam_listen_admitting(spec.as_bytes(),s.as_bytes(),path.as_bytes(),scope.is_some(),real.is_some(),real.as_deref().unwrap_or("").as_bytes(),&mut cursor).unwrap(){
+            0=>return None,
+            1=>return Some(&s[cursor[1] as usize..][..cursor[2] as usize]),
+            2=>real=Some(resolve(&s[cursor[3] as usize..][..cursor[4] as usize])),
+            _=>unreachable!()}
+        }''')
+    replace('local_network','refusal','crate::wire::reason(&["","person-required","local network access is denied"],seam_k::seam_local_network_refusal(self.origin as u32+1,self.substitute.map_or(0,|v|v as u32+1),fact() as u32+1,risk).unwrap())')
+    replace('local_network','static_risk','seam_k::seam_local_network_static_risk(host.as_bytes()).unwrap()')
+    replace('process','summary','''let part=|program|crate::wire::optional(body.len()+7,|dst|seam_k::seam_process_summary(body,program,&mut vec![0;body.len()],dst));(part(false).unwrap(),part(true))''')
+    replace('encoding','base64','''let mut b=vec![0;bytes.len().div_ceil(3)*4];let n=seam_k::base_encode64(bytes,&mut b).unwrap();assert_eq!(n as usize,b.len());String::from_utf8(b).unwrap()''')
+    replace('encoding','unbase64','let mut b=vec![0;text.len()];let n=seam_k::seam_encoding_unbase64(text.as_bytes(),&mut b).unwrap();b.truncate(n.try_into().ok()?);Some(b)')
+    replace('encoding','quote','out.push_str(&crate::wire::text(6*s.len()+2,|dst|seam_k::seam_encoding_quote(s.as_bytes(),dst)))')
+    replace('encoding','field_str','crate::wire::optional(json.len(),|dst|seam_k::seam_encoding_str(json.as_bytes(),key.as_bytes(),dst))')
+    replace('encoding','field_num','let mut bits=[0];seam_k::seam_encoding_num(json.as_bytes(),key.as_bytes(),&mut bits).unwrap().then(||f64::from_bits(bits[0]))')
+    replace('encoding','field_bool','seam_k::seam_encoding_bool(json.as_bytes(),key.as_bytes()).unwrap()')
+    replace('encoding','after_key','json.get(seam_k::seam_encoding_after_key(json.as_bytes(),key.as_bytes()).unwrap() as usize..)')
+    replace('encoding','has_duplicate_top_level_key','seam_k::seam_encoding_duplicate(json.as_bytes(),&mut vec![0;json.len()],&mut vec![0;json.len()]).unwrap()')
+    replace('canvas_capture','path_refusal','match seam_k::seam_canvas_capture_path(path.as_bytes()).unwrap(){0=>None,1=>Some(format!("the path is longer than {MAX_PATH} bytes")),_=>Some(format!("{path:?} is not an app:/ file"))}')
+    replace('canvas_capture','media_type_of','let id=seam_k::seam_canvas_capture_signature(image).unwrap();(id!=0).then(||crate::wire::word(id,seam_k::seam_canvas_capture_media_name,"image/png image/jpeg image/webp image/gif image/tiff image/bmp image/avif image/heic"))')
+    replace('canvas_capture','new','Self{media_type:crate::wire::text(media_type.len()+9,|b|seam_k::seam_canvas_capture_type(media_type.as_bytes(),b)),quality:quality.filter(|q|seam_k::seam_canvas_capture_quality(*q).unwrap())}','impl Encoding {')
+    replace('launch_env','given','crate::wire::environment(name,environment,&mut Default::default())')
+    replace('launch_env','value','''static CACHE:std::sync::Mutex<crate::wire::Cache>=std::sync::Mutex::new((Vec::new(),Vec::new(),[0;4]));
+        crate::wire::environment(name,|s|std::env::var(s).ok(),&mut CACHE.lock().unwrap_or_else(|e|e.into_inner()))''')
