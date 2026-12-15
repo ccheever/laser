@@ -202,3 +202,50 @@ finish successfully before comparing the transcripts.
 The boolean field in the private recorder still precludes using
 native shared declarations for its layout on both targets. The
 production sources continue to use the lead's ordered join.
+
+[observed] On 2f0700f0 the standalone group verified on native64 and
+wasm32 with 186 of 313 Lean sites approved and 127 residual. All 35
+K tests passed on all three arms. The Wasm replay matched 11 recorder
+batches and 252 thresholds. The 140-source parent build at 9a723f226
+passed both targets with 4,870 of 8,962 sites approved and 4,092
+residual per target. The two Tree changes fixed the aggregate failure.
+
+## Final integration and measurements
+
+[observed] All 90 mutations compiled and failed named tests on 2f0700f0.
+The K adapter passed 887 active core tests including 74 doctests and all
+16 Drift tests. The 24 active assigned cases reproduced the normalized
+113-line transcript. The two ignored cases passed in release. The rerun
+bar is informational. In the automated run the test printed
+
+```
+N=64000 cell=rerun median=30979214ns per_scope=484ns bar=7680000ns MISSED
+N=64000 cell=rest median=400ns per_scope=0ns bar=2000ns met
+N=64000 cell=unread median=1472ns per_scope=0ns bar=2000ns met
+```
+
+[observed] For process memory I ran the two release suite executables
+directly under /usr/bin/time with the same ignored filters and one test
+thread. This excludes compilation. The adapter ran first. Each process
+includes the game, provider storage and harness.
+
+| Measurement | Rust | K adapter |
+|---|---:|---:|
+| Marks at 8,000 entities, µs | 46.6 | 54.6 |
+| Marks at 64,000 entities, µs | 534.2 | 493.8 |
+| Marks at 512,000 entities, µs | 8,274.5 | 18,067.0 |
+| Rerun median, ns | 63,642,634 | 34,932,047 |
+| Rest median, ns | 380 | 461 |
+| Unread median, ns | 1,542 | 1,402 |
+| Peak RSS, KiB | 721,480 | 723,288 |
+
+Both missed 7,680,000 ns for rerun and met 2,000 ns for rest and
+unread. Marks at the largest size took more than twice as long with
+the adapter in this sample. Earlier stock medians included 21,748,131 ns
+for rerun on this host. Load and variation preclude a speed claim.
+
+[observed] The [final paired sample](clock-2f0700f0.csv) again counted
+90,000 hits for each 420,000-call arm in all nine rounds. Peak RSS was
+2,304 KiB combined. Median paired increase was 4.60%, ranging from
+-82.64% to +934.03%. The back-to-back release runs and the predicate
+samples are baselines for a repeat on an isolated machine.
