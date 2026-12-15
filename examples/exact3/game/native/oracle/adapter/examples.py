@@ -51,6 +51,7 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
         _=>unreachable!()
     }''')
     launcher(root/'drift.rs', 0, False)
+    launcher(root/'lantern-field.rs', 2, False)
     for example in ('drift-metal','drift-vulkan','wharf-vulkan','wharf-metal'):
         metal=str(example.endswith('metal')).lower()
         start='fn main() -> std::process::ExitCode {'

@@ -5,7 +5,7 @@ game/native/examples/atlas/window.rs,267,example,partial,1,atlas.lsrk,"K selects
 game/native/examples/drift-metal.rs,31,example,partial,1,examples.lsrk,K platform gate only. Rust forwards to baked launch.
 game/native/examples/drift-vulkan.rs,24,example,partial,1,examples.lsrk,K platform gate only. Rust forwards to baked launch.
 game/native/examples/drift.rs,21,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
-game/native/examples/lantern-field.rs,25,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
+game/native/examples/lantern-field.rs,25,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
 game/native/examples/live-atlas.rs,26,example,partial,1,examples.lsrk,K recognises check flag. Rust starts editor.
 game/native/examples/support/bundle.rs,26,example,partial,1,bundle.lsrk,K requests path and read operations and emits errors. The host holds OS paths and byte handles. Rechecking integration.
 game/native/examples/support/drift_baked.rs,27,example,partial,1,examples.lsrk,K owns seed and initial size. Rust creates typed arguments and launches the game.
