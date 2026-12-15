@@ -339,3 +339,9 @@ pub fn test_cc_intermediate_edits() -> bool:
 	if cc_source(mode: 7, step: 1, s: CC_KEY, edit dst: d.as_mut_slice())==EC_SHORT: return false
 	if cc_source(mode: 8, step: 0, s: b"type Row = {\n  id", edit dst: d.as_mut_slice())==EC_SHORT: return false
 	return cc_source(mode: 7, step: 2, s: CC_REFRESH, edit dst: d.as_mut_slice())!=EC_SHORT
+
+pub fn test_cc_product_error() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 10]=fixed_new()
+	if cc_binding(i: 7, edit dst: dst.as_mut_slice())!=EC_SHORT: return false
+	return cc_complete(which: 6, step: 7, result: 2)==10 and cc_complete(which: 6, step: 7, result: 0)==9

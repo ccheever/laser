@@ -24,37 +24,39 @@ pub fn main() {
     std::hint::black_box(open());
 }
 pub fn open() -> impl Sized {
-    let request = |s, ok| cc_example(WHICH, s, ok).unwrap();
+    let request = |s, ok: bool| cc_complete(WHICH, s, u32::from(ok)).unwrap();
     let decode = request(0, true);
     let bytes = std::hint::black_box(include_bytes!(concat!(env!("OUT_DIR"), PLAN_PATH)));
-    let plan = match decode {
-        1 => Plan::decode_admitted::<{ LINKS.admitted_tables_mask() }>(bytes).unwrap(),
-        2 => Plan::decode(bytes).unwrap(),
+    let result = match decode {
+        1 => Plan::decode_admitted::<{ LINKS.admitted_tables_mask() }>(bytes),
+        2 => Plan::decode(bytes),
         _ => panic!(),
     };
-    assert_eq!(request(decode, true), 3);
+    assert_eq!(request(decode, result.is_ok()), 3, "decode failed");
+    let plan = result.unwrap();
     let host = HostInputs {
         viewport: Viewport {
-            width: 320.,
-            height: 640.,
-            font: 16.,
+            width: cc_screen(0).unwrap(),
+            height: cc_screen(1).unwrap(),
+            font: cc_screen(2).unwrap(),
         },
         platform: Box::new(Fixed),
         column: exact_kernel_style::style::metrics::Column::Web,
     };
-    let mut engine = CoreEngine::<
+    let result = CoreEngine::<
         { LINKS.data.is_some() },
         { exact_core_engine::edits(&LINKS) },
         { exact_core_engine::routes(&LINKS) },
         { LINKS.selection() },
-    >::product(plan, cc_session(true).unwrap(), host, LINKS)
-    .unwrap();
-    let mut step = request(3, true);
+    >::product(plan, cc_session(true).unwrap(), host, LINKS);
+    let mut step = request(3, result.is_ok());
+    assert_ne!(step, 10, "construction failed");
+    let mut engine = result.unwrap();
     let mut revision = None;
     let mut cap = None;
     loop {
         let ok = match step {
-            4 => engine.open("/").unwrap() == "/",
+            4 => engine.open("/").is_ok_and(|s| s == "/"),
             5 => {
                 cap = engine.take_work().pop().map(|w| w.capability);
                 cap.is_some()
@@ -72,7 +74,13 @@ pub fn open() -> impl Sized {
                 ) == Verdict::Accepted
             }
             7 => {
-                revision = engine.take_revision().unwrap();
+                revision = match engine.take_revision() {
+                    Ok(v) => v,
+                    Err(_) => {
+                        step = cc_complete(WHICH, step, 2).unwrap();
+                        continue;
+                    }
+                };
                 revision.is_some()
             }
             8 => {

@@ -168,3 +168,26 @@ for line in Path('oracle/launch.trace').read_text().splitlines():
     assert not record or record.startswith('open{')
     print(f'\tif not cc_launch_probe(arg: {lit(arg.encode())}, ins: {ins}, want: {lit(record[4:].encode())}): return false')
 print('\treturn true')
+print("""fn cc_product_trace(i, fault: u32, ok: bool, steps: Slice[u8]) -> bool:
+	facets fuel
+	var step=cc_complete(which: i, step: 0, result: 1)
+	var takes: u32=0
+	for j in 0..<steps.len:
+		if step!=as_u32(steps[j])-48: return false
+		if step==7: takes+=1
+		var result: u32=1
+		if step==fault or (step==7 and takes>2): result=0
+		step=cc_complete(which: i, step:, result:)
+	if ok: return step==9
+	return step==10""")
+for line in Path('oracle/products.trace').read_text().splitlines():
+    i,fault,ok,steps,stem,layout,*bits=line.split()
+    if fault=='0':
+        print(f'pub fn test_cc_product{i}() -> bool:\n\tfacets fuel\n\tvar d: FixedArray[u8, 8]=fixed_new()')
+        print(f'\tif cc_binding(i: {i}, edit dst: d.as_mut_slice().take_mut({len(stem)-1}))!=EC_SHORT: return false')
+        print(f'\tif cc_binding(i: {i}, edit dst: d.as_mut_slice().take_mut({len(stem)}))!={int(layout)*256+len(stem)} or not d.as_slice().eq_at(0,b"{stem}"): return false')
+        for k,b in enumerate(bits):
+            call=f'cc_screen({k})' if k<3 else f'cc_metric(size: f32_from_bits(0x407fffff), bytes: 5, field: {k-3})'
+            print(f'\tif f32_to_bits({call})!={b}: return false')
+    print(f'\tif not cc_product_trace(i: {i}, fault: {fault}, ok: {str(ok=="1").lower()}, steps: b"{steps}"): return false')
+    if fault=='8':print('\treturn true')

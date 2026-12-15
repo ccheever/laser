@@ -105,11 +105,18 @@ lib=block(lib,'out.extend(text.split','    out\n}', '''let mut triples=vec![0;te
     }''')
 lib=block(lib,'let b = if name.starts_with','        })','''(name.clone(), k::cc_delta(name.as_bytes(),*b,*a).unwrap())''')
 save("lib",lib)
-for i,(example,layout) in enumerate([
-    ('hello_core',None),('hello_core_all','driver_all_without_inline'),
-    ('hello_core_flex','driver_flex_without_inline'),('hello_core_flex_buttons','driver_flex_buttons_without_inline'),
-    ('hello_core_inline','driver_block_with_inline'),('rows_core',None),('notes_core',None)]):
-    stem=example.split('_')[0]
+# Only the const-generic layout factory and embedded files are selected
+# at staging. All non-constant decisions cross the runtime ABI.
+import subprocess
+subprocess.run(["rustc","--edition","2021","--crate-name","bindings",a/"bindings.rs.inc",
+                "-L",w,"-l","static=ccost","-o",w/"bindings"],check=True)
+recipes=subprocess.check_output([w/"bindings"],text=True).splitlines()
+factories=[None,"driver_all_without_inline","driver_flex_without_inline",
+           "driver_flex_buttons_without_inline","driver_block_with_inline"]
+for i,example in enumerate(["hello_core","hello_core_all","hello_core_flex","hello_core_flex_buttons",
+                             "hello_core_inline","rows_core","notes_core"]):
+    stem,tag=recipes[i].split()
+    layout=factories[int(tag)]
     links=f'include!(concat!(env!("OUT_DIR"),"/{stem}.links.rs"))'
     if layout:links='exact_core_plan::Links {layout:Some(exact_core_layout::'+layout+'), ..'+links+'}'
     (base/'examples'/(example+'.rs')).write_text(f'const WHICH:u32={i};\nconst LINKS:exact_core_plan::Links={links};\n'+frag('example').replace('PLAN_PATH',f'"/{stem}.plan"'))
