@@ -458,3 +458,45 @@ with three existing ignores. The 742 files under plan retained their
 hashes and modification times. I copied the successful scratch receipt
 to evidence.json explicitly. The host was macOS arm64. Linux x86-64
 execution was unavailable.
+
+## Independent audit at d45a2a5d3
+
+The reviewer found three real gaps in the tests and no wrong answers.
+An equal encoding cannot distinguish identical siblings with one hold
+each from siblings sharing an allocation. I now harvest strong counts
+and pairwise identity after both streaming and bounded decoding. The
+64th object and 64th string enter their respective tables. Warming with
+63 small objects keeps the 31, 32 and 33 item probes compact. The
+adjacent-slot input also detects the shift change the reviewer set
+aside. For equality the observable answer is Rust's comparison result,
+including signed zero and NaN. See AUDIT-RESPONSE.md for all four
+rejected edits and the tests that detected them.
+
+The first archive run stalled on the reversed free-list condition.
+The previous runner's own subprocess timeout could count as an ordinary
+nonzero result, obscuring the difference between a wall timeout and a
+test failure. I stopped that run and tested three changes individually.
+With the native diagnostic visit limit, the observed messages were
+
+```text
+loop limit in laser_plan_values_alloc at 6348
+loop limit in laser_plan_values_check at 9788
+loop limit in laser_plan_values_write at 9032
+```
+
+These mutants reverse the empty-list test, drop the child descent
+entirely or fail to pop a finished cursor. The gate now leaves clock
+timeouts to kmutate and fails on any such result. The loop check is a
+property of this finite replay only. It places no input limit on K.
+The separate function trace, native release builds, owner integration
+and all three ordinary test arms omit the loop instrumentation.
+
+The split had three costs in this pass. First, changes to lead sources
+moved the Lean totals by four approved sites with unchanged residuals.
+Fresh checks now report drift against the saved evidence. Second, the
+lead and group tables both listed the same paths. R6 assigns these to
+the group. I gave the lead the deletion list in BLOCKERS.md. Third,
+the numeric snapshot had fallen behind by one declaration and two
+modules outside the join. The refreshed copy includes NumSegment.
+I verified the concatenated numeric tests against the published seven
+sources. The sampler can now run with only the plan tree in an archive.

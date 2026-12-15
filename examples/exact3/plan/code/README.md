@@ -114,12 +114,28 @@ number payloads are raw u64 and PLAN_NONE marks absent indices.
 | write_check_code | plan_write_check_code | schema build |
 | Plan::check_code, check_code_admitted, check_instructions | plan_check_code with explicit PlanMask | temporary K scratch |
 
+**Scope of completeness.** The check_code.rs row is complete for the
+pinned schema only. K compiles the ordered schema projection to a
+14-byte descriptor per opcode. Both the build and the replay compare it
+with layout.lsrk. The adapter emits validate.inc, which fixes the table
+numbers, 61 count slots and the Stdlib enum name. The assembler and
+validator also bind opcode numbers directly. A change to wire order,
+table membership or enum operands requires a new review of those
+bindings and new vectors. This port makes no generator claim for other
+schemas.
+
+The assembler preserves the refusal and panic boundary. Its Rust adapter
+uses assertion messages in place of the original operand-specific panic
+text. Its Debug implementation reports position and omits the writer,
+label vector and pending patches.
+
 ## Build and replay
 
 Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`
 and `RUST_TREE` in the environment. Use Rust 1.100.1 and the compiler
-from Update 2. The runner uses the pin files in `KPORT`. For a detached
-toolchain supply `LASER_COMMIT` and `EXACT3_PIN` instead. Cargo runs
+from Update 2. Supply `K_PIN` (or `LASER_PIN`) and `EXACT3_PIN`.
+The driver reads `rustc --version` and hashes the compiler and shared
+K sources. It resolves the rlibs from Cargo's JSON messages. Cargo runs
 offline and locked. The first line printed is a fresh output directory
 under `CARGO_TARGET_DIR/plan-code-scratch`. The checked-in receipts are
 snapshots. A normal run leaves them intact.
@@ -131,7 +147,9 @@ snapshots. A normal run leaves them intact.
   They include the ordered schema and its K-compiled descriptor table.
   The runner tests release, forced sanitizer checks and Pilot, tests
   the generated session API, replays Wasm and injects each fault in
-  [oracle/mutations.tsv](oracle/mutations.tsv) separately. It runs the
+  [oracle/mutations.tsv](oracle/mutations.tsv) separately. It also runs
+  `kmutate` from PATH on every implementation file and verifies the
+  counts and identities of survivors. It then runs the
   stock and overlay Cargo suites and adds a separate integration target
   for panic behavior and the 15 runtime streams. Read `evidence.json`
   in the output directory for the commands and results.
@@ -139,27 +157,32 @@ snapshots. A normal run leaves them intact.
   inputs and compare elapsed times with matching checksums, rotating
   order with a repeat of Rust for noise. See [raw pairs](bench.csv).
 
-Run the independent fault sweep from this directory with the same
-compiler environment and a scratch `TMPDIR`. Each invocation tests
-the current copy of this group using just the shared lead files from
-the parent. No Rust tree is required. A survivor gives a nonzero exit.
+The [sweep driver](oracle/sweep.py) gives `kmutate` three workers
+and runs one named fault at a time alongside it. Seed 1 selects up
+to 40 changes per file. The owner probe builds a Lean-checked library
+and compares session bytes to the committed forward-jump stream. The
+other files run focused three-arm tests. A nonzero tool exit for a
+survivor is accepted only with matching results and individual reasons.
+A timeout fails the check. The scratch `faults` directory contains
+the raw tables, logs and a fresh [summary](mutation-results.tsv).
+The [equivalence notes](mutation-survivors.tsv) cover only the public
+behavior of this group, including the unused parsing functions in the
+number snapshot.
+
+To repeat one sweep independently from this directory, set `TMPDIR`
+to scratch space and run the following command. A survivor makes the
+standalone tool exit nonzero.
 
 ```sh
-export PLAN_SHARED="$(cd .. && pwd)"
-for file in *.lsrk vendor/base/number.lsrk
-do
-    kmutate "$file" --root "$PWD" --timeout 50 \
-        --run "python3 oracle/mutate.py $file" \
-        --out "$TMPDIR/$(echo "$file" | tr / _).tsv"
-done
+PLAN_SHARED="$(cd .. && pwd)" kmutate check_code.lsrk --root . --seed 1 --max 40 \
+    --jobs 3 --timeout 180 --run 'python3 oracle/mutate.py check_code.lsrk' \
+    --out "$TMPDIR/check_code.tsv"
 ```
 
-The default seed selects up to 40 faults per file. The owner probe
-builds a Lean-checked library and compares actual session bytes to the
-committed forward-jump stream. Other files run focused three-arm tests.
-See [sweep counts](mutation-results.tsv) and
-[equivalence notes](mutation-survivors.tsv) for mutations that preserve this group's behavior, including changes to unused parsing
-functions in the unmodified number snapshot.
+The number formatter receives raw bits and compares formatted bytes.
+There is no computed floating-point NaN result here. An encoded or
+decoded f64 transports its bits unchanged, including signed zero and
+NaN payloads.
 
 ## Joining the group
 
@@ -215,8 +238,8 @@ call the native binding. No const caller was exercised. This overlay
 targets the tested native consumers only.
 
 Scaffolding counts use `wc -l` and exclude generated output. The oracle
-uses 862 Rust lines including the session and integration probes, 73
-for paired timing, 678 K replay lines, 378 Python lines for the drivers
+uses 868 Rust lines including the session and integration probes, 73
+for paired timing, 679 K replay lines, 472 Python lines for the drivers
 and schema transport, 32 JavaScript lines and 14 shell lines. The
 adapter adds 497 Rust lines including the validator template and 94
 Python lines. None count toward ported lines.

@@ -149,7 +149,7 @@ else:
     (work/'identity.json').write_text(json.dumps(evidence))
     build()
 from adapter import overlay
-if mode in ('check','integrate','harvest'):
+if mode in ('check','integrate','harvest','freeze'):
     commands=[]
     cap=overlay.overlay(run,work,rows,names,signature,True)
     evidence['harvest']=overlay.test(run,cap,True)
@@ -171,6 +171,11 @@ def integration():
 
 if mode=='integrate':
     integration()
+elif mode=='freeze':
+    import mutate
+    for name in names:
+        (work/(name+'.txt')).write_text(run(binary,'vectors',name))
+    print('Froze',mutate.freeze(work),'vectors')
 elif mode=='harvest':
     for i in enabled:sp.run([binary,'edges',names[i]],check=True)
 elif mode in ('volume','platform'):
@@ -220,6 +225,10 @@ else:
     for j in range(0,len(enabled),12):
         replay(enabled[j:j+12],names,signature,source,run,work,binary,laser,evidence['rung2'])
     evidence['rung2']['sqrtf']['optimized_all_bits'] = 1 << 32
+    import guards
+    frozen = run('python3','oracle/mutate.py')
+    evidence['frozen_vectors']=int(re.search(r'Passed (\d+) frozen vectors',frozen)[1])
+    evidence['guards']=guards.verify(source,run,work,laser)
     evidence['audit_mutations']=audit_mutations(names,signature,source,run,work,laser)
     integration()
     assert all(evidence['rung2'][n]['refused'] and evidence['rung2'][n]['wasm'] for n in names)

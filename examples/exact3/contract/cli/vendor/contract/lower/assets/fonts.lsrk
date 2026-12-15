@@ -1,0 +1,182 @@
+const CL_ASSETS_GENERIC: Slice[u8]=b"system-ui ui-sans-serif sans-serif ui-serif serif ui-monospace monospace ui-rounded"
+
+@export_abi
+pub fn cl_assets_generic(index: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var pos: u32=0
+  for i in 0..<8:
+    let last=svg_find(s: CL_ASSETS_GENERIC,i: pos,c: 32)
+    if i==index: return cl_put(edit dst:,pos: 0,part: CL_ASSETS_GENERIC.take(last).tail(pos))
+    pos=last+1
+  return 0
+
+// One face declaration has three words: low or absent, high, italic.
+// The name and source are separate loans so no file is opened on refusal.
+@export_abi
+pub fn cl_assets_font_source(source: Slice[u8], faces: Slice[u32], index: u32) -> u32:
+  facets no_gc, fuel
+  if index>=faces.len/3 or not cl_text(source): return CL_NONE
+  let at=3*index
+  for j in 0..<index:
+    let p=3*j
+    if faces[p]==faces[at] and faces[p+1]==faces[at+1] and faces[p+2]==faces[at+2]: return 4
+  if source.len>=6 and svg_ci(s: source.tail(source.len-6),t: b".woff2"): return 5
+  var end=source.len
+  while end>0:
+    if source[end-1]==47: end-=1
+    else if end>=2 and source.eq_at(end-2,b"/."): end-=2
+    else: break
+  if end<5 or source[end-5]==47: return 6
+  let ext=source.take(end).tail(end-4)
+  if not svg_ci(s: ext,t: b".ttf") and not svg_ci(s: ext,t: b".otf"): return 6
+  let path=cl_sounds_path(source)
+  if path==1: return 7
+  if path==2: return 8
+  return 0
+
+@export_abi
+pub fn cl_assets_font_error(id: u32, name,source,error: Slice[u8], low,high: u32, italic: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(source) or not cl_text(error): return CL_NONE
+  if id==1: return cl_put(edit dst:,pos: 0,part: b"a font source is relative to its app directory; compile this source with `compile_path`")
+  var n: u32=0
+  if id==3:
+    n=cl_put(edit dst:,pos: 0,part: b"font family `")
+    n=cl_put(edit dst:,pos: n,part: name)
+    return cl_put(edit dst:,pos: n,part: b"` is already declared or is a generic family")
+  if id==4:
+    n=cl_put(edit dst:,pos: 0,part: b"font `")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"` declares ")
+    if low==CL_NONE: n=cl_put(edit dst:,pos: n,part: b"its file's weights")
+    else:
+      if low==high: n=cl_put(edit dst:,pos: n,part: b"weight ")
+      else: n=cl_put(edit dst:,pos: n,part: b"weights ")
+      if n==CL_NONE: return n
+      n=cl_decimal(edit dst:,pos: n,value: low)
+      if low!=high:
+        n=cl_put(edit dst:,pos: n,part: b" ")
+        if n==CL_NONE: return n
+        n=cl_decimal(edit dst:,pos: n,value: high)
+    if italic: n=cl_put(edit dst:,pos: n,part: b" italic")
+    return cl_put(edit dst:,pos: n,part: b" twice")
+  if id==2: n=cl_put(edit dst:,pos: 0,part: b"font asset root `")
+  else if id==5 or id==6: n=cl_put(edit dst:,pos: 0,part: b"`")
+  else: n=cl_put(edit dst:,pos: 0,part: b"font source `")
+  n=cl_put(edit dst:,pos: n,part: source)
+  if id==5: return cl_put(edit dst:,pos: n,part: b"` is WOFF2; v1 font sources are TTF or OTF")
+  if id==6: return cl_put(edit dst:,pos: n,part: b"` is not a TTF or OTF source")
+  if id==7: return cl_put(edit dst:,pos: n,part: b"` must be a portable local relative path")
+  if id==8: return cl_put(edit dst:,pos: n,part: b"` must be under the app's `assets/` directory")
+  if id==10: return cl_put(edit dst:,pos: n,part: b"` is unreadable under the app directory")
+  n=cl_put(edit dst:,pos: n,part: b"` is unreadable: ")
+  return cl_put(edit dst:,pos: n,part: error)
+
+@export_abi
+pub fn cl_assets_local(real,root: Slice[u8]) -> bool:
+  return cl_assets_under(real:,root:,package: false)
+
+fn cl_assets_round(bits: u32, width: bool) -> u32:
+  var x=f32_from_bits(bits)
+  var limit: u32=1000
+  if width:
+    let scale: f32=10.0
+    x=x*scale
+    limit=65535
+  let value=f32_to_f64(x)
+  if value<=1.0: return 1
+  if value>=u32_to_f64(limit): return limit
+  return as_u32(f64_to_i64_sat(value+0.5))
+
+// Source offsets, italic, authored low/high, stretch pair, variable, keep.
+// Return 1 to observe the file for an automatic weight, 0 otherwise.
+@export_abi
+pub fn cl_assets_face(bytes: Slice[u8], edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if row.len<9: return CL_NONE
+  var axes: FixedArray[u32,4]=fixed_new()
+  let mask=cl_font_axes_read(s: bytes,edit pairs: axes.as_mut_slice())
+  row[7]=mask&1
+  row[8]=1
+  row[5]=1000
+  row[6]=1000
+  if (mask&2)!=0:
+    row[5]=cl_assets_round(bits: axes[2],width: true)
+    row[6]=cl_assets_round(bits: axes[3],width: true)
+  if row[3]!=CL_NONE: return 0
+  row[3]=400
+  row[4]=400
+  if row[7]!=0:
+    row[3]=cl_assets_round(bits: axes[0],width: false)
+    row[4]=cl_assets_round(bits: axes[1],width: false)
+  return 1
+
+fn cl_assets_pinned(s: Slice[u8], rows: Slice[u32], at,j: u32) -> bool:
+  if rows[j+8]==0 or rows[j+7]==0 or rows[j+3]!=rows[j+4] or rows[j+2]!=rows[at+2]: return false
+  return svg_eq(s: s.take(rows[at+1]).tail(rows[at]),t: s.take(rows[j+1]).tail(rows[j]))
+
+// A rejected group leaves later suffixes eligible. Do not pre-group by file.
+@export_abi
+pub fn cl_declare_fonts(s: Slice[u8], edit rows: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let count=rows.len/9
+  if rows.len%9!=0: return CL_NONE
+  for i in 0..<count:
+    let at=i*9
+    if rows[at]>rows[at+1] or rows[at+1]>s.len or not cl_text(s.take(rows[at+1]).tail(rows[at])): return CL_NONE
+  var total=count
+  for i in 0..<count:
+    let at=i*9
+    if rows[at+8]==0 or rows[at+7]==0 or rows[at+3]!=rows[at+4]: continue
+    var low=rows[at+3]
+    var high=low
+    var group: u32=0
+    for k in i..<count:
+      let j=9*k
+      if cl_assets_pinned(s:,rows: rows.take(rows.len),at:,j:):
+        group+=1
+        if rows[j+3]<low: low=rows[j+3]
+        if rows[j+4]>high: high=rows[j+4]
+    if group<2: continue
+    var overlaps=false
+    for k in 0..<count:
+      let j=9*k
+      if rows[j+8]==0 or rows[j+2]!=rows[at+2]: continue
+      if k>=i and cl_assets_pinned(s:,rows: rows.take(rows.len),at:,j:): continue
+      if rows[j+3]<=high and rows[j+4]>=low: overlaps=true
+    if overlaps: continue
+    for k in i..<count:
+      let j=9*k
+      if k!=i and cl_assets_pinned(s:,rows: rows.take(rows.len),at:,j:):
+        rows[j+8]=0
+        total-=1
+    rows[at+3]=low
+    rows[at+4]=high
+  return total
+
+// One synchronous request at a time. 11 canonicalize, 12 probe open,
+// 13 read face, 14 retain metadata. The optional read can fail after
+// a successful probe, in which case the static defaults still apply.
+@export_abi
+pub fn cl_assets_font_step(phase: u32, ok: bool, root,real,source: Slice[u8], authored: Slice[u32], index: u32, data: Slice[u8], edit row: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if phase==0:
+    let rc=cl_assets_font_source(source:,faces: authored,index:)
+    if rc!=0: return rc
+    return 11
+  if phase==11:
+    if not ok: return 9
+    if not cl_assets_local(real:,root:): return 10
+    return 12
+  if phase==12:
+    if not ok: return 10
+    return 13
+  if phase==13:
+    var observed: u32=0
+    if ok: observed=cl_assets_face(bytes: data,edit row:)
+    else: observed=cl_assets_face(bytes: b"",edit row:)
+    if observed==CL_NONE: return CL_NONE
+    if observed==1: return 14
+    return 0
+  if phase==14: return 0
+  return CL_NONE

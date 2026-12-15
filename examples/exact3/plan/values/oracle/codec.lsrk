@@ -60,8 +60,12 @@ fn plan_values_codec_case(data: Slice[u8]) -> bool:
 		let right=plan_reader_u32(edit r: h, data:)
 		let nested=plan_reader_u32(edit r: h, data:)
 		let same=plan_reader_u32(edit r: h, data:)
+		let holds=plan_reader_u32(edit r: h, data:)
 		let a=plan_values_probe(slots:, cells:, v:, i: left, nested:)
 		let b=plan_values_probe(slots:, cells:, v:, i: right, nested:)
+		var count=plan_value_str_strong_count(slots:, v: a)
+		if plan_value_tag(a)>=6: count=plan_items_strong_count(slots:, v: a)
+		if count!=as_u64(holds): return false
 		if (same==1)!=(plan_value_same_str(a:, b:) or plan_items_ptr_eq(a:, b:)): return false
 	if not plan_value_release(edit slots:, cells:, v:): return false
 	return plan_values_clean(slots) and h.pos==data.len

@@ -1,0 +1,61 @@
+owner TeItemsOwner:
+	bytes: Arena[TeStoreByte]=arena_new(0)
+	rows: Arena[TeItem]=arena_new(0)
+	map: Arena[TeStorePair]=arena_new(0)
+	opens: Arena[TeStoreOpen]=arena_new(0)
+	state: TeStore=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	drain: TeRetirement=TeRetirement(handle: 0, page: 0, remaining: 0, stage: 0)
+
+	fn attach(releases: u32) -> bool:
+		facets no_gc
+		if state.state!=1: return false
+		state.releases=releases
+		return true
+
+	fn append(text: Slice[u8], source, style, limit: u32, virtual_edge: bool) -> bool:
+		facets no_gc, fuel
+		return te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text:, source:, style:, limit:, virtual_edge:)
+
+	fn insert(item: Slice[u32], limit: u32) -> bool:
+		facets no_gc, fuel
+		return te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item:, limit:)
+
+	fn count() -> i64:
+		facets no_gc
+		if state.state!=1: return -1
+		return as_i64(rows.len)
+
+	fn length() -> i64:
+		facets no_gc
+		if state.state!=1: return -1
+		return as_i64(bytes.len)
+
+	fn offset(byte: u32) -> i64:
+		facets no_gc, fuel
+		return te_items_offset(map:, byte:, length: bytes.len, state:)
+
+	fn text(at: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return te_items_text(bytes:, state:, at:, edit dst:)
+
+	fn items(at: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		return te_items_items(rows:, state:, at:, edit dst:)
+
+	fn release(arena, handle: u32, edit fifo: Slice[u64]) -> i32:
+		facets no_gc
+		if state.state!=1 or state.releases!=arena: return -1
+		if arena==0xffffffff:
+			state.state=3
+			return 1
+		var full: u32=0
+		if rows.len>0: full=(rows.len-1)/256
+		drain=te_retirement(handle)
+		let result=te_parts_retire(edit job: drain, full:, edit fifo:)
+		if result>0: state.state=3
+		return result
+
+	fn drain_step(edit fifo: Slice[u64]) -> i64:
+		facets no_gc
+		if state.state!=3: return -1
+		return te_retire_step(edit job: drain, edit fifo:)

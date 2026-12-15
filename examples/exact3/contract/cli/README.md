@@ -11,7 +11,7 @@ The lead owns the render group. K implements the two source files
 `src/excerpt.rs` and `src/diff.rs`. All other production paths still
 use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
-uses only committed K sources, including [base snapshot 004](vendor/base/).
+uses only committed K sources, including [base snapshot 005](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.
 
 | K entry | Input and state | Result |

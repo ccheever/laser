@@ -1,0 +1,18 @@
+// The Plan writer implements the same Unicode debug escapes as Rust.
+@export_abi
+pub fn seam_request_socket_error(status: u32,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if status==1: return gr_put(edit dst:,p: 0,s: b"exactProtocols: only a WebSocket stream takes protocols")
+	if (status!=2 and status!=3) or not gr_utf8(name): return SEAM_NONE
+	var quoted: Arena[u8]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	let text=PlanText(offset: 0,len: name.len,lent: true)
+	if not plan_strings_quote(edit dst: quoted,text:,owned:,data: name): return SEAM_NONE
+	var n: u32=0
+	if status==2: n=gr_put(edit dst:,p: 0,s: b"invalid WebSocket protocol ")
+	else: n=gr_put(edit dst:,p: 0,s: b"duplicate WebSocket protocol ")
+	if n>dst.len or quoted.len>dst.len-n: return SEAM_NONE
+	let length=quoted.len
+	for i in 0..<length: dst[n+i]=quoted[i]
+	if status==3: return n+length
+	return gr_put(edit dst:,p: n+length,s: b": expected a non-empty RFC 7230 token")

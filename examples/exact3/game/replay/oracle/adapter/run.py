@@ -35,7 +35,11 @@ def integrate(s,r,run,evidence,deps):
     run('rustc','--edition=2021','-O','--crate-name','grbindings','--crate-type=rlib',s/'bindings.rs','-L',s,'-lstatic=gr','--out-dir',s,cwd=r)
     os.environ['RUSTFLAGS']=f'--extern grbindings={s}/libgrbindings.rlib -Ldependency={s}'
     os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
+    os.environ['GR_REPLAY_TRACE']=str(s/'example.tsv')
     evidence["example"]=example(s,r,run,deps)
+    entries={line.split('\t')[1] for line in (s/'example.tsv').read_text().splitlines()}
+    assert entries=={'gr_example','gr_example_field','gr_example_reply'},entries
+    evidence['example_exports']=sorted(entries)
     print(evidence["example"],flush=True)
     counts={}
     for profile,args in [('release',['--release']),('debug',[])]:

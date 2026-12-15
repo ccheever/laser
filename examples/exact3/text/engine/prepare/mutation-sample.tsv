@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds
+prepare/prepare.lsrk	5	1	or	and	refused	1
+prepare/prepare.lsrk	5	1	and	or	refused	1
+prepare/prepare.lsrk	5	1	and	or	refused	1
+prepare/prepare.lsrk	16	1	space	true	refused	1
+prepare/prepare.lsrk	21	1	removed	false	refused	1
+prepare/prepared.lsrk	7	1	or	and	refused	1
+prepare/prepared.lsrk	7	1	==	!=	refused	1
+prepare/prepared.lsrk	29	1	not	(removed)	refused	1
+prepare/prepared.lsrk	31	1	cp==32 or cp==9	false	refused	1
+prepare/prepared.lsrk	31	1	==	!=	refused	1

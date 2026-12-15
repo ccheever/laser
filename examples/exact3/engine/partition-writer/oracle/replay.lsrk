@@ -1,0 +1,14 @@
+fn pw_load_case(row: Slice[u64]) -> bool:
+	var x: FixedArray[u64,15]=fixed_new()
+	for i in 0..<10: x[i]=row[i]
+	var status=pw_advance(edit x: x.as_mut_slice())
+	if status==7:
+		x[10]=row[10]
+		status=pw_advance(edit x: x.as_mut_slice())
+	if as_u64(status)!=row[11]: return false
+	if status==1 or status==2:
+		let ack=pw_ack(edit x: x.as_mut_slice(), seq: (row[1]<<11)|(row[1]>>53))
+		if ack!=0: return false
+	for j in 0..<4:
+		if x[11+j]!=row[12+j]: return false
+	return true

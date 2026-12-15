@@ -458,6 +458,9 @@ pub enum IrStmt {
     },
     While {
         cond: PureExpr,
+        /// For a lowered condition, the body prefix through the exit
+        /// branch. Pilot checks invariants only when this guard passes.
+        guard_len: usize,
         invariants: Vec<PureExpr>,
         decreases: Option<PureExpr>,
         body: Vec<IrStmt>,
@@ -615,6 +618,30 @@ impl IrModule {
         self.diagnostics
             .iter()
             .any(|d| d.severity == crate::types::Severity::Error)
+    }
+
+    pub fn validate_record_slots(&self) -> Result<(), String> {
+        let check = |ty| {
+            if let Ty::Record(id) = ty {
+                if RecordDef::resolved(&self.records, id).is_none() {
+                    return Err(format!("{}: unresolved record layout {}", self.name, id.0));
+                }
+            }
+            Ok(())
+        };
+        for f in &self.functions {
+            check(f.ret_ty)?;
+            for l in &f.locals {
+                check(l.ty)?;
+            }
+        }
+        for f in &self.imported_fns {
+            check(f.ret_ty)?;
+            for (_, _, ty, _) in &f.params {
+                check(*ty)?;
+            }
+        }
+        Ok(())
     }
 
     pub fn record(&self, id: RecordId) -> &RecordDef {
