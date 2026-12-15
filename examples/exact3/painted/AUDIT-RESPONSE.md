@@ -10,6 +10,14 @@ selects the other operand when the first is NaN for each max, min and
 final clamp. The private checks exercise both orders, two invalid extents,
 and the sign of zero.
 
+An initial expanded release comparison found a signed-zero difference
+at case 479. The inner y was negative zero and the outer y was positive
+zero. The arm64 reference returned positive zero from max. The bridge
+now supplies a target flag. K implements both signed-zero policies,
+including the minimum and final clamp. The original first-operand test
+is retained alongside test_painted_ordered_zero_clips. The x86-64 mode
+follows the prior audit and LLVM lowering, with no local Linux run.
+
 The generated check runs both projections on stock Producer snapshots.
 It includes multi-level clips, control owners, covered entries, ties,
 negative ranks, subnormals, infinities, NaNs, and the full range of

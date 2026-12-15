@@ -76,7 +76,7 @@ fn encode(r: &Read) -> Vec<u8> {
     b
 }
 fn emit(s: &Snapshot, full: bool, answer: Result<Vec<u8>, &String>) {
-    let (rows, pool) = wire::input(s);
+    let (rows, pool) = wire::fixture(s);
     let colour = wire::colours(s);
     let (ok, expect) = match answer {
         Ok(b) => (true, b),

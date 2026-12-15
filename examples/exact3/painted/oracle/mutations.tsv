@@ -2,7 +2,7 @@ role==3 and length==0	role==4 and length==0
 if (flags&64)!=0: level	if (flags&32)!=0: level
 if seen:	if not seen:
 r.x=r.x+other.x	r.x=r.x-other.x
-if endx!=endx or endx<x: endx=x	if endx!=endx or endx<x: endx=endx
+let endx=painted_max(x: right, y: x, ordered:)	let endx=right
 if (bits&32)!=0: size	if (bits&32)==0: size
 if covered:	if not covered:
 if control!=0:	if control==0:
@@ -40,4 +40,5 @@ not access and phase!=4	not access and phase!=3
 base_validate(word)!=as_u64(len)	base_validate(word)>as_u64(len)
 field: 1)>i: return -2	field: 1)>i+1: return -2
 if (bits&32)!=0: size	if (bits&32)!=0 and (bits&64)==0: size
-if x!=x or x<b.x:	if x<b.x:
+if x!=x or x<y:	if x<y:
+if x!=x or x>y:	if x>y:

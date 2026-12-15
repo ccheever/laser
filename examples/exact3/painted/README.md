@@ -47,7 +47,10 @@ tie order are structural. First-child and sibling links turn this result
 into one iterative preorder, reused by the three output passes. The
 scratch requirement is 3n + 1 words for n rows. An allocation failure
 returns -2. Ancestor queries still depend on tree depth. NaN clip operands
-follow Rust min and max. A present font size with all bits set is carried
+follow Rust min and max. The low byte of the first row's flags carries
+the signed-zero tie mode in bit 1. The native adapter sets it on arm64.
+The x86-64 mode preserves the left operand. Fixed fixtures have this bit
+clear and the private tests exercise both modes. A present font size with all bits set is carried
 as a quiet NaN because the transport reserves all ones for absence.
 
 The K interface uses u32 lengths for each loan. The bridge checks

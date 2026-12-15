@@ -117,7 +117,7 @@ regenerates them over every Unicode scalar before accepting a run.
 [observed] The generator uses the real scene Producer and both reads.
 It also exercises nested accessible nodes, every role, arbitrary f32 bit
 patterns, clip variants and Unicode names in the two text renderers.
-Projected rectangles in these fixtures are finite and compared by bits.
+Projected rectangles at the update 5 checkpoint were finite and compared by bits.
 For NaNs the oracle compares the Debug class spelling, never a platform
 payload. Signed zeros remain distinct. Offsets in Paint once survived
 mutation because adjacent values were zero. A typed record with different
@@ -128,6 +128,15 @@ all three equality cases in rectangle clipping.
 on the stock implementation. There is no dependent for rung 3. The
 ignored browser comparison does not call painted. Native-only builds
 with different scene representations remain untested.
+
+## Update 6
+
+[observed] The generator first encountered a signed-zero mismatch on
+scene 479. This is separate from the NaN regression. The arm64 release
+build selected +0 in max(-0, +0). The previous test assumed ties always
+selected the first input. Both choices are tested in K. The generator
+continues to compare every non-NaN float by bits. See AUDIT-RESPONSE.md
+for the wide-scene comparison and the ordering algorithm.
 
 ## Standalone audit
 

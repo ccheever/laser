@@ -296,7 +296,7 @@ mod projection {
             if both {
                 assert_eq!(d.font.unwrap().size, 14.);
             }
-            let (rows, pool) = wire::input(snapshot);
+            let (rows, pool) = wire::fixture(snapshot);
             println!(
                 "pub fn test_painted_{name}() -> bool:\n\tfacets no_gc, fuel\n\treturn painted_check(revision: {}, full: true, ok: true, rows: {}, pool: {}, colour: b\"\", expected: {})",
                 snapshot.header.revision,

@@ -38,7 +38,7 @@ fn painted_clip(rows: Slice[u8], i: u32, edit dst: Slice[u8], edit w: PaintedWri
 			c.x=frame.x+c.x
 			c.y=frame.y+c.y
 			if have:
-				r=painted_intersect(a: r, b: c)
+				r=painted_intersect(a: r, b: c, ordered: (rows[16]&2)!=0)
 			else:
 				r=c
 				have=true

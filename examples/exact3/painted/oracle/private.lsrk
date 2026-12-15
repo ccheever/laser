@@ -111,7 +111,7 @@ pub fn test_painted_inner_clip() -> bool:
 	let z=f32_from_bits(0)
 	let a=f32_from_bits(0x3f800000)
 	let b=f32_from_bits(0x40000000)
-	let r=painted_intersect(a: PaintedRect(x: z,y: z,w: a,h: a), b: PaintedRect(x: z,y: z,w: b,h: b))
+	let r=painted_intersect(a: PaintedRect(x: z,y: z,w: a,h: a), b: PaintedRect(x: z,y: z,w: b,h: b), ordered: false)
 	return r.h==a
 
 pub fn test_painted_trailing_field() -> bool:
@@ -126,7 +126,7 @@ pub fn test_painted_signed_zero_clips() -> bool:
 	let unit=f32_from_bits(0x3f800000)
 	let a=PaintedRect(x: z, y: z, w: unit, h: z)
 	let b=PaintedRect(x: neg, y: neg, w: neg, h: neg)
-	let r=painted_intersect(a:, b:)
+	let r=painted_intersect(a:, b:, ordered: false)
 	return f32_to_bits(r.y)==0 and f32_to_bits(r.h)==0 and f32_to_bits(r.w)==0x80000000
 
 pub fn test_painted_colour_bounds() -> bool:
@@ -153,12 +153,12 @@ pub fn test_painted_nan_bounds() -> bool:
 	let zero=f32_from_bits(0)
 	let bad=PaintedRect(x: nan, y: nan, w: one, h: one)
 	let good=PaintedRect(x: zero, y: zero, w: one, h: one)
-	let r=painted_intersect(a: bad, b: good)
+	let r=painted_intersect(a: bad, b: good, ordered: false)
 	if r.x!=zero or r.y!=zero or r.w!=one or r.h!=one: return false
-	let s=painted_intersect(a: good, b: bad)
+	let s=painted_intersect(a: good, b: bad, ordered: false)
 	if s.x!=zero or s.y!=zero or s.w!=one or s.h!=one: return false
 	let size=PaintedRect(x: one, y: zero, w: nan, h: nan)
-	let t=painted_intersect(a: size, b: size)
+	let t=painted_intersect(a: size, b: size, ordered: false)
 	return t.x==one and t.y==zero and t.w==zero and t.h==zero
 
 pub fn test_painted_all_ones_font() -> bool:
@@ -172,3 +172,13 @@ pub fn test_painted_all_ones_font() -> bool:
 	if not painted_draw(rows: rows.as_slice(), pool: b"", i: 0, edit dst: dst.as_mut_slice(), edit w:): return false
 	let view=dst.as_slice()
 	return view.read_u32_le(32)==0x7fc00000
+
+pub fn test_painted_ordered_zero_clips() -> bool:
+	let z=f32_from_bits(0)
+	let neg=f32_from_bits(0x80000000)
+	let a=PaintedRect(x: neg, y: neg, w: neg, h: neg)
+	let b=PaintedRect(x: z, y: z, w: neg, h: neg)
+	let r=painted_intersect(a:, b:, ordered: true)
+	if f32_to_bits(r.y)!=0 or f32_to_bits(r.x)!=0: return false
+	if f32_to_bits(painted_min(x: z, y: neg, ordered: true))!=0x80000000: return false
+	return f32_to_bits(r.h)==0 and f32_to_bits(r.w)==0
