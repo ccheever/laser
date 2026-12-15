@@ -36,7 +36,10 @@ fn codec(src: &[u8], decode: bool) {
     emit("codec", &row);
 }
 
+mod input_wire { include!("adapter/wire.rs"); }
+mod drive_wire { include!("wire.rs"); }
 fn main() {
+    drive_wire::run();
     round_vectors();
     let limits = [DEFAULT_MAX_STEP_BUDGET, MAX_STOP_DEPTH as u64, MAX_CHECKPOINTS as u64,
         MAX_EVENTS_RETAINED as u64, MAX_JSON_LINE_BYTES as u64, MAX_JSON_DEPTH as u64,
