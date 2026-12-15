@@ -777,3 +777,29 @@ pub fn test_ast_build_refusal_order() -> bool:
 	if not ast_build_error_test(s: both,apple: b"{}",code: -5,message: b"tools/browser/app.schema.json property `root.a` lacks `x-ios-impact` (LLP 1242 D4, P15)"): return false
 	let nested=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{\"id\":{\"x-ios-impact\":\"bad\"}}}}}"
 	return ast_build_error_test(s: nested,apple: b"{}",code: -6,message: b"tools/browser/app.schema.json property `app.id` has invalid `x-ios-impact`: \"bad\"")
+
+@export_abi
+pub fn test_ast_build_scopes() -> bool:
+	facets fuel
+	let no_app=b"{\"properties\":{}}"
+	let missing=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\"}}}"
+	let host=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{}},\"host\":{\"x-ios-impact\":\"scoped\"}}}"
+	let ios=b"{\"properties\":{\"app\":{\"x-ios-impact\":\"scoped\",\"properties\":{}},\"host\":{\"x-ios-impact\":\"scoped\",\"properties\":{}}}}"
+	if not ast_build_error_test(s: no_app,apple: b"{}",code: -4,message: b"no entry found for key"): return false
+	if not ast_build_error_test(s: missing,apple: b"{}",code: -4,message: b"app.properties"): return false
+	if not ast_build_error_test(s: host,apple: b"{}",code: -4,message: b"host.properties"): return false
+	return ast_build_error_test(s: ios,apple: b"{}",code: -4,message: b"host.ios.properties")
+
+@export_abi
+pub fn test_ast_build_table_bytes() -> bool:
+	facets fuel
+	let s=b"{\"$schema\":{\"x-ios-impact\":\"metadata-only\"},\"app\":{\"x-ios-impact\":\"scoped\"},\"apple\":{\"x-ios-impact\":\"native-binary\"},\"categories\":{\"x-ios-impact\":\"stamp-plist\"},\"deploy\":{\"x-ios-impact\":\"stamp-payload\"},\"associatedDomains\":{\"x-ios-impact\":\"stamp-entitlements\"}}"
+	let want=b"pub const TOP_LEVEL_IMPACT: &[(&str, ManifestImpact)] = &[\n    (\"$schema\", ManifestImpact::MetadataOnly),\n    (\"app\", ManifestImpact::Scoped),\n    (\"apple\", ManifestImpact::NativeBinary),\n    (\"associatedDomains\", ManifestImpact::StampEntitlements),\n    (\"categories\", ManifestImpact::StampPlist),\n    (\"deploy\", ManifestImpact::StampPayload),\n];\n\n"
+	var tape: FixedArray[u32,320]=fixed_new()
+	var key: FixedArray[u8,64]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
+	var w=AstWriter(n: 0)
+	if not base_index(s:,edit tape: tape.as_mut_slice()): return false
+	if ast_emit_table(s:,tape: tape.as_slice(),obj: 0,name: b"TOP_LEVEL",scope: b"root",edit key: key.as_mut_slice(),edit buf: buf.as_mut_slice(),edit w:,edit dst: d.as_mut_slice())!=0: return false
+	return w.n==as_u64(want.len) and d.as_slice().eq_at(0,want)
