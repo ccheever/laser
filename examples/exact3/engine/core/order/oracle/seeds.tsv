@@ -1,0 +1,7 @@
+base	next_head>head	next_head>=head
+base	frozen and fence!=other_fence	frozen and fence==other_fence
+base	ack!=other_ack	false
+base	parent!=other_parent	false
+base	count<=size-index	count<size-index
+base	insert>as_u64	insert>=as_u64
+base	count!=0 and start!=dest	count!=0 or start!=dest
