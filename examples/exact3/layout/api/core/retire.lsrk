@@ -36,6 +36,7 @@ fn la_pages_retire(meta: Slice[u64], needs_drop: u32, edit reply: Slice[u64]) ->
 @export_abi
 fn la_pages_release(edit meta: Slice[u64], pool: Slice[u64], mode: u32) -> u64:
 	facets no_gc
+	if mode>2: return LA_PAGE_LIMIT
 	if mode==0 or meta.len<LA_PG_HEADER or meta[LA_PG_PAGES]==0: return 0
 	let last=meta[LA_PG_PAGES]-1
 	let page=la_pg_record(as_u32(last))

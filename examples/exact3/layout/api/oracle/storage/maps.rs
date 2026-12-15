@@ -46,6 +46,15 @@ fn batch(file: &mut impl Write, mask: u32, operations: &[(u32, u32, u32)]) {
                     *v
                 })
             }
+            11 => {
+                map.reserve(input as usize);
+                Some(map.len() as u32)
+            }
+            12 => Some(*map.entry(key).or_insert(input)),
+            13 => {
+                map.extend([(key, input)]);
+                map.get(&key).copied()
+            }
             _ => unreachable!(),
         };
         output.extend([
@@ -83,6 +92,24 @@ fn main() {
         }
         batch(&mut file, mask, &ops);
     }
+    batch(
+        &mut file,
+        1,
+        &[
+            (11, 0, 0),
+            (11, 0, 4),
+            (12, 4, 0),
+            (12, 4, 1),
+            (13, 4, 3),
+            (13, 8, 7),
+            (11, 0, 2),
+            (11, 0, 3),
+            (2, 8, 0),
+            (11, 0, 62),
+            (4, 4, 0),
+            (8, 0, 0),
+        ],
+    );
     let mut seed = 0x5d1ef2u32;
     for _ in 0..64 {
         let mut ops = Vec::new();

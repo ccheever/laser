@@ -339,3 +339,28 @@ other writers' directories. The build summary takes each assigned group's
 coverage rows and the lead's rows, selects the highest rung for each
 reference path and counts each file once. At this merge 12 paths had
 at least one claim and 49 remained untouched.
+
+## Gate on the first coordinator join
+
+The full gate after a4758abd passed all five group checks and the combined
+build. The separate core gate passed 909 tests in the three K arms, 89
+mutant refusals, 112 stock and observed tests apiece, and 112 plus 67
+through the adapter. Both adapted generators matched. Lean approved 451
+of 730 sites in core and 805 of 1,229 with transport. This gate still
+uses the Rust map reexports. It covers the page directory through direct
+ABI, sanitizer and integrated replay and records the limited Pilot scope.
+
+## Integrating collection operations
+
+After returning the last removed value, la_table_drain now authorizes
+release of the value and spare loans. The directory preserves its base and
+end. A retained partial chunk is reset in place, so the pool needs at most
+257 words after a drain. A checked growth calculation falls back to the
+minimum if doubling a valid descriptor region plus its header exceeds u32.
+
+The block dependent also calls reserve, extend and or_insert. The corpus
+now covers 16,928 operations. Expanded replay initially failed Lean at the
+loop cutpoint in la_map_replay despite passing all three test arms. A short
+loop delegating one operation to a separate K helper verified at both
+widths. The replay still checks each row. Neither the limit nor its fix
+changed the production map.
