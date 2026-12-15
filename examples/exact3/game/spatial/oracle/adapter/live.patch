@@ -55,7 +55,7 @@ diff -ur a/spatial/src/index.rs b/spatial/src/index.rs
 +        let fullest=held.reduce(|a,b|if k::game_space_fuller(a.0,b.0,grid(a.1),grid(b.1),last).unwrap(){b}else{a});
          fullest.map_or((0, None), |(n, k)| (n, Some(k)))
      }
- 
+
 @@ -356,36 +344,24 @@
      pub(crate) fn set(&mut self, index: u32, entry: Option<Entry>) {
          let i = index as usize;
@@ -141,7 +141,7 @@ diff -ur a/spatial/src/query.rs b/spatial/src/query.rs
 +        found.truncate(n as usize);
      }
  }
- 
+
 @@ -409,7 +389,7 @@
              let at = self.index.cells.order(&self.index.cells_of(p, p).0);
              turns.push((at.unwrap_or(0) as u64) << 32 | r as u64);
@@ -149,7 +149,7 @@ diff -ur a/spatial/src/query.rs b/spatial/src/query.rs
 -        turns.sort_unstable();
 +        game_k::shape::game_space_word_order(turns,false).unwrap();
      }
- 
+
      /// Entities whose box meets the box from `min` to `max`, in entity order.
 @@ -663,23 +643,18 @@
      /// filter finds, as [`View::walk`] reads its runs.
@@ -163,7 +163,7 @@ diff -ur a/spatial/src/query.rs b/spatial/src/query.rs
 +        game_k::shape::game_space_names(layers,filter.layers,filter.every,self.index.seeded(Seed::AllByMask),
 +            self.index.seeded(Seed::FilterIgnored),self.index.seeded(Seed::FilterAfterVisit)).unwrap()
      }
- 
+
      /// Whether an entry of a run the filter names is not the one it leaves out;
      /// and, under its seed, is on a layer the filter names.
      #[inline]
@@ -179,5 +179,5 @@ diff -ur a/spatial/src/query.rs b/spatial/src/query.rs
 +        let excluded=filter.except.is_some_and(|e| e.index==item.index && self.entity(e.index)==e);
 +        game_k::shape::game_space_kept(late,entry.is_some(),entry.map_or(0,|e|e.layers),filter.layers,filter.every,excluded).unwrap()
      }
- 
+
      /// Whether distances are squared in `f32`, under its seed.

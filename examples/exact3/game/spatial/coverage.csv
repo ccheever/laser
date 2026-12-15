@@ -29,7 +29,7 @@ game/spatial/tests/spatial/extremes.rs,560,test,partial,2,oracle/replay.py oracl
 game/spatial/tests/spatial/fallback.rs,127,test,partial,1,oracle/fallback.py batch.lsrk,10420 native answers. Work sharing and storage bounds in Rust
 game/spatial/tests/spatial/filtered.rs,214,test,partial,2,oracle/extra.py oracle/large.py,Mask edits and reuse plus large filtered answers. Rust work laws
 game/spatial/tests/spatial/history.rs,411,test,partial,2,oracle/additional.py index.lsrk,Same-tick writes and generation reuse. Engine rollback and fork remain Rust
-game/spatial/tests/spatial/layers.rs,113,test,partial,2,oracle/replay.py oracle/replay.lsrk,23 filter requests. Engine marks and debug seed pending
+game/spatial/tests/spatial/layers.rs,113,test,replayed,3,policy.lsrk oracle/layer_cases.lsrk oracle/replay.lsrk,All three cases. Four-layer filters and edits plus deduplicated engine marks and AllByMask fault.
 game/spatial/tests/spatial/main.rs,491,test,partial,2,oracle/harvest.py oracle/capture.rs,World and request generators supply vectors. Engine proof and mutation controls in Rust
 game/spatial/tests/spatial/meter.rs,37,test,replayed,3,meter.lsrk oracle/meter.lsrk,All test capability methods. K requests registration and work operations with a borrowed key slot. Engine retains the actual key.
 game/spatial/tests/spatial/reach.rs,239,test,partial,1,oracle/large.py search.lsrk,Native corner worlds. Held cell and queued key bounds in Rust

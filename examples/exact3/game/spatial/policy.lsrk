@@ -77,4 +77,3 @@ pub fn game_space_fuller(held, n: u64, a, b: SpaceGridKey, last: bool) -> bool:
 	if n!=held: return n>held
 	if last: return game_space_earlier(a:, b:)
 	return game_space_earlier(a: b, b: a)
-
