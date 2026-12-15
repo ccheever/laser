@@ -14,7 +14,7 @@ fn main() {
         let op=s[0] as u32;s=&s[1..];
         let (a,b,w)=(part(&mut s),part(&mut s),part(&mut s));
         if op==0 {name=std::str::from_utf8(a).unwrap();continue}
-        if !matches!(op,1..=6|10|11|16){*missed.entry(op).or_insert(0)+=1;continue}
+        if !matches!(op,1..=6|8..=11|13..=16){*missed.entry(op).or_insert(0)+=1;continue}
         let n=counts.entry(op).or_insert(0);
         *n+=1;
         let result=k::jv_vector(op,a,b,w);

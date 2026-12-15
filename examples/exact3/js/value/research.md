@@ -43,3 +43,14 @@ hand-built option shape without permitting that depth in a plan.
 The native run matched 790 decode, 306 envelope and 2 plan vectors.
 Local plan.lsrk and codec.lsrk implement the needed exact-plan subset.
 The shared base tree in the merge has no numbered snapshot yet.
+
+## IBSL
+All 69 native layout, encode, decode and view traces matched. Initial
+failure on encode vector 8 returned no answer instead of “TypedSlab row 0
+must be a record with 3 fields”. A lower bound of five bytes assumed
+the row was a record before validation. A unit value occupies one byte.
+The corrected check widened both operands to u64 after the u32 spelling
+caused a Lean cutpoint failure in jv_encode_rows. Reusable output uses
+a private staging arena, so a refusal preserves all caller bytes but a
+successful encode needs a copy. View validation builds its UTF-16 index
+once, including a sentinel for each split surrogate.

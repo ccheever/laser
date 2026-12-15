@@ -55,3 +55,37 @@ record JvFrame:
 	child: u32
 	field: u32
 
+record JvColumn:
+	name: u32
+	size: u32
+	kind: u32
+	offset: u32
+	nullable: bool
+
+record JvLayout:
+	stride: u32
+	mask: u64
+	schema: u64
+	options: u32
+
+record JvView:
+	count: u32
+	flags: u32
+	dir: u32
+	rows: u32
+	pool: u32
+	bytes: u32
+	units: u32
+	id: u64
+
+record JvCell:
+	bits: u64
+	start: u32
+	size: u32
+	null: bool
+
+record JvMeta:
+	key_hash: u64
+	row_rev: u64
+	flags: u32
+

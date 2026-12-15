@@ -4,9 +4,9 @@ js/value/src/decode.rs,507,src,partial,0,decode.lsrk,Rows pending. K decodes thr
 js/value/src/json.rs,619,src,partial,0,store.lsrk number.lsrk json.lsrk encode.lsrk,Common tree. Native serde representation and independent clone pending
 js/value/src/lib.rs,449,src,partial,0,plan.lsrk decode.lsrk,Native conversions and structural equality pending
 js/value/src/parse.rs,648,src,complete,0,parse.lsrk decimal.lsrk store.lsrk,Iterative parser with full error locations
-js/value/src/slab.rs,714,src,untouched,0,,
+js/value/src/slab.rs,714,src,complete,0,layout.lsrk slab.lsrk writer.lsrk,IBSL v1 via canonical plan bytes with staged output
 js/value/tests/it/decode.rs,424,test,replayed,0,oracle/replay.lsrk,Full native vector replay
 js/value/tests/it/json.rs,562,test,replayed,0,oracle/access.lsrk oracle/replay.lsrk,Full native vector replay. Wide Pilot pending
 js/value/tests/it/main.rs,7,test,untouched,0,,Harvest in progress
 js/value/tests/it/rows.rs,354,test,untouched,0,,Harvest in progress
-js/value/tests/it/slab.rs,381,test,untouched,0,,Harvest in progress
+js/value/tests/it/slab.rs,381,test,replayed,0,oracle/wire.lsrk,Native fixtures including 4096 rows and cell accessors
