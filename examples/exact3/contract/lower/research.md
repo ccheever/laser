@@ -914,3 +914,13 @@ records checker_sha256 and verifies both binaries and the pin before
 publishing results. The 17:21 UTC merge check still found 0b618a2e6.
 Nested record imports remain unsupported according to the new notes.
 The public shared record declarations are unchanged.
+
+## Compiler change during the group replays
+
+The 74a884c05 snapshot stopped after locales when the pin changed.
+On 91ed8193 the 244-file library verified with 13,226 of 21,645
+sites certified. The record test checked all 143 records and 647
+fields on native, sanitizer, Pilot and Wasm. Its source hashes match
+the earlier import experiment. The first 244-file dependent build
+failed on the shared scratch volume with OS error 28 before the
+origin tests could run.
