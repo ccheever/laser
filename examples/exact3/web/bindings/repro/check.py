@@ -16,3 +16,14 @@ for item,folder in areas.items():
     if not p.returncode or 'LSR0102' not in msg or name not in msg: sys.exit(msg)
     rows.append(msg)
 print('\n'.join(rows))
+
+# A missing input file is a host prerequisite, separate from unresolved
+# K operations. Re-evaluate the blocker if the recording is supplied.
+main=os.environ.get('EXACT_ROOT_HEIGHT_MAIN')
+if main and Path(main).is_file(): sys.exit('Historical control supplied. Run the ignored root_height comparison.')
+import json
+test=subprocess.run([os.environ['LASER'],'test','repro/root_height.lsrk','--json'],text=True,capture_output=True)
+if test.returncode: sys.exit(test.stderr+test.stdout[-540:])
+result=json.loads(test.stdout)
+assert result['ok'] and result['passed']>0
+print('EXACT_ROOT_HEIGHT_MAIN absent, missing-digest case passed on',result['arms'])
