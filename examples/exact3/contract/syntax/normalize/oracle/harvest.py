@@ -1,7 +1,7 @@
 """Log the AST before the outer lexical refusal may discard the raw file."""
 from pathlib import Path
 import os, shutil, struct, sys
-from adapter.project import generate,here
+from adapter.marshal_ast import generate,here
 from adapter.ids import ids
 if sys.argv[1] == "setup":
     shutil.copytree(os.environ["RUST_TREE"], "work", symlinks=True,ignore=shutil.ignore_patterns(".git","target"))

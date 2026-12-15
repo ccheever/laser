@@ -19,3 +19,13 @@ The first full comparison found 156 differences. After vocabulary,
 source shape and inheritance handling it reported
 `cases 3927 changed 156 errors 0 mismatches 27`. A full comparison
 includes the postorder rows, every cell, range, edge and byte.
+
+K now owns the style, list, fragment, bind, inference and route passes.
+The inline group has not published the stack split dependency, so
+splits.lsrk implements that subset of inline/routes.rs locally.
+The first complete comparison matched 4,093 trees including 64 refusals.
+The adapter passed the unchanged syntax and validation suites. The
+166 constructed inputs passed the three execution modes. Corpus replay
+and mutation checks are still running. Direct use of the walk range
+helper and substitution when a nonempty fill expands to no nodes
+require a fresh run of the earlier checks.

@@ -35,7 +35,7 @@ fn cs_norm_read(edit a: Slice[u64], root: u32, rows: Slice[u32], cells: Slice[u6
       if id==CS_NONE: continue
       if flags>=2:
         let start=ranges[id*2]
-        let m=ranges[id*2+1]-start
+        let m=cs_walk_len(id:, ranges:)
         let seq=cs_norm_new(edit a:, kind: 1, tag: f, n: m)
         if seq==0: return 0
         for j in 0..<m:

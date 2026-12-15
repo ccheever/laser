@@ -1,5 +1,7 @@
 fn cs_norm_normalize(edit a: Slice[u64], file: u32) -> unit:
-  if not cs_norm_needed(edit a:, file:): return
+  if not cs_norm_needed(edit a:, file:):
+    cs_norm_splits(edit a:, file:)
+    return
   let components=cs_norm_get(a:, x: file, i: 26)
   var vn=cs_norm_get(a:, x: cs_norm_get(a:, x: file, i: 0), i: 6)
   let app=cs_norm_get(a:, x: vn, i: 9)
@@ -19,5 +21,20 @@ fn cs_norm_normalize(edit a: Slice[u64], file: u32) -> unit:
   if cs_norm_inherit(edit a:, styles: cs_norm_get(a:, x: file, i: 7))==0: return
   cs_norm_motion(edit a:, file:, vn:)
   let n=cs_norm_len(a:, x: components)
-  for i in 0..<n: cs_norm_outcomes(edit a:, c: cs_norm_get(a:, x: components, i:), shapes: cs_norm_get(a:, x: file, i: 5))
+  for i in 0..<n:
+    let c=cs_norm_get(a:, x: components, i:)
+    if cs_norm_infer(edit a:, c:, vn:)==0: return
+    let fragments=cs_norm_get(a:, x: vn, i: 3)
+    if cs_norm_local(a:, fragments:, owner: cs_norm_get(a:, x: c, i: 0), name: 0)!=0:
+      let expanded=cs_norm_view(edit a:, src: cs_norm_get(a:, x: c, i: 16), styles_map: cs_norm_get(a:, x: file, i: 7), fragments:, owner: cs_norm_get(a:, x: c, i: 0), mode: 1)
+      if cs_norm_failed(a:): return
+      cs_norm_set(edit a:, x: c, i: 16, v: expanded)
+    let normalized=cs_norm_view(edit a:, src: cs_norm_get(a:, x: c, i: 16), styles_map: cs_norm_get(a:, x: file, i: 7), fragments:, owner: cs_norm_get(a:, x: c, i: 0), mode: 0)
+    if cs_norm_failed(a:): return
+    cs_norm_set(edit a:, x: c, i: 16, v: normalized)
+    cs_norm_binds(edit a:, c:)
+    if cs_norm_failed(a:): return
+    if cs_norm_route(a:, routes: cs_norm_get(a:, x: file, i: 1), name: cs_norm_get(a:, x: c, i: 0)): cs_norm_chrome(edit a:, c:, vn:)
+    cs_norm_outcomes(edit a:, c:, shapes: cs_norm_get(a:, x: file, i: 5))
+  cs_norm_splits(edit a:, file:)
   return
