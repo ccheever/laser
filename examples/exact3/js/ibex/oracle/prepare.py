@@ -61,6 +61,7 @@ def adapt(abi):
     shutil.copy('oracle/adapter/strings.rs', src / 'wire/strings.rs')
     replace_bodies('wire')
     name_storage()
+    budget_storage()
     change('wire',[(expr+'.min(RESERVE)','crate::k::ibx_reserve('+expr+' as u64).unwrap() as usize')
                    for expr in ['items.len()','fields.len()','count']])
     replace_bodies('reader')
@@ -474,3 +475,23 @@ def meter_storage():
         ("self.last_pumps\n", "self.meter.pumps\n"),
         ("self.last_fuel_spent\n", "self.meter.fuel\n"),
         ("self.last_charged_bytes\n", "self.meter.charged as usize\n")])
+
+
+
+def budget_storage():
+    # App families and each principal's families have independent K
+    # indexes. No delimiter encoding or temporary concatenated key.
+    change('capsec', [
+        ("app_accounts: BTreeMap<String, BudgetUsage>",
+         "app_accounts: crate::ibx_names::Names<BudgetUsage>"),
+        ("pkg_accounts: BTreeMap<(String, String), BudgetUsage>",
+         "pkg_accounts: crate::ibx_names::Names<crate::ibx_names::Names<BudgetUsage>>"),
+        ("app_accounts: BTreeMap::new()", "app_accounts: Default::default()"),
+        ("pkg_accounts: BTreeMap::new()", "pkg_accounts: Default::default()"),
+        (".get_mut(&(self.principal.clone(), self.family.clone()))",
+         ".get_mut(&self.principal).and_then(|group|group.get_mut(&self.family))"),
+        (".get(&(principal.to_string(), family.to_string()))",
+         ".get(principal).and_then(|group|group.get(family))"),
+        (".entry(family.to_string())\n                        .or_default()", ".account(family)"),
+        (".entry((principal.to_string(), family.to_string()))\n                            .or_default()",
+         ".account(principal).account(family)")])
