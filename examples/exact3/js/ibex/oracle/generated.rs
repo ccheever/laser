@@ -433,3 +433,51 @@ fn generated_sections() {
     println!("IBX_GENERATED section_end {n} {refused}");
     println!("IBX_HEADER_REFUSALS {skipped}");
 }
+
+// Inputs that share lengths or prefixes still have to match the complete name.
+#[test]
+fn generated_names() {
+    let mut rng = Rng(0xd122_6800_06f0_3a21);
+    let headers = ["authorization", "proxy-authorization", "cookie", "x", "cookie2", ""];
+    let sources = ["exactAccount", "exactSignIn", "exactSignOut", "exactPage", "exactTime",
+                   "exactMIDI", "startActivity", "endActivity", "exact", "exac", "user"];
+    let mut counts = [0usize; 3];
+    for i in 0..N {
+        let mut raw = headers[rng.n(headers.len())].as_bytes().to_vec();
+        for ch in &mut raw {
+            if rng.word() & 1 == 1 { ch.make_ascii_uppercase(); }
+        }
+        if !raw.is_empty() && i % 3 == 0 {
+            let j = rng.n(raw.len());
+            raw[j] = (rng.word() & 127) as u8;
+        }
+        let mut name = String::from_utf8(raw).unwrap();
+        if i % 7 == 0 { name.push(char::from_u32(0x80 + rng.n(0x700) as u32).unwrap()); }
+        let stripped = crate::capsec_carriers::ibx_stripped(&name);
+        assert_eq!(k::ibx_sensitive(name.as_bytes()).unwrap(), stripped, "header {i} {name:?}");
+        counts[0] += usize::from(stripped);
+
+        let mut source = sources[rng.n(sources.len())].to_owned();
+        match i % 4 {
+            0 => source.push_str(&rng.word().to_string()),
+            1 => source.make_ascii_uppercase(),
+            2 => source.truncate(1 + rng.n(source.len())),
+            _ => {}
+        }
+        let allowed = !exact_plan::host_owned_source(&source);
+        assert_eq!(k::ibx_app_source(source.as_bytes(), false, false).unwrap(), allowed,
+                   "app source {i} {source:?}");
+        counts[1] += usize::from(allowed);
+        let mut b = PlanBuilder::new(0, 0);
+        let unit = b.primitive(TypeKind::Unit);
+        b.source(&source, &[], unit);
+        let plan = b.finish().unwrap();
+        let signature = crate::signatures_from_plan(&plan).unwrap().contains_key(&source);
+        assert_eq!(k::ibx_signature(source.as_bytes()).unwrap(), signature,
+                   "runtime signature {i} {source:?}");
+        counts[2] += usize::from(signature);
+    }
+    for (i, name) in ["sensitive", "app_source", "signature"].iter().enumerate() {
+        report(name, counts[i], N - counts[i]);
+    }
+}

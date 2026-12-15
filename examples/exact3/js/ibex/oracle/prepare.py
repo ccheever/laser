@@ -343,6 +343,17 @@ def generated(abi):
     """Leave all Rust bodies in place and attach private differential tests."""
     reset()
     link(abi)
+    with (src/"carrier/local.rs").open("a") as f:
+        print('\n#[cfg(test)] mod differential {',Path("oracle/generated_local.rs").read_text(),'}',file=f)
+    with (src/"capsec_carriers.rs").open("a") as f:
+        print("""
+#[cfg(test)]
+pub(crate) fn ibx_stripped(name: &str) -> bool {
+    let mut headers = vec![(name.to_owned(), String::new())];
+    strip_cross_origin_credentials(&mut headers);
+    headers.is_empty()
+}
+""",file=f)
     wire=Path('oracle/adapter/wire.rs').read_text().split('\nfn charge(')[0]
     typed=Path('oracle/adapter/typed.rs').read_text().replace('fn validate_plan_args_bytes()', 'fn validate_plan_args_bytes(bytes: &[u8],plan: &Plan,params: &[TypesId]) -> Result<(),RuntimeFault>')
     projections=(wire+typed).replace('fn validate_plan_', 'pub(super) fn validate_plan_')
@@ -356,6 +367,9 @@ def generated(abi):
         print(Path("oracle/generated.rs").read_text(),'}',file=f)
 
 
-def local_trace():
+def local_trace(adapted=False):
+    test = Path("oracle/local_trace.rs").read_text()
+    if adapted:
+        test = test.replace("host.next =", "host.ids[0] =")
     with (src/'carrier/local.rs').open("a") as f:
-        print('\n#[cfg(test)] mod harvest_trace {',Path("oracle/local_trace.rs").read_text(),'}',file=f)
+        print('\n#[cfg(test)] mod harvest_trace {',test,'}',file=f)

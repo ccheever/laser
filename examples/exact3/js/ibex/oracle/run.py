@@ -173,14 +173,16 @@ def generated():
     (work/"differential.log").write_text(log)
     observations = re.findall(r"IBX_GENERATED (\w+) (\d+) (\d+)",log)
     compared = {name:dict(success=int(ok),refused=int(err)) for name,ok,err in observations}
-    assert set(compared)=={"message","reply_fault","latin1","utf16","list","typed","origin","section_end"}
+    assert set(compared)=={"message","reply_fault","latin1","utf16","list","typed","origin","section_end",
+                             "sensitive","app_source","signature","local_op"}
     assert all(sum(item.values())>=1_000_000 for item in compared.values())
     granted, denied = map(int, re.search(r"IBX_ORIGIN_GRANTS (\d+) (\d+)",log).groups())
     assert granted+denied==sum(compared["origin"].values())
     phase["differential"]=dict(tests=totals(log)[0],comparisons=compared,
         grant_decisions=dict(granted=granted,denied=denied),
         header_refusals_before_k=int(re.search(r"IBX_HEADER_REFUSALS (\d+)",log)[1]),
-        generator_sha256=sha(Path("oracle/generated.rs").read_bytes()))
+        generator_sha256=sha(Path("oracle/generated.rs").read_bytes()),
+        local_generator_sha256=sha(Path("oracle/generated_local.rs").read_bytes()))
     print("generated",compared,flush=True)
 
 
@@ -210,7 +212,7 @@ def integration():
     # distinct file and require byte-for-byte agreement with stock Rust.
     supplemental=["intl","capsec_carriers"]
     prepare.extra_harvest(supplemental)
-    prepare.local_trace()
+    prepare.local_trace(adapted=True)
     os.environ['IBX_LOCAL_TRACE']=str(work/'local.adapted')
     (work/'local.adapted').unlink(missing_ok=True)
     for name in supplemental:
