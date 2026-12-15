@@ -1,36 +1,82 @@
+// Marshal borrowed enum variants only. Keys retain the Value map's order.
+// K owns punctuation, escaping, numeric spelling, envelopes and selection.
 use schema_rows::schema;
 use serde_json::Value;
 
-fn compute(v: &Value, mode: u32) -> u64 {
-    let mut input = serde_json::to_vec(v).unwrap();
-    let n = input.len() + 64;
-    let mut answer = [0];
-    // Each selected opcode adds an index and brackets. Even a one-byte
-    // opcode can grow by thirteen bytes when its position has ten digits.
-    let message = if mode == 2 {
-        n + 13 * v["opcodes"].as_array().map_or(0, Vec::len)
-    } else {
-        n * 2
-    };
-    let status = schema::plan_schema_value_digest(
-        &mut input,
-        mode,
-        &mut vec![0; n],
-        &mut vec![0; message],
-        &mut answer,
-    )
-    .unwrap();
-    assert_eq!(status, 0);
-    answer[0]
+#[derive(Default)]
+struct Loan {
+    nodes: Vec<u64>,
+    pool: Vec<u8>,
 }
+
+impl Loan {
+    fn text(&mut self, s: &str) {
+        self.nodes.extend([6, s.len() as u64]);
+        self.pool.extend_from_slice(s.as_bytes());
+    }
+    fn borrow(&mut self, v: &Value) {
+        match v {
+            Value::Null => self.nodes.extend([0, 0]),
+            Value::Bool(b) => self.nodes.extend([1 + u64::from(*b), 0]),
+            Value::Number(n) => self.nodes.extend(if let Some(u) = n.as_u64() {
+                [3, u]
+            } else if let Some(i) = n.as_i64() {
+                [4, i as u64]
+            } else {
+                [5, n.as_f64().unwrap().to_bits()]
+            }),
+            Value::String(s) => self.text(s),
+            Value::Array(a) => {
+                self.nodes.extend([7, a.len() as u64]);
+                for item in a {
+                    self.borrow(item);
+                }
+            }
+            Value::Object(m) => {
+                self.nodes.extend([8, m.len() as u64]);
+                for (key, item) in m {
+                    self.text(key);
+                    self.borrow(item);
+                }
+            }
+        }
+    }
+}
+
+fn compute(mode: u32, args: &[&Value]) -> u64 {
+    let mut loan = Loan::default();
+    for v in args {
+        loan.borrow(v);
+    }
+    let mut n = loan.pool.len() + loan.nodes.len() * 2 + 64;
+    loop {
+        let mut answer = [0];
+        match schema::plan_schema_cells_digest(
+            &loan.nodes,
+            &loan.pool,
+            mode,
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut answer,
+        )
+        .unwrap()
+        {
+            0 => return answer[0],
+            1 => n = n.checked_mul(2).expect("digest workspace overflow"),
+            status => panic!("digest refusal {status}"),
+        }
+    }
+}
+
 #[allow(dead_code)]
 pub fn digest(v: Value) -> u64 {
-    compute(&v, 0)
+    compute(0, &[&v])
 }
 #[allow(dead_code)]
 pub fn core_abi_digest(v: Value) -> u64 {
-    compute(&v, 1)
+    compute(1, &[&v])
 }
 pub fn table_digest(t: &Value, ops: &Value) -> u64 {
-    compute(&serde_json::json!({"tables":[t],"opcodes":ops}), 2)
+    compute(2, &[t, ops])
 }

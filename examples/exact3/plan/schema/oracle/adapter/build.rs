@@ -58,15 +58,19 @@ fn row_width(t: &Table) -> usize {
     usize::try_from(k::plan_schema_row_width(&tags).unwrap()).expect("row width exceeds usize")
 }
 
-fn generate_source(input: &[u8]) -> Vec<u8> {
+include!("projection.rs");
+
+fn generate_source(input: &[u8]) -> (Vec<u8>, Schema) {
     let mut n = input.len() + 64;
     loop {
         let mut source = vec![0; n];
+        let mut ends = vec![0; n];
+        let mut canonical = vec![0; n];
         let size = k::plan_schema_generate(
             input,
             1,
-            &mut vec![0; n],
-            &mut vec![0; n],
+            &mut ends,
+            &mut canonical,
             &mut vec![0; n],
             &mut source,
         )
@@ -77,7 +81,34 @@ fn generate_source(input: &[u8]) -> Vec<u8> {
         }
         assert!(size > 0, "schema refusal {size}");
         source.truncate(size as usize);
-        return source;
+        let root = Token {
+            text: &canonical,
+            ends: &ends,
+            start: 0,
+        };
+        return (source, root.project());
+    }
+}
+
+fn table_digest(input: &[u8], id: u32) -> u64 {
+    let mut n = input.len() + 64;
+    loop {
+        let mut out = [0];
+        match k::plan_schema_digest(
+            input,
+            2,
+            id,
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut vec![0; n],
+            &mut out,
+        )
+        .unwrap()
+        {
+            0 => return out[0],
+            1 => n = n.checked_mul(2).expect("table workspace overflow"),
+            status => panic!("table refusal {status}"),
+        }
     }
 }
 
@@ -88,16 +119,10 @@ fn main() {
     println!("cargo:rerun-if-changed=build/digest.rs");
     println!("cargo:rerun-if-changed=build/rows.rs");
     let input = std::fs::read(SCHEMA_PATH).unwrap();
-    let source = generate_source(&input);
-    // Bridge K's validated declarations to the untouched groups.
-    let value: serde_json::Value = serde_json::from_slice(&input).unwrap();
-    let schema: Schema = serde_json::from_value(value.clone()).unwrap();
+    let (source, schema) = generate_source(&input);
     collection::generate(&schema);
-    let table_digests: Vec<_> = value["tables"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| format_digest::table_digest(t, &value["opcodes"]))
+    let table_digests: Vec<_> = (0..schema.tables.len())
+        .map(|id| table_digest(&input, id as u32))
         .collect();
     let mut w = String::new();
     codec::write_table_ids(&mut w, &schema, &table_digests);

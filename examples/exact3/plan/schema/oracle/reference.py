@@ -6,8 +6,11 @@ def reference(work, rust):
     (work/'pascal.rs').write_text(part('fn pascal(','fn rust_type('))
     rows=(rust/'plan/build/rows.rs').read_text().split('r#"',1)[1].split('"#,',1)[0]
     digest=(rust/'plan/build/digest.rs').read_text()
+    # Add only equality diagnostics to the harness copies of the structs.
+    declarations=part('const LENT_TABLES','fn rust_type(').replace(
+        '#[derive(Deserialize)]','#[derive(Deserialize, PartialEq, Debug)]')
     (work/'reference.rs').write_text(
-        part('use serde','#[path')+part('const LENT_TABLES','fn rust_type(')+
+        part('use serde','#[path')+declarations+
         part('fn codec_width(','fn read_at(')+part('fn validate(','fn main()')+
         digest[digest.index('fn strip_prose'):digest.index('/// Full schema')]+rows)
 

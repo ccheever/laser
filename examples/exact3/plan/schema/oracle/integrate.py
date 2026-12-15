@@ -2,6 +2,7 @@
 import gzip
 import json
 import os
+import re
 import shutil
 
 def integrate(run, work, rust, src):
@@ -16,7 +17,9 @@ def integrate(run, work, rust, src):
     original=(plan/'build.rs').read_text()
     shape=original[original.index('use serde'):original.index('fn parse_codec')]
     shape=shape.replace('#[path = "build/rows.rs"]\nmod rows_code;','')
-    assert 'fn ' not in shape
+    shape=re.sub(r'(?m)^[ \t]*(?:#\[derive\(Deserialize\)\]|#\[serde\(.*\)\]|use serde::Deserialize;)\n','',shape)
+    assert 'fn ' not in shape and 'Deserialize' not in shape and 'serde' not in shape
+    shutil.copy(adapter/'projection.rs',plan)
     (plan/'shape.rs').write_text(shape)
     (plan/'build/rows.rs').unlink()
     shutil.copy(adapter/'build.rs',plan)

@@ -36,6 +36,18 @@ pub fn test_plan_schema_limits() -> bool:
 	if plan_schema_call(params: 3, defaults: 2, given: 0, localized: true, mode: 1)!=1: return false
 	return plan_schema_bit(mask: b"01", wire: 1) and not plan_schema_bit(mask: b"01", wire: 2)
 
+pub fn test_plan_schema_quotes() -> bool:
+	facets no_gc
+	if plan_schema_quoted(s: b"\x22\x5cn", a: 0): return false
+	if plan_schema_quoted(s: b"\x22a\x22", a: 0): return false
+	return plan_schema_quoted(s: b"\x22\x5c\x22", a: 0)
+
+pub fn test_plan_schema_ascii_endpoints() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,6]=fixed_new()
+	if plan_schema_pascal(text: b"`_a-y_z-{z", edit dst: dst.as_mut_slice())!=6: return false
+	return base_compare(a: dst.as_slice(), b: b"`AYZ{z")==0
+
 pub fn test_plan_schema_pascal() -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,16]=fixed_new()

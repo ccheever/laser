@@ -40,8 +40,8 @@ def tests(name):
         gen=Path(os.environ['PLAN_GENERATED'])
         return (join(lead/'types','wire','rows',gen/'constants',gen/'typed','oracle/arena_probe')+
                 join('oracle/rows_test').split('pub fn test_plan_schema_reader_boundary')[0]+rows)
-    code=join(lead/'types','vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
-    if name in ('hash','digest'):
+    code=join(lead/'types','vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest','value')
+    if name in ('hash','digest','value'):
         return code+join('oracle/digest_test')+digest
     code+=join('codec','emit','typed','validate','runtime','descriptors','constants','vocab','rust','generate','oracle/small')
     if name in ('descriptors','codec','json','validate','typed','emit','rust'):

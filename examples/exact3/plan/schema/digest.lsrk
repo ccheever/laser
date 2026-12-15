@@ -206,7 +206,7 @@ pub fn plan_schema_digest(input: Slice[u8], mode, id: u32, edit ends: Slice[u32]
 	if size<0: return as_u32(0-size)
 	return plan_schema_finish(s: canonical.take(as_u32(size)), mode:, id:, ends:, edit tmp:, edit result:)
 
-// Only for serde_json::to_vec(Value) in the host adapter. The input
+// Compact document from the Value encoder or a caller. The input
 // is already sorted and compact. Check its shape with caller storage,
 // preserving the original float spelling and the full Value depth.
 @export_abi

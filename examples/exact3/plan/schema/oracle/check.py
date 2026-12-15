@@ -23,7 +23,7 @@ work = Path(tempfile.mkdtemp(prefix='schema-', dir=scratch))
 laser = env['LASER']
 print(work, flush=True)
 report = dict(host=platform.platform(), commands=[], files={}, ok=False)
-def run(rung, *args, cwd=work, reject=False, optional_wasm=False):
+def run(rung, *args, cwd=work, reject=False):
     cmd = shlex.join(list(map(str, args)))
     for path, name in [(work, '$WORK'), (src, '$SRC'), (rust,'$RUST_TREE'), (env.get('CARGO_TARGET_DIR'),'$CARGO_TARGET_DIR'), (laser, '$LASER')]:
         if not path: continue
@@ -35,9 +35,6 @@ def run(rung, *args, cwd=work, reject=False, optional_wasm=False):
     print(cmd[:160], flush=True)
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     entry['exit'] = p.returncode
-    if optional_wasm and p.returncode and 'LaserArena' in p.stdout:
-        entry['unsupported'] = p.stdout.splitlines()[:2]
-        return p.stdout
     if bool(p.returncode) != reject:
         (work/'failure.log').write_text(p.stdout)
         entry['failure'] = p.stdout[-2000:]
@@ -149,7 +146,7 @@ def replay(name, code, mutations):
         run(2,laser,'test',path,'--json',reject=True)
         report['commands'][-1]['mutation'] = [old,new]
         if name=='short' and i>=5:
-            report['commands'][-1]['reviewer_mutant'] = ['s1','s2','s4','s7','s4b'][i-5]
+            report['commands'][-1]['reviewer_mutant'] = ['s1','s2','s4','s7','s4b','M16'][i-5]
 
 def mutation_record():
     from faults import identity, read_tsv, sweep
@@ -162,10 +159,12 @@ def mutation_record():
         info=json.loads((folder/'summary.json').read_text())
         assert info['compiler']==report['compiler_sha256'], 'mutation compiler changed'
         for name,record in info['files'].items():
-            # Only these three joins in mutate.py consume digest_test.
+            # Only these four joins in mutate.py consume digest_test.
             required=set(inputs)
-            if name not in ('digest.lsrk','hash.lsrk','json.lsrk'):
+            if name not in ('digest.lsrk','hash.lsrk','json.lsrk','value.lsrk'):
                 required.remove('schema/oracle/digest_test.lsrk')
+            if name not in ('wire.lsrk','rows.lsrk'):
+                required.remove('schema/oracle/rows_test.lsrk')
             if all(info['inputs'].get(p)==inputs[p] for p in required):
                 results[name]=record
                 sources[name]=index
@@ -210,10 +209,12 @@ def main():
     snapshot=(src/'vendor/base/snapshot').read_text().strip()
     report['base_snapshot']=snapshot
     shared=src.parent.parent/'base'/'snapshot'/snapshot
-    if shared.exists():
+    if shared.parent.exists():
+        assert shared==max(d for d in shared.parent.iterdir() if d.is_dir() and d.name.isdigit())
         for p in (src/'vendor/base').glob('*.lsrk'):
             assert p.read_bytes()==(shared/p.name).read_bytes(),p
-    code = join('vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest')
+            print(p.name,"matches base snapshot",snapshot)
+    code = join('vendor/base/fields','vendor/base/text','vendor/base/number','vendor/base/radix','vendor/base/pull','vendor/base/ignore','vendor/base/json','vendor/base/digest','cursor','hash','json','digest','value')
     if sys.argv[1:]==['bench']:
         build('schema',code)
         return harvest(True)
@@ -247,14 +248,15 @@ def main():
     rows = generator+'\n'+join('../entry','../reader','../writer','../debug','../pool','wire','rows')+'\n'+(work/'constants.lsrk').read_text()+'\n'+typed
     for name in ['typed.lsrk','constants.lsrk']:
         assert (work/name).read_bytes()==(src.parent/'generated'/name).read_bytes(),name
-    build('rows', rows)
+    build('rows', rows, True)
     symbols=run(1,'nm','-g','librows.a')
     defined=re.findall(r'(?m)\bT _?(laser_\w+)$',symbols)
     assert len(set(defined))==len(defined)
     report['hosted_definitions']={n:defined.count('laser_'+n) for n in
         ['base_ascii','base_scalar','base_validate','base_case','plan_schema_digest','plan_schema_rows_unpack']}
     assert set(report['hosted_definitions'].values())=={1},report['hosted_definitions']
-    run(1,laser,'build','rows.lsrk','--target=wasm32','--lean','--release','-o','rows.wasm',optional_wasm=True)
+    report['wasm_store_cases']=int(run(1,'node',src/'oracle/store.js').split()[-1])
+    assert report['wasm_store_cases']==30
     if sys.argv[1:]==['integration']:
         from integrate import integrate
         harvest()
@@ -267,7 +269,8 @@ def main():
     replay('generation',generator+'\n'+join('oracle/small','oracle/descriptor_limits'),[
         ('s[version]!=55','s[version]!=54'),('48+plan_schema_width(tag)','49+plan_schema_width(tag)'),
         ('Operand::Idx(', 'Operand::Enum('),('StdlibDefault::Number(f64::MAX)','StdlibDefault::Number(0.0)'),
-        ('group==5 and ext','group==5 and not ext'),('wire==index','wire!=index')])
+        ('group==5 and ext','group==5 and not ext'),('wire==index','wire!=index'),
+        ('byte<=122','byte<=121'),('s[a+1]==92 and s[a+2]==34','s[a+1]==92')])
     # Additional native executable probes cover all short writes without
     # repeating the expensive capacity sweep in the interpreter.
     from capacity import capacity
@@ -281,14 +284,16 @@ def main():
     assert run(2,'./limits').strip()=='0'
     report['native_limit_tests']=len(probes)
     bound='plan_schema_count(s:, ends:, arr: tables)>128'
-    for label,new in [('n4','>129'),('n4b','>=128')]:
+    for label,guard,new in [('n4',bound,bound.replace('>128','>129')),('n4b',bound,bound.replace('>128','>=128')),
+                            ('M7','return x<=y and y<=4294967295','return x<y and y<=4294967295'),
+                            ('M8','if op and base_compare(a: text, b: b"Stdlib")','if base_compare(a: text, b: b"Stdlib")')]:
         old=(work/'limits.lsrk').read_text()
-        assert old.count(bound)==1
-        (work/(label+'.lsrk')).write_text(old.replace(bound,bound.replace('>128',new)))
+        assert old.count(guard)==1
+        (work/(label+'.lsrk')).write_text(old.replace(guard,new))
         run(2,laser,'build',label+'.lsrk','--exe',label)
         failed=int(run(2,'./'+label))
-        assert 0<failed<=len(probes) and probes[failed-1].startswith('test_plan_limit_')
-        report['commands'][-1].update(mutation=['>128',new],reviewer_mutant=label,failed_probe=probes[failed-1])
+        assert 0<failed<=len(probes) and probes[failed-1].startswith(('test_plan_limit_','test_plan_validation_'))
+        report['commands'][-1].update(mutation=[guard,new],reviewer_mutant=label,failed_probe=probes[failed-1])
     replay('metadata',generator+'\n'+join('oracle/metadata_test')+'\n'+meta,[])
     if sys.argv[1:]==['meta']: return
     replay('projections',rows+'\n'+projections(work),[])
@@ -309,16 +314,20 @@ def main():
         ('ops and s[ext]==110','ops and s[ext]!=34'),
         ('else if n>0 and s[n-1]==44:', 'else if n>0 and s[n-1]==45:'),
         ('if name==s.len or s[name]==110:', 'if name==s.len: return false\n\tif s[name]==110:'),
-        ('w.pos>0 and dst[w.pos-1]==44:', 'w.pos>0 and dst[w.pos-1]==45:')])
+        ('w.pos>0 and dst[w.pos-1]==44:', 'w.pos>0 and dst[w.pos-1]==45:'),
+        ('if ext==s.len or s[ext]==110: return 2','if ext==s.len: return 2')])
     from integrate import integrate
     report['adapter_probes']=integrate(run,work,rust,src)
     report['files'] = {path:2 for path in ['plan/build.rs','plan/build/digest.rs','plan/build/rows.rs','plan/tests/digest.rs']}
-    report['integration_scope'] = 'Rust owns Vec<R> and its mutable loans, serializes Value and bridges declarations to companion generators. See coverage.csv.'
+    report['files']['plan/build/digest.rs']=3
+    report['files']['plan/tests/digest.rs']=3
+    report['integration_scope'] = 'Rust owns Vec<R> and its mutable loans, lends Value nodes and bridges declarations to companion generators. See coverage.csv.'
     report['adapter_vectors_sha256']=report['vectors_sha256']
     report['mutations_rejected'] = sum('mutation' in cmd for cmd in report['commands'])
     report['three_arm_tests'] = sum(cmd.get('passed',0) for cmd in report['commands'] if 'arms' in cmd and 'mutation' not in cmd)
     from validate import ACCEPTED
     accepted=sum(label in ACCEPTED for label in report['schema_variants'])
+    assert report['adapter_probes']['projected']==accepted
     report['schema_inputs']=dict(accepted=accepted,rejected=len(report['schema_variants'])-accepted)
     report['adapter'] = 'oracle/integrate.py replaces build.rs and build/digest.rs, removes build/rows.rs and verifies byte-identical tests'
     report['pins_sha256'] = {p:hashlib.sha256((rust/p).read_bytes()).hexdigest() for p in report['files']}

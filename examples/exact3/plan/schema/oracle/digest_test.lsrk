@@ -147,3 +147,140 @@ pub fn test_plan_schema_only_prose() -> bool:
 	var dst: FixedArray[u8,32]=fixed_new()
 	let n=plan_schema_read(input: b"{\"_a\":1,\"_b\":2}", edit ends: tape.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return n==2 and base_compare(a: dst.as_slice().take(2), b: b"{}")==0
+
+
+fn plan_schema_fixture(edit nodes: Slice[u64]) -> bool:
+	facets no_gc
+	nodes[0]=8
+	nodes[1]=2
+	nodes[2]=6
+	nodes[3]=1
+	nodes[4]=7
+	nodes[5]=9
+	nodes[6]=0
+	nodes[7]=0
+	nodes[8]=1
+	nodes[9]=0
+	nodes[10]=2
+	nodes[11]=0
+	nodes[12]=3
+	nodes[13]=18446744073709551615
+	nodes[14]=4
+	nodes[15]=9223372036854775808
+	nodes[16]=6
+	nodes[17]=2
+	nodes[18]=5
+	nodes[19]=9223372036854775808
+	nodes[20]=7
+	nodes[21]=0
+	nodes[22]=8
+	nodes[23]=0
+	nodes[24]=6
+	nodes[25]=1
+	nodes[26]=5
+	nodes[27]=4609434218613702656
+	return true
+
+pub fn test_plan_cells_tree() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,28]=fixed_new()
+	var ends: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var clean: FixedArray[u8,256]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	let pool=b"\x61\x0a\x22\x7a"
+	let want=b"\x7b\x22\x61\x22\x3a\x5b\x6e\x75\x6c\x6c\x2c\x66\x61\x6c\x73\x65\x2c\x74\x72\x75\x65\x2c\x31\x38\x34\x34\x36\x37\x34\x34\x30\x37\x33\x37\x30\x39\x35\x35\x31\x36\x31\x35\x2c\x2d\x39\x32\x32\x33\x33\x37\x32\x30\x33\x36\x38\x35\x34\x37\x37\x35\x38\x30\x38\x2c\x22\x5c\x6e\x5c\x22\x22\x2c\x2d\x30\x2e\x30\x2c\x5b\x5d\x2c\x7b\x7d\x5d\x2c\x22\x7a\x22\x3a\x31\x2e\x35\x7d"
+	if not plan_schema_fixture(edit nodes: nodes.as_mut_slice()): return false
+	for cap in 0..<want.len:
+		if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice().take_mut(cap))!=-1: return false
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false
+	if base_compare(a: clean.as_slice().take(want.len), b: want)!=0: return false
+	if plan_schema_cells_digest(nodes: nodes.as_slice(), pool:, mode: 0, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=0: return false
+	let actual=answer[0]
+	if plan_schema_digest(input: want, mode: 0, id: 0, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=0: return false
+	if actual!=answer[0]: return false
+	return true
+
+pub fn test_plan_cells_credit() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,28]=fixed_new()
+	var ends: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var clean: FixedArray[u8,256]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	let pool=b"\x61\x0a\x22\x7a"
+	if not plan_schema_fixture(edit nodes: nodes.as_mut_slice()): return false
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice().take_mut(1), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-1: return false
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice().take_mut(1), edit dst: clean.as_mut_slice())!=-1: return false
+	if plan_schema_encode(nodes: nodes.as_slice().take(1), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	if plan_schema_encode(nodes: nodes.as_slice().take(0), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	if plan_schema_encode(nodes: nodes.as_slice().take(2), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	if plan_schema_encode(nodes: nodes.as_slice().take(4), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool.take(1), mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: b"\xffa", mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: b"abextra", mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	return true
+
+pub fn test_plan_cells_malformed() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,28]=fixed_new()
+	var ends: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var clean: FixedArray[u8,256]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	let pool=b"\x61\x0a\x22\x7a"
+	if not plan_schema_fixture(edit nodes: nodes.as_mut_slice()): return false
+	nodes[0]=9
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[0]=8
+	nodes[0]=0
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[0]=8
+	nodes[1]=0
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[1]=2
+	nodes[1]=4294967296
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[1]=2
+	nodes[2]=5
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[2]=6
+	nodes[3]=999
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[3]=1
+	nodes[5]=10
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[5]=9
+	nodes[19]=9218868437227405312
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 0, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice())!=-2: return false
+	nodes[19]=9223372036854775808
+	nodes[0]=9
+	answer[0]=123
+	if plan_schema_cells_digest(nodes: nodes.as_slice(), pool:, mode: 0, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=2: return false
+	if answer[0]!=123: return false
+	return true
+
+pub fn test_plan_cells_pair() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var ends: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var clean: FixedArray[u8,256]=fixed_new()
+	var answer: FixedArray[u64,1]=fixed_new()
+	let pool=b""
+	let want=b"\x7b\x22\x74\x61\x62\x6c\x65\x73\x22\x3a\x5b\x7b\x7d\x5d\x2c\x22\x6f\x70\x63\x6f\x64\x65\x73\x22\x3a\x5b\x7b\x7d\x5d\x7d"
+	nodes[0]=8
+	nodes[1]=0
+	nodes[2]=7
+	nodes[3]=1
+	nodes[4]=8
+	nodes[5]=0
+	for cap in 0..<want.len:
+		if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 2, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice().take_mut(cap))!=-1: return false
+	if plan_schema_encode(nodes: nodes.as_slice(), pool: pool, mode: 2, edit left: ends.as_mut_slice(), edit kind: tmp.as_mut_slice(), edit dst: clean.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false
+	if base_compare(a: clean.as_slice().take(want.len), b: want)!=0: return false
+	if plan_schema_cells_digest(nodes: nodes.as_slice(), pool:, mode: 2, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=0: return false
+	let actual=answer[0]
+	if plan_schema_digest(input: want, mode: 2, id: 0, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit result: answer.as_mut_slice())!=0: return false
+	if actual!=answer[0]: return false
+	return true
