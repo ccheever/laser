@@ -247,3 +247,14 @@ The product invocation now has a three-word frame. It transfers session
 and epoch to the open operation, builds a fresh draw provider and platform,
 and selects terminal error or row-pair installation. A counted platform
 factory observes two real launches, one per epoch, using the original plan.
+
+## Shared store
+
+The hold driver now requests a waiting or nonblocking lease and asks K for
+the next operation before reading a revision. Six stock lease observations
+cover both modes, busy, failure and revision mismatch. A three-word K job
+takes a private snapshot of pending answers, drains by index and chooses
+whether to exchange. Requeued answers stay in the next snapshot. K selects
+which errors retain the completion. A shared allocation request now sizes
+the pending, step, call, work, reply and parked queues. Rust supplies typed
+slots, mutex guards and atomic operations. The queue loan uses u32 indexes.

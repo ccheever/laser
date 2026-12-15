@@ -23,7 +23,7 @@ def reject_skips(run, tree, work, exports, vectors):
         if test in cases:
             calls.setdefault(entry,[]).append(test)
     # This completion runs on a named worker rather than the test thread.
-    calls.setdefault('ad_unstored',[]).append(
+    calls.setdefault('ad_commit',[]).append(
         'an_answer_the_store_refused_outlives_its_door_and_is_committed_next')
     logs = work/'negative'
     logs.mkdir(exist_ok=True)
@@ -37,7 +37,7 @@ def reject_skips(run, tree, work, exports, vectors):
             candidates.append((target+' --exact '+test,[exe,'--exact',test]))
         for label, command in candidates:
             env = dict(os.environ,AD_SKIP=name)
-            if name!='ad_unstored':
+            if name!='ad_commit':
                 env['AD_THREAD']='main' if label=='door_vectors' else command[-1]
             result = subprocess.run(command,env=env,
                                     cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,

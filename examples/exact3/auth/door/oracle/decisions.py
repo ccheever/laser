@@ -1,7 +1,7 @@
 def decision(i,kind,args,lit):
     if kind=='error':
         name,unstored,http,retry,expected=args
-        body=f'return ad_unstored(b"{name}")=={unstored} and ad_retryable(http: {http}, retryable: {retry})=={expected}'
+        body=f'return (ad_commit(again: true, code: b"{name}")==1)=={unstored} and ad_retryable(http: {http}, retryable: {retry})=={expected}'
     if kind=='spent':
         state,spent,cancelled=args
         body=f'return ad_spend({state})=={spent} and ad_cancelled({state})=={cancelled}'

@@ -21,6 +21,7 @@ def replay(vectors):
         if kind=='lease':
             wait,revision,mode,count,status=args
             tests.append(f"""pub fn test_ad_lease_{i}() -> bool:
+	if ad_lease(wait: {wait}, acquired: false)!={1 if wait=='true' else 2}: return false
 	let result=ad_hold(lease: {mode}, readable: {str(mode=='0').lower()}, expected: {revision}, committed: 0)
 	return result=={status} and (result==0)=={str(count=='1').lower()}
 """)

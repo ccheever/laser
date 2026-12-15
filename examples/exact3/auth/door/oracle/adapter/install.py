@@ -76,3 +76,9 @@ path = "lib.rs"
     driver.install(door/'src')
     from . import tickets
     tickets.install(door/'src')
+    for name in ('sign_in','work','refresh','door'):
+        path=door/'src'/(name+'.rs')
+        code=path.read_text()
+        for queue in ('steps','work','refresh.parked','refresh.steps','calls','replies'):
+            code=code.replace(f'self.{queue}.push(',f'crate::shared::enqueue(&mut self.{queue},')
+        path.write_text(code)

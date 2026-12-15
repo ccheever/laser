@@ -14,11 +14,19 @@ def replace(path,old,new):
 
 def shared(d):
     s=d/'shared.rs'
+    change(s,'        match wait {','\n    }','''
+        match ad_bindings::ad_lease(wait,false).unwrap() {
+            1=>hold(self.0.lease(),revision,then),
+            2=>hold(self.0.try_lease(),revision,then),
+            _=>unreachable!(),
+        }''')
     change(s,'    let lease = lease.map_err','\n}', '''
     let (status,observed)=match &lease {
         Err(SecretError::Busy)=>(1,None),
         Err(_)=>(2,None),
-        Ok(l)=>(0,committed_revision(l).ok()),
+        Ok(l)=>match ad_bindings::ad_lease(false,true).unwrap() {
+            3=>(0,committed_revision(l).ok()), _=>unreachable!()
+        }
     };
     let result=match ad_bindings::ad_hold(status,observed.is_some(),revision,observed.unwrap_or_default()).unwrap() {
         0=>{then(); Ok(())}, 1=>Err(Unheld::Busy), 2=>Err(Unheld::Unreadable),
@@ -26,25 +34,36 @@ def shared(d):
     };
     drop(lease);
     result''')
-    change(s,'        if pending.is_empty()', '\n    }','''
-        let count=u32::try_from(pending.len()).unwrap();
-        let mut pending=pending.into_iter().enumerate();
-        let mut index=0;
-        let mut done=Ok(Refreshed::Superseded);
+    change(s,'        let pending = std::mem::take', '\n    }','''
+        let mut job=[0;3];
+        let mut pending=Vec::new().into_iter();
+        let mut done=None;
         loop {
-            match ad_bindings::ad_rotation(count,index).unwrap() {
-                0=>return done,
-                1=>return self.keep(refresh.run(&*self.backend,&Dyn(transport))),
+            match ad_bindings::ad_batch(&mut job,u32::try_from(pending.len()).unwrap()).unwrap() {
+                3=>pending=std::mem::take(&mut *self.pending()).into_iter(),
+                1=>done=Some(self.keep(refresh.run(&*self.backend,&Dyn(transport)))),
                 2=>{
-                    let (i,completion)=pending.next().unwrap();
-                    done=self.keep(completion.commit(&*self.backend));
-                    index=i as u32+1;
+                    let completion=pending.next().unwrap();
+                    done=Some(self.keep(completion.commit(&*self.backend)));
                 }
+                0=>return done.unwrap(),
                 _=>unreachable!()
             }
         }''')
-    change(s,'fn unstored(error:','\n}', '''fn unstored(error: AuthError) -> bool {
-        ad_bindings::ad_unstored(exact_auth_oauth::AuthOutcome::from(error).code.as_bytes()).unwrap()''')
+    change(s,'        match commit {','/// A transport as a trait object.', '''        let code=match &commit {
+            Commit::Done(_)=>None,
+            Commit::Again(e,_)=>Some(exact_auth_oauth::AuthOutcome::from(*e).code),
+        };
+        let action=ad_bindings::ad_commit(code.is_some(),code.unwrap_or_default().as_bytes()).unwrap();
+        match (action,commit) {
+            (0,Commit::Done(result))=>result,
+            (1,Commit::Again(error,completion))=>{enqueue(&mut *self.pending(),completion);Err(error)}
+            (2,Commit::Again(error,_))=>Err(error),
+            _=>unreachable!()
+        }
+    }
+}
+''')
     change(s,'    sign_in: Mutex<Option<Reservation>>','/// A credential store shared', '''
     sign_in: Mutex<[u64;5]>,
 }
@@ -62,6 +81,15 @@ impl Logins {
         let slot=self.reserved();
         ad_bindings::ad_admits(&*slot,(door>>64) as u64,door as u64,attempt).unwrap().then_some(slot[4])
     }
+}
+''')
+    with s.open('a') as output:
+        output.write('''
+pub(crate) fn enqueue<T>(slots: &mut Vec<T>, payload: T) {
+    let grow=ad_bindings::ad_queue(slots.len().try_into().unwrap(),
+        slots.capacity().try_into().unwrap_or(u32::MAX)).unwrap();
+    slots.reserve_exact(usize::try_from(grow).expect("invalid queue loan"));
+    slots.push(payload);
 }
 ''')
     f=d/'fence.rs'

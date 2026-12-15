@@ -450,3 +450,34 @@ pub fn test_ad_open_slot() -> bool:
 			if ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=0: return false
 		if job[0]!=6 or ad_opener(edit job: job.as_mut_slice(), session: 0, epoch: 0, opened: true, pairs: true)!=6: return false
 	return true
+
+pub fn test_ad_pending_owner() -> bool:
+	var bad: FixedArray[u32, 2]=fixed_new()
+	if ad_batch(edit job: bad.as_mut_slice(), count: 0)!=4: return false
+	if ad_lease(wait: true, acquired: true)!=3 or ad_lease(wait: false, acquired: true)!=3: return false
+	if ad_commit(again: false, code: b"locked")!=0: return false
+	if ad_commit(again: true, code: b"locked")!=1: return false
+	if ad_commit(again: true, code: b"locked!")!=2: return false
+	for size in 0..<4:
+		var j: FixedArray[u32, 3]=fixed_new()
+		if ad_batch(edit job: j.as_mut_slice(), count: 0)!=3: return false
+		if size==0:
+			if ad_batch(edit job: j.as_mut_slice(), count: 0)!=1: return false
+		else:
+			for i in 0..<size:
+				if ad_batch(edit job: j.as_mut_slice(), count: size-i)!=2: return false
+				if j[1]!=size or j[2]!=i+1: return false
+		if ad_batch(edit job: j.as_mut_slice(), count: 5)!=0: return false
+		if ad_batch(edit job: j.as_mut_slice(), count: 0)!=4: return false
+	return true
+
+pub fn test_ad_queue_limits() -> bool:
+	if ad_queue(used: 1, capacity: 0)!=-1: return false
+	if ad_queue(used: 0, capacity: 1)!=0: return false
+	if ad_queue(used: 0, capacity: 0)!=4: return false
+	if ad_queue(used: 3, capacity: 3)!=1: return false
+	if ad_queue(used: 4, capacity: 4)!=4: return false
+	if ad_queue(used: 2147483647, capacity: 2147483647)!=2147483647: return false
+	if ad_queue(used: 2147483648, capacity: 2147483648)!=2147483647: return false
+	if ad_queue(used: 4294967294, capacity: 4294967294)!=1: return false
+	return ad_queue(used: 4294967295, capacity: 4294967295)==-1
