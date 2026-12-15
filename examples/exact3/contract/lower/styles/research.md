@@ -1068,3 +1068,9 @@ publication prefix. See README.md for service inputs and ownership.
 The component fixture substitutes distinguishable leaf services to
 compare traversal and reconstruction independently of each grammar.
 The integrated adapter calls the actual leaf services.
+The complete suite passed 2,311 three-arm cases and the same 2,311
+in Wasm. There are 35,579 Rust results. The portable build approved
+41,304 of 44,783 sites. The adapter now cross-checks each literal
+font binding plan against the separate K clear-keyword entry. It also
+checks scroll coverage, mixed padding declarations and each budget
+diagnostic after the original suites.
