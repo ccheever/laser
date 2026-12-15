@@ -15,7 +15,7 @@ assert mode in ('check','build','bench','quick','mutant')
 commands=[]
 pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
 assert re.fullmatch('[0-9a-f]{40}',pin),pin
-stack=['--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576']
+stack=['--wasm-ld-arg','-zstack-size=1048576']
 evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
               exact3=os.environ['EXACT3_PIN'],
