@@ -17,3 +17,21 @@ pub fn test_ea_image_refusals() -> bool:
 	if ea_image_request(scope: 1, requested: 1, session: 0, revision: 1, reports: rows.as_slice(), edit live: live.as_mut_slice(), bytes: b"x")!=EA_APP_REFUSED: return false
 	if ea_encode_image(words: rows.as_slice(), bytes: b"x", edit dst: buf.as_mut_slice())!=-1: return false
 	return ea_decode_image(s: b"[1,2,3,4,\x22abc\x22,5,6]", edit words: rows.as_mut_slice(), edit bytes: buf.as_mut_slice())==-1
+
+pub fn test_ea_image_limits() -> bool:
+	facets no_gc, fuel
+	var live: FixedArray[u64,6]=fixed_new()
+	var report: FixedArray[u64,6]=fixed_new()
+	var buf: FixedArray[u8,200]=fixed_new()
+	for i in 2..<4:
+		report[i]=4294967296
+		if ea_encode_image(words: report.as_slice(), bytes: b"", edit dst: buf.as_mut_slice())!=-2: return false
+		if ea_image_request(scope: 8, requested: 7, session: 1, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"")!=6: return false
+		if ea_image_request(scope: 8, requested: 8, session: 1, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"")!=5: return false
+		if ea_image_request(scope: 8, requested: 8, session: 0, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"")!=16: return false
+		report[i]=4294967295
+		if ea_encode_image(words: report.as_slice(), bytes: b"", edit dst: buf.as_mut_slice())<0: return false
+		live[i]=4294967296
+		if ea_image_request(scope: 8, requested: 8, session: 0, revision: 0, reports: report.as_slice(), edit live: live.as_mut_slice(), bytes: b"")!=16: return false
+		live[i]=4294967295
+	return true
