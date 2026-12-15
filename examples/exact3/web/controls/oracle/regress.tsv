@@ -26,3 +26,12 @@ fragments.lsrk	50	1	!=	==
 fragments.lsrk	50	1	only!=0 and not h.removable	true
 fragments.lsrk	50	1	not	(removed)
 fragments.lsrk	50	1	and	or
+needs.lsrk	6	1	node==0	false
+needs.lsrk	11	1	==	!=
+needs.lsrk	11	1	name.len==5 and name.eq_at(0,b"range")	false
+needs.lsrk	12	1	and	or
+needs.lsrk	15	1	and	or
+needs.lsrk	44	1	(row&512)!=0	false
+needs.lsrk	83	1	field==1	false
+needs.lsrk	84	1	field==2	false
+needs.lsrk	130	1	<	<=
