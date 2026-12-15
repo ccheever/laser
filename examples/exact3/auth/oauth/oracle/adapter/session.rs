@@ -235,21 +235,8 @@ pub struct AuthSessionController<'a, B: LeasedBackend, T: TokenTransport> {
 }
 impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
     pub fn new(c: AuthConfig, backend: &'a B, transport: T) -> Result<Self, AuthError> {
-        let (scopes, auth, token) = c.checked()?;
-        let mut frame = Frame::empty();
-        for (k, v) in [
-            (108, c.issuer),
-            (109, auth),
-            (110, token),
-            (111, c.client_id),
-            (112, c.callback_uri),
-            (113, c.access_secret),
-        ] {
-            frame.put(k, v.as_bytes())
-        }
-        if !scopes.is_empty() {
-            frame.put(114, &scopes)
-        }
+        let (m, d) = c.checked()?;
+        let frame = Frame { m, d };
         Ok(Self {
             snapshot: frame.view(),
             frame,

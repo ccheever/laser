@@ -82,7 +82,7 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def test():
     stage("rung2")
@@ -91,6 +91,9 @@ def test():
     (work/"vectors.lsrk").write_text(oracle)
     assert oracle == P("oracle/vectors.lsrk").read_text(), "Rust oracle changed"
     section.update(oracle=oracle.count("pub fn test_"),sha256=hashlib.sha256(oracle.encode()).hexdigest())
+    edges=run("cargo","run",*cargo,"--quiet","--example","edges",cwd=ws)
+    assert edges==P("oracle/edges.lsrk").read_text()
+    section["validation_order"]=edges.count("pub fn test_")
     traces=run("cargo","run",*cargo,"--quiet","--example","traces",cwd=ws)
     assert traces==P("oracle/traces.lsrk").read_text()
     section["traces"]=traces.count("pub fn test_")

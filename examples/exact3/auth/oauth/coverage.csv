@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-auth/oauth/src/config.rs,167,src,partial,3,config.lsrk vendor/secrets/lib.lsrk vendor/grants/unicode.lsrk vendor/grants/origin.lsrk,K fields and URL normalization. Host constructs Url values. Bounded IDNA workspace
+auth/oauth/src/config.rs,167,src,complete,3,config.lsrk vendor/secrets/lib.lsrk vendor/grants/unicode.lsrk vendor/grants/origin.lsrk,K validates and frames all fields and diagnostics. Rust lends byte buffers and exposes strings
 auth/oauth/src/error.rs,124,src,complete,3,error.lsrk,K diagnostics and retryability and secret conversion. ABI maps static string references
 auth/oauth/src/lib.rs,28,src,complete,3,lib.lsrk vendor/base/digest.lsrk vendor/base/codec.lsrk vendor/base/text.lsrk,Streaming SHA and public exports
 auth/oauth/src/refresh.rs,508,src,partial,3,refresh.lsrk frame.lsrk install.lsrk,K detachment and rotation and retry and reload policy. Host retains Flight and borrows a diagnostic

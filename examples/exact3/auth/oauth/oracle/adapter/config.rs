@@ -9,21 +9,21 @@ pub struct AuthConfig {
     pub callback_uri: String,
     pub access_secret: String,
 }
-const HELP: [&str; 8] = [
-    "",
-    "Use an HTTPS or loopback HTTP URL without credentials or fragments.",
-    "Use a valid authorization URL and omit OAuth parameters from its query.",
-    "Use a valid token URL and omit OAuth parameters from its query.",
-    "Use a custom callback scheme and omit OAuth parameters from its query.",
-    "Configure a valid OAuth client ID without control characters.",
-    "Configure OAuth scopes without whitespace or control characters.",
-    "Use an access secret name matching [a-z0-9._-]{1,64} without a leading period.",
-];
+pub(crate) fn invalid(tag: u32) -> AuthError {
+    use std::sync::OnceLock;
+    static HELP: [OnceLock<String>; 10] = [const { OnceLock::new() }; 10];
+    AuthError::InvalidConfig(HELP[tag as usize].get_or_init(|| {
+        let mut bytes = vec![0; 128];
+        let len = ffi::oa_help(tag, &mut bytes).unwrap();
+        bytes.truncate(len as usize);
+        String::from_utf8(bytes).unwrap()
+    }))
+}
 impl AuthConfig {
     pub fn validate(&self) -> Result<(), AuthError> {
         self.checked().map(drop)
     }
-    pub(crate) fn checked(&self) -> Result<(Vec<u8>, String, String), AuthError> {
+    pub(crate) fn checked(&self) -> Result<([u64; 135], Vec<u8>), AuthError> {
         let mut scopes = Vec::new();
         for s in &self.scopes {
             scopes.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
@@ -38,11 +38,12 @@ impl AuthConfig {
                     + self.token_endpoint.len()
                     + self.callback_uri.len())
         ];
-        let mut urls = [0; 2];
+        let mut words = [0; 135];
+        let mut bank = vec![0; tmp.len() * 3 + self.client_id.len() + self.access_secret.len()];
         let mut endpoint = vec![0; tmp.len() * 2];
         let mut decoded = vec![0; tmp.len()];
         let mut mapped = vec![0; tmp.len() * 2];
-        let result = ffi::oa_config(
+        let result = ffi::oa_open(
             self.issuer.as_bytes(),
             self.authorization_endpoint.as_bytes(),
             self.token_endpoint.as_bytes(),
@@ -54,26 +55,22 @@ impl AuthConfig {
             &mut decoded,
             &mut mapped,
             &mut endpoint,
-            &mut urls,
+            &mut words,
+            &mut bank,
         )
-        .unwrap() as usize;
-        if result < 8 {
-            return Err(AuthError::InvalidConfig(HELP[result]));
+        .unwrap();
+        if result != 0 {
+            return Err(invalid(result));
         }
-        tmp.truncate(result - 8);
-        let (a, b) = endpoint.split_at(urls[0] as usize);
-        Ok((
-            tmp,
-            String::from_utf8(a.to_vec()).unwrap(),
-            String::from_utf8(b[..urls[1] as usize].to_vec()).unwrap(),
-        ))
+        bank.truncate(words[0] as usize);
+        Ok((words, bank))
     }
 }
 pub fn callback_scheme(raw: &str) -> Result<String, AuthError> {
     let mut tmp = vec![0; raw.len() * 9 + 16];
     let n = ffi::oa_url(raw.as_bytes(), 3, &mut tmp).unwrap() as usize;
     if n == 0 {
-        return Err(AuthError::InvalidConfig(HELP[4]));
+        return Err(invalid(4));
     }
     tmp.truncate(n);
     Ok(String::from_utf8(tmp).unwrap())

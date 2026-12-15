@@ -199,8 +199,9 @@ fn main() {
             _ => &mut cfg.token_endpoint,
         };
         let old = std::mem::replace(field, s.clone());
-        let rust = cfg.validate().is_ok();
-        let k = ffi::oa_config(
+        let result = cfg.validate();
+        let rust = result.is_ok();
+        let tag = ffi::oa_config(
             cfg.issuer.as_bytes(),
             cfg.authorization_endpoint.as_bytes(),
             cfg.token_endpoint.as_bytes(),
@@ -214,8 +215,12 @@ fn main() {
             &mut endpoint,
             &mut sizes,
         )
-        .unwrap()
-            >= 8;
+        .unwrap();
+        let k = tag >= 8;
+        if let Err(AuthError::InvalidConfig(help)) = result {
+            let n = ffi::oa_help(tag, &mut tmp).unwrap() as usize;
+            assert_eq!(help.as_bytes(), &tmp[..n], "config help {i} {s}");
+        }
         if k && rust {
             let a = sizes[0] as usize;
             let b = sizes[1] as usize;

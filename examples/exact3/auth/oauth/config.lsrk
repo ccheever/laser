@@ -352,3 +352,38 @@ fn oa_custom(s: Slice[u8],sep: u32,edit dst: Slice[u8]) -> u32:
   p=oa_port(auth:,end:,standard: 65536,p:,edit dst:)
   if n+2==rest.len: return p
   return oa_path(s: rest.tail(n+2),start: p,edit dst:)
+
+@export_abi
+pub fn oa_help(tag: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if tag==1: return gr_put(edit dst:,p: 0,s: b"Use an HTTPS or loopback HTTP URL without credentials or fragments.")
+  if tag==2: return gr_put(edit dst:,p: 0,s: b"Use a valid authorization URL and omit OAuth parameters from its query.")
+  if tag==3: return gr_put(edit dst:,p: 0,s: b"Use a valid token URL and omit OAuth parameters from its query.")
+  if tag==4: return gr_put(edit dst:,p: 0,s: b"Use a custom callback scheme and omit OAuth parameters from its query.")
+  if tag==5: return gr_put(edit dst:,p: 0,s: b"Configure a valid OAuth client ID without control characters.")
+  if tag==6: return gr_put(edit dst:,p: 0,s: b"Configure OAuth scopes without whitespace or control characters.")
+  if tag==7: return gr_put(edit dst:,p: 0,s: b"Use an access secret name matching [a-z0-9._-]{1,64} without a leading period.")
+  if tag==8: return gr_put(edit dst:,p: 0,s: b"Use a loopback HTTP token URL for the fixture.")
+  if tag==9: return gr_put(edit dst:,p: 0,s: b"Use an HTTPS token URL.")
+  return 0
+
+// Commit the checked fields only after all seven validations have passed.
+// Raw issuer and callback are the identity and redirect values. Only the
+// two outbound URLs use their normalized spelling.
+@export_abi
+pub fn oa_open(issuer,auth,token,callback,client,secret,scopes: Slice[u8],edit tmp: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8],edit endpoint: Slice[u8],edit m: Slice[u64],edit d: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var urls: FixedArray[u32,2]=fixed_new()
+  let r=oa_config(issuer:,auth:,token:,callback:,client:,secret:,scopes:,edit tmp:,edit decoded:,edit mapped:,edit endpoint:,edit urls: urls.as_mut_slice())
+  if r<8: return r
+  let size=as_u64(issuer.len)+as_u64(urls[0])+as_u64(urls[1])+as_u64(client.len)+as_u64(callback.len)+as_u64(secret.len)+as_u64(r-8)
+  if size>as_u64(d.len): return 10
+  let _=oa_save(edit m:,edit d:,k: OA_ISSUER,s: issuer)
+  let _=oa_save(edit m:,edit d:,k: OA_AUTH,s: endpoint.take(urls[0]))
+  let _=oa_save(edit m:,edit d:,k: OA_ENDPOINT,s: endpoint.tail(urls[0]).take(urls[1]))
+  let _=oa_save(edit m:,edit d:,k: OA_CLIENT,s: client)
+  let _=oa_save(edit m:,edit d:,k: OA_CALLBACK,s: callback)
+  let _=oa_save(edit m:,edit d:,k: OA_SECRET,s: secret)
+  if r>8:
+    let _=oa_save(edit m:,edit d:,k: OA_SCOPE,s: tmp.take(r-8))
+  return 0
