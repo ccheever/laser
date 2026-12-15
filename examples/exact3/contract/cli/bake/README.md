@@ -102,6 +102,6 @@ some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
 under oracle/ have 2,291 lines including the K guard tests,
-with another 1,029 lines under oracle/adapter/ for marshalling and
+with another 1,028 lines under oracle/adapter/ for marshalling and
 installation. check.sh and join.py add 46 lines of build glue.
 None of these lines counts as K implementation.

@@ -133,7 +133,7 @@ tree_rs=src/'bake/tree.rs'
 s=tree_rs.read_text()
 a=s.index('        match r.kind {',s.index('    fn emit_region('))
 b=s.index('    fn emit_node(',a)
-s=s[:a]+(here/'frames.rs').read_text()+s[b:]
+s=s[:a]+(here/'frames.rs').read_text()+'\n'+s[b:]
 a=s.index('        let Ok(Value::List(items))',s.index('    fn emit_list_children('))
 tree_rs.write_text(s[:a]+'''
         let mut children=Vec::new();
