@@ -64,6 +64,11 @@ fn sheet(red:bool)->Vec<u8>{page(true,red)}
     gate(root/'drift-metal.rs',0)
     gate(root/'drift-vulkan.rs',1)
     gate(root/'wharf-metal.rs',2)
+    pin=(root/'support/wharf-vulkan.sha256').read_text().rstrip()
+    assert len(pin)==64 and ('b"'+pin+'"') in Path('manifest.lsrk').read_text()
+    edit('wharf-vulkan.rs','let pin = include_str!("support/wharf-vulkan.sha256").trim_end();',"""let mut raw=[0;64];
+        assert!(gn::gn_wharf_vulkan_pin(&mut raw).unwrap());
+        let pin=std::str::from_utf8(&raw).unwrap();""")
     gate(root/'wharf-vulkan.rs',3)
     gate(root/'live-atlas.rs',4)
 
