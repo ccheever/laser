@@ -1,4 +1,5 @@
 {
+  "metal": "selected developer tools",
   "audio_link": "not a Linux build",
   "public_contract": {
     "bindings": [
@@ -17,8 +18,16 @@
     ],
     "stock_union_bypass": "refused",
     "changed_union_result": "propagated",
+    "changed_bindings": [
+      "ash_clock",
+      "ash_nanos",
+      "ash_negative",
+      "ash_register",
+      "ash_union",
+      "ash_wall"
+    ],
     "clock_debug": "compared",
-    "clock_overflow": "compared",
+    "clock_overflow": "values and panic texts compared",
     "pad_overflow": "compared"
   },
   "generated": {
@@ -358,7 +367,7 @@
   },
   "mutations_refused": 126,
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
