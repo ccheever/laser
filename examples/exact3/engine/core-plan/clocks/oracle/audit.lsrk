@@ -33,3 +33,41 @@ pub fn test_cp_clocks_checked_format() -> bool:
 	if cp_clocks_format_status(dt: inf, now: 0.0, offset: inf, name: b"date-short")!=0: return false
 	if cp_clocks_format_status(dt: 0.0, now: inf, offset: 0.0, name: b"relative")!=4: return false
 	return cp_clocks_format_status(dt: 0.0, now: inf, offset: inf, name: b"timer")==0
+
+pub fn test_cp_clocks_slot_tree() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 209]=fixed_new()
+	var bytes: FixedArray[u8, 5120]=fixed_new()
+	var effects: FixedArray[u64, 97]=fixed_new()
+	for i in 0..<16:
+		let id=(as_u64(15-i)<<32)|as_u64((15-i)%4)
+		if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id:, op: 0, present: true, bits: 0, text: b"time")!=0: return false
+		if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id:, op: 1, present: true, bits: f64_to_bits(u32_to_f64(i)*86400000.0), text: b"")!=0: return false
+	if rows[0]!=16: return false
+	for i in 0..<8:
+		let gen=(i*5)%16
+		let id=(as_u64(gen)<<32)|as_u64(gen%4)
+		if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id:, op: 3, present: false, bits: 0, text: b"")!=0: return false
+		if rows[0]!=as_u64(15-i): return false
+	if cp_live_times_stage(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit effects: effects.as_mut_slice(), at: 0.0, epoch: 0.0, offset: 0.0, changed: false)!=0: return false
+	if effects[0]!=16: return false
+	var j: u32=0
+	for slot in 0..<4:
+		for g in 0..<4:
+			let gen=slot+4*g
+			if (gen*13)%16<8: continue
+			let id=(as_u64(gen)<<32)|as_u64(slot)
+			if rows[1+j*13]!=id or effects[1+j*6]!=id or rows[4+j*13]!=f64_to_bits(u32_to_f64(15-gen)*86400000.0): return false
+			if not cp_live_times_has_text(rows: rows.as_slice(), id:): return false
+			j+=1
+	for i in 0..<8:
+		let id=rows[1]
+		if cp_live_times_write(edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice(), id:, op: 3, present: false, bits: 0, text: b"")!=0: return false
+	return j==8 and rows[0]==0
+
+pub fn test_cp_clocks_stall() -> bool:
+	var a: FixedArray[u64, 7]=fixed_new()
+	a[0]=1
+	a[5]=1
+	if cp_clocks_step(flags: 0, ms: 1, live: true, now: 1.0e308, cutoff: 0.0, edit slot: a.as_mut_slice())!=5: return false
+	return a[3]==0 and cp_clocks_step(flags: 0, ms: 1, live: true, now: 1.0, cutoff: 0.0, edit slot: a.as_mut_slice())==0 and a[3]==f64_to_bits(2.0)
