@@ -1,6 +1,6 @@
 ## For the lead
 
-No shared changes requested. Paragraph IDs are scoped to a session.
+No shared changes requested. The graph test now joins lists before graph. Paragraph IDs are scoped to a session.
 A line lookup takes an explicit non-recycled u64 arena identity.
 
 Text vendors base snapshot 002 text.lsrk for UTF-8. Include that file
@@ -22,7 +22,8 @@ is immutable after preparation. Inactive extension words may be zero.
 Call la_line_intern_of(block) or la_line_intern_new(block, hash). The
 session keeps the job across la_interned_lines_poll calls. Poll status 0
 yields, 1 transfers the offer, 2 finds an equal list and leaves the
-offer with the lookup. Status 3 identifies a foreign arena, 4 a finished
+offer with the lookup. A foreign arena takes priority over credit. In the original arena a
+zero-credit poll yields before the finished-cursor check. Status 3 identifies a foreign arena, 4 a finished
 cursor, 5 a short index loan and 6 exhaustion. On 5 grow and retry.
 Cancellation and a redundant offer go to la_line_intern_drop. Unpolled
 offers can be taken back through la_line_intern_into_records.
