@@ -310,3 +310,27 @@ visit boundary, selected modal range, top replacement and last-reference
 removal. All failed the new replay. A plain local for each quotient
 loop bound cleared two Lean cutpoint failures. Moves inside the ordered
 buffer and the adapter's staging copy remain linear in the retained size.
+
+## Independent fault sample
+
+I used kmutate on the 28 authored implementation modules. Each pass
+sampled four faults per selected file with seed 1 and one worker per
+file. The first run used two workers across files and the next runs
+used one. I retested affected files as guards and tests changed.
+The candidate set includes conditions inside tests. Its indices can
+therefore change when a test is added. I also replayed the original
+surviving changes against the new tests.
+
+The combined sample in mutation-sample.tsv has 130 distinct changes
+including three new changes on the updated version guard module. Of
+these, 102 failed immediately. Another 24 failed with the added tests.
+Three changes inside fixed tests and one equivalent length comparison
+remain in mutation-survivors.tsv with reasons. The line numbers refer
+to each sampled revision and the source column disambiguates edits.
+A refusal here includes a failed compilation or a trap. The fixed
+mutations in check.sh have their own stricter failure checks.
+
+Two first attempts to repeat a mutation substituted the first matching
+line in place of the second. Both copies now have a boundary check and
+both corresponding changes fail. Checking only the first matching line
+can miss a guard with the same spelling in a second function.

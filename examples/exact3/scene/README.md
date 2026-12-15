@@ -146,7 +146,7 @@ cost more than Rust. It never issues the same request twice on resume.
 The harness checks visit counts for the two sorted-window fixtures.
 The const mask entry point remains Rust.
 
-The scaffold is excluded from coverage. There are 3,714 lines directly
+The scaffold is excluded from coverage. There are 3,721 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
 765 under oracle/adapter/ and 14 in check.sh. The vendored base files
 are unchanged from snapshot 003, recorded in vendor/base/SNAPSHOT. The exact-schema
@@ -242,3 +242,8 @@ This replays the selected committed packets and tests, including their
 transitive K declarations. The sample is separate from the fixed mutants
 in check.sh. The sample does not exhaust the possible mutations.
 See mutation-survivors.tsv for equivalent changes.
+
+The combined sample in mutation-sample.tsv records the former and
+replacement tokens and the source at the sampled revision. It covers
+28 authored implementation modules. The record-only declarations,
+test modules and unmodified vendor snapshots are outside this sample.
