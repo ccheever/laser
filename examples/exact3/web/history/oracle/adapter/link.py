@@ -39,6 +39,15 @@ def install(work, rust, run):
     println!("cargo:rerun-if-changed={}/libhistory_ffi.rlib", env!("HISTORY_LIB"));'''))
     return dest
 
+def count_calls(path):
+    calls,threads=Counter(),Counter()
+    with path.open() as stream:
+        for line in stream:
+            thread,entry=line.rstrip('\n').rsplit('\t',1)
+            calls[entry]+=1
+            threads[thread]+=1
+    return calls,threads
+
 def integrate(work,rust,run,phase,clean,focused=False):
     dest=install(work,rust,run)
     env=dict(os.environ,CARGO_TARGET_DIR=str(work/'linked-target'),HISTORY_LIB=str(work),RUST_TEST_THREADS='2',
@@ -58,11 +67,10 @@ def integrate(work,rust,run,phase,clean,focused=False):
             p=subprocess.run(args,cwd=dest,env=dict(env,HISTORY_CALLS=str(trace)),stdout=f,stderr=subprocess.STDOUT)
         text=path.read_text()
         counts=summarize(text)
-        calls=Counter(line.split('\t')[-1] for line in trace.read_text().splitlines())
+        calls,traces=count_calls(trace)
         phase[pkg]=dict(exit=p.returncode,calls=calls,**counts)
         if pkg=='exact-static-web':
             probe=re.findall(r'^fn (\w+)\(', (rust/'web/tests/back_hint.rs').read_text(),re.M)
-            traces=Counter(line.split('\t')[0] for line in trace.read_text().splitlines())
             phase['back_hint']={name:traces[name] for name in probe}
         print(pkg,phase[pkg],flush=True)
         if p.returncode or not calls or not counts.get('passed'):
@@ -87,7 +95,7 @@ def integrate(work,rust,run,phase,clean,focused=False):
         phase['commands'].append(' '.join(args))
         log=run(*args,cwd=dest,env=env)
         assert '1 passed' in log and (kind=='journeys' or calls.stat().st_size)
-        phase['routed'].append(dict(kind=kind,batch=shape,log=clean(log),calls=len(calls.read_text().splitlines())))
+        phase['routed'].append(dict(kind=kind,batch=shape,log=clean(log),calls=sum(count_calls(calls)[0].values())))
     if failures: raise RuntimeError('linked tests failed: '+str(failures))
 
 
