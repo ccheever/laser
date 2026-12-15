@@ -10,6 +10,8 @@ use exact_engine_api::{Deadline, Deadlines, Engine, Event, ScrollMotion, Verdict
 use exact_session::{Carries, Provenance, Resolved};
 use exact_session_verify_api::{Merge, Walked};
 use std::collections::BTreeMap;
+#[cfg(test)]
+use std::collections::BTreeSet;
 use std::fmt::{self, Display, Formatter};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::time::Instant;
