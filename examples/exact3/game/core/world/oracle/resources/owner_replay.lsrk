@@ -1,0 +1,41 @@
+// Replay the guard lifetimes in the original seeded Counter test.
+// The existing resource replay independently compares values and hashes.
+fn gc_guard_history(data: Slice[u8]) -> bool:
+	facets no_gc
+	var table: GcResourceGuards=GcResourceGuards()
+	if not table.register(content: false): return false
+	var present=false
+	for i in 0..<81:
+		let p=i*48
+		let op=data.read_u64_le(p)
+		let refused=data.read_u64_le(p+16)
+		var status: u32=0
+		if op==6:
+			status=table.open(slot: 0, write: false, frozen: false, available: true, present:)
+			if status==0 and not table.close(slot: 0, write: false): return false
+		else if op==7:
+			for j in 0..<2:
+				if table.open(slot: 0, write: false, frozen: false, available: true, present:)!=0: return false
+			status=table.open(slot: 0, write: true, frozen: false, available: false, present:)
+			for j in 0..<2:
+				if not table.close(slot: 0, write: false): return false
+		else if op==2 or op==5 or op==8 or op==9:
+			if table.open(slot: 0, write: true, frozen: false, available: true, present:)!=0: return false
+			if op==5 or op==9:
+				status=table.open(slot: 0, write: op==9, frozen: false, available: false, present:)
+			if not table.close(slot: 0, write: true): return false
+		if (status!=0)!=(refused!=0): return false
+		present=data.read_u64_le(p+24)!=0
+		let after=table.open(slot: 0, write: false, frozen: false, available: true, present:)
+		if present:
+			if after!=0 or not table.close(slot: 0, write: false): return false
+		else if after!=1: return false
+	return true
+
+@export_abi
+pub fn gc_guard_replay(data: Slice[u8]) -> u32:
+	facets no_gc
+	if data.len!=46656: return 1
+	for i in 0..<12:
+		if not gc_guard_history(data: data.tail(i*3888).take(3888)): return i+1
+	return 0

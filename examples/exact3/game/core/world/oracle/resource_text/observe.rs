@@ -12,6 +12,13 @@ struct Constant(u64);
 
 components! { resources: [Counter, Constant] }
 
+mod absent {
+    use super::*;
+    #[derive(Clone, Copy, Data)]
+    pub struct Unlisted(pub u32);
+    components! { resources: [Unlisted] }
+}
+
 struct Probe;
 impl Capability for Probe {
     fn name(&self) -> &'static str { "emission-probe" }
@@ -43,6 +50,16 @@ impl Game for Sample {
             })
     }
     fn setup(w: &mut World, _: &()) {
+        use absent::Unlisted;
+        let absent = std::any::type_name::<Unlisted>();
+        refused(5, false, absent, || drop(w.try_resource::<Unlisted>()));
+        refused(5, false, absent, || drop(w.resource::<Unlisted>()));
+        refused(5, true, absent, || drop(w.resource_mut::<Unlisted>()));
+        refused(5, true, absent, || w.insert_resource(Unlisted(3)));
+        // Supply exactly the name Data.shown passes in release Wasm.
+        refused(6, false, absent, || {
+            exact_game_store::listed_slot(&[], exact_game_store::ListId(0), 0, "");
+        });
         let name = std::any::type_name::<Counter>();
         assert!(w.try_resource::<Counter>().is_none());
         refused(1, false, name, || drop(w.resource::<Counter>()));

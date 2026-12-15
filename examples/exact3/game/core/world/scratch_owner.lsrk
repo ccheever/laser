@@ -1,0 +1,86 @@
+// The Rust type directory assigns contiguous tokens. Each entry here
+// keeps its last successful epoch and the only ticket that may return it.
+record GcScratchEntry:
+	last: u64
+	live: u64
+
+owner GcScratchLoans:
+	entries: Arena[GcScratchEntry]=arena_new(0)
+	initialized: bool=false
+	epoch: u64=0
+	issued: u64=0
+	clears: u64=0
+
+	fn start(at: u64) -> bool:
+		facets no_gc
+		if initialized: return false
+		epoch=at
+		initialized=true
+		return true
+
+	fn begin(edit text: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		if not initialized: return 4294967295
+		for i in 0..<entries.len:
+			if entries.at(i).live!=0: return 4294967295
+		var words: FixedArray[u64, 4]=fixed_new()
+		words[0]=epoch
+		let result=gc_scratch_epoch(edit slots: words.as_mut_slice(), edit text:)
+		epoch=words[0]
+		return result
+
+	fn take(slot: u32, repeated, fresh: bool, edit loan: Slice[u64]) -> u32:
+		facets no_gc
+		if not initialized or slot>entries.len or loan.len<3: return 2
+		var clear=true
+		if slot<entries.len:
+			let prior=entries.at(slot)
+			if prior.live!=0: return 1
+			clear=prior.last!=epoch or repeated
+		if issued==GC_SCRATCH_MAX or (clear and clears==GC_SCRATCH_MAX): return 3
+		let next=issued+1
+		let row=GcScratchEntry(last: epoch-%1, live: next)
+		if slot==entries.len:
+			if not entries.push(row): return 2
+		else:
+			entries[slot]=row
+		issued=next
+		if clear: clears+=1
+		loan[0]=next
+		loan[1]=0
+		loan[2]=0
+		if clear:
+			loan[1]=1
+			if fresh: loan[2]=1
+		return 0
+
+	fn give(slot: u32, ticket: u64, success: bool) -> bool:
+		facets no_gc
+		if ticket==0 or slot>=entries.len: return false
+		let prior=entries.at(slot)
+		if prior.live!=ticket: return false
+		var last=prior.last
+		if success: last=epoch
+		entries[slot]=GcScratchEntry(last:, live: 0)
+		return true
+
+	// Only the hash comparison needs a packed projection. The opaque
+	// payload is never part of a save, checkpoint or scratch proof.
+	fn snapshot(edit slots: Slice[u64]) -> bool:
+		facets no_gc
+		let n=gc_scratch_words(entries.len)
+		if not initialized or n==0 or slots.len!=n: return false
+		slots[0]=epoch
+		slots[1]=as_u64(entries.len)
+		slots[2]=issued
+		slots[3]=clears
+		for i in 0..<entries.len:
+			let row=entries.at(i)
+			let at=gc_scratch_at(i)
+			slots[at]=as_u64(i)
+			slots[at+1]=row.last
+			slots[at+2]=row.live
+			slots[at+3]=0
+			slots[at+4]=0
+			slots[at+5]=0
+		return true

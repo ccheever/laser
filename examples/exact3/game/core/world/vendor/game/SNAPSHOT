@@ -4,3 +4,5 @@ oracle/dense/project.py selects the dense game's math operations and prefixes
 their private names. The driver also uses the crate's vendored game/data.
 Store base/page/{decode,table}.lsrk added from Laser adb5a59d7ef3728ddc6c524857bd9472e0e951ad.
 Data escape.lsrk added from Laser ef2bbc8deb902d699f4195c958b3709b50396f77.
+Store base/listed_slot.lsrk is the unchanged gs_listed_slot excerpt
+from store/base/component.lsrk at 887c493791d389192e7478c4fdfa441a7a99767d.

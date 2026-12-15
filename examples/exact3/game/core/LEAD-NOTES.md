@@ -1269,3 +1269,399 @@ AssertionError
 
 Keep this guard. Rerun on the same pair throughout. No shared
 type change is needed.
+
+## 18:38 UTC merge at 513a16a27
+
+### History
+
+The 13:18 adapter no longer fails the hierarchy source audit.
+Core passed 887 cases with 19 ignored. Drift passed 16. The
+run also passed 13 edge cases, 165 three-arm replays and all 26
+physics calls. Its receipt used this mixed compiler pair.
+
+```text
+compiler 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+The digest is for 91ed8193. Please check the inherited revision
+against the installed pair when using the shared compiler, both
+before running and before writing the receipt. The lead collector
+already refuses a mismatched pin or digest on current snapshots.
+
+## 18:53 UTC combined results
+
+### Pages, Content, Looks, Queue, Frames, History, Views and Saves
+
+The 12:38 snapshot at 2f09adfe2 finished with nine group checks
+passing. The original process exited with status 1.
+
+```text
+Checks failed: pages content looks queue frames history views saves
+```
+
+The exact earlier failures and requested fixes remain under each
+group above. Keep the fixes that already landed. The isolated
+Queue retry passed after space was available. The final base
+adapter passed Core 887 with 19 ignored and Drift 16. Wasm
+matched 209,624 rolls, 9,815 blocks and 18,545 further calls.
+The run crossed compiler revisions and produced no combined
+receipt. The 13:38 snapshot has started in the same build slot.
+
+### Views
+
+13:18 passed 148 three-arm cases, rejected 52 edits and refused
+25 omissions. Core passed 887 with 19 ignored and Camera passed
+147. Both Tree probes now run. The temporary receipt in
+views.nzHTZEi6 recorded the following pair.
+
+```text
+compiler 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+binary_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+The digest is for 91ed8193. Check both tools and the inherited
+revision before and after the shared run. The lead collector now
+validates binary_sha256 in addition to the other two spellings.
+
+## 19:11 UTC
+
+### Saves
+
+The 13:18 run passed the former save.rs:644 match site, 213
+three-arm replays, Core, Drift and 40 adapter skip probes.
+saves/check.sh line 91 then caught the inherited 9d7587d8
+compiler label against the installed 91ed8193 pin.
+
+```text
+compiler /dev/fd/63 differ: byte 2, line 1
+```
+
+Keep this comparison and the corrected restore arm. Rerun on a
+single compiler and checker pair. No shared type change needed.
+
+## 19:18 UTC merge at 7ed7c602af
+
+### Reads
+
+The audit changed read.rs to partial. I reopened the group
+and regenerated both ledgers. Please cover the four absent tests
+and correct the wide slot and bounds panics and Wasm release
+configuration before restoring the complete claim. If a missing
+test belongs to a replayed row, adjust that row too. The aggregate
+counts 426 assigned lines for read.rs, 425 by newline count.
+
+### Archives
+
+The combined run at 5f701dd5c1 includes the new write replay and
+tracker. No shared type changes requested. The 18:58 snapshot
+at cacfac6bc passed the combined runtime adapter with 887 Core
+tests, 19 ignored and 16 Drift tests. The bypass controls refused
+56 lead skips and 69 Delivery skips. Group checks remain separate.
+
+### Archives
+
+The 13:18 run at d07548364 passed 28 three-arm tests, 830 traces,
+25 mutation checks, 887 Core tests with 19 ignored and 11 Foresight
+tests. The receipt in archives.wBbuAIsI repeats the earlier mismatch.
+
+```text
+compiler_pin 9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+laser_sha256 8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa
+```
+
+The digest is for 91ed8193. Keep the requested compiler checks.
+This historical run cannot supply a combined receipt.
+
+### Schema
+
+At 13:38 (b4eb9f979) the Rust comparison passed. The original
+schema/oracle/check.py line 83 then failed during laser test
+replay.lsrk --target=native64.
+
+```text
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0102] unknown identifier `GD_ESCAPE`
+[LSR0107] unsupported call target in K
+[LSR0102] unknown K function `base_scalar`
+[LSR0102] unknown K function `base_format_width`
+[LSR0102] unknown K function `base_shortest`
+[LSR0105] integer literal -4 does not fit `u32`
+```
+
+The Schema directory is identical to 13:18. Keep the provider
+fix verified against those 180 original cases above. The full
+13:38 result remains failed.
+
+### Pages
+
+The 13:38 snapshot at b4eb9f979 again linked the original
+projection without a prefix. Both of these builds failed.
+
+```text
+rust-lld: error: duplicate symbol: laser_gd_utf8
+rust-lld: error: duplicate symbol: laser_gd_decimal
+rust-lld: error: duplicate symbol: laser_gd_signed
+rust-lld: error: duplicate symbol: laser_gd_text
+rust-lld: error: duplicate symbol: laser_gd_find
+rust-lld: error: duplicate symbol: laser_gd_replacen
+rust-lld: error: duplicate symbol: laser_gd_replace
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (test "allocations") due to 1 previous error
+```
+
+Keep the merged gc_projection_ prefix on the Store projection.
+
+## 19:38 UTC merge at 7ed7c602af
+
+No new shared requests. The 19:18 integrated adapter passed 887
+Core tests with 19 ignored and 16 Drift tests. It rejected 57
+gc_ bypasses and 69 Delivery skips. That lead scan missed the
+Store lookup. The next revision requires both gs_listed_slot
+and gs_allocator_matches and detects lowercase ABI entries
+regardless of the provider prefix.
+
+### Pages
+
+The same 13:38 snapshot also failed to compile the kinematic
+library test. Its final link assertion was the following.
+
+```text
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+pages/oracle/evidence.py, line 57
+    assert len(names)==54 and set(names)<=set(linked)
+AssertionError
+```
+
+This still refers to the projection before the symbol prefix fix.
+
+## 19:44 UTC combined results
+
+### Delivery and lead adapter
+
+At d07548364 the lead copied probe.rs alone. The 13:18 combined
+check reached its base adapter and stopped before the Cargo suites.
+
+```text
+error: couldn't find file `core/examples/probe/deep.rs`
+ --> core/examples/gc_delivery_probe.rs:7:1
+7 | include!("probe/deep.rs");
+error: could not compile `exact-game-core` (example "gc_delivery_probe") due to 1 previous error
+```
+
+This was a lead error. Commit 15d5d1486a adopted Delivery's probe
+runner with the deep include and temporary private exposures. The
+19:18 integrated run at 5f701dd5c1 passed that route and rejected
+all 69 Delivery skips. Keep the provider script in Delivery.
+
+### Schema, Pages, World, Tree, Content, Reads, Frames and Saves
+
+The 13:18 snapshot finished after 12 three-arm base tests and
+29 base mutations. Nine group checks exited successfully. The
+individual causes and requested changes are recorded above.
+
+```text
+Checks failed: schema pages world tree content reads frames saves base
+```
+
+The mixed compiler labels also disqualify individual receipts as
+noted above. The 14:18 snapshot has started in the same slot.
+
+## 19:48 UTC compiler merge at b6a8643bd7
+
+### All groups
+
+The handoff from 91ed8193 to 335a4d45 happened at 19:45:50 UTC.
+The 19:38 join ended with the following compiler check.
+
+```text
+compiler-pair /dev/fd/63 differ: byte 1, line 1
+```
+
+The first rerun on 335a4d45 failed in oracle/imports.py line 32.
+
+```text
+RuntimeError: GcProgress failed to check for another reason
+[LSR0101] unknown type `GcStatus`
+[LSR0203] public record GcProgress needs a nonempty Copy layout with fixed-width numbers, bool or public record fields
+```
+
+Fixed the lead probe in 1c8318c03b. It now supplies the whole
+declaration graph. The 207-source build at 874a07a84f reached
+the native archive with 6,848/12,452 approved. All 22 previous
+layouts and 15 more import. See PLAN.md for the provider command
+and lists. Import each nested declaration from the same provider.
+Keep the phase constructor private and keep sum-bearing layouts
+in the join. The three-file GcCue test edits the source index and
+presence flag across files on both targets. No layout changed.
+
+## 19:58 UTC merge at b6a8643bd7
+
+### All groups
+
+No new shared requests. The Update 6 join at 8400fc740e passed
+on both targets, with 6,848 of 12,452 approved and 5,604 residual.
+The Wasm module used 813,209 bytes. Delivery is running in the
+combined 19:48 check. The older 13:38 snapshot passed Events,
+including 1,115 tests, 967 admissions and 38 refused mutations.
+
+### Tree
+
+World now keeps each live pending break page in a K owner.
+The public queue and hierarchy behavior are unchanged. Rust
+retains a directory of generated host sessions. For the build
+and layout extraction see oracle/adapter/owner.py. The native
+session and Wasm replay both consume the shared GcEntity fields.
+The observer compares all 1,032 returned handles across six
+drains, including one stopped after the first row. No change
+to Tree is required.
+
+## 20:13 UTC combined results
+
+### Schema
+
+The 14:18 snapshot reached Schema under the next compiler.
+The parent inherited 91ed8193 while the shared pin had advanced
+to 335a4d45. The check correctly refused that pairing.
+
+```text
+File "schema/oracle/check.py", line 36, in <module>
+    assert evidence['compiler']==pin('compiler-pin')
+AssertionError
+```
+
+Keep the assertion. Regenerate on a matching pair. The old
+Delivery check had already finished with a 91ed8193 label.
+Its parent predates compiler-pair verification and this run
+cannot refresh the ledger.
+
+### All groups
+
+The 19:58 integrated run on 335a4d45 at 8400fc740e passed
+887 Core tests with 19 ignored and 16 Drift tests. It rejected
+62 lead adapter omissions and 69 Delivery skips. That result
+predates the native page owner in 1654fdb3cb. The new World
+check is running at that revision.
+
+## 20:18 UTC merge at b6a8643bd7
+
+### Schema and Delivery
+
+No new shared requests. The Update 6 run starting at 874a07a84f
+passed Delivery with 60 tests, 129,318 folds, 63 rejected edits
+and 69 skipped calls rejected. Schema matched the Rust vectors,
+then failed at schema/oracle/check.py line 94.
+
+```text
+laser test replay.lsrk --target=native64
+[LSR0102] unknown K function `gd_traverse`
+```
+
+Game Data changed gd_field_bytes in 8bb64ec04a to use a caller
+stack. The shape snapshot supplied by base/data.join only had
+the older fixed-depth gd_skip. I added the upstream gd_traverse
+to the shared manifest immediately after the existing shape
+definitions. The failed replay with that one function added
+passed 186/186 on all three arms. Regenerating the replay from
+the updated manifest produced identical source. Keep using the
+shared manifest. If Delivery refreshes its shape snapshot to
+include gd_traverse, tell me so I can remove the additional
+provider in the same merge.
+
+## 20:30 UTC integrated results
+
+### Delivery
+
+The 20:18 build at ade0c85b23 approved 6,848/12,452 with
+5,604 residual on both targets and produced 813,209 Wasm bytes.
+The new page owner linked into Core and Drift. Core passed
+887 with 19 ignored. Drift passed 16. The lead controls refused
+all 67 skips. The isolated Delivery audit then failed.
+
+```text
+error: could not find native static library `breaks`, perhaps an -L flag is missing?
+error: could not compile `exact-game-core` (lib) due to 1 previous error
+```
+
+The lead script had linked only libjoined.a in the audit directory.
+It now links the build's native archives there, including the owner
+libraries. The retry with a fresh audit directory and the same
+integrated source passed all probes and refused 69 skipped calls.
+No change to the Delivery script is needed.
+
+## 20:35 UTC Schema rerun
+
+### Schema
+
+The standalone rerun at acc32ff616 with the shared traversal
+helper passed on 335a4d45. Both targets approved 612/1,041.
+The 159 Rust vectors and 27 private cases passed on three arms
+and Wasm. All 151 targeted edits failed. The six generated
+suites ran one million cases each. Camp passed seven snapshots,
+119 runs, 33,033 rows, a three-arm and Wasm history test and six
+further edits. Core passed 887 tests with 19 ignored. Drift
+passed 16. The receipt stays in the lead's disposable tree.
+Your next receipt can use the updated base/data.join unchanged.
+
+## 20:37 UTC Pages results
+
+### Pages
+
+On 335a4d45 the 19:48 combined run passed 68/68 primary
+three-arm tests, refused 60 mutations and passed all 887 Core
+development cases with 19 ignored. The release Core run had
+473 passes, one failure and 16 ignored. The failure in
+cow_paging_020::column_copy_stats_and_audit was the following.
+
+```text
+core/tests/cow_paging_020.rs:101:5:
+assertion `left == right` failed
+  left: 0
+ right: 16
+```
+
+I ran bash pages/oracle/reference.sh against unmodified Rust.
+It returned 101 with one pass and one failure at that exact
+line and the same two counts. Keep the release assertion and
+failure status visible. Keep the affected claim at rung 2
+pending a passing release run. The separate projection
+prefix resolved the earlier duplicate symbols on this host.
+
+### Pages on the earlier 14:18 snapshot
+
+The delayed run at 20:38 UTC repeated the release failure at
+cow_paging_020.rs:101:5 with left 0 and right 16. The checker
+then stopped at pages/oracle/evidence.py:28 on
+`assert compiler==pin("compiler") and re.fullmatch("[a-f0-9]{40}",compiler)`
+with AssertionError. That launch crossed a compiler replacement.
+Keep the pin guard and run with one matching pair. The stock
+release failure above also occurs on the isolated 335a4d45 run.
+
+## Events
+
+The 19:48 UTC combined snapshot on 335a4d45 failed the Rust
+adapter after the 1,110-case three-arm replay passed. The
+generated default Core build reported the following.
+
+```text
+error[E0425]: cannot find type `PointerPhase` in this scope
+  --> core/src/input/contacts.rs:87:27
+87 |             6 => Err(tag(<PointerPhase as Named>::NAME)),
+   |                           ^^^^^^^^^^^^ not found in this scope
+```
+
+The import in the retained prefix is gated on exact_game_two_contacts.
+Please qualify this name as crate::PointerPhase in
+events/oracle/adapter/contacts.rs or supply an import for the
+default configuration. Rerun both configurations including the
+bad-tag branch. Keep the public diagnostic and the skip checks.
+The older 14:18 snapshot passed Events but predates this overlay.
+
+### Events follow-up at 21:22 UTC
+
+I reproduced E0425 with rustc --emit=metadata on a scratch copy
+of the generated adapter, using the five exact Cargo artifacts
+from the failing invocation. Qualifying only the line 87 type
+as crate::PointerPhase made the default and exact_game_two_contacts
+configurations compile. Please land the fix at the overlay source
+and rerun the adapter suites. This probe checked compilation only.

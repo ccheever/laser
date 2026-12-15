@@ -1,0 +1,54 @@
+// Derive the memo from the resource bytes. Content uses just the
+// encoded Sample. Ordinary hashes include the leading presence byte.
+@export_abi
+pub fn gc_seal_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var reason: FixedArray[u8, 128]=fixed_new()
+	var row: FixedArray[u8, 2]=fixed_new()
+	row[0]=1
+	let text=reason.as_mut_slice()
+	var pos: u32=0
+	for i in 0..<60:
+		if input.len-pos<14: return 1
+		row[1]=input[pos]
+		let mode=input[pos+1]
+		let op=as_u32(input[pos+2])
+		let content=mode!=0
+		let known=mode==1 or mode==3
+		var memo: u64=0
+		if known: memo=gc_resource_digest(bytes: row.as_slice().tail(1))
+		var request=op
+		if op>2: request=2
+		let claim=gc_seal_claim(operation: request, content:, registered: mode!=3, known:, digest: memo, edit text:)
+		var result=claim.digest
+		var tag=claim.status
+		var n=claim.written
+		if op>=3:
+			let plan=gc_resource_hash_plan(content:, rehash: false, cached: op==3, known:, paged: false, memo:)
+			if plan.action==4:
+				result=gc_resource_digest(bytes: row.as_slice())
+				tag=0
+				n=0
+			else if plan.action==1:
+				if tag!=0 or result!=plan.digest: return 2
+			else if plan.action!=0 or tag!=2: return 3
+		else if op<2 and tag==0:
+			row[1]=row[1]^255
+		if input[pos+3]!=row[1] or input.read_u64_le(pos+5)!=result: return 4
+		let size=as_u32(input[pos+13])
+		if size>input.len-pos-14: return 5
+		let at=pos+14
+		if tag==3:
+			let name=b"seal.Sample"
+			if claim.split>n or n+name.len!=size: return 6
+			if not gd_match(src: input, pat: text.take(claim.split), at:): return 7
+			if not gd_match(src: input, pat: name, at: at+claim.split): return 8
+			if not gd_match(src: input, pat: text.tail(claim.split).take(n-claim.split), at: at+claim.split+name.len): return 9
+			tag=2
+		else:
+			if n!=size or claim.split!=0: return 10
+			if not gd_match(src: input, pat: text.take(n), at:): return 11
+		if as_u32(input[pos+4])!=tag: return 12
+		pos=at+size
+	if pos!=input.len: return 13
+	return 0

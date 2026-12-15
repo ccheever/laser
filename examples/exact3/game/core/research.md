@@ -1449,3 +1449,412 @@ instrumented control passed 31 with one ignored and all 51
 one-call omissions failed. Both tool hashes and the pin matched
 at the end. The automatic ordinal sweep refused all 13 mutations
 with no timeouts. This run predates the String resource replay.
+
+[observed] The 18:18 build at d266803cf joined 200 sources on
+91ed8193. Native and Wasm each approved 6,815 of 12,410 sites
+and retained 5,595 checks. The module was 809,857 bytes. Import
+probes still accepted 22 of 49 shared records. Six were imported.
+
+[observed] In seven of 20 propagation calls, hierarchy writes
+advanced the store revision after World sampled it. The first
+such call read 16 and left 18. World published 16. The cursor in
+world/propagation.lsrk keeps the sample through the callback and
+clears it on unwind. Three rebuilds and three restores adopted
+the resulting revision. The public Rust program and a copy
+logging private revisions passed. Two three-arm tests and a
+1,393-byte Wasm module matched the 858-byte trace. Lean approved
+10 of 16 sites in the driver. All 11 targeted edits failed.
+The World native archive approved 998 of 1,904 sites. The adapter
+control passed 32 with one ignored and refused all 54 omissions.
+Three of those ran the dedicated pose fixture. This is a focused
+comparison. The full group ledger remains at its last receipt.
+
+[observed] The 18:18 archive also passed Core 887 with 19 ignored
+and Drift 16 in the combined World, Schema and Delivery overlay.
+The lead probe refused 51 skips and Delivery refused 69. The
+18:38 build at 739c9576f joined 201 sources, with the same Lean
+counts and 810,098 Wasm bytes. Both compiler hashes matched at
+the end of each run. All 18 automatic pose cursor mutations failed.
+
+[observed] A successful stage protects the same ordinal in that
+column against a second submission, even when the new payload is
+empty. Another column at the same ordinal stays available. In
+704 Rust submissions there were 160 successes, 160 early ends and
+384 duplicate errors. In the first K draft the compiler refused
+a mixed mask and comparison expression with LSR0010. Explicit
+parentheses fixed the precedence. Two tests then passed on three
+arms, Wasm matched 4,241 bytes and all 16 targeted edits failed.
+The 7,996-byte driver approved 56/92 sites. The native World
+library approved 1,010/1,922 sites. Its adapted control passed
+33 with one ignored and all 56 skips failed. The typed reader
+and move still belong to Store.
+
+[observed] The first automatic staging admission sweep caught
+84/86 edits. The word+2 survivor overallocated a bitmap. The
+boundary test now requests ordinal 64 in a batch of 267 and
+requires exactly two words. Changing > to >= in the cap reassigns
+the limit to itself. See world/mutation-survivors.tsv.
+
+[observed] The private Scratches::begin method panicked with an
+owned String in six of 21 calls. Even a retry after exhaustion
+left the epoch at u64 max. The observer calls the original method
+in a copy of Core and the K adapter in a separate executable.
+The propagation observer still matched its entire trace after
+sharing the dependency lookup. Both epoch tests passed on three
+arms, the 11,626-byte Wasm module matched 381 bytes and approved
+87/183 sites. Native tests refused all eight targeted edits. The native World library approved 1,015/1,928.
+The control passed 34 cases with one ignored and all 56 skips
+failed. The adapter now binds gc_scratch_epoch, which calls the
+existing gc_scratch_begin internally.
+
+[observed] The epoch sweep caught 28/31 edits initially. With
+four header words and only five of six required slot words, the
+two incorrect slot calculations both advanced the epoch. The
+new test requires refusal with the epoch and output unchanged.
+The reruns caught 30/31 epoch edits and 85/86 staging admission
+edits with zero timeouts. Both commands exited 1. The remaining
+epoch edit delegates the exact short-output refusal to gd_copy.
+The staging edit assigns the same limit on equality. Both are
+listed in world/mutation-survivors.tsv.
+
+[observed] The 201-source join had 30 Store declarations in
+addition to Core and Data. The join now checks gs_ calls too.
+A scratch copy of the 203-source join succeeded before the edit
+and stopped with the following error after changing a single
+Store call in world/world.lsrk.
+
+```text
+ValueError: undefined K helper gs_allocator_unbound in world/world.lsrk
+```
+
+The World vendors match their recorded providers. The manifest
+now names the source and revision of the gs_listed_slot excerpt
+already described above. The Store base directory is part of
+game/store, separate from the numbered Exact3 base snapshots.
+
+[observed] After a panicking resource clone the previous adapter
+refused a still-shared guard with a borrowed string. Rust's
+Option::expect produced an owned String. The original fixture
+with a lone u32 was rejected at E0080 because the derive requires
+inline rows to be Copy. A resource with an owned String and a
+manual Clone reproduces the failure. All six retries showed the
+payload discrepancy. See the [regression](world/oracle/clone_failure/observe.rs).
+
+[observed] The replacement guard publishes the written flag
+before the callback. Its refusal now carries K's reason as an
+owned String. The fresh guard copies once. Both tests passed on
+three arms, the 8,155-byte Wasm module matched 153 bytes and
+approved 41/68 sites. All ten targeted edits failed. The native
+World archive approved 1,017/1,930 sites. The adapted control
+passed 35 with one ignored and all 56 skips failed.
+
+[observed] The 18:58 build at cacfac6bc joined 203 sources on
+91ed8193. Both targets approved 6,832 of 12,434 sites with 5,602
+residual. Wasm size 810,977 bytes. All 18 automatic resource
+clone failure edits were refused. That fix came after 18:58.
+
+[observed] The resource probe first failed at E0599 because
+Sim::world returns Read. The corrected probe observes the private
+resource calls through World inside an edit. It recorded 96
+operations, including 29 absent states and 67 present ones.
+The initial focused assembly omitted access.lsrk and the Rust
+bridge passed a cell by value instead of the ABI's shared borrow.
+The compiler rejected those drafts with LSR0102 and E0308. With
+the dependency and borrow corrected, both three-arm tests passed,
+the 22,593-byte Wasm module matched 1,824 bytes and approved
+157/208 sites. All 15 targeted edits failed. The native World
+archive approved 1,020/1,933 sites. The adapted control passed
+36 cases with one ignored and all 57 skips failed. This covers
+the presence byte and the stamp through cache, exchange and
+restore. Rust still encodes each arbitrary typed payload.
+The automatic cell sweep refused 12/12 edits with zero timeouts.
+
+[observed] The 18:58 runtime check at cacfac6bc passed 887 Core
+tests with 19 ignored, all 16 Drift tests and 56 lead and 69
+Delivery omission controls. At 19:18 the Reads audit moved
+read.rs to partial. The [group ledger](oracle/ledger.py) now
+counts 24 complete, 51 partial, 79 replayed and 12 untouched
+files. The 166 paths cover 55,081 assigned lines or 54,915
+newlines. Both views keep the same rung distribution.
+
+[observed] The 19:18 build at 5f701dd5c1 joined 205 sources.
+Both targets approved 6,837 of 12,439 sites, with 5,602 residual
+and 811,660 bytes of Wasm. This snapshot includes the resource
+cell and clone retry. It predates the following seal change.
+
+[observed] The [private control](world/oracle/seals/observe.rs)
+found six incorrect panic payload types in the previous adapter.
+With the digest removed from a sealed slot, both cached and
+uncached hashes raised a borrowed string. Rust raised an owned
+String. The original slot survived. Both adapter paths now
+use the same K seal check as an explicit digest read.
+
+[observed] All 60 requests matched in both native three-arm
+tests and 2,118 Wasm bytes. They produced 30 successes, nine
+borrowed strings and 21 owned strings. The 23,501-byte Wasm
+module approved 171/225 sites. All 17 targeted edits failed.
+The native World archive approved 1,025/1,938. The adapter
+control passed 37 cases with one ignored and refused 58 skips.
+
+[observed] The automatic sweep exited 1 with 57/58 changes
+refused and zero timeouts. The survivor initialized the output
+cursor to one. All four branches overwrote the cursor before
+reading it. Starting each copy at that cursor removes the dead
+initialization. Both controls, all 17 targeted edits, Wasm and
+the 58 adapter skips passed again on the resulting code.
+The automatic sweep on the revised cursor refused 54/54
+mutations with zero timeouts. It has four fewer literal offsets.
+
+[observed] The 19:18 runtime at 5f701dd5c1 passed 887 Core
+tests with 19 ignored and all 16 Drift tests. It refused 57
+lead skips and 69 Delivery skips under the original scan.
+The lead count covers gc_ calls. That scan omitted the earlier
+gs_listed_slot binding. The Store matcher added below has its
+own skip too. New World and combined receipts require both.
+
+[observed] The allocator row probe in Rust Store.at has the same
+whole-store check and one AllocatorProbes charge as Store.alive.
+The new adapter gives the optional row to the Store matcher
+already used by K World. The absent case uses zero for the
+generation. The presence bit is therefore essential. New cases
+ask for a vacant generation zero and a live index with only its
+top generation bit changed. The 14 read and write diagnostics
+matched 1,602 bytes, three tests on three arms and Wasm. The
+35,387-byte Wasm module approved 288/539 sites. The suite
+refused 18 targeted edits, including four in the matcher.
+The native World archive approved 1,025/1,938. The 37 control
+tests passed with one ignored and all 60 skips failed, including
+the two Store calls. Changing the scanner from two known prefixes
+to all lowercase entries produced the same 60 failures.
+
+[observed] The missing-list check ran four public resource
+accesses and a Store lookup with the empty name used in release
+Wasm. The 16 refusals now include these five and eleven earlier
+guard failures. Two three-arm tests passed and the 9,725-byte
+Wasm driver matched 2,452 bytes with 55/97 approved. All 20
+targeted edits failed. The native World archive approved
+1,030/1,943. Of 38 controls one was ignored and the rest passed.
+All 61 adapter bypasses failed, including gc_resource_unlisted.
+The empty name comparison models the release input to Store.
+The Rust game itself ran on native.
+
+[observed] The 13:18 base check failed after all groups ran.
+At d07548364 my adapter copied the Delivery probe without the
+probe/deep.rs it included at line 7. Commit 15d5d1486a uses
+Delivery's probe runner and its temporary private exposures.
+The 19:18 runtime passed that combination. The historical
+13:18 check exited 1. See LEAD-NOTES.md.
+
+[observed] One u32 slice for the pending break queue left
+room for at most 4,294,967,294 requests. A native Vec of Entity
+can exceed that number. The new implementation gives K a u64
+cursor and page loans. The small public comparison still uses
+the original flat fixture. A separate private observer drained
+six queues across three pages with 1,032 returned handles. The
+two three-arm tests passed. The 3,552-byte Wasm module matched
+8,328 bytes with 32/61 sites approved. Offset tests above 2^32
+exercise arithmetic. The largest materialized queue held 517
+handles. Ten targeted changes failed. The native archive approved
+1,031/1,946. 38 controls passed, one was ignored and 62 skips
+failed. The automatic sweep exited 1 with 19/20 refused and
+no timeout. Changing less-than to less-than-or-equal reassigns
+the identical room count on equality. See mutation-survivors.tsv.
+
+[observed] During the 19:38 build, the compiler changed at
+19:45:50 UTC. The stored compiler hash differed before any
+receipt could be written. The first 335a4d45 retry then stopped
+at GcProgress. The prior script omitted its sum declaration and
+recognized only the old field-width refusal. The new probe
+supplies all dependencies and checks a scalar field through
+nested records. It accepts 37 of 49 layouts. GcPhase stays private.
+The twelve others all transitively include a sum. See PLAN.md
+for the exact list and provider command.
+
+[observed] A three-module [edit](oracle/record_graph/app.lsrk)
+of the unchanged GcCue type passed 1/1 on all three arms, both
+builds approved 3/3 and the 1,556-byte Wasm module matched six
+edits. The compiler and checker copied to scratch for the long
+combined check were each compared byte for byte with the pin.
+
+[observed] On 335a4d45 the [pending pose break page](world/break_owner.lsrk)
+stores 256 GcEntity rows in an arena with a 2,048-byte budget.
+The host directory retains session handles between calls. K
+appends, closes a page to writers and serves reads of the closed
+prefix. On reuse it discards the whole prefix, even after an
+early return from the reader. A sibling declaration generated
+from types.lsrk supplies GcEntity. The owner build keeps the
+methods in its entry file.
+
+The [replay](world/oracle/break_pages/owner_replay.lsrk) passed
+two tests on three arms. Both targets approved 33/51 with 18
+residual. Wasm used 5,493 bytes. The first run failed in the
+JavaScript reader because arena growth detached its DataView.
+The harness now reserves the old end of memory, reacquires the
+view after the call and compares the unchanged 8,328 input
+bytes too. It matched six drains with 1,032 returned handles.
+All 15 targeted edits failed. The native control linked the
+owner and the 1,031/1,946 World archive, passed 38 tests with one
+ignored and refused 67 omissions. Five are owner construction
+and method calls. Four exercise the packed API in the original
+adapter in a second executable. The combined suite and the next
+World receipt remain pending.
+
+[observed] The automatic page-owner sweep refused 24 of 29
+changes with zero timeouts and exited 1. The five
+[survivors](world/mutation-survivors.tsv) affect the byte budget
+by one spare byte, the initial flag of the empty page or an
+explicit guard duplicated by the checked arena push. The test
+that fills 256 rows and refuses a further append also refused
+a 2,047-byte arena.
+
+[observed] In the [Update 6 roll run](oracle/base/bench-335a4d45.csv)
+at 8400fc740e all 48 launches agreed on 3377166750727705179.
+The optimized native build approved 171/245 sites with 74
+residual. Across 15 measured rounds after warmup, a million
+indexed rolls took a median 23.467 ms in Rust, 14.336 ms in K
+and 23.392 ms in repeated Rust. All three peak RSS medians
+were 2,304 KiB. K's paired changes had a median of −38.64%
+with the middle half from −45.19% to −27.07%. Repeated Rust
+had a median of +7.99% with the middle half from −10.05% to
++44.13%. These timings cover the roll loop. The noisy repeat
+limits comparisons across compiler revisions.
+
+[observed] On 335a4d45 Schema reached the Rust vector equality
+check and failed to compile its private wire fixture with
+LSR0102 unknown K function gd_traverse. Game Data at 8bb64ec04a
+introduced that entry with a caller-provided traversal stack.
+The [shared reader manifest](base/data.join) now includes the
+unchanged [traversal](vendor/game/data/traverse.lsrk) from that
+commit after Delivery's earlier shape operations. All 186 cases
+passed on three native arms. The regenerated source matched
+the repaired replay byte for byte. Wasm passed 186 cases with
+3,663/4,507 approvals and 844 residual, 391,137 module bytes.
+This helper belongs to the Game Data dependency.
+
+[observed] On 335a4d45 [staged row occupancy](world/stage_owner.lsrk)
+lives in a K arena per physical column. A native session spans all
+calls into one staging. The owner grows only through the requested
+word. A duplicate returns the same reason before the decoder runs.
+The adapter supplies the selected column and typed reader result.
+The K methods keep the bit clear on a failed decode. Rust still
+decodes arbitrary payloads, drops their values and commits to Store.
+
+The u64 arena rejected as_slice and as_mut_slice with LSR0107.
+A one-word FixedArray lends the selected word to the same packed
+checks. The [observer](world/oracle/staging_keys/observe.rs) recorded
+704 attempts in two batches, 160 successful reads, 160 truncated
+values and 384 duplicates. Three tests passed on three arms.
+Wasm matched 4,241 bytes in a 5,629-byte module. The portable entry
+approved 84/123 with 39 residual on both targets. A second owner
+with eight bytes of capacity checks refusal without disturbing a
+previously occupied bit. All 16 targeted edits failed.
+
+The first automatic sweep refused 53/58 with one timeout and four
+survivors. Removing push left its loop unable to advance. Counted
+growth and adjacent word probes brought the sweep to 61/64 with no
+timeouts. The eight-byte budget then detected the changed exhaustion
+code. The last sweep refused 62/64 with no timeouts. Both
+[remaining changes](world/mutation-survivors.tsv) increase the local
+count from 64 to 65 while the ordinal remains modulo 64. Changing
+the modulus itself failed. The native adapter passed 38 controls
+with one ignored and refused 71 omissions. The full World receipt
+still predates both persistent owners.
+
+[observed] On 335a4d45 the [saved column directory](world/column_owner.lsrk)
+retains one ordered arena of typed entries per immutable schema. The
+first call imports the saved ids, physical slots and writer flags. A
+subsequent call passes just the requested id to K. The packed reader
+stays in the differential controls. The native session passed 38
+controls with one ignored and refused 75 omissions, including the
+four new session calls and the packed lookup.
+
+Two tests passed on three arms, including the same 92 requests as
+the packed reader. The portable driver approved 32/46 sites on each
+target with 14 residual. Its 5,154-byte Wasm module matched all
+13,856 input bytes and accepted the expected slot or refusal on every
+call. All 16 targeted edits failed. The automatic sweep refused
+41/43 with no timeouts. One survivor divides by three. The other
+retains a lower pivot and can cost linear work on a miss. Both
+preserve the returned result under the entry count bound. See
+[the interval argument](world/mutation-survivors.tsv). No new
+coverage is claimed from the focused runs.
+
+[observed] On 335a4d45 [GcScratchLoans](world/scratch_owner.lsrk)
+keeps the active ticket and last successful epoch for every registered
+scratch type in a K arena. An unwind returns the ticket without
+advancing the marker. Only a hash comparison requests the packed
+projection. The host still owns opaque values, callbacks and type
+identity. The older packed path runs in a separate control binary.
+
+The 989 original events partitioned into 80 histories with 9,130
+bytes. Three tests passed on three arms, including the live borrow
+guard, invalid returns, retry, repeated and fresh clears, and epoch
+exhaustion. Wasm matched the trace in a 5,647-byte module. Both
+targets approved 137/277 sites with 140 residual. All 24 directed
+edits failed. The live adapter passed 38 controls with one ignored
+and rejected 82 omissions including seven scratch session calls.
+These focused observations leave the published coverage unchanged.
+
+[observed] The first automatic scratch owner sweep refused 137/146
+without timeouts. Exercising the same owner with a 16-byte arena
+and two tickets left caught both allocation edits and all four
+changes to ticket exhaustion. The second sweep refused 143/146
+without timeouts. The third survivor changed the size guard from
+zero to one. The [wide count fixture](world/oracle/scratch/fixture.py)
+passed the first unrepresentable type count to the real size
+calculation. Four tests passed on three arms. Repeating that edit
+then failed test_gc_loan_limits with a write into an empty output.
+The two [remaining edits](world/mutation-survivors.tsv) affect an
+initializer always overwritten by start and one unused local word.
+
+[observed] On 335a4d45 [GcResourceLists](world/list_owner.lsrk)
+owns an ordered arena of resource list ids and bases. Native lookups
+send just the requested list and index. The first matching entry
+lends one pair to Store's checked addition. The packed control
+continues to exercise the original search across all entries.
+A missing list and an overflow give distinct results.
+
+The original 8,072-byte resource directory trace holds 23 bindings
+and 75 lookups. The new reader selects the 75 lookups. Two three-arm
+tests passed. The driver approved 39/49 sites on each target with
+10 residual and matched the trace in a 3,056-byte Wasm module.
+All 10 targeted and 12 automatic edits failed without timeouts.
+The native adapter passed 38 controls with one ignored and refused
+86 omissions, including four session bindings and the packed lookup.
+
+[observed] On 335a4d45 [GcResourceGuards](world/guard_owner.lsrk)
+keeps the active readers or exclusive writer and the content flag
+of each resource in a K arena. The host retains RefCell to protect
+the typed value, including encoder borrows outside the public API.
+A guard starts before downcasting. Its drop reports release to K
+on normal return and unwind.
+
+Two three-arm tests passed. The driver approved 23/31 with eight
+residual on each target. Wasm matched 46,656 bytes in a 2,912-byte
+module. These are the original 972 seeded transactions. The guard
+replay checks admissions and releases. The older replay checks
+the values and hashes. All 15 targeted edits failed. The automatic
+sweep refused 20/21 with no timeouts. Its [sole survivor](world/mutation-survivors.tsv)
+wrote the unchanged entry back on refusal. The live adapter passed
+38 controls with one ignored and refused 91 omissions. Six additional
+public tests including the unwind probe passed on that library.
+Their 1,014 operations compared byte for byte with the Rust oracle.
+
+[observed] On 335a4d45 [GcResourceCells](world/cell_owner.lsrk)
+holds revision, presence and optional digest together in one K arena.
+Typed slots reference the session and their ordinal. On the early
+destructor path K first publishes the presence change. A successful
+release resumes invalidation. An unwind preserves the previous
+revision and memo, as in the original fault case.
+
+The 96 observations including 29 absences matched on both targets.
+Two tests passed on three arms, 174/231 approved on each target,
+57 residual and 15,750 bytes for Wasm. All 17 directed edits failed.
+The sweep rejected 47/48 with no timeouts. Both zero literals on
+line 8 were changed independently to distinguish the results.
+The revision edit failed. The [digest edit](world/mutation-survivors.tsv)
+reaches a cache miss which always clears the digest. The adapter
+refused 98 omissions including seven cell session bindings and the
+three packed operations. The 38 active controls and six public
+resource tests passed with one control ignored. All 1,014 observed
+operations matched the Rust reference.

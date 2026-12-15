@@ -65,3 +65,44 @@ mod ordinals;
 fn staging_ordinals() {
     assert_eq!(ordinals::observe(), include_str!("ordinals.txt"));
 }
+
+mod propagation;
+#[test]
+fn pose_revision() {
+    propagation::observe();
+}
+
+mod staging_keys;
+#[test]
+fn staging_keys() {
+    assert_eq!(staging_keys::observe(), include_str!("staging_keys.txt"));
+}
+
+#[test]
+fn scratch_epochs() {
+    assert_eq!(exact_game_core::observe_epoch(), include_str!("epochs.txt"));
+}
+
+mod clone_failure;
+#[test]
+fn failed_clone() {
+    assert_eq!(clone_failure::observe(), include_str!("clone_failure.txt"));
+}
+
+mod cells;
+#[test]
+fn resource_cells() {
+    assert_eq!(cells::observe(), include_str!("cells.txt"));
+}
+
+mod seals;
+#[test]
+fn resource_seals() {
+    assert_eq!(seals::observe(), include_str!("seals.txt"));
+}
+
+mod break_pages;
+#[test]
+fn paged_breaks() {
+    assert_eq!(break_pages::observe(), include_str!("break_pages.txt"));
+}

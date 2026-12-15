@@ -3,6 +3,7 @@
             let mut opened: Option<Sim> = None;
             let mut loaded: Option<Sim> = None;
             let mut keys = Vec::new();
+            let mut projection = Vec::new();
             let mut mismatch = None;
             loop {
                 let mut value = 0;
@@ -21,6 +22,7 @@
                     11 => {
                         value = opened.as_mut().unwrap().hash();
                         keys.resize(self.world.scratch.slots.len(), 0);
+                        self.world.scratch.project(&mut projection);
                     }
                     12 => {
                         let slots = &self.world.scratch.slots;
@@ -37,6 +39,6 @@
                     _ => panic!("refused scratch proof action"),
                 }
                 action = crate::gc::gc_proof_finish(
-                    &mut state, action, value, &self.world.scratch.meta, &mut keys,
+                    &mut state, action, value, &projection, &mut keys,
                 ).unwrap();
             }

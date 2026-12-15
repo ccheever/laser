@@ -326,6 +326,14 @@ if sys.argv[1:] == ['resource_text']:
         'frozen': ('world is read-only', 'world is frozen'),
         'content': ('is immutable', 'is constant'),
         'split': ('let split=p', 'let split=p-1'),
+        'unlisted': ('a list this game does not register', 'an unregistered list'),
+        'fixed': ('if text.len<fixed:', 'if text.len<=fixed:'),
+        'exact': ('name.len>text.len-fixed', 'name.len>=text.len-fixed'),
+        'delivery': ('if not delivery and name.len', 'if name.len'),
+        'open': ('text[0]=96', 'text[0]=39'),
+        'offset': ('var at: u32=1', 'var at: u32=0'),
+        'omit': ('if not delivery:', 'if delivery:'),
+        'append': ('at:, src: suffix)', 'at: 0, src: suffix)'),
     }
 if sys.argv[1:] == ['emission']:
     suite = 'emission_tests'

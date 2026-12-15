@@ -1,0 +1,8 @@
+from "fields.lsrk" import GcCue, GcCueKey, GcTick, GcEntity, GcSpan
+
+// This is an import probe. Delivery owns the actual cue operations.
+pub fn gc_record_probe(edit cue: GcCue, index: u32) -> u64:
+	facets no_gc
+	cue.key.has_source=true
+	cue.key.source.index=index
+	return cue.key.tick.value

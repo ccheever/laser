@@ -1,16 +1,14 @@
-        let saved = schema.stage_directory.get_or_init(|| {
-            let mut words = Vec::with_capacity(3 * schema.saved.len());
+        let directory = schema.stage_directory.get_or_init(|| {
+            let mut session = crate::column_owner::host::Session::new(1).unwrap();
+            session.create(0).unwrap();
             for &i in &schema.saved {
                 let column = schema.columns[i];
-                words.extend([
-                    column.id,
-                    i as u64,
-                    u64::from(column.writer == crate::registry::By::Game),
-                ]);
+                let game = column.writer == crate::registry::By::Game;
+                assert!(session.add(0, column.id, u32::try_from(i).unwrap(), game).unwrap());
             }
-            words
+            std::cell::RefCell::new(session)
         });
-        let selected = crate::gc::gc_staging_column(saved, id).unwrap();
+        let selected = directory.borrow_mut().find(0, id).unwrap();
         if selected == u32::MAX {
             return Err(Unstaged::Column(id));
         }

@@ -58,6 +58,17 @@ for method in ['roll', 'roll_n', 'roll_at', 'roll_n_at']:
          f'{str(explicit).lower()}, {str(numbered).lower()}, {fault}, purpose)' + s[end:])
 p.write_text(s)
 if joined:
+    from owner import build
+    with (src/'lib.rs').open('a') as f:
+        for stem, archive, binding in build(out.resolve()):
+            f.write(f"""
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod {stem} {{
+    #[link(name = "{archive}", kind = "static")]
+    extern "C" {{}}
+    include!(r#"{binding}"#);
+}}
+""")
     # World supplies the queue that Tree drains. Leave hierarchy
     # traversal, generation filtering and publication in their owner.
     s += '\n' + (here/'breaks.rs').read_text()
@@ -69,8 +80,22 @@ if joined:
     start = s.index('        crate::pose::bind_fallback(&mut store);')
     end = s.index('            outbox: RefCell::default()', start)
     s = s[:start] + (here / 'construct.rs').read_text() + s[end:]
-    assert s.count('            posed: Revision(0),') == 1
-    s = s.replace('            posed: Revision(0),', '            posed: Revision(plan.posed),')
+    for old, new in [
+        ('pub(crate) posed: Revision,', 'pub(crate) posed: crate::gc::GcPoseCursor,'),
+        ('posed: Revision(0),',
+         'posed: crate::gc::GcPoseCursor { published: plan.posed, pending: 0, running: false },'),
+    ]:
+        assert s.count(old) == 1, old
+        s = s.replace(old, new)
+    start = s.index('        let read = self.store.revision();', s.index('    pub fn propagate('))
+    end = s.index('\n    }', start)
+    s = s[:start] + (here/'propagation.rs').read_text().rstrip() + s[end:]
+    for file, owner in [('sim.rs', 'sim'), ('checkpoints.rs', 'self')]:
+        unit = src/file
+        code = unit.read_text()
+        old = f'{owner}.world.posed = {owner}.world.store.revision();'
+        assert code.count(old) == 1, old
+        unit.write_text(code.replace(old, f'{owner}.world.adopt_poses();'))
     for method, body in {
         'tick': 'Tick(crate::gc::gc_world_tick(self.tick).unwrap().value)',
         'hz': 'crate::gc::gc_world_hz(self.schema.registration.hz).unwrap()',
@@ -79,6 +104,14 @@ if joined:
         pos = s.index('{', s.index('    pub fn ' + method + '(&self)')) + 1
         end = s.index('\n    }', pos)
         s = s[:pos] + '\n        ' + body + s[end:]
+    # Store.at does exactly one allocator probe. Give K the row
+    # instead of asking the host to compare the requested generation.
+    old = '        self.store.alive(entity)'
+    assert s.count(old)==1
+    s = s.replace(old, """        let row = self.store.at(entity.index);
+        crate::gc::gs_allocator_matches(
+            row.map_or(0, |e| e.generation), entity.generation, row.is_some(),
+        ).unwrap()""")
     # Resolve typed holds in Store. Only a missing row asks K to write
     # a reason. Keep the release Wasm refusal channel of the original.
     start = s.index('    /// As [`World::get`], failing')
@@ -139,32 +172,49 @@ if joined:
     end = s.index('\n    }', start)
     s = s[:start] + (here / 'difference.rs').read_text().rstrip() + s[end:]
     from writes import write_bridge
+    (out/'packed_resources.rs').write_text(write_bridge(s, packed=True).replace(
+        'use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
     s = write_bridge(s)
     p.write_text(s.replace('use crate::data::{Hasher, Writer};', 'use crate::data::Writer;'))
-    # Pack the immutable schema once. K selects the physical slot
+    # Import the immutable schema once. K selects the physical slot
     # and handles column refusals before the typed store sees the row.
     p = src / 'registry.rs'
     s = p.read_text()
     for before, after in [
-        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<Vec<u64>>,\n    pub(crate) boundary_hooks: std::cell::OnceCell<Vec<u8>>,'),
+        ('    pub saved: Vec<usize>,', '    pub(crate) stage_directory: std::cell::OnceCell<crate::staged::StageDirectory>,\n    pub(crate) boundary_hooks: std::cell::OnceCell<Vec<u8>>,'),
         ('Ok(Schema {', '            stage_directory: Default::default(),\n            boundary_hooks: Default::default(),'),
     ]:
         assert s.count(before) == 1
         s = s.replace(before, before + '\n' + after)
     p.write_text(s)
-    p = src / 'staged.rs'
-    s = p.read_text()
-    for before, after in [
-        ('    staged: Staged,', '    staged: Staged,\n    count: u32,'),
-        ('            staged,', '            staged,\n            count: n,'),
-        ('        self.staged.entity(k)', '        self.check_ordinal(k, false);\n        self.staged.entity(k)'),
-    ]:
-        assert s.count(before) == 1
-        s = s.replace(before, after)
-    s += (here / 'ordinals.rs').read_text()
-    start = s.index('        let found = schema')
-    end = s.index('        let store = &self.world.store;', start)
-    p.write_text(s[:start] + (here / 'columns.rs').read_text() + s[end:])
+    staged = (src/'staged.rs').read_text()
+
+    def staging(storage, init, reader, directory, lookup):
+        s = staged
+        for before, after in [
+            ('    staged: Staged,', f'    staged: Staged,\n    count: u32,\n    occupied: {storage},'),
+            ('        Some(Staging {', init + '\n        Some(Staging {'),
+            ('            staged,', '            staged,\n            count: n,\n            occupied,'),
+            ('        self.staged.entity(k)', '        self.check_ordinal(k, false);\n        self.staged.entity(k)'),
+        ]:
+            assert s.count(before) == 1
+            s = s.replace(before, after)
+        s += (here / 'ordinals.rs').read_text()
+        s += f'\npub(crate) type StageDirectory = {directory};\n'
+        start = s.index('        let found = schema')
+        end = s.index('\n    }', start)
+        return s[:start] + (here/lookup).read_text() + (here/reader).read_text().rstrip() + s[end:]
+
+    (out/'packed_staged.rs').write_text(staging('Vec<Vec<u64>>',
+        '        let occupied = vec![Vec::new(); self.schema.columns.len()];', 'staging_packed.rs',
+        'Vec<u64>', 'columns_packed.rs'))
+    (src/'staged.rs').write_text(staging('crate::stage_owner::host::Session', """
+        let count = u32::try_from(self.schema.columns.len()).unwrap();
+        let mut occupied = crate::stage_owner::host::Session::new(count).unwrap();
+        for column in 0..count {
+            occupied.create(column).unwrap();
+        }""", 'staging_keys.rs',
+        'std::cell::RefCell<crate::column_owner::host::Session>', 'columns.rs'))
     # The host runs operations on its real histories. K schedules their
     # captures, steps, hashes, diagnostic and release, including early exit.
     p = src / 'scratch.rs'

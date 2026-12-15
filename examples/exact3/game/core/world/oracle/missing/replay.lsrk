@@ -14,7 +14,9 @@ pub fn gc_missing_replay(tape: Slice[u8]) -> u32:
 	if not gc_world_new(edit store:): return 1
 	let old=gc_world_spawn(edit store:, bytes: b"")
 	let other=gc_world_spawn(edit store:, bytes: b"")
+	if not gc_world_alive(store:, entity: old): return 1
 	if other.index!=1 or not gc_world_despawn(edit store:, entity: old): return 1
+	if gc_world_alive(store:, entity: old): return 1
 	let fresh=gc_world_spawn(edit store:, bytes: b"")
 	if fresh.index!=old.index or fresh.generation==old.generation: return 1
 	var cursor: u32=0
@@ -33,6 +35,14 @@ pub fn gc_missing_replay(tape: Slice[u8]) -> u32:
 		cursor+=size
 		let entity=GcEntity(index:, generation:)
 		if gc_world_alive(store:, entity:)!=live: return start
+		// The adapter sees only an optional allocator row from Store.at.
+		var stored: u32=0
+		var found=false
+		if index<store[1]:
+			let slot=gc_world_slot(index)
+			found=store[slot+1]!=0
+			if found: stored=store[slot]
+		if gs_allocator_matches(stored:, expected: generation, alive: found)!=live: return start
 		var issue=GcRequired(loan: gc_guard_refused(0), written: 0)
 		if write:
 			issue=gc_world_require_mut(store:, edit stack:, edit terms:, edit tickets:, entity:, edit text:)

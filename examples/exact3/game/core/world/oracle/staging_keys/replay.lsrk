@@ -1,0 +1,29 @@
+@export_abi
+pub fn gc_stage_keys_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len!=4241: return 1
+	var storage: FixedArray[u64, 20]=fixed_new()
+	var lengths: FixedArray[u32, 4]=fixed_new()
+	var reason: FixedArray[u8, 17]=fixed_new()
+	let buffer=storage.as_mut_slice()
+	let text=reason.as_mut_slice()
+	let sizes=lengths.as_mut_slice()
+	for i in 0..<704:
+		let at=i*6
+		let id=as_u32(input[at])*2+as_u32(input[at+1])
+		if id>=4: return 2
+		let k=as_u32(input[at+2])+256*as_u32(input[at+3])
+		let decoded=input[at+4]!=0
+		let expected=input[at+5]
+		let column=buffer.tail_mut(id*5)
+		text[0]=255
+		let plan=gc_stage_admit(bits: column.take(sizes[id]), count: 267, k:, edit text:)
+		if expected==2:
+			if plan.words!=0 or plan.reason!=17: return 3
+			if not gd_match(src: input, pat: text, at: 4224): return 4
+		else:
+			if (expected==1)!=decoded or plan.reason!=0 or text[0]!=255: return 5
+			if plan.words>5 or plan.words<sizes[id]: return 6
+			sizes[id]=plan.words
+			if not gc_stage_finish(edit bits: column.take_mut(plan.words), count: 267, k:, decoded:): return 7
+	return 0

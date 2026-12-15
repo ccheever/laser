@@ -1,0 +1,29 @@
+// The World keeps this table beside its typed slots. A host encoder
+// can also be borrowing a value. That refusal must leave K holds intact.
+record GcGuardSlot:
+	holds: u64
+	content: bool
+
+owner GcResourceGuards:
+	rows: Arena[GcGuardSlot]=arena_new(0)
+
+	fn register(content: bool) -> bool:
+		facets no_gc
+		return rows.push(GcGuardSlot(holds: 0, content:))
+
+	fn open(slot: u32, write, frozen, available, present: bool) -> u32:
+		facets no_gc
+		if slot>=rows.len: return 6
+		let row=rows.at(slot)
+		let result=gc_resource_open(holds: row.holds, write:, frozen:, content: row.content, available:, present:)
+		if result.status==0: rows[slot]=GcGuardSlot(holds: result.holds, content: row.content)
+		return result.status
+
+	fn close(slot: u32, write: bool) -> bool:
+		facets no_gc
+		if slot>=rows.len: return false
+		let row=rows.at(slot)
+		let result=gc_resource_close(holds: row.holds, write:)
+		if result.status!=0: return false
+		rows[slot]=GcGuardSlot(holds: result.holds, content: row.content)
+		return true
