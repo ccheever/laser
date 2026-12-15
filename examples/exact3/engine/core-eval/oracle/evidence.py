@@ -27,7 +27,7 @@ vectors = json.loads(read('replayed.json'))
 faults = [line for line in read('fault.log').splitlines() if line.startswith('refused ')]
 assert faults and 'miss ' not in read('fault.log')
 integrated = passed('adapter.log')
-assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 7
+assert integrated[:5] == [10, 12, 6, 2, 5] and integrated[5] >= 8
 assert sum(passed('rust-tests.log')) == 13 + integrated[5]
 report = dict(
     compiler_pin=pin, rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
@@ -42,13 +42,13 @@ report = dict(
             wasm=read('wasm.log').splitlines()[0],
             wasm_tests=len(read('wasm-tests.log').splitlines())),
         '2': dict(commands=[
-            'source oracle/collect.sh', 'cargo test --offline --locked --tests',
+            'laser test redirect.lsrk --target=native64', 'source oracle/collect.sh', 'cargo test --offline --locked --tests',
             'source oracle/run.sh', 'laser test ce.lsrk --target=native64',
             'python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"',
             'laser test replay.lsrk --target=native64', 'python3 -u oracle/mutate.py'],
             rust_tests=sum(passed('rust-tests.log')), direct=read('direct.log').splitlines(),
             vectors=vectors, total_vectors=sum(vectors.values()),
-            three_arm_core=parity('core.log'), three_arm_tests=parity('replay.log'),
+            three_arm_redirect=parity('redirect-parity.log'), three_arm_core=parity('core.log'), three_arm_tests=parity('replay.log'),
             mutations=len(faults), refused=faults),
         '3': dict(commands=['source oracle/adapter/run.sh',
                             'cargo test --workspace --offline --locked -- --test-threads=1'],

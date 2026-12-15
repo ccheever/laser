@@ -289,3 +289,31 @@ fn nested_traps() {
     };
     assert_eq!(slot.clone().at(derive), slot);
 }
+
+#[test]
+fn copied_children_retain_distinct_handles() {
+    let a = Value::record(vec![Value::Unit]);
+    let b = Value::record(vec![Value::Unit]);
+    assert!(!ce::same(&a, &b));
+    let p = Plan::default();
+    let mut host = Host(Value::Unit);
+    let steps = ce::lower(&[38, 1, 0, 38, 0, 0, 38, 1, 0, 14, 3, 0, 0, 0, 40]).unwrap();
+    let Value::List(v) =
+        ce::run_with_locals(&steps, &p, &mut host, &[a.clone(), b.clone()]).unwrap()
+    else {
+        panic!()
+    };
+    assert!(ce::same(&v[0], &b) && ce::same(&v[1], &a) && ce::same(&v[2], &b));
+    let ys = ce::lists::sort_by(
+        &v,
+        &[Value::Number(2.), Value::Number(1.), Value::Number(2.)],
+        false,
+    )
+    .unwrap();
+    assert!(ce::same(&ys[0], &a) && ce::same(&ys[1], &b));
+    let first = ce::lower(&[38, 0, 0, 33, 24, 32, 40]).unwrap();
+    assert!(ce::same(
+        &ce::run_with_locals(&first, &p, &mut host, &[Value::List(v)]).unwrap(),
+        &b
+    ));
+}

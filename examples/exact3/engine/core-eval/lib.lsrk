@@ -17,7 +17,7 @@ fn ce_table(op: u32) -> u32:
 	return CE_BAD
 
 fn ce_frame(n, limit, depth: u32) -> CeFrame:
-	return CeFrame(cut: 0, skip_mark: false, resolved: false, once: 0, head: 0, operand: 0, pc: 0, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
+	return CeFrame(cut: 0, skip_mark: false, resolved: false, track: false, aliases: 0, once: 0, head: 0, operand: 0, pc: 0, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
 
 fn ce_init(edit h: Slice[u8], edit w: CeWriter, edit mem: Slice[u32], edit f: CeFrame, locals: Slice[u8]) -> u32:
 	if not ce_put(edit dst: h, edit w:, s: b"\x04\x01\x01\x01\x00\x03"): return w.err
@@ -133,6 +133,9 @@ pub fn ce_drive(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64
 		f.once=as_u32(state[17])
 		f.head=state[18]
 		f.operand=state[19]
+	if state.len>=21:
+		f.track=true
+		f.aliases=as_u32(state[20])
 	if state[0]==0:
 		let init=ce_init(edit h:, edit w:, edit mem:, edit f:, locals: reply)
 		if init!=0: return init
@@ -173,6 +176,7 @@ pub fn ce_drive(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64
 		state[17]=as_u64(f.once)
 		if status==167 and f.once!=0: state[17]=1
 		if status==168: state[17]=0
+	if f.track: state[20]=as_u64(f.aliases)
 	state[16]=as_u64(status)
 	state[0]=2
 	if status>=100 and status<200: state[0]=1
@@ -251,6 +255,10 @@ pub fn ce_rebase(edit state: Slice[u64], src: Slice[u32], edit dst: Slice[u32]) 
 	let lp=as_u32(state[5])
 	let cp=as_u32(state[6])
 	if sp>old or lp<old or lp>old*2 or cp<old*2 or cp>src.len: return false
+	if state.len>=21:
+		if state[20]>as_u64(src.len-cp): return false
+		let n=as_u32(state[20])
+		for i in 0..<n: dst[dst.len-n+i]=src[src.len-n+i]
 	let shift=new_limit-old
 	let start=old*2
 	for i in 0..<sp: dst[i]=src[i]

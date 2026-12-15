@@ -11,6 +11,7 @@ if [[ ${1:-} == bench ]]; then
   source oracle/run.sh bench
   exit
 fi
+"$LASER" test "$S/redirect.lsrk" --target=native64 2>&1 | tee "$S/redirect-parity.log"
 source oracle/collect.sh
 (cd "$S/ref" && cargo test --offline --locked --tests > "$S/rust-tests.log")
 source oracle/run.sh

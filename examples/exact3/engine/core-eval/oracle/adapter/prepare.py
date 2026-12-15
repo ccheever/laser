@@ -38,6 +38,7 @@ with (root/'eval/lib.rs').open('w') as out:
     out.write(harvest[harvest.index('fn enc('):harvest.index('mod strings_observer')])
     out.write(Path('oracle/route.rs').read_text().replace('seq(&[Value::list(rows), text(r.identity_queries()), n(0)])','scope_table(r, Value::list(rows), text(r.identity_queries()))'))
     out.write((home/'redirect.rs').read_text())
+    out.write((home/'handles.rs').read_text())
     out.write((home/'bridge.rs').read_text())
     for mod in ['strings','lists','expressions']:
         out.write('pub mod '+mod+' {\n')

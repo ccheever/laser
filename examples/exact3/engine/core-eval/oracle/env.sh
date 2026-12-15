@@ -1,4 +1,5 @@
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export CARGO_TARGET_DIR="$(realpath -m "$CARGO_TARGET_DIR")" LASER_CACHE_DIR="$(realpath -m "$LASER_CACHE_DIR")"
 export S="$CARGO_TARGET_DIR/ce-check/work"
 mkdir -p "$S/bin" "$S/out"
 if [[ -n ${RUST_TREE:-} ]]; then

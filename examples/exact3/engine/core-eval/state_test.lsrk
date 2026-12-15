@@ -65,3 +65,24 @@ pub fn test_ce_context() -> bool:
 	let n=ce_chain(e: e.as_slice(), names: b"r", text: b"x", request: true, edit dst: dst.as_mut_slice())
 	let expected=b"Trap(Constraint(\x22x\x22)) in resource \x22r\x22 argument 3"
 	return n==expected.len and ce_match(s: dst.as_slice(), t: expected, i: 0)
+
+pub fn test_ce_handles() -> bool:
+	var f=ce_frame(n: 0, limit: 4, depth: 0)
+	f.track=true
+	var mem: FixedArray[u32, 16]=fixed_new()
+	var copy: FixedArray[u32, 32]=fixed_new()
+	var state: FixedArray[u64, 21]=fixed_new()
+	state[0]=1
+	state[5]=4
+	state[6]=8
+	if not ce_alias(edit f:, edit mem: mem.as_mut_slice(), at: 16, source: 3, size: 4): return false
+	if not ce_alias(edit f:, edit mem: mem.as_mut_slice(), at: 30, source: 14, size: 8): return false
+	if ce_alias(edit f:, edit mem: mem.as_mut_slice(), at: 43, source: 2, size: 1): return false
+	state[20]=as_u64(f.aliases)
+	if not ce_rebase(edit state: state.as_mut_slice(), src: mem.as_slice(), edit dst: copy.as_mut_slice()): return false
+	let s=state.as_slice()
+	let h=copy.as_slice()
+	if ce_origin(state: s, mem: h, at: 32)!=3: return false
+	if ce_origin(state: s, mem: h, at: 35)!=6: return false
+	if ce_origin(state: s, mem: h, at: 36)!=20: return false
+	return ce_origin(state: s, mem: h, at: 38)==38

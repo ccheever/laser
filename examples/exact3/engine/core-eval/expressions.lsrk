@@ -61,6 +61,7 @@ fn ce_collect(edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: 
 		let err=ce_add_value(edit parent: total, s: h, at: a)
 		if err!=0: return err
 		let z=ce_end(s: h, at: a)
+		if not ce_alias(edit f:, edit mem:, at: w.pos, source: a, size: z-a): return CE_WORDS
 		if not ce_dup(edit h:, edit w:, a:, z:): return w.err
 	f.sp=first
 	return ce_push(edit f:, edit mem:, p: pos)

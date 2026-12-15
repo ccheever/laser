@@ -1,5 +1,5 @@
 set -eu
-(cd "$S/ref" && cargo build --tests --release --offline --locked --message-format=json > "$S/libs.json")
+(cd "$S/ref" && cargo build -p exact-core-eval --release --offline --locked --message-format=json > "$S/libs.json")
 artifact() {
   python3 - "$S/libs.json" "$1" <<'PY'
 import sys,json

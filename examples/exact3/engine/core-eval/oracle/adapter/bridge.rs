@@ -7,6 +7,9 @@ fn dec(s: &mut &[u8]) -> Value {
 // When decoding an in-place update, map unchanged wire spans to the
 // original Rust handles. K performs both normalization and bit comparison.
 fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
+    mapped(s, original, None)
+}
+fn decode(s: &mut &[u8], original: Option<&Value>, ctx: Option<&Origins<'_>>) -> Value {
     if let Some(old) = original {
         let bytes = val(old);
         if k::ce_equal(&bytes, &s[..bytes.len()], true).unwrap() == 1 {
@@ -25,12 +28,13 @@ fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
         1 => Value::Bool(take(s, 1)[0] != 0),
         3 => Value::NONE,
         4 => Value::Unit,
-        5 => Value::some(unpack(
+        5 => Value::some(mapped(
             s,
             match original {
                 Some(Value::Option(Some(v))) => Some(v.as_ref()),
                 _ => None,
             },
+            ctx,
         )),
         _ => {
             let n = u32::from_le_bytes(take(s, 4).try_into().unwrap()) as usize;
@@ -39,12 +43,13 @@ fn unpack(s: &mut &[u8], original: Option<&Value>) -> Value {
             }
             let xs = (0..n)
                 .map(|i| {
-                    unpack(
+                    mapped(
                         s,
                         match original {
                             Some(Value::Record(xs) | Value::List(xs)) => xs.get(i),
                             _ => None,
                         },
+                        ctx,
                     )
                 })
                 .collect();
@@ -342,7 +347,7 @@ fn drive(
     depth: usize,
     locals: &[Value],
 ) -> Result<Value, Trap> {
-    let mut state = [0; 20];
+    let mut state = [0; 21];
     state[2] = depth as u64;
     execute(
         steps,
@@ -376,14 +381,14 @@ pub fn run_marked<F>(
 where
     F: FnMut(usize, &mut dyn Scope, &[Value], bool) -> Result<Option<Value>, Trap>,
 {
-    execute(steps, p, scope, &[], &mut [0; 20], code, markers, &mut at)
+    execute(steps, p, scope, &[], &mut [0; 21], code, markers, &mut at)
 }
 fn execute(
     steps: &[Step],
     p: &Plan,
     scope: &mut dyn Scope,
     locals: &[Value],
-    state: &mut [u64; 20],
+    state: &mut [u64; 21],
     wire: &[u8],
     markers: &[u32],
     at: &mut Marker<'_>,
@@ -427,6 +432,7 @@ fn execute(
         schema: vec![0; 4096],
         handles: Default::default(),
     };
+    io.handles.lend(6, &Value::list(locals.to_vec()));
     dispatch(
         steps,
         p,
@@ -448,10 +454,10 @@ struct Storage {
     aux: Vec<u32>,
     text: Vec<u8>,
     schema: Vec<u8>,
-    handles: std::collections::BTreeMap<u32, Value>,
+    handles: Handles,
 }
 impl Storage {
-    fn advance(&mut self, code: &[u64], plan: &[u8], reply: &[u8], state: &mut [u64; 20]) -> u32 {
+    fn advance(&mut self, code: &[u64], plan: &[u8], reply: &[u8], state: &mut [u64; 21]) -> u32 {
         // Retry only the pure interval after the last effect. K copies and
         // relocates the active words. The response stays borrowed throughout.
         let mut before = *state;
@@ -491,7 +497,7 @@ fn dispatch(
     steps: &[Step],
     p: &Plan,
     scope: &mut dyn Scope,
-    state: &mut [u64; 20],
+    state: &mut [u64; 21],
     at: &mut Marker<'_>,
     code: &[u64],
     plan: &[u8],
@@ -510,12 +516,7 @@ fn dispatch(
         let pc = state[10] as usize;
         let op = state[11] as u8;
         let arg = state[12] as u32;
-        let read = |i: usize| {
-            handles
-                .get(&mem[i])
-                .cloned()
-                .unwrap_or_else(|| dec(&mut &h[mem[i] as usize..]))
-        };
+        let read = |i: usize| handles.read(mem[i], h, mem, state);
         let off = state[3] as usize;
         let args = |n: usize| (off..off + n).map(read).collect::<Vec<_>>();
         let operand = || {
@@ -532,11 +533,7 @@ fn dispatch(
                 .unwrap_or(BAD)
         };
         let response = match tag {
-            0 => {
-                return Ok(Some(handles.get(&arg).cloned().unwrap_or_else(|| {
-                    dec(&mut &h[arg as usize..state[13] as usize])
-                })))
-            }
+            0 => return Ok(Some(handles.read(arg, h, mem, state))),
             102 => Value::str(p.str(exact_plan::StrId(arg))),
             106 | 162 => {
                 if tag == 106 && state[2] != 0 {
@@ -554,7 +551,7 @@ fn dispatch(
                 Some(row) => match scope.component_prop(p, arg, pc, state[2] as usize)? {
                     Some(v) => v,
                     None => {
-                        let mut child = [0; 20];
+                        let mut child = [0; 21];
                         let e = k::ce_enter(state, cut(scope, row.owner), &mut child).unwrap();
                         if e != 0 {
                             return Err(trap(e, pc, op, 0));
@@ -636,6 +633,11 @@ fn dispatch(
                     .map(read)
                     .collect::<Vec<_>>();
                 let made = at(arg as usize, scope, &values, tag == 163)?;
+                if tag == 163 {
+                    if let Some(v) = &made {
+                        handles.lend(state[8] as u32, v);
+                    }
+                }
                 reply = if tag == 163 {
                     made.as_ref().map(val).unwrap_or_default()
                 } else {
@@ -698,7 +700,7 @@ fn dispatch(
         };
         reply = val(&response);
         if tag != 162 {
-            handles.insert(state[8] as u32, response);
+            handles.lend(state[8] as u32, &response);
         }
     }
 }
