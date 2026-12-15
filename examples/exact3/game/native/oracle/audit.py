@@ -8,6 +8,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 from replay import joined
+from probes import required as required_calls,missing
 
 root=Path(os.environ['RUST_TREE'])
 rows=list(csv.DictReader(Path('coverage.csv').open()))
@@ -23,7 +24,12 @@ for row in rows:
     assert (row['status']=='untouched')==(row['rung']=='0'),row
 for path in Path('vendor').rglob('*.lsrk'):
     parent=Path('../..')/path.relative_to('vendor')
-    if path.parent==Path('vendor/base'):parent=parent.parent/'snapshot/006'/parent.name
+    if path.parent==Path('vendor/base'):
+        snapshots=sorted(d for d in (parent.parent/'snapshot').iterdir() if d.name.isdigit())
+        matches=[d.name for d in snapshots if (d/path.name).is_file() and (d/path.name).read_bytes()==path.read_bytes()]
+        print(path,'matches base snapshots',matches)
+        assert matches and matches[-1]==snapshots[-1].name,path
+        parent=snapshots[-1]/parent.name
     assert path.read_bytes()==parent.read_bytes(),path
 for path in Path('.').rglob('*.lsrk'):
     assert len(path.read_bytes().splitlines())<=1500,path
@@ -49,6 +55,11 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     hits={row['thread'].split('::')[-1]:row['entered'].split() for row in traces
           if row['package']=='exact-game-native'}
     calls=set(packages['exact-game-native']['entries'])
+    assert not missing(calls),missing(calls)
+    assert e['bypass']['wrappers']>=len(required_calls()) and not e['bypass']['observed']
+    assert set(e['bypass']['missing'])==required_calls()
+    for call in required_calls():
+        assert missing(calls-{call})=={call},call
     scope={'game/native/'+r['rust_path']:set(r['required_native_calls'].split())
            for r in csv.DictReader(Path('oracle/scope.tsv').open(),delimiter='\t')}
     assert set(scope)=={r['rust_path'] for r in rows if r['kind']!='test' and r['rung']=='3'}

@@ -54,3 +54,14 @@ def launch(src):
         body=body.replace('Options<WharfGame>','Options')
         bodies.append('mod e'+str(index)+' { use super::*;\n'+body+'}\n')
     return Path('oracle/launch.rs').read_text().replace('// SEED',seed).replace('// BODIES',''.join(bodies))
+
+def gates(src):
+    root=src.parent/'examples'
+    items=[]
+    for i,app in enumerate(['drift-metal','drift-vulkan','wharf-metal','wharf-vulkan','live-atlas']):
+        source=(root/(app+'.rs')).read_text()
+        system=re.search(r'#\[cfg\(not\(target_os = "(\w+)"\)\)\]',source)[1]
+        words=re.search(r'eprintln!\(("[^"]+")\)',source)[1]
+        items.append(f'({i},"{system}",{words})')
+    return Path('oracle/gates.rs').read_text().replace('// ITEMS',','.join(items)).replace('// EDITOR',
+        source[source.index('    let shaders ='):].split('\n}')[0].replace('std::env::args()', 'args.into_iter()'))

@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+wharf.lsrk	2	3	960	959	refused	24	const GN_WHARF_WIDTH: u32=960
+wharf.lsrk	2	3	960	961	refused	33	const GN_WHARF_WIDTH: u32=960
+wharf.lsrk	3	3	540	541	refused	19	const GN_WHARF_HEIGHT: u32=540
+wharf.lsrk	3	3	540	539	refused	20	const GN_WHARF_HEIGHT: u32=540
+wharf.lsrk	10	1	dst.len<25	false	refused	11	if dst.len<25: return 65535
+wharf.lsrk	10	1	dst.len<25	true	refused	14	if dst.len<25: return 65535
+wharf.lsrk	10	1	<	<=	refused	23	if dst.len<25: return 65535
+wharf.lsrk	10	3	65535	65536	refused	22	if dst.len<25: return 65535
+wharf.lsrk	10	3	25	24	refused	34	if dst.len<25: return 65535
+wharf.lsrk	10	3	25	26	refused	23	if dst.len<25: return 65535
+wharf.lsrk	10	3	65535	65534	refused	20	if dst.len<25: return 65535
+wharf.lsrk	11	1	not accepted	false	refused	11	if not accepted:
+wharf.lsrk	11	1	not accepted	true	refused	13	if not accepted:
+wharf.lsrk	11	1	not	(removed)	refused	13	if not accepted:
+wharf.lsrk	13	1	<	<=	refused	9	for j in 0..<error.len: dst[j]=error[j]
+wharf.lsrk	14	3	65534	65535	refused	16	return 65534
+wharf.lsrk	14	3	65534	65533	refused	23	return 65534
+wharf.lsrk	15	1	index>=7	false	refused	6	if index>=7: return 0
+wharf.lsrk	15	1	>=	>	refused	16	if index>=7: return 0
+wharf.lsrk	15	1	index>=7	true	refused	33	if index>=7: return 0
+wharf.lsrk	15	3	7	8	refused	18	if index>=7: return 0
+wharf.lsrk	15	3	0	1	refused	17	if index>=7: return 0
+wharf.lsrk	15	3	7	6	refused	24	if index>=7: return 0
+wharf.lsrk	20	2	-	+	refused	21	let n=as_u32(start[index+1])-at
+wharf.lsrk	20	2	+	-	refused	32	let n=as_u32(start[index+1])-at
+wharf.lsrk	20	3	1	0	refused	23	let n=as_u32(start[index+1])-at
+wharf.lsrk	20	3	1	2	refused	42	let n=as_u32(start[index+1])-at
+wharf.lsrk	22	1	<	<=	refused	4	for j in 0..<n: dst[j]=words[at+j]
+wharf.lsrk	22	2	+	-	refused	32	for j in 0..<n: dst[j]=words[at+j]
+wharf.lsrk	23	2	+	-	refused	23	return action+((n-action)<<8)
+wharf.lsrk	23	2	<<	>>	refused	19	return action+((n-action)<<8)
+wharf.lsrk	23	2	-	+	refused	22	return action+((n-action)<<8)
+wharf.lsrk	23	3	8	7	refused	21	return action+((n-action)<<8)
+wharf.lsrk	23	3	8	9	refused	26	return action+((n-action)<<8)

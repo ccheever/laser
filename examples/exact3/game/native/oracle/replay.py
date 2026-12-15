@@ -1,5 +1,7 @@
 from pathlib import Path
 import sys
+import re
+from collections import Counter
 
 def literal(h):
     if h=="-": h=""
@@ -169,6 +171,32 @@ def replay(line):
         yield f'return GN_WHARF_WIDTH=={row[0]} and GN_WHARF_HEIGHT=={row[1]}'
     elif op=='pin':
         yield f'return gn_wharf_pin(manifest: {literal(row[0])},pin: {literal(row[2])},present: {row[1]})=={row[-1]}'
+    elif op=='gate':
+        app,apple,linux,msg=row
+        n=len(msg)//2
+        yield f'var b: FixedArray[u8, {max(1,n)}]=fixed_new()'
+        call=f'gn_gate(app: {app},apple: {apple},linux: {linux},edit dst: b.as_mut_slice()'
+        if n:
+            yield f'if {call}.take_mut({n-1}))!={n} or b[0]!=0: return false'
+        yield f'if {call})!={n}: return false'
+        yield 'return true' if not n else f'return b.as_slice().eq_at(0,{literal(msg)})'
+    elif op=='editor':
+        reply,code,msg,*args=row
+        yield 'var b: FixedArray[u8, 128]=fixed_new()'
+        def editor(req,ans,h='-'):
+            return f'gn_editor(previous: {req},reply: {ans},arg: {literal(h)},edit dst: b.as_mut_slice())'
+        yield f'if {editor(0,0)}!={1+18*256} or not b.as_slice().eq_at(0,b"live-atlas.shaders"): return false'
+        if code in ('5','6'):
+            yield f'if {editor(1,reply)}!={int(code)+len(msg)//2*256}: return false'
+            yield 'return true' if msg=='-' else f'return b.as_slice().eq_at(0,{literal(msg)})'
+        else:
+            yield f'if {editor(1,reply)}!=2: return false'
+            for arg in args:
+                if arg=='--check-window'.encode().hex():
+                    yield f'return {editor(2,1,arg)}=={code}'
+                    break
+                yield f'if {editor(2,1,arg)}!=2: return false'
+            else:yield f'return {editor(2,0)}=={code}'
     elif op=='fixture':
         game,seed,x,y,moths,producers,title=row
         yield 'var p: FixedArray[u64, 4]=fixed_new()'
@@ -276,7 +304,12 @@ def replay(line):
 def joined(files):
     deps={'publication':['vendor/base/fields','vendor/base/number','vendor/base/text','vendor/base/codec','vendor/game/data/types','vendor/game/data/text','vendor/game/data/digest'],'reload':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text'],'examples':['bundle','vendor/base/text','vendor/base/codec','vendor/gpu/manifest/bytes','vendor/gpu/manifest/hash'],'store':['vendor/base/text','vendor/game/durable/name'],'script':['vendor/base/fields','vendor/base/number','vendor/base/codec','vendor/base/text','vendor/game/input/control'],'shelf':['vendor/base/codec'],'names':['vendor/base/codec','vendor/game/durable/name'],'command':['vendor/base/fields','vendor/base/number'],'pacing':['types'],'png':['vendor/base/checksum']}
     names=list(dict.fromkeys([d for f in files for d in deps.get(f,[])]+files))
-    return ''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
+    source=''.join(line+'\n' for f in names for line in Path(f+'.lsrk').read_text().splitlines() if not line.startswith('from '))
+
+    declared=Counter(re.findall(r'(?m)^(?:pub )?(?:fn|record|const|sum|owner) +(\w+)',source))
+    duplicates=[k for k,n in declared.items() if n>1]
+    assert not duplicates,duplicates
+    return source
 
 def program(files):
     source=joined(files)

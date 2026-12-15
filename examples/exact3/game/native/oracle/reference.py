@@ -206,3 +206,12 @@ def publication(src):
         +'fn visible(rect:[f32;4])->bool{let [l,t,r,b]=rect;let (vw,vh)=(2.,2.);'
         +span(held,'let on_screen =', '        format!(')+'on_screen}\n'
         +span(held,'fn write_capture(', '#[cfg(debug_assertions)]')+Path('oracle/publication.rs').read_text())
+
+def text_stress(src):
+    script_body=script(src).split('fn hex(b:&[u8])')[0]
+    reload_body=reload(src).split('fn hex(b:&str)')[0]
+    pin_body=examples(src).split('fn main(){')[0].replace('fn pin(', 'fn pin_check(')
+    return (script_body+reload_body+pin_body+'mod adapted {use super::*;use native as gn;\n'
+        +Path('oracle/adapter/script.rs').read_text()
+        +Path('oracle/adapter/reload.rs').read_text().replace('fn json_', 'pub fn json_')+'}\n'
+        +Path('oracle/text_stress.rs').read_text())

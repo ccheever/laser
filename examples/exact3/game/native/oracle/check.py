@@ -1,4 +1,6 @@
-from fixtures import wharf,bundle,launch
+from probes import bypass
+from reference import text_stress
+from fixtures import wharf,bundle,launch,gates
 import hashlib,json,os,platform,re,subprocess,sys,tempfile
 from pathlib import Path as P
 from reference import publication,command_stress,metrics,capture,reload,events,restore,screen,examples,atlas,store,script,shelf,display,turn,pointer,names,command,writer,codecs,pacing
@@ -55,6 +57,7 @@ if 'record' in sys.argv:
     if len(sys.argv)>2:
         for name in sys.argv[2:]: print(vectors(name,globals()[name](rust)))
         sys.exit()
+    print(vectors('gates',gates(rust)))
     print(vectors('launch',launch(rust)))
     print(vectors('bundle',bundle(rust)))
     print(vectors('wharf',wharf(rust)))
@@ -118,13 +121,13 @@ if 'integrate' in sys.argv:
         assert proof[key]==saved[key],key
     proof=saved
 else:
-    counts={'launch':vectors('launch',launch(rust)),'bundle':vectors('bundle',bundle(rust)),'wharf':vectors('wharf',wharf(rust)),'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
+    counts={'gates':vectors('gates',gates(rust)),'launch':vectors('launch',launch(rust)),'bundle':vectors('bundle',bundle(rust)),'wharf':vectors('wharf',wharf(rust)),'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
     bindings()
     stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
     (work/'stress.rs').write_text(stress)
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
     proof['stress']=[run(work/'stress').strip()]
-    for label,code in [('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
+    for label,code in [('text_stress',text_stress(rust)),('names_stress',names(rust).split('fn main()')[0]+P('oracle/names_stress.rs').read_text()),
                        ('command_stress',command_stress(rust))]:
         path=work/(label+'.rs')
         path.write_text(code)
@@ -139,6 +142,7 @@ else:
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',report).groups())
     assert passed==total and total>=sum(counts.values())
     mutations=[
+     ('gates','if linux: return 0','if not linux: return 0'),
      ('launch','if reply==0: return 5','if reply==0: return 4'),
      ('bundle','if missing: return 3','if not missing: return 3'),
      ('wharf','index>=7','index>=6'),
@@ -212,6 +216,9 @@ if 'isolated' not in sys.argv:
     P('evidence.json').write_text(json.dumps(proof,indent=2)+'\n')
     commands.clear()
     game=overlay(rust.parents[2],work)
+    proof['bypass']=bypass(work,run)
+    proof['bypass']['commands']=commands.copy()
+    commands.clear()
     if env.get('GN_STAGE'):
         # Optional stable Cargo workspace path for repeat local test builds.
         stage=P(env['GN_STAGE']).resolve()

@@ -36,8 +36,8 @@ def overlay(root,work):
         }
     });
 """ % m[1]
-    traced,n=re.subn(r'(?m)^pub fn (gn_\w+)\([^{}]+\{',probe,bindings)
-    assert n>10
+    traced,n=re.subn(r'(?m)^    let st = unsafe \{ laser_(gn_\w+)\(.*?\) \};\n    LaserError::from_status\(st\)\?;',probe,bindings)
+    assert n==len(re.findall(r'(?m)^pub fn gn_',bindings)) and n>0
     (shim/'lib.rs').write_text(traced)
     (shim/'build.rs').write_text('fn main(){println!("cargo:rerun-if-env-changed=GN_LIB");println!("cargo:rustc-link-search=native={}", std::env::var("GN_LIB").unwrap());println!("cargo:rustc-link-lib=static=gn");}\n')
     os.environ['GN_LIB']=str(work)
