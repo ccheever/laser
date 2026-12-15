@@ -587,3 +587,181 @@ fn bounds() {
         parse(doc.replace("expires_at 2000\n", &format!("expires_at {value}\n")).as_bytes());
     }
 }
+
+// Inputs for the origin survivors of kmutate: a character on each side of the
+// digit, letter and hex ranges, a dot or colon where a group ends, an empty
+// last label, brackets on one side only and the shortest schemes.
+fn bounds2() {
+    for url in [
+        "", "h", "http:", "http:/", "http://", "https:/", "https://", "https://a",
+        "https://a/%/1", "https://a/%1/", "https://a/%:0", "https://a/%0:", "https://a/%@0", "https://a/%`0",
+        "https://a/%G0", "https://a/%0g", "https://a/%fF", "https://a/%[0", "https://a/%{0", "https://a/b@c",
+        "https://u@a", "https://a@", "https://a`b", "https://a@b.c", "https://a{b", "https://a[b",
+        "https://a/b", "https://A", "https://Z9", "https://z0", "https://a:b", "https://a`", "https://a{",
+        "https://[::1a2.3.4]", "https://[::12.3.4.5]", "https://[::1.2.3.4x]", "https://[::1.2x3.4]",
+        "https://[::1:2.3.4]", "https://[::1.2:3.4]", "https://[1x::]", "https://[::1x2]", "https://[1g2::]",
+        "https://[::g]", "https://[::@]", "https://[::`]", "https://[::/]", "https://[:::1]",
+        "https://[::1:]", "https://[1::2:]", "https://[1:2:3:4:5:6:7:]", "https://[1:2:3:4:5:6:7:8:]",
+        "https://a..", "https://a../x", "https://a.b..", "https://..", "https://a.b.",
+        "https://1::]", "https://x::1]", "https://[::1", "https://::1]", "https://a]", "https://[a",
+        "https://[::1]x", "https://[::1]:x", "https://[::1]:443", "https://[::1]:0", "https://[a]",
+        "http://127.0.0.1:0", "http://127.0.0.1:65536", "http://[::1]:80", "http://127.0.0.1.",
+    ] {
+        for allow in [false, true] {
+            println!("origin {} {} {}", allow as u8, valid_origin_url(url, allow) as u8, hex(url.as_bytes()));
+        }
+    }
+    // Each role's size limit, and the caps a root's numbers and key lists meet.
+    let parse = |role: u32, s: &[u8]| {
+        let e = match role {
+            1 => exact_trust::parse_root(s).err(),
+            2 => exact_trust::parse_targets(s).err(),
+            _ => exact_trust::parse_timestamp(s).err(),
+        };
+        println!("parse {role} {} {}", e.as_ref().map_or(0, detail), hex(s));
+    };
+    for (role, limit) in [(1u32, ROOT_LIMIT), (2, TARGETS_LIMIT), (3, TIMESTAMP_LIMIT)] {
+        for n in [limit - 1, limit, limit + 1] {
+            parse(role, &vec![b'a'; n]);
+        }
+    }
+    let keys: Vec<Ed25519KeyPair> = (40..=49).map(kp).collect();
+    let all: Vec<&Ed25519KeyPair> = keys.iter().collect();
+    let policy = |age| FreshnessPolicy::SignedHead { max_age_secs: age };
+    for n in [8, 9] {
+        parse(1, &make_root(1, 100, 2000, policy(300), &all[..n], &all[..1], &[], &all[..2]));
+        parse(1, &make_root(1, 100, 2000, policy(300), &all[..2], &all[..n], &all[..n], &all[..2]));
+    }
+    for age in [86_399, 86_400, 86_401] {
+        let root = make_root(1, 100, 2000, FreshnessPolicy::Automated { max_age_secs: age }, &all[..2], &all[..1], &all[..1], &all[..2]);
+        parse(1, &root);
+    }
+    for age in [MAX_SIGNED_HEAD_AGE - 1, MAX_SIGNED_HEAD_AGE, MAX_SIGNED_HEAD_AGE + 1] {
+        parse(1, &make_root(1, 100, 2000, policy(age), &all[..2], &all[..1], &[], &all[..2]));
+        let mut meta = exact_trust::parse_root(&make_root(1, 100, 2000, policy(300), &all[..2], &all[..1], &[], &all[..2])).unwrap().1;
+        meta.max_targets_validity = age;
+        parse(1, &sign_payload(&serialize_root(&meta), &all[..2]));
+    }
+    // Targets with each optional hash alone and with neither.
+    let mut meta = exact_trust::parse_targets(&make_targets(1, 100, 400, "a", &all[..1])).unwrap().1;
+    for (core, qual) in [(true, false), (false, true), (false, false)] {
+        meta.core_sha256 = core.then(|| sha256_bytes(b"core"));
+        meta.qualification_sha256 = qual.then(|| sha256_bytes(b"qual"));
+        parse(2, &sign_payload(&serialize_targets(&meta), &all[..1]));
+    }
+}
+
+// Generated documents for the K replay: valid roots, targets and timestamps
+// with one to three edits of their lines, values, keys, bytes or signature
+// section. Rust's answer selects what is kept: up to 12 per role and refusal
+// and 30 accepted per role, so every refusal the edits reach is replayed.
+fn bounds3() {
+    let mut seed = 0x5eed_2026_1215u64;
+    let mut next = move |n: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((seed >> 33) as usize) % n.max(1)
+    };
+    let keys: Vec<Ed25519KeyPair> = (60..=69).map(kp).collect();
+    let k: Vec<&Ed25519KeyPair> = keys.iter().collect();
+    let hex64 = |c: char| c.to_string().repeat(64);
+    let tokens: Vec<String> = [
+        "", "0", "1", "00", "01", "2", "3", "8", "9", "255", "256", "18446744073709551615",
+        "18446744073709551616", "-1", "+1", " 1", "1 ", "a", "A", "x:y", "x y", "\u{e9}", "-a", "a-", "a..b",
+        "automated:300", "automated:0", "automated:86400", "automated:86401", "automated:", "automated",
+        "signed-head:1", "signed-head:7776000", "signed-head:7776001", "signed-head:", "none:1",
+        "stable", "exact.toolchain", "aarch64-apple-darwin",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .chain([hex64('a'), hex64('A'), "a".repeat(63), "a".repeat(65), "0".repeat(64), "g".repeat(64)])
+    .collect();
+    let mut bases: Vec<(u32, Vec<u8>)> = Vec::new();
+    for (age, n) in [(300, 1), (86_400, 2), (1, 3)] {
+        let policy = if n == 2 { FreshnessPolicy::Automated { max_age_secs: age } } else { FreshnessPolicy::SignedHead { max_age_secs: age } };
+        bases.push((1, make_root(n as u64, 100, 2000, policy, &k[..n + 1], &k[..n], &k[2..2 + n], &k[..n + 1])));
+    }
+    bases.push((1, make_root(1, 100, 2000, FreshnessPolicy::SignedHead { max_age_secs: 300 }, &k[..2], &k[..1], &[], &k[..2])));
+    let targets = make_targets(7, 100, 400, "abc123", &k[..2]);
+    bases.push((2, targets.clone()));
+    let mut meta = exact_trust::parse_targets(&targets).unwrap().1;
+    meta.core_sha256 = None;
+    bases.push((2, sign_payload(&serialize_targets(&meta), &k[..1])));
+    bases.push((3, make_timestamp(3, 100, 200, 7, &targets, &k[..1])));
+    bases.push((3, make_timestamp(u64::MAX, 0, u64::MAX, 0, b"", &k[..3])));
+    let mut kept: std::collections::BTreeMap<(u32, u32), usize> = Default::default();
+    for _ in 0..40_000 {
+        let (role, base) = &bases[next(bases.len())];
+        let text = String::from_utf8(base.clone()).unwrap();
+        let (payload, sigs) = text.split_once("\n---\n").unwrap();
+        let mut lines: Vec<String> = payload.split('\n').map(String::from).collect();
+        let mut tail: Vec<String> = sigs.split('\n').map(String::from).collect();
+        for _ in 0..1 + next(3) {
+            let section = if next(5) == 0 { &mut tail } else { &mut lines };
+            let i = next(section.len());
+            match next(8) {
+                0 => {
+                    let v = tokens[next(tokens.len())].clone();
+                    let key = section[i].split_once(' ').map_or(section[i].clone(), |(a, _)| a.to_string());
+                    section[i] = format!("{key} {v}");
+                }
+                1 => {
+                    section.remove(i);
+                }
+                2 => {
+                    let line = section[i].clone();
+                    section.insert(i, line);
+                }
+                3 if i + 1 < section.len() => section.swap(i, i + 1),
+                4 => {
+                    let rest = section[i].split_once(' ').map_or(String::new(), |(_, b)| b.to_string());
+                    let names = ["domain", "channel", "version", "root_keys", "targets_keys", "timestamp_keys", "sig", "critical_x", "x", "sequence", "commit", "target"];
+                    section[i] = format!("{} {rest}", names[next(names.len())]);
+                }
+                5 => section.insert(i, ["unknown 1", "critical_x 1", "", " ", "sig", "---"][next(6)].to_string()),
+                6 => {
+                    let mut b = section[i].clone().into_bytes();
+                    if !b.is_empty() {
+                        let j = next(b.len());
+                        b[j] = [b'0', b'g', b'A', b':', b'-', b' ', b'\t', b'f', b'9', b'.'][next(10)];
+                    }
+                    section[i] = String::from_utf8_lossy(&b).into_owned();
+                }
+                _ => {
+                    let cut = next(section[i].len() + 1);
+                    section[i] = section[i].chars().take(cut).collect();
+                }
+            }
+        }
+        let mut doc = format!("{}\n---\n{}", lines.join("\n"), tail.join("\n")).into_bytes();
+        if next(20) == 0 {
+            let j = next(doc.len());
+            doc[j] = [0u8, 0x0d, 0xff, b'\n'][next(4)];
+        }
+        let e = match role {
+            1 => exact_trust::parse_root(&doc).err(),
+            2 => exact_trust::parse_targets(&doc).err(),
+            _ => exact_trust::parse_timestamp(&doc).err(),
+        };
+        let code = e.as_ref().map_or(0, detail);
+        let seen = kept.entry((*role, code)).or_default();
+        if *seen < if code == 0 { 30 } else { 12 } {
+            *seen += 1;
+            println!("parse {role} {code} {}", hex(&doc));
+        }
+    }
+}
+
+// Verifier bounds: a chain of exactly the most root steps, and signed-head
+// targets valid for exactly the 30-day default window and one second more.
+fn bounds4() {
+    let (a, b, t) = (kp(71), kp(72), kp(73));
+    let policy = VerifierPolicy::default();
+    let root = make_root(1, 100, 9_000_000, FreshnessPolicy::SignedHead { max_age_secs: MAX_SIGNED_HEAD_AGE }, &[&a, &b], &[&t], &[], &[&a, &b]);
+    let state = initial_state(root, 100);
+    let _ = record_chain(&state, Some(101), &[b"".as_slice(); 16], &RingEd25519Verifier, policy);
+    for span in [DEFAULT_SIGNED_HEAD_MAX_AGE, DEFAULT_SIGNED_HEAD_MAX_AGE + 1] {
+        let tg = make_targets(1, 100, 100 + span, "a", &[&t]);
+        let r = record_update(&state, Some(101), &[], None, &tg, &RingEd25519Verifier, policy);
+        assert!(r.is_ok(), "{r:?}");
+    }
+}

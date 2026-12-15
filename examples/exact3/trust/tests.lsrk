@@ -89,3 +89,101 @@ pub fn test_trust_path_part() -> bool:
   if b!=1: return false
   if trust_path_part(s: b"g",need: b)!=255: return false
   return trust_path_part(s: b"F/ok",need: b)==0
+
+fn trust_decode_is(s: Slice[u8],at,n: u32,want: u32) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,8]=fixed_new()
+  if true:
+    let d=dst.as_mut_slice()
+    if not trust_decode(s:,at:,edit dst: d.take_mut(n)): return false
+  var x: u32=0
+  for i in 0..<n:
+    x=(x<<8)|as_u32(dst[i])
+  return x==want
+
+fn trust_decode_refuses(s: Slice[u8],at,n: u32) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,8]=fixed_new()
+  let d=dst.as_mut_slice()
+  return not trust_decode(s:,at:,edit dst: d.take_mut(n))
+
+// Lower-case hex digits only, each byte from two in order, inside the text.
+pub fn test_trust_decode() -> bool:
+  facets no_gc, fuel
+  if not trust_decode_is(s: b"0009af9a",at: 0,n: 4,want: 0x0009af9a): return false
+  if not trust_decode_is(s: b"x0102",at: 1,n: 2,want: 0x0102): return false
+  if not trust_decode_is(s: b"ff",at: 2,n: 0,want: 0): return false
+  if not trust_decode_is(s: b"f0",at: 0,n: 1,want: 0xf0): return false
+  if not trust_decode_refuses(s: b"/0",at: 0,n: 1) or not trust_decode_refuses(s: b":0",at: 0,n: 1): return false
+  if not trust_decode_refuses(s: b"`0",at: 0,n: 1) or not trust_decode_refuses(s: b"g0",at: 0,n: 1): return false
+  if not trust_decode_refuses(s: b"0A",at: 0,n: 1) or not trust_decode_refuses(s: b"0@",at: 0,n: 1): return false
+  if not trust_decode_refuses(s: b"abc",at: 0,n: 2) or not trust_decode_refuses(s: b"00",at: 1,n: 1): return false
+  return trust_decode_refuses(s: b"00",at: 3,n: 0)
+
+// The hex writer, the digests and key IDs refuse storage or input one short.
+pub fn test_trust_hash_sizes() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var key: FixedArray[u8,33]=fixed_new()
+  if true:
+    let d=dst.as_mut_slice()
+    if trust_encode(bytes: b"\x01\xab",edit dst: d.take_mut(3))!=0: return false
+    if trust_encode(bytes: b"\x01\xab",edit dst: d.take_mut(4))!=4: return false
+  if dst[3]!=98: return false
+  if true:
+    let d=dst.as_mut_slice()
+    if trust_sha256_bytes(data: b"",edit dst: d.take_mut(31))!=0: return false
+    if trust_sha256_bytes(data: b"",edit dst: d.take_mut(32))!=32: return false
+  if true:
+    let k=key.as_slice()
+    if trust_key_id(key: k.take(31),edit dst: dst.as_mut_slice())!=0: return false
+    if trust_key_id(key: k.take(33),edit dst: dst.as_mut_slice())!=0: return false
+    if trust_key_id(key: k.take(32),edit dst: dst.as_mut_slice())!=64: return false
+  var st: FixedArray[u32,8]=fixed_new()
+  var bad: FixedArray[u32,7]=fixed_new()
+  if trust_sha256_part(edit state: st.as_mut_slice(),data: b"a",before: 0): return false
+  if trust_sha256_part(edit state: st.as_mut_slice(),data: b"",before: 1): return false
+  if trust_sha256_last(edit state: st.as_mut_slice(),data: b"",before: 1,edit dst: dst.as_mut_slice())!=0: return false
+  if trust_sha256_last(edit state: bad.as_mut_slice(),data: b"",before: 0,edit dst: dst.as_mut_slice())!=0: return false
+  return trust_sha256_last(edit state: st.as_mut_slice(),data: b"",before: 0,edit dst: dst.as_mut_slice())==32
+
+// Rows for trust_encode_rows: an ID length, the ID and a 64-byte signature.
+fn trust_rows_into(rows: Slice[u8],count,size: u32) -> u32:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,400]=fixed_new()
+  let d=dst.as_mut_slice()
+  return trust_encode_rows(payload: b"p",rows:,count:,edit dst: d.take_mut(size))
+
+pub fn test_trust_encode_rows() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u8,71]=fixed_new()
+  rows[0]=3
+  rows[4]=97
+  rows[5]=98
+  rows[6]=99
+  for i in 0..<64:
+    rows[7+i]=as_u8(i)
+  var dst: FixedArray[u8,143]=fixed_new()
+  if true:
+    let r=rows.as_slice()
+    if trust_encode_rows(payload: b"p",rows: r,count: 1,edit dst: dst.as_mut_slice())!=143: return false
+    if trust_rows_into(rows: r,count: 1,size: 142)!=0: return false
+    if trust_rows_into(rows: r,count: 0,size: 6)!=6: return false
+    if trust_rows_into(rows: r,count: 2,size: 400)!=0: return false
+    if trust_rows_into(rows: r.take(70),count: 1,size: 400)!=0: return false
+    if trust_rows_into(rows: r.take(6),count: 1,size: 400)!=0: return false
+    if trust_rows_into(rows: r.take(3),count: 1,size: 400)!=0: return false
+    if trust_encode_rows(payload: b"\xff",rows: r,count: 0,edit dst: dst.as_mut_slice())!=0: return false
+    if trust_encode_envelope(payload: b"\xff",bin: r,count: 0,edit dst: dst.as_mut_slice())!=0: return false
+    if trust_encode_envelope(payload: b"p",bin: r,count: 0,edit dst: dst.as_mut_slice())!=6: return false
+  if not trust_equal(a: dst.as_slice(),x: 0,b: b"p\x0a---\x0asig abc 000102",y: 0,n: 19): return false
+  if dst[140]!=51 or dst[141]!=102 or dst[142]!=10: return false
+  rows[5]=255
+  return trust_rows_into(rows: rows.as_slice(),count: 1,size: 400)==0
+
+// A path part returns 255 for a byte outside the path set and for more than
+// two awaited digits.
+pub fn test_trust_path_refusals() -> bool:
+  facets no_gc, fuel
+  if trust_path_part(s: b"a\x22",need: 0)!=255 or trust_path_part(s: b"a",need: 3)!=255: return false
+  return trust_path_part(s: b"ab",need: 2)==0
