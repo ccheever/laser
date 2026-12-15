@@ -85,6 +85,8 @@ def desktop(s):
     return s[:start]+s[s.index('    pub fn fallback_journal',start):]
 
 def file(s):
+    s=replace(s,'if dir.components().next_back() == Some(std::path::Component::ParentDir) {','if !crate::k::sec_named(dir.as_os_str().as_encoded_bytes()).unwrap() {')
+    s=region(s,'    let canonical = path.canonicalize()?;', '\n}\n\nfn sync_ancestry',(here/'ancestry.rs').read_text())
     s=region(s,'        journal\n','        Self { dir, journal }','''        let path=dir.display().to_string();
         let mut dst=vec![0;path.len()+64];
         let n=crate::k::sec_log(path.as_bytes(),&mut dst).unwrap();
@@ -101,6 +103,24 @@ def file(s):
     return region(s,'    if let Some(value) = value {','\n}\n\nfn open_staging_file',(here/'stage.rs').read_text())
 
 def oauth(s):
+    s=region(s,'        check_name(name)?;\n        let root = &self.backend.dir;', '\n    }\n}',(here/'flight.rs').read_text())
+    s=region(s,'    #[cfg(not(any(windows, target_vendor', '    #[cfg(any(\n        all(unix, test)', '''    pub fn oauth_store(&self)->Result<OAuthFileStore,SecretError>{
+        match crate::k::sec_platform(cfg!(windows),cfg!(any(target_vendor="apple",target_os="android"))).map_err(crate::store_error)?{
+            0=>self.file_oauth_store(),
+            1=>Err(SecretError::Unavailable("file OAuth cannot verify Windows directory ACL isolation; use Credential Manager".into())),
+            _=>Err(SecretError::Unavailable("OAuth requires a leased device-only Keychain or Keystore backend".into()))
+        }
+    }
+
+''')
+    s=region(s,'    #[cfg(windows)]\n    pub fn oauth_store','\n}\n\nimpl OAuthFileStore','')
+    s=replace(s,'if self.discard_pending.get() {','if crate::k::sec_pending(0,self.discard_pending.get(),false).unwrap()==1 {')
+    s=replace(s,'self.discard_pending.set(false);','self.discard_pending.set(crate::k::sec_pending(1,true,true).unwrap()==3);')
+    s=replace(s,'|stage| discard(stage).inspect_err(|_| self.discard_pending.set(true)),','''|stage|{
+                let result=discard(stage);
+                self.discard_pending.set(crate::k::sec_pending(2,self.discard_pending.get(),result.is_ok()).unwrap()==3);
+                result
+            },''')
     s=region(s,"        let mut pin = lock_store", "\n    }\n}",(here/"lease.rs").read_text())
     s=region(s,'    directory.remove(LEASE_STAGE)?;', '\n}\n\nimpl TypedBackend',(here/'attachment.rs').read_text())
     s=region(s,'    let Some((binding_prefix', '        // Only delete', '''    let [prefix,suffix]=FLIGHT_FILE;
@@ -111,6 +131,8 @@ def oauth(s):
     return region(s,'                self.confirm_attachment(&mut sync_ancestry)?;', '\n            },\n        )?;', (here/'permit.rs').read_text())
 
 def directory(s):
+    s=region(s,'            parent.record_acl_exposure(&self.0, &exposure)?;', '\n        }\n\n        fn has_exposure',(here/'scope.rs').read_text())
+    s=region(s,'            if metadata.mode() & 0o7777 != 0o700\n                &&', '                fs::fchmod(&file, PRIVATE)', '            if !crate::k::sec_private(metadata.mode(),deleting.is_some()).unwrap(){\n')
     s=region(s,'        if expected.is_some_and(|identity| unix_identity(&metadata) != identity)', '\n    }\n\n    fn with_permissions', '''        let same=expected.is_none_or(|id|unix_identity(&metadata)==id);
         let owner=metadata.uid()==unsafe {libc::geteuid()};
         match crate::k::sec_repair(metadata.mode(),same,owner).unwrap(){
