@@ -10,7 +10,8 @@ def compare(run,work,stage):
          +reference[reference.index('impl HeightDrags'):reference.index('    pub(crate) fn choice_declaration')]
          +reference[reference.index('    pub(crate) fn script'):reference.index('fn held_transition')]
          +reference[reference.index('const MAX_SEGMENTS'):])
-    path.write_text(adapter[:adapter.index('fn selector(')]+ref)
+    choices=Path('oracle/adapter/choices.rs').read_text()
+    path.write_text(adapter[:adapter.index('fn printed(')]+choices[choices.index('fn encode_transitions'):choices.index('impl HeightDrags')]+ref)
     os.environ['PARSE_ADAPTER']=str(path)
     os.environ['BINDINGS']=str(work/'windows.rs')
     records=run('cargo','build','--offline','--locked','--release','--manifest-path',src/'Cargo.toml',

@@ -1,4 +1,4 @@
-pub fn publish(tag: u32, x: &[u32], src: &[u8], buf: &mut Vec<u8>, live: &mut BTreeSet<u32>) {
+pub fn publish(tag: u32, x: &[u32], src: &[u8], buf: &mut Vec<u8>, live: &mut Live) {
     use crate::ah_k as k;
     let mut work = vec![0; 4 * x[6] as usize + x[11] as usize + 1];
     let mut dst = vec![0; 128];
@@ -14,12 +14,9 @@ pub fn publish(tag: u32, x: &[u32], src: &[u8], buf: &mut Vec<u8>, live: &mut BT
             continue;
         }
         assert_ne!(n, u32::MAX);
-        live.clear();
-        for (i, bits) in work[..x[6] as usize].iter().enumerate() {
-            if bits & 1 != 0 {
-                live.insert(x[12 + i * 18]);
-            }
-        }
+        let count = x[6] as usize;
+        let ids: Vec<_> = x[12..].chunks_exact(18).take(count).map(|row| row[0]).collect();
+        live.publish(&ids, &work[..count]);
         buf.extend(&dst[..n as usize]);
         return;
     }

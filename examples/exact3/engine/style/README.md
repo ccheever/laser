@@ -36,6 +36,13 @@ writable scratch in LASER_CACHE_DIR and CARGO_TARGET_DIR. The host needs
 Python 3, Node, clang and llvm-ar or ar. Install Cargo dependencies in
 the offline cache before running the Rust comparison.
 
+On macOS 27.0.1 with Homebrew LLVM 21 first on PATH, the ASan arm of
+`laser test` hangs at startup, and Homebrew lld cannot read the SDK's
+library stubs when Apple clang drives it. This lane ran with a scratch
+directory first on PATH holding `clang` linked to /usr/bin/clang and
+`ld64.lld` linked to the Xcode toolchain's `ld` (see
+[research](research.md)). Linux hosts need neither.
+
 ```sh
 ./check.sh
 ./check.sh bench
@@ -74,9 +81,9 @@ reruns the vector generator against K. The visit counter preserves the
 last successful increment on a checked overflow. The adapter raises the
 same panic after copying it out. Unchecked arithmetic wraps in K.
 
-The 875 implementation lines exclude 3,269 vendored K lines, 622
-adapter lines, 803 harness and driver lines, 547 K helper and test lines,
-266 vector lines, 107 directed edits and the four-line shell wrapper.
+The 981 implementation lines exclude 4,586 vendored K lines, 663
+adapter lines, 1,205 harness and driver lines, 648 K helper and test lines,
+522 vector lines, 122 directed edits and the four-line shell wrapper.
 
 NaN results are compared by class. Other floating results use exact
 bits, including signed zeros. Serialized text is compared byte for byte.

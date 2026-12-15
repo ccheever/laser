@@ -17,12 +17,13 @@ fn wait_for_simctl(
         if job[8] != 0 {
             return match job[4] {
                 0 => Ok(exited.unwrap()),
-                1 => Err(Failure::environment(format!(
-                    "simctl {stage} exceeded its {limit:?} deadline; inspect CoreSimulator"
+                1 => Err(Failure::environment(message(
+                    1,
+                    &[stage, &format!("{limit:?}")],
                 ))),
-                2 => Err(format!("inspect simctl {stage}: {}", errors[0]).into()),
-                3 => Err(format!("stop stalled simctl {stage}: {}", errors[1]).into()),
-                4 => Err(format!("reap simctl {stage}: {}", errors[2]).into()),
+                code @ 2..=4 => {
+                    Err(message(code as u32, &[stage, &errors[code as usize - 2]]).into())
+                }
                 _ => Err("cancelled".into()),
             };
         }

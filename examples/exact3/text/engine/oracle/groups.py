@@ -69,11 +69,16 @@ def members(g, native=False):
 
 
 def fragment(p):
-    return re.sub(r'^from "[^"]+" import .+$', '', p.read_text(), flags=re.M)
+    text = re.sub(r'^from "[^"]+" import .+$', '', p.read_text(), flags=re.M)
+    if p.parent == here/"shared":
+        # A sibling arena loan is internal once the module graph is flattened.
+        text = re.sub(r"^pub fn (?=[^\n]*Arena\[)", "fn ", text, flags=re.M)
+    return text
 
 
 def joined(groups):
-    sections = [assemble()]
+    import seams
+    sections = [assemble(), *(fragment(p) for p in seams.files())]
     # Supply every shared La type once, along with the actual queue operations.
     layout = (here / "vendor/layout/shared.lsrk").read_text()
     queue = retire.source()
@@ -109,6 +114,9 @@ def build(run, groups):
     result.update(approved=v["lean_approved_sites"], residual=v["lean_total_sites"]-v["lean_approved_sites"])
     run(laser, "build", "joined.lsrk", "--target=native64", "--lean", "--release", "--emit-abi", "joined")
     run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-c", "joined/joined.c", "-o", "joined.o")
+    import seams
+    result["wasm32"]=seams.verify(run,laser,"joined.lsrk","wasm32")
+    run(laser,"build","joined.lsrk","--target=wasm32","--lean","--release","-o","joined.wasm")
     return result
 
 
@@ -160,7 +168,8 @@ def check(run):
     joined_result = build(run, groups)
     if failures:
         raise RuntimeError(", ".join(failures))
-    return dict(checks=checked, joined=joined_result)
+    import seams
+    return dict(checks=checked, joined=joined_result,siblings=seams.check(run))
 
 
 if __name__ == "__main__":

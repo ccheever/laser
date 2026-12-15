@@ -406,32 +406,52 @@ measurements. The control repeats Rust after the pair.
 
 | Workload | Median | Interval | Control |
 |---|---:|---:|---:|
-| Canonical projection | +50.8% | +36.1% to +61.5% | -2.2% |
-| Index with projection | +40.3% | +40.1% to +40.9% | -0.0% |
-| Source scan | +204.1% | +200.4% to +204.6% | -0.2% |
-| Written values | +135.8% | +117.6% to +408.4% | -0.3% |
-| Joined paths | +108.4% | +101.1% to +180.1% | -2.1% |
-| Receipt and findings | +4.6% | -42.6% to +34.0% | -0.8% |
-| Parameter discovery | -27.3% | -28.3% to -24.9% | -1.2% |
-| Timer formatting | +177.8% | +137.8% to +303.0% | -0.9% |
-| Root substitution | -58.9% | -68.7% to -54.6% | -6.8% |
-| Hello verification | +34.1% | -44.0% to +99.4% | +33.2% |
-| Routed verification | -3.4% | -18.7% to +15.3% | -3.1% |
+| Canonical projection | +44.0% | +34.9% to +57.4% | -0.2% |
+| Index with projection | +32.4% | +25.4% to +44.8% | +0.2% |
+| Source scan | +187.4% | +174.4% to +229.8% | -0.2% |
+| Orbit canonicalization | +49.9% | +24.1% to +71.7% | +0.0% |
+| Clean pointer | +34.1% | +24.1% to +59.8% | -0.3% |
+| Occluded pointer | +20.2% | +19.0% to +20.6% | +0.0% |
+| Tail target | -3.8% | -8.4% to -3.3% | -0.6% |
+| Head target | -5.6% | -9.9% to +12.1% | -1.2% |
+| Restored panic | -0.4% | -5.4% to +3.6% | +0.3% |
+| Ordinary event | -0.4% | -7.6% to +3.3% | -1.1% |
+| Journal | -16.7% | -44.2% to -7.1% | -4.1% |
+| World | +73.9% | +58.6% to +89.6% | +1.9% |
+| Key | +3.0% | -13.0% to +4.2% | -0.4% |
+| Call failures | -5.9% | -15.2% to +4.3% | -5.1% |
+| Root substitution | -56.4% | -58.7% to -51.7% | -4.7% |
+| Timer formatting | +175.0% | +150.4% to +198.3% | +0.1% |
+| Parameter discovery | -33.0% | -39.1% to -27.2% | +2.6% |
+| Resident receipt | +24.7% | +16.1% to +46.8% | -4.8% |
+| Joined paths | +83.5% | +81.7% to +87.7% | -1.7% |
+| Written values | +102.7% | +93.4% to +127.0% | -0.2% |
+| Results | +0.9% | -2.9% to +10.1% | -0.7% |
+| Call ordering | +0.8% | -13.9% to +11.5% | +3.7% |
+| Authored HTTP body | +52.0% | +45.1% to +56.6% | +2.2% |
+| Failure replay | -31.8% | -36.0% to -25.7% | -0.5% |
+| Request checks | -3.1% | -13.6% to +4.3% | -3.1% |
+| Session steps | -5.2% | -37.1% to +38.6% | -23.9% |
+| Hello verification | -22.1% | -33.7% to +7.5% | -7.7% |
+| Routed verification | -27.1% | -38.4% to +13.4% | +8.3% |
 
-The latest run used compiler 91ed8193. Each of the 28
-workloads has 21 pairs and a repeat Rust measurement. Separate
-processes ran both apps once apiece. Peak resident size was 45,416,448
-bytes in the stock process and 45,121,536 in the adapted one. These
-high-water marks include shared dependencies and the executable.
-A single RSS pair cannot establish a memory advantage.
+The update 6 run used compiler 335a4d45. Each of 28 workloads has
+21 pairs and a repeat Rust measurement. The intervals use the sixth
+and sixteenth ordered percentage changes. Separate processes ran
+both apps once apiece. Peak resident size was 45,514,752 bytes for
+stock Rust and 45,219,840 for the adapted build. These high-water
+marks include shared dependencies and the executable. One RSS pair
+cannot establish a memory advantage.
 
-Neither integrated interval excludes a regression. The Hello control
-alone moved by a third of the baseline. The earlier run had medians of
-+21.9% and +1.4% on these same workloads. The change in sign on routed
-verification does not establish a speedup. The new samples still show
-clear regressions in property parsing, path joining, timer formatting,
-canonical projection and scanning. Retain shipping Rust. Both runs
-shared the machine with other builds.
+The Hello and routed medians favored K. Both intervals include a
+regression and the repeat controls moved in opposite directions.
+Neither workload establishes parity. Source scanning, canonical
+projection, world, property parsing, timer formatting and path
+joining all took longer with K. The scanner now also widens the
+small-source result offsets for the common interface. The inline
+index size was 168 bytes against 40 bytes for stock Rust. The K
+index buffers used 9,728 bytes, plus retained payload capacity of
+32,768 bytes. Keep Rust in production.
 
 The largest avoidable output reservations observed in these sections
 were 512 bytes for a 16-byte Rust clock string capacity, and 1,068 bytes
@@ -446,8 +466,12 @@ Two draft sub-RFCs cover [bounded prefix queries](prefix.rfc.md) and
 [retained exact-state rows](retained-rows.rfc.md). Neither is a compiler
 dependency for this experiment. The prefix query has a library spelling.
 The row experiment needs a comparison with the current host loans before
-an ABI extension can be justified. Shared records alone do not remove
-the source join. The cross-file calls also use functions and slice loans.
+an ABI extension can be justified. Update 6 handles shared numeric records, cross-file edits and
+borrowed arenas inside one invocation. The exact-state store here
+must retain variable-length bytes across calls from the host. Named
+K function parameters cannot stand in for a captured engine or a
+stateful host provider. We keep the loan protocol and retain the
+host handles. The compiler update does not resolve these lifetimes.
 
 The adapter is larger than the Rust source being replaced. It traverses
 typed dependency data, packages events and report objects, retains paths
@@ -464,12 +488,15 @@ and the failing dependent fixture. Run Cargo offline and locked with
 `test --no-fail-fast -p exact-session-verify` and with
 `test -p exact-cli --test fixtures -- --exact every_cli_id_is_produced_by_its_fixture`
 in the reference workspace. Build the debug exact binaries first. The
-counts on stock Rust include all regular verifier targets. The dependent
-stock observation covers only the one failing fixture.
+counts on stock Rust include all regular verifier targets. The original dependent control covered the one failing fixture.
+The new check also reruns the macOS table filter in the stock tree.
+All nine stock names passed in both builds on macOS 27.2.1. This
+does not resolve the three extra failures on the audit host.
 
 * Notes returns nine held and one unknown. Two expectations still use
-  eight held and two unknown. The save case splits the source at an
-  absent action and another test cannot locate the save guard to edit.
+  eight held and two unknown. The save case expects a newline
+  immediately after the action name. The app now has a colon there.
+  The old save guard used word operators where the app uses symbols.
 * The closed-static inventory assigns ACCOUNT_SOURCES to origin_hooks.rs.
   The definition is now in core-link/src/development.rs at line 14.
 * The property measurement reaches the retired boolean operator
@@ -504,10 +531,10 @@ of 21 pairs per workload.
 
 | Workload | Median | Interval | Control |
 |---|---:|---:|---:|
-| Hello verification | −16.1% | −53.1% to +55.3% | −11.5% |
-| Routed verification | +12.9% | −8.7% to +28.5% | +6.3% |
+| Hello verification | −1.8% | −34.3% to +23.3% | +9.6% |
+| Routed verification | +6.8% | −7.1% to +26.7% | −3.5% |
 
-Peak RSS was 45,449,216 bytes in the stock process and 45,023,232
+Peak RSS was 45,301,760 bytes in the stock process and 44,941,312
 in the trial. This single pair includes the engine. The trial sizes
 were fitted on the same two inputs. The baseline and trial ran at
 different times on a shared host. The controls moved, the intervals
@@ -527,7 +554,11 @@ Cargo.lock in the same temporary workspace, build exact-cli in release
 mode and set EXACT_SESSION_BINARY to that executable. The unmodified
 release test reported the identical mismatch, recorded separately
 in [stock.json](oracle/stock.json). The failed assertion prevents the
-follow-up URL request. The ledger leaves release.rs uncredited.
+original follow-up URL request. The additional release probe replays
+the same app, seed, depth, verification, wait and URL operations. It
+confirmed the false claim and a successful URL response. This covers
+the input sequence for release.rs without making the original test
+pass.
 [Release results](oracle/hourly-release.json) carry the same native
 archive and source digests as the regular integration run.
 
@@ -549,21 +580,28 @@ reported 166 passes and one failure. All seven regular failure names
 match the unmodified controls, and the additional release failure
 matches its stock control. The check exits unsuccessfully.
 
-The optimized, forced-check sanitizer, Pilot and Wasm runs each passed
-847 tests. Lean approved 2,642 of 3,699 sites on both targets and emitted
-941 checks. The harness refused all 109 entry bypasses and a forced
-digest mutation. The archived sweeps cover 1,084 refused changes in
-27 implementation files. The compiler update reran the test arms and
-verified those sample records against the source. It did not resample
-the mutations. The samples provide limited evidence on untested paths.
+The optimized, forced-check sanitizer, Pilot and Wasm runs each
+passed 1,010 tests. Lean approved 3,000 of 4,262 sites on both
+targets and emitted 1,084 checks. The harness refused all 115 entry
+bypasses, a forced digest, reversed scroll subtraction and a
+discarded-result adapter. Across 29 files the fresh sweep refused
+1,164 changes. The compiler refused 21 and test execution refused
+1,143. None timed out or survived. See the [audit response](AUDIT-RESPONSE.md)
+for case selection, remaining ABI limits and the host control.
 
 The ledger covers all 39 files and 12,614 physical Rust lines. Rung 2
-has 21 implementation rows and 14 replayed test rows, totaling 10,158
-lines. Four test files covering 2,456 lines remain at rung 0. A file
-with an interrupted input sequence receives no replay credit. In
-exact_state.rs the scanner input after the inventory failure runs in
-the differential corpus, including the unlisted synthetic static. The
-Notes verdict in verify.rs fails after the case's only verification
-input. No row reaches rung 3 or independent review. The integration
-failures, unresolved ownership review, duplicate-root panic and timing
-results each weigh against adoption. Keep Rust in production.
+covers 21 implementation files and 15 replayed test files, totaling
+10,254 lines. Three test files covering 2,360 lines remain at rung 0.
+The Notes CLI and guard tests require edits using obsolete syntax.
+The original property loop aborts on its second input. Separate
+diagnostics reached the modern equivalents, without changing the
+status of those files. In exact_state.rs the scanner input after the
+inventory failure runs in the differential corpus. The Notes verdict
+in verify.rs fails after the case's only verification input.
+
+No row reaches rung 3. The audit of the earlier revision found no
+clean wrong answer and no instance of Rust deciding a claimed K
+operation, but its adapter inspection was incomplete. The earlier
+walk verdict depended on a now-refused multi-scroll change. Only
+the coordinator assigns rung 4. Keep shipping Rust until the suite,
+ownership and performance gates can all be satisfied.

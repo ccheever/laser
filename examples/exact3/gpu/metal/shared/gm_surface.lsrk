@@ -1,0 +1,104 @@
+from "gm_surfaces.lsrk" import gm_surfaces_visible, gm_surfaces_acquire
+
+// A live surface owns one mutable configuration. External Format and
+// retained objects stay at their native slots. Source tags are converted
+// from a synchronous loan while the executor lock is held.
+pub record GmSurfaceState:
+	id: u32
+	width: u32
+	height: u32
+	shown: bool
+	timeout: bool
+	misses: u32
+
+@export_abi
+pub fn gm_surface_open(edit state: GmSurfaceState, id, width, height: u32, shown, timeout: bool) -> u32:
+	state.id=id
+	state.width=width
+	state.height=height
+	state.shown=shown
+	state.timeout=timeout
+	state.misses=0
+	return id
+
+@export_abi
+pub fn gm_surface_visible(state: GmSurfaceState) -> bool:
+	return gm_surfaces_visible(enabled: state.shown,w: state.width,h: state.height)
+
+@export_abi
+pub fn gm_surface_show(edit state: GmSurfaceState, shown: bool) -> bool:
+	state.shown=shown
+	return gm_surface_visible(state:)
+
+// Call only after the host's size write and retirement succeed.
+@export_abi
+pub fn gm_surface_resize(edit state: GmSurfaceState, width, height: u32) -> bool:
+	if state.width!=width or state.height!=height: state.misses=0
+	state.width=width
+	state.height=height
+	return gm_surface_visible(state:)
+
+@export_abi
+pub fn gm_surface_timeout(edit state: GmSurfaceState) -> bool:
+	state.timeout=true
+	return state.timeout
+
+@export_abi
+pub fn gm_surface_observe(edit state: GmSurfaceState, same, seeded, hosted: bool, w, h: u64) -> u32:
+	requires state.misses<=255
+	var misses: FixedArray[u32,1]=fixed_new()
+	misses[0]=state.misses
+	let action=gm_surfaces_acquire(same:,seeded:,hosted:,w:,h:,width: state.width,height: state.height,edit misses: misses.as_mut_slice())
+	state.misses=misses[0]
+	return action
+
+sum GmDrawableSource:
+	Layer
+	Display
+	Paced
+
+fn gm_source(tag: u32) -> GmDrawableSource:
+	if tag==0: return GmDrawableSource.Layer
+	if tag==1: return GmDrawableSource.Display
+	return GmDrawableSource.Paced
+
+fn gm_held(value: u32, accept: fn(u32) -> bool) -> bool:
+	return accept(value)
+
+fn gm_pending(value: u32) -> bool:
+	return value!=0
+
+fn gm_supplied(value: u32) -> bool:
+	return value==2
+
+// 0 absent, 1 call nextDrawable, 2 take the source drawable,
+// 3 take the executor's drawable. Held values 0/1/2 mean none,
+// a pending update without a drawable, or one with a drawable.
+@export_abi
+pub fn gm_surface_drawable(source, held: u32, supplied, free: bool) -> u32:
+	requires source<=2 and held<=2
+	if gm_held(held,gm_supplied): return 3
+	if gm_held(held,gm_pending): return 1
+	match gm_source(source):
+		GmDrawableSource.Layer:
+			if free: return 1
+			return 0
+		GmDrawableSource.Display:
+			if supplied: return 2
+			return 0
+		GmDrawableSource.Paced:
+			if supplied: return 2
+			return 1
+
+@export_abi
+pub fn gm_surface_missing(state: GmSurfaceState, source: u32, pending, supplied, free, offscreen: bool) -> bool:
+	requires source<=2
+	if not gm_surface_visible(state:): return true
+	if offscreen or pending: return false
+	return gm_surface_drawable(source:,held: 0,supplied:,free:)==0
+
+@export_abi
+pub fn gm_surface_fits(state: GmSurfaceState, width, height: u32, pending, fits: bool) -> bool:
+	if not gm_surface_visible(state:) or width==0 or height==0: return false
+	if pending: return fits
+	return state.width==width and state.height==height

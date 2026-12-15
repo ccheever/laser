@@ -377,6 +377,16 @@ impl Doc {
             }
             d.close()
         }
+        // Keep the full declared table. K resolves each member path.
+        for shape in &ck.file.shapes {
+            d.open(T_SHAPE, &shape.name, shape.span);
+            for field in &shape.fields {
+                d.open(T_FIELD, &field.name, field.span);
+                d.leaf(T_TYPE, &field.ty.to_string(), field.span);
+                d.close();
+            }
+            d.close();
+        }
         d.close();
         d
     }

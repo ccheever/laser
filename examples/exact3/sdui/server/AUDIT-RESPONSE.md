@@ -1,5 +1,8 @@
 # SDUI server audit response
 
+This response records the audit checkpoint at e71a64cb1. The later
+ownership pass in research.md supersedes the scope and counts below.
+
 Both reviews examined the port at f80f3cf76. Neither reported a
 Rust/K answer difference or trap on the unmodified port. Both found
 changes to K that the previous check would accept. The checks below

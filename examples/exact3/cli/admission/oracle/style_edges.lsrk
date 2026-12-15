@@ -1,0 +1,10 @@
+// The provider's current table has no spelling that consumes the
+// underscore alias or consists solely of hyphens.
+@export_abi
+pub fn xcli_style_edges() -> bool:
+	facets fuel
+	if not xcli_d_style(name: b"a_b",word: b"a-b"): return false
+	if not xcli_d_style(name: b"a_b",word: b"--a-b"): return false
+	if xcli_d_style(name: b"a_b",word: b"a/b"): return false
+	if xcli_d_style(name: b"x",word: b"---"): return false
+	return xcli_d_style(name: b"",word: b"---")

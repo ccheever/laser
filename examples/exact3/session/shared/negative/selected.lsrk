@@ -1,0 +1,11 @@
+from "types.lsrk" import SesSite
+from "selected.lsrk" import ses_site_revalidate, ses_site_latest
+pub fn test_bad_held_reference() -> bool:
+	var a: Arena[SesSite]=arena_new(0)
+	return ses_site_revalidate(edit sites: a,ticket: 1,revision: 2,held: 0)
+pub fn test_bad_site_ticket() -> bool:
+	var a: Arena[SesSite]=arena_new(0)
+	return ses_site_revalidate(edit sites: a,ticket: 0,revision: 2,held: 1)
+pub fn test_bad_site_place() -> bool:
+	var a: Arena[SesSite]=arena_new(0)
+	return ses_site_latest(edit sites: a,place: 0)==0

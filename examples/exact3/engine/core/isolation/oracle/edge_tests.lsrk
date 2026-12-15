@@ -1,0 +1,171 @@
+// Bounds, refusals and cases the crates' tests do not reach.
+
+@export_abi
+pub fn test_core_isolation_arena_edges() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64, 4]=fixed_new()
+	var e: FixedArray[u64, 7]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	// Registration: the host's id and a taken id are stale; incarnations count.
+	if core_sub_register(edit state: st.as_mut_slice(), edit entry: e.as_mut_slice(), id: 0, exists: false, profile: 1, max_slots: 2, max_bytes: 10)!=CORE_STALE_SCOPE: return false
+	if core_sub_register(edit state: st.as_mut_slice(), edit entry: e.as_mut_slice(), id: 3, exists: true, profile: 1, max_slots: 2, max_bytes: 10)!=CORE_STALE_SCOPE: return false
+	if core_sub_register(edit state: st.as_mut_slice(), edit entry: e.as_mut_slice(), id: 3, exists: false, profile: 2, max_slots: 2, max_bytes: 10)!=CORE_OUT_OF_BOUNDS: return false
+	if core_sub_register(edit state: st.as_mut_slice(), edit entry: e.as_mut_slice(), id: 3, exists: false, profile: 1, max_slots: 2, max_bytes: 10)!=CORE_OK or e[CORE_SE_INCARNATION]!=1: return false
+	if core_sub_scope(entry: e.as_slice(), expected: CORE_SP_FIRST_PARTY)!=CORE_STALE_SCOPE or core_sub_scope(entry: e.as_slice().take(0), expected: CORE_SP_SANDBOXED)!=CORE_STALE_SCOPE: return false
+	// Admission in order: a length past 32 bits before a missing arena.
+	if core_sub_admit(entry: e.as_slice().take(0), state: st.as_slice(), bytes: 0x100000000)!=CORE_BUDGET_EXCEEDED: return false
+	if core_sub_admit(entry: e.as_slice().take(0), state: st.as_slice(), bytes: 1)!=CORE_STALE_SCOPE: return false
+	if core_sub_admit(entry: e.as_slice(), state: st.as_slice(), bytes: 11)!=CORE_BUDGET_EXCEEDED: return false
+	if core_sub_admit(entry: e.as_slice(), state: st.as_slice(), bytes: 10)!=CORE_OK: return false
+	if core_sub_created(edit entry: e.as_mut_slice(), edit state: st.as_mut_slice(), bytes: 4)!=CORE_OK or st[CORE_ST_AGGREGATE]!=1: return false
+	if core_sub_admit(entry: e.as_slice(), state: st.as_slice(), bytes: 7)!=CORE_BUDGET_EXCEEDED: return false
+	if core_sub_created(edit entry: e.as_mut_slice(), edit state: st.as_mut_slice(), bytes: 6)!=CORE_OK: return false
+	// The slot quota is inclusive.
+	if core_sub_admit(entry: e.as_slice(), state: st.as_slice(), bytes: 0)!=CORE_BUDGET_EXCEEDED: return false
+	// The sandboxed aggregate is shared and inclusive.
+	e[CORE_SE_MAX_SLOTS]=100
+	st[CORE_ST_AGGREGATE]=CORE_SANDBOXED_AGGREGATE_MAX_SLOTS
+	if core_sub_admit(entry: e.as_slice(), state: st.as_slice(), bytes: 0)!=CORE_BUDGET_EXCEEDED: return false
+	e[CORE_SE_PROFILE]=CORE_SP_FIRST_PARTY
+	if core_sub_admit(entry: e.as_slice(), state: st.as_slice(), bytes: 0)!=CORE_OK: return false
+	e[CORE_SE_PROFILE]=CORE_SP_SANDBOXED
+	st[CORE_ST_AGGREGATE]=2
+	e[CORE_SE_MAX_SLOTS]=2
+	// Byte changes: ownership, 32 bits, the quota at its bound.
+	if core_sub_replace(entry: e.as_slice(), owned: false, prev: 0, next: 0, edit res: res.as_mut_slice())!=CORE_STALE_SCOPE: return false
+	if core_sub_replace(entry: e.as_slice(), owned: true, prev: 0, next: 0x100000000, edit res: res.as_mut_slice())!=CORE_BUDGET_EXCEEDED: return false
+	if core_sub_replace(entry: e.as_slice().take(0), owned: true, prev: 0, next: 1, edit res: res.as_mut_slice())!=CORE_STALE_SCOPE: return false
+	if core_sub_replace(entry: e.as_slice(), owned: true, prev: 11, next: 1, edit res: res.as_mut_slice())!=CORE_BUDGET_EXCEEDED: return false
+	if core_sub_replace(entry: e.as_slice(), owned: true, prev: 4, next: 5, edit res: res.as_mut_slice())!=CORE_BUDGET_EXCEEDED: return false
+	if core_sub_replace(entry: e.as_slice(), owned: true, prev: 4, next: 4, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=10: return false
+	if core_sub_replace(entry: e.as_slice(), owned: true, prev: 4, next: 0, edit res: res.as_mut_slice().take_mut(0))!=CORE_OUT_OF_BOUNDS: return false
+	if core_sub_unchange(edit entry: e.as_mut_slice(), prev: 4, next: 20)!=CORE_OK or e[CORE_SE_BYTES]!=4: return false
+	e[CORE_SE_BYTES]=10
+	// Quotas: the same is nothing to do; tightening below use refuses.
+	if core_sub_quota(entry: e.as_slice(), max_slots: 2, max_bytes: 10)!=CORE_SUB_SAME: return false
+	if core_sub_quota(entry: e.as_slice(), max_slots: 1, max_bytes: 10)!=CORE_BUDGET_EXCEEDED or core_sub_quota(entry: e.as_slice(), max_slots: 2, max_bytes: 9)!=CORE_BUDGET_EXCEEDED: return false
+	if core_sub_quota(entry: e.as_slice(), max_slots: 2, max_bytes: 11)!=CORE_OK or core_sub_quota(entry: e.as_slice().take(0), max_slots: 2, max_bytes: 11)!=CORE_STALE_SCOPE: return false
+	if core_sub_unregister(entry: e.as_slice())!=CORE_STALE_SCOPE or core_sub_unregister(entry: e.as_slice().take(0))!=CORE_OK: return false
+	return core_st_batch_edges(edit st: st.as_mut_slice(), edit e: e.as_mut_slice())
+
+// Removal into quarantine, a full batch list, ack and rollback.
+fn core_st_batch_edges(edit st: Slice[u64], edit e: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u64, 15]=fixed_new()
+	var gone: FixedArray[u64, 15]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	// An incarnation unlike any profile word, so batches show which they hold.
+	e[CORE_SE_INCARNATION]=6
+	if core_sub_removed(edit entry: e, edit state: st, edit batches: b.as_mut_slice().take_mut(4), arena: 3, refunded: 4, epoch: 7, visible: true)!=CORE_ALLOCATION_REFUSED or e[CORE_SE_LIVE]!=2: return false
+	if core_sub_batches_words(state: st)!=5: return false
+	if core_sub_removed(edit entry: e, edit state: st, edit batches: b.as_mut_slice(), arena: 3, refunded: 4, epoch: 7, visible: true)!=1: return false
+	if e[CORE_SE_LIVE]!=1 or e[CORE_SE_BYTES]!=6 or e[CORE_SE_QUARANTINED]!=1 or st[CORE_ST_AGGREGATE]!=2 or st[CORE_ST_BATCHES]!=1: return false
+	if core_sub_batch(state: st, batches: b.as_slice(), index: 0, word: 2)!=6 or core_sub_batch(state: st, batches: b.as_slice(), index: 1, word: 0)!=0: return false
+	// An unseen slot leaves the aggregate at once; saturating at zero.
+	if core_sub_removed(edit entry: e, edit state: st, edit batches: b.as_mut_slice(), arena: 3, refunded: 9, epoch: 8, visible: false)!=0: return false
+	if e[CORE_SE_LIVE]!=0 or e[CORE_SE_BYTES]!=0 or st[CORE_ST_AGGREGATE]!=1: return false
+	if core_sub_removed(edit entry: e, edit state: st, edit batches: b.as_mut_slice(), arena: 3, refunded: 0, epoch: 9, visible: true)!=1 or e[CORE_SE_LIVE]!=0: return false
+	if core_sub_removed(edit entry: e, edit state: st, edit batches: b.as_mut_slice(), arena: 4, refunded: 0, epoch: 9, visible: true)!=1: return false
+	// The rollback takes the last matching batch gone, keeping the others' order.
+	if core_sub_unremove(edit entry: e, edit state: st, edit batches: b.as_mut_slice(), arena: 3, incarnation: 6, bytes: 2, quarantined: true, epoch: 9)!=CORE_OK: return false
+	if st[CORE_ST_BATCHES]!=2 or b[5]!=9 or b[6]!=4 or e[CORE_SE_LIVE]!=1 or e[CORE_SE_QUARANTINED]!=2: return false
+	if core_sub_unremove(edit entry: e, edit state: st, edit batches: b.as_mut_slice(), arena: 3, incarnation: 6, bytes: 2, quarantined: false, epoch: 0)!=CORE_OK or st[CORE_ST_AGGREGATE]!=2: return false
+	// Ack at 8 releases the batch of 7 and keeps the one of 9.
+	if core_sub_ack(edit state: st, edit batches: b.as_mut_slice(), edit released: gone.as_mut_slice().take_mut(5), epoch: 8, edit res: res.as_mut_slice())!=CORE_OUT_OF_BOUNDS: return false
+	if core_sub_ack(edit state: st, edit batches: b.as_mut_slice(), edit released: gone.as_mut_slice(), epoch: 8, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=1: return false
+	if st[CORE_ST_BATCHES]!=1 or b[0]!=9 or b[1]!=4 or gone[0]!=7: return false
+	if core_sub_release(edit entry: e, edit state: st, batch: gone.as_slice().take(5))!=CORE_OK or e[CORE_SE_QUARANTINED]!=1 or st[CORE_ST_AGGREGATE]!=1: return false
+	// Another incarnation's batch debits only the aggregate; a first-party one neither.
+	gone[2]=5
+	if core_sub_release(edit entry: e, edit state: st, batch: gone.as_slice().take(5))!=CORE_OK or e[CORE_SE_QUARANTINED]!=1 or st[CORE_ST_AGGREGATE]!=0: return false
+	gone[2]=6
+	gone[3]=CORE_SP_FIRST_PARTY
+	if core_sub_release(edit entry: e, edit state: st, batch: gone.as_slice().take(5))!=CORE_OK or e[CORE_SE_QUARANTINED]!=0: return false
+	if core_sub_release(edit entry: e.take_mut(0), edit state: st, batch: gone.as_slice().take(4))!=CORE_OUT_OF_BOUNDS: return false
+	// A rolled-back create.
+	if core_sub_uncreate(edit entry: e, edit state: st, bytes: 3)!=CORE_OK or e[CORE_SE_LIVE]!=1 or e[CORE_SE_BYTES]!=1: return false
+	return core_st_slot_edges()
+
+// The slot list's detach and restore.
+fn core_st_slot_edges() -> bool:
+	facets no_gc
+	var s: FixedArray[u64, 4]=fixed_new()
+	s[0]=11
+	s[1]=12
+	s[2]=13
+	if core_sub_detach(edit slots: s.as_mut_slice(), len: 3, pos: 0)!=13 or s[0]!=13 or s[2]!=0: return false
+	if core_sub_detach(edit slots: s.as_mut_slice(), len: 2, pos: 1)!=0 or s[1]!=0: return false
+	if core_sub_detach(edit slots: s.as_mut_slice(), len: 1, pos: 1)!=0 or s[0]!=13: return false
+	if core_sub_restore(edit slots: s.as_mut_slice(), len: 1, pos: 0, slot: 11)!=13 or s[0]!=11 or s[1]!=13: return false
+	if core_sub_restore(edit slots: s.as_mut_slice(), len: 2, pos: 5, slot: 12)!=0 or s[2]!=12: return false
+	return core_sub_restore(edit slots: s.as_mut_slice(), len: 4, pos: 0, slot: 1)==0 and s[0]==11
+
+@export_abi
+pub fn test_core_isolation_poison_edges() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64, 4]=fixed_new()
+	var p: FixedArray[u64, 12]=fixed_new()
+	var res: FixedArray[u64, 5]=fixed_new()
+	// Two unblessed attempts quarantine; a third is refused and marked.
+	if core_poison_begin(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 9, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=1 or res[2]!=0: return false
+	if core_poison_quarantined(state: st.as_slice(), poison: p.as_slice(), msg: 5, hash: 9): return false
+	if core_poison_begin(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 9, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=2 or res[2]!=1 or res[3]!=1: return false
+	if not core_poison_quarantined(state: st.as_slice(), poison: p.as_slice(), msg: 5, hash: 9): return false
+	if core_poison_begin(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 9, edit res: res.as_mut_slice())!=CORE_POISON_MARKED: return false
+	if core_poison_begin(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 9, edit res: res.as_mut_slice())!=CORE_STALE_SCOPE: return false
+	// Blessing clears an unquarantined streak only.
+	if core_poison_bless(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 9): return false
+	if core_poison_begin(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 2, edit res: res.as_mut_slice())!=CORE_OK: return false
+	if not core_poison_bless(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 2) or core_poison_bless(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 2): return false
+	if core_poison_bless(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 6, hash: 2): return false
+	// Keys sort by message, then hash.
+	if not core_poison_entry(state: st.as_slice(), poison: p.as_slice(), index: 0, edit res: res.as_mut_slice()) or res[1]!=2: return false
+	if core_poison_saved(state: st.as_slice(), poison: p.as_slice(), index: 0) or not core_poison_saved(state: st.as_slice(), poison: p.as_slice(), index: 1): return false
+	// A third entry fits; a fourth needs room.
+	if core_poison_quarantine(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 1, hash: 1)!=1 or core_poison_quarantine(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 1, hash: 1)!=0: return false
+	if core_poison_quarantine(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 0, hash: 1)!=CORE_ALLOCATION_REFUSED or st[CORE_ST_POISON]!=3: return false
+	if core_poison_begin(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 0, hash: 1, edit res: res.as_mut_slice())!=CORE_ALLOCATION_REFUSED: return false
+	// The ledger refused: the entry as it was, or gone.
+	if core_poison_restore(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 2, existed: true, attempts: 7, quarantined: true)!=CORE_OK: return false
+	if not core_poison_quarantined(state: st.as_slice(), poison: p.as_slice(), msg: 5, hash: 2): return false
+	if core_poison_restore(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 1, hash: 1, existed: false, attempts: 0, quarantined: false)!=CORE_OK or st[CORE_ST_POISON]!=2: return false
+	if core_poison_restore(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 1, hash: 1, existed: false, attempts: 0, quarantined: false)!=CORE_STALE_SCOPE: return false
+	// A merge keeps the larger streak and either quarantine.
+	if core_poison_merge(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5, hash: 2, attempts: 3, quarantined: false)!=CORE_OK: return false
+	if not core_poison_entry(state: st.as_slice(), poison: p.as_slice(), index: 0, edit res: res.as_mut_slice()) or res[2]!=7 or res[3]!=1: return false
+	if core_poison_words(n: 3)!=12 or core_poison_words(n: 5000)!=4096: return false
+	return core_st_poison_full()
+
+// A full table: blessed entries go first, then the first unquarantined
+// one, then the first.
+fn core_st_poison_full() -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64, 4]=fixed_new()
+	var p: FixedArray[u64, 4100]=fixed_new()
+	for k in 0..<1024:
+		let e=k*4
+		p[e]=as_u64(k)
+		p[e+1]=0
+		p[e+2]=1
+		p[e+3]=1
+	st[CORE_ST_POISON]=1024
+	// Every entry quarantined: the first goes.
+	if core_poison_quarantine(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5000, hash: 0)!=1: return false
+	if st[CORE_ST_POISON]!=1024 or p[0]!=1 or p[4092]!=5000: return false
+	// An existing key needs no room.
+	if core_poison_room(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 5000, hash: 0)!=CORE_OK or st[CORE_ST_POISON]!=1024: return false
+	// The first unquarantined entry goes.
+	p[403]=0
+	if core_poison_room(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 6000, hash: 0)!=CORE_OK: return false
+	if st[CORE_ST_POISON]!=1023 or p[400]!=102: return false
+	// Blessed entries go before any eviction.
+	st[CORE_ST_POISON]=1024
+	p[4092]=6001
+	p[4094]=0
+	p[4095]=0
+	p[10]=0
+	p[11]=0
+	// An unquarantined entry with attempts stays.
+	p[23]=0
+	if core_poison_room(edit state: st.as_mut_slice(), edit poison: p.as_mut_slice(), msg: 7000, hash: 0)!=CORE_OK: return false
+	return st[CORE_ST_POISON]==1022 and p[8]==4

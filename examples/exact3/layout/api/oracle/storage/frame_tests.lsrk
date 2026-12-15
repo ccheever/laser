@@ -1,0 +1,41 @@
+// Compare the typed job arena with the scheduler's ten-word stack
+// while an answer is passed from a child to its suspended caller.
+pub fn test_la_shared_job_frames() -> bool:
+	var job=la_layout_job_new(session: 77, generation: 88, tree: 123, arena: 456)
+	var owner=la_frame_owner(session: job.session, generation: job.generation, job: job.serial, tree: job.tree, arena: job.arena)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var legacy: FixedArray[u64, 20]=fixed_new()
+	var budget: FixedArray[u32, 1]=fixed_new()
+	var call=la_frame_blank()
+	for i in 0..<2:
+		let node=LaNodeKey(index: i, generation: i+1)
+		let f=LaJobFrame(node:, solver: i, handle: 12+i, kind: i, space: i+17, epoch: 0x100000000, serial: 33, provisional: LaOptionalRevision(present: false, value: 0), shaping: LaSpan(start: 37, count: i))
+		if not la_job_frame_push(edit job:, edit stack: legacy.as_mut_slice(), f:): return false
+		var frame=la_frame_payload(node: la_tree_pack(node), solver: f.solver, continuation: f.handle, kind: f.kind)
+		frame.run=f.serial
+		frame.space=f.space
+		frame.epoch=f.epoch
+		frame.shaping=la_graph_pair(hi: f.shaping.count, lo: f.shaping.start)
+		if not la_frame_push(edit owner:, edit stack:, frame:): return false
+	for i in 0..<2:
+		let top=la_job_frame_top(job:, stack: legacy.as_slice())
+		var credit=la_budget_new(2)
+		budget[0]=credit.remaining
+		if not la_frame_begin(edit owner:, stack:, waiting: false, recording: true, inline_cache: 5, remaining: 2, edit call:): return false
+		if call.depth!=job.depth or call.frame.node!=la_tree_pack(top.node) or call.frame.continuation!=top.handle: return false
+		if call.frame.shaping!=la_graph_pair(hi: top.shaping.count, lo: top.shaping.start) or call.frame.epoch!=top.epoch: return false
+		if (call.frame.has_revision!=0)!=top.provisional.present or call.frame.revision!=top.provisional.value: return false
+		let _=la_budget_charge(edit budget: credit, units: i*2)
+		if not la_frame_end(edit owner:, call:, left: credit.remaining, edit budget: budget.as_mut_slice()): return false
+		la_job_frame_charge(edit b: credit, before: 2)
+		if budget[0]!=credit.remaining: return false
+		var answer=la_child_empty()
+		if i!=0:
+			if not la_child_take(edit owner:, edit answer:) or answer.fragment!=113: return false
+		answer.tag=1
+		answer.fragment=113+i
+		answer.proof=2
+		var popped=call.frame
+		if not la_frame_finish(edit owner:, edit stack:, answer:, has_revision: true, revision: 7, edit popped:): return false
+		la_job_frame_pop(edit job:, edit stack: legacy.as_mut_slice(), provisional: LaOptionalRevision(present: true, value: 7))
+	return owner.depth==job.depth and job.depth==0 and owner.answer.fragment==114

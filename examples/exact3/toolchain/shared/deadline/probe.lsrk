@@ -1,0 +1,46 @@
+from "xtc_deadline.lsrk" import XtcDeadline, xtc_deadline_new, xtc_deadline_set, xtc_deadline_remaining
+
+pub fn test_duration() -> bool:
+	facets no_gc, fuel
+	var end=xtc_deadline_new(seconds: 0x100000001,nanos: 23,before: false)
+	var pair: FixedArray[u64,2]=fixed_new()
+	if not xtc_deadline_remaining(end:,now: 0,sub: 0,edit left: pair.as_mut_slice()): return false
+	if pair[0]!=0x100000001 or pair[1]!=23: return false
+	if not xtc_deadline_remaining(end:,now: 0x100000001,sub: 23,edit left: pair.as_mut_slice()): return false
+	if pair[0]!=0 or pair[1]!=0: return false
+	if not xtc_deadline_remaining(end:,now: 0x100000000,sub: 999999999,edit left: pair.as_mut_slice()): return false
+	if pair[0]!=0 or pair[1]!=24: return false
+	if xtc_deadline_remaining(end:,now: 0x100000001,sub: 24,edit left: pair.as_mut_slice()): return false
+	if xtc_deadline_remaining(end:,now: 0x100000002,sub: 0,edit left: pair.as_mut_slice()): return false
+	let _=xtc_deadline_set(edit end:,seconds: 10,nanos: 12,before: true)
+	if end.seconds!=10 or end.nanos!=12 or not end.before: return false
+	if xtc_deadline_remaining(end:,now: 0,sub: 0,edit left: pair.as_mut_slice()): return false
+	if pair[0]!=0 or pair[1]!=24: return false
+	let _=xtc_deadline_set(edit end:,seconds: 0xffffffffffffffff,nanos: 999999999,before: false)
+	if not xtc_deadline_remaining(end:,now: 0,sub: 0,edit left: pair.as_mut_slice()): return false
+	return pair[0]==0xffffffffffffffff and pair[1]==999999999
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_duration(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_deadline_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var left: FixedArray[u64,3]=fixed_new()
+	if op==0:
+		let t=xtc_deadline_new(seconds: 0,nanos: n,before: false)
+		return t.nanos
+	var end=xtc_deadline_new(seconds: 9,nanos: 7,before: true)
+	if op==1:
+		let _=xtc_deadline_set(edit end:,seconds: 2,nanos: n,before: true)
+		return end.nanos
+	var sub: u32=0
+	var size: u32=2
+	if op==2: end.nanos=n
+	if op==3: sub=n
+	if op==4: size=n
+	if xtc_deadline_remaining(end:,now: 0,sub:,edit left: left.as_mut_slice().take_mut(size)): return 1
+	return 0

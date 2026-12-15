@@ -1,0 +1,21 @@
+from "shared.lsrk" import LcCase, LcSpan
+from "case_index.lsrk" import lc_named_index, lc_named_case
+
+pub fn test_lc_index_duplicate() -> bool:
+	facets fuel
+	let names=b"abac"
+	var rows: Arena[LcCase]=arena_new(48)
+	var slots: FixedArray[u64,4]=fixed_new()
+	for i in 0..<3:
+		if not rows.push(LcCase(name_first: i, name_count: 1, root: i+7)): return false
+	let name=LcSpan(first: 0, count: 1)
+	if lc_named_index(edit rows:, names:, edit slots: slots.as_mut_slice().take_mut(3)): return false
+	if not lc_named_index(edit rows:, names:, edit slots: slots.as_mut_slice()): return false
+	if lc_named_case(edit slots: slots.as_mut_slice(), names:, name:)!=2: return false
+	if lc_named_case(edit slots: slots.as_mut_slice(), names:, name: LcSpan(first: 1, count: 1))!=1: return false
+	if lc_named_case(edit slots: slots.as_mut_slice(), names:, name: LcSpan(first: 3, count: 1))!=4294967295: return false
+	if not rows.push(LcCase(name_first: 3, name_count: 1, root: 10)): return false
+	if lc_named_index(edit rows:, names:, edit slots: slots.as_mut_slice()): return false
+	if lc_named_case(edit slots: slots.as_mut_slice(), names:, name:)!=4294967295: return false
+	let first=rows.at(0)
+	return first.root==7 and rows.len==4

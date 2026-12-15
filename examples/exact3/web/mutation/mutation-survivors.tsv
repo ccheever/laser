@@ -1,5 +1,5 @@
 file	line	was	became	reason
 request.lsrk	4	<	<=	base_quote succeeds with at least two quote bytes and never returns zero.
-templates.lsrk	22	<	<=	When the endpoints coincide the added forward copy writes each initialized byte to itself.
-mutation.lsrk	77	n<0	false	After a failed append the only new work is a private conversion of -1 to the absent sentinel. The next put propagates -1 and offsets are never published.
-code/slots.lsrk	22	n<0	false	The next put and decimal both propagate a negative cursor unchanged. Removing early exit costs loop work but returns the same refusal without writing a byte.
+code/slots.lsrk	87	<	<=	A successful resumed declaration includes the let keyword and a semicolon, so its size cannot equal zero.
+code/wire.lsrk	13	<	<=	The drawing error path always copies a nonempty diagnostic. A successful copy cannot have length zero.
+templates.lsrk	22	<	<=	At next == end each suffix byte is assigned to itself. The output and length are unchanged.

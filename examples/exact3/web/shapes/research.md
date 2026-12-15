@@ -530,3 +530,39 @@ in AUDIT-RESPONSE.md and audit.json. Earlier mutation tables above are
 historical. The aggregate command had started before the reuse update.
 I interrupted its old sweep driver and verified the updated audit as a
 separate step while the unfiltered suites continued.
+
+### Full run and integrated cost on 335a4d45
+
+The fresh capture included all 17 assigned tests and twelve additional
+library tests. There were 23,536 observations and 3,433 distinct rows,
+with 874 more cases from the standalone drivers. Optimized native,
+ASan/UBSan and Pilot passed 4,449 checks. The native and Wasm Lean
+counts are 1,324 approved and 591 residual each. The full K join on
+b6a8643bd used the source digest in dependencies.json. The initial
+capture and later committed-vector comparison both ran the million
+generated inputs. The Rust-free replay also passed.
+
+The unfiltered job passed 1,041 web cases with 43 failures and 250
+ignored. Its dependent passed 86 with five failures and 21 ignored.
+The two stock-only controls reproduced every failure at the same site
+with the same first diagnostic line. Some publication tests start a
+child copy of their own test binary. The totals count only the last
+libtest summary per Cargo target. None of the assigned cases failed.
+The integrated gate consequently remains red. This is evidence for
+rung 2 only. The recorded output of both commands appears in
+oracle/failures/driver-335a4d45.txt.
+
+I copied the linked library test executable from adapter0.log before
+restoring stock. The stock executable came from an unmodified run of
+the same nine cases. The stage checks for the K ABI symbol in the
+linked executable and verifies its absence in stock. The timing driver
+used one warmup pair and nine alternating pairs, including process
+startup. All cases passed in every process. The paired median ratio
+was 1.143 with the central seven ranging from 0.357 to 1.276. The
+separate elapsed medians were 1.503 s for K and 1.569 s for Rust.
+The per-pair ratio and the ratio of marginal medians differ on this
+shared machine. Median peak RSS was 109,182,976 and 110,051,328 bytes
+respectively. See [the pairs and binary digests](pages.json). K is a
+release library inside a Cargo test executable. This end-to-end test
+measurement includes more than the subsystem and cannot establish
+optimized shipping performance. Do not adopt the port.

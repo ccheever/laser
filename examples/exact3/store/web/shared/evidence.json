@@ -1,0 +1,59 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "modules": {
+    "io": {
+      "sha256": "4c11992f824e93aa63d770cfa87f92a2c8f524c4a920793311dbefb91801f314",
+      "commands": [
+        "$LASER test io_tests.lsrk --json",
+        "$LASER verify io.lsrk --lean --target=native64 --json",
+        "$LASER verify io_tests.lsrk --lean --target=native64 --json",
+        "$LASER verify io.lsrk --lean --target=wasm32 --json",
+        "$LASER verify io_tests.lsrk --lean --target=wasm32 --json",
+        "$LASER build io_tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/shared-335a4d45/io.wasm",
+        "node $LANE_ROOT/laser/examples/exact3/store/web/oracle/wasm.js $LANE_ROOT/scratch/shared-335a4d45/io.wasm",
+        "kmutate io.lsrk --run '$LASER test io_tests.lsrk' --max 100000 --jobs 2 --out $LANE_ROOT/scratch/shared-335a4d45/io_mutations.tsv"
+      ],
+      "tests": 5,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "lean": {
+        "native64": {
+          "io.lsrk": {
+            "approved": 0,
+            "total": 0,
+            "functions": 5,
+            "fully_discharged": 5
+          },
+          "io_tests.lsrk": {
+            "approved": 0,
+            "total": 0,
+            "functions": 5,
+            "fully_discharged": 5
+          }
+        },
+        "wasm32": {
+          "io.lsrk": {
+            "approved": 0,
+            "total": 0,
+            "functions": 5,
+            "fully_discharged": 5
+          },
+          "io_tests.lsrk": {
+            "approved": 0,
+            "total": 0,
+            "functions": 5,
+            "fully_discharged": 5
+          }
+        }
+      },
+      "wasm32_passed": 5,
+      "kmutate": {
+        "seeded": 49,
+        "refused": 49
+      }
+    }
+  }
+}

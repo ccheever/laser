@@ -8,7 +8,16 @@ parts = ['identity', 'operand', 'bytes', 'error', 'warning_rank', 'style_table',
 
 def joined(path):
     lines = path.read_text().splitlines(True)
-    return ''.join(line for line in lines if not line.startswith('from '))
+    body = ''.join(line for line in lines if not line.startswith('from '))
+    # Shared arena loans stay inside the module. In the flattened build
+    # a public K helper would otherwise become a Wasm host entry.
+    if path == src/'design/retained.lsrk':
+        # The retained scan and shared design job each have a reuse
+        # predicate. Qualify the scan's private helper in this join.
+        body=body.replace('cl_design_reuse(', 'cl_retained_design_reuse(')
+    if path.parent == src/'shared':
+        return body.replace('pub fn cl_', 'fn cl_')
+    return body
 
 
 syntax_parts = ['shared','lex/lib','lex/text','lex/grammar_table','tree/state']

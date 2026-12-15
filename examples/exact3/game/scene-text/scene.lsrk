@@ -1,3 +1,5 @@
+from "index.lsrk" import StKey
+
 // The caller may have already elided the middle of a long chain.
 @export_abi
 pub fn st_chain(names: Slice[u8], ends: Slice[u32], whole: u64, edit dst: Slice[u8]) -> i64:
@@ -173,3 +175,67 @@ pub fn st_path_charge(steps: Slice[u64], previous: u64, refused, unbounded: bool
 	result[1]=total
 	result[2]=st_sat_add(a: previous, b: total)
 	return excess
+
+record StSeen:
+	id: u64
+	link: u32
+
+// Mode 0 is the scene and prefab namespace, 1 the keys of a table,
+// 2 the expanded entity paths. Decisions are indexed by input ordinal.
+// A table claims the spelling even if its ID collided. Declarations
+// only claim a name after acceptance. The first path with an ID wins.
+@export_abi
+pub fn st_scene_keys(data: Slice[u8], rows: Slice[StKey], mode, flags: u32, edit decisions: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if mode>2 or rows.len>decisions.len: return -1
+	var buckets: Arena[u32]=arena_new(0)
+	var chain: Arena[StSeen]=arena_new(0)
+	for i in 0..<rows.len:
+		if not buckets.push(0): return -1
+	let linear=mode==1 and (flags&1)!=0
+	let unchecked=mode!=2 and (flags&2)!=0
+	var probes: u64=0
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if r.at>r.past or r.past>data.len: return -1
+		let n=r.past-r.at
+		let key=data.tail(r.at).take(n)
+		let id=gd_fnv1a(key)
+		let bucket=as_u32((id^(id>>32))%as_u64(rows.len))
+		let head=buckets.at(bucket)
+		var cursor=head
+		var first: u32=0xffffffff
+		var duplicate=false
+		while cursor!=0:
+			let at=cursor-1
+			let item=chain.at(at)
+			if item.id==id:
+				let prev=rows[at]
+				if prev.past-prev.at==n and data.eq_at(prev.at,key): duplicate=true
+				first=st_first_id(previous: first, index: at, decision: decisions[at])
+			cursor=item.link
+		var verdict: u64=0
+		if mode==0: probes+=2
+		else if linear: probes+=as_u64(i)
+		else: probes+=1
+		if duplicate and mode!=2: verdict=0x100000000
+		else if mode==1 and not st_is_key(s: key, unlimited: (flags&4)!=0): verdict=0x200000000
+		else:
+			if mode==1: probes+=2
+			if first!=0xffffffff and not unchecked and not duplicate: verdict=0x300000000|as_u64(first)
+		decisions[i]=verdict
+		if not chain.push(StSeen(id:, link: head)): return -1
+		// The linear seed compares even invalid earlier keys. The
+		// unseeded table claims valid spellings before checking IDs.
+		if st_claim_spelling(verdict:, mode:, linear:, duplicate:): buckets[bucket]=i+1
+	return as_i64(probes)
+
+// A spelling can be reserved without owning its hash. Walking to the
+// oldest accepted row keeps the witness stable on a third collision.
+fn st_first_id(previous, index: u32, decision: u64) -> u32:
+	if decision==0: return index
+	return previous
+
+fn st_claim_spelling(verdict: u64, mode: u32, linear, duplicate: bool) -> bool:
+	if duplicate: return false
+	return verdict==0 or (mode==1 and (linear or verdict>=0x300000000))

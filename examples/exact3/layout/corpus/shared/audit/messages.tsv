@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/messages.lsrk	21	1	false	true	refused	3	if box.len!=0 or port.len!=0: return false
+shared/messages.lsrk	27	1	==	!=	refused	3	if port.len==4:
+shared/messages.lsrk	38	1	>	>=	refused	3	if as_u32(header[0])>65535 or as_u32(header[1])>5 or as_u32(header[2])>1: return false

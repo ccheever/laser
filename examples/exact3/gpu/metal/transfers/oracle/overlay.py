@@ -4,6 +4,10 @@ from overlay_tools import binding, section, replace, controls
 
 def overlay(tree):
     p=tree/"metal/src/transfer.rs"
+    replace(p,"struct Belt(BTreeMap", "struct Belt(pub(super) BTreeMap")
+    replace(p,"struct Bucket {", "pub(super) struct Bucket {")
+    replace(p,"    free: Vec<Chunk>,", "    pub(super) free: Vec<Chunk>,")
+    replace(p,"struct Chunk {\n    buffer:", "struct Chunk {\n    pub(super) buffer:")
     section(p,"    fn reserve(\n", "    pub fn encode(", "")
     section(p,"    pub fn submitted(", "    #[cfg(debug_assertions)]","")
     section(p,"    pub fn recycle(", "#[derive(Clone)]","}\n"+binding("transfers")+

@@ -1,0 +1,44 @@
+// Replay of the turn's gates, effects, retirements, completions, document
+// entries and optional reads the crates' tests produced
+// (oracle/session_probe.rs). A file holds a count, then 8 words a record:
+// the tag and what the probe recorded.
+
+// Whether a and b are both true or both false.
+fn core_st_same(a, b: bool) -> bool:
+	facets no_gc
+	if a: return b
+	return not b
+
+fn core_st_gate(data: Slice[u8], at: u32) -> bool:
+	facets no_gc
+	let tag=data.read_u64_le(at)
+	let a=data.read_u64_le(at+8)
+	let b=data.read_u64_le(at+16)
+	let c=data.read_u64_le(at+24)
+	let d=data.read_u64_le(at+32)
+	if tag==1:
+		var res: FixedArray[u64, 1]=fixed_new()
+		let status=core_turn_admit(writer: a!=0, document: b!=0, epoch: c, edit res: res.as_mut_slice())
+		if as_u64(status)!=d: return false
+		return status!=CORE_OK or res[0]==data.read_u64_le(at+40)
+	if tag==2:
+		return core_st_same(a: core_turn_effects(held: a, added: b, limit: c)!=CORE_OK, b: d!=0)
+	if tag==3:
+		return core_st_same(a: core_turn_retire(visible: a!=0)==CORE_TURN_QUARANTINE, b: a!=0)
+	if tag==4:
+		return as_u64(core_turn_finish_fault(door: a!=0))==b
+	if tag==5:
+		return core_st_same(a: core_document_enter(open: a, parent: b)!=CORE_OK, b: c!=0)
+	if tag==6:
+		if a>0xffffffff: return false
+		return core_st_same(a: core_document_optional(code: as_u32(a)), b: b!=0)
+	return false
+
+fn core_session_gates(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<8: return false
+	let n=data.read_u64_le(0)
+	if n==0 or as_u64(data.len)!=8+n*64: return false
+	for k in 0..<as_u32(n):
+		if not core_st_gate(data:, at: 8+k*64): return false
+	return true

@@ -1,0 +1,32 @@
+from "shared.lsrk" import CliTreeBuilder, CliBakedSession, CliLayoutFrame
+from "layout_frames.lsrk" import CliViewFrame, cli_view_frame_clear
+
+// These handles name independent lists in the staging projection. No
+// previous tree or frame is retired until the kernel accepts the batch.
+pub fn cli_builder_begin(plan, eval, ops, roots, sites, journal, children, slots, each: u32) -> CliTreeBuilder:
+	requires plan!=4294967295
+	requires eval!=4294967295
+	return CliTreeBuilder(plan: plan,eval: eval,ops: ops,next_id: 1,roots: roots,sites: sites,journal: journal,children_by_parent: children,slots_by_owner: slots,each_by_parent: each)
+
+pub fn cli_builder_alloc(edit builder: CliTreeBuilder) -> u32:
+	requires builder.plan!=4294967295
+	if builder.next_id==0: return 0
+	let id=builder.next_id
+	if id==4294967295: return 0
+	builder.next_id+=1
+	return id
+
+pub fn cli_builder_root(builder: CliTreeBuilder, edit roots: Arena[u32], view: u32) -> bool:
+	facets no_gc
+	if view==0 or view>=builder.next_id: return false
+	return roots.push(view)
+
+pub fn cli_builder_publish(builder: CliTreeBuilder, tree: u32, accepted: bool, edit session: CliBakedSession, edit frames: Arena[CliViewFrame]) -> bool:
+	if not accepted or tree==4294967295: return false
+	if session.plan!=builder.plan or session.eval!=builder.eval: return false
+	session.tree=tree
+	let cleared=cli_view_frame_clear(edit frames:)
+	session.roots=builder.roots
+	session.sites=builder.sites
+	session.journal=builder.journal
+	return true

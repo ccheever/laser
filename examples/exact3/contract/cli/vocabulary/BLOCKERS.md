@@ -28,6 +28,15 @@ call symbols, compile and the host. The Linux-only /dev/full case is
 absent on macOS. The lane has no authority to replace those producers
 or edit the Rust tests. No whole test file is claimed as replayed.
 
+### Instruction ceiling
+
+The pre-edit Update 6 run failed compile_cost on stock alone.
+The Notes app used 34,170,943 instructions against a ceiling of
+33,762,858. The post-edit run measured 35,323,927 on stock and
+34,946,371 with the K adapter. Both exceed the unchanged ceiling.
+These counts come from the test's minimum of its samples.
+This is a separate compilation workload.
+
 ## Test replay boundaries
 
 The lead's PLAN keeps Rust test bodies and assigns compilation to

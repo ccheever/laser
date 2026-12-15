@@ -4,13 +4,14 @@ import re
 root = Path(__file__).resolve().parent
 def read(name):
     return (root/(name+'.lsrk')).read_text()
-def select(name, names):
-    text = read('vendor/analysis/'+name)
+def select(name, names, source='analysis'):
+    text = read('vendor/'+source+'/'+name)
     for n in names.split():
         m = re.search(r'^(?:record |(?:pub )?fn |const )'+n+r'\b.*(?:\n\t.*)*', text, re.M)
         assert m,n
         print(m[0],end='\n\n')
-print('from "text.lsrk" import base_validate, base_scalar')
+print('from "text.lsrk" import base_validate, base_scalar, base_whitespace')
+print('from "view_index.lsrk" import CliBakeEntry, cli_index_reset, cli_index_insert, cli_index_lookup')
 select('types','PlanBytes')
 select('common','PA_FULL pa_eq pa_find pa_item')
 select('plan','PA_WIDTH pa_count pa_row pa_str')
@@ -31,5 +32,11 @@ select('unit_types','LuResult')
 select('units','LU_FIT_ALLOWANCE LU_FLOOR LU_CEIL LU_NEAREST LU_INVALID_MODE LU_NAN_INPUT LU_MAX LU_MIN LU_SATURATED lu_pixels lu_quantize lu_saturating')
 select('number_types','NumPoints')
 select('numbers','num_roundtrip_basis_points')
+select('common','SC_NONE sc_flag sc_finite','mono')
+select('types','ScTextMetrics ScEdges ScTrimmed','mono')
+select('enums','sc_over sc_under','mono')
+select('text','sc_ascent sc_nonnegative sc_trimmed','mono')
+select('utf8','num_utf8','mono')
+print(read('vendor/mono/mono').replace('@export_abi\n',''))
 for name in (root/'order').read_text().split():
     print(read(name))

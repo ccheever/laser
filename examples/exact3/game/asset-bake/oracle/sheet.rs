@@ -58,6 +58,8 @@ pub fn harvest(){
                 }
                 Err(f)=>{
                     assert_eq!(f.id,"A-layout");
+                    println!("layoutfault {} {} {} {} {}",words(&header),hex(&names),words(&cells),
+                        hex(f.message.as_bytes()),hex(f.fix.as_bytes()));
                     result.push(if f.message.contains("cut both"){1}else if f.message.contains("outside"){2}
                     else if f.message.contains("does not divide"){3}else if f.message.contains("larger than a layer"){4}
                     else if f.message.contains("more than a picture"){5}else{panic!("{f:?}")});

@@ -1,0 +1,6 @@
+// The vendored typed module has an internal theme reader. Check whether
+// a CLI sibling can borrow it without the private Plan owner join.
+from "typed.lsrk" import plan_theme_read
+
+pub fn cli_loc_theme_slot() -> u32:
+	return 37

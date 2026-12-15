@@ -272,3 +272,222 @@ runs each reported 431 passes and 17 failures in your parser, including
 four passing and one failing filtered child. The whole-target totals
 are 427 and 16. The two supplementary runs again restored all three
 close and two notebook cases. Keep the 11 independent stock failures.
+
+## jobs
+
+The lead reserved this group at b6a8643bd7. Host edits and launch
+can use the [worker and ingress calls](jobs/README.md). A ticket is
+one-based, remains valid through the worker's completion and belongs
+to one session. The actor must finish each wait scan before admitting
+another wait. Compare resolved token spans on the same standalone
+design path. The frozen SesWork and SesPaint layouts are unchanged.
+
+## editing
+
+Import SesSourcePath from shared/source_path.lsrk and SesStaged from
+shared/staged.lsrk. ses_staged_new, ses_staged_size and ses_staged_store
+replace Staged's PathBuf and String fields in session/src/edit_stage.rs.
+Use ses_path_temporary for the exact extension rule. The writer projects
+the K bytes into Path and the K requests into filesystem and lease calls.
+The same storage can hold Edit.path and the path keys in SourceFiles
+for session/src/edit.rs and session/src/edit_component.rs. Both still
+need their checked compiler views and the target indexes.
+
+## sources
+
+For session/src/authored.rs import SesSourcePath, ses_path_new,
+ses_path_store and ses_path_matches from shared/source_path.lsrk.
+Replace the adapter's Vec<PathBuf> with ranges over one byte loan.
+Preserve rank order and use a canonical name for equality by identity.
+File discovery and selection projections still need the owners in NEEDS.md.
+
+## jobs
+
+For session/src/paint_requests.rs use the same path range in the design
+snapshot. Import SesSourcePath, ses_path_new and ses_path_store from
+shared/source_path.lsrk. Keep the exact bytes with the resolved name
+index until a barrier. Record conversion and Forma roles are separate
+dependencies. No change to a previously published record is needed.
+
+## sources
+
+Use SesSourceIndex and ses_index_store from shared/source_index.lsrk
+with SesSourcePath rows. Replace the path vector insertion in authored.rs
+with a store at the rank returned by ses_sources_accept. The row count
+before and after that call determines replacement. Replace name_at's
+linear search over Rust PathBuf values with ses_index_find. It returns
+a one-based rank. A later store invalidates all borrowed path slices.
+
+## editing
+
+The source index can hold the path half of SourceFiles for edit.rs
+and edit_component.rs. Call ses_index_same on path bytes when normalizing
+dot components. Keep the Contract file handle at the same rank.
+
+## carriers
+
+At 549c1a092f the saved capability and source bytes have moved to
+ses_carrier_save and ses_carrier_take in channel.lsrk. Keep SesCapability
+as the sole published layout. Extract before reusing a freed slot and
+under the same mailbox lock. The transport key and journal ticket are
+independent. No layout change is needed. The opaque reply and shared
+start counter are separate from that saved map.
+
+## editing
+
+Import SesSourceFile, ses_files_bind, ses_files_find and ses_files_tree
+from shared/source_files.lsrk. In edit.rs and edit_component.rs replace
+SourceFiles' map values with an arena of bindings after assigning the
+path ranks. Store the source range and the Contract parser's tree handle
+at each rank. Never borrow that handle after releasing the capture.
+The typed parser and diagnostics still require the Contract APIs.
+
+## editing
+
+For edit.rs and edit_component.rs import SesCompiled, SesMappedNode
+and ses_compiled_new, ses_compiled_bind and ses_compiled_next from
+shared/compiled.lsrk. Replace the borrowed pair and nodes_at scan with
+a capture-local mapping in node order. The returned row identifies the
+node index. Drop the mapping with the capture. Plan instructions and
+the Contract source map must come from their existing owners.
+
+## editing
+
+In edit.rs and edit_component.rs use SesAuthoredTarget and
+ses_targets_add, ses_targets_next and ses_targets_only from
+shared/targets.lsrk for the two Targets buckets. Append a candidate
+after ID matching and exclusion, preserving traversal order. Report
+all literal locations for ambiguity. A single literal plus a possible
+computed match is unresolved. The two span handles are distinct.
+
+## editing
+
+For IdSlots in edit.rs and edit_component.rs import SesSlotText,
+ses_slot_begin, ses_slot_value and ses_slot_excludes from
+shared/slots.lsrk. Pass declared only for a matched state in a reached
+file. Supply the entire enum or the single string initializer before
+running excludes_id. Discard an unfinished domain on failed allocation.
+Use the Plan provider for writes and bytecode.
+
+## editing
+
+For Calls in edit_component.rs and edit.rs import SesCallSite,
+ses_call_save, ses_call_key and ses_call_attribute from shared/calls.lsrk.
+Keep the row for every encountered use. Feed each key to ses_edit_calls
+in editing/calls.lsrk and use the ticket returned by ses_edit_get to
+address the winning span and arguments. Equal keys retain the last
+inserted use. Contract still owns the attribute objects.
+
+## editing
+
+Replace the empty closure in edit.rs with ses_calls_visit and the
+counting closure in edit_component.rs with ses_calls_count from
+shared/visit.lsrk. Pass the original SesCallSite arena from
+shared/calls.lsrk before removing duplicate keys. Visit each suffix
+once during Calls construction. Lookups never call this visitor.
+
+## editing
+
+For edit.rs and edit_component.rs use SesRefusal from types.lsrk and
+SesRefusalText, ses_refusal_empty, ses_refusal_write, ses_refusal_matches
+and ses_refusal_rule from shared/refusal.lsrk. Replace the enum message
+payload, its range presence check and diagnostic rule selection.
+Pass a range handle only for TargetAt or Expectation. Delegate the
+actual diagnostic and fix to exact-diag.
+
+## editing
+
+For Edit in edit.rs and edit_stage.rs import SesEdit from types.lsrk
+and SesCandidate, ses_candidate_store, ses_candidate_entry and
+ses_candidate_was from shared/candidate.lsrk. Keep the candidate loan
+until the diff and source snapshot have been released. Feed the two
+stored byte ranges to ses_staged_store for an independent writer image.
+Keep the diagnostic span and argument replacement separate from the cut.
+
+## editing
+
+For SelectedSite in edit.rs import SesSite from types.lsrk and
+ses_site_capture, ses_site_revalidate and ses_site_latest from
+shared/selected.lsrk. Intern references in the same source capture.
+Use nonzero references even for a present raw use ID of zero.
+The host validates the mounted identity and supplies the source revision.
+An identity with no caller must override a current instance caller.
+
+## editing
+
+Replace StyleTarget::from and the place/revision check in edit.rs
+with ses_style_named, ses_style_select and ses_style_current from
+shared/style_target.lsrk. Import SesStyleTarget and SesSite directly.
+Hold the same snapshot with every reference through locate_in_with.
+Use zero only for an absent option, including the expectation.
+
+## editing
+
+For Targets::only in edit.rs call ses_name_display on raw path bytes
+in apply and ses_name_public on the captured name in locate_in_with.
+Both come from shared/target_name.lsrk. Format each at-location in
+the order obtained from ses_targets_next. The graph spelling is required
+for the capture variant.
+
+## editing
+
+For compile in edit.rs use ses_compile_plain for check_target and
+ses_compile_mapped for mapped_with_design from shared/compile_request.lsrk.
+These calls select the two named operations and prepare the final overlays
+at the original entry. Hand the request to Contract, including omissions
+for the mapped operation. Its compiler and diagnostics are still needed.
+
+## archive
+
+For Abandoned in abandoned.rs use SesAbandoned from types.lsrk and
+SesArchivePages, SesArchivePage, ses_pages_begin, ses_pages_extend
+and ses_pages_address from shared/abandoned.lsrk. On the wide and foreign
+routes of ses_archive_receive, retain the two positional tape channels
+in pages and index each through K. Keep the compact spill header on the
+wide route. The session API still needs to project a paged Requested and
+the engine must lend the capability. No local redeclaration is needed.
+
+## archive
+
+For AbandonedStore.borrows in abandoned.rs use SesArchiveBorrow and
+ses_borrow_empty, ses_borrow_replace, ses_borrow_lookup and
+ses_borrow_retire from shared/borrows.lsrk with the one-based RAM slot.
+Keep a record per slot on the original lock. Spill the displaced entry
+before recycling its pages. A borrowed Rust projection must still live
+until the next exclusive write. The session API owns that projection.
+
+## archive
+
+For SpillHandle in abandoned.rs use SesSpillHandle, ses_spill_empty,
+ses_spill_bind, ses_spill_directory and ses_spill_release from
+shared/spill_handle.lsrk. Keep SesSourcePath from shared/source_path.lsrk
+and the path loan with the resident. Use the existing ses_archive_close
+sequence. Keep the token through END and release on operation 15,
+after cleanup of both segments. The OS descriptor stays with the host.
+
+## sources
+
+For Shift in authored.rs import SesShift from types.lsrk and
+SesShiftCapture, ses_shift_capture, ses_shift_associate and
+ses_shift_revision from shared/shift_capture.lsrk. Store the bytes and
+signed delta from ses_shift_new in the same capture. Intern both graph
+revisions together and keep the held host identity through revert.
+Pass captured ranges to ses_shift_apply. Host identity assembly remains
+in NEEDS.md.
+
+## carriers
+
+For Carrying in carried.rs import SesCarrying, ses_carry_new,
+ses_carry_begin and ses_carry_done from shared/carrying.lsrk. Replace
+the builder closure with the selected tag and operation handle.
+Use ses_built_carrier in startup.lsrk for a built request. Keep the
+result even on failure. Only the engine or registered host performs
+the build. An absent app source must issue no request.
+
+## carriers
+
+For Starts in carried.rs import SesLaunch, ses_launch_new,
+ses_launch_start and ses_launch_finish from shared/starts.lsrk.
+On a start request from ses_carrier_ask, dispatch one fresh command
+for the issued epoch. Complete the matching epoch before passing
+the outcome to ses_carrier_started. Do not retry the same epoch.

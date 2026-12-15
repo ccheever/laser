@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/admission_ranges.lsrk	18	1	>=	>	refused	6	requires index>=slot.text
+shared/admission_ranges.lsrk	27	1	s[i]==47	true	refused	7	if s[i]==47:
+shared/admission_ranges.lsrk	31	1	!=	==	refused	5	while i<s.len and s[i]!=47: i+=1
+shared/admission_ranges.lsrk	38	1	s.len==2 and s.eq_at(0,b"..")	true	refused	6	if s.len==2 and s.eq_at(0,b".."): return 2
+shared/admission_ranges.lsrk	43	1	a.len==0 and b.len!=0	true	refused	5	if a.len==0 and b.len!=0: return -1
+shared/admission_ranges.lsrk	43	1	and	or	refused	4	if a.len==0 and b.len!=0: return -1
+shared/admission_ranges.lsrk	44	1	b.len==0 and a.len!=0	true	refused	4	if b.len==0 and a.len!=0: return 1
+shared/admission_ranges.lsrk	45	1	and	or	refused	5	let abs=a.len>0 and a[0]==47
+shared/admission_ranges.lsrk	46	1	==	!=	refused	53	if abs!=(b.len>0 and b[0]==47):
+shared/admission_ranges.lsrk	46	1	abs!=(b.len>0 and b[0]==47)	true	refused	5	if abs!=(b.len>0 and b[0]==47):
+shared/admission_ranges.lsrk	51	1	true	false	refused	5	while true:
+shared/admission_ranges.lsrk	51	1	true	false	refused	5	while true:
+shared/admission_ranges.lsrk	54	1	==	!=	refused	188	if x==0 and y==0: return 0
+shared/admission_ranges.lsrk	54	1	x==0 and y==0	true	refused	5	if x==0 and y==0: return 0
+shared/admission_ranges.lsrk	66	1	or	and	refused	5	if k>=by.len or ax[k]>by[k]: return 1
+shared/admission_ranges.lsrk	67	1	ax[k]<by[k]	false	refused	6	if ax[k]<by[k]: return -1
+shared/admission_ranges.lsrk	73	1	==	!=	refused	6	if a==b: return 0
+shared/admission_ranges.lsrk	81	1	<	<=	refused	7	while lo<hi:
+shared/admission_ranges.lsrk	81	1	lo<hi	false	refused	6	while lo<hi:
+shared/admission_ranges.lsrk	83	1	xc_compare(paths:,files:,a: slots.at(mid).path,b: id)<0	false	refused	7	if xc_compare(paths:,files:,a: slots.at(mid).path,b: id)<0: lo=mid+1
+shared/admission_ranges.lsrk	92	1	==	!=	refused	5	if xc_compare(paths:,files:,a: slot.path,b: id)==0:
+shared/admission_ranges.lsrk	95	1	true	false	refused	6	return true
+shared/admission_ranges.lsrk	115	1	<	<=	refused	8	if a.line<b.line: return -1
+shared/admission_ranges.lsrk	117	1	<	<=	refused	6	if a.column<b.column: return -1
+shared/admission_ranges.lsrk	119	1	a.last<b.last	false	refused	5	if a.last<b.last: return -1
+shared/admission_ranges.lsrk	120	1	>	>=	refused	6	if a.last>b.last: return 1
+shared/admission_ranges.lsrk	120	1	a.last>b.last	false	refused	5	if a.last>b.last: return 1
+shared/admission_ranges.lsrk	121	1	<	<=	refused	5	if a.source<b.source: return -1
+shared/admission_ranges.lsrk	121	1	a.source<b.source	false	refused	6	if a.source<b.source: return -1
+shared/admission_ranges.lsrk	122	1	a.source>b.source	false	refused	6	if a.source>b.source: return 1
+shared/admission_ranges.lsrk	130	1	lo<hi	false	refused	8	while lo<hi:
+shared/admission_ranges.lsrk	133	1	cmp==0	true	refused	6	if cmp==0: return true
+shared/admission_ranges.lsrk	134	1	cmp<0	false	refused	5	if cmp<0: lo=mid+1
+shared/admission_ranges.lsrk	143	1	true	false	refused	4	return true
+shared/admission_ranges.lsrk	153	1	or	and	refused	5	if files.len%4!=0 or order.len<points.len/4: return ~0
+shared/admission_ranges.lsrk	159	1	points[i*8]==~0	true	refused	5	if points[i*8]==~0: row+=1
+shared/admission_ranges.lsrk	161	1	==	!=	refused	4	if item.source==~0: continue
+shared/admission_ranges.lsrk	162	1	item.source>=files.len/4	false	refused	7	if item.source>=files.len/4: return ~0
+shared/admission_ranges.lsrk	163	1	not xc_take(edit rows:,paths:,files:,item:,ordered:)	false	refused	131	if not xc_take(edit rows:,paths:,files:,item:,ordered:): return ~0
+shared/admission_ranges.lsrk	164	1	<	<=	refused	0	for i in 0..<rows.len:

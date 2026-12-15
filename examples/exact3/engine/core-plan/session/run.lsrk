@@ -1,0 +1,17 @@
+// The high word identifies the selected provider. Requests 0..4
+// resolve the call site. 5 starts an expression, 6 an action and
+// 7 an action with a matching hook.
+pub fn cp_session_run(provider, mode: u32) -> u64:
+	facets no_gc
+	if mode>7: return 0
+	let link=cp_run_link(provider:)
+	if mode<5: return cp_run_resolve(link:, site: mode)
+	let call=cp_run_start(link:, action: mode!=5, marked: mode==7)
+	return (as_u64(call.provider)<<32)|as_u64(call.request)
+
+pub fn cp_session_run_reply(call: u64, request, reply: u32) -> u64:
+	facets no_gc
+	if reply>2: return 0
+	var c=CpRunCall(provider: as_u32(call>>32), request: as_u32(call))
+	if not cp_run_answer(edit call: c, request:, reply:): return 0
+	return (as_u64(c.provider)<<32)|as_u64(c.request)

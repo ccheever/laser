@@ -79,23 +79,33 @@ pub(crate) fn read<T: LookRow>(
     let overrides = false;
     let provider =
         k::gc_content_provider(delivery, overrides, bake.is_some(), T::BAKE.is_some()).unwrap();
-    let baked;
-    let (directory, data): (&[u64], &[u8]) = match provider {
-        #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        3 => (rows.unwrap().directory(), &[]),
-        1 | 2 => {
-            baked = directory(if provider == 1 { bake } else { T::BAKE });
-            (&baked.0, &baked.1)
-        }
-        _ => (&[], &[]),
-    };
-    let (name, spelling, keys) = (T::NAME.as_bytes(), key.as_bytes(), keys.as_slice());
-    let read = match mode {
-        0 => k::gc_global_out_look_row(directory, name, spelling, keys, delivery),
-        1 => k::gc_out_look_row(directory, name, spelling, keys, delivery),
-        _ => k::gc_view_tick_look_row(directory, name, spelling, keys),
+    let baked = match provider {
+        1 => bake,
+        2 => T::BAKE,
+        _ => None,
     }
+    .map_or(&[][..], |b| b.rows);
+    let mut metadata = Vec::with_capacity(baked.len() * 6);
+    for &(id, key, bytes) in baked {
+        metadata.extend([id, key, 0, 0, bytes.len() as u64, 0]);
+    }
+    let directory = metadata.as_slice();
+    #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+    let directory = if provider == 3 {
+        rows.unwrap().directory()
+    } else {
+        directory
+    };
+    let read = k::gc_content_scope(
+        directory,
+        T::NAME.as_bytes(),
+        key.as_bytes(),
+        &keys,
+        mode,
+        delivery,
+    )
     .unwrap();
+    let data = baked.get(read.index as usize).map_or(&[][..], |r| r.2);
     #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
     if read.dependency != 0 {
         record(crate::read::Dependency::Look(read.row, read.key));

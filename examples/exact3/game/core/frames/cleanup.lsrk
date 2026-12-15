@@ -1,0 +1,32 @@
+// A typed buffer is taken before the game destructor runs. A retry
+// visits that slot again and finds it empty. Never remove the active
+// scope until all rows, spares and storage obligations have completed.
+pub record GcFramesRelease:
+	action: u32
+	index: u64
+
+@export_abi
+pub fn gc_frames_cleanup(action: u32, index, count: u64, drops, local, keep, spares, retain, live: bool) -> GcFramesRelease:
+	var request=GcFramesRelease(action: 7, index:)
+	if index>count or action>6: return request
+	if action==6:
+		request.action=6
+		return request
+	if action==1 or action==2:
+		if index==count: return request
+		if action==1 and spares:
+			request.action=2
+			return request
+		request.index+=1
+	if action<3 and drops and local and not keep:
+		request.action=3
+		if request.index<count: request.action=1
+		return request
+	if action<4 and not retain:
+		request.action=4
+		return request
+	if action<5 and not live:
+		request.action=5
+		return request
+	request.action=6
+	return request

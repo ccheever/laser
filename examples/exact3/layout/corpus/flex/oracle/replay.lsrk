@@ -42,3 +42,26 @@ pub fn test_lc_flex_invalid() -> bool:
 	if lc_flex_draw(h: h.as_slice(), items: h.as_slice().take(0), edit dst: dst.as_mut_slice())!= -4: return false
 	h[0]=4
 	return lc_flex_draw(h: h.as_slice(), items: h.as_slice().take(0), edit dst: dst.as_mut_slice())== -3
+
+fn lcf_gutter_check(index: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[i32,160]=fixed_new()
+	let n=expected.len/4
+	dst[0]= -8
+	if lc_flex_gutter(index:, edit dst: dst.as_mut_slice().take_mut(n-1))!= -1 or dst[0]!= -8: return false
+	if lc_flex_gutter(index:, edit dst: dst.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	for i in 0..<n:
+		if dst[i]!=as_i32(expected.read_u32_le(i*4)): return false
+	return true
+
+pub fn test_lc_gutter_end() -> bool:
+	facets fuel
+	var dst: FixedArray[i32,1]=fixed_new()
+	return lc_flex_gutter(index: 52, edit dst: dst.as_mut_slice())==0 and lc_flex_gutter(index: 4294967295, edit dst: dst.as_mut_slice())==0
+
+pub fn test_lc_gutter_family() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,30]=fixed_new()
+	if lc_flex_gutter_family(edit dst: dst.as_mut_slice().take_mut(29))!= -1: return false
+	if lc_flex_gutter_family(edit dst: dst.as_mut_slice())!=30: return false
+	return dst.as_slice().eq_at(0,b"flex-basis-with-classic-gutter")
