@@ -6,17 +6,21 @@ from followup import followup
 from concurrent.futures import ThreadPoolExecutor
 
 root=Path.cwd()
+if 'CARGO_TARGET_DIR' not in os.environ:
+    os.environ['CARGO_TARGET_DIR']=tempfile.mkdtemp(prefix='cp_bytecode_')
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+os.environ.setdefault('LASER_CACHE_DIR',str(target/'laser-cache'))
 target.mkdir(parents=True,exist_ok=True)
 work=Path(tempfile.mkdtemp(prefix='bytecode_',dir=target))
 os.environ['TMPDIR']=str(work)
 laser=os.environ['LASER']
-rust=Path(os.environ.get('RUST_TREE','.')).resolve()
+rust=Path(os.environ.get('RUST_TREE') or os.environ.get('EXACT3_BASE') or '.').resolve()
 os.environ.update(RUST_TREE=str(rust),OUT_DIR=str(work))
 def pin():
+    for key in ('K_PIN','LASER_PIN'):
+        if os.environ.get(key): return os.environ[key]
     f=Path(os.environ.get('KPORT','.'))/'compiler-pin'
     if f.exists(): return f.read_text().strip()
-    if 'LASER_PIN' in os.environ: return os.environ['LASER_PIN']
     return subprocess.check_output(['git','-C',Path(laser).resolve().parent,'rev-parse','HEAD'],text=True).strip()
 
 def clean(s):
@@ -85,6 +89,12 @@ from suite import suite
 
 def main():
     source=join()
+    if sys.argv[1:]==['sweep']:
+        expanded=suite()[0]+Path('oracle/boundary.lsrk').read_text()
+        (work/'trial.lsrk').write_text(source+expanded)
+        run(0,laser,'build','trial.lsrk','--dev','--target=wasm32','--lean','-o','trial.wasm')
+        run(0,'node',root/'oracle/wasm.js','trial.wasm',str(expanded.count('pub fn test_cp_bytecode_')))
+        return
     if sys.argv[1:]==['mutant']:
         (work/'replay.lsrk').write_text(source+suite()[0]+Path('oracle/boundary.lsrk').read_text())
         run(0,laser,'test','replay.lsrk')

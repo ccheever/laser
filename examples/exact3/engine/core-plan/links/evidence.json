@@ -1,27 +1,52 @@
 {
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "rungs": {
     "1": [
       {
-        "command": "$LASER build links.lsrk --release --lean --emit-abi abi --static-lib abi/liblinks.a",
+        "command": "$LASER build production.lsrk --release --lean --emit-abi abi --static-lib abi/liblinks.a",
         "exit": 0,
-        "approved": 15,
+        "approved": 301,
+        "residual": 174
+      },
+      {
+        "command": "$LASER build links.lsrk --release --lean --emit-abi links_abi --static-lib links_abi/liblinks.a",
+        "exit": 0,
+        "approved": 41,
         "residual": 0
+      },
+      {
+        "command": "$LASER build columns.lsrk --release --lean --emit-abi columns_abi --static-lib columns_abi/libcolumns.a",
+        "exit": 0,
+        "approved": 266,
+        "residual": 179
+      },
+      {
+        "command": "$LASER verify production.lsrk --lean",
+        "exit": 0,
+        "approved": 301,
+        "residual": 174
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 270,
-        "residual": 0
+        "approved": 3299,
+        "residual": 182
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+        "exit": 0,
+        "approved": 3299,
+        "residual": 182
       }
     ],
     "2": [
       {
         "command": "cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' -p exact-core-plan --message-format=json",
-        "exit": 0
+        "exit": 0,
+        "cwd": "$RUST_TREE"
       },
       {
-        "command": "rustc --edition=2024 --extern exact_core_plan=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/libexact_core_plan.rlib -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/arcstr/bb5324a3bdfd9903/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/block-buffer/daa2d7c1882b752b/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/cfg-if/4ac7fd8abd8686d9/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/cpufeatures/4e1905199b6a2c36/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/crypto-common/55e7a4d2ab5bc82e/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/digest/4b9f511f55696b81/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-color/9f78f8014adf4683/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-core-data/ae052f478fcbc91b/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-core-eval/deb8ec1a6cdfa3b7/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-core-regions/76c1e08a343796b2/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-core-route/f993c731a1e613b1/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-core/d7e9fb9a76b949a6/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-location/4b807052b7e4ec3b/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-motion/b7ccffd43f6a3fba/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-num/9653395620231365/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-plan/6d129a8746c0b311/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-route/8e56237885e6f676/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-scene/71bdc6b958c83ac4/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-schema/d3c1018bd8a17353/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/exact-stdlib/5f333c5cacb357d5/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/form_urlencoded/484af877061fd48b/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/generic-array/b2598ef63946fd62/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/itoa/7ac538541e934065/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/libm/70f672782edb237a/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/memchr/ff9271e69bb47472/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/percent-encoding/edf8297acd179ab5/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/proc-macro2/737264d98c76bba8/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/quote/b8a797e087138370/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/serde/776d94b5f6b3787b/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/serde/978f48e6996246ba/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/serde_core/1b6cd7b2434be0a2/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/serde_core/ae915681f31e5029/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/serde_derive/ff67717c6cd55f79/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/serde_json/718abc0d9bb94eea/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/serde_json/ef57e136df7ddb20/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/sha2/51fafd905c99d80e/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/syn/6bdb14ef650fb4b2/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/triomphe/8702b6cd91311eb5/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/typenum/7bc62113b82de0a4/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/unicode-ident/03f14fdd51376d49/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/version_check/4f4acae54f1c8c20/out -Ldependency=/home/ccheever/k-port/lanes/engine-core-plan-g-links/scratch/fast/debug/build/zmij/81a0fba0697e5688/out $GROUP/oracle/public.rs -o public",
+        "command": "rustc --edition=2024 $CARGO_EXTERNS $CARGO_DEPENDENCIES $GROUP/oracle/public.rs -o public",
         "exit": 0
       },
       {
@@ -29,33 +54,631 @@
         "exit": 0
       },
       {
-        "command": "$LASER test suite.lsrk",
+        "command": "cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' -p exact-core-plan --lib cp_harvest -- --nocapture",
         "exit": 0,
-        "vectors": 85,
-        "passed": 8,
-        "tests": 8
+        "probe": "private plus original fixtures",
+        "cwd": "$BUILD/overlay"
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test suite.lsrk",
+        "exit": 0,
+        "group": "all",
+        "vectors": 814,
+        "passed": 128,
+        "tests": 128
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js suite.wasm",
+        "exit": 0,
+        "passed": 128
+      },
+      {
+        "command": "$LASER test suite.lsrk",
         "exit": 1,
-        "seed": "preset>=3",
-        "passed": 6,
-        "tests": 8,
+        "group": "links",
+        "mutation": [
+          "preset>=3",
+          "preset>3"
+        ],
+        "passed": 33,
+        "tests": 39,
         "refused": true
       },
       {
-        "command": "$LASER test fault.lsrk",
+        "command": "$LASER test suite.lsrk",
         "exit": 1,
-        "seed": "v.page=1",
-        "passed": 0,
-        "tests": 8,
+        "group": "links",
+        "mutation": [
+          "v.page=1",
+          "v.page=0"
+        ],
+        "passed": 18,
+        "tests": 39,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "v.lower|8",
+          "v.lower|4"
+        ],
+        "passed": 29,
+        "tests": 39,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if not router: return 0",
+          "if not router: return 1"
+        ],
+        "passed": 38,
+        "tests": 39,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if a[i]!=b[i]: identical=false",
+          "if a[i]==b[i]: identical=false"
+        ],
+        "passed": 33,
+        "tests": 39,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "or regions!=0",
+          "and regions!=0"
+        ],
+        "passed": 38,
+        "tests": 39,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if borrowed: return 2",
+          "if borrowed: return 3"
+        ],
+        "passed": 38,
+        "tests": 39,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "links",
+        "mutation": [
+          "if op==1: return 1",
+          "if op==2: return 1"
+        ],
+        "passed": 38,
+        "tests": 39,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "catalogue",
+        "mutation": [
+          "return as_u32(CP_LINKS_KINDS[prop])",
+          "return 255"
+        ],
+        "passed": 3,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "catalogue",
+        "mutation": [
+          "if tabbed and key.len",
+          "if not tabbed and key.len"
+        ],
+        "passed": 7,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "catalogue",
+        "mutation": [
+          "b\"invalid \"",
+          "b\"Invalid \""
+        ],
+        "passed": 9,
+        "tests": 11,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if step==3 and reply==2",
+          "if step==3 and reply==1"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if step!=5:",
+          "if step==5:"
+        ],
+        "passed": 46,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "kind<4",
+          "kind<3"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if supported: return 0",
+          "if supported: return 2"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if tabbed: return 5",
+          "if not tabbed: return 5"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if authored: n=",
+          "if not authored: n="
+        ],
+        "passed": 46,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "windowed or authored",
+          "windowed and authored"
+        ],
+        "passed": 45,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if inner>=5",
+          "if inner>5"
+        ],
+        "passed": 45,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if column==122",
+          "if column==123"
+        ],
+        "passed": 43,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if value>=1.0",
+          "if value>1.0"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if command==4 and integer>=0",
+          "if command==4 and integer>0"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if command==3 and integer>0",
+          "if command==3 and integer>=0"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if kind==2: tag=4",
+          "if true: tag=4"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if focus==2",
+          "if focus==1"
+        ],
+        "passed": 46,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if prop==26: return 64",
+          "if prop==26: return 32"
+        ],
+        "passed": 46,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "bits=bits|32",
+          "bits=bits|16"
+        ],
+        "passed": 43,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "1000000.0",
+          "100000.0"
+        ],
+        "passed": 43,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if not base_whitespace",
+          "if base_whitespace"
+        ],
+        "passed": 43,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
+          "if i!=0 and prop<=prior",
+          "if i!=0 and prop<prior"
+        ],
+        "passed": 47,
+        "tests": 48,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "first<=order",
+          "first<order"
+        ],
+        "passed": 29,
+        "tests": 30,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "if nodes[i]==4",
+          "if nodes[i]==3"
+        ],
+        "passed": 28,
+        "tests": 30,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "if (enabled&CP_LINKS_IMAGES)!=0",
+          "if (enabled&CP_LINKS_IMAGES)==0"
+        ],
+        "passed": 25,
+        "tests": 30,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "if rule==3:",
+          "if rule==2:"
+        ],
+        "passed": 20,
+        "tests": 30,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "if (answers&256)!=0",
+          "if (answers&256)==0"
+        ],
+        "passed": 26,
+        "tests": 30,
+        "refused": true
+      },
+      {
+        "command": "$LASER test suite.lsrk",
+        "exit": 1,
+        "group": "regions",
+        "mutation": [
+          "if (rows&CP_LINKS_CONTROLS)!=0",
+          "if (rows&CP_LINKS_CONTROLS)==0"
+        ],
+        "passed": 10,
+        "tests": 30,
         "refused": true
       }
     ],
-    "3": []
+    "3": [
+      {
+        "mode": "stock",
+        "package": "exact-core-plan",
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--config",
+          "profile.dev.package.\"*\".opt-level=0",
+          "--no-fail-fast",
+          "-p",
+          "exact-core-plan",
+          "--",
+          "--test-threads=2"
+        ],
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "column_cases": [
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census": [
+          "apps\t83",
+          "plans\t103",
+          "fixtures\t16"
+        ],
+        "diagnostics": [
+          "thread '<unnamed>' (797717922) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' (797717920) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "mode": "stock",
+        "package": "exact-core-cost",
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--config",
+          "profile.dev.package.\"*\".opt-level=0",
+          "--no-fail-fast",
+          "-p",
+          "exact-core-cost",
+          "--",
+          "--test-threads=2"
+        ],
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "ignored": 17,
+        "failures": []
+      },
+      {
+        "mode": "adapted",
+        "package": "exact-core-plan",
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--config",
+          "profile.dev.package.\"*\".opt-level=0",
+          "--no-fail-fast",
+          "-p",
+          "exact-core-plan",
+          "--",
+          "--test-threads=2"
+        ],
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+        "column_cases": [
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "census": [
+          "apps\t83",
+          "plans\t103",
+          "fixtures\t16"
+        ],
+        "same_outcomes": true,
+        "same_census": true,
+        "diagnostics": [
+          "thread '<unnamed>' (797879120) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "thread 'app_and_declared_fixture_plans' (797879119) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "mode": "adapted",
+        "package": "exact-core-cost",
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--config",
+          "profile.dev.package.\"*\".opt-level=0",
+          "--no-fail-fast",
+          "-p",
+          "exact-core-cost",
+          "--",
+          "--test-threads=2"
+        ],
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "ignored": 17,
+        "failures": [],
+        "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+        "same_outcomes": true
+      }
+    ]
   },
   "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "d8c911b22d5a7ea2a6d8d7197db041f5b35aeaa6051439f45d4c5231b563f1f4",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "darwin_native_linker": "CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
+  "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
+  "vectors": {
+    "line": 13,
+    "kinds": 12,
+    "state": 87,
+    "integral": 66,
+    "source": 85,
+    "fixture0": 5,
+    "needs": 2,
+    "remove": 48,
+    "fixture1": 4,
+    "publish": 122,
+    "forest": 7,
+    "dispatch": 75,
+    "held": 49,
+    "route": 6,
+    "mask": 33,
+    "selection": 32,
+    "shape": 168
+  },
+  "rows": 814,
+  "source_sha256": "699241103f48fcf0666521cdf0d93987bb9f9aa645947f85bd173211f002998c",
+  "vectors_sha256": "c1392621c0e7af44220491c76f472dbec0928e84807788328ed1e8164b6d28bb",
+  "oracle_matches": true,
+  "libm_vs_platform": {
+    "trunc": {
+      "cases": 66,
+      "differences": 0,
+      "maximum_ulps": 0
+    },
+    "round": {
+      "cases": 66,
+      "differences": 0,
+      "maximum_ulps": 0
+    }
+  },
+  "failure": "integration failed, see rung 3 in evidence.json"
 }

@@ -3,3 +3,11 @@ incremental.lsrk
 fields.lsrk
 restore.lsrk
 revalidate.lsrk
+common.lsrk
+products.lsrk
+retirement.lsrk
+validate.lsrk
+holds.lsrk
+isolated.lsrk
+snapshot.lsrk
+undo.lsrk

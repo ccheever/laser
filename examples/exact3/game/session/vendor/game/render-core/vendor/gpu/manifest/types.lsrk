@@ -29,3 +29,7 @@ record GMSlot:
 	sampler: u32
 	array: bool
 
+record GMCodec:
+	wire: u32
+	trace: u32
+	arena: u32

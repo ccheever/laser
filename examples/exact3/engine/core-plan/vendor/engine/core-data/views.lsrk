@@ -1,7 +1,7 @@
 // Five words per derive or resource, four per type. Follow the shared
 // plan projection so all bytecode and table checks stay in the reader.
 @export_abi
-pub fn cd_derive(rows: Slice[u32], code: Slice[u8], index: u32, pages, resources, types, fields: Slice[u32], edit dst: Slice[u32]) -> bool:
+pub fn cd_derive(rows: Slice[u32], code: Slice[u8], index: u32, pages, resources, types, fields: Slice[u32], edit dst: Slice[u32]) -> u32:
 	return plan_code_project(data: code, derive: true, index:, rows:, pages:, resources:, types:, fields:, edit dst:)
 
 // The output extent is a draft. Sentinel field counts are non-list
@@ -44,6 +44,7 @@ pub fn cd_landing(code: Slice[u8], rows: Slice[u32], pool: Slice[u8], pages, res
 		view=plan_bytecode_page_derive(rows:, pool:, index: as_u32(first.arg0), pages:, resources:, types:, fields:)
 	else:
 		view=plan_bytecode_page_projection(body: code, pages:, resources:, types:, fields:)
+	if view.pc==PLAN_NONE: return none-1
 	if view.item==CD_NONE: return none
 	return (as_u64(view.resource)<<32)|as_u64(view.field)
 

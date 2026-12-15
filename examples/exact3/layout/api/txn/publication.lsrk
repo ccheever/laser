@@ -1,0 +1,123 @@
+// The poll cursor is [phase, next root]. A caller supplies fresh counts
+// after each effect. Bit 8 requests a checkpoint. Dirty entries are
+// popped before their checkpoint, as in the source future.
+// 1 retire eight, 2 take retired, 3 examine root, 4 acquire scratch,
+// 5 enqueue dirty, 6 reclaim dirty set, 7 solve, 8 release scratch,
+// 9 done, 10 invalid. Errors after acquisition go through release.
+@export_abi
+pub fn la_txn_review_poll(edit state: Slice[u32], retiring: bool, roots,dirty,queued: u32, failed: bool) -> u32:
+	if state.len<2: return 10
+	if state[0]==0:
+		if retiring: return 257
+		state[0]=1
+		return 2
+	if state[0]==1:
+		if state[1]<roots:
+			state[1]=state[1]+1
+			return 259
+		if dirty==0:
+			state[0]=4
+			return 9
+		state[0]=2
+		return 4
+	if state[0]==2:
+		if dirty!=0:
+			if dirty%32==1: return 261
+			return 5
+		state[0]=3
+		return 6
+	if state[0]==3:
+		if queued!=0 and not failed: return 263
+		state[0]=4
+		return 8
+	if state[0]==4: return 9
+	return 10
+
+// Request one of the root, isolation, escalation or skip paths.
+@export_abi
+pub fn la_txn_review_node(live,named,solved,possible: bool) -> u32:
+	if not live: return 0
+	if named:
+		if solved: return 0
+		return 1
+	if possible: return 2
+	return 3
+
+// A row survives suspension as integers. The six producer handles at
+// offsets 8..13 name owned answers, in the order received. The adapter
+// holds the matching values until transfer or cancellation.
+// Words 0..7: question count, next, action, layout, old, new, serial,
+// keep isolated. A mismatched answer never advances the installed prefix.
+@export_abi
+pub fn la_txn_review_begin(edit state: Slice[u64], questions: u32, root: bool) -> u32:
+	if state.len<14: return 0
+	let q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 0), root:, questions:, inside: false)
+	state[0]=as_u64(questions)
+	state[1]=0
+	state[2]=as_u64(q.action)
+	state[3]=0
+	state[4]=0
+	state[5]=0
+	state[6]=0
+	state[7]=0
+	return q.action
+
+@export_abi
+pub fn la_txn_review_answer(edit state: Slice[u64], root: bool, kind: u32, box_answer: bool, old,fresh: u32, serial: u64, equal,children,inside: bool, refusal: u32) -> u32:
+	facets fuel
+	if state.len<14 or state[2]!=1 or state[1]>=state[0] or state[0]>6 or kind>2: return 0
+	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 0), root:, questions: as_u32(state[0]), inside:)
+	q.answered=as_u32(state[1])
+	q.layout=state[3]!=0
+	q.old=as_u32(state[4])
+	q.fresh=as_u32(state[5])
+	q.serial=state[6]
+	let matched=box_answer==(kind!=2)
+	if not matched and refusal==0:
+		state[2]=4
+		return 4
+	var handles: FixedArray[u64, 6]=fixed_new()
+	var c=la_txn_result(LaSpan(start: 0, count: 0))
+	let next=q.answered
+	if not la_txn_answer(edit q:, edit answers: handles.as_mut_slice(), edit counts: c, kind:, old:, fresh:, hold: next, serial:, equal:, has_children: children, refusal:): return 0
+	if refusal==0: state[8+next]=handles[next]
+	state[1]=as_u64(q.answered)
+	state[2]=as_u64(q.action)
+	state[3]=la_tree_bit(q.layout)
+	state[4]=as_u64(q.old)
+	state[5]=as_u64(q.fresh)
+	state[6]=q.serial
+	state[7]=la_tree_bit(q.isolated)
+	if q.action==LA_TXN_RELEASE: return q.after
+	return q.action
+
+// Ordered publication ops are independent of payload representation.
+// 1 consume patches, 2 replace root, 3 replace legacy, 4 observe,
+// 5 emit receipt, 6 record patch, 7 install answers, 8 mark ancestors.
+@export_abi
+pub fn la_txn_publication(root,single,diff,emitted,consumed,patched,measured: bool) -> u64:
+	if root:
+		if single: return 0x0504030201
+		return 0x05040201
+	if not diff: return 0x0807
+	let keep=la_txn_keep_patch(emitted:, consumed:, patched:, measured:)
+	if emitted: return 0x0807060105
+	if keep: return 0x08070601
+	return 0x080701
+
+// A future that is dropped during a provider call leaves validating
+// set until rollback. Normal completion, including refusal, clears it.
+// The low byte is the owned effect. 1 queued marks, 2 solved marks,
+// 3 release a root, 4 release the next uninstalled answer.
+@export_abi
+pub fn la_txn_review_drop(kind,remaining: u32) -> u32:
+	if kind==1: return 0x0201
+	if kind==2: return 3
+	if kind==3 and remaining!=0: return 4
+	return 0
+
+@export_abi
+pub fn la_txn_review_status(active,completed: bool) -> u32:
+	if completed: return 0
+	if active: return 1
+	return 2

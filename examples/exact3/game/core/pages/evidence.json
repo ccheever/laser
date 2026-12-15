@@ -4,22 +4,24 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "audit": [
-    "pages.lsrk 254 unique names, max local array bytes per function 16384",
-    "tests.lsrk 308 unique names, max local array bytes per function 33768"
+    "pages.lsrk 261 unique names, max local array bytes per function 16384",
+    "tests.lsrk 317 unique names, max local array bytes per function 33768",
+    "projection.lsrk 18 unique names, max local array bytes per function 64",
+    "fixture_store.lsrk 28 unique names, max local array bytes per function 64"
   ],
   "binary": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
-  "source": "9550060d8ab9c404ed581f82d95dd18c338dff4f7070773243e69c9834189078",
+  "source": "8f1c507b1fef0ea053de4a01a4412339005a1b5d3e6da7f64a8ce074c1ffa4f9",
   "rung1": {
     "commands": [
       "laser verify pages.lsrk --lean --target=TARGET --json",
       "laser build pages.lsrk --release --lean --target=TARGET"
     ],
     "native64": {
-      "approved": 577,
+      "approved": 583,
       "residual": 686
     },
     "wasm32": {
-      "approved": 577,
+      "approved": 583,
       "residual": 686
     }
   },
@@ -40,8 +42,8 @@
       "laser verify fixture_store.lsrk --lean --json",
       "./numeric"
     ],
-    "tests": 46,
-    "test_sha256": "66d4afbf9da481c20c345f892f1fd6782ef635eb42fc96324b27cf2872a0b2a7",
+    "tests": 48,
+    "test_sha256": "ad95070b679402867b8b6860dff8275b5509c96ad55a5babf771a9c66c9c4340",
     "declarations": [
       "0 true",
       "1 false",
@@ -49,6 +51,11 @@
       "3 false"
     ],
     "mutations": [
+      "refused slot_order",
+      "refused spelling",
+      "refused first_pair",
+      "refused typed_range",
+      "refused shared_stream",
       "refused initializer",
       "refused relocate",
       "refused select",
@@ -123,6 +130,8 @@
   },
   "rung3": {
     "commands": [
+      "rustc --edition 2021 -Lnative=WORK -lstatic=pages oracle/adapter/constants.rs -o WORK/constants",
+      "./constants > page_constants.rs",
       "python3 oracle/adapter/overlay.py WORK",
       "cargo test --offline --locked -p exact-game-core --no-fail-fast",
       "cargo test --offline --locked -p exact-game-physics-kinematic --no-fail-fast",
@@ -260,10 +269,17 @@
       "paged_range::streaming_updates_revalidate_relocated_and_reused_rows",
       "paged_set::a_set_reads_and_hashes_as_its_model"
     ],
+    "constants": [
+      "pub(crate) const MAP_ID: u64 = 17639992227301918471;",
+      "const ENTRY_ID: u64 = 12301139608895620225;",
+      "const MAP_INLINE: bool = false;",
+      "pub(crate) const SHARED_IDS: [u64; 2] = [MAP_ID, ENTRY_ID];"
+    ],
     "adapter_sha256": {
-      "check.sh": "7972550a6d90955de228b54787c31359d5ad217c8becf6c5d413968d992da99a",
+      "check.sh": "23368168eac2fbd5bb6eaedf4e62172de68d4c9b237934cc32d1579b42ca96f5",
+      "constants.rs": "1d92679f94382d79bbf72ebd030f1cfd3ae62ff7fdb10928374af29a8666962b",
       "index.rs": "69e248580a8e32a7a5907928fa0f61ac2a0140e517e57f790c0d4e0ab9a209cd",
-      "map.rs": "541cd15de804ae03c8110ccd75e8a59c03b8a62ea4436b5dde804148b6649b1b",
+      "map.rs": "fbfc21545caa8ea486a42cf561b04911717fa9dfc80ad7024ef7713d6d1c7fbf",
       "overlay.py": "f3b5f8b281088ef4774e3ddbd9b7426281d74d4adc68c847d8aab7180f899269",
       "store.py": "477f71d860f4399416ed6a1f0cddda5c4e442af2e7c4f2cde257883b2dca555d",
       "stream.rs": "91b71ea34d53f2358f212dc38d6b4f53e28923dcff54cc8e9496f7e64a6025de"

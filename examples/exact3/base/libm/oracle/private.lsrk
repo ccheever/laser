@@ -1,0 +1,68 @@
+// The cbrt refinement bands exclude both endpoints (libm cbrt.rs).
+@export_abi
+pub fn test_probe_close() -> bool:
+	let t=f64_from_bits(0x3b40000000000000)
+	let half=f64_from_bits(0x3ca0000000000000)
+	let next=f64_from_bits(0x3cb8000000000000)
+	if base_m_close(dy: half+t,t:) or base_m_close(dy: next+t,t:): return false
+	return base_m_close(dy: half,t:) and base_m_close(dy: next,t:)
+
+// Keep sticky information when the low limb would otherwise become zero.
+@export_abi
+pub fn test_probe_sticky() -> bool:
+	let a=BaseMathWide(hi: 0,lo: 9)
+	let b=BaseMathWide(hi: 0,lo: 8)
+	let r=base_m_sticky(a:,d: 2)
+	let t=base_m_sticky(a: b,d: 2)
+	return r.lo==3 and t.lo==2
+
+// A 54-bit significand in the low limb has a one-bit rounding field.
+// The even midpoint rounds down. The odd midpoint rounds up.
+@export_abi
+pub fn test_probe_pack() -> bool:
+	let a=BaseMathWide(hi: 0,lo: 0x20000000000001)
+	let b=BaseMathWide(hi: 0,lo: 0x20000000000003)
+	let down=base_m_pack(a:,e: 71,sign: 0,inf: 0x7ff0000000000000,p: 52,bias: 1023)
+	let up=base_m_pack(a: b,e: 71,sign: 0,inf: 0x7ff0000000000000,p: 52,bias: 1023)
+	return down==0x3ff0000000000000 and up==0x3ff0000000000002
+
+// A cross-host NaN may change sign, signaling bit and payload.
+// Signed zero, infinity and NaN/number changes must still fail.
+@export_abi
+pub fn test_probe_nan_class() -> bool:
+	if not replay_equal_32(actual: 0x7fc00000,expected: 0xff800001): return false
+	if not replay_equal_64(actual: 0xfff8000000000000,expected: 0x7ff0000000000123): return false
+	if replay_equal_32(actual: 0x7f800000,expected: 0x7fc00000): return false
+	if replay_equal_64(actual: 0x7ff8000000000001,expected: 0xfff0000000000000): return false
+	if replay_equal_32(actual: 0,expected: 0x80000000): return false
+	return not replay_equal_64(actual: 0x8000000000000000,expected: 0)
+
+// An extra 24-bit digit contributes to the retained fraction only when
+// requested. For m=2^23+1 and limb 7 the low digit is 0xc39041.
+@export_abi
+pub fn test_probe_fraction() -> bool:
+	if base_m_f_limb(i: 7)!=0x439041: return false
+	let one=base_m_f_fraction(m: 0x800001,start: 2,shift: 0,extra: 1)
+	let two=base_m_f_fraction(m: 0x800001,start: 2,shift: 0,extra: 2)
+	if one.f!=0: return false
+	if two.negative: return two.f==0x3c6fbf
+	return two.f==0xc39041
+
+@export_abi
+pub fn test_probe_integral_boundary() -> bool:
+	if f32_to_bits(base_m_f_round(f32_from_bits(0x4affffff)))!=0x4b000000: return false
+	return f32_to_bits(base_m_f_round(f32_from_bits(0x4b000000)))==0x4b000000
+
+// libm exp.rs / pow.rs P5 and logf.rs LG4, before the polynomial
+// rounds away the last bit of the coefficient.
+@export_abi
+pub fn test_probe_coefficients() -> bool:
+	if f64_to_bits(probe_exp_p5(0.125))!=0x3e66376972bea4d0: return false
+	return f32_to_bits(probe_log_lg4(x: 1.25,binary: false))==0x3e789e26
+
+// cbrtf.rs initializes hx from hx/3 + B1 (normal) or the rescaled
+// hx/3 + B2 (subnormal). Inspect the estimate before refinement.
+@export_abi
+pub fn test_probe_cbrtf_seed() -> bool:
+	if probe_cbrtf_start(0x3f800000)!=0x3f7bc49c: return false
+	return probe_cbrtf_start(1)==0x26a66f47

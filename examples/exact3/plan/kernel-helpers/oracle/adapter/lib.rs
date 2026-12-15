@@ -9,6 +9,7 @@ pub mod bridge;
 pub mod decorations;
 pub mod design;
 mod edit;
+mod frames;
 pub mod head;
 mod pack;
 pub mod uses;

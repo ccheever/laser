@@ -45,7 +45,7 @@ def validate(rust, names):
         run = data['group_evidence'][group.name]
         for key in ('rust', 'compiler', 'rustc'):
             assert run[key] == data[key], (group, key, run[key], data[key])
-        if group.name in ('geometry','place'):
+        if group.name in ('geometry','place','support'):
             assert run == groups.summary(group,group/'evidence.json',False)
         if group.name=='geometry':
             code=groups.production([group],groups.schema.read_text(),distribution=False)
@@ -54,6 +54,16 @@ def validate(rust, names):
             vectors=(group/'oracle/vectors.tsv').read_text()
             assert digest(vectors)==run['rung2']['vector_sha256']
             assert len(vectors.splitlines())==run['adapter_rows']
+        if group.name=='support':
+            code=groups.production([Path('geometry'),group],groups.schema.read_text(),distribution=False)
+            owner=groups.schema.read_text()+'\n'+(group/'guards.lsrk').read_text()+'\n'+(group/'owner.lsrk').read_text()
+            assert digest(code)==run['rung1']['source_sha256']
+            assert digest(owner)==run['rung1']['holds']['source_sha256']
+            vectors=(group/'oracle/vectors.tsv').read_text()
+            assert digest(vectors)==run['rung2']['vector_sha256']
+            kinds=Counter(r.split('\t')[0] for r in vectors.splitlines())
+            assert kinds['7']==run['owner_cycles']
+            assert sum(kinds[str(i)] for i in range(1,6))==data['rung3']['support_adapter_rows']
         if group.name=='place':
             files=groups.sources([group])
             base=groups.schema.read_text()+''.join(f.read_text() for f in files[:2])
@@ -66,7 +76,7 @@ def validate(rust, names):
     integration = data['rung3']
     coverage = rows('coverage.csv', ',')
     index = {r['rust_path']:r for r in coverage}
-    for group in ('geometry', 'place'):
+    for group in ('geometry', 'place', 'support'):
         local = rows(Path(group)/'coverage.csv', ',')
         assigned = next(r['paths'] for r in rows('GROUPS.tsv') if r['group']==group)
         assert sorted(assigned.split(','))==sorted(r['rust_path'] for r in local)

@@ -20,3 +20,16 @@ pub fn test_ce_fields_controls() -> bool:
 	b[1]=0x4000000000000000
 	if ce_form_control_row(kind:5,checkbox:1,toggle:2,date_id:3,time_id:4,range_id:5,checked:false,accessibility:b"",low:b"",high:b"",value:b"",bounds:b.as_slice(),edit state:st.as_mut_slice(),edit row:row.as_mut_slice())!=0: return false
 	return row[1]==0x3f800000 and st[0]==34 and st[1]==500000
+
+@export_abi
+pub fn test_ce_fields_typed_controls() -> bool:
+	var bounds: FixedArray[u64,3]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	var row: FixedArray[u32,5]=fixed_new()
+	if ce_range_bounds_from_props(low:b"",high:b"",step:b"",kinds:47,a:0x3ff8000000000000,b:0x7ff0000000000000,c:2,edit bounds:bounds.as_mut_slice())!=0: return false
+	if bounds[0]!=0x3ff8000000000000 or bounds[1]!=0x4059000000000000 or bounds[2]!=0x4000000000000000: return false
+	if ce_sanitize_range_value(low:0xbff0000000000000,high:0,step:0,value:0x8000000000000000)!=0x8000000000000000: return false
+	if ce_form_control_row(kind:2,checkbox:1,toggle:2,date_id:3,time_id:4,range_id:5,checked:false,accessibility:b"mixed",low:b"",high:b"",value:b"",bounds:bounds.as_slice(),edit state:state.as_mut_slice(),edit row:row.as_mut_slice())!=0: return false
+	if row[0]!=0 or state[0]!=0: return false
+	if ce_form_control_row(kind:3,checkbox:1,toggle:2,date_id:3,time_id:4,range_id:5,checked:false,accessibility:b"",low:b"1900-02-29",high:b"2025-04-31",value:b"",bounds:bounds.as_slice(),edit state:state.as_mut_slice(),edit row:row.as_mut_slice())!=5: return false
+	return ce_form_control_row(kind:4,checkbox:1,toggle:2,date_id:3,time_id:4,range_id:5,checked:false,accessibility:b"",low:b"23:59",high:b"23:60",value:b"",bounds:bounds.as_slice(),edit state:state.as_mut_slice(),edit row:row.as_mut_slice())==0 and row[0]==8

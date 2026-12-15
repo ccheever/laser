@@ -91,6 +91,25 @@ pub fn gd_fr_remainder_expand(edit rem: GdFrRemainder, space: i64, factors, weig
 fn gd_track_small(v: GdWide) -> bool:
 	return v.hi<0 or (v.hi==0 and v.lo<=0x7fffffffffffffff)
 
+// Rust checks the signed product before division in debug builds. Its
+// release product wraps, but MIN / -1 and division by zero still panic.
+// The unit fast path has its own zero-denominator result.
+@export_abi
+pub fn gd_share_refusal(total: i64, weight, denominator: GdWide, checked: bool) -> u32:
+	if total<=2147483647 and gd_track_small(denominator) and gd_track_small(weight): return 0
+	let w=gd_track_magnitude(weight)
+	let t=lu_mag(total)
+	let low=lu_product(a: t, b: w.lo)
+	let high=lu_product(a: t, b: w.hi)
+	let hi=low.hi+%high.lo
+	let minimum=hi==LU_SIGN and low.lo==0
+	if checked:
+		if high.hi!=0 or hi<low.hi: return 1
+		if hi>=LU_SIGN and not (minimum and (total<0)!=(weight.hi<0)): return 1
+	if denominator.hi==0 and denominator.lo==0: return 2
+	if minimum and denominator.hi== -1 and denominator.lo==0xffffffffffffffff: return 3
+	return 0
+
 @export_abi
 pub fn gd_share(total: i64, weight, denominator: GdWide) -> i64:
 	facets fuel
@@ -98,12 +117,14 @@ pub fn gd_share(total: i64, weight, denominator: GdWide) -> i64:
 	if total<=2147483647 and gd_track_small(denominator) and gd_track_small(weight):
 		let part=lu_mul_div(raw: as_i32(total), num: as_i64(weight.lo), den: as_i64(denominator.lo), mode: LU_FLOOR)
 		return as_i64(part.raw)
-	// Track products fit i128. Only the low limb of the quotient escapes.
+	// Preserve both the signed wrapped product and the low quotient limb.
 	let w=gd_track_magnitude(weight)
 	let t=lu_mag(total)
 	let p=lu_product(a: t, b: w.lo)
-	let n=LuWide(hi: p.hi+%(w.hi*%t), lo: p.lo)
+	let product=LuWide(hi: p.hi+%(w.hi*%t), lo: p.lo)
+	let signed=lu_signed(a: product, negative: (total<0)!=(weight.hi<0))
+	let n=lu_signed(a: signed, negative: signed.hi>=LU_SIGN)
 	let d=gd_track_magnitude(denominator)
-	let negative=((total<0)!=(weight.hi<0))!=(denominator.hi<0)
+	let negative=(signed.hi>=LU_SIGN)!=(denominator.hi<0)
 	let result=lu_rounded(n:, d:, mode: LU_TRUNC, negative:)
 	return as_i64(result.lo)

@@ -1,0 +1,130 @@
+// Each endpoint has ten pose words followed by kind, size or fov, near, shift x and y.
+// The declaration order is now, before, phase, surface w/h, mode, virtual w/h,
+// integer scale, snapping and a development-only projection fault.
+fn rc_lens_error(c: Slice[u32]) -> u32:
+	if c.len<15 or c[10]>1: return 1
+	if c[11]==0 or c[11]>=0x7f800000: return 2
+	if c[10]==1:
+		if c[11]>=0x40490fdb: return 2
+		if c[12]==0 or c[12]>=0x7f800000: return 3
+	if (c[13]&0x7fffffff)>=0x7f800000: return 4
+	if (c[14]&0x7fffffff)>=0x7f800000: return 5
+	return 0
+
+@export_abi
+pub fn rc_camera_at(src: Slice[u32], edit mixed: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if src.len<31 or mixed.len<15: return 1
+	let phase=f32_from_bits(src[30])
+	let pose=gm_pose_lerp(a: rc_pose_value(src: src.tail(15)), b: rc_pose_value(src:), phase:)
+	if not rc_pose_store(edit dst: mixed,p: pose): return 1
+	mixed[10]=src[10]
+	for i in 11..<15:
+		mixed[i]=src[i]
+		if src[10]==src[25]:
+			mixed[i]=f32_to_bits(gm_lerp(a: f32_from_bits(src[i+15]),b: f32_from_bits(src[i]),t: phase))
+	return rc_lens_error(c: mixed)
+
+fn rc_away(x: f32) -> f32:
+	let zero: f32=0.0
+	let half: f32=0.5
+	if x<zero: return -gm_floor(-x+half)
+	return gm_floor(x+half)
+
+fn rc_float(n: u32) -> f32:
+	return f64_to_f32(u32_to_f64(n))
+
+fn rc_axis(edit m: Slice[u32], r: u32, axis, t: GMV3, scale, offset: f32) -> bool:
+	if m.len<16 or r>3: return false
+	m[r]=f32_to_bits(axis.x*scale)
+	m[4+r]=f32_to_bits(axis.y*scale)
+	m[8+r]=f32_to_bits(axis.z*scale)
+	m[12+r]=f32_to_bits(offset-gm_v3_dot(a: axis,b: t)*scale)
+	return true
+
+// Column-major matrix, four viewport words, two virtual extents,
+// pixel camera xyz and snapping. A nonzero result invalidates the destination.
+@export_abi
+pub fn rc_view_build(src: Slice[u32], edit m: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if src.len<39 or m.len<26: return 1
+	let fault=src[38]
+	if fault!=4:
+		let now=rc_lens_error(c: src)
+		if now!=0: return now
+		let old=rc_lens_error(c: src.tail(15))
+		if old!=0: return old+10
+	var c: FixedArray[u32,15]=fixed_new()
+	let status=rc_camera_at(src:,edit mixed: c.as_mut_slice())
+	if status!=0 and src[10]==src[25]: return status+20
+	let pose=rc_pose_value(src: c.as_slice())
+	let zero: f32=0.0
+	let one: f32=1.0
+	let half: f32=0.5
+	let size=f32_from_bits(c[11])
+	let pixel=src[33]==2
+	let snap=pixel and src[37]!=0
+	var t=pose.t
+	var width=src[31]
+	var height=src[32]
+	m[16]=0
+	m[17]=0
+	m[18]=width
+	m[19]=height
+	if pixel:
+		width=src[34]
+		height=src[35]
+		if snap:
+			if c[10]!=0: return 273
+			let step=size/rc_float(height)
+			t.x=rc_away(t.x/step)*step
+			t.y=rc_away(t.y/step)*step
+		if src[36]!=0:
+			if width==0 or height==0 or src[31]<width or src[32]<height: return 272
+			var k=src[31]/width
+			if src[32]/height<k: k=src[32]/height
+			m[18]=width*k
+			m[19]=height*k
+			m[16]=(src[31]-m[18])/2
+			m[17]=(src[32]-m[19])/2
+	m[20]=width
+	m[21]=height
+	for i in 22..<26:
+		m[i]=0
+	if src[33]!=0:
+		m[22]=f32_to_bits(t.x)
+		m[23]=f32_to_bits(t.y)
+		m[24]=f32_to_bits(t.z)
+		if snap: m[25]=1
+	let aspect=rc_float(width)/rc_float(height)
+	let right=gm_q_rotate(q: pose.q,v: GMV3(x: one,y: zero,z: zero))
+	let up=gm_q_rotate(q: pose.q,v: GMV3(x: zero,y: one,z: zero))
+	let back=gm_q_rotate(q: pose.q,v: GMV3(x: zero,y: zero,z: one))
+	var sx=f32_from_bits(c[13])
+	var sy=f32_from_bits(c[14])
+	for i in 0..<16:
+		m[i]=0
+	if c[10]==0:
+		if fault!=3:
+			if sx==zero: sx=zero
+			if sy==zero: sy=zero
+		let h=size*half
+		if not rc_axis(edit m:,r: 0,axis: right,t:,scale: one/(h*aspect),offset: sx): return 1
+		if not rc_axis(edit m:,r: 1,axis: up,t:,scale: one/h,offset: sy): return 1
+		if not rc_axis(edit m:,r: 2,axis: back,t:,scale: half/RC_SCREEN_DEPTH,offset: half): return 1
+		m[15]=0x3f800000
+	else:
+		let f=one/gm_tan(size*half)
+		if not rc_axis(edit m:,r: 0,axis: right,t:,scale: f/aspect,offset: zero): return 1
+		if not rc_axis(edit m:,r: 1,axis: up,t:,scale: f,offset: zero): return 1
+		if not rc_axis(edit m:,r: 3,axis: back,t:,scale: -one,offset: zero): return 1
+		m[14]=c[12]
+		for j in 0..<4:
+			let i=j*4
+			var z=f32_from_bits(m[i+3])
+			if fault==1:
+				z=zero
+				if j==3: z=one
+			if sx!=zero or fault==2: m[i]=f32_to_bits(f32_from_bits(m[i])+sx*z)
+			if sy!=zero or fault==2: m[i+1]=f32_to_bits(f32_from_bits(m[i+1])+sy*z)
+	return 0
