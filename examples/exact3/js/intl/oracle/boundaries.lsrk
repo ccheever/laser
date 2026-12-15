@@ -895,3 +895,34 @@ pub fn test_intl_cache_isolation() -> bool:
 	if intl_calendar_id(src:, index: index.as_slice(), locale: b"und", calendar: b"")!=1: return false
 	if intl_publish(edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), key: b"und", category: 0, plan: plan.as_slice())!=7: return false
 	return intl_ensure(src:, index: index.as_slice(), tag: b"und", category: 0, options: 0, code: b"", edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice())==7
+
+@export_abi
+pub fn test_intl_cache_payload_end() -> bool:
+	facets no_gc, fuel
+	let src: Slice[u8]=b"EXICU02\x00\x01\x01x\x01abcd\x00\x00\x02\x02en\x00\x00\x02fr\x00\x01"
+	var index: FixedArray[u32, 4]=fixed_new()
+	var seen: FixedArray[u32, 1]=fixed_new()
+	var rows: FixedArray[u64, 2]=fixed_new()
+	if intl_decode(src:, edit index: index.as_mut_slice())!=4: return false
+	if not intl_breakdown(src:, index: index.as_slice(), edit seen: seen.as_mut_slice(), edit rows: rows.as_mut_slice()): return false
+	return as_u32(rows[0])==2 and rows[1]==1
+
+@export_abi
+pub fn test_intl_dates_cycle_end() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 11]=fixed_new()
+	if not intl_civil(seconds: 951782400, edit fields: fields.as_mut_slice()): return false
+	if fields[1]!=2000 or fields[2]!=2 or fields[4]!=29: return false
+	if not intl_civil(seconds: 951868800, edit fields: fields.as_mut_slice()): return false
+	return fields[1]==2000 and fields[2]==3 and fields[4]==1
+
+@export_abi
+pub fn test_intl_case_signed_delta() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 4]=fixed_new()
+	var w=IntlCursor(at: 0, err: 0)
+	let table=IntlCase(high: 0, fast: 0, index: 0, index_end: 0, values: 0, values_end: 0, exceptions: 0, end: 0)
+	if intl_map(data: b"", table:, cp: 255, prop: 32769, upper: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.at!=0: return false
+	if not intl_map(data: b"", table:, cp: 256, prop: 32769, upper: true, edit dst: dst.as_mut_slice(), edit w:): return false
+	return w.at==1 and dst[0]==0

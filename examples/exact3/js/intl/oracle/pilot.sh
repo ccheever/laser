@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -eu
+export CARGO_PROFILE_RELEASE_LTO=false
 # Ask Cargo for the paths of this build's libraries, including dependencies.
 mkdir -p "$CARGO_TARGET_DIR"
 artifacts="$CARGO_TARGET_DIR/intl-pilot.jsonl"

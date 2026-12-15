@@ -144,7 +144,7 @@ def replay(name, code, vectors):
                 group='calendar'
             elif old in Path('date.lsrk').read_text() or old in Path('zone.lsrk').read_text():
                 group='dates'
-            elif old in Path('cache.lsrk').read_text() or 'ext!=120' in old:
+            elif old in Path('cache.lsrk').read_text() or 'ext!=120' in old or 'seen[e.id]' in old:
                 group='cache'
             elif old in Path('locale.lsrk').read_text():
                 group='locales'
