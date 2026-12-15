@@ -42,8 +42,9 @@ else:
     # Helpers always; tests for every file outside the operation map, and
     # for a mapped file the tests whose names carry one of its operations.
     guards=Path("oracle/guards.lsrk").read_text()
-    for part in re.split(r"(?=^pub fn test_cs_view_)",guards,flags=re.M):
-        if file not in ops or not part.startswith("pub fn") or re.match(r"pub fn test_cs_view_op(\d+)_",part) and int(re.match(r"pub fn test_cs_view_op(\d+)_",part)[1]) in targets:pieces.append(part)
+    for part in re.split(r"(?=^(?:pub )?fn )",guards,flags=re.M):
+        test=re.match(r"pub fn test_cs_view_(?:op(\d+)_)?",part)
+        if not test or file not in ops or test[1] and int(test[1]) in targets:pieces.append(part)
 Path('inputs.lsrk').write_text('\n'.join(pieces))
 with open('trial.lsrk','w') as stream:
     subprocess.run([sys.executable,'oracle/focus.py','inputs.lsrk'],stdout=stream,check=True)

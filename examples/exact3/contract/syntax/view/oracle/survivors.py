@@ -65,6 +65,13 @@ def trial(item):
 
 failed = 0
 items = list(cases())
+# As kmutate does: the trial must pass on an unchanged copy of each file,
+# or a fault would count as refused because the trial cannot run at all.
+for name in sorted({row['file'] for _, row, _ in items}):
+    label, row, ok, how = trial((f'baseline.{name}', {'file': name}, (root / name).read_text()))
+    assert not ok and how == 'SURVIVED', f'{name}: the trial fails on the unchanged file ({how})'
+    shutil.rmtree(work / f'survivor.baseline.{name}')
+    print(name, 'baseline passes', flush=True)
 with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('VIEW_JOBS', '2'))) as pool:
     for label, row, ok, how in pool.map(trial, items):
         print(row['file'], row['line'], row['was'], '->', row['became'], how, flush=True)

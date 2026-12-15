@@ -62,6 +62,8 @@ for line in read('scale.log').splitlines():
     scale[name]=dict(bytes=int(size),ns=int(ns),allocated=int(alloc),peak=int(peak),
         rust_ns=int(rust_ns),rust_allocated=int(rust_alloc),rust_peak=int(rust_peak))
 assert set(scale)=={'flat500','flat5000','literal1','literal250','siblings250'}
+scale_defects=read('scale-defects.log').splitlines()
+assert [d.split(':')[0] for d in scale_defects]==['revalidate','document-rows'],scale_defects
 n=parity('requests.log')
 traces=json.loads(read('traces.json'))
 guards=read(root/'oracle/guards.lsrk').count('pub fn test_cs_view_')
@@ -92,7 +94,7 @@ rungs={
         rust_without_result=json.loads(read('limits.json')),
         three_arm_checks=n+parity('parity.log'),wasm=wasm,graph_wasm=read('graph-test.log').splitlines(),frames=traces,
         boundaries=tight,guard_tests=guards,generated=generated,
-        base_snapshot=base_snapshot,scale=scale,mutations_rejected=len(mutations)+1+len(sites)+2,extent_mutations=1,audit_mutations=2,former_survivors_refused=refused,equivalent_survivors=equivalent,
+        base_snapshot=base_snapshot,scale=scale,scale_defects_refused=scale_defects,mutations_rejected=len(mutations)+1+len(sites)+2,extent_mutations=1,audit_mutations=2,former_survivors_refused=refused,equivalent_survivors=equivalent,
         operation_mutations=len(sites),kmutate=mutations),
     3:dict(commands=['python3 oracle/adapter/install.py',
         'cargo test --offline --locked -p contract-syntax -p contract-validate'],

@@ -58,6 +58,9 @@ pub fn test_cs_view_loan() -> bool:
   return unterminated.status==CS_TOKEN_FULL
 
 pub fn test_cs_view_probes() -> bool:
+  return cs_view_probe_cases()
+
+fn cs_view_probe_cases() -> bool:
   var t: FixedArray[u32, 22]=fixed_new()
   t[0]=CS_T_PUNCT
   t[7]=2
@@ -318,7 +321,7 @@ pub fn test_cs_view_op8_probe() -> bool:
   t[17]=1
   t[18]=1
   if cs_view_probe(op: 8, tokens: t.as_slice(), text: b":"): return false
-  return test_cs_view_probes()
+  return cs_view_probe_cases()
 
 pub fn test_cs_view_op7_probe() -> bool:
-  return test_cs_view_probes()
+  return cs_view_probe_cases()
