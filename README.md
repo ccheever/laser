@@ -294,6 +294,49 @@ elements. Use valid ranges. These expand to ordinary Beam reads and writes
 with their usual checks. A failed check does not roll back preceding writes.
 See the [execution tests](crates/laser-cli/src/compact_tests.rs).
 
+[observed] Slice lengths are `u32` on native and Wasm. For a `u64`
+index, check the full value against the widened length before converting.
+The same rule applies to `bytes.tail(as_u32(n))`, where an empty tail
+at `n == bytes.len` is valid. A guard alone does not change the type.
+A single byte slice cannot describe 4 GiB.
+
+```text
+fn lookup(bytes: Slice[u8], index: u64) -> u8:
+  if index>=as_u64(bytes.len): return 0
+  return bytes[as_u32(index)]
+```
+
+[observed] A private K function can take one
+[named operation](llp/0043.025.006-named-operations.rfc.md#static-selection).
+The caller selects an ordinary function in the same module. For example,
+the loop below can stop as soon as its predicate accepts an ID.
+
+```text
+fn contains(ids: Slice[u32], accept: fn(u32) -> bool) -> bool:
+  facets fuel
+  for i in 0..<ids.len:
+    if accept(ids[i]): return true
+  return false
+
+fn is_even(n: u32) -> bool:
+  return (n&1)==0
+
+pub fn has_even(ids: Slice[u32]) -> bool:
+  facets fuel
+  return contains(ids, is_even)
+```
+
+[observed] The compiler checks one body per selected target. Supply a
+concrete caller. Use a public wrapper like `has_even` for other modules.
+Operation inputs can be fixed-width scalars or scalar slices. Return a
+scalar. Anonymous inputs take positional arguments. To edit a slice, or
+when ordinary calls require names, name every input and match the target's
+labels. For `op: fn(i: u32, edit log: Slice[u32]) -> bool`, call
+`op(i:, edit log:)`. Keep each edit visible through the enclosing call too.
+See the [visitor tests](crates/laser-cli/tests/outcomes/operations.rs).
+Operations cannot capture, escape, be stored or be passed on to another
+function parameter. Recursion through such a function is rejected.
+
 [observed] In the [fixed queue](examples/fixed_queue.lsrk), the caller
 provides an initialized writable u32 slice. A fixed arena starts empty.
 A full push returns false and leaves every element and the count intact.
