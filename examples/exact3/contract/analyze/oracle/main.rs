@@ -38,6 +38,10 @@ fn emit(op: u32, d: &Doc, errors: Vec<ca::AnalyzeError>) {
     println!("{op}:{}:{}", hex(&d.data), hex(&out));
 }
 fn main() {
+    #[cfg(ca_bench)]
+    if std::env::args().len() > 1 {
+        return bench::bench();
+    }
     footprints::cases();
     {
         use contract_syntax::Span;
@@ -83,10 +87,6 @@ fn main() {
         }
     }
     suggestions::cases();
-    #[cfg(ca_bench)]
-    if std::env::args().len() > 1 {
-        return bench::bench();
-    }
     let app = "component App:\n  view:\n    text \"ok\"\n";
     let mut state = 7103u32;
     for flags in (0..16).chain((0..8).map(|_| {
