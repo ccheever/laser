@@ -43,3 +43,26 @@ All 21 source mutations fail tests. The checked indexed interface
 preserves order and avoids a long-lived slice across the ABI. It
 repeats the extension lookup for each element. Lean approves 61/130
 sites per target. No shared helpers or external dependencies.
+
+[observed] The offline UCD fixture is generated only for tests. Running
+the original ignored test against it found agreement on 1,112,064 scalars
+and rejected all 13 seeds. Both K readers did the same. K reuses a
+4,456,448-byte column across the 13 passes and a 3,072-word local alias
+index. The four grouped category outcomes cannot recover the original
+category names. No official 18.0.0 files were available. The reconstructed
+test cannot detect a shared error in the pinned Rust tables. Matching
+an implicit extension against the K script depends on the previous full
+script column having matched. Error order for multiple bad rows can
+differ from the Rust scalar-major test. This affects test diagnostics
+only. Production has no file parser.
+
+[observed] The first fixture link failed with
+`ld: could not parse bitcode object file ... Unknown attribute kind (105)`
+(LLVM 22 producer, Apple 21 reader). Giving rustc the release ThinLTO
+setting resolved it. The first K replay failed with
+`LineBreak property 1 returned 0x110004`. A literal backslash and
+zero had replaced the NUL separator in the test-only names. Restoring
+the separator and checking defaults and aliases directly fixed it.
+Lean approves 186/305 sites with the K reader included on each target,
+leaving 119 residual. The test UTF-8 checker adapts the local grapheme
+example. No language change was needed.

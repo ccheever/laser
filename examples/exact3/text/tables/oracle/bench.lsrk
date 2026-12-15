@@ -1,0 +1,32 @@
+// One ABI call per complete sweep. Consume every extension in order.
+fn tt_mix(hash: u64, x: u32) -> u64:
+	return (hash^as_u64(x))*%1099511628211
+
+fn tt_bench_bool(value: bool) -> u32:
+	if value: return 1
+	return 0
+
+@export_abi
+fn tt_sweep(seed: u64) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var h=seed
+	for cp in 0..<0x110000:
+		if not tt_is_scalar(cp): continue
+		h=tt_mix(hash: h, x: tt_line_break_class(cp))
+		h=tt_mix(hash: h, x: tt_east_asian_width(cp))
+		h=tt_mix(hash: h, x: tt_bidi_class(cp))
+		h=tt_mix(hash: h, x: tt_bidi_bracket(cp))
+		h=tt_mix(hash: h, x: tt_bidi_mirroring_glyph(cp))
+		h=tt_mix(hash: h, x: tt_grapheme_break_class(cp))
+		h=tt_mix(hash: h, x: tt_indic_conjunct_break(cp))
+		h=tt_mix(hash: h, x: tt_bench_bool(tt_is_extended_pictographic(cp)))
+		h=tt_mix(hash: h, x: tt_bench_bool(tt_is_unassigned_cn(cp)))
+		h=tt_mix(hash: h, x: tt_bench_bool(tt_is_pi_or_pf(cp)))
+		h=tt_mix(hash: h, x: tt_bench_bool(tt_is_mn_or_mc(cp)))
+		h=tt_mix(hash: h, x: tt_script(cp))
+		let count=tt_script_extensions_len(cp)
+		h=tt_mix(hash: h, x: count)
+		for i in 0..<count:
+			h=tt_mix(hash: h, x: tt_script_extension(cp:, i:))
+	return h
