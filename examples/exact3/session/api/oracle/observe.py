@@ -68,3 +68,39 @@ def negative(root, section, commands, workspace):
         failures[name] = label
         print("Rejected skip", name, label, flush=True)
     section["skip_rejected"] = failures
+
+
+def entry_checks(exe, installed, work, run, section):
+    """Compare each public operation separately with the Rust oracle."""
+    receive = ("sa_fill", "sa_receive", "sa_encode")
+    entries = {"receive": receive, "receive_handle": receive, "receive_record": receive,
+               "send": ("sa_encode", "sa_send", "sa_write"),
+               "display": ("sa_encode", "sa_render")}
+    results = {}
+    if installed:
+        section["entry_skip_rejected"] = {}
+    for label, required in entries.items():
+        if installed:
+            track(work/"calls", label)
+        results[label] = run(exe, label)
+        assert results[label].strip()
+        if not installed:
+            continue
+        hits = {p.name for p in (work/"calls"/label).iterdir()}
+        missing = set(required)-hits
+        assert not missing, ("K binding skipped", label, sorted(missing))
+        os.environ.pop("SESSION_HITS", None)
+        rejected = []
+        for name in required:
+            marker = work/"calls"/"skipped"
+            marker.unlink(missing_ok=True)
+            env = dict(os.environ, SESSION_SKIP_K=name, SESSION_SKIPPED=str(marker))
+            p = subprocess.run([exe, label], env=env, text=True, timeout=60,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            (work/"calls"/f"{label}-{name}.log").write_text(p.stdout)
+            assert marker.is_file() and marker.read_text() == name
+            assert p.returncode != 0, ("accepted skipped call", label, name)
+            rejected.append(name)
+        section["entry_skip_rejected"][label] = rejected
+        print("Rejected entry skips", label, rejected, flush=True)
+    return results

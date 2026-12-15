@@ -2,7 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
-from observe import observe, track, negative
+from observe import observe, track, negative, entry_checks
 from basecheck import check_base
 
 here = Path.cwd()
@@ -104,6 +104,8 @@ def probe(installed):
         controls["probe"]=[exe]
     result=run(exe)
     assert result.strip()
+    entries=entry_checks(exe,installed,work,run,section)
+    result+=json.dumps(entries,sort_keys=True)+"\n"
     section["probe_lines"]=len(result.splitlines())
     section["probe_sha256"]=sha(result)
     return result
