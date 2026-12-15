@@ -37,6 +37,10 @@ def compare(c,stock):
     entry='pub fn forma_theme_settle('
     pos=changed.index("    Ok(out_ret)",changed.index(entry))
     changed=changed[:pos]+"""    if out_ret!=u32::MAX && std::env::var("FORMA_SKIP").as_deref()==Ok("wrong_moved") {dst[0]^=1}
+    if out_ret!=u32::MAX && std::env::var("FORMA_SKIP").as_deref()==Ok("wrong_order")
+        && u32::from_le_bytes(dst[4..8].try_into().unwrap())>=2 {
+        for i in 8..12 {dst.swap(i,i+4)}
+    }
 """+changed[pos:]
     c.write(bindings,changed)
     try:
@@ -54,6 +58,9 @@ def compare(c,stock):
         altered=observe(exe,"wrong_moved")
         assert altered!=control
         c.stage["changed_movement_count"]="panic" if altered is None else "output"
+        reordered=observe(exe,"wrong_order")
+        assert reordered is not None and reordered!=control
+        c.stage['changed_retained_order']='output'
         c.stage['skipped_bindings']=detected
     finally:
         c.write(bindings,original)

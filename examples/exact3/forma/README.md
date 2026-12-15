@@ -375,9 +375,9 @@ exchange only.
 | Themes scaffolding | Handwritten lines |
 |---|---:|
 | Rust boundary and callback adapter | 530 |
-| Input packets, Rust examples and stress tests | 1066 |
-| K replay | 495 |
-| Python setup, case transcripts and binding checks | 412 |
+| Input packets, Rust examples and stress tests | 1069 |
+| K replay | 526 |
+| Python setup, case transcripts and binding checks | 419 |
 | Shell launcher | 14 |
 
 Themes uses the exchange packets and checker design loan. The table

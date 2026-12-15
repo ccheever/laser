@@ -17,6 +17,8 @@ fn origin_cases(){
     ];
     let choices=[mapped("a","#fff"),mapped("ink","#000"),mapped("b","missing")];
     let mut moved_total=0;
+    for order in [vec![0,1,2],vec![1,0,2]]{
+    let choices=order.into_iter().map(|i|choices[i].clone()).collect::<Vec<_>>();
     for n in 0..=choices.len(){
         let before=&choices[..n];
         let reasons=landing::landing(before,&[],&[],&d,&vocab).unwrap();
@@ -43,6 +45,7 @@ fn origin_cases(){
             for r in &refused{record_report(&mut out,r)}
             row(42,&b,&q,&out)
         }
+    }
     }
     assert!(moved_total>0)
 }

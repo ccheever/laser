@@ -31,3 +31,8 @@ themes/shadow.lsrk	58	found==0	false	A missing reference encodes zero start and 
 themes/slots.lsrk	41	wild!=0	true	When wild is zero the namespace table is empty. Every lookup in twqueue misses and its cursor stays unchanged. The guard only saves work.
 themes/compose.lsrk	54	p==FORMA_SHORT	false	The returned cursor stays short. All later failures forward it through the group report. A later success passes it to forma_write and exits at the header guard before lending a tail.
 themes/memo.lsrk	29	>	>=	At equality the assignment sets the length to the identical room value. Every other input follows the same branch.
+themes/settlement.lsrk	30	>	>=	When the name consumes the remaining bytes the mandatory presence flag is absent. Its guard refuses the reply too. No directory is published.
+themes/settlement.lsrk	34	false	true	The previous guard guarantees eight free bytes. Writing the first four cannot return a short cursor.
+themes/settlement.lsrk	34	field==FORMA_SHORT	false	The previous guard guarantees eight free bytes. Writing the first four cannot return a short cursor.
+themes/settlement.lsrk	89	p==FORMA_SHORT	false	The second pass emits moves only. Each subsequent move preserves a failed cursor and the directory count write does not change the returned cursor.
+themes/settlement.lsrk	97	>	>=	At equality the directory leaves at most three bytes. Even zero replies require another four-byte count. Both versions return short.
