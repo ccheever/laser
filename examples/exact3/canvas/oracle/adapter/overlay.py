@@ -193,3 +193,35 @@ replace("        let rep = match repetition {", "        let mut g = self.g();",
         }
 """)
 p.write_text(s)
+# State fields and FIFO rows are generated from fields.lsrk.
+p=Path("canvas/src/context.rs")
+s=p.read_text().replace("use crate::COMPOSITE;", "use port_canvas::ffi;")
+replace("    line_width: f64,", "    pub(crate) dash:", "    pen: ffi::canvas_Pen,\n")
+replace("    dash_offset: f64,", "    shadow_color:", "")
+replace("    shadow_blur: f64,", "    pub(crate) text:", "")
+replace("            line_width: 1.0,", "            dash: Vec::new()", "            pen: ffi::canvas_pen_default().unwrap(),\n")
+replace("            dash_offset: 0.0,", "            shadow_color: (", "")
+replace("            shadow_blur: 0.0,", "            text: TextState", "")
+replace("    colors: Vec<", "\n", """    colors: [ffi::canvas_Swatch; COLOR_CACHE],
+    color_pool: Vec<u8>,""")
+replace("        if let Some((_, c, text)) = self.colors", "    pub(crate) fn note", """        let mut rgba=[0.;4];
+        let mut css=[0;256];
+        let mut size=[0];
+        self.color_pool.resize(self.color_pool.len()+v.len()+css.len(),0);
+        let result=ffi::canvas_cached_color(v.as_bytes(),color::linked(),&mut self.colors,&mut self.color_pool,&mut size,&mut rgba,&mut css).unwrap();
+        self.color_pool.truncate(size[0] as usize);
+        let c=Rgba {r:rgba[0] as u8,g:rgba[1] as u8,b:rgba[2] as u8,a:rgba[3]};
+        match result as u32 {
+            0=>None,
+            1=>Some((c,None)),
+            2=>Some((c,Some(Arc::from(std::str::from_utf8(&css[..(result>>32) as usize]).unwrap())))),
+            3=>Some((self.env.current_color.unwrap_or(Rgba::BLACK),None)),
+            _=>unreachable!(),
+        }
+    }
+
+""")
+replace("    /// `lineWidth = v", "    // --- Fill and stroke styles", Path(__file__).with_name("pen.rs").read_text())
+replace("    /// `globalAlpha = v", "    // --- Shadows", "")
+s=s[:s.index("    /// `shadowBlur = v")]+"}\n"
+p.write_text(s)

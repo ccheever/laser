@@ -22,7 +22,7 @@ families = {
     'base64': 'padding',
     'reply': 'a6_formfeed surrogate pair array frame',
     'causes': 'causes extent',
-    'context': 'composite save style dash transform path rect',
+    'context': 'pen-width pen-dash pen-quality composite save style dash transform path rect',
     'error': 'message',
     'matrix': 'matrix inverse',
     'metrics': 'baseline',
