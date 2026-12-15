@@ -68,8 +68,16 @@ and serde's non-Called Reply variants. They are OS or foreign-crate work.
 [inferred] It could move the recorder vector and surface tables into a
 K arena. That is the next step for drawing.rs.
 
-Weak evidence: timing was not remeasured after the writer rewrite. Linux
-x86-64 is untested. The patch writer's datetime and float rules are
+[observed] Timing under 335a4d45 ([oracle/timing-335a4d45.txt](oracle/timing-335a4d45.txt)).
+There were nine alternating pairs of 50,000 empty-list Adapter echoes.
+Medians were 2.57 ms for Rust and 3.56 ms for K. The paired K/Rust
+ratio had a median of 1.34, with a range of 1.19 to 1.74. Combined
+peak RSS was 2,228,224 bytes. The host was shared, with a load
+average of 28 to 68. K is slower in every pair, so Rust stays in
+place. The bench does not exercise the patch writer.
+
+Weak evidence: Linux x86-64 is untested. The timing has no quiet-host
+control. The patch writer's datetime and float rules are
 compared only on the shapes the vectors and generator draw.
 
 ## Earlier experiments

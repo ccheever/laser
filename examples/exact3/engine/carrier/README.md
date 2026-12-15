@@ -70,7 +70,10 @@ inputs and reports per-operation counts. In integration the harness
 makes each observed binding return early in a binary that used it.
 Each run must fail after emitting the matching marker. This includes
 bindings outside the vector example. The earlier ABI call must have
-returned successfully to qualify as a witness.
+returned successfully to qualify as a witness. A worker that a cold
+test builds inside a temporary workspace is deleted with it, so each
+witness leaves a hard link to itself and its arguments. The control
+reruns that link when the original is gone.
 
 Run `./check.sh build` with RUST_TREE unset for the independent K build.
 The normal command writes `$CARGO_TARGET_DIR/port_carrier/evidence.json`.
@@ -84,7 +87,7 @@ builds and the drawing configuration. It reruns the vector generator
 against K. Cargo uses its own carrier subdirectory under the target.
 
 The 1,321 implementation lines exclude 7,257 vendored K lines, 1,354
-adapter and installer lines, 1,310 harness and driver lines, 768 K helper
+adapter and installer lines, 1,330 harness and driver lines, 768 K helper
 and test lines, 251 vector lines, 146 directed edits and the four-line
 shell wrapper. Original Rust retained by the installer receives no K credit.
 

@@ -55,8 +55,17 @@ row could become complete. That was not attempted in this pass.
 eval_at, Plan::decode and the serde_json Value views come from other
 crates and stay Rust.
 
-Weak evidence: timing was not remeasured under 335a4d45. Linux x86-64
-is untested.
+[observed] Timing under 335a4d45 ([oracle/timing-335a4d45.txt](oracle/timing-335a4d45.txt)).
+There were nine alternating pairs of 50,000 style_property hits.
+Medians were 7.54 ms for Rust and 110.78 ms for linked K. The paired
+K/Rust ratio had a median of 15.3, with a range of 7.2 to 19.4.
+Combined peak RSS was 2,211,840 bytes. The host was shared, with a
+load average of 28 to 68, so the absolute times are noisy. K stays
+far slower, as in the 2f0700f0 baseline (3.95 ms against 62.29 ms).
+Rust stays in place.
+
+Weak evidence: Linux x86-64 is untested. The timing has no quiet-host
+control.
 
 ## Earlier experiments
 
