@@ -599,4 +599,8 @@ pub fn test_st_edit_limits() -> u32:
 	fields[2]=4294967299
 	fields[3]=4
 	if st_ambiguity(text: b"aXaY", fields: fields.as_slice(), edit dst: dst.as_mut_slice())!=115: return 2
+	fields[1]=1
+	if st_ambiguity(text: b"a", fields: fields.as_slice().take(2), edit dst: dst.as_mut_slice())!=0: return 3
+	fields[1]=0
+	if st_ambiguity(text: b"a", fields: fields.as_slice().take(2), edit dst: dst.as_mut_slice())!= -2: return 4
 	return 0

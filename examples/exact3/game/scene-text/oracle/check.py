@@ -222,6 +222,8 @@ mutations={}
 # refusal probes. The unmutated binary must run every family together.
 all_tests=tests
 mutants=[
+    ('lex','if x<=0x10ffff: x=x*16+d','if x<0x10ffff: x=x*16+d'),
+    ('edits','start>end or end>past or past>text.len','start>end or past>text.len'),
     ('transport','if total<=67108864: frame[n]', 'if total<67108864: frame[n]'),
     ('types','nodes[j+1]>0xffffffff or nodes[j+2]>0xffffffff', 'nodes[j+1]>0xffffffff and nodes[j+2]>0xffffffff'),
     ('bounds','if ah!=0 and bh!=0:', 'if ah!=0 or bh!=0:'),
