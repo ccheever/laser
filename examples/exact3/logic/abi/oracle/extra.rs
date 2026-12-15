@@ -1050,12 +1050,16 @@ fn raw_utf8_and_dispatch_edges() {
     w.u8(0);
     w.u8(0);
     w.u8(0xff);
-    assert!(read_draw_reply(&w.into_vec()).is_err());
+    assert!(draw::read_draw_reply(&w.into_vec()).is_err());
 }
 
 #[test]
 fn draw_flag_combinations() {
     // draw.lsrk:44-45 decode bit 0 (rtl) and bit 1 (p3) independently.
+    use exact_data_seam::{
+        exact_canvas::{Causes, Frame},
+        DrawRequest,
+    };
     let mut s = Session::new(Streams);
     let mut slots = draw::Recorders::default();
     for (canvas, rtl, p3) in [(7u64, true, false), (8u64, false, true)] {
