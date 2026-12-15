@@ -82,11 +82,12 @@ def public():
     parser=src[src.index("fn parse_view_box("):src.index("/// The journal line")]
     (work/"generated.rs").write_text((root/"oracle/generated.rs").read_text()+"\n"+parser)
     run(2,*args,"-O","-Lnative=abi","-lstatic=links","generated.rs","-o","generated",libraries=libraries)
-    counts=run(2,"./generated",seed="0x16c0de").split()
-    total,parsed,removed,refused,bad=map(int,counts)
+    counts=run(2,"./generated",generator_seed="0x16c0de").split()
+    total,parsed,removed,refused,bad,ordinals=map(int,counts)
+    assert ordinals==1<<16
     assert total>=1000000 and 0<parsed<total and 0<removed<total and refused==total and bad>=1000000
     rungs["2"][-1].update(view_boxes=total,published=total,valid_boxes=parsed,keys=total,
-                           removed=removed,states=total,truncated=refused,bad_tags=bad)
+                           removed=removed,states=total,truncated=refused,bad_tags=bad,ordinals=ordinals)
     print("generated",counts,flush=True)
     return run(2,"./public")
 

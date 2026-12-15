@@ -22,6 +22,7 @@ mutations=[
     ("links","or regions!=0","and regions!=0"),
     ("links","if borrowed: return 2","if borrowed: return 3"),
     ("links","if op==1: return 1","if op==2: return 1"),
+    ("catalogue","imageSource","imageSourcx"),
     ("catalogue","return as_u32(CP_LINKS_KINDS[prop])","return 255"),
     ("catalogue","if tabbed and key.len","if not tabbed and key.len"),
     ("catalogue",'b"invalid "', 'b"Invalid "'),
