@@ -9,6 +9,8 @@ import tempfile
 
 
 def run():
+    # Never count a broken harness or a failing clean baseline as a refusal.
+    sp.run([sys.executable,'oracle/mutate.py'],check=True,stdout=sp.DEVNULL)
     with tempfile.TemporaryDirectory() as tmp:
         dest = Path(tmp)/'libm'
         shutil.copytree('.',dest)

@@ -24,27 +24,54 @@ def tests():
         name = f'probe_{module}_{line}'
         signature = re.sub(r'^fn \w+', 'fn '+name, signature)
         ty = signature.split(' -> ')[1].strip(':')
-        tags = {'u32':('0x12345678','0x65432109'), 'u64':('0x12345678','0x65432109'),
+        tags = {'i32': ('314','271'), 'BaseMathSplit': ('314.0','271.0'), 'u32':('0x12345678','0x65432109'), 'u64':('0x12345678','0x65432109'),
                 'f32':('314.0','271.0'), 'f64':('314.0','271.0')}[ty]
         line_text = code[i].lstrip('\t')
         indent = code[i][:len(code[i])-len(line_text)]
+        chained = line_text.startswith('else if ')
+        line_text = line_text.removeprefix('else ')
         if line_text.startswith('if '):
             expr = re.match(r'if (.*?):(?= (?:return |\w+=)|$)', line_text)[1]
         else:
             # A named Boolean chooses the direct or reduced logarithm.
             expr = re.match(r'(?:let )?\w+=(.+)', line_text)[1]
+        if module=='power' and i+1==125:
+            # The mutator reports two different > operators identically.
+            # Probe the compensated threshold directly at a low-part tie
+            # as well as exercising the full function with real inputs.
+            out.append(f"""fn probe_overflow(z,ph,pl: f64) -> bool:
+	return {expr}
+
+@export_abi
+pub fn test_probe_overflow() -> bool:
+	let edge=0.00000000000000008008566259537294
+	if probe_overflow(z: 1024.0,ph: 1024.0,pl: -edge): return false
+	return probe_overflow(z: 1024.0,ph: 1024.0,pl: 0.0)""")
         end = i+1
         while end < len(code) and code[end].startswith('\t'):
             end += 1
         # Keep code after the probe so enclosing loops and conditionals
         # still have their original scope and return paths.
-        body = [signature, *code[j+1:i], f'{indent}if {expr}: return {tags[0]}',
-                f'{indent}if not ({expr}): return {tags[1]}', *code[i:end]]
+        result = tags
+        if ty == 'BaseMathSplit':
+            result = [f'BaseMathSplit(hi: {v},lo: 0.0)' for v in tags]
+        body = [signature, *code[j+1:i], f'{indent}if {expr}: return {result[0]}',
+                f'{indent}if not ({expr}): return {result[1]}', *code[i:end]]
+        if chained:
+            resume = i+1
+            while resume < end and code[resume].startswith(indent+'\t'):
+                resume += 1
+            body = [signature,*code[j+1:i],f'{indent}else if {expr}: return {result[0]}',
+                    f'{indent}else: return {result[1]}',*code[resume:end]]
         out.append('\n'.join(body))
         out.append('@export_abi\npub fn test_'+name+'() -> bool:')
         for cases, tag in zip((yes, no),tags):
             for args in cases.split(';'):
-                out.append(f'\tif {name}({args})!={tag}: return false')
+                value = f'{name}({args})'
+                if ty == 'BaseMathSplit':
+                    out.append(f'\tlet result_{len(out)}={value}')
+                    value = f'result_{len(out)-1}.hi'
+                out.append(f'\tif {value}!={tag}: return false')
         out.append('\treturn true')
     out.append(Path('oracle/private.lsrk').read_text())
     return '\n'.join(out)+'\n'

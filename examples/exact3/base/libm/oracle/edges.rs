@@ -44,6 +44,12 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
                 visit([x, 1, 0]);
             }
         }
+        ("pow", false) => {
+            // y*log2(1.5) rounds to 1024 with a negative low term.
+            for y in 0x409b5a288307f4a2..=0x409b5a288307f4a4 {
+                visit([0x3ff8000000000000, y, 0]);
+            }
+        }
         ("log1p", false) => visit([0x4343109520000005, 0, 0]),
         ("pow", true) => {
             visit([0x3f7ffff7, 0xcd0c9090, 0]);
@@ -70,6 +76,8 @@ pub fn boundaries(id: usize, visit: &mut dyn FnMut(Words)) {
     };
     match name {
         "hypot" => {
+            visit([inf, inf - 1, 0]);
+            visit([inf - 1, inf, 0]);
             for e in if single { [67, 187] } else { [573, 1533] } {
                 for x in [(e << p) - 1, e << p, (e << p) + 1] {
                     visit([x, x, 0]);
