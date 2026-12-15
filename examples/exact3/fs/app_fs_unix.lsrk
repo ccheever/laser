@@ -160,26 +160,45 @@ pub fn efs_name_budget(used,limit: u64,s: Slice[u8]) -> u64:
 	if n>left: return efs_MAX
 	return limit-2-(left-n)
 
+// Sort an index permutation in place. The caller retains the byte
+// arena and never needs to move or duplicate a name during comparison.
+fn efs_less(x,y: u32,starts: Slice[u32],data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let a=data.take(starts[x+1]).tail(starts[x])
+	let b=data.take(starts[y+1]).tail(starts[y])
+	return base_compare(a:,b:)<0
+
+fn efs_sift(edit order: Slice[u32],starts: Slice[u32],data: Slice[u8],root,end: u32) -> bool:
+	facets no_gc, fuel
+	var i=root
+	while i<end/2:
+		var j=i*2+1
+		if j+1<end and efs_less(x: order[j],y: order[j+1],starts:,data:): j+=1
+		if not efs_less(x: order[i],y: order[j],starts:,data:): break
+		let v=order[i]
+		order[i]=order[j]
+		order[j]=v
+		i=j
+	return true
+
 pub fn efs_sort_names(edit order: Slice[u32],starts: Slice[u32],data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if starts.len<=order.len or not gr_utf8(data): return false
+	if starts.len<=order.len: return false
 	for i in 0..<order.len:
 		if starts[i+1]<starts[i] or starts[i+1]>data.len: return false
-		let a=data.take(starts[i+1]).tail(starts[i])
-		var j=i
-		while j>0:
-			let x=order[j-1]
-			let b=data.take(starts[x+1]).tail(starts[x])
-			var less=a.len<b.len
-			for p in 0..<a.len:
-				if p>=b.len: break
-				if a[p]!=b[p]:
-					less=a[p]<b[p]
-					break
-			if not less: break
-			order[j]=x
-			j-=1
-		order[j]=i
+		if not gr_utf8(data.take(starts[i+1]).tail(starts[i])): return false
+		order[i]=i
+	var end=order.len
+	var root=end/2
+	while root>0:
+		root-=1
+		let _=efs_sift(edit order:,starts:,data:,root:,end:)
+	while end>1:
+		end-=1
+		let first=order[0]
+		order[0]=order[end]
+		order[end]=first
+		let _=efs_sift(edit order:,starts:,data:,root: 0,end:)
 	return true
 
 pub fn efs_hash_next(err: u32,n: u64) -> u32:

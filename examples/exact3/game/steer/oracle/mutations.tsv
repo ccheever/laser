@@ -5,3 +5,13 @@ dist/f32_to_f64(slow)	0.0
 angle=st_limit(l)	angle=ST_ZERO
 st_roll(r0)*angle	ST_ZERO*angle
 if dist<=r:	if dist<0.0:
+if d<r:	if d<0.0:
+f32_to_f64(ali)/hl	0.0
+f32_to_f64(coh)/cl	0.0
+st_len(d)>f32_to_f64(f32_from_bits(r))	st_len(d)>=f32_to_f64(f32_from_bits(r))
+sum.x/den	sum.x
+if asks: buf[8]=1	if asks: buf[8]=0
+return 342	return 0
+return 341	return 0
+diff>tolerance	diff>1.0
+if index>=n	if index>n

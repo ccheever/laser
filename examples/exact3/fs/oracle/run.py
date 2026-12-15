@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess as sp
 import sys
+import tempfile
 
 lane = Path(os.environ["LANE_ROOT"])
 s = lane / "scratch"
@@ -103,7 +104,23 @@ def integrate():
     phase["dependent"] = None
     compile_rs("oracle/vectors.rs","adapter_vectors","--cfg","adapter","--extern","exact_fs="+str(bridge),
                "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
-    other = run(s/"adapter_vectors")
+    with tempfile.TemporaryDirectory(dir=s) as folder:
+        root=Path(folder)
+        (root/"src").mkdir()
+        other = run(s/"adapter_vectors",env=dict(os.environ,FIXTURE_ROOT=folder))
+        files = [p for p in root.rglob("*") if p.is_file()]
+        assert len(files)==7
+        for path in files:
+            assert path.read_bytes()==(rust/"fs"/path.relative_to(root)).read_bytes()
+        os.environ["CARGO_MANIFEST_DIR"]=folder
+        try:
+            compile_rs(rust/"fs/tests/seeded.rs","source_contract","--test","--extern","exact_fs="+str(bridge),
+                       "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+            result=run(s/"source_contract","--exact","windows_fs_sources_keep_cross_platform_contract")
+            assert "1 passed" in result
+        finally:
+            os.environ["CARGO_MANIFEST_DIR"]=str(rust/"fs")
+        phase["source_contract_replay"]={"files":len(files),"reads":other.count("pub fn test_efs_fixture_"),"passed":1}
     (s/"adapter.txt").write_text(other)
     assert other == Path("oracle/vectors.txt").read_text()+Path("oracle/operations.txt").read_text(), "mismatched adapter transcript"
     win=(rust/"fs/src/windows_path.rs").read_text()
@@ -134,6 +151,7 @@ def integrate():
 def focused(program, roots):
     # A mutation needs only the declarations reachable from the selected
     # tests. Run every unmodified case on the full join before this pass.
+    program = program.replace("@export_abi\n","")
     pieces = re.split(r"(?m)(?=^(?:pub )?(?:fn|const|record) )", program)
     table = {}
     for part in pieces:
@@ -188,8 +206,8 @@ def check():
     helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
     body += "\n"+helpers
     prefix,rest = vectors.split("pub fn test_efs_seed_0",1)
-    Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_op_0")[0])
-    Path("oracle/operations.txt").write_text("pub fn test_efs_op_0"+prefix.split("pub fn test_efs_op_0")[1])
+    Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_resolve_0")[0])
+    Path("oracle/operations.txt").write_text("pub fn test_efs_resolve_0"+prefix.split("pub fn test_efs_resolve_0")[1])
     Path("oracle/seeded.txt").write_text("pub fn test_efs_seed_0"+rest)
     vectors += private_vectors()
     phase["vectors"] = vectors.count("pub fn test_efs_")

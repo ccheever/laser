@@ -1,15 +1,15 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/collide/src/contact.rs,151,src,untouched,0,,Pending
+game/collide/src/contact.rs,151,src,partial,3,contact.lsrk,K orders and validates transitions. Rust owns Vec and generic Data
 game/collide/src/lib.rs,653,src,untouched,0,,Pending
 game/collide/src/near.rs,518,src,partial,3,near.lsrk,All pair witnesses and SAT. Rust still builds source facets and transport geometry.
 game/collide/src/pair.rs,291,src,partial,3,pair.lsrk,Overlap and conservative advancement including seeded faults. Rust assembles ray start-inside and Touch.
 game/collide/src/placed.rs,333,src,partial,3,placed.lsrk,Validated placement and extent. Rust retains Unplaced display and record conversions.
-game/collide/src/refusal.rs,187,src,untouched,0,,Pending
+game/collide/src/refusal.rs,187,src,partial,3,refusal.lsrk contact.lsrk,"K selects ray, batch and contact failures. Rust raises typed and formatted errors"
 game/collide/src/source.rs,451,src,partial,3,source.lsrk,Part bit layout only. Heightfield and source dispatch pending
 game/collide/src/wide.rs,192,src,partial,3,wide.lsrk,Vector math and outward rounding. Rust still transports W and Few.
-game/collide/src/world.rs,630,src,untouched,0,,Pending
+game/collide/src/world.rs,630,src,partial,3,world.lsrk,"K filters candidates and orders hits. Rust owns View, scratch and batch traversal"
 game/collide/tests/allocations.rs,231,test,untouched,0,,Pending
-game/collide/tests/collide/contacts.rs,60,test,untouched,0,,Pending
+game/collide/tests/collide/contacts.rs,60,test,replayed,3,contact.lsrk,"All original transitions, duplicate refusal and phase seed"
 game/collide/tests/collide/edges.rs,728,test,untouched,0,,Pending
 game/collide/tests/collide/extents.rs,494,test,untouched,0,,Pending
 game/collide/tests/collide/heightfield.rs,384,test,untouched,0,,Pending
@@ -22,6 +22,6 @@ game/collide/tests/collide/reference.rs,447,test,untouched,0,,Pending
 game/collide/tests/collide/shapes.rs,599,test,untouched,0,,Pending
 game/collide/tests/collide/versions.rs,304,test,untouched,0,,Pending
 game/collide/tests/collide/work.rs,145,test,untouched,0,,Pending
-game/collide/tests/delivery_refusals.rs,286,test,untouched,0,,Pending
+game/collide/tests/delivery_refusals.rs,286,test,replayed,3,oracle/adapter,Original cfg-specific target over K with concrete facet marker
 game/collide/tests/fallback_contract.rs,367,test,untouched,0,,Pending
 game/collide/tests/unit/triangles.rs,39,test,replayed,3,pair.lsrk,Original inside-crate test crosses both K dispatch paths.

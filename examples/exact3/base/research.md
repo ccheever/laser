@@ -111,7 +111,7 @@ come from ../data/crypto/sha512.lsrk at the same merge, specialized
 to one contiguous message and 64 output bytes. Both use fixed local
 arrays and explicit wrapping adds. No allocation or Rust runtime path.
 
-## Final module evidence
+## Snapshot 002 module evidence
 
 [observed] On af0e038d the full [check](check.sh) rebuilt in fresh scratch
 directories and recorded [evidence](evidence.json). Each replay case is
@@ -189,11 +189,81 @@ and compares the final value against fnv with a non-default seed.
 [observed] The store/web lookup tables trade 2 KiB of constants for
 eight bit steps per byte in store/reader. Both polynomials accept a
 finalized prefix. CRC-32C and IEEE agree with their separate Rust crates
-under split updates. The test stream covering every byte also covers
-every table index via seeded native cases.
+under split updates. The oracle includes every byte value and seeded split streams.
 
 [observed] Dense membership uses one u64 per 64 possible items. It avoids
 the full map for bounded domains. Out-of-range operations return 2 before
 mutation. The BTreeSet oracle checks prior membership and population
 after each operation. Retain bounds, reserved bits and diagnostics in
 callers. No integrated speed or allocation advantage is established.
+
+### Replay and adoption
+
+[observed] The integrated survey covers 73 crate directories. The top
+six families range from 19 to 28 directories. Snapshot 003 extends their
+byte-level operations and rechecks the existing conversion, indexing,
+ordering and digest implementations. It also covers JSON token extraction,
+sticky cursors, FNV, CRC and dense membership. The ranking counts component
+reuse. In particular, a point lookup cannot supply sorted traversal.
+ADOPT.md identifies callers that must retain their own semantics.
+
+| Module | Vectors | Tests | Mutants refused | Wasm tests | Approved | Residual |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| text | 26 | 28 | 9 | 28 | 241 | 30 |
+| vector | 3 | 4 | 6 | 0 | 221 | 14 |
+| number | 11 | 12 | 5 | 12 | 343 | 138 |
+| order | 3 | 6 | 5 | 6 | 152 | 54 |
+| table | 3 | 4 | 5 | 4 | 79 | 15 |
+| codec | 5 | 6 | 5 | 6 | 132 | 41 |
+| json | 19 | 20 | 7 | 20 | 459 | 297 |
+| digest | 8 | 9 | 4 | 9 | 169 | 15 |
+| radix | 9 | 10 | 5 | 10 | 119 | 11 |
+| cursor | 10 | 11 | 5 | 11 | 140 | 9 |
+| checksum | 5 | 6 | 3 | 6 | 22 | 2 |
+| Total | 102 | 116 | 59 | 112 | 2077 | 626 |
+
+[observed] The two targets have identical approved and residual counts.
+These totals include tests and repeat imported code across verification
+units. Lean checks the eligible sites under entry assumptions. It does
+not prove Rust equivalence. Native tests ran on optimized, forced-check
+sanitizer and Pilot builds. The import consumer passed all 44 functions.
+The Wasm vector build still reports undeclared LaserArena at line 1370.
+The remaining ten modules ran under Node. See evidence.json for commands
+and the lane BLOCKERS.md for exact diagnostics.
+
+[observed] The historical compare256 ratio of 18.45 reproduced at 18.52
+paired median (range 12.30 to 22.97) with the mismatch at byte 255 and
+0.86 (0.60 to 1.61) at byte zero. Against scalar Rust the long-prefix
+ratio was 1.18. The latter control isolates most of the gap to the
+scalar scan versus Rust’s memcmp call. Both implementations borrow the
+same two 256-byte inputs without heap allocation during comparison.
+The lane BLOCKERS.md records the reduction, generated loop and paired
+measurements. These measurements do not establish parity.
+
+[inferred] A compiler optimization for slice order merits an experiment
+that retains the portable fallback and empty-slice semantics. No language
+change is required for these helpers. Shared declarations avoid copying
+layouts but callers still need scalar and slice adapters. Keep shipping
+Rust, especially for long prefixes. The coordinator owns integrated
+comparisons and memory measurements. No independent review ran under
+the lane restriction.
+
+## Snapshot 004 audit
+
+[observed] oracle/audit.py scans the 2, 8 and 12 K files in 001, 002 and
+003 respectively. No eq_at calls. The calls resolve to declared names,
+K casts, array and arena operations, slice methods or scalar builtins.
+No f32-typed arithmetic literal, signed i64 slice, exported Arena,
+nonzero arena_new budget or reserved record field was found. The largest
+sum of explicit local arrays in one function is 1,920 bytes. This static
+check is not a stack high-water measurement. Wasm replays exercise nested
+paths. A private codec helper and the new public radix helper both used
+base_nibble in 003. Normal imports worked, but joining both sources
+duplicates that declaration. The private helper is base_codec_nibble
+in 004. Older snapshots remain unchanged. The audit records the known
+003 collision and rejects a duplicate in the current set.
+
+[observed] The check entry uses environment tools and the Cargo target
+directory, with temporary outputs outside the checkout. It consumes no
+Exact3 Rust source. Rust supplies only independent answers and data
+verification. Keep LLVM ar and the target toolchain on PATH.

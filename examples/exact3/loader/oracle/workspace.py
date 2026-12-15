@@ -27,4 +27,6 @@ put("lib",lib+'\n#[allow(unused_imports)] mod k {include!(concat!(env!("LANE_ROO
     println!("cargo:rustc-link-lib=static=loader");
     println!("cargo:rerun-if-changed={dir}/libloader.a");
 }''')
-put("core",pinned("core",1,827)+'\nimpl Exchange { pub(crate) fn identity(&self)->u64{Rc::as_ptr(&self.life) as u64} }\n')
+put("core",adapter("core"))
+put("cache",adapter("cache"))
+put("exls",pinned("exls",14,36)+adapter("exls")+pinned("exls",476,663))
