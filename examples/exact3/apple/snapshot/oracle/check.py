@@ -10,6 +10,10 @@ work=Path(os.environ['TMPDIR']).resolve()
 tree=target/'apple-check/exact'
 laser=os.environ['LASER']
 mode=sys.argv[1:] or []
+if mode==['native']:
+    tree=work/'exact'
+    os.environ['RUSTFLAGS']='--cfg exact_native --cfg exact_typography --cfg exact_scene_admission'
+    os.environ['CARGO_TARGET_DIR']=str(target/'apple-native')
 record=dict(compiler=os.environ['K_PIN'],rust_pin=os.environ['EXACT3_PIN'],host=platform.platform(),commands=[])
 
 def run(args,cwd=work,negative=False):
@@ -90,12 +94,35 @@ def exercise():
     record['wasm']=int(run(['node',here.parent/'oracle/wasm.js','exercise.wasm']))
     assert record['wasm']==native['passed']
 
+def native():
+    record['rustflags']=os.environ['RUSTFLAGS']
+    record['rustc']=run(['rustc','--version']).strip()
+    prepare()
+    try:
+        for phase in ['stock','adapted']:
+            if phase=='adapted':
+                overlay.install(here,tree,work)
+            out=run(['cargo','test','--offline','--locked','-p','exact-apple-session',
+                     '--features','gestures','--lib','snapshot'],tree)
+            passed=sorted(re.findall(r'^test (\S+) \.\.\. ok$',out,re.M))
+            record[phase]=passed
+            print(phase,len(passed),flush=True)
+            assert sum(name.startswith('snapshot_tests::') for name in passed)==8
+            assert 'snapshot::only_tied_active_titles_need_reading_order' in passed
+            for path in ('snapshot_tests.rs','tests.rs'):
+                assert (tree/'apple/src'/path).read_bytes()==(src/'apple/src'/path).read_bytes()
+        assert record['stock']==record['adapted']
+    finally:
+        restore()
+    (here/'native-evidence.json').write_text(json.dumps(record,indent=2)+'\n')
+
 def main():
     if mode[:1]==['mutate']:
         return subprocess.run([sys.executable,'-B','oracle/mutate.py',*mode[1:]],check=True)
-    assert mode in ([],['build'],['refresh'],['replay'],['adapter'],['faults'])
+    assert mode in ([],['build'],['refresh'],['replay'],['adapter'],['faults'],['native'])
     build()
     if mode==['build']: return
+    if mode==['native']: return native()
     if mode==['faults']: return faults.check(work,laser,run,record)
     if mode!=['replay']:
         prepare()

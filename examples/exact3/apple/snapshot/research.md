@@ -29,9 +29,11 @@ Their validity remains the typed scene consumer's responsibility.
 
 The gestures-enabled Cargo suite includes the foreign visitor case,
 which exercises the gesture implementation directly. Running that Rust
-case alone gives no snapshot replay credit. The native visitor and
-measured scene configurations require separate coverage. The group stays
-partial until these and the ownership gaps are closed.
+case alone gives no snapshot replay credit. The native run passed all eight cases in snapshot_tests.rs, the lazy
+title test and two session tests, both before and after the overlay.
+The measured scene path and the foreign gesture behavior still need
+independent coverage. Results are partial until those and the ownership
+gaps are closed.
 
 A stale Cargo build-script result linked the three lead archives into the
 snapshot-only example. The generated K calls were unresolved at link time.

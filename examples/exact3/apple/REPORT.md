@@ -26,7 +26,10 @@ on macOS arm64. All reference sources and tests are unchanged.
   residual sites. The expanded harness has 246 stock observations
   and 242 test functions including the private loan checks. Four
   archives link together. The combined smoke exercises the registry,
-  accessibility and snapshot presentation.
+  accessibility and snapshot presentation. The native and admission
+  profile passed all eleven snapshot-related tests unchanged and adapted.
+  Per-file mutation reruns rejected 64 of 65 faults. One equivalent
+  child-search bound is documented in snapshot/mutation-survivors.tsv.
 * One million generated wire plans matched the stock public result,
   including rejection text. Of these 33,227 passed, 52,412 needed seek
   and 914,361 were rejected by decoding.
