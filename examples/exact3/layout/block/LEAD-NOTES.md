@@ -139,3 +139,21 @@ Each group keeps its own ledger. The parent ledger remains exclusively
 geometry. A group taken by another writer in a subsequent merge stays
 with that writer. The group overlay is loaded only into scratch native
 workspaces after installation of the geometry adapters.
+
+## Update 6 inventory
+
+I checked all twelve group ledgers and the lane blockers at e851c1e5d.
+All groups are assigned to the lead and marked done. No group has a
+separate NOTES.md or BLOCKERS.md. The only existing partial entry is
+products' 278-line tests/paid_by_use.rs. Its GNU LLD option fails on
+Apple ld before a K call can run. There is no shared type to change
+that outcome.
+
+The ownership check exposed a gap in the previous complete claims for
+flow.rs and lib.rs. The K functions compute alignment, but the integrated
+Rust overlay still defines the Alignment callback table, holds a pointer
+in MeasuredBlockFrame and dispatches the block and positioned callbacks.
+I listed those two rows together in SEAMS.tsv for revalidation. Their
+2,434 lines are already counted in aggregate.csv. Clearing this seam
+must not add those lines again. The Rust reference and the recorder
+must retain the original table.
