@@ -27,6 +27,8 @@ impl Game for Scene {
 pub fn vectors() {
     let mut sim = Sim::new::<Scene>((), 0, Identity::default()).unwrap();
     let tiles = Tiles::new(Atlas::flat(1, 2, &[[255; 4], [0, 255, 0, 255]]));
+    #[cfg(debug_assertions)]
+    let work = tiles.counter();
     let index = tiles.report_index();
     let mut r = Renderer::new(Default::default(), 1, 1);
     r.add(tiles);
@@ -50,6 +52,8 @@ pub fn vectors() {
         }
         sim.edit(|w| w.insert_resource(layer));
         r.advance(&mut sim, &mut [&mut v], 0, &Settings::default());
+        #[cfg(debug_assertions)]
+        println!("work {}", work.get());
         let mut report = r.report(&sim, &v, 1.);
         let chunks = chunk_report(&report.seen, &index);
         println!("pub fn test_picture_{i}() -> bool:\n\tvar groups: FixedArray[i32,16]=fixed_new()\n\tvar rect: FixedArray[f32,4]=fixed_new()\n\tvar used: u32=0");
@@ -171,4 +175,29 @@ pub fn kept<const WAIT: bool>(catalogue: Vec<u8>, digest: u64, bytes: Vec<u8>) {
         "\treturn gt_replay_picture(x: 0,tile: 1,visible: gt_arrived(tint: b\"{raw}\",count: {}))",
         report.seen.len()
     );
+}
+
+#[cfg(debug_assertions)]
+pub fn unchecked(catalogue: Vec<u8>) {
+    use exact_game_asset::{Arrival, Shelf, Texture};
+    let shelf = Shelf::default();
+    let _arrival = Arrival::begin(&shelf, catalogue, 4096).unwrap();
+    let mut renderer = Renderer::new(Default::default(), 1, 1);
+    let mut producer = Tiles::of(&shelf, Texture(10));
+    let work = producer.picture_work();
+    producer.seed_cells_unchecked();
+    renderer.add(producer);
+    let mut sim = Sim::new::<Scene>((), 1, Identity::default()).unwrap();
+    let mut layer = Layer::default();
+    layer.set(
+        [0, 0],
+        Cell {
+            tile: 65535,
+            flags: 0,
+        },
+    );
+    sim.edit(|w| w.insert_resource(layer));
+    sim.present(&Settings::default());
+    renderer.sync(&sim, &[]);
+    println!("unchecked work {}", work.get());
 }

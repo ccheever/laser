@@ -75,11 +75,13 @@ def integrate(s,game):
     assert actual==os.environ['GT_FIXTURE']
     arrived=subprocess.check_output([examples/'arrival'],text=True)
     assert 'arrival modes passed 2' in arrived
-    return dict(commands=[' '.join(command)+' (stock)','python3 oracle/overlay.py',' '.join(command)+' (adapter)',
+    from skips import skips
+    faults=skips(s,s/'reference/game',examples,(s/'stock-witness').read_bytes())
+    return dict(skips=faults,commands=['rustc oracle/witness.rs','stock witness',' '.join(command)+' (stock)','python3 oracle/overlay.py',' '.join(command)+' (adapter)',
                           'nm <suite, allocations, rigid tiles>','debug/examples/fixture','debug/examples/formatted','debug/examples/arrival',
                           ' '.join(picture)+' [-- --cfg exact_picture_wait] (both modes on both trees)',
                           'ctypes.CDLL(...).picture_arrived()'],
                 icd=Path(os.environ.get("VK_ICD_FILENAMES","")).name,bun=subprocess.check_output(["bun","--version"],text=True).strip(),
                 stock=stock,adapter=adapted,stock_picture=stock_picture,adapter_picture=k_picture,same_results=one==two,
                 adapter_outcomes=dict(sorted(two.items())),invocation_count=len(two),fixture=actual.strip(),arrival_modes=2,
-                passed=one==two and stock['exit']==adapted['exit']==0)
+                passed=faults["passed"] and one==two and stock['exit']==adapted['exit']==0)

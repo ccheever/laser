@@ -49,7 +49,8 @@ if mode in ('generated','check'):
 os.environ['GT_FIXTURE']=run('cargo','run','--quiet','--offline','--locked','-p','exact-game-tiles','--example','fixture',cwd=game)
 vectors=run(s/'oracle',cwd=game)
 debug=[arg for arg in cargo if arg!='--release']
-run('rustc','--edition=2021',Path('oracle/work.rs').resolve(),*libraries(debug),'-o',s/'work',cwd=game)
+debug_args=libraries(debug)
+run('rustc','--edition=2021',Path('oracle/work.rs').resolve(),*debug_args,'-o',s/'work',cwd=game)
 vectors+=run(s/'work',cwd=game)
 if mode=='harvest': Path('oracle/vectors.lsrk').write_text(vectors)
 assert Path('oracle/vectors.lsrk').read_text()==vectors, 'Rust vectors changed. Review with ./check.sh harvest'
@@ -66,6 +67,8 @@ run('node',Path('oracle/wasm.mjs').resolve())
 if mode in ('harvest','replay'): sys.exit()
 # The two mutation workers share the four-process budget with either
 # the two survey workers or, later, the two Cargo build jobs.
+run('rustc','--edition=2021',Path('oracle/witness.rs').resolve(),*debug_args,'-o',s/'witness',cwd=game)
+(s/'stock-witness').write_bytes(subprocess.check_output([s/'witness'],cwd=game,stderr=subprocess.PIPE))
 scan=subprocess.Popen(['oracle/seed.sh'])
 from mutate import mutate
 killed=mutate(src,vectors,laser,s,Path('oracle/mutations.tsv').read_text().splitlines())
