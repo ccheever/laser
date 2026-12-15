@@ -14,7 +14,23 @@ if [[ -z "${CARGO_TARGET_DIR:-}" ]]; then
     export CARGO_TARGET_DIR="$scratch/target"
 fi
 export LASER_CACHE_DIR=${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}
-export K_PIN=${K_PIN:-$LASER_PIN}
+if [[ -z "${K_PIN:-${LASER_PIN:-}}" ]]; then
+    export K_PIN=unidentified
+else
+    export K_PIN=${K_PIN:-$LASER_PIN}
+fi
+if [[ -z "${EXACT3_PIN:-}" && -n "$RUST_TREE" && -e "$RUST_TREE/.git" ]]; then
+    export EXACT3_PIN=$(git -C "$RUST_TREE" rev-parse HEAD)
+fi
+export EXACT3_PIN=${EXACT3_PIN:-unidentified}
+case "${1:-}" in
+    build|bench|record|replay|pipe|'') ;;
+    *) echo 'usage: ./check.sh [build|bench|record|replay|pipe]' >&2; exit 2 ;;
+esac
+if [[ "${1:-}" != build && ! -f "$RUST_TREE/session/src/carried.rs" ]]; then
+    echo 'set RUST_TREE to the pinned Exact3 workspace' >&2
+    exit 2
+fi
 export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 python3 oracle/run.py "$@"

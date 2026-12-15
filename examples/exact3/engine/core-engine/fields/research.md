@@ -162,8 +162,8 @@ and exposed a missing short bounds slice test. The additional case
 caught that fault.
 
 In the eight checked batches of 128,000 calls, median elapsed time was
-39.43 ms for Rust and 41.92 ms for K including packing and the FFI.
-The mean times were 38.54 and 40.26 ms. Each checksum was 2,614,000.
+21.02 ms for Rust and 21.89 ms for K including packing and the FFI.
+The mean times were 24.93 and 26.09 ms. Each checksum was 2,614,000.
 Both inner loops read the same 128 immutable inputs with zero per-call
 heap allocations by inspection. K uses one u32 input word, a bundled
 Boolean, a u32 result and scalar locals. No caller scratch buffer is

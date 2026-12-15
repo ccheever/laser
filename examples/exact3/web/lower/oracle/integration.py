@@ -58,12 +58,13 @@ def integrate(work,rust,stage,clean):
     runner=[sys.executable,'-B',str(Path('../oracle/offline.py').resolve())] if sys.platform=='linux' else []
     failed=[]
     from batches import batches,discard
-    for tag,cmd,tests in batches(tree):
+    def batch(tag,cmd,tests):
         args=runner+['cargo','test','--offline','--locked','--no-fail-fast']+cmd
         stage['commands'].append(clean(' '.join(args)))
         log=work/(tag+'.log')
         with log.open('w') as f:
-            p=subprocess.run(args,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
+            settings=dict(env,RUST_TEST_THREADS='1') if 'mechanism_matrix' in tests else env
+            p=subprocess.run(args,cwd=tree,env=settings,stdout=f,stderr=subprocess.STDOUT)
         discard(tests)
         output=log.read_text()
         counts=Counter()
@@ -80,6 +81,19 @@ def integrate(work,rust,stage,clean):
             detail=re.sub(r'(?m)^test [^\n]+ \.\.\. (?:ok|ignored[^\n]*)\n','',output)
             dest.write_text(re.sub(r'(?m)[ \t]+$', '', clean(detail)))
             stage[tag]['output']=str(dest)
+    # Run the long single-threaded publication matrix alongside the other
+    # targets. Cargo serializes compilation in the shared target directory.
+    from concurrent.futures import ThreadPoolExecutor
+    jobs=list(batches(tree))
+    batch(*jobs.pop(0))
+    matrix=[job for job in jobs if 'mechanism_matrix' in job[2]]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        outstanding=[pool.submit(batch,*job) for job in matrix]
+        for job in jobs:
+            if job not in matrix:
+                batch(*job)
+        for future in outstanding:
+            future.result()
     stage['complete']=not failed
     return failed
 

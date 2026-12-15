@@ -1,8 +1,8 @@
-"""Exercise the landed history and expression writers in the real routing fixture."""
+"""Exercise the landed codec, history and expression writers in the real routing fixture."""
 from collections import Counter
 from pathlib import Path
 import os, platform, re, subprocess, shutil, json
-from integration import prepare
+from integration import prepare, replace_function
 from publication import inventory
 from stock import totals, names
 
@@ -13,12 +13,37 @@ def join(k):
     expr=Path('../expressions')
     history=Path('../history')
     source=k.read_text()
-    imports,body=source.split('\n\n',1)
+    spec=Path('../routespec')
+    codec='\n'.join((spec/f).read_text() for f in (spec/'order').read_text().splitlines() if f)
+    for f in (Path('../sanitize/vendor/contract')).glob('*.lsrk'):
+        shutil.copy(f,k.parent)
+    shutil.copy('../sanitize/sanitize.lsrk',k.parent)
+    for f in Path('../sanitize/vendor/base').glob('*.lsrk'):
+        assert f.read_bytes()==(Path('../../base/snapshot/006')/f.name).read_bytes()
+        shutil.copy(f,k.parent)
+    groups={}
+    def without_imports(text):
+        lines=[]
+        for line in text.splitlines():
+            if line.startswith('from '):
+                module,names=line.split(' import ')
+                group=groups.setdefault(module,[])
+                for name in names.split(', '):
+                    if name not in group:group.append(name)
+            else:lines.append(line)
+        return '\n'.join(lines)
+    body=without_imports(source)
+    codec=without_imports(codec)
+    imports='\n'.join(m+' import '+', '.join(g) for m,g in groups.items())
     text=(expr/'number_rows.lsrk').read_text()
     helpers=text[text.index('fn web_expressions_put('):text.index('fn web_expressions_hook(')]
     text=(history/'bytes.lsrk').read_text()
-    numeric=text[text.index('fn web_history_add('):text.index('fn web_history_quote(')]
-    pieces=[imports,helpers,(expr/'expr_script.lsrk').read_text(),numeric,
+    numeric=text[text.index('fn web_history_add('):text.index('fn web_history_equal(')]
+    numeric+=text[text.index('fn web_history_text('):text.index('fn web_history_order(')]
+    keep=(history/'web_keep.lsrk').read_text()
+    numeric+=keep[keep.index('fn web_history_replace('):].split('\n\n',1)[0]
+    retention=(history/'route_kept_session.lsrk').read_text().split('// Request flags',1)[0]
+    pieces=[imports,helpers,(expr/'expr_script.lsrk').read_text(),codec,numeric,retention,
             (history/'route_scroll.lsrk').read_text(),body]
     k.write_text('\n\n'.join(pieces))
     return k
@@ -26,11 +51,26 @@ def join(k):
 
 def substitute(tree):
     src=tree/'web/src'
+    # CodecSpec is still constructed by the plan owner. Serialize through
+    # the routespec group's existing adapter, then request the JS from K.
+    codec=src/'route_codec.rs'
+    spec=Path('../routespec/oracle/adapter')
+    packet=(spec/'rows.rs').read_text()+'\n'+(spec/'spec.rs').read_text().split('fn pack_expr(')[0]
+    codec.write_text(replace_function(codec.read_text(),'emit_codec',packet+"""
+pub(crate) fn emit_codec(spec:&CodecSpec)->String {
+    let data=pack_spec(spec).0;
+    crate::routing_abi::write("codec",16384+data.len(),|dst|{
+        let mut space=vec![0;dst.len().checked_mul(2).unwrap()];
+        let mut buf=vec![0;dst.len()];
+        crate::routing_abi::web_route_codec_emit(&data,&mut space,&mut buf,dst)
+    }).unwrap()
+}
+"""))
     # Borrow the history owner's packet layout and selector projection.
     history=Path('../history/oracle/adapter')
     fields=(history/'input.rs').read_text()
     selector=fields[fields.index('    pub fn selector('):].split('\n}',1)[0]
-    packet=fields[fields.index('#[derive(Default)]'):fields.index('    pub fn text(')]+selector+'\n}\n'
+    packet=fields[fields.index('#[derive(Default)]'):fields.index('    pub fn code(')]+selector+'\n}\n'
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod history_input {\n'+packet+'}\n')
     scroll=src/'route_scroll.rs'
@@ -40,10 +80,21 @@ def substitute(tree):
     bridge='''    let input=history_scroll_input(plan,kinds,retained,task,carry,private,(keep_rows,document_window));
     crate::routing_abi::write("history_scroll",22000,|dst|
         crate::routing_abi::web_route_scroll_emit(&input.m,&input.data,dst)).map_err(|_|"history scroll".into())'''
-    scroll.write_text(body[:start]+bridge+body[end:]+'\n'+(history/'scroll.rs').read_text())
+    projector=(history/'scroll.rs').read_text().split('\n}',1)[0]+'\n}\n'
+    svg=body[body.index('    let svg = plan.nodes'):body.index('    let runtime = select_template(&runtime, "split-decl"')]
+    projector=projector.replace('    let svg = history_svg(plan);',svg)
+    scroll.write_text(body[:start]+bridge+body[end:]+'\n'+projector)
     # Restrict the expression substitution to the routing caller.
     routes=src/'routing_linked.rs'
     text=routes.read_text()
+    session=(history/'kept.rs').read_text()
+    session=session[session.index('fn history_session('):].split('\n}',1)[0]+'\n}\n'
+    call='let kept=kept::session(plan,&before,dev)?;'
+    assert text.count(call)==1
+    text=text.replace(call,"""let (key,own)=kept::scope_key(plan)?;
+    let held=history_session(plan,&before,dev,&key,own);
+    let kept=k::write("kept_session",before.len()+key.len()+1024,|dst|
+        k::web_kept_session(&held.m,&held.data,dst)).map_err(|_|"kept session")?;""")+'\n'+session
     original='crate::expr::script(plan, js, false, prelude_encodes(plan), census)?'
     assert text.count(original)==1
     routes.write_text(text.replace(original,'''{
@@ -69,7 +120,7 @@ def exercise(w,rust,run,stage,clean):
     if platform.system()=='Darwin':
         cmd=['sandbox-exec','-p','(version 1)(allow default)(deny network*)']+cmd
     stage['commands'].append(' '.join(cmd))
-    files=[tree/'web/src'/f for f in ['lib.rs','route_scroll.rs','routing_linked.rs']]
+    files=[tree/'web/src'/f for f in ['lib.rs','route_scroll.rs','routing_linked.rs','route_codec.rs']]
     saved={f:f.read_bytes() for f in files}
     try:
         substitute(tree)
@@ -87,5 +138,9 @@ def exercise(w,rust,run,stage,clean):
     stage.update(totals(res.stdout),exit=res.returncode,failing_names=names(res.stdout),calls=dict(calls),
                  published=len(files),differences=sorted(k for k in files.keys()|expected.keys() if files.get(k)!=expected.get(k)))
     print('with providers',stage.get('passed'),stage.get('failed'),stage['published'],len(stage['differences']),flush=True)
+    from reach import fixtures
+    stage['isolated_encoder']=fixtures(res.stdout,trace)
+    assert calls['web_kept_session'] and calls['kept_session']
+    assert calls['web_route_codec_emit'] and calls['codec']
     assert calls['history_scroll'] and calls['expr_script'] and calls['session'] and files==expected
     if res.returncode:raise RuntimeError('linked provider tests failed: '+str(names(res.stdout)))

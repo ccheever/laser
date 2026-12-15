@@ -12,10 +12,12 @@
             assert!(crate::gc::gc_world_capability_result(&mut search, at, matches).unwrap());
         }
         if search.action == 0 {
-            panic!(
-                "the capability `{}` is not registered; add it to the game's registration",
-                type_name::<T>()
-            )
+            let name = type_name::<T>();
+            let mut dst = vec![0; name.len() + 70];
+            let n = crate::gc::gc_world_capability_missing(name.as_bytes(), &mut dst).unwrap();
+            assert_eq!(n as usize, dst.len());
+            let reason = String::from_utf8(dst).unwrap();
+            panic!("{reason}")
         }
         assert_eq!(search.action, if write { 3 } else { 2 });
         search.slot as usize
