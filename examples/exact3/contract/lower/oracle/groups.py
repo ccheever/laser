@@ -27,7 +27,7 @@ orders = {
 base_deps = {'tags':['number'], 'locales':['number'], 'assets':['digest'], 'sources':['table']}
 vendor_deps = {
     'tags':['contract/syntax/'+name for name in syntax_parts],
-    'styles':['num/records','num/decimal','num/lib']+[
+    'styles':['plan/types','num/records','num/decimal','num/lib']+[
         'kernel/style/vendor/kernel/schema/'+name for name in ('types','rom','common','build/rows','numbers','vocabulary','node','metrics')],
     'term':['plan/types','plan/reader','plan/code/layout','plan/code/decode'],
     'assets':['plan/semantics/paths'],

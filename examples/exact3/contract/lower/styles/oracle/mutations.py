@@ -219,3 +219,13 @@ seeds += [
     ('state_choices','if strings.len-pos<4: return CL_NONE','if strings.len-pos<4: return flags'),
     ('state_choices','if kind>4: return CL_NONE\n    if kind==4:', 'if kind>5: return CL_NONE\n    if kind==4:'),
 ]
+seeds += [
+    ('budget_new','const CL_FOLD_VISITS: u32=4096','const CL_FOLD_VISITS: u32=4095'),
+    ('budget','if count>as_u64(remaining):', 'if count>=as_u64(remaining):'),
+    ('budget','return as_u64(remaining)-count','return as_u64(remaining)'),
+    ('budget','if op==2 and count>as_u64(PLAN_MAX_STRING)', 'if op==2 and count>=as_u64(PLAN_MAX_STRING)'),
+    ('budget','if op==2 and count>as_u64(PLAN_MAX_STRING)', 'if op==1 and count>as_u64(PLAN_MAX_STRING)'),
+    ('budget_message','const CL_FOLD_DEPTH: u32=16','const CL_FOLD_DEPTH: u32=15'),
+    ('budget_message','part: b"depth"', 'part: b"levels"'),
+    ('budget_message','value: CL_FOLD_VISITS','value: CL_FOLD_DEPTH'),
+]

@@ -23,7 +23,17 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='state_choices':
+        if tag=='budget':
+            raw_input=bytes.fromhex(data)
+            op=raw_input[0]
+            remaining=int.from_bytes(raw_input[1:5],'little')
+            count=int.from_bytes(raw_input[5:],'little')
+            test=f'cl_styles_fold_charge(remaining: {remaining}, op: {op}, count: {count})=={code}'
+        elif tag=='budget_new':
+            test=f'cl_styles_fold_budget()=={code}'
+        elif tag=='budget_message':
+            test=f'cl_styles_test_budget(limit: {code}, at: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='state_choices':
             test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
         elif tag=='decoration':
             test=f'cl_styles_test_decoration(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
@@ -84,6 +94,7 @@ def replay(cases):
     result+=(oracle/'branch_tests.lsrk').read_text()
     result+=(oracle/'computed_tests.lsrk').read_text()
     result+=(oracle/'choice_tests.lsrk').read_text()
+    result+=(oracle/'budget_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
     result+=(oracle/'column_tests.lsrk').read_text()
     for tag,group in cases.items():
@@ -113,7 +124,7 @@ if __name__=='__main__':
     bench=sys.argv[1:]==['bench']
     if sys.argv[1:] and not bench:
         sys.exit('usage: ./check.sh [bench]')
-    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num']
+    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan']
     subprocess.run(cmd,cwd=tree,check=True)
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'

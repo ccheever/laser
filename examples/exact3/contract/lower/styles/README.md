@@ -235,3 +235,14 @@ one u32 little-endian length and UTF-8 string per kind 1 node.
 The low bit marks a style metric anywhere among the results. Bit 1
 marks an absent arm outside a let. CL_NONE rejects malformed input.
 No stack or retained storage is needed.
+
+## Constant fold budget
+
+Start with cl_styles_fold_budget() visits per expression. Keep the low
+word of cl_styles_fold_charge as the new balance. Operation 0 debits
+visits. Operations 1 and 2 check a constructed string size in normal
+and SVG mode. High word 0 permits the work, 1 refuses visits and 3
+refuses bytes. CL_TAGS_BAD indicates a malformed call. On exhaustion
+stop folding. Pass 1, 2 (call depth) or 3 to cl_styles_fold_diagnostic
+with the span's line and column and 192 bytes of storage. CL_NONE
+means invalid input or short storage. Other results count UTF-8 bytes.

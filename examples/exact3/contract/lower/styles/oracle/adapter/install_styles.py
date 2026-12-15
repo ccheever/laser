@@ -155,6 +155,19 @@ def type_bridge(text):
 
 
 def frame_bridge(text):
+    def method(source, name, body):
+        start=source.index('{', source.index(name))+1
+        end=source.index('\n    }',start)
+        return source[:start]+'\n        '+body+source[end:]
+    text=method(text,'fn diagnostic(self,','display_limit(self, span)')
+    text=method(text,'fn visit(&mut self,', 'charge(self, 0, count)')
+    text=method(text,'fn check_string<const SVG:', """#[cfg(test)]
+        if self.skip_string_limit {
+            return Some(());
+        }
+        charge(self, 1 + u32::from(SVG), len)""")
+    text=text.replace('steps: FOLD_STEPS,','steps: cl_ffi::cl_styles_fold_budget().unwrap() as usize,')
+    text+='\n'+(here/'budget.rs').read_text()
     return replace(text,'fn tokens(','''
     use contract_syntax::{Expr,Span};
     let mut stream=crate::tags::attrs::Stream::new();

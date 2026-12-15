@@ -295,3 +295,19 @@ tests for this step. The 1,212 Rust answers cover the complete metric
 table, case changes, trailing spaces and nested choices on either
 side of a let. Lean approved 2,086/3,246 sites. Selection, shadowing
 and the rest of the state fold still run in Rust.
+
+## Constant fold budget
+
+Use PLAN_MAX_STRING from the vendored Plan declarations. A failed
+debit preserves the previous balance. The SVG check applies to a
+constructed string and the ordinary check has no byte limit.
+The harness kept the Budget and Limit implementations verbatim.
+The 265 new Rust answers cover 0 and 4,096 visits, the exact 64 MiB
+limit, larger u64 sizes, both modes and source location extrema.
+The capacity test tries each short destination. All 38 focused tests
+passed on three arms. Lean approved 2,104/3,266 sites.
+
+The overlay redirects Budget::visit, Budget::check_string, the initial
+balance and Limit::diagnostic. It retains the original test bypass for
+the deliberate missing-limit fault. Depth selection, expression work,
+string construction and call scope remain in Rust.

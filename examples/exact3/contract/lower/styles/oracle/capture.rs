@@ -3,6 +3,7 @@ use contract_lower::tags::Tag;
 use contract_syntax::{Attr, Expr, Span};
 use exact_kernel_style::StyleId;
 mod edits;
+mod budget_cases;
 mod error;
 use error::{LowerError, err};
 mod attrs;
@@ -83,6 +84,7 @@ fn main() {
     side_cases::run();
     tokens::run();
     states::run();
+    budget_cases::run();
     let at = Span::default();
     let text = |s: &str| Expr::Str(s.into(), at);
     let dynamic = Expr::Ident("v".into(), at);

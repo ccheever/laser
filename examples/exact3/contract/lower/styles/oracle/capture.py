@@ -60,6 +60,8 @@ def prepare(work):
     shutil.copyfile(here/'decoration_cases.rs',work/'decoration_cases.rs')
     (work/'state_choices.rs').write_text(section('states','pub(crate) fn metric_in(', '/// `value` as the cases'))
     shutil.copyfile(here/'state_choice_cases.rs',work/'state_choice_cases.rs')
+    (work/'budget.rs').write_text(section('keyframes','const FOLD_DEPTH:', '#[derive(Debug, Clone)]\nenum FoldString'))
+    shutil.copyfile(here/'budget_cases.rs',work/'budget_cases.rs')
     shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
     shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')
@@ -81,7 +83,7 @@ def prepare(work):
     (work/'fixtures.txt').write_text('\n'.join(sorted(fixtures)))
     paths=[target/'release/deps',*sorted(target.glob('release/build/*/*/out'))]
     deps=[arg for d in paths for arg in ('-L',f'dependency={d}')]
-    for name in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num']:
+    for name in ['contract_lower','contract_syntax','exact_kernel_style','exact_forma','exact_num','exact_plan']:
         deps.extend(['--extern',f'{name}={target}/release/lib{name}.rlib'])
     subprocess.run(['rustc','--edition=2024','-O','-C','panic=abort',work/'capture.rs',
                     *deps,'-o',work/'capture'],cwd=tree,check=True)

@@ -19,6 +19,7 @@ families = {
     'font': ['font','font_clear'],
     'decoration': ['decoration'],
     'state_choices': ['state_choices'],
+    'fold_budget': ['budget','budget_new','budget_message'],
     'columns': ['columns','column_long'],
     'trim_policy': ['trim_policy'],
     'text_box': ['text_box'],
