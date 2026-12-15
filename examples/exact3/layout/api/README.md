@@ -1143,12 +1143,12 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh | 18 |
 | oracle/check.rs, style.rs, values.rs, trace.rs, read.rs | 1000 |
-| oracle/*.py excluding bench.py | 937 |
+| oracle/*.py excluding bench.py | 938 |
 | oracle/probe.lsrk, replay.lsrk, peers.lsrk, check.mjs | 533 |
 | oracle/adapter sources | 1100 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
 | oracle/storage sources | 1299 |
-| core/tests.lsrk | 302 |
+| core/tests.lsrk | 317 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
 The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements

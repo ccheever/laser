@@ -300,3 +300,18 @@ fn test_la_page_node_cursor() -> bool:
 	if reply[1]!=0x80000001 or reply[2]!=0x80000007: return false
 	if la_pages_nodes(meta: meta.as_slice(), pool: pool.as_slice(), edit reply: reply.as_mut_slice())!=0: return false
 	return la_pages_nodes(meta: meta.as_slice(), pool: pool.as_slice(), edit reply: reply.as_mut_slice())==0
+
+fn test_la_map_refused_unlink_keeps_bucket() -> bool:
+	facets no_gc, fuel
+	var meta: FixedArray[u64, 15]=fixed_new()
+	var buckets: FixedArray[u64, 16]=fixed_new()
+	var other: FixedArray[u64, 16]=fixed_new()
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 19)!=0x100000001: return false
+	if la_map_publish(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), hash: 19)!=0x100000002: return false
+	// A mismatched loan holds the same hash but a different chain.
+	if base_map64(edit slots: other.as_mut_slice(), key: 19, op: 1, value: 3)!=0x200000000: return false
+	if la_map_remove(edit buckets: other.as_mut_slice(), edit meta: meta.as_mut_slice(), id: 2)!=0: return false
+	if base_map64(edit slots: other.as_mut_slice(), key: 19, op: 0, value: 0)!=0x100000003: return false
+	if la_map_len(meta.as_slice())!=2: return false
+	if la_map_remove(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), id: 2)!=1: return false
+	return la_map_probe(edit buckets: buckets.as_mut_slice(), meta: meta.as_slice(), hash: 19, id: 0, equal: 0)==0x200000001

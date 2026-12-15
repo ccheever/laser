@@ -114,6 +114,7 @@ private = [
     ("probe bad buckets", "if (head>>32)!=1: return LA_MAP_BAD", "if (head>>32)!=1: return 0"),
     ("rebuild high water", " or meta[1]>as_u64(capacity): return 1", ": return 1\n\tif meta[1]>as_u64(capacity): return 0"),
     ("rebuild duplicate", "if status!=0x200000000: return 1", "if status==0: return 1"),
+    ("unlink before checking", "key: meta[at], op: 0, value: 0)", "key: meta[at], op:, value: next)"),
     ("unlink missing bucket", "if old!=(LA_MAP_FOUND|as_u64(id)): return 0", "if false: return 0"),
     ("reserve count", "let total=as_u64(la_map_len(meta))+additional", "let total=additional"),
     ("reserve exact fit", "if as_u64(cap)>=total: return 0", "if as_u64(cap)>total: return 0"),

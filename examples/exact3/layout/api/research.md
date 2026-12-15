@@ -441,3 +441,13 @@ arms. Nine added faults in chunk size, retention, split limits and node
 projection each failed one case with passing controls. Lean approved 533
 of 860 core sites on both targets. The new fixture capture also reproduced
 all 646 map input streams in the same order.
+
+## Refusing a mismatched bucket loan
+
+A new private test passed a live token with a bucket array holding a
+different head for the same hash. Removal returned failure after replacing
+that other head. Before the fix all three arms returned zero for
+test_la_map_refused_unlink_keeps_bucket and only 17/18 tests passed.
+Probe the head before modifying the bucket. With the extra lookup all
+18 tests passed and the caller could retry with the original loan. This
+adds a second bucket probe on chain head removal. Its cost is unmeasured.
