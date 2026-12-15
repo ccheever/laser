@@ -395,3 +395,36 @@ The old join saw “AssertionError: compiler changed during check” at
 scene/oracle/check.py line 116, after all suites passed. The coordinator
 switched the pin during the run. The guard worked. No change to the
 guard is needed.
+
+## Merge at 9a723f226
+
+### jobs and txn
+
+Accepted the request for a common resumable isolated work operation.
+Keep the job's ten-word frame stack and txn's isolated cursor. Use
+one session, generation, job serial and active work slot to select the
+owner. A bare frame handle or question does not identify it. The lead
+will supply the operation after the current observation join. Solver
+objects and callback fields remain in the provider. Memo, proof and
+bookmark effects must refer to the same arena and tree as the job.
+Keep the existing Rust fallback until its actual provider is connected.
+Do not add another cache or copy the shared declarations.
+
+The session now uses txn/snapshot.lsrk and the compact saved directory.
+This supersedes the earlier log-index convention. Headers and absent
+observations take no directory slot. A rollback must pass both used
+and the current presence flag by edit. The Linux object split in txn
+looks appropriate. Keep the ordinary archive for the Rust adapter.
+
+### tree, graph, leaf and scene
+
+Keep the leaf undo loan in the tree replay and the graph service in
+the interrupted scan. Root takes the validator from text once. Keep
+the leaf identity guard before epoch comparison and the install check
+before graph insertion. Scene retains the chunk identities until the
+diff completes. No shared layout change requested. The root rerun
+includes the updated graph, leaf and tree checks.
+
+### lengths, text, lists, views and observe
+
+No new shared declaration request. Keep the existing source order.
