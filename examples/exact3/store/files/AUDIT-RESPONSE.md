@@ -46,6 +46,34 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 6 tests on all three K arms,
+[Evidence](evidence.json) records 7 tests on all three K arms,
 18 refused mutations, 56 integration passes and 4 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
+
+## Round 2
+
+The reviewer verified the coverage and found no wrong answer.
+The additional K tests exercise malformed replies, invalid UTF-8,
+short inventory output and terminal action state. The name driver test
+now lives in the test file so mutations of the ABI target the helper.
+The opaque error token stays in the caller. N1, N2 and N4 concern
+other crates.
+
+**N3 and N5.** The common check requires K_PIN and EXACT3_PIN for a
+full run, records both and captures `rustc --version`. It locates rlibs
+through Cargo artifact messages. The stage runner terminates the
+process group on timeout. A seeded mutation has 60 seconds and must
+produce a failing test. Timeouts fail the check. A one-second probe
+of a ten-second sleep exited 124. The reference and integration stages
+each have a 600-second limit.
+
+### Mutation sweep
+
+I ran `kmutate` with its default seed and up to 40 edits per implementation
+file, including the K adapter. Each copy joined the source and tests with
+the frozen Rust vectors and ran all three K test arms.
+
+I reran the edits that passed after adding the new tests. Of 100 seeds,
+99 returned a nonzero exit code and 0 timed out.
+[The survivor list](mutation-survivors.tsv) explains the remaining
+1 equivalent edit.
