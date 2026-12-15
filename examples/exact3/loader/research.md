@@ -37,3 +37,17 @@ The nine fault vectors project selection and scheduling from cases.toml.
 The history vector compares repeated refusal and pruning with Loaded.
 A first hybrid run of the 87 default loader tests passed with K history
 and faults. The coordinator and launch remained Rust at this checkpoint.
+
+The cache and coordination slice added twelve matched two-request traces.
+The oracle compares duplicate verdicts and subsequent cache, SWR or wire
+dispatch. 234 replay tests passed and ten mutations failed. The cache uses
+intrusive recency links for constant victim work, linear canonical-key
+lookup and a retained key pool. Scanning waiter slots and rotating held
+responses may regress throughput. Key storage is outside the Rust
+body-plus-header cap. A loader closes the book and its payload handles.
+
+A first integration run failed two tests. Shrinking the waiter backing
+when another loan grew lost a live waiter (BoundsTrap). Growth now
+preserves the full high-water extent. The late-reply seed aborted twice
+and now detaches the cancelled ticket. The next run passed the loader and
+exact-apple-inputs default suites, with launch still supplied by Rust.

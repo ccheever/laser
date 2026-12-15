@@ -1,7 +1,7 @@
 """Expose original fixtures to the separate Rust vector writer in scratch."""
 from pathlib import Path
 import os
-root=Path(os.environ['LANE_ROOT'])/'rust/game/data/tests'
+root=Path(os.environ['RUST_TREE'])/'game/data/tests'
 scratch=Path(os.environ['S'])
 for name in ['slots','nested','ambiguous_shapes','hash','text','byte_list','skip','index','migration/work']:
     src=(root/(name+'.rs')).read_text().replace('//!','//').replace('#![cfg(debug_assertions)]','')

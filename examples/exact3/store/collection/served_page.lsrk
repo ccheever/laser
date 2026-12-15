@@ -1,0 +1,38 @@
+// 0 damage, 1 unmarked, 2 paged. The two lengths point into the
+// caller's borrowed head. Nothing is published before the UTF-8 checks.
+@export_abi
+pub fn col_paged_head(src: Slice[u8], edit result: Slice[u64]) -> u32:
+	if src.len<=8 or src[8]!=2: return 1
+	if result.len<3: return 0
+	let seq=col_u64(src:, at: 0)
+	if seq==0: return 0
+	var at: u32=9
+	var first: u32=0
+	for i in 0..<2:
+		if src.len-at<4: return 0
+		let n=col_u32(src:, at:)
+		at+=4
+		if n>src.len-at: return 0
+		let rest=src.tail(at)
+		if not ca_utf8(rest.take(n)): return 0
+		if i==0: first=n
+		at+=n
+	if src.len-at!=32: return 0
+	result[0]=seq
+	result[1]=as_u64(first)
+	result[2]=as_u64(at)
+	return 2
+
+@export_abi
+pub fn col_paged_encode(seq: u64, app, name, digest: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if digest.len!=32 or not ca_utf8(app) or not ca_utf8(name): return 0
+	let size=as_u64(app.len)+as_u64(name.len)+49
+	if size>as_u64(dst.len): return 0
+	let saved=col_be64(edit dst:, at: 0, value: seq)
+	dst[8]=2
+	let a=col_be32(edit dst:, at: 9, value: app.len)
+	let b=col_copy(edit dst:, at: 13, src: app)
+	let c=col_be32(edit dst:, at: 13+app.len, value: name.len)
+	let d=col_copy(edit dst:, at: 17+app.len, src: name)
+	let e=col_copy(edit dst:, at: 17+app.len+name.len, src: digest)
+	return as_u32(size)

@@ -1,0 +1,39 @@
+// Only a successful cut opens the publication window. A short loan
+// leaves it open. Draining or retrying discards the old geometry.
+owner DashUnit:
+	gaps: Arena[u32]=arena_new(0)
+	total: u32=0
+	state: u32=0
+	words: Arena[u32]=arena_new(0)
+	ready: u32=0
+
+	fn accept(src: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if state!=0: return 3
+		let status=dash_accept(src:,edit gaps:,edit total:)
+		state=status+1
+		return status
+
+	fn cut(src: Slice[u32],flags: u32,params: Slice[u64],edit trace: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if state!=3: return 3
+		ready=0
+		while words.len>0:
+			words.pop()
+		let status=dash_cut(gaps:,total:,src:,flags:,params:,edit trace:,edit result: words)
+		if status==0: ready=1
+		return status
+
+	fn size() -> u32:
+		if ready==0: return 0
+		return words.len
+
+	fn read(edit dst: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if ready==0 or dst.len<words.len: return false
+		for i in 0..<words.len:
+			dst[i]=words.at(i)
+		ready=0
+		while words.len>0:
+			words.pop()
+		return true

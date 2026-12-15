@@ -1,0 +1,31 @@
+// One byte of load state followed by a big-endian generation.
+// A bad input leaves the output loan untouched.
+@export_abi
+pub fn col_cover_read(src: Slice[u8], edit dst: Slice[u64]) -> u32:
+	if src.len!=9 or dst.len==0 or src[0]>1: return 0
+	dst[0]=col_u64(src:, at: 1)
+	return as_u32(src[0])+1
+
+@export_abi
+pub fn col_cover_write(generation: u64, loaded: bool, edit dst: Slice[u8]) -> bool:
+	if dst.len<9: return false
+	dst[0]=0
+	if loaded: dst[0]=1
+	return col_be64(edit dst:, at: 1, value: generation)
+
+@export_abi
+pub fn col_version(src: Slice[u8], split: bool, edit value: Slice[u64]) -> bool:
+	if value.len==0: return false
+	if split:
+		if src.len<=8: return false
+	else if src.len!=8: return false
+	value[0]=col_u64(src:, at: src.len-8)
+	return true
+
+@export_abi
+pub fn col_covers(prefix, lo, hi, wanted, cut: Slice[u8], before: bool) -> bool:
+	if not col_eq(a: prefix, b: wanted): return false
+	let left=base_compare(a: lo, b: cut)
+	let right=base_compare(a: cut, b: hi)
+	if before: return left<0 and right<=0
+	return left<=0 and right<0

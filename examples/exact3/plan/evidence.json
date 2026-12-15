@@ -13,9 +13,9 @@
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify imported.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 295,
-        "sites": 391,
-        "residual": 96
+        "approved": 1037,
+        "sites": 1443,
+        "residual": 406
       },
       {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build imported.lsrk --release --lean --static-lib libimported.a --emit-abi importedabi",
@@ -26,9 +26,9 @@
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser verify all.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 295,
-        "sites": 391,
-        "residual": 96
+        "approved": 1037,
+        "sites": 1443,
+        "residual": 406
       },
       {
         "command": "/home/ccheever/k-port/tools/laser/target/release/laser build all.lsrk --target=native64 --release --lean --emit-abi allabi --static-lib liball.a",
@@ -261,6 +261,8 @@
     "plan/src/lib.rs": 1,
     "plan/src/pool.rs": 3,
     "plan/build/digest.rs": 2,
+    "plan/build/account_origin.rs": 3,
+    "plan/build/collection.rs": 3,
     "plan/src/bytecode.rs": 2,
     "plan/src/page.rs": 2,
     "plan/src/strings.rs": 2
@@ -268,7 +270,9 @@
   "ok": true,
   "joined_sources": [
     "vendor/base/text.lsrk",
-    "schema/vendor/base/digest.lsrk",
+    "vendor/base/number.lsrk",
+    "vendor/base/digest.lsrk",
+    "vendor/base/json.lsrk",
     "types.lsrk",
     "entry.lsrk",
     "reader.lsrk",
@@ -276,6 +280,13 @@
     "debug.lsrk",
     "pool.lsrk",
     "schema/hash.lsrk",
+    "envelopes/json.lsrk",
+    "envelopes/digest.lsrk",
+    "envelopes/codec.lsrk",
+    "envelopes/account.lsrk",
+    "envelopes/collection.lsrk",
+    "envelopes/body.lsrk",
+    "envelopes/generate.lsrk",
     "code/bytecode.lsrk",
     "values/page.lsrk",
     "texts/hour.lsrk"
@@ -861,6 +872,115 @@
         "vectors_sha256": "ec7af50df34cac0e0a8ed4e13f5d6a3e59eb3ed5798a540c015a0889f9b654d7"
       }
     },
+    "envelopes": {
+      "command": "bash envelopes/check.sh",
+      "exit": 0,
+      "reader_includes_text": false,
+      "evidence": {
+        "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+        "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "rungs": {
+          "1": [
+            {
+              "command": "$LASER verify env.lsrk --lean --target=native64 --json",
+              "exit": 0,
+              "approved": 968,
+              "sites": 1332,
+              "residual": 364
+            },
+            {
+              "command": "$LASER build env.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libenv.a",
+              "exit": 0
+            }
+          ],
+          "2": [
+            {
+              "command": "python3 $SRC/oracle/harvest.py",
+              "exit": 0
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test replay.lsrk --target=native64 --json",
+              "exit": 0,
+              "passed": 39,
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ]
+            },
+            {
+              "command": "python3 $SRC/oracle/embed.py subset",
+              "exit": 0
+            },
+            {
+              "command": "$LASER test policy.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test frame.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test account.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test paged.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test omit.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test enum.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test field.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test tail.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test site.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "0"
+            },
+            {
+              "command": "$LASER test layout.lsrk --target=native64",
+              "exit": 1,
+              "rejected": "full"
+            }
+          ]
+        },
+        "files": {
+          "plan/build/account_origin.rs": 2,
+          "plan/build/collection.rs": 2
+        },
+        "ok": true,
+        "cases": {
+          "total": 38,
+          "accepted": 17,
+          "sha256": "d00c1f6cd1fc4f95f2bd68180d0827a2abe665347f2e0428fe54609aacdf1e3a"
+        }
+      }
+    },
     "code": {
       "command": "bash code/check.sh",
       "exit": 0,
@@ -1119,9 +1239,28 @@
     "bypassed": [
       "entry.rs",
       "bytes.rs",
-      "pool.rs"
+      "pool.rs",
+      "build/collection.rs",
+      "build/account_origin.rs"
     ],
     "profile_test_debug": 0,
-    "rustflags": "--extern plan_k_bindings=$WORK/libplan_k_bindings.rlib -L dependency=$WORK"
+    "rustflags": "--extern plan_k_bindings=$WORK/libplan_k_bindings.rlib -L dependency=$WORK",
+    "generated": [
+      {
+        "name": "collection.rs",
+        "bytes": 5870,
+        "sha256": "8323e1f0c0556f48a0dba51e47be4c80c3c5489c79dbf5d6c7fe84bd5f7d8b6a"
+      },
+      {
+        "name": "account_collection.rs",
+        "bytes": 485,
+        "sha256": "4f6799a7cb2b5b97943f3aef7758eb40ac6ae53c0424922adccb9229647ebb1b"
+      },
+      {
+        "name": "paged_collection.rs",
+        "bytes": 663,
+        "sha256": "71004f26d994b3ac257ddbe93d67fdb58da11fca3363cee8fa6ab6daf125468a"
+      }
+    ]
   }
 }

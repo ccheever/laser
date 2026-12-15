@@ -58,7 +58,7 @@ fn lc_choose(boxes: Arena[LcBox],lines: Arena[LcLine],edit cut: LcCut,candidates
 
 fn lc_borrow(f: LcBox,id: u32,x,y: i32) -> LcPiece:
 	facets no_gc
-	return LcPiece(source: id,id: f.id,kind: 0,index: f.index,x:,y:,h: f.h,overflow: f.overflow,bases: f.bases,first: LC_NONE,last: LC_NONE,next: LC_NONE,from_y: 0,to_y: LU_MAX,dy: 0,continues: false,temporary: true)
+	return LcPiece(source: id,id: f.id,kind: 0,index: f.index,x:,y:,h: f.h,overflow: f.overflow,bases: f.bases,first: LC_NONE,last: LC_NONE,next: LC_NONE,from_y: 0,to_y: LU_MAX,dy: 0,continues: false,temporary: true,hold: false,base_piece: LC_NONE)
 
 fn lc_link(edit pieces: Arena[LcPiece],edit parent: LcPiece,child: LcPiece) -> bool:
 	facets no_gc

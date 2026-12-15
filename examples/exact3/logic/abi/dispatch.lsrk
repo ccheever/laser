@@ -1,0 +1,203 @@
+fn labi_read_outcome(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let tag=labi_num(edit r:, b:, width: 1)
+	if tag>12: return labi_fail(edit r:, code: 41)
+	let _=labi_emit(edit r:, edit fields:, v: tag)
+	if tag==0:
+		let status=labi_num(edit r:, b:, width: 2)
+		let _=labi_emit(edit r:, edit fields:, v: status)
+		if not labi_many(edit r:,b:,edit fields:,kind: 1): return false
+	if tag==0 or tag==5 or tag==6:
+		let data=labi_read_span(edit r:, b:, text: false)
+		let _=labi_emit(edit r:, edit fields:, v: data)
+		return r.error==0
+	if tag==7: return r.error==0
+	if tag==8 or tag==12:
+		let event=labi_read_span(edit r:, b:, text: true)
+		let id=labi_read_span(edit r:, b:, text: true)
+		var data: u64=0
+		if tag==8: data=labi_read_span(edit r:, b:, text: true)
+		else: data=labi_read_span(edit r:, b:, text: false)
+		let merged=labi_num(edit r:, b:, width: 4)
+		let protocol=labi_read_span(edit r:, b:, text: true)
+		let _=labi_emit(edit r:, edit fields:, v: event)
+		let _=labi_emit(edit r:, edit fields:, v: id)
+		let _=labi_emit(edit r:, edit fields:, v: data)
+		let _=labi_emit(edit r:, edit fields:, v: merged)
+		let _=labi_emit(edit r:, edit fields:, v: protocol)
+		return r.error==0
+	if tag==11:
+		let code=labi_num(edit r:, b:, width: 2)
+		let reason=labi_read_span(edit r:, b:, text: true)
+		let clean=labi_num(edit r:, b:, width: 1)
+		if clean>1: return labi_fail(edit r:, code: 42)
+		let _=labi_emit(edit r:, edit fields:, v: code)
+		let _=labi_emit(edit r:, edit fields:, v: reason)
+		let _=labi_emit(edit r:, edit fields:, v: clean)
+		return r.error==0
+	let message=labi_read_span(edit r:, b:, text: true)
+	let _=labi_emit(edit r:, edit fields:, v: message)
+	return r.error==0
+
+fn labi_turn(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let turn=labi_num(edit r:, b:, width: 1)
+	if turn>2: return labi_fail(edit r:, code: 43)
+	let _=labi_emit(edit r:, edit fields:, v: turn)
+	if turn==2:
+		let resource=labi_num(edit r:, b:, width: 4)
+		let ticket=labi_num(edit r:, b:, width: 8)
+		let _=labi_emit(edit r:, edit fields:, v: resource)
+		let _=labi_emit(edit r:, edit fields:, v: ticket)
+	let n=labi_count(edit r:, b:)
+	let _=labi_emit(edit r:, edit fields:, v: as_u64(n))
+	for i in 0..<n:
+		if r.error!=0: return false
+		let resource=labi_num(edit r:, b:, width: 4)
+		let ticket=labi_num(edit r:, b:, width: 8)
+		let buffered=labi_num(edit r:, b:, width: 8)
+		let _=labi_emit(edit r:, edit fields:, v: resource)
+		let _=labi_emit(edit r:, edit fields:, v: ticket)
+		let _=labi_emit(edit r:, edit fields:, v: buffered)
+	return r.error==0
+
+fn labi_overlay(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let answer=labi_value(edit r:, b:, list: false)
+	let _=labi_emit(edit r:, edit fields:, v: answer)
+	let n=labi_count(edit r:, b:)
+	let _=labi_emit(edit r:, edit fields:, v: as_u64(n))
+	for i in 0..<n:
+		if r.error!=0: return false
+		let id=labi_num(edit r:, b:, width: 8)
+		let mutation=labi_read_span(edit r:, b:, text: true)
+		let source=labi_read_span(edit r:, b:, text: true)
+		let args=labi_value(edit r:, b:, list: true)
+		let tag=labi_num(edit r:, b:, width: 1)
+		if tag>1: return labi_fail(edit r:, code: 44)
+		var reply=LABI_ABSENT
+		if tag==1: reply=labi_value(edit r:, b:, list: false)
+		let answered=labi_num(edit r:, b:, width: 1)
+		let _=labi_emit(edit r:, edit fields:, v: id)
+		let _=labi_emit(edit r:, edit fields:, v: mutation)
+		let _=labi_emit(edit r:, edit fields:, v: source)
+		let _=labi_emit(edit r:, edit fields:, v: args)
+		let _=labi_emit(edit r:, edit fields:, v: reply)
+		if answered==1:
+			let _=labi_emit(edit r:, edit fields:, v: 1)
+		else:
+			let _=labi_emit(edit r:, edit fields:, v: 0)
+	return r.error==0
+
+fn labi_call(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], op: u64) -> bool:
+	facets no_gc, fuel
+	if op>5: return labi_fail(edit r:, code: 45)
+	let _=labi_emit(edit r:, edit fields:, v: op)
+	if op==1:
+		let plan=labi_read_span(edit r:, b:, text: false)
+		let _=labi_emit(edit r:, edit fields:, v: plan)
+	if op<3: return r.error==0
+	let source=labi_read_span(edit r:, b:, text: true)
+	let args=labi_value(edit r:, b:, list: true)
+	let _=labi_emit(edit r:, edit fields:, v: source)
+	let _=labi_emit(edit r:, edit fields:, v: args)
+	if op==5: return labi_overlay(edit r:,b:,edit fields:)
+	let target=labi_num(edit r:, b:, width: 1)
+	if target>3: return labi_fail(edit r:, code: 46)
+	let _=labi_emit(edit r:, edit fields:, v: target)
+	if target!=0:
+		let index=labi_num(edit r:, b:, width: 4)
+		let _=labi_emit(edit r:, edit fields:, v: index)
+	if target==3:
+		let seq=labi_num(edit r:, b:, width: 8)
+		let _=labi_emit(edit r:, edit fields:, v: seq)
+	if not labi_many(edit r:,b:,edit fields:,kind: 0): return false
+	if not labi_many(edit r:,b:,edit fields:,kind: 2): return false
+	if op==4:
+		if not labi_read_outcome(edit r:,b:,edit fields:): return false
+	return labi_turn(edit r:,b:,edit fields:)
+
+// Permissions are [number of names, name spans..., resource/ticket pairs...].
+fn labi_allowed(b: Slice[u8], name: u64, keys: Slice[u64], names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if labi_prefix(b:,s: name,prefix: b"exact.kept.",fold: false): return false
+	if keys.len==0 or keys[0]>=as_u64(keys.len): return false
+	let n=as_u32(keys[0])
+	for i in 0..<n:
+		let span=keys[i+1]
+		if as_u32(span)>names.len or labi_len(span)>names.len-as_u32(span): return false
+		if labi_equal(a: b,s: name,b: names,t: span): return true
+	return false
+
+fn labi_ticket(keys: Slice[u64], resource: u64) -> u64:
+	facets no_gc, fuel
+	if keys.len==0 or keys[0]>=as_u64(keys.len): return LABI_ABSENT
+	var i=as_u32(keys[0])+1
+	while i<keys.len:
+		if keys.len-i<2: break
+		if keys[i]==resource: return keys[i+1]
+		i+=2
+	return LABI_ABSENT
+
+// Emit a batch of Store commands. Only the successful end check can
+// publish it, even when the answer itself is a DataError.
+fn labi_effects(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64], keys: Slice[u64], names: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let observed=labi_num(edit r:, b:, width: 1)
+	if observed>1: return labi_fail(edit r:, code: 47)
+	let _=labi_emit(edit r:, edit fields:, v: observed)
+	if not labi_many(edit r:,b:,edit fields:,kind: 0): return false
+	let draws=labi_num(edit r:, b:, width: 4)
+	let _=labi_emit(edit r:, edit fields:, v: draws)
+	let n=labi_count(edit r:, b:)
+	let _=labi_emit(edit r:, edit fields:, v: as_u64(n))
+	for i in 0..<n:
+		let name=labi_read_span(edit r:, b:, text: true)
+		if r.error!=0: return false
+		if not labi_allowed(b:,name:,keys:,names:):
+			r.x=name
+			return labi_fail(edit r:, code: 48)
+		let tag=labi_num(edit r:, b:, width: 1)
+		if tag>3: return labi_fail(edit r:, code: 49)
+		let _=labi_emit(edit r:, edit fields:, v: name)
+		let _=labi_emit(edit r:, edit fields:, v: tag)
+		if (tag&1)!=0:
+			let value=labi_read_span(edit r:, b:, text: true)
+			let _=labi_emit(edit r:, edit fields:, v: value)
+	let sockets=labi_count(edit r:, b:)
+	let _=labi_emit(edit r:, edit fields:, v: as_u64(sockets))
+	for i in 0..<sockets:
+		if r.error!=0: return false
+		let resource=labi_num(edit r:, b:, width: 4)
+		let op=labi_num(edit r:, b:, width: 1)
+		if op>2: return labi_fail(edit r:, code: 50)
+		let _=labi_emit(edit r:, edit fields:, v: resource)
+		let _=labi_emit(edit r:, edit fields:, v: labi_ticket(keys:,resource:))
+		let _=labi_emit(edit r:, edit fields:, v: op)
+		if op==2:
+			let code=labi_num(edit r:, b:, width: 2)
+			let _=labi_emit(edit r:, edit fields:, v: code)
+		var payload: u64=0
+		if op==1: payload=labi_read_span(edit r:, b:, text: false)
+		else: payload=labi_read_span(edit r:, b:, text: true)
+		let _=labi_emit(edit r:, edit fields:, v: payload)
+	let flag=labi_num(edit r:, b:, width: 1)
+	var overload=labi_read_span(edit r:, b:, text: true)
+	if flag>1: return labi_fail(edit r:, code: 51)
+	if flag==0: overload=LABI_ABSENT
+	let _=labi_emit(edit r:, edit fields:, v: overload)
+	return labi_result(edit r:,b:,edit fields:)
+
+fn labi_overlay_reply(edit r: LabiReader, b: Slice[u8], edit fields: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let tag=labi_num(edit r:, b:, width: 1)
+	if tag>3: return labi_fail(edit r:, code: 52)
+	let _=labi_emit(edit r:, edit fields:, v: tag)
+	if tag==1:
+		let value=labi_value(edit r:, b:, list: false)
+		let _=labi_emit(edit r:, edit fields:, v: value)
+		return labi_many(edit r:,b:,edit fields:,kind: 3)
+	if tag!=0:
+		let why=labi_read_span(edit r:, b:, text: true)
+		let _=labi_emit(edit r:, edit fields:, v: why)
+	return r.error==0

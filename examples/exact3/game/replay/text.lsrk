@@ -1,0 +1,187 @@
+const GR_MAX_CAPSULE_TEXT: u64=67108864
+const GR_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn gr_plain(ch: u8) -> bool:
+	if ch>=48 and ch<=57: return true
+	if ch>=65 and ch<=90: return true
+	if ch>=97 and ch<=122: return true
+	return ch==95 or ch==45 or ch==46 or ch==47
+
+fn gr_digit(ch: u8) -> u32:
+	if ch>=48 and ch<=57: return as_u32(ch)-48
+	if ch>=65 and ch<=70: return as_u32(ch)-55
+	if ch>=97 and ch<=102: return as_u32(ch)-87
+	return 16
+
+@export_abi
+pub fn gr_escape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> u32:
+	if name and not gd_utf8(data): return GD_NONE
+	if name and data.len==0: return gd_copy(edit dst:, at: 0, src: b"%")
+	var n: u32=0
+	for i in 0..<data.len:
+		let ch=data[i]
+		if n==dst.len: return GD_NONE
+		if name:
+			if gr_plain(ch):
+				dst[n]=ch
+				n+=1
+				continue
+			dst[n]=37
+			n+=1
+		if dst.len-n<2: return GD_NONE
+		dst[n]=GR_HEX[as_u32(ch)>>4]
+		dst[n+1]=GR_HEX[as_u32(ch)&15]
+		n+=2
+	return n
+
+@export_abi
+pub fn gr_unescape(edit dst: Slice[u8], data: Slice[u8], name: bool) -> GrToken:
+	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
+	if not name and data.len%2!=0: return GrToken(code: 943, written: 0, at: 0)
+	var n: u32=0
+	var i: u32=0
+	for step in 0..<data.len:
+		if i==data.len: break
+		if n==dst.len: return GrToken(code: 900, written: 0, at: i)
+		if name and data[i]!=37:
+			dst[n]=data[i]
+			i+=1
+		else:
+			if name: i+=1
+			if data.len-i<2: return GrToken(code: 944, written: 0, at: i)
+			var hi=gr_digit(data[i])
+			// from_str_radix also accepts a leading plus.
+			if data[i]==43: hi=0
+			let lo=gr_digit(data[i+1])
+			if hi>15 or lo>15:
+				if name and i+2<data.len:
+					let next=data[i+2]
+					if next>=128 and next<192: return GrToken(code: 944, written: 0, at: i)
+				return GrToken(code: 952, written: 0, at: i)
+			dst[n]=as_u8((hi<<4)|lo)
+			i+=2
+		n+=1
+	if name and not gd_utf8(dst.take(n)): return GrToken(code: 952, written: n, at: data.len)
+	return GrToken(code: 0, written: n, at: i)
+
+@export_abi
+pub fn gr_text_room(used, payload: u64) -> u32:
+	if used>GR_MAX_CAPSULE_BYTES-7: return 900
+	if payload>GR_MAX_CAPSULE_BYTES-7-used: return 900
+	return 0
+
+fn gr_split(data: Slice[u8]) -> u32:
+	for i in 0..<data.len:
+		if data[i]==32: return i
+	return data.len
+
+fn gr_rest(data: Slice[u8], pos: u32) -> u32:
+	if pos==data.len: return pos
+	return pos+1
+
+fn gr_key(k: Slice[u8]) -> u32:
+	if base_compare(a: k, b: b"identity")==0: return 1
+	if base_compare(a: k, b: b"schema")==0: return 2
+	if base_compare(a: k, b: b"input-shapes")==0: return 3
+	if base_compare(a: k, b: b"rate")==0: return 4
+	if base_compare(a: k, b: b"seed")==0: return 5
+	if base_compare(a: k, b: b"chance")==0: return 6
+	if base_compare(a: k, b: b"arguments")==0: return 7
+	if base_compare(a: k, b: b"start")==0: return 8
+	if base_compare(a: k, b: b"through")==0: return 9
+	if base_compare(a: k, b: b"hash-every")==0: return 10
+	if base_compare(a: k, b: b"checkpoint-every")==0: return 11
+	if base_compare(a: k, b: b"starting-save")==0: return 12
+	if base_compare(a: k, b: b"chain-version")==0: return 13
+	if base_compare(a: k, b: b"checkpoint")==0: return 30
+	if base_compare(a: k, b: b"crashed")==0: return 41
+	if base_compare(a: k, b: b"end")==0: return 255
+	if base_compare(a: k, b: b"optional")==0: return 65536
+	return 0
+
+fn gr_number(line: GrLine, data: Slice[u8], limit: u64) -> GrLine:
+	var parsed=line
+	var value: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s: data, is_signed: false, edit dst: value.as_mut_slice())!=0 or value[0]>limit:
+		parsed.code=946
+	else:
+		parsed.value=value[0]
+	return parsed
+
+fn gr_tick_line(line: GrLine, rest: Slice[u8], current: u64, started: bool) -> GrLine:
+	var p=line
+	let n=gr_split(rest)
+	let kind=rest.take(n)
+	let at=gr_rest(data: rest, pos: n)
+	let body=rest.tail(at)
+	p.body+=at
+	if base_compare(a: kind, b: b"tick")==0:
+		if body.len==0:
+			p.tag=20
+			return p
+	else if not started or p.value!=current:
+		p.code=948
+		return p
+	if base_compare(a: kind, b: b"hash")==0: p.tag=23
+	if base_compare(a: kind, b: b"emitted")==0: p.tag=24
+	if base_compare(a: kind, b: b"chain")==0: p.tag=25
+	if p.tag!=0: return gr_number(line: p, data: body, limit: 0xffffffffffffffff)
+	p.format=5
+	if base_compare(a: kind, b: b"args")==0:
+		p.tag=21
+	else if base_compare(a: kind, b: b"messages")==0:
+		p.tag=22
+	else:
+		if kind.len==0 or kind[0]!=112:
+			p.code=945
+			return p
+		p=gr_number(line: p, data: kind.tail(1), limit: 255)
+		if p.code!=0: return p
+		p.tag=256+as_u32(p.value)
+	let end=gr_split(body)
+	if end==0 or body[0]!=35:
+		p.code=945
+		return p
+	p.body+=gr_rest(data: body, pos: end)
+	return gr_number(line: p, data: body.take(end).tail(1), limit: 0xffffffffffffffff)
+
+@export_abi
+pub fn gr_line(data: Slice[u8], current: u64, started: bool) -> GrLine:
+	let size=gr_split(data)
+	let key=data.take(size)
+	let at=gr_rest(data:, pos: size)
+	let rest=data.tail(at)
+	var p=GrLine(code: 0, tag: 0, required: 1, format: 4, body: at, value: 0)
+	if not gd_utf8(data):
+		p.code=952
+		return p
+	p=gr_number(line: p, data: key, limit: 0xffffffffffffffff)
+	if p.code==0: return gr_tick_line(line: p, rest:, current:, started:)
+	p.code=0
+	let tag=gr_key(key)
+	p.tag=tag
+	if tag==65536:
+		p.required=0
+		p.format=2
+		let n=gr_split(rest)
+		if n==rest.len:
+			p.code=950
+			return p
+		p=gr_number(line: p, data: rest.take(n), limit: 65535)
+		p.tag=as_u32(p.value)
+		p.body+=n+1
+	else if tag==0 or (tag==41 and rest.len!=0):
+		p.code=951
+	else if tag==41:
+		p.format=0
+	else if tag==1:
+		p.format=1
+	else if tag==2 or tag==3 or tag==7 or tag==12 or tag==30:
+		p.format=2
+		if tag==30: p.required=0
+	else if tag==4:
+		p.format=3
+		p=gr_number(line: p, data: rest, limit: 4294967295)
+	else:
+		p=gr_number(line: p, data: rest, limit: 0xffffffffffffffff)
+	return p

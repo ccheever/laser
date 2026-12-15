@@ -28,13 +28,21 @@ def compile_rs(name,*extra):
         *[a for n in ('fx','math','core') for a in ('--extern',f'exact_game_{n}={target}/release/libexact_game_{n}.rlib')],
         root/f'oracle/{name}.rs',*extra,'-o',work/name,cwd=game)
 section=report['rung1']={}
-src=Path('definition.lsrk').read_text()
+order=Path('order').read_text().splitlines()
+def join(paths):
+    return '\n'.join(((work if f.startswith('part') and f[4].isdigit() else root)/f).read_text() for f in paths)
+(work/'expand.lsrk').write_text(join(order[:6]))
+run(laser,'build','expand.lsrk','--lean','--release','--target=wasm32','-o','expand.wasm')
+run('node',root/'shaders/expand.mjs')
+src=join(order)
 (work/'fx.lsrk').write_text(src)
 proof=json.loads(run(laser,'verify','fx.lsrk','--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 section.update(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
 run(laser,'build','fx.lsrk','--lean','--release','--emit-abi','native')
 run(laser,'build','fx.lsrk','--lean','--release','--target=wasm32','-o','fx.wasm')
+run('node',root/'shaders/emit.mjs')
+if sys.argv[1:]==['build']: sys.exit()
 section=report['rung2']={}
 run('cargo','build','--offline','--locked','--release','-p','exact-game-fx','-p','exact-game-core','-p','exact-game-math',cwd=game)
 if sys.argv[1:]==['bench']:
@@ -42,18 +50,29 @@ if sys.argv[1:]==['bench']:
     compile_rs('bench','-C',f'link-arg={work}/fx.o')
     print(run('./bench'),end='')
     sys.exit()
+(work/'corpus.rs').write_text(f'#[path="{game}/fx/tests/corpus/mod.rs"] mod corpus;')
 compile_rs('vectors')
 data=run('./vectors',binary=True)
 section.update(division=len(data)//24,sha256=hashlib.sha256(data).hexdigest())
-tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n'+Path('oracle/replay.lsrk').read_text()
+tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n' 
+for name,width in [('density',12),('motion',32),('draw',92),('compact',0),('content',56)]:
+    v=(work/(name+'.bin')).read_bytes()
+    tests+=f'const FX_{name.upper()}: Slice[u8]='+literal(v)+'\n'
+    section[name]=len(v)//width if width else 8
+tests+=Path('oracle/replay.lsrk').read_text()+Path('oracle/content.lsrk').read_text()
+for name in ['definition','full','local','vertex','picture']:
+    file=(work/(name+'.wgsl')) if name not in ('vertex','picture') else Path('shaders',name)
+    assert file.read_bytes()==(work/(name+'.rust')).read_bytes(),name
+    section[name+'_bytes']=file.stat().st_size
 def replay(source,bad=False):
     (work/'test.lsrk').write_text(source+tests)
     verdict=json.loads(run(laser,'test','test.lsrk','--json',reject=bad))
-    if bad: assert verdict['failed']>0
+    if bad: return verdict['failed']>0
     else:
         assert verdict['ok'] and verdict['passed'] and len(verdict['arms'])==3
         section.update(tests=verdict['passed'],arms=verdict['arms'])
 replay(src)
-replay(src.replace('hi%period','lo%period'),True)
-section.update(mutations=1)
+if sys.argv[1:]==['dev']: sys.exit()
+from mutate import run_all
+run_all(run,laser,root,work,src+tests,section)
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

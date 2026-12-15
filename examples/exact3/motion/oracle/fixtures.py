@@ -3,6 +3,25 @@ import re
 
 
 def fixture(d, entry):
+    if entry=="color":
+        # Include every inline input verbatim, including lists of bad forms.
+        import json
+        inputs=[]
+        for name in ("color","color/css"):
+            body=(d/"stock/motion/src"/(name+".rs")).read_text().split("#[cfg(test)]")[1]
+            inputs.extend(re.findall(r'"([^"\n]*)"',body))
+        assert len(inputs)>100
+        (d/"paint_cases.rs").write_text("const INPUTS:&[&str]=&"+json.dumps(inputs,ensure_ascii=False)+";")
+        return
+    if entry=="transition":
+        import json
+        root=d/"stock/motion"
+        inputs=[]
+        for path in [root/"src/parse.rs", *sorted((root/"tests").rglob("*.rs"))]:
+            inputs.extend(re.findall(r'Transitions::parse\(\s*"([^"\\]*)"',path.read_text()))
+        assert len(inputs)>25
+        (d/"transition_inputs.rs").write_text("&"+json.dumps(inputs,ensure_ascii=False))
+        return
     if entry=="path":
         source=(d/"stock/motion/src/path.rs").read_text()
         tests=source.split("#[cfg(test)]",1)[1]

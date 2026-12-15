@@ -1,0 +1,21 @@
+// A full Rust window after an unfenced operation can start another
+// test. Restore its head and sorted Presented records before the next
+// request. Native replay also checks the uninterrupted history.
+fn ca_restore(edit h: Slice[u64], edit o: CaOrigin, edit rows: CaMap, x: Slice[u8]) -> bool:
+	var r=CaReader(pos: 0, end: x.len)
+	o.seq=ca_get_int(edit h:, s: x, edit r:, width: 8)
+	o.last=ca_get_tag(edit h:, s: x, edit r:, last: 1)!=0
+	if o.last:
+		o.epoch=ca_get_int(edit h:, s: x, edit r:, width: 8)
+		o.counter=ca_get_int(edit h:, s: x, edit r:, width: 8)
+	o.blocked=0
+	if ca_head(o:)!=0 or o.projected: return false
+	let run=as_u32(ca_read_run(edit h:, s: x, edit r:))
+	if run==0 or r.pos!=x.len: return false
+	let n=as_u32(h[run])
+	for i in 0..<n:
+		let row=as_u32(h[run+1+i])
+		let pos=as_u32(h[as_u32(h[row])+1])
+		let k=ca_position_key(edit h:, c: o.c, pos:)
+		if k==0 or ca_insert(edit h:, edit m: rows, key: k, value: row)!=0: return false
+	return h[1]==0
