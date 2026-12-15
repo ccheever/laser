@@ -119,6 +119,7 @@ if not bench:
     shutil.copyfile('oracle/adapter/wire.rs',examples/'wire.inc')
     shutil.copyfile('oracle/adapter/rows.rs',examples/'rows.inc')
     shutil.copyfile('oracle/vectors.rs',examples/'vectors.rs')
+    shutil.copyfile('oracle/vectors_toml.inc',examples/'vectors_toml.inc')
     shutil.copyfile("oracle/surface.rs",examples/"surface.rs")
     surface=cargo('run','-q','-p','exact-module-schema','--example','surface')
     raw=cargo('run','-q','-p','exact-module-schema','--example','vectors')
