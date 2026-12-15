@@ -100,6 +100,8 @@ pub fn test_ch_bare() -> bool:
     for cmd,present,data,reply in [(1,False,[],absent),(1,True,fields,found),(4,False,[],hole),(4,True,[],loaded)]:
         tests+=f"\tif ch_bare(command: {cmd}, present: {str(present).lower()}, shape: 1, version: 1, fields: {literal(data)}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(reply)<<32}: return false\n"
         tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(reply)}): return false\n"
+    for capacity,heap,status in [(len(found)-1,128,61),(len(found),128,len(found)<<32),(len(found),4,13)]:
+        tests+=f"\tif ch_bare(command: 1, present: true, shape: 1, version: 1, fields: {literal(fields)}, edit dst: dst.as_mut_slice().take_mut({capacity}), edit h: h.as_mut_slice().take_mut({heap}))!={status}: return false\n"
     tests+=f"\tif ch_record_reply(tag: 9, text: false, body: {literal(resume[2:])}, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!={len(resume)<<32}: return false\n"
     tests+=f"\tif true:\n\t\tif not dst.as_slice().eq_at(0, {literal(resume)}): return false\n"
     tests+=f"\tif ch_lifetime(op: 27, phase: 2, success: true, commit: 0)!={int(committed)}: return false\n"
@@ -114,7 +116,7 @@ pub fn test_ch_bare() -> bool:
 	if ch_applied(command: 14, variant: 2, refusal: 15, commit: 0)!=18: return false
 	if ch_applied(command: 14, variant: 2, refusal: 20, commit: 0)!=16: return false
 	if ch_bare(command: 1, present: true, shape: 1, version: 1, fields: b"", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=53: return false
-	return ch_bare(command: 1, present: false, shape: 0, version: 0, fields: b"", edit dst: dst.as_mut_slice().take_mut(0), edit h: h.as_mut_slice())==13
+	return ch_bare(command: 1, present: false, shape: 0, version: 0, fields: b"", edit dst: dst.as_mut_slice().take_mut(0), edit h: h.as_mut_slice())==61
 """
     tests+="""
 pub fn test_ch_direct_reads() -> bool:
