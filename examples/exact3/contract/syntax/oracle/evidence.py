@@ -83,13 +83,12 @@ def ledger():
         status = row["status"]
         assert 0<=rung<=3 and (status=="untouched")== (rung==0)
         if rung==3 and row["kind"]=="src":
-            if path.name not in ("lexer.rs","grammar_table.rs","lex_raw.rs"):
-                group = next(r["group"] for r in ownership if row["rust_path"] in r["paths"].split(","))
-                assert group in get("groups.txt").splitlines() and group!="lex"
-                table = src/"coverage.csv" if group=="cursor" else src/group/"coverage.csv"
-                with table.open(newline="") as f:
-                    claim = next(r for r in csv.DictReader(f) if r["rust_path"]==row["rust_path"])
-                assert claim["rung"]=="3" and claim["status"]==status
+            group = next(r["group"] for r in ownership if row["rust_path"] in r["paths"].split(","))
+            assert group in get("groups.txt").splitlines(), (row["rust_path"],group)
+            table = src/"coverage.csv" if group in ("lex","cursor") else src/group/"coverage.csv"
+            with table.open(newline="") as f:
+                claim = next(r for r in csv.DictReader(f) if r["rust_path"]==row["rust_path"])
+            assert claim["rung"]=="3" and claim["status"]==status, row["rust_path"]
         key = f"{status} at rung {rung}"
         total = totals.setdefault(key,dict(files=0, lines=0))
         total["files"] += 1
