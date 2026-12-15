@@ -1,0 +1,3 @@
+extern fn files() -> u32
+pub fn collection_pool() -> u32:
+	return files()
