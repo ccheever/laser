@@ -212,3 +212,8 @@ also builds the committed cases with Lean for freestanding wasm32 and
 runs the exported tests in Node. Use the corresponding group name for
 the other groups. This gives kmutate a second replay command. The
 ordinary check always uses the native, sanitizer and Pilot arms.
+
+After running a group beyond core, use `python3 -B checks/trace.py identity`
+with its name to list matched and unmatched test functions. The trace
+checks names, success and dispatch separately. A feature-gated, ignored
+or ambiguous name cannot establish full replay with this tool.

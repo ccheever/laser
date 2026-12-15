@@ -12,14 +12,9 @@ store/file-host/src/native/clean_tests.rs,97,test,untouched,0,,group store
 store/file-host/src/native/counters_tests.rs,107,test,untouched,0,,group recovery
 store/file-host/src/native/create_tests.rs,278,test,untouched,0,,group native
 store/file-host/src/native/cuts_tests.rs,1469,test,untouched,0,,group segments
-store/file-host/src/native/explore_tests.rs,469,test,untouched,0,,group log
-store/file-host/src/native/explore_tests/format_tests.rs,1051,test,untouched,0,,group log
 store/file-host/src/native/explore_tests/images_tests.rs,1409,test,untouched,0,,group segments
 store/file-host/src/native/explore_tests/images_tests/runs_tests.rs,277,test,untouched,0,,group segments
 store/file-host/src/native/explore_tests/images_tests/values_tests.rs,107,test,untouched,0,,group segments
-store/file-host/src/native/explore_tests/masks_tests.rs,284,test,untouched,0,,group log
-store/file-host/src/native/explore_tests/readers_tests.rs,911,test,untouched,0,,group log
-store/file-host/src/native/explore_tests/readers_tests/cells_tests.rs,206,test,untouched,0,,group log
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests.rs,663,test,untouched,0,,group recovery
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests.rs,329,test,untouched,0,,group native
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/admission_tests.rs,255,test,untouched,0,,group native
@@ -29,19 +24,13 @@ store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/r4_tests/resume_cuts.rs,158,src,untouched,0,,group native (test fixture)
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/rules_tests.rs,1169,test,untouched,0,,group recovery
 store/file-host/src/native/explore_tests/readers_tests/head_sync_tests/rules_tests/more_tests.rs,675,test,untouched,0,,group recovery
-store/file-host/src/native/explore_tests/readers_tests/hourly_tests.rs,295,test,untouched,0,,group log
-store/file-host/src/native/explore_tests/readers_tests/judge_tests.rs,730,test,untouched,0,,group log
-store/file-host/src/native/explore_tests/readers_tests/window_tests.rs,301,test,untouched,0,,group log
 store/file-host/src/native/fence_tests.rs,128,test,untouched,0,,group volume
 store/file-host/src/native/fill.rs,264,src,untouched,0,,group fill
 store/file-host/src/native/fill_tests.rs,1132,test,untouched,0,,group fill
-store/file-host/src/native/first_append_tests.rs,312,test,untouched,0,,group log
 store/file-host/src/native/heads.rs,126,src,untouched,0,,group recovery
 store/file-host/src/native/held_tests.rs,488,test,untouched,0,,group volume
 store/file-host/src/native/hold_tests.rs,133,test,untouched,0,,group volume
-store/file-host/src/native/laws_tests.rs,319,test,untouched,0,,group log
 store/file-host/src/native/list_tests.rs,671,test,untouched,0,,group volume
-store/file-host/src/native/log.rs,364,src,untouched,0,,group log
 store/file-host/src/native/mod.rs,1056,src,untouched,0,,group native
 store/file-host/src/native/open.rs,473,src,untouched,0,,group recovery
 store/file-host/src/native/open_work_tests.rs,241,test,untouched,0,,group recovery
