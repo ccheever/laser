@@ -1,0 +1,56 @@
+from "types.lsrk" import AppleLabel, AppleMetrics
+from "labels.lsrk" import label_insert, label_find
+
+@export_abi
+pub fn test_apple_labels() -> bool:
+	facets fuel
+	var rows: Arena[AppleLabel]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var answers: Arena[AppleMetrics]=arena_new(0)
+	var text: FixedArray[u8, 257]=fixed_new()
+	var m=AppleMetrics(width: 0, height: 0, baseline: 0)
+	if label_insert(edit rows:, edit data:, edit answers:, text: text.as_slice(), paragraph: 0, offer: 0, width: 0, answer: m): return false
+	if label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 3, width: 0, answer: m): return false
+	m.height=2139095040
+	if label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 1, width: 0, answer: m): return false
+	m.height=0
+	m.width=4290772992
+	if label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 1, width: 0, answer: m): return false
+	m.width=0
+	m.baseline=4286578688
+	if label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 0, offer: 1, width: 0, answer: m): return false
+	m.baseline=0
+	if not label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	if label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 2147483648)!=0: return false
+	if label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 1, width: 0)!=1: return false
+	if label_find(rows:, data:, text: b"abc", paragraph: 2, offer: 0, width: 0)!=1: return false
+	if label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 1065353216)!=1: return false
+	if label_find(rows:, data:, text: b"ab", paragraph: 1, offer: 0, width: 0)!=1: return false
+	if label_find(rows:, data:, text: b"abd", paragraph: 1, offer: 0, width: 0)!=1: return false
+	for i in 1..<8:
+		m.width=i
+		if not label_insert(edit rows:, edit data:, edit answers:, text: b"abc", paragraph: i, offer: 1, width: 0, answer: m): return false
+	if label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 0)!=0: return false
+	if label_find(rows:, data:, text: b"abc", paragraph: 6, offer: 1, width: 44)!=6: return false
+	m.width=44
+	if not label_insert(edit rows:, edit data:, edit answers:, text: text.as_slice().take(256), paragraph: 7, offer: 2, width: 7, answer: m): return false
+	if label_find(rows:, data:, text: b"abc", paragraph: 1, offer: 0, width: 0)!=8: return false
+	if label_find(rows:, data:, text: text.as_slice().take(256), paragraph: 7, offer: 2, width: 9)!=0: return false
+	return rows.len==8 and data.len==2048 and answers.len==8 and answers.at(0).width==44 and rows.at(7).answer==1 and rows.at(0).len==256
+
+@export_abi
+pub fn test_apple_label_refusal() -> bool:
+	facets fuel
+	var rows: Arena[AppleLabel]=arena_new(0)
+	var tiny: Arena[AppleLabel]=arena_new(1)
+	var data: Arena[u8]=arena_new(0)
+	var limited: Arena[u8]=arena_new(128)
+	var answers: Arena[AppleMetrics]=arena_new(0)
+	var full: Arena[AppleMetrics]=arena_new(1)
+	let m=AppleMetrics(width: 1, height: 2, baseline: 3)
+	if label_insert(edit rows:, edit data: limited, edit answers:, text: b"x", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	if limited.len!=0 or rows.len!=0 or answers.len!=0: return false
+	if label_insert(edit rows: tiny, edit data:, edit answers:, text: b"x", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	if data.len!=0 or tiny.len!=0 or answers.len!=0: return false
+	if label_insert(edit rows:, edit data:, edit answers: full, text: b"x", paragraph: 1, offer: 0, width: 0, answer: m): return false
+	return data.len==0 and rows.len==0 and full.len==0

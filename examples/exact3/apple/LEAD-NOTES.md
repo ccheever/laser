@@ -130,3 +130,20 @@ from wakes.lsrk. Replace the retained wake and release decision in
 WakeBox and worker Wake. Serialize edits with the owning queue. Keep
 one hold per in-flight wake. Save the handle before dropping and call
 release only for operation 701. The K row does not synchronize threads.
+
+### Text, session, canvas and window
+
+Import AppleLabel and AppleMetrics with label_find and label_insert
+from labels.lsrk. Each hash bucket owns three K arenas for labels,
+bytes and answers. Replace the eight-entry VecDeque with these arenas.
+Pass a canonical paragraph equality key, never the bucket hash. Only
+admit eligible runs. A hit returns the answer index, a miss rows.len.
+Hits leave order unchanged. Finite results evict the oldest at eight.
+
+### Window and session
+
+Import AppleWindowIo and AppleSpan with window_intent, window_span
+and window_nav from windows.lsrk. Use one K byte arena for the URL
+and target and a separate one for exported navigation. The three u32
+fields are byte lengths. Replace the two retained strings and Vec.
+A failed replacement leaves every previously published byte intact.

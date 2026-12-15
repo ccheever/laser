@@ -1,0 +1,35 @@
+from "types.lsrk" import AppleWindowIo, AppleSpan
+
+// One slab for the intent pair and a separate slab for navigation.
+// Reserve the entire new length before modifying a published prefix.
+fn window_replace(edit data: Arena[u8], first, second: Slice[u8]) -> bool:
+	facets fuel
+	if second.len>4294967295-first.len: return false
+	let n=first.len+second.len
+	let old=data.len
+	for added in old..<n:
+		if not data.push(0):
+			for j in old..<data.len: data.pop()
+			return false
+	for removed in n..<old: data.pop()
+	for i in 0..<first.len: data[i]=first[i]
+	for j in 0..<second.len: data[first.len+j]=second[j]
+	return true
+
+pub fn window_intent(edit io: AppleWindowIo, edit data: Arena[u8], url, target: Slice[u8]) -> bool:
+	facets fuel
+	if not window_replace(edit data:, first: url, second: target): return false
+	io.url=url.len
+	io.target=target.len
+	return true
+
+pub fn window_span(io: AppleWindowIo, target: bool) -> AppleSpan:
+	if target: return AppleSpan(start: io.url, len: io.target)
+	return AppleSpan(start: 0, len: io.url)
+
+pub fn window_nav(edit io: AppleWindowIo, edit data: Arena[u8], bytes: Slice[u8]) -> bool:
+	facets fuel
+	if bytes.len==0: return false
+	if not window_replace(edit data:, first: bytes, second: b""): return false
+	io.navigation=bytes.len
+	return true
