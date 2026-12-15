@@ -154,12 +154,19 @@ def main(mode):
     except Exception:
         traceback.print_exc()
         result['checks']['joined'] = 1
+    if mode and mode not in ('k','joined'):
+        assert mode in [r['group'] for r in rows] and Path(mode,'check.sh').is_file()
+        result['checks'][mode] = sp.run(['bash','./check.sh'],cwd=mode).returncode
+        result['checks']['integration'] = sp.run([sys.executable,'-B','oracle/check.py','integration',mode]).returncode
+        aggregate(rows)
+        print(result['checks'], flush=True)
+        return int(any(result['checks'].values()))
     if mode != 'joined':
         for row in rows:
             name = row['group']
             if name=='lead':
                 cmd = [sys.executable,'-B','oracle/check.py'] + ([mode] if mode else [])
-            elif mode=='k' and name=='compare' and Path(name).is_dir():
+            elif mode=='k' and Path(name,'check.sh').is_file():
                 cmd = ['bash','./check.sh','k']
             elif mode=='k' or not Path(name).is_dir():
                 continue

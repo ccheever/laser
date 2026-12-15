@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
-from combined import stage
+from combined import stage, groups
 import overlay
 
 cargo = ['cargo','test','--offline','--locked','--profile','host-dev']
@@ -13,7 +13,7 @@ units = ['rng','state_path','census','mirror']
 
 def build_all(run, build):
     source = build/'dt.lsrk'
-    stage(build,[{'group':'compare'}],{}).rename(source)
+    stage(build,groups(),{}).rename(source)
     r=json.loads(run(os.environ['LASER'],'build',source,'--release','--lean','--emit-abi',
                       build/'abi','--static-lib',build/'libdt.a','--json'))
     assert r['ok'] and r['verification_mode']=='lean4'
@@ -128,7 +128,7 @@ def integrated(run,build):
             failed.append((p,args))
         if not data['calls']:
             results['ok']=False
-    expected={'dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
+    expected={'dt_gen_choice','dt_gen_names','dt_rng_new','dt_rng_next_u64','dt_rng_below','dt_rng_chance','dt_rng_pick',
               'dt_rng_range','dt_rng_weighted','dt_state_value','dt_state_item',
               'dt_refusal_class','dt_census_observe','dt_census_passed',
               'dt_mirror_apply','dt_mirror_test_id','dt_mirror_preorder',

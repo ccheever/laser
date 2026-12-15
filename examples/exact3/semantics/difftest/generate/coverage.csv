@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+semantics/difftest/src/gen/action.rs,337,src,partial,2,choice.lsrk,Statement weights and availability. Rust maintains sends and writes and emits statements.
+semantics/difftest/src/gen/expr.rs,815,src,partial,2,choice.lsrk,"All weighted expression decisions. Rust tracks types, environment and recursive construction."
+semantics/difftest/src/gen/mod.rs,422,src,partial,2,choice.lsrk,"Field and event decisions. Rust builds cases, retries through contract::compile and creates events."
+semantics/difftest/src/gen/nav.rs,139,src,partial,2,choice.lsrk,"Verb choice. Rust constructs locations, arguments, derives and route table."
+semantics/difftest/src/gen/reads.rs,117,src,partial,2,names.lsrk,"Ordered identifier scan. Rust tracks transitive reads, writes, snapshots and stale paths."
+semantics/difftest/src/gen/root.rs,273,src,partial,2,choice.lsrk,Resource and parameter choices. Rust owns declaration lists and component emission.
+semantics/difftest/src/gen/tests.rs,73,test,replayed,2,choice.lsrk names.lsrk,Every seed and size reaches K choices with both call settings. Compilation remains Rust.
+semantics/difftest/src/gen/ty.rs,272,src,partial,2,choice.lsrk,"Scalar, type and literal distributions. Rust owns type trees, literal rendering and shuffling."
+semantics/difftest/src/gen/view.rs,427,src,partial,2,choice.lsrk,"Child count and item weights. Rust owns view recursion, IDs and target tables."
+semantics/difftest/tests/gen.rs,94,test,replayed,2,choice.lsrk names.lsrk,Every seed and size reaches K choices with both call settings. Compilation remains Rust.

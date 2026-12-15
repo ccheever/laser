@@ -1,6 +1,6 @@
 use crate::dt_ffi;
 #[derive(Debug, Clone)]
-pub struct Rng(u64);
+pub struct Rng(pub(crate) u64);
 impl Rng {
     pub fn new(seed: u64) -> Self {
         Self(dt_ffi::dt_rng_new(seed).unwrap())

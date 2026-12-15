@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+generate/choice.lsrk	6	1	<	<=	refused	1	for i in 0..<table.len:
+generate/choice.lsrk	7	1	!=	==	refused	3	if ((enabled>>i)&1)!=0: total+=as_u64(table[i])
+generate/choice.lsrk	10	1	((enabled>>j)&1)==0	false	refused	3	if ((enabled>>j)&1)==0: continue
+generate/choice.lsrk	10	1	((enabled>>j)&1)==0	true	refused	2	if ((enabled>>j)&1)==0: continue
+generate/choice.lsrk	12	1	<	<=	refused	2	if n<weight: return j
+generate/choice.lsrk	12	1	n<weight	true	refused	2	if n<weight: return j
+generate/choice.lsrk	25	1	kind==0	true	refused	1	if kind==0:
+generate/choice.lsrk	27	1	(facts&12)==12	false	refused	3	if (facts&12)==12: mask=mask|16
+generate/choice.lsrk	27	1	(facts&12)==12	true	refused	4	if (facts&12)==12: mask=mask|16
+generate/choice.lsrk	27	1	==	!=	refused	4	if (facts&12)==12: mask=mask|16
+generate/choice.lsrk	28	1	==	!=	refused	2	if (facts&48)==48: mask=mask|32
+generate/choice.lsrk	32	1	==	!=	refused	3	if kind==1: return dt_gen_draw(edit state:, table: b"\x0c\x02\x02\x03\x02", enabled: 7|(a<<3)|(b<<4))
+generate/choice.lsrk	32	1	kind==1	false	refused	4	if kind==1: return dt_gen_draw(edit state:, table: b"\x0c\x02\x02\x03\x02", enabled: 7|(a<<3)|(b<<4))
+generate/choice.lsrk	32	1	kind==1	true	refused	2	if kind==1: return dt_gen_draw(edit state:, table: b"\x0c\x02\x02\x03\x02", enabled: 7|(a<<3)|(b<<4))
+generate/choice.lsrk	33	1	==	!=	refused	3	if kind==2: return dt_gen_draw(edit state:, table: b"\x05\x02\x02\x02\x03", enabled: 13|(a<<1)|(b<<4))
+generate/choice.lsrk	33	1	kind==2	false	refused	3	if kind==2: return dt_gen_draw(edit state:, table: b"\x05\x02\x02\x02\x03", enabled: 13|(a<<1)|(b<<4))
+generate/choice.lsrk	34	1	kind==3	true	refused	3	if kind==3: return dt_gen_draw(edit state:, table: b"\x05\x03\x01\x03\x02\x02\x02\x03\x02\x02", enabled: 699|(a<<2)|(b<<6)|(c<<8))
+generate/choice.lsrk	35	1	==	!=	refused	2	if kind==4: return dt_gen_draw(edit state:, table: b"\x06\x03\x02\x02\x02\x03\x02", enabled: 95|(a<<5))
+generate/choice.lsrk	37	1	kind==5	true	refused	3	if kind==5: return dt_gen_draw(edit state:, table: b"\x04\x03\x02\x02\x03\x02", enabled: 1|(a<<1)|(b*28)|(c<<5))
+generate/choice.lsrk	38	1	kind==6	false	refused	3	if kind==6: return dt_gen_draw(edit state:, table: b"\x0e\x02\x04\x03", enabled: 2|a|(b<<2)|(c<<3))
+generate/choice.lsrk	38	1	==	!=	refused	2	if kind==6: return dt_gen_draw(edit state:, table: b"\x0e\x02\x04\x03", enabled: 2|a|(b<<2)|(c<<3))
+generate/choice.lsrk	41	1	==	!=	refused	3	if kind==7: return dt_gen_draw(edit state:, table: b"\x04\x03\x02\x02\x02\x02\x02", enabled: 127)
+generate/choice.lsrk	41	1	kind==7	true	refused	3	if kind==7: return dt_gen_draw(edit state:, table: b"\x04\x03\x02\x02\x02\x02\x02", enabled: 127)
+generate/choice.lsrk	41	1	kind==7	false	refused	2	if kind==7: return dt_gen_draw(edit state:, table: b"\x04\x03\x02\x02\x02\x02\x02", enabled: 127)
+generate/choice.lsrk	42	1	==	!=	refused	3	if kind==8: return dt_gen_draw(edit state:, table: b"\x03\x02\x02\x01\x01", enabled: 31)
+generate/choice.lsrk	43	1	kind==9	false	refused	3	if kind==9: return dt_gen_draw(edit state:, table: b"\x09\x07\x04", enabled: 7)
+generate/choice.lsrk	43	1	kind==9	true	refused	1	if kind==9: return dt_gen_draw(edit state:, table: b"\x09\x07\x04", enabled: 7)
+generate/choice.lsrk	44	1	kind==10	false	refused	2	if kind==10: return dt_gen_draw(edit state:, table: b"\x05\x04\x02", enabled: 7)
+generate/choice.lsrk	44	1	==	!=	refused	2	if kind==10: return dt_gen_draw(edit state:, table: b"\x05\x04\x02", enabled: 7)
+generate/choice.lsrk	45	1	kind==11	true	refused	2	if kind==11: return dt_gen_draw(edit state:, table: b"\x0a\x02\x02", enabled: 7)
+generate/choice.lsrk	46	1	kind==12	true	refused	3	if kind==12: return dt_gen_draw(edit state:, table: b"\x06\x03\x02", enabled: 7)
+generate/choice.lsrk	47	1	==	!=	refused	3	if kind==13: return dt_gen_draw(edit state:, table: b"\x03\x03\x01", enabled: 7)
+generate/choice.lsrk	47	1	kind==13	false	refused	3	if kind==13: return dt_gen_draw(edit state:, table: b"\x03\x03\x01", enabled: 7)
+generate/choice.lsrk	48	1	kind==14	true	refused	3	if kind==14: return dt_gen_draw(edit state:, table: b"\x06\x02\x02", enabled: 7)
+generate/choice.lsrk	49	1	==	!=	refused	3	if kind==15: return dt_gen_draw(edit state:, table: b"\x04\x04\x01", enabled: 7)
+generate/choice.lsrk	50	1	kind==16	false	refused	3	if kind==16: return dt_gen_draw(edit state:, table: b"\x03\x01\x01", enabled: 7)
+generate/choice.lsrk	50	1	==	!=	refused	3	if kind==16: return dt_gen_draw(edit state:, table: b"\x03\x01\x01", enabled: 7)
+generate/choice.lsrk	51	1	kind==17	true	refused	2	if kind==17: return dt_gen_draw(edit state:, table: b"\x08\x01\x03\x02\x02\x01\x01", enabled: 127)
+generate/choice.lsrk	52	1	kind==18	true	refused	2	if kind==18: return dt_gen_draw(edit state:, table: b"\x02\x02\x03\x02\x02\x03", enabled: 63)
+generate/choice.lsrk	52	1	==	!=	refused	3	if kind==18: return dt_gen_draw(edit state:, table: b"\x02\x02\x03\x02\x02\x03", enabled: 63)
