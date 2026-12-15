@@ -13,8 +13,8 @@ env = os.environ
 work = Path(env['TMPDIR']).resolve()
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-if mode not in {'check','k','vectors','capture','harvest','bench','audit','native'}:
-    sys.exit('usage: ./check.sh [k|vectors|capture|harvest|bench|audit|native]')
+if mode not in {'check','k','vectors','capture','harvest','bench','audit','native','assigned'}:
+    sys.exit('usage: ./check.sh [k|vectors|capture|harvest|bench|audit|native|assigned]')
 evidence = dict(compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'], host=platform.platform())
 stage = evidence['rung1'] = dict(commands=[])
 
@@ -144,6 +144,18 @@ def main():
         a,t = map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]['full_graph'] = dict(approved=a,residual=t-a)
     stage = evidence['rung2'] = dict(commands=[])
+    if mode=='assigned':
+        from integration import bindings, integrate
+        stage = evidence['rung3'] = evidence.pop('rung2')
+        bindings(run)
+        integrate(stage,clean,assigned=True)
+        if not stage['complete']:
+            from controls import compare_failures
+            compare_failures(stage,clean)
+        (work/'assigned.json').write_text(json.dumps(evidence,indent=2))
+        if not stage['complete']:
+            raise RuntimeError('Assigned integration did not pass. See oracle/failures.')
+        return
     if mode=='bench':
         return benchmark()
     if mode not in ['k','audit']:
@@ -157,7 +169,7 @@ def main():
         bindings(run)
         compare(stage,run,args)
     if mode=='native':
-        (work/'native.json').write_text(json.dumps(stage,indent=2))
+        (work/'native.json').write_text(json.dumps(evidence,indent=2))
         return
     from audit import targeted, audit
     targeted(stage,run)

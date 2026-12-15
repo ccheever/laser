@@ -25,8 +25,12 @@ def compare_failures(stage,clean):
                    RUST_TEST_THREADS='1',TMPDIR=str(w),
                    NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     stage['controls'] = {}
-    for pkg in ['exact-static-web','exact-session-web']:
-        prior = (w/(pkg+'.log')).read_text()
+    prefix = 'assigned-' if stage.get('scope')=='assigned' else ''
+    for pkg in ['exact-static-web','exact-session-web','exact-session-verify']:
+        if pkg not in stage:
+            continue
+        options['TMPDIR'] = str(w.parent if pkg=='exact-session-web' else w)
+        prior = (w/(prefix+pkg+'.log')).read_text()
         failed = controls.errors(prior)
         if not failed:
             continue
@@ -35,9 +39,9 @@ def compare_failures(stage,clean):
         cmd = offline()+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',
                          str(tree/'Cargo.toml'),'-p',pkg,*[a for t in targets for a in t.split()],
                          '--','--exact',*sorted(failed)]
-        stage['commands'].append(clean(shlex.join(cmd)))
+        stage['commands'].append(clean('TMPDIR='+options['TMPDIR']+' '+shlex.join(cmd)))
         print('Running stock controls',pkg,flush=True)
-        log = w/('control-'+pkg+'.log')
+        log = w/(prefix+'control-'+pkg+'.log')
         with log.open('w') as stream:
             result = subprocess.run(cmd,env=options,stdout=stream,stderr=subprocess.STDOUT)
         output = log.read_text()
@@ -45,6 +49,6 @@ def compare_failures(stage,clean):
         report = dict(lead.totals(output),exit=result.returncode,only_linked=sorted(failed-stock),
                       only_stock=sorted(stock-failed),location_differences=controls.location_differences(prior,output))
         if result.returncode:
-            report['failure_output']=lead.diagnostics('stock-'+pkg,output,clean)
+            report['failure_output']=lead.diagnostics(prefix+'stock-'+pkg,output,clean)
         stage['controls'][pkg]=report
         print(report,flush=True)

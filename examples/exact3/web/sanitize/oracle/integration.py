@@ -47,25 +47,35 @@ def offline():
     return [sys.executable,'-B','../oracle/offline.py'] if sys.platform.startswith('linux') else []
 
 
-def integrate(stage, clean):
+def integrate(stage, clean, assigned=False):
     install()
     options = dict(os.environ,SANITIZE_DIR=str(w), SANITIZE_CONSTANTS=str(w/'constants.rs'),
                    CARGO_NET_OFFLINE='true',CARGO_PROFILE_TEST_DEBUG='0',RUST_TEST_THREADS='1',
                    TMPDIR=str(w),NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     stage['offline_sockets'] = bool(offline())
-    for pkg in ['exact-static-web','exact-session-web']:
-        trace = w/(pkg+'.calls')
+    stage['scope'] = 'assigned' if assigned else 'full'
+    packages = ['exact-static-web','exact-session-verify','exact-session-web']
+    prefix = 'assigned-' if assigned else ''
+    for pkg in packages:
+        # The session broker adds a digest, pid and timestamp to the socket name.
+        options['TMPDIR'] = str(w.parent if pkg=='exact-session-web' else w)
+        trace = w/(prefix+pkg+'.calls')
         trace.write_text('')
         cmd = offline()+['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p',pkg]
-        stage['commands'].append(clean(shlex.join(cmd)))
+        if assigned and pkg=='exact-static-web':
+            cmd += ['--lib','--test','llp1184_regressions','--test','llp1184_web_p1',
+                    '--','--exact',*sum(cases(),[])]
+        stage['commands'].append(clean('TMPDIR='+options['TMPDIR']+' SANITIZE_DIR=$TMPDIR SANITIZE_CONSTANTS=$TMPDIR/constants.rs '
+            'CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=1 '
+            'NODE_OPTIONS=--require=$GROUP/../oracle/tempdir.cjs SANITIZE_TRACE='+str(trace)+' '+shlex.join(cmd)))
         print('Running',pkg,flush=True)
-        log = w/(pkg+'.log')
+        log = w/(prefix+pkg+'.log')
         with log.open('w') as stream:
             p = subprocess.run(cmd, env=dict(options,SANITIZE_TRACE=str(trace)),stdout=stream,stderr=subprocess.STDOUT)
         output = log.read_text()
         result = stage[pkg] = dict(lead.totals(output),exit=p.returncode)
         if p.returncode:
-            result['failure_output'] = lead.diagnostics(pkg,output,clean)
+            result['failure_output'] = lead.diagnostics(prefix+pkg,output,clean)
         seen = Counter()
         requests = set()
         all_rows = set(Path('oracle/inputs.tsv').read_text().splitlines())
@@ -93,8 +103,12 @@ def integrate(stage, clean):
             result['assigned_calls'] = sum(seen[name] for name in group)
             result['assigned_with_calls'] = sum(seen[name]>0 for name in group)
             (w/'unexpected.tsv').write_text(''.join(row+'\n' for row in sorted(diff)))
-    stage['complete'] = all(stage[p]['exit']==0 and stage[p]['calls']>0 and stage[p].get('passed')
-                            for p in ['exact-static-web','exact-session-web']) and not stage['exact-static-web']['unexpected_inputs']
+    web = stage['exact-static-web']
+    outcomes = [case for tests in web['assigned'].values() for case in tests.values()]
+    stage['complete'] = (web['exit']==0 and web['assigned_calls']>0 and not web['unexpected_inputs']
+                         and all(case['result']=='ok' for case in outcomes)
+                         and all(stage[p]['exit']==0 and stage[p].get('passed') for p in packages[1:])
+                         and any(stage[p]['calls']>0 for p in packages[1:]))
 
 
 if __name__ == '__main__':

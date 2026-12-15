@@ -118,3 +118,23 @@ Writable loans need `dst.as_mut_slice().take_mut(n)`. Using `take(n)`
 instead drops writability and led to LSR0105. The extra method name
 makes the borrow explicit. Shared record imports and fixed byte tables
 worked without modifying the compiler or web declarations.
+
+## Package controls
+
+I ran the checks in stages to separate Cargo workspaces on the shared
+host. The full package run used revision 545d0954d. Its script scanner
+still had two redundant width guards. [Evidence](evidence.json) identifies
+the owner hash for that run separately. It recorded 2,027,481 calls
+from web. The package passed 1,034 tests including its doctest, failed
+50 and ignored 250. [The failure log](oracle/failures/exact-static-web.txt)
+includes the original unit tests, byte ceilings, missing fixtures and
+browser and server diagnostics. No failure is treated as a pass.
+
+The first exact-session-web run recorded 12,236 calls, six passes,
+74 failures and one ignored test. The Linux offline runner prevents
+binding an Internet socket, including loopback. Some session cases
+failed earlier at Unix socket setup. The temporary directory plus
+the session digest, process ID and timestamp exceeded the Unix socket
+path limit. The harness now places the temporary files directly under
+the Cargo target for this package. The initial diagnostics stay in
+[the original log](oracle/failures/exact-session-web.txt).

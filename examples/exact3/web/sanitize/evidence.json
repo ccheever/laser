@@ -144,7 +144,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "runs": [
     "./check.sh k (without RUST_TREE)",
-    "oracle/audit.py (exhaustive, separate invocation)"
+    "oracle/audit.py (exhaustive, separate invocation)",
+    "python3 -B oracle/integration.py (full packages before guard cleanup)"
   ],
   "capture": {
     "commands": [
@@ -163,5 +164,159 @@
     ],
     "pairs": 8,
     "samples": "baseline.txt"
-  }
+  },
+  "rung3": {
+    "commands": [
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $WORK/integration/Cargo.toml -p exact-static-web",
+      "/usr/bin/python3 -B ../oracle/offline.py cargo test --offline --locked --no-fail-fast --manifest-path $WORK/integration/Cargo.toml -p exact-session-web"
+    ],
+    "offline_sockets": true,
+    "exact-static-web": {
+      "passed": 1034,
+      "failed": 50,
+      "ignored": 250,
+      "exit": 101,
+      "failure_output": "oracle/failures/exact-static-web.txt",
+      "calls": 2027481,
+      "tests_with_calls": 759,
+      "assigned": {
+        "web/src/sanitize_tests.rs": {
+          "sanitize::tests::seeded_javascript_scheme_relative_backslash_and_custom_bypass_refused": {
+            "result": "ok",
+            "calls": 32
+          },
+          "sanitize::tests::seeded_script_and_style_breakout_escaped_preserving_css_combinators": {
+            "result": "ok",
+            "calls": 4
+          },
+          "sanitize::tests::publisher_lint_has_zero_unguarded_href_or_raw_script_or_style_writes": {
+            "result": "ok",
+            "calls": 0
+          },
+          "sanitize::tests::routed_constant_backslash_hrefs_match_between_static_html_and_live_rows": {
+            "result": "ok",
+            "calls": 172
+          },
+          "sanitize::tests::seeded_dynamic_svg_css_and_mathml_sinks_refuse_exfil_and_escape_vectors": {
+            "result": "ok",
+            "calls": 54
+          }
+        },
+        "web/tests/llp1184_regressions.rs": {
+          "href_refuses_unsafe_urls_across_svg_and_live_publications": {
+            "result": "ok",
+            "calls": 233
+          },
+          "inline_script_and_style_escape_raw_text_breakout": {
+            "result": "ok",
+            "calls": 27
+          },
+          "cold_split_region_keeps_query_reactivity_and_canonicalizes_route_url": {
+            "result": "ok",
+            "calls": 430
+          },
+          "negative_folded_constants_under_sub_and_neg_parse_in_js": {
+            "result": "ok",
+            "calls": 16
+          },
+          "record_decoders_require_plain_objects_and_own_properties": {
+            "result": "ok",
+            "calls": 128
+          },
+          "scheme_relative_and_backslash_urls_are_refused_in_emitted_docs_and_runtime_guards": {
+            "result": "ok",
+            "calls": 24
+          },
+          "inline_script_sinks_escape_comment_close_and_route_through_single_sanitizer": {
+            "result": "ok",
+            "calls": 25
+          },
+          "r2_041_gated_viewport_resizes_back_to_pre_gate_width_and_breakpoint": {
+            "result": "ok",
+            "calls": 32
+          },
+          "r2_044_cyclic_resource_gates_reject_without_hanging_across_runtimes": {
+            "result": "ok",
+            "calls": 183
+          },
+          "r2_056_routed_apps_preserve_authored_inert_and_scope_covering_css": {
+            "result": "ok",
+            "calls": 450
+          },
+          "r2_063_transactional_set_tokens_leaves_no_wedged_offer_on_throw": {
+            "result": "ok",
+            "calls": 31
+          },
+          "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors": {
+            "result": "FAILED",
+            "calls": 0
+          },
+          "release_web_builds_carry_zero_development_or_agent_symbols": {
+            "result": "ok",
+            "calls": 826
+          },
+          "s1_modal_over_split_keeps_list_inert_and_visible_without_covering_css": {
+            "result": "ok",
+            "calls": 729
+          },
+          "s1_cold_handlerless_split_and_fragment_style_escape": {
+            "result": "ok",
+            "calls": 266
+          },
+          "s1_custom_scheme_regex_escaping_and_raster_image_data_urls": {
+            "result": "ok",
+            "calls": 37
+          }
+        },
+        "web/tests/llp1184_web_p1.rs": {
+          "p0_inline_script_and_style_sinks_escape_html_breakout": {
+            "result": "ok",
+            "calls": 392
+          },
+          "p1_app_data_esm_purity_keyed_wiring_hash_retry_and_rollback_seq": {
+            "result": "ok",
+            "calls": 47
+          },
+          "p1_modal_routes_and_list_window_reuse_remove_null_attributes": {
+            "result": "ok",
+            "calls": 80
+          },
+          "p1_tx_lazy_pins_route_open_without_corrupting_stamp": {
+            "result": "ok",
+            "calls": 727
+          },
+          "p1_sdui_security_boundaries_and_csp_publish_rewrites": {
+            "result": "ok",
+            "calls": 143
+          },
+          "p1_markdown_links_use_admit_url_scheme_and_block_scheme_relative_backslashes": {
+            "result": "ok",
+            "calls": 9
+          },
+          "p1_motion_dynamic_style_sanitizes_css_injection": {
+            "result": "ok",
+            "calls": 59
+          }
+        }
+      },
+      "distinct_inputs": 800,
+      "unexpected_inputs": 0,
+      "assigned_calls": 5156,
+      "assigned_with_calls": 26
+    },
+    "exact-session-web": {
+      "passed": 6,
+      "failed": 74,
+      "ignored": 1,
+      "exit": 101,
+      "failure_output": "oracle/failures/exact-session-web.txt",
+      "calls": 12236,
+      "tests_with_calls": 26
+    },
+    "complete": false,
+    "sha256": "c4385765fec04dbcecfdf16d1f32e0f3d8b833d1d6cb3dd5d1134a3f044dd606",
+    "source": "545d0954d before two redundant UTF-8 length guards were removed",
+    "scope": "full"
+  },
+  "failure": "Integration did not pass. See rung3 and oracle/failures."
 }

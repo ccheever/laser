@@ -59,13 +59,15 @@ and run `./check.sh`. Cargo runs offline and locked. The script stages
 the shared declarations, builds and verifies the native and wasm32
 graphs with Lean, relinks the Rust oracle, replays its bytes and
 checks the adapter on generated inputs. It also runs the mutations,
-the whole web package and exact-session-web with K linked. The result
+the whole web package, exact-session-verify and exact-session-web
+with K linked. The result
 is [evidence.json](evidence.json). Any failed package leaves a nonzero
 exit status even if stock Rust fails the same tests.
 
 | Command | Scope |
 |---|---|
 | `./check.sh k` | Lean, three-arm replay, Wasm and targeted mutations without the Rust checkout |
+| `./check.sh assigned` | Run the three assigned suites, both complete dependent packages and stock failure controls |
 | `./check.sh vectors` | Add the Rust oracle, generated comparison, adapter bypass and sampled kmutate |
 | `./check.sh audit` | Run the full K mutation sweep with the committed vectors |
 | `./check.sh bench` | Print alternating raw pairs for mixed inline script escaping and owned output, including allocation counts |
@@ -93,7 +95,8 @@ the refusal payload and order of each rendered list.
 The Rust oracle and benchmark total 727 lines. The Rust adapter adds
 262 lines including constant extraction and binding imports. The K
 replay is 119 lines before generating batches. The Wasm runner is 24
-lines of JavaScript. None counts toward the port. The production
+lines of JavaScript. Python orchestration uses 676 lines and the shell
+entry point uses eight. None counts toward the port. The production
 module builds from K and committed data alone. The scripts use the
 web lead's Linux socket restrictions and temporary-directory setup,
 log reader and failure comparison helpers.
@@ -102,4 +105,8 @@ log reader and failure comparison helpers.
 oracle rows and runs the generated input and adapter checks alone.
 `./check.sh` preserves package failures in [oracle/failures](oracle/failures)
 and repeats failing cases against a clean copy of the Rust checkout.
-Stock results never override the original exits.
+Stock results never override the original exits. The Linux runner
+disables Internet sockets including loopback. Several upstream browser
+and session tests require them. The session runner uses the Cargo
+target directory for temporary IPC paths because the broker appends
+a digest, process ID and timestamp to the socket name.
