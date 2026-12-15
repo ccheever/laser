@@ -111,9 +111,11 @@ def audit_results():
         entries=list(csv.DictReader((work/(f+'.tsv')).open(),delimiter='\t'))
         assert len(entries)==10 and all(r['file']==f for r in entries)
         jobs.extend(entries)
+    stalls=[json.loads(line) for f in Path('order').read_text().split()
+            if (work/(f+'.stalls')).exists() for line in (work/(f+'.stalls')).read_text().splitlines()]
     known={tuple(row[:4]) for row in list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:] if row[4]}
     equivalent=[r for r in jobs if r['result']=='SURVIVED' and tuple(r[k] for k in ('file','line','was','became')) in known]
-    report['audit']=dict(equivalent=equivalent,command='python3 oracle/audit.py',attempted=len(jobs),
+    report['audit']=dict(equivalent=equivalent,execution_timeouts=stalls,command='python3 oracle/audit.py',attempted=len(jobs),
                          refused=sum(r['result']=='refused' for r in jobs),
                          survivors=[r for r in jobs if r['result']!='refused' and r not in equivalent])
     with Path('mutation-results.tsv').open('w') as out:

@@ -39,6 +39,10 @@ if __name__=='__main__':
         dest.unlink(missing_ok=True)
         args=['kmutate',f,'--root','.','--max','10','--seed','7','--run',cmd,'--out',str(dest)]
         print(' '.join(args),flush=True)
-        result=subprocess.run(args,cwd=d)
+        stalled=work/(f+'.stalls')
+        stalled.unlink(missing_ok=True)
+        env=dict(os.environ, EMIT_TRIAL_FILE=f, EMIT_TRIAL_ORIGINAL=str(d/f),
+                 EMIT_TRIAL_LOG=str(stalled))
+        result=subprocess.run(args,cwd=d,env=env)
         print(f,result.returncode,flush=True)
         if result.returncode not in (0,1) or not dest.exists(): raise RuntimeError(f)
