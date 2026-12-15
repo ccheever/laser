@@ -157,3 +157,35 @@ raw_worlds_continue_as_the_earlier_tree_stepped_them
 left:  resting reserved [0, 1] Invalid("reserved_body_flags") ...
 right: resting reserved [0, 1] 857c737db5c9ef56 ...
 ```
+
+## Member protocol
+
+The reader requires a real borrow of each run. The caller retains its
+Vec backing. K requests masks by position, chooses insertion offsets,
+spare reuse and capacities, plans all movement callbacks and computes
+the accounting record. A K heap permutation orders the diagnostic
+listing. The standalone packed version retains all storage inside K.
+The unchanged private tests and public suites passed through the live
+adapter. The reference has direct access to capacity in these tests.
+
+A reversal of the directory comparison survived the first four controls
+(`4/4 passed`). Searching and inserting in consistently reversed order
+preserved layer unions. The new private invariant checks both insertion
+positions beside one existing mask. It rejects the reversal with
+`FAIL test_space_member_callbacks: pilot=Ok(10)`. Suppressing the shift
+source increment fails at step 1. The protocol now passes five tests and
+rejects five membership mutations.
+
+## Live cell directory
+
+The persistent path uses two u64 words per sparse slot and one per
+dense slot. It reuses addresses of retired cells. The caller supplies
+the key and a possible free place. K chooses placement, closes probe
+gaps, computes the dense bounds with hysteresis, masks slots and
+advances a row cursor. A separate oracle built with the source cells
+and members modules recorded 80 additions and removals across growth
+thresholds, reuse, tile order, dense layout and a final sorted walk.
+Changing the growth test by one slot failed at step 108 in the trace.
+The unmodified debug spatial and steering suites passed. The registry
+of Rust Members remains borrowed through the adapter. The maximum
+size of one flattened buffer is u32 words.
