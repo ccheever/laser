@@ -1,0 +1,4 @@
+// A registered capability owns its checkpoint type and restore operation.
+// A slot alone lets K order the restore but cannot perform the operation.
+fn open_capture(slot: u64, restore: fn(u64) -> bool) -> bool:
+	return restore(slot)

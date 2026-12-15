@@ -38,4 +38,25 @@ pub fn lb_shaping_call(row: Slice[u8],edit dst: Slice[u32]) -> bool:
 		dst[0]=as_u32(h)
 		dst[1]=as_u32(h>>32)
 		return true
-	return false
+	if op==6:
+		let n=(row.len-36)/2
+		let bytes=row.tail(36)
+		return lb_batch_text(row:,a: bytes.take(n),b: bytes.tail(n),origin: row.read_u32_le(16),edit dst:)
+	if op==8: return lb_test_glyphs(row:,edit dst:)
+	return lb_batch_dispatch(row:,edit dst:)
+
+fn lb_test_glyphs(row: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32,20480]=fixed_new()
+	var flags: FixedArray[u8,8192]=fixed_new()
+	let bytes=row.tail(52)
+	if not lb_batch_glyphs(row:,text: bytes.take(row.read_u32_le(48)),origin: row.read_u32_le(44),edit words: words.as_mut_slice(),edit flags: flags.as_mut_slice(),edit dst:): return false
+	let n=dst[4]
+	var h: u64=0
+	for i in 0..<n:
+		for j in 0..<5: h=lb_test_hash(h:,v: as_u64(words[i*5+j]))
+		h=lb_test_hash(h:,v: as_u64(flags[i]))
+		h=lb_test_hash(h:,v: as_u64(flags[n+i]))
+	dst[5]=as_u32(h)
+	dst[6]=as_u32(h>>32)
+	return true

@@ -56,11 +56,56 @@ HeldMakesTwice, UnstatedTakesInput, PadsNotWritten, DecodesItself, DigestUncheck
 DrawsArriving, LayersNotReplayed, LoadsBare, OpensAtCopy, RebuildLeavesGateOpen,
 and the test-only DropRightRelease, SkipBatchDemand and ForgetContact.
 
+
+## Implementation boundary
+
+The table above is the design inventory. The implemented entry points
+are in the files listed in [coverage.csv](coverage.csv). The following
+table identifies the actual state owners in the mixed build.
+
+| Operations | What crosses the boundary |
+| --- | --- |
+| command, script, names, reload | K retains parser state between tokens or lines, withholds publication on refusal, and emits tags, bit patterns, byte spans and ordered target ticks. Rust retains owned OS paths and strings and constructs typed events. The reload operator chooses held and staged refusals in K. Session calls and response formatting are still Rust. |
+| pacing, turn, events | The K deadline is a duration pair. A turn is an ordered sequence of requests to the display, session, clock and consumers. The carrier retains actual device objects, forwards their replies, and stores the completed turn and counters. K chooses resize, input, suspend, wake, acquisition and visibility effects. The event receiver, panic boundary and threads stay in Rust. |
+| pointer, display, screen | K decides cursor requests, capture ownership, button transitions, pixel comparison, recovery retries, surface timing, adapter admission and drawable acquisition. The host holds grab and layer lifetimes, submits work and reports OS or GPU failures. |
+| metrics, png, envelope, capture | K owns the histogram, byte layout, checksums, span counts, script advancement and draw retries. The carrier lends storage and retains frame objects. The report model, game frame encoding, digest, output writing and outer capture loop still run in Rust. |
+| writer, store | K chooses directory and lock operations, cleanup, ordering, failure precedence, temporary writes and publication. The shim owns the PathBuf, File and directory iterator handles, the log and the storage lent for sorting. The caller drops file handles on return. |
+| restore, shelf | K requests game creation and restore operations, chooses recovery and builds the origin bytes from encoded arguments and facts. The host owns the typed configuration, producer functions and session, and performs file reads. |
+| atlas, examples | K builds pixels and initial parameters, selects timeout and verification policy, plans texture retirement, orders keys and validates a digest. The host owns fixture types, event loops, drawing and platform registration. |
+
+The handwritten overlay is intentionally limited to selected bodies.
+An unchanged Rust routine can call an adapted routine. This does not
+make its own work a K implementation. In particular, a platform check
+in a launcher proves little about the game it launches. None of the
+dependent game and GPU crates is claimed here.
+
 ## Checks
 
-Run `./check.sh` with the tools in PORTING.md and RUST_TREE pointing at the
-Exact3 checkout. The planned paired workload is the eight frame metrics of
-a 256 by 128 seeded RGBA image. Compare every output bit, time equal batches
-in alternating order and record storage separately. No shipping speed claim.
+Use a checkout of the Rust reference at the Exact3 pin, with its pinned
+Rust toolchain, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE points at the parent of
+game. On macOS choose an installed developer directory with a working
+Metal compiler. The lane used Xcode 27.1, selected through DEVELOPER_DIR.
+No install or toolchain download is part of this check.
 
-Initial scaffolding includes 66 Rust oracle and benchmark lines, 144 Python driver lines and zero adapter lines.
+- `./check.sh` verifies and builds native and wasm32, regenerates Rust
+  answers and compares them to the committed text, runs native stress,
+  replays with all three arms, seeds individual faults and links the
+  pinned crate. It then runs the native and native-sound Rust tests
+  through a private overlay and writes evidence.json. Cargo runs offline
+  with the lockfile. The two package logs stay in CARGO_TARGET_DIR.
+- `./check.sh replay script store` selects committed vector groups.
+  Omit the names for all groups. This requires no Rust source.
+- `./check.sh build` verifies and builds the joined library. RUST_TREE
+  may refer to a missing tree for a build. `./check.sh isolated` also
+  regenerates the private and portable Rust oracles and runs mutations.
+- `./check.sh bench` prints paired samples for one hundred 256 by 128
+  images per batch. [Raw samples](oracle/bench.csv) include output checks.
+- `./oracle/mutate.sh FILE_STEM` samples additional faults. FAULTS controls
+  the count per file. The committed reports describe the samples used.
+
+Generated bindings, static archives and patched sources are build
+outputs. Handwritten scaffolding currently includes 1,084 Rust oracle and
+benchmark lines, 675 Python harness lines, 393 private K test lines,
+832 Rust adapter lines and 324 Python adapter lines. These counts exclude
+all generated source, fixtures, vendored K and ported code.

@@ -23,3 +23,4 @@ transport-tie	if sine>tiny:	if sine>=tiny:
 finite-area	not gm_finite(area) or area<=tiny	area<=tiny
 import-limit	as_u64(base)+v>4294967295	as_u64(base)+v>=4294967295
 word-limit	as_u64(base)+v>613566756	as_u64(base)+v>=613566756
+later-triangle	if code!=0: return code	if true: return code

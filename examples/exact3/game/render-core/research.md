@@ -526,3 +526,96 @@ dependencies can be measured as a unit.
 [The frame study](frame/research.md) covers the two schedule
 representations, scratch memory, bounds proofs and the comparison
 which reverses when Rust receives the same precomputed flags.
+
+
+## Profile of all thirteen groups
+
+[observed] The [instrumented run](oracle/calls-all.csv) counted
+182,126 calls to 59 of 284 exported rc_ functions while setting up
+and rendering 1,011 frames. The release renderer asked the K fault
+query 55,646 times. Scope packing followed with 16,184 calls, then
+target extent with 11,121. These are call counts, not CPU samples.
+The workload fits a depth camera and four shadow tiles, draws to
+a linear target and presents a screen pass, with no vertex work.
+It exercises neither active development faults nor busy producers.
+
+[inferred] The pinned renderer gates fault reads with a compile-time
+configuration. An optimized Rust build sees the disabled switch and
+can eliminate the entire expression. Passing that constant across an
+opaque function call can hide it from the optimizer. Test the effect
+of moving just the compile-time gate back to the caller. Keep both
+the original K path and an out-of-line Rust control on the same
+inputs. The trial applies to the benchmark only. Development and
+seeded checks retain their K calls.
+
+## Full frame timing and gate experiment
+
+[observed] The [joined frame](oracle/integrated/frame.csv) took
+47.30% longer than shipping Rust (paired median over 21 rotating
+triples after three warmups, bootstrap 95% interval +46.51 to
++51.60%). Each arm timed 1,000 steady frames. Median sample times
+were 1,249,250 ns for Rust and 1,765,209 ns for the adapter. The
+duplicate Rust control moved −1.35% [−10.47, +1.30]. Median
+process peak RSS was 3,506,176 bytes for shipping, 3,604,480 for
+the adapter, and 3,522,560 for the control. The matching encoded
+length was 41,247 bytes. The two checksums were 17904556783322249201
+and 2,382,000. These checks cover the first eleven encoded frames
+and the steady command and byte counts. They do not measure pixel
+generation, geometry throughput or the cost of a full K renderer.
+
+[observed] A [separate experiment](oracle/integrated/delivery.csv)
+kept the other K calls unchanged. A separately compiled Rust entry
+used the same two mask words, tag and enabled bit. The alternative
+K call site used the original compile-time gate before calling K,
+so the disabled delivery query disappears. Both alternatives agreed
+with the K entry on 33,280 decisions. The timing run rotated five
+processes through five warmups and 25 measured rounds. Every output
+matched the same frame digest, byte count and checksum.
+
+| Arm | Reference | Median time change | 95% interval |
+|---|---|---:|---:|
+| Original adapter | Shipping | +51.06% | +40.05 to +60.88% |
+| Gated adapter | Shipping | +47.30% | +39.35 to +55.06% |
+| Gated adapter | Original adapter | −2.02% | −6.99 to +1.29% |
+| Original adapter | Rust query in the adapter | +1.23% | −1.50 to +3.66% |
+| Gated adapter | Rust query in the adapter | −0.06% | −5.51 to +3.93% |
+| Second shipping process | Shipping | −4.56% | −12.11 to +6.14% |
+
+Median peaks in bytes were 3,522,560 shipping, 3,604,480 original,
+3,588,096 gated, 3,571,712 with the Rust query and 3,522,560 for
+the duplicate control. RSS includes startup. Measurements on this
+shared host include scheduler noise. Intervals are percentile
+bootstraps of the paired time ratios from 10,000 resamples with seed
+401. The frequent fault query did not explain most of the frame loss.
+Leave the experiment in the benchmark harness. The default overlay
+still calls K. Equivalent Rust for this experiment differs only at
+the fault query. A compact Rust replica of the entire joined renderer
+does not exist, so that larger comparison remains unresolved.
+
+### Repeated section comparisons
+
+[observed] The same command reran the following section tests. The
+first two comparisons use the K section and optimized Rust. The
+last compares each storage adapter with shipping Rust. Values show
+the median percentage change in elapsed time with paired bootstrap
+95% intervals. Lower is better. Each link contains raw triples or
+larger rotations with the control. Layout sizes remain as reported
+in the earlier sections and the [storage study](storage/research.md).
+
+| Workload | K vs shipping | K vs equivalent | Integrated vs shipping |
+|---|---:|---:|---:|
+| [Builder](oracle/integrated/defaults.csv) | +699.92 [663.95, 709.33] | +210.98 [208.87, 214.24] | — |
+| [Projection](oracle/integrated/projection.csv) | −2.75 [−5.56, 0.84] | −12.98 [−17.07, −10.44] | — |
+| [Fit](oracle/integrated/fit.csv) | +110.92 [57.25, 191.08] | +0.59 [−0.72, 5.31] | — |
+| [Mirror](oracle/integrated/mirror.csv) | +232.25 [232.00, 233.27] | +846.21 [845.75, 848.14] | +259.63 [259.24, 262.23] |
+| [Order](oracle/integrated/order.csv) | −17.19 [−20.95, −14.53] | +59.23 [56.26, 62.08] | −16.08 [−20.72, −14.72] |
+| [Fragmented](oracle/integrated/fragmented.csv) | −57.99 [−62.40, −52.96] | +55.62 [24.77, 70.48] | −60.26 [−64.36, −54.81] |
+| [Settlement](oracle/integrated/settlement.csv) | +74.44 [69.83, 76.82] | +78.45 [77.24, 79.92] | +199.93 [192.50, 206.33] |
+| [Owners](oracle/integrated/owners.csv) | +16.09 [9.23, 22.08] | −6.51 [−9.05, −4.48] | +18.49 [7.73, 21.80] |
+
+[inferred] Order and fragmented pages improve on the current
+implementation, while the equivalent Rust kernels are faster. The
+opposite ranking for owner updates reinforces the need to compare
+both. The schedule, mirror, settlement and full frame results rule
+out adopting the port. No independent review was possible in this
+lane.

@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+swipe_rows.lsrk	45	1	attrs.len%4!=0 or dst.len<count	false	refused	9	if attrs.len%4!=0 or dst.len<count: return CL_NONE
+swipe_rows.lsrk	236	1	and	or	refused	9	if row and at==3: step=32
+swipe_rows.lsrk	242	1	and	or	refused	9	if not holds and ((row and (context&4)!=0 and not del) or (not row and (context&8)!=0)): step=step|8
+swipe_rows.lsrk	359	1	offsets.len!=n+1 or offsets[n]!=terms.len	false	refused	10	if offsets.len!=n+1 or offsets[n]!=terms.len: return 5

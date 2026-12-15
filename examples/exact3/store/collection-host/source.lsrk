@@ -26,7 +26,7 @@ pub fn ch_read(op: u32, data: Slice[u8], edit h: Slice[u64]) -> u32:
 pub fn ch_source(op: u32, data: Slice[u8], text, light: bool, edit h: Slice[u64]) -> u32:
 	let d=ch_catalog(edit h:, text:)
 	if d==0: return CH_SPACE
-	return ch_request(op:, data:, d:, light:, edit h:)
+	return ch_source_request(op:, data:, d:, light:, edit h:)
 
 // Descriptor passed by the caller of apply_with_schema. The slice is
 // the typed catalog layout, not an index into a list of test fixtures.
@@ -34,16 +34,19 @@ pub fn ch_batch_schema(spec: Slice[u32], data: Slice[u8], light: bool, edit h: S
 	if not ca_init(edit h:): return CH_SPACE
 	let d=ca_catalog(edit h:, spec:)
 	if d==0: return ch_malformed(h:, code: CH_INVALID)
-	return ch_request(op: CH_APPLY_BATCH, data:, d:, light:, edit h:)
+	return ch_source_request(op: CH_APPLY_BATCH, data:, d:, light:, edit h:)
 
-fn ch_request(op: u32, data: Slice[u8], d: u32, light: bool, edit h: Slice[u64]) -> u32:
+fn ch_source_request(op: u32, data: Slice[u8], d: u32, light: bool, edit h: Slice[u64]) -> u32:
 	if op==CH_APPLY_BATCH:
 		let p=ca_decode_structure(edit h:, s: data, tag: 1)
 		if p==0: return ch_malformed(h:, code: CH_INVALID)
 		h[5]=h[p]
 		h[6]=h[p+1]
 		h[7]=as_u64(p)
-		if not ca_valid_record(edit h:, d:, tag: 1, p:): return ch_malformed(h:, code: CH_REPEAT)
+		let mark=h[0]
+		let valid=ch_validate_batch(edit h:, d:, p:)
+		h[0]=mark
+		if valid==0: return ch_malformed(h:, code: CH_REPEAT)
 		if light: return CH_PROBE
 		return CH_APPLY_BATCH
 	if op==CH_CANCEL:

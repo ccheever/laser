@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import base_snapshot
 
 src = Path(__file__).resolve().parents[1]
 order = "schema envelopes code values texts semantics codec builder format collection account collection_tests launch".split()
@@ -45,33 +46,25 @@ def sources():
         paths=[p for p in paths if p not in early]
         at=next(i for i,p in enumerate(paths) if p.parent.name in ('code','values','texts','semantics'))
         paths[at:at]=early
-    # Share byte-identical snapshots even when several groups vendor them.
-    candidates = {}
-    for folder in [src]+[src/g for g in landed()]:
-        for path in sorted((folder/'vendor'/'base').rglob('*.lsrk')):
-            candidates.setdefault(path.name,[]).append(path)
-    chosen = {}
-    text = '\n'.join(path.read_text() for path in paths)
-    while True:
-        names = set(re.findall(r'\bbase_\w+\b',text))
-        add = []
-        for name, options in candidates.items():
-            if name in chosen:
+    # Writer checks use their own snapshots. The common unit uses
+    # only the root snapshot. Verify both older copies by hash so an
+    # unreviewed module change still stops the build.
+    previous={
+        'number.lsrk':'499afd8946265a4571ac92f25f6c1a777366941ed7df6123b68c461690ca5aeb',
+        'text.lsrk':'bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc',
+    }
+    for g in landed():
+        for path in (src/g/'vendor'/'base').rglob('*.lsrk'):
+            pinned=src/'vendor/base'/path.name
+            if pinned.is_file() and pinned.read_bytes()==path.read_bytes():
                 continue
-            body = options[0].read_text()
-            if names.intersection(re.findall(r'(?m)^(?:pub )?fn (base_\w+)\(',body)):
-                if any(p.read_text()!=body for p in options):
-                    raise ValueError(f'conflicting {name} snapshots: {options}')
-                chosen[name] = options[0]
-                add.append(body)
-        if not add:
-            break
-        text += '\n'+'\n'.join(add)
-    base_order = ["text","number","order","digest","codec","table","vector","json"]
-    return sorted(chosen.values(),key=lambda p:base_order.index(p.stem))+paths
+            if g in ('code','texts') and hashlib.sha256(path.read_bytes()).hexdigest()==previous.get(path.name):
+                continue
+            raise ValueError(f'conflicting {path.name} snapshots: {path} and {pinned}')
+    return [src/(part+'.lsrk') for part in base_snapshot.parts+['vendor/base/table']]+paths
 
 def combine(parts):
-    joined=''.join(re.sub(r'(?m)^from .* import .*\n','',path.read_text())+'\n' for path in parts)
+    joined=''.join(base_snapshot.read(path)+'\n' for path in parts)
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)',joined)
     duplicate={name for name in names if names.count(name)>1}
     missing=set(re.findall(r'\b((?:plan|base)_\w+)\(',joined))-set(names)

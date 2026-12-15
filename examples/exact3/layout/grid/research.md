@@ -1029,13 +1029,13 @@ separate process launches per arm.
 
 | Workload | Rust ns | K ns | Change | Ranks 4 and 12 | Rust control | RSS Rust / K |
 |---|---:|---:|---:|---:|---:|---:|
-| [Section append](lane_updates/oracle/section-append.csv) | 8672.0 | 9480.3 | +8.34% | −2.27 to +10.12% | −0.97% | 5849088 / 5767168 |
-| [Section resize](lane_updates/oracle/section-resize.csv) | 12798.7 | 15296.7 | +23.25% | +16.41 to +67.18% | −0.16% | 5849088 / 5849088 |
-| [Joined append](lane_updates/oracle/joined-append.csv) | 10370.6 | 14570.2 | +28.91% | +26.39 to +52.95% | −1.20% | 6029312 / 6225920 |
-| [Joined resize](lane_updates/oracle/joined-resize.csv) | 12964.2 | 20477.7 | +33.69% | +31.74 to +60.65% | +2.46% | 6242304 / 6111232 |
-| [Joined ordinary solve](oracle/joined-solve.csv) | 15596.0 | 21135.1 | +37.04% | +31.51 to +41.70% | −3.28% | 3833856 / 3964928 |
-| [Joined one credit](oracle/lane-resume.csv) | 24554.4 | 58327.1 | +138.48% | +137.30 to +145.84% | −0.39% | 4145152 / 4423680 |
-| [Joined full budget](oracle/lane-cold.csv) | 14624.4 | 17579.1 | +20.51% | +19.57 to +22.86% | −1.29% | 4096000 / 4177920 |
+| [Section append](oracle/baselines/pre-patch/lane_updates/oracle/section-append.csv) | 8672.0 | 9480.3 | +8.34% | −2.27 to +10.12% | −0.97% | 5849088 / 5767168 |
+| [Section resize](oracle/baselines/pre-patch/lane_updates/oracle/section-resize.csv) | 12798.7 | 15296.7 | +23.25% | +16.41 to +67.18% | −0.16% | 5849088 / 5849088 |
+| [Joined append](oracle/baselines/pre-patch/lane_updates/oracle/joined-append.csv) | 10370.6 | 14570.2 | +28.91% | +26.39 to +52.95% | −1.20% | 6029312 / 6225920 |
+| [Joined resize](oracle/baselines/pre-patch/lane_updates/oracle/joined-resize.csv) | 12964.2 | 20477.7 | +33.69% | +31.74 to +60.65% | +2.46% | 6242304 / 6111232 |
+| [Joined ordinary solve](oracle/baselines/pre-patch/oracle/joined-solve.csv) | 15596.0 | 21135.1 | +37.04% | +31.51 to +41.70% | −3.28% | 3833856 / 3964928 |
+| [Joined one credit](oracle/baselines/pre-patch/oracle/lane-resume.csv) | 24554.4 | 58327.1 | +138.48% | +137.30 to +145.84% | −0.39% | 4145152 / 4423680 |
+| [Joined full budget](oracle/baselines/pre-patch/oracle/lane-cold.csv) | 14624.4 | 17579.1 | +20.51% | +19.57 to +22.86% | −1.29% | 4096000 / 4177920 |
 
 [inferred] Keep shipping Rust. In particular the section append range
 includes improvements and regressions. The upper rank for the section
@@ -1057,3 +1057,150 @@ is a scoped read loan whose lifetime ends before a retaining API call.
 Both would need a differential over refusals and a cost comparison
 before use. The lane brief excludes reviewers and changes outside the
 crate. No language proposal was adopted.
+
+### Profiling previous-child lookups
+
+[observed] The [profile](oracle/baselines/epoch/README.md) counted
+10,887 lookups of identity, epoch and patch state during 222 patch
+trials in 256 resize edits. The solver already had a dirty bookmark
+in every case. The candidate requested those facts only when no
+bookmark was available and the item preceded the end of the dirty
+interval. This removed all 10,887 reads, with unchanged action counts
+and checksums. It kept the initial unbookmarked prefix scan.
+
+The [31 direct pairs](oracle/baselines/epoch/direct.csv) put resize at
+−0.77% with ranks 10 and 22 of −4.45% and +2.94%. Append moved +4.68%
+with ranks of −1.07% and +7.54%. The same-build resize control moved
+−2.61%. Neither result demonstrates a speed improvement. The candidate
+also failed to establish parity against Rust. Keep it separate.
+
+A [sampled fault](oracle/baselines/epoch/sample-before.tsv) in the
+condition for moving a clean item survived in this study. We had checked
+a lane flip. The added assertions cover both no motion and a vertical
+move with no lane change. All four faults then failed the replay. These
+extra assertions also exercise the original K picker. They changed no
+production source or published trace.
+
+### Eight-group verification
+
+[observed] The 05:01 Pacific merge check found no updates beyond
+aa1a78cb3. The [clean archive check](oracle/baselines/pre-patch/evidence.json) at d77d595b7
+built all eight groups on 2f0700f0. The joined archive had 2,550
+Lean approvals and 1,191 residual sites. Both the joined archive
+and the standalone incremental library also built with RUST_TREE
+pointing to a nonexistent directory.
+
+Across eight groups, the optimized build, sanitizer build and Pilot
+each passed 1,220 tests. The checks rejected 334 fixed changes.
+The lead samples covered 54 K files with 211 rejections and five
+documented equivalents. All 65 grid and 192 enabled block tests
+passed. The [separate handoffs](oracle/baselines/pre-patch/oracle/handoffs.json) matched the
+same integration manifest and the previous ignored-test results.
+The block failure at uncached seed 1 remains open in both arms.
+
+After adding the same-lane movement assertions in eb8f00125, the
+standalone incremental check again passed 159 tests on all three
+arms, 2,437 rows and 31 traces on Wasm, and rejected 50 fixed faults.
+Its evidence file matched the clean archive byte for byte. The
+coverage audit matched the source digests and the fixed 22 paths.
+
+## Incremental grid repair on 2f0700f0
+
+[observed] The 05:18 Pacific merge brought the tracks audit through
+f871cbfb9. The [previous run](oracle/baselines/pre-patch/evidence.json)
+predates those changes. The clean archive of 7289cf3ea passed 65 grid
+and 192 enabled block tests, with 21 ignored. It also matched 2,396
+support rows. The root now uses the [group sample](tracks/oracle/kmutate.tsv)
+for all eight tracks files and verifies all ten equivalence explanations.
+The coverage audit uses one authoritative group row per published path.
+The crate table retains the required full inventory.
+
+### Trial ownership and comparison limits
+
+The [patch interface](patch/README.md) describes the 192-word draft
+and its API loans. The only previous fragment is immutable. The
+[placement scan](patch/place.lsrk) has a fixed 1,024-byte occupancy
+map. It keeps sparse and dense traversal separate and computes the
+32-column mask in 64 bits. The caller provides the placement rows
+and child list. The K solver chooses indices, strategies, witnesses,
+suffix shifts, insertions, release and observation decisions. A
+failed trial abandons the private list and restores observations.
+The K loan is trusted between steps. A caller can corrupt its own
+state by changing those words. It is internal to the typed adapter.
+
+The four incremental_patch.rs cases alone reached four placement calls
+and one eligibility decision. They published no patch. Running them
+alone could pass with a broken repair simply because the slow solver
+took over. In the first additional block fixture, definite child heights
+let normalization discard the block offers and all 89 attempts declined.
+Mixing automatic heights with a definite sibling left recoverable rows.
+The 84 additional transactions then produced 41 publications and 43
+declines. The comparison checks every ordered decision and snapshot
+and restores the base after each rollback. The input and expected
+publication come from the pinned implementation. Intermediate requests
+in the 28 replay traces come from the native K adapter. They check
+cross-build consistency. Private guards exercise omitted requests,
+including stale replies and refusal at the 4,096-child boundary.
+
+### Faults and implementation costs
+
+The original sample missed tests for missing stretch data, unknown
+child phases, a negative gap, an incomplete tiling, failed intrinsic
+probes, conflicting row origins, maximum height and the last shifted
+child. The new tests drive those cases directly. The final column
+sample also caught missing coverage of the minimum flexible base and
+the difference between a clean witness and a dirty item. The remaining
+equivalent change repeats an assignment at equality, documented in
+[the ledger](mutation-survivors.tsv).
+
+The first maximum-cell Wasm build failed with a 133,360-byte test frame
+against a 65,536-byte target limit. The [small reproducer](patch/oracle/stack.lsrk)
+needs 131,344 bytes. The suggested 131,072 bytes was insufficient.
+A 262,144-byte test stack passed the reproduction and the replay.
+The large fixed array belongs to the test. The adapter lends the
+output storage at the actual child count.
+
+[observed] The [first paired measurements](oracle/baselines/patch-loans/README.md)
+showed +52.82% for joined sparse and +43.05% for joined dense at
+the median. Inspection of the request trace found that the adapter
+read a constraint space for every item reply, including measurements,
+replacements and baseline calculations that do not use it. The revised
+adapter gates the previous space lookup on all ten fragment checks and
+reads child spaces only for recovery and validation. It also reuses the
+parent input vector for the placement loan and keeps the eight dirty
+indices on the stack. At 4,096 children with 32 columns the two input
+payloads formerly totaled 459,920 bytes before capacity rounding.
+The larger payload is 360,464 bytes. The cell output takes another
+131,344 bytes. Neither figure includes the API's typed holds or list.
+
+### Patch measurements and integration
+
+[observed] The section and joined benchmarks each check 16 initial
+trees with 32 edits, comparing canonical trees, charges and child
+question counts after commit or rollback. The timed region starts
+at transaction begin and ends after commit or rollback. The input
+is eight trees with 32 transactions each, under unlimited credit.
+Both builds share the same layout API and registered block solver.
+The section changes the two patch modules. The joined version includes
+the nine other replacements and geometry helpers. The Rust comparison
+uses the pinned shipping source with the same optimization flags.
+
+| 15 paired runs | Median change | Ranks 4 and 12 | Median Rust RSS in bytes | Median K RSS in bytes |
+|---|---|---|---|---|
+| [Sparse section](patch/oracle/section-sparse.csv) | +23.62% | +4.93 to +25.00% | 5,308,416 | 5,423,104 |
+| [Dense section](patch/oracle/section-dense.csv) | +11.92% | +4.40 to +23.85% | 5,406,720 | 5,586,944 |
+| [Sparse joined](patch/oracle/joined-sparse.csv) | +38.90% | +25.49 to +40.97% | 5,046,272 | 5,455,872 |
+| [Dense joined](patch/oracle/joined-dense.csv) | +33.06% | +18.05 to +39.50% | 5,455,872 | 5,505,024 |
+
+The first comparison had substantial control variation. The pairs
+compare K with Rust within each run. They do not isolate a causal
+effect of reusing the loan across runs. The observed regressions
+exclude adoption. Keep Rust.
+
+The [patch evidence](patch/evidence.json) records 448 distinct Rust
+vectors, 28 trial sequences, 66 tests per build and 45 rejected fixed
+faults. Wasm ran both sets and 12 private checks. The joined handoff
+check passed 65 grid and 192 enabled block tests with all four patch
+cases present. The 21 ignored block cases include the shared failure
+at uncached seed 1. The allocation guards cover the stated bounded
+trial. They do not establish general recovery from a failing allocator.

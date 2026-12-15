@@ -96,7 +96,23 @@ fn main() {
             data,
         );
         #[cfg(adapter)]
-        let result = exact_fs::private_create(op, dir, part, src, data);
+        let result = if op == Mkdir {
+            let at = path.to_owned();
+            let roots = FsRoots {
+                known_folder: Some(std::sync::Arc::new(move |_| Ok(at.clone().into()))),
+                ..Default::default()
+            };
+            let g = exact_grants::GrantSet::none();
+            roots.create_known(
+                &FsContext::new(&g),
+                op,
+                &format!("music:/{part}"),
+                None,
+                data,
+            )
+        } else {
+            exact_fs::private_create(op, dir, part, src, data)
+        };
         let ok = match result {
             Ok(FsResult::Done) => true,
             Err(FsError::Io(_)) => false,

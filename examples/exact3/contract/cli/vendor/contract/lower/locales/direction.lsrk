@@ -1,0 +1,150 @@
+// LocaleDirectionality::new_extended uses the explicit script, then
+// language+region, then language. Only und falls back through the region.
+fn cl_locales_script(table: Slice[u8], key: u64, width: u32) -> u32:
+  facets no_gc, fuel
+  let stride=width+4
+  var lo: u32=0
+  var hi=table.len/stride
+  while lo<hi:
+    let m=lo+(hi-lo)/2
+    let at=m*stride
+    var value: u64=0
+    for j in 0..<width:
+      value=(value<<8)|as_u64(table[at+j])
+    if value==key: return table.read_u32_le(at+width)
+    if value<key:
+      lo=m+1
+    else:
+      hi=m
+  return 0
+
+fn cl_locales_rtl_script(script: u32, lang, region: u64) -> bool:
+  facets no_gc, fuel
+  var code=script
+  if code==0 or code==0x7a7a7a7a:
+    code=0
+    if lang==0x756e64:
+      code=cl_locales_script(table: CL_LOCALES_REGION, key: region, width: 3)
+    else:
+      if region!=0 and region!=0x7a7a00:
+        code=cl_locales_script(table: CL_LOCALES_LANGUAGE_REGION, key: (lang<<24)|region, width: 6)
+      if code==0:
+        code=cl_locales_script(table: CL_LOCALES_LANGUAGE, key: lang, width: 3)
+  let n=CL_LOCALES_RTL.len/4
+  for i in 0..<n:
+    if CL_LOCALES_RTL.read_u32_le(i*4)==code: return true
+  return false
+
+fn cl_locales_variant_seen(tag: Slice[u8], first, at, n: u32) -> bool:
+  facets no_gc, fuel
+  var i=first
+  while i<at:
+    let start=i
+    while i<at:
+      if tag[i]==45: break
+      i+=1
+    if i-start==n:
+      var same=true
+      for j in 0..<n:
+        if cl_locales_fold(tag[start+j])!=cl_locales_fold(tag[at+j]): same=false
+      if same: return true
+    i+=1
+  return false
+
+// Read the ICU language identifier and extension grammar without retaining
+// variant or extension values. Only the identifier affects direction.
+@export_abi
+pub fn cl_strings_rtl(tag: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if tag.len==0 or tag[tag.len-1]==45 or not cl_text(tag): return false
+  var script: u32=0
+  var lang: u64=0
+  var region: u64=0
+  var i: u32=0
+  var phase: u32=0
+  var variants: u32=0
+  var ext: u8=0
+  var seen: u64=0
+  var need=false
+  var tfield=false
+  while i<tag.len:
+    let start=i
+    var alpha=true
+    var digit=true
+    var valid=true
+    var word: u64=0
+    var little: u32=0
+    while i<tag.len:
+      if tag[i]==45: break
+      let c=cl_locales_fold(tag[i])
+      if c>=97 and c<=122:
+        digit=false
+      else:
+        if c<48 or c>57: valid=false
+        alpha=false
+      word=(word<<8)|as_u64(c)
+      little=(little>>8)|(as_u32(c)<<24)
+      i+=1
+    let n=i-start
+    if n==0 or n>8: return false
+    i=cl_locales_after_subtag(i:, limit: tag.len)
+    // ICU Other consumes all 2..8 byte subtags, only retaining ASCII
+    // alphanumeric ones. At least one retained subtag is required.
+    if not valid:
+      if n==1 or ext==0 or ext==116 or ext==117 or ext==120: return false
+      continue
+    if n<3: word=word<<8
+    if ext==120:
+      need=false
+      continue
+    if n==1:
+      if start==0 or need: return false
+      ext=cl_locales_fold(tag[start])
+      var bit_index=as_u32(ext)-48
+      if ext>=97: bit_index=as_u32(ext)-87
+      let bit=as_u64(1)<<bit_index
+      if (bit&seen)!=0: return false
+      seen=seen|bit
+      need=true
+      phase=0
+      tfield=false
+      continue
+    if ext!=0 and ext!=116:
+      if ext==117 and n==2 and tag[start+1]<65: return false
+      need=false
+      continue
+    if ext==116:
+      if n==2 and tag[start]>=65 and tag[start+1]<65:
+        if tfield and need: return false
+        need=true
+        tfield=true
+        continue
+      if tfield:
+        if n<3: return false
+        need=false
+        continue
+    need=false
+    if phase==0:
+      if n>3 or not alpha: return false
+      if ext==0: lang=word
+      phase=1
+    else if phase==1 and n==4 and alpha:
+      if ext==0: script=little
+      phase=2
+    else if phase<=2 and ((n==2 and alpha) or (n==3 and digit)):
+      if ext==0: region=word
+      phase=3
+    else:
+      if n<4 or (n==4 and tag[start]>=65): return false
+      if phase==4:
+        if cl_locales_variant_seen(tag:, first: variants, at: start, n:): return false
+      else:
+        variants=start
+      phase=4
+  return not need and cl_locales_rtl_script(script:, lang:, region:)
+
+// An end cursor is representable even when the last subtag fills the
+// entire u32 loan. Advance only when there is a separator to consume.
+fn cl_locales_after_subtag(i, limit: u32) -> u32:
+  if i<limit: return i+1
+  return i

@@ -1,0 +1,68 @@
+@export_abi
+pub fn sw_move_allocated(used, known: u64) -> u64:
+	if used>SW_LIMIT-4096: return SW_LIMIT
+	let aligned=sw_boundary(offset: used+4096)
+	if known>aligned: return known
+	return aligned
+
+@export_abi
+pub fn sw_move_over(physical, referenced: u64, light: bool) -> bool:
+	var times: u64=2
+	var slack: u64=16777216
+	if light:
+		times=3
+		slack=33554432
+	if physical<=slack: return false
+	return (physical-slack-1)/times>=referenced
+
+@export_abi
+pub fn sw_move_rest(seal, referenced: u64, flat: bool) -> u64:
+	if flat or referenced/8>seal: return seal
+	if referenced/8<seal/8: return seal/8
+	return referenced/8
+
+@export_abi
+pub fn sw_move_scale(binds, serving, flat, fullest: bool) -> u64:
+	if flat: return 4
+	if binds or fullest: return 1
+	if serving: return 2
+	return 4
+
+@export_abi
+pub fn sw_move_candidate(used, referenced, scale: u64, values: bool) -> bool:
+	if not values or used<=referenced: return false
+	if scale==1: return true
+	if scale==0: return false
+	return used-referenced>(used-1)/scale
+
+@export_abi
+pub fn sw_move_owed(used, referenced, seal, allowance: u64, busy, active, serving, binds, candidate, flat: bool) -> bool:
+	if busy: return false
+	if active: return true
+	if not candidate: return false
+	var dead: u64=0
+	if used>referenced: dead=used-referenced
+	if dead>referenced/2 and dead>seal/4: return true
+	if flat: return dead>seal
+	return binds or (not serving and dead>allowance)
+
+// Work is the part bytes rewritten, bytes in the open slice,
+// number of slices and whether this part has contributed a value.
+@export_abi
+pub fn sw_move_step(edit work: Slice[u64], stop, length, value: u64, finish: bool) -> bool:
+	facets no_gc, fuel
+	if work.len!=4: return false
+	if work[2]==0: work[2]=1
+	if finish:
+		if work[3]!=0:
+			work[0]+=length
+			work[1]+=length
+		work[3]=0
+		return true
+	if work[1]!=0 and (work[1]>stop or value>stop-work[1]):
+		if work[3]!=0: work[0]+=length
+		work[1]=0
+		work[2]+=1
+	work[1]+=value
+	work[3]=1
+	return true

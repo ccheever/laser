@@ -1,10 +1,13 @@
 // Each session lends a zero-filled word slice. Grow by extending it with
 // zeroes and retry. Offset zero is the null link. Words 2..base are reserved
 // by the particular owner. A block has two prefix words (size, free link).
+fn la_lists_fits(capacity, base, words: u32) -> bool:
+	if base<2 or capacity<base or words>capacity-base: return false
+	return capacity-base-words>=2
+
 fn la_lists_alloc(edit a: Slice[u64], base, words: u32) -> u32:
 	facets fuel
-	if base<2 or a.len<base or words>a.len-base: return 0
-	if a.len-base-words<2: return 0
+	if not la_lists_fits(capacity: a.len, base:, words:): return 0
 	let size=words+2
 	var link: u32=1
 	var p=as_u32(a[link])

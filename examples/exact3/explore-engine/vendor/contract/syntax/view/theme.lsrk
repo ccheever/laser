@@ -1,0 +1,41 @@
+// The child supplies its CsExpr tag in slot 5. On non-string values
+// the error belongs to the expression's own span, even through parentheses.
+fn cs_p_theme(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let start=f[1]
+  if f[0]==0:
+    let head=cs_p_expect_word(edit p:, tokens:, text:, word: b"theme")
+    if head.status!=CS_OK: return cs_view_expected(p:, tokens:, text:, word: b"theme", edit f:, edit dst:)
+    let line=cs_view_line(edit p:, tokens:, text:)
+    if line.status!=CS_OK: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[11]=0
+    if not cs_view_indent(edit p:, tokens:): f[0]=2
+  else if f[0]==1:
+    let id=rows[f[11]]
+    if f[5]!=1:
+      var n=cs_bytes(edit dst:, pos: 0, src: b"`")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: id), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"` in `theme` is a string literal, a colour as a row writes one: `")
+      n=cs_p_print_atom(t: cs_token_at(tokens:, idx: id), text:, edit dst:, pos: n)
+      n=cs_bytes(edit dst:, pos: n, src: b"=\x22light-dark(#d0e2f7, #27394f)\x22`")
+      return cs_view_error(edit f:, status: CS_VIEW_THEME, id: CS_NONE, size: n)
+    let end=cs_p_newline(edit p:, tokens:)
+    if end.status!=CS_OK: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
+    f[11]+=1
+  if f[0]!=2 and cs_p_block_more(edit p:, tokens:):
+    if not cs_view_assignment(p:, tokens:, text:):
+      var n=cs_bytes(edit dst:, pos: 0, src: b"a theme line is `name=\x22colour\x22`: `brand=\x22#c8102e\x22`, `card=\x22secondary-grouped-background\x22`; found ")
+      n=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst:, pos: n)
+      return cs_view_error(edit f:, status: CS_VIEW_THEME, id: p.pos, size: n)
+    if f[11]>=rows.len: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    rows[f[11]]=p.pos
+    f[0]=1
+    p.pos=p.pos+2
+    return CsResult(status: CS_VIEW_EXPR, value: p.pos)
+  if f[11]==0:
+    let n=cs_bytes(edit dst:, pos: 0, src: b"`theme` needs a non-empty indented body")
+    return cs_view_error(edit f:, status: CS_VIEW_EMPTY, id: start, size: n)
+  let count=f[11]
+  let checked=cs_view_duplicate(tokens:, text:, what: b"theme entry", rows:, stride: 1, count: count, edit f:, edit dst:)
+  if checked.status!=0: return checked
+  if f[7]!=0: return cs_view_repeat_decl(what: b"theme", name: b"theme", edit f:, edit dst:)
+  return checked

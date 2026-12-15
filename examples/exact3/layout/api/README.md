@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At aa1a78cb3 all 12 groups report coverage. Each writer records only
+At f871cbfb9 all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,17 +16,17 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 40 | 5 | 9 | 0 |
-| 2 | 0 | 3 | 2 | 0 |
+| 3 | 36 | 8 | 9 | 0 |
+| 2 | 0 | 4 | 2 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
-These are the individual writers' claims. Core, [tree](tree/coverage.csv),
-[jobs](jobs/coverage.csv) and
-[txn](txn/coverage.csv) retain partial rows. [Lengths](lengths/coverage.csv),
-[text](text/coverage.csv), [lists](lists/coverage.csv),
-[graph](graph/coverage.csv), [scene](scene/coverage.csv), [views](views/coverage.csv),
-[leaf](leaf/coverage.csv) and [observe](observe/coverage.csv) report
+These are the individual writers' claims. Core, [lists](lists/coverage.csv),
+[tree](tree/coverage.csv), [observe](observe/coverage.csv),
+[jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
+rows. [Lengths](lengths/coverage.csv), [text](text/coverage.csv),
+[graph](graph/coverage.csv), [scene](scene/coverage.csv),
+[views](views/coverage.csv) and [leaf](leaf/coverage.csv) report
 complete sources and any assigned tests as replayed. See LEAD-NOTES.md
 for integration failures. The checked-in evidence names the exact production snapshot and
 records which suites ran. A group claim does not imply a passing
@@ -140,8 +140,8 @@ transfer is allowed.
 
 [work.lsrk](work.lsrk) combines the jobs frame stack and txn cursor.
 Start an active job with an empty stack. A call to la_session_begin
-takes the work slot, root question handle, full node key, live bookmark
-keys and grid-lane status. The session lends one u64 sequence to all
+takes the work slot, root question handle, full node key, bookmark
+index and grid-lane status. The session lends one u64 sequence to all
 its polls. Keep it across slot reuse. The provider keeps the typed
 solver objects and supplies the same tree, arena and stack on resume.
 
@@ -164,17 +164,32 @@ and provisional revision. It propagates the revision to a parent and
 retains a dirty memo even on a refusal. A nonzero run serial permits
 the finished_children callback for a completed box. Pass keep=true only
 when that solver calls CompletedChildren::keep. The default callback
-keeps nothing. Lend one key and four payload words per slot,
-including the overlay span. Initialize used to zero and pass only the
-live key prefix to begin. On replacement supply an empty retired
-bookmark, then retire its displaced overlays. If the table is full,
-grow the loans and retry publication with the same ticket.
+keeps nothing. The compact bookmark in the completion flags carries
+only the new fragment and serial into publication.
 
-la_session_overlay adds a child to the sorted set at the directory
-offset. Lend only this set's storage, including any free capacity.
-la_session_forget moves the last live key and all four payload words
-together. Transfer the returned overlays to retirement before reusing
-the output slot. Bookmarks borrow fragments and never acquire a hold.
+Start with zero used slots and a zeroed observation index. Lend eight
+u64 index words and six u64 data words per slot. Pass the whole index
+to begin, retaining the high-water extent across removals. Each leaf
+holds a one-based position in the dense data. Each row stores the full
+node key, borrowed fragment, serial, dirty start, dirty end and packed
+overlay offset and count. On a short loan, grow it and retry publication
+with the same ticket. Replacement still works in a full directory.
+
+Initialize retired with la_session_new_mark(fragment: 0, serial: 0).
+Replacement and la_session_forget transfer the displaced overlay index
+to this record. Retire its storage and clear the record before the next
+transfer. Removal moves the last row and repairs its directory position.
+Bookmarks borrow fragments and never acquire a hold.
+
+For la_session_overlay lend a separate zeroed observation index for
+each set. Pass its starting word offset and only that set's storage,
+including any free capacity. Reserve eight u64 words per child. Children
+and both endpoints passed to la_session_dirty use all 64 bits.
+la_session_placements checks the accepted fragment, run and space and
+starts a nine-word cursor. Pass it and the same set to la_obs_poll.
+On 2, resolve child cursor[5] minus one. On 1, yield and retain all
+nine words. Zero ends the scan and 3 reports a short cursor. Discard
+the unfinished list if resolution refuses.
 
 The private tests use real K cursors and supplied solver replies. The
 Rust provider still owns recursive solver calls, typed shaping data,
@@ -1292,6 +1307,14 @@ Reexports refer to the same entry as the definition.
 
 ## Reproduction
 
+The root command checks each vendored base file against the numbered
+directories under examples/exact3/base/snapshot. For a lane archive
+it reads that directory in the lane checkout. Unknown copies and an
+outdated lead table fail before compilation. Older published group
+copies are reported for the owning writer. See LEAD-NOTES.md for
+the outstanding text refreshes.
+
+
 In a clean checkout use the pinned Laser and Lean binaries, Python 3,
 Clang, llvm-ar, wasm-ld, Node, Bun and the Exact3 Rust toolchain including
 wasm32-unknown-unknown. Set LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR,
@@ -1301,7 +1324,9 @@ EXACT3_BASE, a fresh temporary build directory, a local cache and two
 Cargo jobs. Cargo uses the preloaded registry in offline mode. The root sets LASER_WASM_CC to oracle/wasm-cc.sh. This passes
 -mbulk-memory to the selected Clang so an overlapping copy in the jobs
 group lowers to memory.copy. The joined Wasm needs bulk memory and the
-check rejects any runtime imports. Run from this directory.
+check rejects any runtime imports. Before replay, Node instantiates
+the linked module and checks both halves of lu_product on boundary
+values and 65,536 seeded operand pairs. Run from this directory.
 
 ```bash
 ./check.sh
@@ -1395,8 +1420,11 @@ The adapter uses extra tags for single-step calls. oracle/replay.py groups
 consecutive affine rows losslessly for laser test. The native and Wasm
 runners additionally check the untouched output tail.
 
-oracle/run.py gives the join order. Lean counts for core include vendored
-unit. Counts for layout also include the transport. Each executable mutation
+oracle/run.py gives the join order. Its source function substitutes
+[core/product.lsrk](core/product.lsrk) for lu_product in the unit
+snapshot. This avoids an LLVM 22 call to __multi3 on Wasm. A digest
+check prevents the substitution from silently replacing a newer
+implementation. Lean counts for core include the joined unit code. Counts for layout also include the transport. Each executable mutation
 must produce a different answer, trigger its expected trap or fail a private K test. The final
 stage substitutes method bodies only in the scratch workspace. The original
 tests and examples stay Rust. Five const functions become runtime calls in
@@ -1422,14 +1450,17 @@ paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv. See [research
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 35 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1547 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1793 |
+| oracle/*.py excluding bench.py | 1624 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench.lsrk | 1892 |
 | oracle/adapter sources | 1305 |
 | oracle/bench.rs, bench.py, bench.lsrk | 172 |
-| oracle/storage sources | 1592 |
-| core/tests.lsrk | 573 |
+| oracle/storage sources | 1596 |
+| core/tests.lsrk | 588 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.
-The 368 vendored unit lines belong to layout/unit. The 61 table lines come from base snapshot 002. The adapter implements
-transport and request dispatch only. The suite also exercises many Rust
-owners outside this group. The group ledgers record standalone test replay separately.
+The 368 vendored unit lines belong to layout/unit. The temporary
+product implementation belongs to the lead and carries no extra Rust credit. The 74 table
+lines come from base snapshot 006. The adapter supplies the typed
+payloads, generic hash and equality callbacks, storage backing,
+transport and request dispatch. The suite also exercises Rust owners
+outside this group. Group ledgers record standalone replay separately.

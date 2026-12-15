@@ -1,13 +1,13 @@
 // Host type tokens and payloads stay opaque to K. K publishes a slot,
 // chooses its clear policy and owns the loan until Drop returns it.
 struct Slot {
+    id: TypeId,
     value: Option<Box<dyn Any>>,
     #[cfg(debug_assertions)]
     name: &'static str,
 }
 
 pub(crate) struct Scratches {
-    tokens: std::collections::HashMap<TypeId, u64>,
     slots: Vec<Slot>,
     meta: Vec<u64>,
 }
@@ -23,7 +23,6 @@ impl Default for Scratches {
         let mut meta = vec![0; words(0)];
         assert!(crate::gc::gc_scratch_init(&mut meta).unwrap());
         Self {
-            tokens: Default::default(),
             slots: Vec::new(),
             meta,
         }
@@ -40,18 +39,26 @@ impl Scratches {
 
     fn token<S: Scratch>(&mut self) -> u64 {
         let key = TypeId::of::<S>();
-        if let Some(&id) = self.tokens.get(&key) {
-            return id;
+        let count = self.slots.len().try_into().unwrap();
+        let mut probe = crate::gc::gc_scratch_probe(count, 0, false).unwrap();
+        while probe.action == 1 {
+            let matched = self.slots[probe.slot as usize].id == key;
+            probe = crate::gc::gc_scratch_probe(count, probe.slot + 1, matched).unwrap();
         }
+        let token = u64::from(probe.slot);
+        if probe.action == 2 {
+            return token;
+        }
+        assert_eq!(probe.action, 3);
+        assert_eq!(probe.slot, count);
         let value = Box::new(S::default());
-        let token = self.slots.len() as u64;
         self.meta.resize(words(self.slots.len() + 1), 0);
         self.slots.push(Slot {
+            id: key,
             value: Some(value),
             #[cfg(debug_assertions)]
             name: type_name::<S>(),
         });
-        self.tokens.insert(key, token);
         token
     }
 }

@@ -42,6 +42,7 @@ fn more() {
         br#""\u+041""#,
         br#""\u+fff""#,
         br#""\u+Zzz""#,
+        b"\x0c\"ok\"\x0c",
         br#"xhello""#,
         b" \"a\" \t",
         b"\"\xff\"",
@@ -99,6 +100,7 @@ fn more() {
     let s = b.string_enum(&["red".to_string(), "blue".to_string()]);
     let opt = b.option(n);
     let list = b.list(opt);
+    let bounded = b.list_with_maximum(yes, std::num::NonZeroU32::new(2));
     let rec = b.record("Row", &[("label", s), ("items", list)]);
     b.slot("state", rec, Default::default());
     b.slot("same", rec, Default::default());
@@ -128,6 +130,10 @@ fn more() {
         (yes, "true"),
         (rec, "[]"),
         (list, "1]"),
+        (n, "\x0c1\x0c"),
+        (bounded, "[true]"),
+        (bounded, "[true,false]"),
+        (bounded, "[true,false,true]"),
         (n, r#""-Nan""#),
         (n, r#""NotANumb""#),
         (s, r#""bad""#),
@@ -170,7 +176,13 @@ fn more() {
             };
             let (mut rows, mut text) = (vec![], vec![]);
             if let Some(v) = v {
-                wire::pack(&v, &mut rows, &mut text).unwrap()
+                wire::pack(&v, &mut rows, &mut text).unwrap();
+                for r in rows.chunks_exact_mut(3) {
+                    if r[0] == 0 && f64::from_bits((r[2] as u64) << 32 | r[1] as u64).is_nan() {
+                        r[1] = 0;
+                        r[2] = 0x7ff80000;
+                    }
+                }
             }
             println!(
                 "read {} {obs} {} {at} {} {}",

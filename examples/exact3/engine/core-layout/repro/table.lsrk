@@ -1,4 +1,4 @@
-// Negative dependency probe for src/table.rs:840. Join with the frozen declarations.
-// Request to reparent an ordered child with journal and invalidation. No fallback in the probe.
-fn cl_probe_table(edit owner_words: Slice[u32], node, parent: LaNodeKey, at: u32) -> bool:
-	return la_layout_job_txn_reparent(edit owner_words:, node:, parent:, at:)
+// src/table.rs:840 needs live loans for this operation in txn/incremental.lsrk.
+fn cl_probe_table(edit t: LaTxnState, edit m: Slice[u64], edit h: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], edit crossed: Slice[u64], key,parent: LaNodeKey, index: u32) -> bool:
+	facets fuel
+	return la_layout_job_txn_reparent(edit t:, edit m:, edit h:, edit log:, edit dirty:, edit crossed:, key:, parent:, index:)

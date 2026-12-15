@@ -46,7 +46,12 @@ selects the system linker for native tests.
 * [Inline](inline/README.md) has a separate [coverage table](inline/coverage.csv)
   and [evidence](inline/evidence.json). Run `inline/check.sh` to regenerate
   and replay its independent Rust recordings. Root `build` and `replay`
-  remain focused on frames.
+  exercise frames within the integrated K library.
+* Run `styles/check.sh`, `generator/check.sh` `engine/check.sh` or
+  `captures/check.sh` for
+  the standalone behavior, native differential, Wasm and mutation checks.
+  Each group keeps its local coverage, evidence and research beside the
+  launcher. Optional `replay` uses the committed inputs only.
 
 ## Implemented boundaries
 
@@ -84,14 +89,35 @@ document HTML, frame parser and browser I/O. The parent check runs both
 the unchanged release suites and all 13 inline modules in debug mode.
 See the [inline research](inline/research.md) for the boundaries.
 
+K renders declaration values, simplifies properties and produces HTML.
+Its generator constructs the ordered tree of each seed. The live style
+writer and the shape strings supplied to generator variety still use Rust.
+The engine bridge sends raw fragment, job and line events to K, which
+selects continuation, reconstructs legacy ranges, rounds font and scroll
+measurements, validates piece indices and publishes frames. Rust retains
+the live solver, tree traversal, shaping and line attribution.
+
+The capture bridge passes frame fields, JSON, sample requests and pairs of
+files to K. It retains the outer browser message and filesystem access.
+The generation check returns two body offsets or the recomputed key for
+the first bad header. See [capture research](captures/research.md).
+
 ## Scaffolding
 
-The frames adapter contains 579 handwritten Rust lines. The Rust harness contains
-752 lines including the benchmark, recording taps, process and owner tests.
-There are 370 lines of K test helpers and 1,046 lines of Python, JavaScript
-and shell automation, including check.sh. These counts exclude generated
-bindings and generated vector literals. None counts as a ported source
-line.
+Physical lines under each oracle directory and its launcher follow. The
+frames scripts include the root driver. Shared Rust packing code is counted
+once with the bridge. Scripts include inline Rust probe strings. Generated
+bindings and vector data are excluded. No harness lines earn port credit.
+Run `python3 -B oracle/counts.py` from this directory to refresh both tables.
+
+| Group | Rust bridge | Rust oracle | K replay | Scripts |
+|---|---:|---:|---:|---:|
+| frames | 579 | 752 | 370 | 1,154 |
+| styles | 312 | 182 | 62 | 68 |
+| generator | 516 | 200 | 59 | 59 |
+| engine | 261 | 332 | 143 | 187 |
+| captures | 98 | 488 | 98 | 122 |
+| inline | 652 | 286 | 263 | 570 |
 
 The full command also runs the debug-only
 `scrollbar_measurement_observes_each_scroller_once_per_round` test after
@@ -359,8 +385,8 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `lines::owners` | `lc_lines_owners` | engine |
 | `lines::attribute` | `lc_lines_attribute` | engine |
 | `lines_legacy::candidates` | `lc_lines_legacy_candidates` | engine |
-| `lines_legacy::Paragraph::candidates` | `lc_lines_legacy_candidates` | engine |
-| `lines_legacy::Paragraph::legacy_ranges` | `lc_lines_legacy_legacy_ranges` | engine |
+| `lines_legacy::Paragraph::candidates` | `lc_lines_legacy_window` | engine |
+| `lines_legacy::Paragraph::legacy_ranges` | `lc_lines_legacy_ranges` | engine |
 | `engine::Reading` | `LcReading` | engine |
 | `engine::Seeds (current, glyphs, source_lines, metrics, panicking_solver, slices, shift, extra_fragment, line_shift, never_activates, overflow_bias, swap_piece_indices, math_argument, no_clamp, no_fit, no_alignment, percent_calc, host_work, repeat_round, omitted)` | `LcSeeds` | engine |
 | `engine::read` | `lc_engine_read` | engine |
@@ -386,15 +412,15 @@ return ordered names and roots. Constants with data are immutable K tables.
 | `captures::data_path` | `lc_captures_data_path` | captures |
 | `captures::path` | `lc_captures_path` | captures |
 | `captures::hex` | `lc_captures_hex` | captures |
-| `captures::document_digest` | `lc_captures_document_digest` | captures |
-| `captures::frames_digest` | `lc_captures_frames_digest` | captures |
+| `captures::document_digest` | `lc_captures_digest` | captures |
+| `captures::frames_digest` | `lc_captures_digest or lc_captures_hex` | captures |
 | `captures::is_digest` | `lc_captures_is_digest` | captures |
 | `captures::load_both` | `lc_captures_load_both` | captures |
 | `captures::load` | `lc_captures_load` | captures |
-| `captures::parse_both` | `lc_captures_parse_both` | captures |
+| `captures::parse_both` | `lc_captures_pair plus Rust row loop` | captures |
 | `captures::parse_frames` | `lc_captures_parse_frames` | captures |
 | `captures::render_frames` | `lc_captures_render_frames` | captures |
-| `captures::compared` | `lc_captures_compared` | captures |
+| `captures::compared` | `lc_captures_render_frames (compared)` | captures |
 | `captures::atomic_write` | `lc_captures_atomic_write` | captures |
 | `captures::record` | `lc_captures_record` | captures |
 | `captures::SAMPLE_PER_FAMILY` | `LC_CAPTURES_SAMPLE_PER_FAMILY` | captures |

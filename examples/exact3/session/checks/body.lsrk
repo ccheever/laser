@@ -1,0 +1,234 @@
+// Tape row: tag, key span, value span or first child, scale or child
+// count, next sibling, parent, last child. Zero is the absent link.
+// The depth limit belongs to the Rust request checker, including its
+// empty-container exception. Unpublished rows are scratch on any error.
+const SES_NODE: u32=7
+record SesParser:
+	pos: u32
+	used: u32
+	extra: u32
+	size: u32
+
+fn ses_ws(s: Slice[u8], pos: u32) -> u32:
+	for i in pos..<s.len:
+		let c=s[i]
+		if c!=32 and c!=10 and c!=13 and c!=9: return i
+	return s.len
+
+fn ses_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn ses_end_digits(s: Slice[u8], start: u32) -> u32:
+	for i in start..<s.len:
+		if not ses_digit(s[i]): return i
+	return s.len
+
+fn ses_pair(start, count: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(count)
+
+// The session checks for a closing quote before asking the string
+// decoder. In particular a bad escape before EOF is still unterminated.
+fn ses_string(s: Slice[u8], edit c: SesParser, edit data: Slice[u8]) -> u32:
+	facets fuel
+	let start=c.pos
+	var i=start+1
+	while i<s.len:
+		let ch=s[i]
+		i+=1
+		if ch==92 and i<s.len:
+			i+=1
+			continue
+		if ch!=34: continue
+		var next: FixedArray[u32, 1]=fixed_new()
+		let n=base_unquote(s: s.take(i), start:, edit next: next.as_mut_slice(), edit dst: data.tail_mut(c.used))
+		if n== -1: return 1
+		if n<0:
+			var state: FixedArray[u32, 135]=fixed_new()
+			let err=base_pull(s: s.tail(start).take(i-start), edit state: state.as_mut_slice())
+			c.extra=state[0]
+			return err
+		c.pos=i
+		c.used+=as_u32(n)
+		return 0
+	return 2
+
+// Keep signed significant digits. Leading zeros, the decimal point and
+// insignificant trailing zeros never pass through a floating-point value.
+fn ses_decimal(s: Slice[u8], edit c: SesParser, edit data: Slice[u8], edit t: Slice[u64], p: u32) -> u32:
+	facets fuel
+	var i=c.pos
+	let neg=s[i]==45
+	if neg: i+=1
+	if i>=s.len or not ses_digit(s[i]): return 3
+	let first=i
+	if s[i]==48: i+=1
+	else:
+		i=ses_end_digits(s:, start: i)
+	var fraction: u32=0
+	if i<s.len and s[i]==46:
+		i+=1
+		let at=i
+		i=ses_end_digits(s:, start: i)
+		if i==at: return 4
+		fraction=i-at
+	let end=i
+	var begin_exp=i
+	if i<s.len and (s[i]==69 or s[i]==101):
+		i+=1
+		begin_exp=i
+		if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		let at=i
+		i=ses_end_digits(s:, start: i)
+		if i==at: return 5
+	c.pos=i
+	let start=c.used
+	var n=start
+	var trailing: u32=0
+	let digits=s.tail(first).take(end-first)
+	for j in 0..<digits.len:
+		let ch=digits[j]
+		if ch==46: continue
+		if n==start:
+			if ch==48: continue
+			if neg:
+				data[n]=45
+				n+=1
+		data[n]=ch
+		n+=1
+		if ch==48: trailing+=1
+		else: trailing=0
+	if n==start:
+		data[start]=48
+		c.used=start+1
+		t[p+3]=0
+	else:
+		var exp: i64=0
+		if begin_exp<i:
+			var bits: FixedArray[u64, 1]=fixed_new()
+			let e=base_integer(s: s.tail(begin_exp).take(i-begin_exp), is_signed: true, edit dst: bits.as_mut_slice())
+			if e!=0: return 40
+			exp=as_i64(bits[0])
+		let shift=as_i64(trailing)-as_i64(fraction)
+		let scale=exp+%shift
+		if (shift>0 and scale<exp) or (shift<0 and scale>exp): return 40
+		t[p+3]=as_u64(scale)
+		c.used=n-trailing
+	t[p+2]=ses_pair(start:, count: c.used-start)
+	t[p]=4
+	return 0
+
+fn ses_key_cmp(data: Slice[u8], a, b: u64) -> i32:
+	let x=data.tail(as_u32(a>>32))
+	let y=data.tail(as_u32(b>>32))
+	return base_compare(a: x.take(as_u32(a)), b: y.take(as_u32(b)))
+
+// Link a new child in array order or decoded UTF-8 key order. Check
+// duplicates before the colon or value. Ascending keys append in O(1).
+fn ses_link(edit t: Slice[u64], data: Slice[u8], parent, p: u32) -> bool:
+	facets fuel
+	let last=as_u32(t[parent+6])
+	if last==0 or t[parent]==5 or ses_key_cmp(data:, a: t[last+1], b: t[p+1])<0:
+		if last==0: t[parent+2]=as_u64(p)
+		else: t[last+4]=as_u64(p)
+		t[parent+6]=as_u64(p)
+	else:
+		var link=parent+2
+		while t[link]!=0:
+			let q=as_u32(t[link])
+			let order=ses_key_cmp(data:, a: t[p+1], b: t[q+1])
+			if order==0: return false
+			if order<0: break
+			link=q+4
+		t[p+4]=t[link]
+		t[link]=as_u64(p)
+	t[parent+3]+=1
+	return true
+
+fn ses_read(s: Slice[u8], edit c: SesParser, edit t: Slice[u64], edit data: Slice[u8]) -> u32:
+	facets fuel
+	if data.len<s.len: return 1
+	var parent: u32=0
+	var depth: u32=0
+	var p: u32=0
+	while true:
+		if t.len-p<SES_NODE*2: return 1
+		p+=SES_NODE
+		for j in 0..<SES_NODE: t[p+j]=0
+		t[p+5]=as_u64(parent)
+		c.pos=ses_ws(s:, pos: c.pos)
+		if parent!=0 and t[parent]==6:
+			if c.pos>=s.len or s[c.pos]!=34: return 6
+			let start=c.used
+			let err=ses_string(s:, edit c:, edit data:)
+			if err!=0: return err
+			t[p+1]=ses_pair(start:, count: c.used-start)
+			if not ses_link(edit t:, data:, parent:, p:):
+				c.extra=start
+				c.size=c.used-start
+				return 7
+			let at=ses_ws(s:, pos: c.pos)
+			if at>=s.len or s[at]!=58: return 8
+			c.pos=ses_ws(s:, pos: at+1)
+		else:
+			if parent!=0:
+				let linked=ses_link(edit t:, data:, parent:, p:)
+		if depth>128: return 41
+		let at=c.pos
+		if at>=s.len: return 9
+		let b=s[at]
+		if b==91 or b==123:
+			var close: u8=93
+			t[p]=5
+			if b==123:
+				close=125
+				t[p]=6
+			let i=ses_ws(s:, pos: at+1)
+			if i==s.len or s[i]!=close:
+				parent=p
+				depth+=1
+				c.pos=i
+				continue
+			c.pos=i+1
+		else:
+			if b==34:
+				let first=c.used
+				let err=ses_string(s:, edit c:, edit data:)
+				if err!=0: return err
+				t[p]=3
+				t[p+2]=ses_pair(start: first, count: c.used-first)
+			else:
+				if b==45 or ses_digit(b):
+					let err=ses_decimal(s:, edit c:, edit data:, edit t:, p:)
+					if err!=0: return err
+				else:
+					let left=s.len-at
+					if b==110 and left>=4 and s.eq_at(at, b"null"):
+						c.pos=at+4
+					else:
+						if b==116 and left>=4 and s.eq_at(at, b"true"):
+							t[p]=2
+							c.pos=at+4
+						else:
+							if b==102 and left>=5 and s.eq_at(at, b"false"):
+								t[p]=1
+								c.pos=at+5
+							else:
+								if b==110 or b==116 or b==102: return 10
+								c.extra=as_u32(b)
+								return 11
+		while true:
+			let i=ses_ws(s:, pos: c.pos)
+			if parent==0:
+				if i!=s.len: return 12
+				return 0
+			if i<s.len and s[i]==44:
+				c.pos=i+1
+				break
+			if t[parent]==5:
+				if i==s.len or s[i]!=93: return 13
+			else:
+				if i==s.len or s[i]!=125: return 14
+			c.pos=i+1
+			parent=as_u32(t[parent+5])
+			depth-=1
+	return 9

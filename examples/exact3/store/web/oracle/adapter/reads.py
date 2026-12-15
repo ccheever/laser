@@ -5,6 +5,8 @@ def change_reads(src,forward):
     path=src/"reads.rs"
     text=path.read_text()
     text=forward(text,{
+        "get_row":Path(__file__).with_name("single.rs").read_text(),
+        "get_rows":Path(__file__).with_name("requests.rs").read_text(),
         "read_checksum_bytes":"k::sw_read_table_bytes(self.options.index_cache_bytes as u64).unwrap() as usize",
         "read_checksums":"""#[cfg(test)]
             let scalar=self.defect==crate::checks::Defect::ReadByteAtATime;

@@ -111,8 +111,10 @@ fn precedence(raw: &[u8]) {
 }
 
 fn main() {
+    println!("equal {}", NumberOptions::default() == NumberOptions::default());
     let raw = std::fs::read(std::env::var("INTL_ASSET").unwrap()).unwrap();
     provider_calls();
+    audit_cases(&raw);
     precedence(&raw);
 
     // The stock English pattern uses decimal years. Also drive ICU's
@@ -679,5 +681,90 @@ fn main() {
             c.to_locale_upper_case("en", &s).unwrap().as_bytes(),
             c.to_locale_lower_case("en", &s).unwrap().as_bytes()
         );
+    }
+}
+
+fn audit_cases(raw: &[u8]) {
+    let cat = IntlCatalogue::from_postcard(raw).unwrap();
+    for tag in [
+        "en-0-abc-p-def",
+        "en-1-abc-q-def",
+        "en-9-abc-y-def",
+        "en-p-abc-0-def",
+        "eQ-Od-6-qo-v-VWGS-4-Rp-t-wZf-u-sU1",
+        "en-t-en-1996-1996",
+        "ui-fIBE-1996-2o0W-t-en-1996-1996-p4-zNnm-x-c",
+        "ba-",
+        "LbA-fonipa-9jGE-fonipa-d-8-MPn-x-BdV",
+        "UmB-ZvJG-1996-fonipa-1996-l-xUbixUFq-1-Xxao-q-WOE-Y",
+        "DP-AThz-bNCh5-56xs-4-Kf-t-Pa-u-ytU-nu-S1e7fz-P0-nu-m4umJx-Wb-d0",
+        "zzb-.-_B /.",
+        "en-abcdefgh",
+        "en-abcdefghi",
+        "en-abcde-ABCDE",
+        "en-t-EN-abcde-ABCDE-h0-hello",
+        "en-u-ab-true-foo",
+        "en-u-nu-arab-nu-latn",
+        "en-u-nu-true",
+        "en-u-abc-abc-kf-upper",
+        "en-t-en-abcde-1996",
+        "en-u-aa-!",
+        "en-t-en-abcde-abcde-!",
+        "en-p-tt-P-ab",
+        "en-0-abc-0-def",
+        "en-8-abc-x-def",
+        "en-4-abc-t-de",
+        "en-5-abc-u-nu-latn",
+        "en-6-abc-v-wxyz",
+        "en-a-abcdefghi",
+        "en-x-abcdefghi",
+    ] {
+        println!(
+            "locale {tag:?} {:?} {:?}",
+            cat.validate_locale(tag),
+            cat.to_locale_upper_case(tag, "abc")
+        );
+    }
+    let dir = std::path::PathBuf::from(std::env::var("INTL_ASSET").unwrap());
+    for file in ["absent.bin", "minimal.bin"] {
+        let data = std::fs::read(dir.with_file_name(file)).unwrap();
+        match IntlCatalogue::from_postcard(&data) {
+            Err(err) => println!("open {file} {err}"),
+            Ok(mut small) => {
+                println!("open {file} ok");
+                for tag in ["en-us-x-foo", "en-latn-us-u-hc-h12-nu-arab", "FR-t-de"] {
+                    for notation in [
+                        NumberNotation::Standard,
+                        NumberNotation::CompactShort,
+                        NumberNotation::CompactLong,
+                    ] {
+                        for style in [
+                            NumberStyle::Decimal,
+                            NumberStyle::Percent,
+                            NumberStyle::Currency {
+                                code: "usd".into(),
+                                display: CurrencyDisplay::Symbol,
+                            },
+                            NumberStyle::Currency {
+                                code: "usd".into(),
+                                display: CurrencyDisplay::Code,
+                            },
+                        ] {
+                            let opts = NumberOptions {
+                                style,
+                                notation,
+                                ..Default::default()
+                            };
+                            println!(
+                                "missing {file} {tag} {:?} {:?} {:?}",
+                                opts,
+                                small.validate_number_options(tag, &opts),
+                                small.format_number(tag, &opts, 1.0)
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }
