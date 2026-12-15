@@ -5,8 +5,11 @@ vendor/num/lib.lsrk
 vendor/num/digits.lsrk
 vendor/num/text.lsrk
 params.lsrk
+resolve.lsrk
 text.lsrk
 rewrite.lsrk
 motion.lsrk
 var_tokens.lsrk
 scale.lsrk
+declared.lsrk
+uses.lsrk

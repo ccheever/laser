@@ -56,3 +56,33 @@ process RSS. The shared machine produced large swings in both directions.
 The earlier 1,536 KiB measurement used the previous Linux environment.
 The 25 exact-core-eval tests ran without entering these functions. Reading
 its absent trace raised FileNotFoundError, so that suite earns no credit.
+
+The first CLI attempt stopped after 110 library passes and 27 binary
+passes. The unchanged test
+forma_serve::scrub::tests::a_refusal_after_an_unchanged_prefix_stays_within_the_budget
+reported "complete proposal: passing 17.782208ms, refused 145.63825ms"
+and "test result: FAILED. 27 passed; 1 failed; 0 ignored". Its limit
+is 100ms of thread CPU. The adapter recorded one file open and append
+per call and copied the full declared-name table even for non-scale words.
+
+## Validation, selection and use marks
+
+The next 470-vector module passed 65 three-arm tests. K owns the ordered
+declaration messages, short/full parameter lookup, sorted ambiguity
+diagnostics, transitive marks on default references including cycles,
+fallback warnings, template completion, and transition layout advice.
+The mark pass processes each reached default once. Rust still supplies
+the tree walk, style ownership and spelling of the unused diagnostic.
+Identity lookup uses a borrowed table instead of the Rust HashMap.
+The repeated scan for ambiguous owners is quadratic. No timing result
+for the single token-name kernel predicts this cost.
+
+The trace now opens its file at most once per test process per function.
+On the expanded adapter, contract-lower passed 205 tests and ignored 3.
+exact-core-eval passed 25. Its only observed entry is fallback_warning.
+Each is a partial path. The CLI has a much broader workload.
+
+A sampled mutation advanced the private quote cursor one byte beyond
+an already terminal escape. The scanner now breaks at the end explicitly.
+Three var mutations accepted by the earlier suite were refused after adding
+foreign property prefixes and quoted and post-quote host properties.

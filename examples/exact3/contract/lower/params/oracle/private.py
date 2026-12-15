@@ -21,7 +21,7 @@ def prepare(tree,work):
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('params/rewrite'))+'];')
     emit('timing',items('motion','row','text','layout_property_refusal')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
-    emit('vars',items('var_tokens','Why','Found','call_name','host_property','reads_owner','calls','close','text')+
+    emit('vars','use contract_syntax::TemplatePart;\n'+items('var_tokens','completed','Why','Found','call_name','host_property','reads_owner','calls','close','text')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('var_tokens'))+'];')
     emit('scale', '''use exact_kernel_style::style::{scale,metrics::Column};
     struct LowerCx { scale_declared: Vec<String> }

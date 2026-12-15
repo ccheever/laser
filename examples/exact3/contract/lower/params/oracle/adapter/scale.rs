@@ -1,4 +1,8 @@
 pub(crate) fn values(cx: &LowerCx, text: &str) -> Option<Vec<String>> {
+    let mut scratch = [0; 64];
+    if cl_ffi::cl_scale_values(text.as_bytes(), &[], &mut scratch).unwrap() == 0 {
+        return None;
+    }
     let data = cl_ffi::pairs(cx.scale_declared.iter().map(|s| (s.as_str(), "")));
     let mut dst = vec![0; 64];
     let n = cl_ffi::cl_scale_values(text.as_bytes(), &data, &mut dst).unwrap();

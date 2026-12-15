@@ -57,3 +57,50 @@ pub fn cl_motion_text(text, tokens: Slice[u8], flags: u32, edit dst: Slice[u8], 
   n=cl_put(edit dst:, pos: n, part: text.tail(start))
   if n==CL_NONE: return 0xffffffffffffffff
   return (as_u64(used-1)<<32)|as_u64(n)
+
+
+fn cl_params_layout_size(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: s, b: b"width") or cl_same(a: s, b: b"min-width") or cl_same(a: s, b: b"max-width"): return true
+  if cl_same(a: s, b: b"min-height") or cl_same(a: s, b: b"max-height"): return true
+  if cl_same(a: s, b: b"margin") or cl_same(a: s, b: b"padding"): return true
+  return cl_same(a: s, b: b"flex-basis") or cl_same(a: s, b: b"gap")
+
+const CL_PARAMS_LAYOUT_ROW: Slice[u8]=b"border-radius=22 -exact-layout-transition=\x22300ms ease\x22"
+const CL_PARAMS_LAYOUT_INSET: Slice[u8]=b"an inset needs `position=\x22absolute\x22` or `\x22relative\x22`"
+
+@export_abi
+pub fn cl_motion_layout_property_refusal(property, supported: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(property) or not cl_text(supported): return CL_NONE
+  let size=cl_params_layout_size(property)
+  if not size and not cl_params_edge(property): return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: property)
+  n=cl_put(edit dst:, pos: n, part: b"` is a CSS layout property, which `transition` cannot interpolate (that would need layout per frame, which exact3 does not run). Write `-exact-layout-transition` instead, which animates a box's laid-out size and place when a state change moves them (LLP 1063 D6): ")
+  if size:
+    n=cl_put(edit dst:, pos: n, part: b"on each box whose size or place the change moves: `box width=(small ? 88 : 358) height=44 ")
+    n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_ROW)
+    n=cl_put(edit dst:, pos: n, part: b"` contracts a capsule to a pill, its background, border and radius taking the shown size while its children take the final layout at once")
+  else:
+    n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_INSET)
+    if cl_same(a: property, b: b"right") or cl_same(a: property, b: b"left"):
+      n=cl_put(edit dst:, pos: n, part: b"; with the opposite inset fixed and `width` automatic, `box position=\x22absolute\x22 ")
+      if cl_same(a: property, b: b"right"):
+        n=cl_put(edit dst:, pos: n, part: b"left")
+      else:
+        n=cl_put(edit dst:, pos: n, part: b"right")
+      n=cl_put(edit dst:, pos: n, part: b"=16 ")
+      n=cl_put(edit dst:, pos: n, part: property)
+      n=cl_put(edit dst:, pos: n, part: b"=(small ? 286 : 16) height=44 ")
+      n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_ROW)
+      n=cl_put(edit dst:, pos: n, part: b"` narrows a capsule from the ")
+      n=cl_put(edit dst:, pos: n, part: property)
+    else:
+      n=cl_put(edit dst:, pos: n, part: b", and moves the box: `box position=\x22absolute\x22 left=16 ")
+      n=cl_put(edit dst:, pos: n, part: property)
+      n=cl_put(edit dst:, pos: n, part: b"=(small ? 120 : 16) width=88 height=44 ")
+      n=cl_put(edit dst:, pos: n, part: CL_PARAMS_LAYOUT_ROW)
+      n=cl_put(edit dst:, pos: n, part: b"` slides a pill, carrying its children")
+  n=cl_put(edit dst:, pos: n, part: b". `transition` animates ")
+  return cl_put(edit dst:, pos: n, part: supported)

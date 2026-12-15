@@ -65,3 +65,48 @@ pub fn range(p: &ComponentParam) -> Option<Result<(f64, f64), String>> {
         _ => unreachable!(),
     }
 }
+pub fn declared(params: &[ParamToken]) -> (Vec<LowerError>, Vec<usize>) {
+    let (mut errors, mut unkinded) = (vec![], vec![]);
+    for (i, t) in params.iter().enumerate() {
+        let p = &t.param;
+        let values: Vec<_> = p.attrs.iter().map(|a| a.value.text()).collect();
+        let data = cl_ffi::pairs(
+            p.attrs
+                .iter()
+                .zip(&values)
+                .map(|(a, v)| (a.name.as_str(), v.as_str())),
+        );
+        let mut dst = vec![0; 1024 + 5 * t.full.len() + data.len() + 2 * p.kind.len()];
+        let mut rows = [0; 10];
+        let n = cl_ffi::cl_params_declared(
+            t.full.as_bytes(),
+            p.kind.as_bytes(),
+            &data,
+            &mut rows,
+            &mut dst,
+        )
+        .unwrap();
+        let mut pos = 0;
+        for r in rows[..2 * n as usize].chunks_exact(2) {
+            let id = match r[0] {
+                1 => {
+                    unkinded.push(i);
+                    "forma-param-kind"
+                }
+                2 => "forma-param-control",
+                3 => "forma-param-range",
+                4 => "forma-param-step",
+                5 => "forma-param-priority",
+                _ => unreachable!(),
+            };
+            let message = String::from_utf8(dst[pos..r[1] as usize].to_vec()).unwrap();
+            errors.push(LowerError {
+                id,
+                message,
+                span: p.span,
+            });
+            pos = r[1] as usize;
+        }
+    }
+    (errors, unkinded)
+}

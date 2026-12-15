@@ -36,7 +36,8 @@ def replay(raw):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'size':'_index value','scale':'s data value','px':'_bits value',
+        labels={'uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+                'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
@@ -103,6 +104,15 @@ if __name__=='__main__':
     assert passed==total>0 and '3-arm parity' in result
     mutations=[('0x01000193','0x01000191'),('pos: n, part: param)\n','pos: n, part: b"x")\n')]
     mutations.extend([
+        ('if marks[i]!=1: continue','if marks[i]!=1: return CL_NONE'),
+        ('if k==CL_NONE:\n    pos=cl_params_label','if k!=CL_NONE:\n    pos=cl_params_label'),
+        ('x>0.0 and value[0]', 'x>=0.0 and value[0]'),
+        ('if select!=(options.end!=0):','if select==(options.end!=0):'),
+        ('if first.start==0 or second.start!=0:', 'if first.start==0 and second.start!=0:'),
+        ('key.len-start.len>end:', 'key.len-start.len>=end:'),
+        ('if count==2: return cl_put', 'if count==3: return cl_put'),
+        ('b"min-height"', 'b"min-Height"'),
+
         ('if cl_same(a: old, b: file): break','if not cl_same(a: old, b: file): break'),
         ('if size>best.value-best.key:', 'if size<best.value-best.key:'),
         ('if text[i-1]==35 or','if text[i-1]==36 or'),
@@ -120,16 +130,25 @@ if __name__=='__main__':
         ('f64_from_bits(lo.bits)<=','f64_from_bits(lo.bits)<'),
         ('result[0]=value.bits','result[0]=value.bits^1'),
     ])
+    # A seed tests one behavior. Keep the original assertions and the
+    # corresponding Rust vectors on all three engines.
+    groups='names names uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number'.split()
+    assert len(groups)==len(mutations)
     for i,(before,after) in enumerate(mutations):
         assert before in source
-        parity('mut'+str(i),source.replace(before,after,1)+tests,True)
+        tag=groups[i]
+        subset=''.join(line for line in raw.splitlines(True) if line.startswith(tag+'\t'))
+        assert subset
+        parity('mut'+str(i),source.replace(before,after,1)+replay(subset)[0],True)
     exports=re.findall(r'^pub fn (test_cl_\w+)\(',tests,re.M)
     assert len(exports)==total
     (work/'suite.lsrk').write_text(source+tests.replace('pub fn test_cl_','@export_abi\npub fn test_cl_'))
-    run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32',
+    wasm=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32',
         *[v for fn in exports for v in ['--wasm-export','laser_'+fn]])
     print(run('node','node',oracle/'wasm.js',str(total)))
-    evidence['rung2']=dict(commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations),wasm_tests=total)
+    wa,wt=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm).groups())
+    evidence['rung2']=dict(wasm_approved=wa,wasm_residual=wt-wa,mutation_groups=groups,commands=cmds,tests=passed,vectors=counts,mutations_refused=len(mutations),wasm_tests=total)
+    (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     cmds=[]
     print(run('integration','python3','-B',oracle/'adapter/run.py'),flush=True)
     evidence['rung3']=dict(commands=cmds,**json.loads((work/'integration.json').read_text()))
