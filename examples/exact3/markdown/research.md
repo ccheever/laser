@@ -37,3 +37,9 @@ refusal/retry tests passed all three arms. The checked-in Unicode boundary
 table stores transitions in char::is_alphanumeric for non-ASCII scalars.
 The scanner stores partial code runs and pairs before resolving emphasis.
 Lean approved 797/2045 sites including all reader outputs.
+
+Toolbar samples matched 525 recorded calls. Before implementing newline,
+the 28 seeded wire calls for that command failed with empty replacement
+lists. After the split and renumber logic landed all 6,474 edit results
+matched, including direct apply and the wire error strings. The byte
+draft is sorted before mapping the final caret through the new text.

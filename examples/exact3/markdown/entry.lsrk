@@ -20,4 +20,8 @@ pub fn md_request(op: u32, a: u32, b: u32, s: Slice[u8], arg: Slice[u8], kinds: 
 	w[MD_RESULT]=w[MD_TOP]
 	if op==1 or op==2 or op==13 or op==14: return md_wire(extended: op<=2, edit w:)
 	if op==3: return md_plain(a: md_min(a: x, b: y), b: md_max(a: x, b: y), edit w:)
+	if op==8 or op==15:
+		let _=md_selection(a: x, b: md_max(a: x, b: y), edit w:)
+		return md_facts(raw: op==15, edit w:)
+	if op==9 or op>=21: return md_edit(a: x, b: md_max(a: x, b: y), edit w:)
 	return 3
