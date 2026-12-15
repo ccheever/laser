@@ -219,7 +219,7 @@ all request kinds. A scratch library test passed the four internal
 bake tests with the expanded adapter.
 
 
-## Current comparison protocol
+## First steering comparison protocol
 
 The assembled source on 9d7587d8 checks without unresolved calls or
 duplicate definitions. It has no Slice[i64] or unbounded stack arrays.
@@ -293,7 +293,7 @@ contract_lower directly. It also failed on stock at the previous
 checkpoint. Neither the full comparison nor its failure list is
 adjusted for this observation.
 
-The [latest benchmark](oracle/steer-bench.csv) used the same command,
+The [19-writer benchmark](oracle/steer-bench.csv) used the same command,
 `./check.sh bench`, with the 19-writer library. Medians of nine pairs
 were 12,155,950 ns Rust and 149,941,339 ns K per 100,000 calls.
 Both had zero counted Rust heap bytes. The sample variability across
@@ -332,8 +332,8 @@ The slot probe borrows the exact lookup expression from collect_children.
 It checks nearest-match shadowing by component definition, including a
 missing fill. The layout probe runs the original lower_style selections
 for block text, intrinsic or replaced sizing, and for default dimensions
-on a Canvas whose width and height are both automatic. Rust still
-converts dimensions, lays out the tree and performs style binding
+on a Canvas whose width and height are both automatic. Rust supplies
+kernel bases, lays out the tree and performs style binding
 outside the operations in coverage.csv. These probes are differential
 tests of selected blocks. They do not prove complete view publication.
 
@@ -344,3 +344,35 @@ The generated single-field numeric viewport comparison checks NaNs
 by class. Its first payload difference was a font with bits 0x7f8e24b5
 at round 142. Both results were NaNs with identical container headers.
 The fixed vectors still carry the Rust bytes.
+
+The [new mutation campaign](AUDIT-RESPONSE.md) exercises the limits
+of the input representation. The count overflow tests use sparse
+Wasm memory for descriptors that fit below 4 GiB. Resource failure
+encoding needs five more bytes than its input. The first overflowing
+input leaves no room for Wasm descriptors. A native test maps anonymous
+zero pages, touches only the length words and flags, then runs the full
+UTF-8 scan on those bytes. The two-byte output makes storage failure
+observable alongside arithmetic overflow. The native and Wasm tests
+also call the actual result finalizer at and beyond u32::MAX through
+a separate test-only entry. Production exports are unchanged.
+
+## Full comparison on 91ed8193
+
+The full command ran in an archive of d105bf59d with the Rust tree
+set through the environment. The two suites failed exactly the same
+116 contract tests. Each passed 2,275, ignored four and passed 19/19
+exact-agent-mcp tests. This time both exceeded the Forma budget
+(13.233505 ms stock and 11.749919 ms adapted). All six scoped failures
+have identical panic text after normalizing thread IDs and ordering.
+The check returned 1 and retains both failure lists in evidence.json.
+The path formatter now emits `$CLI/oracle/adapter/integrate.py`
+for the lead helper. Applying that formatter to the archived command
+changed only the checkout prefix. I checked that expanding the prefix
+restores the original command exactly.
+
+The [21-writer benchmark](oracle/response-bench.csv) used
+`./check.sh bench` after the suites. The median of nine alternating
+pairs on 100,000 MIDI shape checks was 7,960,961 ns for Rust and
+105,750,522 ns for K. No timed loop allocated through Rust's allocator.
+The K writer used a 441-byte input and 256-byte output. These timings
+exclude marshalling and do not measure an end-to-end bake.

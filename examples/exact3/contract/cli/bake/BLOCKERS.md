@@ -55,8 +55,7 @@ are 232–250, 334–396, 401–455, 562–584, twelve settlement flag writes,
 * **layout.rs** needs a text measurement provider for a paragraph and
   runs at each axis offer. Rust calls `mono.measure` at lines 55,
   56 and 58. K selects leaf sizing and canvas defaults, computes metrics and
-  lowers dimensions once the
-  measurements and kernel bases are available. Rust still supplies
+  lowers dimensions once the measurements and kernel bases are available. Rust still supplies
   those inputs, lowers the other styles, runs LayoutJob and walks
   fragments. [Minimal caller](repro/layout.lsrk).
 
@@ -91,11 +90,8 @@ check tree.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
 
 ## Integrated gate
 
-The stock contract suite fails at the pinned revision. The check keeps
-the nonzero return, test identities and scoped panic output. The
-latest full comparison has 115 stock and 116 adapted failures. In
-scope, all six failures match. The additional failure in the adapted
-run is the 10 ms CPU budget in forma_rows_check.rs:478 at 12.514296 ms.
-The previous stock run failed this test as well. In isolation it
-failed 8/10 times on stock and 10/10 with the adapter. See evidence.json
-for both full executions and research.md for the isolated runs.
+Both complete contract runs failed the same 116 tests and passed
+2,275 with four ignored. All six failures in scope have matching
+normalized panic messages. The 10 ms Forma budget exceeded the limit
+in both runs. The full check keeps the failing exit status, test names
+and scoped panic output. See [the recorded failures](evidence.json).

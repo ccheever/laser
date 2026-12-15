@@ -1,0 +1,6 @@
+
+// Test-only entry. A u32-sized destination and its descriptors do
+// not fit in the same Wasm memory. Exercise the actual finalizer.
+@export_abi
+pub fn cli_audit_finish(length: u64, capacity: u32) -> i64:
+	return cli_bake_finish(p: length, size: capacity)
