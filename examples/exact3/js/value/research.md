@@ -13,3 +13,11 @@ Measure compact parse and rewrite on the same repeated mixed document,
 alternating optimized native K and Rust with identical byte checks.
 Report paired wall time and process peak RSS in isolated processes,
 including a repeat of the reference for noise. No shipping decision.
+
+## Number output
+All 60,009 Rust formatter fixtures matched, including signed zero, integers,
+nonfinite payloads and subnormals. The fixed-array Dragon implementation
+uses the limb primitives copied and prefixed from examples/decimal for
+exact-num. It trades stack storage for heap traffic in arithmetic. K still
+allocates the output. A loop over obj.count initially failed verification
+with "function 23 failed Lean cutpoint check". Naming the limit fixed it.
