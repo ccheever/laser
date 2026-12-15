@@ -133,3 +133,24 @@ The base 005 rerun of the amended suite passed all 228 tests on
 optimized native, sanitized native, Pilot and Wasm with 2,600 Rust
 vectors. All 76 seeded mutations failed their replay. The aggregate
 literal_sides_integration run includes these tag bodies in its 74 files.
+
+## Generated comparisons on 2f0700f0
+
+The fixed harvest passed 228 three-arm and 228 Wasm tests. Each of
+the 76 edits failed a test. With the same release archive the seeded
+driver compared a million cases per text entry in these families.
+
+* Tag, attribute, rename and HTML payloads, paragraph and style tests
+* Value admission, authored-value requirement, valued target and ordered rows
+* Tag spelling and both attribute suggestion modes
+* Role acceptance, failing expression location and message
+* List and exclusion validation, flex container and multicolumn checks
+
+The seed 0x5eed10812f07 generates spelling changes, whitespace, states,
+nested conditional results, role lists and repeated attributes. The
+length cases include 63, 64, 65, 255, 256 and 65,535 bytes. A separate
+million invalid slices force the final byte to 255 and vary all leading
+bytes. Eight raw calls rejected these, including role and row projection
+with a malformed string. The generator prints the iteration and PRNG
+state on a mismatch. The tree and link protocols still have fixed
+fixtures and integration tests only.
