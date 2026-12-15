@@ -1,11 +1,11 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
+  "laser_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "module": "163d5caf91502372f58bc0e8db82d1c4a802c7ba56ba69e647b748240dfc91b6",
-  "vectors": "f579567ef35f2fad54896e42a02117fd1ffe76c9f09963066355ccfb1838df00",
+  "module": "9169f16c893294c2a32f3b85481c0e33bcb8893907197a81660856a57fee0b11",
+  "vectors": "1cc4181b4b3911732501341498d19318df3c1da3c67f2fea2914145b7173a94a",
   "build": {
     "rung": 1,
     "command": "./check.sh build",
@@ -13,16 +13,25 @@
       "native64",
       "wasm32"
     ],
+    "vendor": {
+      "fields.lsrk": "006",
+      "number.lsrk": "006",
+      "radix.lsrk": "006",
+      "text.lsrk": "006"
+    },
     "sources": 23,
-    "lean_approved": 955,
-    "residual": 558
+    "lean_approved": 972,
+    "residual": 571
   },
   "replay": {
     "rung": 2,
     "command": "./check.sh (laser test cases.lsrk, node oracle/wasm.js)",
-    "tests": 567,
-    "wasm32": 567,
-    "vectors": 2017,
+    "tests": 585,
+    "wasm32": 585,
+    "vectors": 2032,
+    "differential": "./generated",
+    "inputs_per_text_entry": 1000000,
+    "invalid_bytes": 128,
     "rust_test_inputs": 1394,
     "capture_calls": 137307,
     "rust_tests": 167,
@@ -30,8 +39,8 @@
   },
   "mutations": {
     "command": "./check.sh (laser test negative.lsrk)",
-    "targeted_refused": 38,
-    "negative_tests": 65,
+    "targeted_refused": 42,
+    "negative_tests": 72,
     "sweep_command": "./check.sh sweep (kmutate --max 12 --seed 41)",
     "sweep_refused": {
       "tool.lsrk": 12,
@@ -49,10 +58,13 @@
     "command": "./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
     "layouts": 91,
     "step_kinds": 47,
-    "panic_checks": 3,
+    "panic_checks": 2,
+    "abi_entries": 22,
+    "runtime_routes": 160,
+    "stock_fallbacks_rejected": 160,
     "contract_syntax": 167,
     "contract_validate": 1,
-    "adapter_driver": "./adapted > adapted.tsv && cmp answers.tsv adapted.tsv",
-    "answers_sha256": "b85caf09df56be41e7625eb7ad72a5746496d26446da345893edcb4a44689250"
+    "adapter_driver": "CS_ROUTES=adapted.routes ./adapted > adapted.tsv && cmp answers.tsv adapted.tsv && python3 oracle/routes.py verify",
+    "answers_sha256": "ed7732a0b413bbe4c4938268b5c7fcb9f73fababa01fc5718caf8b2e881dce70"
   }
 }
