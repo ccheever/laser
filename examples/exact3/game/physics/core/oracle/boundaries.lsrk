@@ -122,6 +122,10 @@ pub fn test_extra_tier_sweep_paths() -> bool:
 	let x=gm_v3_x()
 	let a=PcStraight(origin: z, p: z, offset: z, clamped: false, swept: false, target: false, velocity: z, start: z, carried: false, carry: pc_point_zero(), at: 0.0)
 	let b=PcStraight(origin: z, p: z, offset: z, clamped: false, swept: false, target: false, velocity: x, start: x, carried: false, carry: pc_point_zero(), at: 0.0)
+	var carried=a
+	carried.carried=true
+	carried.carry=pc_point_from(x)
+	if pc_place(r: carried, normal: x, time: 0.0).x!=1.0: return false
 	return pc_interval(a:, b:, n: x, sigma: 0.0, start: 1.0, lo: 2.0, hi: 3.0)==1.0
 
 pub fn test_extra_profile() -> bool:
