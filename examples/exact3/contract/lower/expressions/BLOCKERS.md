@@ -75,7 +75,11 @@ The direct memo lookup and inference block spans lines 841–855, **15 of
 **62 lines (4.59%)**, including logic already driven by K. The live typed
 visitor, expansion and callback paths together occupy lines 145–1196,
 **1,052 lines (77.81%)**. This wider range overlaps K substitutions for
-loads, calls, binary operations, budgets, templates and field ordering.
+loads, calls, binary operations, budgets, templates, callback layout
+and field ordering. The new K callback path borrows the frame, cursor,
+labels, patch list and instructions. It still needs the lexical binding
+types and a typed visit of the arrow body. A named K function parameter
+cannot supply the missing occurrence and inference data.
 It measures the surface requiring integration, not a count of missing
 statements. The entire file stays partial. The adapter still walks the
 general syntax, resolves scoped names and shared reads, specializes

@@ -66,6 +66,14 @@ def rust():
     from controls import reference
     (work/'controls.rs').write_text(reference(tree/'contract/lower/src'))
     shutil.copy(oracle/'harvest.rs',work/'harvest.rs')
+    # The live comparison uses only public APIs and the unmodified crate's
+    # named-write fixture. Neither executable gets an example FFI binding.
+    origin=(tree/'contract/lower/tests/origin_lowering.rs').read_text()
+    fixture=origin.split('fn named_add_binds_its_made_key_only_when_read_later_in_the_action()')[1].split('r#"')[1].split('"#;')[0]
+    (work/'origin.txt').write_text(fixture)
+    shutil.copy(oracle/'live.rs',work/'live.rs')
+    run('live_build',*flags,'live.rs')
+    run('live','./live')
     run('compile',*flags,'harvest.rs')
     return run('harvest','./harvest'),command,flags
 
@@ -89,6 +97,8 @@ def nums(s):
 def shape(text,rows,mods,platforms,enums,answer):
     return f'cl_expressions_shape_check(text: {literal(text)}, shapes: {nums(rows)}, modules: {nums(mods)}, platforms: {nums(platforms)}, enums: {enums}, expected: {nums(answer)})'
 
+def callback(tag,base,argc,direction,opcode,at,inner,split,answer):
+    return f'cl_expressions_callback_layout_check(tag: {tag}, base: {base}, argc: {argc}, direction: {direction}, opcode: {opcode}, at: {at}, inner: {inner}, split: {split}, expected: {literal(bytes.fromhex(answer[2:]))})'
 def tree(rows,edges,answer):
     return f'cl_expressions_tree_check(rows: {nums(rows)}, edges: {nums(edges)}, expected: {literal(bytes.fromhex(answer))})'
 def constant(data,rows,expected,strings):
@@ -186,7 +196,7 @@ if mode==['mutate']:
     results['asserts.lsrk_default']=assertions(root,work,tests)
     results['static_data.lsrk_default']=static(root,work,tests,parts,library(extra=['table'])+'\n')
     results['shape_types.lsrk_default']=shapes(root,work,tests)
-    for stem in ('expr','callbacks','commands','templates','limits'):
+    for stem in ('expr','callbacks','commands','templates','limits','callback_scope'):
         results[stem+'.lsrk_default']=extra(root,work,tests,parts,library(extra=['table'])+'\n',stem)
     assert {p for p in parts if not p.startswith('vendor/')}=={p[:-8] for p in results if p.endswith('_default')}
     (work/'results.json').write_text(json.dumps(results))
@@ -224,6 +234,8 @@ if mode==['k-only']:
     sys.exit(0)
 faults=[('modules[j]!=0 or','modules[j]==0 or'),('size+i\n','size+i+1\n'),('b"title text url files "', 'b"url text title files "')]
 faults.extend([
+    ('      if found!=CL_NONE: return CL_NONE\n      found=i', '      found=i'),
+    ('if (mode>>32)==2 and as_u32(mode)!=CL_NONE:', 'if (mode>>32)==2:'),
     ('if budget.steps>=32768:', 'if budget.steps>32768:'),
     ('if tag==31: op=49', 'if tag==31: op=48'),
     ('if tag==33: return plan_asm_store_slot', 'if tag==33: return plan_asm_load_slot'),

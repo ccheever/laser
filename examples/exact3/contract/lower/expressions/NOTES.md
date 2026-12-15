@@ -18,6 +18,11 @@ or 2,949 segments in the aggregate ledger.
   returns a length including Return. Discard the body on CL_NONE. An
   unprojected expression still needs the typed visitor. Supply checked
   type and string IDs from the same builder that will intern this body.
+* Join callback_scope.lsrk with callbacks.lsrk. The live adapter inserts
+  the typed arrow at the split returned by cl_expr_callback_scope. Keep
+  the builder’s actual branch target and parameter types in the same
+  generation as the child visit. On failure unwind only the locals this
+  callback reserved, preserving any effects of a failed nested request.
 * Consume cl_declare_shapes through the first failed ty_id in order.
   Initialize the static derive cache once on admission. A retry retains
   the name order and generation. cl_expr_static_program issues reservations
