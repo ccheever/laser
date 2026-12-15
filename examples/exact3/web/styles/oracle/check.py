@@ -66,7 +66,7 @@ def replay():
     from cases import options,frames,style_cases,length_cases,projections
     lines.extend([options(),frames(),style_cases(),length_cases(),projections()])
     rows=[]
-    for row in P('oracle/vectors.jsonl').read_text().split('\n')[:-1]:
+    for row in (P('oracle/vectors.jsonl').read_text()+P('oracle/seeds.jsonl').read_text()).split('\n')[:-1]:
         tag,s,want=json.loads(row)
         s,want=s.encode(),want.encode()
         rows.append(struct.pack('<BHH',tag,len(s),len(want))+s+want)
@@ -150,6 +150,10 @@ from bench import compare
 if mode in ('check','bench','vectors'):
     stage['generated']=compare(work,mode,run)
     if mode=='bench': sys.exit(0)
+    from bench import seed_cases
+    extra=seed_cases(work,run)
+    assert extra==P('oracle/seeds.jsonl').read_bytes()
+    stage['seeds.jsonl']=dict(count=len(extra.splitlines()),sha256=hashlib.sha256(extra).hexdigest())
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'webstyles.wasm'))
 if mode!='k': harvest()
 if mode=='harvest': sys.exit(0)

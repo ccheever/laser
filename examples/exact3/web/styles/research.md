@@ -87,3 +87,55 @@ Their reasons are in mutation-survivors.tsv. The K table and layout
 campaigns refused 39 of 39 and 40 of 40. Carrier order matters for
 controls, deferred gaps and font range output. Six Rust control plans
 and six Rust font plans exercise the original writers.
+
+## Whole-suite controls
+
+The first adapter run reached all 86 integration test executables and
+the library and doc targets. Its 50 failing crate tests match the lead's
+stock failure names. The first routes run had eight failures. Two extra
+failures were caused by omitting the target directory in the temporary
+workspace. Two tests write JSON reports directly below it regardless of
+the Cargo output directory. The harness now creates the directory before
+running the unmodified tests. The initial output is in
+oracle/failures/initial-routes.txt.
+
+The original and linked styles_cases_for_the_browser records are compared
+as complete files, including 1,166 cases, 13 seeds, 53 unprinted rows and
+the emitted HTML. This checks recorded verdicts and byte identity. No
+browser process is required by that particular comparison. It gives no
+evidence of browser rendering beyond what the existing verdicts record.
+
+Typed row access and the const css_name consumer keep styles.rs partial.
+The same is true of callbacks into mode, nodes, census, height_drag,
+asset and structured style code. Replacing those services in this group
+would move their ownership out of the web plan. The K writer owns the
+refusal logic for clip references, shadow lengths and colors. Each
+coordinate is tested with finite maxima, infinity and NaN. The numeric
+branch for translations preserves negative zero, unlike fmt_css_num.
+
+## Mutation and performance results
+
+Nine per-file campaigns sampled 359 changes at seed 1055, rejecting
+353. Six equivalent edits remain, recorded individually. The private
+tests also include probes for absent values, invalid printer tags, axis
+rotation, fractional binary32 output, sign-preserving translation,
+property versus internal names and mixed valid and invalid UTF-8. These
+are sampled checks. They do not prove every possible mutation is dead.
+The seed harness extracts the pinned seed_css and SEEDS definitions,
+uses the recorded browser values and adds the explicit missing, duplicate
+and unique anchor fixtures. It replays the original inputs and mutated
+CSS through the HTML and CSS writers. The verdict itself remains Rust.
+
+The seven paired samples in baseline.json have median elapsed times
+of 39.14 ms for Rust and 19.64 ms for K. Both median peak RSS values
+were 17,664 KiB. These are process measurements on a busy machine.
+They apply only to the 80,000-call escape workload.
+
+The expanded linked adapter passed the same 31 scoped tests, including
+the three usually ignored style tests. Both complete observed dimension
+maps equal the unmodified failure maps. After creating target, the
+dependent passed 85, failed six and ignored 21. The six remaining
+failures match the stock route log. The dial tests call Contract directly
+without entering this group, so their two passes earn no K credit.
+The other five test files have native replay evidence. Their complete
+publisher inputs do not all traverse the sanitizer and Pilot arms.

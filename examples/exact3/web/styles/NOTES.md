@@ -20,3 +20,12 @@ At 49a000de2, the embed and styles lead join passes laser check. The
 larger join encounters a shared.lsrk basename conflict between facts and
 sanitize, and records/vendor/op/json.lsrk conflicts with base/json.lsrk.
 Please resolve those with their owners.
+
+The latest embed and styles assembly passes laser check after joining
+base text for the plan reader's allocation proof. The broader assembly
+of embed, chunks, sanitize, facts, images and styles stops with
+`sanitize/vendor/contract/url.lsrk: missing CtUrlRefusal from shared.lsrk`.
+The group does not supply or import shared.lsrk. The runtime style name
+lookup is in K. The const edge table in css_sheet still requires const
+css_name from styles.rs. Please coordinate the constant edge table with
+the CSS group before removing that Rust interface.
