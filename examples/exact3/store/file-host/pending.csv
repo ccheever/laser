@@ -39,13 +39,9 @@ store/file-host/src/native/fence_tests.rs,128,test,untouched,0,,group volume
 store/file-host/src/native/fill.rs,264,src,untouched,0,,group fill
 store/file-host/src/native/fill_tests.rs,1132,test,untouched,0,,group fill
 store/file-host/src/native/first_append_tests.rs,312,test,untouched,0,,group log
-store/file-host/src/native/handles.rs,384,src,untouched,0,,group handles
-store/file-host/src/native/handles_tests.rs,1183,test,untouched,0,,group handles
 store/file-host/src/native/heads.rs,126,src,untouched,0,,group recovery
 store/file-host/src/native/held_tests.rs,488,test,untouched,0,,group volume
 store/file-host/src/native/hold_tests.rs,133,test,untouched,0,,group volume
-store/file-host/src/native/joined_tests.rs,594,test,untouched,0,,group handles
-store/file-host/src/native/keys_tests.rs,72,test,untouched,0,,group handles
 store/file-host/src/native/laws_tests.rs,319,test,untouched,0,,group log
 store/file-host/src/native/list_tests.rs,671,test,untouched,0,,group volume
 store/file-host/src/native/log.rs,364,src,untouched,0,,group log
@@ -54,8 +50,6 @@ store/file-host/src/native/open.rs,473,src,untouched,0,,group recovery
 store/file-host/src/native/open_work_tests.rs,241,test,untouched,0,,group recovery
 store/file-host/src/native/opens_tests.rs,1108,test,untouched,0,,group recovery
 store/file-host/src/native/reopen_histories_tests.rs,1134,test,untouched,0,,group recovery
-store/file-host/src/native/retire.rs,145,src,untouched,0,,group handles
-store/file-host/src/native/retire_tests.rs,210,test,untouched,0,,group handles
 store/file-host/src/native/segments.rs,537,src,untouched,0,,group segments
 store/file-host/src/native/spares_tests.rs,501,test,untouched,0,,group volume
 store/file-host/src/native/volume.rs,1341,src,untouched,0,,group volume
@@ -74,11 +68,8 @@ store/file-host/tests/comparison/values.rs,166,test,untouched,0,,group probes
 store/file-host/tests/comparison/vfs.rs,203,test,untouched,0,,group probes
 store/file-host/tests/comparison/workload.rs,1358,test,untouched,0,,group probes
 store/file-host/tests/comparison/write.rs,350,test,untouched,0,,group probes
-store/file-host/tests/descriptors.rs,421,test,untouched,0,,group handles
 store/file-host/tests/files.rs,237,test,untouched,0,,group disk
-store/file-host/tests/joined_memory.rs,613,test,untouched,0,,group handles
 store/file-host/tests/native/apart.rs,444,test,untouched,0,,group segments
-store/file-host/tests/native/checked.rs,238,test,untouched,0,,group handles
 store/file-host/tests/native/clean.rs,681,test,untouched,0,,group store
 store/file-host/tests/native/fill.rs,222,test,untouched,0,,group fill
 store/file-host/tests/native/fill_checks.rs,266,test,untouched,0,,group fill
@@ -86,7 +77,6 @@ store/file-host/tests/native/mod.rs,1161,test,untouched,0,,group native
 store/file-host/tests/native/open_work.rs,252,test,untouched,0,,group recovery
 store/file-host/tests/native/pace.rs,751,test,untouched,0,,group store
 store/file-host/tests/native/parts.rs,604,test,untouched,0,,group volume
-store/file-host/tests/native/read_work.rs,495,test,untouched,0,,group handles
 store/file-host/tests/native/slices.rs,1242,test,untouched,0,,group store
 store/file-host/tests/native/spares.rs,136,test,untouched,0,,group volume
 store/file-host/tests/native/threshold.rs,852,test,untouched,0,,group volume
