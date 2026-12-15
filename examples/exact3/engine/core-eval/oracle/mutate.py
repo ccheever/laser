@@ -6,7 +6,7 @@ mutations=[
  ("v+=shift","v+=0","rebase"),
  ("state[17]=1","state[17]=2","rebase"),
  ("as_u64(e[9])+1","as_u64(e[9])+2","context"),
- ("ce_trig(raw:, cosine: id==53)","ce_trig(raw:, cosine: id==52)","vec_calls"),
+ ("bits: base_sin(raw)","bits: base_cos(raw)","vec_calls"),
  ("or (id==47 and x-r>=0.5)","or (id==47 and x-r>0.5)","vec_calls"),
  ("if x>65536.0: return CE_ITER","if x>65536.0: return CE_RANGE_ERROR","vec_calls"),
  ("if not ce_js_space(c):","if ce_js_space(c):","vec_calls"),
