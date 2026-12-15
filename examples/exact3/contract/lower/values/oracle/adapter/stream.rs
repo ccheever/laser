@@ -23,7 +23,7 @@ impl<'a> Stream<'a> {
         for word in ["visible", "auto", "hidden", y] {
             result.string(word);
         }
-        result.end = result.text.len() as u32;
+        result.end = u32::try_from(result.text.len()).expect("projection exceeds the K u32 limit");
         for a in attrs {
             let range = result.string(&a.name);
             result.rows.extend(range);
@@ -49,7 +49,9 @@ impl<'a> Stream<'a> {
                     _ => (6, [0, 0]),
                 };
                 result.rows.extend([kind, start, end]);
-                result.rows[pos] += 1;
+                result.rows[pos] = result.rows[pos]
+                    .checked_add(1)
+                    .expect("too many expression nodes");
             }
         }
         result

@@ -1,18 +1,134 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters, effects, geometry, visibility, models and animation. The 13 groups cover
+The lead owns values, sun, clusters, effects, geometry, visibility, models, animation, sockets and maps. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry and visibility have evidence on
-every row. Five open groups have no landed work here. Animation was reserved at 09:01. The models group has
-joined evidence through arrival and development evidence for rigid sync.
+Values, sun, clusters, effects, geometry, visibility, models, animation and sockets have
+evidence on every row. Three groups are still open.
+Animation was reserved at 09:01, sockets at 09:59 and maps at 10:31.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 73 | 20,783 | 15 sources, 53 tests and five examples |
-| 1 only | 1 | 736 | Partial animate.rs reservation and dirty-list code |
-| 2 only | 6 | 546 | Three animation sources, cluster slack and two model examples |
-| 3, integrated | 62 | 15,308 | 22 sources (7,064), 39 test files (8,205) and one example (39). Includes partial models.rs. |
+| Awaiting evidence | 41 | 11,924 | 10 sources, 28 tests and three examples |
+| 1 only | 0 | 0 | No rows only at this rung |
+| 2 only | 14 | 3,200 | Cluster slack, the model setup example and 12 socket files |
+| 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Carried-light frames and socket shader
+
+At 10:32 the standalone socket gate passed 16 batches and refused 109
+directed edits. Lean recorded 591 approvals and 447 residual checks
+on each target. In the first run a seeded missing-entry mutation
+attempted to slice at 0xffffffff. Checking the valid entry before
+missing inputs now detects that edit by return value, with the original
+failure cases retained.
+
+All 32 original socket cases passed in the scratch overlay. The extra
+client compared all three carried-light frames through the device wire
+provider. The full 21,840-byte shader matched Rust. All 333 native
+early returns were refused in that library. The receipt for the full
+join still trails the final socket implementation.
+
+## Joined animation work and drawing
+
+The 09:58 run finished at 10:20 on 91ed8193. The eight-group library
+had 3,855 Lean approvals and 2,852 residual checks per target. The
+root and seven children passed 270 replay batches and caught 814
+directed changes. All 296 independent native early returns were refused.
+The original release suite passed 232 3D cases and five sky cases,
+with 31 ignored. Terrain and foliage passed four each. Development
+runs added 40 animation cases and five clients. The original paused
+owner failure remains excluded.
+
+The ignored CPU timing case itself has no animation entry. Its default
+input ran separately in animated_stages, which matched K against Rust
+for 1,000 frames. The ignored 120-frame device case has 34 distinct
+animation witnesses. All receipts are linked from evidence.json. The
+matching animation receipt is animation/oracle/receipts/step26.json.
+The session revision and socket operations postdate that build.
+
+## Attachment resolution
+
+At 10:18 the socket gate passed nine batches, including 128 host pose
+updates and exact matrix products. Both targets had 275 approvals and
+130 residual sites. All 48 directed mutations were caught. In the
+first run, reversing winding classification on both sides of the
+transition left the comparison unchanged. Testing classification
+directly caught edit 44. A preliminary name test assumed a missing
+empty name, but the fixture actually gives node 2 an empty name.
+
+The native scratch overlay passed all 32 socket cases and rejected
+317 individual early returns. All 32 reached the list and draw flags,
+31 also reached pose and refusal decisions, 27 resolved names and 26
+sampled and composed matrices. The 10:16 merge was already current at
+513a16a27 with no new notes or groups. Its joined check includes the
+first socket stage. Resolution is staged for the next one.
+
+## First socket comparison
+
+The standalone socket check passed both replay batches on all three
+arms and caught all 15 directed edits. Both targets had 158 approvals
+and 55 residual checks. The original attachment builder produced 32
+looks and draw words. The private encoder supplied 65 complete rows.
+The test also checks short destinations, malformed matrices, resets and
+the untouched suffix. No socket file has a joined claim yet.
+
+## Joined run through animation sampling
+
+The 09:40 run finished at 10:05 on compiler 91ed8193. All eight groups
+passed. Each target had 3,662 approvals and 2,641 residual checks. The
+root and seven child gates passed 260 batches and caught 745 changes.
+All 279 native early returns were caught. The release run passed
+232 3D tests and five sky tests, with 31 ignored. Terrain and foliage
+each passed four additional tests. The 40 passing development animation
+cases include 35 direct witnesses each for admission, pairing and pose
+sampling. The paused-owner case still fails on both sides. The raw crowd
+case reads a fixture without a call. That fixture is now also fed to K
+for numerical comparison. The animation receipt for this join is
+animation/oracle/receipts/step25.json.
+
+## Joined run on compiler 91ed8193
+
+The 09:22 run completed at 09:50. All eight groups passed on native and
+Wasm. The joined library had 3,406 Lean approvals and 2,285 residual
+checks on each target. The root and seven child gates together passed
+251 replay batches and refused 687 directed changes. Independent native
+early returns were refused at 272 entries. The main suite passed 232
+3D tests and five sky tests. It ignored 31. Terrain and foliage passed
+four each with receiver witnesses.
+
+The separate animation run passed 40 cases, including ignored scene
+tests and both private clock tests. There were 39 direct animation
+witnesses. The raw crowd fixture had no direct animation call. The
+paused-owner case failed in both trees and is excluded from those 40.
+The joined animation receipt is in animation/oracle/receipts/step24.json.
+The animation group's own receipt is newer and includes drawing.
+The full rerun for pose, pairing and material publication started at 09:40.
+
+The second rig sweep detected 36 of 40 changes. Three surviving
+comparisons require equality at a section or payload boundary excluded
+by the checked asset layout. The last is an idempotent stride assignment.
+The initial snapshot of that sweep lacked the pairing and cache cases
+and detected 17 of 40.
+
+## Joined run through rigid sync
+
+At 09:21 compiler 9d7587d8 passed the seven-group check. The archive
+in models/oracle/receipts/sync-joined.json records 3,358 approvals
+and 2,262 residual checks per target, 237 passing tests, 31 ignored and
+257 refused early returns. Its matching models receipt records all 224
+directed refusals. The 43 development cases include three without a
+direct 3D entry. Separate live clients drove their compressed inputs,
+colour refusal and reserved part partition. All eight additional clients
+recorded K entries. The original corpus case used three locally baked
+models. The allocation census exercised its handshake only. The browser
+exporter matched both frames. The setup example remains at rung 2.
+
+Compiler 91ed8193 arrived during this run. The old totals above are
+historical. A whole rerun started at 09:22. The upload comparison added
+two boundary cases and the new sweep refused 39 of 40 edits. The last
+edit requires an impossible byte length, documented in the survivor log.
+The earlier palette sweep refused 22 of 23, with one equivalent edit.
 
 ## Joined run through model arrival
 
@@ -771,3 +887,148 @@ At 09:15 the repository check passed in 19.89 seconds. The budget
 checks and 22 cap tests passed, issue format passed, and reference
 validation checked 1,978 references in 43,482 files and 299 documents
 with no errors or unchecked references.
+
+## Compiler transition and pose replay
+
+The 09:17 combined run failed during the pin switch. Geometry failed
+with “suite.gm_large_angle (function 81), declared on K line 1486:
+Lean cutpoint check failed. Function not proved.” Its Wasm gate reported
+1,229 of 2,154 sites. Cluster native verification reported
+`"certify_ok":false` and `gm_sin_cos` blocked by a cutpoint. The effects,
+sun, visibility and models gates reported compiler 91ed8193 differing
+from the joined 9d7587d8 pin. No mixed receipt was accepted. The 09:22
+rerun on the new pin cleared geometry and clusters without a source
+change, with 45 and 52 passing batches respectively.
+
+On 91ed8193 the animation replay passed 11 batches on the three native
+arms and Wasm. It refused all 78 directed changes. Both targets reported
+525 approvals and 612 residual checks. A separate joined native build
+refused 274 early returns. The first dynamic three-clock loop failed
+the Lean cutpoint check. Handling each of the three bounded positions
+explicitly and separating the replay's inner case resolved it. The
+initial replay used read-only take on writable buffers and failed
+LSR0105 and LSR1003. The writable take_mut form passed.
+
+## Rig binding, cache and pairing
+
+On 91ed8193 the group check passed 16 batches on native optimized,
+sanitized, pilot and Wasm builds. It reported 570 approvals and 678
+residual checks per target, 108 detected changes and no exhausted fuel.
+The joined library refused all 279 early returns in a separate probe.
+The five baked fixtures include motionless and mirrored geometry.
+All 256 cache selections and all paired clip error combinations passed.
+
+The first native adapter attempt reached the scenes but failed the entry
+assertion. The phase-key lookup had moved inside the K evaluator and
+no longer crossed the ABI. The adapter now independently compares the
+selected key with the K clock endpoint contract. The repeat passed
+40 original tests. Of those, 39 have direct K witnesses. The remaining
+case checks the crowd fixture itself. Its data also drives the K replay.
+The paused-owner assertion still fails identically in stock and overlay.
+The independent pose sweep first missed seven changes. Range, header,
+unchanged scratch and motionless cases brought that down to one.
+The ledger awaits the full dependent check for the new entries.
+
+## Animation drawing
+
+The native, sanitized, pilot and Wasm runs passed all 20 replay batches,
+with all 134 directed changes refused and no exhausted fuel. Lean
+reported 736 approvals and 772 residual checks per target. This includes
+all 17,529 expanded shader bytes and 12 placements, with separate
+missing-part and short matrix checks. All 282 native early returns
+were refused. All 40 passing original animation cases passed again,
+including direct shader, fragment and placement witnesses. The existing
+stock divergence is unchanged. The aggregate rerun is still pending.
+
+The initial shader test used the reserved name `out` and failed LSR0002.
+The placement replay initially failed its Lean cutpoint check on the
+three conversion loops. Giving the float and camera conversions separate
+helpers resolved it.
+
+## Owner lookup and animation slot reuse
+
+The group passed 25 replay batches across all three native arms and
+Wasm and detected all 169 directed edits. Both targets reported
+789 approvals and 838 residual checks. A separate joined native check
+refused all 293 early returns and passed 40 scene cases, including the
+typed animation sync callback. The 192 transitions compare both sorted
+tables with the Rust implementation. The full aggregate check for
+these new paths is pending.
+
+## Browser and crowd workload
+
+The timing gate passed 26 replay batches on native and Wasm with
+177 refused directed edits, 847 approvals and 910 residual checks per
+target. A native joined probe refused all 296 early returns. Three
+additional clients matched the two socket frames, byte-count loops
+at 0, 1 and 4, and all three timing stages. The two ignored timing
+tests passed with their original inputs. Of these, the 120-frame
+device test reached K and the default 1,000-frame timing loop stayed
+in Rust. The direct comparison now also asks for 1,000 frames. The
+three workload rows remain at rung 1 until this path is integrated.
+
+## Session check at 10:07
+
+The standalone animation gate now passes 30 replay batches on all three
+arms, with 863 approvals and 919 residual checks per target and all
+197 directed changes refused. An independent native check rejected 304
+early returns across the eight-group build. In the first adapter run the
+required notification witness was missing. Original models arrived
+before any owner existed. Moving slot iteration into K made empty
+arrivals observable and added checks for holes and repeated matches.
+The rerun passed all 40 animation cases and five extra clients, including
+the native 1,000-frame checksum comparison. The joined receipt trails
+this step. The paused-owner failure is unchanged.
+
+The first placement sweep caught 26 of 40 edits. The shader sweep caught
+34 of 40. Added malformed spans, short outputs and incomplete shader
+inputs to exercise the surviving guards. Repeat sweeps are in progress.
+
+## Native socket bridge and refreshed baselines
+
+At 10:12 all 32 original socket tests passed in a scratch overlay,
+including the ignored work and pixel cases. All 32 reached the K draw
+word update. Of those, 31 constructed an attachment, 27 set an offset,
+22 encoded a row and two set the view. All 309 early returns in that
+library failed their independent native probes. The joined check will
+rerun the suite before any rung 3 upgrade.
+
+The repository check at 10:08 passed in 14.17 seconds, including 22
+cap checks, issue formatting and 2,089 references in 47,048 files
+across 310 LLP documents. The 91ed8193 benchmarks below are 11 paired
+runs each on the shared machine. Times are medians in nanoseconds.
+Percent changes are medians of paired changes. Raw samples, typed
+Rust timings and separate process RSS are in each oracle/bench.json.
+
+| Input | Rust | K | Paired change | Rust peak bytes | K peak bytes |
+|---|---:|---:|---:|---:|---:|
+| Lit shader preservation | 3,096,875 | 14,569,416 | +385.14% | 2,113,536 | 2,113,536 |
+| Three shifted cascades | 1,095,958 | 1,790,292 | +61.83% | 2,097,152 | 2,097,152 |
+| 144,384 illuminance samples | 1,169,500 | 1,991,959 | +68.78% | 2,113,536 | 2,113,536 |
+| 96 boulders | 2,662,875 | 1,783,375 | −32.85% | 2,637,824 | 2,211,840 |
+
+## Animation registry and repeated mutations
+
+At 10:25 the animation registry passed 31 batches and all 199 directed
+edits. Each target had 867 approvals and 919 residual checks. Both K
+IDs match the original list. The 40 scene cases and five supplemental
+clients passed in a native overlay, with 319 refused early returns in
+that build. The shader sweep now detects 40 of 40 changes. Placement
+detects 37 of 40. Its three equal-coordinate assignments are recorded
+in animation/mutation-survivors.tsv. The original paused-owner failure
+remains reproducible. Its input reaches K, so animation_states.rs stays
+partial even though the production group has no pending bodies.
+
+## Attachment scheduling and projection
+
+All 32 socket clients passed with the K scheduler, slot and pipeline
+selection and rigid fallback projections. There were 329 refused native
+early returns. The standalone gate passed 13 batches and all 85 directed
+mutations with 407 approvals and 243 residual sites per target. The
+initial part-boundary mutant trapped on the first material word. The
+harness now includes a valid zero-factor material so a wrong return is
+caught before a trap. Original boundary cases remain in the replay.
+The scheduler harness records 96 traces from the Rust frame body with
+borrowed test doubles at palette evaluation and device output. The
+projection harness records 18 real camera answers, including hidden
+geometry. The vertex shader and carried-light export remain separate.

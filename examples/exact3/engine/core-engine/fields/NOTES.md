@@ -2,6 +2,12 @@
 
 ## For the lead
 
+The partial carried.rs entry in the 0b618a2e6 integration notes
+predates bfb63a5f2. The group ledger now records complete at rung 2.
+The five large Markdown comparisons include the structured case at
+6,710,861 bytes. Rust retains typed map storage in the overlay. Please
+refresh the aggregate from fields/coverage.csv on the next pass.
+
 Keep the shared 68 declarations unchanged. Use join.list with
 oracle/combined.py. It borrows common schema, paint order, text and
 number definitions. The standalone join uses base snapshot 006. The digest

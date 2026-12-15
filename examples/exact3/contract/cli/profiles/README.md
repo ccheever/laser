@@ -53,7 +53,8 @@ uses a sequence of length-prefixed declarations and a separate route
 workspace. No result borrows its workspace. The adapter retries a short
 loan from the beginning and translates successful rows to CompileError.
 No prefix is published on a negative return. The typed caller supplies
-the pass name and source map.
+the default pass name and source map. K selects the diagnostic origin
+with cli_watch_origin, including the root path for a component mismatch.
 
 The syntax projection preserves action blocks, branches, match arms and
 continuations. K decides which rows to visit. The watch helper
@@ -63,9 +64,13 @@ through 25 for reading, finding the app root, loading, checking and
 compiling. Each response must repeat session, generation, sequence and
 operation, followed by a status. Only a successful prefix can be extended.
 The host releases call-local handles and partially built results on exit.
-K computes the unqualified attribute offset in cli_watch_plain. Rust
-supplies lowering and snapshot results, resolves files and carries the graph,
-plan and sites across requests. Those dependencies limit the watch claim.
+K computes the unqualified attribute offset in cli_watch_plain. Request
+25 carries the capture tag (0 through 7), the app flag and the Web profile
+tag in words 4 through 6. The Rust adapter executes the requested calls,
+supplies lower and snapshot results, resolves graph spans on request and
+holds the graph, plan and sites across requests. The trace oracle runs the
+original driver functions against injected callback failures on both
+loaded and unloaded paths. Cancellation is an additional protocol test.
 
 ## Reproduction
 
@@ -88,10 +93,9 @@ already defines cli_path_join and cli_policy_copy in the full compiler.
 
 ## Accounting
 
-The eight implementation files contain 888 lines of K. Excluded from
-that count are all unchanged dependencies, the 574 lines of Rust under
-oracle/adapter and 1,579 lines of oracle Rust, Python, JavaScript and
-K test sources. The 812-line projection packer and its K dependencies are also vendored
+The eight implementation files contain 899 lines of K. Excluded from
+that count are all unchanged dependencies, the 585 lines of Rust under
+oracle/adapter and the oracle Rust, Python, JavaScript and K test sources. The 812-line projection packer and its K dependencies are also vendored
 and excluded. The profile tab-separated inputs store hex payloads with a
 dash for a zero-length answer. An empty field within a row is an empty
 input. Only the implementation is counted as port work.

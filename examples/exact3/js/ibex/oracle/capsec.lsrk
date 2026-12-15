@@ -1,0 +1,31 @@
+// A maximum concurrency limit still saturates at u32::MAX.
+@export_abi
+pub fn test_ibx_concurrency_cap() -> bool:
+	facets no_gc, fuel
+	var u: FixedArray[u64,5]=fixed_new()
+	var d: FixedArray[u64,5]=fixed_new()
+	d[4]=1
+	u[4]=4294967294
+	if not ibx_apply(edit usage: u.as_mut_slice(),debit: d.as_slice()) or u[4]!=4294967295: return false
+	if not ibx_apply(edit usage: u.as_mut_slice(),debit: d.as_slice()): return false
+	return u[4]==4294967295
+
+@export_abi
+pub fn test_ibx_ledger_layout() -> bool:
+	facets no_gc, fuel
+	var account: FixedArray[u64, 5]=fixed_new()
+	var limits: FixedArray[u64, 5]=fixed_new()
+	var short: FixedArray[u64, 4]=fixed_new()
+	var large: FixedArray[u64, 6]=fixed_new()
+	var words: FixedArray[u64, 3]=fixed_new()
+	if ibx_admit(usage: short.as_slice(), limits: limits.as_slice(), debit: account.as_slice()): return false
+	if ibx_admit(usage: account.as_slice(), limits: large.as_slice(), debit: account.as_slice()): return false
+	if ibx_admit(usage: account.as_slice(), limits: limits.as_slice(), debit: large.as_slice()): return false
+	if ibx_apply(edit usage: account.as_mut_slice(), debit: large.as_slice()): return false
+	if ibx_apply(edit usage: large.as_mut_slice(), debit: limits.as_slice()): return false
+	large[0]=10
+	if ibx_turn_reset(edit usage: large.as_mut_slice()) or large[0]!=10: return false
+	if ibx_epoch(edit words: large.as_mut_slice(), event: 1)!=0: return false
+	if ibx_epoch(edit words: words.as_mut_slice(), event: 0)!=0: return false
+	if ibx_epoch(edit words: words.as_mut_slice(), event: 4)!=0: return false
+	return words[0]==0 and words[1]==0 and words[2]==0

@@ -68,3 +68,12 @@ pub fn host_no_identity(reason: u32, reading: bool, edit dst: Slice[u8]) -> i64:
 	if reading: return host_copy(s: b"the node has no mounted identity; rebuild with development sites", edit dst:)
 	if reason==1: return host_copy(s: b"The selection has no node number. Select a mounted element.", edit dst:)
 	return host_copy(s: b"The selection has no row keys. Select a mounted element.", edit dst:)
+
+// Four absence variants carry their reason. Tags 4 and 5 reject an
+// incomplete identity. Tag 6 transfers the found payload unchanged.
+pub fn host_select(clear, found: bool, absence: u32, node, keys: bool) -> u32:
+	if clear: return 0
+	if not found: return absence
+	let reason=host_presented(has_node: node, has_keys: keys)
+	if reason!=0: return 3+reason
+	return 6

@@ -1,0 +1,48 @@
+pub fn test_web_split_route_counts() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32,6]=fixed_new()
+	if web_split_admitted(docs: d.as_slice(), written: 0, eligible: 1, count_docs: 0)!=0: return false
+	if web_split_admitted(docs: d.as_slice(), written: 0, eligible: 1, count_docs: 1)!=1: return false
+	d[2]=1
+	if web_split_admitted(docs: d.as_slice(), written: 1, eligible: 1, count_docs: 0)!=0: return false
+	d[5]=1
+	if web_split_admitted(docs: d.as_slice(), written: 1, eligible: 1, count_docs: 0)!=1: return false
+	d[3]=1
+	d[4]=1
+	if web_split_admitted(docs: d.as_slice(), written: 1, eligible: 1, count_docs: 0)!=0: return false
+	if web_split_admitted(docs: d.as_slice(), written: 0, eligible: 0, count_docs: 0)!=0: return false
+	d[5]=0
+	if web_split_admitted(docs: d.as_slice(), written: 0, eligible: 1, count_docs: 0)!=1: return false
+	d[3]=4294967295
+	if web_split_admitted(docs: d.as_slice(), written: 0, eligible: 1, count_docs: 0)!=0: return false
+	d[4]=2
+	return web_split_admitted(docs: d.as_slice(), written: 0, eligible: 1, count_docs: 0)==-3
+
+pub fn test_web_split_chain() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u32,3]=fixed_new()
+	var r: FixedArray[u32,3]=fixed_new()
+	p[0]=4294967295
+	p[2]=1
+	if web_split_chain(parents: p.as_slice(), fallback: b"\x00\x00\x00", route: 2, edit dst: r.as_mut_slice())!=3: return false
+	if r[0]!=2 or r[1]!=1 or r[2]!=0: return false
+	if web_split_chain(parents: p.as_slice(), fallback: b"\x00\x00\x01", route: 2, edit dst: r.as_mut_slice())!=2: return false
+	if r[0]!=2 or r[1]!=0: return false
+	if web_split_chain(parents: p.as_slice(), fallback: b"\x00\x00\x00", route: 2, edit dst: r.as_mut_slice().take_mut(2))!=-1: return false
+	p[0]=2
+	if web_split_chain(parents: p.as_slice(), fallback: b"\x01\x00\x00", route: 0, edit dst: r.as_mut_slice())!=1: return false
+	return web_split_chain(parents: p.as_slice(), fallback: b"\x00\x00\x00", route: 1, edit dst: r.as_mut_slice())==-3
+
+pub fn test_web_split_wrapper() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	if web_split_module(script: b"<script>(()=>{x()})();</script>", seed: 0, edit dst: buf.as_mut_slice())!=42: return false
+	if not buf.as_slice().eq_at(0,b"export default function(regionScript){x()}"): return false
+	if web_split_module(script: b"<script>(()=>{x()})();</script>", seed: 1, edit dst: buf.as_mut_slice())!=52: return false
+	if not buf.as_slice().eq_at(0,b"export default function(regionScript){x()eval('0');}"): return false
+	if web_split_module(script: b"<script>(()=>{x()})();</script!", seed: 0, edit dst: buf.as_mut_slice())!=-3: return false
+	if web_split_module(script: b"\xff", seed: 0, edit dst: buf.as_mut_slice())!=-2: return false
+	if web_split_tab(tab: b"items[2]", panel: 0, edit dst: buf.as_mut_slice())!=0: return false
+	let exp=b"typeof globalThis.__exactLoaded==='undefined'||nav[0]===items[2][0]||items[2][1].some(e=>globalThis.__exactLoaded.has(e[1]))"
+	if web_split_tab(tab: b"items[2]", panel: 1, edit dst: buf.as_mut_slice())!=as_i64(exp.len): return false
+	return buf.as_slice().eq_at(0,exp)

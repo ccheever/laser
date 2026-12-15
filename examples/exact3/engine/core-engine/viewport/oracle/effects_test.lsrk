@@ -82,6 +82,15 @@ pub fn test_ce_viewport_spans_order() -> bool:
 	if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=7: return false
 	if a[5]!=3 or ce_viewport_test_reply(edit f:a.as_mut_slice(),n:3,value:0)!=0: return false
 	if ce_viewport_spans(count:3,edit f:a.as_mut_slice())!=6: return false
+	// A corrupt run position cannot complete the list. Rejection leaves
+	// the same request outstanding for the unmodified cursor.
+	let ticket=a[0]
+	a[4]=3
+	if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=35: return false
+	a[4]=4
+	if ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)!=35: return false
+	if a[0]!=ticket or a[2]!=6 or a[4]!=4 or a[7]!=3: return false
+	a[4]=0
 	for i in 0..<3:
 		if a[4]!=as_u64(i) or a[7]!=3 or a[2]!=6: return false
 		let r=ce_viewport_test_reply(edit f:a.as_mut_slice(),n:1,value:0)

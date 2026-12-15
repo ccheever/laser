@@ -91,9 +91,10 @@ pub(crate) fn glass_group(e: &Expr) -> Result<Expr, LowerError> {
                     4
                 } else {
                     let (k, s) = crate::values_ffi::string(v);
-                    arg = (text.len() as u64) << 32;
+                    arg = (u64::from(u32::try_from(text.len()).expect("glass range exceeds u32")))
+                        << 32;
                     text.extend_from_slice(s);
-                    arg |= text.len() as u64;
+                    arg |= u64::from(u32::try_from(text.len()).expect("glass range exceeds u32"));
                     k as u8
                 };
                 values.push((kinds.len(), v));

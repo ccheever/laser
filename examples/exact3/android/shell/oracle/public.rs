@@ -24,18 +24,56 @@ mod mixed {
 }
 include!(concat!(env!("ASH_ABI"), "/stock-clock.rs"));
 
-fn union(bypass: bool) {
+// Compile the same adapter against a binding that changes a completed
+// call's result. A redundant K call followed by Rust maxima must fail.
+mod changed {
+    mod ash {
+        pub use crate::{ash_derive, ash_extent};
+        pub fn ash_union(a: u32, b: u32) -> Result<u32, crate::ffi::LaserError> {
+            crate::ash_union(a, b).map(|word| !word)
+        }
+    }
+    include!(concat!(env!("ASH_ABI"), "/public-view.rs"));
+}
+
+fn union(mode: &str) {
     for (a, b) in [
         ([0, 1, 7, u32::MAX], [1, 0, 7, 2]),
         ([3, 42, 1, 2], [1, 40, u32::MAX, 0]),
     ] {
         let expected = stock::Insets(a).union(stock::Insets(b)).0;
-        let result = if bypass {
-            stock::Insets(a).union(stock::Insets(b)).0
-        } else {
-            mixed::Insets(a).union(mixed::Insets(b)).0
-        };
-        assert_eq!(expected, result);
+        match mode {
+            "bypass" => assert_eq!(expected, stock::Insets(a).union(stock::Insets(b)).0),
+            "public" => assert_eq!(expected, mixed::Insets(a).union(mixed::Insets(b)).0),
+            "changed" => assert_eq!(
+                expected.map(|word| !word),
+                changed::Insets(a).union(changed::Insets(b)).0,
+                "union discarded the changed K result"
+            ),
+            _ => unreachable!(),
+        }
+    }
+}
+
+fn clock_debug() {
+    let samples = [
+        (0, 5), (7, 2), (0, 0), (u64::MAX, u64::MAX),
+        (0, u64::MAX), (u64::MAX, 0), (1, 0), (0, 1),
+        (0, 1 << 63), (1 << 63, 0), (0, (1 << 63) + 1), ((1 << 63) + 1, 0),
+    ];
+    let expected = samples.map(|pair| stock::LaunchClock::start(|| pair));
+    let actual = samples.map(|pair| mixed::LaunchClock::start(|| pair));
+    assert_eq!(actual.map(|v| format!("{v:?}")), expected.map(|v| format!("{v:?}")));
+    for (reference, clock) in expected.into_iter().zip(actual) {
+        assert_eq!(format!("{clock:#?}"), format!("{reference:#?}"));
+        assert_eq!(format!("{clock:x?}"), format!("{reference:x?}"));
+        assert_eq!(format!("{clock:X?}"), format!("{reference:X?}"));
+        for boot in [0, 5, u64::MAX] {
+            assert_eq!(clock.wall_at(boot), reference.wall_at(boot));
+        }
+        for (a, b) in expected.into_iter().zip(actual) {
+            assert_eq!(reference == a, clock == b);
+        }
     }
 }
 
@@ -88,9 +126,10 @@ fn boundaries() {
     assert_eq!(reference.count(),pads.count());
 }
 fn main() {
-    let bypass = std::env::args().nth(1).as_deref() == Some("bypass");
-    union(bypass);
-    if bypass { return; }
+    let mode = std::env::args().nth(1).unwrap();
+    union(&mode);
+    if mode != "public" { return; }
+    clock_debug();
     let hook=std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     clocks();

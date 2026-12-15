@@ -22,6 +22,37 @@ mod harvest_arms {
             &[],
         );
     }
+    #[test]
+    fn typed_arm_and_match_shadow() {
+        let span = Span::point(4, 5);
+        let inner = Span::point(4, 8);
+        let typed = Expr::Typed(
+            Box::new(Expr::Str("text".into(), inner)),
+            contract_syntax::TypeExpr::Named("string".into(), span),
+            span,
+        );
+        let shadow = Expr::Let {
+            name: "x".into(),
+            value: Box::new(Expr::Str("outer".into(), inner)),
+            body: Box::new(Expr::Match {
+                subject: Box::new(Expr::Some(Box::new(Expr::Number(1., span)), span)),
+                var: "x".into(),
+                some: Box::new(Expr::Ident("x".into(), span)),
+                none: Box::new(Expr::Number(2., span)),
+                span,
+            }),
+            span,
+        };
+        for expr in [typed, shadow] {
+            let _ = computed_string_arm(
+                &expr,
+                &Scope::default(),
+                &Shapes::default(),
+                &[StyleId::Opacity],
+                &[],
+            );
+        }
+    }
     fn computed_string_arm<'a>(
         e: &'a Expr,
         scope: &Scope,

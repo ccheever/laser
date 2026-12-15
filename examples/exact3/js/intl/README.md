@@ -54,7 +54,9 @@ The mutation sweep builds a checked Pilot driver from this Laser checkout,
 then runs `kmutate` in separate copies of this directory. Each copy joins
 its own implementation and replays both committed Rust vector sets and
 the K boundary tests. Vendored files also run the snapshot helper tests
-in `oracle/vendor-tests.lsrk`. The default sample is 40 changes per file
+in `oracle/vendor-tests.lsrk`. The compact sweep adds a direct ABI
+test for an out-of-range style in `oracle/compact-tests.lsrk`.
+The default sample is 40 changes per file
 where available, with seed 1. See `$CARGO_TARGET_DIR/intl-mutations` for
 the TSV output. The tool returns nonzero if any mutation survives.
 See the [per-file counts](oracle/mutation-counts.tsv) and the
@@ -146,7 +148,7 @@ tests are inline. There are no standalone Rust test files for this crate.
 Local K implementation files total 3,622 lines. The base snapshot has
 885 lines and the static transition data occupies 3 lines. Scaffolding
 includes 3,201 lines of Rust harnesses and Pilot driver, 774 lines of
-Rust adapter and ABI code, 533 lines of Python, 35 lines of C for memory
-accounting, 78 shell lines, 11 JavaScript lines, 1,175 lines of K boundary
+Rust adapter and ABI code, 535 lines of Python, 35 lines of C for memory
+accounting, 81 shell lines, 11 JavaScript lines, 1,184 lines of K boundary
 tests and 55 lines of snapshot helper tests. These totals exclude manifests,
 locks, generated bindings, vectors and mutation data.

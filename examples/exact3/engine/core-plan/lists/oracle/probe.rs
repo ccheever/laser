@@ -1,14 +1,17 @@
 use super::facts::*;
 use super::*;
 use crate::{AdmissionHost, Links, StyleColumn};
-use exact_core::style_ir::{StyleOperand, StyleValue};
+use exact_core::style_ir::{StyleOperand, StylePropId, StyleRule, StyleValue};
 use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
 fn code(s: &str) -> u32 {
     1 + repairs().position(|(key, _)| key == s).unwrap() as u32
 }
 fn push(dst: &mut Vec<u32>, op: u32, id: u32, data: &[u32]) {
-    dst.extend([op, id, data.len() as u32]);
+    push_with_arg(dst, op, id, 0, data);
+}
+fn push_with_arg(dst: &mut Vec<u32>, op: u32, id: u32, arg: u32, data: &[u32]) {
+    dst.extend([op, id, arg, data.len() as u32]);
     dst.extend(data);
 }
 pub(crate) fn harvest<const SELECT: u32>(p: &Plan, links: Links, host: AdmissionHost) {
@@ -61,19 +64,38 @@ pub(crate) fn harvest<const SELECT: u32>(p: &Plan, links: Links, host: Admission
             };
             push(&mut results, 5, id.0, &opts);
         }
-        let mut rules = vec![];
-        cells::rules(p, id, column, &mut rules);
-        let mut implied = vec![rules.len() as u32];
-        for rule in rules {
-            let (tag, val) = match rule.operand {
-                StyleOperand::Implied(StyleValue::Factor(u)) => (1, u),
-                StyleOperand::Implied(StyleValue::Length(n)) => (2, n as u32),
-                StyleOperand::Implied(StyleValue::Keyword(k)) => (3, u32::from(k)),
-                _ => unreachable!(),
-            };
-            implied.extend([rule.property.0 as u32, tag, val, rule.order]);
+        // translate.rs starts with an initial rule and may append authored
+        // declarations before asking the list to supply its missing defaults.
+        for offset in [0, 2] {
+            let mut rules = vec![];
+            if offset != 0 {
+                rules.push(StyleRule::initial_content_box());
+                rules.push(StyleRule {
+                    selector: Default::default(),
+                    specificity: 0,
+                    order: 1,
+                    property: StylePropId::WIDTH,
+                    operand: StyleOperand::Value(StyleValue::Length(640)),
+                });
+            }
+            let start = rules.len();
+            cells::rules(p, id, column, &mut rules);
+            if start == 0 && rules.is_empty() {
+                push(&mut results, 6, id.0, &[0]);
+                break;
+            }
+            let mut implied = vec![(rules.len() - start) as u32];
+            for rule in &rules[start..] {
+                let (tag, val) = match rule.operand {
+                    StyleOperand::Implied(StyleValue::Factor(u)) => (1, u),
+                    StyleOperand::Implied(StyleValue::Length(n)) => (2, n as u32),
+                    StyleOperand::Implied(StyleValue::Keyword(k)) => (3, u32::from(k)),
+                    _ => unreachable!(),
+                };
+                implied.extend([rule.property.0 as u32, tag, val, rule.order]);
+            }
+            push_with_arg(&mut results, 6, id.0, start as u32, &implied);
         }
-        push(&mut results, 6, id.0, &implied);
     }
     if let Some(regions) = links.regions {
         let words = cells::program_words(p, column, regions);

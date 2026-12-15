@@ -1,0 +1,9 @@
+// An available TypeScript tool still needs Contract declarations.
+// Presence and a successful empty declaration are different results.
+pub fn web_data_repro_declarations(available, present: bool) -> u32:
+	if not available: return 1
+	if not present: return 3
+	return 0
+
+pub fn test_web_data_repro_declarations() -> bool:
+	return web_data_repro_declarations(available: true, present: false)==3 and web_data_repro_declarations(available: true, present: true)==0

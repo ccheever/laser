@@ -40,18 +40,20 @@ def bypass(crate, work, name, files, cargo, info):
     binding=crate/'src/k.rs'
     original=binding.read_text()
     names=sorted(set(re.findall(r'\bk::((?:oa|db|nt|rc)_\w+)\(', '\n'.join(p.read_text() for p in files))))
+    assert names==['rc_run']
+    # The constant roster is public Rust data. Each callable dispatch
+    # code gets its own fault, including the stand-alone receipt bar.
+    names=['rc_run.'+op for op in sorted(set(re.findall(r'\brun\((\d+),', '\n'.join(p.read_text() for p in files))))]
     assert names
-    modified=original
-    for entry in names:
-        pat=r'(pub fn '+entry+r'\([^\n]+\{)'
-        def inject(match):
-            return match[0]+f'''
-    if std::env::var("MODULE_SKIP_K").as_deref()==Ok("{entry}") {{
-        eprintln!("skipped entry {entry}");
+    def inject(match):
+        return match[0]+"""
+    let fault=format!("rc_run.{op}");
+    if std::env::var("MODULE_SKIP_K").as_deref()==Ok(&fault) {
+        eprintln!("skipped entry {fault}");
         return Ok(Default::default());
-    }}'''
-        modified,n=re.subn(pat,inject,modified)
-        assert n==1,entry
+    }"""
+    modified,n=re.subn(r'(pub fn rc_run\([^\n]+\{)',inject,original)
+    assert n==1
     try:
         binding.write_text(modified)
         extra=Path('oracle/boundary.rs')
