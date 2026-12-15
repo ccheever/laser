@@ -60,11 +60,12 @@ discussed in [research.md](research.md).
 
 ## Reproduction
 
-Run `./check.sh` from this group. In the lane, source the environment
-first. Elsewhere provide RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
-and CARGO_TARGET_DIR. Set K_PIN and EXACT3_PIN when the corresponding
-pin file and Git checkout are absent. Keep the Rust toolchain at 1.100.1.
-The check uses offline locked Cargo, rustc, Python 3 and Node. It builds
+Run `./check.sh` from this group in the Laser repository. Provide LASER,
+LASER_LEAN_CHECK and K_PIN from the compiler environment. Set RUST_TREE
+to the pinned Exact3 checkout or supply EXACT3_BASE. If the reference
+has no Git metadata, supply EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR
+can point at writable scratch directories. Use RUSTUP_TOOLCHAIN=1.100.1.
+The check uses offline locked Cargo, rustc, Python 3.10+ and Node. It builds
 the unmodified reference, compares vectors, verifies and builds K, runs
 three-arm parity and seeded mutations, runs the Wasm tests and builds
 a scratch Exact3 tree against the generated static ABI. The original
@@ -74,11 +75,18 @@ the Cargo suites. Each binding in oracle/adapter/entries.txt must
 return from K in a positive run. A second run of a selected case
 bypasses that binding. The selected test must fail and its trace must
 show the skip. The per-binding outcome is in evidence.json, written
-after the checks pass. Diagnostics and the build tree stay in the printed directory.
+after the checks pass. The directory printed on the first line holds
+evidence.json, theme-evidence.json, the build tree and diagnostics.
+The check leaves tracked files alone. In a staged group with no
+evidence.json it also provides a copy for the parent driver.
 
+* `./check.sh build` verifies and builds the K static library without
+  a Rust tree. The native source imports ClDiagnostic and ClOperand
+  from the staged shared types. The other targets use the full join.
 * `./check.sh replay` needs no Rust checkout. It tests committed vectors.
 * `./check.sh record` regenerates the JSON lines from the reference.
-  Review the diff before accepting new vectors.
+  Compare vectors.jsonl in the printed directory with oracle/vectors.jsonl
+  before accepting a new reference.
 * `./check.sh bench` runs the two implementations with alternating order.
 * `python3 -B oracle/adapter/audit.py BUILD` replays each assigned test
   separately using the Cargo executables in BUILD's contract-lower.log.
@@ -93,29 +101,35 @@ theme expressions and aliases with the private Rust function. It uses
 the build's Cargo JSON, K archive and generated binding. The results
 are in [theme-evidence.json](oracle/theme-evidence.json). This also
 checks numeric narrowing, including the zero sign after rounding.
+Compare NaN results by class. Here a NaN input narrows to positive zero,
+so the expected result has exact bits, as do the other non-NaN results.
 
-To repeat the mutation sample, set CL_LOWER to the absolute path of
-the parent group directory, set TMPDIR to writable scratch and set
-CL_MODULE to the file stem. For each production file use
+The Work predicates return 0 for false, 1 for true and 5 for arithmetic
+overflow. The bridge restores the checked Rust panic. Ten reference
+vectors use the original predicates under catch_unwind. A native test
+also checks the successful maximum visit count and its first overflow
+with one more distinct argument offset.
+
+To repeat the mutation sample, provide a writable TMPDIR and run
 
 ```sh
-count=4
-if [ "$CL_MODULE" = work ]; then count=40; fi
-kmutate "$CL_MODULE.lsrk" --root . --max "$count" --timeout 90 \
-  --run '. "$LANE_ROOT/lane-env.sh" && ./check.sh probe' \
-  --out "$TMPDIR/$CL_MODULE.tsv"
+export CL_LOWER="$(cd .. && pwd)"
+while read -r file; do
+  export CL_MODULE="${file%.lsrk}"
+  kmutate "$file" --root . --max 40 --timeout 120 \
+    --run './check.sh probe' --out "$TMPDIR/$CL_MODULE.tsv"
+done < sources.txt
 ```
 
-Outside the lane omit the environment sourcing inside the command.
 The focused probe retains the functions reached by the selected vectors
 and private tests. The ordinary parity test includes the whole join.
 
 ## Size
 
-The seven production K files total 1,239 physical lines. The adapter,
+The seven production K files total 1,249 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 1,790 lines. The remaining oracle programs and check scripts
-total 1,905 lines including 558 in the K replay. The reproducers add
+contains 1,855 lines. The remaining oracle programs and check scripts
+total 2,271 lines including 854 in the K replay. The reproducers add
 71 lines. Counts exclude data, generated bindings and reports.
 Only production K counts toward the port. The four Rust integration
 files and the original work test module run from the reference tree.

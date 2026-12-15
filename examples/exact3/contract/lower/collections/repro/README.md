@@ -18,7 +18,7 @@ with an integration. No placeholder definition enters the library.
 | format.lsrk | Formatted source for the two tests that only call the printer |
 
 These probes check for absent dependencies outside
-production code. Each reports LSR0102 at integration 9a723f226. The
+production code. Each reports LSR0102 at integration aa1a78cb3. The
 separate `draft.lsrk` contains an earlier single-function cache search.
 Run `laser build draft.lsrk --lean --release --emit-abi draftabi --static-lib libdraft.a`
 on a scratch copy to reproduce its Lean cutpoint failure. The split

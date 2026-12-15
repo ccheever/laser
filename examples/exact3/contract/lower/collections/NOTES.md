@@ -44,11 +44,12 @@ builder, Plan codec and admission. The K library currently accepts
 borrowed projections. Do not include the oracle adapter in an aggregate
 K build.
 
-The aggregate at 9a723f226 still includes seven placeholder rows for
-this group. Please remove all seven rows ending in `,collections` from
-the parent coverage.csv under R6. The group's own coverage.csv is
-authoritative. The assigned files have 3,580 physical lines. Splitting
-a terminal newline into an extra empty line per file gives 3,587.
+The parent coverage.csv at aa1a78cb3 still duplicates all seven
+rust_path values listed in collections/coverage.csv. Please remove
+those seven rows from the parent table under R6. The four test rows
+still end in `,collections` and the three source rows have earlier
+partial claims. The group ledger uses wc -l and totals 3,580 lines.
+The Work module is only compiled in tests and is classified as replayed.
 
 * Pass 2n order words for cl_col_paths and 2n + 1 words for
   cl_col_mapping. With a fresh field interner, field IDs are dense,
@@ -61,12 +62,27 @@ a terminal newline into an extra empty line per file gives 3,587.
   word count and virtualized bit. cl_col_measure and cl_col_alias select
   the next kernel call. cl_col_normalize distinguishes an unchanged
   dimension from the f32 bits of a plain point length.
+* The two Work bounds now return u32. Interpret 0 and 1 as the
+  predicate and 5 as an arithmetic refusal. A filter count that exceeds
+  u32 returns u64::MAX. Restore the panic at a checked Rust boundary.
 * The work trial job is five words for mode, expected controls, passes
   left, last request and rescan seed. Reply with the last request ID,
   actual site count and success. The success state is 8 and failure
   is 9. The host retains typed dependency results between calls.
 
-Using the parent oracle/groups.py assemble() at 9a723f226 included
-all seven production files in a 140-file join. The release static
-library built with --lean on 2f0700f0. It approved 7,551 of 13,120
-sites with 5,569 residual. No duplicate symbol or schema edits.
+### Aggregate build at aa1a78cb3
+
+The parent oracle/groups.py assemble() includes all seven files in
+a 171-file join. With import_records and the staged types.lsrk,
+`laser build combined.lsrk --release --lean --static-lib libcombined.a`
+fails on 2f0700f0. The first error is
+``combined.lsrk: K line 11585: [LSR0102] unknown K function `num_scalar_valid` ``.
+The other missing names are num_char, num_bytes, num_byte, num_unsigned,
+num_float and num_format.
+
+In oracle/groups.py please insert `'num/writer','num/digits','num/text'`
+between `'num/decimal'` and `'num/lib'` in vendor_deps['styles'].
+With only that list change in memory and the existing shared files,
+the 174-file scratch join built and Lean approved 9,502 of 15,984
+sites. The remaining 6,482 keep runtime checks. The group does not
+use those numeric functions. No shared or sibling files were changed.
