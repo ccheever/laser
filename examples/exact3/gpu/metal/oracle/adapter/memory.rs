@@ -38,7 +38,25 @@ impl MetalDevice {
             let (kind, bytes) = item.unwrap_or_default();
             request = k::gm_memory(&mut totals, request, item.is_some(), kind, bytes).unwrap();
         }
-        let [device, textures, buffers, belt_idle, in_flight, retired, snapshots, zeros] = totals;
-        MetalMemory {device, textures, buffers, belt_idle, in_flight, retired, snapshots, zeros}
+        let [
+            device,
+            textures,
+            buffers,
+            belt_idle,
+            in_flight,
+            retired,
+            snapshots,
+            zeros,
+        ] = totals;
+        MetalMemory {
+            device,
+            textures,
+            buffers,
+            belt_idle,
+            in_flight,
+            retired,
+            snapshots,
+            zeros,
+        }
     }
 }

@@ -22,5 +22,7 @@ pub(crate) fn resolve_timestamps(
         return None;
     }
     let mut samples = vec![0; words as usize];
-    k::gm_counter_decode(&bytes, &mut samples).unwrap().then_some(samples)
+    k::gm_counter_decode(&bytes, &mut samples)
+        .unwrap()
+        .then_some(samples)
 }

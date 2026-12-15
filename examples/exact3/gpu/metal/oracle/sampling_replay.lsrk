@@ -21,7 +21,7 @@ fn gm_sample_trace(data: Slice[u8]) -> bool:
 	for i in 0..<n:
 		let pos=start+i*24
 		let pass=as_u32(data.read_u64_le(pos))
-		let slot=gm_timestamp_attach(edit passes: passes.as_mut_slice(), capacity:, pass:)
+		let slot=gm_timestamp_attach(edit passes: passes.as_mut_slice(), capacity:, pass:, first_page: true)
 		if slot!=data.read_u64_le(pos+8): return false
 	if gm_timestamp_count(passes.as_slice())!=n: return false
 	if gm_timestamp_resolve(passes.as_slice())!=resolved: return false
@@ -71,7 +71,26 @@ fn gm_reuse_trace(data: Slice[u8]) -> bool:
 
 pub fn test_gm_growth() -> bool:
 	var passes: FixedArray[u32, 3]=fixed_new()
-	if gm_timestamp_attach(edit passes: passes.as_mut_slice(), capacity: 2, pass: 12)!=1: return false
-	let request=gm_timestamp_attach(edit passes: passes.as_mut_slice(), capacity: 2, pass: 13)
+	if gm_timestamp_attach(edit passes: passes.as_mut_slice(), capacity: 2, pass: 12, first_page: true)!=1: return false
+	let request=gm_timestamp_attach(edit passes: passes.as_mut_slice(), capacity: 2, pass: 13, first_page: true)
 	if request!=(as_u64(6)<<32): return false
 	return passes[0]==1 and passes[1]==1 and passes[2]==12
+
+// Exercise growth just before and at the page boundary without large allocations.
+pub fn test_gm_page_boundary() -> bool:
+	var short: FixedArray[u32, 2049]=fixed_new()
+	short[0]=2047
+	short[1]=2047
+	var page: FixedArray[u32, 2050]=fixed_new()
+	page[0]=2047
+	page[1]=2047
+	if gm_timestamp_attach(edit passes: short.as_mut_slice(), capacity: 8192, pass: 0, first_page: true)!=(as_u64(4098)<<32): return false
+	if gm_timestamp_attach(edit passes: page.as_mut_slice(), capacity: 8192, pass: 7, first_page: true)!=((as_u64(4094)<<16)|4095): return false
+	if gm_timestamp_attach(edit passes: page.as_mut_slice(), capacity: 8192, pass: 8, first_page: true)!=((as_u64(2050)<<32)|1): return false
+	if page[0]!=2048 or page[1]!=2048 or page[2049]!=7: return false
+	page[0]=0
+	page[1]=0
+	if gm_timestamp_attach(edit passes: page.as_mut_slice(), capacity: 8192, pass: 8, first_page: false)!=0xffffffff: return false
+	if page[0]!=1 or page[1]!=0 or page[2]!=8: return false
+	// Deliberately change the loan's capacity to distinguish the counters.
+	return gm_timestamp_attach(edit passes: page.as_mut_slice(), capacity: 2, pass: 9, first_page: true)==1

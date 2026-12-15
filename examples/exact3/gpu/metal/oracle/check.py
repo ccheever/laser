@@ -101,7 +101,8 @@ def harvest():
     begin = host.index("pub(crate) fn resolve_timestamps(")
     (src / "gm_resolve.rs").write_text("use super::*;\n"+host[begin:])
     from integration import link
-    link(tree, ["counter"])
+    shutil.copyfile("oracle/adapter/timestamps.rs", src / "gm_candidate.rs")
+    link(tree, ["counter","sampling"])
     add_module(tree, "gm_oracle_memory", "oracle/memory.rs")
     shutil.copyfile("oracle/feedback.rs", tree / "metal/src/gm_feedback.rs")
     with (tree / "metal/src/gm_oracle.rs").open("a") as f:
@@ -119,6 +120,7 @@ def harvest():
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
     return dict(tests=int(re.search(r"test result: ok. (\d+) passed", result)[1]),
+                paged_passes=int(re.search(r"paged passes (\d+)", result)[1]),
                 counter_inputs=int(re.search(r"counter inputs (\d+)", result)[1]),
                 counter_valid=int(re.search(r"counter inputs \d+ valid (\d+)", result)[1]),
                 platform_round_differences=int(re.search(r"platform round differences (\d+)",result)[1]))
@@ -175,6 +177,9 @@ def mutations():
         ("sampling", "slot>=2048", "slot>2048"),
         ("sampling", "if n==3", "if n==2"),
         ("sampling", "reply[0]=as_u64(passes[slot+2])", "reply[0]=as_u64(passes[slot+1])"),
+        ("memory", "if not present: return 5", "if not present: return 6"),
+        ("sampling", "if not first_page or", "if first_page or"),
+        ("sampling", "(words<<32)|1", "(words<<32)|0"),
         ("memory", "totals[2]+bytes", "totals[2]-%bytes"),
         ("memory", "kind==0 or kind==1", "kind==0 or kind==2"),
         ("duration", "remainder>half", "remainder>=half"),

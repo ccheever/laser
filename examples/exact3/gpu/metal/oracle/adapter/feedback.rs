@@ -79,20 +79,32 @@ pub(super) struct Feedback(Option<Arc<Shared>>);
 
 impl Feedback {
     pub fn ticket(&mut self) -> Ticket {
-        let shared = self.0.get_or_insert_with(|| {
-            Arc::new(Shared {
-                begin: Instant::now(),
-                storage: Mutex::new([0; 38]),
+        let shared = self
+            .0
+            .get_or_insert_with(|| {
+                Arc::new(Shared {
+                    begin: Instant::now(),
+                    storage: Mutex::new([0; 38]),
+                })
             })
-        }).clone();
+            .clone();
         let key = k::gm_feedback_ticket(&mut *shared.lock(), shared.now()).unwrap();
         assert_ne!(key, u64::MAX, "presentation sequence exhausted");
         Ticket { shared, key }
     }
 
-    pub fn commit(&mut self, id: SubmissionId, generation: u32, ticket: Ticket, replies: &mut Vec<Reply>) {
+    pub fn commit(
+        &mut self,
+        id: SubmissionId,
+        generation: u32,
+        ticket: Ticket,
+        replies: &mut Vec<Reply>,
+    ) {
         let mut book = ticket.shared.lock();
-        assert!(k::gm_feedback_commit(&mut *book, ticket.key, id.0, generation).unwrap(), "encoding slot");
+        assert!(
+            k::gm_feedback_commit(&mut *book, ticket.key, id.0, generation).unwrap(),
+            "encoding slot"
+        );
         ticket.shared.drain(&mut book, replies, false);
     }
 
@@ -103,15 +115,21 @@ impl Feedback {
     }
 
     pub fn evicted(&self) -> u64 {
-        self.0.as_ref().map_or(0, |s| k::gm_feedback_evicted(&*s.lock()).unwrap())
+        self.0
+            .as_ref()
+            .map_or(0, |s| k::gm_feedback_evicted(&*s.lock()).unwrap())
     }
 
     pub fn has_pending(&self) -> bool {
-        self.0.as_ref().is_some_and(|s| k::gm_feedback_pending(&*s.lock()).unwrap())
+        self.0
+            .as_ref()
+            .is_some_and(|s| k::gm_feedback_pending(&*s.lock()).unwrap())
     }
 
     pub fn has_pending_submission(&self, id: SubmissionId) -> bool {
-        self.0.as_ref().is_some_and(|s| k::gm_feedback_contains(&*s.lock(), id.0).unwrap())
+        self.0
+            .as_ref()
+            .is_some_and(|s| k::gm_feedback_contains(&*s.lock(), id.0).unwrap())
     }
 
     #[cfg(test)]

@@ -43,21 +43,31 @@ fn ticks() {
     ];
     let mut seed = 0x94434c00badf00d;
     for _ in 0..128 {
-        let [a,b,c,d,e,f] = std::array::from_fn(|_| rng(&mut seed));
-        cases.push((a.min(b), a.max(b), (c.min(e),d.min(f)), (c.max(e),d.max(f))));
-        cases.push((a,b,(c,d),(e,f)));
+        let [a, b, c, d, e, f] = std::array::from_fn(|_| rng(&mut seed));
+        cases.push((
+            a.min(b),
+            a.max(b),
+            (c.min(e), d.min(f)),
+            (c.max(e), d.max(f)),
+        ));
+        cases.push((a, b, (c, d), (e, f)));
     }
-    for (a,b,(c,d),(e,f)) in cases {
-        let platform = timestamps::convert_ticks(a,b,(c,d),(e,f));
+    for (a, b, (c, d), (e, f)) in cases {
+        let platform = timestamps::convert_ticks(a, b, (c, d), (e, f));
         let answer = if a == MTLCounterErrorValue || b == MTLCounterErrorValue || e <= c || f <= d {
             None
         } else {
-            let scale = (e-c) as f64 / (f-d) as f64;
+            let scale = (e - c) as f64 / (f - d) as f64;
             let ns = libm::round(b.saturating_sub(a) as f64 * scale);
             (ns < 18446744073709551616.0).then_some(ns as u64)
         };
         differences += usize::from(platform != answer);
-        writeln!(file, "{a} {b} {c} {d} {e} {f} {}", answer.unwrap_or(u64::MAX)).unwrap();
+        writeln!(
+            file,
+            "{a} {b} {c} {d} {e} {f} {}",
+            answer.unwrap_or(u64::MAX)
+        )
+        .unwrap();
     }
     println!("platform round differences {differences}");
 }

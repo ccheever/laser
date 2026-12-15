@@ -102,3 +102,31 @@ absent snapshots carry nonzero synthetic byte counts to expose accidental
 charges. K allocates no intermediate collections. The adapter borrows the
 existing resource and queue iterators. Their ownership and the transfer
 and indirect pools' internal byte subtotals remain with their groups.
+
+## Bounded timestamp pages
+
+A fault that replaced doubling with multiplication by one timed out in
+the initial allocation loop. The 64 to 4,096 growth now takes at most
+six doublings. A second issue surfaced when inspecting surviving faults
+in the large-loan guard. At the u32 limit a full loan would have asked
+for the same length again. K now requests another page once the first
+holds at least 2,048 passes. Only that first page can sample. The driver
+grows a requested page or lends a new zeroed one and returns all pages
+on publication. This adds an outer vector relative to the single-loan
+experiment. The private boundary test checks the exact growth words and
+unchanged header on retry. The native test compares the real adapter with
+the original owner over 30,738 passes including 8,201 in one submission.
+The smaller corpus also passed all three builds.
+
+## Timing after adding boundary inputs
+
+[Seven fresh pairs](oracle/baseline.csv) each ran 2,760,000 conversions
+after warmup. Median elapsed times were 12.37 ms in K and 8.62 ms in
+Rust. The median within-pair difference was +1.61 ms for K. Median peak
+RSS was 6,963,200 bytes in K and 6,946,816 bytes in Rust. All checksums
+agreed. Timing noise on the shared host was substantial. Rust ranged
+from 4.93 to 74.62 ms and K from 9.20 to 26.97 ms. Comparing consecutive
+same-language runs in adjacent pairs gives absolute differences of 5.30
+to 69.68 ms in Rust and 1.61 to 9.36 ms in K. Neither speed parity nor
+an allocation advantage is established. The baseline covers tick
+conversion only. It says nothing about end-to-end frame latency.

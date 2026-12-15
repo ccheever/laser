@@ -19,11 +19,11 @@ fn paired_ticks() {
         })
         .collect();
     let use_k = std::env::var("GM_LANG").unwrap() == "K";
-    let convert = |[a,b,c,d,e,f,_]: [u64; 7]| {
+    let convert = |[a, b, c, d, e, f, _]: [u64; 7]| {
         if use_k {
-            k::gm_convert_ticks(a,b,c,d,e,f).unwrap()
+            k::gm_convert_ticks(a, b, c, d, e, f).unwrap()
         } else {
-            timestamps::convert_ticks(a,b,(c,d),(e,f)).unwrap_or(u64::MAX)
+            timestamps::convert_ticks(a, b, (c, d), (e, f)).unwrap_or(u64::MAX)
         }
     };
     for row in &rows {
@@ -37,5 +37,5 @@ fn paired_ticks() {
         }
     }
     let elapsed = start.elapsed().as_nanos();
-    println!("sample {} {} {}", rows.len()*10000, sum, elapsed);
+    println!("sample {} {} {}", rows.len() * 10000, sum, elapsed);
 }
