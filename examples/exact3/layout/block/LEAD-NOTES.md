@@ -72,3 +72,8 @@ and peak. Commit all five fields only on success. A decline from
 lb_try_answer_empty_block has attempted=false. An attempted answer spends
 credit even on a length error. Use lb_publish_empty only on success and
 transfer the returned reference to the job. See geometry/README.md.
+
+Geometry is now done at rung 3. The combined run passed all 192 block,
+161 parity, 17 columns and 66 flex cases that were enabled. The complete
+geometry source order is bands/SOURCES followed by geometry/SOURCES.
+The other eleven groups remain open in the most recent merged tree.

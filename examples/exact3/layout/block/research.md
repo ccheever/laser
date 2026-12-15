@@ -349,3 +349,11 @@ reserve initializes all arena rows. The same change skips root installation
 in a dirty Wasm table. The committed Wasm comparison rejected it with
 `AssertionError [ERR_ASSERTION]: Expected values to be strictly equal`.
 The runner now uses both storage models for shared index sources.
+
+The first joined check with all four geometry source files passed 436
+tests with 67 ignored. The combined native library approved 6,032 of
+10,370 Lean sites. The portable band harness approved 176 of 273. The
+nine feature cases were rerun separately after the full integration with
+per-call markers in the adapter. Each ratio case reached Metrics, each
+length-math case reached dimension resolution and each trim case reached
+the K traversal. No case or threshold in the Rust tests was changed.

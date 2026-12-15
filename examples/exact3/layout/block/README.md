@@ -19,6 +19,7 @@ The vertical pass maps descendants and computes scroll geometry.
 K also advances intrinsic runs and computes empty-block answers, including
 budget, length failures and the height proof. Rust passes borrowed tree
 fields on request and stores successful answers in the caller's graph.
+All five ratio-sizing, two length-math and two trim cases reached K.
 Cold and resumed layout still use Rust scheduling. See the geometry
 README for the per-operation protocols and excluded scaffolding.
 
