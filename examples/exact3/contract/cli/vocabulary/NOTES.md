@@ -15,12 +15,15 @@ The reference main test target aborts with a stack overflow in stack_depth.
 Retain the failing invocation and rerun missing cases separately. Stock
 vocabulary tests have six failed assertions even in isolation. No rung 3.
 
-The Update 6 run added per-case argv capture and K fixture replay.
-All three test files remain partial. The first unavailable calls are
-cli_compile and cli_compile_path_all. The reduced callers in repro/
-show the missing driver dependency. They use placeholder result types
-until the driver's interface lands. No compiler change is requested.
-With a driver, rerun the compiler cases, followed by bake and runner
-checks. The CLI pipe case also exercises --help and symbols.
-Keep this group experimental at rung 2. See REPORT.md for the two
-integration runs and BLOCKERS.md for the failed assertions.
+The shared diagnostic and compilation records now cover the four call
+shapes used here. See compile.lsrk and oracle/turns.py for the separate
+link and unchanged imports. The synchronous caller keeps the source,
+file, spans and related payloads alive until K publishes the prefix.
+
+* tests/it/vocab.rs needs real text producers for stages 12–19. These
+  are parse, resolve_clock_timelines, params, vars, check_text_data_decls,
+  unresolved-use validation, check_text_profile and compile_file_output.
+  The Rust file and plan leases and the diagnostic payloads still come
+  from those producers. The shared driver chooses requests and handles
+  refusals. Bake, runner and the separate help, symbols and OS pipe
+  paths also need coverage.
