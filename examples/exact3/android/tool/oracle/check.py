@@ -4,11 +4,11 @@ import json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
 laser = env['LASER']
-work = Path(env['CARGO_TARGET_DIR']).resolve() / 'at'
+work = Path(env['CARGO_TARGET_DIR']).resolve() / 'android-tool'
 work.mkdir(parents=True, exist_ok=True)
 env['TMPDIR'] = str(work)
 mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
-sources = [Path('vendor/base')/(part+'.lsrk') for part in 'text fields number radix pull json digest'.split()]
+sources = [Path('vendor/base')/(part+'.lsrk') for part in 'text fields number radix pull json digest toml/position toml/reader'.split()]
 sources += sorted(Path('.').glob('*.lsrk'))+sorted(Path('native_views').glob('*.lsrk'))
 sources += [Path('vendor')/(p+'.lsrk') for p in ['plan/code/layout','engine/core-plan/types','modules/schema/wire','modules/schema/android','engine/core-plan/display/common','engine/core-plan/display/promotions','engine/core-link/predicates']]
 vectors = Path('oracle/world.vec')
@@ -64,12 +64,14 @@ source = joined()
 module = work/'android.lsrk'
 module.write_text(source)
 lib = work/'libandroid.a'
-for path in Path('vendor/base').glob('*.lsrk'):
+for path in Path('vendor/base').rglob('*.lsrk'):
     snapshot = sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
-    assert path.read_bytes()==(snapshot/path.name).read_bytes(),path
+    assert path.read_bytes()==(snapshot/path.relative_to("vendor/base")).read_bytes(),path
     print(path,snapshot.name,flush=True)
 build = json.loads(run(laser,'build',module,'--release','--lean','--emit-abi',work/'abi','--static-lib',lib,'--json'))
-if mode=='build': sys.exit()
+if mode=='build':
+    print(build)
+    sys.exit()
 bench = work/'world'
 cmd = ['rustc','--edition=2021','-O','-L',str(work),'-l','static=android','-o',bench]
 if mode=='bench':
@@ -148,6 +150,7 @@ for f,old,new in [('world_table.lsrk','first+11','first+10'),
     ('hybrid_verify.lsrk','n<2: return 0','n<3: return 0'),
     ('hybrid_verify.lsrk','state[8]==2','state[8]==1'),
     ('tool.lsrk','measured[i]>ceiling[i]','measured[i]>=ceiling[i]'),
+    ('ledger.lsrk','if n!=676','if n==676'),
     ('ledger.lsrk','limits[j]%4096','limits[j]%4095'),
     ('delivery.lsrk','if hello: return 1','if hello: return 0'),
     ('delivery_fixture.lsrk','base_hex_digit(n: v>>4','base_hex_digit(n: v>>3'),

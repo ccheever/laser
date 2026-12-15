@@ -27,11 +27,20 @@ def adapt(src):
         let failures:Vec<_>=self.parts().into_iter().zip(ceiling.parts()).enumerate()
             .filter(|(i,_)|mask&(1<<i)!=0).map(|(_,p)|p)
 ''')
-    patch('ledger','        for (name, row)', '        Ok(ledger)', '''        let rows=[("hello",&ledger.hello),("hello_delivery",&ledger.hello_delivery),("reference",&ledger.reference)];
-        let values=|s: Sizes|s.parts().map(|p|p.1);
-        let measured=rows.map(|(_,r)|values(r.measured)).concat();
-        let limits=rows.map(|(_,r)|values(r.ceiling)).concat();
-        let status=crate::ffi::at_ledger(&measured,&limits).unwrap();
+    patch('ledger','        let ledger: Self =', '        Ok(ledger)', '''        let mut text=vec![0;input.len()];
+        let (mut m,mut c)=([0;21],[0;21]);
+        let status=crate::ffi::at_read_ledger(input.as_bytes(),&mut text,&mut m,&mut c).unwrap();
+        if status==0xfffffffe {
+            // Rust's syntax/type diagnostic includes a source excerpt and spans.
+            return Err(match toml::from_str::<Self>(input) {
+                Err(error)=>format!("read android/ledger.toml: {error}"),
+                Ok(_)=>"K refused a ledger accepted by Rust".into(),
+            })
+        }
+        let sizes=|data:&[u64]| Sizes {apk:data[0],library:data[1],dex:data[2],resources:data[3],plan:data[4],signature:data[5],zip_overhead:data[6]};
+        let row=|i:usize|LedgerRow{measured:sizes(&m[i..]),ceiling:sizes(&c[i..])};
+        let ledger=Self{hello:row(0),hello_delivery:row(7),reference:row(14)};
+        let rows=[("hello",&ledger.hello),("hello_delivery",&ledger.hello_delivery),("reference",&ledger.reference)];
         if status!=0 {
             let (name,row)=rows[(status>>16) as usize];
             let part=((status>>8)&255) as usize;

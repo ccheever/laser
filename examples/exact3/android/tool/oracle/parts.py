@@ -15,6 +15,7 @@ include!(env!("AT_BIND"));
 type Result<T>=std::result::Result<T,String>;
 const ASSET:&str="assets/delivery.json";
 #[derive(Debug,Default,Copy,Clone,PartialEq,Eq,serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 '''+t[t.index('pub struct Sizes'):t.index('pub fn preflight')]+t[t.index('#[derive(Clone, Copy, Debug)]'):t.index('impl Product')]+t[t.index('const PAGE'):t.index('pub type')]+v[v.index("pub(crate) struct Entry"):v.index('// The SDK pipeline')]+h[h.index('#[derive(Clone, Debug, Default)]'):h.index('/// Verified byte')]+h[h.index('const BUNDLED_ASSET_PREFIX'):h.index('/// Maximum size')]
     shared+=re.search(r'(?m)^const HYBRID_VECTORS: .*?;$',h).group()+'\n'
     ref=funcs('verify','measure directory directory_in_range signature entry elf half wide word')

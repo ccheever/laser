@@ -51,6 +51,6 @@ def install(tree, work, root, src, original):
 
 if __name__=='__main__':
     import subprocess
-    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'at'
+    work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'android-tool'
     root=stage(Path(os.environ['RUST_TREE']).resolve(),work)
     subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1'],cwd=root,check=True)

@@ -1,6 +1,6 @@
 // Raw bytes and undersized buffers cannot be obtained from the typed Rust API.
 pub fn test_at_bad_utf8() -> bool:
-	return at_media(b"assets/app_assets/\xff.png")==0 and at_signer(b"Signer certificate SHA-256 digest: \xff")==0x100000000
+	return not at_jdk(b"JAVA_VERSION=\"17\"\n\xff") and at_media(b"assets/app_assets/\xff.png")==0 and at_signer(b"Signer certificate SHA-256 digest: \xff")==0x100000000
 
 pub fn test_at_bad_options() -> bool:
 	var slots: FixedArray[u32,10]=fixed_new()
@@ -109,6 +109,13 @@ pub fn test_at_dispatch() -> bool:
 
 pub fn test_at_capacity() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
+	var slots: FixedArray[u32,1]=fixed_new()
+	var totals: FixedArray[u64,11]=fixed_new()
+	var detail: FixedArray[u32,8]=fixed_new()
+	var short: FixedArray[u32,7]=fixed_new()
+	var fewer: FixedArray[u64,10]=fixed_new()
+	if at_game(data: b"",edit buffer: dst.as_mut_slice(),edit slots: slots.as_mut_slice(),edit totals: totals.as_mut_slice(),edit detail: short.as_mut_slice())!=10: return false
+	if at_game(data: b"",edit buffer: dst.as_mut_slice(),edit slots: slots.as_mut_slice(),edit totals: fewer.as_mut_slice(),edit detail: detail.as_mut_slice())!=10: return false
 	if at_literal(s: b"",edit dst: dst.as_mut_slice())!= -1: return false
 	if at_hex(s: b"a",edit dst: dst.as_mut_slice()): return false
 	if at_activity(product: 2,part: 0,edit dst: dst.as_mut_slice())!= -2: return false

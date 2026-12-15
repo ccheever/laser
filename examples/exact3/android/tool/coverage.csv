@@ -12,7 +12,7 @@ android/tool/src/hybrid_verify_ibc_tests.rs,174,test,untouched,0,,Partial K chec
 android/tool/src/hybrid_verify_path_tests.rs,37,test,untouched,0,,Partial K checks in mixed scan. Rust still owns the plan and archive driver.
 android/tool/src/hybrid_verify_tests.rs,1479,test,untouched,0,,Partial K checks in mixed scan. Rust still owns the plan and archive driver.
 android/tool/src/hybrid_verify_vectors_tests.rs,105,test,untouched,0,,Partial K checks in mixed scan. Rust still owns the plan and archive driver.
-android/tool/src/ledger.rs,66,src,partial,2,ledger.lsrk,K aligns and checks rows. Rust owns TOML and row storage and renders diagnostics.
+android/tool/src/ledger.rs,66,src,partial,2,ledger.lsrk vendor/base/toml/reader.lsrk,K reads closed ledger TOML tables and checks all ceilings. Rust materializes typed rows and renders errors.
 android/tool/src/lib.rs,23,src,untouched,0,,Rust module wiring and test registration. No independent algorithm.
 android/tool/src/main.rs,98,src,partial,2,main.lsrk,"K product and verb and arity dispatch. Rust owns calls and text I/O."
 android/tool/src/native_views.rs,375,src,partial,2,native_views.lsrk,"K release marker digest and bound. Rust owns schemas, bindings, selection and staging."
