@@ -49,8 +49,12 @@ def workspace(name):
     dst=work/name
     dst.mkdir(exist_ok=True)
     for x in tree.iterdir():
-        if x.name not in ('game','.git','target') and not (dst/x.name).is_symlink():
-            (dst/x.name).symlink_to(x)
+        if x.name in ('game', '.git', 'target'):
+            continue
+        link = dst/x.name
+        if link.is_symlink():
+            link.unlink()
+        link.symlink_to(x)
     game=dst/'game'
     if game.exists():shutil.rmtree(game)
     shutil.copytree(tree/'game',game,ignore=shutil.ignore_patterns('target','.git'),symlinks=True)
@@ -141,8 +145,7 @@ def main():
         counts = re.search(r'3-arm parity test .*: (\d+)/(\d+) passed', test)
         assert counts and counts[1] == counts[2]
         parity = dict(command=commands[-1], passed=int(counts[1]), arms=['-O3', 'ASan/UBSan', 'Pilot'])
-        if mode == 'k':
-            return
+
     verify = json.loads(run(laser, 'verify', 'hosted.lsrk', '--lean', '--json', log='verify.json'))
     assert verify['ok'] and verify['verification_mode'] == 'lean4'
     build = run(laser, 'build', 'hosted.lsrk', '--release', '--lean', '--emit-abi', 'abi',
@@ -154,6 +157,8 @@ def main():
     assert verify['lean_certify_ok'] and verify['lean_approved_sites'] == lean['approved']
     assert verify['lean_total_sites'] == lean['total']
     print(lean, flush=True)
+    if mode == 'k':
+        return
     if mode == 'bench':
         from benchmark import bench
         bench(work, workspace, run)
@@ -163,13 +168,19 @@ def main():
     native = integrated(trace)
     native['reference_trace_command'] = trace_command
     native['unique_tests_by_file'] = audit_cases()
+    from witness import control
+    from generate import generate
+    native['skip_controls'] = control(work/'integrated/game', work, run)
+    native['parser_comparisons'] = generate(work, workspace, run)
     mutations = survey(work)
     fixed = targeted(work)
     result = dict(rust=env['EXACT3_PIN'], compiler=env['K_PIN'], rustc=version, host=platform.platform(),
                   rung1=lean, rung2=dict(parity=parity, vectors=answers, mutations=mutations,
                     targeted_command='./oracle/fault.sh --file $WORK/<case>/focused.lsrk', targeted=fixed),
                   rung3=native)
-    P('evidence.json').write_text(json.dumps(result, indent=2)+'\n')
+    report = work/'evidence.json'
+    report.write_text(json.dumps(result, indent=2)+'\n')
+    print('Evidence written to', report)
 
 
 if __name__ == '__main__':

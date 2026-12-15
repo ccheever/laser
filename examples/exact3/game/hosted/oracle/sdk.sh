@@ -1,7 +1,9 @@
-# SDK 27's TAPI files name targets the pinned linker cannot read.
-# Discover the previous installed SDK through the system receipt once.
-if [[ -z ${HOSTED_SDK:-} && "$(uname)" == Darwin ]]; then
-    sdk=$(pkgutil --files com.apple.pkg.CLTools_SDK_macOS_LMOS 2>/dev/null |
-        awk '/\/MacOSX26[0-9.]*[.]sdk$/ {print; exit}' || true)
-    if [[ -n "$sdk" && -d "/$sdk" ]]; then export HOSTED_SDK="/$sdk"; fi
+# Prefer an explicit environment override. Cargo keeps its own SDK.
+if [[ -z ${HOSTED_SDK:-} && -z ${SDKROOT:-} && "$(uname)" == Darwin ]] && command -v pkgutil >/dev/null; then
+    receipt=com.apple.pkg.CLTools_SDK_macOS_LMOS
+    volume=$(pkgutil --pkg-info "$receipt" 2>/dev/null | awk '/^volume: / {print $2}' || true)
+    sdk=$(pkgutil --files "$receipt" 2>/dev/null | awk '/\/MacOSX[0-9.]+[.]sdk$/ {print;exit}' || true)
+    if [[ -n "$volume" && -n "$sdk" && -d "$volume/$sdk" ]]; then
+        export HOSTED_SDK="$volume/$sdk"
+    fi
 fi

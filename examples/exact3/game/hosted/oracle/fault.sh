@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -eo pipefail
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 export TMPDIR="$CARGO_TARGET_DIR/hosted"
 mkdir -p "$TMPDIR"
 source oracle/sdk.sh
