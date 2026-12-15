@@ -271,7 +271,7 @@ blocker file lists the exact ranges and five minimal examples. No new
 language change is necessary for the closed decisions. The remaining
 integration requires compatible captured and typed scene owners.
 
-## Current evidence
+## Evidence before the standalone audit
 
 [observed] The integrated [check](evidence.json) ran on the compiler
 above and rustc 1.100.1. Lean approved 374 of 633 sites and verified
@@ -299,7 +299,7 @@ the last key and a one-byte index budget now reject all four. The
 regular check verifies the archived edits against the K source and
 runs the targeted mutations. Use the long audit for fresh kmutate runs.
 
-## Paired measurements on update 4
+## Paired measurements before the standalone audit
 
 [observed] The new [paired samples](oracle/steer-paired.json) use the
 same rotation and warmups. Times are arm medians. Changes are medians
@@ -318,3 +318,54 @@ effect, so parity is unresolved. The mixed build still shares engine
 work and includes process startup. The measured RSS difference cannot
 be attributed to one allocator. Keep shipping Rust. Profile export
 name lookup and copies separately before revisiting the integrated cost.
+
+## Standalone audit
+
+[observed] The checkout now records regenerated artifacts under the
+Cargo target directory. The main check, vector capture modes and mutation
+driver leave tracked files alone. The standalone K command uses the same
+source order, owner bindings, Lean checker and Wasm runner as the full
+check. Both compile with the pinned toolchain. The only decimal floating literal in the local K implementation
+appears in a comparison against zero on a double. No single-precision arithmetic needs literal
+promotion. Snapshot 006 still matches the text dependency. The Rust
+workspace supplies Cargo artifacts through JSON, including its actual
+library paths.
+
+[observed] [Per-test calls](oracle/calls.tsv) were collected in the
+generated bindings immediately after the native status check. Each
+entry names a distinct successful operation on that test's thread.
+The driver checks that a subsequent run retains each recorded operation
+for the matching fixture. Of 14 passing default tests, 13 enter K.
+Of 16 passing native reports tests, 15 enter K. Both exceptions are
+the plain core scroll control. The gesture test reaches aim_reorder.
+Two of 14 development tests reach K, one for settling edits on a
+design change and one for checking the construction of a resident
+alert. The other twelve contribute dependency compatibility evidence.
+Build scheduling runs separately in the build executable. The trace
+cannot count internal calls between K functions or assign worker threads
+to a particular test.
+
+[observed] The [additional probes](oracle/entry_probe.rs) run in separate
+copies of the native reports crate. They reuse its field fixture with
+the original functions in one arm and the adapter in the other. The
+[21 results](oracle/entries.txt) cover every constructor, each publication
+mode, acknowledgement or refusal, image-source borrowing, key and hover
+input, a missing submit receiver, ordinary and secure text, invalid UTF-8,
+stale targets and queued field search. A dialog-only action returned no
+new image revision in the stock crate. When the action also updated a
+label, both arms delivered one modal callback, then refused the duplicate
+acknowledgement. This observation replaced an incorrect assumption in
+the new probe that any dialog action must publish a revision. No original
+fixture was changed.
+
+[observed] The failure comparison runs both build executables with one
+successful input followed by a failing second input. Missing source,
+invalid UTF-8, no exports, missing anchor before a wrong prefix, wrong
+prefix alone, duplicate before a missing anchor and a failed write all
+agree on the panic reason, emitted watch directives and retained first
+file. The host submits the failed completion before raising the error.
+Scalar tests cover the largest u32 length, one past and the largest u64
+before a packed diagnostic can be returned. Those tests do not allocate
+a multi-gigabyte source. Single loans beyond the ABI limit remain
+unsupported. The stock NaN scroll input compares a refusal status. No
+arithmetic NaN output is compared by payload.
