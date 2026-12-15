@@ -73,16 +73,28 @@ def rust():
     log = run(2,"cargo","build","--offline","--locked","--release","-p","exact-core-plan",
               "--message-format=json",cwd=RUST)
     paths = {}
+    out = None
     deps=set()
     for line in log.splitlines():
         if line.startswith('{'):
             obj=json.loads(line)
+            if obj.get('reason')=='build-script-executed' and 'exact-core-plan' in obj['package_id']:
+                out = obj['out_dir']
             if obj.get('reason')!='compiler-artifact': continue
             for path in obj.get("filenames",[]):
                 if path.endswith((".rlib",".so",".dylib")):
                     deps.add(Path(path).parent)
-                    paths[obj["target"]["name"]]=Path(path)
+                    name = obj["target"]["name"]
+                    if name not in paths or obj["profile"]["opt_level"]!="0":
+                        paths[name]=Path(path)
     (WORK/'deps').write_text('\n'.join('-Ldependency='+str(d) for d in sorted(deps)))
+    if MODE!=['bench']:
+        import adapter_probe
+        adapter_probe.build(run,RUST,WORK,paths,out)
+        for mode in ("shared","caption","unread","scope"):
+            run(2,"./audit",mode)
+        for mode in ("skip-unread","skip-scope"):
+            run(2,"./audit",mode,refusal=True,mutation=mode)
     return ['-Clto=thin','-Cpanic=abort','@deps',
             *[f'--extern={k}={paths[k]}' for k in ['exact_core_plan','exact_plan']]]
 
@@ -213,6 +225,8 @@ def main():
         raise RuntimeError('Expected full Exact3 and compiler pins')
     if MODE!=['build'] and E['rustc'].split()[1] != '1.100.1':
         raise RuntimeError('Wrong toolchain for the pinned Rust reference')
+    import snapshot
+    E["base"]=snapshot.verify()
     base=join()
     build(base)
     if MODE==['mutate']:
