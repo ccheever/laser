@@ -1,0 +1,28 @@
+fn cl_values_test_guard(name: Slice[u8], row, kind: u32, text: Slice[u8], bits: u64, code: u32, reason, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u8,1]=fixed_new()
+  ids[0]=as_u8(row)
+  let rows=ids.as_slice()
+  var dst: FixedArray[u8,2048]=fixed_new()
+  var num: FixedArray[u64,1]=fixed_new()
+  var r=cl_values_check_style_value(name:, rows:, kind:, text:, edit dst: dst.as_mut_slice())
+  if (r>>32)==11:
+    r=0
+    if kind==1:
+      for phase in 0..<4:
+        r=cl_values_style_text(name:, rows:, v: text, phase:, token: false, edit dst: dst.as_mut_slice())
+        if r!=0: break
+    if r==0:
+      r=cl_values_style_literal(name:, rows:, text:, kind:, bits:, root: true, ty: 1, label: b"string", edit value: num.as_mut_slice(), edit dst: dst.as_mut_slice())
+      if (r>>32)>=20:
+        r=cl_values_probe_row(name:, text:, kind: as_u32(r>>32), row:, unsets: cl_same(a: text, b: b"unset"), edit dst: dst.as_mut_slice())
+        if (r>>32)==17:
+          r=0
+          if reason.len>0 and kind==1 and text.len>0 and text[text.len-1]!=37 and not sc_ci(a: text, b: b"auto"):
+            var why: FixedArray[u8,1024]=fixed_new()
+            let n=cl_values_describe(code: 0, row:, reason:, edit dst: why.as_mut_slice())
+            var lit: FixedArray[u8,256]=fixed_new()
+            let size=cl_values_literal_text(kind:, text:, bits:, edit dst: lit.as_mut_slice())
+            r=cl_values_style_error(action: 3, name:, rows:, text:, literal: lit.as_slice().take(size), reason: why.as_slice().take(n), clause: b"", edit dst: dst.as_mut_slice())
+  return as_u32(r>>32)==code and as_u32(r)==expected.len and cl_same(a: dst.as_slice().take(expected.len), b: expected)
+

@@ -54,6 +54,13 @@ def install(lower):
     s=s[:s.index('fn literal_text(')]+(here/'literals.rs').read_text()+s[s.index('fn named('):]
     s=s[:s.index('pub(crate) fn flex_component(')]+(here/'flex.rs').read_text()+s[s.index('fn multicol_value('):]
     s=s[:s.index('pub(crate) fn check_prop_value(')]+(here/'admission.rs').read_text()+s[s.index('pub(crate) fn flex_component('):]
+    s=s[:s.index('pub(crate) fn describe(')]+(here/'describe.rs').read_text()+s[s.index('pub(crate) fn four_sided('):]
+    s=s[:s.index('pub(crate) fn scheme_colours(')]+(here/'fields.rs').read_text()+s[s.index('fn builds_platform_color('):]
+    s=s[:s.index('pub(crate) fn check_position_area(')]+s[s.index('fn refused_keyword('):]
+    s=s[:s.index('pub(crate) fn check_paragraph_dirs(')]+s[s.index("impl crate::Lowerer<'_>"):]
+    s=s[:s.index('fn named(')]+s[s.index('fn reason_parts('):]
+    s=s[:s.index('fn builds_platform_color(')]+(here/'checks.rs').read_text()+s[s.index('#[derive(Clone)]\nstruct Bound'): ]
+    s=s[:s.index('fn multicol_value(')]+s[s.index('#[cfg(test)]\nmod tests;'):]
     s=replace(s,'four_sided','    cl_ffi::cl_values_four_sided(&rows.iter().map(|r|*r as u8).collect::<Vec<_>>()).unwrap()')
     s=replace(s,'target_literal','    cl_ffi::cl_values_target_literal(s.as_bytes()).unwrap()')
     s=replace(s,'aria_takes_bool','''    cl_ffi::cl_values_aria_takes_bool(words.first().unwrap_or(&"").as_bytes(), words.get(1).unwrap_or(&"").as_bytes()).unwrap()''')
