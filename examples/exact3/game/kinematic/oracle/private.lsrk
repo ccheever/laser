@@ -153,3 +153,28 @@ fn audit_example_states() -> bool:
 	r.action=4
 	r.op=2
 	return kin_run(prev: r, seconds: 0.0, edit samples: samples.as_mut_slice()).action==5
+
+fn audit_sensors() -> bool:
+	if not kin_pairing(sensor_a: true, sensor_b: false, on_a: 0, on_b: 1, touches_a: 1, touches_b: 0, ignore: true): return false
+	if not kin_pairing(sensor_a: false, sensor_b: true, on_a: 1, on_b: 0, touches_a: 0, touches_b: 1, ignore: true): return false
+	if kin_pairing(sensor_a: true, sensor_b: true, on_a: 1, on_b: 1, touches_a: 1, touches_b: 1, ignore: true): return false
+	if kin_sensing(same: true, sensor: true, touches: 1, on: 1): return false
+	if not kin_sensing(same: false, sensor: true, touches: 1, on: 1): return false
+	if not kin_refresh(has_since: false, fresh: false, all: false): return false
+	if not kin_refresh(has_since: true, fresh: false, all: true): return false
+	if kin_publish(outside: true, whole: false, early: false, changed: 2, total: 4)!=2: return false
+	if kin_publish(outside: false, whole: true, early: false, changed: 0, total: 4)!=4: return false
+	if kin_publish(outside: false, whole: true, early: true, changed: 1, total: 4)!=0: return false
+	var pairs: FixedArray[u64, 10]=fixed_new()
+	pairs[0]=2
+	pairs[2]=1
+	pairs[4]=5
+	pairs[6]=3
+	pairs[8]=4
+	for i in 0..<5:
+		pairs[2*i+1]=9
+	if kin_rank(owners: pairs.as_slice(), owner: 9, by_owner: true)!=1: return false
+	if kin_tested(edit pairs: pairs.as_mut_slice())!=5: return false
+	for i in 0..<5:
+		if pairs.at(i*2)!=as_u64(i+1): return false
+	return true
