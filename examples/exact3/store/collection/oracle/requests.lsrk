@@ -203,3 +203,33 @@ pub fn test_col_mark_requests() -> bool:
 	if col_mark_overlay(status: 4,retired: true)!=4 or col_mark_overlay(status: 0,retired: true)!=0: return false
 	if col_mark_overlay(status: 1,retired: false)!=1 or col_mark_overlay(status: 2,retired: false)!=2: return false
 	return col_mark_overlay(status: 2,retired: true)==3
+
+@export_abi
+pub fn test_col_delta_walk() -> bool:
+	var c: FixedArray[u64,1]=fixed_new()
+	if col_delta_step(edit cursor: c.as_mut_slice().take_mut(0),count: 0,code: 1,done: 0)!=17: return false
+	if col_delta_step(edit cursor: c.as_mut_slice(),count: 0,code: 0,done: 0)!=0: return false
+	if col_delta_step(edit cursor: c.as_mut_slice(),count: 2,code: 0,done: 0)!=1: return false
+	if col_delta_step(edit cursor: c.as_mut_slice(),count: 2,code: 0,done: 1)!=17: return false
+	for code in 1..<6:
+		c[0]=0
+		var step: u32=1
+		var trace: u32=0
+		for i in 0..<5:
+			step=col_delta_step(edit cursor: c.as_mut_slice(),count: 1,code:,done: step)
+			if step==0: break
+			trace=trace*16+step
+		if step!=0 or c[0]!=1: return false
+		if code==1 and trace!=0x25: return false
+		if code==2 and trace!=0x345: return false
+		if code==3 and trace!=0x679: return false
+		if code==4 and trace!=0x689: return false
+		if code==5 and trace!=0xab: return false
+	if col_delta_step(edit cursor: c.as_mut_slice(),count: 1,code: 0,done: 11)!=17: return false
+	if col_replace_step(edit slot: c.as_mut_slice().take_mut(0),rows: 0,runs: 0,done: 0)!=17: return false
+	if col_replace_step(edit slot: c.as_mut_slice(),rows: 0,runs: 0,done: 2)!=0: return false
+	if col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 0)!=1: return false
+	if col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 1)!=2: return false
+	if col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 2)!=3: return false
+	if col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 3)!=4 or c[0]!=0: return false
+	return col_replace_step(edit slot: c.as_mut_slice(),rows: 1,runs: 1,done: 4)==0
