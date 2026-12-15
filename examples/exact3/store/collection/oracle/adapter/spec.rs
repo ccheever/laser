@@ -47,7 +47,7 @@ pub(crate) fn catalog(
     collections: &[Collection<'_>],
     sources: &[exact_collection_api::Source<'_>],
 ) -> Vec<u32> {
-    let mut spec = Vec::new();
+    let mut spec = Vec::with_capacity(16);
     emit_spec(collections, sources, |x| spec.push(x));
     spec
 }

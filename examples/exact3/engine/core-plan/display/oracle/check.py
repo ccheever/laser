@@ -20,7 +20,7 @@ LASER = Path(os.environ["LASER"]).resolve()
 RUST = Path(os.environ.get("RUST_TREE", Path(os.environ.get("LANE_ROOT", ".")) / "rust")).resolve()
 MODE = sys.argv[1:] or ["check"]
 E = dict(host=platform.platform(), rungs={str(i): [] for i in range(1,4)})
-sources = ["vendor/base/text.lsrk", "vendor/plan/layout.lsrk", "vendor/base/radix.lsrk"] + [line for line in Path("join.txt").read_text().splitlines()
+sources = ["vendor/base/text.lsrk"] + [line for line in Path("join.txt").read_text().splitlines()
                                     if line and not line.startswith('#')]
 
 def run(rung, *cmd, cwd=WORK, refusal=False, **info):
@@ -143,6 +143,29 @@ def build(base):
     run(1,LASER,'build','display.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libdisplay.a')
 
 
+def generated(flags):
+    rustc = ["rustc", "--edition=2024", "-O", *flags, "-Lnative=abi", "-lstatic=display"]
+    run(2, *rustc, ROOT/"oracle/generated.rs", "-o", "generated")
+    run(2, "./generated", seed="0x1709", comparison="promotion rows, need, diagnostic and UTF-8 errors")
+    # Each probe must distinguish a real adapter call from a skipped one.
+    shutil.copyfile(ROOT/"oracle/generated.rs", WORK/"generated.rs")
+    shutil.copytree(ROOT/"oracle/adapter", WORK/"adapter")
+    probes = [
+        ("tier2.rs", "carried", "ffi::cp_tier2_carried_style(id).unwrap()", "false"),
+        ("display_bridge.rs", "query", "ffi::cp_display_query(op, &self.a, &self.text, work, dst).unwrap()", "0"),
+    ]
+    for file, mode, call, value in probes:
+        run(2, "./generated", mode)
+        path = WORK/"adapter"/file
+        text = path.read_text()
+        if text.count(call) != 1:
+            raise ValueError("Expected a single adapter call to " + call)
+        path.write_text(text.replace(call, value))
+    run(2, *rustc, "generated.rs", "-o", "skipped")
+    for file, mode, call, value in probes:
+        run(2, "./skipped", mode, refusal=True, mutation=[call,value])
+
+
 def mutate():
     import csv
     files=[s for s in sources if not s.startswith("vendor/")]
@@ -206,6 +229,7 @@ def main():
     run(2,'rustc','--edition=2024','-O','-Lnative=abi','-lstatic=display',
         ROOT/'oracle/whitespace.rs','-o','whitespace')
     run(2,'./whitespace',comparison='char::is_whitespace on every Unicode scalar')
+    generated(flags)
     if MODE==['check'] or MODE==['record']:
         import concurrent.futures
         from integration import integrated
@@ -247,6 +271,8 @@ if __name__=='__main__':
     try:
         try:
             main()
+            if hashlib.sha256(LASER.read_bytes()).hexdigest() != E["compiler_sha256"]:
+                raise RuntimeError("Compiler changed during check. Rerun with a single pin.")
         finally:
             if future:
                 E["rungs"]["3"]=future.result()

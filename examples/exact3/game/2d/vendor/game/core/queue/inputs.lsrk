@@ -1,0 +1,107 @@
+// Validation returns a provider request for an erased argument or content.
+// The caller supplies its result before publishing either the queue or log.
+const GC_QUEUE_PAST: u32=1
+const GC_QUEUE_LIMIT: u32=2
+const GC_QUEUE_DECODE: u32=3
+const GC_QUEUE_ARGS: u32=4
+const GC_QUEUE_CONTENT: u32=6
+const GC_QUEUE_IGNORE: u32=10
+
+@export_abi
+pub fn gc_sim_input(event: Slice[u8], now: u64, active, capsule, delivery: bool, buffered: Slice[u8], fault: u32) -> u32:
+	var r=gc_events_start()
+	if not gc_events_event(src: event, edit r:, slots: true) or r.pos!=event.len: return GC_QUEUE_INVALID
+	if event.read_u64_le(0)<now: return GC_QUEUE_PAST
+	let tag=event.read_u32_le(9)
+	if tag==5 and (delivery or (active and capsule)):
+		let topic=event.tail(17).take(event.read_u32_le(13))
+		return gc_development_capsule_input(tag:, topic:, delivery:)
+	if tag==0:
+		let name=event.tail(17).take(event.read_u32_le(13))
+		let limit=gc_input_check_press(src: buffered, player: event[8], name:, fault:)
+		if limit==1: return GC_QUEUE_LIMIT
+		if limit!=0: return GC_QUEUE_INVALID
+	if tag==4: return GC_QUEUE_ARGS
+	if tag==6: return GC_QUEUE_CONTENT
+	return 0
+
+@export_abi
+pub fn gc_queue_finish(request: u32, decoded, accept_any: bool, content_code: u32) -> u32:
+	if request==GC_QUEUE_ARGS:
+		if decoded: return 0
+		if accept_any: return GC_QUEUE_IGNORE
+		return GC_QUEUE_DECODE
+	if request==GC_QUEUE_CONTENT: return content_code
+	return request
+
+// Canonical framing for the two convenience constructors. Stage all
+// bounds and text checks ahead of any write.
+fn gc_queue_header(edit dst: Slice[u8], now: u64, tag: u32) -> u32:
+	let p=gc_events_tick(edit dst:, at: 0, tick: now)
+	dst[p]=0
+	return gc_events_word(edit dst:, at: p+1, value: tag)
+
+@export_abi
+pub fn gc_sim_set_args(edit dst: Slice[u8], now: u64, same_type: bool, encoded: Slice[u8]) -> u32:
+	if not same_type or as_u64(encoded.len)+17>as_u64(dst.len): return GC_QUEUE_INVALID
+	let p=gc_queue_header(edit dst:, now:, tag: 4)
+	return gd_bytes(edit dst:, at: p, src: encoded, text: false)
+
+@export_abi
+pub fn gc_sim_send(edit dst: Slice[u8], now: u64, topic, payload: Slice[u8]) -> u32:
+	if as_u64(topic.len)+as_u64(payload.len)+21>as_u64(dst.len) or not gd_utf8(topic): return GC_QUEUE_INVALID
+	let p=gc_queue_header(edit dst:, now:, tag: 5)
+	let tail=gd_bytes(edit dst:, at: p, src: topic, text: false)
+	return gd_bytes(edit dst:, at: tail, src: payload, text: false)
+
+// Event handles stay with Events. The low word selects a pending slot,
+// the upper word the corresponding decoded argument handle.
+@export_abi
+pub fn gc_queue_position(ticks: Slice[u64], tags: Slice[u8], tick: u64) -> u64:
+	return gc_events_insertion(ticks:, tags:, tick:)
+
+@export_abi
+pub fn gc_queue_consume(event, held: Slice[u8], fault: u32) -> bool:
+	if event.len<13 or held.len<13: return false
+	let a=gc_input_kind_pointer_sample(src: event.tail(9), slots: true)
+	let b=gc_input_kind_pointer_sample(src: held.tail(9), slots: true)
+	if a==GC_EVENTS_BAD or b==GC_EVENTS_BAD: return false
+	var slot: u32=2
+	var old_slot: u32=2
+	if a==8: slot=event.read_u32_le(13)
+	if b==8: old_slot=held.read_u32_le(13)
+	return gc_events_supersedes(at: event.read_u64_le(0), other: held.read_u64_le(0), player: event[8], owner: held[8], view: event.read_u32_le(25+a), old_view: held.read_u32_le(25+b), slot:, old_slot:, fault:)
+
+record GcQueuePause:
+	paused: bool
+	folded: bool
+
+@export_abi
+pub fn gc_queue_pause(now: u64, initial, folded: bool, ticks: Slice[u64], values: Slice[u8]) -> GcQueuePause:
+	facets fuel
+	requires ticks.len==values.len
+	var state=GcQueuePause(paused: initial, folded: folded or initial)
+	for i in 0..<ticks.len:
+		if ticks[i]>now: break
+		state.paused=values[i]!=0
+		if state.paused: state.folded=true
+	return state
+
+// The second bit asks the debug adapter to charge a redundant decode.
+@export_abi
+pub fn gc_sim_is_paused(paused: bool, fault: u32) -> u32:
+	var result: u32=0
+	if paused: result=1
+	if fault==7: result+=2
+	return result
+
+@export_abi
+pub fn gc_sim_inject_input_fault(fault: u32) -> u32:
+	if fault==1: return 1
+	if fault==2: return 2
+	return 0
+
+// An absent content registration refuses before invoking a resolver.
+@export_abi
+pub fn gc_queue_content(registered: bool) -> u32:
+	return gc_content_gate(registered:, supplied: true, source: true, start: true, found: true, arguments: false, edit_request: true)

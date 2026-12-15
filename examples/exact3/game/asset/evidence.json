@@ -1,10 +1,10 @@
 {
-  "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "laser_sha256": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+  "laser": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "laser_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "source_sha256": "b2b74650c41b2eebebceb56659d5566e5b67b25dc680bd19e3047b3e89ec6557",
+  "source_sha256": "9ea957688fc5d7ef3a366e3f3b3b76720618b5fc3df81e7beeb2dac085d03f16",
   "1": {
     "commands": [
       "laser build --release --lean --target=native64 --emit-abi",
@@ -12,14 +12,14 @@
       "laser build --release --lean --target=wasm32"
     ],
     "native64": {
-      "approved": 1222,
-      "residual": 1586,
-      "functions": 266
+      "approved": 1228,
+      "residual": 1598,
+      "functions": 267
     },
     "wasm32": {
-      "approved": 1222,
-      "residual": 1586,
-      "functions": 266
+      "approved": 1228,
+      "residual": 1598,
+      "functions": 267
     }
   },
   "2": {
@@ -31,13 +31,20 @@
       "laser test suite.lsrk --target=native64",
       "cargo build --target wasm32-unknown-unknown --offline --locked -p exact-game-asset --example asset_refusals_wasm --release",
       "node oracle/wasm.mjs",
-      "python3 oracle/mutate.py"
+      "python3 oracle/mutate.py",
+      "bash oracle/campaign.sh (kmutate --seed 1 --max 40 per K file)"
     ],
     "vectors": {
-      "wire": 159,
+      "wire": 174,
       "pixel": 3,
       "lookup": 6,
       "pcm": 4,
+      "unpacked": 6,
+      "manual": 7,
+      "faultpic": 5,
+      "faultsound": 7,
+      "zerowidth": 2,
+      "mipoverflow": 48,
       "refusals": 117,
       "limit": 280,
       "seeded": 16,
@@ -57,21 +64,28 @@
       "verdicts": 1,
       "model_verdicts": 1,
       "motion_counts": 1,
-      "variants": 16,
+      "variants": 17,
       "levels": 24,
       "encoding": 256,
       "mask": 64,
       "bad_mips": 33,
       "row": 60,
       "geometry": 1,
-      "model": 398,
-      "motion": 22,
+      "model": 407,
+      "motion": 30,
       "owner": 2,
       "chain": 268
     },
-    "parity_tests": 133,
-    "wasm": "wasm32 133 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
+    "parity_tests": 164,
+    "wasm": "wasm32 164 passed\nverdicts 8554509716166034186 matches Rust\nmodel_verdicts -1904745631231060854 matches Rust\nmotion_counts 3 matches Rust",
     "mutations": [
+      "refused M02",
+      "refused M06",
+      "refused M08",
+      "refused M09",
+      "refused M11",
+      "refused M12",
+      "refused M13",
       "refused model",
       "refused motion",
       "refused ranges",
@@ -117,9 +131,19 @@
       "refused paint",
       "refused header"
     ],
-    "vector_count": 2104,
-    "vectors_sha256": "b50522e3c9b8b1b549a6811337107396265dec38cad1e57f7ca34d6e2fd0b3cc",
-    "mutation_count": 44
+    "campaign": {
+      "files": 15,
+      "seed": 1,
+      "max_per_file": 40,
+      "seeded": 520,
+      "refused": 514,
+      "survived": 6,
+      "timeout": 0,
+      "table_sha256": "93573529ce637cc209f4d6588888197ebbbb173c20149cacadb061127f69cf5d"
+    },
+    "vector_count": 2212,
+    "vectors_sha256": "f00561c107b4acd321415826032728e1edcfc76754efc83e06a71492092a10aa",
+    "mutation_count": 51
   },
   "3": {
     "commands": [
@@ -140,9 +164,9 @@
       }
     },
     "example_exports": 3,
-    "probe_lines": 196,
-    "probe_sha256": "8fe0166d85bb1c9bf7b8385b92279f70492364369642cd0b96c6e6436bbbbb48",
+    "probe_lines": 271,
+    "probe_sha256": "4351b4d93677aacae010ced61ec69404150d240a99dce15d80737e072cf9abf0",
     "const_adapter": "RUSTC_BOOTSTRAP=exact_game_asset for const_eval_select in scratch only",
-    "functions_entered": 178
+    "functions_entered": 179
   }
 }

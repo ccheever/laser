@@ -26,20 +26,25 @@ the partial runtime. At 95645d51d state, windows, fields, native and snapshot
 had landed. Their requests need no shared declaration changes. The file assignments are frozen. Their boundaries
 are listed in PLAN.md and GROUPS.tsv.
 
-* build.rs has a bounded JSON image from the schema port. The reader's
-  depth limit is 64. Rust panic text and the full serde_json input domain
-  remain outside the comparison. K decides requests, completion, capacity,
+* build.rs uses base_pull with serde_json's default depth limit.
+  Rust panic text and the full serde_json input domain remain outside
+  the comparison. The adapter reserves 16 times the input length plus
+  1,024 bytes each for output and image. The u32 capacity formula
+  rejects files larger than 268,435,391 bytes. K decides requests, completion, capacity,
   configuration, emission and whether the file can be written.
 * border.rs needs the actual core-plan paint reader and lookup of parent
-  sites and plan literals. Those lookups and writes to the Rust scene
+  sites and strings. K reads plan literals. The remaining lookups and writes to the Rust scene
   container remain in the adapter. The vector side constructor is not
   selected in the default Cargo product. A compiled probe exercises
   resolution, raster tint and development diagnostics.
 * stacking.rs needs the same live reader. The K index borrows physical
   storage. Rust still supplies the backing Vec, Rc counter identity and
-  map conversion into scene sides. In the merged core-plan coverage,
-  src/paint.rs, src/code.rs and src/sites.rs are untouched. Local K
-  predicates are listed in research.md. Retained slot edits and the
+  map conversion into scene sides. At 9a723f226 core-plan provides
+  cp_reader_paint for prepared K rows. The live Rust Reader hides the
+  PaintRows store and its scalar operations contain function pointers.
+  Supplying equivalent prepared K operations, property rows and dynamic
+  stores from the session still needs an interface. The reader bridge
+  continues to lend the observed paint facts. Retained slot edits and the
   actual reverse traversal have independent oracle comparisons.
 
 * lib.rs still needs the plan admission and boot implementations, router,
@@ -48,9 +53,9 @@ are listed in PLAN.md and GROUPS.tsv.
   the corresponding Rust operations in the scratch overlay. The saved-image
   state machine leaves decoding and resource conformance to core-plan.
   The cold and repeated takes in the adapter also require its real store.
-* lifecycle.rs schedules approved event and resize operations. The grouped
-  bridge supplies viewport validation, concrete publisher, clock turn
-  scanning, SessionRecord storage and payloads. The state, viewport, input,
+* lifecycle.rs schedules approved event and resize operations. K now checks posted
+  viewport dimensions and font size. The bridge supplies the concrete publisher, clock turn
+  scanning, typed SessionRecord projection and reply stamps. The state, viewport, input,
   data and publication groups supply the missing interfaces.
 * Of the five engine test rows, initial_tests.rs still needs measurement
   and unnamed-control defaults, projection and command publication.
@@ -67,11 +72,44 @@ test subjects need their assigned writers before crate-wide replay.
 
 ## Friction
 
-The compiler's sibling import lets a native consumer import CeStackInput.
-An imported function still needs fields or slices in place of a row.
-The declaration file is copied once into the scratch sibling directory.
-The alternative wanted is a checked function taking the same CeStackInput
-that both callers have imported.
+### Resolved at 2f0700f0
+
+Every frozen record now passes into and returns from a sibling function.
+Two consumers check all 323 fields in 68 records on all three arms and
+Wasm. The two explicit target builds both pass. The former errors
+below are historical. The compiler also fixes f32 literal intermediates.
+Keep the existing typed locals and require the exhaustive colour check.
+
+### Private dependency helpers
+
+A joined owner still calls private functions from unchanged dependencies.
+For example, native/vendor/schema/rows.lsrk defines sc_locate without
+pub. A sibling test for this boundary is below. Making the provider public
+would require changing a vendored file. The lead joins the provider once
+and keeps sc_locate private. A package-private import would remove this
+part of the join.
+
+```text
+// provider.lsrk
+fn lookup(key: u32) -> u32:
+	return key
+
+// caller.lsrk
+from "provider.lsrk" import lookup
+
+@export_abi
+fn test_ce_lookup() -> bool:
+	return lookup(3)==3
+```
+
+Running `laser test caller.lsrk` at 2f0700f0 gives
+
+```text
+caller.lsrk: K line 5: [LSR0102] unknown K function `lookup`
+caller.lsrk: K line 1: [LSR0203] module `provider` does not export public symbol `lookup`
+```
+
+### Rust bindings
 
 The engine forbids unsafe code. Generated Rust bindings necessarily contain
 unsafe calls. A scratch path dependency holds the compiler output and static
@@ -178,3 +216,22 @@ intermediate can stay double. paint/inset.lsrk now binds cut as f32 and
 over as f32 before dividing. Literals in the other arithmetic expressions
 are typed locals too. The desired behavior is binary32 for all operations
 in a typed f32 expression.
+
+
+### Joined dependency and mutation anchors
+
+At 57ddbe47c windows/join.list still refers to the removed
+vendor/base/002/text.lsrk. The lead substitutes the exact text.lsrk
+used by the window oracle and includes it once by content. The native
+and fields lists repeat SC_SHORT and base_whitespace. The lead checks
+their agreement with shared sources before omitting them. The group
+decisions are in LEAD-NOTES.md.
+
+The viewport replay originally used the K expression
+`valid:width!=2143289344`, which classified only one invalid width.
+It now reads all three raw words and applies the windows point predicate
+and font bounds. Sharing only the point predicate by native import would
+require making it public. Explicit target builds would still need a join.
+Joining all of bounds.lsrk made the mutation anchor
+`if not opened: return 0` ambiguous. The replay now targets the nested
+branch in the revision controller.

@@ -27,7 +27,7 @@ uses the existing ks_style_parse_pixel_length for the private helper.
 ## Contract v1
 
 Use Ks for types, ks_ for functions and KS_ for constants. Use the README names.
-Import each plain record by name from "types.lsrk" on native builds. This file
+Import each plain record by name from "types.lsrk" on native and Wasm builds. This file
 contains declarations only, all public integer fields. Treat these records as
 data. Each accepting function checks tags, offsets and domain invariants, and
 only the owning module mints private live handles. A sum is a checked u32 tag
@@ -38,10 +38,9 @@ A scalar option with all bit patterns in use gets a separate presence word.
 Booleans use 0 and 1. Keep float payloads as u32 or u64 bits across codecs.
 
 Pass scalars, Slice[u8] UTF-8 and Slice[u32] or Slice[u64] words across native
-function boundaries. Use edit slices for exclusive output. For a record crossing
-that boundary use one word per field in declaration order, zero-extend unsigned
-values and sign-extend signed ones. Use u64 words if any field is 64 bits.
-Inside the joined build use records directly. KsSpan counts items or bytes
+function boundaries. Use edit slices for exclusive output. For record arguments and results, import
+the type directly from the same sibling file in both modules. Use records
+directly in the combined build too. KsSpan counts items or bytes
 within its owner's buffer. Validate UTF-8 on admission and check first against
 length before subtracting. Never retain borrowed slices.
 
@@ -55,14 +54,14 @@ from the committed cursor. On trap abandon the unpublished job, charge unknown.
 An atomic scalar parser may instead return an out-of-domain sentinel with
 no edits on refusal. No application code reads padding.
 
-All 125 shared records (424 fields) passed native import, construction
-and readback with the original names and layouts. For native builds
-and laser test, stage the root types.lsrk unchanged as a sibling of
+All 125 shared records (424 fields) passed import, construction,
+identity calls across files and readback under Update 3. For native
+builds, Wasm and laser test, stage the root types.lsrk unchanged as a sibling of
 each consumer in scratch. Import selected names, for example
 `from "types.lsrk" import KsSpan, KsError`. Do not use "../types.lsrk".
 Import scalar and slice calls the same way. See oracle/layouts.py.
-Only calls with record arguments or results and the explicit Wasm
-target force a join here. Include each needed vendor source
+The modules still share private helpers and constants in the combined
+artifact. To build that artifact, include each needed vendor source
 once in its published order, types.lsrk once, then group files in dependency
 order, stripping only resolved sibling imports. Keep owner internals private.
 Foundational declarations and table operations precede row handlers. Late-bound

@@ -1,6 +1,7 @@
 """Extract private decisions at the Rust provider boundaries."""
 from pathlib import Path as P
 import re
+import floats
 
 def seed_test(seeds):
     code='pub fn test_gs_seed_tags() -> bool:\n'
@@ -64,6 +65,21 @@ def harvest(src,w):
     (w/'policies.rs').write_bytes(P('oracle/policies.rs').read_bytes())
 
 def replay(op,args):
+    if op=='pending':
+        value,error,initial,previous,now,sampled,playing=args
+        return op,f'''	let p=gs_pending(pending: {initial}, previous: {previous}, now: {now}, sampled: {sampled}, playing: {playing})
+	return p.error=={error} and p.value=={value}
+'''
+    if op=='level_limit':
+        pos,start,delta,valid,status,after,elapsed=args
+        return op,f'''	var level=GsLevel(elapsed: {start}, position: {pos}, phase: 0)
+	var msgs: FixedArray[u64, 2]=fixed_new()
+	var splits: FixedArray[u64, 1]=fixed_new()
+	msgs[0]={1 if valid=="true" else 7}
+	msgs[1]={delta}
+	if gs_tick(edit level:, messages: msgs.as_slice(), edit splits: splits.as_mut_slice())!={status}: return false
+	return level.position=={after} and level.elapsed=={elapsed}
+'''
     if op=='colours':return op,colour_test(args)
     if op=='level':return op,test_level(args)
     if op=='key_request':
@@ -177,7 +193,8 @@ def replay(op,args):
         while len(args)>12:
             x,y,r,b,d,t,p,*args=args
             f=', '.join(f'{n}: f32_from_bits({v})' for n,v in zip(['left','top','right','bottom'],[x,y,r,b]))
-            a+=f'\tif f32_to_bits(gs_perimeter({f}))!={p}: return false\n'
+            condition=floats.equal(f'f32_to_bits(gs_perimeter({f}))',p)
+            a+=f'\tif not ({condition}): return false\n'
             a+=f'\tif not gs_paint(edit plane: plane.as_mut_slice(), width: 4, height: 3, {f}, depth: f32_from_bits({d}), tint: {t}): return false\n'
         for j,x in enumerate(args):a+=f'\tif plane[{j}]!={x}: return false\n'
         return op,a+'\treturn true\n'
@@ -225,11 +242,22 @@ def colour_test(args):
         a+=f'\tlet result{i}=gs_colours(rows: rows.as_slice().take({8*n}), width: 3, height: 2, slow: {slow}, edit plane: plane.as_mut_slice(), edit order: order.as_mut_slice(){skip}, edit work: work.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit colours: table.as_mut_slice())\n'
         a+=f'\tif result{i}.ok!=1 or result{i}.count!={c}: return false\n'
         for j,v in enumerate(order):a+=f'\tif order[{2*j+1}]!={v}: return false\n'
-        for j,v in enumerate(table):a+=f'\tif table[{j}]!={v}: return false\n'
+        for j,v in enumerate(table):
+            if j%2 and floats.nan(int(v)&0xffffffff):
+                a+=f'\tif (table[{j}]>>32)!={int(v)>>32} or (table[{j}]&2147483647)<=2139095040: return false\n'
+            else:a+=f'\tif table[{j}]!={v}: return false\n'
         if slow=='true' and rows[2:3]==['99']:a+='\tif result1.moves!=3: return false\n'
     for mode,data in [('false',json),('true',binary)]:
         b=bytes.fromhex(data[1:])
-        literal=''.join('\\x%02x'%v for v in b)
         a+=f'\tif gs_report_bytes(tick: {tick}, phase: {phase}, w: 3, h: 2, rects: rects.as_slice().take({4*n}), colours: table.as_slice().take({2*c}), binary: {mode}, edit dst: dst.as_mut_slice())!={len(b)}: return false\n'
-        a+=f'\tif not dst.as_slice().eq_at(0, b"{literal}"): return false\n'
+        start=0
+        for end in range(29+16*n+8,len(b),12) if mode=='true' else []:
+            if not floats.nan(int.from_bytes(b[end:end+4],'little')):continue
+            literal=''.join('\\x%02x'%v for v in b[start:end])
+            a+=f'\tif not dst.as_slice().eq_at({start}, b"{literal}"): return false\n'
+            a+=f'\tif (dst.as_slice().read_u32_le({end})&2147483647)<=2139095040: return false\n'
+            start=end+4
+        if start<len(b):
+            literal=''.join('\\x%02x'%v for v in b[start:])
+            a+=f'\tif not dst.as_slice().eq_at({start}, b"{literal}"): return false\n'
     return a+'\treturn true\n'

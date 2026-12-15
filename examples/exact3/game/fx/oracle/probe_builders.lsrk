@@ -43,6 +43,7 @@ pub fn test_fx_look_buffers() -> bool:
 pub fn test_fx_style_edits() -> bool:
 	var a: FixedArray[u32, 32]=fixed_new()
 	var small: FixedArray[u32, 31]=fixed_new()
+	if fx_effect(count: 2, rate: 0, edit dst: small.as_mut_slice()): return false
 	if fx_style_edit(edit e: small.as_mut_slice(), op: 1, x: 1, y: 1, z: 1): return false
 	if fx_style_edit(edit e: a.as_mut_slice(), op: 0, x: 1, y: 1, z: 1): return false
 	if fx_style_edit(edit e: a.as_mut_slice(), op: 19, x: 1, y: 1, z: 1): return false

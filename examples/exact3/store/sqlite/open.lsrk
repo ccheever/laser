@@ -1,0 +1,187 @@
+// The caller holds opaque resources by slot. A command only borrows
+// them for one operation. s[0..4] = mode, explicit epoch, epoch, admission.
+// Mode 0 shared, 1 exclusive, 2 reserved. Decision 0 unknown, 1 reject,
+// 2 accept, 3 commit. s[4..8] = saved decision, exists, created, index.
+// s[8..12] = advance, layout, release due, result after release.
+// s[12..16] = recorded epoch, WAL limit, edit limit, local payload.
+// A terminal status is below 10. Host failures have a separate text loan.
+fn sq_prepared(edit s: Slice[u64], result: u32) -> u32:
+	if s[10]==0: return result
+	s[10]=0
+	s[11]=as_u64(result)
+	return 31
+
+fn sq_decided(edit s: Slice[u64], decision: u64) -> u32:
+	if decision==1: return sq_prepared(edit s:, result: 1)
+	if decision==3: s[9]=1
+	if s[5]==1 and s[0]!=0: return 33
+	s[7]=3
+	return 25
+
+@export_abi
+pub fn sq_open(edit s: Slice[u64], op, failure: u32, answer: u64) -> u32:
+	if s.len!=16: return 9
+	if failure!=0:
+		if op==17 and s[0]==0 and failure==SA_BUSY: return 32
+		if op>=34 and s[6]!=0: return 3
+		return sq_prepared(edit s:, result: 2)
+	if op==0: return 10
+	if op==10: return 11
+	if op==11:
+		if answer!=0: return 17
+		if s[3]!=0: return 12
+		return 16
+	if op==12:
+		if answer==0: return 13
+		return 16
+	if op==13:
+		s[4]=answer
+		if answer==1: return 14
+		return 16
+	if op==14:
+		if answer==0: return 1
+		return 16
+	if op==16: return 17
+	if op==17:
+		if s[0]==0: s[10]=1
+		return 18
+	if op==18:
+		s[5]=answer
+		s[7]=0
+		if answer==0: return 19
+		return 20
+	if op==19:
+		if answer!=0: return sq_prepared(edit s:, result: 4)
+		s[7]=s[7]+1
+		if s[7]<3: return 19
+		s[7]=0
+		return 20
+	if op==20:
+		s[7]=s[7]+1
+		if s[7]<4: return 20
+		if s[3]==0: return sq_decided(edit s:, decision: 2)
+		if s[5]!=0: return 21
+		let saved=s[4]
+		if saved!=0: return sq_decided(edit s:, decision: saved)
+		return 24
+	if op==21: return 22
+	if op==22:
+		if s[1]==0 and sq_epoch(answer)==0: return 5
+		return 23
+	if op==23 or op==24: return sq_decided(edit s:, decision: answer)
+	if op==25:
+		if s[7]>0:
+			s[7]=s[7]-1
+			return 25
+		if s[5]==1: return 30
+		if s[1]==0: s[2]=1
+		return 26
+	if op==26: return 27
+	if op==27:
+		if answer==1: return 27
+		return 28
+	if op==28:
+		s[9]=0
+		return 29
+	if op==29:
+		s[6]=1
+		return sq_prepared(edit s:, result: 33)
+	if op==30: return sq_prepared(edit s:, result: 33)
+	if op==31:
+		if s[11]!=33: return as_u32(s[11])
+		return 32
+	if op==32: return 33
+	if op==33:
+		if answer==0: return 6
+		return 34
+	// Attach. Once published, Full becomes an unknown outcome.
+	if op==34: return 35
+	if op==35: return 36
+	if op==36: return 37
+	if op==37:
+		s[13]=sq_wal_limit(page: as_u32(answer), reserved: false)
+		s[14]=0
+		if s[0]==2: s[14]=sq_wal_limit(page: as_u32(answer), reserved: true)
+		return 38
+	if op==38:
+		s[15]=answer
+		return 39
+	if op==39:
+		s[12]=answer
+		if s[1]==0:
+			s[2]=1
+			if s[6]==0:
+				s[2]=sq_epoch(answer)
+				if s[2]==0: return 5
+		let advance=sq_advance(requested: s[2], recorded: answer)
+		if advance==SA_SUPERSEDED: return 7
+		s[8]=as_u64(advance)
+		if s[0]==0 or s[6]!=0: return 42
+		s[7]=3
+		return 40
+	if op==40:
+		if s[7]>0:
+			s[7]=s[7]-1
+			return 40
+		return 41
+	if op==41: return 42
+	if op==42:
+		if s[8]==0: return 44
+		return 43
+	if op==43: return 44
+	if op==44: return 0
+	return 9
+
+// Creation starts with a new connection. Commit and close precede rename.
+@export_abi
+pub fn sq_create(op: u32, layout, failed: bool) -> u32:
+	if failed: return 99
+	if op==7 and not layout: return 9
+	if op==12: return 0
+	if op>12: return 99
+	return op+1
+
+// Destroy holds the lease even while a damaged database is being removed.
+// Errors after acquisition are saved through the release operation.
+@export_abi
+pub fn sq_destroy(edit s: Slice[u32], op, failure: u32, value: u64) -> u32:
+	if s.len!=2: return 9
+	if op==19:
+		if s[1]!=0: return s[1]
+		if failure!=0: return 2
+		return 0
+	if failure==SA_RECOVERY and (op==14 or op==15):
+		s[0]=3
+		return 16
+	if failure!=0:
+		if op<13: return 2
+		s[1]=2
+		return 19
+	if op==0: return 10
+	if op==10: return 11
+	if op==11:
+		if value==0: return 0
+		return 12
+	if op==12: return 13
+	if op==13:
+		s[0]=s[0]+1
+		if s[0]<4: return 13
+		return 14
+	if op==14:
+		if value==1 or value==2: return 15
+		if value!=4294967296:
+			s[1]=3
+			return 19
+	if op==14 or op==15:
+		s[0]=3
+		return 16
+	if op==16:
+		if s[0]==0: return 17
+		s[0]=s[0]-1
+		return 16
+	if op==17:
+		s[0]=s[0]+1
+		if s[0]<4: return 17
+		return 18
+	if op==18: return 19
+	return 9

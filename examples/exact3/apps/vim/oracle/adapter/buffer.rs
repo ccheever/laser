@@ -32,7 +32,7 @@ impl Default for Buffer {
 }
 impl Buffer {
     pub fn from_text(text: &str, path: Option<PathBuf>) -> Self {
-        let mut m = vec![0; 1808];
+        let mut m = vec![0; 2576];
         let mut d = vec![0; text.len() + 1];
         assert!(k::vim_load(text.as_bytes(), &mut m, &mut d).unwrap());
         let mut ret = Self {
@@ -66,17 +66,81 @@ impl Buffer {
         self.dirty = k::vim_saved(&mut self.m, false).unwrap();
         self.refresh_search()
     }
+    fn complete(
+        m: &mut [u32],
+        write: bool,
+        p: &Path,
+        e: Option<std::io::Error>,
+    ) -> Result<(), String> {
+        let path = p.to_string_lossy();
+        let why = e.as_ref().map(ToString::to_string).unwrap_or_default();
+        let mut b = vec![0; path.len() + why.len() + 16];
+        let n = k::vim_complete(
+            m,
+            write,
+            e.is_none(),
+            false,
+            path.as_bytes(),
+            why.as_bytes(),
+            &mut b,
+        )
+        .unwrap();
+        assert_ne!(n, 0);
+        if n == 1 {
+            Ok(())
+        } else {
+            b.truncate(n as usize);
+            Err(String::from_utf8(b).unwrap())
+        }
+    }
     pub fn open_file(p: &Path) -> Result<Self, String> {
         let content = if k::vim_file(false, p.exists(), false).unwrap() == 1 {
-            std::fs::read_to_string(p).map_err(|e| format!("open {}: {e}", p.display()))?
+            let read = std::fs::read_to_string(p);
+            Self::complete(
+                &mut [],
+                false,
+                p,
+                read.as_ref()
+                    .err()
+                    .map(|e| std::io::Error::other(e.to_string())),
+            )?;
+            read.unwrap()
         } else {
             String::new()
         };
         Ok(Self::from_text(&content, Some(p.to_owned())))
     }
+    pub(super) fn document(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut ends = Vec::with_capacity(self.lines.len());
+        for line in &self.lines {
+            bytes.extend_from_slice(line.as_bytes());
+            ends.push(bytes.len() as u32);
+        }
+        let mut d = vec![0; bytes.len() + ends.len()];
+        let n = k::vim_import(&bytes, &ends, &mut d).unwrap();
+        assert_eq!(n as usize, d.len());
+        d
+    }
+    pub(super) fn matches(&self) -> Vec<u32> {
+        self.search_hits
+            .iter()
+            .flat_map(|h| [h.row as u32, h.start as u32, h.end as u32])
+            .collect()
+    }
+    fn sync(&mut self) {
+        let d = self.document();
+        self.m[0] = d.len() as u32;
+        self.m[1] = self.lines.len() as u32;
+        self.d = d;
+    }
     fn bytes(&self, nl: bool) -> Vec<u8> {
-        let mut b = vec![0; self.m[0] as usize];
-        let n = k::vim_save(&self.d, self.m[0], nl, &mut b).unwrap();
+        let mut d = self.document();
+        if d.is_empty() {
+            d.push(255)
+        }
+        let mut b = vec![0; d.len()];
+        let n = k::vim_save(&d, d.len() as u32, nl, &mut b).unwrap();
         b.truncate(n as usize);
         b
     }
@@ -88,8 +152,8 @@ impl Buffer {
         };
         let bytes = self.bytes(true);
         let result = std::fs::write(&p, &bytes);
-        self.dirty = k::vim_saved(&mut self.m, result.is_ok()).unwrap();
-        result.map_err(|e| format!("write {}: {e}", p.display()))?;
+        Self::complete(&mut self.m, true, &p, result.err())?;
+        self.dirty = k::vim_saved(&mut self.m, false).unwrap();
         self.path = Some(p.clone());
         Ok(message(
             17,
@@ -108,12 +172,12 @@ impl Buffer {
         k::vim_chars(self.line(r).as_bytes()).unwrap() as usize
     }
     pub fn clamp_pos(&self, r: usize, c: usize, insert: bool) -> (usize, usize) {
-        let n = self.m[1];
+        let n = self.lines.len() as u32;
         let v = k::vim_clamp(
             r as u32,
             c as u32,
             n,
-            self.line_char_len(r.min(n as usize - 1)) as u32,
+            self.line_char_len(r.min(n.saturating_sub(1) as usize)) as u32,
             insert,
         )
         .unwrap();
@@ -129,6 +193,7 @@ impl Buffer {
         flags: u32,
         s: &str,
     ) -> (usize, usize) {
+        self.sync();
         let n = self.m[0] as usize;
         let total = n + self.m[7] as usize + s.len() + 2;
         if self.d.len() < total {
@@ -224,6 +289,7 @@ impl Buffer {
         self.refresh_search()
     }
     pub fn refresh_search(&mut self) {
+        self.sync();
         self.hits.resize(self.m[0] as usize * 3, 0);
         let v = k::vim_search(
             &self.d,
@@ -250,7 +316,7 @@ impl Buffer {
         c: usize,
         f: bool,
     ) -> Option<(usize, usize, usize, usize)> {
-        let i = k::vim_next(&self.hits, r as u32, c as u32, f).unwrap() as usize;
+        let i = k::vim_next(&self.matches(), r as u32, c as u32, f).unwrap() as usize;
         self.search_hits
             .get(i)
             .map(|h| (h.row, h.start, i + 1, self.search_hits.len()))

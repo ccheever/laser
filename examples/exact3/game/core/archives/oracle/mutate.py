@@ -1,14 +1,26 @@
 """Require a named value failure, never a build failure."""
+from focus import focus
 import os, subprocess
 from pathlib import Path
 src=Path('replay.lsrk').read_text()
 faults=[('prefix.len>32','prefix.len>=32','prefixes'),('valid==0: return GC_AR_NO_ROOT','valid==0: return 0','prefixes')]
 faults += [("!=gc_archives_hash(src.tail(16))","==gc_archives_hash(src.tail(16))","assembly"),("if len>4294967295-start","if len>=4294967295-start","runs")]
+faults += [("if head.code==2:","if head.code==0:","compact"),("if q[11]==0:","if q[11]!=0:","worker")]
+faults += [('if d.history!=t.history:', 'if d.history==t.history:', 'tracker'),
+           ('let cols=as_u32(meta[8])','let cols=as_u32(meta[8])-1','writer'),
+           ('if count<16: return GD_NONE','if count<=16: return GD_NONE','sparse'),
+           ('let key=root.read_u64_le(at)','let key=root.read_u64_le(at)+1','rewrite')]
+faults += [("if s.slot==1: return gc_archives_choose(s)","if s.slot==0: return gc_archives_choose(s)","requests")]
+faults += [('r.at=head.at','r.at=head.at+1','refusals'),
+           ('if prev<stop and first<high:', 'if prev<=stop and first<high:', 'splice'),
+           ('if key.found==0: return false','if key.found==0: return true','reclaim'),
+           ('if size<5:', 'if size<=5:', 'spans'),
+           ('if not content: continue','if content: continue','small')]
 for i,(old,new,case) in enumerate(faults):
     assert src.count(old)==1,old
     p=Path(f'fault{i}.lsrk')
-    p.write_text(src.replace(old,new))
+    p.write_text(focus(src.replace(old,new),['test_gc_archives_'+case]))
     r=subprocess.run([os.environ['LASER'],'test',str(p)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     Path(f'fault{i}.log').write_text(r.stdout)
-    assert r.returncode and 'test_gc_archives_'+case in r.stdout, r.stdout
+    assert r.returncode and 'FAIL test_gc_archives_'+case in r.stdout, r.stdout
     print(old,'=>',new,'refused')

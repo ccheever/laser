@@ -169,3 +169,19 @@ pub fn fx_lookup(id: u32, count: u32, kind: u32, trail: bool) -> bool:
 @export_abi
 pub fn fx_depth() -> u32:
 	return 16
+
+// The cursor names the first unpublished row and whether any accepted
+// row uses regions. Fresh content compiles and packs. Installation of
+// an immutable cache checks only the rate and per-installation limits.
+@export_abi
+pub fn fx_stage(e: Slice[u32], hz: u32, cells: u32, valid: bool, cached: bool, declared: u32, edit cursor: Slice[u32], edit meta: Slice[u32], edit packed: Slice[u8]) -> u32:
+	if cached:
+		let code=fx_install(e:, declared:, hz:, cells:, valid:)
+		if code!=0: return code
+	else:
+		let code=fx_compile(e:, hz:, cells:, valid:, edit dst: meta)
+		if code!=0: return code
+		if not fx_payload(e:, meta:, edit dst: packed): return 99
+	if e[28]==2: cursor[1]=1
+	cursor[0]=cursor[0]+1
+	return 0

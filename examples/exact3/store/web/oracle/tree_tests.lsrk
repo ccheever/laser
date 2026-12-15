@@ -1,0 +1,110 @@
+fn sw_test_walk(counts, reads, parts: Slice[u8], pages: bool) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 4]=fixed_new()
+	var path: FixedArray[u32, 99]=fixed_new()
+	c[3]=SW_NONE
+	var offset: u32=0
+	var seen: u32=0
+	var page: u32=0
+	var base: u32=0
+	var level: u32=0
+	var count: u32=0
+	var steps: u32=0
+	while steps<1024:
+		steps+=1
+		let op=sw_tree_walk(edit c: c.as_mut_slice(), edit path: path.as_mut_slice(), level:, count:, start: 0, reverse: pages, pages:, moving: false)
+		if op==0: return offset==reads.len and seen==parts.len
+		if op==1 or op==2:
+			if op==1:
+				page=counts.len-1
+				if page>0: level=1
+			else:
+				page=c[2]
+				level=0
+			if page!=as_u32(reads[offset]): return false
+			offset+=1
+			count=as_u32(counts[page])
+			continue
+		if op==3:
+			if as_u32(parts[seen])!=base+c[2]: return false
+			seen+=1
+			continue
+		if op!=4: return false
+		base+=count
+	return false
+
+fn sw_test_tree_leaf(old, removed, added, want: Slice[u8], bad: bool) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 5]=fixed_new()
+	var pos: u32=0
+	var steps: u32=0
+	while steps<100:
+		steps+=1
+		let a=c[0]
+		let b=c[1]
+		let d=c[2]
+		let op=sw_tree_leaf(edit c: c.as_mut_slice(), count: old.len-1, removed: removed.len-1, added: added.len-1, old: old.tail(a).take(1), drop_key: removed.tail(b).take(1), insert: added.tail(d).take(1))
+		if op==4: return bad
+		if op==0: return not bad and pos==want.len
+		if op==1: continue
+		if not bad:
+			if op==2 and want[pos]!=old[c[4]]: return false
+			if op==3 and want[pos]!=added[c[4]]: return false
+			pos+=1
+	return false
+
+fn sw_test_below(keys: Slice[u8], start: u32, bound: u8, equal: bool) -> u32:
+	facets no_gc, fuel
+	for i in start..<keys.len:
+		if keys[i]>bound or (keys[i]==bound and not equal): return i-start
+	return keys.len-start
+
+fn sw_test_groups(inner: bool, first, last, keys, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 5]=fixed_new()
+	var pos: u32=0
+	var reply: u32=0
+	var steps: u32=0
+	while steps<200:
+		steps+=1
+		let op=sw_tree_group(edit c: c.as_mut_slice(), inner:, entries: first.len, keys: keys.len, result: reply)
+		if op==0: return pos==want.len
+		if op==1:
+			if inner:
+				reply=sw_test_below(keys: first, start: 0, bound: keys[c[1]], equal: true)
+			else:
+				reply=sw_test_below(keys: last, start: 0, bound: keys[c[1]], equal: false)
+		if op==2 or op==3: reply=sw_test_below(keys:, start: c[1], bound: first[c[2]], equal: false)
+		if op==4: reply=sw_test_below(keys:, start: c[1], bound: last[c[2]], equal: true)
+		if op==5:
+			if as_u32(want[pos])!=c[2] or as_u32(want[pos+1])!=c[3] or as_u32(want[pos+2])!=c[4]: return false
+			pos+=3
+		if op>5: return false
+	return false
+
+fn sw_test_tree_edit(key: u32, moving, whole: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32, 7]=fixed_new()
+	let fences=b"\x29\x52\xff"
+	var drop_key: FixedArray[u8, 1]=fixed_new()
+	drop_key[0]=as_u8(key)
+	var n: u32=1
+	if key==255: n=0
+	var pos: u32=0
+	var reply=false
+	var step: u32=0
+	while step<20:
+		step+=1
+		let child=c[0]
+		var at=child
+		if child==3: at=2
+		let op=sw_tree_edit(edit c: c.as_mut_slice(), children: 3, removed: n, added: n, fence: fences.tail(at).take(1), drop_key: drop_key.as_slice(), insert: drop_key.as_slice(), reaches: reply, whole:)
+		if op==0: return pos==expected.len and c[1]==n and c[2]==n
+		if op==2:
+			reply=moving
+			continue
+		if op==4:
+			if as_u32(expected[pos])!=c[6]: return false
+			pos+=1
+		if op>4: return false
+	return false

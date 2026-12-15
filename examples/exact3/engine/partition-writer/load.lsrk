@@ -42,3 +42,8 @@ pub fn pw_ack(edit x: Slice[u64], seq: u64) -> u32:
 	x[13]=1-x[13]
 	x[14]=seq
 	return 0
+
+@export_abi
+pub fn pw_rows(wire,digest: Slice[u8]) -> u64:
+	if col_matches_rows(wire:,rows: digest): return 2
+	return 1

@@ -1,0 +1,436 @@
+use crate::storage::RecordLoan;
+use col_boundary as k;
+fn open(e: &Edge) -> bool {
+    matches!(e.state, EdgeState::Filling | EdgeState::Loaded)
+}
+fn forward(d: &Demand) -> bool {
+    k::col_run_forward(d.velocity_rows_per_second.to_bits()).unwrap()
+}
+#[derive(Default)]
+pub(super) struct HeldBuffer {
+    loan: RecordLoan,
+    heap: Vec<u64>,
+    bytes: Vec<u8>,
+}
+impl Held {
+    pub fn new(
+        key: Vec<u8>,
+        record: PrimaryRecord,
+        scratch: &mut HeldBuffer,
+    ) -> Result<Self, Refusal> {
+        let HeldBuffer {
+            loan: l,
+            heap: h,
+            bytes: buffer,
+        } = scratch;
+        l.load(&record);
+        h.resize(128 + 4 * l.meta.len() + l.bytes.len() / 8, 0);
+        buffer.resize(64 + l.meta.len() * 8 + l.bytes.len(), 0);
+        let n = k::col_held_size(&l.meta, &l.bytes, h, buffer).unwrap();
+        if n == 0 {
+            return Err(Refusal::DamagedStore);
+        }
+        Ok(Self {
+            key,
+            generation: record.generation,
+            value: Presented {
+                at: Located {
+                    identity: record.identity,
+                    position: record.position,
+                },
+                row: record.body,
+            },
+            apart: record.apart,
+            bytes: n as usize,
+        })
+    }
+}
+impl View {
+    pub fn rows(&self) -> impl ExactSizeIterator<Item = &Presented> {
+        self.rows.values().map(|r| &r.value)
+    }
+    pub(super) fn same(&self, v: &Self) -> bool {
+        if !k::col_run_equal(
+            self.anchor == v.anchor,
+            self.low == v.low,
+            self.high == v.high,
+            self.rows.len() as u32,
+            v.rows.len() as u32,
+        )
+        .unwrap()
+        {
+            return false;
+        }
+        self.rows
+            .values()
+            .zip(v.rows.values())
+            .all(|(a, b)| Arc::ptr_eq(a, b) || a.value == b.value)
+    }
+    pub(super) fn reuse(&self, d: &Demand) -> Option<Self> {
+        let Anchor::At(at) = &d.anchor else {
+            return None;
+        };
+        let (i, r) = self
+            .rows
+            .values()
+            .enumerate()
+            .find(|(_, r)| r.value.at.identity == at.identity)?;
+        k::col_run_reuse(
+            self.rows.len() as u32,
+            i as u32,
+            d.before,
+            d.after,
+            self.forward,
+            forward(d),
+            open(&self.low),
+            open(&self.high),
+        )
+        .unwrap()
+        .then(|| Self {
+            anchor: Some(r.value.at.clone()),
+            limited: true,
+            ..self.clone()
+        })
+    }
+}
+type Slot = (Vec<u8>, u64);
+fn near(p: &[u8], direction: bool) -> Vec<u8> {
+    let mut v = p.to_vec();
+    assert!(k::col_run_near(&mut v, direction).unwrap());
+    v
+}
+fn anchor(a: &Anchor) -> u32 {
+    match a {
+        Anchor::Start => 0,
+        Anchor::End => 1,
+        Anchor::At(_) => 2,
+    }
+}
+fn local(
+    reader: &Reader<'_, '_, impl Store>,
+    d: &Demand,
+    v: &View,
+    rows: &Rows,
+) -> Result<Option<Slot>, Refusal> {
+    let mut cut = vec![];
+    let mut lo = vec![];
+    let mut hi = vec![];
+    let n = rows.len();
+    let mut id = n;
+    let mut lower = n;
+    if let Anchor::At(at) = &d.anchor {
+        cut = reader.position(&at.position)?;
+        lo = reader.cut(&v.low.cut)?;
+        hi = reader.cut(&v.high.cut)?;
+        id = rows
+            .values()
+            .position(|r| r.value.at.identity == at.identity)
+            .unwrap_or(n);
+        lower = rows.range((Bound::Unbounded, Bound::Excluded(&cut))).len();
+    }
+    let slot = k::col_run_local(
+        anchor(&d.anchor),
+        n as u32,
+        id as u32,
+        lower as u32,
+        v.low.state == EdgeState::End,
+        v.high.state == EdgeState::End,
+        &lo,
+        &cut,
+        &hi,
+    )
+    .unwrap();
+    Ok(slot
+        .checked_sub(1)
+        .and_then(|i| rows.iter().nth(i as usize))
+        .map(|(p, r)| (p.clone(), r.generation)))
+}
+fn seek(
+    reader: &Reader<'_, '_, impl Store>,
+    at: Vec<u8>,
+    mut dir: bool,
+    mut fallback: bool,
+) -> Result<Result<Slot, Option<Edge>>, Refusal> {
+    loop {
+        let side = reader.scan(at.clone(), dir, 1)?;
+        match k::col_run_seek(
+            !side.positions.is_empty(),
+            side.stop
+                .as_ref()
+                .is_some_and(|e| e.state != EdgeState::End),
+            fallback,
+        )
+        .unwrap()
+        {
+            1 => return Ok(Ok(side.positions.into_iter().next().unwrap())),
+            2 => return Ok(Err(side.stop)),
+            3 => {
+                dir = false;
+                fallback = false
+            }
+            _ => return Ok(Err(None)),
+        }
+    }
+}
+fn center(
+    reader: &Reader<'_, '_, impl Store>,
+    d: &Demand,
+    local: Option<Slot>,
+    rows: &mut Rows,
+) -> Result<Result<Slot, Option<Edge>>, Refusal> {
+    let kind = anchor(&d.anchor);
+    let at = match &d.anchor {
+        Anchor::At(at) => Some(at),
+        _ => None,
+    };
+    let held = at.and_then(|at| {
+        rows.iter()
+            .find(|(_, r)| r.value.at.identity == at.identity)
+            .map(|(p, r)| (p.clone(), r.generation))
+    });
+    let mut checked = false;
+    let mut found = None;
+    loop {
+        match k::col_run_center(
+            kind,
+            local.is_some(),
+            held.is_some(),
+            found.is_some(),
+            checked,
+        )
+        .unwrap()
+        {
+            1 => return Ok(Ok(local.unwrap())),
+            2 => return seek(reader, reader.keys.lo.clone(), true, false),
+            3 => return seek(reader, reader.keys.hi.clone(), false, false),
+            4 => return Ok(Ok(held.unwrap())),
+            5 => {
+                found = reader.locate(at.unwrap())?;
+                checked = true
+            }
+            6 => {
+                let (p, r) = found.unwrap();
+                let g = r.generation;
+                rows.insert(p.clone(), r);
+                return Ok(Ok((p, g)));
+            }
+            7 => {
+                return seek(
+                    reader,
+                    near(&reader.position(&at.unwrap().position)?, false),
+                    true,
+                    true,
+                )
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+fn side_bounds(at: &[u8], dir: bool) -> (Bound<&[u8]>, Bound<&[u8]>) {
+    if dir {
+        (Bound::Excluded(at), Bound::Unbounded)
+    } else {
+        (Bound::Unbounded, Bound::Excluded(at))
+    }
+}
+fn extend(
+    reader: &Reader<'_, '_, impl Store>,
+    v: &View,
+    rows: &Rows,
+    at: &[u8],
+    dir: bool,
+    visible: u32,
+    target: u32,
+) -> Result<Side, Refusal> {
+    let edge = if dir { &v.high } else { &v.low };
+    let retained = if open(edge) && v.limited {
+        let a = v.anchor.as_ref().ok_or(Refusal::DamagedStore)?;
+        v.rows
+            .range(side_bounds(&reader.position(&a.position)?, dir))
+            .len()
+    } else {
+        0
+    };
+    let mut range = rows.range(side_bounds(at, dir));
+    let mut plan = [0; 3];
+    let action = k::col_run_extend(
+        open(edge),
+        v.limited,
+        visible,
+        target,
+        retained as u32,
+        range.len() as u32,
+        &mut plan,
+    )
+    .unwrap();
+    let mut positions: Vec<_> =
+        std::iter::from_fn(|| if dir { range.next() } else { range.next_back() })
+            .take(plan[1] as usize)
+            .map(|(p, r)| (p.clone(), r.generation))
+            .collect();
+    let mut stop = (action == 1).then(|| edge.clone());
+    if plan[2] != 0 {
+        let next = reader.scan(reader.cut(&edge.cut)?, dir, plan[2] as usize)?;
+        positions.extend(next.positions);
+        stop = next.stop
+    }
+    Ok(Side {
+        positions,
+        stop,
+        target: (action == 3).then_some(plan[0] as usize),
+    })
+}
+pub(super) fn end(dir: bool) -> Edge {
+    Edge {
+        state: EdgeState::End,
+        cut: if dir { Cut::High } else { Cut::Low },
+    }
+}
+fn edge(rows: &Rows, side: &Side, at: &Slot, count: usize, dir: bool) -> Edge {
+    let code = k::col_run_edge(
+        count as u32,
+        side.positions.len() as u32,
+        side.stop.is_some(),
+        dir,
+    )
+    .unwrap();
+    if code == 0 {
+        return side.stop.clone().unwrap();
+    }
+    let outer = count.checked_sub(1).map_or(at, |i| &side.positions[i]);
+    let p = rows[&outer.0].value.at.position.clone();
+    Edge {
+        state: EdgeState::Loaded,
+        cut: if code == 2 {
+            Cut::After(p)
+        } else {
+            Cut::Before(p)
+        },
+    }
+}
+pub(super) fn read(
+    reader: &Reader<'_, '_, impl Store>,
+    d: &Demand,
+    lease: Option<&Lease>,
+    stationary: bool,
+    head: u64,
+) -> Result<View, Refusal> {
+    let f = forward(d);
+    let mode = k::col_run_cache(
+        lease.is_some(),
+        lease.is_some_and(|l| l.h[10] != 0),
+        stationary,
+    )
+    .unwrap();
+    let mut held = match mode {
+        0 => Rows::new(),
+        _ => reader.patch(lease.unwrap())?,
+    };
+    let cached = (mode == 2).then(|| &lease.unwrap().view);
+    let found = cached
+        .map(|v| local(reader, d, v, &held))
+        .transpose()?
+        .flatten();
+    let cached = cached.filter(|_| found.is_some());
+    let at = match center(reader, d, found, &mut held)? {
+        Ok(at) => at,
+        Err(gap) => {
+            return Ok(View {
+                head,
+                anchor: None,
+                low: gap.clone().unwrap_or_else(|| end(false)),
+                high: gap.unwrap_or_else(|| end(true)),
+                forward: f,
+                limited: false,
+                rows: Arc::default(),
+                keys: Arc::default(),
+            })
+        }
+    };
+    let side = |dir| {
+        let target = k::col_run_target(d.before, d.after, f, dir).unwrap();
+        match cached {
+            Some(v) => extend(
+                reader,
+                v,
+                &held,
+                &at.0,
+                dir,
+                if dir { d.after } else { d.before },
+                target,
+            ),
+            None => reader.scan(near(&at.0, dir), dir, target as usize + 1),
+        }
+    };
+    let sides = [side(false)?, side(true)?];
+    let mut plan = [0; 4];
+    let target = |i: usize| sides[i].target.map_or(u32::MAX, |v| v as u32);
+    assert!(k::col_run_counts(
+        d.before,
+        d.after,
+        sides[0].positions.len() as u32,
+        sides[1].positions.len() as u32,
+        target(0),
+        target(1),
+        f,
+        &mut plan
+    )
+    .unwrap());
+    let slots = |counts: [usize; 2]| {
+        let at = &at;
+        let sides = &sides;
+        (0..).map_while(move |i| {
+            match k::col_run_slot(counts[0] as u32, counts[1] as u32, i).unwrap() {
+                u32::MAX => None,
+                0 => Some(at.clone()),
+                n => Some(sides[((n - 1) % 2) as usize].positions[((n - 1) / 2) as usize].clone()),
+            }
+        })
+    };
+    let mut bodies = reader.gather(slots([plan[2] as usize, plan[3] as usize]), held)?;
+    let origin = bodies.get(&at.0).ok_or(Refusal::DamagedStore)?;
+    let anchor = Some(origin.value.at.clone());
+    let sizes = [0, 1].map(|i| {
+        sides[i]
+            .positions
+            .iter()
+            .take(plan[2 + i] as usize)
+            .map(|(p, _)| bodies[p].bytes)
+            .collect::<Vec<_>>()
+    });
+    let count = trim(
+        [plan[0] as usize, plan[1] as usize],
+        &sizes,
+        origin.bytes,
+        f,
+    )?;
+    let low = edge(&bodies, &sides[0], &at, count[0], false);
+    let high = edge(&bodies, &sides[1], &at, count[1], true);
+    let mut rows = Rows::new();
+    for (pos, _) in slots(count) {
+        let r = bodies.remove(&pos).ok_or(Refusal::DamagedStore)?;
+        rows.insert(pos, r)
+    }
+    let keys = rows
+        .iter()
+        .map(|(p, v)| (v.key.clone(), p.clone()))
+        .collect();
+    let limited = k::col_run_limited(
+        &plan,
+        count[0] as u32,
+        count[1] as u32,
+        cached.is_some(),
+        cached.is_some_and(|v| v.limited),
+    )
+    .unwrap();
+    Ok(View {
+        head,
+        anchor,
+        low,
+        high,
+        forward: f,
+        limited,
+        rows: Arc::new(rows),
+        keys: Arc::new(keys),
+    })
+}

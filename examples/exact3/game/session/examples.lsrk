@@ -15,10 +15,18 @@ pub fn gs_key(code: u32) -> u32:
 	return 0
 
 // The pickup frame counts. The reveal and gate opening do not.
+record GsPending:
+	value: u64
+	error: u32
+
 @export_abi
-pub fn gs_pending(pending, previous, now: u64, sampled, playing: bool) -> u64:
-	if sampled and playing: return pending+(now-previous)
-	return pending
+pub fn gs_pending(pending, previous, now: u64, sampled, playing: bool) -> GsPending:
+	if sampled and playing:
+		if now<previous: return GsPending(value: pending, error: 1)
+		let elapsed=now-previous
+		if pending>18446744073709551615-elapsed: return GsPending(value: pending, error: 2)
+		return GsPending(value: pending+elapsed, error: 0)
+	return GsPending(value: pending, error: 0)
 
 // Start a tick, then dispatch the ordered messages. Elapsed messages are
 // counted against the phase at tick start, before any phase changes.
@@ -28,9 +36,15 @@ pub fn gs_tick(edit level: GsLevel, messages: Slice[u64], edit splits: Slice[u64
 	let n=messages.len/2
 	if messages.len%2!=0 or n>splits.len: return 4294967295
 	if level.phase==0:
+		if level.position==4294967295: return 4294967294
 		if level.position<9: level.position=level.position+1
+		else: level.position=9
 		for i in 0..<n:
-			if messages[2*i]==1: level.elapsed=level.elapsed+messages[2*i+1]
+			if messages[2*i]==7: return 4294967293
+			if messages[2*i]==1:
+				let delta=messages[2*i+1]
+				if delta>18446744073709551615-level.elapsed: return 4294967294
+				level.elapsed=level.elapsed+delta
 	var count: u32=0
 	for i in 0..<n:
 		let tag=messages[2*i]

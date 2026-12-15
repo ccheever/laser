@@ -17,6 +17,18 @@ pub fn cp_catalogue_lower_column(rule: u32) -> bool:
 	let r=cp_catalogue_lower(rule)
 	return r.tag==8 and r.payload<=3
 
+// A caller-created Lower::Property can contain any Field, including a
+// border with all 24 payload bits set. Pass the entire Field separately.
+@export_abi
+pub fn cp_catalogue_lower_property(field: u32) -> u32:
+	let tag=field&255
+	if tag==0 and (field>>24)==0: return field
+	if tag==1 or field==2 or field==3 or field==4: return field
+	if tag==5 and (field>>24)<2: return field
+	if tag==6 and (field>>8)<13: return field
+	if tag==7 and (field>>24)<4: return field
+	return CP_CATALOGUE_NONE
+
 @export_abi
 pub fn cp_catalogue_lower_field(rule: u32, written: bool) -> u32:
 	let r=cp_catalogue_lower(rule)
@@ -26,9 +38,7 @@ pub fn cp_catalogue_lower_field(rule: u32, written: bool) -> u32:
 		return style
 	if r.tag==5 and r.payload<=65535: return r.payload<<8
 	if rule==4: return 205<<8
-	if r.tag==2:
-		if r.field==2 or r.field==3 or r.field==4: return r.field
-		if (r.field&255)==6 and (r.field>>8)<13: return r.field
+	if r.tag==2: return cp_catalogue_lower_property(r.field)
 	if cp_catalogue_lower_column(rule): return 7|(r.field<<8)|(r.payload<<24)
 	return CP_CATALOGUE_NONE
 
@@ -88,3 +98,14 @@ pub fn cp_lookup_for(key: Slice[u8], uikit: bool, host, flags: u32) -> u32:
 			if host!=3 and cp_catalogue_eq(key:,word: b"style.layout_transition"): return CP_CATALOGUE_NONE
 			if cp_catalogue_eq(key:,word: b"style.background_image"): return CP_CATALOGUE_NONE
 	return cp_catalogue_lookup(key:,flags:)
+
+// Cursor is the first raw index to examine. UNREAD follows SUPPORT.
+@export_abi
+pub fn cp_catalogue_key(cursor, flags: u32) -> u32:
+	let n=cp_catalogue_count(CP_SUPPORT)
+	if flags>=128 or cursor>=n+cp_catalogue_count(CP_UNREAD): return CP_CATALOGUE_NONE
+	var i=cursor
+	while i<n:
+		if cp_catalogue_row(group: CP_SUPPORT,i:,flags:)!=CP_CATALOGUE_NONE: return i
+		i+=1
+	return i
