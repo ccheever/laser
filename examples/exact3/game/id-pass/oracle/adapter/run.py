@@ -88,6 +88,24 @@ for f in sorted((base/'tests').rglob('*.rs')):
     names=results[pkg]['k_threads']
     if cases:
         tests[str(f.relative_to(base))]=dict(cases=len(cases),unobserved=[c for c in cases if not any(n.split('::')[-1]==c for n in names)])
+# The sole permitted absence must reproduce independently on this host.
+gpu='wgpu_end_to_end_rgba8_id_readback_roundtrip'
+row=tests['tests/id_pass.rs']
+results['not_run']=[]
+if gpu in row['unobserved']:
+    example=target/'examples/device_probe.rs'
+    example.parent.mkdir(exist_ok=True)
+    shutil.copy('oracle/adapter/device_probe.rs',example)
+    try:
+        cmd=['cargo','run','--offline','--locked','-p','exact-game-id-pass','--example','device_probe']
+        probe=run(*cmd,cwd=game)
+        assert 'DEVICE_UNAVAILABLE' in probe.splitlines(), (gpu,'returned without K on a host with a device')
+    finally:
+        example.unlink()
+    row['unobserved'].remove(gpu)
+    row['not_run']=[gpu]
+    results['not_run'].append(dict(test=gpu,reason='WgpuDevice::new failed',probe=' '.join(cmd)))
+results[pkg]['observed']=results[pkg]['passed']-len(results['not_run'])
 assert not any(row['unobserved'] for row in tests.values()), tests
 results['test_files']=tests
 print(json.dumps(results))
