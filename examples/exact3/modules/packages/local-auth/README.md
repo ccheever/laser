@@ -50,3 +50,5 @@ oracle/vectors.txt | 68
 oracle/mutations.txt | 17
 
 These counts are excluded from the port. Compiler bindings, binaries and scratch workspaces stay outside source control.
+
+The lane-wide [report](REPORT.md) and [compiler probes](BLOCKERS.md) also cover keyboard and auth-session.
