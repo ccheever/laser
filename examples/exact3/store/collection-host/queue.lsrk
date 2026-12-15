@@ -35,6 +35,12 @@ fn ch_link(edit nodes: Arena[ChNode], lane, p: u32) -> bool:
 // @ref LLP 0035#packed-release-ring — reserve before publishing.
 fn ch_push(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane, ticket, length: u32, data: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	return ch_push_limit(edit nodes:, edit words:, edit s:, lane:, ticket:, length:, data:, limit: 4294967295)
+
+// A word limit applies only to fresh cells. Reused storage has already
+// been charged. Enforce the budget before the native arena's inline push.
+fn ch_push_limit(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState, lane, ticket, length: u32, data: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
 	if lane>CH_BARRIER or s.phase!=0 or data.len>length: return false
 	let empty=ChNode(ticket: 0, next: 0, first: 0, length: 0)
 	while nodes.len<4:
@@ -56,7 +62,7 @@ fn ch_push(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChState
 			first=s.spare
 			s.spare=spare.next
 		else:
-			if not words.push(fresh):
+			if words.len>=limit or not words.push(fresh):
 				let rollback=ch_release(edit words:, edit s:, first:)
 				return false
 			first=words.len
@@ -258,3 +264,9 @@ fn ch_drive(edit nodes: Arena[ChNode], edit words: Arena[ChWord], edit s: ChStat
 		s.holds=true
 		return 11
 	return 3
+
+// A zero result means no held payload. A full-range ticket is valid.
+// A reader may take the payload while leaving the ticket in the FIFO.
+fn ch_held(s: ChState) -> u64:
+	if not s.holds: return 0
+	return 4294967296|as_u64(s.held)

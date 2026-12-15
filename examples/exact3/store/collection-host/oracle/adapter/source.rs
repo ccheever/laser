@@ -62,6 +62,30 @@ pub fn error(code: u32) -> &'static str {
         _ => panic!("unexpected code {code}"),
     }
 }
+pub fn frame<T: Record>(schema: &Descriptor<'_>, value: &T) -> Result<Vec<u8>, ()> {
+    let mut body = Vec::new();
+    value.write(&mut body).map_err(|_| ())?;
+    let mut bytes = vec![0; body.len() + 2];
+    let mut h = vec![0; 512 + body.len()];
+    loop {
+        let answer = k::ch_record_reply(
+            T::TAG.into(),
+            schema.collections[0].fields.len() == 1,
+            &body,
+            &mut bytes,
+            &mut h,
+        )
+        .unwrap();
+        match answer as u32 {
+            0 => {
+                bytes.truncate((answer >> 32) as usize);
+                return Ok(bytes);
+            }
+            13 => h.resize(h.len() * 2, 0),
+            _ => return Err(()),
+        }
+    }
+}
 fn request(op: u8, bytes: &[u8], text: bool, light: bool) -> (u32, [u64; 3]) {
     let mut h = vec![0; 512 + bytes.len()];
     loop {
@@ -90,7 +114,7 @@ impl<S: SourceStore> Source<S> {
         let id = id as u32;
         let mut reply = Vec::new();
         match cmd {
-            0 => encode(&SCHEMA, &self.0.resume(id).map_err(|e| e.remedy())?)
+            0 => frame(&SCHEMA, &self.0.resume(id).map_err(|e| e.remedy())?)
                 .map_err(|_| "encode the resume reply"),
             1 => {
                 let key = Key::read(&mut &bytes[4..]).unwrap();
@@ -130,7 +154,7 @@ impl<S: SourceStore> Source<S> {
                     .begin_page(id as u32, Span::read(&mut &bytes[4..]).unwrap())
                     .map_err(|e| e.remedy())?;
                 Ok(Some(
-                    encode(&SCHEMA, &t).map_err(|_| "encode the page ticket")?,
+                    frame(&SCHEMA, &t).map_err(|_| "encode the page ticket")?,
                 ))
             }
             6 => {
@@ -222,7 +246,7 @@ impl<S: SourceStore> Source<S> {
                             synth(cmd, a, b)
                         }
                         16 | 21 => {
-                            encode(schema, &reply.unwrap()).map_err(|_| "encode the apply reply")
+                            frame(schema, &reply.unwrap()).map_err(|_| "encode the apply reply")
                         }
                         _ => Err(error(cmd)),
                     };

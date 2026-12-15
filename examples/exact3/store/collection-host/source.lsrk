@@ -111,3 +111,21 @@ pub fn ch_reply(action: u32, a, b: u64, edit dst: Slice[u8]) -> u32:
 		let limit=ca_write_int(edit dst:, edit w:, v: b, width: 8)
 		return w.pos
 	return 4
+
+// Engine bridge for records with variable payloads. The borrowed wire
+// body has no envelope. Decode, validate and encode using the K catalog.
+// Low word is the error code. Only publish bytes on success.
+pub fn ch_record_reply(tag: u32, text: bool, body: Slice[u8], edit dst: Slice[u8], edit h: Slice[u64]) -> u64:
+	let d=ch_catalog(edit h:, text:)
+	if d==0: return 13
+	var r=CaReader(pos: 0, end: body.len)
+	var p: u64=0
+	if tag==3: p=ca_read_ticket(edit h:, s: body, edit r:)
+	if tag==7: p=ca_read_refusal(edit h:, s: body, edit r:)
+	if tag==8: p=ca_read_receipt(edit h:, s: body, edit r:)
+	if tag==9: p=ca_read_resume(edit h:, s: body, edit r:)
+	if tag==10: p=ca_read_apply_reply(edit h:, s: body, edit r:)
+	if h[1]!=0: return h[1]
+	if p==0: return 3
+	if r.pos!=r.end: return 4
+	return ca_encode(edit h:, d:, tag:, p: as_u32(p), edit dst:)
