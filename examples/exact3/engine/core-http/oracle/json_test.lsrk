@@ -17,3 +17,10 @@ pub fn test_http_json_boundaries() -> bool:
 	if http_value(kind: 2, c: 48, maximum: 0, edit array: a.as_mut_slice())!=11: return false
 	if http_value(kind: 3, c: 45, maximum: 0, edit array: a.as_mut_slice())!=11: return false
 	return http_skip(c: 91, base: 64, edit stack: a.as_mut_slice())==HTTP_DEPTH
+
+pub fn test_http_checked_quote() -> bool:
+	var state: FixedArray[u64,5]=fixed_new()
+	var raw: FixedArray[u8,12]=fixed_new()
+	var chunk: FixedArray[u8,64]=fixed_new()
+	let code=http_string(c: 34, limit: 0, edit state: state.as_mut_slice(), edit raw: raw.as_mut_slice(), edit chunk: chunk.as_mut_slice())
+	return code==HTTP_MORE and state[0]==1 and state[3]==2
