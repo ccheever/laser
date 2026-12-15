@@ -1,11 +1,11 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 text/coretext/src/certify.rs,632,src,partial,1,certify.lsrk cmap.lsrk tables.lsrk,Table traversal and face proofs. Host lends storage and requests CF data.
-text/coretext/src/certify/tables.rs,987,src,complete,1,tables.lsrk certify.lsrk,K owns all parser families and their accumulated glyph sets.
-text/coretext/src/ffi.rs,1014,src,partial,1,utf16.lsrk,UTF-16 conversion and index mapping only. Apple object and ABI operations stay on host.
+text/coretext/src/certify/tables.rs,987,src,complete,2,tables.lsrk certify.lsrk,K owns all parser families and their accumulated glyph sets.
+text/coretext/src/ffi.rs,1014,src,partial,2,utf16.lsrk,UTF-16 conversion and index mapping only. Apple object and ABI operations stay on host.
 text/coretext/src/ffi/sys.rs,225,src,untouched,0,,Apple framework declarations
-text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K chooses faces and indexes sized handles and metrics. Rust retains objects; family registrations and environment rebuild.
+text/coretext/src/fonts.rs,498,src,partial,1,fonts.lsrk,K drives custom stacks and invalidation and indexes names and handles. Rust holds typed payloads and rebuilds system faces.
 text/coretext/src/lib.rs,16,src,untouched,0,,Apple cfg and reexports only
-text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk fonts.lsrk word_cache.lsrk,K selects cached windows; checks cuts; normalizes clusters; computes pens and LTR proofs. Host owns CF extraction; options; tokens and window retention.
+text/coretext/src/shaper.rs,1147,src,partial,1,shaper.lsrk fonts.lsrk word_cache.lsrk,K groups visual runs and controls retention; checks cuts; normalizes clusters; computes pens and LTR proofs. Host owns CF extraction; options; tokens and physical windows.
 text/coretext/src/shaper/word_cache.rs,1053,src,partial,1,word_cache.lsrk,K owns the directory; batch; harvest; assembly; cascade selection and partitioning. Host retains typed glyph payloads and run windows.
 text/coretext/src/typesetter.rs,862,src,partial,1,typesetter.lsrk,K owns wrap; spans; unit conversion; fit; tabs; hyphen attempts; placement and exclusion probes. Rust owns Flow; paragraph lifetime and publication.
 text/coretext/tests/adapter.rs,1341,test,replayed,1,oracle/cases.tsv,Every named case reached K in the mixed build. Stock audits block rung 3.

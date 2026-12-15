@@ -1,5 +1,5 @@
 """Only count completed suites, successful ABI calls, and replayed inputs."""
-import json, os, platform, re, subprocess, sys
+import csv, json, os, platform, re, subprocess, sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -48,15 +48,38 @@ def observed():
     def audit(actual):
         return required.issubset(actual)
     refused = sum(not audit(calls-{symbol}) for symbol in required)
-    return dict(named_threads=len(cases),completed=sorted(calls),missing=sorted(required-calls),
+    # Check every named input in the ledger against the *stock* test list.
+    expected=defaultdict(set)
+    binary=None
+    for line in read("stock.log").splitlines():
+        if "Running " in line or "Doc-tests " in line:
+            target=re.search(r"Running tests/(\w+)\.rs ",line)
+            binary=target[1] if target else None
+        case=re.match(r"test (\S+) \.\.\. (?:ok|FAILED|ignored)",line)
+        if case and binary:
+            expected[binary].add(case[1])
+    replayed={}
+    incomplete=[]
+    for row in ledger:
+        if row['status']!='replayed':
+            continue
+        binary=Path(row['rust_path']).stem
+        names=expected[binary]
+        replayed[binary]=len(names)
+        if not names: incomplete.append(binary)
+        incomplete.extend(f'{binary}/{n}' for n in sorted(names) if not cases.get((binary,n)))
+    return dict(replayed=replayed,incomplete=incomplete,named_threads=len(cases),completed=sorted(calls),missing=sorted(required-calls),
                 stock_refused=not audit(set()),omission_controls=refused,
-                passed=bool(required) and audit(calls) and refused==len(required))
+                passed=not incomplete and bool(required) and audit(calls) and refused==len(required))
 
+ledger=list(csv.DictReader((src/'coverage.csv').read_text().splitlines()))
+assert len({r["rust_path"] for r in ledger})==len(ledger)==26
+rungs={n:sum(int(row['rung'])==n for row in ledger) for n in range(5)}
 a,b=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved',read('build.log')).groups())
 t=json.loads(read('tests.json'))
 mutants=json.loads(read('mutations.json'))
 assert t['ok'] and t['passed']>len(mutants) and set(t['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-result=dict(compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
+result=dict(coverage=rungs,compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
             host=platform.platform(),rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
             lean=dict(command="laser build ct.lsrk --release --lean --emit-abi . --static-lib libct.a",approved=a,residual=b-a),
             replay=dict(command='bash oracle/replay.sh mutations',ordinary=t['passed']-len(mutants),
@@ -82,6 +105,11 @@ if platform.system()=='Darwin':
                                measurements=measures,products=products,same_as_stock=same,calls=audit)
     failed=not audit['passed'] or not same or any(x['exit'] or not x['results'] for x in [stock,mixed,measures,products])
     if extra:
+        names=sorted(set(row.split("\t")[2] for row in read("catalogue.tsv").splitlines()))
+        control={'ct_invalidate','ct_resolved','ct_stack','ct_visual','ct_retention','ct_train'}
+        result['catalogue']=dict(command='python3 oracle/catalogue.py',**counts('catalogue.log'),
+                                 calls=names,missing=sorted(control-set(names)))
+        failed=failed or bool(control-set(names)) or result['catalogue']['custom_fallback']!=480
         products={x:suite(x,'bash oracle/dependent.sh '+x) for x in ['dynamic','reference','dynamic-boot','reference-boot']}
         product_passed=all(x['results'] and not x['exit'] for x in products.values())
         products["completed_calls"]=sorted(set(row.split("\t")[2] for row in read("dynamic.tsv").splitlines()))
@@ -93,7 +121,7 @@ if platform.system()=='Darwin':
             called[case].add(symbol)
         both=all(x['results'].get('exact-apple-session',{}).get('passed')==2 and not x['exit'] for x in runs.values())
         runs['calls']={k:sorted(v) for k,v in sorted(called.items())}
-        runs['passed']=both and len(called)==2 and all('ct_shape' in row or 'ct_face_plan' in row for row in called.values())
+        runs['passed']=both and len(called)==2 and all('ct_shape' in row and 'ct_face_plan' in row for row in called.values())
         result['plan_specific_product']=runs
         failed=failed or not product_passed or not products["completed_calls"] or not runs["passed"]
     print('Compared stock and mixed suites',same,'missing calls',audit['missing'])

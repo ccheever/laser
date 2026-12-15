@@ -2,3 +2,6 @@ ct_fill ct_unit ct_byte ct_face_request ct_analyze ct_proof ct_gid ct_ascii
 ct_face_plan ct_metrics ct_char ct_shape ct_monotone ct_pens ct_fallback ct_ltr
 ct_get ct_insert ct_batch ct_wrap ct_begin ct_break ct_tail ct_space ct_unit_px
 ct_retry ct_band ct_origin
+ct_prepare ct_place ct_sources ct_intervals ct_word_ok ct_harvest ct_resume
+ct_assembly ct_rebase ct_cascade ct_learn ct_misses ct_pressure ct_partition
+ct_find_slot ct_reserve ct_register ct_size_request ct_retention ct_visual ct_train

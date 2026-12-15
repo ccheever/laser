@@ -29,6 +29,7 @@ if [[ $(uname) == Darwin ]]; then
     for name in scalars clusters pens cache styles units fonts; do cmp "$src/oracle/$name.bin" "$name.bin"; done
     if [[ ${1:-} == diff ]]; then exit; fi
     bash "$src/oracle/suites.sh"
+    CT_ABI="$d" python3 "$src/oracle/catalogue.py" | tee catalogue.log
     bash "$src/oracle/extra.sh"
 else
     echo 'Skipping Apple Core Text Rust oracle and integration'

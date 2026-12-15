@@ -17,8 +17,8 @@ that every operation it uses has moved to K.
 |---|---|---|
 | ffi and sys | `ct_fill`, `ct_byte`, `ct_unit` | Apple declarations, CF and CT ownership, pointer lifetimes, narrowing each unit into CFString storage |
 | certify and tables | Table request order, three parsers, cmap, proofs, cache queries and bounds updates | Retaining table handles, allocating initialized loans and extracting rectangles |
-| fonts | Weight and style selection, names, generic and custom plans, indexed slots, metrics, coverage | Face and language payloads, bundled family registrations, custom resolution and environment invalidation, filesystem and framework calls |
-| shaper | Request validity, cached matches, two-sided cut proofs, scalar and cascade directories, pens, monotone clusters, merged ranges, boundary ordering | Shaper lifetime, option and tokenizer handles, selection of platform calls, fallback window storage and glyph materialization |
+| fonts | Weight and style selection, names, custom stack search, invalidation, generic plans, indexed slots, metrics, coverage | Face and language payloads, typed family records, system face refresh, filesystem and framework calls |
+| shaper | Request validity, cached matches, two-sided cut proofs, scalar and cascade directories, pens, monotone clusters, merged ranges, visual adjacency, retention limits, cascade training, boundary ordering | Shaper lifetime, option and tokenizer handles, selection of platform calls, physical window storage and glyph materialization |
 | word cache | Bounded word index, safety upgrade, eviction, missing words, cascade dialogue, batch and assembly plans, harvest cursor, visual partition | Stored glyph arrays, typed run construction, host calls and window retention |
 | typesetter | Style admission, spans, spaces, breaks, tabs, fit, exclusions, hyphen requests, line box, source ends, glyph positions and interval ordering | Engine Flow construction and following-item classification, styles, paragraph lifetime, CF calls, glyphless cell collection and final Rust records |
 
@@ -76,7 +76,8 @@ the checkout. Run from this directory.
 * `./check.sh k-only` builds and replays committed inputs without Rust.
 * `./check.sh diff` also regenerates the vectors on macOS and compares them byte for byte.
 * `./check.sh` also runs the mixed and unmodified suites, ignored release tests,
-  product link maps and a separate Apple product configuration. It writes
+  product link maps, a custom stack comparison, dynamic Apple builds and
+  plan-specific Tier-2 window tests. It writes
   evidence and exits nonzero on a red gate.
 * `./check.sh bench` times UTF-16 refill in the same process as the optimized
   Rust oracle. It alternates order after a warmup. See [samples](oracle/bench.txt)
@@ -97,6 +98,6 @@ different questions.
 
 ## Scaffolding
 
-Excluded from implementation totals are 1,145 lines under `oracle/adapter`,
-1,636 lines of harness and test code directly under `oracle`, and 36 lines
+Excluded from implementation totals are 1,237 lines under `oracle/adapter`,
+1,871 lines of harness and test code directly under `oracle`, and 37 lines
 in `check.sh`. Generated bindings and binary fixtures are separate.

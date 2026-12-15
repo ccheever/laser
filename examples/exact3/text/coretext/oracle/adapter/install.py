@@ -380,3 +380,39 @@ types('/// The platform\'s own fit allowance:', 'fn unit(px:', '')
 swap('typesetter.rs','LayoutUnit, LineBreak, LineTextRange','LayoutUnit, LineTextRange')
 swap('typesetter.rs','TextStyle, TextWrap, UnicodeBidi, WhiteSpace, WordBreak, Writing,','TextStyle, Writing,')
 swap('typesetter.rs','    shaping::hidden,','')
+# Retain typed family records on the host and ask K which to query.
+swap('ffi.rs','slots::{find_name, Slots}', 'slots::{find_name, Slots, Named}')
+swap('fonts.rs','use std::collections::HashMap;', '')
+for field in ['bundled_families','bundled_face_ids']:
+    swap('fonts.rs',field+': HashMap<String, ',field+': Named<')
+    swap('fonts.rs',field+': HashMap::new()',field+': Named::default()')
+swap('fonts.rs','custom_resolved: HashMap<(u16, bool, bool), u32>', 'custom_resolved: Vec<u64>')
+swap('fonts.rs','custom_resolved: HashMap::new()', 'custom_resolved: Vec::new()')
+swap('fonts.rs','self.custom_resolved.retain(|&(s, _, _), _| s != stack);', '''
+        let n=k::ct_invalidate(&mut self.custom_resolved,stack.into()).unwrap();
+        self.custom_resolved.truncate(n as usize);''')
+fonts('            let key = (stack, italic, bold);','        if plan>>24==1',read('stack.rs'))
+swap('fonts.rs','if let Some(i)=self.faces.iter().position(|f|f.name==ps)', 'let i=find_name(&ps,self.faces.iter().map(|f|f.name.as_str())); if i<self.faces.len()')
+swap('fonts.rs','let idx = if let Some(i) = self.faces.iter().position(|f| f.name == name)', 'let i=find_name(&name,self.faces.iter().map(|f|f.name.as_str())); let idx = if i<self.faces.len()')
+# Keep visual runs borrowed from Core Text until K accepts a slice.
+shape('        if text.len() <= MAX_FALLBACK_WINDOW_BYTES', '                let mut gs = Vec::new();', '''
+        let retention=k::ct_retention(text.len() as u32,self.fallback_windows.len() as u32).unwrap();
+        if retention!=0{
+            let mut cached_runs = Vec::new();
+            let directions:Vec<_>=glyph_runs.iter().map(|r|u8::from(r.rtl())).collect();
+            let mut state=[0;4];
+            for ((out_range, out_font),range) in out.iter().zip(reply.chunks_exact(2)){
+                if !k::ct_visual(text.as_bytes(),&raw,&directions,range[0],range[1],&mut state).unwrap(){continue;}
+                let (os,oe)=(out_range.start,out_range.end);
+                let [_,min_r,max_r,rtl]=state.map(|x|x as usize);
+                let group_len=max_r-min_r+1;
+                let first_rtl=rtl!=0;
+''')
+swap('shaper.rs','self.fallback_windows.len() >= MAX_FALLBACK_WINDOWS', 'retention==2')
+swap(w,'self.fallback_windows.len() >= MAX_FALLBACK_WINDOWS', 'k::ct_retention(0,self.fallback_windows.len() as u32).unwrap()==2')
+swap(w,'slice.len() > MAX_FALLBACK_WINDOW_BYTES', 'k::ct_retention(slice.len() as u32,0).unwrap()==0')
+shape('/// Maximum number of recent `fallback()` windows', '#[derive(Default)]\nstruct ShapeScratch','')
+shape('fn is_safe_ltr_space_edge_neighbor(', 'impl CoreTextShaper {', '')
+shape('        if out.iter().any(|(_, f)| *f != requested)', '            for (range,font) in &out{', '''
+        if k::ct_train(text.as_bytes(),&reply[..2*count],encode(requested)).unwrap(){
+''')

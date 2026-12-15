@@ -442,3 +442,49 @@ pub fn test_ct_partition_request() -> bool:
 	if ct_partition(g: g.as_slice(), word: b"a", start: 0, space: 3, rtl: false, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())!=3: return false
 	cursor[0]=0
 	return ct_partition(g: g.as_slice(), word: b"\xd6\x91", start: 0, space: 3, rtl: true, cert: cert.as_slice(), flags: flags.as_slice(), edit cursor: cursor.as_mut_slice())==1
+
+pub fn test_ct_visual_group() -> bool:
+	facets fuel
+	var raw: FixedArray[u64,6]=fixed_new()
+	var state: FixedArray[u32,4]=fixed_new()
+	var dirs: FixedArray[u8,3]=fixed_new()
+	raw[0]=1
+	raw[1]=7
+	raw[2]=1
+	raw[3]=0x100000002
+	raw[4]=7
+	if not ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	if state[0]!=2 or state[1]!=0 or state[2]!=1 or state[3]!=0: return false
+	state[0]=0
+	raw[2]=2
+	if ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	if state[0]!=2: return false
+	state[0]=0
+	raw[2]=1
+	dirs[0]=1
+	if ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	state[0]=0
+	dirs[1]=1
+	if ct_visual(text: b"ab", raw: raw.as_slice(), directions: dirs.as_slice(), span: 2, face: 7, edit state: state.as_mut_slice()): return false
+	return ct_retention(bytes: 4097, windows: 4)==0 and ct_retention(bytes: 4096, windows: 4)==2 and ct_retention(bytes: 4096, windows: 3)==1
+
+pub fn test_ct_stack() -> bool:
+	facets fuel
+	var members: FixedArray[u32,2]=fixed_new()
+	members[0]=256
+	members[1]=2
+	let miss: u64=0x100000000
+	let plan: u32=0x2020009
+	let a=ct_stack(plan:,members: members.as_slice(),previous: 0,result: miss)
+	let b=ct_stack(plan:,members: members.as_slice(),previous: a,result: miss)
+	let c=ct_stack(plan:,members: members.as_slice(),previous: b,result: miss)
+	if a!=miss or b!=0x200000000 or (c>>32)!=3: return false
+	if ct_stack(plan:,members: members.as_slice(),previous: b,result: 0)!=0: return false
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[0]=(as_u64(plan)<<32)|6
+	rows[1]=(as_u64(plan+1)<<32)|7
+	rows[2]=(as_u64(plan+65536)<<32)|8
+	if ct_resolved(rows: rows.as_slice(),plan:)!=6: return false
+	if ct_invalidate(edit rows: rows.as_mut_slice(),stack: 9)!=1: return false
+	if ct_resolved(rows: rows.as_slice().take(1),plan:)!=miss: return false
+	return ct_resolved(rows: rows.as_slice().take(1),plan: plan+1)==7
