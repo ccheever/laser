@@ -8,3 +8,4 @@ index.lsrk	12	< to <=	The heap compares distinct row indices. During sifting the
 index.lsrk	38	> to >=	The extra iteration exchanges index zero with itself and sifts an empty heap from that same valid cell.
 slots.lsrk	261	state[5]!=cap to true	The live slice is immutable and appended rows never change. Rebuilding with identical insertion order reproduces the directory exactly. Extra work is observable in scaling only.
 terrain.lsrk	75	> to >=	The preceding i!=j already excludes equality.
+prepare.lsrk	6	> to >=	The extra assignment is executed only when the two indices are equal, leaving the same maximum.

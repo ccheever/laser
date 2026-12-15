@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+prepare.lsrk	6	1	root>owner	false	refused	6	if root>owner: greatest=root
+prepare.lsrk	6	1	root>owner	true	refused	6	if root>owner: greatest=root
+prepare.lsrk	6	1	>	>=	SURVIVED	6	if root>owner: greatest=root
+prepare.lsrk	7	2	+	-	refused	5	let needed=as_u64(greatest)+1
+prepare.lsrk	8	1	not pc_capacity(required: needed, limit:)	false	refused	6	if not pc_capacity(required: needed, limit:):
+prepare.lsrk	8	1	not	(removed)	refused	7	if not pc_capacity(required: needed, limit:):
+prepare.lsrk	8	1	not pc_capacity(required: needed, limit:)	true	refused	5	if not pc_capacity(required: needed, limit:):
+prepare.lsrk	9	3	1	2	refused	5	state[1]=needed
+prepare.lsrk	11	3	1	2	refused	4	return 1
+prepare.lsrk	12	1	not	(removed)	refused	7	if not collider: state[0]=state[0]+1
+prepare.lsrk	12	1	not collider	true	refused	5	if not collider: state[0]=state[0]+1
+prepare.lsrk	12	1	not collider	false	refused	5	if not collider: state[0]=state[0]+1
+prepare.lsrk	12	2	+	-	refused	5	if not collider: state[0]=state[0]+1
+prepare.lsrk	12	3	0	1	refused	4	if not collider: state[0]=state[0]+1
+prepare.lsrk	13	1	not body	false	refused	7	if not body: return 2
+prepare.lsrk	13	1	not	(removed)	refused	6	if not body: return 2
+prepare.lsrk	13	1	not body	true	refused	6	if not body: return 2
+prepare.lsrk	13	3	2	3	refused	6	if not body: return 2
+prepare.lsrk	21	3	1	0	refused	6	let n=ps_sort(keys: roots, width: 1, edit ids: order)
+prepare.lsrk	23	1	<	<=	refused	0	for i in 0..<n:
+prepare.lsrk	24	1	==	!=	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	1	!=	==	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	1	i==0 or roots[order[i]]!=roots[order[i-1]]	false	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	1	i==0 or roots[order[i]]!=roots[order[i-1]]	true	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	1	or	and	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	2	-	+	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	2	+	-	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	3	1	2	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	3	0	1	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	3	1	0	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	24	3	1	0	refused	5	if i==0 or roots[order[i]]!=roots[order[i-1]]: extra=extra+1
+prepare.lsrk	25	3	0	1	refused	5	let total=ps_rows(contacts: bodies, assigned: extra, far: 0)
+prepare.lsrk	26	1	not pc_capacity(required: total, limit: body_limit)	true	refused	5	if not pc_capacity(required: total, limit: body_limit):
+prepare.lsrk	26	1	not pc_capacity(required: total, limit: body_limit)	false	refused	7	if not pc_capacity(required: total, limit: body_limit):
+prepare.lsrk	26	1	not	(removed)	refused	6	if not pc_capacity(required: total, limit: body_limit):
+prepare.lsrk	29	3	1	2	refused	5	return 1
+prepare.lsrk	31	1	not pc_capacity(required: count, limit: collider_limit)	false	refused	7	if not pc_capacity(required: count, limit: collider_limit):
+prepare.lsrk	31	1	not	(removed)	refused	7	if not pc_capacity(required: count, limit: collider_limit):
+prepare.lsrk	31	1	not pc_capacity(required: count, limit: collider_limit)	true	refused	5	if not pc_capacity(required: count, limit: collider_limit):
+prepare.lsrk	32	3	1	2	refused	5	state[1]=count
