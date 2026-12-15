@@ -1,0 +1,49 @@
+pub fn test_ct_face_transaction() -> bool:
+	facets fuel
+	var job: FixedArray[u32,2]=fixed_new()
+	var state: FixedArray[u64,6147]=fixed_new()
+	if ct_face_step(edit job: job.as_mut_slice(), found: false, cancel: false)!=0x16d6f7278: return false
+	if ct_face_step(edit job: job.as_mut_slice(), found: true, cancel: false)!=0 or job[0]!=9: return false
+	if ct_face_step(edit job: job.as_mut_slice(), found: false, cancel: false)!=0: return false
+	job[0]=0
+	if ct_face_step(edit job: job.as_mut_slice(), found: false, cancel: true)!=0: return false
+	job[0]=0
+	for i in 0..<8:
+		let op=ct_face_step(edit job: job.as_mut_slice(), found: i==5, cancel: false)
+		if i==1 and op!=0x16d6f7274: return false
+		if i==2 and op!=0x16b657278: return false
+		if i==3 and op!=0x2636d6170: return false
+		if i==4 and op!=0x26b65726e: return false
+		if i==5 and op!=0x247504f53: return false
+		if i==6 and op!=0x247535542: return false
+		if i==7 and op!=0x300000002: return false
+	if ct_face_finish(edit job: job.as_mut_slice(), cmap: b"", kern: b"", gpos: b"", gsub: b"", edit state: state.as_mut_slice()): return false
+	if job[0]!=9: return false
+	job[0]=8
+	job[1]=0
+	if ct_face_finish(edit job: job.as_mut_slice(), cmap: b"", kern: b"", gpos: b"", gsub: b"", edit state: state.as_mut_slice().take_mut(6146)): return false
+	if job[0]!=8: return false
+	if not ct_face_finish(edit job: job.as_mut_slice(), cmap: b"", kern: b"", gpos: b"", gsub: b"", edit state: state.as_mut_slice()): return false
+	if job[0]!=10 or state[6145]!=65536: return false
+	return not ct_face_finish(edit job: job.as_mut_slice(), cmap: b"", kern: b"", gpos: b"", gsub: b"", edit state: state.as_mut_slice())
+
+pub fn test_ct_bound_steps() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,1]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	ids[0]=65536
+	if ct_bound_step(flags: flags.as_slice(),ids: ids.as_slice(),cached: false)!=0: return false
+	ids[0]=65535
+	if ct_bound_step(flags: flags.as_slice(),ids: ids.as_slice(),cached: true)!=0x1000000000003: return false
+	ids[0]=1
+	if ct_bound_step(flags: flags.as_slice(),ids: ids.as_slice(),cached: true)!=3: return false
+	flags[1]=2
+	if ct_bound_step(flags: flags.as_slice(),ids: ids.as_slice(),cached: true)!=2: return false
+	return ct_bound_step(flags: flags.as_slice(),ids: ids.as_slice(),cached: false)==3
+
+pub fn test_ct_table_limits() -> bool:
+	if ct_long(d: b"\xff\xff\xff", p: 0)!=0x100000000: return false
+	if ct_long(d: b"\xff\xff\xff\xff", p: 0)!=0xffffffff: return false
+	let classes=b"\x00\x01\x00\x05\x00\x01\x00\x08\x00\x09"
+	if ct_class(d: classes, p: 0, target: 5)!=8: return false
+	return ct_class(d: classes, p: 0, target: 6)==0
