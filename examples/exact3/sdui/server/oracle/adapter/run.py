@@ -29,7 +29,14 @@ raw=raw[:raw.index("let rel = match path")]+"""
     let n=host_ffi::ss_site_file(path.as_bytes(),&mut buf).unwrap();
     let rel=std::str::from_utf8(&buf[..n as usize]).unwrap();
     """+raw[raw.index("if let Some(bytes) = ctx.site_files"):]
-(copy/example).write_text(raw)
+from transport import route
+(copy/example).write_text(route(raw,base))
+sys.path.append(str(base.parent))
+from http_checks import exercise
+http=abi/"http"
+http.mkdir(exist_ok=True)
+exercise(http)
+shutil.copyfile(http/"http.json",base.parent/"transport.json")
 raw=ref("expr_parser")
 (src/"expr_parser.rs").write_text(raw.split("#[derive(Clone, Debug, PartialEq)]")[0].replace("MAX_EXPR_DEPTH,","")+(base/"expr_parser.rs").read_text())
 raw=ref("diagram")
@@ -37,6 +44,8 @@ raw=ref("diagram")
 replace("sdk","fn parse_authority_host","/// Typed Rust builder")
 replace("diagnostics","/// Return true if","/// Headless verification report")
 shutil.copyfile(base/"math.rs",src/"math.rs")
+d=(src/"diagnostics.rs").read_text()
+(src/"diagnostics.rs").write_text(d[:d.index("pub fn dry_run_widget")]+(base/"preview.rs").read_text()+d[d.index("pub(crate) fn diag_to_wire_error"):d.index("pub(crate) fn json_to_scalar")])
 (src/"jsonl.rs").write_text("use crate::diagnostics::{JsonlDiagnostic,diag_to_wire_error};\nuse exact_sdui_wire::WireError;\n"+ref("jsonl").split("#[derive(Clone)]")[0].split("const MAX_TABLE_COLS: usize = 8;")[1]+(base/"jsonl.rs").read_text())
 from push import push
 (src/"push.rs").write_text(push(ref("push"))+(base/"channel.rs").read_text())
@@ -47,7 +56,7 @@ definition=raw[raw.index("/// Sealed, fingerprinted"):raw.index("impl CompiledSc
 raw=ref("contract_screen")
 (src/"contract_screen.rs").write_text(raw[:raw.index("/// Lower a compiled")]+(base/"plan.rs").read_text()+(base/"contract_screen.rs").read_text())
 raw=ref("demo")
-(src/"demo.rs").write_text(raw[:raw.index("/// Capability manifest")]+(base/"demo_screen.rs").read_text()+(base/"demo.rs").read_text()+raw[raw.index("/// Encode a Sandboxed"):raw.index("/// Self-contained interactive")])
+(src/"demo.rs").write_text(raw[:raw.index("/// Capability manifest")]+(base/"demo_screen.rs").read_text()+(base/"demo.rs").read_text()+(base/"demo_payload.rs").read_text())
 sdk=(src/"sdk.rs").read_text()
 sdk=sdk[:sdk.index("impl EnvelopeManifest")]+(base/"caps.rs").read_text()+(base/"from_plan.rs").read_text()+sdk[sdk.index("pub fn validate_first_party_url"):]
 sdk+=(base/"pack.rs").read_text()+(base/"manifest.rs").read_text()
@@ -76,8 +85,9 @@ fn ss_log_call(f:&str) {
     }
 }
 """,1)
+code+="\npub mod routes {\n"+(http/"transport.rs").read_text()+"\n}\n"
 (abi/"observed.rs").write_text(code)
-subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"observed.rs","-Lnative="+str(abi),"-lstatic=ss","-o",lib],check=True)
+subprocess.run(["rustc","--edition=2021","--crate-name","ss_bindings","--crate-type","rlib",abi/"observed.rs","-Lnative="+str(abi),"-lstatic=ss","-Lnative="+str(http),"-lstatic=transport","-o",lib],check=True)
 os.environ["RUSTDOCFLAGS"]="--extern ss_bindings="+str(lib)+" -Ldependency="+str(lib.parent)
 os.environ.update(SS_BINDINGS=str(lib),RUSTC_WORKSPACE_WRAPPER=str(base/"rustc.py"))
 subprocess.run(["cargo","test","--offline","--locked","-p","exact-sdui-server","--no-fail-fast"],cwd=copy,check=True)

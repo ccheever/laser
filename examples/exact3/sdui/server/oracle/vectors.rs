@@ -98,6 +98,8 @@ fn main() {
     formula_cases();
     lines();
     documents();
+    demo_payloads();
+    batches();
     manifests();
     lower::cases();
     plans();

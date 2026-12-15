@@ -6,9 +6,9 @@ sdk	dev and loopback	loopback	url_3
 diagram	return 255	return 2	kind_5
 diagram	n>SS_MAX_DIAGRAM_NODES	n>=SS_MAX_DIAGRAM_NODES	diagram_19
 diagram	v>u and rank	v<u and rank	diagram_0
-diagram	y-8.0	y-7.0	diagram_1
-diagram	radius>220.0	radius>2190.0	diagram_17
-diagram	h: 18.0	h: 17.0	diagram_0
+diagram	y-SS_PT_8	y-SS_PT_6	diagram_1
+diagram	radius>SS_PT_220	radius>SS_PT_190	diagram_17
+diagram	h: SS_PT_18	h: SS_PT_16	diagram_0
 diagnostics	!=by or ss_fold	==by or ss_fold	edit_1
 diagnostics	return fallback	return 0	closest_3
 diagnostics	onClick|	onMiss|	field_0
@@ -100,7 +100,7 @@ demo_screen	b"Hide Unknown Component"	b"Show Unknown Component"	showcase_1
 demo_screen	if next==0: next=1	if next==0: next=2	showcase_1
 demo_screen	if full: next=1	if full: next=2	showcase_2
 demo_screen	if not full or revision!=1	if full or revision!=1	showcase_3
-capabilities	index: key,edit pool:	index: 0,edit pool:	caps_0
+capabilities	id: as_u32(key),edit dst: buf	id: 0,edit dst: buf	caps_0
 capabilities	n+=stride	n+=1	caps_0
 capabilities	t: b"COMP:"	t: b"CAMP:"	caps_0
 capabilities	skip=sw_len(key)+2	skip=sw_len(key)+1	caps_0
@@ -135,3 +135,18 @@ builder	row[3]=second	row[3]=first	builder_0
 builder	deferred[1]=id	deferred[1]=id+1	builder_0
 builder	t[2]=as_u64(version)	t[2]=0	builder_3
 lower	if check.err!=0: return as_u64(check.err)	if check.err!=0: return 5	builder_2
+preview	parent>=i or flags[parent]==0	parent>=i or flags[parent]!=0	doc_11
+preview	if not show: continue	if show: continue	doc_0
+preview	a[attr+1]>2	a[attr+1]>0	doc_0
+preview	if errors!=0: return 1	if errors==0: return 1	doc_9
+preview	result[2]=d[11]	result[2]=0	doc_4
+demo_widgets	doc: SS_MORTGAGE	doc: SS_QUIZ	payload_0
+demo_widgets	doc: SS_QUIZ	doc: SS_MORTGAGE	payload_1
+demo_widgets	return sizes[0]	return sizes[1]	payload_1
+demo_payload	k: 0,n: 5,m: 4	k: 1,n: 5,m: 4	payload_2
+demo_payload	v: rules)	v: rules+1)	payload_2
+demo_payload	t: b"mi"	t: b"mo"	payload_2
+lib	frames[n]=pos	frames[n]=pos+1	batch_1
+lib	frames[n+1]=as_u32(d[11])	frames[n+1]=0	batch_2
+lib	if r!=0: return r	if r!=0: return 0	batch_3
+diagram	1.5707963267948966	1.5707963267948968	angle_1

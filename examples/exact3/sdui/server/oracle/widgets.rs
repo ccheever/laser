@@ -114,14 +114,70 @@ fn documents() {
                 trace.extend(f.bytes);
             }
         }
+        let report = exact_sdui_server::dry_run_widget(&input);
+        let mut preview = vec![report.ok as u8];
+        preview.extend(report.skeleton_id.unwrap_or(0).to_le_bytes());
+        for count in [
+            report.wire_bytes,
+            report.degraded_calcs,
+            report.node_count,
+            report.cell_count,
+            report.preview_texts.len(),
+            report.diagnostics.len(),
+        ] {
+            preview.extend((count as u32).to_le_bytes());
+        }
+        for text in report.preview_texts {
+            preview.extend((text.len() as u32).to_le_bytes());
+            preview.extend(text.as_bytes());
+        }
         test(
             "doc",
             i,
             format!(
-                "ss_check_document(doc: {},trace: {})",
+                "ss_check_document(doc: {},trace: {},preview: {})",
                 lit(&input),
-                bytes(&trace)
+                bytes(&trace),
+                bytes(&preview)
             ),
         );
+    }
+}
+
+fn demo_payloads() {
+    for (i, data) in [
+        exact_sdui_server::demo::build_mortgage_x3wd(),
+        exact_sdui_server::demo::build_quiz_x3wd(),
+        exact_sdui_server::demo::build_math_diagram_payload()
+            .to_string()
+            .into_bytes(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        test(
+            "payload",
+            i,
+            format!("ss_check_payload(i: {i},expected: {})", bytes(&data)),
+        );
+    }
+}
+
+fn batches() {
+    for (i, input) in ["", "{\"op\":\"init\"}\r\n{\"op\":\"done\"}", "{\"op\":\"init\"}\n{\"op\":\"calc\",\"id\":\"x\",\"expr\":\"unknown\"}\n{\"op\":\"node\",\"kind\":\"text\",\"ref\":\"x\"}\n{\"op\":\"done\"}\n", "{\"op\":\"node\",\"kind\":\"text\",\"href\":\"x\"}"].iter().enumerate(){
+        let mut trace=vec![];
+        let status=match JsonlCompiler::compile_document(input){
+            Ok((frames,degraded))=>{
+                trace.extend((frames.len() as u32).to_le_bytes());
+                trace.extend((degraded as u32).to_le_bytes());
+                let mut pos=0;
+                for f in &frames{pos+=f.bytes.len();trace.extend((pos as u32).to_le_bytes());trace.extend((f.degraded_calcs as u32).to_le_bytes());}
+                for f in frames{trace.extend(f.bytes)}
+                0
+            }
+            Err(exact_sdui_wire::WireError::NonTextStringSink)=>5,
+            Err(e)=>panic!("{e:?}")
+        };
+        test("batch",i,format!("ss_check_batch(doc: {},trace: {},status: {status})",lit(input),bytes(&trace)));
     }
 }

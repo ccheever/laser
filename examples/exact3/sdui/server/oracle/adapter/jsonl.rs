@@ -115,10 +115,101 @@ impl JsonlCompiler {
     }
     pub fn compile_document(jsonl: &str) -> Result<(Vec<StreamFrame>, usize), WireError> {
         let mut compiler = Self::new();
-        let mut frames = Vec::new();
-        for line in jsonl.lines() {
-            frames.extend(compiler.feed_line(line)?)
+        let n = jsonl.len();
+        let len = jsonl.split('\n').map(str::len).max().unwrap_or(0);
+        let count = jsonl.as_bytes().iter().filter(|v| **v == 10).count() + 1;
+        compiler.pool.resize(n + count * 8 + 82464, 0);
+        compiler.arena.resize(n * 8 + count * 64, 0);
+        let mut links = vec![0; len];
+        let mut json = vec![0; 8 * len + 64];
+        let mut t = vec![0; 3 * len + 3];
+        let mut tmp = vec![0; compiler.arena.len()];
+        let mut dst = vec![0; 1 << 20];
+        let mut offsets = vec![0; 4 * count + 1];
+        let r = line_ffi::ss_jsonl_compile_document(
+            jsonl.as_bytes(),
+            &mut compiler.dir,
+            &mut compiler.pool,
+            &mut compiler.arena,
+            &mut links,
+            &mut json,
+            &mut t,
+            &mut tmp,
+            &mut dst,
+            &mut offsets,
+        )
+        .unwrap();
+        if r as u32 != 0 {
+            return Err(diag_to_wire_error(compiler.diagnostic(r, &t, &mut dst)));
         }
+        let mut pos = 0;
+        let frames = offsets[1..1 + 2 * offsets[0] as usize]
+            .chunks_exact(2)
+            .map(|pair| {
+                let start = pos;
+                pos = pair[0] as usize;
+                StreamFrame {
+                    bytes: dst[start..pos].to_vec(),
+                    degraded_calcs: pair[1] as usize,
+                }
+            })
+            .collect();
         Ok((frames, compiler.degraded_calcs()))
+    }
+}
+impl JsonlCompiler {
+    pub(crate) fn preview(
+        &mut self,
+        mut diagnostics: Vec<JsonlDiagnostic>,
+    ) -> crate::diagnostics::DryRunReport {
+        let mut result = vec![0; 6 + 512 * 3];
+        let mut tmp = vec![0; self.arena.len()];
+        self.pool.resize(self.dir[7] as usize + (1 << 20), 0);
+        let status = line_ffi::ss_dry_run_widget(
+            &self.dir,
+            &self.arena,
+            diagnostics.len() as u32,
+            &mut self.pool,
+            &mut tmp,
+            &mut result,
+        )
+        .unwrap();
+        let (field, code) = match status {
+            0 | 1 => ("", ""),
+            2 => ("op", "MISSING_DONE"),
+            3 => ("when", "EVAL_ERROR"),
+            4 => ("text", "EVAL_ERROR"),
+            5 => ("", "GRAPH_INVALID"),
+            _ => ("", "BUDGET_EXCEEDED"),
+        };
+        if status > 1 {
+            diagnostics.push(JsonlDiagnostic::new(
+                self.line_no(),
+                "done",
+                field,
+                code,
+                code,
+                None,
+            ))
+        }
+        let preview_texts = result[6..6 + result[5] as usize]
+            .iter()
+            .map(|w| {
+                let i = *w as u32 as usize;
+                std::str::from_utf8(&self.pool[i..i + (*w >> 32) as usize])
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect();
+        crate::diagnostics::DryRunReport {
+            ok: status == 0,
+            skeleton_id: (result[1] != 0).then_some(result[0]),
+            wire_bytes: result[1] as usize,
+            degraded_calcs: result[2] as usize,
+            node_count: result[3] as usize,
+            cell_count: result[4] as usize,
+            preview_texts,
+            diagnostics,
+        }
     }
 }
