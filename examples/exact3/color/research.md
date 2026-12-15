@@ -153,3 +153,24 @@ macOS time -l includes runtime, libraries and stack. It cannot isolate
 per-call allocation. The K time includes the Rust boundary and the
 shipping Rust build may inline across crates. Keep the shipping Rust
 implementation in place regardless of this single baseline.
+
+## One baseline run on macOS arm64
+
+```text
+css-oklab-pixel 10000 iterations
+pair arm elapsed_ns max_rss_bytes checksum
+1 rust 5415375 2146304 2e6da8b4714f59f3
+1 k 42568834 2097152 2e6da8b4714f59f3
+2 k 30481834 2097152 2e6da8b4714f59f3
+2 rust 6026666 2162688 2e6da8b4714f59f3
+3 rust 5411917 2162688 2e6da8b4714f59f3
+3 k 30586208 2097152 2e6da8b4714f59f3
+```
+
+The median paired K/Rust time ratio was 5.65×,
+with a range of 5.06× to 7.86×. The first K sample
+was markedly slower than the next two. Every pair favored Rust on
+elapsed time. All six checksums agreed. Process peak RSS was 2,097,152
+bytes for K and 2,146,304–2,162,688 for Rust. This small RSS difference
+does not establish an allocation advantage. The cost of the K integer
+cube root, generated checks and ABI calls remains unseparated.
