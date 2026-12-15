@@ -84,9 +84,8 @@ constants into K.
 * Store API supplies the batch limit, byte copy and decimal rendering.
 * Collection API supplies UTF-8 checking and collection IDs. Collection
   checkpoint and storage supply row digest matching and byte equality.
-  The SHA-256 core is from base snapshot 004. Its file is byte-identical
-  to snapshot 005. Commit 9a723f226 supplies all the pinned
-  inputs.
+  The SHA-256 core is from base snapshot 006. Commit 9a723f226 supplies
+  the nine other dependency copies.
 * No substitute dependency algorithm is kept locally. The typed calls
   in the integration are genuine calls into the other crates. For example
   the collection API writes a Row to Wire bytes, and the K checkpoint
@@ -136,36 +135,22 @@ now asserts refusal. Two device mutations changed which fields were
 written to zero. Prefilling the descriptor with a nonzero sentinel
 detected both omissions.
 
-The final [sample](oracle/mutations.tsv) covers 40 changes in each of
+The first complete sample covers 40 changes in each of
 nine files. Of 360 seeded changes 358 were refused, with no timeouts.
 The two remaining changes and their equivalence arguments are in
 [mutation-survivors.tsv](mutation-survivors.tsv). The entire sample
-was repeated on compiler 9d7587d8 with the same two survivors. The separate 16
-hand-seeded changes in the normal check exercise named behavior on the
-assembled program.
-
-The long release sweeps run on separate directory copies. A secondary
-invocation of `python3 -B oracle/extended.py` during stock capture can
-overlap them. Its result is specific to the current capture directory,
-Rust and compiler pins, static library, bindings, adapter contents and
-command. The integration step consumes the result once. A fresh check
-removes the old capture and runs the sweep itself unless a concurrent
-invocation supplies that run's result. The ordinary and extended
-worker tests share neither stores nor writable source files during
-this overlap. The original seed harness's cwd probes run in the subprocess
-launched by their parent tests.
+was repeated on compiler 9d7587d8 with the same two survivors. This version of the check also included 16 hand-seeded changes.
 
 ## Provenance of the dependency copies
 
-All ten files under vendor compare byte for byte with the corresponding
+Nine files under vendor compare byte for byte with the corresponding
 sources under examples/exact3 at 9a723f226df7ee0ff08488d9c5e9e96b24a09041.
-The base source path includes snapshot/004. The following coordinator
-merge changed collection-api's internal UTF-8 implementation to call
-base_validate and added base snapshot 006. The writer already uses the
-upstream collection-api implementation from its pinned copy. There is no
-local UTF-8 stand-in to replace. Both sides of the long test run retain
-the same library and generated bindings.
-
+The writer imports the upstream collection-api UTF-8 implementation
+from that snapshot. There is no local UTF-8 stand-in. The tenth file,
+vendor/base/digest.lsrk, now comes from base/snapshot/006. Before the
+refresh it matched 004 and 005. The new file factors out final block
+padding. Every command checks this copy with the shared refresh script
+before joining declarations. No vendored source is edited in place.
 
 ## Compiler change during the long sweep
 
@@ -194,10 +179,9 @@ adapter change was needed. Run the default check sequentially. Use
 separate Cargo targets when comparing two concurrent debug builds.
 The failed run did not publish evidence.
 
-## Admission benchmark after the compiler update
+## Initial admission benchmark after the compiler update
 
-[Raw pairs](samples.json) use the same release archive as the integration
-on compiler 9d7587d8. The loop alternates which executable mode runs first
+This earlier benchmark used the release archive from compiler 9d7587d8. The loop alternates which executable mode runs first
 in nine pairs. Each measures 500,000 iterations of an open, replace, page
 commit and six reads with limits 0, 1, 255, 256, 257 and usize::MAX.
 All 18 checksums equal 14,000,000.
@@ -210,3 +194,118 @@ All 18 checksums equal 14,000,000.
 The median paired slowdown was 9.22×. The shared machine was also
 running the extended tests and mutation checks. The loop calls K once
 per admission. A batch interface would measure a different workload.
+
+## First integrated result
+
+The first full run used Exact3 fa6a2bcc and Laser 9d7587d8 with Rust 1.100.1.
+The native library passed Lean with 364 approved and 247 residual
+sites. These counts match the previous build. The Wasm replay build
+reported 833 approved sites out of 1,243. The 1,736 distinct recorded
+vectors matched the saved set in this run. All 44 checks passed under
+native optimization, forced checks with sanitizers, Pilot and Wasm.
+The 16 targeted changes each caused a replay assertion to fail.
+
+The scratch writer linked the generated bindings and replaced all six
+implementation files and the example. All 22 Rust test files matched
+the pin byte for byte. The 203 default unit cases, 10 device host cases
+and three compile-fail doctests passed. All 20 optional cases passed in
+a separate release run in 7,988.13 seconds. The helper file
+worker_probe_tests.rs contributes private probes to other cases.
+The direct-port control in cost_tests.rs deliberately bypasses the
+writer. It supplies the comparison for the writer workload. The
+compile-fail tests check the shape of the Rust facade. Neither the
+control nor those doctests establish an additional K execution.
+
+The exact-origin-start suite passed all 45 cases including its three
+optional checks. Both the writer and the dependent had two test
+executables containing 88 laser_pw_ definitions each. Linkage checks
+guard against loading a stock copy of the writer. Actual calls follow
+the typed adapter. Both the original and the K-driven device worker
+completed on fresh directories. The two suites establish native
+integration with real Rust dependencies. Wasm covers the decisions
+and recorded completions only.
+
+## Authoring friction
+
+The join had to convert indentation in a disposable copy because K
+requires the same indentation style throughout one file. Native ABI
+generation could not be used with the Wasm target. The runner enumerates
+the exported tests instead. A reserved name produced a lowered syntax
+error during replay development. All three diagnostics are also in the
+lane's BLOCKERS.md. None prevents running the complete check.
+
+## Audit preparation
+
+The first run used separate captures and a one-use receipt. The new
+check always creates its own stock capture and waits for both release
+runs. They have separate source copies and Cargo targets. This protects
+the executable used by the child's working-directory test. The Linux
+account work tests are checked by name. Their Rust module is conditional
+on Linux and the check records their names as exclusions elsewhere.
+Counts come from completed Cargo suites. The check writes generated
+data and reports under PW_WORK. It can run with read-only sources.
+
+### Runtime witnesses
+
+A copy of the generated binding records inputs before the native call
+and the returned value and mutable buffers after a successful status.
+Each process writes its first sample for each function. The witness
+is written once to avoid capturing the complete store trace again.
+The writer and dependent test runs have separate directories. Each
+must call launch, post and step, even if the test binaries link more
+entry points. The combined set must match the checked-in direct call
+inventory. The remaining helpers are called by other K functions.
+
+The negative control compiles two small Rust test executables against
+the native archive. Each replays the observed arguments for every
+direct entry. The first must reproduce both the result and final
+buffers. The second injects an early default return in each generated
+wrapper. Each individual test must fail with its own missing-call
+diagnostic. This catches a silent skip even if the default happened
+to equal the real answer. The witness replay checks execution. Its
+expected outputs come from the integration run. The separate original
+Rust capture and the unmodified suites supply the correctness evidence.
+
+An early instrumented binding shadowed the argument to pw_settle.
+The compiler emitted `error[E0308]: mismatched types` and
+`expected u64, found Option<String>`. The observer now uses pw_before.
+The first regular test run reported
+
+```
+AssertionError: ['pw_page_error', 'pw_passing']
+```
+
+A separate Rust probe sends an unopened read, valid open, wrong cut with
+a large limit, oversized read, invalid first page and whole replace.
+It also compares transient and terminal failures. Both implementations
+run this probe separately in scratch, without
+changing a test file. The results must match exactly. The regular
+suites are still required independently.
+
+During preflight I found the previous observer-count mutation matched
+zero sites after widening the counter. I stopped both preliminary builds
+(`died with <Signals.SIGINT: 2>`), retargeted the same increment fault
+to the low word and moved anchor validation ahead of the long sweeps.
+
+### Limits and byte inputs
+
+The initial retry adapter concatenated every row into one Wire buffer.
+That could exceed a u32 slice even when individual rows fit. It now
+reuses a per-row buffer and lends at most 65,536 bytes at a time. K
+retains a u64 byte count, eight SHA-256 chaining words and up to 63
+unconsumed bytes. Only K decides whether the digest authorizes a retry.
+The single-block and multi-block padding transitions are exercised
+at 55, 56, 63, 64, 65, 119, 120 and 128 bytes. A malformed Wire row
+remains a WrongShape refusal only when the retry asks for comparison.
+
+Lengths for names and descriptor slices are checked by the generated
+bindings. The adapter returns a failed match or selection when conversion
+fails. Field slots are checked before being passed to K. Observer counts
+now cross the u32 carry in two words. The Rust read limit and grant
+values have u64 representations. There is no parser, serde decoding,
+Unicode case table or platform math routine in this crate. Invalid
+UTF-8 at the byte boundary, byte equality, name hashing, raw SHA-256
+and split-row comparisons still receive generated differential tests.
+The fixed seed, cases and first-failure output are in oracle/bytes.rs.
+The adapter supplies typed Row values to the dependency's Wire method.
+The K comparison does not claim to implement that dependency's codec.

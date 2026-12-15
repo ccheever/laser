@@ -15,6 +15,7 @@ pub fn capture(root:&Path) {
         let text=doc.to_string();
         std::fs::write(root.join("items.json"),&text).unwrap();
         let result=catalog(root,&json!("items.json"));
+        let error=result.as_ref().err().cloned().unwrap_or_default();
         let answer=match result {
             Ok(v)=>{assert_eq!(v,doc);0},
             Err(msg) if msg.ends_with("is a list of ItemDetails")=>-2,
@@ -23,7 +24,7 @@ pub fn capture(root:&Path) {
                 text.rfind(bad).unwrap() as i64
             }
         };
-        println!("{}",json!(["catalog",text,answer]));
+        println!("{}",json!(["catalog",text,answer,error]));
     }
     std::fs::remove_dir_all(root).unwrap();
     let src=include_str!("tools.contract");

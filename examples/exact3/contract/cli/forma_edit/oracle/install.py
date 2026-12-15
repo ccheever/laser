@@ -19,8 +19,13 @@ def install():
     (tree/'contract/cli/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("FE_LIB"));println!("cargo:rustc-link-lib=static=forma_edit");}\n')
     for name in ['optional','required','seen_files','files_json']:replace('ops',name,'')
     with (src/'forma_ops.rs').open('a') as f:f.write((ad/'requests.rs').read_text())
+    replace('history','commented',(ad/'state_projection.rs').read_text().replace('state_projection','history_projection')+(ad/'commented.rs').read_text()+(ad/'comment_query.rs').read_text())
     replace('history','pairs',(ad/'pairs.rs').read_text())
     replace('ops','parse_ops',(ad/'ops.rs').read_text())
+    p=src/'forma_ops.rs'
+    s=p.read_text()
+    p.write_text(s[:s.index('    let mut written:')]+(ad/'spelling.rs').read_text()+s[s.index('\n}',s.index('    let mut written:')):])
+    replace('contract','owned_kept',(ad/'owned.rs').read_text())
     replace('contract','file_of',(ad/'declarations.rs').read_text()+(ad/'file_of.rs').read_text())
     replace('contract','files',(ad/'files.rs').read_text())
     replace('contract','state_edit',(ad/'state_projection.rs').read_text()+(ad/'state.rs').read_text())
@@ -33,9 +38,13 @@ def install():
     replace('history','state_edits',(ad/'history_rows.rs').read_text()+(ad/'compare.rs').read_text())
     p=src/'forma_history.rs'
     s=p.read_text()
-    p.write_text(s[:s.index('        if edit.order {')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
+    p.write_text(s[:s.index('        let now = today')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
+    replace('rows','plain','')
+    replace('rows','attr_at',(ad/'attributes.rs').read_text())
     p=src/'forma_rows.rs'
     s=p.read_text().replace('all[r.line as usize - 1].replace_range(from..close, &r.value);','rewrite(&mut all[r.line as usize - 1],from,close,&r.value);').replace('all[a.span.line as usize - 1].replace_range(from..close, value);','rewrite(&mut all[a.span.line as usize - 1],from,close,value);')
+    s=s[:s.index('    // The row, or the shorthand')]+'''    let a=style_attribute(decl,row)
+'''+s[s.index('        .ok_or_else(|| Refusal::at(format!("`style'): ]
     assert s.count('rewrite(&mut all')==2
     s=s[:s.index('    if property != row')]+(ad/'row_check.rs').read_text()+s[s.index('\n}',s.index('    if property != row')):]
     s=s[:s.index('    let digest = contract::plan_digest')]+(ad/'order.rs').read_text()+s[s.index('    let newline = text.ends_with'):]

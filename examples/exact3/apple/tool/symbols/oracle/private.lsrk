@@ -172,3 +172,12 @@ pub fn test_at_symbols_ceiling_storage() -> bool:
 		for limit in 1..<full:
 			if at_symbols_ceiling_budget(known:,limit:)!=0: return false
 	return true
+
+@export_abi
+pub fn test_at_symbols_identifier_boundary() -> bool:
+	facets fuel
+	var p: u32=0
+	if at_symbols_ident(s: b"1\xc3\xa9",edit p:).start!=at_symbols_none: return false
+	p=0
+	let key=at_symbols_ident(s: b"2\xc3\xa9",edit p:)
+	return key.start==1 and key.length==2 and p==3

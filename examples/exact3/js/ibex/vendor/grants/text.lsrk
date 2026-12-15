@@ -23,10 +23,7 @@ fn gr_hex(c: u8) -> u32:
 
 fn gr_eq(a,b: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if a[i]!=b[i]: return false
-	return true
+	return base_compare(a:,b:)==0
 
 fn gr_ci(a,b: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -47,27 +44,7 @@ fn gr_find(s: Slice[u8],c: u8) -> u32:
 
 fn gr_utf8(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var left: u32=0
-	var lo: u8=128
-	var hi: u8=191
-	for i in 0..<s.len:
-		let c=s[i]
-		if left>0:
-			if c<lo or c>hi: return false
-			left-=1
-			lo=128
-			hi=191
-		else:
-			if c<128: continue
-			if c<194 or c>244: return false
-			left=1
-			if c>=224: left=2
-			if c>=240: left=3
-			if c==224: lo=160
-			if c==237: hi=159
-			if c==240: lo=144
-			if c==244: hi=143
-	return left==0
+	return base_validate(s)==as_u64(s.len)
 
 fn gr_control(s: Slice[u8]) -> bool:
 	facets no_gc, fuel
