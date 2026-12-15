@@ -1,5 +1,5 @@
 fn bytes(row:&[u32])->Vec<u8>{row.iter().flat_map(|v|v.to_le_bytes()).collect()}
-fn mix_text_node(digest:u64,node:NodeKey,epoch:Epoch,version:Option<exact_layout::TextVersion>)->u64{
+pub(crate) fn mix_text_node(digest:u64,node:NodeKey,epoch:Epoch,version:Option<exact_layout::TextVersion>)->u64{
     lb_native::lb_cache_mix(&bytes(&mix_input(digest,node,epoch,version))).unwrap()
 }
 struct Index(Vec<u64>);
@@ -68,7 +68,7 @@ impl InlineCacheTable for PreparedCoreCache{
     fn close(mut self:alloc::boxed::Box<Self>,arena:&exact_layout::FragmentArena){
         let n=lb_native::lb_cache_close(&mut self.index.0).unwrap();
         assert_eq!(n as usize,self.slots.len());
-        arena.retire_values(self.index);
+        arena.retire_values(self.index.0.into_iter().take(n as usize));
         arena.retire_values(self.slots);
     }
 }

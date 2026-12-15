@@ -1,0 +1,2 @@
+file	line	change	reason
+launch.lsrk	31	< to <=	With exactly four bytes left the size is zero or exceeds the remaining zero bytes. Both paths already refuse.

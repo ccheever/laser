@@ -1,0 +1,58 @@
+// A positive source number is a standard profile (1..12) or the
+// first matching declared profile (13 + ordinal).
+fn ks_profile_source(s: Slice[u8],count: u32,declared: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var name: FixedArray[u8,64]=fixed_new()
+	var platform: FixedArray[u8,64]=fixed_new()
+	for i in 0..<12:
+		let code=color_profile(index: i,edit name: name.as_mut_slice(),edit platform: platform.as_mut_slice())
+		if ((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len)):
+			if (code&255)!=count: return 0
+			return i+1
+	var p: u32=0
+	var id: u32=13
+	while p<declared.len:
+		if declared.len-p<4: return 0
+		let n=declared.read_u32_le(p)
+		p+=4
+		if n>declared.len-p: return 0
+		if n==s.len and declared.eq_at(p,s): return id
+		p+=n
+		id+=1
+	return 0
+
+@export_abi
+fn ks_profile_parse(text,declared: Slice[u8],limited: bool,edit tmp: Slice[u8],edit v: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if limited or tmp.len<text.len or v.len<7: return -1
+	let parsed=color_parse_profiled(input: text,edit name: tmp)
+	if parsed.count==0: return -1
+	let name=tmp.take(parsed.length)
+	let id=ks_profile_source(s: name,count: parsed.count,declared:)
+	if id==0: return -1
+	v[0]=as_u64(id)
+	v[1]=as_u64(parsed.count)
+	v[2]=f64_to_bits(parsed.x)
+	v[3]=f64_to_bits(parsed.y)
+	v[4]=f64_to_bits(parsed.z)
+	v[5]=f64_to_bits(parsed.w)
+	v[6]=f64_to_bits(parsed.alpha)
+	var p=num_bytes(edit dst:,pos: 0,s: b"color(")
+	p=num_bytes(edit dst:,pos: p,s: name)
+	for i in 0..<parsed.count:
+		p=num_byte(edit dst:,pos: p,c: 32)
+		p=num_float(edit dst:,pos: p,bits: v[2+i],mode: 5,frac: 0)
+	if parsed.alpha<1.0:
+		p=num_bytes(edit dst:,pos: p,s: b" / ")
+		p=num_float(edit dst:,pos: p,bits: v[6],mode: 5,frac: 0)
+	p=num_byte(edit dst:,pos: p,c: 41)
+	for i in 2..<7:
+		v[i]=as_u64(f32_to_bits(f64_to_f32(f64_from_bits(v[i]))))
+	return ks_shape_size(p:,cap: dst.len)
+
+// A hit remains valid when the table is full.
+@export_abi
+fn ks_profile_slot(found,count: u32) -> u32:
+	if found<count: return found
+	if count>=1024: return 0xffffffff
+	return count

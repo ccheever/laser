@@ -14,7 +14,12 @@ mkdir -p "$TMPDIR"
 export RUST_TEST_THREADS=2
 case "${1:-}" in
     wasm) exec python3 -B oracle/portable.py ;;
-    core) exec python3 -B oracle/run.py ;;
+    group) shift
+        if [[ "$#" == 1 ]]; then exec python3 -B oracle/verified.py "$1"; fi
+        export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/file_host_groups/$1"
+        mkdir -p "$CARGO_TARGET_DIR"
+        exec python3 -B oracle/group.py "$@" ;;
+    core) exec python3 -B oracle/verified.py core ;;
     bench) exec python3 -B oracle/run.py "$@" ;;
     *) exec python3 -B oracle/combined.py "$@" ;;
 esac

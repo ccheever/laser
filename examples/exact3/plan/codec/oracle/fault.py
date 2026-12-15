@@ -20,16 +20,18 @@ proof=json.loads((src/'evidence.json').read_text())
 work=Path(tempfile.mkdtemp(dir=Path.cwd()))
 schema=gzip.decompress((plan/'schema/inputs/format.json.gz').read_bytes())
 
+sys.path.insert(0,str(plan/'oracle'))
+import base_snapshot
+
 def join(names):
-    return ''.join(re.sub('(?m)^from .*\n','',(plan/(n+'.lsrk')).read_text())+'\n' for n in names.split())
+    return ''.join(base_snapshot.read(plan/(n+'.lsrk'))+'\n' for n in names.split())
 
 def pinned(path,want):
     assert hashlib.sha256(path.read_bytes()).hexdigest()==want,path
 
 if name=='generate':
     (work/'format.json').write_bytes(schema)
-    body=join('types schema/vendor/base/text schema/vendor/base/number schema/vendor/base/json '
-              'schema/vendor/base/digest schema/cursor schema/hash schema/json schema/digest '
+    body=join('types '+' '.join(base_snapshot.parts)+' schema/cursor schema/hash schema/json schema/digest '
               'schema/codec schema/validate codec/generate')
     (work/'generator.lsrk').write_text(body)
     subprocess.run([laser,'build','generator.lsrk','--target=wasm32','--release','-o','generator.wasm'],cwd=work,check=True)

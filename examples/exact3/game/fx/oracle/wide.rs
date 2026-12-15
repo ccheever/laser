@@ -69,5 +69,66 @@ fn main() {
     assert_eq!(cases(), expected);
     let spans = std::fs::read(std::env::args_os().nth(2).unwrap()).unwrap();
     assert_eq!(regions(), spans);
+    assert_eq!(
+        rounding(),
+        std::fs::read(std::env::args_os().nth(3).unwrap()).unwrap()
+    );
+    assert_eq!(
+        ties(),
+        std::fs::read(std::env::args_os().nth(4).unwrap()).unwrap()
+    );
+    for (e, field) in [
+        (Effect::burst(1).box_shape([1., 1., f32::NAN]), "shape"),
+        (Effect::burst(1).gravity([0., 0., f32::NAN]), "gravity"),
+    ] {
+        let error = Table::build(&[Named::new("third", e.definition())], 60, 1).unwrap_err();
+        assert_eq!(
+            (error.code, error.field, error.fix),
+            ("FX07", field, "use a finite value")
+        );
+    }
     println!("{} {}", expected.len() / 28, spans.len() / 16);
+}
+
+pub fn rounding() -> Vec<u8> {
+    use exact_game_fx::{Emit, Id};
+    let mut result = Vec::new();
+    for x in [
+        0.,
+        0.00001f32,
+        0.5 / 65536.,
+        0.49999 / 65536.,
+        0.75 / 65536.,
+        1.5 / 65536.,
+        65535.5 / 65536.,
+        1.,
+    ] {
+        let q = Emit::burst(Id(0)).density(x).now.density_word().unwrap();
+        result.extend(x.to_le_bytes());
+        result.extend(q.to_le_bytes());
+    }
+    result
+}
+
+pub fn ties() -> Vec<u8> {
+    use exact_game_core::{Entity, Owner};
+    use exact_game_fx::{admit, Candidate};
+    let mut rows: Vec<_> = (0..60)
+        .map(|i| Candidate {
+            owner: Owner::Entity(Entity {
+                index: (59 - i) % 6,
+                generation: 0,
+            }),
+            part: 0,
+            slots: i % 10 + 1,
+            rings: 0,
+        })
+        .collect();
+    let allowed = admit(&mut rows, 25, 100);
+    let mut result = Vec::new();
+    for (row, ok) in rows.iter().zip(allowed) {
+        result.extend(row.slots.to_le_bytes());
+        result.extend(u32::from(ok).to_le_bytes());
+    }
+    result
 }

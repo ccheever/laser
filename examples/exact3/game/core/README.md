@@ -28,20 +28,24 @@ the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The seventeen individual receipts and the base rows
-give 24 complete files, 47 partial files, 78 replayed tests and 17
-untouched files. Twelve group receipts use 2f0700f0. Five use 378c10b8.
-The highest rungs from zero through three contain 17, 0, 46 and 103
-files respectively. The full combined rerun is pending. See
-[the merge notes](LEAD-NOTES.md#merge-aa1a78cb3).
+give 30 complete files, 44 partial files, 78 replayed tests and 14
+untouched files. Fifteen group receipts use 2f0700f0. Schema and
+Pages use 378c10b8. The highest rungs from zero through three
+contain 14, 0, 51 and 101 files respectively. The full combined
+rerun is pending. See [the merge notes](LEAD-NOTES.md#merge-f871cbfb9).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 24 | 4,535 |
-| Partial | 47 | 23,086 |
-| Replayed | 78 | 20,288 |
+| Complete | 30 | 6,904 |
+| Partial | 44 | 22,136 |
+| Replayed | 78 | 20,649 |
 | Adapter | 0 | 0 |
-| Untouched | 17 | 7,172 |
+| Untouched | 14 | 5,392 |
 | Total | 166 | 55,081 |
+
+For the newline audit use `python3 oracle/ledger.py --groups --newlines`
+with `RUST_TREE` set. Its 54,915 lines omit the final empty line the
+assignment counts in each file.
 
 The last combined receipt covers seven earlier groups at its own pin.
 
@@ -74,11 +78,16 @@ The [boundary scheduler](world/boundary.lsrk) selects each registered
 hook, rejects a second outstanding invocation and restores the prior
 access mode. The [adapter](oracle/adapter/boundary.rs) lends the actual
 capabilities, holds the store guard and restores the boxes on unwind.
+The [emission planner](world/emission.lsrk) refuses frozen writes
+before a cue lookup and selects the counter to charge. The
+adapter answers the schema query and publishes the typed effect.
 The [capability search](world/capabilities.lsrk) asks for type
 comparisons through the first match. The adapter supplies the game's
 as_any answers and performs the selected downcast.
-The Rust scratch bridge translates opaque TypeId values into stable
-tokens, retains typed boxes and invokes game callbacks. The three
+K selects scratch slots by [ordered type search](world/scratch_search.lsrk)
+and [formats scratch mismatches](world/scratch_text.lsrk).
+Rust answers TypeId comparisons, retains typed boxes, lends each
+type name as Unicode scalars and invokes game callbacks. The three
 simulation histories and unwind mechanism stay in Rust.
 Rust supplies a Vec backing for ABI output, wraps errors, provides the
 raw clock and fault flag and still owns general storage, resource
@@ -946,12 +955,31 @@ rolls independently. The following steps cover the finished base slice.
    copy and run core and Drift tests. The adapter checks Rust test source
    identity. Finally run the Wasm library on every vector.
 
-The 1,203 lines of oracle/base code and 749 lines of oracle/adapter
-code are scaffolding, excluded from Rust coverage. Of the latter, 526
-lines are Rust forwarding code and 223 prepare and run the overlay.
+The [native generator](oracle/base/generated.rs) compares seeded
+UTF-8 admission, name words and draws, compressed blocks, decoded
+bytes and refusal offsets. It checks the raw codec and append
+operation separately and verifies the writer prefix. The three
+generated populations each contain 1,048,576 cases. They are
+supplementary to the three-arm and Wasm counts.
+
+The [adapter audit](oracle/adapter/bypass.py) compiles a separate
+test executable against the same native archive. Each lead binding
+records the first test to reach a successful K call. The check runs
+that test again with an early error on the first invocation of
+the binding, requires the omission marker and a failed test, and
+records the test name. Any unexercised binding fails the audit.
+The full Cargo suites use uninstrumented bindings. The
+[Delivery audit](oracle/adapter/delivery.sh) then uses the same
+joined archive in a separate target with Delivery's probes and
+skip controls. It restores the private exposures after the run.
+
+The 1,452 lines of oracle/base code and 992 lines of oracle/adapter
+code are scaffolding, excluded from Rust coverage. Of the latter, 587
+lines forward Rust calls, 37 exercise the adapter and 368 prepare
+and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 151 lines in oracle/ledger.py
+compiler errors to their source files. The 160 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration

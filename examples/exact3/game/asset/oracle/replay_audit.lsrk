@@ -15,6 +15,7 @@ fn ga_replay_manual(b: Slice[u8]) -> bool:
 	var r: FixedArray[u32,8]=fixed_new()
 	e[4]=2
 	e[7]=as_u64(b[1])
+	e[8]=as_u64(b[11])
 	e[12]=as_u64(b.read_u32_le(7))
 	e[13]=4
 	e[14]=4
@@ -27,7 +28,7 @@ fn ga_replay_manual(b: Slice[u8]) -> bool:
 	if result!=as_u32(b[2]): return false
 	if result==0: return true
 	for i in 0..<8:
-		if r[i]!=b.read_u32_le(11+i*4): return false
+		if r[i]!=b.read_u32_le(12+i*4): return false
 	return true
 
 fn ga_replay_faultpic(b: Slice[u8]) -> bool:
@@ -87,3 +88,13 @@ fn ga_write_multi(b: Slice[u8]) -> bool:
 	dst[624]=91
 	let used=ga_write_catalogue(layer: 0, near: 0, linear: 0, entries: entries.as_slice(), rects: rects.as_slice().take(0), variants: variants.as_slice(), edit dst: dst.as_mut_slice())
 	return used==624 and dst[624]==91 and ga_same(a: b, b: dst.as_slice().take(624))
+
+fn ga_replay_wide(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,12]=fixed_new()
+	var empty: FixedArray[u8,1]=fixed_new()
+	let wire=b.tail(17)
+	if ga_picture(b: wire, seed: as_u32(b[0]), edit info: info.as_mut_slice())!=0: return false
+	info[0]=b.read_u32_le(1)
+	info[1]=b.read_u32_le(5)
+	if ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: 1, prior: 0, above: b"", edit dst: empty.as_mut_slice().take_mut(0))!=b.read_u32_le(9): return false
+	return ga_pixels(b: wire, info: info.as_slice(), y: 0, rows: info[1], prior: 0, above: b"", edit dst: empty.as_mut_slice().take_mut(0))==b.read_u32_le(13)

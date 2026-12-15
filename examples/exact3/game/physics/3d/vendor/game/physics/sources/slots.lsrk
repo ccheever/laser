@@ -219,3 +219,37 @@ pub fn ps_remember(ids: Slice[u32], id: u32) -> u64:
 		else: hi=i
 	if lo<ids.len and ids[lo]==id: return PS_NONE
 	return as_u64(lo)
+
+// A temporary table owns a cursor, high-water mark, append flag, occupied
+// bit and live word count. The caller lends one spare row on each request.
+@export_abi
+pub fn ps_intern(rows, key: Slice[u64], last: u64, edit added: Slice[u64], edit state: Slice[u64]) -> u64:
+	facets fuel
+	let n=as_u32(state[4])
+	let id=ps_assign(rows:, added: added.take(n), key:, last:, edit state:)
+	if id==PS_NONE: state[3]=1
+	if state[2]!=0:
+		added[n]=key[0]
+		added[n+1]=key[1]
+		added[n+2]=key[2]
+		added[n+3]=id
+		added[n+4]=0
+		state[3]=1
+		state[4]=as_u64(n)+5
+	return id
+
+@export_abi
+pub fn ps_high(rows, state: Slice[u64]) -> u64:
+	facets fuel
+	if state[3]!=0: return state[1]
+	return ps_after(rows:, high: 0)
+
+// Operation 0 erases a live key. Operation 1 replaces the full slot.
+@export_abi
+pub fn ps_update(users: u64, old, index: u32, retain: bool, edit slot: Slice[u64]) -> u32:
+	let refs=ps_refs(users:, retain:)
+	if refs==0: return 0
+	slot[0]=as_u64(old)
+	if retain: slot[0]=as_u64(index)
+	slot[1]=refs
+	return 1

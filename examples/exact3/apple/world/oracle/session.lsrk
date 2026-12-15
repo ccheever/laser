@@ -1,0 +1,50 @@
+fn aw_run_case(code: u32, wants: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u8, 3]=fixed_new()
+	let n=aw_run(completion: code, wants:, edit actions: a.as_mut_slice())
+	return n==expected.len and a.as_slice().eq_at(0, expected)
+
+fn aw_save_case(aside, store, failed: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u8, 4]=fixed_new()
+	let n=aw_save_actions(aside:, store:, failed:, edit actions: a.as_mut_slice())
+	return n==expected.len and a.as_slice().eq_at(0, expected)
+
+pub fn test_aw_commands() -> bool:
+	facets fuel
+	if not aw_run_case(code: 0, wants: false, expected: b""): return false
+	if not aw_run_case(code: 1, wants: true, expected: b"\x01\x04\x05"): return false
+	if not aw_run_case(code: 1, wants: false, expected: b"\x01\x05"): return false
+	if not aw_run_case(code: 2, wants: true, expected: b"\x02\x03\x04"): return false
+	if not aw_run_case(code: 3, wants: false, expected: b"\x03"): return false
+	if not aw_run_case(code: 4, wants: false, expected: b"\x02\x03"): return false
+	if not aw_run_case(code: 5, wants: false, expected: b"\x06\x04"): return false
+	if not aw_run_case(code: 6, wants: false, expected: b"\x0a\x07"): return false
+	if not aw_run_case(code: 7, wants: false, expected: b"\x0a\x08"): return false
+	if not aw_run_case(code: 8, wants: false, expected: b"\x08\x09"): return false
+	if not aw_save_case(aside: true, store: true, failed: false, expected: b"\x02\x03\x04\x06"): return false
+	if not aw_save_case(aside: true, store: false, failed: false, expected: b"\x02\x03\x04"): return false
+	if not aw_save_case(aside: false, store: true, failed: false, expected: b"\x01\x05"): return false
+	if not aw_save_case(aside: false, store: false, failed: false, expected: b"\x01"): return false
+	if not aw_save_case(aside: false, store: true, failed: true, expected: b"\x03\x04"): return false
+	var short: FixedArray[u8, 2]=fixed_new()
+	if aw_save_actions(aside: true, store: true, failed: false, edit actions: short.as_mut_slice())!=0: return false
+	return aw_run(completion: 1, wants: false, edit actions: short.as_mut_slice())==0
+
+pub fn test_aw_session_admission() -> bool:
+	facets fuel
+	if not aw_mount_match(name: b"world", registered: b"world") or aw_mount_match(name: b"World", registered: b"world"): return false
+	if aw_window(layer: false, apple: true, main_thread: false)!=0 or aw_window(layer: true, apple: false, main_thread: true)!=1: return false
+	if aw_window(layer: true, apple: true, main_thread: false)!=2 or aw_window(layer: true, apple: true, main_thread: true)!=3: return false
+	for i in 0..<8:
+		if aw_ready(live: (i&1)!=0, destination: (i&2)!=0, ready: (i&4)!=0)!=(i==7): return false
+	if aw_take(destination: false, capacity: 1) or aw_take(destination: true, capacity: 0) or not aw_take(destination: true, capacity: 1): return false
+	if aw_step_needed(0) or not aw_step_needed(1): return false
+	if aw_edge(0)!=1 or aw_edge(1)!=2 or aw_edge(2)!=3 or aw_edge(3)!=3: return false
+	if not aw_contact(slot: 1, phase: 3, x: 1.0, y: 1.0, timestamp: 0.0): return false
+	if aw_contact(slot: 2, phase: 0, x: 1.0, y: 1.0, timestamp: 0.0): return false
+	if aw_contact(slot: 0, phase: 4, x: 1.0, y: 1.0, timestamp: 0.0): return false
+	let inf=f64_from_bits(0x7ff0000000000000)
+	if aw_contact(slot: 1, phase: 0, x: inf, y: 1.0, timestamp: 0.0): return false
+	if aw_contact(slot: 1, phase: 0, x: 0.0, y: inf, timestamp: 0.0): return false
+	return not aw_contact(slot: 1, phase: 0, x: 1.0, y: 1.0, timestamp: inf)

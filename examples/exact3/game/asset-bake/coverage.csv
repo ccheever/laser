@@ -1,26 +1,26 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/asset-bake/examples/asset_bake_wasm.rs,48,example,untouched,0,,
+game/asset-bake/examples/asset_bake_wasm.rs,48,example,partial,0,asset_bake_wasm.lsrk,Digest written. Verification pending.
 game/asset-bake/examples/model_digest.rs,8,example,untouched,0,,
 game/asset-bake/src/aseprite.rs,271,src,untouched,0,,
 game/asset-bake/src/aseprite/timing.rs,210,src,untouched,0,,
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
 game/asset-bake/src/bake.rs,1261,src,untouched,0,,
-game/asset-bake/src/compress.rs,924,src,untouched,0,,
+game/asset-bake/src/compress.rs,924,src,partial,0,blocks.lsrk compress.lsrk,Block fitting and KTX2 written. Verification pending.
 game/asset-bake/src/disk.rs,266,src,untouched,0,,
 game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk,WAV statistics. Model and PNG facts still Rust.
 game/asset-bake/src/gltf.rs,578,src,untouched,0,,
-game/asset-bake/src/gltf_accessor.rs,249,src,untouched,0,,
+game/asset-bake/src/gltf_accessor.rs,249,src,partial,2,gltf_accessor.lsrk,GLB chunk admission. Validation and reads in accessor.lsrk await full evidence.
 game/asset-bake/src/gltf_animation.rs,443,src,untouched,0,,
-game/asset-bake/src/gltf_animation_budget.rs,90,src,untouched,0,,
-game/asset-bake/src/gltf_document.rs,62,src,untouched,0,,
-game/asset-bake/src/gltf_json.rs,300,src,untouched,0,,
+game/asset-bake/src/gltf_animation_budget.rs,90,src,partial,0,gltf_animation_budget.lsrk,Preflight and location on the JSON tape. Focused replay passed.
+game/asset-bake/src/gltf_document.rs,62,src,complete,2,gltf_document.lsrk,Embedded URI decode and borrowed binary ranges. Rust lends storage.
+game/asset-bake/src/gltf_json.rs,300,src,partial,2,gltf_json.lsrk,JSON parser and preorder tree. Rust still projects Json and handles some getters.
 game/asset-bake/src/gltf_motion.rs,445,src,untouched,0,,
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
 game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk,Layer placement. Planning and estimation still Rust.
 game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Exports and other types still Rust.
-game/asset-bake/src/model_picture.rs,282,src,untouched,0,,
+game/asset-bake/src/model_picture.rs,282,src,partial,0,model_picture.lsrk,Conversion and resampling written. Bundles still Rust.
 game/asset-bake/src/png.rs,296,src,partial,2,png.lsrk,Decode and size and checksums. Rust supplies loans and handles OOM.
-game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,Resolved picture encodings. Parser still Rust.
+game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,Resolved picture encodings. Parser written. New evidence pending.
 game/asset-bake/src/wav.rs,103,src,complete,2,wav.lsrk types.lsrk message.lsrk,Chunk order and diagnostics and sign-extended PCM. Adapter supplies requested storage.
 game/asset-bake/tests/aseprite.rs,182,test,untouched,0,,
 game/asset-bake/tests/astc_z1.rs,115,test,untouched,0,,

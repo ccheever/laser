@@ -1,5 +1,5 @@
-// One synchronized loan per transition. Slot zero is the null link. The
-// header and dynamically grown rows belong to the same worker.
+// A transition touches at most two rows. Slot zero is the null link.
+// Physical IDs never become offsets into a K slice.
 const EW_LIMIT: u32=0
 const EW_COUNT: u32=1
 const EW_ENDS: u32=2
@@ -21,13 +21,17 @@ const EW_TAIL: u32=17
 const EW_FREE: u32=18
 const EW_USED: u32=19
 const EW_CLOCK: u32=20
-const EW_APPKIT: u32=21
+const EW_MODE: u32=21
 const EW_TAKE: u32=22
 const EW_RUNNING: u32=23
 const EW_MOTION: u32=24
 const EW_DELIVERED: u32=31
 const EW_HEADER: u32=32
 const EW_WIDTH: u32=11
+const EW_EXISTING: u32=32
+const EW_SPARE: u32=43
+const EW_WINDOW: u32=54
+const EW_MAX: u64=18446744073709551615
 
 // Input commands 1..16 also name the method to dispatch on the engine.
 const EW_POST: u32=1
@@ -51,7 +55,7 @@ const EW_BATCH: u32=17
 // Replies above the engine verdict range request a host operation.
 const EW_WAIT: u32=32
 const EW_SAMPLE: u32=33
-const EW_GROW: u32=34
+const EW_BORROW: u32=34
 const EW_PUSH: u32=35
 const EW_REPLACE: u32=36
 const EW_RETIRE: u32=37
@@ -63,6 +67,9 @@ const EW_RUN: u32=42
 const EW_STAMPED: u32=43
 const EW_PLAIN: u32=44
 const EW_PUBLISH: u32=45
+const EW_SHAPE: u32=46
+const EW_OVERFLOW: u32=47
+const EW_STORAGE: u32=48
 
 fn ew_init(edit s: Slice[u64], x: Slice[u64]) -> u32:
 	facets no_gc, fuel
@@ -71,23 +78,29 @@ fn ew_init(edit s: Slice[u64], x: Slice[u64]) -> u32:
 		s[i]=0
 	s[EW_LIMIT]=x[1]
 	s[EW_CLOCK]=x[2]
-	s[EW_APPKIT]=x[3]
+	// Bit zero enables AppKit. Bit one selects unchecked Rust addition.
+	s[EW_MODE]=(x[3]&1)|((x[4]&1)<<1)
 	s[EW_BUSY]=1
 	return EA_ACCEPTED
 
 fn ew_full(s: Slice[u64], reserve: bool) -> bool:
 	facets no_gc
-	var charged=s[EW_COUNT]-s[EW_ENDS]
-	if reserve:
-		charged+=1
-		if s[EW_ACTIVE]!=0: charged+=1
-	return charged>=s[EW_LIMIT]
+	let charged=s[EW_COUNT]-s[EW_ENDS]
+	if charged>=s[EW_LIMIT]: return true
+	if not reserve: return false
+	let left=s[EW_LIMIT]-charged
+	return left==1 or (s[EW_ACTIVE]!=0 and left==2)
 
-// A row holds link, sequence, command, reserve and seven raw observation
-// words. Foreign capability, event and reply objects use the same slot ID.
-fn ew_row(slot: u64) -> u32:
+// Row one is the existing tail or head. Row two is the free list head
+// or an empty row. Return both IDs before changing any state.
+fn ew_borrow(s: Slice[u64], op: u32, edit y: Slice[u64]) -> u32:
 	facets no_gc
-	return EW_HEADER+((as_u32(slot)-1)*EW_WIDTH)
+	if op<=EW_BATCH:
+		y[0]=s[EW_TAIL]
+		y[1]=s[EW_FREE]
+	else:
+		y[0]=s[EW_HEAD]
+	return EW_BORROW
 
 fn ew_changed(a: Slice[u64], p: u32) -> bool:
 	facets no_gc
@@ -112,9 +125,8 @@ fn ew_pending(edit s: Slice[u64], left: u64) -> u32:
 		return EA_ACCEPTED
 	return EW_PUSH
 
-fn ew_admit(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
+fn ew_admit(edit s: Slice[u64], x: Slice[u64], op: u32, edit y: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	let op=as_u32(x[0])
 	if op==EW_BATCH:
 		let action=ew_pending(edit s:, left: x[1])
 		if action!=EW_PUSH:
@@ -130,7 +142,7 @@ fn ew_admit(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 	let reserve=ew_reserves(op)
 	var replace=false
 	if merge and s[EW_TAIL]!=0:
-		let tail=ew_row(s[EW_TAIL])
+		let tail=EW_EXISTING
 		replace=ew_follows(a: s, p: tail+4, b: x, q: 1)
 	var end: u64=0
 	if not sync and not replace and ew_full(s:, reserve:):
@@ -144,34 +156,36 @@ fn ew_admit(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 		let arrival=ea_arrival(f64_from_bits(x[9]))
 		if arrival.ingress==0: return EA_APP_REFUSED
 		y[2]=arrival.ingress
+	var row=EW_EXISTING
 	var slot=s[EW_TAIL]
 	if not replace:
+		if not sync and s[EW_SERIAL]==EW_MAX and (s[EW_MODE]&2)==0: return EW_OVERFLOW
+		if s[EW_COUNT]==EW_MAX: return EW_STORAGE
+		row=EW_SPARE
 		slot=s[EW_FREE]
 		if slot==0:
+			if s[EW_USED]==EW_MAX: return EW_STORAGE
 			slot=s[EW_USED]+1
-			if ew_row(slot)+EW_WIDTH>s.len:
-				// No credit or sequence is spent before a successful loan.
-				y[0]=slot
-				y[1]=as_u64(ew_row(slot)+EW_WIDTH)
-				return EW_GROW
 			s[EW_USED]=slot
 		else:
-			s[EW_FREE]=s[ew_row(slot)]
-		let p=ew_row(slot)
+			s[EW_FREE]=s[row]
+		let p=row
 		s[p]=0
 		if s[EW_TAIL]==0:
 			s[EW_HEAD]=slot
 		else:
-			s[ew_row(s[EW_TAIL])]=slot
+			s[EW_EXISTING]=slot
 		s[EW_TAIL]=slot
 		s[EW_COUNT]+=1
 		s[EW_ENDS]+=end
 		s[p+3]=end
 		s[p+1]=0
 		if not sync:
-			s[EW_SERIAL]+=1
+			if s[EW_SERIAL]==EW_MAX:
+				s[EW_SERIAL]=0
+			else:
+				s[EW_SERIAL]+=1
 			s[p+1]=s[EW_SERIAL]
-	let row=ew_row(slot)
 	s[row+2]=as_u64(op)
 	if op==EW_BATCH:
 		s[row+2]=as_u64(EW_DELIVER)
@@ -187,7 +201,7 @@ fn ew_admit(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 fn ew_pop(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
 	facets no_gc
 	let slot=s[EW_HEAD]
-	let p=ew_row(slot)
+	let p=EW_EXISTING
 	y[0]=slot
 	y[1]=s[p+1]
 	y[2]=s[p+2]
@@ -210,7 +224,7 @@ fn ew_next(edit s: Slice[u64], edit y: Slice[u64]) -> u32:
 	s[EW_BUSY]=1
 	s[EW_ACTIVE]=y[1]
 	s[EW_RUNNING]=y[2]
-	let p=ew_row(y[0])
+	let p=EW_EXISTING
 	// Terminal transfer detaches the queue without reopening its credits.
 	s[EW_ENDS]-=s[p+3]
 	for i in 0..<7:

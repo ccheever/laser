@@ -13,11 +13,12 @@ pub fn test_loader_plan_limits() -> bool:
 	facets no_gc, fuel
 	var c: FixedArray[u32, 5]=fixed_new()
 	let raw=b"EXPL\x07\x00\x00\x00\xfe\xf7\xbf\xf2\xf7\xf4\x9d\x9b12345678"
+	c[0]=42
 	if loader_plan_begin(data: raw.take(23), manifest: false, edit c: c.as_mut_slice())!=0: return false
 	if loader_plan_begin(data: b"EXPL12345678901234567890", manifest: false, edit c: c.as_mut_slice())!=0: return false
 	if loader_plan_begin(data: b"EXPL\x07\x00\x00\x001234567890123456", manifest: false, edit c: c.as_mut_slice())!=0: return false
 	if loader_plan_begin(data: raw, manifest: false, edit c: c.as_mut_slice())!=1: return false
-	if c[3]!=0 or c[4]!=1: return false
+	if c[0]!=0 or c[3]!=0 or c[4]!=1: return false
 	if loader_plan_step(edit c: c.as_mut_slice(), success: false, method: b"", n: 0, size: 0)!=0: return false
 	c[4]=2
 	if loader_plan_step(edit c: c.as_mut_slice(), success: true, method: b"", n: 1, size: 4294967296)!=0: return false

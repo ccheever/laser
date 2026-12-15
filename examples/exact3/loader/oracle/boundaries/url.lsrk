@@ -35,3 +35,11 @@ pub fn test_loader_url_edges() -> bool:
 	var dst: FixedArray[u8, 24]=fixed_new()
 	if loader_url(base: b"http://a", reference: b"", edit dst: dst.as_mut_slice())!=9: return false
 	return loader_url(base: b"http://ab", reference: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_loader_url_tail_and_encoding() -> bool:
+	facets no_gc, fuel
+	if not loader_url_example(base: b"https://host/a/", ref: b"", expected: b"https://host/a/"): return false
+	if not loader_url_example(base: b"https://host/a", ref: b"", expected: b"https://host/a"): return false
+	if not loader_url_example(base: b"https://host/\xff", ref: b"/valid", expected: b""): return false
+	if not loader_url_example(base: b"https://host/", ref: b"/\xff", expected: b""): return false
+	return loader_url_example(base: b"https://host/", ref: b"/\xc3\xbf", expected: b"https://host/\xc3\xbf")

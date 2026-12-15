@@ -2,7 +2,7 @@
 
 ## Assembly
 
-Use sources.txt after foundation, base 005 number, pull, json and tags.
+Use sources.txt after foundation, base 006 number, pull, json and tags.
 The ClDeclaredView declaration comes from the frozen types file. No
 layout change requested. The check joins once through the lead prefix
 for the shared vocabulary and record results. No body needs Rust for
@@ -63,7 +63,8 @@ producer is required for this pass.
 
 R6 requires one coverage row per Rust path. Please drop the five
 transforms paths from the parent coverage.csv and consume this group's
-coverage.csv. At aa1a78cb3 the parent has stale rows for all five,
+coverage.csv. The current audit counts 2,774 lines by wc -l.
+At aa1a78cb3 the parent has stale rows for all five,
 including swipe_rows.rs at rung 0. I can only edit this directory.
 
 The schema verifier issue from LEAD-NOTES.md is resolved here. No
@@ -72,3 +73,10 @@ four-word native cursor alive for exactly one binding operation and
 each swipe frame stack for one walk. K selects the borrowed style and
 attribute handles with cl_swipe_rows_inputs. Keep grouped, class and
 cell projections in the current syntax generation.
+
+
+The standalone join uses base snapshot 006 once in PLAN order. Please
+refresh the shared prefix in the aggregate too. Among the eight files
+we use from the parent, radix, number, pull and json differ from 006
+at aa1a78cb3. Their replacements must move together. The aggregate
+should keep using sources.txt and supply the shared dependencies once.

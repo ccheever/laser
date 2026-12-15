@@ -16,7 +16,10 @@ fn idp_counts(data: Slice[u8], first, second, right: u64) -> bool:
 	rows[7]=1
 	var bins: FixedArray[u64, 13]=fixed_new()
 	let a=IdpRegion(x: 0, y: 0, w: 4, h: 4)
-	let result=idp_scan(rgba: data, keys: b"ab", mask: b"", rows: rows.as_slice(), edit bins: bins.as_mut_slice(), width: 4, height: 4, area: a)
+	var index: FixedArray[u32, 768]=fixed_new()
+	let indexed=idp_index(edit index: index.as_mut_slice(), previous: 0, id: rows.at(0), slot: 0)
+	let second_index=idp_index(edit index: index.as_mut_slice(), previous: indexed, id: rows.at(4), slot: 1)
+	let result=idp_scan(rgba: data, mask: b"", rows: rows.as_slice(), index: index.as_slice(), edit bins: bins.as_mut_slice(), width: 4, height: 4, area: a)
 	return result==0 and bins.at(2)==first and bins.at(8)==second and bins.at(5)==right
 
 fn idp_fixture(data: Slice[u8], side, items, expected: u32) -> bool:

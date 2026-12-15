@@ -28,7 +28,7 @@ def run(*cmd, cwd=build, reject=False, binary=False):
     display = shlex.join(map(str,cmd))
     for path, var in [(laser,"$LASER"), (root,"$CRATE"), (build,"$BUILD"), (game,"$RUST_TREE/game")]:
         display = display.replace(str(path),var)
-    display = display.replace(str(build.parent),"$CARGO_TARGET_DIR")
+    display = display.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
     evidence["commands"].append(dict(command=display,exit=result.returncode))
     if bool(result.returncode) != reject:
         print(display, result.stdout[-2400:], result.stderr[-2400:], flush=True)

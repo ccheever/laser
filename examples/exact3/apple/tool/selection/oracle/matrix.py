@@ -3,6 +3,10 @@ import csv
 import os
 from pathlib import Path
 import link_tests
+import registry_tests
+import parent_tests
+import viewport_tests
+import wake_tests
 import subprocess
 import sys
 import tempfile
@@ -33,11 +37,42 @@ def checker():
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=2) return 1;
     sites_bad[26]=1;
     if(laser_at_selection_image_control_hit((LaserSliceU32){sites_bad,36},(LaserMutSliceU32){short_dst,1},&id) || id!=3) return 1;
+    uint8_t field[33]={5},type[12]={0,15};
+    field[17]=1; sites_bad[26]=UINT32_MAX;sites_bad[28]=5;
+    LaserSliceU32 proj={sites_bad,36}, no_derives={sites_bad,0};
+    LaserMutSliceU32 short_words={short_dst,1};
+    LaserSliceU8 field_rows={field,33}, type_rows={type,12};
+    if(laser_at_selection_prompt_fields(proj,field_rows,type_rows,empty,empty,empty,short_words,&id)||id!=2)return 1;
+    if(laser_at_selection_header_search(proj,field_rows,type_rows,no_derives,empty,empty,empty,true,short_words,&id)||id!=2)return 1;
+    sites_bad[26]=1;
+    if(laser_at_selection_header_search(proj,field_rows,type_rows,no_derives,empty,empty,empty,true,short_words,&id)||id!=3)return 1;
     """)
     # Start with a lone Call whose operand is itself a multi-byte
     # opcode. Loss of opcode advancement then produces a wrong result
     # before a zero-width instruction can stall the defective reader.
     for r in sorted(rows(), key=lambda row: row.get("link_case") != "code-4"):
+        if "wake_rows" in r:
+            lines.extend(wake_tests.comparison(r))
+            continue
+        if "viewport_rows" in r:
+            lines.extend(viewport_tests.comparison(r))
+            continue
+        if "parents" in r:
+            lines.extend(parent_tests.comparison(r))
+            continue
+        if "styles" in r:
+            lines.append("{")
+            for key in ["nodes","bindings"]:
+                content = "".join("\\x"+r[key][i:i+2] for i in range(0,len(r[key]),2))
+                lines.append(f'LaserSliceU8 {key}={{(const uint8_t*)"{content}",{len(r[key])//2}}};')
+            for fn,answer in r["styles"].items():
+                args = "nodes,bindings" if fn in ("text_styles","typography") else "bindings"
+                lines.append(f"if(laser_at_selection_{fn}({args},&got)||got!={int(answer)})return 1;")
+            lines.append("}")
+            continue
+        if "registry_case" in r or "grid_fragment" in r:
+            lines.extend(registry_tests.comparison(r))
+            continue
         if "link_case" in r or "opener" in r:
             lines.extend(link_tests.comparison(r))
             continue
@@ -69,6 +104,10 @@ def checker():
         check("growing_textarea","bindings,"+inputs,r["growing"])
         check("secure_field_text","nodes,bindings,"+inputs,r["secure"])
         check("field_policy","nodes,bindings,events,"+inputs,r["policy"])
+        if r["access"]:
+            for fn,answer in zip(["accessibility","landmarks","status_announcements","separator_keys"],r["access"]):
+                args = "nodes,bindings,events" if fn=="separator_keys" else "bindings"
+                check(fn,args+",code,spans,text",answer)
         if canvas := r["canvas"]:
             for mode, answers in enumerate(canvas["requested"]):
                 for compile_only, answer in enumerate(answers):
@@ -139,17 +178,30 @@ def once():
         path = Path(tmp)
         link_tests.install_types(path)
         (path / "selection.lsrk").write_text(source())
+        # A one-off fault never needs its emitted IR after this trial.
+        # Bound the sweep's disk use even on a large joined library.
+        (path / "cache").mkdir()
+        env = dict(os.environ, LASER_CACHE_DIR=str(path / "cache"))
         result = subprocess.run([os.environ["LASER"],"build","selection.lsrk","--release","--lean",
                                  "--static-lib","libmutant.a","--emit-abi","abi"],cwd=path,
-                                stdout=subprocess.DEVNULL)
+                                env=env, stdout=subprocess.DEVNULL)
         if result.returncode:
             return result.returncode
         subprocess.run(["cc",work / "expected.o","libmutant.a","-o","mutant","-lm"],cwd=path,check=True)
-        return subprocess.run([path / "mutant"], cwd=path).returncode
+        try:
+            return subprocess.run([path / "mutant"], cwd=path, timeout=15).returncode
+        except subprocess.TimeoutExpired:
+            # A stalled comparison is not a value rejection. Preserve its
+            # source and fail the sweep even if the runner reports failure.
+            target = work / ("stalled-" + path.name + ".lsrk")
+            target.write_bytes((path / "selection.lsrk").read_bytes())
+            print("stalled comparison", target, file=sys.stderr, flush=True)
+            return 0
 
 def sweep():
     compile_checker()
-    if once():
+    previous = set(work.glob("stalled-*.lsrk"))
+    if once() or set(work.glob("stalled-*.lsrk")) != previous:
         raise RuntimeError("unmutated K archive failed native comparison")
     def key(r):
         return tuple(r[k] for k in ("file", "line", "was", "became"))
@@ -166,6 +218,9 @@ def sweep():
                "--seed","1","--out",out,"--run",
                'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; cd selection && python3 -B oracle/matrix.py once']
         status = subprocess.call(cmd,cwd="..")
+        stalled = set(work.glob("stalled-*.lsrk")) - previous
+        if stalled:
+            raise RuntimeError(f"mutations stalled: {stalled}")
         if status not in (0,1):
             raise RuntimeError(status)
         entries = list(csv.DictReader(out.read_text().splitlines(),delimiter="\t",quoting=csv.QUOTE_NONE))

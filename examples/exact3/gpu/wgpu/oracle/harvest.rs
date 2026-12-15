@@ -4,6 +4,35 @@ use std::cell::Cell;
 
 #[test]
 fn vectors() {
+    let desc = canvas_config(Size {
+        width: 7,
+        height: 1,
+    });
+    assert_eq!(desc.format, wgpu::TextureFormat::Rgba8Unorm);
+    assert_eq!(desc.present_mode, wgpu::PresentMode::Fifo);
+    assert_eq!(desc.alpha_mode, wgpu::CompositeAlphaMode::Opaque);
+    assert_eq!(desc.color_space, wgpu::SurfaceColorSpace::Auto);
+    assert!(desc.view_formats.is_empty());
+    println!(
+        "VECTOR wg_canvas_config()=={}",
+        (u64::from(desc.desired_maximum_frame_latency) << 32) | u64::from(desc.usage.bits())
+    );
+    for limit in [0, 1, 4096, u32::MAX] {
+        for width in [0, 1, 4096, 4097, u32::MAX] {
+            for height in [0, 1, 4096, 4097, u32::MAX] {
+                let answer = dimensions(Size { width, height }, limit);
+                println!(
+                    "VECTOR wg_canvas_size(width: {width}, height: {height}, limit: {limit})=={}",
+                    answer.is_ok()
+                );
+                if let Err(error) = answer {
+                    println!(
+                        "VECTOR wg_check_reason(code: 6, id: 0, name: b\"\", expected: b{error:?})"
+                    );
+                }
+            }
+        }
+    }
     answers();
     window::reports();
     window::collect();

@@ -1,7 +1,7 @@
 """Compare the complete unfiltered stock and adapter test logs."""
 from pathlib import Path
 import hashlib
-import results
+import results, calls
 import join
 import json
 import os
@@ -10,7 +10,7 @@ import subprocess as sp
 import sys
 
 ARGS = ['cargo','test','--profile','host-dev','--locked','--offline','--no-fail-fast','-p',
-        'exact-explore-engine','--','--test-threads=1']
+        'exact-explore-engine','--','--test-threads=1','--show-output']
 
 def suite(path, log):
     with log.open('w') as f:
@@ -31,6 +31,7 @@ def summary(path,log,status):
     return record
 
 def record(work,rust,stock,adapter):
+    guard=calls.audit(work)
     report=json.loads((work/'differential.json').read_text())
     assert hashlib.sha256((work/'ee.lsrk').read_bytes()).hexdigest()==report['rung1']['source_sha256']
     assert (work/'ee.lsrk').read_text()==join.source()
@@ -39,7 +40,7 @@ def record(work,rust,stock,adapter):
     for source in sorted(Path('.').glob('*.lsrk')):
         samples.extend(results.classify(work/(source.stem+'.tsv'),source))
     refused=sum(r['result']=='refused' for r in samples)
-    report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=3,
+    report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=8,
                            refused=refused,equivalent=len(samples)-refused,samples=samples)
     for src in Path('oracle/adapter').glob('*.rs'):
         assert src.read_bytes()==(work/'workspace/explore-engine/src'/src.name).read_bytes()
@@ -48,13 +49,13 @@ def record(work,rust,stock,adapter):
         rel=src.relative_to(rust)
         if 'tests' in rel.parts or src.name=='tests.rs' or src.suffix!='.rs':
             assert src.read_bytes()==(work/'workspace'/rel).read_bytes()
-    same=stock['tests_sha256']==adapter['tests_sha256'] and stock['suites']==adapter['suites']==10
+    same=stock['tests_sha256']==adapter['tests_sha256'] and stock['suites']==adapter['suites']>0 and stock['diagnostics']==adapter['diagnostics']
     dependent=[]
     metadata=json.loads(sp.check_output(['cargo','metadata','--offline','--locked','--no-deps','--format-version=1'],cwd=rust))
     for p in metadata['packages']:
         if any(d['name']=='exact-explore-engine' for d in p['dependencies']):
             dependent.append(p['name'])
-    report['rung3']=dict(commands=['python3 oracle/adapter/install.py','cargo metadata --offline --locked --no-deps --format-version=1'],
+    report['rung3']=dict(call_guard=guard,commands=['python3 oracle/adapter/install.py','cargo metadata --offline --locked --no-deps --format-version=1'],
                         reference=stock,adapter=adapter,same_named_outcomes=same,dependent_packages=dependent,
                         attained=bool(same and dependent and not stock['exit'] and not adapter['exit']))
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -67,7 +68,7 @@ if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_sessions'
     rust=Path(os.environ['RUST_TREE']).resolve()
     if 'suites' in sys.argv:
-        os.environ.update(K_DIR=str(work),K_BINDINGS=str(work/'ee.rs'))
+        os.environ.update(K_DIR=str(work),K_BINDINGS=str(calls.instrument(work)))
         sp.run([sys.executable,'oracle/adapter/install.py'],check=True)
         for path,name in [(rust,'reference'),(work/'workspace','adapter')]:
             status=suite(path,work/(name+'.log'))

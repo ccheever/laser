@@ -463,6 +463,9 @@ fn check_format(application: u32, version: u32) -> Result<(), Refusal> {
 }
 
 fn validate_key(key: &[u8]) -> Result<(), Refusal> {
+    if u32::try_from(key.len()).is_err() {
+        return Err(Refusal::KeyOutOfBounds { bytes: key.len() });
+    }
     match sq_k::sq_key(key).unwrap() {
         0 => Ok(()),
         1 => Err(Refusal::KeyOutOfBounds { bytes: key.len() }),
@@ -479,6 +482,12 @@ fn range_entries(r: Range<'_>) -> Result<bool, Refusal> {
     }
     let (a, lo) = end(r.lo);
     let (b, hi) = end(r.hi);
+    if u32::try_from(lo.len()).is_err() || u32::try_from(hi.len()).is_err() {
+        if a != 0 {
+            validate_key(lo)?;
+        }
+        validate_key(hi)?;
+    }
     match sq_k::sq_range(lo, hi, a, b, r.limit > 0).unwrap() {
         0 => Ok(true),
         3 => Ok(false),
@@ -571,13 +580,18 @@ fn write_entries(tx: &Transaction<'_>, batch: &Batch, local_payload: usize) -> R
     let mut inline = tx.prepare_cached(query_text(5)).refusal()?;
     let mut delete = tx.prepare_cached(query_text(7)).refusal()?;
     for (key, value) in batch.entries() {
-        let n = value.map_or(u32::MAX, |v| v.len() as u32);
+        let key_len =
+            u32::try_from(key.len()).map_err(|_| Refusal::KeyOutOfBounds { bytes: key.len() })?;
+        let n = value
+            .map(|v| u32::try_from(v.len()))
+            .transpose()
+            .map_err(|_| Refusal::BatchOutOfBounds)?
+            .unwrap_or(u32::MAX);
         let mut action = 0;
         let mut id = None;
         let mut answer = false;
         loop {
-            action =
-                sq_k::sq_write(action, key.len() as u32, n, local_payload as u64, answer).unwrap();
+            action = sq_k::sq_write(action, key_len, n, local_payload as u64, answer).unwrap();
             answer = match action {
                 0 => break,
                 1 => inline.execute(params![key, value]).refusal()? != 0,
@@ -859,7 +873,7 @@ fn query_text(id: usize) -> &'static str {
     static CACHE: [std::sync::OnceLock<String>; 28] = [const { std::sync::OnceLock::new() }; 28];
     CACHE[id].get_or_init(|| {
         let mut bytes = [0u8; 256];
-        let n = sq_k::sq_sql(id as u32, &mut bytes).unwrap();
+        let n = sq_k::sq_sql(u32::try_from(id).unwrap(), &mut bytes).unwrap();
         assert_ne!(n, 0);
         String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
     })

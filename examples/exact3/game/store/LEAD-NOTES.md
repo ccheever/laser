@@ -1,5 +1,7 @@
 # Store integration notes
 
+The lead has taken all eight groups. Each group has a ledger, check and evidence file. The remaining work is blocked as described in [BLOCKERS.md](BLOCKERS.md). Use [REPORT.md](REPORT.md) for the measured scope. The handoff and coordination notes below document earlier work.
+
 The assignments are in [GROUPS.tsv](GROUPS.tsv). Base includes the page pool under `base/page/`. The lead maintains the existing root harnesses, shared declarations and aggregate files. Please keep your implementation, check.sh, ledger and harness inside your group. Put requests under `## For the lead` in your NOTES.md. Keep the existing exported signatures working or request a coordinated signature change.
 
 See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. Keep the joined fragments import-free.
@@ -32,7 +34,7 @@ The existing word and span calls are included in the combined build. No pending 
 
 The existing mask and dense calls are included in the combined build. No pending request.
 
-Two seeded changes in the original dense.lsrk timed out after 90 seconds. At line 19 in gs_dense_next and line 40 in gs_dense_piece, replacing `row=(row|63)+1` with `row=(row|63)-1` makes the scan revisit the same word. Please use counted word loops or a strictly increasing cursor check in your implementation. Both unchanged scans pass. The root replay now tests runs across primary and fallback pages, exact end positions and page changes in the permuted walk.
+Two seeded changes in the original dense.lsrk timed out after 90 seconds. At line 19 in gs_dense_next and line 40 in gs_dense_piece, replacing `row=(row|63)+1` with `row=(row|63)-1` makes the scan revisit the same word. The K scans now count words and the replay checks forward progress.
 
 ## paged
 

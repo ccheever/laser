@@ -1,0 +1,133 @@
+// Closed-game replay of the captured saves. Stage into fresh memory.
+// A row is published only after the entire image has been checked.
+fn gc_twin_width(column: u32) -> u32:
+	if column==7: return 0
+	if column==3: return 16
+	if column==4: return 40
+	return 4
+
+fn gc_twin_value(src: Slice[u8], pos, column, index: u32, edit rows: Slice[u32]) -> bool:
+	let at=index*9
+	let flags=rows[at+1]
+	if column==7:
+		rows[at+1]=1
+		return true
+	let raw=src.read_u32_le(pos)
+	if column==6:
+		rows[at]=raw
+		return true
+	if flags==0 or column==1: return false
+	if column==0:
+		rows[at+2]=raw
+	else if column==2:
+		rows[at+1]=flags|2
+		rows[at+3]=raw
+	else if column==4:
+		let ordinal=as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(raw))))
+		if ordinal>=1600 or f32_to_bits(gc_twin_number(ordinal))!=raw: return false
+		if src.read_u32_le(pos+8)!=0x40000000: return false
+		rows[at+1]=flags|8|(ordinal<<4)
+		rows[at+4]=src.read_u32_le(pos+4)
+		for j in 0..<4:
+			rows[at+5+j]=src.read_u32_le(pos+12+4*j)
+		for j in 0..<3:
+			if src.read_u32_le(pos+28+4*j)!=0x3f800000: return false
+	else if column==3:
+		if (flags&8)==0: return false
+		let dst=gc_twin_spin(flags:, size: rows.len)
+		for j in 0..<4:
+			rows[dst+j]=src.read_u32_le(pos+4*j)
+	else:
+		rows[at+1]=flags|4
+		if gc_twin_step(flags|4)!=raw: return false
+	return true
+
+fn gc_twin_take_column(src: Slice[u8], high, column: u32, edit rows: Slice[u32]) -> u32:
+	if src.len<4: return GS_NONE
+	let runs=src.read_u32_le(0)
+	if not gs_table_headers(count: runs, remaining: as_u64(src.len-4)): return GS_NONE
+	var backing: FixedArray[u32, 5]=fixed_new()
+	let plan=backing.as_mut_slice()
+	for j in 0..<runs:
+		let rest=src.tail(4+j*8)
+		if not gs_table_read(edit plan:, header: rest.take(8), rows: 512, len: high): return GS_NONE
+	if column==6 and plan[1]!=high: return GS_NONE
+	var pos=4+runs*8
+	let width=gc_twin_width(column)
+	if width!=0 and plan[1]>(src.len-pos)/width: return GS_NONE
+	for j in 0..<runs:
+		let start=src.read_u32_le(4+j*8)
+		let count=src.read_u32_le(8+j*8)
+		for index in start..<(start+count):
+			if not gc_twin_value(src:, pos:, column:, index:, edit rows:): return GS_NONE
+			pos+=width
+	return pos
+
+fn gc_twin_supply(src: Slice[u8], high, column: u32, compressed: bool, edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	if not compressed:
+		return gc_twin_take_column(src:, high:, column:, edit rows:)==src.len
+	let size=gc_lz_decompress(src:, edit dst: buf)
+	if size.status!=0: return false
+	return gc_twin_take_column(src: buf.take(size.length), high:, column:, edit rows:)==size.length
+
+fn gc_twin_recover(src: Slice[u8], parsed: GcSavesParsed, slots: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
+	let at=parsed.allocator
+	let n=src.read_u32_le(at)
+	if n<4: return GS_NONE
+	let high=src.read_u32_le(at+4)
+	if high==0 or high>(rows.len-240)/9: return GS_NONE
+	for i in 0..<rows.len:
+		rows[i]=0
+	let pool=src.tail(at+8).take(n-4)
+	let taken=gc_twin_take_column(src: pool, high:, column: 6, edit rows:)
+	if taken>pool.len: return GS_NONE
+	if gc_twin_take_column(src: pool.tail(taken), high:, column: 7, edit rows:)!=pool.len-taken: return GS_NONE
+	for j in 0..<6:
+		// Read Transform before Spin to recover the spin table index.
+		var column=j
+		if j==3: column=4
+		if j==4: column=3
+		let k=column*3
+		let pos=slots[k+2]
+		let size=src.read_u32_le(pos)
+		let block=src.tail(pos+4).take(size)
+		if not gc_twin_supply(src: block, high:, column:, compressed: src[slots[k]+8]==2, edit rows:, edit buf:): return GS_NONE
+	return high
+
+// Compare the recovered state before any write, then the full suffix
+// of the ordinary run, skipping duplicate ticks in the rewind trace.
+fn gc_twin_resume(layout: GcTwinLayout, high, tick: u32, hashes: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets fuel
+	var a=GsAllocator(generations: 0, alive: 1, len: high, free: 0, retired: 0, lowest: high)
+	for i in 0..<high:
+		if rows[i*9+1]==0:
+			if rows[i*9]==GS_NONE: a.retired+=1
+			a.free+=1
+			if i<a.lowest: a.lowest=i
+	if high-a.free==0: return 5
+	let end=hashes.len/8
+	for t in tick..<(end+1):
+		if t>tick:
+			let _=gc_twin_tick(edit rows:, edit a:, tick: t-1, n: layout.n)
+		let digest=gc_twin_hash(rows:, layout:, high: a.len, tick: t)
+		if digest!=hashes.read_u64_le((t-1)*8): return 100+t
+	return 0
+
+@export_abi
+pub fn gc_twin_reload(src, hashes: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8]) -> u32:
+	facets fuel
+	var directory: FixedArray[u32, 18]=fixed_new()
+	var shapes: FixedArray[u64, 256]=fixed_new()
+	let slots=directory.as_mut_slice()
+	let parsed=gc_saves_parse(src:, scan: true, edit rows: slots, edit nodes: shapes.as_mut_slice())
+	if parsed.code!=0: return 10+parsed.code
+	if parsed.columns!=6 or parsed.resources!=0 or parsed.caps!=0: return 1
+	if parsed.tick==0 or parsed.tick>as_u64(hashes.len/8) or hashes.len%8!=0: return 2
+	if src.read_u32_le(parsed.args)!=10: return 3
+	let at=parsed.args+4
+	let n=src.read_u32_le(at)
+	if n>1600 or rows.len!=n*9+240: return 4
+	let layout=GcTwinLayout(n:, holes: src[at+4]!=0, empty: src[at+5]!=0, panic_at: src.read_u32_le(at+6))
+	let high=gc_twin_recover(src:, parsed:, slots:, edit rows:, edit buf:)
+	if high==GS_NONE: return 6
+	return gc_twin_resume(layout:, high:, tick: as_u32(parsed.tick), hashes:, edit rows:)

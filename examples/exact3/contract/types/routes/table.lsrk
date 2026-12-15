@@ -88,6 +88,19 @@ pub fn ct_routes_check_table(p: Slice[u32], a,b,c,d: Slice[u8], edit h: Slice[u3
 		let matched=rtResolve(t:,url:,fallback: false,edit h:)
 		if h[5]!=0: return 0xffffffffffffffff
 		return as_u64(as_u32(matched!=RT_NONE))<<32
+	if p[0]==2:
+		let names=rtAt(a: t,i: 2,h:)
+		let count=rtLen(a: names,h:)
+		var end: u32=0
+		for i in 0..<count:
+			let text=rtAt(a: names,i:,h:)
+			let size=rtLen(a: text,h:)
+			end=ct_routes_word(n: size,pos: end,edit dst:)
+			if end>dst.len or size>dst.len-end: return 0xffffffffffffffff
+			for j in 0..<size:
+				dst[end+j]=as_u8(rtAt(a: text,i: j,h:))
+			end+=size
+		return as_u64(end)
 	let error=rtCheck(t:,edit h:)
 	if h[5]!=0: return 0xffffffffffffffff
 	if error==0: return 0

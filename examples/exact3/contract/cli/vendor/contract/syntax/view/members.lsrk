@@ -16,7 +16,7 @@ fn cs_p_parse_chrome_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8
     if f[0]==1:
       let end=cs_p_item_end(edit p:, tokens:, text:)
       if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
-      if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+      if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
     let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
     if action==0: break
     let key=cs_p_ident(edit p:, tokens:, text:)
@@ -76,23 +76,37 @@ fn cs_p_parse_query_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]
     if kw.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"in", edit f:, edit dst:)
     f[0]=1
     return CsResult(status: CS_VIEW_EXPR, value: 0)
+  if f[0]==2 or f[0]==3 or f[0]==4:
+    var n=cs_bytes(edit dst:, pos: 0, src: b"filter")
+    f[21]=1
+    if f[0]==3:
+      n=cs_bytes(edit dst:, pos: 0, src: b"sortBy")
+      if cs_p_at_ident(p:, tokens:, text:, word: b"desc") or cs_p_at_ident(p:, tokens:, text:, word: b"asc"):
+        if cs_p_at_ident(p:, tokens:, text:, word: b"desc"):
+          n=cs_bytes(edit dst:, pos: n, src: b"\x00desc")
+          f[21]=2
+        let dir=cs_p_next(edit p:, tokens:)
+    if f[0]==4:
+      n=cs_bytes(edit dst:, pos: 0, src: b"slice")
+      f[21]=3
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
+    f[3]=n
+    f[0]+=4
+    return CsResult(status: 136, value: f[11])
   if f[0]==1 and cs_view_clause(edit p:, tokens:, text:, word: b"where", edit f:):
     f[0]=2
-    f[15]=p.pos-1
+    f[11]=p.pos-1
     return CsResult(status: CS_VIEW_EXPR, value: 1)
-  if f[0]<=2 and cs_view_clause(edit p:, tokens:, text:, word: b"order", edit f:):
+  if (f[0]==1 or f[0]==6) and cs_view_clause(edit p:, tokens:, text:, word: b"order", edit f:):
     f[0]=3
-    f[16]=p.pos-1
+    f[11]=p.pos-1
     let by=cs_p_expect_word(edit p:, tokens:, text:, word: b"by")
     if by.status!=0: return cs_view_expected(p:, tokens:, text:, word: b"by", edit f:, edit dst:)
-    return CsResult(status: CS_VIEW_EXPR, value: 2)
-  if f[0]==3 and (cs_p_at_ident(p:, tokens:, text:, word: b"desc") or cs_p_at_ident(p:, tokens:, text:, word: b"asc")):
-    if cs_p_at_ident(p:, tokens:, text:, word: b"desc"): f[17]=1
-    let dir=cs_p_next(edit p:, tokens:)
-  if f[0]<=3 and cs_view_clause(edit p:, tokens:, text:, word: b"limit", edit f:):
+    return CsResult(status: CS_VIEW_EXPR, value: 1)
+  if f[0]!=8 and cs_view_clause(edit p:, tokens:, text:, word: b"limit", edit f:):
     f[0]=4
-    f[18]=p.pos-1
-    return CsResult(status: CS_VIEW_EXPR, value: 3)
+    f[11]=p.pos-1
+    return CsResult(status: CS_VIEW_EXPR, value: 1)
   let line=cs_p_item_end(edit p:, tokens:, text:)
   if line.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
   if f[13]==1 and cs_p_peek_kind(p:, tokens:)==CS_T_DEDENT:
@@ -170,9 +184,14 @@ fn cs_p_parse_data_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], e
     let path=cs_p_next(edit p:, tokens:)
   let end=cs_p_newline(edit p:, tokens:)
   if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
-  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 16, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
-  if f[7]!=0:
-    let name=cs_token_at(tokens:, idx: f[10])
-    let tail=text.tail(name.text.start)
-    return cs_view_repeat_decl(what: b"data", name: tail.take(name.text.end-name.text.start), edit f:, edit dst:)
+  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 16, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
+  let name=cs_token_at(tokens:, idx: f[10])
+  let tail=text.tail(name.text.start)
+  let word=tail.take(name.text.end-name.text.start)
+  let previous=cs_view_find(keys:, names:, key: word, count: keys.len, prefix: false)
+  if previous!=CS_NONE:
+    if previous>=rows.len/2: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    f[8]=rows[previous*2]
+    f[9]=rows[previous*2+1]
+    return cs_view_repeat_decl(what: b"data", name: word, edit f:, edit dst:)
   return CsResult(status: CS_OK, value: f[11])

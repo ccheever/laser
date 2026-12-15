@@ -1,0 +1,20 @@
+owner GdWaterfall:
+	states: Arena[GdLaneState]=arena_new(0)
+	items: Arena[GdLaneItem]=arena_new(0)
+	oof: Arena[u64]=arena_new(0)
+	heap: Arena[GdRank]=arena_new(0)
+	order: Arena[u32]=arena_new(0)
+	tracks: Arena[GdLaneTrack]=arena_new(0)
+	failed: bool=false
+
+	fn drive(op: u32, v: Slice[u64], edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if failed: return GD_LANE_FAIL
+		if states.len==0:
+			if op!=0 or not states.push(gd_lane_new()): return GD_LANE_FAIL
+		var s=states.at(0)
+		let action=gd_lanes_step(edit s:,edit items:,edit oof:,edit heap:,edit order:,edit tracks:,op:,v:,edit dst:)
+		states[0]=s
+		if action>=GD_LANE_LIMIT: failed=true
+		if s.bookmark: return action+256
+		return action

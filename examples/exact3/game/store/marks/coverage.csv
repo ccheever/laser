@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/store/src/column/derive.rs,194,src,partial,2,types.lsrk marks/derive.lsrk,K tests eligibility for whole-page derivation and selects rows and presence writes. Rust calls user code and publishes initialized typed values.
+game/store/src/column/derive.rs,194,src,partial,3,types.lsrk marks/derive.lsrk,K tests eligibility for whole-page derivation and selects rows and presence writes. Rust calls user code and publishes initialized typed values.
 game/store/src/column/marks.rs,186,src,partial,3,types.lsrk marks/words.lsrk,"K decides row probes, words, spans and next marked bit. Rust manages page selection, watermark, stamps and iterator lifetime."
 game/store/src/marks.rs,210,src,partial,3,types.lsrk marks/words.lsrk,"K filters entity deaths. Rust owns the underlying iterators, fallback merging and revision storage."
-game/store/src/pages.rs,275,src,partial,2,types.lsrk marks/pages.lsrk,"K chooses the backing per row and finds maximal runs in mixed pages. Rust owns the held slices, primary-only clipping and callbacks."
-game/store/src/watch.rs,245,src,partial,2,types.lsrk marks/watch.lsrk,"K filters, compacts and deduplicates watched ranges and controls before and after capture. Rust retains registration, membership search, typed encoding and source locations."
+game/store/src/pages.rs,275,src,partial,3,types.lsrk marks/pages.lsrk,"K chooses the backing per row and finds maximal runs in mixed pages. Rust owns the held slices, primary-only clipping and callbacks."
+game/store/src/watch.rs,245,src,partial,3,types.lsrk marks/watch.lsrk,"K filters, compacts and deduplicates watched ranges and controls before and after capture. Rust retains registration, membership search, typed encoding and source locations."
 game/store/tests/alloc.rs,93,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."
 game/store/tests/derive.rs,358,test,untouched,0,,"marks group. Incomplete input replay for typed picks, row loans and encoding before and after a write. See BLOCKERS.md."

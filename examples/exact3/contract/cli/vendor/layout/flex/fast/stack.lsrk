@@ -1,0 +1,89 @@
+// Bases are total, binary64 growth, first shrink node and presence.
+// Growth is accumulated in source order. The stack visits targets backward.
+@export_abi
+fn fx_bases_add(edit bases: Slice[u64], node: u64, base: i32, grow, shrink: u32) -> void:
+	facets no_gc
+	requires bases.len>=4 and base>=0
+	bases[0]=bases[0]+as_u64(base)
+	bases[1]=f64_to_bits(f64_from_bits(bases[1])+fx_factor(f32_from_bits(grow)))
+	if bases[3]==0 and fx_factor(f32_from_bits(shrink))>0.0:
+		bases[2]=node
+		bases[3]=1
+
+@export_abi
+fn fx_bases_exit(bases: Slice[u64], capacity, hypothetical: i64) -> FxExit:
+	requires bases.len>=4
+	if capacity<hypothetical and bases[3]!=0: return FxExit(node: bases[2], property: FX_SHRINK, diagnostic: 0)
+	return FxExit(node: 0, property: 0, diagnostic: 0)
+
+@export_abi
+fn fx_stack_start(capacity, total: i64, count: u32) -> FxStack:
+	facets no_gc
+	var free: i64=0
+	if capacity>total: free=capacity-total
+	return FxStack(index: count, remaining: free)
+
+@export_abi
+fn fx_stack_index(stack: FxStack) -> u32:
+	requires stack.index>0
+	return stack.index-1
+
+@export_abi
+fn fx_stack_step(edit stack: FxStack, base: i32, grow: u32, through: u64) -> i32:
+	facets no_gc
+	requires stack.index>0
+	stack.index=stack.index-1
+	var shares=fx_shares(stack.remaining)
+	let part=fx_next(edit shares:, weight: fx_factor(f32_from_bits(grow)), through: f64_from_bits(through))
+	stack.remaining=shares.remaining
+	return fx_clamp(raw: as_i64(base)+part, low: 0, high: 2147483647)
+
+// Diagnosis owns admission words 0..5, bases 6..9, content-dependence,
+// extras and the number of in-flow children. Unknown bases stop metric
+// accumulation but still allow later style exclusions and diagnostics.
+@export_abi
+fn fx_diagnose_start(d: Slice[u32], edit state: Slice[u64]) -> void:
+	facets no_gc, fuel
+	requires d.len>=131 and state.len>=13
+	let _=fx_admit_parent(d:, edit state:)
+	for i in 6..<13: state[i]=0
+
+@export_abi
+fn fx_diagnose_child(d: Slice[u32], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires d.len>=131 and state.len>=13
+	if not fx_in_flow(d[106]): return 0
+	let status=fx_admit_item(d:, edit state:)
+	if status!=0: return status
+	if state[10]==0:
+		var m: FixedArray[u32, 55]=fixed_new()
+		let result=fx_item_new(d:, edit m: m.as_mut_slice())
+		if result!=0: return result
+		if (m[54]&1)!=0:
+			let _=fx_bases_add(edit bases: state.tail_mut(6), node: fx_fast_key(d), base: as_i32(m[43]), grow: d[107], shrink: d[108])
+			let c=d.tail(119)
+			let a=c[7]
+			var extras=as_i64(state[11])
+			if state[12]!=0: extras=extras+as_i64(as_i32(c[10+a]))
+			extras=extras+fx_item_margin(c:, m: m.as_slice(), a:)
+			state[11]=as_u64(extras+as_i64(as_i32(m[8+m[33]])))
+		else: state[10]=1
+	state[12]=state[12]+1
+	return 0
+
+@export_abi
+fn fx_diagnose_fast_path_exit(container: Slice[u32], offered: bool, offer: i32, edit state: Slice[u64]) -> FxExit:
+	facets no_gc
+	requires container.len>=33 and state.len>=13
+	let parent=state[0]
+	let _=fx_admit_finish(node: parent, edit state:)
+	if state[5]!=0 or state[10]!=0:
+		return FxExit(node: state[4], property: as_u32(state[5]), diagnostic: 0)
+	let extras=as_i64(state[11])
+	let outer=as_i64(state[6])
+	let a=container[26]
+	var natural=fx_unit(extras+outer)
+	if a==0 and offered:
+		natural=fx_smaller(a: natural, b: fx_item_inner(n: offer, edge: as_i32(container[8])))
+	let capacity=as_i64(fx_used_inner(axis: a, content: natural, m: container))-extras
+	return fx_bases_exit(bases: state.tail(6), capacity:, hypothetical: outer)

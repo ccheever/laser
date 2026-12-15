@@ -85,6 +85,15 @@ def adapter():
             raw+=f'\n#[link(name="{lib}",kind="static")] extern "C" {{}}\n'.encode()
             raw+=f'#[allow(dead_code,unused_imports)] mod {module} {{ include!(concat!(env!("LC_LIB"),"/{lib}.rs")); }}\n'.encode()
         put(root/name,raw)
+    original=(RUST/'layout/corpus/src/generate.rs').read_text()
+    start=original.index('{',original.index('pub fn generate('))
+    end=original.index('\n}',start)
+    put(src/'generate.rs',(original[:start+1]+'\n    crate::lc_generator::generate(seed)'+original[end:]).encode())
+    put(src/'lc_generator.rs',Path('generator/oracle/adapter.rs').read_bytes())
+    put(src/'main.rs',(src/'main.rs').read_bytes()+b'\nmod lc_generator;\nuse lc as lc_gen;\n')
+    import runpy
+    for name in ['engine','captures']:
+        runpy.run_path(name+'/oracle/overlay.py')['install'](src,RUST/'layout/corpus/src')
     return root
 
 

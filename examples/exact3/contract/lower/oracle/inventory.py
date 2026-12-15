@@ -39,8 +39,13 @@ def audit(src, tree):
         assert 0 <= rung <= 4 and (status != 'untouched' or rung == 0)
         if states[owners[path]] == 'done':
             assert status in ('complete', 'replayed') and rung >= 2, path
-        if status == 'replayed':
-            assert r['kind'] == 'test'
+        if status == 'replayed' and r['kind'] != 'test':
+            # The assignment classifies work.rs by path. The parent
+            # compiles this module only in the Rust test configuration.
+            assert path == 'contract/lower/src/origin/work.rs', path
+            parent = (tree / 'contract/lower/src/origin.rs').read_text()
+            assert '#[cfg(test)]\nmod work;' in parent
+            assert '#[test]' in (tree / path).read_text()
         for part in r['k_paths'].split():
             assert (src / part).is_file(), part
         files[rung] += 1

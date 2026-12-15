@@ -1,0 +1,151 @@
+fn g3_lamp_trace_end(trace: Slice[u8], start, count: u32) -> u32:
+	facets fuel
+	var cursor=start
+	for i in 0..<count:
+		let token=trace.read_u32_le(cursor)
+		cursor=cursor+4
+		if token!=0:
+			let len=trace.read_u32_le(cursor+24)
+			cursor=cursor+60+len*4
+	return cursor
+
+fn g3_test_lamp_rows(trace: Slice[u8], state: Slice[u32], pool: Slice[u8], actions: Slice[u32], n, count, live, saved, cursor: u32) -> bool:
+	facets fuel
+	if state[0]!=count or state[1]!=live: return false
+	for i in 0..<n:
+		if actions[i]!=trace.read_u32_le(saved+i*4): return false
+	var pos=saved+n*4+8
+	for i in 0..<live:
+		if state[19+i*18]!=trace.read_u32_le(pos): return false
+		pos=pos+4
+	for i in 0..<count:
+		let at=3+i*18
+		let token=trace.read_u32_le(pos)
+		if state[at]!=token: return false
+		pos=pos+4
+		if token!=0:
+			for j in 0..<15:
+				if j!=5 and state[at+1+j]!=trace.read_u32_le(pos+j*4): return false
+			pos=pos+60
+			let len=state[at+7]
+			let base=state[at+6]
+			for j in 0..<len:
+				if as_u32(pool[base+j])!=trace.read_u32_le(pos): return false
+				pos=pos+4
+	if pos!=cursor: return false
+	return true
+
+@export_abi
+pub fn test_g3_lamp_index() -> bool:
+	facets fuel
+	let trace=G3_LAMP_INDEX
+	var keys: FixedArray[u32, 544]=fixed_new()
+	var batch: FixedArray[u32, 544]=fixed_new()
+	var values: FixedArray[u32, 544]=fixed_new()
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	var state: FixedArray[u32, 2145]=fixed_new()
+	var pool: FixedArray[u8, 320]=fixed_new()
+	var actions: FixedArray[u32, 68]=fixed_new()
+	if g3_lamp_words(slots: 238609294, changes: 1)!=0 or g3_lamp_words(slots: 238609295, changes: 0)!=0: return false
+	if g3_lamp_words(slots: 238609294, changes: 0)!=4294967295: return false
+	let frames=trace.read_u32_le(0)
+	var cursor: u32=4
+	for step in 0..<frames:
+		let n=trace.read_u32_le(cursor)
+		let size=trace.read_u32_le(cursor+4)
+		let words=n*8
+		cursor=cursor+8
+		for i in 0..<words:
+			keys[i]=trace.read_u32_le(cursor+i*4)
+			batch[i]=trace.read_u32_le(cursor+words*4+i*4)
+		cursor=cursor+words*8
+		let count=trace.read_u32_le(cursor+n*4)
+		let live=trace.read_u32_le(cursor+n*4+4)
+		let saved=cursor
+		cursor=cursor+n*4+8+live*4
+		cursor=g3_lamp_trace_end(trace:, start: cursor, count:)
+		for i in 0..<size:
+			bytes[i]=trace[cursor+i]
+		if g3_lamp_batch(requests: batch.as_slice().take(words), edit rows: values.as_mut_slice().take_mut(words))!=0: return false
+		let need=g3_lamp_words(slots: state[0], changes: n)
+		if not g3_lamp_sync(keys: keys.as_slice().take(words), bytes: bytes.as_slice().take(size), rows: values.as_slice().take(words), edit bank: state.as_mut_slice().take_mut(need), edit pool: pool.as_mut_slice(), edit actions: actions.as_mut_slice().take_mut(n)): return false
+		if not g3_test_lamp_rows(trace:, state: state.as_slice(), pool: pool.as_slice(), actions: actions.as_slice(), n:, count:, live:, saved:, cursor:): return false
+		cursor=cursor+size
+	return cursor==trace.len
+
+@export_abi
+pub fn test_g3_index_refusal() -> bool:
+	facets fuel
+	var keys: FixedArray[u32, 8]=fixed_new()
+	var rows: FixedArray[u32, 8]=fixed_new()
+	var bytes: FixedArray[u8, 4]=fixed_new()
+	var bank: FixedArray[u32, 21]=fixed_new()
+	var pool: FixedArray[u8, 4]=fixed_new()
+	var actions: FixedArray[u32, 1]=fixed_new()
+	if not g3_lamp_sync(keys: keys.as_slice().take(0), bytes: bytes.as_slice().take(0), rows: rows.as_slice().take(0), edit bank: bank.as_mut_slice().take_mut(3), edit pool: pool.as_mut_slice().take_mut(0), edit actions: actions.as_mut_slice().take_mut(0)): return false
+	for i in 0..<14:
+		var room: u32=21
+		var action: u32=1
+		var count: u32=8
+		var words: u32=8
+		var capacity: u32=4
+		for j in 0..<8:
+			keys[j]=0
+		bank[0]=0
+		bank[1]=0
+		bank[2]=0
+		actions[0]=34
+		rows[7]=0xff000000
+		if i==0: room=2
+		if i==1: room=20
+		if i==2: count=7
+		if i==3: words=7
+		if i==4: action=0
+		if i==5: keys[0]=2
+		if i==6: keys[2]=2
+		if i==7: keys[1]=1
+		if i==8: keys[6]=1
+		if i==9: keys[5]=5
+		if i==10:
+			keys[2]=1
+			keys[5]=1
+			keys[6]=4
+		if i==11:
+			keys[2]=1
+			keys[6]=4
+			capacity=3
+		if i==12: bank[1]=1
+		if i==13: bank[2]=5
+		if g3_lamp_sync(keys: keys.as_slice().take(count), bytes: bytes.as_slice(), rows: rows.as_slice().take(words), edit bank: bank.as_mut_slice().take_mut(room), edit pool: pool.as_mut_slice().take_mut(capacity), edit actions: actions.as_mut_slice().take_mut(action)): return false
+		if actions[0]!=34 or bank[0]!=0: return false
+	return true
+
+@export_abi
+pub fn test_g3_lamp_visit() -> bool:
+	var bank: FixedArray[u32, 39]=fixed_new()
+	bank[0]=2
+	bank[21]=4
+	bank[34]=0x3f800000
+	bank[35]=35
+	bank[36]=36
+	let global=g3_lamp_visit(bank: bank.as_slice(), slot: 1, view: 7)
+	if global.key!=2 or global.pose_pair!=1 or global.lamp!=30 or global.inner!=36 or global.outer!=35: return false
+	bank[22]=1
+	bank[23]=9
+	let scoped=g3_lamp_visit(bank: bank.as_slice(), slot: 1, view: 9)
+	if scoped.key!=2: return false
+	let other=g3_lamp_visit(bank: bank.as_slice(), slot: 1, view: 8)
+	if other.key!=0: return false
+	let short=g3_lamp_visit(bank: bank.as_slice().take(38), slot: 1, view: 9)
+	if short.key!=0: return false
+	let missing=g3_lamp_visit(bank: bank.as_slice().take(2), slot: 1, view: 9)
+	if missing.key!=0: return false
+	let end=g3_lamp_visit(bank: bank.as_slice(), slot: 2, view: 9)
+	if end.key!=0: return false
+	bank[34]=0x80000000
+	let off=g3_lamp_visit(bank: bank.as_slice(), slot: 1, view: 9)
+	if off.key!=0: return false
+	bank[34]=1
+	bank[21]=0
+	let gone=g3_lamp_visit(bank: bank.as_slice(), slot: 1, view: 9)
+	return gone.key==0

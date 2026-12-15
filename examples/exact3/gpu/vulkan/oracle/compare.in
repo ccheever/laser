@@ -7,6 +7,12 @@ macro_rules! compare {
         let status = $status;
         let mut actual = before.clone();
         let code = bridge::$call(&mut actual).unwrap();
+        // Stop the fault-injection child before unwinding a live fence.
+        if (code != status || actual != expected) && std::env::var_os("GV_FATAL_DIFF").is_some() {
+            eprintln!("differential {} {:?} got {:?}, wanted {:?}", stringify!($call), before,
+                (code,&actual), (status,&expected));
+            std::process::exit(85);
+        }
         assert_eq!((code, &actual), (status, &expected), "differential {} {:?}", stringify!($call), before);
         if std::env::var_os("GV_CAPTURE").is_some() {
             writeln!(std::fs::OpenOptions::new().create(true).append(true)

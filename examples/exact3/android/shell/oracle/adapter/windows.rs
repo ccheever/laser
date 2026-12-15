@@ -36,7 +36,7 @@ impl<W: Send + 'static> Handoff<W> {
     pub(super) fn take(self, shared: &Arc<Shared<W>>) -> Option<Window<W>> {
         for step in 0.. {
             let request =
-                ash::ash_handoff(self.releases.len() as u32, step, self.pending.is_some()).unwrap();
+                ash::ash_handoff(u32::try_from(self.releases.len()).unwrap(), step, self.pending.is_some()).unwrap();
             let index = (request >> 8) as usize;
             match request & 255 {
                 0 => return None,

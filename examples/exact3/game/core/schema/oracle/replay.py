@@ -75,12 +75,12 @@ def generate(vectors):
     return tests
 
 def row_test(v):
-    shape,caps,count,src,store,code,at,why,ty,tag,expected=v
+    shape,caps,count,src,store,payload,code,at,why,ty,tag,expected=v
     sizes=caps.split(',')
     return array('caps',sizes,'u32')+[
         f'var nodes: FixedArray[u64, {8*len(sizes)}]=fixed_new()',
         f'var scratch: FixedArray[u8, {max(1,len(src)//2)}]=fixed_new()',
-        f'let r=gc_registration_read_rows(shape: {literal(shape)}, caps: caps.as_slice(), count: {count}, src: {literal(src)}, store_run: {store}, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())',
+        f'let r=gc_registration_read_rows(shape: {literal(shape)}, caps: caps.as_slice(), count: {count}, src: {literal(src)}, store_run: {store}, payload: {payload}, offset: 64, edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice())',
         f'if r.code!={code} or r.at!={at} or r.why!={why} or r.ty!={ty} or r.tag!={tag}: return false',
         f'return gc_schema_bytes(got: scratch.as_slice(), expected: {literal(expected)}, count: r.written)']
 
