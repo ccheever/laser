@@ -14,7 +14,10 @@ names, one warmup and nine alternating pairs. Each arm returns a packed
 tag and side through a checksum. The K arm includes generated Rust FFI
 and the Rust arm includes enum packing. Memory is process peak RSS from
 GNU time. Scheduling noise on the shared machine and FFI cost make the
-numbers unsuitable for a performance claim. Keep shipping Rust.
+numbers unsuitable for a performance claim. The nine paired
+samples on 2f0700f0 yielded medians of 18.037 ms for Rust and 11.355 ms for K
+per 830,000 lookups. Each process reported 1,536 KiB peak RSS and
+checksum 13578469619541046224.
 
 ## Motion and shadows
 
@@ -27,8 +30,8 @@ plan. K owns validation, placement, copy and selection. Base snapshot
 produced 77 press decisions and nine list comparisons. K additionally
 rejects every proper prefix and checks reader replacement. Native and
 Wasm both passed. The differential does not establish integration
-lifetime or runtime memory parity. Press arithmetic uses typed f32
-locals per compiler note 03.
+lifetime or runtime memory parity. Press arithmetic still uses typed f32
+locals after compiler update 3 fixed literal widening.
 
 ## Operations and baked values
 
@@ -67,8 +70,10 @@ from the all-group join. Native import of CpPaintField from the unchanged
 types module also passes. The production library and Wasm replay use the
 fixed join required by the parent.
 
-The Rust harness now supplies 645 vectors, including 174 constructors,
-100 symbol selections, 18 preparations of fixed, bound and dynamic plans
+The Rust harness now supplies 670 vectors, including 174 ordinary constructors,
+15 additional full-width border index and equality comparisons,
+100 symbol selections, four forest probes, 24 preparations of fixed,
+bound and dynamic plans
 and 20 mounted lookups. The tiny parser used as a fixture returns the
 specified declarations for those plans. The harness links the unmodified
 crate and records its resulting tables or observations. It samples
@@ -78,7 +83,15 @@ reserved for the case groups.
 The native generator starts at 0x5eed1234 and compares one million
 cases per path. It covers byte spelling, Unicode clear semantics, UTF-8
 interning, binary32 press thresholds, animation entries and shadow
-layers. Of these inputs 176,526 have invalid UTF-8. Invalid text has no
+layers. Interner lookup tries both the original and a changed spelling.
+The list comparison uses pairs with matching and differing contents.
+Every Unicode scalar is also compared as a single-character string.
+A direct Rust calculation of CSS trim and ASCII case matching checks
+the private inline translate pre-parser. The public Rust API supplies
+the field lookup, clear predicates, press predicates and typed lists.
+Separate Rust expressions for em and percentage corners and both
+pivot modes check the private arithmetic. Arithmetic NaNs compare by
+class, while stored float words compare bitwise. Of the generated inputs 176,526 have invalid UTF-8. Invalid text has no
 Rust str, so the oracle uses Rust UTF-8 rejection at that boundary.
 Lists also get a truncated counterpart on each iteration. A previous
 version refused direction and fill bytes above 3. Rust's AnimEntry
@@ -99,57 +112,37 @@ Neither effect is measured by the field workload. Keys and style values
 in these tables are ids supplied by the owning groups. A full core
 session still needs the interfaces listed in NOTES.md.
 
-The nine new pairs on 2f0700f0 have median times of 23.324 ms for Rust
-and 16.934 ms for K per 830,000 lookups. Both arms reported 1,536 KiB
-peak RSS on every run. The checksum was 13578469619541046224. The
-ordering reversed relative to the earlier busy-host observation. These
-numbers include scheduling delays and do not support a speed claim.
-
 ## Integration method
 
-Use the default check from a clean checkout. For this run I split the
-comparison and integration phases to overlap the long Rust build with
-K tests. I reused the completed unmodified stock logs and emitted ledger
-when retrying the host build script fix. Both stock commands, compiler
-digest and reference pin were unchanged. The rerun installs a fresh K
-archive and overlay in scratch. The reference tree and its expected
-ledger remain untouched. The Rust first-party tests and exact-core-cost
-exercise the real runtime but the partial rows still have the Rust
-orchestration described in README.md.
+The default check runs both phases sequentially in a clean checkout.
+This run split the phases to overlap the stock suites and Cargo builds
+with K checks. Both stock results are from the current pins. A failed
+adapted core-plan compile exposed the u8 mask conversion described in
+BLOCKERS.md. The second build used the corrected adapter and the same
+verified K archive. No test or reference ledger was edited.
 
-## Results at 2f0700f0
+The overlay no longer keeps the original BTreeMap preparation, bound
+style publisher, reader implementation or mounted lookup. The K cursor
+owns the next link to request. The adapter iterates plan rows in source
+order, makes the requested calls to product functions from outside
+these five paths and converts typed responses. A RefCell lends dynamic
+bytes and handles across the shared Rust interface. It retains typed
+references for returning the lifetimes required by the Rust callers.
+Core owns the turn, table-work counter, windows and layout inputs. The
+session must preserve the allocation generation while outputs borrow
+the retained payloads. This is a scoped group implementation, with
+no all-K product or no-std compatibility claim.
 
-Lean certified 501 of 872 sites. The remaining 371 retain checks.
-Native import and the linked provider probe passed one case each.
-The optimized, forced-check and Pilot replays agreed on all 54 tests.
-The Wasm module executed the same 54 tests under Node. All 28 named
-faults were refused. The last kmutate samples refused 40 field faults
-and ten in each of the other five fragments. These samples cover
-90 changes, far fewer than all possible edits. The earlier equivalent
-motion survivor remains documented for the original sample.
-
-Additional samples motivated regression tests for payload comparisons,
-choice variants, stale dynamic choices, missing gradients, starting a
-second generation while the first is active, regional dispatch, the
-placeholder tag and role slots. The invalid translate warning now has an
-exact-fit and a short-buffer test. BLOCKERS.md contains a reduced
-reproduction of the nested loop certification failure on the latest pin.
-
-Both exact-core-plan runs passed 457 cases and failed only
-app_and_declared_fixture_plans. Their candidates are byte-identical.
-The SHA-256 is
-`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
-The original expected ledger has 81 apps and 101 plans. Both runs
-report 83 and 103. The additional plans are frame and
-web-fixture/routes/appearance. The runtime binary has linked symbols
-for field lookup, paint operations, scalar clears and both list writers.
-
-Both exact-core-cost runs passed 25 cases and ignored 6. All named
-verdicts matched. The aggregate check exits nonzero for the two census
-failures. The final evidence combines the two phases after checking
-the host, pins, compiler binary hash and common verification records.
-The joined K source used to build the overlay was byte-identical to
-the final production join.
+Each Rust vector was also observed with the adapter linked in place
+of the stock implementation. A second, isolated copy of the generated
+bindings allows one early return per run. A normal run must reproduce
+the stock outputs and call every required binding. The evidence splits
+aborts, different vectors and missing calls. Missing calls with unchanged
+answers only prove the execution path. The probe covers the entries
+the vector program actually invokes. Private reader, dynamic, admission
+and publication paths also use K state tests, independent mutations
+and the unmodified integration suites. They have less isolated public
+differential evidence than the constructors.
 
 ## Steering audit
 
@@ -157,9 +150,8 @@ The integration source on 2f0700f0 has no duplicate declarations or
 unresolved calls. The largest test local is 1,024 bytes. Production
 contains no signed 64-bit slices, arena ABI or oversized stack locals.
 Press predicates and pivot math keep typed binary32 locals. Percentage
-corner multiplication uses binary64 deliberately, matching Rust. Both
-variable eq_at calls guard the window first and the pinned compiler
-supports these needles. The new equal-length negative controls detect
+corner multiplication uses binary64 deliberately, matching Rust. Variable eq_at
+calls guard the window first. The pinned compiler supports these needles. The new equal-length negative controls detect
 a zero-length comparison for both payload and text interning. The
 silent-findings inventory lists seven false alarms and no affected
 core-plan sites. The reduced nested-loop case is in repro/failure.lsrk.
@@ -174,6 +166,6 @@ BindingsRow handles. K builds both the typed and dynamic tables, keys
 them by their written bits and raw number or string identities and
 selects a parse fallback after a miss. It also selects which mounted
 operands are live. The original Rust Values maps and Mounted
-implementations are no longer in the overlay. The intermediate
-standalone K replay and a Rust metadata build passed. Full results
-are recorded after the paint overlay.
+implementations are no longer in the overlay. The selected product supplies the typed
+StyleValue, so the scalar parser and style parser remain external
+dependencies. No Rust map is used in their place.

@@ -17,7 +17,9 @@ The links and display manifests already supply the decimals and
 PLAN_CODE_LAYOUT. A scratch diagnostic obtained 91 fragments by
 taking SC_NONE and sc_flag once from sites/vendor/schema/common.lsrk,
 dropping the old peer extraction, and leaving the display and links
-providers to their manifests. This checks source assembly only.
+providers to their manifests. That scratch source had 14,668 lines.
+`laser check combi.lsrk` passed with zero diagnostics. The diagnostic
+did not build the owners or full link.
 
 The lead CSV at aa1a78cb3 still has baked.rs and paint.rs at partial
 rung 0. Please regenerate it from this group's coverage.csv. Preserve

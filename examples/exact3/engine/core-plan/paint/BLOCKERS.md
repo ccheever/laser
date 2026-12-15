@@ -142,4 +142,5 @@ The schema definitions moved to vendor/schema/common.lsrk in sites
 and native. After selecting the two shared declarations from that
 file, a scratch diagnostic found duplicate base_Decimal and
 PLAN_CODE_LAYOUT providers. NOTES.md records the assembly that avoided
-these conflicts. The lead files and other group manifests are unchanged.
+these conflicts and passed laser check in scratch. The lead files
+and other group manifests are unchanged.
