@@ -331,3 +331,11 @@ pub fn test_cc_f32_rounding() -> bool:
 	let nan=f32_from_bits(0x7fc00000)
 	let got=cc_metric(size: nan, bytes: 7, field: 0)
 	return got!=got and f32_to_bits(cc_metric(size: f32_from_bits(0x80000000), bytes: 1, field: 0))==0x80000000
+
+pub fn test_cc_intermediate_edits() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 256]=fixed_new()
+	if cc_source(mode: 1, step: 0, s: b"component Hello:\n", edit dst: d.as_mut_slice())==EC_SHORT: return false
+	if cc_source(mode: 7, step: 1, s: CC_KEY, edit dst: d.as_mut_slice())==EC_SHORT: return false
+	if cc_source(mode: 8, step: 0, s: b"type Row = {\n  id", edit dst: d.as_mut_slice())==EC_SHORT: return false
+	return cc_source(mode: 7, step: 2, s: CC_REFRESH, edit dst: d.as_mut_slice())!=EC_SHORT

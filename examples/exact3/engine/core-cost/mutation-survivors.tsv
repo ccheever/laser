@@ -5,3 +5,4 @@ grid.lsrk	5	0x7fffffffffffffff	0x7ffffffffffffffe	Clearing bit zero leaves the s
 grid.lsrk	7	<	<=	At 2^52 units integer truncation is exact and the next guard returns Differs
 grid.lsrk	7	>	>=	At negative 2^52 units integer truncation is exact and the next guard returns Differs
 grid.lsrk	11	<	<=	The preceding whole equality guard returns before this branch when equal
+sources.lsrk	17	>=	>	A second occurrence starts after the nonempty first anchor. The absolute index cannot be zero

@@ -20,6 +20,22 @@ fn main() {
             5 | 6 => source::list(rows, true),
             _ => rows.to_string(),
         };
+        let anchors: &[&str] = match i {
+            2 => &[
+                "  action refresh:\n",
+                "    column:\n",
+                "      button press=refresh testId=\"refresh\":\n",
+            ],
+            3 | 4 | 7 => &["    button press=increment testId=`row-${item.id}`:\n"],
+            6 => &["  action refresh:\n"],
+            _ => &[],
+        };
+        for a in anchors {
+            for s in [src.replacen(a, "", 1), format!("{src}{a}")] {
+                assert!(std::panic::catch_unwind(|| f(&s)).is_err());
+                println!("{}\t{}\t-", i + 1, hex(&s));
+            }
+        }
         for s in [
             &src,
             &src.repeat(2),
