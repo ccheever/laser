@@ -190,6 +190,25 @@ fn lower_adapter_style_values_probe() {
     assert_eq!(values[0].1, values[2].1);
     assert_eq!(values[1].1, values[3].1);
     assert_ne!(values[0].1, values[1].1);
+    let branch = Expr::Ternary(
+        Box::new(Expr::Ident("wide".into(), at)),
+        Box::new(Expr::Str("1px 2px".into(), at)),
+        Box::new(Expr::Str("3px 4px".into(), at)),
+        at,
+    );
+    let other = crate::style_values("padding", &Expr::Str("3px 4px".into(), at)).unwrap();
+    let projected = crate::style_values("padding", &branch).unwrap();
+    assert_eq!(projected.len(), 4);
+    for (i, (row, value)) in projected.iter().enumerate() {
+        assert_eq!(*row, values[i].0);
+        let Expr::Ternary(cond, yes, no, span) = value else {
+            panic!()
+        };
+        assert_eq!(**cond, Expr::Ident("wide".into(), at));
+        assert_eq!(**yes, values[i].1);
+        assert_eq!(**no, other[i].1);
+        assert_eq!(*span, at);
+    }
 }
 
 #[test]

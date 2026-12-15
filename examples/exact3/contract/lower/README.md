@@ -391,7 +391,7 @@ Another checks the scoped decoration table and prop rows in a textarea.
 Three more check atom forms, style bindings and face publication.
 The state probe checks complete encoded plans for class and node
 rows in both mapping modes. A shorthand probe checks all twelve border
-rows, the column-count error and two-value padding expansion. A class
+rows, the column-count error and both literal and conditional padding. A class
 probe pairs mixed padding declarations and checks scroll insets.
 A final probe checks duplicate and missing palette functions and all
 three fold budget diagnostics.
@@ -441,7 +441,7 @@ Data, generated bindings and constant projections are excluded.
 | tags/oracle | 1,384 | 359 | 267 | 13 | 28 |
 | tags/oracle/adapter | 584 | 80 | 0 | 0 | 0 |
 | styles/oracle | 8,017 | 1,664 | 2,037 | 13 | 27 |
-| styles/oracle/adapter | 3,747 | 394 | 0 | 0 | 0 |
+| styles/oracle/adapter | 3,766 | 394 | 0 | 0 | 0 |
 
 For mixed Rust modules, exercising a subset of the behavior through K
 does not establish replay of the entire test file. The inventory

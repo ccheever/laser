@@ -936,3 +936,11 @@ approved 305 of 458 sites. Its Wasm suite approved 1,630 of 1,791.
 The repository gate passed 299 LLP documents and 2,028 references
 in 45,964 files. The staged combined run also includes a new family
 order regression in styles, added before the driver started.
+
+The disk retry of the 244-file adapter passed both stock suites,
+three widths, two sessions and the style-values probe itself. The
+trace assertion then failed. Literal padding reaches sides_literal.
+The supplemental test now also projects a ternary over two different
+padding literals and requires both K paths. It checks each resulting
+row, condition, branch value and span. The two remaining probes
+passed separately on the same binary. A full rerun follows.
