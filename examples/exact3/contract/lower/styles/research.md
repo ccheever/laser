@@ -40,3 +40,24 @@ five partial file claims stop at Lean pending mutation evidence.
 At 9216313cd all 21 seeded mutations failed their own family replay.
 This supports rung 2 for the five partial files in that slice. The
 grouped controls lane can start against the longhand projection now.
+
+## State admission and refusals
+
+The lookup uses the ordered lists as the wording of the diagnostics.
+An active target borrows the tag table, including the opacity target
+which still checks as ordinary opacity. Look colours trim Unicode
+whitespace and lowercase ASCII. A source span selector preserves
+whether a refusal points to the written attribute or to the expression.
+The first state replay covers every style ID, all runner, host, press
+and side keys, unrelated states, the pre-substitution lint and actual
+value checks. 2,216 vectors passed in 145 three-arm tests and 145
+Wasm tests. Lean approved 790/1,283 sites. The syntax snapshot still
+lacks state_attr, so checked_as locally emits the active prefix and
+space. This is a temporary projection. No expression is folded yet.
+
+## Measurement
+
+[Raw alternating samples](oracle/bench.csv) matched on every checksum.
+Median K/Rust 1.60 (range 1.05–1.83), median Rust/Rust 1.00 (range
+0.71–1.03). The process peak was 1,536 KiB. Concurrent checks and
+the control spread limit the precision. No speedup claim.

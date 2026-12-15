@@ -5,5 +5,5 @@ contract/lower/src/class.rs,437,src,partial,2,class.lsrk,Default axes only. Rust
 contract/lower/src/decorations.rs,161,src,partial,2,fields.lsrk,Field admission only. Rust owns declarations and bindings.
 contract/lower/src/keyframes.rs,532,src,untouched,0,,styles
 contract/lower/src/shorthands.rs,1190,src,partial,2,words.lsrk shorthands.lsrk,"Row IDs, words, longhand names and trim admission. Rust owns expression and value expansion."
-contract/lower/src/states.rs,807,src,untouched,0,,styles
+contract/lower/src/states.rs,807,src,partial,1,states.lsrk,"Paint admission, refusals and state row names. Rust owns selection, folds and press scaling."
 contract/lower/src/type_tokens.rs,322,src,untouched,0,,styles

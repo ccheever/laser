@@ -21,7 +21,14 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag=='scheme':
+        if tag=='press':
+            test=f'cl_same(a: CL_PRESS_OPACITY_TO, b: {lit(expected)})'
+        elif tag=='target':
+            test=f'cl_styles_active_target({lit(key)})=={code}'
+        elif tag in ('state','row_name','lint','value'):
+            mode=['state','row_name','lint','value'].index(tag)
+            test=f'cl_styles_test_state(mode: {mode}, state: {lit(key)}, attr: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='scheme':
             test=f'cl_styles_scheme({lit(key)})=={str(code=="1").lower()}'
         elif tag in ('atom','short'):
             test=f'cl_styles_test_words(atom: {str(tag=="atom").lower()}, text: {lit(key)}, count: {code}, expected: {lit(expected)})'
@@ -36,6 +43,7 @@ def tests(raw):
 
 def replay(cases):
     result=(oracle/'replay.lsrk').read_text()
+    result+=(oracle/'state_tests.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),16):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'

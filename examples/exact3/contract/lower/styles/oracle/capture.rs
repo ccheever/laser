@@ -74,7 +74,9 @@ fn field(tag: &str, entries: &[(&str, Expr)]) {
         emit(op, tag, &stream.data, code, &data);
     }
 }
+mod states;
 fn main() {
+    states::run();
     let at = Span::default();
     let text = |s: &str| Expr::Str(s.into(), at);
     let dynamic = Expr::Ident("v".into(), at);

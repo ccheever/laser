@@ -35,3 +35,12 @@ insufficient space returns CL_NONE for u32 and CL_TAGS_BAD for u64.
 Discard private output on failure. The calling job owns all storage.
 The check and oracle have 318 Rust, 206 Python, 51 test K, 13 JavaScript
 and 7 shell lines at this checkpoint, excluded from coverage.
+
+cl_styles_refusal consumes exactly one tag attribute row and a state
+name without its leading colon. On a diagnostic the high word is 1
+for the row span or 2 for the expression span. The low word counts
+the diagnostic ID, NUL and message. cl_styles_active_target returns a
+style ID or CL_NONE. cl_styles_row_name returns zero for an unmapped
+ID. cl_styles_checked_as publishes the UTF-8 key used during checking.
+The state projection includes runner, host and active admission. It
+leaves the fold, provenance and press scaling to the next slice.

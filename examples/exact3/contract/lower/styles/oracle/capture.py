@@ -28,6 +28,11 @@ def prepare(work):
               ('fn is_symmetric_logical(', '/// Project an authored style')]
     (work/'shorthands.rs').write_text(''.join(section('shorthands',*pair) for pair in pieces))
     (work/'axes.rs').write_text(section('class','fn default_axes(', 'pub(crate) fn scroll_sheet'))
+    parts = [('const RUNNER_ROWS:', "/// A node's attributes with its state parts folded."),
+             ('fn admitted(', "/// `row`'s value split into its longhands"),
+             ('pub(crate) fn row_name(', '/// The press row an')]
+    (work/'state_rules.rs').write_text(''.join(section('states',*pair) for pair in parts))
+    shutil.copyfile(here/'states.rs',work/'states.rs')
     shutil.copyfile(rust/'error.rs',work/'error.rs')
     shutil.copyfile(here.parents[1]/'tags/oracle/adapter/attrs.rs',work/'attrs.rs')
     shutil.copyfile(here/'capture.rs',work/'capture.rs')
