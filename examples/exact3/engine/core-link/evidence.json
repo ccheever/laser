@@ -7,14 +7,14 @@
       {
         "command": "$LASER build cl.lsrk --release --lean --emit-abi abi --static-lib abi/libcl.a",
         "exit": 0,
-        "approved": 1242,
-        "residual": 644
+        "approved": 1662,
+        "residual": 1407
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o suite.wasm",
         "exit": 0,
-        "approved": 6382,
-        "residual": 1604
+        "approved": 7213,
+        "residual": 2432
       }
     ],
     "2": [
@@ -105,25 +105,25 @@
       {
         "command": "$LASER test suite.lsrk",
         "exit": 0,
-        "vectors": 1042,
-        "private": 9,
+        "vectors": 1115,
+        "private": 10,
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1051,
-        "total": 1051
+        "passed": 1125,
+        "total": 1125
       },
       {
-        "command": "node $PORT/oracle/wasm.js suite.wasm 1051",
+        "command": "node $PORT/oracle/wasm.js suite.wasm 1125",
         "exit": 0,
-        "passed": 1051,
-        "total": 1051
+        "passed": 1125,
+        "total": 1125
       },
       {
         "command": "$LASER test fault.lsrk",
         "exit": 1,
         "mutation": "image kind 2 to 3",
         "CCC_OVERRIDE_OPTIONS": "x-fuse-ld=lld",
-        "passed": 1016,
-        "total": 1051,
+        "passed": 1090,
+        "total": 1125,
         "refused": true
       },
       {
@@ -251,6 +251,20 @@
         "seeded": 4,
         "refused": 4,
         "survivors": []
+      },
+      {
+        "command": "kmutate queries.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/queries.lsrk.tsv --run './check.sh replay queries.lsrk'",
+        "exit": 0,
+        "seeded": 4,
+        "refused": 4,
+        "survivors": []
+      },
+      {
+        "command": "kmutate collection.lsrk --root . --jobs 1 --seed 1 --max 4 --out $WORK/collection.lsrk.tsv --run './check.sh replay collection.lsrk'",
+        "exit": 0,
+        "seeded": 4,
+        "refused": 4,
+        "survivors": []
       }
     ],
     "3": [
@@ -258,7 +272,7 @@
         "command": "cargo test --offline --locked -p exact-core-link --no-run",
         "exit": 101,
         "scope": "stock reference",
-        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/flex.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-link/examples/../tests/fixtures/products/calls.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`",
         "blocked": true
       },
       {

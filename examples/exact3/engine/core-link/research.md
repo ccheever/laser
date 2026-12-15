@@ -216,3 +216,15 @@ style parsing, colour and filter lowering, admission, session boot
 and the rest of source generation are still required. The retained
 Rust linker-map tests also check native section and symbol properties
 that the consolidated K test library cannot establish.
+
+## Final gate
+
+[observed] The full check exited 1 after recording both E0063 failures.
+The buildable mixed subset passed 61 tests with 18 ignored, the
+exact-core-products dependent passed 21 tests and the CLI matched
+43 comparisons. All 80 sampled mutations were refused, four per
+local implementation file, with zero timeouts. See [faults](mutation-results.tsv)
+for the individual edits. Rung 2 covers the named K behaviors in
+12 source rows. Only fonts.rs and tier2.rs are complete. Ten source
+files are partial and 53 test or example files remain at rung 0.
+No row reaches rung 3 or 4.

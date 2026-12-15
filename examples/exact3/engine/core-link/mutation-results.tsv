@@ -71,3 +71,11 @@ bodies.lsrk	5	1	!=	==	refused	if rows.len%2!=0 or rows.len/2>order.len: return C
 bodies.lsrk	21	1	cmp==0	true	refused	if cmp==0:
 bodies.lsrk	54	1	and	or	refused	let dynamic=session and development
 bodies.lsrk	56	1	"not ce_put(edit dst:,edit w:,s: b""    body: |wire| match wire {\n"")"	false	refused	"if not ce_put(edit dst:,edit w:,s: b""    body: |wire| match wire {\n""): return 8589934592"
+queries.lsrk	25	1	not cp_bytecode_valid(p:, text:, pool:)	false	refused	if not cp_bytecode_valid(p:, text:, pool:): return CP_BC_NONE
+queries.lsrk	46	1	==	!=	refused	if pc==CE_BAD: return CP_BC_NONE
+queries.lsrk	47	1	ins.op!=35	true	refused	if ins.op!=35: continue
+queries.lsrk	62	1	!=	==	refused	if (flags&8192)!=0: return 2
+collection.lsrk	9	1	f[1]!=0	true	refused	"if f[1]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_mapped_fields()"")"
+collection.lsrk	12	1	f[4]!=0	true	refused	"if f[4]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_projected_order()"")"
+collection.lsrk	13	1	f[5]!=0	false	refused	"if f[5]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_paging()"")"
+collection.lsrk	13	1	f[5]!=0	true	refused	"if f[5]!=0: pos=cp_display_append(edit dst:,pos:,s: b"".with_paging()"")"
