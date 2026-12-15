@@ -105,18 +105,20 @@ workload starts with a valid Rust String. K checks UTF-8 and crosses an
 ABI at each insertion. Use the raw pairs and process RSS for this one
 workload only. There is no whole-application performance claim.
 
-The standalone sanitizer is the unchanged copy from 74a884c05.
+The standalone sanitizer is the unchanged copy from 0b618a2e6.
 The lead merge at 0b618a2e6 changed a private membership test for
 dynamic SVG and MathML. None of the three imported history helpers
 calls it. I rebuilt the combined module using the updated provider.
-I also substituted that provider in scratch and reran the native
-adapter vectors and wasm32 replay. The new shared types are additive.
-With those declarations and the original vendor copy, both standalone
-artifacts remained byte identical.
+The earlier standalone build from 74a884c05 also matched the adapter
+vectors and the wasm32 replay. The new shared types are additive.
 
 On the shared machine the diagnostic call trace grew to hundreds of
-megabytes. The reader now counts calls and thread names in a single
-streaming pass. The comparison keeps the raw diagnostics and ignores
+megabytes. The adapter now counts completed writer calls locally and
+appends counts on thread exit. The reader totals the records in one
+pass. I checked those counts against each of the vector rows using
+the real dispatcher. The split policy uses the width, ownership and
+literal modal flag from one K site response per node. The oracle still
+calls the three original Rust predicates. The comparison keeps the raw diagnostics and ignores
 only panic thread numbers, temporary path names, loopback ports and
 test-runner times when comparing failure text. The dependent counts
 lines directly in Rust files replaced in the adapter tree. That metric
