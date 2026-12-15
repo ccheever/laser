@@ -44,3 +44,4 @@ beside each source shows exact call labels and imports.
 | `script::Case` | [cases](shared/cases.lsrk) | `DtCase` | `dt_case_` | add, find, events, variant | Retain the original seed on stored variants, keep the event list editable and refuse a second prerender. |
 | `oracle::Oracle` | [oracles](shared/oracles.lsrk) | `DtOracle` | `dt_oracle_row_` | add, find, set, bind | Attach a case to an oracle, preserving shared fact and transcript handles. |
 | `script::Event` | [cases](shared/cases.lsrk) | `DtEvent` | `dt_event_row_` | add, find, set | Select Tap, Type, Clock, TestClock, Land or InputLand in Rust order. Keep clock bits unchanged. |
+| `gen::Size` | [generator](shared/generator.lsrk) | `DtSize` | `dt_size_row_` | add, find, set, default | Store the five generator bounds and scheduling flag. Use the original defaults. |
