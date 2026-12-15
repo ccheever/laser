@@ -36,3 +36,20 @@ WebSpan and the two head records avoid a declaration join. The private
 JS constants still require a body join. Snapshot 006 supplies UTF-8,
 case comparison, scalar encoding, decimal formatting, SHA, base64 and
 JSON quoting. No private implementation of those libraries is needed.
+
+## File publication
+
+[observed] A sorted four-word index and one append-only byte store
+replace the map of owned vectors. The caller lends storage. K allocates
+spans within the draft and retains old paths and digests through the
+last propagation round. Only the successful row count commits the new
+table. The caller releases the entire draft after consuming its active
+spans. Rust still resolves plan literals and fetch parts before handing
+them to K. The Rust adapter copies the final active bytes into Rust-owned
+vectors for consumers outside the port. It performs no rewriting.
+
+[observed] A local borrowed path stopped a write to the store. Passing
+the view directly to lookup and equality ended both loans before rehash.
+Lean accepted the hash and document loops after the inner operations
+moved to helpers. The output-only rule of LLP 0037 applies to every
+borrowed buffer, including the table. Rejected drafts contain scratch.

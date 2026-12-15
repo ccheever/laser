@@ -1,4 +1,4 @@
-import subprocess as sp, json, re
+import subprocess as sp, json, os
 from pathlib import Path as P
 
 def libraries(tree):
@@ -6,7 +6,7 @@ def libraries(tree):
     args=[]
     paths=set()
     libs={}
-    for line in sp.check_output(cmd,cwd=tree,text=True).splitlines():
+    for line in sp.check_output(cmd,cwd=tree,text=True,env=dict(os.environ,CARGO_TARGET_DIR=str(P(os.environ['CARGO_TARGET_DIR'])/'surfaces-reference'))).splitlines():
         item=json.loads(line)
         if item['reason']!='compiler-artifact': continue
         for path in item['filenames']:

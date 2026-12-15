@@ -1,5 +1,5 @@
 from modules import module_tests
-import heads, link
+import heads, link, publish, integrate
 import json, os, platform, re, shutil, subprocess as sp, sys
 from pathlib import Path as P
 
@@ -31,7 +31,12 @@ def harvest():
     code+=fixtures+heads.fixtures(stream)+P('oracle/heads.rs').read_text()
     code+=P('oracle/modules.rs').read_text()+P('oracle/template.rs').read_text().replace('fn main()', 'fn templates()')
     code+='fn main(){templates();println!("---");modules();println!("---");heads();}'
-    exe=link.compile_rs(d,link.libraries(tree),'reference',code)
+    libs=link.libraries(tree)
+    exe=link.compile_rs(d,libs,'reference',code)
+    private=link.compile_rs(d,libs,'publisher',publish.reference(tree))
+    vectors=run(private)
+    if mode=='record': P('oracle/publish.tsv').write_text(vectors)
+    assert P('oracle/publish.tsv').read_text()==vectors
     for name,data in zip(['template','modules','heads'],run(exe).split('---\n')):
         path=P('oracle/'+name+'.tsv')
         if mode=='record': path.write_text(data)
@@ -78,7 +83,7 @@ def main():
     if mode!='replay':
         evidence['rustc']=run('rustc','--version').strip()
         harvest()
-    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))
+    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))
     evidence['replay']=dict(command='laser test replay.lsrk --json --pilot-fuel 200000000',passed=test(src,tests))
     if mode=='replay': return
     f=d/'surfaces.lsrk'
