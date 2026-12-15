@@ -1,0 +1,11 @@
+// ASCII membership also rejects every malformed UTF-8 input.
+@export_abi
+pub fn web_pages_valid_root(root: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if root.len==0: return false
+	for i in 0..<root.len:
+		let b=root[i]
+		if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue
+		if i==0: return false
+		if b!=45 and (b<48 or b>57): return false
+	return true

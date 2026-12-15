@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+escape.lsrk	6	1	pos<0	true	refused	1	if pos<0: return pos
+escape.lsrk	6	1	pos<0	false	refused	1	if pos<0: return pos
+escape.lsrk	6	1	<	<=	refused	2	if pos<0: return pos
+escape.lsrk	8	1	>	>=	refused	1	if s.len>dst.len-at: return -1
+escape.lsrk	9	1	<	<=	refused	0	for i in 0..<s.len:
+escape.lsrk	14	1	pos<0	false	refused	1	if pos<0: return pos
+escape.lsrk	14	1	pos<0	true	refused	1	if pos<0: return pos
+escape.lsrk	15	1	>=	>	refused	2	if pos>=as_i64(dst.len): return -1
+escape.lsrk	15	1	pos>=as_i64(dst.len)	true	refused	1	if pos>=as_i64(dst.len): return -1
+escape.lsrk	15	1	pos>=as_i64(dst.len)	false	refused	1	if pos>=as_i64(dst.len): return -1
+escape.lsrk	20	1	==	!=	refused	2	return a.len==b.len and a.eq_at(0,b)
+escape.lsrk	24	1	==	!=	refused	1	if context==0:
+escape.lsrk	24	1	context==0	false	refused	2	if context==0:
+escape.lsrk	24	1	context==0	true	refused	2	if context==0:
+escape.lsrk	25	1	c==38	true	refused	1	if c==38: return web_styles_put(edit dst:, pos:, s: b"&amp;")
+escape.lsrk	25	1	==	!=	refused	2	if c==38: return web_styles_put(edit dst:, pos:, s: b"&amp;")
+escape.lsrk	26	1	c==60	false	refused	1	if c==60: return web_styles_put(edit dst:, pos:, s: b"&lt;")
+escape.lsrk	26	1	==	!=	refused	2	if c==60: return web_styles_put(edit dst:, pos:, s: b"&lt;")
+escape.lsrk	27	1	c==62	true	refused	1	if c==62: return web_styles_put(edit dst:, pos:, s: b"&gt;")
+escape.lsrk	27	1	==	!=	refused	1	if c==62: return web_styles_put(edit dst:, pos:, s: b"&gt;")
+escape.lsrk	28	1	c==34	true	refused	2	if c==34: return web_styles_put(edit dst:, pos:, s: b"&quot;")
+escape.lsrk	29	1	c==39	true	refused	1	if c==39: return web_styles_put(edit dst:, pos:, s: b"&#39;")
+escape.lsrk	29	1	c==39	false	refused	1	if c==39: return web_styles_put(edit dst:, pos:, s: b"&#39;")
+escape.lsrk	31	1	==	!=	refused	2	if c==60: return web_styles_put(edit dst:, pos:, s: b"\\3c ")
+escape.lsrk	31	1	c==60	true	refused	1	if c==60: return web_styles_put(edit dst:, pos:, s: b"\\3c ")
+escape.lsrk	32	1	==	!=	refused	1	if context==2 and (c==34 or c==92):
+escape.lsrk	32	1	or	and	refused	2	if context==2 and (c==34 or c==92):
+escape.lsrk	32	1	and	or	refused	1	if context==2 and (c==34 or c==92):
+escape.lsrk	32	1	==	!=	refused	2	if context==2 and (c==34 or c==92):
+escape.lsrk	32	1	==	!=	refused	2	if context==2 and (c==34 or c==92):
+escape.lsrk	40	1	==	!=	refused	2	if context==2: n=web_styles_byte(edit dst:, pos: n, c: 34)
+escape.lsrk	43	1	<	<=	SURVIVED	2	if n<0: return n
+escape.lsrk	43	1	n<0	true	refused	1	if n<0: return n
+escape.lsrk	44	1	context==2	false	refused	2	if context==2: n=web_styles_byte(edit dst:, pos: n, c: 34)
+escape.lsrk	44	1	context==2	true	refused	1	if context==2: n=web_styles_byte(edit dst:, pos: n, c: 34)
+escape.lsrk	44	1	==	!=	refused	1	if context==2: n=web_styles_byte(edit dst:, pos: n, c: 34)
+escape.lsrk	50	1	>	>=	refused	1	if context>2: return -3
+escape.lsrk	50	1	context>2	true	refused	1	if context>2: return -3
+escape.lsrk	50	1	context>2	false	refused	2	if context>2: return -3
+escape.lsrk	51	1	base_validate(css)!=as_u64(css.len)	false	refused	1	if base_validate(css)!=as_u64(css.len): return -2

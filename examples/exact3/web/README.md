@@ -2,15 +2,19 @@
 
 This is an experimental group port. [PLAN.md](PLAN.md) assigns state,
 publication and release. [GROUPS.tsv](GROUPS.tsv) gives the complete file
-partition. [coverage.csv](coverage.csv) tracks the lead group only, in
-accordance with the split-crate coverage rule. The other group directories
-supply their own evidence. The motion subcrate has its own manifest.
+partition. [coverage.csv](coverage.csv) tracks embed and the other
+owners keep one ledger each. [facts](facts/README.md) is the lead's
+second group. The motion subcrate has its own manifest.
+
+The first ten owners in [the joined build](joined.json) account for
+63 paths. The combined check verifies every public web function in
+both the native library and Wasm exports. A build proves linkage.
+Behavioral coverage comes from the respective group ledgers.
 
 The lead source web/src/route_embed.rs is complete at rung 2. All seven
 original tests in web/tests/multi_window_1212.rs passed. Only two
 exercise embed, so the file is still at rung 0. [Integration results](research.md#whole-package-integration)
-include failures in both packages. The remaining 340 paths are assigned
-to other groups. There is no crate-wide replacement claim.
+include failures in both packages. No crate-wide replacement is claimed.
 
 ## Public interface at the Rust pin
 
@@ -225,6 +229,9 @@ original integration tests have further tool and platform requirements.
   replays the embed ABI from the same Wasm module as the other groups.
   `./check.sh joined` runs the inventory, interface and combined build
   steps alone. Its log is under CARGO_TARGET_DIR/webcheck/joined.json.
+  `./check.sh groups chunks styles` runs a named subset in dependency
+  order. It retains all exit codes in a checks-*.json file under the
+  same scratch directory. The default runs every group.
 * The embed check verifies native64 and wasm32 with Lean, links stock Rust,
   regenerates and checks vectors, runs native comparisons and bypass
   controls, replays all three K arms, runs Wasm and sweeps mutations. It
@@ -258,6 +265,6 @@ original integration tests have further tool and platform requirements.
 
 The Rust adapter is 126 lines. The three Rust oracle drivers are 448 lines
 including the bypass probe. The private K replay is 156 lines, Python
-orchestration is 779, the Wasm and Node probes are 84 and the shell entry
-is 12. Generated bindings and temporary test sources stay in scratch.
+orchestration is 1,134, the Wasm and Node probes are 84 and the shell entry
+is 14. Generated bindings and temporary test sources stay in scratch.
 All of this scaffolding is excluded from coverage.

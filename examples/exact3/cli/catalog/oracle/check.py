@@ -1,0 +1,71 @@
+import json,os,shutil,sys
+from pathlib import Path
+sys.path[:0]=[str(Path('oracle').resolve()),str(Path('parse/oracle').resolve())]
+from join import stitch,groups
+from parser_cases import loan
+from replay import lit
+import run
+
+mode=sys.argv[1] if len(sys.argv)>1 else 'all'
+assert mode in ('all','k','replay','sample','bench')
+oracle=Path('catalog/oracle').resolve()
+work=run.work
+print(work,flush=True)
+stitch(work,[r for r in groups() if r['group'] in ('manual','parse','catalog')])
+body=(work/'joined.lsrk').read_text()
+if mode in ('all','bench'):
+    run.report['rustc']=run.run('rustc','--version').strip()
+    run.link('../catalog/oracle/harvest.rs','harvest')
+    run.run(work/'harvest')
+    for file in ['cases.jsonl','meta.json']:
+        assert (work/file).read_bytes()==(oracle/file).read_bytes(),file
+version,envelope,verbs,diagnostics=json.loads((oracle/'meta.json').read_text())
+cases=list(map(json.loads,(oracle/'cases.jsonl').read_text().splitlines()))
+assert len(cases)>=verbs
+tests=[]
+for index,(verb,args,target,want) in enumerate(cases):
+    tests.extend([f'pub fn test_xcli_catalog_{index}() -> bool:', '\tfacets fuel',
+        f'\tvar dst: FixedArray[u8, {len(want)}]=fixed_new()'])
+    if verb=='version':
+        call=f'xcli_version(g: XCLI_GRAMMAR, version: {lit(version)}, envelope: {envelope}, diagnostics: {diagnostics}, '
+    else:
+        assert verb=='help'
+        tests.extend(['\tvar line: FixedArray[u8, 512]=fixed_new()',
+            f'\tlet n=xcli_line(args: {lit(loan(args))}, edit dst: line.as_mut_slice())',
+            '\tvar row: FixedArray[u32, 128]=fixed_new()',
+            '\tvar text: FixedArray[u8, 8192]=fixed_new()'])
+        call=(f'xcli_help(g: XCLI_GRAMMAR, line: line.as_slice().take(as_u32(n)), target: {lit(target or "")}, '
+              f'present: {str(target is not None).lower()}, edit row: row.as_mut_slice(), edit text: text.as_mut_slice(), ')
+    tests.append(f'\tif {call}edit dst: dst.as_mut_slice().take_mut({len(want)-1}))!=-1: return false')
+    tests.append(f'\tif {call}edit dst: dst.as_mut_slice())!={len(want)}: return false')
+    tests.append(f'\treturn dst.as_slice().eq_at(0,{lit(want)})')
+tests='\n'.join(tests)+'\n'
+if mode!='sample':
+    run.report['tests']=run.replay(body,tests)
+    print(run.report['tests'],flush=True)
+if mode in ('all','k','bench'):
+    run.build(body)
+    print(run.report['lean'],flush=True)
+if mode in ('all','k','sample'):
+    (work/'manual.lsrk').write_text(body)
+    flags=[s for name in ['version','line','help'] for s in ['--wasm-export','laser_xcli_'+name]]
+    wasm=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean','--target=wasm32',*flags,'--json'))
+    assert wasm['ok'] and wasm['verification_mode']=='lean4'
+    run.report['wasm32']=dict(approved=wasm['lean_approved'],residual=wasm['lean_total']-wasm['lean_approved'],
+                              calls=int(run.run('node',oracle/'wasm.mjs')))
+    print(run.report['wasm32'],flush=True)
+if mode in ('all','bench'):
+    os.environ['XCLI_BUILD']=str(work)
+    shutil.copy(run.oracle/'grammar.bin',work)
+    shutil.copy(oracle/'adapter/catalog.rs',work)
+    run.link('../catalog/oracle/trial.rs','trial','-L','.','-lstatic=manual')
+    run.report['adapter_calls']=int(run.run(work/'trial'))
+    assert run.report['adapter_calls']==len(cases)
+if mode=='bench':
+    from timing import measure
+    measure(work,oracle,run.report)
+if mode=='all':
+    from faults import mutations
+    run.report['mutations']=mutations(run,body,tests)
+    (oracle.parent/'evidence.json').write_text(json.dumps(run.report,indent=2)+'\n')
+shutil.rmtree(work)

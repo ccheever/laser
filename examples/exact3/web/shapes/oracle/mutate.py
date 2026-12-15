@@ -1,0 +1,14 @@
+"""Compile the changed source and replay the committed data on Wasm."""
+import os,subprocess,sys,shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+with TemporaryDirectory() as tmp:
+    dest=Path(tmp)
+    for path in ['types.lsrk','text.lsrk']:
+        shutil.copy(path,dest)
+    files=[Path('writer.lsrk')]+sorted(p for p in Path('.').glob('*.lsrk') if p.name not in ['writer.lsrk','types.lsrk','text.lsrk'])
+    src=dest/'fault.lsrk'
+    src.write_text('\n'.join(p.read_text() for p in files))
+    wasm=dest/'fault.wasm'
+    subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--lean','--release','-o',wasm],check=True)
+    subprocess.run(['node','oracle/wasm.mjs',wasm],check=True)

@@ -1,15 +1,24 @@
+from "text.lsrk" import base_find, base_whitespace
 const LO_PROCESS_ROW: Slice[u8]=b"EXACT_HOURLY_GUARD_ROOT"
 const LO_PROCESS_GROUPS: Slice[u8]=b"EXACT_HOURLY_CHILD_GROUPS"
 const LO_PROCESS_MACHINE: Slice[u8]=b"machine-limit:"
 
+// Check the subtraction before taking a view, including an empty needle.
+fn lo_process_equal_at(s: Slice[u8], offset: u32, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if offset>s.len or key.len>s.len-offset: return false
+	for i in 0..<key.len:
+		if s[offset+i]!=key[i]: return false
+	return true
+
 fn lo_process_exact(s, key: Slice[u8]) -> bool:
-	return s.len==key.len and s.eq_at(0,key)
+	return s.len==key.len and lo_process_equal_at(s:, offset: 0, key:)
 
 fn lo_process_prefix(s, key: Slice[u8]) -> bool:
-	return s.len>=key.len and s.eq_at(0,key)
+	return s.len>=key.len and lo_process_equal_at(s:, offset: 0, key:)
 
 fn lo_process_suffix(s, key: Slice[u8]) -> bool:
-	return s.len>=key.len and s.eq_at(s.len-key.len,key)
+	return s.len>=key.len and lo_process_equal_at(s:, offset: s.len-key.len, key:)
 
 @export_abi
 pub fn lo_process_scrubbed(s: Slice[u8]) -> bool:

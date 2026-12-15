@@ -5,6 +5,11 @@ fn main() {
     assert!(q.count(0).is_err());
     q.create(0).unwrap();
     q.create(1).unwrap();
+    assert_eq!(q.base(0).unwrap(), 0);
+    assert!(q.calibrate(0, (-0.0f64).to_bits()).unwrap());
+    assert_eq!(q.base(0).unwrap(), (-0.0f64).to_bits());
+    assert_eq!(q.base(1).unwrap(), 0);
+    assert!(q.calibrate(0, 42).unwrap());
     let mut m = [2, 7, 19, 34, 1, 9, 12, 88];
     for i in 0..1000 {
         m[1] = i;
@@ -29,9 +34,11 @@ fn main() {
     assert!(q.push(0, &m, b"drop").unwrap());
     assert!(q.cancel(0).unwrap());
     assert_eq!(q.count(0).unwrap(), 0);
+    assert_eq!(q.base(0).unwrap(), 42);
     q.destroy(0).unwrap();
     assert!(q.count(0).is_err());
     q.create(0).unwrap();
+    assert_eq!(q.base(0).unwrap(), 0);
     assert_eq!(q.count(0).unwrap(), 0);
     q.destroy(0).unwrap();
     q.destroy(1).unwrap();

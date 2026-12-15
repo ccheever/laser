@@ -1,0 +1,178 @@
+// Sorted rows borrow an offset in a job-local key store. Entries keep
+// their identity when insertion moves the descriptors.
+record AtSymbolsRow:
+	entry: AtLedgerEntry
+	length: u32
+
+record AtSymbolsTotals:
+	executable: u64
+	bundle: u64
+
+fn at_symbols_search(rows: Arena[AtSymbolsRow], keys: Arena[u8], name: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		var smaller=row.length<name.len
+		for i in 0..<row.length:
+			if i>=name.len: break
+			let c=keys.at(row.entry.name+i)
+			if c!=name[i]:
+				smaller=c<name[i]
+				break
+		if smaller: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn at_symbols_add(edit rows: Arena[AtSymbolsRow], edit keys: Arena[u8], name: Slice[u8], value: u64, replace: bool) -> bool:
+	facets fuel
+	let idx=at_symbols_search(rows:, keys:, name:)
+	if idx<rows.len:
+		var old=rows.at(idx)
+		var same=old.length==name.len
+		if same:
+			for i in 0..<name.len:
+				if keys.at(old.entry.name+i)!=name[i]:
+					same=false
+					break
+		if same:
+			var n=value
+			if not replace: n=n+%old.entry.bytes
+			old.entry=AtLedgerEntry(name: old.entry.name,bytes: n)
+			rows[idx]=old
+			return true
+	let row=AtSymbolsRow(entry: AtLedgerEntry(name: keys.len,bytes: value),length: name.len)
+	if not at_symbols_put(edit buf: keys,s: name): return false
+	if not rows.push(row): return false
+	var p=rows.len-1
+	while p>idx:
+		rows[p]=rows.at(p-1)
+		p-=1
+	rows[idx]=row
+	return true
+
+fn at_symbols_rows(rows: Arena[AtSymbolsRow], keys: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if not at_symbols_string(edit buf:,s: keys.tail(r.entry.name).take(r.length)): return false
+		if not at_symbols_word(edit buf:,value: r.entry.bytes,width: 8): return false
+	return true
+
+fn at_symbols_components(s: Slice[u8], edit rows: Arena[AtSymbolsRow], edit keys: Arena[u8], edit totals: AtSymbolsTotals) -> bool:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	while cur.pos<s.len:
+		let span=at_symbols_take(s:, edit cur:)
+		let value=at_symbols_get(s:, edit cur:,width: 8)
+		if not cur.ok: return false
+		let name=s.tail(span.start).take(span.length)
+		if base_validate(name)!=as_u64(name.len): return false
+		totals.bundle=totals.bundle+%value
+		if not at_symbols_starts(s: name,word: b"resource:"): totals.executable=totals.executable+%value
+		if at_symbols_starts(s: name,word: b"swift:"):
+			if not at_symbols_add(edit rows:,edit keys:,name: b"swift",value:,replace: false): return false
+		else:
+			if not at_symbols_add(edit rows:,edit keys:,name:,value:,replace: false): return false
+	return true
+
+@export_abi
+pub fn at_ledger_executable_bytes(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	var n: u64=0
+	while cur.pos<s.len:
+		let span=at_symbols_take(s:,edit cur:)
+		let v=at_symbols_get(s:,edit cur:,width: 8)
+		if not cur.ok: return at_symbols_refused
+		let name=s.tail(span.start).take(span.length)
+		if base_validate(name)!=as_u64(name.len): return at_symbols_refused
+		if not at_symbols_starts(s: name,word: b"resource:"): n=n+%v
+	if dst.len<8: return -8
+	for i in 0..<8: dst[i]=as_u8(n>>(8*i))
+	return 8
+
+@export_abi
+pub fn at_ledger_components(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	var totals=AtSymbolsTotals(executable: 0,bundle: 0)
+	if not at_symbols_components(s:,edit rows:,edit keys:,edit totals:): return at_symbols_refused
+	if not at_symbols_rows(rows:,keys: keys.as_slice(),edit buf:): return at_symbols_refused
+	return at_symbols_publish(buf:,edit dst:)
+
+fn at_symbols_ceiling(app, name: Slice[u8], now, ceiling: u64, known: bool, edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if known and now<=ceiling: return true
+	let start=buf.len
+	if not at_symbols_word(edit buf:,value: 0,width: 4): return false
+	if not at_symbols_put(edit buf:,s: app) or not buf.push(32) or not at_symbols_put(edit buf:,s: name): return false
+	if known:
+		if not at_symbols_put(edit buf:,s: b": measured "): return false
+		if not at_symbols_number(edit buf:,n: now,width: 0): return false
+		if not at_symbols_put(edit buf:,s: b" bytes exceeds ceiling "): return false
+		if not at_symbols_number(edit buf:,n: ceiling,width: 0): return false
+		if not at_symbols_put(edit buf:,s: b" bytes. Remove bytes."): return false
+	else:
+		if not at_symbols_put(edit buf:,s: b": unrecorded group of "): return false
+		if not at_symbols_number(edit buf:,n: now,width: 0): return false
+		if not at_symbols_put(edit buf:,s: b" bytes. Attribute it in apple/ledger.toml."): return false
+	return at_symbols_finish(edit buf:,start:)
+
+fn at_symbols_check_rows(app, keys, recorded: Slice[u8], rows: Arena[AtSymbolsRow], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		let name=keys.tail(r.entry.name).take(r.length)
+		var known=false
+		var ceiling: u64=0
+		while cur.pos<recorded.len:
+			let before=cur.pos
+			let span=at_symbols_take(s: recorded,edit cur:)
+			ceiling=at_symbols_get(s: recorded,edit cur:,width: 8)
+			if not cur.ok: return false
+			let key=recorded.tail(span.start).take(span.length)
+			if base_validate(key)!=as_u64(key.len): return false
+			let order=base_compare(a: key,b: name)
+			if order<0: continue
+			known=order==0
+			if not known: cur.pos=before
+			break
+		if not at_symbols_ceiling(app:,name:,now: r.entry.bytes,ceiling:,known:,edit buf:): return false
+	return true
+
+@export_abi
+pub fn at_ledger_check(s: Slice[u8], executable, bundle: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	let a=at_symbols_take(s:,edit cur:)
+	let m=at_symbols_take(s:,edit cur:)
+	if not cur.ok: return at_symbols_refused
+	let app=s.tail(a.start).take(a.length)
+	if base_validate(app)!=as_u64(app.len): return at_symbols_refused
+	var rows: Arena[AtSymbolsRow]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	var totals=AtSymbolsTotals(executable: 0,bundle: 0)
+	if not at_symbols_components(s: s.tail(m.start).take(m.length),edit rows:,edit keys:,edit totals:): return at_symbols_refused
+	if not at_symbols_check_rows(app:,keys: keys.as_slice(),recorded: s.tail(cur.pos),rows:,edit buf:): return at_symbols_refused
+	if totals.executable!=executable or totals.bundle!=bundle:
+		let start=buf.len
+		if not at_symbols_word(edit buf:,value: 0,width: 4): return at_symbols_refused
+		if not at_symbols_put(edit buf:,s: app): return at_symbols_refused
+		if not at_symbols_put(edit buf:,s: b"'s measured groups sum to "): return at_symbols_refused
+		if not at_symbols_number(edit buf:,n: totals.executable,width: 0): return at_symbols_refused
+		if not at_symbols_put(edit buf:,s: b" and "): return at_symbols_refused
+		if not at_symbols_number(edit buf:,n: totals.bundle,width: 0): return at_symbols_refused
+		if not at_symbols_put(edit buf:,s: b" bytes, expected "): return at_symbols_refused
+		if not at_symbols_number(edit buf:,n: executable,width: 0): return at_symbols_refused
+		if not at_symbols_put(edit buf:,s: b" and "): return at_symbols_refused
+		if not at_symbols_number(edit buf:,n: bundle,width: 0): return at_symbols_refused
+		if not at_symbols_put(edit buf:,s: b". Fix the attribution."): return at_symbols_refused
+		let _=at_symbols_finish(edit buf:,start:)
+	return at_symbols_publish(buf:,edit dst:)

@@ -1,0 +1,92 @@
+    Blocking waiting for file lock on build directory
+warning: method `memory` is never used
+   --> store/web/src/native/runs/hold.rs:120:19
+    |
+103 | impl Queue {
+    | ---------- method in this implementation
+...
+120 |     pub(crate) fn memory(&self) -> u64 {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `publish_now` is never used
+   --> store/web/src/native/runs/hold.rs:760:19
+    |
+306 | impl Parts {
+    | ---------- method in this implementation
+...
+760 |     pub(crate) fn publish_now<F: FileLayer + FileInventory + RunFiles>(
+    |                   ^^^^^^^^^^^
+
+warning: fields `bound`, `used`, and `skipped` are never read
+  --> store/web/src/native/runs/relocate.rs:56:5
+   |
+52 | pub(crate) struct Relocating {
+   |                   ---------- fields in this struct
+...
+56 |     bound: u64,
+   |     ^^^^^
+...
+59 |     used: u64,
+   |     ^^^^
+60 |     /// Seeded: a part naming the file was passed over, its pointers counted as moved.
+61 |     skipped: bool,
+   |     ^^^^^^^
+   |
+   = note: `Relocating` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `held` is never used
+  --> store/web/src/native/runs/walk.rs:72:19
+   |
+56 | impl Walking {
+   | ------------ method in this implementation
+...
+72 |     pub(crate) fn held(&self) -> u64 {
+   |                   ^^^^
+
+warning: method `held` is never used
+    --> store/web/src/native/runs/write.rs:1062:19
+     |
+1060 | impl Walked {
+     | ----------- method in this implementation
+1061 |     /// The bytes of keys and values its walk holds between calls.
+1062 |     pub(crate) fn held(&self) -> u64 {
+     |                   ^^^^
+
+warning: `exact-store-web` (lib) generated 5 warnings
+warning: associated function `open` is never used
+   --> store/file-host/src/disk.rs:483:12
+    |
+482 | impl Disk {
+    | --------- associated function in this implementation
+483 |     pub fn open(dir: &Path) -> Result<Self, Refusal> {
+    |            ^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `0` is never read
+  --> store/file-host/src/native/names.rs:51:10
+   |
+51 |     Read(usize),
+   |     ---- ^^^^^
+   |     |
+   |     field in this variant
+   |
+   = note: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+51 -     Read(usize),
+51 +     Read(()),
+   |
+
+warning: `exact-store-file-host` (lib) generated 2 warnings
+error[E0463]: can't find crate for `history_ffi`
+    --> web/src/lib.rs:1465:1
+     |
+1465 | extern crate history_ffi;
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `exact-static-web` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

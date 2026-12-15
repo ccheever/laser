@@ -28,7 +28,22 @@ def install(oracle, work, dest):
     (src/'reference.rs').write_text('pub use crate::bridge::page;\n')
     with (src/'lib.rs').open('a') as f:
         f.write('\nmod bridge;\n')
-    bindings(oracle, work, src)
+    bindings(oracle, work, src, "joined")
+    parser=oracle.parent/'parse/oracle/adapter'
+    original=(src/'parse.rs').read_text()
+    # Keep the embedded Rust tests verbatim.
+    tests=original[original.index('#[cfg(test)]'):]
+    (src/'parse.rs').write_text((parser/'parse.rs').read_text()+'\n'+tests)
+    modules=src/'ops/mod.rs'
+    declarations=modules.read_text().split('#[cfg(not(unix))]')[0]
+    modules.write_text(declarations+(parser/'ops.rs').read_text())
+    # Both handlers receive the original Request. Only foreign constructors,
+    # type conversion and finite scratch allocation stay in Rust.
+    shutil.copy(oracle.parent/'catalog/oracle/adapter/catalog.rs',src)
+    with (src/'lib.rs').open('a') as f:
+        f.write('\nmod catalog;\n')
+    for name in ['version','help']:
+        (src/'ops'/f'{name}.rs').write_text(f'pub use crate::catalog::{name} as run;\n')
     build = dest/'cli/build.rs'
     cargo = """fn main() {
     println!("cargo:rustc-link-search=native={}", std::env::var("XCLI_BUILD").unwrap());
@@ -87,14 +102,17 @@ def integration(oracle, work, tree):
             install(oracle, work, dest)
         runs[label] = {package: run_suite(dest, package, label, target)
                        for package in ('exact-cli', 'exact-session-verify')}
-    # The overlay can replace three implementations and add module and
+    # The overlay can replace seven implementations and add module and
     # linkage glue. Check every tracked test and all other original files.
-    with (oracle.parent/'coverage.csv').open() as f:
-        paths = [r['rust_path'] for r in csv.DictReader(f)]
+    with (oracle.parent/'GROUPS.tsv').open() as f:
+        paths = [p for r in csv.DictReader(f, delimiter='\t') for p in r['paths'].split(',')]
+    original=(tree/'cli/src/parse.rs').read_text()
+    assert (dest/'cli/src/parse.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
     paths.append('session/verify/tests/cli.rs')
     changed = [p for p in paths if (tree/p).read_bytes() != (dest/p).read_bytes()]
     assert sorted(changed) == ['cli/build.rs', 'cli/src/help.rs', 'cli/src/lib.rs',
-                               'cli/src/reference.rs', 'cli/src/spec.rs'], changed
+                               'cli/src/ops/help.rs', 'cli/src/ops/mod.rs', 'cli/src/ops/version.rs',
+                               'cli/src/parse.rs', 'cli/src/reference.rs', 'cli/src/spec.rs'], changed
     # Compare the exceptions as well as the successful case names.
     for package in runs['stock']:
         def names(label):
@@ -110,11 +128,11 @@ def integration(oracle, work, tree):
     return runs
 
 
-def bindings(oracle, work, src):
+def bindings(oracle, work, src, module="manual"):
     for name in ['pack.rs', 'bridge.rs']:
         shutil.copy(oracle/'adapter'/name, src/name)
     shutil.copy(oracle/'grammar.bin', src)
-    shutil.copy(work/'abi/manual.rs', src)
+    shutil.copy(work/'abi'/f'{module}.rs', src/'manual.rs')
     (src/'intern.txt').write_text(''.join(row.split('\t')[2]+'\n'
                                          for row in (oracle/'words.tsv').read_text().splitlines()))
 

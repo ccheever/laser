@@ -111,7 +111,9 @@ fn gc_tree_propagate_roots(store: Slice[u32], links: Slice[u64], roots: Slice[u3
 			if local:
 				let bytes=store.tail(at+3)
 				f=gc_tree_child(parent: f, local: gc_tree_pose(bytes), root: parent==GC_TREE_NONE, faults:)
-			r.compositions=gc_pose_compositions(count: r.compositions, present: local, faults: as_u32(faults))
+			let charge=gc_pose_compositions(count: r.compositions, present: local, faults: as_u32(faults))
+			if charge.overflow: return r
+			r.compositions=charge.count
 			if true:
 				let dst=frames.tail_mut((depth-1)*23)
 				let _=gc_tree_frame_write(edit data: dst, frame: f)

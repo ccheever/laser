@@ -159,3 +159,34 @@ targets and replayed 14,079 direct Wasm observations. Independent
 sampling left eleven equivalent edits and four timed-out mutants.
 The clean archive at e3988bcb8 passed routes and is testing
 collections. The next open group by published order is checks.
+
+## 07:23 Pacific
+
+Root evidence covers the clean e3988bcb8 archive through collections.
+The archive at 04f10db56 is running through data. The checks adapter
+is in progress. Both runs use the compiler at 9d7587d8.
+
+## 07:55 Pacific
+
+The checks installer replaces seven sources in a scratch tree and
+retains the original test module. The parent assembly now supplies
+the shared providers and the joined benchmark includes a command
+workload. The 04f10db56 archive passed algebra, events and routes.
+Its root result is still pending. The GROUPS.tsv row for checks
+remains with the lead while mutation and integration checks run.
+
+## 07:57 Pacific
+
+Merged 49a000de2 in a61e99876. No additional group directory arrived.
+The compiler is still 9d7587d8 and base is still 006. The newer syntax
+iterator helper and Plan callback iterator are additional interfaces.
+The versioned spelling, message and whitespace providers already used
+here have no missing functions on this graph.
+
+## 08:09 Pacific
+
+Checks passed its standalone gate and sampled mutation audit.
+The joined graph replayed 19,121 Wasm observations and approved
+5,841 sites with 4,495 residual checks. The archived six-group
+root run is still testing data. The seven-group root run will use
+a fresh archive so later work cannot change its inputs.

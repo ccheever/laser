@@ -1,6 +1,6 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
@@ -13,14 +13,14 @@
     "sha256": "fe9799faeff5ce3f3ba272aca33a3b5be0dd40963e9b29bfeaf6682f4fe3c896",
     "targets": {
       "native64": {
-        "approved": 1588,
+        "approved": 1587,
         "total": 2504,
-        "residual": 916
+        "residual": 917
       },
       "wasm32": {
-        "approved": 1588,
+        "approved": 1587,
         "total": 2504,
-        "residual": 916
+        "residual": 917
       }
     }
   },

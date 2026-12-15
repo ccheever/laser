@@ -2,7 +2,7 @@ group	paths	needs	ready	state
 payload	toolchain/src/payload.rs,toolchain/src/payload_tests.rs	-	yes	lead
 storage	toolchain/src/local.rs,toolchain/src/local_windows.rs,toolchain/src/cache.rs,toolchain/src/cache_windows.rs,toolchain/src/cache_windows_tests.rs,toolchain/tests/windows_cache.rs,toolchain/tests/support/junction.rs	-	yes	lead
 transport	toolchain/src/fetch.rs,toolchain/src/fetch_tests.rs,toolchain/src/http.rs,toolchain/src/release.rs	storage	yes	lead
-signing	toolchain/src/trust_publish.rs	-	yes	open
+signing	toolchain/src/trust_publish.rs	-	yes	lead
 archive	toolchain/src/lib.rs,toolchain/src/parts.rs,toolchain/src/main.rs,toolchain/tests/archive.rs,toolchain/tests/targets.rs,toolchain/tests/support/lookup.rs	payload,transport,storage	yes	open
 client	toolchain/src/app_exchange.rs,toolchain/src/cache_update.rs,toolchain/src/update.rs,toolchain/src/trust_state.rs,toolchain/src/trust_bridge.rs,toolchain/tests/confined_and_http.rs,toolchain/tests/trust_confined_paths.rs	archive,transport,storage	yes	open
 catalog	toolchain/src/catalog.rs,toolchain/src/catalog_tests.rs,toolchain/src/catalog_anchor_tests.rs	transport,client,signing	yes	open

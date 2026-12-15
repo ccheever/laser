@@ -2,9 +2,16 @@
 // supplies file 11 with no spare and a single tear unit header.
 fn sw_test_clean_parts(run: Slice[u64], state: Slice[u32], pins, places: Slice[u64]) -> bool:
 	facets no_gc, fuel
+	var handles: FixedArray[u32,3]=fixed_new()
+	var sources: FixedArray[u64,6]=fixed_new()
 	for i in 0..<3:
 		let at=2+i*4
-		let id=sw_job_lookup(state:, pins:, file: as_u32(run[at]), offset: run[at+1])
+		sources[2*i]=run[at]
+		sources[2*i+1]=run[at+1]
+	if not sw_clean_places(state:, pins:, sources: sources.as_slice(), edit handles: handles.as_mut_slice()): return false
+	for i in 0..<3:
+		let at=2+i*4
+		let id=handles[i]
 		if id==SW_NONE:
 			if run[at]!=run[at+2] or run[at+1]!=run[at+3]: return false
 		else:
@@ -48,10 +55,30 @@ fn sw_test_clean_turn(edit c: Slice[u64], runs: Slice[u64], length: u64) -> bool
 			written+=length
 		if op==4:
 			if c[8]!=as_u64(sw_job_lookup(state: state.as_slice(), pins: pins.as_slice(), file:, offset:)) or c[8]>=9: return false
-		if op==5: reached=runs[pos]==9
+		if op==5:
+			var refs: FixedArray[u32,1]=fixed_new()
+			refs[0]=as_u32(runs[pos])
+			reached=sw_clean_reaches(files: refs.as_slice(), target: 9)
 		if op==6:
 			if runs[pos+1]!=written+4096: return false
 			if not sw_test_clean_parts(run: runs.tail(pos), state: state.as_slice(), pins: pins.as_slice(), places: places.as_slice()): return false
 			written+=4096
 		if op==7 and runs[pos+1]!=0: return false
 	return false
+
+fn sw_test_clean_pages(names: Slice[u8], target: u32, active: bool, moving: u64, seen, pages: bool) -> bool:
+	facets no_gc, fuel
+	var victim: u64=0
+	if active: victim=as_u64(target)+1
+	if sw_clean_moving(victim:, parts_only: false)!=moving: return false
+	if (sw_clean_moving(victim: 1, parts_only: false)!=0)!=pages: return false
+	var refs: FixedArray[u32,32]=fixed_new()
+	var pos: u32=0
+	while pos<names.len:
+		var n=names.len-pos
+		if n>32: n=32
+		for i in 0..<n:
+			refs[i]=as_u32(names[pos+i])
+		if sw_clean_reaches(files: refs.as_slice().take(n), target:): return seen
+		pos+=n
+	return not seen
