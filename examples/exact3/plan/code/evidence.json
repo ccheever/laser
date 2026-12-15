@@ -4,12 +4,35 @@
   "rungs": {
     "1": [
       {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify gen.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 61,
+        "sites": 106,
+        "residual": 45
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build gen.lsrk --target=native64 --release --lean --emit-abi genabi --static-lib libgen.a",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 $LANE_ROOT/laser/examples/exact3/plan/code/oracle/schema.rs -L. -lstatic=gen -o schema",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./schema",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify code.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 6,
-        "sites": 6,
-        "residual": 0
+        "approved": 190,
+        "sites": 228,
+        "residual": 38
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build code.lsrk --target=native64 --release --lean --emit-abi codeabi --static-lib libcode.a",
@@ -37,7 +60,7 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 1,
+        "passed": 7,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -48,25 +71,176 @@
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "rejected": "FAIL test_plan_code_roster:"
+        "rejected": "FAIL test_plan_code_roster:",
+        "mutation": "roster\tf==22\tf==23"
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "rejected": "FAIL test_plan_code_roster:"
+        "rejected": "FAIL test_plan_code_roster:",
+        "mutation": "roster\tf==21\tf==22"
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "rejected": "FAIL test_plan_code_roster:"
+        "rejected": "FAIL test_plan_code_roster:",
+        "mutation": "roster\tf==24\tf==23"
       },
       {
         "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
         "cwd": "$WORK",
         "exit": 1,
-        "rejected": "FAIL test_plan_code_roster:"
+        "rejected": "FAIL test_plan_code_roster:",
+        "mutation": "roster\t15678\t15676"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_steps:",
+        "mutation": "steps\tins.arg2=bits\tins.arg2=0"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_steps:",
+        "mutation": "steps\tins.number=bits\tins.number=0"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_steps:",
+        "mutation": "steps\tdst[0]=as_u64(r.pos)\tdst[0]=as_u64(pos)"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\tif last!=40:\tif last!=41:"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\tjump.target<=jump.pc\tjump.target>jump.pc"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\tinside and branch.target>body.target\tinside and branch.target>=body.target"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\tbody.pc<branch.target\tbody.pc>branch.target"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\t==2047:\t==2046:"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\tindex>=lengths[name]\tindex>lengths[name]"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\tindex>=PLAN_CODE_LAYOUT.read_u16_le\tindex<PLAN_CODE_LAYOUT.read_u16_le"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\trequires_page and (not admitted\tfalse and (not admitted"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\ttag: PLAN_CODE_UNKNOWN_OPCODE\ttag: PLAN_CODE_TRUNCATED"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_checks:",
+        "mutation": "checks\ttag: PLAN_CODE_EMPTY\ttag: PLAN_CODE_TRUNCATED"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_generate:",
+        "mutation": "generate\tdst[at+1]=as_u8(id)\tdst[at+1]=0"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_generate:",
+        "mutation": "generate\tlimit=data.read_u16_le\tlimit=1+data.read_u16_le"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_emit:",
+        "mutation": "emit\tv: arg.bits, width:\tv: 0, width:"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_capacity:",
+        "mutation": "capacity\tkind!=arg.kind\tkind==arg.kind"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_capacity:",
+        "mutation": "capacity\tif width<8 and\tif width<1 and"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_labels:",
+        "mutation": "labels\tpatch.at+j\tpatch.at+0"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_labels:",
+        "mutation": "labels\top: 30, label:\top: 31, label:"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_labels:",
+        "mutation": "labels\tif state.finished or base\tif false or base"
       }
     ],
     "3": []
@@ -74,16 +248,42 @@
   "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "vectors": {
+    "checks": {
+      "bytes": 15717,
+      "sha256": "c6012001931ffeaf4f4979a6ffbca8985adaef68aa1dfd48469d3e0ab723a6fb"
+    },
+    "emit": {
+      "bytes": 833,
+      "sha256": "09bf852954597572db3361ffe0b4f883d4a8ff74af94f6ba57ec7e8673685cb6"
+    },
     "flags": {
       "bytes": 63,
       "sha256": "91f6ea273d22677b66d3caae1b89ef020806b4d8880d230dd124815102ccb572"
     },
+    "forward": {
+      "bytes": 31,
+      "sha256": "a8d5930fea69e13c0eb41a5508484ce8f5230673e6e1f36aca33cdbd346e3ae2"
+    },
+    "layout": {
+      "bytes": 854,
+      "sha256": "01e3a4ebb4ac832e7e93b2f8205a660eed946002a2b5243b232b380f9b329e45"
+    },
     "ops": {
       "bytes": 122,
       "sha256": "9d33aea114274bd67687943d5e3c6f97739fd58a8b10bf3670d8cdb1cb5e6b50"
+    },
+    "schema": {
+      "bytes": 1306,
+      "sha256": "b0d2c2b700544bbbfb42b790997923b58705efa009a05ec73b49705221190448"
+    },
+    "steps": {
+      "bytes": 29665,
+      "sha256": "cec8262dc8faf5ff247bb7055e485cf1a3fd288cbab8d594623ceef09a9dd575"
     }
   },
   "files": {
-    "plan/src/bytecode.rs": 2
+    "plan/src/bytecode.rs": 2,
+    "plan/build/check_code.rs": 2,
+    "plan/src/asm.rs": 2
   }
 }
