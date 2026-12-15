@@ -1,0 +1,53 @@
+# Apple ledger audit response
+
+The audit of 74a884c05 confirmed the three rows in coverage.csv at rung 2.
+The original K returned the same results as optimized Rust for both
+reported examples. The gaps were in the tests.
+
+## F1. Wrapping totals
+
+The Rust harness records the two-symbol map with sizes u64::MAX and 2
+and a five-byte executable. The expected ledger charges one byte to
+object:a.o and four to headers-alignment-and-linkedit. The same test
+covers adding zero and one, with both small and maximum executable
+sizes. Other vectors cover aggregation into one Swift component, the
+two measured totals, executable bytes, unread bytes, all three held
+roles and the three table columns. Cargo optimizes only the reference
+package with release overflow behavior in the vector build. Integration
+uses the original workspace settings.
+
+The generator now mixes repeated symbols and maximum-size ledgers into
+the million-case comparison. The directed check changes each of the
+twelve wrapping additions to checked addition independently, including
+M6 in map.lsrk.
+
+## F2. Table width
+
+The Rust oracle builds public Held rows, including the reported name
+ü with three owned bytes. The table vectors compare every byte for
+ASCII, combining marks, multibyte characters and names of 15, 16 and 17
+scalars. Generated public reports also carry non-ASCII names. The M7
+mutation counts every byte as a column. It must fail the Wasm replay.
+
+## F3. Aggregate rows
+
+The three group rows already match the audit. The lead owns aggregate.csv.
+Using the lead's combined.aggregate with copies of the manifests in scratch
+produced 274 distinct rows and the correct three ledger statuses. NOTES.md
+requests that the lead regenerate the shared file. No shared file changed.
+
+## F4. Separate runs
+
+The default check records whether it ran the automatic sweep, integration
+and joined build in that invocation. The separate summaries retain their
+own commands. Use `./check.sh all` for a single run of every gate.
+A stale source digest still fails the check. Directed mutations must
+compile and fail a named Wasm test before the digest check runs.
+
+## Other mutations
+
+The audit found M5 equivalent at the public grammar entry. A private K
+probe now checks the identifier reader directly on a split and a complete
+two-byte character. The directed check removes that boundary check.
+The lane sweep also exposed ignored key and ceiling write failures. The
+new capacity probes check both failures and the exact-fit boundary.
