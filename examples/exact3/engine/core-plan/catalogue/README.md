@@ -6,7 +6,7 @@ below includes private calls shared with other groups. It uses the frozen
 
 | Rust item | K interface | Owner |
 |---|---|---|
-| build.rs main, admission!, names, rows, unread, semantic_presence | cp_catalogue_build_step, cp_catalogue_generate, schema tables, target selection and field rules | Catalogue owns immutable format 7 vocabulary and dispositions. The caller supplies build flags. |
+| build.rs main, admission!, names, rows, unread, semantic_presence | cp_catalogue_admission, cp_catalogue_build_step, cp_catalogue_generate, cp_catalogue_diagnostic, schema tables, target selection and field rules | Catalogue owns immutable format 7 vocabulary and dispositions. The caller supplies build flags. |
 | catalog::KERNEL_DIGEST, NODES, PROPS, STYLES, HEADING_LEVEL, KEYBOARDS, ROLES, STATES, FLAGS, VALUED, RANGE, PAGE_TABLES | CP_* schema data and cp_catalogue_* projections | Catalogue, for program lifetime |
 | IMAGE_NODES, CATALOGUE | cp_catalogue_images, cp_catalogue_suffix | Catalogue, by target |
 | catalog::name, qualified | cp_name, cp_catalogue_qualified | Borrowed sorted ids and inspection's temporary UTF-8 bytes |
@@ -40,6 +40,7 @@ Rust source tree.
 | Command | Work |
 |---|---|
 | `./check.sh build` | Check the import and build the joined static library with Lean. No Rust checkout required. |
+| `./check.sh regenerate` | Rebuild the runtime admission cache in CARGO_TARGET_DIR/cp_catalogue/schema.lsrk without a Rust tree. |
 | `./check.sh replay` | Also replay committed answers in laser test and on wasm32. No Rust checkout required. |
 | `./check.sh harvest` | Write the unmodified Rust answers to stdout. This does not update the checked-in vectors. |
 | `./check.sh differential` | Re-harvest, require identical vectors and run replay, kmutate and entry bypass checks. |
@@ -47,10 +48,45 @@ Rust source tree.
 | `./check.sh` | Run both branches of the gate and write evidence.json, including failed integration. |
 | `./check.sh bench` | Print the optimized integer-predicate samples and combined process high-water mark. |
 
+Each mode checks the vendored sources against the newest published
+base snapshot. Keep the checkout layout including base/snapshot.
+Set K_PIN to the commit of LASER. The runner checks it against the
+binary's Git checkout where present and records the executable hash.
+For an installed tool the environment supplies the commit. The Wasm
+linker is located on PATH or in the active rustc sysroot.
+
 The full gate requires zero Cargo failures, equal test outcomes and
 byte-identical candidate ledgers. The reference census currently fails.
 The checks preserve that failure. No tests, flags, ledgers or source files
 in the reference checkout are changed.
+
+## Admission compiler
+
+The input lists in rules.lsrk represent the typed arguments to the
+Rust macro. They include the lowered pairs in declaration order,
+refusals, reader bits, explicit constructs, lists, guards, mutation
+work and the kernel property kinds. They contain no derived support
+table, carried map or hash index. The development tool oracle/rules.py
+reprints the literals, resolving enum constants against the Rust
+source. The gate requires those inputs to match the committed K.
+A build, regeneration and replay need only the committed files.
+
+cp_catalogue_admission takes a target mask and mutable metadata and
+text buffers. It expands the lists over ordinal-sorted kernel names,
+uses the schema SVG specification and the paint field lookup, filters
+each target, assigns unread bits and computes the lookup slots. It
+publishes the same five-word descriptor format as the schema compiler.
+Group 19 holds property id and carried kind, 20 property id and reader
+bit, 21 the special names. Status 1 requests more space, 2 rejects
+a target and 3 reports a full hash index. Discard output on failure.
+
+For the cache the host packs the K results for mask 11, the union of
+the pinned rows, alongside the other immutable vocabulary. Only the
+independent groups in schema.lsrk are inputs. The gate compares the
+entire regenerated file byte for byte. For the Rust consumers the
+adapter compiles the requested mask directly. The matrix checks the
+cache against the fresh rows and all fourteen ordered tables against
+the original build, including payloads, reader bits and carried kinds.
 
 ## Schema compiler
 
@@ -74,11 +110,20 @@ byte per input byte suffice for parsing. Output storage is retryable.
 The metadata starts with two counts (rows, bytes). Each row uses
 five u32s (group, offset, length, value, auxiliary). The group ids in
 schema.lsrk also apply here. Groups 16 and 17 carry heading bounds
-and the valued-state bit. Section rows carry an ordinal and pagination
+and the valued-state bit. If the heading is not a pair of u32
+literals, group 18 carries its JSON spelling for the declaration. Rust
+type checking then decides if that initializer is legal. Section rows carry an ordinal and pagination
 flag. Feature rows carry a selector and source table id. Selectors
 1 through 9 mean present, enum name, decimal wait, non-GET, graphql,
 gate alias, key alias, boolean and option. See generator.lsrk for the
 failure codes and oracle/adapter/constants.rs for the host protocol.
+
+On refusal cp_catalogue_diagnostic writes the public cause or returns
+0xffffffff for short output or an unknown status. Status 5 takes the
+offending codec from the pool using the two metadata words as offset
+and length. JSON failures leave the byte cursor in tree[0]. The
+original build's private panic locations and Rust stack trace remain
+host details.
 
 The stock Rust adapter consumes Rust declarations, so its shim prints
 the resulting constants in Rust syntax. K computes the entries and
@@ -141,10 +186,10 @@ The runtime's optimized field masks target the pinned Plan layout.
 
 ## Scope and scaffolding
 
-The production group has 892 lines of K plus unmodified vendor inputs.
-Handwritten scaffolding has 2,110 lines in check.sh and the top level
-of oracle (including the benchmark and replay) and 788 in oracle/adapter
-(715 Rust and 73 Python). Counts exclude vectors, generated bindings
+There are 1,141 K lines in the group root, including the immutable
+tables, plus unmodified vendor inputs. The runner and top-level oracle
+have 2,722 lines including benchmark and replay. The adapter directory
+has 805 Rust lines and 124 Python lines. Counts exclude vectors, generated bindings
 and scratch code. None of the scaffolding earns coverage.
 
 NaN outputs compare by class. Other float results compare by bits,
