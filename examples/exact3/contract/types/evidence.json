@@ -29,7 +29,10 @@
       "(cd $WORK && $LASER test $WORK/wrong_regex.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/wrong_protocol.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/wrong_unconsumed.lsrk --json)",
-      "(cd $WORK && $LASER test $WORK/wrong_capacity.lsrk --json)"
+      "(cd $WORK && $LASER test $WORK/wrong_capacity.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_origin_size.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_roster_size.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/wrong_scheme_size.lsrk --json)"
     ],
     "operations": {
       "admit": 204,
@@ -65,7 +68,10 @@
       "regex",
       "protocol",
       "unconsumed",
-      "capacity"
+      "capacity",
+      "origin_size",
+      "roster_size",
+      "scheme_size"
     ]
   },
   "rung1": {
@@ -88,8 +94,8 @@
       "(cd $WORK && $LASER build wasm.lsrk --lean --release --target=wasm32 -o ct.wasm)",
       "(cd $WORK && node ./oracle/wasm.js ct.wasm)"
     ],
-    "approved": 541,
-    "residual": 73,
+    "approved": 544,
+    "residual": 77,
     "passed": 25
   },
   "hashes": {
@@ -123,6 +129,10 @@
       "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)",
       "(cd $WORK && $LASER test $WORK/bindings_test.lsrk --json)"
     ],
     "operations": {
@@ -135,7 +145,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 21,
+    "tests": 23,
     "vectors": 176,
     "rejected": [
       "index_threshold",
@@ -150,7 +160,11 @@
       "member",
       "duplicates",
       "input_shape",
-      "text"
+      "text",
+      "maximum",
+      "invalid_query",
+      "bad_slot",
+      "offset"
     ]
   },
   "frames_rung1": {
@@ -178,9 +192,9 @@
       "(cd $WORK && $LASER build fw.lsrk --lean --release --target=wasm32 -o frames.wasm)",
       "(cd $WORK && node ./oracle/wasm.js frames.wasm)"
     ],
-    "approved": 387,
+    "approved": 420,
     "residual": 133,
-    "passed": 21
+    "passed": 23
   },
   "rung3": {
     "commands": [
