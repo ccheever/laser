@@ -47,3 +47,17 @@ capture and service objects, drives the type operations and lends
 a quiet sink. Captures stored after returning to Rust still keep
 Rust-owned scope, shape, font and AST payloads. This leaves rows.rs
 partial. There is no unresolved compiler failure.
+
+## Shared check observations
+
+The parent coverage audit reports
+`AssertionError: contract/lower/src/termination.rs` at inventory.py:41.
+The manifest marks term done while its own coverage file still has
+partial entries. The projection of the three assigned rows succeeds.
+Only the lead and term writer can reconcile that shared state.
+
+The shared styles installer stopped with `AssertionError` on
+`assert 'omitted_styles' not in text` at install_styles.py:57.
+The joined harness adjusts the empty map spelling in the private
+copy of expressions' eval.rs, leaving the shared checkout unchanged.
+This allowed the assembled contract-lower suite to pass.

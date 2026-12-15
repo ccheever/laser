@@ -114,3 +114,16 @@ for the combined child on Linux. The child inherits memory before exec.
 These samples include ABI cost, one Rust outlier and shared-machine
 noise. There is no separate attribution of allocation peaks. The raw
 pairs are in oracle/bench.log.
+
+## Joined service boundary
+
+Running the group installer before the parent installers makes the
+new row paths call the same class, type-token and style-value providers
+as the rest of the join. The first install stopped at the empty styles
+map spelling documented in BLOCKERS.md. In a scratch copy the shared
+installer consumes both fields together after normalization. The
+resulting 205 lower tests reached 346 distinct K bindings. The joined
+K library verified 16,298 of 26,090 sites at this snapshot. The
+standalone exact-core-eval suite invoked note_accent and partition.
+Use the binding lists for call evidence. Stock test counts alone
+do not establish coverage of every request or getter.
