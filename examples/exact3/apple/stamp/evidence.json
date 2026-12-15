@@ -1,5 +1,5 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -35,7 +35,7 @@
     {
       "rung": 2,
       "command": "laser test suite.lsrk",
-      "tests": 151,
+      "tests": 186,
       "vectors": {
         "classify": 218,
         "gesture": 2,
@@ -60,19 +60,19 @@
     {
       "rung": 1,
       "command": "laser verify ast.lsrk --target=native64 --lean --json",
-      "approved": 1886,
-      "residual": 1291
+      "approved": 1958,
+      "residual": 1317
     },
     {
       "rung": 1,
       "command": "laser verify ast.lsrk --target=wasm32 --lean --json",
-      "approved": 1886,
-      "residual": 1291
+      "approved": 1958,
+      "residual": 1317
     },
     {
       "rung": 2,
       "command": "laser build suite.lsrk --release --lean --target=wasm32 && node oracle/run.js suite.wasm",
-      "tests": 151
+      "tests": 186
     },
     {
       "rung": 2,
@@ -116,7 +116,7 @@
             "if schema!=1: return 1",
             "if schema!=2: return 1"
           ],
-          "refused_by": "laser_test_ast_host_manifest_96"
+          "refused_by": "laser_test_ast_host_manifest_precedence"
         },
         {
           "file": "fs_confined.lsrk",
@@ -181,10 +181,43 @@
             "if slots[i]==0:"
           ],
           "refused_by": "laser_test_ast_privacy_edges"
+        },
+        {
+          "file": "classify.lsrk",
+          "fault": [
+            "if ast_eq(a: key,b: b\"webBrowser\") and ast_eq(a: value,b: b\"false\"): return 0",
+            "if ast_eq(a: key,b: b\"webBrowser\") and ast_eq(a: value,b: b\"true\"): return 0"
+          ],
+          "refused_by": "laser_test_ast_classify_refusals"
         }
       ]
     }
   ],
+  "base": {
+    "snapshot": "006",
+    "files": [
+      "ascii.lsrk",
+      "codec.lsrk",
+      "cursor.lsrk",
+      "digest.lsrk",
+      "fields.lsrk",
+      "ignore.lsrk",
+      "json.lsrk",
+      "number.lsrk",
+      "pull.lsrk",
+      "radix.lsrk",
+      "text.lsrk"
+    ],
+    "libm": [
+      "cube.lsrk",
+      "fused.lsrk",
+      "integral.lsrk",
+      "power.lsrk",
+      "remainder.lsrk",
+      "roots.lsrk",
+      "trig.lsrk"
+    ]
+  },
   "unicode": "rustc -O oracle/unicode.rs && unicode (compare all ranges)",
   "generation": {
     "command": "constants manifest_impact.rs (byte comparison with Cargo build script)",
@@ -249,7 +282,7 @@
       "ast_scan": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_dataset": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_bridge": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
-      "ast_choose": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_choose/count": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_needed": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_prefix": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_containment": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
@@ -270,25 +303,29 @@
       "ast_heading": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_carried": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_step": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_event": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_event/start": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_verify_host": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_clean": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_io": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io/read": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_validate": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_template": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_event/done": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_matches": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_admit": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_vector_mode": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_publication": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_publication/stage": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_stem": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_walk": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_walk/copy": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io/write": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_info": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_stacks": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_bundle": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_walk/size": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_slashes": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_sizes": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_resource": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_charge": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_publication/publish": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_io_message": "seeded_host_abi_digest_and_commit_mismatches_are_refused",
       "ast_xml": "seeded_xml_escaping_and_bundle_identity_validation",
       "ast_refusal": "seeded_xml_escaping_and_bundle_identity_validation",
@@ -300,12 +337,16 @@
       "ast_fonts": "collect_bundled_fonts_enforces_component_symlink_confinement",
       "ast_png": "branches",
       "ast_descendant": "branches",
+      "ast_choose/select": "apple_template_keeps_its_name_and_is_baked_once",
       "ast_sdk": "extra",
       "ast_error": "extra",
       "ast_impact_index": "extra",
       "ast_impact_encode": "extra",
       "ast_annotation": "extra",
-      "ast_impact": "extra"
+      "ast_impact/root": "extra",
+      "ast_impact/app": "extra",
+      "ast_impact/platform": "extra",
+      "ast_impact/ios": "extra"
     },
     "withheld": [
       "ast_admit",
@@ -315,7 +356,8 @@
       "ast_carried",
       "ast_category",
       "ast_charge",
-      "ast_choose",
+      "ast_choose/count",
+      "ast_choose/select",
       "ast_classify",
       "ast_clean",
       "ast_clipboard",
@@ -327,7 +369,8 @@
       "ast_drawings",
       "ast_entitlements",
       "ast_error",
-      "ast_event",
+      "ast_event/done",
+      "ast_event/start",
       "ast_family",
       "ast_fonts",
       "ast_grants",
@@ -336,11 +379,15 @@
       "ast_host_text",
       "ast_id",
       "ast_ignore",
-      "ast_impact",
+      "ast_impact/app",
+      "ast_impact/ios",
+      "ast_impact/platform",
+      "ast_impact/root",
       "ast_impact_encode",
       "ast_impact_index",
       "ast_info",
-      "ast_io",
+      "ast_io/read",
+      "ast_io/write",
       "ast_io_message",
       "ast_key",
       "ast_matches",
@@ -353,7 +400,8 @@
       "ast_presentation",
       "ast_privacy",
       "ast_product",
-      "ast_publication",
+      "ast_publication/publish",
+      "ast_publication/stage",
       "ast_reason",
       "ast_refusal",
       "ast_resource",
@@ -378,7 +426,8 @@
       "ast_vector_mode",
       "ast_verify_host",
       "ast_version",
-      "ast_walk",
+      "ast_walk/copy",
+      "ast_walk/size",
       "ast_xml"
     ],
     "differential_commands": [
@@ -403,6 +452,17 @@
   },
   "generated": {
     "command": "rustc -O oracle/generate.rs && generated 1000000",
+    "rust_fallbacks": [
+      {
+        "adapter": "gesture.rs",
+        "refused": "missing K routes ['ast_bridge'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "refused": "missing K routes ['ast_impact/root'], unexpected []"
+      }
+    ],
+    "build_panics": 16,
     "comparisons": {
       "admit": 1000000,
       "app_key": 1000000,
@@ -431,6 +491,39 @@
       "version": 1000000,
       "xml": 1000000
     },
+    "depth_cases": 24,
+    "privacy": [
+      {
+        "adapted_ns": 245452,
+        "bytes": 42991,
+        "categories": 200,
+        "rust_ns": 107332
+      },
+      {
+        "adapted_ns": 511652,
+        "bytes": 85591,
+        "categories": 400,
+        "rust_ns": 213532
+      },
+      {
+        "adapted_ns": 1147118,
+        "bytes": 170791,
+        "categories": 800,
+        "rust_ns": 434197
+      },
+      {
+        "adapted_ns": 9279536,
+        "bytes": 341191,
+        "categories": 1600,
+        "rust_ns": 855460
+      },
+      {
+        "adapted_ns": 13573615,
+        "bytes": 681991,
+        "categories": 3200,
+        "rust_ns": 5210051
+      }
+    ],
     "seed": "0xbef0125a14ef3ed1"
   }
 }

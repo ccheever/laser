@@ -1,0 +1,7 @@
+vendor/kernel/style/lengths/scale.lsrk
+vendor/kernel/style/lengths/theme.lsrk
+vendor/kernel/style/vendor/kernel/schema/build/tables.lsrk
+inherit.lsrk
+rows.lsrk
+control_roles.lsrk
+diagnostics.lsrk

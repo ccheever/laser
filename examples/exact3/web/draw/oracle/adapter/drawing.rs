@@ -96,7 +96,11 @@ fn file(
                 let bytes: Vec<u8> = content.unwrap();
                 assert_eq!(job[3], bytes.len() as u64);
                 let path: std::path::PathBuf = resolved.unwrap();
-                let key = crate::provenance::key(path.strip_prefix(app).unwrap()).into_owned();
+                let mut relative = path.components();
+                for _ in app.components() {
+                    relative.next();
+                }
+                let key = crate::provenance::key(relative.as_path()).into_owned();
                 return Ok((key, bytes, pages));
             }
             5 => return Err(text(diagnostic)),
@@ -112,7 +116,7 @@ fn file(
         reply = [serial, epoch, 0, handle, 1, 0, payload];
         let effect = match op {
             1 => resolve(&app.join(&path)).map(|path| {
-                flags = (path.starts_with(app) as u32) << 1;
+                flags = k::web_draw_path(&wire::components(app), &wire::components(&path)).unwrap();
                 resolved = Some(path);
             }),
             2 => std::fs::read(resolved.as_ref().unwrap()).and_then(|bytes| {
@@ -292,13 +296,7 @@ pub(crate) fn children(
     }
     text(
         result(|_, dst| {
-            k::web_draw_children(
-                site.try_into().unwrap(),
-                index as u32,
-                &args,
-                children.as_bytes(),
-                dst,
-            )
+            k::web_draw_children(site as u64, index as u32, &args, children.as_bytes(), dst)
         })
         .0,
     )

@@ -1,0 +1,203 @@
+
+pub fn test_cp_commands_publish() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var sizes: FixedArray[u64,4]=fixed_new()
+	sizes[0]=0x100000000
+	sizes[1]=5
+	sizes[2]=0x100000001
+	sizes[3]=6
+	let data=b"a\x06\x00\x00\x00\x00b\x06\x01\x00\x00\x00\x03"
+	// Late truncation and bad arity must release earlier list slots.
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: data.take(12), sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if rows.len!=0 or slots.at(1).refs!=0 or s.pooled: return false
+	sizes[2]=0x100000002
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data:, sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if rows.len!=0: return false
+	for i in 1..<slots.len:
+		if slots.at(i).refs!=0: return false
+	sizes[2]=0x100000001
+	var tiny: Arena[u64]=arena_new(8)
+	if cp_session_queue_values(edit s:, edit rows: tiny, edit slots:, edit cells:, data:, sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	if tiny.len!=0 or slots.at(1).refs!=0 or slots.at(2).refs!=0: return false
+	msg[0]=1
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data:, sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if not s.pooled or rows.len!=10: return false
+	if not cp_session_release_queue(edit queue: rows, edit slots:, cells:): return false
+	return rows.len==0 and slots.at(1).refs==0 and slots.at(2).refs==0
+
+pub fn test_cp_queue_loan() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var sizes: FixedArray[u64,2]=fixed_new()
+	sizes[0]=0x100000001
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"\xff", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"a", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=1 or rows.len!=5: return false
+	s.command_loan=0xffffffffffffffff
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"b", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	if rows.len!=5 or s.command_loan!=0xffffffffffffffff: return false
+	if cp_session_command_view(rows:, first: 0, n: rows.len, names: false, slots:, cells:, edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==6 and msg[1]==1 and msg[2]==0x100000001 and msg[3]==97 and msg[4]==1 and msg[5]==0
+
+pub fn test_cp_emit_refusal() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,8]=fixed_new()
+	var args: FixedArray[u64,4]=fixed_new()
+	var audit: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	let code=b"\x04\x23\x01\x00\x00\x00\x01\x00\x23\x00\x00\x00\x00\x00\x00\x28"
+	args[0]=0x2300000001
+	args[1]=2
+	args[2]=0x2300000000
+	for i in 0..<6:
+		msg[0]=0
+		msg[1]=1
+		var bytes: u32=11
+		var expected: u32=8
+		if i==1:
+			args[3]=1
+			args[0]=0x2300000000
+		if i==2:
+			args[0]=0x2300000001
+			args[1]=1
+		if i==3:
+			args[1]=2
+			expected=6
+			bytes=10
+		if i==4:
+			if cp_session_values(code: code.tail(1), loans: b"", rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: audit.as_mut_slice(), edit output: dst.as_mut_slice())!=8: return false
+			continue
+		if i==5: expected=0
+		if cp_session_values(code:, loans: b"", rows: args.as_slice(), edit msg: msg.as_mut_slice(), edit stores: audit.as_mut_slice(), edit output: dst.as_mut_slice().take_mut(bytes))!=expected: return false
+	if msg[0]!=2 or msg[1]!=11 or msg[6]!=0 or msg[7]!=0: return false
+	if audit[0]!=0x8000000000010001 or audit[1]!=6 or audit[2]!=1: return false
+	if audit[3]!=0x8000000000000000 or audit[4]!=11 or audit[5]!=8: return false
+	return dst.as_slice().eq_at(0,b"\x06\x01\x00\x00\x00\x03\x06\x00\x00\x00\x00")
+
+pub fn test_cp_batch_loan_dialog() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,10]=fixed_new()
+	var sizes: FixedArray[u64,2]=fixed_new()
+	var rows: Arena[u64]=arena_new(0)
+	var tiny: Arena[u64]=arena_new(8)
+	var s=cp_session_empty()
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	msg[0]=1
+	sizes[0]=0x900000001
+	sizes[1]=0x200000000
+	if cp_session_queue_values(edit s:, edit rows: tiny, edit slots:, edit cells:, data: b"showModala", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	if s.command_loan!=0 or s.modal_end!=0 or tiny.len!=0: return false
+	msg[0]=1
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"showModal\xff", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if rows.len!=0 or s.modal_end!=0: return false
+	msg[0]=1
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"showModala", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if s.command_loan!=1 or s.modal_end!=2 or rows.len!=8: return false
+	if not cp_session_match(rows:, start: 0, key: b"a"): return false
+	msg[0]=1
+	sizes[0]=0x500000001
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"closea", sizes: sizes.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if s.command_loan!=2 or s.modal_end!=0 or rows.len!=11: return false
+	if not cp_session_match(rows:, start: 0, key: b"showModal"): return false
+	if not cp_session_match(rows:, start: 6, key: b"close"): return false
+	return rows.at(5)==1 and rows.at(10)==2
+
+pub fn test_cp_batch_refusal() -> bool:
+	facets no_gc, fuel
+	var meta=cp_session_empty()
+	meta.drain_end=2
+	meta.anchor_end=2
+	var rows: Arena[u64]=arena_new(32)
+	var drained: Arena[u64]=arena_new(24)
+	var batch: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	batch[0]=0x100000000
+	batch[1]=0x100000001
+	batch[2]=63
+	if cp_session_enqueue(edit rows:, at: 0, names: b"A", batch: batch.as_slice().take(1))!=0: return false
+	if cp_session_enqueue(edit rows: drained, at: 0, names: b"B", batch: batch.as_slice().take(1))!=0: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"CD", batch: batch.as_slice().take(2))!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"C", batch: batch.as_slice())!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"CDE", batch: batch.as_slice())!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"\xc3\xa9", batch: batch.as_slice())!=8: return false
+	if cp_session_enqueue(edit rows:, at: 0, names: b"CD", batch: batch.as_slice())!=6: return false
+	if rows.len!=2 or not cp_session_match(rows:, start: 0, key: b"A"): return false
+	if cp_session_ordered_drain(edit meta:, edit rows:, edit drained:, first: 0, query: b"A", mode: 1, answers: batch.as_slice().take(0), order: true, edit msg: short.as_mut_slice())!=8: return false
+	if cp_session_ordered_drain(edit meta:, edit rows:, edit drained:, first: 0, query: b"A", mode: 1, answers: batch.as_slice().take(0), order: true, edit msg: msg.as_mut_slice())!=6: return false
+	if rows.len!=2 or not cp_session_match(rows:, start: 0, key: b"A"): return false
+	return drained.len==2 and cp_session_match(rows: drained, start: 0, key: b"B")
+
+pub fn test_cp_delivery_during_walk() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	s.mounted=true
+	s.ready=true
+	var rows: Arena[u64]=arena_new(0)
+	var walk: Arena[u64]=arena_new(0)
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var ids: FixedArray[u64,2]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=91
+	msg[1]=19
+	if cp_session_anchor(edit s:, edit walk:, op: 3, edit msg: msg.as_mut_slice())!=0: return false
+	ids[0]=41
+	ids[1]=42
+	if cp_session_scene(edit walk:, bottom: s.anchor_end, op: 61, text: b"", children: ids.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=100
+	if cp_session_agenda(edit s:, edit items: walk, op: 103, ids: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_session_agenda(edit s:, edit items: walk, op: 104, ids: ids.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	let before=walk.len
+	let offset=s.agenda
+	ids[0]=0x100000001
+	ids[1]=0
+	msg[0]=1
+	if cp_session_queue_values(edit s:, edit rows:, edit slots:, edit cells:, data: b"a", sizes: ids.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=0
+	if cp_session_send(edit s:, edit rows:, edit roots:, edit walk:, edit value_slots: slots, edit value_cells: cells, op: 48, key: b"", args: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or s.drain_end!=5 or s.anchor_end!=7 or s.agenda!=offset+5 or walk.len!=before+5: return false
+	msg[0]=0
+	if cp_session_send(edit s:, edit rows:, edit roots:, edit walk:, edit value_slots: slots, edit value_cells: cells, op: 48, key: b"", args: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=1
+	if cp_session_send(edit s:, edit rows:, edit roots:, edit walk:, edit value_slots: slots, edit value_cells: cells, op: 121, key: b"", args: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=6 or msg[1]!=1 or msg[4]!=1: return false
+	msg[0]=91
+	if cp_session_anchor(edit s:, edit walk:, op: 4, edit msg: msg.as_mut_slice())!=0 or msg[1]!=19: return false
+	if cp_session_agenda(edit s:, edit items: walk, op: 105, ids: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0 or msg[0]!=41: return false
+	if cp_session_send(edit s:, edit rows:, edit roots:, edit walk:, edit value_slots: slots, edit value_cells: cells, op: 122, key: b"", args: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	if s.drain_end!=0 or s.anchor_end!=2 or s.agenda!=offset: return false
+	if cp_session_agenda(edit s:, edit items: walk, op: 105, ids: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0 or msg[0]!=42: return false
+	if cp_session_agenda(edit s:, edit items: walk, op: 108, ids: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=41
+	if cp_session_scene(edit walk:, bottom: s.anchor_end, op: 69, text: b"", children: ids.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return false
+	return msg[1]==42 and walk.at(0)==91 and walk.at(1)==19
+
+pub fn test_cp_action_calls() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	var dest: FixedArray[u8,9]=fixed_new()
+	var stores: FixedArray[u64,3]=fixed_new()
+	for i in 1..<6: msg[i]=1
+	rows[1]=0x900000000
+	let pair=b"\x06\x02\x00\x00\x00\x03\x03"
+	rows[2]=as_u64(pair.len)
+	let short=b"\x09\x00\x00\x21\x22\x22\x00\x00\x00\x00\x28"
+	let wrong=b"\x09\x00\x00\x21\x05\x22\x00\x00\x00\x00\x28"
+	let length=b"\x09\x00\x00\x21\x02\x22\x00\x00\x00\x00\x28"
+	if cp_session_values(code: short, loans: pair, rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=12: return false
+	if cp_session_values(code: wrong, loans: pair, rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=12: return false
+	if cp_session_values(code: length, loans: pair, rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice())!=0: return false
+	return msg[0]==1 and msg[1]==9 and msg[6]==0 and stores[2]==5 and dest[0]==0 and dest.as_slice().read_u64_le(1)==0x4000000000000000

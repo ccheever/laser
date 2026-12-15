@@ -1,0 +1,16 @@
+pub fn test_gc_seal_limits() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	let text=bytes.as_mut_slice()
+	for i in 0..<128:
+		text[i]=99
+	for op in 0..<3:
+		let short=gc_seal_claim(operation: op, content: true, registered: true, known: false, digest: 8, edit text: text.take_mut(127))
+		if short.status!=4 or short.written!=0 or short.split!=0 or short.digest!=0: return false
+	let bad=gc_seal_claim(operation: 3, content: false, registered: true, known: true, digest: 7, edit text:)
+	if bad.status!=4 or bad.written!=0 or bad.split!=0 or bad.digest!=0: return false
+	let zero=gc_seal_claim(operation: 2, content: false, registered: false, known: true, digest: 0, edit text: text.take_mut(0))
+	if zero.status!=0 or zero.written!=0 or zero.split!=0 or zero.digest!=0: return false
+	for i in 0..<128:
+		if text[i]!=99: return false
+	return true

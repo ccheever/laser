@@ -10,7 +10,7 @@ mod reply;
 mod schema;
 mod store;
 mod values;
-use store::Store;
+use store::{Borrowed, Store};
 #[cfg(test)]
 use values::validate_json_value;
 
@@ -167,10 +167,10 @@ pub struct ModuleDoor {
     pub snapshots: PublishedSnapshots,
     pub handles: HandleTable,
     // These are reference-returning Rust views of K rows.
-    bindings: BTreeMap<u64, PackageSessionBinding>,
-    calls: BTreeMap<u64, PendingCall>,
-    completions: BTreeMap<u64, DurableCompletion>,
-    events: Vec<DoorTraceEvent>,
+    bindings: Borrowed<PackageSessionBinding>,
+    calls: Borrowed<PendingCall>,
+    completions: Borrowed<DurableCompletion>,
+    events: std::cell::OnceCell<Vec<DoorTraceEvent>>,
     #[cfg(test)]
     pub(crate) seed_allow_double_widen_support: bool,
 }
@@ -209,7 +209,7 @@ impl ModuleDoor {
             bindings: Default::default(),
             calls: Default::default(),
             completions: Default::default(),
-            events: vec![],
+            events: Default::default(),
             #[cfg(test)]
             seed_allow_double_widen_support: false,
         })
@@ -262,16 +262,7 @@ impl ModuleDoor {
             ],
         ) {
             0 => {
-                self.bindings.insert(
-                    pkg,
-                    PackageSessionBinding {
-                        provider: provider.into(),
-                        binding,
-                        linked_slices,
-                        runtime_ready,
-                        permission,
-                    },
-                );
+                self.bindings.reset();
                 return Ok(());
             }
             1 => reason(44, 0, 0, "", "", ""),
@@ -295,7 +286,16 @@ impl ModuleDoor {
     pub fn binding_of(&self, package_id: &str) -> Option<&PackageSessionBinding> {
         let k = &self.session;
         let pkg = k.name(package_id);
-        (k.first(85, pkg) != 0).then(|| &self.bindings[&pkg])
+        self.bindings.get(k, 85, pkg, |p| PackageSessionBinding {
+            provider: k.text(k.get(p, 1)),
+            binding: binding(k.get(p, 2)),
+            linked_slices: k
+                .members(116, pkg, 0)
+                .map(|i| k.text(k.get(i, 1)))
+                .collect(),
+            runtime_ready: k.get(p, 3) != 0,
+            permission: permission(k.get(p, 4)),
+        })
     }
     pub fn availability(
         &self,
@@ -469,41 +469,9 @@ impl ModuleDoor {
         };
         let result = result.map(|adm| {
             let p = k.first(92, req);
-            let ctx = k.get(p, 4);
-            let context = CallContext {
-                session_id: k.get(ctx, 0),
-                generation: k.get(ctx, 1),
-                owner: k.get(ctx, 2),
-                request_id: k.get(p, 0),
-                origin,
-                user_activation: k.get(ctx, 4) != 0,
-                foreground: k.get(ctx, 5) != 0,
-                parent_lease: parent,
-                presentation_id: presentation,
-            };
-            let durable = k.get(p, 5);
-            let lease = k.get(p, 3);
-            self.calls.insert(
-                req,
-                PendingCall {
-                    context: context.clone(),
-                    package_id: k.text(k.get(p, 6)),
-                    provider: self.bindings[&k.get(p, 6)].provider.clone(),
-                    operation: k.text(k.get(p, 7)),
-                    args: k
-                        .json(k.get(p, 2))
-                        .as_object()
-                        .unwrap()
-                        .iter()
-                        .map(|(key, value)| (key.clone(), value.clone()))
-                        .collect(),
-                    lease: (lease != 0).then_some(LeaseId(lease)),
-                    durable_op_id: (durable != 0).then_some(durable),
-                },
-            );
-            (context, adm)
+            (self.context(p), adm)
         });
-        self.sync_events(result.as_ref().err().map(schema::trace_error), None);
+        self.sync_events(result.as_ref().err().map(schema::trace_error));
         result
     }
     pub fn run_opted_in_activations(&mut self, roots: &[(String, String)]) {
@@ -512,7 +480,7 @@ impl ModuleDoor {
         for (pkg, name) in roots {
             k.call(97, &[k.name(pkg), k.name(name)]);
         }
-        self.sync_events(None, None);
+        self.sync_events(None);
     }
     pub fn end_prewarm(&mut self) -> Vec<(String, String)> {
         self.import_fields();
@@ -523,7 +491,7 @@ impl ModuleDoor {
             .rows(100)
             .map(|p| (k.text(k.get(p, 0)), k.text(k.get(p, 1))))
             .collect();
-        self.sync_events(None, None);
+        self.sync_events(None);
         result
     }
     pub fn is_activation_started(&self, pkg: &str, name: &str) -> bool {
@@ -533,12 +501,12 @@ impl ModuleDoor {
     pub fn begin_busy(&mut self, label: impl Into<String>) -> u64 {
         let k = &self.session;
         let token = k.call(101, &[k.name(&label.into())]);
-        self.sync_events(None, None);
+        self.sync_events(None);
         token
     }
     pub fn end_busy(&mut self, token: u64) -> bool {
         let ok = self.session.call(102, &[token]) != 0;
-        self.sync_events(None, None);
+        self.sync_events(None);
         ok
     }
     pub fn has_runnable_busy_work(&self) -> bool {
@@ -551,7 +519,6 @@ impl ModuleDoor {
         completion: DurableCompletion,
     ) {
         let k = &self.session;
-        use exact_engine_api::{DurableFailure, DurableFailureKind};
         let (payload, kind) = match &completion.outcome {
             Ok(b) => (k.save(b), 0),
             Err(e) => (k.save(e.message.as_bytes()), e.kind as u64),
@@ -571,43 +538,40 @@ impl ModuleDoor {
             ],
         );
         assert_eq!(k.call(135, &[]), 1);
-        let p = k.call(104, &[key]);
-        let data = k.load(k.get(p, 1) - 1);
-        let outcome = if k.get(p, 3) != 0 {
-            Ok(data)
-        } else {
-            let kind = [
-                DurableFailureKind::Unavailable,
-                DurableFailureKind::Refused,
-                DurableFailureKind::Aborted,
-                DurableFailureKind::RecoveryRequired,
-            ][usize::try_from(k.get(p, 7)).unwrap()];
-            Err(DurableFailure {
-                kind,
-                message: String::from_utf8(data).unwrap(),
-            })
-        };
-        self.completions.insert(
-            key,
+        self.completions.reset();
+        self.sync_events(None);
+    }
+    pub fn lookup_durable(&self, key: &str) -> Option<&DurableCompletion> {
+        use exact_engine_api::{DurableFailure, DurableFailureKind};
+        let k = &self.session;
+        self.completions.get(k, 104, k.name(key), |p| {
+            let data = k.load(k.get(p, 1) - 1);
+            let outcome = if k.get(p, 3) != 0 {
+                Ok(data)
+            } else {
+                let kind = [
+                    DurableFailureKind::Unavailable,
+                    DurableFailureKind::Refused,
+                    DurableFailureKind::Aborted,
+                    DurableFailureKind::RecoveryRequired,
+                ][usize::try_from(k.get(p, 7)).unwrap()];
+                Err(DurableFailure {
+                    kind,
+                    message: String::from_utf8(data).unwrap(),
+                })
+            };
             DurableCompletion {
                 operation: k.get(p, 4),
                 attempt: k.get(p, 5),
                 recovery: [Recovery::Idempotent, Recovery::Unknown]
                     [usize::try_from(k.get(p, 6)).unwrap()],
                 outcome,
-            },
-        );
-        self.sync_events(None, None);
-    }
-    pub fn lookup_durable(&self, key: &str) -> Option<&DurableCompletion> {
-        let k = &self.session;
-        let symbol = k.name(key);
-        let id = k.call(104, &[symbol]);
-        (id != 0).then(|| &self.completions[&k.get(id, 0)])
+            }
+        })
     }
     pub fn issue_callback_authority(&self, request_id: u64) -> Option<CallbackAuthority> {
         self.import_fields();
-        self.leases.0.lend_leases(&self.session);
+        self.leases.0.transfer(&self.session, true);
         let k = &self.session;
         let found = k.call(109, &[request_id]) != 0;
         let lease = k.answer(6);
@@ -627,7 +591,7 @@ impl ModuleDoor {
         name: &str,
     ) -> Result<(), DoorError> {
         self.import_fields();
-        self.leases.0.lend_leases(&self.session);
+        self.leases.0.transfer(&self.session, true);
         let k = &self.session;
         let valid = k.call(
             110,
@@ -636,9 +600,12 @@ impl ModuleDoor {
                 authority.session_id,
                 authority.generation,
                 k.name(name),
+                authority.owner,
+                authority.lease_id.map_or(0, |v| v.0),
+                authority.lease_id.is_some() as u64,
             ],
         );
-        self.sync_events(None, Some(authority));
+        self.sync_events(None);
         if valid == 1 {
             Ok(())
         } else {
@@ -649,12 +616,12 @@ impl ModuleDoor {
         self.snapshots.publish(pkg, name, value);
         let k = &self.session;
         k.call(118, &[7, 0, k.name(pkg), k.name(name)]);
-        self.sync_events(None, None);
+        self.sync_events(None);
     }
     fn view_event(&mut self, tag: u64, id: u64, name: &str) {
         let k = &self.session;
         k.call(118, &[tag, id, 0, k.name(name)]);
-        self.sync_events(None, None);
+        self.sync_events(None);
     }
     pub fn record_view_command(
         &mut self,
@@ -702,9 +669,8 @@ impl ModuleDoor {
     pub fn destroy(&mut self, reg: &mut HostCoordinatorRegistry) -> Vec<HandleId> {
         self.import_fields();
         self.lease_transaction(reg, 108, &[self.session_id]);
-        self.calls.clear();
         let ids = self.handles.destroy_session(self.session_id);
-        self.sync_events(None, None);
+        self.sync_events(None);
         ids
     }
     pub fn is_destroyed(&self) -> bool {
@@ -713,98 +679,143 @@ impl ModuleDoor {
     pub fn pending_call_count(&self) -> usize {
         self.session.count(92)
     }
+    fn context(&self, p: u64) -> CallContext {
+        let k = &self.session;
+        let ctx = k.get(p, 4);
+        let flags = k.get(ctx, 3);
+        use CallOrigin::*;
+        CallContext {
+            session_id: k.get(ctx, 0),
+            generation: k.get(ctx, 1),
+            owner: k.get(ctx, 2),
+            request_id: k.get(p, 0),
+            origin: [App, UserGesture, Tool, SystemWake, Internal][(flags & 7) as usize],
+            user_activation: k.get(ctx, 4) != 0,
+            foreground: k.get(ctx, 5) != 0,
+            parent_lease: (flags & 8 != 0).then(|| LeaseId(k.get(ctx, 6))),
+            presentation_id: (flags & 16 != 0).then(|| k.get(ctx, 7)),
+        }
+    }
     pub fn pending_call(&self, req: u64) -> Option<&PendingCall> {
-        (self.session.first(92, req) != 0).then(|| &self.calls[&req])
+        let k = &self.session;
+        self.calls.get(k, 92, req, |p| {
+            let pkg = k.get(p, 6);
+            let lease = k.get(p, 3);
+            let durable = k.get(p, 5);
+            PendingCall {
+                context: self.context(p),
+                package_id: k.text(pkg),
+                provider: k.text(k.get(k.first(85, pkg), 1)),
+                operation: k.text(k.get(p, 7)),
+                args: k.arguments_at(p),
+                lease: (lease != 0).then_some(LeaseId(lease)),
+                durable_op_id: (durable != 0).then_some(durable),
+            }
+        })
     }
     pub fn holds_grant(&self, req: u64, lease: LeaseId) -> bool {
         self.session.call(111, &[req, lease.0]) != 0
     }
-    pub fn trace(&self) -> &[DoorTraceEvent] {
-        &self.events[..usize::try_from(self.session.call(132, &[])).unwrap()]
+    fn sync_events(&mut self, error: Option<String>) {
+        let k = &self.session;
+        let detail = error.as_deref().map_or(0, |s| k.name(s));
+        assert_eq!(k.call(130, &[detail]), 1);
+        self.calls.reset();
+        self.events.take();
     }
-    fn sync_events(&mut self, error: Option<String>, auth: Option<CallbackAuthority>) {
+    pub fn trace(&self) -> &[DoorTraceEvent] {
+        let k = &self.session;
+        let count = k.call(132, &[]);
+        self.events
+            .get_or_init(|| (0..count).map(|p| self.trace_entry(p)).collect())
+    }
+    fn trace_entry(&self, p: u64) -> DoorTraceEvent {
         use DoorTraceEvent::*;
         let k = &self.session;
-        for p in k.rows(96) {
-            let tag = k.get(p, 0);
-            let id = k.get(p, 1);
-            let pkg = || k.text(k.get(p, 2));
-            let name = || k.text(k.get(p, 3));
-            let extra = k.get(p, 4);
-            self.events.push(match tag {
-                1 => CallAdmitted {
-                    request_id: id,
-                    package_id: pkg(),
-                    operation: name(),
-                    binding: binding(extra & 3),
-                    inherited_lease: extra & 4 != 0,
+        let field = |c| k.call(138, &[p, c]);
+        let id = field(1);
+        let pkg = || k.text(field(2));
+        let name = || k.text(field(3));
+        let extra = field(4);
+        let authority = || CallbackAuthority {
+            session_id: field(2),
+            generation: extra,
+            owner: field(5),
+            request_id: id,
+            lease_id: (field(7) != 0).then(|| LeaseId(field(6))),
+        };
+        match field(0) {
+            1 => CallAdmitted {
+                request_id: id,
+                package_id: pkg(),
+                operation: name(),
+                binding: binding(extra & 3),
+                inherited_lease: extra & 4 != 0,
+            },
+            2 => CallRefused {
+                request_id: id,
+                package_id: pkg(),
+                operation: name(),
+                error: k.text(field(5)),
+            },
+            3 => CallCompleted {
+                request_id: id,
+                package_id: pkg(),
+                operation: name(),
+            },
+            4 => CallCancelled { request_id: id },
+            5 => CallbackInvoked {
+                authority: authority(),
+                callback_name: name(),
+            },
+            6 => CallbackDroppedStale {
+                authority: authority(),
+                callback_name: name(),
+            },
+            7 => Published {
+                package_id: pkg(),
+                name: name(),
+            },
+            8 => ViewCommandRecorded {
+                command_seq: id,
+                command_name: name(),
+            },
+            9 => ViewCommandDelivered {
+                command_seq: id,
+                command_name: name(),
+            },
+            10 => ViewCommandDiscarded {
+                command_seq: id,
+                command_name: name(),
+            },
+            11 => DurableIssued {
+                operation_id: id,
+                idempotency_key: reason(27, field(5), 0, &pkg(), &name(), ""),
+                recovery: if extra == 1 {
+                    Recovery::Idempotent
+                } else {
+                    Recovery::Unknown
                 },
-                2 => CallRefused {
-                    request_id: id,
-                    package_id: pkg(),
-                    operation: name(),
-                    error: error.clone().unwrap(),
-                },
-                3 => CallCompleted {
-                    request_id: id,
-                    package_id: pkg(),
-                    operation: name(),
-                },
-                4 => CallCancelled { request_id: id },
-                5 => CallbackInvoked {
-                    authority: auth.unwrap(),
-                    callback_name: name(),
-                },
-                6 => CallbackDroppedStale {
-                    authority: auth.unwrap(),
-                    callback_name: name(),
-                },
-                7 => Published {
-                    package_id: pkg(),
-                    name: name(),
-                },
-                8 => ViewCommandRecorded {
-                    command_seq: id,
-                    command_name: name(),
-                },
-                9 => ViewCommandDelivered {
-                    command_seq: id,
-                    command_name: name(),
-                },
-                10 => ViewCommandDiscarded {
-                    command_seq: id,
-                    command_name: name(),
-                },
-                11 => DurableIssued {
-                    operation_id: id,
-                    idempotency_key: reason(27, k.get(1, 5), 0, &pkg(), &name(), ""),
-                    recovery: if extra == 1 {
-                        Recovery::Idempotent
-                    } else {
-                        Recovery::Unknown
-                    },
-                },
-                12 => DurableSettled {
-                    operation_id: id,
-                    ok: extra != 0,
-                },
-                13 => ActivationDeferredPrewarm {
-                    package_id: pkg(),
-                    root_id: name(),
-                },
-                14 => ActivationStarted {
-                    package_id: pkg(),
-                    root_id: name(),
-                },
-                15 => BusyStarted {
-                    token: id,
-                    label: name(),
-                },
-                16 => BusyEnded { token: id },
-                17 => SessionDestroyed { session_id: id },
-                _ => unreachable!(),
-            });
+            },
+            12 => DurableSettled {
+                operation_id: id,
+                ok: extra != 0,
+            },
+            13 => ActivationDeferredPrewarm {
+                package_id: pkg(),
+                root_id: name(),
+            },
+            14 => ActivationStarted {
+                package_id: pkg(),
+                root_id: name(),
+            },
+            15 => BusyStarted {
+                token: id,
+                label: name(),
+            },
+            16 => BusyEnded { token: id },
+            17 => SessionDestroyed { session_id: id },
+            _ => unreachable!(),
         }
-        assert_eq!(k.call(130, &[]), 1);
     }
 }

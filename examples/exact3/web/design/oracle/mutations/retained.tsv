@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+retained.lsrk	5	1	>	>=	refused	13	if flat>1: return -3
+retained.lsrk	13	1	flat==1	true	refused	12	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	13	1	==	!=	refused	95	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	14	1	n>dst.len	true	refused	11	if n>dst.len: return -1
+retained.lsrk	14	1	>	>=	refused	24	if n>dst.len: return -1
+retained.lsrk	16	1	==	!=	refused	16	if flat==1: pos=web_design_write(edit dst:, pos:, src: name)
+retained.lsrk	18	1	flat==1	false	refused	21	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	18	1	flat==1	true	refused	22	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	20	1	flat==1	true	refused	11	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	20	1	flat==1	false	refused	10	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)

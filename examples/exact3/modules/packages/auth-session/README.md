@@ -1,6 +1,6 @@
 # @exact/auth-session in Laser K
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN, K_PIN and RUST_TREE set. Use `./check.sh bench` for paired timings.
+Run `./check.sh` for integration, `./check.sh k-only` without the Rust source tree and `./check.sh bench` for paired timings. See Reproduction below for inputs and outputs.
 
 ## Interface and ownership
 
@@ -28,30 +28,36 @@ The native host uses three u64 cells for active launch, request ID and publicati
 
 The adapter retains generic Serialize and Deserialize for AuthSessionRequest and AuthSessionResult. This leaves lib.rs partial. The compiler probe is in repro/serde.lsrk. The descriptor and concrete replies originate in K. Rust converts wire bytes to the consumer's ModuleSchema and JSON values. Inputs use disjoint, initialized buffers. Borrowed data must stay live through the last access. Discard unpublished work on a trap.
 
+The request checks activation, state, URL and grants in order. The redirect checks callback identity before duplicate fields and compares state last. Combined-invalid inputs pin this order. The adapter checks cumulative grant ends and byte-buffer sizes before allocating. The redirect reserves three output bytes per input byte for lossy UTF-8. The JSON and debug writers reserve six plus their framing. The audit uses synthetic sizes at and beyond u32 capacity.
+
+The generated bindings check borrowed slice lengths against u32. An unrepresentable extent at an infallible host interface fails explicitly before conversion. The checks cover the ABI limits with synthetic lengths. They make no claim about Rust parity on objects whose storage exceeds the K addressable range.
+
 ## Reproduction
 
-Run `./check.sh` with the shared environment and the pinned Rust checkout in RUST_TREE. The driver accepts EXACT3_BASE as a fallback. It uses Python 3, Node, Clang, the bundled or system Wasm linker, Cargo offline and locked, and kmutate. It compares every vendored base file with the newest published snapshot. It builds K independently of Rust and uses Cargo examples in a private mirror for the comparison.
+Use the shared environment with `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or `LASER_PIN`), `EXACT3_PIN` and the pinned Rust toolchain. Set `RUST_TREE` to the reference checkout or use `EXACT3_BASE`. The runner uses Python 3.9 or newer, Node, Clang, the system or bundled Wasm linker, Cargo offline and locked and kmutate. The benchmark uses the host time executable. Set `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to reuse scratch directories. The runner creates temporary storage if needed.
+
+The checkout can be read-only. The full check writes `evidence.json` and the benchmark writes `baseline.json` under `$CARGO_TARGET_DIR/oracle-auth-session`. The driver prints the result path. The committed records are snapshots of successful runs. To rebuild the K library and run all fixed and private checks independently, use `./check.sh k-only`. This clears both Rust source variables and reads the committed K files, including vendored dependencies. All modes except isolated mutation replay compare every vendored base file with the latest published snapshot.
 
 The optimized generator links the original crate and the adapter side by side. It reports the seed-dependent input on a difference. Fixed vectors then run with Lean on native release, forced ASan/UBSan, Pilot and Wasm. The integration pass replaces the two package implementation files only in the mirror and checks the original test bytes, package tests and exact-module-registry. A second test binary forces an early return before each package binding independently and must fail for that binding. The original integration counts exclude this extra binary.
 
-The mutation runner copies the K implementation, linked vendor inputs, vectors and private checks to a standalone test directory. Each fault runs `./check.sh replay` against that copy on Wasm. Only a full successful run writes evidence.json. `./check.sh bench` writes seven alternating sample pairs to baseline.json.
+The mutation runner copies the K implementation, linked vendor inputs, vectors and private checks to a standalone test directory. Each fault runs `./check.sh replay` against that copy on Wasm. The benchmark runs one warmup pair followed by seven alternating measured pairs.
 
 ## Scaffolding
 
 File | Lines
 ---|---:
-check.sh | 8
-oracle/main.rs | 324
-oracle/adapter/lib.rs | 349
-oracle/adapter/native.rs | 271
+check.sh | 9
+oracle/main.rs | 384
+oracle/adapter/lib.rs | 369
+oracle/adapter/native.rs | 280
 oracle/generate.rs | 272
-oracle/audit.rs | 74
+oracle/audit.rs | 85
 oracle/debug.rs | 19
-oracle/run.py | 324
-oracle/wasm.cjs | 11
-oracle/bench.rs | 24
-oracle/private.lsrk | 307
-oracle/vectors.txt | 129
+oracle/run.py | 363
+oracle/wasm.cjs | 17
+oracle/bench.rs | 17
+oracle/private.lsrk | 333
+oracle/vectors.txt | 149
 oracle/mutations.txt | 40
 repro/serde.lsrk | 4
 

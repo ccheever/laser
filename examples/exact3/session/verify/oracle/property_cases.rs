@@ -83,6 +83,7 @@ pub fn run() {
         };
         same(&s, false);
     }
+    remainders();
     assert_eq!(k::add(2., 3.), 5.);
     check().unwrap();
     eprintln!("properties 1000000 writes plus step counter");
@@ -177,4 +178,56 @@ pub fn bench() {
         let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
         println!("properties {r} {k} {}", measure(false));
     }
+}
+
+fn remainders() {
+    let specials = [
+        0u64,
+        1,
+        2,
+        0x000fffffffffffff,
+        0x0010000000000000,
+        1.0f64.to_bits(),
+        3.0f64.to_bits(),
+        0x7fefffffffffffff,
+        f64::INFINITY.to_bits(),
+        f64::NAN.to_bits(),
+    ];
+    let edges: Vec<_> = specials.iter().flat_map(|&n| [n, n ^ (1 << 63)]).collect();
+    let mut pairs = 0;
+    let mut differences = 0;
+    let equal = |a, b| a == b || (f64::from_bits(a).is_nan() && f64::from_bits(b).is_nan());
+    let mut check = |x, y| {
+        let mut out = [0];
+        assert_eq!(
+            vfy::vfy_eval(12, 1, 1, x, y, &[], &[], &mut out, &mut []).unwrap(),
+            1
+        );
+        let reference = math_control::fmod(x, y);
+        let platform = (f64::from_bits(x) % f64::from_bits(y)).to_bits();
+        assert!(
+            equal(out[0], reference),
+            "libm fmod {x:x} % {y:x}: {:x} vs {reference:x}",
+            out[0]
+        );
+        differences += usize::from(!equal(out[0], platform));
+        pairs += 1;
+    };
+    for &x in &edges {
+        for &y in &edges {
+            check(x, y);
+        }
+    }
+    let mut seed = 0x75fee21d7a982535u64;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    for _ in 0..1_000_000 {
+        check(next(), next());
+    }
+    eprintln!("fmod libm pairs={pairs} platform differences={differences} (NaNs by class)");
+    assert_eq!(differences, 0);
 }

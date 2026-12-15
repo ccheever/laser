@@ -16,3 +16,6 @@ vendor/base/006/pull.lsrk
 vendor/base/006/json.lsrk
 list_maximum.lsrk
 list_hint.lsrk
+snapshot.lsrk
+address.lsrk
+payloads.lsrk

@@ -1,0 +1,4 @@
+file	line	change	reason
+bundle.lsrk	24	< to <=	Both CSS writers always include a nonempty framing prefix on success and return a negative count on error. Zero is unreachable.
+bundle.lsrk	89	< to <=	web_window_hash returns sixteen bytes on success or a negative status on failure. Zero is unreachable.
+refusal.lsrk	15	< to <=	The preceding condition requires unequal Option tags. The two comparisons agree on unequal operands.

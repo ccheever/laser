@@ -55,7 +55,7 @@ fn cli_pr_valid(s: Slice[u8]) -> bool:
 		while j<end:
 			if end-j<13: return false
 			let after=cli_pr_end(s:, i: j)
-			if after<=j or after>end: return false
+			if after<j+13 or after>end: return false
 			j=after
 	return true
 

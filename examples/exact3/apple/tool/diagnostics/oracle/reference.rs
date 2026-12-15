@@ -9,6 +9,13 @@ fn main() {
     command_vectors();
     process_vectors();
     artifact_paths();
+    for n in [65535, 65536] {
+        let path = exact_apple_tool::root().join("target/diagnostic-artifact");
+        std::fs::write(&path, vec![b'a'; n]).unwrap();
+        let a = exact_apple_tool::artifact(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        println!("{}", json!(["artifact_repeat", n, a]));
+    }
     request_vectors();
     let error = contract::compile("not a component").unwrap_err();
     for (tag, failure) in [

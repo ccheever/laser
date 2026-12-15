@@ -1,0 +1,32 @@
+// A hole is 0xff, impossible inside UTF-8. Consume each fixed chunk once.
+// An open final chunk is suffix anchored, even after an earlier match.
+fn cl_wc_fits(pattern, path: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var at: u32=0
+  var start: u32=0
+  var opened=false
+  while start<pattern.len:
+    if pattern[start]==255:
+      opened=true
+      start+=1
+      continue
+    var stop=start
+    while stop<pattern.len and pattern[stop]!=255:
+      stop+=1
+    let width=stop-start
+    if width>path.len-at: return false
+    let chunk=pattern.tail(start).take(width)
+    let last=path.len-width
+    if stop==pattern.len:
+      return (opened or at==last) and path.eq_at(last,chunk)
+    while not path.eq_at(at,chunk):
+      if not opened or at==last: return false
+      at+=1
+    at+=width
+    opened=false
+    start=stop
+  return true
+
+pub fn cl_warnings_sound_fits(pattern, path: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_wc_fits(pattern:, path:)

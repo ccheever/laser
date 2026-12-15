@@ -35,8 +35,10 @@ The signature reader permits empty and colliding record fields from a
 module, while checked calls reject them. Rust's Debug escapes differ from
 JSON. oracle/unicode.rs generates transition points from every Unicode
 scalar under the pinned compiler. The check compares that table to the
-committed K literal. Malformed record tuples inside untagged lists still
-expose a difference in typed diagnostic selection. See [the witness](repro/drawing_layout.lsrk).
+committed K literal. The audit exposed malformed signatures beyond
+untagged tuples. The visitor now gives the enclosing list error for the
+short record and matches the new version, variant, delimiter and escape
+vectors. Typed messages and source positions can still differ. See [the witness](repro/drawing_layout.lsrk).
 
 [Observed] The first combined mutation run stopped with AssertionError
 because the mode selector also appeared in the new comparison dispatcher.
@@ -46,7 +48,7 @@ the allocation failure return. The small-budget test now covers that branch.
 
 ## Module
 
-[Observed] 74 module comparisons include the pixel fixture from
+[Observed] 94 module comparisons include the pixel fixture from
 commit-window-drawing, corrupt exports, memory declarations, custom
 sections, start, active and passive data, extended arithmetic and a
 signed offset interpreted as a u32. K parses core section framing, selects
@@ -85,6 +87,14 @@ The trial uses the original web publication owner. General Wasm validation
 still precedes the K ABI reader. The original drawing hook test and all
 assigned integration test sources are kept verbatim in scratch.
 
+[Observed] Path containment formerly came from Rust starts_with. Rust now
+encodes Path components separately. A length-prefixed component stream is
+prefix-free at each component boundary, so web_draw_path can compare
+the app stream to the beginning of the file stream. The comparison
+requires resolved paths and the same host encoding on both sides.
+The host constructs the provenance key from the remaining components.
+Site formatting now takes u64 in both the scope and child emitters.
+
 ## File effects
 
 [Observed] The first linked adapter dispatched both filesystem operations
@@ -115,11 +125,14 @@ Run one check at a time against a given Cargo target. Only the K mutation
 workers run concurrently with the integration in the full check.
 
 [Observed] The shared disk filled while Cargo was linking caltrain-home
-during the final check. The [build log](oracle/failures/draw.txt) records
+during the pre-audit check. The [build log](oracle/failures/draw.txt) records
 the error. The linked stage was repeated in the same scratch tree after
 space was available. A documentation commit changed the first line of
-the generated binding. The recorder compares every byte outside the Git
-revision in that comment and keeps both full hashes. No tests were removed.
+the generated binding. At the time, the recorder compared the bytes
+after that line, which still included the build path. The current binding
+digest covers the full generated Rust body after the comment header.
+The same body built in two different scratch paths gave identical hashes.
+The earlier disk interruption is recorded in the history of evidence.json.
 
 ## Tests and controls
 
@@ -136,15 +149,16 @@ The earlier commands and rerun are retained in integration.json as historical
 output only. The new comparison and per-target logs come from the full
 run in evidence.json.
 
-[Observed] That run used the first file dispatch bridge. It has a separate
+[Observed] The historical run used the first file dispatch bridge. It has a separate
 source digest and join order. The current bridge evaluates the stylesheet
 constant with K, checks it against Rust, and passes file operations through
 web_draw_file. The focused run logs completed calls, including
 short-buffer retries. In a separate process per entry, the generated
 binding returns an error before invoking K. The harness requires an
 unmodified Rust test that passed normally to fail and checks for the
-skipped entry's marker. All 18 entry trials failed as required. This
-control proves the dependency on each entry. A caller could still ignore
+skipped entry's marker. All 18 entry trials in that revision failed as required. This
+control proves the dependency on each entry. With the new path
+comparison, all 19 skip trials failed on Update 5, including web_draw_path. A caller could still ignore
 a particular field after a successful call.
 The dependent is a real Cargo consumer. Its tests do not establish which
 drawer operations it reaches.
@@ -166,7 +180,7 @@ a return type reported “the command does not pass on the unchanged copy”.
 Another run mixing the earlier joined unit and later tests stopped at
 JSONDecodeError on empty compiler output. Both runs were discarded.
 The small deterministic kmutate sample is three edits per local production
-file. The [initial misses](oracle/mutation-history.tsv) include two test
+file, with a fourth in signature and effects. The [initial misses](oracle/mutation-history.tsv) include two test
 subset errors. Runtime quoting and template selection share assets.lsrk,
 so both groups have to run for each of its mutants. The sweep samples
 only a fraction of the available edits. Unexamined branches remain a risk.
@@ -178,15 +192,20 @@ on a non-pair. See [the recorded edits](oracle/failures/mutations-first.tsv).
 The new cases compare Rust's debug strings after JSON unescaping, include
 two records differing only in an enum field, and inspect the private
 item return. The string mismatch was real. K printed additional backticks.
-The new guard also checks the position of missing tuple elements. A
-short tuple nested in a list still reports the inner error too early.
+The new guard also checks the position of missing tuple elements. The
+previous short tuple nested in a list has a new Rust vector. The K reader
+uses base_ignore to find the outer end when its typed visitor fails.
+The Update 5 sample also exposed an untested lexer error path and two
+manifest tag and key branches. The new private tests check the saved
+lexer error, its position and failure return, and reject tag 3 while
+ignoring a numeric extension field with the same length as memory_pages.
 
 ## Differential results
 
-[Observed] The unmodified crate reproduced all 539 portable rows.
-There are 28 hook, 92 layout, 32 writer-set, 297 difference or seal,
-74 module, 6 carrier, 8 runtime and 2 child rows. The three-arm run adds
-17 tests for private state and misuse. All 556 passed on native O3,
+[Observed] The unmodified crate reproduced all 583 portable rows.
+There are 28 hook, 92 layout, 32 writer-set, 306 difference or seal,
+94 module, 6 carrier, 8 runtime, 5 child, 3 request and 9 path rows. The three-arm run adds
+21 tests for private state and misuse. All 604 passed on native O3,
 ASan/UBSan and Pilot. See evidence.json for the native and wasm32 Lean
 counts and short-capacity calls.
 
@@ -194,7 +213,9 @@ counts and short-capacity calls.
 the same input. A refusal here means equal error output. All comparisons
 matched. Several operations share inputs. The table counts calls.
 The generated valid modules vary a signed heap initializer, expected
-pages and the bytes of a discarded custom section. They exercise the
+pages and the bytes of a discarded custom section. They cycle through
+eight templates including passive and explicit-memory data, wrapping
+addition and multiplication, a global reference and a start function. They exercise the
 drawer ABI under a narrow valid core grammar. The signature generator
 mixes valid descriptors, old versions, nested lists, missing fields,
 unknown variants, bad trailing bytes and truncated objects. The selection
@@ -211,18 +232,28 @@ of the full Wasm instruction grammar or arbitrary serde JSON.
 | Layout | 1,000,000 | 400,670 |
 | Signature | 235,199 | 764,801 |
 | Selection | 923,365 | 477,305 |
-| Module | 144,511 | 1,256,159 |
+| Module | 132,469 | 1,268,201 |
+
+[Observed] The separate signature edit study starts from the Number
+signature. It uses xorshift32 with seed 0x7d1a96b5, applying one to
+three inserts, removals or replacements per input. The alphabet includes
+invalid UTF-8. Both implementations accepted 6,693. Of 993,307 refusals,
+960,472 had identical bytes and 32,835 had different messages or error
+positions. There were no differing decisions. This is a different stream
+from the reviewer's 38,122 mismatches. The full check records the first
+difference and fails on diagnostic disagreements. These inputs are
+excluded from the strict table above.
 
 [Observed] In the final seven pairs, median wall time per 500-turn sample
-was 96.91 ms for K and 10.81 ms for Rust. K took about 9.0 times as long
-on this run. Both median peak RSS measurements were 12 MiB. The equal
+was 203.29 ms for K and 13.94 ms for Rust. K took about 14.6 times as long
+on this run. Median peak RSS was 12 MiB for K and 11.25 MiB for Rust. The
 process peak gives no evidence that the underlying allocations are equal.
 Raw observations are in bench.json.
 
 [Observed] The corrected capture ran all 21 focused Rust tests and
 collected 435 calls from 20 tests. These comprised 281 layout reads,
 92 module checks and 62 turns. Replay used 113 distinct pairs plus the
-same 17 private checks and passed 130/130 on each arm. The second Wasm
+same 21 private checks and passed 134/134 on each arm. The second Wasm
 pass made 226 calls, including insufficient output space. Each regression
 and both commit-window cases supplied at least one captured call. The
 two fixture rows refer to their use in those tests, including their

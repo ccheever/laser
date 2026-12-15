@@ -23,22 +23,16 @@ TARGETS = ("native64", "wasm32")
 
 
 def compiler_commit():
-    # Laser has no --version subcommand. Query the checkout that supplied
-    # the executable. A relocated binary needs its build revision supplied.
-    import shutil
-    binary = Path(shutil.which(LASER)).resolve()
-    git = subprocess.run(["git", "-C", binary.parent, "rev-parse", "HEAD"],
-                         text=True, capture_output=True)
-    revision = git.stdout.strip() if not git.returncode else os.environ.get("LASER_COMMIT", "")
+    revision = os.environ.get("K_PIN") or os.environ.get("LASER_PIN", "")
     if not re.fullmatch("[0-9a-f]{40}", revision):
-        raise RuntimeError("supply LASER_COMMIT for a standalone Laser binary")
+        raise RuntimeError("supply the Laser build revision in K_PIN or LASER_PIN")
     return revision
 
 
 def library(src):
     path = OUT / "leaf.lsrk"
     path.write_text(src)
-    counts = {}
+    counts = {"joined_sha256": hashlib.sha256(src.encode()).hexdigest()}
     for target in TARGETS:
         counts[target] = verify(path, target)
         args = (["--emit-abi", OUT, "--static-lib", OUT / "libleaf.a"]
@@ -118,7 +112,10 @@ def bench():
     lib = OUT / "libbench_leaf.rlib"
     run("rustc", "--edition=2024", "--crate-type=rlib", "--crate-name=leaf_k", "-Copt-level=3",
         OUT / "leaf.rs", f"-Lnative={OUT}", "-lstatic=leaf", "-o", lib, cwd=RUST)
-    run("rustc", *rust(), "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
+    # This link explicitly requests ThinLTO. Keep bitcode in its Rust
+    # dependencies without changing the profile of any other suite.
+    flags = rust(env={**os.environ, "CARGO_PROFILE_RELEASE_LTO": "thin"})
+    run("rustc", *flags, "-Clto=thin", "--extern", f"leaf_k={lib}", HERE / "oracle/bench.rs",
         "-o", OUT / "bench", cwd=RUST)
     # Launch from the system timer so Python's pre-exec high-water mark
     # cannot dominate this small binary. Darwin reports bytes, GNU time KiB.
@@ -156,11 +153,11 @@ def main():
     if mode == ["bench"]:
         return bench()
     proof = differential(src)
-    suites = integrated()
-    evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    integration = integrated()
+    evidence = dict(exact3=os.environ.get("EXACT3_PIN", "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"),
                     laser=compiler_commit(), host=platform.platform(),
                     rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
-                    rung1=checks, rung2=proof, rung3=dict(suites=suites, adapter="oracle/integrate.py"))
+                    rung1=checks, rung2=proof, rung3=integration)
     data = json.dumps(evidence, indent=2)+"\n"
     (OUT / "evidence.json").write_text(data)
     # The group runner removes the old report in its isolated target copy.

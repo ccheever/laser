@@ -1,0 +1,85 @@
+// Sparse ICU rows are (scalar, ccc, decomposition, full fold). Each
+// mapping packs a byte offset and its scalar count in the low byte.
+fn web_output_lookup(x, column: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=WEB_OUTPUT_INDEX.len/16
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=WEB_OUTPUT_INDEX.read_u32_le(mid*16)
+		if key==x: return WEB_OUTPUT_INDEX.read_u32_le(mid*16+column)
+		if key<x: lo=mid+1
+		else: hi=mid
+	return 0
+
+fn web_output_order(edit seq: Arena[u32], x: u32) -> bool:
+	facets no_gc, fuel
+	var i=seq.len
+	if not seq.push(x): return false
+	let rank=web_output_lookup(x:, column: 4)
+	if rank==0: return true
+	while i>0:
+		let prev=seq.at(i-1)
+		if web_output_lookup(x: prev, column: 4)<=rank: break
+		seq[i]=prev
+		i-=1
+	seq[i]=x
+	return true
+
+fn web_output_nfd(edit seq: Arena[u32], x: u32) -> bool:
+	if x>=44032 and x<55204:
+		let syllable=x-44032
+		if not seq.push(4352+syllable/588): return false
+		if not seq.push(4449+(syllable%588)/28): return false
+		let tail=syllable%28
+		return tail==0 or seq.push(4519+tail)
+	let row=web_output_lookup(x:, column: 8)
+	if row==0: return web_output_order(edit seq:, x:)
+	let count=row&255
+	for i in 0..<count:
+		let scalar=WEB_OUTPUT_SCALARS.read_u32_le((row>>8)+4*i)
+		if not web_output_order(edit seq:, x: scalar): return false
+	return true
+
+// Reorder before folding as well. U+0345 changes combining class on fold.
+@export_abi
+pub fn web_output_folded(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var ascii=true
+	for j in 0..<name.len:
+		if name[j]>=128:
+			ascii=false
+			break
+	if ascii:
+		if dst.len<name.len: return -1
+		for j in 0..<name.len:
+			let c=name[j]
+			dst[j]=c
+			if c>=65 and c<=90: dst[j]=c+32
+		return as_i64(name.len)
+	var first: Arena[u32]=arena_new(0)
+	var second: Arena[u32]=arena_new(0)
+	var at: u32=0
+	while at<name.len:
+		let code=base_scalar(s: name, at:)
+		if not web_output_nfd(edit seq: first, x: as_u32(code)): return -1
+		at=as_u32(code>>32)
+	let n=first.len
+	for i in 0..<n:
+		let x=first.at(i)
+		let row=web_output_lookup(x:, column: 12)
+		if row==0:
+			if not web_output_nfd(edit seq: second, x:): return -1
+		else:
+			let count=row&255
+			for j in 0..<count:
+				let scalar=WEB_OUTPUT_SCALARS.read_u32_le((row>>8)+4*j)
+				if not web_output_nfd(edit seq: second, x: scalar): return -1
+	at=0
+	let m=second.len
+	for i in 0..<m:
+		let next=base_encode_scalar(x: second.at(i), at:, edit dst:)
+		if next<0: return next
+		at=as_u32(next)
+	return as_i64(at)

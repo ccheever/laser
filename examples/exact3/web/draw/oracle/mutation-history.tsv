@@ -13,3 +13,7 @@ effects.lsrk	58	resolve issued before path admission	check no credit or serial s
 signature.lsrk	208	string type diagnostic untested	compare a top-level string plus args and escaped version strings with Rust
 difference.lsrk	22	enum field name not exercised	compare two list records differing in the enum variants of the same field
 signature.lsrk	74	item visitor accepted a non-pair before the enclosing document failed	check the private return at the offending event
+effects.lsrk	110	unrelated numeric field overwrote memory_pages	test_web_draw_extension_fields adds memory_extra after memory_pages
+effects.lsrk	113	unknown manifest tag accepted	test_web_draw_extension_fields rejects tag 3
+signature.lsrk	97	lexer error replaced with untagged mismatch	test_web_draw_list_error_priority checks preservation of error and position
+signature.lsrk	97	lexer error returned success	test_web_draw_list_error_priority checks failure result

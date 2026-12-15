@@ -1,0 +1,126 @@
+from "script.lsrk" import web_resource_quote
+from "number.lsrk" import base_display
+from "ascii.lsrk" import base_ascii_eq
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_validate, base_compare
+from "types.lsrk" import WebSpan
+
+fn web_sources_put(edit dst: Slice[u8], n: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if n<0: return n
+	let start=as_u32(n)
+	if start>dst.len or s.len>dst.len-start: return -1
+	for i in 0..<s.len:
+		dst[start+i]=s[i]
+	return n+as_i64(s.len)
+
+fn web_sources_number(edit dst: Slice[u8], n: i64, x: u32) -> i64:
+	facets fuel
+	var tmp: FixedArray[u8,10]=fixed_new()
+	var i: u32=10
+	var v=x
+	while i>0:
+		i-=1
+		tmp[i]=as_u8(48+(v%10))
+		v=v/10
+		if v==0: break
+	return web_sources_put(edit dst:, n:, s: tmp.as_slice().tail(i))
+
+fn web_sources_valid(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+fn web_sources_at(s: Slice[u8], offset: u32, word: Slice[u8]) -> bool:
+	facets fuel
+	if offset>s.len or word.len>s.len-offset: return false
+	for j in 0..<word.len:
+		if s[offset+j]!=word[j]: return false
+	return true
+
+fn web_sources_same(s, word: Slice[u8]) -> bool:
+	return s.len==word.len and web_sources_at(s:, offset: 0, word:)
+
+// At most two nonoverlapping occurrences matter. Match Rust str::matches.
+fn web_sources_once(s, hook: Slice[u8]) -> i64:
+	facets fuel
+	if hook.len==0 or hook.len>s.len: return -1
+	var found: i64=-1
+	var i: u32=0
+	let last=s.len-hook.len
+	while i<=last:
+		if s[i]==hook[0] and web_sources_at(s:, offset: i, word: hook):
+			if found>=0: return -1
+			found=as_i64(i)
+			i+=hook.len
+		else:
+			i+=1
+	return found
+
+fn web_sources_splice(edit dst: Slice[u8], n: u32, span: WebSpan, body: Slice[u8]) -> i64:
+	facets fuel
+	let at=span.start
+	let end=at+span.count
+	if body.len>dst.len-(n-span.count): return -1
+	let after=at+body.len
+	let rest=n-end
+	if after>end:
+		var i=rest
+		while i>0:
+			i-=1
+			dst[after+i]=dst[end+i]
+	else:
+		for i in 0..<rest:
+			dst[after+i]=dst[end+i]
+	for i in 0..<body.len:
+		dst[at+i]=body[i]
+	return as_i64(after+rest)
+
+fn web_sources_replace(edit dst: Slice[u8], n: i64, hook, body: Slice[u8], err: i64) -> i64:
+	if n<0: return n
+	let at=web_sources_once(s: dst.take(as_u32(n)), hook:)
+	if at<0: return err
+	return web_sources_splice(edit dst:, n: as_u32(n), span: WebSpan(start: as_u32(at), count: hook.len), body:)
+
+fn web_sources_section(edit dst: Slice[u8], n: i64, start, end, body: Slice[u8], err: i64) -> i64:
+	if n<0: return n
+	let a=web_sources_once(s: dst.take(as_u32(n)), hook: start)
+	if a<0: return err
+	let b=web_sources_once(s: dst.take(as_u32(n)), hook: end)
+	if b<0: return err-1
+	if a>=b: return err-2
+	return web_sources_splice(edit dst:, n: as_u32(n), span: WebSpan(start: as_u32(a), count: as_u32(b-a)), body:)
+
+// Keep UTF-8 sequences and HTML comment ends in a single quoted chunk.
+// Six output bytes suffice for each input byte, plus the two quotes.
+fn web_sources_quote(edit dst: Slice[u8], n: i64, s: Slice[u8]) -> i64:
+	facets fuel
+	if n<0: return n
+	if not web_sources_valid(s): return -2
+	var scratch: FixedArray[u8,1024]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var end=web_sources_put(edit dst:, n:, s: b"\"")
+	var first: u32=0
+	while first<s.len:
+		if end<0: return end
+		var last=s.len
+		if s.len-first>160:
+			last=first+160
+			while last>first and (s[last]&192)==128:
+				last-=1
+			if s.eq_at(last-2,b"-->"):
+				last-=2
+			else if s.len-last>=2 and s.eq_at(last-1,b"-->"):
+				last-=1
+		let size=web_resource_quote(s: s.take(last).tail(first), edit scratch: scratch.as_mut_slice(), edit dst: buf.as_mut_slice())
+		if size<0: return size
+		end=web_sources_put(edit dst:, n: end, s: buf.as_slice().take(as_u32(size)-1).tail(1))
+		first=last
+	return web_sources_put(edit dst:, n: end, s: b"\"")
+
+pub fn web_sources_selected(pointer, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not web_sources_valid(value): return -2
+	if pointer.len==0: return web_sources_put(edit dst:, n: 0, s: value)
+	var n=web_sources_put(edit dst:, n: 0, s: b"$pointer(")
+	n=web_sources_put(edit dst:, n:, s: value)
+	n=web_sources_put(edit dst:, n:, s: b",")
+	n=web_sources_quote(edit dst:, n:, s: pointer)
+	return web_sources_put(edit dst:, n:, s: b")")

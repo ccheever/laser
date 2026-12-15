@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 3,853 Rust lines of capture and
+Scaffolding outside the K port totals 3,865 Rust lines of capture and
 measurement, 1,300 lines of adapters and their local contracts, 39 lines
-of query contract, 3,773 Python lines, 1,817 JavaScript lines and 208 Bash
+of query contract, 3,826 Python lines, 1,839 JavaScript lines and 208 Bash
 lines. The capacity test adds five K lines. Shared projection code is
 included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
@@ -574,3 +574,43 @@ Run the automatic sweep on each of copy_keys.lsrk and copies.lsrk.
 ```bash
 kmutate "$FILE" --root . --run 'bash check.sh copies' --max 500 --jobs 1 --timeout 40
 ```
+
+## Repeated catalog lookups
+
+A lookup record starting with 0 supplies the directory table, query,
+visit count and one-based result. A 2 carries a path, visit count and
+result using the most recent table in this file. A 1 is a separate
+unit-file query. The writer compares both packed ranges and directory
+bytes before reusing a table. The first owner lookup in each trace must
+supply the table.
+
+The K generator groups identical tables and packs at most 16 distinct
+queries per test. Every path exercises the short and full index loans.
+Each Wasm lookup also checks an oversized index and canaries. The timer
+allows five seconds per 256 records, and the harness checks the number
+of observations against both input files.
+
+## Declarations, validation and selection
+
+These slices replace the Rust bodies of parse_unit, validate,
+apply_settings, pooled_limits, undeclared and select through
+LOOP_UNIT_BYPASS adapters. Rust still lists and reads the tables,
+interns the catalog and computes artifact keys.
+
+| Rust body | K entry | Owner and publication |
+|---|---|---|
+| parse_unit | lo_units_decode | The caller lends events, text, rows, dst and unit words. K tokenizes with the vendored TOML reader, projects schema 4 and writes 26 header words plus lists. A negative result is the refusal length in dst. Zero publishes nothing and asks for larger loans. |
+| Unit::validate | lo_units_definition, lo_units_definition_message | The first failing check wins. Only success publishes the trimmed path ends. The message is Rust's text, with debug quoting for paths. |
+| Units::apply_settings | lo_units_settings, lo_units_settings_message | The command index lives in the caller's cells and is reused for the assignment plan. A refusal discards every row. |
+| pooled limits | lo_units_limits, lo_units_limit_message | Presence bits choose simulator, browser and margin over the schedule defaults. Zero publishes the limits and the reserved pool count. |
+| budget path projection | lo_units_projection | Directories and roots feed the prefix index. Named timing files follow in byte order. |
+| Units::undeclared | lo_units_declared | A resumable query. It requests the owner and then the prose classification only when needed. |
+| Units::select | lo_units_select, lo_units_select_message | A resumable scan whose state words are zeroed by reply 0. It asks for owners, undeclared paths, read hits and closures in Rust's order and writes one tag per row. |
+
+Each slice has a frozen Rust harvest in oracle/, a live harvest in
+the full check, a Wasm replay that also checks short loans and
+canaries, K tests in the three modes, one million native comparisons
+and named faults. The kmutate ledgers and their reasons are in
+oracle/*-kmutate.tsv and mutation-survivors.tsv. A mutant that
+never finishes is rerun by oracle/retry.py with a bound of ten times
+the unchanged check.

@@ -1,0 +1,8 @@
+pub fn test_overflow_extension() -> bool:
+	facets fuel
+	var p=dg_state()
+	var t: FixedArray[u64, 128]=fixed_new()
+	var b: FixedArray[u8, 512]=fixed_new()
+	var ev: FixedArray[u32, 256]=fixed_new()
+	let r=gv_toml(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit ev: ev.as_mut_slice(), s: b"a=1e999\na.b=1", lazy: false)
+	return r==0 and p.err==2 and gv_eq(b: b.as_slice(), a: t[18], x: b"cannot extend value of type float with a dotted key")

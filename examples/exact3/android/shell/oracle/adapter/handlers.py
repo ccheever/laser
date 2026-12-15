@@ -85,4 +85,21 @@ def patch(data,replace):
             _=>unreachable!()
         }
 ''')
+    data=replace(data,'        let holder = self.holders.remove(&token)?;', '    pub fn insets(', """        let roles=self.roles(token);
+        let mut holder=None;
+        let mut op=ash::ash_destroy(0,roles,false).unwrap();
+        loop {
+            match op {
+                0=>return None,
+                1=>holder=self.holders.remove(&token),
+                2=>self.created=None,
+                3=>self.window=None,
+                4=>return Some(self.main.surface_destroyed(&holder.unwrap().id,at_ns)),
+                _=>unreachable!()
+            }
+            op=ash::ash_destroy(op,roles,holder.is_some()).unwrap();
+        }
+    }
+
+""")
     return data

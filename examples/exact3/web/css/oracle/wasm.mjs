@@ -57,4 +57,23 @@ for(const [op,a,b,c] of rows("motion")){
         calls++
     }
 }
+const names=["m_gp_cancel_pointer","m_gp_pointer","m_gp_register_dsl","m_gp_register_photo_drag","m_in","m_lower","m_out","memory"]
+for (const [photo,seen,want] of rows("exports")){
+    const ram=Buffer.from(k.memory.buffer)
+    assert.equal(k.laser_web_css_motion_need(Number(photo),page),0)
+    let need=ram.readUInt32LE(page)
+    let index=0
+    for(const [i,name] of names.entries()){
+        if(photo==="0"&&(i===0||i===3))continue
+        if(Number(seen)&(1<<index)){
+            ram.writeUInt32LE(page+64,page)
+            ram.writeUInt32LE(name.length,page+4)
+            ram.write(name,page+64)
+            assert.equal(k.laser_web_css_motion_seen(need,i===7?2:0,page,page+8),0)
+            need=ram.readUInt32LE(page+8)
+        }
+        index++
+    }
+    check("css_motion_missing",[need],Buffer.from(want==="-"?"":want))
+}
 console.log(JSON.stringify({calls,bytes:binary.length}))

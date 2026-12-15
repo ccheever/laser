@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	14	1	not	(removed)	refused	4	if not host_equal(a: a_url, b: b_url) or not host_equal(a: a_headers, b: b_headers): return false
+lib.lsrk	14	1	or	and	refused	5	if not host_equal(a: a_url, b: b_url) or not host_equal(a: a_headers, b: b_headers): return false
+lib.lsrk	14	1	not	(removed)	refused	4	if not host_equal(a: a_url, b: b_url) or not host_equal(a: a_headers, b: b_headers): return false
+lib.lsrk	35	1	true	false	refused	5	if cp>=8192 and cp<=8202: return true
+lib.lsrk	35	1	>=	>	refused	4	if cp>=8192 and cp<=8202: return true
+lib.lsrk	36	1	or	and	refused	5	return cp==32 or cp==133 or cp==160 or cp==5760 or cp==8232 or cp==8233 or cp==8239 or cp==8287 or cp==12288
+lib.lsrk	36	1	or	and	refused	4	return cp==32 or cp==133 or cp==160 or cp==5760 or cp==8232 or cp==8233 or cp==8239 or cp==8287 or cp==12288
+lib.lsrk	36	1	or	and	refused	4	return cp==32 or cp==133 or cp==160 or cp==5760 or cp==8232 or cp==8233 or cp==8239 or cp==8287 or cp==12288
+lib.lsrk	40	1	==	!=	refused	5	if line==0 or base_validate(s)!=as_u64(s.len): return 0
+lib.lsrk	47	1	==	!=	refused	5	if current==line:
+lib.lsrk	48	1	<	<=	refused	4	if end<s.len and end>start and s[end-1]==13: end-=1
+lib.lsrk	48	1	==	!=	refused	4	if end<s.len and end>start and s[end-1]==13: end-=1
+lib.lsrk	67	1	tag==0	false	refused	4	if tag==0: return host_copy(s: b"why", edit dst:)
+lib.lsrk	69	1	tag==2 or (tag==17 and property)	false	refused	5	if tag==2 or (tag==17 and property): return host_copy(s: b"style", edit dst:)
+lib.lsrk	69	1	==	!=	refused	4	if tag==2 or (tag==17 and property): return host_copy(s: b"style", edit dst:)
+lib.lsrk	71	1	==	!=	refused	4	if tag==4: return host_copy(s: b"press", edit dst:)
+lib.lsrk	75	1	tag==8	true	refused	4	if tag==8: return host_copy(s: b"clock", edit dst:)
+lib.lsrk	76	1	tag==9	true	refused	4	if tag==9: return host_copy(s: b"show", edit dst:)
+lib.lsrk	77	1	tag==11	false	refused	5	if tag==11: return host_copy(s: b"requests", edit dst:)
+lib.lsrk	78	1	==	!=	refused	4	if tag==13: return host_copy(s: b"answer", edit dst:)
+lib.lsrk	78	1	tag==13	false	SURVIVED	4	if tag==13: return host_copy(s: b"answer", edit dst:)
+lib.lsrk	79	1	or	and	refused	4	if tag==14 or tag==15 or tag==17: return host_copy(s: b"inspect", edit dst:)
+lib.lsrk	79	1	==	!=	refused	4	if tag==14 or tag==15 or tag==17: return host_copy(s: b"inspect", edit dst:)
+lib.lsrk	81	1	tag==18 or tag==19	false	refused	4	if tag==18 or tag==19: return host_copy(s: b"lookup", edit dst:)
+lib.lsrk	82	1	tag==20 or tag==22	true	refused	5	if tag==20 or tag==22: return host_copy(s: b"set-token", edit dst:)
+lib.lsrk	82	1	==	!=	refused	5	if tag==20 or tag==22: return host_copy(s: b"set-token", edit dst:)
+lib.lsrk	82	1	==	!=	refused	4	if tag==20 or tag==22: return host_copy(s: b"set-token", edit dst:)
+lib.lsrk	83	1	==	!=	refused	5	if tag==21: return host_copy(s: b"set-style", edit dst:)
+lib.lsrk	84	1	==	!=	refused	4	if tag==25: return host_copy(s: b"reopen", edit dst:)
+lib.lsrk	90	1	==	!=	refused	4	if tag==2: return EA_COMMIT_REFUSED
+lib.lsrk	95	1	tag==0	true	refused	5	if tag==0: return opened
+lib.lsrk	97	1	v==4294967295	true	refused	4	if v==4294967295: return true
+lib.lsrk	101	1	not style and not token	true	refused	4	if not style and not token: return false
+lib.lsrk	111	1	field==3	false	refused	4	if field==3: return host_copy(s: b"Nothing ran.", edit dst:)
+lib.lsrk	121	1	field==1	false	refused	4	if field==1:
+lib.lsrk	138	1	status!=0	true	refused	5	if status!=0: return 17179869184
+lib.lsrk	138	1	status!=0	false	refused	4	if status!=0: return 17179869184
+lib.lsrk	156	1	not returned	true	refused	4	if not returned: return 8589934592
+lib.lsrk	165	1	indent==4294967295	true	refused	4	if indent==4294967295: return 0
+lib.lsrk	169	1	end==size	true	refused	4	if end==size: return size

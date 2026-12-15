@@ -1,0 +1,26 @@
+// Manifold order is low entity, high entity, then both subshape ids.
+fn p3_key_order(a, b: Slice[u32], x, y: u32) -> u32:
+	facets fuel
+	for i in 0..<6:
+		if a[x+i]<b[y+i]: return 0
+		if a[x+i]>b[y+i]: return 2
+	return 1
+
+@export_abi
+fn p3_remove(edit previous: Slice[u32], edit tmp: Slice[u32], live: Slice[u32]) -> u32:
+	facets fuel
+	if previous.len%6!=0 or live.len%6!=0: return 0xffffffff
+	if not pc_merge_rows(edit data: previous, edit tmp:, n: previous.len/6, width: 6, key: 6): return 0xffffffff
+	var at: u32=0
+	var used: u32=0
+	for i in 0..<(previous.len/6):
+		let x=i*6
+		if i>0 and p3_key_order(a: previous, b: previous, x:, y: x-6)==1: continue
+		while at<live.len and p3_key_order(a: live, b: previous, x: at, y: x)==0:
+			at=at+6
+		if at<live.len and p3_key_order(a: live, b: previous, x: at, y: x)==1:
+			at=at+6
+			continue
+		for k in 0..<6: previous[used+k]=previous[x+k]
+		used=used+6
+	return used/6

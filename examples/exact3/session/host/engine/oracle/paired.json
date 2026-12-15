@@ -14,13 +14,13 @@
     "exact-session-host-conformance": 36
   },
   "sources": {
-    "sa": "dd19346202aa9c32acafa1824b8088326af22df0436c6b1915a8ad4414ecbfb9",
+    "sa": "410e8a5c96419711d8755b403ff2a6569e28254bdc778214ebcfa8b563a8bf08",
     "she": "a050b6bf7b6b20c852f5a361b45073c0b8809d2cb7edc3c5d06f8d9f339c3cd5"
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
   "base_snapshot": {
     "api": "006",
     "engine": "006"

@@ -39,15 +39,12 @@ pub fn web_sources_order_gates(text: Slice[u8], order: Slice[u32], keyed, part: 
 	facets fuel
 	if keyed>1 or part>1: return -3
 	if not web_sources_valid(text): return -2
-	var identity=true
-	for i in 0..<order.len:
-		if order[i]!=i: identity=false
-	if identity or (part==1 and keyed==1): return web_sources_put(edit dst:, n: 0, s: text)
+	if not web_sources_order_needed(order) or (part==1 and keyed==1): return web_sources_put(edit dst:, n: 0, s: text)
 	if part==1:
 		let marker=b"function routeGates(){"
 		var found=false
 		for i in 0..<text.len:
-			if marker.len<=text.len-i and text.eq_at(i,marker):
+			if web_sources_at(s: text, offset: i, word: marker):
 				found=true
 				break
 		if not found: return web_sources_put(edit dst:, n: 0, s: text)
@@ -59,7 +56,10 @@ pub fn web_sources_order_gates(text: Slice[u8], order: Slice[u32], keyed, part: 
 fn web_sources_reorder(text: Slice[u8], order: Slice[u32], hook, prefix, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	let at=web_sources_once(s: text, hook:)
-	if at<0: return -21
+	if at<0:
+		if hook.eq_at(0,b"resources"): return -21
+		if hook.len==45: return -23
+		return -24
 	var n=web_sources_put(edit dst:, n: 0, s: text.take(as_u32(at)))
 	n=web_sources_put(edit dst:, n:, s: prefix)
 	for i in 0..<order.len:
@@ -114,3 +114,46 @@ pub fn web_sources_projection_checks(resource: u32, views: Slice[u32], edit dst:
 			if n<0: return n
 	if n==0: return 0
 	return web_sources_put(edit dst:, n:, s: b"},")
+
+// The caller supplies lowered expressions and the validated reply decoder.
+// Sentinel source is absent. Module requests have no HTTP origin.
+pub fn web_sources_paginated_row(limit, source: u32, app: u8, has_gate: bool, name, origin, checks, gate, query, args, next_expr, decode: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if app>1: return -3
+	if app==0 and source==4294967295: return -22
+	if not web_sources_valid(checks) or not web_sources_valid(gate) or not web_sources_valid(query): return -2
+	if not web_sources_valid(args) or not web_sources_valid(next_expr) or not web_sources_valid(decode): return -2
+	var n=web_sources_put(edit dst:, n: 0, s: b"pages({")
+	n=web_sources_put(edit dst:, n:, s: checks)
+	n=web_sources_put(edit dst:, n:, s: b"pageLimit:")
+	n=web_sources_number(edit dst:, n:, x: limit)
+	n=web_sources_put(edit dst:, n:, s: b",source:")
+	n=web_sources_quote(edit dst:, n:, s: name)
+	n=web_sources_put(edit dst:, n:, s: b",origin:")
+	if app==1:
+		n=web_sources_put(edit dst:, n:, s: b"\"\"")
+	else:
+		n=web_sources_quote(edit dst:, n:, s: origin)
+	n=web_sources_put(edit dst:, n:, s: b",gate:()=>")
+	if not has_gate:
+		n=web_sources_put(edit dst:, n:, s: b"true")
+	else:
+		n=web_sources_put(edit dst:, n:, s: gate)
+	n=web_sources_put(edit dst:, n:, s: b",query:()=>")
+	n=web_sources_put(edit dst:, n:, s: query)
+	n=web_sources_put(edit dst:, n:, s: b",request:p0=>")
+	if app==1:
+		n=web_sources_put(edit dst:, n:, s: b"({pageArgs:[")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"pageRequest(")
+		n=web_sources_number(edit dst:, n:, x: source)
+		n=web_sources_put(edit dst:, n:, s: b",[")
+	n=web_sources_put(edit dst:, n:, s: args)
+	if app==1:
+		n=web_sources_put(edit dst:, n:, s: b"]})")
+	else:
+		n=web_sources_put(edit dst:, n:, s: b"])")
+	n=web_sources_put(edit dst:, n:, s: b",next:(p0,p1)=>")
+	n=web_sources_put(edit dst:, n:, s: next_expr)
+	n=web_sources_put(edit dst:, n:, s: b",decode:pageDecoder((v,charge,text)=>")
+	n=web_sources_put(edit dst:, n:, s: decode)
+	return web_sources_put(edit dst:, n:, s: b")})")

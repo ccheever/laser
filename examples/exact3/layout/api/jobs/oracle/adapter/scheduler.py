@@ -8,6 +8,17 @@ def span(s,start,end,body):
 
 def install(text):
     s=text
+    s=span(s,"        let (f_proof, f_prov) = arena.with(id, |f| {","            let cloned = arena.with(id, |f| Fragment {","""
+        let (f_proof,f_prov,plan)=arena.with(id,|f|{
+            let action=jobs_k::ffi::la_jobs_finish_plan(space.0,epoch.0,f.key.0.0,f.key.1.0,
+                         f.provisional.is_some(),provisional.is_some(),evict_older).unwrap();
+            if action==0 {assert_eq!(f.key,(space,epoch)); unreachable!()}
+            (f.proof,f.provisional,action)
+        });
+        let provisional=match plan&3 {1=>f_prov,2=>provisional,_=>unreachable!()};
+        let id=if plan&3==2 {
+""")
+    s=s.replace("if evict_older && epoch.0 != 0 {","if plan&4!=0 {")
     s=span(s,'finished!(self, "start", "batch of writes", "layout");','        let mut work = self.state.work();','''finished!(self, "start", "batch of writes", "layout");
         let mut serial=[0];
         let status=jobs_k::ffi::la_jobs_enter(self.state.serial,self.state.current.is_some(),&mut serial).unwrap();
@@ -24,7 +35,7 @@ def install(text):
         (slot!=3).then_some(slot as usize)
     """)
     s=s.replace("self.frame_pool[slot].len() < MAX_POOLED_FRAMES",
-                "jobs_k::ffi::la_jobs_can_pool(solver as u32,crate::job::job_count(self.frame_pool[slot].len())).unwrap()")
+                "jobs_k::ffi::la_jobs_can_pool(solver as u32,u32::try_from(self.frame_pool[slot].len()).unwrap()).unwrap()")
     s=s.replace("self.state.cancellations.saturating_add(1)","jobs_k::ffi::la_jobs_cancelled(self.state.cancellations).unwrap()")
     s=span(s,"let protected = self.state.cancellations","        self.cancel();",'''let w=self.state.current.as_ref();
         if jobs_k::ffi::la_jobs_hold(w.is_some(),w.is_some_and(|w|w.batch.is_some()),
