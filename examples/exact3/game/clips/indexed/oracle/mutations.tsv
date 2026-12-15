@@ -1,0 +1,3 @@
+id	clip!=id or ticks!=length	ticks!=length
+length	clip!=id or ticks!=length	clip!=id
+weight	weight>=zero	weight>zero

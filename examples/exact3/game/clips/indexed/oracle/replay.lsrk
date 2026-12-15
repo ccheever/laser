@@ -1,0 +1,8 @@
+fn replay_gci_pair(d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=d.len/32
+	for i in 0..<n:
+		let r=d.tail(i*32)
+		let code=gci_pair(clip: r.read_u64_le(0), ticks: r.read_u32_le(8), id: r.read_u64_le(12), length: r.read_u32_le(20), weight: f32_from_bits(r.read_u32_le(24)))
+		if code!=r.read_u32_le(28): return false
+	return true

@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/clips/indexed/src/lib.rs,174,src,untouched,0,,Pending
+game/clips/indexed/src/lib.rs,174,src,partial,2,pair.lsrk,Pair validation only
