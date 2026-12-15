@@ -143,6 +143,6 @@ full evidence and includes the additional fixtures and value stream.
 
 Scaffolding excludes K production, generated bindings and data files.
 There are 487 Rust oracle and generator lines, 32 Rust benchmark lines,
-558 Rust adapter lines, 1,113 Python lines including the adapter installer,
-27 shell and JavaScript lines in oracle, 677 K test lines and 65 K
+558 Rust adapter lines, 1,138 Python lines including the adapter installer,
+27 shell and JavaScript lines in oracle, 761 K test lines and 65 K
 reproduction lines including the standalone compiler case. See [research.md](research.md) for limitations.

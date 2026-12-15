@@ -63,16 +63,38 @@ faults=[
     ("navigation.addEventListener('navigate',regionDoor)","navigation.addEventListener('navigate',wrongDoor)","boot")
 ]
 
+def rows(path):
+    return list(csv.DictReader(path.read_text().splitlines(),delimiter="\t"))
+
 def sampled(src):
-    # The random run is preserved verbatim. Replay each newly covered
-    # survivor in isolation so a compiler error cannot count as a kill.
-    for row in csv.DictReader(Path("oracle/refusals.tsv").read_text().splitlines(),delimiter="\t"):
-        file=Path(row["file"])
-        report=Path("oracle/mutation")/(file.stem+".tsv")
-        rows=csv.DictReader(report.read_text().splitlines(),delimiter="\t")
-        faults=[f for f in rows if f["line"]==row["line"] and f["result"]=="SURVIVED"]
+    # Preserve the original sample and reject stale reports. Every live
+    # mutant must have exactly one disposition, even for repeated lines.
+    files={p.name:p.read_text().splitlines(keepends=True) for p in Path(".").glob("*.lsrk")}
+    reports={p.stem+".lsrk":rows(p) for p in Path("oracle/mutation").glob("*.tsv")}
+    assert files.keys()==reports.keys(),files.keys()^reports.keys()
+    witnesses=rows(Path("oracle/refusals.tsv"))
+    tested={(r["file"],r["line"]) for r in witnesses}
+    assert len(tested)==len(witnesses)
+    def key(r): return r["file"],r["line"],r["was"],r["became"]
+    equivalent={key(r) for r in rows(Path("mutation-survivors.tsv")) if r["equivalence"].strip()}
+    remaining=set()
+    for file,report in reports.items():
+        assert report or file=="templates.lsrk",file
+        for r in report:
+            assert r["file"]==file and files[file][int(r["line"])-1].strip()==r["source"],r
+            assert r["result"] in ("SURVIVED","refused"),r
+            if r["result"]=="SURVIVED":
+                assert (key(r) in equivalent) != (key(r)[:2] in tested),r
+                remaining.add(key(r))
+    assert equivalent<=remaining,equivalent-remaining
+
+    # Replay each newly covered survivor in isolation. A compiler error
+    # cannot count as a kill.
+    for row in witnesses:
+        file=row["file"]
+        faults=[f for f in reports[file] if f["line"]==row["line"] and f["result"]=="SURVIVED"]
         assert faults,row
-        lines=file.read_text().splitlines(keepends=True)
+        lines=files[file]
         index=int(row["line"])-1
         line=lines[index]
         for fault in faults:
