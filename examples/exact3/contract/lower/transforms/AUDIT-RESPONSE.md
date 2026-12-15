@@ -124,3 +124,8 @@ sample refused 20 of 24 edits. The four survivors in
 All four edits are also in the regular three-arm fault suite. Two
 older equivalent cursor checks remain documented in
 `mutation-survivors.tsv`.
+
+The [repeat](oracle/faults/seed19/final) refused 24 of 24 with no
+timeouts. The file, line, original expression, replacement and
+source line matched the first sample in all 24 cases. This is a
+sample of each of the six production files.
