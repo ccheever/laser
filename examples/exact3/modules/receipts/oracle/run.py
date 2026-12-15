@@ -130,7 +130,7 @@ examples.mkdir(exist_ok=True)
 if not bench:
 
     for item in oracle.glob('*.rs'):
-        if item.name not in ('bench.rs','boundary.rs','compare.rs'): shutil.copyfile(item,examples/item.name)
+        if item.name not in ('bench.rs','boundary.rs','compare.rs','scale.rs'): shutil.copyfile(item,examples/item.name)
     if (oracle/'harvest.py').exists():
         from harvest import harvest
         harvest(crate,examples)
