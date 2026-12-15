@@ -148,9 +148,12 @@ def integration(abi):
     from integration import overlay
     dst=overlay(rust,abi,work)
     info={"bypassed":["layout/grid/src/named_lines.rs"]}
+    if (abi/'geo.rs').exists():
+        info["bypassed"].append("layout/grid/src/style.rs")
     for crate in ["exact-layout-grid","exact-layout-block"]:
         extra=["--","--include-ignored"] if crate=="exact-layout-grid" else []
-        log=run("cargo","test","--offline","--locked","-p",crate,*extra,cwd=dst)
+        # Keep generated crate fingerprints specific to this adapter assembly.
+        log=run("cargo","test","--offline","--locked","--target-dir",work/"integrated","-p",crate,*extra,cwd=dst)
         (work/(crate+".log")).write_text(log)
         cases=re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored",log)
         passed,failed,ignored=map(sum,zip(*(map(int,x) for x in cases)))
@@ -183,7 +186,9 @@ def main():
     if sys.argv[1:]==["stress"]:
         print(native_checks(abi,flags))
         return
+    os.environ["GRID_STAGE"]=str(abi)
     evidence["groups"]=groups.checks(landed)
+    assert (abi/"geo.rs").exists()
     rows,suite=harvest(flags)
     evidence["targets"]=targets(rows)
     evidence["native"]=native_checks(abi,flags)

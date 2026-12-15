@@ -13,7 +13,7 @@ layout/grid/src/simple_inline/patch.rs,1369,src,untouched,0,,patch group. Rust o
 layout/grid/src/simple_inline/patch_env.rs,638,src,untouched,0,,patch group. Rust owns all behavior.
 layout/grid/src/simple_inline/support.rs,823,src,untouched,0,,support group. Rust owns all behavior.
 layout/grid/src/sizing.rs,1016,src,untouched,0,,sizing group. Rust owns all behavior.
-layout/grid/src/style.rs,101,src,untouched,0,,geometry group. Rust owns all behavior.
+layout/grid/src/style.rs,101,src,complete,2,shared.lsrk geometry/style.lsrk vendor/layout/api/core/types.lsrk,7431 cases on native and Wasm. See geometry/evidence.json.
 layout/grid/src/tracks.rs,680,src,untouched,0,,tracks group. Rust owns all behavior.
 layout/grid/tests/grid_lanes.rs,853,test,untouched,0,,lanes group. Rust owns all behavior.
 layout/grid/tests/grid_solver.rs,1500,test,untouched,0,,frame group. Rust owns all behavior.

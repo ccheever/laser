@@ -1,0 +1,7 @@
+as_self	value==LA_ALIGN_ITEMS_FLEX_START	value==LA_ALIGN_ITEMS_FLEX_END
+justify_content	value==LA_JUSTIFY_CONTENT_FLEX_END	value==LA_JUSTIFY_CONTENT_CENTER
+align_content	value==LA_ALIGN_CONTENT_LAST_BASELINE	value==LA_ALIGN_CONTENT_CENTER
+alignment	value: fallback, safe: false	value: LA_ALIGN_SELF_NORMAL, safe: false
+alignment	!=reversed	==reversed
+alignment	at_end=axis==0	at_end=axis==1
+alignment	value: value.align_self, safe: true	value: value.align_self, safe: false
