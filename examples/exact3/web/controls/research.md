@@ -417,3 +417,29 @@ Both sets of exports passed the lead check. The 3,263,125-byte wasm
 module passed the same comparisons as the three-group build. This is
 a diagnostic subset. It earns no integrated coverage. The controls
 join script exposes this roster as available --without-css.
+
+## Shadow reruns and update 6
+
+[observed] The same shadow case passed in the 91ed8193 adapter run.
+I copied the built shadow test binary before stock Cargo could replace
+it. Through oracle/runner.sh with the same temporary directory and
+NODE_OPTIONS, --exact source_shadow_edit_prepares_the_candidate_document_scheme
+passed 50 times with 17,100 recorded K returns. All 20 two-thread
+repetitions of the 19-case suite passed with 129,800 K returns. The
+preceding failure has no established cause.
+
+[observed] Update 6 landed at 335a4d45. No file remained partial for
+lack of storage or shared records. The 17-word evaluator state and
+row slices still cross a foreign interface and must remain flat. The
+lead still joins the group sources. The new compiler produced identical
+standalone controls wasm bytes to 91ed8193. The additional 38-group
+diagnostic repeated all 5,616 comparisons and retained the same Lean
+totals per target.
+
+[observed] With 335a4d45 the 21 paired median changes were +27.38%
+[14.18,27.79] for reader joins and -90.53% [-92.34,-89.41] for
+activation. Rust repeat medians were 0.00% [-0.30,0.09] and -2.76%
+[-12.69,35.47] respectively. The machine was shared and the activation
+repeat interval was wide. Storage and capacity costs did not change.
+These measurements support retaining Rust. They supply no evidence
+of parity for integrated publication.
