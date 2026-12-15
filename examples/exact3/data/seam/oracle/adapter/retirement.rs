@@ -1,3 +1,4 @@
+//! Shared generation handles over K counters and published failure bytes.
 use std::sync::{Arc, Mutex, OnceLock};
 
 // One two-generation window per independently releasable handle.
@@ -30,11 +31,13 @@ impl Drop for Owner {
 }
 
 #[derive(Clone)]
+/// One current generation shared by callers.
 pub struct ModuleIdentity(Arc<Owner>);
 impl Default for ModuleIdentity {
     fn default()->Self { Self(Arc::new(Owner(Mutex::new(Bank::fresh())))) }
 }
 #[derive(Debug)]
+/// A retained generation of a module.
 pub struct ModuleInstance(Arc<Bank>);
 impl Default for ModuleInstance {
     fn default()->Self { Self(Bank::fresh()) }
@@ -50,11 +53,13 @@ impl Drop for ModuleInstance {
 }
 
 impl ModuleIdentity {
+    /// Acquire the current generation.
     pub fn instance(&self) -> ModuleInstance {
         let current=self.0.0.lock().unwrap_or_else(|e|e.into_inner());
         assert_eq!(current.request(1),1);
         ModuleInstance(current.clone())
     }
+    /// Publish a failure and replace the current generation.
     pub fn retire(&self,message:String) {
         let next=Bank::fresh();
         let mut bytes=vec![0;message.len()];
@@ -75,9 +80,11 @@ impl PartialEq for ModuleInstance {
 }
 impl Eq for ModuleInstance {}
 impl ModuleInstance {
+    /// Borrow the reason for retirement, if any.
     pub fn failure(&self)->Option<&str> {
         let length=self.0.request(8);
         (length!=u32::MAX).then(|| &self.0.published.get().unwrap()[..length as usize])
     }
+    /// Number of handles, including any live owner.
     pub fn strong_count(&self)->usize { self.0.request(6) as usize }
 }
