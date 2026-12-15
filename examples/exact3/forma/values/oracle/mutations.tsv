@@ -46,3 +46,13 @@ value	inherit	b"inherit"	b"initial"
 value	shadow_kind	v: 3+aux	v: 3
 value	duration	s: b"ms"	s: b"s"
 value	color_projection	if tag==1: return forma_write	if tag==0: return forma_write
+shadow_fold	negative_blur	if negative:	if not negative:
+shadow_fold	box_limit	if count>8:	if count>=8:
+shadow_fold	tuple	if lengths<2 or lengths>4:	if lengths<=2 or lengths>4:
+shadow_fold	infer_shadow	inset or lengths>=2	inset or lengths>2
+shadow_fold	float_limit	>0x47efffffe0000000	>=0x47efffffe0000000
+shadow_fold	current	word: b"currentcolor"	word: b"missing"
+shadow_fold	shadow_type	if text==(answer==11)	if text!=(answer==11)
+shadow_view	shadow_space	s: b", "	s: b","
+shadow_view	shadow_name	if not forma_sprior	if forma_sprior
+shadow_view	column	if x.read_u32_le(at)==0	if x.read_u32_le(at)==1

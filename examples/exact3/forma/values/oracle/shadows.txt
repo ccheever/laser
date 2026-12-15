@@ -1,0 +1,48 @@
+
+none
+ NoNe
+   none 
+0
+0 0
+0 -0.0
+0 0 red
+0 0 #abc
+blue 0 0
+red 1px 2px 3px 4px
+red 0 0 0 0 0
+inset
+iNsEt 0 0 red
+0 0 inset #abc
+0 inset 0 #fff
+0 0 inset inset red
+0 red 0
+0 0 red blue
+0 0 0 red
+0 0 -1px red
+0 0 -0px blue
+0 0 currentColor
+currentcolor 0 0
+currentcolor 0 0 currentcolor
+1 0 0
+0 1rem red
+0 1em red
+0 1vw red
+0 0 2% red
+@bad
+0 0 #abc,
+0 0 #abc, 0 0 2px #fed
+inset 2px 3px rgb(1,2,3), red 0 space.md
+0 1px 1e100px #fff
+0 0 calc(space.md * 2 + space.lg) #fff
+0 0 calc(space.md * 2) #fff
+0 calc(1px + 2px) #fff
+calc(0px) max(1px,4px) #fff
+p min(foo(n, p), 4)
+0 clamp(1,2,3)
+calc(1px) calc(0)
+0 calc(foo(1, space.md) + p)
+0 hsl(1 50% 55%)
+0 calc(1rem)
+0 0 rgb(1,2,3)
+0 0 #abc,0 0 r blue
+space.md space.md space.lg #abc

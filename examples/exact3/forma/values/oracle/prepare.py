@@ -36,7 +36,12 @@ def bypass(c, src, group):
     c.write(path,orig[:orig.index('impl Type {')]+(group/'oracle/facepack.rs').read_text()+
         (group/'oracle/adapter/typeface.rs').read_text()+'\n/// Compiled font stack names.\n'+
         (group/'oracle/adapter/family.rs').read_text()+orig[orig.index('#[cfg(test)]'):])
-    adapt('shadow.rs','shadow.rs','pub(crate) fn split','/// Whether a value reads')
+    path=src/'shadow.rs'
+    orig=path.read_text()
+    c.write(path,orig[:orig.index("/// Why a relative")]+orig[orig.index("/// One folded shadow"):orig.index("impl ShadowLength {")]
+            +orig[orig.index("/// A folded shadow row"):orig.index("impl Shadows {")]
+            +(group/'oracle/qpack.rs').read_text()+(group/'oracle/shadowpack.rs').read_text()
+            +(group/'oracle/adapter/shadow.rs').read_text()+orig[orig.index("#[cfg(test)]"):])
     path=src/'measure.rs'
     orig=path.read_text()
     c.write(path,orig[:orig.index("impl Kind {")]+(group/'oracle/adapter/measure.rs').read_text()
@@ -50,10 +55,19 @@ def bypass(c, src, group):
     assert "MAX_RESIDUAL_ATOMS: usize = 256" in orig
     c.write(path,orig[:orig.index("impl Residual {")]+(group/'oracle/packet.rs').read_text()
             +(group/'oracle/adapter/residual.rs').read_text()+orig[orig.index("#[cfg(test)]"):])
-    return ['css.rs','motion.rs','residual.rs','typeface.rs','shadow.rs::split','measure.rs']
+    return ['css.rs','motion.rs','residual.rs','typeface.rs','shadow.rs','measure.rs']
 
 def instrument(c,dst,example):
     local=c.root/'values/oracle'
+    c.write(dst.parent/'inputs/shadows.txt',(local/'shadows.txt').read_text())
+    shadow=dst/'shadow.rs'
+    code=shadow.read_text()
+    for source,proxy in [('for item in items {','for item in items { crate::samples::next_shadow_item();'),
+                         ('fold::color_item(item, names)','crate::samples::color_proxy(item,names)'),
+                         ('crate::measure::length(std::slice','crate::samples::length_proxy(std::slice')]:
+        assert code.count(source)==1
+        code=code.replace(source,proxy)
+    c.write(shadow,code)
     c.write(dst.parent/'inputs/math.txt',(local/'math.txt').read_text())
     c.write(dst/'residual.rs',(dst/'residual.rs').read_text()+
             '\npub(crate) fn forma_packet(r:&Residual)->Vec<u8>{crate::samples::to_packet(r)}\n')
