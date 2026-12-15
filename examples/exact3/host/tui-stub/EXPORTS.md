@@ -91,3 +91,4 @@ The VM or platform supplies the actual completion.
 | staging_invalidations.lsrk | TuiStagingInvalidationsRow | tui_staging_invalidations_create, tui_staging_invalidations_find, tui_staging_invalidations_edit | source, all, ordinal |
 | worker_cmd.lsrk | TuiWorkerCmdRow | tui_worker_cmd_create, tui_worker_cmd_find, tui_worker_cmd_edit | TuiCommand |
 | active_server.lsrk | TuiActiveServerRow | tui_active_server_create, tui_active_server_find, tui_active_server_edit | generation, handler, shutdown, budget, limit |
+| active_socket.lsrk | TuiActiveSocketRow | tui_active_socket_create, tui_active_socket_find, tui_active_socket_edit | server_id, socket, outbound, credit, max_outbound, latest |

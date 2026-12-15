@@ -39,3 +39,4 @@ SourceSets	source_sets	TuiSourceSetsRow
 StagingInvalidations	staging_invalidations	TuiStagingInvalidationsRow
 WorkerCmd	worker_cmd	TuiWorkerCmdRow
 ActiveServer	active_server	TuiActiveServerRow
+ActiveSocket	active_socket	TuiActiveSocketRow

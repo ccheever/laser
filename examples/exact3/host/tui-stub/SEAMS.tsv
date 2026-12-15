@@ -41,7 +41,7 @@ SourceSets	map	host/tui-stub/src/worker.rs	1455	published
 StagingInvalidations	storage	host/tui-stub/src/worker.rs	1455	published
 WorkerCmd	payload	host/tui-stub/src/worker.rs	1455	published
 ActiveServer	map	host/tui-stub/src/serve_js.rs	1395	published
-ActiveSocket	map	host/tui-stub/src/serve_js.rs	1395	open
+ActiveSocket	map	host/tui-stub/src/serve_js.rs	1395	published
 PendingRequest	map	host/tui-stub/src/serve_js.rs	1395	open
 ServeHandler	callback	host/tui-stub/src/serve_js.rs	1395	open
 ServeJsContext	map	host/tui-stub/src/serve_js.rs	1395	open
