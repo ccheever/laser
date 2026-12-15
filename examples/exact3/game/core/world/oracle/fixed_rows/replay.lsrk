@@ -1,0 +1,103 @@
+fn gc_fixed_requests(input: Slice[u8], saved: Slice[u64], widths: Slice[u8], start: u32, edit store, edit cells: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p=start
+	var buffer: FixedArray[u8, 64]=fixed_new()
+	let text=buffer.as_mut_slice()
+	let attempts=input.read_u32_le(p)
+	p+=4
+	for i in 0..<attempts:
+		if input.len-p<15: return GS_NONE
+		let column=input.read_u64_le(p)
+		let k=input.read_u32_le(p+8)
+		let n=as_u32(input[p+14])
+		if input.len-p-15<n: return GS_NONE
+		let raw=input.tail(p+15).take(n)
+		let status=gc_fixed_stage(edit store:, edit cells:, saved:, widths:, column:, k:, bytes: raw)
+		if status.status!=as_u32(input[p+12]) or status.at!=as_u32(input[p+13]) or status.column!=column: return GS_NONE
+		if gc_world_len(store:)!=0: return GS_NONE
+		p+=15+n
+		if p==input.len: return GS_NONE
+		let size=as_u32(input[p])
+		p+=1
+		if input.len-p<size or size>64: return GS_NONE
+		text[0]=255
+		if gc_fixed_reason(issue: status, edit text: text.take_mut(63))!=0 or text[0]!=255: return GS_NONE
+		if gc_fixed_reason(issue: status, edit text:)!=size or not input.eq_at(p, text.take(size)): return GS_NONE
+		p+=size
+	return p
+
+fn gc_fixed_publication(input, widths: Slice[u8], start: u32, store, cells: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p=start
+	for k in 0..<3:
+		let entity=gc_world_break(store:, i: k)
+		if input.len-p<28: return GS_NONE
+		for i in 0..<3:
+			let slot=as_u32(input[144+2*i])
+			dst[0]=GS_NONE
+			dst[1]=GS_NONE
+			let width=gc_fixed_get(store:, cells:, slots: 9, slot:, entity:, edit dst:)
+			if input[p]==0:
+				if width!=0 or dst[0]!=GS_NONE or dst[1]!=GS_NONE: return GS_NONE
+			else:
+				if width!=as_u32(widths[slot]): return GS_NONE
+				if dst[0]!=input.read_u32_le(p+1) or dst[1]!=input.read_u32_le(p+5): return GS_NONE
+			p+=9
+		let present=gc_world_get(store:, entity:, edit row: dst)
+		if present!=as_u32(input[p]): return GS_NONE
+		p+=1
+		if present!=0:
+			if input.len-p<40: return GS_NONE
+			for j in 0..<10:
+				if dst[j]!=input.read_u32_le(p): return GS_NONE
+				p+=4
+	return p
+
+@export_abi
+pub fn gc_fixed_replay(input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if input.len<150: return 1
+	var storage: FixedArray[u32, 108]=fixed_new()
+	var values: FixedArray[u32, 165]=fixed_new()
+	var entries: FixedArray[u64, 18]=fixed_new()
+	var kinds: FixedArray[u8, 9]=fixed_new()
+	var result: FixedArray[u32, 10]=fixed_new()
+	let store=storage.as_mut_slice()
+	let cells=values.as_mut_slice()
+	let saved=entries.as_mut_slice()
+	let widths=kinds.as_mut_slice()
+	let dst=result.as_mut_slice()
+	for i in 0..<18: saved[i]=input.read_u64_le(8*i)
+	for i in 0..<3:
+		let slot=as_u32(input[144+2*i])
+		if slot>=9: return 2
+		widths[slot]=input[145+2*i]
+	if not gc_world_new(edit store:): return 3
+	if gc_fixed_open(edit store:, edit cells: cells.take_mut(164), slots: 9, n: 1): return 4
+	var p: u32=150
+	for round in 0..<3:
+		if input.len-p<28: return 5
+		if not gc_fixed_open(edit store:, edit cells:, slots: 9, n: 3): return 6
+		if gc_fixed_open(edit store:, edit cells:, slots: 9, n: 0): return 7
+		for k in 0..<3:
+			let entity=gc_staging_entity(store:, k:)
+			if entity.index!=input.read_u32_le(p) or entity.generation!=input.read_u32_le(p+4): return p
+			p+=8
+		p=gc_fixed_requests(input:, saved:, widths:, start: p, edit store:, edit cells:)
+		if p==GS_NONE: return 8
+		if round==0:
+			if not gc_staging_cancel(edit store:): return 11
+			continue
+		if not gc_fixed_commit(edit store:, edit cells:, slots: 9): return 12
+		if gc_fixed_commit(edit store:, edit cells:, slots: 9): return 13
+		if store[4]!=3 or gc_world_len(store:)!=3: return 14
+		p=gc_fixed_publication(input:, widths:, start: p, store:, cells:, edit dst:)
+		if p==GS_NONE: return 15
+		for k in 0..<3:
+			let entity=gc_world_break(store:, i: k)
+			if not gc_world_despawn(edit store:, entity:): return 17
+			for slot in 0..<9:
+				if gc_fixed_get(store:, cells:, slots: 9, slot:, entity:, edit dst:)!=0: return 18
+		if not gc_world_release_breaks(edit store:): return 19
+	if p!=input.len: return 20
+	return 0

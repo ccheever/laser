@@ -187,3 +187,23 @@ EDITS.update({
     'pins_account': ('s.entries+=1\n\treturn as_u64(cp_index_lookup', 's.entries+=0\n\treturn as_u64(cp_index_lookup'),
     'pins_visits': ('\n\tmsg[8]=s.visits\n\tmsg[9]=s.entries', '\n\tmsg[8]=0\n\tmsg[9]=s.entries'),
 })
+
+EDITS.update({
+    'observer_replace': ('s.entries+=msg[0]', 's.entries=msg[0]'),
+    'observer_input': ('s.entries+=msg[0]', 's.entries+=msg[1]'),
+    'observer_reply': ('msg[0]=s.entries\n\t\treturn 0', 'msg[0]=s.visits\n\t\treturn 0'),
+})
+EDITS['observer_guard'] = ('if s.base!=0: return 8\n\t\ts.entries+=msg[0]', 'if s.base==0: return 8\n\t\ts.entries+=msg[0]')
+
+EDITS.update({
+    'snapshot_sort': ('if x!=y: return x<y', 'if x!=y: return x>y'),
+    'snapshot_prefix': ('return left.count<right.count', 'return left.count>right.count'),
+    'snapshot_positions': ('as_u64(at-offset)', 'as_u64(at)'),
+    'snapshot_epoch': ('dst[2]=s.epoch', 'dst[2]=s.generation'),
+    'snapshot_row': ('dst[j+1]=row.generation', 'dst[j+1]=row.measured'),
+    'snapshot_measurement': ('dst[j+2]=row.measured', 'dst[j+2]=0'),
+    'snapshot_sums': ('dst[sums+i]=node.bits', 'dst[sums+i]=node.measured'),
+    'snapshot_epochs': ('dst[sums+size+i]=node.measured', 'dst[sums+size+i]=0'),
+    'snapshot_work': ('as_u64(n-s.front-s.back)', 'as_u64(n)'),
+    'snapshot_size': ('if as_u64(dst.len)<required: return required', 'if as_u64(dst.len)<required: return 0'),
+})

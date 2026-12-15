@@ -1,0 +1,6 @@
+// Resolution probe only. Append to the emit join until the driver exports
+// its ordered source diagnostics. The call shape will follow that producer.
+pub fn test_cli_emit_source_owner() -> bool:
+	facets fuel
+	let source=b"component App\n  task first mount\n    every(1000, saev)\n  view\n    text \"x\"\n"
+	return cli_compile_path_source_all(path: b"app.contract", src: source, mapped: false)==0

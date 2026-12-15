@@ -1,49 +1,70 @@
 # Web drawing port
 
-All seven assigned files have rung 2 evidence. No row reached rung 3.
+**Rung 2 for all seven files.** The linked web suite failed. No source
+row is complete and no row reached rung 3. See [coverage](coverage.csv)
+and [evidence](evidence.json) for the recorded boundaries.
 
-| Kind | Files | Rust lines | Status |
-|---|---:|---:|---|
-| Source | 3 | 1,064 | Partial |
-| Tests and compiled fixtures | 4 | 1,361 | Replayed |
-| Total | 7 | 2,425 | Rung 2 |
+| Highest verified rung | Files | Rust lines |
+|---|---:|---:|
+| 1 only | 0 | 0 |
+| 2, partial source | 3 | 1,064 |
+| 2, replayed tests and fixtures | 4 | 1,361 |
+| 3 or 4 | 0 | 0 |
+| Total | 7 | 2,425 |
 
-The current port owns checked layouts, seal comparison, declaration
-generation, drawer-specific Wasm checks, custom section removal, writer
-selection, carrier and asset bytes, canvas projection, hook substitution
-and the file request sequence. No source file is counted complete.
+## Results
 
-## Checks
+The run used compiler 9d7587d8, rustc 1.100.1, Exact3 fa6a2bcc and
+base snapshot 006. K owns surface filtering, checked layout construction,
+signature comparison, declarations, drawer ABI checks, carrier and asset
+bytes, hook substitution, manifest field selection and file request order.
 
-* Both Lean builds approved 1,417 sites and kept 627 runtime checks each.
-* The portable corpus passed 416/416 on each of native O3, ASan/UBSan
-  and Pilot. The captured tests passed 126/126 on each arm. Both counts
-  include the same 13 private tests. Wasm passed 783 and 226 calls.
-* All 4,801,340 generated native pairs matched. The targeted checks
-  refused 16 edits. The separate kmutate sample refused 42 of 42.
-* The updated adapter passed 21 focused tests, including the ignored
-  drawing publications, and seven exact-web-bake tests. Twenty focused
-  tests reached K. The native map-body check runs independently.
-* In the initial full web run across 86 test targets, library and
-  doctests, 1,033 passed, 51 failed and 250 were ignored. All 50 stock
-  failure names recurred. The additional world-bundle failure passed
-  with the same binary after the scratch symlink was resolved.
-* The seven paired samples gave median times of 95.35 ms for K and
-  7.99 ms for Rust per 500 turns. Both median peak RSS values were 12 MiB.
+* Native and wasm32 builds each reported 1,618 Lean approvals and
+  695 residual checks. The K-only build also passed with RUST_TREE unset.
+* All 539 Rust vectors and 17 private checks passed on native O3,
+  ASan/UBSan and Pilot. The captured run replayed 113 distinct pairs
+  from 435 Rust calls plus the 17 private checks, 130 passes per path.
+  Wasm passed 1,049 portable calls and 226 captured calls including
+  short output buffers.
+* All 6,202,010 generated comparisons agreed. These exercise hooks,
+  layouts, signatures, module checks and call selection. The generated
+  module grammar covers a limited set of valid core modules.
+* All 17 targeted and 42 sampled edits were detected. Each of the 14
+  production files received three kmutate edits. Three earlier misses
+  led to new checks. See [mutation history](oracle/mutation-history.tsv).
+* The linked run passed 21 focused Rust tests including both ignored
+  publications. Twenty cases reached K. One native map-body check runs
+  independently. Skipping each of 18 K entries failed a previously
+  passing test. All seven exact-web-bake tests passed.
+* The library, 86 integration targets and doctests recorded **1,034
+  passed, 50 failed and 250 ignored**. All 50 failure names matched
+  [the stock control](../oracle/failures/stock-exact-static-web.txt).
+  Logs include missing esbuild and denied socket operations. Matching
+  names alone cannot prove identical causes. See [output](oracle/failures).
+* Across seven pairs of 500 viewport turns, median time was 96.91 ms
+  for K and 10.81 ms for Rust. Both showed 12 MiB median peak child RSS.
+  See [raw samples](bench.json).
 
-## Limits
+A separate focused build lost its Cargo search path when another build
+used the target. During the final check, disk exhaustion interrupted the
+caltrain-home link. The full linked stage ran again after space became
+available. The evidence retains the original error and the retry. The
+source hashes, Lean counts and binding bytes outside the first-line Git
+revision matched. The integrated gate still exits nonzero.
 
-The original Contract compiler and SourceMap, plan traversal and
-selection predicate, manifest decoding, region and census callbacks
-and publication maps remain in Rust. K handles checked shapes but
-does not reproduce arbitrary recursive serde inputs or all diagnostics.
-The core module reader depends on general Wasm validation by wasmparser
-and handles a subset of type forms. File effects use a synchronous
-host. A file larger than the u32 transfer limit is refused.
+## Open boundaries
 
-The complete linked run preceded the revised file protocol. The
-focused tests and dependent were rerun with that protocol. Full web
-failures include unavailable build tools and denied socket operations.
-See evidence.json for current staged checks, integration.json for the
-initial run and oracle/failures for failure output. The default check
-runs the full gate on the current code and propagates failures.
+The three [minimal parity checks](repro/README.md) failed on all three
+compiler paths. The shares below count the Rust spans directly affected.
+
+* **drawing.rs** needs chunked publication beyond a u32 slice. The
+  read-to-publication span is 11/280 lines. The host still lends Value
+  and plan fields, performs requested I/O, applies map updates and
+  dispatches region, census and world callbacks.
+* **drawing_layout.rs** needs serde-compatible errors for malformed
+  untagged list contents, affecting 32/524 lines. The mapped Contract
+  compiler and source-map lookup remain upstream Rust dependencies.
+* **drawing_module.rs** needs per-payload WebAssembly instruction and
+  type validation. The nine central validation lines out of 260 guard
+  every module. The adapter retains wasmparser. Its whole-module pass
+  can change which error is reported first.

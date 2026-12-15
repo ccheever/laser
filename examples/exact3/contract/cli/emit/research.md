@@ -54,44 +54,50 @@ The native and Wasm builds and all three test arms passed 60 whole
 answers, including 10 refusals. The plan error is a completed dependency
 result. The separate invalid view probes test the K boundary itself.
 
-[observed] The optimized application-level baseline in bench.json
-has a median slowdown in each workload. It reports paired samples,
-seeded percentile intervals for the median of within-pair ratios,
-Rust repeat samples, each loan length and whole-process peak RSS.
-The section comparison excludes constructing the input projection,
-which Rust does not need. The integrated comparison includes projection,
-the original plan gate where required, UTF-8 conversion and returned
-bytes. Both arms compare complete results. The benchmark allocates
-the exact output length already known from warmup. Real adapter growth
-may cost more. Shared-host noise and asymmetric layouts limit inference.
-[inferred] Profile normalized name caches, reusing output across calls
-and avoiding duplicate validation before adoption. The K section alone
-can cost less than the whole Rust call for TypeScript. The boundary
-costs erase that advantage. No syntax change is warranted by this sample.
+## Paired comparison after joining the editor
 
-## Evidence and remaining work
+[observed] On compiler 9d7587d8 and Rust 1.100.1 the optimized library
+uses thin LTO. For each workload, 15 pairs alternate which arm goes first.
+Each sample averages 100 calls after warmup. The repeat of stock Rust
+provides a noise control. Times are medians in ns per call. Each ratio
+is the median of within-pair K/Rust times, with a 95% percentile interval
+from 5,000 seeded bootstrap resamples. Each process runs all four arms.
+RSS is its high-water mark in bytes, so it cannot rank per-arm memory.
 
-[observed] The final benchmark ran 15 alternating pairs of 100 calls per
-arm on the pinned optimized library with thin LTO. The second Rust call
-per pair is a noise control. Times below are medians in nanoseconds per
-call. The ratio is the median of paired integrated K time over Rust time,
-with a 95% percentile bootstrap interval over the 15 pairs. The last
-column is the combined process high-water mark in bytes.
+| Workload | Shipping Rust | Repeat | K integrated | Integrated ratio | RSS |
+|---|---:|---:|---:|---:|---:|
+| Post bindings | 8877 | 7565 | 27617 | 2.93 [2.43, 3.45] | 8683520 |
+| Upload module | 7164 | 4997 | 15004 | 2.06 [1.90, 2.28] | 8749056 |
+| Post TypeScript | 10062 | 8409 | 20905 | 2.08 [1.38, 3.94] | 9388032 |
 
-| Workload | Rust | Repeat | K writer | K integrated | Ratio and interval | RSS |
-|---|---:|---:|---:|---:|---:|---:|
-| Post bindings | 6981 | 6877 | 16324 | 19278 | 2.78 [2.68, 2.80] | 8290304 |
-| Upload module | 4510 | 4477 | 9647 | 10738 | 2.38 [2.35, 2.42] | 8339456 |
-| Post TypeScript | 7695 | 7700 | 5886 | 9350 | 1.19 [1.16, 1.21] | 8912896 |
+| Workload | Rust writer | K writer | Section ratio | Input bytes | Output incl. status |
+|---|---:|---:|---:|---:|---:|
+| Post bindings | 6606 | 19719 | 3.10 [3.00, 3.60] | 599 | 5411 |
+| Upload module | 4977 | 12326 | 2.46 [1.98, 3.14] | 597 | 3176 |
+| Post TypeScript | 6348 | 6112 | 0.98 [0.95, 1.03] | 599 | 26921 |
 
-[observed] The first two loans are 599 and 597 input bytes with 5411
-and 3176 output bytes. The TypeScript loan is 599 bytes with 26921 output
-bytes and 2396 bytes of tape. The integrated sample rebuilds the projection.
-It uses the same shipping Rust functions as the oracle. Rust does not expose
-a writer over this projection, so the K writer column lacks a matched
-section-only Rust comparison. It cannot establish a section speedup.
-No primary integrated workload reached parity. The raw samples and
-measurement code are in [bench.json](bench.json) and [bench.rs](oracle/bench.rs).
+[observed] The integrated timer compiles the actual adapter emit function
+in the measurement binary. It includes the Plan query, projection, scratch,
+growth from 8192 bytes, conversion and copying. The section timer uses
+a prebuilt loan and allocates the known output size. For Rust sections
+the harness compiles scratch copies of the pinned Rust and TypeScript
+writers with the Plan validation call removed. Module Rust already skips
+that gate. Stock calls always use the unmodified rlib. The timer compares
+every returned string with that library's answer. TypeScript needs a
+2396-byte tape. See the [pairs](bench.json), [driver](oracle/measure.py)
+and [timers](oracle/bench.rs). A first attempt to compile the separate
+section missed contract_lower. The harness now gets its optimized rlib
+from Cargo's JSON records.
+
+[inferred] Keep shipping Rust. Shared host load, different input layouts,
+allocation choices and a noisy Rust repeat limit these estimates. The
+TypeScript section interval crosses one. All integrated intervals exceed
+one. Profile the name normalization loop, repeated JSON scans, projection
+copy and TypeScript buffer growth separately before optimizing. A leased
+validated Plan view and reusable scratch could reduce those costs. Neither
+is grounds to bypass the validation required for a public Plan.
+
+## Ownership and limits
 
 [observed] Direct imports of CliRustOptions and CliValueCrate removed
 duplicate shared declarations. A single join still keeps private writable
@@ -105,13 +111,13 @@ injected at every allocation site.
 
 [observed] Base 006 supplies the UTF-8, JSON, ASCII, numeric and radix
 operations. The plan layout, source predicates and type declarations
-are unchanged copies from plan/code/layout.lsrk, plan/semantics/sources.lsrk
-and plan/types.lsrk. The join selects only the necessary declarations.
+are unchanged copies from plan/code/layout.lsrk, plan/semantics/sources.lsrk,
+plan/code/unsettled.lsrk and plan/types.lsrk. The join selects only the necessary declarations.
 The local cli_emit_token_match implements the Forma export predicate.
 The local text helpers implement Rust Debug escaping, with printable
 ranges checked against the pinned toolchain. The working sets, comparison
 order, private projection, substitution lookup and frame stack are local.
-The independent Plan validation adapter operates within the Plan crate.
+Plan::redecode still runs in the Plan crate on request.
 A projection of writer columns cannot replace that validation of the full
 plan. The Rust shim continues to supply its result.
 
@@ -140,3 +146,47 @@ bytes are available. The immediate optimization candidates are caching
 normalized names and using the validated producer view in place of a
 second packed copy. This requires a separate integrated comparison.
 No language change is proposed.
+
+## Steer follow-up on Rust output
+
+[observed] The joined sources contain no unchecked invariant, duplicate
+definition, signed 64-bit slice, oversized stack local or floating-point
+literal arithmetic from this group. The dynamic needle tests compare
+equal and unequal strings of the same length. The compiler rejected a
+duplicate helper name when adding the request loop. The new cursor now
+validates completion order and generation, handles module count zero
+and requests each declaration separately. K asks the plan dependency
+for validation and formats all 35 error variants and eight nested code
+errors from tagged fields. The updated replay passed 154 tests across
+all three arms and 103 native and Wasm answers. The final counts below include the editor client.
+
+## Editor and design follow-up
+
+[observed] Indexed type rows support both a Plan table and the symbols
+client. K asks the latter for one missing node. Seven node variants,
+a pending lookup and a missing answer replace the generic writer. An
+attempt with a pending lookup discards its temporary output and work list.
+K publishes new shape IDs in first-use order.
+Replaying the stack per lookup trades copying for a simple loan lifetime.
+The adapter's checked-ID and path leases stay in Rust. The K design
+cursor consumes read and parse completions. The unchanged plan/code
+alias resolver now supplies the action view. The initial 158 tests passed on
+all three builds. Review exposed a missing side effect. A record with
+a known shape followed by an unsupported type returns None but keeps
+that shape in Noted. K had discarded it. The correction distinguishes
+a pending lookup from an actual refusal and publishes the prefix only
+for the latter or a successful write. The 159th test checks retained
+IDs, short ID storage and a refusal with no names.
+
+[observed] The original call probe detected a fixture that never
+reached the export list and failed with `missed call 11 cli_emit_exports`.
+A valid Forma header fixed the fixture. Each live comparison requires
+both equality with the untouched dependency graph's answer and an
+observed return from the expected K binding. The negative control
+supplies the correct text and suppresses the call. The generated
+editor, parameter and design inputs run in batches of 1000. The
+observation checks a batch, while equality covers all its members.
+The generator also varies nested and malformed JSON, UTF-8, labels
+and option flags in one million plans, checking all six public writers.
+These samples cannot rule out every malformed input or allocation
+failure. See [the evidence](evidence.json) for outcomes.

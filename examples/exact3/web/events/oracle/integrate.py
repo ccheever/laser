@@ -39,6 +39,9 @@ def install(work,root,run):
 def integration(work,root,run,report,clean,mode):
     from status import totals
     tree=install(work,root,run)
+    if mode=='check':
+        from direct import direct
+        report['rung2']['direct']=direct(root,work,run)
     for name in ('tests/events','tests/draft','tests/dynamic_controls','tests/dialog_commands','src/dialog_popover_tests'):
         path='web/'+name+'.rs'
         assert (tree/path).read_bytes()==(root/path).read_bytes()
@@ -87,9 +90,13 @@ def integration(work,root,run,report,clean,mode):
         cargo('hourly',web,selected+['--','--ignored'])
     cargo('assigned',web,selected+['--','--include-ignored'])
     cargo('dialogs',web,['--lib','commands::','--','--include-ignored'])
+    if mode=='check':
+        from repro import examples
+        report['rung2']['provider_examples']=examples(work,(work/'webevents.lsrk').read_text(),run)
+    if mode in ('check','linked','integration'):
+        cargo('press',web,['--test','native_controls'])
     if mode=='linked':
         cargo('hourly',web,selected+['--','--ignored'])
-        cargo('press',web,['--test','native_controls'])
         P('linked.json').write_text(json.dumps(report,indent=2)+chr(10))
         if failures:raise RuntimeError('Linked tests failed '+str(failures))
         return

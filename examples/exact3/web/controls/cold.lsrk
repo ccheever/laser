@@ -97,3 +97,25 @@ pub fn web_control_origin(tag, missing: u8) -> u8:
 	if missing==0: return tag
 	if tag==2 or tag==3: return 1
 	return 0
+
+// Status returned by the core-eval service. A pure initial scope has
+// exactly three providers. Any other service request or trap means the
+// expression cannot establish absence.
+@export_abi
+pub fn web_control_request(status: u32) -> u8:
+	if status==0: return 1
+	if status==102: return 2
+	if status==106: return 3
+	if status==107: return 4
+	if status==4294967288: return 5
+	if status==4294967293: return 6
+	return 0
+
+// Tags on a completed, validated evaluator value. A Boolean is followed
+// by its one-byte payload. Options have distinct none and some tags.
+@export_abi
+pub fn web_control_value(tag, bit: u8) -> u8:
+	if tag==1 and bit<=1: return bit+1
+	if tag==3: return 3
+	if tag==5: return 4
+	return 0
