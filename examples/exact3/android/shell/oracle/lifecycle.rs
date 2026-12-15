@@ -30,6 +30,7 @@ fn tag(edge: Lifecycle) -> u32 {
     }
 }
 pub fn emit() {
+    history();
     let choices = [Resume, Pause, WindowFocus(true), WindowFocus(false)];
     println!("pub fn test_ash_focus() -> bool:");
     for a in choices {
@@ -111,4 +112,41 @@ pub fn emit() {
         println!("\tif not ash_delivered(edit q: q.as_mut_slice(), count: {count}): return false");
     }
     println!("\treturn q[0]==0 and q[4]==1");
+}
+
+fn history() {
+    let mut q = stock::AppliedLifecycle::default();
+    println!("pub fn test_ash_history() -> bool:\n\tvar s: FixedArray[u32, 2]=fixed_new()\n\tvar slots: FixedArray[u64, 64]=fixed_new()");
+    let mut stamp = 0;
+    for (round, (add, take)) in [(5, Some(2)), (3, Some(0)), (1, Some(6)), (2, None)]
+        .into_iter()
+        .enumerate()
+    {
+        for _ in 0..add {
+            stamp += 1;
+            q.push(StampedLifecycle {
+                edge: TrimMemory(stamp as i32),
+                at_ns: stamp,
+                input_ns: stamp * 11,
+            });
+            println!(
+                "\tslots[ash_history(edit state: s.as_mut_slice(), push: true, count: 0)]={stamp}"
+            );
+        }
+        let len = q.len();
+        println!("\tif s[1]!={len}: return false");
+        for (i, edge) in q.newest_first().enumerate() {
+            println!("\tif slots[ash_history_slot(head: s[0], n: s[1], offset: {i}, newest: true)]!={}: return false",edge.at_ns);
+        }
+        let batch = q.take_prefix(take);
+        let n = batch.len();
+        println!(
+            "\tlet h{round}=ash_history(edit state: s.as_mut_slice(), push: false, count: {n})"
+        );
+        for (i, edge) in batch.iter().enumerate() {
+            println!("\tif slots[ash_history_slot(head: h{round}, n: {n}, offset: {i}, newest: false)]!={}: return false",edge.at_ns);
+        }
+        println!("\tif s[1]!={}: return false", q.len());
+    }
+    println!("\treturn true");
 }

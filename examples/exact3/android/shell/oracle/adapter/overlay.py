@@ -151,7 +151,9 @@ def patch_input(src,adapter):
 
 def patch_lifecycle(src,adapter):
     path=src/'crossing/lifecycle.rs'
-    data=replace(path.read_text(),'struct Post {','// A new applied edge',(adapter/'lifecycle.rs').read_text())
+    data=replace(path.read_text(),'struct Post {','#[cfg(test)]\nmod tests;',(adapter/'lifecycle.rs').read_text()+(adapter/'applied.rs').read_text())
+    data=data.replace('self.words[1] != 0 || self.words[5] != 0','ash::ash_inbox_flags(&self.words[..],self.closed).unwrap()&1!=0')
+    data=data.replace('self.closed || self.words[3] != 0','ash::ash_inbox_flags(&self.words[..],self.closed).unwrap()&2!=0')
     path.write_text(data.replace('StampedLifecycle, LIFECYCLE_CAPACITY};','StampedLifecycle};'))
     path=src/'crossing.rs'
     data=replace(path.read_text(),'        let was_focused =','            let deferred =','''        let tag=lifecycle::pack(stamp.edge).0;

@@ -71,3 +71,7 @@ planning	id>=32	id>=31
 planning	slots[i]==3	slots[i]==2
 planning	action==0	action==1
 planning	if fitted==4	if fitted==3
+lifecycle	if n>=64: return 0xffffffff	if n>64: return 0xffffffff
+lifecycle	if count>n: return 0xffffffff	if count>=n: return 0xffffffff
+lifecycle	(head+n-1-offset)&63	(head+n-1+offset)&63
+lifecycle	if closed or words[3]!=0	if closed and words[3]!=0

@@ -309,3 +309,24 @@ pub fn test_ash_planning() -> bool:
 
 fn ash_signed_token(bits: u64) -> i64:
 	return as_i64(bits)
+
+pub fn test_ash_history_limits() -> bool:
+	var s: FixedArray[u32, 2]=fixed_new()
+	s[0]=63
+	s[1]=63
+	if ash_history(edit state: s.as_mut_slice(), push: true, count: 0)!=62: return false
+	if ash_history(edit state: s.as_mut_slice(), push: true, count: 0)!=0xffffffff: return false
+	if ash_history(edit state: s.as_mut_slice(), push: false, count: 65)!=0xffffffff: return false
+	if ash_history_slot(head: 63, n: 64, offset: 0, newest: true)!=62: return false
+	if ash_history_slot(head: 63, n: 64, offset: 1, newest: false)!=0: return false
+	if ash_history_slot(head: 63, n: 64, offset: 64, newest: false)!=0xffffffff: return false
+	if ash_history(edit state: s.as_mut_slice(), push: false, count: 64)!=63 or s[0]!=63 or s[1]!=0: return false
+	var q: FixedArray[u64, 270]=fixed_new()
+	if ash_inbox_flags(words: q.as_slice(), closed: false)!=0: return false
+	if ash_inbox_flags(words: q.as_slice(), closed: true)!=2: return false
+	q[1]=1
+	if ash_inbox_flags(words: q.as_slice(), closed: false)!=1: return false
+	q[1]=0
+	q[3]=1
+	q[5]=1
+	return ash_inbox_flags(words: q.as_slice(), closed: false)==3

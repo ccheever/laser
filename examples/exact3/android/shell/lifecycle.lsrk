@@ -75,3 +75,32 @@ pub fn ash_focus(current, desired: bool, n: u32) -> u32:
 	if desired and n>=64: return 0
 	if n==64: return 3
 	return 2
+
+// Applied stamps remain pinned in caller slots while any published snapshot
+// references them. K alone allocates offsets and frees a delivered prefix.
+// Layout: read head, live count. The all-ones result means invalid request.
+@export_abi
+pub fn ash_history(edit state: Slice[u32], push: bool, count: u32) -> u32:
+	let head=state[0]
+	let n=state[1]
+	if push:
+		if n>=64: return 0xffffffff
+		state[1]=n+1
+		return (head+n)&63
+	if count>n: return 0xffffffff
+	state[0]=(head+count)&63
+	state[1]=n-count
+	return head
+
+@export_abi
+pub fn ash_history_slot(head, n, offset: u32, newest: bool) -> u32:
+	if offset>=n: return 0xffffffff
+	if newest: return (head+n-1-offset)&63
+	return (head+offset)&63
+
+@export_abi
+pub fn ash_inbox_flags(words: Slice[u64], closed: bool) -> u32:
+	var result: u32=0
+	if words[1]!=0 or words[5]!=0: result=1
+	if closed or words[3]!=0: result+=2
+	return result

@@ -31,18 +31,6 @@ input.lsrk	100	1	==	!=	refused	1	if phase==0:
 input.lsrk	103	1	==	!=	refused	1	if (phase==2 or phase==3) and same: return 2
 input.lsrk	103	1	(phase==2 or phase==3) and same	true	refused	2	if (phase==2 or phase==3) and same: return 2
 input.lsrk	103	1	or	and	refused	1	if (phase==2 or phase==3) and same: return 2
-lifecycle.lsrk	7	1	q[4]!=0	true	refused	1	if q[4]!=0: return 0
-lifecycle.lsrk	10	1	tag==2	true	refused	1	if tag==2: loss=1
-lifecycle.lsrk	11	1	tag==5	false	refused	1	if tag==5: loss=2
-lifecycle.lsrk	25	1	tag==3	false	refused	1	if tag==3: q[2]=q[2]&as_u64(2)
-lifecycle.lsrk	25	1	==	!=	refused	1	if tag==3: q[2]=q[2]&as_u64(2)
-lifecycle.lsrk	28	1	!=	==	refused	1	if q[1]!=0xffffffffffffffff: q[1]+=1
-lifecycle.lsrk	48	1	as_u64(count)>q[0]	true	refused	1	if as_u64(count)>q[0]: return false
-lifecycle.lsrk	58	1	true	false	refused	1	if accepted and tag==3: r=true
-lifecycle.lsrk	58	1	and	or	refused	1	if accepted and tag==3: r=true
-lifecycle.lsrk	65	1	!=	==	refused	1	if (r and w)!=(resumed and window): flags+=4
-lifecycle.lsrk	75	1	desired and n>=64	false	refused	1	if desired and n>=64: return 0
-lifecycle.lsrk	76	1	n==64	false	refused	1	if n==64: return 3
 events.lsrk	7	1	==	!=	refused	1	if code==102: return 4
 events.lsrk	17	1	code==21	false	refused	1	if code==21: return 14
 events.lsrk	17	1	==	!=	refused	1	if code==21: return 14
@@ -159,6 +147,46 @@ clock.lsrk	24	3	1	0	refused	1	if launch: return step+1
 clock.lsrk	25	2	+	-	refused	1	return step+2
 clock.lsrk	25	3	2	3	refused	1	return step+2
 clock.lsrk	25	3	2	1	refused	1	return step+2
+lifecycle.lsrk	7	1	!=	==	refused	2	if q[4]!=0: return 0
+lifecycle.lsrk	7	1	q[4]!=0	true	refused	2	if q[4]!=0: return 0
+lifecycle.lsrk	8	1	or	and	refused	1	let accepted=tag==4 or q[0]<63
+lifecycle.lsrk	10	1	tag==2	true	refused	2	if tag==2: loss=1
+lifecycle.lsrk	13	1	or	and	refused	2	if accepted or (loss&q[2])!=loss:
+lifecycle.lsrk	24	1	tag==4	true	refused	3	if tag==4: q[4]=1
+lifecycle.lsrk	24	1	tag==4	false	refused	2	if tag==4: q[4]=1
+lifecycle.lsrk	25	1	==	!=	refused	3	if tag==3: q[2]=q[2]&as_u64(2)
+lifecycle.lsrk	26	1	tag==6	true	refused	3	if tag==6: q[2]=q[2]&as_u64(1)
+lifecycle.lsrk	26	1	==	!=	refused	3	if tag==6: q[2]=q[2]&as_u64(1)
+lifecycle.lsrk	48	1	as_u64(count)>q[0]	false	refused	2	if as_u64(count)>q[0]: return false
+lifecycle.lsrk	58	1	and	or	refused	2	if accepted and tag==3: r=true
+lifecycle.lsrk	59	1	or	and	refused	3	if tag==2 or tag==4: r=false
+lifecycle.lsrk	60	1	==	!=	refused	3	if tag==5: w=false
+lifecycle.lsrk	60	1	tag==5	false	refused	2	if tag==5: w=false
+lifecycle.lsrk	61	1	==	!=	refused	3	if accepted and tag==6: w=true
+lifecycle.lsrk	63	1	r	true	refused	1	if r: flags+=1
+lifecycle.lsrk	64	1	w	false	refused	2	if w: flags+=2
+lifecycle.lsrk	65	1	!=	==	refused	2	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	65	1	and	or	refused	3	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	65	1	(r and w)!=(resumed and window)	false	refused	3	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	65	1	(r and w)!=(resumed and window)	true	refused	3	if (r and w)!=(resumed and window): flags+=4
+lifecycle.lsrk	74	1	current==desired	false	refused	3	if current==desired: return 1
+lifecycle.lsrk	74	1	==	!=	refused	2	if current==desired: return 1
+lifecycle.lsrk	74	1	current==desired	true	refused	1	if current==desired: return 1
+lifecycle.lsrk	75	1	and	or	refused	3	if desired and n>=64: return 0
+lifecycle.lsrk	75	1	desired and n>=64	true	refused	3	if desired and n>=64: return 0
+lifecycle.lsrk	75	1	>=	>	refused	3	if desired and n>=64: return 0
+lifecycle.lsrk	76	1	n==64	true	refused	2	if n==64: return 3
+lifecycle.lsrk	87	1	n>=64	true	refused	4	if n>=64: return 0xffffffff
+lifecycle.lsrk	87	1	>=	>	refused	1	if n>=64: return 0xffffffff
+lifecycle.lsrk	90	1	>	>=	refused	3	if count>n: return 0xffffffff
+lifecycle.lsrk	97	1	offset>=n	false	refused	2	if offset>=n: return 0xffffffff
+lifecycle.lsrk	98	1	newest	false	refused	3	if newest: return (head+n-1-offset)&63
+lifecycle.lsrk	104	1	!=	==	refused	3	if words[1]!=0 or words[5]!=0: result=1
+lifecycle.lsrk	104	1	or	and	refused	2	if words[1]!=0 or words[5]!=0: result=1
+lifecycle.lsrk	105	1	!=	==	refused	3	if closed or words[3]!=0: result+=2
+lifecycle.lsrk	105	1	closed or words[3]!=0	true	refused	2	if closed or words[3]!=0: result+=2
+lifecycle.lsrk	105	1	or	and	refused	2	if closed or words[3]!=0: result+=2
+lifecycle.lsrk	105	1	closed or words[3]!=0	false	refused	4	if closed or words[3]!=0: result+=2
 view.lsrk	4	1	b>a	false	refused	1	if b>a: return b
 view.lsrk	4	1	b>a	true	refused	1	if b>a: return b
 view.lsrk	4	1	>	>=	SURVIVED	1	if b>a: return b

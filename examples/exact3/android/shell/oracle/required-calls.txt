@@ -24,6 +24,9 @@ ash_full
 ash_haptic
 ash_held
 ash_help
+ash_history
+ash_history_slot
+ash_inbox_flags
 ash_index
 ash_input_effect
 ash_insets
