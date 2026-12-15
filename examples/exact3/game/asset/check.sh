@@ -7,6 +7,7 @@ mkdir -p "$CARGO_TARGET_DIR"
 export TMPDIR="$CARGO_TARGET_DIR"
 export S="$(mktemp -d "$TMPDIR/asset.XXXXXXXX")"
 echo "$S"
+python3 oracle/base.py | tee "$S/base.log"
 python3 oracle/join.py > "$S/asset.lsrk"
 "$LASER" build "$S/asset.lsrk" --target=native64 --lean --release --emit-abi "$S/abi" --json > "$S/build.json"
 # The portable library and the example need no reference source.
