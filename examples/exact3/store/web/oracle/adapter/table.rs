@@ -129,12 +129,9 @@ impl<P: Pages> Table<P> {
         level: u8,
         loans: impl Iterator<Item = (&'a [u8], &'a [u8], [u64; 15])> + Clone,
     ) -> Result<Vec<Child>, Refusal> {
-        let total = loans
-            .clone()
-            .map(|(first, last, _)| {
-                k::sw_table_size(level != 0, first.len() as u32, last.len() as u32).unwrap()
-            })
-            .sum();
+        let total = loans.clone().fold(0u64, |total, (first, last, _)| {
+            k::sw_table_total(total, level != 0, first.len() as u32, last.len() as u32).unwrap()
+        });
         let target = k::sw_table_target(total).unwrap();
         #[cfg(any(test, feature = "observe"))]
         let within = self.seed == Seed::PartStretchOnly;
@@ -150,7 +147,9 @@ impl<P: Pages> Table<P> {
                 match k::sw_table_push(&mut h, &mut page, first, last, &f, target, within).unwrap()
                 {
                     0 => {
-                        head.get_or_insert_with(|| first.to_vec());
+                        if k::sw_table_head(&h, false).unwrap() {
+                            head = Some(first.to_vec());
+                        }
                         break;
                     }
                     1 => {
@@ -162,7 +161,8 @@ impl<P: Pages> Table<P> {
                 }
             }
         }
-        if let Some(key) = head {
+        if k::sw_table_head(&h, true).unwrap() {
+            let key = head.unwrap();
             out.push(self.flush_page(&h, &mut page, key)?);
         }
         Ok(out)

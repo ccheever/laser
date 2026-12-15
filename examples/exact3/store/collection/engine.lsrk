@@ -160,3 +160,32 @@ pub fn col_engine_extra(step: u32,local: bool) -> u32:
 	if step==1 and local: return 2
 	return 0
 
+
+// Only the low three bits persist in the partition. The authority
+// fence is monotone. Maintenance replaces debt without touching the
+// last commit's durability, while other events supply both bits.
+@export_abi
+pub fn col_partition(current,reply: u32,maintenance: bool) -> u32:
+	if maintenance: return (current&5)|(reply&2)
+	return (current&4)|(reply&7)
+
+// Handles carry the partition grant, optional source index and access
+// mode. Mode 0 is unbound, 1 mutable and 2 read-only.
+@export_abi
+pub fn col_grant(mode: u32,grant: u64,source: u32,edit handle: Slice[u64]) -> bool:
+	if mode>2 or handle.len<3: return false
+	handle[0]=grant
+	handle[1]=0
+	if mode!=0: handle[1]=as_u64(source)
+	handle[2]=as_u64(mode)
+	return true
+
+// Input is the tag of Prepared or a refusal. Never notify or answer
+// Accepted before both the Store commit and the journals succeeded.
+@export_abi
+pub fn col_engine_answer(prepared,done: u32,failed: bool) -> u32:
+	if failed or prepared==0: return 1
+	if prepared==1: return 2
+	if done==0: return 3
+	if done==3: return 4
+	return 5

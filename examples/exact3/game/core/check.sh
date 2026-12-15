@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# The oracle links Cargo-produced rlibs in separate rustc invocations.
+export CARGO_PROFILE_RELEASE_LTO=false
 # The unmodified game registration test checks its Bun version.
 if [[ -x ${HOME:-}/.bun-1.4.5/bin/bun ]]; then
     export PATH="$HOME/.bun-1.4.5/bin:$PATH"
@@ -61,7 +63,9 @@ fi
 [[ -f checks ]] || exit 1
 while IFS= read -r group; do
     echo "Checking $group"
-    if (cd "$GC_ROOT/$group" && bash check.sh) > "$group-check.log" 2>&1; then
+    touch "$group.started"
+    if (cd "$GC_ROOT/$group" && bash check.sh) > "$group-check.log" 2>&1 &&
+       python3 "$GC_ROOT/oracle/base/receipts.py" "$group" >> "$group-check.log" 2>&1; then
         tail -10 "$group-check.log"
         echo "Passed $group"
     else
@@ -84,6 +88,6 @@ if [[ -n ${KPORT:-} && -f $KPORT/exact3-pin ]]; then
     cmp exact3-pin "$KPORT/exact3-pin"
 fi
 python3 "$GC_ROOT/oracle/base/evidence.py"
-python3 "$GC_ROOT/oracle/ledger.py" > verified.csv
+python3 "$GC_ROOT/oracle/ledger.py" --receipts "$out/receipts" > verified.csv
 cmp coverage.csv verified.csv
 echo "Aggregate coverage in $out/coverage.csv"

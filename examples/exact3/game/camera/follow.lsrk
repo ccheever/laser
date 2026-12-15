@@ -52,6 +52,9 @@ fn cam_follow(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		return cam_ask(edit s:, phase: 1, slot: 0, request: 10)
 	let b=s.bounds
 	if s.bounded:
+		let lens=cam_lens(l: s.lens, t:)
+		let status=cam_check_lens(edit s:, l: lens)
+		if status!=0: return status
 		let e=cam_extents(s:, t:)
 		if cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y): return 119
 	let p=cam_vec(a:, i: 16)

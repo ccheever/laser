@@ -1,0 +1,70 @@
+// One flag per seed makes development rows idempotent. The held-out
+// grammar additionally requires ascending, disjoint runs. Errors retain
+// the byte range of the field or row for the host's Debug spelling.
+fn lcl_bad(tag: i32, start, end: u32, edit span: Slice[u32]) -> i32:
+	span[0]=start
+	span[1]=end
+	return tag
+
+fn lcl_seed(s: Slice[u8], low, length: u64) -> u32:
+	facets fuel
+	var value: FixedArray[u64, 1]=fixed_new()
+	if base_integer(s:, is_signed: false, edit dst: value.as_mut_slice())!=0: return 0xffffffff
+	if value[0]<low or value[0]>=low+length: return 0xffffffff
+	return as_u32(value[0]-low)
+
+fn lcl_tab(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len and s[i]!=9: i+=1
+	return i
+
+fn lcl_dev(row: Slice[u8]) -> bool:
+	facets fuel
+	let one=lcl_tab(s: row, start: 0)
+	if one==row.len: return false
+	let two=lcl_tab(s: row, start: one+1)
+	if two==row.len: return false
+	let end=lcl_tab(s: row, start: two+1)
+	return end-two==8 and row.eq_at(two+1, b"matched")
+
+fn lcl_begin(ledger: Slice[u8], header: Slice[u8]) -> i64:
+	facets fuel
+	let at=base_find(s: ledger, needle: header, start: 0)
+	if at<0: return -1
+	return at+as_i64(header.len)
+
+@export_abi
+pub fn lc_ledger_matched_seeds(corpus, set_id: u32, ledger: Slice[u8], edit flags: Slice[u8], edit span: Slice[u32]) -> i32:
+	facets fuel
+	let length=lc_ranges_len(corpus)
+	let low=lc_ranges_seeds(corpus:, set_id:)
+	if length==0 or set_id>1 or span.len<2 or as_u64(flags.len)<length: return -1
+	if base_validate(ledger)!=as_u64(ledger.len): return -2
+	var begin: i64=0
+	if set_id==0:
+		begin=lcl_begin(ledger:, header: b"# seed\tfamily\toutcome\tfirst difference or diagnostic\n")
+	else:
+		begin=lcl_begin(ledger:, header: b"# matched seeds (first and last of each run)\n")
+	if begin<0: return 1
+	for i in 0..<as_u32(length): flags[i]=0
+	var next: u32=0
+	var i=as_u32(begin)
+	while i<ledger.len:
+		let line=lcl_line(s: ledger, offset: i)
+		let end=as_u32(line)
+		let row=ledger.tail(i).take(end-i)
+		if set_id!=0 or lcl_dev(row):
+			let tab=lcl_tab(s: row, start: 0)
+			if tab==row.len: return lcl_bad(tag: 2, start: i, end:, edit span:)
+			let first=lcl_seed(s: row.take(tab), low:, length:)
+			if first==0xffffffff: return lcl_bad(tag: 3, start: i, end: i+tab, edit span:)
+			var last=first
+			if set_id==1:
+				last=lcl_seed(s: row.tail(tab+1), low:, length:)
+				if last==0xffffffff: return lcl_bad(tag: 3, start: i+tab+1, end:, edit span:)
+				if last<first or first<next: return lcl_bad(tag: 4, start: i, end:, edit span:)
+				next=last+1
+			for k in first..<last+1: flags[k]=1
+		i=as_u32(line>>32)
+	return 0

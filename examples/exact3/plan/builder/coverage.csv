@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/src/builder.rs,1487,src,partial,3,intern.lsrk rows.lsrk types.lsrk literal.lsrk design.lsrk declarations.lsrk edits.lsrk names.lsrk nodes.lsrk resources.lsrk routes.lsrk timers.lsrk,K owns all 92 public methods and persistent session. K initializes both default and generic stacks. Optional ID sentinel and Debug parity remain open.
+plan/src/builder.rs,1487,src,partial,3,intern.lsrk rows.lsrk types.lsrk literal.lsrk design.lsrk declarations.lsrk edits.lsrk names.lsrk nodes.lsrk resources.lsrk routes.lsrk timers.lsrk,K owns all 92 public methods and persistent session. K initializes both default and generic stacks. Explicit all-ones optional IDs retain presence. Debug omits private index state.

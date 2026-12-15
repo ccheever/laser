@@ -4,6 +4,7 @@ fn observe<T: std::fmt::Debug>(v: T) {
     println!("observe {v:?}");
 }
 fn extra() {
+    integer_edges();
     use exact_engine_api::{DurableCompletion, Recovery};
     use exact_grants::{Origin, PathPrefix};
     use exact_module_door::views::{PublishedSnapshots, ViewCommandGate, ViewIncarnation};
@@ -491,4 +492,85 @@ fn record_steps(index: usize, value: &Json, refuse: Option<&DoorError>) {
         other => panic!("{other:?}"),
     };
     step(75, &[1, 22, 50], status);
+}
+fn integer_edges() {
+    let mut schema = door_test_schema();
+    let mut op = schema.operations[1].clone();
+    op.name = "intEdge".into();
+    op.resources.clear();
+    op.args = vec![FieldDecl {
+        name: "i".into(),
+        ty: TypeRef::Int {
+            min: Some(i64::MIN),
+            max: Some(i64::MAX),
+        },
+        optional: false,
+        doc: "".into(),
+    }];
+    schema.operations.push(op);
+    let mut grants = SessionGrants::default();
+    grants.allow_capability("demo.use");
+    let mut d = ModuleDoor::new(1, 1, Target::Ios, vec![schema], grants, false).unwrap();
+    d.bind_package(
+        "@exact/demo",
+        "default",
+        Binding::Real,
+        BTreeSet::from(["core".into()]),
+        true,
+        PermissionState::Granted,
+    )
+    .unwrap();
+    let mut reg = HostCoordinatorRegistry::default();
+    start("integer_edges");
+    step(71, &[2, i64::MIN as u64, i64::MAX as u64, 3], 1);
+    for (i, v) in [
+        json!(i64::MIN),
+        json!(-1),
+        json!(i64::MAX - 1),
+        json!(i64::MAX),
+        json!(1u64 << 63),
+        json!(u64::MAX),
+        json!(1.0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let got = d.admit_call(
+            &mut reg,
+            "@exact/demo",
+            "intEdge",
+            &BTreeMap::from([("i".into(), v.clone())]),
+            7,
+            CallOrigin::App,
+            true,
+            true,
+            false,
+            None,
+            None,
+        );
+        observe(&got);
+        let status = match got {
+            Ok((context, _)) => {
+                d.complete_call(&mut reg, context.request_id, false)
+                    .unwrap();
+                0
+            }
+            Err(DoorError::InvalidArgument { field, reason })
+                if field == "i" && reason == "expected integer" =>
+            {
+                6
+            }
+            other => panic!("{other:?}"),
+        };
+        let (tag, data) = if let Some(n) = v.as_u64() {
+            (3, n)
+        } else if let Some(n) = v.as_i64() {
+            (2, n as u64)
+        } else {
+            (4, v.as_f64().unwrap().to_bits())
+        };
+        let row = 2 + i as u64;
+        step(73, &[0, 1, tag, data], row);
+        step(75, &[1, row, 1], status);
+    }
 }

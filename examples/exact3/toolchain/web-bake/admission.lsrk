@@ -1,0 +1,149 @@
+const WB_BAD: u32=0xffffffff
+const WB_FUEL: u64=10000000
+// Offsets in the program index. Each of the four following columns has
+// one slot per input byte. Types, function types, entry PCs, block ends.
+const WB_HDR: u32=16
+
+fn wb_byte(s: Slice[u8], edit p: u32) -> u32:
+	if p>=s.len:
+		p=WB_BAD
+		return 0
+	let x=as_u32(s[p])
+	p+=1
+	return x
+
+fn wb_leb(s: Slice[u8], edit p: u32, wide, signed: bool) -> u64:
+	facets fuel
+	var n: u64=0
+	var bits: u32=32
+	if wide: bits=64
+	var shift: u32=0
+	while shift<bits:
+		let c=wb_byte(s:, edit p:)
+		let v=c&127
+		n=n|(as_u64(v)<<shift)
+		if c<128:
+			let room=bits-shift
+			if room<7:
+				if signed:
+					let sign: u32=1<<(room-1)
+					if v>=sign and v<128-sign: p=WB_BAD
+				else:
+					if v>=(1<<room): p=WB_BAD
+			if signed and v>=64 and shift<57: n=n|((~as_u64(0))<<(shift+7))
+			return n
+		shift+=7
+	p=WB_BAD
+	return 0
+
+fn wb_nat(s: Slice[u8], edit p: u32) -> u32:
+	facets fuel
+	return as_u32(wb_leb(s:, edit p:, wide: false, signed: false))
+
+fn wb_skip(s: Slice[u8], edit p: u32, size: u32) -> u32:
+	if p>s.len or size>s.len-p:
+		p=WB_BAD
+		return WB_BAD
+	let start=p
+	p+=size
+	return start
+
+fn wb_name(s: Slice[u8], edit p: u32) -> u32:
+	facets fuel
+	let len=wb_nat(s:, edit p:)
+	let at=wb_skip(s:, edit p:, size: len)
+	if at==WB_BAD: return WB_BAD
+	let tail=s.tail(at)
+	if base_validate(tail.take(len))!=as_u64(len):
+		p=WB_BAD
+		return WB_BAD
+	return at
+
+fn wb_imports(s: Slice[u8], edit msg: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	let count=wb_nat(s:, edit p:)
+	var n=wb_put(edit dst: msg, at: 0, s: b"Imports ")
+	for i in 0..<count:
+		if i>0: n=wb_put(edit dst: msg, at: n, s: b", ")
+		for j in 0..<2:
+			let a=wb_name(s:, edit p:)
+			if p==WB_BAD: return 1
+			let part=s.tail(a)
+			n=wb_put(edit dst: msg, at: n, s: part.take(p-a))
+			if j==0: n=wb_put(edit dst: msg, at: n, s: b".")
+		let kind=wb_byte(s:, edit p:)
+		if kind==0 or kind==4:
+			if kind==4:
+				let attr=wb_byte(s:, edit p:)
+				if attr!=0: return 1
+			let ty=wb_nat(s:, edit p:)
+		else:
+			if kind>3: return 1
+			if kind!=2:
+				let ty=wb_byte(s:, edit p:)
+			let flags=wb_byte(s:, edit p:)
+			if kind!=3:
+				let low=wb_leb(s:, edit p:, wide: (flags&4)!=0, signed: false)
+				if (flags&1)!=0:
+					let high=wb_leb(s:, edit p:, wide: (flags&4)!=0, signed: false)
+		if p==WB_BAD: return 1
+	if p!=s.len: return 1
+	if count==0: return 0
+	if msg.len<4 or n>msg.len-4: return 99
+	for j in 0..<4: msg[msg.len-4+j]=as_u8(n>>(j*8))
+	return 2
+
+// Read the binary sections in order. The returned code preserves the
+// first policy refusal, even when a later section would fail validation.
+@export_abi
+pub fn wb_admit(s: Slice[u8], edit msg: Slice[u8]) -> u32:
+	facets fuel
+	if as_u64(s.len)>WB_VALUE: return 6
+	if s.len<8 or not s.eq_at(0,b"\x00asm\x01\x00\x00\x00"): return 1
+	var pos: u32=8
+	var memories: u32=0
+	var elements: u64=0
+	while pos<s.len:
+		let tag=wb_byte(s:, edit p: pos)
+		let len=wb_nat(s:, edit p: pos)
+		let start=wb_skip(s:, edit p: pos, size: len)
+		if start==WB_BAD: return 1
+		let rest=s.tail(start)
+		let data=rest.take(len)
+		if tag==2:
+			let code=wb_imports(s: data, edit msg:)
+			if code!=0: return code
+		if tag==8:
+			var j: u32=0
+			let idx=wb_nat(s: data, edit p: j)
+			if j!=len: return 1
+			return 3
+		if tag==4 or tag==5:
+			var p: u32=0
+			let count=wb_nat(s: data, edit p:)
+			if p==WB_BAD: return 1
+			let table=tag==4
+			for i in 0..<count:
+				if table:
+					let ty=wb_byte(s: data, edit p:)
+					if ty!=112 and ty!=111: return 1
+				let flags=wb_byte(s: data, edit p:)
+				if flags>15 or (table and flags>7): return 1
+				let wide=(flags&4)!=0
+				let low=wb_leb(s: data, edit p:, wide:, signed: false)
+				var high: u64=0xffffffffffffffff
+				if (flags&1)!=0: high=wb_leb(s: data, edit p:, wide:, signed: false)
+				if (flags&8)!=0:
+					let log=wb_nat(s: data, edit p:)
+				if p==WB_BAD: return 1
+				if table:
+					if flags!=1 or high>WB_TABLE-elements: return 5
+					elements+=high
+				else:
+					if flags!=1 or low>high or high>WB_MEMORY/65536: return 4
+					memories+=1
+			if p!=len: return 1
+		if tag>13: return 1
+	if memories!=1: return 4
+	return 0

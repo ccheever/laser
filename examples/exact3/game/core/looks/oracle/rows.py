@@ -32,10 +32,13 @@ def rows(raw):
             yield f'\tlet phase=f32_from_bits({phase})'
             yield '\tlet d=gc_track_deadline(t)'
             yield f'\tif gc_track_ends(t)!={ends} or d.finite!={str(finite=="1").lower()}: return false'
-            yield '\tif not ('+same_bits(f"gc_track_at(t:, tick: {tick}, phase:)",x)+'): return false'
-            yield '\tif not ('+same_bits(f"gc_track_at_fraction(t:, tick: {tick}, fraction: phase)",y)+'): return false'
-            for fault,expected in [(1,z),(2,w)]:
-                yield '\tif not ('+same_bits(f"gc_track_at_seeded(t:, tick: {tick}, phase:, fault: {fault})",expected)+'): return false'
+            for j,(call,want) in enumerate([
+                    (f'gc_track_at(t:, tick: {tick}, phase:)',x),
+                    (f'gc_track_at_fraction(t:, tick: {tick}, fraction: phase)',y),
+                    (f'gc_track_at_seeded(t:, tick: {tick}, phase:, fault: 1)',z),
+                    (f'gc_track_at_seeded(t:, tick: {tick}, phase:, fault: 2)',w)]):
+                yield f'\tlet r{j}={call}'
+                yield f'\tif r{j}.overflow or not ('+same_bits(f'r{j}.value',want)+'): return false'
             yield f'\tif gc_track_retarget(edit t:, now: {tick}, phase: GcPhase(bits: 32768), target: 1.0, ticks: 3)!=0: return false'
             yield '\treturn '+same_bits('t.value',ret)+f' and t.ticks==3 and t.start=={tick}'
         if line.startswith('O '): want=line.split()[2]

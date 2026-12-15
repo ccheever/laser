@@ -10,9 +10,20 @@ pub fn cc_meter(supported, extract: bool) -> u32:
 pub fn cc_publish(bytes, changes: u64, edit sample: Slice[u64]) -> bool:
 	if sample.len!=3: return false
 	if bytes>0xffffffffffffffff-sample[0] or changes>0xffffffffffffffff-sample[1] or sample[2]==0xffffffffffffffff: return false
-	sample[0]=sample[0]+bytes
-	sample[1]=sample[1]+changes
-	sample[2]=sample[2]+1
+	return cc_publish_mode(checked: false, bytes:, changes:, edit sample:)
+
+// Rust present updates an existing public Sample in field order.
+// Checked overflow leaves prior fields written. The atomic entry above
+// still refuses before any writes when called with a short or full loan.
+@export_abi
+pub fn cc_publish_mode(checked: bool, bytes, changes: u64, edit sample: Slice[u64]) -> bool:
+	if sample.len!=3: return false
+	if checked and bytes>0xffffffffffffffff-sample[0]: return false
+	sample[0]=sample[0]+%bytes
+	if checked and changes>0xffffffffffffffff-sample[1]: return false
+	sample[1]=sample[1]+%changes
+	if checked and sample[2]==0xffffffffffffffff: return false
+	sample[2]=sample[2]+%1
 	return true
 
 @export_abi

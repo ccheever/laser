@@ -1,0 +1,18 @@
+file	line	class	was	became	result	seconds	source
+calls_wire.lsrk	5	2	+	-	refused	1	let next=at+as_u64(data.len)
+calls_wire.lsrk	6	1	next<=as_u64(dst.len)	true	refused	1	if next<=as_u64(dst.len):
+calls_wire.lsrk	6	1	next<=as_u64(dst.len)	false	refused	1	if next<=as_u64(dst.len):
+calls_wire.lsrk	6	1	<=	<	refused	1	if next<=as_u64(dst.len):
+calls_wire.lsrk	7	1	<	<=	refused	0	for i in 0..<data.len:
+calls_wire.lsrk	8	2	+	-	refused	1	dst[as_u32(at)+i]=data[i]
+calls_wire.lsrk	13	3	20	19	refused	1	var scratch: FixedArray[u8,20]=fixed_new()
+calls_wire.lsrk	13	3	20	21	SURVIVED	1	var scratch: FixedArray[u8,20]=fixed_new()
+calls_wire.lsrk	14	1	false	true	SURVIVED	1	let used=base_padded(x: n,hex: false,upper: false,width: 0,at: 0,edit dst: scratch.as_mut_slice())
+calls_wire.lsrk	14	1	false	true	refused	1	let used=base_padded(x: n,hex: false,upper: false,width: 0,at: 0,edit dst: scratch.as_mut_slice())
+calls_wire.lsrk	14	3	0	1	SURVIVED	1	let used=base_padded(x: n,hex: false,upper: false,width: 0,at: 0,edit dst: scratch.as_mut_slice())
+calls_wire.lsrk	14	3	0	1	refused	1	let used=base_padded(x: n,hex: false,upper: false,width: 0,at: 0,edit dst: scratch.as_mut_slice())
+calls_wire.lsrk	21	3	0	1	refused	1	var pos=dev_put(edit dst:,at: 0,data: b"{\x22appCalls\x22:{\x22cancelled\x22:")
+calls_wire.lsrk	23	1	inspection.len!=0	true	refused	1	if inspection.len!=0:
+calls_wire.lsrk	23	1	!=	==	refused	1	if inspection.len!=0:
+calls_wire.lsrk	23	1	inspection.len!=0	false	refused	1	if inspection.len!=0:
+calls_wire.lsrk	23	3	0	1	refused	1	if inspection.len!=0:

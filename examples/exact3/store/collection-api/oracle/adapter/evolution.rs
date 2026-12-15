@@ -22,3 +22,53 @@ pub fn shape_digest_by_field_number(c: &Collection<'_>) -> Result<u64, Descripto
         _ => unreachable!(),
     }
 }
+
+impl FormatRange {
+    pub fn is_valid(self) -> bool {
+        ca_boundary::ffi::ca_format_query(self.min_reader_version, self.written_version, 0, false)
+            .unwrap()
+    }
+    pub fn reads(self, version: u32) -> bool {
+        ca_boundary::ffi::ca_format_query(
+            self.min_reader_version,
+            self.written_version,
+            version,
+            true,
+        )
+        .unwrap()
+    }
+    pub fn check_rollback_compatible(previous: Self, next: Self) -> Result<(), EvolutionError> {
+        match ca_boundary::ffi::ca_rollback(
+            previous.min_reader_version,
+            previous.written_version,
+            next.min_reader_version,
+            next.written_version,
+        )
+        .unwrap()
+        {
+            0 => Ok(()),
+            1 => Err(EvolutionError::InvalidRange),
+            2 => Err(EvolutionError::RequiresStagedRecovery {
+                previous_max_reader: previous.written_version,
+                next_written: next.written_version,
+            }),
+            _ => unreachable!(),
+        }
+    }
+}
+
+impl DurabilityClass {
+    fn query(self, sole: bool) -> bool {
+        let (local, id) = match self {
+            Self::SoleCopyLocal => (true, 0),
+            Self::Synced { source } => (false, source),
+        };
+        ca_boundary::ffi::ca_durability(local, id, sole).unwrap()
+    }
+    pub fn is_sole_copy(self) -> bool {
+        self.query(true)
+    }
+    pub fn is_sourced(self) -> bool {
+        self.query(false)
+    }
+}

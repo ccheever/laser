@@ -7,10 +7,11 @@ failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
 ## Current implementation
 
-The lead owns render, [paths](paths/README.md) and [agent](agent/README.md).
+The lead owns render, [paths](paths/README.md), [agent](agent/README.md)
+and [grants](grants/README.md).
 K implements the render sources, SDK checkout discovery, tool faces,
-agent manifests and their platform projections. Partial work includes workspace
-budgets, directory walks, import resolution and package manifest reading. Other
+agent manifests, their platform projections and grant readers. Partial work includes workspace
+budgets, directory walks, import resolution package manifest reading and grant diagnostics. Other
 production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 006](vendor/base/).
@@ -89,12 +90,13 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,458 | 213 |
-| Paths | 3,882 | 1,137 |
+| Root and render | 1,481 | 231 |
+| Paths | 4,304 | 1,622 |
 | Agent | 1,767 | 792 |
+| Grants | 2,061 | 501 |
 
 These counts exclude launch scripts, vectors, vendored sources and
-generated bindings. See
+generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
 [research.md](research.md) for limitations, timing and allocation counts.
 
 ## Interface

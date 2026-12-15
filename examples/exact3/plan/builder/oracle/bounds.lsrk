@@ -111,3 +111,35 @@ pub fn test_plan_builder_private_rows() -> bool:
 	blocked.lent=true
 	tables[PLAN_TABLE_FIELDS]=blocked
 	return plan_builder_fields(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, name: b"R", data: b"xx", names:, types:, uniform: 0)==PLAN_NONE
+
+// A present all-ones option survives snapshots and row movement until
+// validation. An actual absence continues to use the ordinary sentinel.
+pub fn test_plan_builder_invalid_present() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var capacity: Arena[u32]=arena_new(0)
+	var header=plan_codec_empty_header()
+	var b=plan_builder_empty()
+	if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 9, compiler_identity: 3): return false
+	var session=PlanSession(last: 0)
+	var pool=plan_strings_new(edit session:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var keys: Arena[u32]=arena_new(0)
+	let ty=plan_builder_option(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem: PLAN_NONE)
+	if ty!=0: return false
+	let list=plan_builder_list(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem: ty)
+	if list!=1: return false
+	let repeat_id=plan_builder_option(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem: PLAN_NONE)
+	if repeat_id!=ty: return false
+	let t=tables.at(PLAN_TABLE_TYPES)
+	if cells.at(t.first+1)!=8589934591 or cells.at(t.first+t.width+1)!=0: return false
+	var words: FixedArray[u32,16]=fixed_new()
+	let e=plan_validate_admitted(header:, tables:, cells:, data: b"", spans:, text: b"optionlist", bytes: b"", code: b"", admitted: plan_schema_all_mask(), edit scratch: words.as_mut_slice())
+	if e.tag!=PLAN_BAD_REFERENCE or e.table!=PLAN_TABLE_TYPES or e.row!=ty or e.field!=1: return false
+	if plan_builder_required_id(PLAN_NONE)!=8589934591 or plan_builder_required_id(91)!=91: return false
+	if plan_builder_present(tables:, edit cells:, id: PLAN_TABLE_TYPES, row: 2, field: 1): return false
+	if plan_builder_present(tables:, edit cells:, id: PLAN_NONE, row: 0, field: 1): return false
+	return true

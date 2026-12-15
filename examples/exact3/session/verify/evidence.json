@@ -1,0 +1,79 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "source_sha256": "88f93ce5e71740f722f5505124640b2870cd77f4f07fc44a62b5c5a196957218",
+  "rung1": {
+    "laser build --release --lean": {
+      "lean_approved": 536,
+      "lean_total": 983,
+      "checks_emitted": 331,
+      "verification_mode": "lean4"
+    },
+    "laser build --target=wasm32 --release --lean": {
+      "lean_approved": 536,
+      "lean_total": 983,
+      "checks_emitted": 331,
+      "verification_mode": "lean4"
+    }
+  },
+  "rung2": {
+    "laser test": {
+      "passed": 443,
+      "failed": 0,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "node oracle/wasm.js": 443,
+    "python3 oracle/cargo.py + reference": {
+      "failure_view": 45,
+      "canonical": 130,
+      "index": 8,
+      "statics": 19,
+      "inventory": 159,
+      "scene": 72
+    },
+    "extended": {
+      "failure_view": "guards 1000000 plans 5",
+      "reference": "",
+      "scan": "scan 1000000",
+      "index": "index 1135 2961 69916",
+      "inventory": "inventory Err([\"engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\"])",
+      "scene": "scroll 1000000"
+    },
+    "bypasses_refused": [
+      "vfy_target",
+      "vfy_guard",
+      "vfy_witness",
+      "vfy_release",
+      "vfy_read",
+      "vfy_passed",
+      "vfy_ancestor",
+      "vfy_pointer",
+      "vfy_modal",
+      "vfy_focus",
+      "vfy_cover",
+      "vfy_interactive",
+      "vfy_scroll",
+      "vfy_message",
+      "vfy_canonical",
+      "vfy_scan",
+      "vfy_index",
+      "vfy_rehash",
+      "vfy_root",
+      "vfy_entry",
+      "vfy_order",
+      "vfy_static_class",
+      "vfy_inventory",
+      "vfy_visit"
+    ],
+    "forced_digest_mutant_refused": true,
+    "archived_kmutate": 244
+  },
+  "rung3": null
+}
