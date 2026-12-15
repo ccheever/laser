@@ -26,7 +26,7 @@ fn col_access_save(edit h: Slice[u64],a: CaAccess) -> u32:
 		let value=as_u32(h[pair+1])
 		total+=6+h[as_u32(h[pair])]
 		if value!=0: total+=h[value]
-		if total>CA_MAX_BATCH: return ca_layout_error(edit h:,id: as_u32(a.first),why: 16)
+		if total>SAPI_MAX_BATCH_BYTES: return ca_layout_error(edit h:,id: as_u32(a.first),why: 16)
 	return 0
 
 @export_abi

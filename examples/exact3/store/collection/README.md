@@ -221,3 +221,7 @@ The extended check also writes `oracle/hourly.json`. It isolates the
 192 hourly seeds so the first assertion failure cannot hide the next
 seed. The pinned stock implementation and adapter both fail the two
 ignored window regressions. The command retains a failing exit status.
+
+The current base files are unchanged copies of snapshot 006. The
+supplemental release logs record the earlier snapshot 005 runs.
+The standard gate is rerun after dependency refreshes.

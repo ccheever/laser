@@ -59,12 +59,12 @@ def join_wire():
     layout+=apart[apart.index('fn ca_push('):apart.index('fn ca_stored(')]
     layout+=apart[:apart.index('fn ca_prefix_matches(')]+apart[apart.index('fn ca_apart_keys('):apart.index('fn ca_apart_puts(')]
     layout+=apart[apart.index('fn ca_stored('):apart.index('fn ca_encode_apart(')]+apart[apart.index('fn ca_same('):apart.index('fn ca_apart_value(')]
-    return '\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):]+layout
+    return Path('vendor/api/store.lsrk').read_text()+'\n'+'\n'.join((api_dir/(name+'.lsrk')).read_text() for name in ['types','lib','wire','records','store','schema','descriptor'])+'\n'+clone+apart[apart.index('fn ca_encode_apart('):apart.index('fn ca_same(')]+apart[apart.index('fn ca_summary('):apart.index('fn ca_push(')]+apart[apart.index('fn ca_apart_value('):]+layout
 ex=workspace(stock)
-number=Path('vendor/base/005/number.lsrk').read_text()
+number=Path('vendor/base/006/number.lsrk').read_text()
 integer=number[number.index('@export_abi\npub fn base_integer'):number.index('@export_abi\npub fn base_digits')]
-src=join_wire()+'\n'+integer+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/005/digest vendor/collection-api/digest storage layout checkpoint vendor/base/005/text vendor/base/005/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
-# Snapshot 005 digest uses two spaces. Joined K permits a single style.
+src=join_wire()+'\n'+integer+'\n'.join(Path(f+'.lsrk').read_text() for f in 'vendor/base/006/digest vendor/collection-api/digest storage layout checkpoint vendor/base/006/text vendor/base/006/radix coverage window_run origin_records served_page space job engine reclaim window window_read window_origin origin pages window_change tickets probe_rows probe_store probe_drive probe_output primary positions point_apply'.split())
+# Snapshot 006 digest uses two spaces. Joined K permits a single style.
 src=re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),src,flags=re.M)
 module=s/'col.lsrk'
 def check_names(code):
@@ -362,7 +362,7 @@ seeds.extend([
     ('if h[9]!=0: return 5', 'if h[9]==0: return 5'),
     ('counts[effect-1]+=1', 'counts[effect-1]+=2'),
     ('if key==0: return 4', 'if key==0: return 3'),
-    ('if size>CA_MAX_BATCH: return 3', 'if size<CA_MAX_BATCH: return 3'),
+    ('if size>SAPI_MAX_BATCH_BYTES: return 3', 'if size<SAPI_MAX_BATCH_BYTES: return 3'),
     ('h[c+1]!=0 or ca_owner(h:,d:,id:)!=0', 'h[c+1]!=0 and ca_owner(h:,d:,id:)!=0'),
     ('if kind==1 or kind==2: return kind', 'if kind==1 and kind==2: return kind'),
     ('total+=sizes[i]', 'total+=sizes[0]')])

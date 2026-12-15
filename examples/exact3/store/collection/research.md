@@ -637,3 +637,18 @@ action and step. Both sides had 190 successes and two failures across
 128 map and 64 SQLite seeds. There were no differences. The result and
 failure text are in [hourly.json](oracle/hourly.json). Neither failing
 seed ran past the failed assertion.
+
+## Shared refresh at aa1a78cb3
+
+The merge supplied base snapshot 006 and a collection API update.
+The vendor files match the snapshot and the sibling API K files byte
+for byte. The collection API now calls base_validate after its ASCII
+fast path and takes store bounds and status tags from the shared store
+API. The joined build includes vendor/api/store.lsrk. Local layout,
+origin and point checks use SAPI_MAX_BATCH_BYTES directly. No collection
+protocol uses the newly permissive base hexadecimal parser. The two
+file-host probe test helpers still have no shared replacement.
+
+The supplemental ignored release tests and the isolated hourly seeds
+were launched with the earlier collection API and base 005. Their
+evidence is distinct from the enabled gate and mutation rerun at 006.
