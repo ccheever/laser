@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from build import linked
+from publication import linked
 
 
 def roots(d,run,laser,verify,replay):
@@ -17,10 +17,12 @@ def roots(d,run,laser,verify,replay):
         root=("return ch_slab()","return false") if projected else ('return ch_projected(b"exact_collection_host")','return true')
         seeds=[root]
         if not projected:
-            seeds+=[("if op>=CH_OPEN_VIEW: return ch_view","if op>CH_OPEN_VIEW: return ch_view"),
+            seeds+=[("args[2]=q[5]","args[2]=raw[4]"),
+                    ("args[2]=state[CH_GRANT]","args[2]=raw[3]"),
+                    ("if op>=CH_OPEN_VIEW: return ch_view","if op>CH_OPEN_VIEW: return ch_view"),
                     ("if size==0 or dst.len<size","if size==0 or dst.len==0")]
         stats["mutations_rejected"]+=replay(name+"_test",code+test,seeds)
-        stats["tests"]+=1
+        stats["tests"]+=2
         module=d/(name+".wasm")
         run(laser,"build",src,"--target=wasm32","--release","--lean","-o",module)
         stats[name]=json.loads(run("node","oracle/linked.mjs",module,int(projected)))
