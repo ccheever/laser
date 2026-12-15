@@ -1,0 +1,51 @@
+// Expression projections use 1 plus eight number bytes, 2 for none,
+// 3 plus the string bytes, and 0 for an expression with no literal.
+fn cl_press_number(value: Slice[u8], edit bits: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if value.len==0 or bits.len==0: return false
+  if value[0]==1:
+    if value.len!=9: return false
+    bits[0]=value.read_u64_le(1)
+    return true
+  if value[0]==2:
+    bits[0]=0x3ff0000000000000
+    return true
+  if value[0]!=3: return false
+  let text=value.tail(1)
+  if not cl_text(text): return false
+  let limits=cl_tags_trim(text)
+  let word=text.take(as_u32(limits)).tail(as_u32(limits>>32))
+  if cl_same(a: word, b: b"none"):
+    bits[0]=0x3ff0000000000000
+    return true
+  return base_float(s: word, single: false, edit dst: bits)==0
+
+@export_abi
+pub fn cl_styles_state_press(name, target, base: Slice[u8], edit quotient: Slice[u64], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or quotient.len==0: return CL_TAGS_BAD
+  if not cl_same(a: name, b: b"scale"): return 1
+  var p: u32=0
+  var start: u32=0
+  var length: u32=0
+  while p<base.len:
+    let at=cl_atom_part_end(packed: base, pos: p)
+    if at==CL_NONE: return CL_TAGS_BAD
+    let key=base.tail(p+4).take(at-p-4)
+    if not cl_text(key): return CL_TAGS_BAD
+    p=cl_atom_part_end(packed: base, pos: at)
+    if p==CL_NONE or p==at+4: return CL_TAGS_BAD
+    if cl_same(a: key, b: b"scale"):
+      start=at+4
+      length=p-start
+  if start==0: return 1
+  var own: FixedArray[u64,1]=fixed_new()
+  if cl_press_number(value: base.tail(start).take(length), edit bits: own.as_mut_slice()):
+    let factor=f64_from_bits(own[0])
+    if factor==1.0: return 1
+    var wanted: FixedArray[u64,1]=fixed_new()
+    if factor!=0.0 and cl_press_number(value: target, edit bits: wanted.as_mut_slice()):
+      quotient[0]=f64_to_bits(f64_from_bits(wanted[0])/factor)
+      return 2
+  let n=cl_put(edit dst: message, pos: 0, part: b"lower-attr-value\x00`scale` in `:active` over the node's own `scale`: the press scales the node's own scale, so Contract writes their quotient, which it computes from two numbers; write both as numbers (a base of 0 has no quotient), or leave the base at 1")
+  return cl_tags_failure(p: 3, size: n)

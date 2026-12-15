@@ -1,0 +1,203 @@
+// Schema job. Select the image reader once. The adapter owns each
+// suspended producer, table, revision and snapshot until its last use.
+// 1 more nodes, 2 images, 3 core, 4 read tables, 5 create producer,
+// 6 next, 7 apply, 8 finish core, 9 get image IDs, 10 propagate,
+// 11 no root, 12 empty publication.
+@export_abi
+pub fn vfy_schema(step: u32, ok, present, images: bool, typ: u32) -> u32:
+  if step==0:
+    if not present: return 3
+    if typ==2: return 2
+    return 1
+  if step==1: return 4
+  if not ok: return 10
+  if step==4:
+    if not present: return 11
+    return 5
+  if step==5: return 6
+  if step==6:
+    if not present: return 12
+    return 7
+  if images: return 9
+  return 8
+
+@export_abi
+pub fn vfy_hash(s: Slice[u8]) -> u64:
+  facets fuel
+  var h: u64=0xcbf29ce484222325
+  for i in 0..<s.len: h=(h^as_u64(s[i]))*%0x100000001b3
+  return h
+
+@export_abi
+pub fn vfy_visible(inert: bool) -> bool:
+  return not inert
+
+@export_abi
+pub fn vfy_route(url, entry: Slice[u8], prior, route: u32) -> u32:
+  let n=vfy_until(s: url,start: 0,delimiter: 35)
+  if route!=0 and vfy_same(a: url.take(n),b: entry): return route
+  return prior
+
+// 0 done, 1 next ordinal, 2 request parent, 3 node missing.
+// The order loan may be empty. Only the test seed revisits ordinal zero.
+@export_abi
+pub fn vfy_read_order(total, cursor: u32, revisit: bool) -> u64:
+  if cursor<total: return as_u64(cursor)+1
+  if cursor==total and total!=0 and revisit: return 1
+  return 0
+
+@export_abi
+pub fn vfy_depth(present, parent: bool, depth: u32) -> u64:
+  if not present: return 0xffffffffffffffff
+  if parent: return as_u64(depth)+1
+  return 0
+
+// Bits 0 control, 1 press, 2 image box, 3 override role, 4 absent.
+@export_abi
+pub fn vfy_control(flags: u32, inert, takes, image, authored, role: bool) -> u32:
+  var bits: u32=0
+  if (flags&3)!=0 and not inert:
+    bits=1
+    if (flags&1)!=0 and takes: bits=3
+  if image:
+    bits=bits|4
+    if not authored: return bits|8
+  if not role: bits=bits|16
+  return bits
+
+fn vfy_optional(edit dst: Slice[u8], at: u64, value: Slice[u8], present: bool) -> u64:
+  if not present: return vfy_append(edit dst:,at:,data: b"None")
+  var p=vfy_append(edit dst:,at:,data: b"Some(")
+  p=ks_debug_str(edit dst:,pos: p,value:)
+  return vfy_append(edit dst:,at: p,data: b")")
+
+fn vfy_octets(edit dst: Slice[u8], at: u64, data: Slice[u8]) -> u64:
+  facets fuel
+  var p=vfy_append(edit dst:,at:,data: b"[")
+  for i in 0..<data.len:
+    if i!=0: p=vfy_append(edit dst:,at: p,data: b", ")
+    p=vfy_decimal(edit dst:,at: p,value: as_u64(data[i]))
+  return vfy_append(edit dst:,at: p,data: b"]")
+
+// An incoming role spelling is an ASCII enum name from the scene API.
+// Return the exact length, including separators. A short buffer retries.
+@export_abi
+pub fn vfy_key_text(op,a,b,c: u32, x,y,z: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if op==11: return vfy_append(edit dst:,at: 0,data: b"the app has no root")
+  if op==12: return vfy_append(edit dst:,at: 0,data: b"the scene published nothing")
+  if op==13: return vfy_append(edit dst:,at: 0,data: b"a node in reading order has no record")
+  if op==1:
+    var p=vfy_append(edit dst:,at: 0,data: b"url ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    if a==0: return vfy_append(edit dst:,at: p,data: b"\nunread false\n")
+    return vfy_append(edit dst:,at: p,data: b"\nunread true\n")
+  if op==2:
+    var p=vfy_append(edit dst:,at: 0,data: b"entry ")
+    p=vfy_decimal(edit dst:,at: p,value: as_u64(a))
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_decimal(edit dst:,at: p,value: as_u64(b))
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: x)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_decimal(edit dst:,at: p,value: as_u64(c))
+    return vfy_append(edit dst:,at: p,data: b"\n")
+  if op==3:
+    if (a&8)!=0: return vfy_append(edit dst:,at: 0,data: b"image")
+    if (a&16)!=0: return vfy_append(edit dst:,at: 0,data: b"absent")
+    if dst.len>=x.len:
+      for i in 0..<x.len:
+        let ch=x[i]
+        if ch>=65 and ch<=90: dst[i]=ch+32
+        else: dst[i]=ch
+    return as_u64(x.len)
+  if op==4:
+    var p=vfy_append(edit dst:,at: 0,data: b"node ")
+    p=vfy_decimal(edit dst:,at: p,value: as_u64(a))
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_decimal(edit dst:,at: p,value: as_u64(b))
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_decimal(edit dst:,at: p,value: as_u64(c))
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    return vfy_append(edit dst:,at: p,data: x)
+  if op==5:
+    var p=vfy_append(edit dst:,at: 0,data: b" ")
+    p=vfy_optional(edit dst:,at: p,value: y,present: a!=0)
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_optional(edit dst:,at: p,value: z,present: b!=0)
+    if c!=0: return vfy_append(edit dst:,at: p,data: b" true\n")
+    return vfy_append(edit dst:,at: p,data: b" false\n")
+  if op==6:
+    let p=vfy_append(edit dst:,at: 0,data: b"provider ")
+    let q=vfy_octets(edit dst:,at: p,data: x)
+    return vfy_append(edit dst:,at: q,data: b"\n")
+  return 0
+
+@export_abi
+pub fn vfy_image(boxes: Slice[u32], edit dst: Slice[u8]) -> u64:
+  if boxes.len!=4: return 0
+  var p=vfy_append(edit dst:,at: 0,data: b"image box")
+  var buf: FixedArray[u8,350]=fixed_new()
+  for i in 0..<4:
+    let n=base_display(bits: as_u64(boxes[i]),single: true,json: false,edit dst: buf.as_mut_slice())
+    p=vfy_append(edit dst:,at: p,data: b" ")
+    p=vfy_append(edit dst:,at: p,data: buf.as_slice().take(as_u32(n)))
+  return vfy_append(edit dst:,at: p,data: b"\n")
+
+// Rows have four byte fields delimited by five offsets. For a state
+// write only the first two fields are used. Sort by slot then ordinal
+// so the last occurrence survives. HTTP work compares all four fields
+// lexicographically without considering its ticket.
+fn vfy_field_cmp(buf: Slice[u8], cuts: Slice[u32], a,b: u32) -> i32:
+  let x=buf.take(cuts[a+1]).tail(cuts[a])
+  let y=buf.take(cuts[b+1]).tail(cuts[b])
+  return base_compare(a: x,b: y)
+
+fn vfy_state_less(work: bool, buf: Slice[u8], cuts: Slice[u32], a,b: u32) -> bool:
+  var width: u32=1
+  if work: width=4
+  for k in 0..<width:
+    let cmp=vfy_field_cmp(buf:,cuts:,a: a*5+k,b: b*5+k)
+    if cmp<0: return true
+    if cmp>0: return false
+  return a<b
+
+@export_abi
+pub fn vfy_state(work: bool, buf, router: Slice[u8], cuts: Slice[u32], edit order: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if cuts.len%5!=0 or cuts.len/5!=order.len: return 0xffffffffffffffff
+  for i in 0..<order.len:
+    let j=i*5
+    if cuts[j+4]>buf.len: return 0xffffffffffffffff
+    for k in 0..<4:
+      if cuts[j+k]>cuts[j+k+1]: return 0xffffffffffffffff
+    var at=i
+    while at>0 and vfy_state_less(work:,buf:,cuts:,a: i,b: order[at-1]):
+      order[at]=order[at-1]
+      at=at-1
+    order[at]=i
+  var p: u64=0
+  for i in 0..<order.len:
+    let j=order[i]*5
+    let a=buf.take(cuts[j+1]).tail(cuts[j])
+    let b=buf.take(cuts[j+2]).tail(cuts[j+1])
+    if work:
+      let c=buf.take(cuts[j+3]).tail(cuts[j+2])
+      let d=buf.take(cuts[j+4]).tail(cuts[j+3])
+      p=vfy_append(edit dst:,at: p,data: b"work ")
+      p=vfy_append(edit dst:,at: p,data: a)
+      p=vfy_append(edit dst:,at: p,data: b" ")
+      p=vfy_append(edit dst:,at: p,data: b)
+      p=vfy_append(edit dst:,at: p,data: b" for ")
+      p=vfy_append(edit dst:,at: p,data: c)
+      p=vfy_append(edit dst:,at: p,data: b" ")
+      p=vfy_octets(edit dst:,at: p,data: d)
+    else:
+      if vfy_same(a:,b: router): continue
+      if i+1<order.len and vfy_field_cmp(buf:,cuts:,a: j,b: order[i+1]*5)==0: continue
+      p=vfy_append(edit dst:,at: p,data: b"write ")
+      p=vfy_append(edit dst:,at: p,data: a)
+      p=vfy_append(edit dst:,at: p,data: b" = ")
+      p=vfy_append(edit dst:,at: p,data: b)
+    p=vfy_append(edit dst:,at: p,data: b"\n")
+  return p

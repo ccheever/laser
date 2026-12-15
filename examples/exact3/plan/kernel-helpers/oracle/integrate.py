@@ -49,16 +49,23 @@ def integrate(rust,work,run):
     program=installed/"vectors"
     program.mkdir(exist_ok=True)
     for f in (work/"stock"/examples).glob("*.rs"):
-        if f.stem!="bench":
+        if f.stem=="covered":
+            (program/f.name).write_text("pub use exact_plan_kernel_helpers::head::covered;\n")
+        elif f.stem!="bench":
             shutil.copyfile(f,program/("main.rs" if f.stem=="vectors" else f.name))
     counts={}
-    for pkg in ['exact-plan-kernel-helpers','exact-apple-stamp']:
+    packages=['exact-plan-kernel-helpers','exact-apple-stamp']
+    original={pkg:run("cargo","test","--offline","--locked","-p",pkg,cwd=rust) for pkg in packages}
+    for pkg in packages:
         command=('cargo','test','--offline','--locked','-p',pkg)
-        pristine=run(*command,cwd=rust)
+        pristine=original[pkg]
         log=run(*command,cwd=tmp)
         (work/(pkg+'.log')).write_text(log)
         counts[pkg]=sum(int(n) for n in re.findall(r'test result: ok\. (\d+) passed',log))
         reference=sum(int(n) for n in re.findall(r'test result: ok\. (\d+) passed',pristine))
+        def tests(output):
+            return sorted(re.findall(r"^test (.*?) \.\.\. ok$",output,re.M))
+        assert tests(log)==tests(pristine)
         assert reference and counts[pkg]==reference,(pkg,reference,counts[pkg])
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=tmp)
     (work/"integrated.tsv").write_text(data)

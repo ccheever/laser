@@ -57,24 +57,50 @@ fn gc_archives_tail(edit r: GDReader, src: Slice[u8], unique: bool) -> bool:
 		if r.code!=0: return false
 	return gd_end(edit r:, limit: src.len)
 
-// Deduplicate in attempt order. Pair each key with its live byte total.
+// Accumulate adjacent references in constant time. A nonadjacent repeat
+// will be combined once all references and the trailer have validated.
 fn gc_archives_tally(edit live: Slice[u64], count: u32, key, size: u64) -> u32:
-	var at: u32=0
-	while at<count:
-		if live[at]>=key: break
-		at+=2
-	if at<count and live[at]==key:
-		live[at+1]+=size
+	if count!=0 and live[count-2]==key:
+		live[count-1]+=size
 		return count
 	if live.len-count<2: return GD_NONE
-	var i=count
-	while i>at:
-		live[i]=live[i-2]
-		live[i+1]=live[i-1]
-		i-=2
-	live[at]=key
-	live[at+1]=size
+	live[count]=key
+	live[count+1]=size
 	return count+2
+
+fn gc_archives_swap(edit live: Slice[u64], a, b: u32) -> unit:
+	let key=live[a*2]
+	let size=live[a*2+1]
+	live[a*2]=live[b*2]
+	live[a*2+1]=live[b*2+1]
+	live[b*2]=key
+	live[b*2+1]=size
+
+// A max heap over the pairs leaves the source reference order untouched.
+fn gc_archives_sift(edit live: Slice[u64], root, count: u32) -> unit:
+	var i=root
+	while i<count/2:
+		var child=i*2+1
+		if child+1<count and live[child*2]<live[child*2+2]: child+=1
+		if live[i*2]>=live[child*2]: break
+		let swapped=gc_archives_swap(edit live:, a: i, b: child)
+		i=child
+
+fn gc_archives_totals(edit live: Slice[u64], words: u32) -> u32:
+	let n=words/2
+	if n==0: return 0
+	for i in 0..<n/2:
+		let sifted=gc_archives_sift(edit live:, root: n/2-1-i, count: n)
+	for i in 0..<n-1:
+		let end=n-1-i
+		let swapped=gc_archives_swap(edit live:, a: 0, b: end)
+		let sifted=gc_archives_sift(edit live:, root: 0, count: end)
+	var used: u32=0
+	for i in 0..<n:
+		let key=live[2*i]
+		let size=live[2*i+1]
+		used=gc_archives_tally(edit live:, count: used, key:, size:)
+	return used/2
 
 @export_abi
 pub fn gc_archives_decode(src: Slice[u8], edit index: Slice[u32], edit refs: Slice[u32], edit live: Slice[u64], edit nodes: Slice[u64]) -> u32:
@@ -148,7 +174,7 @@ pub fn gc_archives_decode(src: Slice[u8], edit index: Slice[u32], edit refs: Sli
 	index[4]=r.pos
 	if not gc_archives_tail(edit r:, src:, unique: false): return GC_AR_BAD
 	index[5]=used
-	index[6]=words/2
+	index[6]=gc_archives_totals(edit live:, words:)
 	return 0
 
 @export_abi

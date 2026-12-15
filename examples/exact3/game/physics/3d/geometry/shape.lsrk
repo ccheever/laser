@@ -1,0 +1,96 @@
+// Optional reference and table presence are separate. This preserves
+// the check order for a moving mesh with a missing table or bad ordinal.
+record P3GeoInput:
+	tag: u32
+	radius: f32
+	half: GMV3
+	offset: GMV3
+	reference: bool
+	table: bool
+	kind: u32
+	ordinal: u32
+	hulls: u32
+	meshes: u32
+	motion: u32
+
+record P3GeoRead:
+	status: u32
+	ordinal: u32
+	frame: P3ConvexFrame
+
+fn p3_geo_validate(c: P3GeoInput) -> u32:
+	if c.reference:
+		if not c.table: return 1
+		if c.kind==2:
+			if c.motion!=0: return 2
+			if c.ordinal>=c.meshes: return 1
+		else if c.kind!=1 or c.ordinal>=c.hulls: return 1
+	else if c.tag==2:
+		if not gm_finite3(c.half): return 3
+		if c.half.x<=0.0 or c.half.y<=0.0 or c.half.z<=0.0: return 4
+	else:
+		if not gm_finite(c.radius): return 3
+		if c.radius<=0.0: return 5
+		if not gm_finite(c.half.y): return 3
+		if c.half.y<0.0: return 5
+	if not gm_finite3(c.offset): return 3
+	return 0
+
+@export_abi
+fn p3_from_shape(c: P3GeoInput) -> P3GeoRead:
+	let status=p3_geo_validate(c)
+	var frame=P3ConvexFrame(tag: 0, radius: 0.0, half: gm_v3_zero(), centre: gm_v3_zero(), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	if status!=0: return P3GeoRead(status:, ordinal: 0, frame:)
+	frame.centre=c.offset
+	if c.reference:
+		frame.tag=c.kind+2
+		return P3GeoRead(status: 0, ordinal: c.ordinal, frame:)
+	frame.tag=c.tag
+	frame.half=c.half
+	if c.tag==1: frame.radius=c.radius
+	return P3GeoRead(status: 0, ordinal: 0, frame:)
+
+@export_abi
+fn p3_geo_bounds(frame: P3ConvexFrame, s: Slice[u32], margin: f32) -> P3Box:
+	return p3_bounds(g: p3_geometry(frame), s:, margin:)
+
+@export_abi
+fn p3_geo_limit(frame: P3ConvexFrame, s: Slice[u32], slop: f32) -> f32:
+	return p3_geo_slop(g: p3_geometry(frame), s:, slop:)
+
+@export_abi
+fn p3_geo_lowest(frame: P3ConvexFrame, s: Slice[u32], n: GMV3) -> f32:
+	facets fuel
+	return p3_lowest(g: p3_geometry(frame), s:, n:)
+
+@export_abi
+fn p3_geo_inside(frame: P3ConvexFrame, s: Slice[u32]) -> GMV3:
+	facets fuel
+	return p3_geo_interior(g: p3_geometry(frame), s:)
+
+@export_abi
+fn p3_geo_size(frame: P3ConvexFrame, s: Slice[u32], centre: GMV3) -> P3GeoReach:
+	facets fuel
+	return p3_geo_reach(g: p3_geometry(frame), s:, centre:)
+
+@export_abi
+fn p3_geo_child(frame: P3ConvexFrame, s: Slice[u32], local: GMPose, centre: GMV3) -> P3GeoReach:
+	facets fuel
+	return p3_child_reach(g: p3_geometry(frame), s:, local:, centre:)
+
+@export_abi
+fn p3_geo_len(frame: P3ConvexFrame, s: Slice[u32]) -> u32:
+	if frame.tag==0: return 0
+	if frame.tag==4: return p3_mesh_view(s).clusters.count
+	return 1
+
+@export_abi
+fn p3_geo_faces(frame: P3ConvexFrame, s: Slice[u32]) -> u32:
+	if frame.tag==2 or frame.tag==3: return p3_view_face_count(frame:, s:)
+	return 0
+
+@export_abi
+fn p3_geo_intersects(frame: P3ConvexFrame, s: Slice[u32], i: u32, other: P3Box, slop: f32) -> bool:
+	facets fuel
+	if frame.tag!=4: return true
+	return p3_mesh_intersects(s:, m: p3_mesh_view(s), g: p3_geometry(frame), cluster: i, other:, slop:)

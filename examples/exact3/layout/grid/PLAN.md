@@ -11,19 +11,27 @@ it when linking. Exercise both refusal and successful handoffs.
 full Rust path. Needs lists production dependencies. The lead's test
 also consumes the repeat count from place. Each directory keeps its
 own check.sh, oracle, evidence and coverage for the assigned rows.
-The lead runs the names group from the crate root. Its production work
-is done. The repeat-count assertion in repeated_lines.rs uses the
-place implementation in the root overlay. The first published file assignments are fixed.
-The lead owns geometry, place, lanes, support, lane_updates, patch, position and simple. Tracks and sizing delivered
-their native adapters and handoff reports. Names, tracks, place, sizing,
-lanes, support, lane_updates, patch and position have passed the joined native tests. A new writer needs a state
-change before starting work.
+The lead runs names from the crate root, with place supplying the
+repeat-count assertion in repeated_lines.rs. Tracks and sizing delivered
+their native adapters. The lead reserved the remaining ten groups and integrated
+the subsequent geometry and placement handoffs. All twelve participate in the native grid and block tests.
+The published paths and the frozen schema are unchanged. Names uses
+the root coverage file. Each other group publishes its own ledger. The
+combined check requires the union to cover every source and test once.
+
+Geometry now uses the shared API projections and a 27-operation test
+interface. The frame includes its wire module in the scratch overlay.
+Each child request loans the current visit prefix for one call. K owns
+the order, bounds and refusal. Placement transfers the pending heap,
+wide rows, cursor slots and two key lists to the arena at retirement.
+An outstanding published item stays with its consumer. The session
+cannot retire twice.
 
 ## Frozen values and linking
 
 `shared.lsrk` is the only grid exchange schema, SHA-256
 `2418181e227169eeb6c65b91754d896c1c0091a614f39d72a6ab599c8c29a25c`.
-It has no functions. With compiler 2f0700f0 stage it as a sibling and
+It has no functions. With compiler 9d7587d8 stage it as a sibling and
 import the records in both the caller and the implementation. Use
 direct imports for read-only arguments and results in contract-free K
 functions. The same graph works on native and Wasm. See names/edge.lsrk
@@ -48,6 +56,12 @@ remove imports that the join resolves and concatenate once in this order.
    List production files in each group’s SOURCES in dependency order.
    Keep standalone owner declarations out of ordinary test joins. Their methods
    should call the same K functions the replay exercises.
+
+For separately generated native archives, make each dependency's
+functions private in the scratch join. Remove both `@export_abi` and
+the `pub` on function declarations. Keep the defining module's public
+entries. The overlay checks global K symbols with nm before linking.
+The native owner libraries retain independent session interfaces.
 
 Use Gd types, gd_ functions, GD_ constants and test_gd_ tests. Group-private
 cursors, storage and constructors stay local. Use Rust declaration order from
@@ -85,7 +99,7 @@ Use LaRefusal for solver errors. The table names the exchange values.
 | lane_updates (lead) | lanes/incremental | lanes, support | gd_try_answer_cold_grid_lanes returns GdColdResult. Read LaLanesRecord, stage checkpoints, observations and child replacements, publish after a complete append, patch or cold solve. |
 | [patch](patch/README.md) (lead) | simple_inline/patch_env, simple_inline/patch, tests/grid_solver/incremental_patch.rs | geometry, tracks, sizing, support | GdCell placement, gd_try_patch_prev_grid returns GdColdResult. Own validation, dense/sparse patch and rollback. |
 | [simple](simple/README.md) (lead) | simple_inline | support, sizing, lane_updates, patch | gd_try_answer_cold_grid takes question, context, cold state and edited LaBudget. Return GdColdResult with observation rollback on decline/refusal. |
-| frame | lib, oof, tests/grid_solver.rs | all solver groups | GdFrame, gd_register_grid, gd_register_measured_grid, gd_frame_new, step returning LaStepResult, finished_children, pooling, release and cold hooks. Own OOF queue, position_next, ask_positioned, place_child and publish. |
+| [frame](frame/README.md) (lead) | lib, oof, tests/grid_solver.rs | all solver groups | GdFrame, gd_register_grid, gd_register_measured_grid, gd_frame_new, step returning LaStepResult, finished_children, pooling, release and cold hooks. Own OOF queue, position_next, ask_positioned, place_child and publish. |
 
 The repeat count case consumes place but no solver depends on names. The
 support writer implements reset against the shared frame slot. Frame exposes
@@ -125,3 +139,20 @@ a leaf. Supply concrete traces in each directory for combined tests.
   or refusal. Only a completed answer transfers one root hold to the job.
   Never replace the previous publication on a failed step. Recheck rollback,
   retry and one-credit schedules with the real arena before integration.
+
+## Frame implementation order
+
+The lead reserved frame in 039a9db75 after checking the coordinator's
+tree. The job owns one solver instance. A child question suspends it.
+The API keeps the typed tree view, spaces and fragment lists. The frame
+keeps only the suspended question, owned handles and numeric progress.
+
+| Rust surface | K operation | Responsibility |
+|---|---|---|
+| position_next, ask_positioned | gd_frame_next, gd_frame_contain, gd_frame_ask | Choose direct or forwarded entries, establish the containing block, request intrinsic or final child answers. |
+| place_child, publish | gd_frame_flow, gd_frame_publish | Choose the shared first or last baseline, compute offsets and the scroll span, transfer the root to the release phase. |
+| GridFrame construction and registry | gd_frame_new, gd_register_grid, gd_register_measured_grid | Choose child walk and initialize a fresh phase. |
+| advance and step | gd_frame_step | Resume the outstanding operation, charge before work, delegate to the active group and select yield, question, refusal or answer. |
+| collect and record_contribution | gd_frame_collect, gd_frame_contribution | Retain measurements and inline revisions until their consumer accepts them. |
+| record_layout, place_fragment_with | gd_frame_record, gd_frame_forward | Queue an owned child, project overflow, process forwarded descendants and transfer each hold once. |
+| Drop and pool hooks | gd_frame_drop, gd_prepare_grid_frame_for_pool | Retire only untransferred holds. Allow reuse only after the frame is empty. |

@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+step.lsrk	6	1	state[18]!=0	true	refused	8	if state[18]!=0: return 0
+step.lsrk	10	1	and	or	refused	8	if operation==2 and input.len==32:
+step.lsrk	13	1	==	!=	refused	9	if operation==1 or operation==2:
+step.lsrk	20	1	operation==3	false	refused	9	if operation==3:
+step.lsrk	25	1	<=	<	refused	9	if sec<=18446744073: state[20]=lo_process_add(a: sec*1000000000, b: input.read_u64_le(8))
+step.lsrk	35	1	==	!=	refused	8	if state[16]==1:
+step.lsrk	38	1	operation!=4 or state[4]!=49	true	refused	8	if operation!=4 or state[4]!=49: return 0
+step.lsrk	40	1	==	!=	refused	8	if action==2: state[17]=1
+step.lsrk	44	1	or	and	refused	9	if operation==1 or operation==2: return lo_process_run(edit s: state, b: bytes, r: reply)
+step.lsrk	46	1	==	!=	refused	8	if operation==3: return lo_process_reap(edit s: state, edit b: bytes, r: reply)

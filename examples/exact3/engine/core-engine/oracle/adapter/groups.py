@@ -107,6 +107,7 @@ def stage(name, src, abi):
             target = src / path
             assert not target.exists() or target.read_bytes() == reference.read_bytes(), path
             code = file.read_text().replace('fields_bindings::', 'ce_bindings::')
+            code = code.replace('use viewport_k as k;', 'use ce_bindings as k;')
             code = code.replace('ce_native_abi::', 'ce_bindings::')
             code = code.replace('use snapshot_abi::{helpers as key, viewport as vp};',
                                 'use ce_bindings as key; use ce_bindings as vp;')
@@ -123,7 +124,7 @@ def install(package):
     abi = Path(os.environ['CE_ABI']).resolve()
     src = package / 'src'
     installed = []
-    for name in ('state', 'windows', 'fields', 'native', 'snapshot'):
+    for name in ('state', 'windows', 'fields', 'native', 'snapshot', 'viewport'):
         if Path(name).is_dir():
             if name == 'state':
                 state(src)

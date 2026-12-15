@@ -1,0 +1,38 @@
+// Repeat values are 0 for no repeat, 1 for an ordinary repeat,
+// 2 for an admitted arm and otherwise the opening Each row.
+fn ct_place_same(p: Slice[u32],a: Slice[u8],i,j: u32) -> bool:
+	return ct_ag_eq(a: a.tail(p[i]).take(p[i+1]),b: a.tail(p[j]).take(p[j+1]))
+
+fn ct_place_term(p: Slice[u32],a,field: Slice[u8],entry,term: u32) -> bool:
+	if p[term]!=2 or not ct_place_same(p:,a:,i: entry+3,j: term+1): return false
+	return ct_ag_eq(a: field,b: a.tail(p[term+3]).take(p[term+4]))
+
+fn ct_place_stack(p: Slice[u32],a: Slice[u8],node: u32) -> bool:
+	if p[5]==0 or p[node+5]!=2 or p[node+10]!=1 or p[node+11]==0: return false
+	if not ct_ag_eq(a: a.tail(p[node+8]).take(p[node+9]),b: b"stack"): return false
+	if not ct_place_same(p:,a:,i: node+12,j: 6): return false
+	if not ct_place_term(p:,a:,field: b"id",entry: node,term: node+14): return false
+	let start=8+p[0]+2*p[1]
+	for i in 0..<p[2]:
+		let r=start+2*i
+		if ct_ag_eq(a: a.tail(p[r]).take(p[r+1]),b: b"stack"): return false
+	return true
+
+fn ct_place_body(p: Slice[u32],a: Slice[u8],node,repeat,arm: u32) -> u32:
+	if arm!=0: return repeat
+	let tag=p[node+2]
+	if tag==1:
+		if repeat==0 and ct_place_stack(p:,a:,node:): return node
+		return 1
+	if repeat<=2: return repeat
+	if tag==3 and ct_place_same(p:,a:,i: node+3,j: repeat+3): return 1
+	if tag==2 and p[node+3]!=0:
+		if p[node+9]==1 and ct_place_term(p:,a:,field: b"name",entry: repeat,term: node+4): return 2
+		if p[node+4]==1 and ct_place_term(p:,a:,field: b"name",entry: repeat,term: node+9): return 2
+	return repeat
+
+fn ct_place_read(p: Slice[u32],node: u32) -> bool:
+	if p[node+2]!=1 or p[node+5]!=1: return false
+	for i in 0..<p[0]:
+		if p[8+i]==p[node+6]: return true
+	return false

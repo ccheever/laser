@@ -1,0 +1,10 @@
+file	line	change	reason
+space.lsrk	6	x.a==s.len becomes false	When the first word is empty at end of input the second word is empty too. sc_axis rejects a zero byte first word.
+backdrop.lsrk	16	>= becomes >	Equality means the opening search exhausted the whole source. No closing delimiter follows that position. Its search gives the same expected-grammar refusal before any slicing.
+backdrop.lsrk	49	n>=2 becomes false	Only blur and saturate can reach this append and each checks for duplication before increment. A third operation always returns earlier.
+border.lsrk	19	<= becomes <	The channels are bytes divided by 255. The threshold lies strictly between the values for 10 and 11.
+border.lsrk	24	>= becomes >	The integer conversion of exactly 255.0 returns the same 255 as the clamp.
+border.lsrk	39	> becomes >=	At equality the assignment only replaces one with one.
+border.lsrk	74	> becomes >=	At equality both finite values equal the same positive ceiling. Infinity is also unchanged.
+border.lsrk	76	>= becomes >	A zero ratio occurs only at peak 0.33. The subtraction yields positive zero, the same bit pattern assigned by the clamp.
+border.lsrk	57	> becomes >=	No byte RGB triple has weighted linear luminance exactly 0.83077f32. The generator enumerates all triples with libm and the same operation order.

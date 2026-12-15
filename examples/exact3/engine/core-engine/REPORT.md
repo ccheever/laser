@@ -5,16 +5,16 @@ The fixed manifest covers all 116 paths once. All eighteen open groups
 can start. The four test-only groups can use oracle/exercise.py to run
 one suite at a time through the partial engine.
 Merge 95645d51d brought state, windows, fields, native and snapshot.
-Merge d45a2a5d3 updated all five groups.
+Merge d45a2a5d3 updated all five groups. Merge 49a000de2 added viewport.
 The requests in NOTES.md need no changes to the shared declarations. Neither lead group is marked done.
 
-## Coverage by highest rung at 3b5476346
+## Coverage by highest rung at 49a000de2
 
 | Rung | Files | Rust lines | Scope |
 | --- | ---: | ---: | --- |
-| 0 | 90 | 48,571 | No claim |
+| 0 | 85 | 46,580 | No claim |
 | 1 | 0 | 0 | No rows at this highest rung |
-| 2 | 26 | 12,829 | Fifteen complete, seven partial and four replayed |
+| 2 | 31 | 14,820 | Fifteen complete, eight partial and eight replayed |
 | 3 | 0 | 0 | Stock fixture refuses compilation |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Lead counting convention |
@@ -22,7 +22,7 @@ The requests in NOTES.md need no changes to the shared declarations. Neither lea
 These totals report the individual ledgers. Every landed writer owns
 one coverage row per path, including the lead's engine subdirectory.
 The root coverage.csv contains the four paint paths. Partial counts
-include lines still implemented in Rust. Thirteen group directories
+include lines still implemented in Rust. Twelve group directories
 remain absent.
 
 The merge at f871cbfb9 updated native without changing aggregate
@@ -763,3 +763,129 @@ The direct audit initially lacked RUST_TREE. With oracle/env.sh loaded
 the check of these four files passed. The previous three lifecycle
 equivalences moved to research.md because they were absent from this
 sample. The larger frozen audit still uses its initial survivor table.
+
+## Joined check at cef9e5226
+
+The 109-input join with the new route, admission, stacking and bare
+queue changes matched all 551 engine observations. The graph built
+with 9,146 approvals and 7,973 residuals on both targets. The seven
+suites passed 258 tests per native arm and Wasm and rejected 139
+changes. The worker passed 41 and the library passed 90 with four
+ignored. Both stock and integrated contract builds failed with E0063
+and the joined check exited 1. The regenerated external fixture yielded
+327 diagnostic passes and six ignored. The root evidence.json records
+this joined run without group scripts. The new 111-input row-pair
+join has now built both targets with 9,284 approvals and 8,134 residuals.
+
+The full check at a1c13045c finished state and windows, each blocked
+by E0063, and began fields. The 3094322dc audit rejected 40 of 40
+changes each in queue and launch. Session rejected 39 of 40. Changing
+the header check from >= to > allowed an impossible full-length payload
+to appear exhausted. A new equality test uses the same invalid cursor
+and verifies the output loan is untouched.
+
+## Direct calls and layout teardown
+
+The [direct comparison](engine/oracle/direct-comparison.json) matched
+100 method calls across standard and bare builds and 128 layout
+retirement scenarios with 400 polls. The joined engine slice built
+with 404 approvals and 361 residuals on both targets. All 52 tests
+passed on each native arm and Wasm. All 12 targeted changes failed,
+including the session header equality fault. The older 3094322dc
+revision sample also rejected all 40 sampled changes. Full integration
+of the direct-call bridge is pending.
+
+## Viewport at 49a000de2
+
+The six landed groups and both lead groups assemble with 121 inputs.
+Viewport needs no shared type changes. Its staged adapter installs in
+the private tree. All lead vendor files outside base still match.
+Base 006 is current. The aggregate ledger adds one partial source
+and four replayed tests from viewport. The new combined check is
+pending. The full run beginning at a1c13045c predates viewport.
+
+## Joined check at e92266aa2
+
+The 111-input row pair run passed the 258 tests per native arm and
+Wasm and refused 139 changes. Joined execution matched the 551 rows
+and passed the worker (41) and library (90 with four ignored). Stock
+and integrated contract tests stopped at E0063. This joined run exited
+1, with the stock error. Regenerating the external fixture
+in the scratch overlay yielded 327 passes and six ignored. The live
+indexed and unindexed comparison in the scroll and full-list swap
+case passed there. The row-pair benchmark was ignored. The later
+121-input build including viewport at 4c72576e7 returned 9,671
+approvals and 8,242 residuals per target. The integration results for
+that build follow below.
+
+## Viewport sample provider
+
+The engine now borrows the viewport group's sample conversion and
+uses its result in the constructor bridge. The 189 viewport fixtures
+and one million generated inputs matched, including refusal storage.
+The 634 native measurement traces still matched. Both engine targets
+built with 466 approvals and 378 residuals. All 54 tests passed per
+native arm and Wasm and all five targeted mutations were rejected.
+See engine/oracle/constructor-comparison.json.
+
+The 3094322dc sample changed the lower bound loop condition from
+< to <= and hit the 600-second timeout. A second change from mid+1
+to mid-1 also stalled. The new implementation has a 32-step bound
+for u32 indices. The old audit is still in progress. Fresh sampled
+evidence for the revised search is pending.
+
+## Initial defaults
+
+The engine check now also replays four combinations from the first two
+initial_tests cases with the schema's text and control implementation.
+The first comparison stopped at LSR0105 when comparing the u8 numeric
+and ligature flags to the vector's u32 words. Explicit widening fixed
+both. Four tests passed on all native arms and Wasm and all four
+changes were refused. Both targets had 145 approvals and 51 residuals.
+See engine/oracle/initial-comparison.json. The file remains unclaimed.
+The complete list, projection and command path is still missing.
+
+The 121-input combined graph at 1d6071480 built with 9,669 approvals
+and 8,243 residuals per target. The full check is queued at the group
+lock. The prior check passed the fields comparison, then failed on
+the known E0063. Native is running. The 3094322dc measurement sample
+reported 38 refused, two timed out after 600 seconds each and zero
+survivors. Neither timeout counts as a rejection.
+
+## Native at a1c13045c
+
+The native group run passed 139 K tests per native arm, 81 library
+tests, 41 worker tests and 14 native-view tests. The default contract
+fixture hit E0063. The native stock oracle passed 12 tests and failed
+three in mirror.rs:176:35. Regenerating the external fixture gave
+279 passes, two ignored and the same three failures. See BLOCKERS.md
+and the native section in LEAD-NOTES.md. No Rust pin change was made.
+The full run beginning at 1d6071480 has started its state check.
+
+## Sampled audit at 3094322dc
+
+The full 12-file sample of 480 changes refused 474. Four survived
+and two timed out. Clock and turn each refused 40. The audit exited
+1 at the first timed-out measurement. Replaying all reports with
+the new diagnostic still exited 1 and reported both 600-second
+timeouts and every survivor signature. The two product mutations
+shared a signature because they changed different comparisons on
+the same line. The four survivors were those two, the session header
+equality, and the equivalent resources argument. Targeted coverage
+and the revisions are above. The d1a55a319 sample is underway.
+
+The repository npm run check passed 22 tests and checked 1,889
+references across 39,662 files without errors at 49a000de2 plus
+lead changes through d81bce923.
+
+## Joined check at 4c72576e7
+
+The 121-input graph with viewport passed the same 258 tests per
+arm and Wasm and rejected 139 mutations. All 551 observations matched
+and 41 worker tests plus 90 library tests passed with four ignored.
+Both contract builds stopped at E0063. The regenerated fixture gave
+327 passes with six ignored. The joined check exited 1. The root
+evidence.json records this run, before ce_product used ce_sample.
+Individual group checks are separate. At 1d6071480 the state check
+also reached E0063. The new measurement and session samples at
+d1a55a319 each rejected 40 of 40 with zero timeouts.

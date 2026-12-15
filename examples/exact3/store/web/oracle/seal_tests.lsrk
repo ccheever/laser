@@ -1,0 +1,89 @@
+fn sw_test_se_reason(levels: Slice[u8], pressed, frozen: bool, limit, code: u32) -> bool:
+	facets no_gc, fuel
+	var x: FixedArray[u32,4]=fixed_new()
+	for i in 0..<levels.len:
+		x[i]=as_u32(levels[i])
+	return sw_seal_reason(levels: x.as_slice().take(levels.len), pressed:, frozen:, runs: 4, limit:)==code
+
+fn sw_test_se_begin(runs: Slice[u8], first, end, ahead: u32, file, next, reserve: u64) -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u64,24]=fixed_new()
+	var s: FixedArray[u64,4]=fixed_new()
+	for i in 0..<24:
+		r[i]=sw_u64_at(b: runs, pos: i*8)
+	if not sw_seal_begin(edit s: s.as_mut_slice(), runs: r.as_slice(), first:, end:, ahead:, slice_bytes: 4096, extent: 8192, longest: 0, individual: false): return false
+	return s[0]==file and s[1]==next and s[3]==reserve
+
+fn sw_test_se_freeze(ready, dirty, overlap: bool, ahead, fault, live, slot, expect: u32, kept: bool, written, extent: u64, trace: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,5]=fixed_new()
+	var calls: FixedArray[u8,5]=fixed_new()
+	var merge: u32=1
+	if overlap: merge=0
+	var through: u64=6
+	if dirty: through=5
+	var n: u32=0
+	var result: u32=0
+	for i in 0..<8:
+		let op=sw_freeze_step(edit s: s.as_mut_slice(), ahead:, end: 1, merge:, log_end: 4097, number: 6, through:, ready:, mode: 0)
+		if op==0 or op>=7:
+			result=op
+			break
+		if op==1: merge=SW_NONE
+		if op==4:
+			calls[n]=as_u8(live)
+			n+=1
+			if fault==2: break
+		if op==5:
+			calls[n]=as_u8(100+as_u32(s[1]))
+			n+=1
+			if fault==1: break
+			calls[n]=as_u8(s[1])
+			n+=1
+			if fault==2: break
+		if op==6:
+			calls[n]=as_u8(201-slot)
+			calls[n+1]=as_u8(1-slot)
+			n+=2
+	if n!=trace.len or result!=expect or (merge!=SW_NONE)!=kept: return false
+	if written!=s[4] or (result==7 and extent!=s[3]): return false
+	return sw_run_order(a: calls.as_slice().take(n), b: trace)==0
+
+fn sw_test_se_publish(input: Slice[u8], frozen: bool, first, end, file, last: u64, flush: bool, adjacent, deletes: u64, other: bool, result: u32, after: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u64,35]=fixed_new()
+	var s: FixedArray[u64,15]=fixed_new()
+	var dest: FixedArray[u64,21]=fixed_new()
+	var dead: FixedArray[u64,16]=fixed_new()
+	for i in 0..<20:
+		r[i]=sw_u64_at(b: input, pos: i*8)
+	s[0]=40
+	s[1]=2
+	if frozen: s[2]=8
+	s[3]=first
+	s[4]=end
+	s[5]=2
+	s[6]=4
+	s[7]=file
+	s[8]=2400
+	s[9]=77
+	s[10]=last
+	if not flush: s[11]=2400
+	s[12]=adjacent
+	s[13]=deletes
+	let op=sw_seal_output(edit s: s.as_mut_slice(), runs: r.as_slice(), edit next: dest.as_mut_slice(), edit retired: dead.as_mut_slice(), frozen:, other:, mode: 0)
+	if op!=result: return false
+	if op!=2: return true
+	for i in 0..<3:
+		if sw_u64_at(b: after, pos: i*8)!=s[i]: return false
+	if sw_u64_at(b: after, pos: 24)!=s[12] or sw_u64_at(b: after, pos: 32)!=s[14]: return false
+	var at: u32=40
+	if other:
+		if sw_u64_at(b: after, pos: 40)!=s[5] or sw_u64_at(b: after, pos: 48)!=s[6]: return false
+		at+=16
+	for i in 0..<21:
+		if sw_u64_at(b: after, pos: at+i*8)!=dest[i]: return false
+	at+=168
+	for i in 0..<8:
+		if sw_u64_at(b: after, pos: at+i*8)!=dead[i*2]: return false
+	return true

@@ -5,9 +5,9 @@ from pathlib import Path
 
 root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
-rust = Path(os.environ["RUST_TREE"]).resolve()
+rust = Path(os.environ["RUST_TREE"]).resolve() if os.environ.get("RUST_TREE") else None
 laser = os.environ["LASER"]
-evidence = dict(exact3=os.environ["EXACT3_PIN"],
+evidence = dict(exact3=os.environ.get("EXACT3_PIN"),
                 host=platform.platform(), runs=[])
 def run(*args, cwd=work, reject=False):
     p = subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
@@ -26,7 +26,10 @@ def corpus():
     examples=ref/"plan/kernel-helpers/examples"
     examples.mkdir(exist_ok=True)
     for f in [*Path("oracle").glob("*.rs"),Path("oracle/adapter/pack.rs"),Path("oracle/adapter/edit.rs"),Path("oracle/adapter/views.rs"),Path("oracle/adapter/analysis.rs")]:
-        shutil.copyfile(f,examples/f.name)
+        if f.stem=="covered":
+            (examples/f.name).write_text((ref/"plan/kernel-helpers/src/head.rs").read_text()+"\n"+f.read_text())
+        else:
+            shutil.copyfile(f,examples/f.name)
     data=run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=ref)
     (work/"vectors.tsv").write_text(data)
     if data!=Path("oracle/vectors.tsv").read_text():
@@ -88,6 +91,24 @@ def replay(rows):
             pre+='let tag=kh_set_style(id:p.read_u32_le(0),p:p.tail(8),column:0,stacks:2,initial:p.read_u32_le(4),named:false,edit payload:v.as_mut_slice())\n\t'
             if int(value) in (2,3,6): pre+=f'if v[0]!={int.from_bytes(bytes.fromhex(expected),"little")}: return false\n\t'
             call="tag"
+        elif tag=="truncate":
+            data=bytes.fromhex(data)
+            n=int.from_bytes(data[:8],"little")
+            retained=int(expected,16)
+            pre=f"""var rows: FixedArray[u32,3]=fixed_new()
+	rows[0]={data[8]}
+	rows[1]=3
+	let used=kh_truncate(edit rows:rows.as_mut_slice(),n:{n})
+	if rows[0]!={retained}: return false
+	"""
+            call="used"
+            value="4294967295" if int(value) else str(3*retained)
+        elif tag=="mode_limit":
+            pre=f"""let w={literal(data)}
+	var digits: FixedArray[u32,66]=fixed_new()
+	let r=kh_set_plan_style(p:w.tail(8+w.read_u32_le(4)),value:w,id:211,tuple:0,profiles:0,written:false,edit digits:digits.as_mut_slice())
+	"""
+            call="((r>>4)&1)"
         elif tag=="mode":
             pre=f'let w={literal(data)}\n\t'+"""let p=w.tail(12+w.read_u32_le(8))
 	var digits: FixedArray[u32,2]=fixed_new()
@@ -224,7 +245,7 @@ def replay(rows):
 		let size=p.read_u32_le(at)
 		let compiled=p.read_u32_le(at+size+4)
 		if size==0:
-			if kh_truncate(edit rows:rows.as_mut_slice(),n:compiled)==KH_NO: return false
+			if kh_truncate(edit rows:rows.as_mut_slice(),n:as_u64(compiled))==KH_NO: return false
 		else:
 			if kh_intern(edit rows:rows.as_mut_slice(),edit names:names.as_mut_slice(),s:p.tail(at+4).take(size),compiled:as_u64(compiled))!=exp.read_u32_le(j): return false
 			j+=4
@@ -268,8 +289,8 @@ def replay(rows):
 	"""
             pre+=f'if index!={int.from_bytes(bytes.fromhex(expected),"little")}: return false\n\t'
             call="bits"
-        elif tag in ("head","inactive","tabs"):
-            mode=("head","inactive","tabs").index(tag)
+        elif tag in ("head","inactive","tabs","covered"):
+            mode=("head","inactive","tabs","covered").index(tag)
             pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
             exp=bytes.fromhex(expected)
             def word():
@@ -300,6 +321,9 @@ def replay(rows):
             else:
                 pre+='var digits: FixedArray[u32,130]=fixed_new()\n\t'
                 call=f'kh_window_with(p:,base:5,pins:s,pairs:{str(tag=="pairs").lower()},edit digits:digits.as_mut_slice())'
+                if int(value)==2<<32:
+                    call=f"({call}>>32)"
+                    value="2"
         elif tag in ("older","tuples","icon"):
             call="kh_"+("icon_of" if tag=="icon" else tag)+"("+literal(data)+")"
             if tag=="older": value=str(bool(int(value))).lower()
@@ -381,6 +405,14 @@ def replay(rows):
             pre=f'let p={literal(data)}\n\tvar j: FixedArray[u32,1024]=fixed_new()\n\tvar d: FixedArray[u8,128]=fixed_new()\n\t'
             pre+='var bits=kh_uses(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())\n\t'
             pre+='if kh_runtime_kept(p): bits=bits|KH_KEPT\n\tif kh_offers_tools(p:,edit j:j.as_mut_slice(),edit d:d.as_mut_slice())==1: bits=bits|KH_TOOLS\n\t'
+            # A single tool with an empty object needs two bytes and four JSON cells.
+            raw=bytes.fromhex(data)
+            word=lambda i:int.from_bytes(raw[i:i+4],"little")
+            if word(76)==1:
+                at=word(word(0)+4*word(word(72)))
+                if word(at)==2 and raw[at+4:at+6]==b"{}":
+                    for cells,size,result in [(48,2,1),(47,2,4294967295),(48,1,4294967295)]:
+                        pre+=f"if kh_offers_tools(p:,edit j:j.as_mut_slice().tail_mut({1024-cells}),edit d:d.as_mut_slice().tail_mut({128-size}))!={result}: return false\n\t"
             call="bits"
         elif tag in ("cap","display","beyond"):
             pre='var dst: FixedArray[u8,512]=fixed_new()\n\t'
@@ -409,29 +441,35 @@ def replay(rows):
         tests.append(f'pub fn test_kh_{tag}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{pre}return {call}=={value}\n')
     return '\n'.join(tests)
 
-def check():
-    evidence["rustc"]=run("rustc","--version").strip()
+def build_k():
     pin=os.environ["K_PIN"]
     assert re.fullmatch("[0-9a-f]{40}",pin)
     evidence["compiler"]=pin
     evidence["binary_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
+    src=library()
+    (work/"kh.lsrk").write_text(src)
+    info=run(laser,"build","kh.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libkh.a")
+    approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',info).groups())
+    evidence['lean']=dict(approved=approved,total=total,residual=residual)
+    evidence["library_sha256"]=hashlib.sha256(src.encode()).hexdigest()
+    return src
+
+def check():
+    assert rust and evidence['exact3']
+    evidence["rustc"]=run("rustc","--version").strip()
     run('rustc','--edition=2024',str(root/'oracle/generated/unicode.rs'),'-O','-o','unicode')
     toggles=run(str(work/'unicode'))
     frozen=re.search(r'KH_ESCAPES: Slice\[u8\]=b"([^"]+)"',Path("debug.lsrk").read_text())[1]
     assert frozen==toggles,"Rust Debug table changed"
     evidence["unicode"]=dict(toggles=len(toggles)//16,first=127,last=0x10ffff)
     rows=corpus()
-    src=library()
-    (work/"kh.lsrk").write_text(src)
-    info=run(laser,"build","kh.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libkh.a")
-    approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',info).groups())
-    evidence['lean']=dict(approved=approved,total=total,residual=residual)
+    src=build_k()
     if sys.argv[1:]==["bench"]:
         os.environ["KH_ABI"]=str(work/"abi/kh.rs")
         run("cargo","rustc","--offline","--locked","--release","-p","exact-plan-kernel-helpers","--example","bench","--","-L",str(work),cwd=work/"stock")
         result=run(str(Path(os.environ["CARGO_TARGET_DIR"])/"release/examples/bench"))
         print(result)
-        Path("baseline.csv").write_text(result)
+        (work/"baseline.csv").write_text(result)
         return
     private=Path("oracle/private.lsrk").read_text()
     for repro in sorted(Path('repro').glob('*.lsrk')):
@@ -442,7 +480,6 @@ def check():
     assert len(names)==len(rows)+len(re.findall(r"(?m)^pub fn test_kh_",private))
     evidence["vectors"]=dict(collections.Counter(r[0] for r in rows))
     evidence["private"]=len(names)-len(rows)
-    evidence["library_sha256"]=hashlib.sha256(src.encode()).hexdigest()
     (work/"suite.lsrk").write_text(suite)
     result=run(laser,"test","suite.lsrk")
     print(result,flush=True)
@@ -469,8 +506,12 @@ def check():
     assert hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()==evidence['binary_sha256']
     assert library()==src
 if __name__=="__main__":
-    try:
-        check()
-        evidence['pass']=True
-    finally:
-        if len(sys.argv)==1: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if sys.argv[1:]==["k-only"]:
+        build_k()
+        (work/'k-only.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    else:
+        try:
+            check()
+            evidence['main_pass']=True
+        finally:
+            if len(sys.argv)==1: (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

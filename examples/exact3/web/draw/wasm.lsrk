@@ -1,0 +1,203 @@
+// The drawing ABI consumes a validated core module. Offsets and size checks
+// here also protect the byte views if a caller supplies a truncated section.
+const WEB_DRAW_NONE: u32=4294967295
+const WEB_DRAW_UNKNOWN: u64=4294967296
+
+record WebDrawCursor:
+	pos: u32
+	bad: u32
+
+record WebDrawAbi:
+	layout: u32
+	rgba: u32
+	run: u32
+	memory: u32
+	heap: u32
+	present: u32
+	fixed: u32
+	id: u64
+	data_end: u64
+	signature: WebSpan
+
+fn web_draw_byte(s: Slice[u8], edit c: WebDrawCursor) -> u32:
+	if c.pos>=s.len:
+		c.bad=1
+		return 0
+	let n=as_u32(s[c.pos])
+	c.pos=c.pos+1
+	return n
+
+fn web_draw_leb(s: Slice[u8], edit c: WebDrawCursor, signed: bool) -> u32:
+	var x: u32=0
+	for i in 0..<5:
+		let b=web_draw_byte(s:,edit c:)
+		if i==4 and b>15 and (not signed or b<120): c.bad=1
+		x=x|((b&127)<<(7*i))
+		if b<128:
+			if signed and b>=64 and i<4: x=x|(4294967295<<(7*i+7))
+			return x
+	c.bad=1
+	return 0
+
+fn web_draw_index(s: Slice[u8],edit c: WebDrawCursor) -> u32:
+	return web_draw_leb(s:,edit c:,signed: false)
+
+fn web_draw_block(s: Slice[u8],edit c: WebDrawCursor) -> WebSpan:
+	let n=web_draw_index(s:,edit c:)
+	let at=c.pos
+	if c.bad!=0 or n>s.len-at:
+		c.bad=1
+		return WebSpan(start: 0,count: 0)
+	c.pos=at+n
+	return WebSpan(start: at,count: n)
+
+fn web_draw_types(s: Slice[u8],edit types: Arena[u32]) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	let n=web_draw_index(s:,edit c:)
+	for i in 0..<n:
+		if web_draw_byte(s:,edit c:)!=96: return false
+		let params=web_draw_index(s:,edit c:)
+		var arity=params
+		for j in 0..<params:
+			if web_draw_byte(s:,edit c:)!=127: arity=WEB_DRAW_NONE
+			if c.bad!=0: return false
+		let results=web_draw_block(s:,edit c:)
+		if c.bad!=0: return false
+		if results.count!=1 or s[results.start]!=127: arity=WEB_DRAW_NONE
+		if not types.push(arity): return false
+	return c.bad==0 and c.pos==s.len
+
+fn web_draw_functions(s: Slice[u8],types: Arena[u32],edit functions: Arena[u32]) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	let n=web_draw_index(s:,edit c:)
+	for i in 0..<n:
+		let t=web_draw_index(s:,edit c:)
+		if t>=types.len or c.bad!=0: return false
+		if not functions.push(types.at(t)): return false
+	return c.bad==0 and c.pos==s.len
+
+fn web_draw_exports(s: Slice[u8],edit abi: WebDrawAbi) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	let n=web_draw_index(s:,edit c:)
+	for i in 0..<n:
+		let span=web_draw_block(s:,edit c:)
+		let kind=web_draw_byte(s:,edit c:)
+		let index=web_draw_index(s:,edit c:)
+		if c.bad!=0: return false
+		let rest=s.tail(span.start)
+		let name=rest.take(span.count)
+		if not web_draw_text(name): return false
+		if web_draw_equal(a: name,b: b"memory") and kind==2: abi.memory=index
+		if web_draw_equal(a: name,b: b"__heap_base") and kind==3: abi.heap=index
+		if web_draw_equal(a: name,b: b"draw_layout") and kind==0: abi.layout=index
+		if web_draw_equal(a: name,b: b"draw_run"):
+			abi.present=abi.present|1
+			if kind==0: abi.run=index
+		if web_draw_equal(a: name,b: b"draw_rgba"):
+			abi.present=abi.present|2
+			if kind==0: abi.rgba=index
+	return c.bad==0 and c.pos==s.len
+
+fn web_draw_code(s: Slice[u8],edit abi: WebDrawAbi) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	let count=web_draw_index(s:,edit c:)
+	for i in 0..<count:
+		let body=web_draw_block(s:,edit c:)
+		if c.bad!=0: return false
+		if i!=abi.layout: continue
+		let rest=s.tail(body.start)
+		let code=rest.take(body.count)
+		var pc=WebDrawCursor(pos: 0,bad: 0)
+		let groups=web_draw_index(s: code,edit c: pc)
+		for j in 0..<groups:
+			let _=web_draw_index(s: code,edit c: pc)
+			let _=web_draw_byte(s: code,edit c: pc)
+			if pc.bad!=0: return false
+		if web_draw_byte(s: code,edit c: pc)==65:
+			let id=web_draw_leb(s: code,edit c: pc,signed: true)
+			if web_draw_byte(s: code,edit c: pc)==11 and pc.pos==code.len and pc.bad==0: abi.id=as_u64(id)
+	return c.bad==0 and c.pos==s.len
+
+// Immutable i32 initializers may refer to a preceding global. Only a
+// single i32.const can serve as the exported heap. Bit 33 records it.
+fn web_draw_init(s: Slice[u8],edit c: WebDrawCursor,globals: Arena[u64]) -> u64:
+	var stack: Arena[u32]=arena_new(0)
+	var simple=true
+	while true:
+		let op=web_draw_byte(s:,edit c:)
+		if c.bad!=0: return WEB_DRAW_UNKNOWN
+		if op==11:
+			if stack.len!=1: return WEB_DRAW_UNKNOWN
+			var answer=as_u64(stack.at(0))
+			if simple: answer=answer|8589934592
+			return answer
+		var value: u32=0
+		if op==65:
+			value=web_draw_leb(s:,edit c:,signed: true)
+		else if op==35:
+			let index=web_draw_index(s:,edit c:)
+			if index>=globals.len or globals.at(index)==WEB_DRAW_UNKNOWN: return WEB_DRAW_UNKNOWN
+			value=as_u32(globals.at(index))
+			simple=false
+		else if op>=106 and op<=108:
+			if stack.len<2: return WEB_DRAW_UNKNOWN
+			let y=stack.at(stack.len-1)
+			stack.pop()
+			let x=stack.at(stack.len-1)
+			stack.pop()
+			if op==106: value=x+%y
+			if op==107: value=x-%y
+			if op==108: value=x*%y
+			simple=false
+		else:
+			c.bad=1
+			return WEB_DRAW_UNKNOWN
+		if not stack.push(value):
+			c.bad=1
+			return WEB_DRAW_UNKNOWN
+	return WEB_DRAW_UNKNOWN
+
+fn web_draw_globals(s: Slice[u8],edit globals: Arena[u64]) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	let n=web_draw_index(s:,edit c:)
+	for i in 0..<n:
+		let ty=web_draw_byte(s:,edit c:)
+		let flags=web_draw_byte(s:,edit c:)
+		var v: u64=WEB_DRAW_UNKNOWN
+		if ty==127:
+			v=web_draw_init(s:,edit c:,globals:)
+			if flags!=0: v=WEB_DRAW_UNKNOWN
+		else:
+			let op=web_draw_byte(s:,edit c:)
+			if op==66:
+				for j in 0..<10:
+					if web_draw_byte(s:,edit c:)<128: break
+			else if op==67 or op==68:
+				var skip: u32=4
+				if op==68: skip=8
+				if skip>s.len-c.pos: return false
+				c.pos=c.pos+skip
+			else:
+				return false
+			if web_draw_byte(s:,edit c:)!=11: return false
+		if c.bad!=0 or not globals.push(v): return false
+	return c.bad==0 and c.pos==s.len
+
+fn web_draw_data(s: Slice[u8],globals: Arena[u64],edit abi: WebDrawAbi) -> bool:
+	var c=WebDrawCursor(pos: 0,bad: 0)
+	let n=web_draw_index(s:,edit c:)
+	for i in 0..<n:
+		let flags=web_draw_index(s:,edit c:)
+		if flags>2 or c.bad!=0: return false
+		if flags==2:
+			let _=web_draw_index(s:,edit c:)
+		var at: u64=0
+		if flags!=1:
+			let value=web_draw_init(s:,edit c:,globals:)
+			if value==WEB_DRAW_UNKNOWN: return false
+			at=as_u64(as_u32(value))
+		let data=web_draw_block(s:,edit c:)
+		if c.bad!=0: return false
+		let end=at+as_u64(data.count)
+		if flags!=1 and end>abi.data_end: abi.data_end=end
+	return c.bad==0 and c.pos==s.len

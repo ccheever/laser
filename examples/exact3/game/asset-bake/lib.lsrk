@@ -66,3 +66,41 @@ pub fn ab_nearest(word, names: Slice[u8], offsets: Slice[u32], edit row: Slice[u
 		limit=cost
 		found=i
 	return as_i64(found)
+
+// Zero means release mode or an unseeded development run. The other
+// tags are one plus the variant index in the public Rust declaration.
+@export_abi
+pub fn ab_seeded(selected,query: u32) -> bool:
+	return selected!=0 and selected<=31 and selected==query
+
+@export_abi
+pub fn ab_suggestion(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let size=as_u64(name.len)+8
+	if as_u64(dst.len)<size: return size
+	let p=ab_text(edit dst:, pos:0, s:b"write `")
+	let q=ab_text(edit dst:, pos:p, s:name)
+	dst[q]=96
+	return size
+
+@export_abi
+pub fn ab_refusal(file: Slice[u8], line: u32, id,message,nearest,fix: Slice[u8], present: bool, edit dst: Slice[u8]) -> u64:
+	var digits: FixedArray[u8,10]=fixed_new()
+	let count=ab_decimal(edit dst:digits.as_mut_slice(), pos:0, value:line)
+	var n=as_u64(file.len)+as_u64(id.len)+as_u64(message.len)+as_u64(fix.len)+as_u64(count)+13
+	if present: n+=as_u64(nearest.len)+14
+	if as_u64(dst.len)<n: return n
+	var p=ab_text(edit dst:, pos:0, s:file)
+	dst[p]=58
+	p=ab_text(edit dst:, pos:p+1, s:digits.as_slice().take(count))
+	p=ab_text(edit dst:, pos:p, s:b": ")
+	p=ab_text(edit dst:, pos:p, s:id)
+	p=ab_text(edit dst:, pos:p, s:b": ")
+	p=ab_text(edit dst:, pos:p, s:message)
+	if present:
+		p=ab_text(edit dst:, pos:p, s:b"\n  nearest  `")
+		p=ab_text(edit dst:, pos:p, s:nearest)
+		dst[p]=96
+		p+=1
+	p=ab_text(edit dst:, pos:p, s:b"\n  fix  ")
+	p=ab_text(edit dst:, pos:p, s:fix)
+	return as_u64(p)

@@ -49,3 +49,25 @@ pub fn ao_message(text: Slice[u8], edit dst: Slice[u8]) -> u64:
 pub fn ao_remaining(future: bool, seconds: u64, nanos: u32) -> u64:
 	if not future: return 0
 	return (seconds*%1000000000)+%as_u64(nanos)
+
+// Phase owns a single payload loan. Operation 0 reads a deadline, 1
+// borrows the refusal and 2 consumes the attempt. Slot 1 is the worker,
+// slot 2 the C string and retry code. Slot 3 owns no payload.
+@export_abi
+pub fn ao_access(phase, operation: u32) -> u32:
+	if phase==0 and (operation==0 or operation==2): return 1
+	if phase==2 and (operation==1 or operation==2): return 2
+	if phase==1 and operation==2: return 3
+	return 99
+
+// A wake can arrive from any thread. Only the final host reference
+// issues a release. A measured wake must notify before signaling.
+// Actions are 1 notify, 2 signal, 3 release and 0 done.
+@export_abi
+pub fn ao_signal(measured, release: bool, previous: u32) -> u32:
+	if previous==0:
+		if release: return 3
+		if measured: return 1
+		return 2
+	if previous==1: return 2
+	return 0

@@ -22,3 +22,18 @@ fn canvas_selection(plan:&exact_plan::Plan,app:&std::path::Path,resident:bool,
         }
     }),|_,message|eprintln!("{message}"))
 }
+
+pub(crate) fn app_canvas(plan:&exact_plan::Plan,app:&std::path::Path,compile_only:bool)->crate::Result<Vec<String>> {
+    match at_draw_entry(plan,app,false,compile_only) {
+        0=>Ok(Vec::new()),
+        1=>canvas(plan,app),
+        _=>unreachable!()
+    }
+}
+
+pub(crate) fn resident_canvas(plan:&exact_plan::Plan,app:&std::path::Path,target:Option<&std::path::Path>)->crate::Result<CanvasSelection> {
+    match at_draw_entry(plan,app,true,false) {
+        2=>canvas_selection(plan,app,true,target),
+        _=>unreachable!()
+    }
+}
