@@ -163,3 +163,70 @@ pub fn test_st_school_plan() -> bool:
 	args[2]=0xff800000
 	if st_school_plan(movers: 0,results: 0,limit: 1,retained: 0,all: false,fault: 0,values: args.as_slice()).code!=3: return false
 	return st_slot(present: true,stored: 3,required: 3) and not st_slot(present: true,stored: 4,required: 3)
+
+// The three binary32 components have a binary64 length of exactly 1e-6.
+pub fn test_st_axis_boundaries() -> bool:
+	let tiny=GMV3(x: f32_from_bits(0x358637bd),y: f32_from_bits(0x2e9ab328),z: f32_from_bits(0x2d305923))
+	if not gm_v3_eq(a: st_or(v: tiny,fallback: gm_v3_z()),b: gm_v3_z()): return false
+	let half: f32=0.5
+	let q=GMQuat(x: half,y: half,z: -half,w: half)
+	let xy=GMQuat(x: half,y: -half,z: half,w: half)
+	if st_heading(q:,p: 2)<1.5 or st_heading(q: xy,p: 1)<1.5: return false
+	if st_ahead(q:,p: 2).x> -0.99: return false
+	let idle=st_still(q:,p: 2)
+	if not st_flat(q: idle.q,p: 2): return false
+	let straight=st_look(v: gm_v3_y(),prev: gm_v3_y())
+	let almost=GMV3(x: f32_from_bits(0x358637bd),y: 1.0,z: 0.0)
+	if not gm_q_eq(a: st_look(v: almost,prev: gm_v3_y()),b: straight): return false
+	if not gm_q_eq(a: straight,b: gm_axis(axis: gm_v3_x(),angle: 1.5707963267948966)):
+		if straight.y!=0.0 or straight.z!=0.0: return false
+	let east=st_look(v: gm_v3_y(),prev: gm_v3_x())
+	return not gm_q_eq(a: east,b: straight)
+
+pub fn test_st_stopped_turn() -> bool:
+	let q=GMQuat(x: 0.0,y: 0.0,z: 0.0,w: -1.0)
+	let l=StLimits(speed: 4.0,rate: 0.0,plane: 1,dt: 1.0,fault: 0)
+	let east=st_turn(q:,dir: gm_v3_x(),l:)
+	let north=st_turn(q:,dir: gm_v3_y(),l:)
+	if east.q.w!= -1.0 or north.q.w!= -1.0 or north.dir.x!=1.0: return false
+	let back=GMV3(x: 1.0,y: f32_from_bits(0x80000000),z: 0.0)
+	if f32_to_bits(st_turn(q:,dir: back,l:).dir.y)!=0x80000000: return false
+	let stopped=st_motion(q:,want: gm_v3_zero(),speed: 3.0,l:)
+	if not gm_v3_eq(a: stopped.v,b: gm_v3_zero()): return false
+	let cap: f32=1.0
+	if st_cap(v: gm_v3_scale(a: gm_v3_x(),k: 2.0),cap:,p: 0).x!=cap: return false
+	var short: FixedArray[u32,6]=fixed_new()
+	return st_pose(short.as_slice())==1
+
+pub fn test_st_sweep_guards() -> bool:
+	let l=StLimits(speed: 4.0,rate: 1.0,plane: 0,dt: 1.0,fault: 0)
+	let v=gm_v3_scale(a: gm_v3_x(),k: 4.0)
+	let goal=gm_v3_scale(a: gm_v3_x(),k: 2.0)
+	let zero=gm_v3_zero()
+	if not st_bad(v:,start: zero,goal:,l:,avoid: true,r2: 1.0): return false
+	if not st_bad(v:,start: zero,goal:,l:,avoid: false,r2: 0.0): return false
+	if st_bad(v: goal,start: zero,goal:,l:,avoid: false,r2: 1.0): return false
+	if st_guard(v:,start: zero,goal:,l:,avoid: true,radius: 1.0).x!=1.0: return false
+	if st_guard(v:,start: zero,goal:,l:,avoid: false,radius: 0.0).x!=2.0: return false
+	let huge=f32_from_bits(0x7f7fffff)
+	let far=GMV3(x: huge,y: 0.0,z: 0.0)
+	let beside=GMV3(x: huge,y: 2.0,z: 0.0)
+	let fast=StLimits(speed: huge,rate: 1.0,plane: 0,dt: 1.0,fault: 0)
+	return st_guard(v: far,start: far,goal: beside,l: fast,avoid: true,radius: 1.0).x==0.0
+
+pub fn test_st_contact_rounding() -> bool:
+	let l=StLimits(speed: 4.0,rate: 1.0,plane: 0,dt: 1.0,fault: 0)
+	let zero=gm_v3_zero()
+	let q=GMQuat(x: 0.0,y: 0.0,z: 0.0,w: 1.0)
+	if not gm_v3_eq(a: st_motion(q:,want: zero,speed: 1.0,l:).v,b: zero): return false
+	let v=gm_v3_scale(a: gm_v3_x(),k: 4.0)
+	let goal=gm_v3_scale(a: gm_v3_x(),k: 2.0)
+	if not st_bad(v: goal,start: zero,goal:,l:,avoid: true,r2: 1.0): return false
+	let safe=st_guard(v:,start: zero,goal:,l:,avoid: true,radius: 0.99999988079071044921875)
+	if f32_to_bits(safe.x)!=0x3f800001: return false
+	let odd=GMV3(x: f32_from_bits(0x3f800001),y: 0.0,z: 0.0)
+	let approach=st_guard(v:,start: zero,goal: odd,l:,avoid: false,radius: 0.0)
+	if f32_to_bits(approach.x)!=0x3f800001: return false
+	let small=GMV3(x: 0.01,y: 0.0,z: 0.0)
+	let bounded=st_guard(v:,start: zero,goal: small,l:,avoid: false,radius: 0.0)
+	return bounded.x<small.x and bounded.x>0.00999
