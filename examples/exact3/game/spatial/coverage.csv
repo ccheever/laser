@@ -4,16 +4,16 @@ game/spatial/examples/kept/readings.rs,32,example,complete,3,examples.lsrk readi
 game/spatial/examples/spatial_digest.rs,8,example,complete,3,digest.lsrk swarm.lsrk,K generates script and hexadecimal line. Rust drives engine calls and writes stdout.
 game/spatial/examples/spatial_digest_wasm.rs,11,example,partial,2,digest.lsrk,Wasm folds a supplied survey stream. Only the native K swarm can invoke the host ECS.
 game/spatial/examples/spatial_entries.rs,251,example,partial,2,examples.lsrk,Regular and clustered placements. K formats the rows. Host times and reports the campaign in Rust
-game/spatial/src/cells.rs,348,src,complete,3,table.lsrk cells.lsrk shape.lsrk,Live open addressing with gap closing and dense relaying. Separate batch has chained storage
+game/spatial/src/cells.rs,348,src,partial,3,table.lsrk cells.lsrk shape.lsrk,Review pending S-3 dispatch evidence. Live open addressing with gap closing and dense relaying. Separate batch has chained storage
 game/spatial/src/index.rs,684,src,partial,3,index.lsrk policy.lsrk world.lsrk components.lsrk,Live refresh dispatch and mark ordering and row edit plan. Rust retains the revision log and ECS reads and reverse spots plus the out-of-grid ordinal fallback.
 game/spatial/src/lib.rs,627,src,partial,2,world.lsrk types.lsrk components.lsrk batch.lsrk,Typed components and configuration. Engine capability and Reader remain Rust
-game/spatial/src/members.rs,212,src,complete,3,member_ops.lsrk runs.lsrk members.lsrk,Live mask decisions and costs in K. Adapter lends the run storage and invokes movement callbacks
+game/spatial/src/members.rs,212,src,partial,3,member_ops.lsrk runs.lsrk members.lsrk,Review pending S-3 member credit evidence. Live mask decisions and costs in K. Adapter lends the run storage and invokes movement callbacks
 game/spatial/src/members_tests.rs,66,test,replayed,3,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
-game/spatial/src/near.rs,439,src,complete,3,front.lsrk near.lsrk rounds.lsrk,Live nearest frontiers and pruning. K controls picks and heap credit. Rust lends slices and forwards index callbacks.
-game/spatial/src/overlap.rs,85,src,complete,3,graph_store.lsrk overlap.lsrk batch.lsrk,Hashed cell and coarse lists with recycled adjacency segments. Rust lends u32-addressed buffers and invokes the callback.
+game/spatial/src/near.rs,439,src,partial,3,front.lsrk near.lsrk rounds.lsrk,Review pending S-6 distance equality control. Live nearest frontiers and pruning. K controls picks and heap credit. Rust lends slices and forwards index callbacks.
+game/spatial/src/overlap.rs,85,src,partial,3,graph_store.lsrk overlap.lsrk batch.lsrk,Review pending S-6 envelope retention. Hashed cell and coarse lists with recycled adjacency segments. Rust lends u32-addressed buffers and invokes the callback.
 game/spatial/src/query.rs,947,src,partial,3,query.lsrk policy.lsrk batch.lsrk order.lsrk,Live filtering and result ordering plus packed queries. Rust lends typed request slices and retains callback and ray-first orchestration.
-game/spatial/src/search.rs,367,src,complete,3,rounds.lsrk search.lsrk shape.lsrk,Value cursors for keys and rays. K orders and dispatches jobs and controls budgets and fallback groups.
-game/spatial/src/shape.rs,357,src,complete,3,shape.lsrk points.lsrk roots.lsrk,K geometry with target-specific signed-zero slab ties. Rust supplies platform flags and converts arrays.
+game/spatial/src/search.rs,367,src,partial,3,rounds.lsrk search.lsrk shape.lsrk,Review pending S-6 job bound control. Value cursors for keys and rays. K orders and dispatches jobs and controls budgets and fallback groups.
+game/spatial/src/shape.rs,357,src,partial,3,shape.lsrk points.lsrk roots.lsrk,Review pending S-6 shared box faces. K geometry with target-specific signed-zero slab ties. Rust supplies platform flags and converts arrays.
 game/spatial/tests/allocations.rs,269,test,partial,1,oracle/large.py batch.lsrk,Native mixed answers. Rust counts host allocations and warm storage
 game/spatial/tests/common/script.rs,203,test,replayed,3,swarm.lsrk digest.lsrk oracle/script.lsrk oracle/swarm.lsrk vendor/math/turn.lsrk,Normal and AxisBox simulations. K generates survey and movements and hashes answers. Host supplies ECS rolls and Sim lifecycle.
 game/spatial/tests/spatial/answers.rs,275,test,partial,2,oracle/replay.py oracle/placement.lsrk,Captured 10000 answers and 2000 corners. Debug seed laws pending
