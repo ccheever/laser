@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/css_sheet.rs,1055,src,untouched,0,,Interface
+web/src/motion.rs,299,src,untouched,0,,Interface
+web/tests/omitted.rs,1074,test,untouched,0,,Pending adapter
+web/tests/shadow.rs,738,test,untouched,0,,Pending adapter
+web/tests/support/style_session.rs,104,test,untouched,0,,Used by omitted and mode_pins
