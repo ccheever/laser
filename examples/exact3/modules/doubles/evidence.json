@@ -1,0 +1,47 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-module-doubles --example vectors"
+  ],
+  "source_sha256": "740697b97edc1d5ba923a566cd576c0b504987729bf5b5afceaa2d152bee28ba",
+  "rung2": {
+    "vectors": 14,
+    "sha256": "52b35fd1342f6ad47f8e66a488f53d0a58d7653c5a1d3b5d195d9d84dc358400",
+    "commands": [
+      "$LASER test $SCRATCH/doubles/replay.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
+      "$LASER test $SCRATCH/doubles/mutant.lsrk --json"
+    ],
+    "refused": [
+      "var j=i+1|var j=i+2",
+      "i>=bound|i>bound"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 14
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $SCRATCH/doubles/port.lsrk --lean --target=native64 --json",
+      "$LASER build $SCRATCH/doubles/port.lsrk --target=native64 --lean --release --emit-abi $SCRATCH/doubles --static-lib $SCRATCH/doubles/libport.a",
+      "$LASER verify $SCRATCH/doubles/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $SCRATCH/doubles/replay.lsrk --target=wasm32 --lean --release -o replay.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 111,
+      "residual": 63
+    },
+    "wasm32": {
+      "approved": 111,
+      "residual": 63
+    },
+    "wasm_tests": 14
+  }
+}
