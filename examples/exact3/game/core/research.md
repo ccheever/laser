@@ -948,3 +948,25 @@ the combination of partial, rung zero and an empty path for spare.rs.
 I counted it as untouched in a disposable copy for the provisional
 table. No group files or validation rules changed. The 166 paths
 total 55,081 assigned lines with 4,724 in 25 complete files.
+
+[observed] f6abb2f3d joined 186 files on 9d7587d8. Both Lean
+reports had 6,365 approvals and 5,139 residual sites. Wasm size
+was 763,107 bytes. Counting residuals by function and site kind
+against 16de8e801 gives 41 additions and 13 removals. Ten bounds
+checks moved from gc_scratch_char into gc_scratch_utf8. The call
+between them added one precondition. gc_resource_difference lost
+the two bounds checks seen in the last join. gc_archives_order
+accounts for 22 new checks.
+
+[observed] The 11:38 combined run ended with these results.
+
+```text
+matched 18545 additional Rust calls via wasm32
+matched 209624 rolls and 9815 blocks via wasm32
+Checks failed: pages pose reads looks history
+```
+
+Twelve groups passed. The old joined adapter passed 887 Core tests
+with 19 ignores and 16 Drift tests. The lead base passed 12 three-arm
+tests and rejected 29 edits. These tests spanned two compiler
+versions. No receipt was promoted. See [the group failures](LEAD-NOTES.md).
