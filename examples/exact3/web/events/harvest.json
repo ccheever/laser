@@ -11,6 +11,6 @@
     "rustc --version",
     "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events"
   ],
-  "source_sha256": "54b92c92f2262e23245704b9d0033b840d7127275e0865735ec4bdaea1fa8b7e",
+  "source_sha256": "30c7bc0e03eb20133eb8a2de6a5680cb9548c3b93f686b23508901f05e331ba6",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

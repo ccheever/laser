@@ -87,7 +87,7 @@
       "web_focus_emit",
       "web_focus_error"
     ],
-    "elapsed_ms": 30781.209,
+    "elapsed_ms": 26420.042,
     "failed": 0,
     "failures": [],
     "fuel_exhausted": 0,
@@ -122,7 +122,7 @@
       }
     },
     "ok": true,
-    "passed": 2074,
+    "passed": 2077,
     "pilot_fuel": 200000000,
     "reviewer_mutations": {
       "M1": {
@@ -167,7 +167,7 @@
       }
     },
     "vectors": 2028,
-    "wasm": 2074
+    "wasm": 2077
   },
   "rung3": {},
   "commands": [
@@ -239,6 +239,6 @@
     "env EVENT_SKIP=web_events_policy $TMPDIR/policies",
     "oracle/reviewer.py via oracle/mutate.py"
   ],
-  "source_sha256": "54b92c92f2262e23245704b9d0033b840d7127275e0865735ec4bdaea1fa8b7e",
+  "source_sha256": "30c7bc0e03eb20133eb8a2de6a5680cb9548c3b93f686b23508901f05e331ba6",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
