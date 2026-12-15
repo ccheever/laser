@@ -1,5 +1,5 @@
 from pathlib import Path
-import os,shutil
+import errno,os,shutil
 
 def stage(work):
     peer=Path(os.environ.get('FE_SHARED','..')).resolve()
@@ -8,7 +8,11 @@ def stage(work):
                    'shared/compile_call.lsrk','shared/diagnostics.lsrk']:
         dest=work/Path(module).name
         dest.unlink(missing_ok=True)
-        os.link(peer/module,dest)
+        try:
+            os.link(peer/module,dest)
+        except OSError as error:
+            if error.errno!=errno.EXDEV: raise
+            shutil.copyfile(peer/module,dest)
     shutil.copyfile('vendor/name.lsrk',work/'name.lsrk')
     lower=Path('vendor/lower')
     shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')

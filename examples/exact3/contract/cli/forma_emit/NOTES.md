@@ -38,7 +38,7 @@ as in BRIEF.md (3,830 total). The binary declares these modules privately.
 No change to shared.lsrk requested.
 
 The join order is in order. Stage imports first. oracle/deps.py prepares
-K siblings from vendor alongside base 006. A unified build can reuse
+K siblings from vendor alongside base 007. A unified build can reuse
 forma_is_name and cl_var_tokens_whole_var. CliFeWinner is public within the group.
 The CLI run functions currently implement argv selection only. Each
 receives a private packet and a four-element u32 loan, returning 0 for

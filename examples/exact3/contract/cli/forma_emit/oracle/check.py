@@ -16,6 +16,8 @@ report=dict(host=platform.platform(),compiler_pin=env.get('K_PIN') or env['LASER
             rungs={'1':[],'2':[],'3':[]})
 def run(rung,cmd,mutant=False,cwd=work):
     args=list(map(str,cmd))
+    testing=args[:2]==[laser,'test']
+    if testing: args+=['--json','--native-timeout-ms','3600000']
     label=shlex.join(args).replace(laser,'$LASER').replace(str(root),'$GROUP').replace(str(stage.tree),'$TREE').replace(str(rust),'$RUST_TREE')
     print(label,flush=True)
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -24,10 +26,26 @@ def run(rung,cmd,mutant=False,cwd=work):
     report['rungs'][str(rung)].append(rec)
     if m:=re.search(r'LEAN (\d+)/(\d+)',out):
         rec.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
-    if m:=re.search(r'(\d+)/(\d+) passed \(Native',out):
-        rec.update(passed=int(m[1]),total=int(m[2]))
-    if mutant:
-        rec['refused']=result.returncode!=0 and 'FAIL test_cli_' in out and 'total' in rec
+    if testing:
+        try:
+            data=json.loads(out)
+            [entry]=data['entries']
+            assert data['test_report_version']==2 and data['entry_errors']==0
+            assert entry['path']==args[2] and entry['status']=='complete' and not entry['error']
+            expected=re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(', (cwd/args[2]).read_text())
+            assert expected and sorted(expected)==sorted(t['name'] for t in entry['tests'])
+            failures=[t['name'] for t in entry['tests'] if t['status']=='failed']
+            passed=sum(t['status']=='passed' for t in entry['tests'])
+            assert passed+len(failures)==len(expected)
+            assert (passed,len(failures))==(data['passed'],data['failed'])
+            assert data['ok']==(not failures)==(result.returncode==0)
+        except (ValueError,KeyError,AssertionError):
+            print(out[-1500:])
+            raise
+        rec.update(passed=passed,total=len(expected),entry=entry['status'],test_report_version=2)
+        if mutant:
+            rec['refused']=result.returncode==1 and any(n.startswith('test_cli_') for n in failures)
+        out=''.join('FAIL '+name+'\n' for name in failures)+f'{passed}/{len(expected)} passed'
     if not (rec['refused'] if mutant else result.returncode==0):
         print(out[-3000:])
         raise SystemExit(1)
