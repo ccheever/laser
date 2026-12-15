@@ -49,7 +49,7 @@ def checks(run,info):
                 info['commands'][-1]['cwd']=str(group)
                 raw=ev.read_bytes()
                 result=json.loads(raw)
-            if group.name in ('sun','clusters','effects','geometry','visibility'):
+            if group.name in ('sun','clusters','effects','geometry','visibility','models'):
                 same_pin(group,info,result)
                 pending[group]=raw
             evidence[str(group)]=dict(command=len(info['commands'])-1,

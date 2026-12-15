@@ -4,13 +4,13 @@ The lead owns values, sun, clusters, effects, geometry, visibility and models. T
 142 files and 37,373 physical Rust lines, with one writer per path.
 Values, sun, clusters and effects have evidence on every row. Six open
 groups have no landed work in this checkout. All geometry implementations
-have development evidence. The joined run now includes visibility. Models is reserved for the lead.
+have development evidence. The joined run now includes visibility. Model looks have differential evidence.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 93 | 25,821 | 22 sources, 64 tests and seven examples |
+| Awaiting evidence | 92 | 25,585 | 21 sources, 64 tests and seven examples |
 | 1 only | 0 | 0 | No rows |
-| 2 only | 7 | 1,746 | Three architecture modules, three visibility modules and standalone cluster slack calculations |
+| 2 only | 8 | 1,982 | Architecture, visibility, cluster slack and model looks |
 | 3, integrated | 42 | 9,806 | Thirteen sources (3,928), 28 test files (5,839) and one example (39) |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -547,3 +547,19 @@ cell validations, 576 record placements, six pipeline sequences and
 both shader texts. Static and moving registrations matched each other.
 The native bypass probe caught all 210 early returns. Initial independent
 sweeps rejected 38 of 40 culling edits and 39 of 40 pane edits.
+
+## Models and sweep follow-up
+
+The 08:04 merge was current at 49a000de2. The lead claimed models
+in 97239f8d8 after checking the ref again at 08:05. Six open groups
+remain, totalling 69 files and 18,874 lines. The last ribbon and
+culling sweeps each refused 39/40. The surviving edits are equivalent
+on the reachable inputs documented in the two groups' survivor tables.
+
+The model replay passed three batches and 35 directed changes. There
+were 205 approved sites and 50 residuals per target. The first sweep
+refused 36/40, then 40/40 with the extra capacity and disabled-field
+checks. The first K parse refused an elif at joined line 1430. The
+tags now use separate branches. The initial ABI probe gave three
+E0308 argument errors for look values passed by value. Passing the
+generated references fixed these and all 219 early returns were caught.
