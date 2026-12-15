@@ -1,0 +1,78 @@
+"""Verify a standalone selection library, its native assertions and Wasm exports."""
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+from harvest import harvest
+from replay import replay, rows, source, tests
+
+root = Path.cwd().parent
+work = Path(os.environ["AT_WORK"]).resolve()
+folder = work / "selection"
+laser = os.environ["LASER"]
+
+def compile_k(name, extra):
+    result = subprocess.run([laser, "build", name, "--release", "--lean", *extra], cwd=folder,
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    (folder / (name + ".log")).write_text(result.stdout)
+    if result.returncode:
+        raise RuntimeError(result.stdout[:1200])
+    match = re.search(r"LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean", result.stdout)
+    ok, total = [int(n) for n in match.groups() if n]
+    return dict(command=" ".join(["laser", "build", name, "--release", "--lean", *extra]),
+                approved=ok, residual=total-ok)
+
+def mutations(program, data):
+    changes = {"timer":"timer_count!=0", "list":"kind==4", "reports":"events[i]==65",
+               "submit":"event: 6", "input":"event: 37", "change":"event: 1",
+               "edges":"id>=43", "field":"kind: 5", "node":"nodes[at]==5"}
+    counts = {}
+    env = os.environ.copy()
+    if env.get("AT_SDKROOT"):
+        env["SDKROOT"] = env["AT_SDKROOT"]
+    for name, fragment in changes.items():
+        changed = re.sub(r"\d+$", lambda m: str(int(m[0])+1), fragment)
+        if fragment not in program:
+            raise ValueError(fragment)
+        (folder / "seed.lsrk").write_text(program.replace(fragment, changed, 1) + "\n" + tests(data))
+        result = subprocess.run([laser, "test", "seed.lsrk"], cwd=folder, env=env,
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (folder / f"seed-{name}.log").write_text(result.stdout)
+        counts[name] = result.stdout.count("FAIL test_at_selection_")
+        if not result.returncode or not counts[name]:
+            raise RuntimeError(f"seed {name} " + result.stdout[:560])
+    return counts
+
+def main():
+    if sys.argv[1:] not in ([], ["build"]):
+        raise SystemExit("usage: ./check.sh [build]")
+    folder.mkdir(parents=True, exist_ok=True)
+    program = source()
+    data = rows()
+    (folder / "selection.lsrk").write_text(program)
+    native = compile_k("selection.lsrk", ["--static-lib", "libselection.a", "--emit-abi", "abi"])
+    count = replay(folder, program, data)
+    portable = program + "\n" + tests(data).replace("pub fn test_", "@export_abi\npub fn test_")
+    (folder / "selection_wasm.lsrk").write_text(portable)
+    wasm = compile_k("selection_wasm.lsrk", ["--target=wasm32", "-o", "selection.wasm"])
+    subprocess.run(["node", root / "oracle/wasm.js", folder / "selection.wasm", str(count)], check=True)
+    if sys.argv[1:]:
+        return
+    cmd, actual = harvest(work, root)
+    if actual.read_bytes() != Path("oracle/vectors.jsonl").read_bytes():
+        raise RuntimeError("Rust selection vectors changed")
+    faults = mutations(program, data)
+    evidence = dict(exact3_pin=os.environ["EXACT3_PIN"], compiler_pin=os.environ["K_PIN"],
+        rustc=subprocess.check_output(["rustc","--version"], text=True).strip(), host=platform.platform(),
+        rung1=dict(library=native, wasm_tests=wasm), rung2=dict(commands=[cmd,
+            "cmp actual.jsonl oracle/vectors.jsonl", "laser test selection_test.lsrk",
+            "node ../oracle/wasm.js selection.wasm " + str(count), "laser test seed.lsrk"],
+            vectors=count, native=count, wasm=count, refused=faults), rung3=dict(claimed=False))
+    Path("evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+    print("Selection vectors", count, "rejected mutations", len(faults))
+
+if __name__ == "__main__":
+    main()

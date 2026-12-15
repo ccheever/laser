@@ -7,8 +7,8 @@ name = "carrier"
 pkg, dep = ('exact-engine-carrier', 'caltrain')
 env = os.environ
 mode = sys.argv[1:]
-if mode not in ([], ['build'], ['bench'], ['record'], ['integrate']):
-    sys.exit('usage: ./check.sh [build|bench|record|integrate]')
+if mode not in ([], ['build'], ['bench'], ['record'], ['generate'], ['integrate']):
+    sys.exit('usage: ./check.sh [build|bench|record|generate|integrate]')
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = target / ('port_' + name)
 work.mkdir(parents=True, exist_ok=True)
@@ -72,11 +72,18 @@ def example(kind):
     path = crate/'examples'/(target+'.rs')
     path.parent.mkdir(exist_ok=True)
     shutil.copy(oracle/(kind+'.rs'), path)
-    if kind=='bench':
+    if kind in ('bench','generated'):
         source=(oracle/'adapter/lib.rs').read_text()
-        (work/'adapter.inc').write_text(source[source.index('pub struct Adapter'):source.index('pub fn args_json')])
+        extent=source[source.index('fn extent('):source.index('pub use build::')]
+        if kind=='bench':
+            part=source[source.index('pub struct Adapter'):source.index('pub fn args_json')]
+        else:
+            part=source[source.index('pub fn args_json'):source.index('pub fn serve<')]
+        (work/'adapter.inc').write_text(extent+part)
         run('cargo','rustc' ,'--offline','--locked','--release','-p',pkg,'--example',target,'--','-L',work,'-lstatic=k'+name,cwd=tree)
         exe=Path(env["CARGO_TARGET_DIR"])/'release/examples'/target
+        if kind=='generated':
+            return run(exe, cwd=tree)
         data=run('time','-l' if sys.platform=='darwin' else '-v',exe)
         print(next(line for line in (work/'latest.log').read_text().splitlines() if 'maximum resident' in line.lower()))
         return data
@@ -124,7 +131,7 @@ def replay():
     v = json.loads(run(laser,'test','replay.lsrk',*test))
     expected_tests=src.count('fn test_')
     assert v['ok'] and v['passed']==expected_tests and len(v['arms'])==3
-    run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o','replay.wasm')
+    run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg', '-zstack-size=1048576','-o','replay.wasm')
     wasm = run('node',oracle/'wasm.js','replay.wasm')
     assert int(wasm.split()[0]) == v['passed']
     mutations = (oracle/'mutations.txt').read_text().splitlines()
@@ -149,13 +156,28 @@ def replay():
                         tests=v['passed'],arms=v['arms'],wasm=v['passed'],mutations=len(mutations))
     save()
 
+def generated():
+    result=json.loads(example('generated'))
+    assert result and all(n>=1_000_000 for n in result.values()), result
+    e['generated']=dict(command='cargo rustc --offline --locked --release -p '+pkg+
+                       ' --example k_'+name+'_generated, then run the linked example', compared=result)
+    save()
+
 def observe_bindings():
     # Record only a successful return from a real native function.
     # Test collection and compilation do not execute these statements.
     bindings=work/(name+'.rs')
     code=bindings.read_text()
     def mark(m):
-        return m[0]+"""
+        start,body=m[0].split('\n',1)
+        skip="""
+    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SKIP.get_or_init(|| std::env::var("PORT_SKIP_BINDING").as_deref() == Ok("FUNCTION")) {
+        eprintln!("skipped K entry FUNCTION");
+        return Err(LaserError::ContractViolation);
+    }
+""".replace("FUNCTION",m[1])
+        return start+skip+body+"""
     static OBSERVED: std::sync::Once = std::sync::Once::new();
     OBSERVED.call_once(|| {
         if let Some(dir) = std::env::var_os("K_RUN_CALLS") {
@@ -165,6 +187,17 @@ def observe_bindings():
     marked,n=re.subn(r'^pub fn ((?:es_|ec_|labi_)\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',mark,code,flags=re.M)
     assert n>0
     bindings.write_text(marked)
+
+def negative_controls(calls):
+    # Use the Cargo-built executable. A compile error cannot satisfy the control.
+    exe=Path(env["CARGO_TARGET_DIR"])/'debug/examples'/('k_'+name+'_vectors')
+    refused=[]
+    for entry in calls:
+        result=subprocess.run([exe],cwd=tree,env=dict(env,PORT_SKIP_BINDING=entry),
+                              capture_output=True,text=True,timeout=90)
+        assert result.returncode and 'skipped K entry '+entry in result.stderr, entry
+        refused.append(entry)
+    return refused
 
 def integrate():
     adapter = oracle/'adapter'
@@ -206,10 +239,14 @@ def integrate():
         (work/'linked_vectors.lsrk').write_text(linked)
         assert linked==(oracle/'vectors.lsrk').read_text(), 'adapter vector mismatch'
         suites['linked_vectors']=dict(command='cargo run --offline --locked -p '+pkg+' --example k_'+name+'_vectors', matched=linked.count('fn test_'))
-        required=set(['ec_answer', 'ec_process', 'ec_ask_line', 'ec_unpack', 'ec_queue', 'ec_worker', 'ec_draw', 'ec_frame', 'ec_recorder', 'ec_walk', 'ec_cargo', 'ec_cache'])
+        required=set("""ec_answer ec_answer_line ec_args ec_artifact ec_ask_line ec_cache ec_cargo ec_command ec_config ec_draw ec_draw_message ec_env ec_failure ec_file ec_frame ec_frame_path ec_hash ec_hear ec_io_error ec_listing ec_main ec_module ec_path ec_post ec_process ec_queue ec_recorder ec_roster ec_runner ec_serve ec_source ec_stream ec_surface ec_unpack ec_walk ec_worker labi_decode labi_encode""".split())
         missing=required.difference(*(set(names) for names in calls.values()))
         assert not missing, sorted(missing)
-        e['rungs'][3]=dict(suites=suites,completed_native_calls=calls,scope='Only paths exercised through K. See coverage.csv.')
+        assert calls['linked_vectors']
+        skipped=negative_controls(calls['linked_vectors'])
+        e['rungs'][3]=dict(suites=suites,completed_native_calls=calls,
+                           skipped_entries_refused=skipped,
+                           scope='Only paths exercised through K. See coverage.csv.')
         save()
         print(suites)
     finally:
@@ -224,11 +261,16 @@ with tempfile.TemporaryDirectory(dir=work) as temp:
     tree=Path(temp)/'exact'
     crate=tree/'engine'/name
     shutil.copytree(ref,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    if bench:
+    if mode == ['generate']:
+        generated()
+        print(e['generated'])
+    elif bench:
         print(example('bench'))
     else:
         if mode != ['integrate']:
             replay()
+        if not mode:
+            generated()
         if mode != ['record']:
             integrate()
         print(e)

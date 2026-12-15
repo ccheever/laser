@@ -145,6 +145,8 @@ fn gc_read_route(context: GcRead, dep: GcDependency, row: bool, generation: u32)
 
 @export_abi
 pub fn gc_read_observe(recording, active, owned: bool, owner, generation: u32, faults: u64, op: u32, x, y, z: u64, step: u32) -> GcReadEffect:
+	if step>=gc_read_steps(op) or not gc_read_fits(op:, x:, y:, z:):
+		return GcReadEffect(target: GC_READ_FULL, tag: GC_READ_NONE, a: 0, b: 0)
 	let context=GcRead(recording:, active:, owned:, owner: GcEntity(index: owner, generation:), faults:)
 	let dep=gc_read_request(op:, x:, y:, z:, step:)
 	return gc_read_route(context:, dep:, row: op<=2 or op==17, generation: as_u32(z))
@@ -154,6 +156,7 @@ pub fn gc_read_observe(recording, active, owned: bool, owner, generation: u32, f
 fn gc_read_apply(edit bank: GcReadState, edit spill: Slice[u64], edit entries: Slice[u64], effect: GcReadEffect, earliest: bool) -> bool:
 	facets no_gc, fuel
 	if effect.target==0: return true
+	if effect.target>3: return false
 	if effect.target==1:
 		let next=gc_read_mark(first: bank.first, edit spill:, used: bank.words, slot: as_u32(effect.a))
 		if next.words==GC_READ_FULL: return false

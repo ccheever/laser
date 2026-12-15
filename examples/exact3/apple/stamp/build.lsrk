@@ -1,0 +1,79 @@
+// The release carries a frozen table. Verify both source documents against
+// that snapshot rather than silently regenerating a different ABI.
+fn ast_annotation(raw: Slice[u8]) -> u32:
+	if ast_eq(a: raw,b: b"stamp-plist"): return 1
+	if ast_eq(a: raw,b: b"stamp-entitlements"): return 2
+	if ast_eq(a: raw,b: b"stamp-payload"): return 3
+	if ast_eq(a: raw,b: b"native-binary"): return 4
+	if ast_eq(a: raw,b: b"metadata-only"): return 5
+	if ast_eq(a: raw,b: b"scoped"): return 6
+	return 0
+
+// Roles 1..4 are enclosing objects, 5..8 are their properties maps.
+// 9 marks a leaf, 10 an annotation, and 0 an unrelated subtree.
+fn ast_role(role: u32, key: Slice[u8]) -> u32:
+	if role==0: return 0
+	if role>=5 and role<=8:
+		if role==5 and ast_eq(a: key,b: b"app"): return 2
+		if role==5 and ast_eq(a: key,b: b"host"): return 3
+		if role==7 and ast_eq(a: key,b: b"ios"): return 4
+		return 9
+	if role<=4 and ast_eq(a: key,b: b"properties"): return role+4
+	if role!=1 and ast_eq(a: key,b: b"x-ios-impact"): return 10
+	return 0
+
+@export_abi
+pub fn ast_schema(s: Slice[u8], apple: bool) -> u32:
+	facets fuel
+	var cursor: FixedArray[u32,135]=fixed_new()
+	var roles: FixedArray[u32,128]=fixed_new()
+	var wanted: FixedArray[u32,128]=fixed_new()
+	var counts: FixedArray[u32,4]=fixed_new()
+	var scratch: FixedArray[u8,128]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var pending: u32=1
+	var impact: u32=0
+	while true:
+		let tag=base_pull(s:,edit state: cursor.as_mut_slice())
+		if tag>=16: return 1
+		if tag==0: break
+		let depth=cursor[1]
+		if tag==5:
+			let role=roles[depth]
+			pending=0
+			impact=0
+			if role==0: continue
+			let n=base_unquote(s:,start: cursor[3],edit next: next.as_mut_slice(),edit dst: scratch.as_mut_slice())
+			if n<0: return 2
+			let key=scratch.as_slice().take(as_u32(n))
+			pending=ast_role(role:,key:)
+			if role>=5 and role<=8:
+				let scope=role-5
+				impact=ast_impact(scope:,key:)
+				if impact==0: return 3
+				counts[scope]+=1
+				if apple:
+					pending=0
+					impact=0
+			continue
+		if tag==4 or tag==2:
+			if wanted[depth+1]!=0: return 4
+			continue
+		if pending==10:
+			if tag!=6: return 5
+			let n=base_unquote(s:,start: cursor[3],edit next: next.as_mut_slice(),edit dst: scratch.as_mut_slice())
+			if n<0: return 5
+			let actual=ast_annotation(scratch.as_slice().take(as_u32(n)))
+			if actual==0 or wanted[depth]!=actual: return 5
+			wanted[depth]=0
+		else:
+			if pending!=0 and tag!=3: return 6
+			if tag==3 or tag==1:
+				roles[depth]=pending
+				wanted[depth]=impact
+		pending=0
+		impact=0
+	if not apple:
+		if counts[0]!=AST_INDEX_0.len/2-1 or counts[1]!=AST_INDEX_1.len/2-1: return 7
+		if counts[2]!=AST_INDEX_2.len/2-1 or counts[3]!=AST_INDEX_3.len/2-1: return 7
+	return 0

@@ -726,3 +726,9 @@ Keep the same seed and 40 changes per file for comparison. The
 ordinary combined check independently runs targeted K mutations,
 including in all native modes. See [the survivor log](mutation-survivors.tsv)
 for every passing change and its equivalent behavior.
+
+## Shader keys
+
+See the [keys ledger](keys/coverage.csv) and [interface notes](keys/README.md).
+The original native tests and the delivery object and golden-selection
+probe use separate K joins. Shipping Rust remains the default.

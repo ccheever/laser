@@ -16,11 +16,17 @@ impl RouteLinks {
         value: &exact_plan::Value,
     ) -> bool {
         let location = self.location.map_or(u32::MAX, |_| 0);
-        match k::cp_links_admits((self.router)(plan, routes, value), location).unwrap() {
-            0 => false,
-            1 => true,
-            2 => self.location.unwrap()(plan, routes, value),
-            _ => unreachable!(),
+        let mut last = 0;
+        let mut reply = false;
+        loop {
+            last = k::cp_links_route(last, location, reply).unwrap();
+            reply = match last {
+                0 => return false,
+                1 => return true,
+                2 => (self.router)(plan, routes, value),
+                3 => self.location.unwrap()(plan, routes, value),
+                _ => unreachable!(),
+            };
         }
     }
 }
@@ -36,44 +42,48 @@ pub(crate) fn forest(
     }
 }
 
-// Injective preorder transport. Keep the raw number bits in a second
-// stream so the boundary does no floating point comparisons.
-fn flatten(root: &exact_plan::Value) -> (Vec<u8>, Vec<u64>) {
-    use exact_plan::Value as V;
-    let mut shape = Vec::new();
-    let mut nums = Vec::new();
-    let mut stack = vec![root];
-    while let Some(v) = stack.pop() {
-        match v {
-            V::Number(n) => {
-                shape.push(0);
-                nums.push(n.to_bits());
-            }
-            V::Bool(x) => shape.push(1 + *x as u8),
-            V::Unit => shape.push(3),
-            V::Option(None) => shape.push(4),
-            V::Option(Some(child)) => {
-                shape.push(5);
-                stack.push(child);
-            }
-            V::List(xs) | V::Record(xs) => {
-                shape.push(if matches!(v, V::List(_)) { 6 } else { 7 });
-                shape.extend((xs.len() as u64).to_le_bytes());
-                stack.extend(xs.iter().rev());
-            }
-            other => {
-                let text = other.as_str().unwrap();
-                shape.push(8);
-                shape.extend((text.len() as u64).to_le_bytes());
-                shape.extend(text.as_bytes());
-            }
-        }
+use exact_plan::Value as V;
+
+fn node(v: &V) -> (u32, u64, &[u8]) {
+    match v {
+        V::Number(n) => (0, n.to_bits(), &[]),
+        V::Bool(x) => (1 + *x as u32, 0, &[]),
+        V::Unit => (3, 0, &[]),
+        V::Option(None) => (4, 0, &[]),
+        V::Option(Some(_)) => (5, 0, &[]),
+        V::List(xs) => (6, xs.len() as u64, &[]),
+        V::Record(xs) => (7, xs.len() as u64, &[]),
+        text => (8, 0, text.as_str().unwrap().as_bytes()),
     }
-    (shape, nums)
 }
 
-pub(crate) fn held(a: &exact_plan::Value, b: &exact_plan::Value) -> bool {
-    let (sa, na) = flatten(a);
-    let (sb, nb) = flatten(b);
-    k::cp_links_held(&sa, &sb, &na, &nb).unwrap()
+fn child(v: &V, index: usize) -> &V {
+    match v {
+        V::Option(Some(inner)) => inner,
+        V::List(xs) | V::Record(xs) => &xs[index],
+        _ => unreachable!(),
+    }
+}
+
+pub(crate) fn held(a: &V, b: &V) -> bool {
+    let mut loans = vec![(a, b)];
+    let mut cursor = vec![0; 10];
+    loop {
+        let &(a, b) = loans.last().unwrap();
+        let (left, x, s) = node(a);
+        let (right, y, t) = node(b);
+        match k::cp_links_compare(left, right, x, y, s, t, &mut cursor).unwrap() {
+            0 => return false,
+            1 => return true,
+            2 => {
+                let depth = cursor[0] as usize;
+                let index = cursor[2 * depth + 1] as usize;
+                loans.truncate(depth);
+                let (a, b) = loans[depth - 1];
+                loans.push((child(a, index), child(b, index)));
+            }
+            3 => cursor.resize(cursor.len() * 2, 0),
+            _ => unreachable!(),
+        }
+    }
 }

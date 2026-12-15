@@ -27,6 +27,8 @@ The caller lends UTF-8 JSON bytes in `t` and three disjoint, exclusive buffers. 
 
 Use `op` with `walk`, `evidence` or `claim` and a nested `value`, or supply top-level fields for `invocation`, `replay`, `receipt`, `unavailable` and `game`. The last two construct an intermediate receipt in `tmp`. The `display` flag selects text and `exit` requests the receipt exit decision. Read immutable fields from the published JSON. For example, the claims array is indexed in Fact order. The scalar `sv_evidence` returns 0 for an invalid merge, 1 for exhaustive evidence and 2 for tested evidence.
 
+The wire harness checks every object with a `merge` field for unsigned 32-bit `depth` and `deepest` values when present. K makes the same check across the request before replaying claims or checking fact counts. An out-of-range width returns zero even if a different claim fails to replay. Walk and session state keys use all 64 bits.
+
 The integration adapter retains Rust public types, field accessors and generic value packaging. The caller supplies equality of opaque observations for `observed<T: Eq>`. K checks input sequences, state keys, observations and the attached contract before publication. Test-only deserialization marshals checked values back into the API.
 
 ## Integration scope
@@ -45,6 +47,6 @@ cd examples/exact3/session/verify/api
 ./check.sh bench
 ```
 
-The check regenerates 126 stock input and answer pairs, compares their bytes to `oracle/vectors.jsonl`, joins the committed K, and writes [evidence.json](evidence.json). Build and integration outputs live under `CARGO_TARGET_DIR`. The independent bench command times the first vector without rewriting evidence. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for regression cases and the Rust-free K probe.
+The check regenerates 141 stock input and answer pairs, compares their bytes to `oracle/vectors.jsonl`, joins the committed K, and writes [evidence.json](evidence.json). Build and integration outputs live under `CARGO_TARGET_DIR`. The independent bench command times the first vector without rewriting evidence. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for regression cases and the Rust-free K probe.
 
-The harness has 897 source lines directly in `oracle/`. The integration adapter has 176 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 14-line shell launcher. None count toward coverage.
+The harness has 914 source lines directly in `oracle/`. The integration adapter has 176 in `oracle/adapter/`. These physical counts include Python, JavaScript and Rust, excluding manifests, lockfiles, generated bindings, data and the 14-line shell launcher. None count toward coverage.

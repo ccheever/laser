@@ -1,0 +1,50 @@
+// State is (phase, injected spawn refusal). The host retains the actual
+// JoinHandle until a successful handoff. After timeout it retains the receiver.
+// Commands: 1 direct join, 2 spawn helper, 3 timed receive, 4 receive,
+// 5 injected refusal, 6 yield result, 7 timeout, 8 restore, 9 disconnected.
+@export_abi
+pub fn gv_join_step(edit q: Slice[u32], event, timed: u32) -> u32:
+	if q.len<2: return 10
+	let phase=q[0]
+	if event==0:
+		if phase!=0: return 11
+		q[1]=1
+		return 0
+	if event==1:
+		if phase==0:
+			if timed==0:
+				q[0]=3
+				return 1
+			if q[1]!=0:
+				q[1]=0
+				return 5
+			q[0]=2
+			return 2
+		if phase!=1: return 11
+		if timed!=0:
+			q[0]=4
+			return 3
+		q[0]=5
+		return 4
+	if phase==2:
+		if event==2:
+			q[0]=4
+			return 3
+		if event==3:
+			q[0]=0
+			return 8
+	if phase==3 and event==4:
+		q[0]=6
+		return 6
+	if phase==4 or phase==5:
+		if event==4:
+			q[0]=1
+			return 6
+		if event==5 and phase==4:
+			q[0]=1
+			return 7
+		if event==6:
+			q[0]=1
+			if phase==4: return 9
+			return 12
+	return 11

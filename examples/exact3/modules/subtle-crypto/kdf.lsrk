@@ -112,11 +112,23 @@ pub fn sc_verify(hash: u32,key,data,tag: Slice[u8]) -> u32:
 @export_abi
 pub fn sc_derive(pbkdf: bool,hash: u32,key,salt,info: Slice[u8],iterations: u32,amount: u64,edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
+  return sc_derive_at(pbkdf:,hash:,key:,salt:,info:,iterations:,amount:,offset: 0,edit dst:)
+
+@export_abi
+pub fn sc_pb_limit(hash: u32) -> u64:
+  return as_u64(sc_size(hash))*4294967295
+
+// PBKDF2 blocks are independent. The caller lends digest-aligned windows.
+@export_abi
+pub fn sc_derive_at(pbkdf: bool,hash: u32,key,salt,info: Slice[u8],iterations: u32,amount,offset: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
   let size=sc_size(hash)
   if size==0: return 99
   if pbkdf:
     if iterations==0: return 6
     if amount==0: return 7
+    if offset%as_u64(size)!=0 or offset>sc_pb_limit(hash) or amount>sc_pb_limit(hash)-offset: return 99
+  else if offset!=0: return 99
   else if amount==0 or amount>as_u64(size*255):
     return 8
   if amount>as_u64(dst.len): return 99
@@ -130,7 +142,7 @@ pub fn sc_derive(pbkdf: bool,hash: u32,key,salt,info: Slice[u8],iterations: u32,
   var result: FixedArray[u8,64]=fixed_new()
   var p: u32=0
   var used: u32=0
-  var block: u32=1
+  var block=as_u32(offset/as_u64(size))+1
   while p<n:
     for i in 0..<4:
       counter[3-i]=as_u8(block>>(8*i))
@@ -152,5 +164,5 @@ pub fn sc_derive(pbkdf: bool,hash: u32,key,salt,info: Slice[u8],iterations: u32,
       if p==n: break
       dst[p]=result[i]
       p+=1
-    block+=1
+    if p<n: block+=1
   return 0

@@ -9,7 +9,7 @@ cd "$R"
 for variant in stock overlay; do
     target="$CARGO_TARGET_DIR/debug"
     if [[ "$variant" == overlay ]]; then target="$S/target/debug"; fi
-    deps=(-L "dependency=$S" -L "dependency=$target/deps")
+    deps=(-L "dependency=$S")
     for d in "$target"/build/*/*/out; do deps+=(-L "dependency=$d"); done
     # Cargo --message-format names the exact output used for this build.
     for dep in core audio; do

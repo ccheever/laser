@@ -38,7 +38,8 @@ macro_rules! number {
     ($t:ty, $k:literal, $v:ty) => {
         impl Loan for $t {
             fn lend(&self, b: &mut Vec<u8>) {
-                row(b, $k, |b| b.extend_from_slice(&(*self as $v).to_le_bytes()));
+                let value: $v = (*self).into();
+                row(b, $k, |b| b.extend_from_slice(&value.to_le_bytes()));
             }
         }
     }
@@ -46,7 +47,11 @@ macro_rules! number {
 number!(bool,3,u8);
 number!(u32,2,u64);
 number!(u64,2,u64);
-number!(usize,2,u64);
+impl Loan for usize {
+    fn lend(&self, b: &mut Vec<u8>) {
+        u64::try_from(*self).expect("schema count exceeds u64").lend(b)
+    }
+}
 number!(i64,4,i64);
 number!(f64,5,f64);
 

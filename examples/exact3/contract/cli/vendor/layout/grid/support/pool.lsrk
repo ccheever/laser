@@ -1,0 +1,30 @@
+// Frame owner applies clear actions only after all outstanding loans end.
+// Input is retained count, root presence, held cursor, laid-out count,
+// six capacities then one presence word per measured row.
+@export_abi
+fn gd_prepare_grid_frame_for_pool(data: Slice[u32], edit limits: Slice[u32]) -> u32:
+	facets fuel
+	if data.len<10 or limits.len<6: return 0
+	if data[0]!=0 or data[1]!=0 or data[2]<data[3]: return 0
+	let n=data.len
+	for i in 10..<n:
+		if data[i]!=0: return 0
+	for j in 0..<6:
+		var keep=data[4+j]
+		if keep>64: keep=64
+		limits[j]=keep
+	// Clear pending work, geometry, placement, lanes, axes, arena,
+	// children, baseline indexes and all five reusable vectors.
+	return 8191
+
+@export_abi
+fn gd_recycle_grid_frame(edit state: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<10: return 0
+	// Initialize, inline cursor, four repeat/review flags, item cursor,
+	// first held item, measured block and pending tag.
+	for i in 0..<10: state[i]=0
+	state[8]=1
+	// Replace question, repeats, intrinsic min, first and last baseline,
+	// overflow, scroll content and lanes.
+	return 255

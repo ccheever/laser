@@ -34,7 +34,9 @@ fn gc_archives_tail(edit r: GDReader, src: Slice[u8], unique: bool) -> bool:
 		let n=gd_blob(edit r:, src:, text: false)
 		if r.code!=0: return false
 	if not gd_take(edit r:, limit: src.len, size: 8): return false
-	let count=gc_archives_count(edit r:, src:, least: 8)
+	var minimum: u32=8
+	if unique: minimum=1
+	let count=gc_archives_count(edit r:, src:, least: minimum)
 	if r.code!=0: return false
 	let first=r.pos
 	for i in 0..<count:

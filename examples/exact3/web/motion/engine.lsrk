@@ -1,24 +1,17 @@
-// Slot offsets 1..4 target, 5..8 shown, 9 serial, 10 pair, 11 running,
-// 12 start, 13 settle duration, 14..16 config, 17..24 initial state,
-// 25..30 playback, 31..35 declaration, 36..84 tracker, 86 gesture,
-// 87..90 sampled speed. Descriptor equality uses the saved copy at 91.
-fn wm_tick(edit s: Slice[u64], q: u32, now: f64) -> bool:
+// The engine's observation mask determines which parts of each slot
+// change. 11 distinguishes an active spring (1) from an easing (2).
+fn wm_tick(edit s: Slice[u64],q: u32,now: f64) -> bool:
 	if s[q+11]==0: return false
-	let elapsed=now-wm_f(s:,i: q+12)
-	let done=elapsed>=wm_f(s:,i: q+13)
+	var tx: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var dst: FixedArray[f64,5]=fixed_new()
+	let _=wm_read_run(s:,q:,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	let mask=motion_engine_advance(now:,s: tx.as_slice(),stops: stops.as_slice(),edit dst: dst.as_mut_slice())
 	for c in 0..<4:
-		if done:
-			s[q+5+c]=s[q+1+c]
-			s[q+87+c]=0
-		else if elapsed<0.0:
-			s[q+5+c]=s[q+17+c]
-			s[q+87+c]=s[q+21+c]
-		else:
-			let pair=wm_curve(s:,q:,c:,t: elapsed)
-			s[q+5+c]=f64_to_bits(wm_f(s:,i: q+1+c)+pair.x)
-			s[q+87+c]=f64_to_bits(pair.y)
-	if done: s[q+11]=0
-	return done
+		s[q+5+c]=f64_to_bits(dst[c])
+	if (mask&MOTION_ENGINE_STOP)==0: return false
+	s[q+11]=0
+	return true
 
 fn wm_seek(edit s: Slice[u64], now: f64, strict: bool) -> u64:
 	let old=f64_from_bits(s[2])
@@ -34,82 +27,80 @@ fn wm_seek(edit s: Slice[u64], now: f64, strict: bool) -> u64:
 			let done=wm_tick(edit s:,q:,now: t)
 	return 1
 
-fn wm_start(edit s: Slice[u64], q: u32, fallback: bool) -> bool:
-	s[q+11]=0
-	var different=false
+fn wm_start(edit s: Slice[u64],q: u32,fallback: bool) -> bool:
+	var tx: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var dst: FixedArray[f64,30]=fixed_new()
 	for c in 0..<4:
-		s[q+17+c]=s[q+5+c]
-		if wm_f(s:,i: q+17+c)!=wm_f(s:,i: q+1+c) or wm_f(s:,i: q+21+c)!=0.0: different=true
-	if s[3]==0 and different and (s[q+31]==2 or (fallback and s[q+31]!=3)):
-		s[q+11]=1
-		s[q+12]=s[2]
-		if s[q+31]==2:
-			s[q+12]=f64_to_bits(wm_f(s:,i: 2)+wm_f(s:,i: q+35))
-			for j in 0..<3:
-				s[q+14+j]=s[q+32+j]
-		else:
-			s[q+14]=f64_to_bits(100.0)
-			s[q+15]=f64_to_bits(10.0)
-			s[q+16]=f64_to_bits(1.0)
-		let duration=wm_duration(s:,q:)
-		s[q+13]=f64_to_bits(duration)
-		let now=wm_f(s:,i: 2)
-		let done=wm_tick(edit s:,q:,now:)
-		return not done
-	for c in 0..<4:
-		s[q+5+c]=s[q+1+c]
-	return false
+		tx[c]=wm_f(s:,i: q+1+c)
+		tx[5+c]=wm_f(s:,i: q+5+c)
+		tx[15+c]=wm_f(s:,i: q+21+c)
+	let active=wm_read_decl(s:,q:,fallback:,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	let now=wm_f(s:,i: 2)
+	let mask=motion_engine_end_hold(declared: active and s[3]==0,frame: false,now:,shown: now,s: tx.as_slice(),stops: stops.as_slice(),edit dst: dst.as_mut_slice())
+	return wm_publish(edit s:,q:,mask:,tx: tx.as_slice(),dst: dst.as_slice(),stops: stops.as_slice())
 
-fn wm_observe(edit s: Slice[u64], node: u32, a: Slice[u64]) -> u64:
+fn wm_change(edit s: Slice[u64],p,q: u32,a: Slice[u64],enabled: bool) -> u64:
+	var tx: FixedArray[f64,64]=fixed_new()
+	var old: FixedArray[f64,130]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var dst: FixedArray[f64,30]=fixed_new()
+	let _=wm_read_run(s:,q:,edit tx: tx.as_mut_slice(),edit stops: old.as_mut_slice())
+	let active=wm_read_decl(s:,q:,fallback: false,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	if p==0:
+		for c in 0..<4:
+			tx[10+c]=f64_from_bits(a[4+c])
+	else if p==4: tx[10]=f64_from_bits(a[4])
+	else: tx[10]=f64_from_bits(a[7+p])
+	let target=motion_anim_value(s: tx.as_slice(),at: 0)
+	let shown=motion_anim_value(s: tx.as_slice(),at: 5)
+	let value=motion_anim_value(s: tx.as_slice(),at: 10)
+	let same=motion_engine_equal(a: target,b: value)
+	var flags=0
+	if s[q]!=0: flags=flags|1
+	if motion_engine_live(target:,presented: shown,running: s[q+11]!=0,owned: s[q+9]!=0): flags=flags|2
+	if s[q+9]!=0: flags=flags|4
+	if s[q+11]!=0: flags=flags|16
+	if p==0 and a[11]!=0 and (enabled or not same or s[q]==0):
+		flags=flags|32
+		for c in 0..<4:
+			tx[15+c]=f64_from_bits(a[12+c])
+	if p!=4 and a[16]==1: flags=flags|64
+	if s[3]!=0: flags=flags|128
+	if s[q+31]>=2: flags=flags|512
+	if s[q+31]!=0: flags=flags|1024
+	if active: flags=flags|2048
+	let mask=motion_engine_observe_with_cause(p:,flags:,now: wm_f(s:,i: 2),s: tx.as_slice(),old_stops: old.as_slice(),stops: stops.as_slice(),edit dst: dst.as_mut_slice())
+	if mask==1 or mask==2: return as_u64(mask)+2
+	let running=wm_publish(edit s:,q:,mask:,tx: tx.as_slice(),dst: dst.as_slice(),stops: stops.as_slice())
+	return 1
+
+fn wm_observe(edit s: Slice[u64],node: u32,a: Slice[u64]) -> u64:
 	let result=wm_seek(edit s:,now: f64_from_bits(a[2]),strict: false)
 	if result!=1: return result
+	if a[0]==3: return wm_change(edit s:,p: 4,q: wm_slot(node:,p: 4),a:,enabled: false)
 	let enabled=s[node+2]!=0
-	var first=0
-	var last=4
-	if a[0]==3:
-		first=4
-		last=5
-	else: s[node+2]=0
-	for p in first..<last:
-		let q=wm_slot(node:,p:)
-		var values: FixedArray[u64, 4]=fixed_new()
-		if p==0:
-			for c in 0..<4:
-				values[c]=a[4+c]
-		else if p==4: values[0]=a[4]
-		else: values[0]=a[7+p]
-		var same=true
-		for c in 0..<4:
-			let x=f64_from_bits(values[c])
-			if not motion_finite(x): return 3
-			if x!=f64_from_bits(s[q+1+c]): same=false
-		let supplied=p==0 and a[11]!=0 and (enabled or not same)
-		var released=false
-		if supplied:
-			for c in 0..<4:
-				let v=f64_from_bits(a[12+c])
-				if not motion_finite(v): return 3
-				if v!=0.0 and s[q+31]==2 and s[3]==0: released=true
-		let environment=p!=4 and a[16]==1 and s[3]==0
-		if s[q]!=0 and same:
-			if environment or s[q+9]!=0: continue
-			if s[q+11]!=0 and s[q+31]!=1: continue
-			if s[q+11]==0 and not released: continue
-		for c in 0..<4:
-			s[q+1+c]=values[c]
-		if s[q+9]!=0: continue
-		if s[q]==0 or environment:
-			s[q]=1
-			s[q+11]=0
-			for c in 0..<4:
-				s[q+5+c]=values[c]
-			continue
-		for c in 0..<4:
-			s[q+21+c]=0
-			if supplied: s[q+21+c]=a[12+c]
-			else if s[q+11]!=0: s[q+21+c]=s[q+87+c]
-		let started=wm_start(edit s:,q:,fallback: false)
+	s[node+2]=0
+	for p in 0..<4:
+		let code=wm_change(edit s:,p:,q: wm_slot(node:,p:),a:,enabled:)
+		if code!=1: return code
 	return 1
+
+fn wm_frames(s: Slice[u64],q: u32,now: f64,edit b: Slice[u64]) -> u32:
+	var tx: FixedArray[f64,64]=fixed_new()
+	var stops: FixedArray[f64,130]=fixed_new()
+	var frames: FixedArray[f64,19208]=fixed_new()
+	let _=wm_read_run(s:,q:,edit tx: tx.as_mut_slice(),edit stops: stops.as_mut_slice())
+	let result=motion_engine_spring_frames(s: tx.as_slice(),now:,edit dst: frames.as_mut_slice())
+	if result<=0: return 0
+	let count=as_u32(result)
+	b[4]=f64_to_bits(color_larger(a: frames[0]-now,b: 0.0))
+	b[5]=f64_to_bits(frames[2])
+	b[6]=wm_number(count)
+	for j in 0..<count:
+		for c in 0..<4:
+			b[7+j*4+c]=f64_to_bits(frames[3+j*5+c])
+	return 7+4*count
 
 fn wm_settle(s: Slice[u64]) -> f64:
 	var end= -1.0
@@ -144,7 +135,7 @@ fn wm_lower(edit s: Slice[u64], now: f64, edit b: Slice[u64]) -> u32:
 			if s[q+9]!=0:
 				s[q+25]=0
 				continue
-			if s[q+11]==0:
+			if s[q+11]!=1:
 				if s[q+25]!=0:
 					s[q+25]=0
 					var cancel=time<wm_f(s:,i: q+26)
@@ -157,30 +148,17 @@ fn wm_lower(edit s: Slice[u64], now: f64, edit b: Slice[u64]) -> u32:
 						pos+=3
 				continue
 			if wm_cached(s:,q:): continue
-			let start=wm_f(s:,i: q+12)
-			let end=start+wm_f(s:,i: q+13)
-			let duration=end-start
-			let count=as_u32(f64_to_i64_sat(duration*240.0+0.5))
+			let size=wm_frames(s:,q:,now: time,edit b: b.tail_mut(pos))
+			if size==0: continue
 			s[q+25]=1
-			s[q+26]=f64_to_bits(start+duration)
+			s[q+26]=f64_to_bits(wm_f(s:,i: q+12)+f64_from_bits(b[pos+5]))
 			for j in 0..<13:
 				s[q+91+j]=s[q+12+j]
 			b[pos]=wm_number(1)
 			b[pos+1]=f64_to_bits(wm_unsigned(s[node]))
 			b[pos+2]=wm_number(p)
 			b[pos+3]=s[2]
-			b[pos+4]=f64_to_bits(color_larger(a: start-time,b: 0.0))
-			b[pos+5]=f64_to_bits(duration)
-			b[pos+6]=wm_number(count+1)
-			pos+=7
-			for j in 0..<count:
-				let t=u32_to_f64(j)/240.0
-				for c in 0..<4:
-					let pair=wm_curve(s:,q:,c:,t:)
-					b[pos]=f64_to_bits(wm_f(s:,i: q+1+c)+pair.x)
-					pos+=1
 			for c in 0..<4:
 				s[q+27+c]=s[q+1+c]
-				b[pos]=s[q+1+c]
-				pos+=1
+			pos+=size
 	return pos

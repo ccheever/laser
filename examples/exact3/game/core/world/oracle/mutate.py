@@ -25,7 +25,7 @@ edits = {
     'proof_open': ('kept!=loaded or kept!=opened', 'kept!=loaded'),
     'proof_load': ('kept!=loaded or kept!=opened', 'kept!=opened'),
     'used': ('keys[count]=slots[at]', 'keys[count]=0'),
-    'size': ('store.len<GC_WORLD_HEAD', 'store.len<=GC_WORLD_HEAD'),
+    'size': ('if store.len<GC_WORLD_HEAD: return false\n\tfor i', 'if store.len<=GC_WORLD_HEAD: return false\n\tfor i'),
     'column': ('column!=GC_WORLD_TRANSFORM', 'column==GC_WORLD_TRANSFORM'),
     'count': ('if k>=count:', 'if k>count:'),
     'duplicate': ('if occupied:', 'if not occupied:'),
@@ -152,6 +152,34 @@ if sys.argv[1:] == ['directory']:
         'list_checked': ('if base>4294967295-as_u64(index):', 'if false:'),
         'list_index': ('return base+as_u64(index)', 'return base'),
         'list_absent': ('return 4294967296', 'return 4294967297'),
+    }
+if sys.argv[1:] == ['capabilities']:
+    suite = 'capabilities_test'
+    edits = {
+        'empty': ('if count!=0: action=1', 'if count==0: action=1'),
+        'first': ('slot: 0, action:', 'slot: 1, action:'),
+        'mode': ('search.write=true', 'search.write=false'),
+        'completed': ('search.action!=1 or slot', 'search.action==1 or slot'),
+        'wrong_slot': ('slot!=search.slot:', 'slot<search.slot:'),
+        'match': ('if matches:', 'if not matches:'),
+        'read': ('search.action=2', 'search.action=3'),
+        'write': ('search.action=3', 'search.action=2'),
+        'advance': ('search.slot=slot+1', 'search.slot=slot+0'),
+        'missing': ('search.slot==search.count:', 'search.slot>search.count:'),
+    }
+if sys.argv[1:] == ['entities']:
+    suite = 'entities_test'
+    edits = {
+        'short_world': ('store.len<GC_WORLD_HEAD: return false\n\tlet n=store[1]', 'store.len<=GC_WORLD_HEAD: return false\n\tlet n=store[1]'),
+        'loan_length': ('if n>live.len or', 'if n>=live.len or'),
+        'world_capacity': ('n>gc_world_layout(store.len).capacity', 'n>=gc_world_layout(store.len).capacity'),
+        'live_flag': ('if store[at+1]!=0: word=', 'if store[at+1]==0: word='),
+        'missing_generation': ('word=4294967296+as_u64(store[at])', 'word=4294967296'),
+        'old_snapshot': ('live[i]=0', 'live[i]=1'),
+        'prune_reused': ('live[index]!=4294967296+generation', 'live[index]==0'),
+        'prune_missing': ('index>=live.len or live[index]!=4294967296+generation', 'index<live.len and live[index]!=4294967296+generation'),
+        'entity_key': ('word: as_u32(item.key>>32)', 'word: as_u32(item.key)'),
+        'decode_key': ('key=(key<<32)|as_u64(src.read_u32_le(at))', 'key=as_u64(src.read_u32_le(at))'),
     }
 if sys.argv[1:] == ['proof']:
     suite = 'proof_test'

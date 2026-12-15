@@ -345,3 +345,7 @@ def cases():
     yield case(61,[2])
     yield case(61,[2,1,1])
     yield case(62,[2,1])
+    # An unsafe panel without a candidate emits nothing. In particular,
+    # a disabled choice cannot cause a refusal through a themed keyword.
+    yield case(46,[1]+panel[1:10]+[2]+panel[11:],0)
+    yield case(46,panel[:10]+[2]+panel[11:]+[0],0)
