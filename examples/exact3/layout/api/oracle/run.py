@@ -15,8 +15,21 @@ SOURCES = ["shared.lsrk", "vendor/layout/unit/lib.lsrk", "vendor/base/table.lsrk
 
 
 def run(*args, capture=False, cwd=API, env=None):
-    return subprocess.run(args, cwd=cwd, check=True, text=True, env=env,
-                          stdout=subprocess.PIPE if capture else None).stdout
+    result=subprocess.run(args,cwd=cwd,text=True,env=env,
+                          stdout=subprocess.PIPE if capture else None)
+    if result.returncode and capture and result.stdout:
+        # Verification diagnostics are in stdout even on nonzero exit.
+        try:
+            data=json.loads(result.stdout)
+        except json.JSONDecodeError:
+            data=None
+        if isinstance(data,dict) and data.get("entry_diagnostics"):
+            for entry in data["entry_diagnostics"]:
+                print(entry,flush=True)
+        else:
+            print(result.stdout[-1800:],flush=True)
+    result.check_returncode()
+    return result.stdout
 
 
 def rust(work=RUST, *opts, env=None):

@@ -13,3 +13,7 @@ pub fn test_ks_length() -> bool:
 		if ks_style_parse_pixel_length(text)!=data.read_u32_le(p+12): return false
 		p=p+16+n
 	return p>0
+
+@export_abi
+fn test_ks_naked_suffix() -> bool:
+	return ks_viewport_suffix(text: b"vw", first: 0, end: 2, name: 0x7776)==0

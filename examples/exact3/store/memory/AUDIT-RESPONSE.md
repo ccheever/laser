@@ -5,7 +5,7 @@ guard behaviors that its mutations changed without failing a check.
 
 ## F2 and F3. Shared requests and refused mutations
 
-protocol.lsrk consumes SaRequest from the single API source.
+protocol.lsrk consumes SapiRequest from the single API source.
 test_sm_nested_opens distinguishes rooted, relative and leading-dot
 paths, tries shared opens while pinned and while admitting, and checks
 that an invalid many-key input wins over an unknown token. The five
@@ -14,7 +14,7 @@ the public adapter, including admission and visitor callbacks.
 
 ## F4. Native storage
 
-SaBacking owns three K arenas for the registry, lease slots and shared
+SapiBacking owns three K arenas for the registry, lease slots and shared
 merge or read work. sm_plan computes capacities before narrowing.
 sm_call requests another slot only after exhausting free ones. A
 short read reports a larger size in K and requests a retry before
@@ -52,6 +52,44 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 5 tests on all three K arms,
-23 refused mutations, 34 integration passes and 3 ignored.
+[Evidence](evidence.json) records 9 tests on all three K arms,
+24 refused mutations, 34 integration passes and 3 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
+
+## Round 2
+
+**N4 and N5.** The consumer now joins the renamed `sapi_` interface.
+`test_sm_protocol` visits two rows with a limit of one in both directions.
+It checks the remaining count after advancing, then requests one more
+row and verifies exhaustion. The `remaining-limit` mutation loses that
+write-back and fails the K test before any dependent runs.
+
+The additional cases check stale and unpinned cursors, insufficient
+loans, exact fit, failed admission, invalid batches, metadata and
+planner arithmetic at the u32 limit. Synthetic short loans exercise
+the retry paths for single reads and cursor advance even though the
+native planner already provides space for them. The owner test also
+exercises failure and retry. Under N7 a key too large for a u32 loan
+can produce Full before KeyOutOfBounds. The same loan bound applies
+to all packed keys in one read.
+
+**N3 and N5.** The common check requires K_PIN and EXACT3_PIN for a
+full run, records both and captures `rustc --version`. It locates rlibs
+through Cargo artifact messages. The stage runner terminates the
+process group on timeout. A seeded mutation has 60 seconds and must
+produce a failing test. Timeouts fail the check. A one-second probe
+of a ten-second sleep exited 124. The reference and integration stages
+each have a 600-second limit.
+
+### Mutation sweep
+
+I ran `kmutate` with its default seed and up to 40 edits per implementation
+file, including the K adapter. Each copy joined the source and tests with
+the frozen Rust vectors and ran all three K test arms.
+
+I reran the edits that passed after adding the new tests. Of 240 seeds,
+229 returned a nonzero exit code and 2 timed out.
+[The survivor list](mutation-survivors.tsv) explains the remaining
+9 equivalent edits. The
+30-second sweep timeout is separate from the check's seeded tests. Two
+loop edits prevented path comparison from making progress.

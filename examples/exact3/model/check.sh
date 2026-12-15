@@ -23,7 +23,7 @@ bash oracle/echo.sh | tee "$S/echo.log"
 python3 oracle/cases.py turns json codec
 "$LASER" build "$S/model.lsrk" --release --lean --target=wasm32 -o "$S/model.wasm" > "$S/wasm.log"
 node oracle/wasm.js | tee "$S/wasm-run.log"
-cat "$S/model.lsrk" oracle/loans.lsrk > "$S/loans.lsrk"
+cat "$S/model.lsrk" oracle/loans.lsrk oracle/guards.lsrk > "$S/loans.lsrk"
 "$LASER" test "$S/loans.lsrk" --json | tee "$S/loantest.log"
 pids=()
 for group in 0 1 2; do

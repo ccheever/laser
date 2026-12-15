@@ -21,4 +21,5 @@ def inputs(src,ref):
     (folder/'builder.rs').write_text(body.replace(call,'crate::tap('+call+')'))
     shutil.copy('oracle/traversal.rs',src/'traversal.rs')
     with (folder/'mod.rs').open('a') as f:
+        print(Path("oracle/observe_scope.rs").read_text(),file=f)
         print('pub fn inspect_modes(plan:&Plan,t:u32)->Vec<(String,String)>{decode_tuple_modes(plan,t)}',file=f)

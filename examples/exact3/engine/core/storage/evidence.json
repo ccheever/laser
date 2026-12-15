@@ -196,6 +196,11 @@
       "after": "false"
     },
     {
+      "test": "test_core_index_collision",
+      "before": "result.entry=id",
+      "after": "result.entry=0"
+    },
+    {
       "test": "test_core_storage_index",
       "before": "entry.refs+=1",
       "after": "entry.refs+=2"
@@ -311,16 +316,16 @@
       "after": "dst.len>mark+1:"
     }
   ],
-  "production_sha256": "dd44cdbdd21f3cf76cdc850d6049651058c44a23d4e669d0023029233be402d9",
+  "production_sha256": "62324a7ab28f0b94a3cd35aa5465712e4379f31fd5c05d3d1a9e2e0b01b3dcee",
   "command": "bash storage/check.sh",
   "verify": "$LASER verify store.lsrk --target=native64 --lean --json",
   "replay": "$LASER test store.lsrk --target=native64 --json",
   "full_inputs": "native emitted bindings",
   "three_arm_inputs": [
     "pool",
-    "pool",
     "retention",
     "short_directory",
+    "directory",
     "short_ordered",
     "cost",
     "wire",
@@ -328,11 +333,11 @@
     "table"
   ],
   "lean": {
-    "lean_total_sites": 1227,
-    "lean_approved_sites": 715
+    "lean_total_sites": 1235,
+    "lean_approved_sites": 721
   },
   "tests": {
-    "passed": 28,
+    "passed": 30,
     "failed": 0,
     "arms": [
       "native-o3",
@@ -341,7 +346,7 @@
     ]
   },
   "paged": {
-    "source_sha256": "24a3ca9f9571973d3f7431f015a1c93da09626c556efaa5e531d896cbed3cd73",
+    "source_sha256": "4d5bf20c159450ff9f460638698000e782da0ae230fcb7e4fe0995b328f16d20",
     "verify": "$LASER verify word.lsrk --target=native64 --lean --json",
     "build": "$LASER build word.lsrk --owner CoreWordPool --paged --release --lean --emit-abi native --static-lib libword.a",
     "probe": "$RUSTC --edition 2021 -C opt-level=3 -C panic=abort -L native=. -l static=word paged.rs -o inspect && ./inspect",

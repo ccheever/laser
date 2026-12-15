@@ -1,5 +1,5 @@
 cd "$RUST_TREE/game"
-cargo build --offline --locked --release -p exact-game-math
+cargo build --offline --locked --release -p exact-game-math --message-format=json > "$O/artifacts.jsonl"
 cd "$O"
 source "$here/oracle/compile.sh"
 python3 "$here/oracle/harvest.py"

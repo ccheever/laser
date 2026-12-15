@@ -64,8 +64,8 @@ the proposed K owner or the lifetime of a loan.
 | `CoreLayoutDriver::flush_at` | `cl_flush_at` | Driver owns resumable flush |
 | `with_typography` | `cl_with_typography` | Driver |
 | `mod templates` | `templates.lsrk` | Module namespace |
-| `CoreLayoutDriver::with_columns` | `cl_with_columns` | Driver retains recipes |
-| `templates::install` | `cl_install` | Driver retains recipes |
+| `CoreLayoutDriver::with_columns` | `cl_columns_install` | Driver retains recipes |
+| `templates::install` | `cl_columns_install` | Driver retains recipes |
 | `mod terminal` | `terminal.lsrk` | Module namespace |
 | `terminal::driver_terminal` | `cl_driver_terminal` | Session takes new driver and solver set |
 | `terminal::with_typography` | `cl_terminal_with_typography` | Driver |
@@ -133,25 +133,25 @@ with_math, MathResolver and driver_terminal retain their module owner.
 
 ## Implemented boundaries
 
-The library has 25 exported K functions. A call borrows its slices for that
+The library has 37 exported K functions. A call borrows its slices for that
 call only. The Rust adapter holds the job, heap allocations and the right to
 publish results. No K entry point calls back into a Rust implementation.
 
 | Rust module | K entry points | What K decides or writes |
 |---|---|---|
-| templates | cl_resolve_tracks | Validate, partition and resolve track sizes and repeats |
+| templates | cl_columns_install, cl_columns_query, cl_resolve_tracks | Driver check, sorted directory, dynamic lookup, track sizes and repeats |
 | table | cl_form_group, cl_place | Sparse downward spans, coverage, capped lines |
 | terminal | cl_snap_cell, cl_quantize_terminal_style, cl_terminal_kind | Cell rounding, border and kind conversion |
 | inline | cl_face_font_id | Generic and plan font indices |
 | leaf | cl_measured, cl_natural_final | Measurement and cache policy |
-| leaf/reservation | cl_reserve_action | Eligibility, stale key, retain, refresh or dirty |
-| leaf/select | cl_select_width | Padded width with saturation |
+| leaf/reservation | cl_reserve_action, cl_reservation_at, cl_reservation_write | Sorted immutable slot map, snapshot, stale key and refresh or dirty request |
+| leaf/select | cl_option_labels, cl_select_refresh, cl_select_measure, cl_select_width | Caption order, title fallback, parent refresh and measurement cache |
 | modal | cl_scroll_bounds | Bounds including saturated bottom |
 | observations | cl_keyboard_depth, cl_shift | Occlusion gap and expansion shift |
 | math | cl_eval_font_ops | Scalar font math, read flags and explicit stack |
-| text_edit | cl_compare_edit, cl_hist_words, cl_copy_edit | Comparison, validated chunk, histogram and progress |
+| text_edit | cl_edit_poll, cl_compare_edit, cl_hist_words, cl_copy_edit, cl_text_work, cl_summary | Short and resumed edits, validated chunks, compaction, retire and summary requests |
 | lib | cl_drain_undo | Poll charge, spent saturation and number of pops |
-| undo | cl_undo_cursor | Chunk transitions and resulting logical length |
+| undo | cl_undo_cursor, cl_undo_transfer, cl_undo_settle | Chunk transitions, record storage and indexed transfers, directory release |
 | unmount | cl_orphans | Number of children promoted this poll |
 | state | cl_root_meta | Optional root fields and tags |
 | convert | cl_leaf_sizing, cl_overflow | Initial leaf policy and validated overflow axes |
@@ -164,7 +164,15 @@ capacity. It publishes only on success. The text copy cursor has six
 words and the undo cursor has three. They belong to one open operation.
 Release both the cursor and its storage on cancellation. Only the Rust
 session can retire holds, restore typed payloads or commit a driver turn.
-See coverage.csv for each boundary and BLOCKERS.md for the missing owners.
+The directory loan for grid templates stays immutable after installation.
+It distinguishes missing IDs from empty recipes. Reservation generation
+changes publish an entire new byte buffer. The adapter retains the old
+one only on the first save request in a turn. Undo chunks use 64 rows
+of eight words. The adapter keeps a metadata hold at the row index
+returned by K and takes it once on rollback or retirement. It also
+materializes typed strings, supplies TextSource and applies accepted
+requests to the live Rust job. See coverage.csv for each boundary and
+BLOCKERS.md for the missing operations.
 
 ## Reproduction
 
@@ -178,22 +186,27 @@ CARGO_TARGET_DIR. Use a separate target for each checkout and pin.
 Run `./check.sh` from this directory. It verifies the standalone K join
 on both targets, emits native bindings, records Rust vectors, compares
 them byte for byte, tests native and Wasm, and requires each hand edit
-to fail at least one test. It then sweeps the implementation files with
-kmutate, checks the equivalence ledger and runs unchanged Cargo tests
-in the adapter copy. A nonzero exit is expected at the integrated step
+to fail at least one test. The targeted edits run alongside a
+kmutate sweep and unchanged Cargo tests
+in the adapter copy. The sweep compares every survivor with the ledger.
+A nonzero exit is expected at the integrated step
 on this pin. The receipt records failures. Full Cargo output stays in
 `study/exact-core-*.log` beside the target directory. Run `./check.sh bench`
-for the paired grid-template measurements.
+for the paired grid-template measurements. After a full run use
+`./check.sh paired` for release timings of undo, grid text, reservation,
+select and mount plus rollback in stock and mixed drivers. Both print
+CSV. For the separate dependency probes run `python3 repro/check.py`.
 
 The reference copy exposes private calls with appended probes. Its Rust
 algorithms are unchanged. The separate adapter copy replaces only the
 listed bodies. Its successes exercise a mixed driver. The select control
-is conditional in the original build. The oracle also includes the
-original select module directly so width has differential evidence.
+is conditional in the original build. The oracle includes the original
+select module directly in that case. An additional build compiles the
+adapter with exact_select_control.
 
-The implementation has 639 lines of local K including declarations.
+The implementation has 963 lines of local K including declarations.
 The remaining K under vendor is copied from eight dependencies at
-e1c90be60 and base snapshot 003. Base 004 contains byte-identical text
-code. The oracle has 1,724 lines of executable scaffolding outside
-oracle/adapter, which has 467 more. These counts exclude vectors,
+ff3c572c6 and base snapshot 003. Base 004 contains byte-identical text
+code. The oracle has 2,609 lines of executable scaffolding outside
+oracle/adapter, which has 1,045 more. Those counts exclude vectors,
 mutation lists, sample data, the top-level script and generated files.

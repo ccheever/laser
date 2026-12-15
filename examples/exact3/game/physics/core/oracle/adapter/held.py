@@ -28,9 +28,32 @@ def overlay(src):
             3=>SweepBound::Rate,4=>SweepBound::SolidRadius,_=>unreachable!(),
         };
         Err(StepError::SweepDomain{body:self.id,bound,value_bits:bits[0]})'''+code[b:]
+    code=replace(code,'fn refuse(','''
+        let key=|e:EntityKey|u64::from(e.index)<<32|u64::from(e.generation);
+        let view=|k:u64|EntityKey{index:(k>>32)as u32,generation:k as u32};
+        let [a,z]=ids.map(|i|key(b[i].id));
+        let [l,r]=ids.map(|i|{
+            let f=&flight[i];
+            let j=pc_abi::pc_path_source(i as u64,f.carrier.map_or(u64::MAX,|c|c.0 as u64),f.fixed_by.map_or(u64::MAX,|k|k as u64)).unwrap();
+            key(b[j as usize].id)
+        });
+        let e=pc_abi::pc_path_refusal(a,z,l,r).unwrap();
+        let contact=Pair{low:view(e.low),high:view(e.high)};
+        Err(match e.tag{
+            1=>StepError::Invalid("pair endpoints"),
+            4=>StepError::IncompatiblePrescribedPaths(contact),
+            5=>StepError::PrescribedSqueeze{contact,sources:[view(e.left_source),view(e.right_source)]},
+            _=>unreachable!()
+        })''')
     p.write_text(code)
     p=src/'tier_sweep_paths_clamp.rs'
     code=p.read_text().replace('use super::super::*;','use super::super::*;use super::{pc_v,pc_vec};')
+    code=code.replace('b[i].moving_prescription() || f[i].carrier.is_some()', '!pc_abi::pc_clamp_eligible(b[i].moving_prescription(),f[i].carrier.is_some()).unwrap()')
+    code=replace(code,'let inverse = |i: usize|','pc_abi::pc_clamp_inverse(b[i].dynamic(),f[i].clamped,b[i].mass.inv_mass).unwrap()')
+    code=replace(code,'let mut speed = |i: usize|',"""
+        match pc_abi::pc_clamp_speed(f[i].carrier.is_some(),f[i].clamped).unwrap(){
+            0=>Some(b[i].v),1=>carried(i),2=>Some(V::ZERO),_=>unreachable!()
+        }""")
     a=code.index('    let mass = (n * inv')
     b=code.index('ids.into_iter().enumerate().all',a)
     code=code[:a]+'''

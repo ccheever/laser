@@ -63,7 +63,7 @@ fn dg_find(t: Slice[u64], b: Slice[u8], list: u32, id: u64) -> u32:
 		j=dg_next(t:, n: j)
 	return 0
 
-fn dg_rows(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
+fn dg_shape(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
 	facets no_gc, fuel
 	if root==0 or dg_count(t:, n: root)!=2: return 0
 	let budget=dg_get(t:, b:, n: root, key: b"budget")
@@ -74,23 +74,38 @@ fn dg_rows(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
 	var n=dg_first(t:, n: list)
 	while n!=0:
 		if t[n]!=4 or dg_count(t:, n:)!=6: return 0
-		let id=dg_text(t:, b:, n:, key: b"id")
-		if not dg_id(b:, a: id) or dg_find(t:, b:, list:, id:)!=0: return 0
-		let cls=dg_text(t:, b:, n:, key: b"class")
-		let sev=dg_text(t:, b:, n:, key: b"severity")
-		let title=dg_text(t:, b:, n:, key: b"title")
-		let layer=dg_text(t:, b:, n:, key: b"layer")
-		let rule=dg_trim(b:, a: dg_text(t:, b:, n:, key: b"rule"), left: true)
-		let level=dg_class(b:, a: cls)
-		let severity=dg_severity(b:, a: sev)
-		if level==0 or severity==0 or (severity==2 and level!=1): return 0
-		if dg_len(rule)==0 or dg_len(layer)==0 or dg_len(dg_trim(b:, a: title, left: true))==0: return 0
-		t[n+7]=id
-		t[n+8]=cls
-		t[n+9]=sev
-		t[n+10]=title
-		t[n+11]=layer
-		t[n+12]=rule
+		t[n+7]=dg_text(t:, b:, n:, key: b"id")
+		t[n+8]=dg_text(t:, b:, n:, key: b"class")
+		t[n+9]=dg_text(t:, b:, n:, key: b"severity")
+		t[n+10]=dg_text(t:, b:, n:, key: b"title")
+		t[n+11]=dg_text(t:, b:, n:, key: b"layer")
+		t[n+12]=dg_text(t:, b:, n:, key: b"rule")
+		for slot in 7..<13:
+			if t[n+slot]==0: return 0
+		t[n+12]=dg_trim(b:, a: t[n+12], left: true)
+		n=dg_next(t:, n:)
+	return list
+
+// Serde validates the whole shape before check_row visits rows in order.
+fn dg_row_issue(t: Slice[u64], b: Slice[u8], list, n: u32) -> u32:
+	facets no_gc, fuel
+	if not dg_id(b:, a: t[n+7]): return 1
+	if dg_find(t:, b:, list:, id: t[n+7])!=n: return 2
+	let level=dg_class(b:, a: t[n+8])
+	if level==0: return 3
+	let severity=dg_severity(b:, a: t[n+9])
+	if severity==0: return 4
+	if severity==2 and level!=1: return 5
+	if dg_len(t[n+12])==0 or dg_len(t[n+11])==0 or dg_len(dg_trim(b:, a: t[n+10], left: true))==0: return 6
+	return 0
+
+fn dg_rows(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
+	facets no_gc, fuel
+	let list=dg_shape(edit t:, b:, root:)
+	if list==0: return 0
+	var n=dg_first(t:, n: list)
+	while n!=0:
+		if dg_row_issue(t:, b:, list:, n:)!=0: return 0
 		n=dg_next(t:, n:)
 	return list
 

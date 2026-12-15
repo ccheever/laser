@@ -1,0 +1,14 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/bound.rs,181,src,untouched,0,,check
+forma/src/check.rs,1019,src,untouched,0,,check
+forma/src/check/fold_tokens.rs,461,src,untouched,0,,check
+forma/src/check/influence_tests.rs,132,test,untouched,0,,check
+forma/src/check/inherit.rs,49,src,untouched,0,,check
+forma/src/check/pairs.rs,76,src,untouched,0,,check
+forma/src/check/scope.rs,102,src,untouched,0,,check
+forma/src/checked.rs,46,src,untouched,0,,check
+forma/src/trace.rs,66,src,untouched,0,,check
+forma/tests/inherited.rs,65,test,untouched,0,,check
+forma/tests/it/limits.rs,602,test,untouched,0,,check
+forma/tests/it/limits_counts.rs,378,test,untouched,0,,check
+forma/tests/it/limits_walks.rs,213,test,untouched,0,,check

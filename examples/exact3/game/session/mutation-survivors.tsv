@@ -6,3 +6,6 @@ clock.lsrk	49	>	>=	On equality ticks already equals the cap and the assignment p
 clock.lsrk	63	>=	>	At exactly one second the alternative computes (rate-1)/rate which is zero for every positive normalized rate.
 held.lsrk	6	<	<=	Both products are zero at d=0.
 held.lsrk	6	d<0	true	Negating a positive d before conversion leaves its wrapping square unchanged modulo 2^64. The difference of two i32 values cannot be i64::MIN.
+deliver.lsrk	8	<	<=	An equal reader cursor stores the existing minimum.
+deliver.lsrk	9	<	<=	At equality first and low are the same value so clamping cannot change low.
+origin.lsrk	36	>	>=	At i equal to bytes.len the remaining length is zero, so the existing second comparison already returns the identical End refusal.

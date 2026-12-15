@@ -57,7 +57,7 @@ edit('ready','\t\t\tlink=h','''			if ?LostHeld:
 				m[link]=m[h]
 			else:
 				link=h''')
-edit('ready','if model_blocked(m:, op:, e:):','if model_blocked(m:, op:, e:) and not (?PrematureRecovery and m[MODEL_IMAGE]!=0):')
+edit('ready','if model_blocked(m:, op:, e:, h:):','if model_blocked(m:, op:, e:, h:) and not (?PrematureRecovery and m[MODEL_IMAGE]!=0):')
 edit('restore','while p!=0:\n\t\tlet wrote104=', 'while p!=0 and !LostAck:\n\t\tlet wrote104=')
 edit('restore','and m[q+8]==0:', 'and (m[q+8]==0 or (?DoubleDurable and m[q+8]==2)):')
 edit('restore','\t\t\tm[a+5]=2\n\t\t\tm[a+6]=0\n\t\t\tm[a+7]=0','''			if !SupersededAttempt or model_find(m:, head: MODEL_HELD, key: op)==0:

@@ -14,15 +14,15 @@ engine/core-plan/src/lib.rs,468,src,untouched,0,,admission
 engine/core-plan/src/links.rs,548,src,partial,2,links/links.lsrk,Source preset page and schedule predicates
 engine/core-plan/src/lists.rs,1018,src,untouched,0,,lists
 engine/core-plan/src/lists/cells.rs,186,src,untouched,0,,lists
-engine/core-plan/src/lists/index/geometry.rs,1177,src,partial,2,index/units.lsrk;index/storage.lsrk;index/membership.lsrk;index/splice.lsrk;index/geometry.lsrk;index/updates.lsrk;index/projections.lsrk;index/dispatch.lsrk;index/owner.lsrk,"K owns membership, geometry, edits, epochs, rollback and projections. Rust resolves external callbacks and borrowed string lifetimes. No full indexed-map or clone equivalence."
-engine/core-plan/src/lists/index/sum_tree.rs,371,src,partial,2,index/units.lsrk;index/storage.lsrk;index/geometry.lsrk;index/membership.lsrk;index/updates.lsrk;index/preview.lsrk;index/splice.lsrk,"K owns sums, epoch minima, sparse preview loans, positive ranges and per-call visits. No full clone, cumulative visit lifetime or allocator equivalence."
-engine/core-plan/src/lists/index/work.rs,91,src,partial,2,index/storage.lsrk;index/dispatch.lsrk;index/geometry.lsrk,K counts logical work. Rust aggregates per thread. No full clone or slice accounting equivalence.
+engine/core-plan/src/lists/index/geometry.rs,1177,src,partial,2,index/units.lsrk;index/storage.lsrk;index/membership.lsrk;index/splice.lsrk;index/geometry.lsrk;index/updates.lsrk;index/projections.lsrk;index/dispatch.lsrk;index/owner.lsrk,"K owns membership, geometry, edits, epochs, rollback and projections. Rust resolves external callbacks and borrowed string lifetimes. Committed and armed copies. No indexed-map transfer."
+engine/core-plan/src/lists/index/sum_tree.rs,371,src,partial,2,index/units.lsrk;index/storage.lsrk;index/geometry.lsrk;index/membership.lsrk;index/updates.lsrk;index/preview.lsrk;index/splice.lsrk,"K owns sums, epoch minima, sparse preview loans, positive ranges and per-call visits. No cumulative visit lifetime or allocator equivalence."
+engine/core-plan/src/lists/index/work.rs,91,src,partial,2,index/storage.lsrk;index/dispatch.lsrk;index/geometry.lsrk,K counts logical work. Rust aggregates per thread. Armed and committed copy charges verified. Slice accounting remains partial.
 engine/core-plan/src/lists/margin.rs,51,src,untouched,0,,lists
 engine/core-plan/src/live_time.rs,558,src,partial,0,clocks/format.lsrk,Formatting. Full harness pending.
 engine/core-plan/src/motion.rs,105,src,untouched,0,,paint
 engine/core-plan/src/native_tables.rs,798,src,partial,1,native/words.lsrk,Settings and popover predicates. Isolated Rust replay.
 engine/core-plan/src/paint.rs,1341,src,untouched,0,,paint
-engine/core-plan/src/paint_field.rs,142,src,untouched,0,,paint
+engine/core-plan/src/paint_field.rs,142,src,complete,2,paint/paint_field.lsrk,40 names plus open scalar classification
 engine/core-plan/src/panels.rs,60,src,untouched,0,,sites
 engine/core-plan/src/presentation.rs,524,src,untouched,0,,Interface only
 engine/core-plan/src/queries.rs,209,src,untouched,0,,interface mapped
@@ -31,7 +31,7 @@ engine/core-plan/src/rows.rs,130,src,untouched,0,,
 engine/core-plan/src/shadows.rs,44,src,untouched,0,,paint
 engine/core-plan/src/sites.rs,812,src,partial,1,sites/clock.lsrk,clock_minutes only
 engine/core-plan/src/state.rs,1458,src,partial,2,session/clock.lsrk;session/state.lsrk;session/queues.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Clock, attachments, close, queue order and named/arity drains in K. Graph and arbitrary Value payloads remain Rust."
-engine/core-plan/src/state/actions.rs,118,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and single operand numeric root actions. General evaluation and hooks remain Rust."
+engine/core-plan/src/state/actions.rs,118,src,partial,2,session/actions.lsrk;session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Id, arity, numeric arguments and numeric roots with arithmetic, branches, locals and ordered intents. Mixed values, calls and hooks remain Rust."
 engine/core-plan/src/state/append.rs,128,src,untouched,0,,rows
 engine/core-plan/src/state/boot.rs,169,src,partial,2,session/clock.lsrk;session/dispatch.lsrk;session/owner.lsrk,Launch clock and column check. Admission and linked boot remain Rust.
 engine/core-plan/src/state/budget_tests.rs,482,test,untouched,0,,session_cases
@@ -68,7 +68,7 @@ engine/core-plan/src/state/rows/runs.rs,201,src,untouched,0,,rows
 engine/core-plan/src/state/scheduled.rs,118,src,untouched,0,,data
 engine/core-plan/src/state/selection.rs,63,src,untouched,0,,admission
 engine/core-plan/src/state/settings_tests.rs,90,test,untouched,0,,session_cases
-engine/core-plan/src/state/settlement.rs,969,src,partial,2,session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold and changed ids. Core turn, readers, effects, replies and layout remain Rust."
+engine/core-plan/src/state/settlement.rs,969,src,partial,2,session/settlement.lsrk;session/dispatch.lsrk;session/owner.lsrk,"Pending direct numeric writes, last-write fold, changed ids and one candidate numeric derive. Core turn, readers, effects, replies and layout remain Rust."
 engine/core-plan/src/state/splits.rs,536,src,untouched,0,,styles
 engine/core-plan/src/state/terminal_reload.rs,346,src,untouched,0,,data
 engine/core-plan/src/state/timers.rs,515,src,partial,1,clocks/timers.lsrk,Frame only. Isolated private Rust function replay.
@@ -83,7 +83,7 @@ engine/core-plan/src/tags.rs,224,src,untouched,0,,sites
 engine/core-plan/src/terminal.rs,56,src,untouched,0,,
 engine/core-plan/src/tests.rs,1072,test,untouched,0,,region_cases
 engine/core-plan/src/theme.rs,389,src,untouched,0,,styles
-engine/core-plan/src/tier2.rs,168,src,untouched,0,,Interface only
+engine/core-plan/src/tier2.rs,168,src,partial,2,display/tier2.lsrk,Carried style only
 engine/core-plan/src/translate.rs,501,src,untouched,0,,styles
 engine/core-plan/src/visibility.rs,68,src,untouched,0,,sites
 engine/core-plan/src/vocab.rs,59,src,untouched,0,,

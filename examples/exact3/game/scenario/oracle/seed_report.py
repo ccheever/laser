@@ -57,7 +57,7 @@ def report(out):
               vectors_sha256=digest(vectors),suite_sha256=digest(src.encode()),
               compiler_sha256=digest(Path(laser).read_bytes()))
     print(data['seeded'],'seeded,',data['refused'],'refused,',len(survivors),'explained')
-    Path('mutation-evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    (out.parent/'mutation-evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 if __name__=='__main__':
     report(Path(os.environ['TMPDIR'])/'seeds')

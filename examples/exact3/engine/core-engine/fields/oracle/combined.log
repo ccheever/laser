@@ -1,0 +1,99 @@
+check combined.lsrk: FAILED (22409.46 ms, 64 diags, 2715/8899 checks deleted)
+  [LSR0102] Error line 4356:2 (410930..410984): unknown K function `base_fnv64`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11304:2 (689891..690139): unknown K function `sc_facts`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11313:3 (690468..690562): unknown K function `sc_symbol`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11314:3 (690565..690592): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11485:4 (695885..695919): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11485:4 (695885..695919): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11490:2 (696061..696094): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11490:2 (696061..696094): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11493:2 (696287..696318): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11493:2 (696287..696318): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11527:2 (697280..697345): unknown K function `sc_bar`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11542:3 (697768..697794): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11555:3 (698153..698179): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11565:4 (698575..698601): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11595:3 (699900..700007): unknown K function `sc_header`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11745:2 (704781..704811): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11756:3 (705139..705265): unknown K function `sc_line`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11846:2 (707808..707891): unknown K function `base_padded`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11882:2 (709156..709226): unknown K function `sc_rel_has`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11916:2 (710232..710281): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11917:2 (710283..710357): unknown K function `sc_symbol`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11918:2 (710359..710391): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11919:2 (710393..710475): unknown K function `base_padded`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 11920:2 (710477..710502): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11944:2 (711319..711349): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11949:3 (711497..711521): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11953:3 (711658..711688): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 11971:3 (712279..712320): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 12027:6 (714062..714086): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 12096:3 (716504..716528): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 12107:3 (716722..716752): unknown K function `loc_escape_byte`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12108:4 (716756..716874): unknown K function `loc_nibble`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12108:4 (716756..716874): unknown K function `loc_nibble`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12195:3 (720223..720247): unknown identifier `SC_SHORT`
+  [LSR0102] Error line 12420:3 (727383..727452): unknown K function `ce_instruction`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12489:3 (729716..729784): unknown K function `ce_instruction`
+    hint: Declare the function or import it from its defining module.
+  [LSR0109] Error line 12494:2 (729927..729968): named argument `s:` does not match parameter `rows` of `ce_lower` (possible swapped arguments!)
+  [LSR0107] Error line 12494:2 (729927..729968): parameter mode mismatch for `id` of `ce_lower`: passed `InOut`, expected `In`
+    hint: Pass parameter `id` using `In` mode.
+  [LSR0109] Error line 12494:2 (729927..729968): named argument `steps:` does not match parameter `id` of `ce_lower` (possible swapped arguments!)
+  [LSR0105] Error line 12494:2 (729927..729968): argument `rows` of `ce_lower`: expected `Slice[u64]`, found `Slice[u8]`
+  [LSR0105] Error line 12494:2 (729927..729968): argument `id` of `ce_lower`: expected `u64`, found `MutSlice[u64]`
+  [LSR0102] Error line 12641:3 (734529..734606): unknown K function `base_quote`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12643:4 (734640..734677): unknown K function `num_parse_f64`
+    hint: Declare the function or import it from its defining module.
+  [LSR0105] Error line 12646:5 (734721..734756): integer literal 9223372036854775808 does not fit `u32`
+    hint: Use a wider integer type or an explicit conversion.
+  [LSR0102] Error line 12647:5 (734761..734817): unknown K function `num_format`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12979:2 (745637..745675): unknown K function `pa_byte`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12980:2 (745677..745709): unknown K function `pa_word`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12989:3 (745900..745949): unknown K function `pa_find`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12991:3 (745966..745990): unknown identifier `PA_FULL`
+  [LSR0102] Error line 12992:3 (745993..746017): unknown identifier `PA_FULL`
+  [LSR0102] Error line 12994:4 (746043..746079): unknown K function `pa_number`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12996:4 (746100..746132): unknown K function `pa_byte`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12997:4 (746136..746168): unknown K function `pa_word`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 12999:4 (746190..746230): unknown K function `pa_string`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 13001:4 (746252..746304): unknown K function `pa_bool`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 13002:4 (746308..746350): unknown K function `pa_number`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 13004:4 (746362..746416): unknown K function `pa_field`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 13006:4 (746444..746471): unknown identifier `PA_FULL`
+  [LSR0102] Error line 13009:2 (746516..746540): unknown identifier `PA_FULL`
+  [LSR0102] Error line 13014:2 (746636..746682): unknown K function `pa_eq`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 13024:3 (747307..747340): unknown identifier `PA_FULL`
+  [LSR0102] Error line 13027:3 (747396..747444): unknown K function `pa_value_bytes`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 13032:3 (747561..747611): unknown K function `pa_value_bytes`
+    hint: Declare the function or import it from its defining module.
+  [LSR0102] Error line 13034:3 (747621..747678): unknown K function `pa_zero`
+    hint: Declare the function or import it from its defining module.

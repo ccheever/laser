@@ -77,93 +77,32 @@ pub fn seam_canvas_draw(canvas: u64,generation: u32,seq: u64,surface,args: Slice
 	if rtl: return gr_put(edit dst:,p: n,s: b",\x22rtl\x22:true}")
 	return gr_put(edit dst:,p: n,s: b",\x22rtl\x22:false}")
 
+// The argument loan is one tape per plan value. Names and value ends
+// are independent so positional arguments need no name rows.
 @export_abi
-pub fn seam_canvas_image(path,media: Slice[u8],width,height: u32,scale: u64,refused: bool,edit dst: Slice[u8]) -> u32:
+pub fn seam_canvas_arguments(names: Slice[u8],name_ends: Slice[u32],values: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var n: u32=0
-	if refused:
-		n=gr_put(edit dst:,p: 0,s: b"{\x22name\x22:")
-		n=seam_quote(s: path,js: false,edit dst:,at: n)
-		n=gr_put(edit dst:,p: n,s: b",\x22message\x22:")
-	else:
-		n=gr_put(edit dst:,p: 0,s: b"{\x22path\x22:")
-		n=seam_quote(s: path,js: false,edit dst:,at: n)
-		n=gr_put(edit dst:,p: n,s: b",\x22width\x22:")
-		n=seam_decimal(edit dst:,p: n,n: as_u64(width))
-		n=gr_put(edit dst:,p: n,s: b",\x22height\x22:")
-		n=seam_decimal(edit dst:,p: n,n: as_u64(height))
-		n=gr_put(edit dst:,p: n,s: b",\x22scale\x22:")
-		n=seam_fetch_number(bits: scale,mode: 2,at: n,edit dst:)
-		n=gr_put(edit dst:,p: n,s: b",\x22type\x22:")
-	n=seam_quote(s: media,js: false,edit dst:,at: n)
-	return gr_put(edit dst:,p: n,s: b"}")
-
-// Flags identify other kinds of work. A matching fetch retains its
-// grants, fetch id, due and wake fields in the enclosing request.
-@export_abi
-pub fn seam_canvas_fetch(url,body: Slice[u8],flags: u32,edit tmp: Slice[u8],edit name: Slice[u8],edit path: Slice[u8],edit media: Slice[u8],edit fields: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if (flags&(SEAM_SURFACE|SEAM_STORAGE|SEAM_CONT))!=0 or not gr_eq(a: url,b: SEAM_CANVAS_URL): return 0
-	if fields.len<5 or tmp.len<body.len or name.len<body.len or path.len<body.len or media.len<body.len or media.len<9: return SEAM_NONE
-	fields[0]=0
-	fields[1]=0
-	fields[2]=0
-	fields[3]=0
-	fields[4]=0
-	if base_accept(body) and gr_skip(s: body,i: 0)<body.len and body[gr_skip(s: body,i: 0)]==123:
-		let a=seam_json_string(s: body,key: b"surface",edit tmp:,edit dst: name)
-		let b=seam_json_string(s: body,key: b"path",edit tmp:,edit dst: path)
-		let c=seam_json_string(s: body,key: b"type",edit tmp:,edit dst: media)
-		if a!=SEAM_NONE: fields[0]=as_u64(a)
-		if b!=SEAM_NONE: fields[1]=as_u64(b)
-		if c!=SEAM_NONE: fields[2]=as_u64(c)
-		let at=seam_json_key(s: body,key: b"quality",edit tmp:)
-		var bits: FixedArray[u64,1]=fixed_new()
-		if at<body.len and seam_numeric(s: body.tail(at),edit bits: bits.as_mut_slice()) and seam_canvas_capture_quality(f64_from_bits(bits[0])):
-			fields[3]=1
-			fields[4]=bits[0]
-	if fields[2]==0: fields[2]=as_u64(gr_put(edit dst: media,p: 0,s: b"image/png"))
-	else:
-		let n=as_u32(fields[2])
-		for i in 0..<n: media[i]=gr_lower(media[i])
-	return 1
-
-fn seam_canvas_size(s,key: Slice[u8],edit tmp: Slice[u8]) -> u64:
-	facets no_gc, fuel
-	let i=seam_json_key(s:,key:,edit tmp:)
-	if i>=s.len: return 4294967296
-	var end=i
-	while end<s.len and gr_digit(s[end]): end+=1
-	if end<s.len and (s[end]==46 or s[end]==69 or s[end]==101): return 4294967296
-	var n: u64=0
-	if not seam_uint(s: s.take(end).tail(i),edit v: n): return 4294967296
-	return n
-
-@export_abi
-pub fn seam_canvas_read(status: u32,s: Slice[u8],edit tmp: Slice[u8],edit path: Slice[u8],edit media: Slice[u8],edit fields: Slice[u64],edit error: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	if fields.len<5 or tmp.len<s.len or path.len<s.len or media.len<s.len: return SEAM_NONE
-	let valid=base_accept(s)
-	if status!=200:
-		if not valid: return gr_put(edit dst: error,p: 0,s: b"EncodingError: ")
-		let name=seam_json_string(s:,key: b"name",edit tmp:,edit dst: path)
-		let message=seam_json_string(s:,key: b"message",edit tmp:,edit dst: media)
-		var p: u32=0
-		if name==SEAM_NONE: p=gr_put(edit dst: error,p:,s: b"EncodingError")
-		else: p=gr_put(edit dst: error,p:,s: path.take(name))
-		p=gr_put(edit dst: error,p:,s: b": ")
-		if message==SEAM_NONE: return p
-		return gr_put(edit dst: error,p:,s: media.take(message))
-	if valid:
-		let a=seam_json_string(s:,key: b"path",edit tmp:,edit dst: path)
-		let b=seam_json_string(s:,key: b"type",edit tmp:,edit dst: media)
-		let w=seam_canvas_size(s:,key: b"width",edit tmp:)
-		let h=seam_canvas_size(s:,key: b"height",edit tmp:)
-		let at=seam_json_key(s:,key: b"scale",edit tmp:)
-		if a!=SEAM_NONE and b!=SEAM_NONE and w<=4294967295 and h<=4294967295 and at<s.len and seam_numeric(s: s.tail(at),edit bits: fields.tail_mut(4)):
-			fields[0]=as_u64(a)
-			fields[1]=as_u64(b)
-			fields[2]=w
-			fields[3]=h
-			return 0
-	return gr_put(edit dst: error,p: 0,s: b"EncodingError: the host's answer is not {path, width, height, scale, type}")
+	if dst.len<2: return SEAM_NONE
+	let named=name_ends.len!=0
+	if named and name_ends.len<ends.len: return SEAM_NONE
+	dst[0]=5
+	if named: dst[0]=6
+	var p: u32=1
+	var a: u32=0
+	var b: u32=0
+	for i in 0..<ends.len:
+		if named:
+			let x=name_ends[i]
+			if x<a or x>names.len or p>dst.len or dst.len-p<5: return SEAM_NONE
+			dst[p]=8
+			let _=canvas_le(edit dst:,at: p+1,v: x-a)
+			p=gr_put(edit dst:,p: p+5,s: names.take(x).tail(a))
+			a=x
+		let end=ends[i]
+		if end<=b or end>values.len: return SEAM_NONE
+		p=gr_put(edit dst:,p:,s: values.take(end).tail(b))
+		if p==SEAM_NONE: return SEAM_NONE
+		b=end
+	if p>=dst.len or b!=values.len: return SEAM_NONE
+	dst[p]=7
+	return p+1

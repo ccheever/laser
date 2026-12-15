@@ -31,7 +31,7 @@ impl Sound {
         }
     }
     pub fn reader(&self) -> &Reader {
-        &self.readers[k::snd_reader(&self.state).unwrap() as usize]
+        &self.readers[usize::try_from(k::snd_reader(&self.state).unwrap()).unwrap()]
     }
     pub fn sounds(&mut self) {
         self.output.resize(self.bank.len(), 0);
@@ -75,8 +75,8 @@ impl Sound {
         if !k::snd_accept(
             s,
             &mut self.counts,
-            delivery(false).len() as u64,
-            plays.len() as u64,
+            u64::try_from(delivery(false).len()).unwrap(),
+            u64::try_from(plays.len()).unwrap(),
             sim.is_paused(),
         )
         .unwrap()
@@ -121,8 +121,8 @@ impl Sound {
             .collect();
         let mut room = [0; 2];
         assert!(k::snd_room(&self.stream, commands.len().try_into().unwrap(), &mut room).unwrap());
-        self.places.resize(room[0] as usize, 0);
-        let mut undo = vec![0; room[1] as usize];
+        self.places.resize(usize::try_from(room[0]).unwrap(), 0);
+        let mut undo = vec![0; usize::try_from(room[1]).unwrap()];
         let mut rows = vec![0; commands.len() * 32];
         for (row, cmd) in rows.chunks_exact_mut(32).zip(&commands) {
             let (tag, key, placed) = match cmd.kind {
@@ -161,11 +161,11 @@ impl Sound {
             1 => commands.insert(0, AudioCommand::at(Tick(prefix[0]), AudioKind::History)),
             _ => panic!("insufficient stream backing"),
         }
-        self.places.truncate(self.stream[6] as usize);
+        self.places.truncate(usize::try_from(self.stream[6]).unwrap());
         self.output = encode(&Batch {
             history: h[0],
-            rate: h[2] as u32,
-            hz: h[3] as u32,
+            rate: u32::try_from(h[2]).unwrap(),
+            hz: u32::try_from(h[3]).unwrap(),
             first: h[4],
             commands,
         });

@@ -83,18 +83,23 @@ pub fn harvest() {
         (254, 2, BYTE_CAP),
     ] {
         for forward in [true, false] {
-            let sizes = [vec![10; l + 3], vec![10; r + 2]];
-            let mut result = vec![l as u8, r as u8, forward as u8];
-            result.extend((center as u32).to_be_bytes());
-            let (a, b, actual, limit) = match trim([l, r], &sizes, center, forward) {
-                Ok([a, b]) => (a as u32, b as u32, 0, 0),
-                Err(Refusal::OversizeDemand(d)) => (d.before, d.after, d.size.actual, d.size.limit),
-                _ => unreachable!(),
-            };
-            for v in [a, b, actual as u32, limit as u32] {
-                result.extend(v.to_be_bytes());
+            for (x, y) in [(3, 2), (0, 0)] {
+                let sizes = [vec![10; l + x], vec![10; r + y]];
+                let mut result = vec![l as u8, r as u8, forward as u8];
+                result.extend((center as u32).to_be_bytes());
+                let (a, b, actual, limit) = match trim([l, r], &sizes, center, forward) {
+                    Ok([a, b]) => (a as u32, b as u32, 0, 0),
+                    Err(Refusal::OversizeDemand(d)) => {
+                        (d.before, d.after, d.size.actual, d.size.limit)
+                    }
+                    _ => unreachable!(),
+                };
+                for v in [a, b, actual as u32, limit as u32] {
+                    result.extend(v.to_be_bytes());
+                }
+                result.extend([x as u8, y as u8]);
+                vector("trim", &[&result]);
             }
-            vector("trim", &[&result]);
         }
     }
 }

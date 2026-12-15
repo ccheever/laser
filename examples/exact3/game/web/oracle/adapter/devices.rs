@@ -84,7 +84,7 @@ fn invalid_control(s: &mut Session, what: &'static str) -> Refusal {
 
 fn text(s: &mut Session, what: &'static str) -> Result<String, Refusal> {
     let bytes = std::mem::take(&mut s.bytes);
-    if !k::gd_utf8(&bytes).unwrap() {
+    if !k::gd_utf8(&bytes).map_err(|_| refusal::alloc_failed())? {
         return Err(invalid_control(s, what));
     }
     Ok(String::from_utf8(bytes).unwrap())
@@ -168,7 +168,7 @@ fn rows_with(text: &[u8], previous: Option<&Bindings>) -> Result<Bindings, Refus
     let mut spans = [0; 11];
     let mut row = 1;
     while (at as usize) < text.len() {
-        let kind = k::gw_binding(text, at, &mut spans).unwrap();
+        let kind = k::gw_binding(text, at, &mut spans).map_err(|_| refusal::alloc_failed())?;
         let word = |i: usize| {
             std::str::from_utf8(&text[spans[2 * i] as usize..spans[2 * i + 1] as usize]).unwrap()
         };
@@ -312,15 +312,17 @@ pub fn pad_resume(s: &mut Session) -> u32 {
         let mut held = Vec::new();
         let mut keys: Vec<_> = sample.keys.into_iter().map(Some).collect();
         let mut actions: Vec<_> = sample.actions.into_iter().map(Some).collect();
+        let count = |n: usize| {
+            u32::try_from(k::gw_extent(n as u64, 0).unwrap()).map_err(|_| refusal::alloc_failed())
+        };
+        let sizes = [
+            count(keys.len())?,
+            count(actions.len())?,
+            count(sample.buttons.len())?,
+            count(sample.pads.len())?,
+        ];
         for cursor in 0.. {
-            let req = k::gw_physical(
-                cursor,
-                keys.len() as u32,
-                actions.len() as u32,
-                sample.buttons.len() as u32,
-                sample.pads.len() as u32,
-            )
-            .unwrap();
+            let req = k::gw_physical(cursor, sizes[0], sizes[1], sizes[2], sizes[3]).unwrap();
             let i = (req >> 32) as usize;
             match req as u32 {
                 1 => held.push(Held::Key(keys[i].take().unwrap())),

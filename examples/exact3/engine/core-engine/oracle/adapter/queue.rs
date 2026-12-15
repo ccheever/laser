@@ -65,7 +65,7 @@ impl InputQueue {
         assert!(self.payload[i].replace(item).is_none());
     }
 
-    fn extend(&mut self, items: Vec<QueuedInput>) {
+    fn extend(&mut self, items: impl IntoIterator<Item = QueuedInput>) {
         for item in items {
             self.push_back(item);
         }

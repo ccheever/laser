@@ -1,6 +1,7 @@
 set -euo pipefail
 cd "$RUST_TREE/game"
-mapfile -t libs < <(python3 "$g/oracle/deps.py" "$w/cargo.jsonl")
+libs=()
+while IFS= read -r flag; do libs+=("$flag"); done < <(python3 "$g/oracle/deps.py" "$w/cargo.jsonl")
 rustc --edition 2021 "${libs[@]}" --extern exact_game_core="$CARGO_TARGET_DIR/debug/libexact_game_core.rlib" "$g/oracle/store.rs" -o "$w/store"
 cd "$w"
 ./store > store.txt

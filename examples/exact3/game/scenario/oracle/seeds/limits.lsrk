@@ -73,3 +73,35 @@ pub fn test_sc_limits_reports() -> bool:
 	if sc_publish(status: 5,position: 3,text: b"",seen: b"",edit store: store.as_mut_slice(),edit index: index.as_mut_slice())!=SC_NONE: return false
 	if sc_publish(status: 3,position: 3,text: b"",seen: b"",edit store: store.as_mut_slice(),edit index: index.as_mut_slice())!=86: return false
 	return index[0]==86 and index[1]==0 and store[69]==3 and store[70]==3
+
+@export_abi
+pub fn test_sc_seed_shrink_limits() -> bool:
+	var st: FixedArray[u64,12]=fixed_new()
+	var times: FixedArray[u64,1]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	var room: FixedArray[u32,2]=fixed_new()
+	var best: FixedArray[u32,1]=fixed_new()
+	var trial: FixedArray[u32,1]=fixed_new()
+	let max: u64=18446744073709551615
+	if sc_shrink(edit st: st.as_mut_slice(),times: pair.as_slice(),edit best: best.as_mut_slice(),edit trial: room.as_mut_slice(),base: 0,horizon: 1,limit: 1,hit: false,hash: 0)!=SC_NONE: return false
+	if st[0]!=0: return false
+	let path=b"\x01\x02\x03\x04"
+	for i in 0..<path.len:
+		let op=sc_shrink(edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max-1,horizon: 1,limit: 1,hit: true,hash: 77)
+		if op!=as_u32(path[i]): return false
+	if st[7]!=1 or st[8]!=77: return false
+	st[0]=3
+	st[10]=0
+	return sc_shrink(edit st: st.as_mut_slice(),times: times.as_slice(),edit best: best.as_mut_slice(),edit trial: trial.as_mut_slice(),base: max,horizon: 1,limit: 1,hit: true,hash: 0)==10
+
+@export_abi
+pub fn test_sc_seed_sweep_limits() -> bool:
+	var ids: FixedArray[u32,1]=fixed_new()
+	var keys: FixedArray[u64,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	let indices=ids.as_slice()
+	if sc_rank(errors: indices.take(0),indices:,edit keys: keys.as_mut_slice(),edit order: order.as_mut_slice()): return false
+	if sc_sweep_message(code: 8,tick: 0,left: b"\xff",right: b"",edit dst: text.as_mut_slice())!=SC_NONE: return false
+	if sc_sweep_message(code: 9,tick: 0,left: b"x",right: b"\xff",edit dst: text.as_mut_slice())!=SC_NONE: return false
+	return sc_sweep_message(code: 10,tick: 0,left: b"ok",right: b"",edit dst: text.as_mut_slice())==SC_NONE

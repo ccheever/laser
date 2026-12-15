@@ -1,0 +1,26 @@
+const G2_MAX_LAYERS: u32=256
+@export_abi
+pub fn g2_layer_bytes(count, w, h: u32) -> u64:
+	if count==0 or count>G2_MAX_LAYERS or w==0 or h==0: return 0
+	let pixels=as_u64(w)*%as_u64(h)
+	if pixels>0x3fffffffffffffff/as_u64(count): return 0
+	return (pixels*%as_u64(count))<<2
+
+@export_abi
+pub fn g2_layer_region(layer, count, aw, ah, x, y, w, h, linear, flip: u32, edit words: Slice[u32]) -> u32:
+	if words.len!=6: return 1
+	if layer>=count or not g2_inside(at: x, n: w, side: aw) or not g2_inside(at: y, n: h, side: ah): return 279
+	if not g2_uv(x:, y:, w:, h:, aw:, ah:, flip:, edit dst: words): return 279
+	words[4]=x|(y<<16)
+	words[5]=(11+linear)|(layer<<8)
+	return 0
+
+@export_abi
+pub fn g2_layer_sample(meta, sample, w, h: u32, pixels: Slice[u8]) -> u32:
+	let kind=meta&15
+	if kind!=11 and kind!=12: return sample
+	let layer=(meta>>8)&255
+	let x=sample&65535
+	let y=sample>>16
+	let offset=((layer*h+y)*w+x)*4
+	return pixels.read_u32_le(offset)

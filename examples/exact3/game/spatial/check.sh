@@ -20,6 +20,9 @@ if [[ ${1:-} == k-only ]]; then
 fi
 export RUST_TREE="${RUST_TREE:?Set RUST_TREE to the Exact3 reference checkout}"
 export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+export K_PIN="${K_PIN:-${LASER_PIN:?Set K_PIN or LASER_PIN to the compiler revision}}"
+rustc --version >"$dir/rustc-version"
+grep -q '^rustc 1\.100\.1 ' "$dir/rustc-version"
 source oracle/rust.sh >"$dir/harvest.log"
 cat "$dir/harvest.log"
 src="$dir/spatial.lsrk"
@@ -29,7 +32,11 @@ cat $(cat modules) >"$src"
 driver=main
 if [[ ${1:-} == bench ]]; then driver=bench; fi
 (cd "$RUST_TREE/game"; rustc --edition 2021 -O -C overflow-checks=yes "${deps[@]}" "$here/oracle/$driver.rs" -L "native=$dir" -l static=spatial -o "$dir/$driver")
-if [[ $driver == bench ]]; then command time -l "$dir/bench"; exit; fi
+if [[ $driver == bench ]]; then
+  if [[ $(uname -s) == Darwin ]]; then command time -l "$dir/bench"
+  else command time -v "$dir/bench"; fi
+  exit
+fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
 source oracle/examples.sh
 source oracle/rounds.sh

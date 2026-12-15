@@ -1,8 +1,8 @@
 // A bounded native driver for replaying the same terminal and effect fixtures
 // against each copy built by kmutate. Inputs are native-endian test records.
 #include "fault.h"
-#include "checks.h"
 #include <stdio.h>
+#include "checks.h"
 #include <stdlib.h>
 #include <string.h>
 

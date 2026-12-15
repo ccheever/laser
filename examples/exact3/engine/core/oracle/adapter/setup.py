@@ -17,8 +17,11 @@ def attach(name, contents):
 attach("vm/action.rs",cut("vm/action.rs","impl<A, E, T> ActionFault")+ (here/"action.rs").read_text())
 attach("window2d.rs",cut("window2d.rs","impl Window2DDelta").replace("{collections::BTreeMap, vec::Vec}","vec::Vec") + (here/"window.rs").read_text())
 
-# Keep the original table implementation, field declarations and private tests.
+# Keep the ByteTable implementation, field declarations and private tests.
 wire=(core/"codec.rs").read_text()
+before=wire.index("#[derive(Clone, Debug)]\nstruct Entry")
+after=wire.index("struct Row {", before)
+wire=wire[:before]+(here/"index.rs").read_text()+"\n"+wire[after:]
 start=wire.index("impl FieldValue<'_>")
 tests=wire.index("#[cfg(test)]\nmod tests",start)
 attach("codec.rs",wire[:start]+(here/"wire.rs").read_text()+"\n"+wire[tests:])
@@ -41,3 +44,7 @@ codec=(src/"storage/wire.lsrk").read_text()+(here/"wire.lsrk").read_text()
 Path("bridge.lsrk").write_text(joined+codec+glue+win+(here/"window.lsrk").read_text())
 bits=re.search(r"CORE_ONE_NAN: u64=(\w+)",joined)[1]
 Path("core_k.rs").write_text(f'#![no_std]\npub const CORE_ONE_NAN:u64={bits};\ninclude!("bridge/bridge.rs");\n')
+
+Path("index.lsrk").write_text("".join((src/(p+".lsrk")).read_text() for p in ["types","storage/directory","storage/index","oracle/adapter/index"]))
+with Path("core_k.rs").open("a") as bindings:
+    bindings.write('pub mod index { include!("index/index.rs"); }\n')

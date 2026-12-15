@@ -190,3 +190,100 @@ delivery cases. The dependent passed 46 with one opt-in timing
 ignored. The K-only build also passed with fresh directories and
 RUST_TREE unset. Its joined source matched the gate's input byte for
 byte. No equivalent macOS host was available for this rerun.
+
+## Second audit, before the hub repair
+
+[observed] The focused replay at 378c10b8 gave 26/30. For 201 and
+203 (clock and visits after overflow) and 213 and 214 (mixed target)
+the result was `pilot=Ok(0)` and each native arm printed `0 0`.
+The new instruction explicitly tests what happens after catching the
+panic. It supersedes the previous demand for a byte-identical owner.
+The stock oracle still requires the event output to be unchanged.
+
+[observed] Following compiler note 03, now use a typed binary32 local
+for all three scale operations in quantize.lsrk. The earlier pin fallback
+is gone. The check obtains the compiler commit from K_PIN or LASER_PIN,
+the Rust version from rustc and library paths from Cargo artifact messages.
+
+## Second audit, after the hub repair
+
+[observed] The repaired focused replay passed 30/30. Both seeded
+histories exercise a shared action and stick target. Extra matching
+action entries survive holding and are removed together on release.
+A new K test also exercises twelve entries under a two-row table,
+including a holding loan one word too short. The controller can now
+reserve space for identical names appearing many times.
+
+[observed] The Update 2 dynamic eq_at reproducer passed 1/1 on
+378c10b8. Replay now calls it after checking the lengths. The fixed
+module order remains necessary for private float records. No source
+change was required for undeclared names. The port uses f32_sqrt for
+game/math's x.sqrt() and explicit grid rounding. There is no
+platform trigonometric function or hypot call in this crate.
+Game input calls the shared byte comparison and UTF-8 functions and
+uses its own ASCII-only name folding. It uses no Unicode versioned
+case mapping in its algorithms. The shared snapshot stays at 002.
+
+[observed] The mutation sweep used the compiler crates matching the
+pin. The initial scratch driver needed Some(PointerWidth::W64) to
+resolve Rust error E0308. The first isolation test returned
+`FAIL test_gi_connection_isolation 0` because its second join at
+tick zero was stale after tick one. Both joins now use tick one.
+One preliminary test missed a reversed contact search by checking
+only the most recent view. Checking both ends exposed it. The decimal
+parser mutant at line 313 survived a short leading-zero case because
+the exponent and length errors canceled. A leading-zero value near
+the finite limit (0001e38) exposes the wrong overflow decision.
+
+[observed] Each of the 151 initially accepted substitutions was
+checked again with the full joined 258 tests. The tool reports
+line and token, omitting column. Replacing every matching occurrence
+individually and including the two stopped processes gave 167 distinct
+programs. 131 returned false, 12 raised a checked runtime error, one
+exceeded ten seconds and 23 passed. Three of those 23 are positions
+on the same reported number.lsrk line 342. See oracle/sweep.tsv and
+mutation-survivors.tsv. This exploratory screen measures behavior
+on one checked backend. The separate permanent mutation gate requires
+a value mismatch in every arm.
+
+[observed] Running the recorder again over the debug adapter found
+two missing overflow records even though the sixteen validation
+tests passed. The recorder expects a static str. An owned String
+caused its downcast to panic before saving the record. The enclosing
+test caught that panic. Before repair the stricter surface test gave
+1/2 over K and 2/2 over stock, with `left: None` versus
+`right: Some("attempt to add with overflow")`. The adapter now
+retains the fixed K diagnostic and panics with its static string
+view. The strict test passed 2/2. Repeating the recorder through the
+adapter produced 344 byte-identical owner files across the six
+original suites and both extra drivers. For this scratch comparison
+rustc initially reported E0463 for the recorder. Supplying its
+dependency as libexact_game_input.rlib resolved the lookup.
+
+[observed] An additional scratch comparison used four seeded mixed
+tables, eight runs per table in each of ordinary, RebindAll,
+RebindKeepsKind and DropLatch modes. Each run drove 192 operations
+with keyboard, two pads and pointer, including rebind, let_go,
+ties and nonfinite axis inputs. The event sequence, holding,
+prompt, key state, LeftX bits and visit count after each of 24,576
+steps matched stock. This is supplemental Linux debug evidence.
+The committed regressions and gate stand on their own.
+
+## Round 2 gate
+
+[observed] bash check.sh finished in 12m03s on Linux x86-64 with
+fresh output directories and rustc 1.100.1. The two adapter-only files
+changed during the mutation stage before either was used. Compared
+the export to a fresh archive of fdea49478 before integration and
+again after the run. Only evidence.json changed after the run.
+The build without RUST_TREE produced identical joined K.
+See [evidence.json](evidence.json) for the actual pin and counts.
+
+[observed] Lean verified portable claims and postconditions on both
+targets. Residual runtime checks remain at 1,062 of 2,023 sites in the
+native library and 1,241 of 2,845 in the Wasm replay. The run matched
+258 tests on each native arm and Wasm, refused all 63 permanent seeds,
+and matched 100,012 scalar cases. Both original and adapter builds
+passed 88 debug, 43 release and nine conditional or additional cases
+per side. The dependent passed 46 with its timing test ignored.
+No new performance campaign or macOS result is claimed.

@@ -22,10 +22,9 @@ DRIVER
   chmod +x "$S/bin/clang"
   export PATH="$S/bin:$PATH"
 fi
-sc_deps=()
-for folder in "$CARGO_TARGET_DIR"/release/build/exact-num/*/out; do
-  sc_deps+=(-L "$folder")
-done
+sc_link_inputs() {
+  sc_deps=(--extern "exact_schema=$(cat "$S/schema-rlib")" -L "$(cat "$S/num-dir")")
+}
 
 sc_check_header() {
   printf '#include "schema.h"\n' | clang -std=c11 -fsyntax-only -x c -I "$S/native" -

@@ -62,3 +62,72 @@ pub fn ee_cannot_take(transition, lacks: Slice[u8], edit dst: Slice[u8]) -> u32:
 	let c=ee_copy(edit dst: dst.tail_mut(a+b), text: b": ")
 	let d=ee_copy(edit dst: dst.tail_mut(a+b+c), text: lacks)
 	return n
+
+// The model parser creates linked rows in scratch. Publish scenario, seed
+// and six-word commands only after the entire schedule is valid and fits.
+// Zero permits retry. A negative result is a model error or an image that
+// the catalogue transport does not support.
+@export_abi
+pub fn ee_decode_schedule(s: Slice[u8], edit scratch: Slice[u64], edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if scratch.len<64 or s.len>scratch.len-64: return 0
+	if base_validate(s)!=as_u64(s.len): return -1
+	for i in 0..<64:
+		scratch[i]=0
+	let end=64+s.len
+	scratch[0]=as_u64(end)
+	for i in 0..<s.len:
+		scratch[64+i]=as_u64(s[i])
+	let head=model_schedule(edit m: scratch, s: model_span(a: 64, b: end))
+	if scratch[1]==1: return 0
+	if scratch[1]!=0: return -as_i64(scratch[1])
+	if dst.len<2: return 0
+	var n: u32=2
+	var at=as_u32(scratch[head])
+	while at!=0:
+		if scratch[at+1]==15: return -100
+		if dst.len-n<6: return 0
+		n+=6
+		at=as_u32(scratch[at])
+	dst[0]=scratch[39]
+	dst[1]=scratch[38]
+	at=as_u32(scratch[head])
+	var p: u32=2
+	while at!=0:
+		let op=scratch[at+1]
+		dst[p]=op
+		dst[p+1]=scratch[at+2]
+		dst[p+2]=scratch[at+3]
+		dst[p+3]=scratch[at+4]
+		dst[p+4]=0
+		dst[p+5]=0
+		if op==2:
+			dst[p+2]=scratch[at+5]
+			dst[p+3]=scratch[at+6]
+			dst[p+4]=scratch[at+7]
+		if op==3:
+			dst[p+1]=scratch[at+4]
+			dst[p+2]=scratch[at+2]
+			dst[p+3]=scratch[at+5]
+			dst[p+4]=scratch[at+6]
+			dst[p+5]=scratch[at+7]
+		at=as_u32(scratch[at])
+		p+=6
+	return as_i64(n)
+
+@export_abi
+pub fn ee_config_field(config: u32, host: bool) -> u32:
+	if host: return config>>4
+	return config&15
+
+@export_abi
+pub fn ee_compile_error(app, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(app)!=as_u64(app.len) or base_validate(detail)!=as_u64(detail.len): return 0
+	let n=app.len+2+detail.len
+	if n>dst.len: return n
+	let start=ee_copy(edit dst:, text: app)
+	dst[start]=58
+	dst[start+1]=32
+	let wrote=ee_copy(edit dst: dst.tail_mut(start+2), text: detail)
+	return n

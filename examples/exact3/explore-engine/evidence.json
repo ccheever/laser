@@ -412,5 +412,221 @@
       "node oracle/wasm.js $CARGO_TARGET_DIR/ee_verified/ee.wasm"
     ],
     "passed": 236
+  },
+  "kmutate": {
+    "command": "python3 oracle/sample.py run",
+    "seed": 1,
+    "per_file": 3,
+    "refused": 20,
+    "equivalent": 1,
+    "samples": [
+      {
+        "file": "bfs.lsrk",
+        "line": "26",
+        "was": "m.len<64 or obs.len<16",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "91",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "bfs.lsrk",
+        "line": "98",
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "29",
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "200",
+        "was": "m[1]==2 and target==EE_PRIMARY",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "check.lsrk",
+        "line": "291",
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "5",
+        "was": "app==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "7",
+        "was": "app==3",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "data.lsrk",
+        "line": "31",
+        "was": "field==3",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "25",
+        "was": "base_compare(a: name, b: b\"cancelSecondary\")==0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "79",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "file": "fixture.lsrk",
+        "line": "81",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "32",
+        "was": "verdict==0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "40",
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "file": "host.lsrk",
+        "line": "124",
+        "was": "base_integer(s: text.tail(6), is_signed: false, edit dst:)!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "9",
+        "was": "<=",
+        "became": "<",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "51",
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "file": "prepared.lsrk",
+        "line": "57",
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "53",
+        "was": "false",
+        "became": "true",
+        "result": "SURVIVED",
+        "reason": "The first iteration assigns first=change before reading it. An empty sender slice never reads first."
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "123",
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "file": "subject.lsrk",
+        "line": "167",
+        "was": "held",
+        "became": "true",
+        "result": "refused"
+      }
+    ]
+  },
+  "rung3": {
+    "commands": [
+      "python3 oracle/adapter/install.py",
+      "cargo metadata --offline --locked --no-deps --format-version=1"
+    ],
+    "reference": {
+      "command": "cargo test --profile host-dev --locked --offline --no-fail-fast -p exact-explore-engine -- --test-threads=1",
+      "exit": 101,
+      "failures": [
+        "a_durable_input_recorded_as_a_gap_is_refused",
+        "a_new_durable_input_requires_revisiting_the_gap",
+        "a_synchronous_press_receiver_requires_revisiting_the_gap",
+        "census_refuses_an_added_method_and_a_removed_mapping",
+        "durable_gaps_match_the_engine_and_explorer_input_lists",
+        "host_methods_have_exact_step_coverage"
+      ],
+      "diagnostics": [
+        "explore-engine/tests/census.rs:457:5:\nno-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception",
+        "explore-engine/tests/census.rs:468:5:\nassertion `left == right` failed\n  left: [\"no-synchronous-press-receiver: Engine::press_synchronously: missing step mapping or named exception\", \"no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:505:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:551:58:\ncalled `Result::unwrap()` on an `Err` value: Error { message: \"unexpected content, expected nothing\", input: Some(\"# Schedules and controls follow the fixture setup unless setup is false.\\n[[contract]]\\nname = \\\"posted-press-queue-capacity\\\"\\nclass = \\\"interface-coarser-than-model\\\"\\nreason = \\\"The engine accepts 16 posted inputs (QUEUE_BOUND in engine/interim/src/lib.rs) and the model accepts 8 (posted admission in model/src/engine.rs). Each runs every admitted press once in FIFO order.\\\"\\ncheck = \\\"cargo test -p exact-explore-engine --test full_queue po",
+        "explore-engine/tests/census.rs:569:5:\nassertion `left == right` failed\n  left: [\"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:592:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\", \"Event::ImportCheckpoint: new engine input\", \"StepKind::ImportCheckpoint: explorer step without a boundary mapping\"]"
+      ],
+      "suites": 10,
+      "tests_sha256": "8abbd4a8248e3601f5542dd68b6b342d9a42533d477e50181b4f8f9faa207e55",
+      "passed": 95,
+      "failed": 6,
+      "ignored": 1
+    },
+    "adapter": {
+      "command": "cargo test --profile host-dev --locked --offline --no-fail-fast -p exact-explore-engine -- --test-threads=1",
+      "exit": 101,
+      "failures": [
+        "a_durable_input_recorded_as_a_gap_is_refused",
+        "a_new_durable_input_requires_revisiting_the_gap",
+        "a_synchronous_press_receiver_requires_revisiting_the_gap",
+        "census_refuses_an_added_method_and_a_removed_mapping",
+        "durable_gaps_match_the_engine_and_explorer_input_lists",
+        "host_methods_have_exact_step_coverage"
+      ],
+      "diagnostics": [
+        "explore-engine/tests/census.rs:457:5:\nno-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception",
+        "explore-engine/tests/census.rs:468:5:\nassertion `left == right` failed\n  left: [\"no-synchronous-press-receiver: Engine::press_synchronously: missing step mapping or named exception\", \"no-synchronous-press-receiver: EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:505:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:551:58:\ncalled `Result::unwrap()` on an `Err` value: Error { message: \"unexpected content, expected nothing\", input: Some(\"# Schedules and controls follow the fixture setup unless setup is false.\\n[[contract]]\\nname = \\\"posted-press-queue-capacity\\\"\\nclass = \\\"interface-coarser-than-model\\\"\\nreason = \\\"The engine accepts 16 posted inputs (QUEUE_BOUND in engine/interim/src/lib.rs) and the model accepts 8 (posted admission in model/src/engine.rs). Each runs every admitted press once in FIFO order.\\\"\\ncheck = \\\"cargo test -p exact-explore-engine --test full_queue po",
+        "explore-engine/tests/census.rs:569:5:\nassertion `left == right` failed\n  left: [\"EnvViewport::resize_with_sample: missing step mapping or named exception\"]",
+        "explore-engine/tests/census.rs:592:5:\nassertion `left == right` failed\n  left: [\"Engine::reload_preserving_durable_work: missing step mapping or named exception\", \"EnvViewport::resize_with_sample: missing step mapping or named exception\", \"Event::ImportCheckpoint: new engine input\", \"StepKind::ImportCheckpoint: explorer step without a boundary mapping\"]"
+      ],
+      "suites": 10,
+      "tests_sha256": "8abbd4a8248e3601f5542dd68b6b342d9a42533d477e50181b4f8f9faa207e55",
+      "passed": 95,
+      "failed": 6,
+      "ignored": 1
+    },
+    "same_named_outcomes": true,
+    "dependent_packages": [],
+    "attained": false
   }
 }

@@ -624,3 +624,46 @@ IQR of 0.933–1.003. All checksums were 8,100,000.
 measures the address path through the generated bindings. It excludes
 the adapter's count checks and does not establish integrated cost or peak
 memory. Keep the shipping implementation.
+
+### Mutation repeat and the archive check
+
+[observed] A second [campaign](mutation-reaudit.tsv) sampled 40 faults
+per implementation file. The command joined the copy from kmutate,
+selected every test reaching the file and always replayed committed
+Rust vectors. Of 560 faults, 538 failed, two timed out and 20 survived.
+The same two nonterminating changes as before hit the 60-second limit.
+The tests now refuse three survivors. An invalid UTF-8 key distinguishes
+the validation disjunction from a conjunction. Empty suffixes exercise
+the end index in kept-key numbering and fresh-key insertion. The other
+17 have [equivalence arguments](mutation-survivors.tsv). The two
+campaigns share some equivalent changes, so there are 18 distinct
+entries across both. The sampler gives no column number.
+
+[observed] The first clean archive before the refusal changes passed
+with 17,246 source entries unchanged. A later archive stopped when the
+new key-reply function repeated a guard used in the landing state machine.
+
+    AssertionError: ('landing.lsrk', 'if not ok: return 0')
+
+The seed now includes the immediately preceding phase check. Escaped
+newlines and tabs allow this context without changing the TSV format.
+Every seed still requires exactly one matching site. The new test
+markers and vectors live under the build target. A developer can run
+the driver without write access to the source tree.
+
+### Verified archive
+
+[observed] On macOS arm64 the archive of 56f040f4b passed the full
+driver and the independent K build with RUST_TREE unset. All 17,250
+archive entries matched after each run. Regular files matched in mode,
+mtime and SHA-256. Symlinks matched by target. Linux x86-64 was not
+tested in this lane.
+
+[observed] Each of native O3, native ASan/UBSan, Pilot and Wasm passed
+78 cases, including 36 generated cases with 889 comparisons. The adapter
+regenerated the same stream. The three Rust suites passed 3, 21 and 195
+tests. Lean approved 926 sites and retained 865 runtime checks. All 82
+manual mutations failed their selected test. Across both campaigns the
+99 nonequivalent survivors failed at all 109 distinct candidate token
+positions. The native archive was 73,280 bytes and the Wasm test module
+201,799 bytes on disk.

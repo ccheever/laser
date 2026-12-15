@@ -7,6 +7,8 @@ settings.lsrk
 deliver.lsrk
 work.lsrk
 advance.lsrk
+vendor/game/core/vendor/game/data/digest.lsrk
+data.lsrk
 devices.lsrk
 vendor/base/libm/remainder.lsrk
 travel.lsrk
@@ -15,6 +17,7 @@ origin.lsrk
 arrive.lsrk
 hosted.lsrk
 keys.lsrk
+vendor/game/core/looks/name_work.lsrk
 publications.lsrk
 tape.lsrk
 reload.lsrk
@@ -22,3 +25,4 @@ refusal.lsrk
 seed.lsrk
 report.lsrk
 examples.lsrk
+live.lsrk

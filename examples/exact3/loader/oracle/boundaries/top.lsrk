@@ -1,0 +1,74 @@
+pub fn test_loader_path_forms() -> bool:
+  facets no_gc, fuel
+  if loader_path_offset(b"")!=0 or loader_path_offset(b":/")!=0: return false
+  if loader_path_offset(b"://")!=4294967295: return false
+  if loader_path_offset(b"https://h")!=4294967295: return false
+  if loader_path_offset(b"http://a/b")!=8: return false
+  if loader_path_offset(b"abc:/x")!=0 or loader_path_offset(b"///a")!=0: return false
+  if loader_path_offset(b":-/a")!=0: return false
+  return loader_path_offset(b"/a") == 0
+
+pub fn test_loader_routed_path() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 1856]=fixed_new()
+  var a: FixedArray[u32, 1856]=fixed_new()
+  var v: FixedArray[u32, 26]=fixed_new()
+  let s=b"home/item/i/:id1q"
+  if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=1: return false
+  if loader_top(s:, url: b"x", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=0: return false
+  if loader_top(s:, url: b"//", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=0: return false
+  v[0]=2
+  v[1]=24
+  v[2]=1
+  v[3]=1
+  v[5]=4
+  v[6]=4
+  v[7]=5
+  v[8]=4294967295
+  v[12]=4294967295
+  v[13]=5
+  v[14]=9
+  v[15]=9
+  v[16]=15
+  v[17]=0
+  v[20]=22
+  v[21]=1
+  v[22]=15
+  v[23]=16
+  v[24]=16
+  v[25]=17
+  if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=1 or h[10]!=0: return false
+  if loader_top(s:, url: b"/i/1?q=yes", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=1 or h[10]!=1: return false
+  if loader_top(s:, url: b"/i/2", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=0: return false
+  // A notfound row may not have a nonempty pattern. Location can
+  // canonicalize the home path, but both router attempts must refuse.
+  v[19]=1
+  v[21]=4294967295
+  if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=0: return false
+  if a[2]!=0 or h[5]!=0: return false
+  // A duplicate name is also invalid.
+  v[19]=0
+  v[13]=0
+  v[14]=4
+  v[21]=4294967295
+  if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=0: return false
+  var tiny: FixedArray[u32, 31]=fixed_new()
+  return loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: tiny.as_mut_slice())==2
+
+pub fn test_loader_route_loans() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 16]=fixed_new()
+  var a: FixedArray[u32, 400]=fixed_new()
+  var minimum: FixedArray[u32, 32]=fixed_new()
+  var v: FixedArray[u32, 13]=fixed_new()
+  let s=b"home/"
+  if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: minimum.as_mut_slice())!=1: return false
+  v[0]=1
+  v[3]=1
+  v[5]=4
+  v[6]=4
+  v[7]=5
+  v[8]=4294967295
+  v[12]=4294967295
+  if loader_top(s:, url: b"/", v: v.as_slice(), edit h: h.as_mut_slice(), edit a: a.as_mut_slice())!=2: return false
+  return h[5]!=0 and a[1]==0 and a[14]==0 and a[15]==0

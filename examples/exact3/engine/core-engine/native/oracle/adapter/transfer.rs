@@ -103,10 +103,13 @@ pub(super) fn publish_drag_offer(
             });
         }
     }
-    let pixel = |key: PropId| match props.carried().as_ref().and_then(|c| c.get(key as u16)) {
-        Some(Value::Int(n)) => *n as f32,
-        Some(Value::Float(bits)) => f64::from_bits(*bits) as f32,
-        _ => f32::NAN,
+    let pixel = |key: PropId| {
+        let (tag, raw) = match props.carried().as_ref().and_then(|c| c.get(key as u16)) {
+            Some(Value::Int(n)) => (2, *n as u64),
+            Some(Value::Float(bits)) => (3, *bits),
+            _ => (0, 0),
+        };
+        f32::from_bits(ce_native_abi::ce_native_pixel(tag, raw).unwrap())
     };
     let mut dst = [0; 14];
     let mut bytes = vec![0; p.pool.len() * 6];

@@ -1,0 +1,5 @@
+file	line	was	became	reason
+helpers.lsrk	58	>	>=	Equality already exceeds rest.len because at least the colon and length and separator were consumed. Additional digits cannot reduce the count. Either path returns -2 before publishing a key.
+code.lsrk	55	>	>=	At target equal to raw length the suffix has length zero. The next check requires two or three bytes and also refuses the candidate.
+code.lsrk	78	next==CE_SNAPSHOT_BAD	false	The failed decoder leaves its arguments untouched and returns u32 MAX. The loop ends and lowering decodes the same malformed key again and returns a failure. Either path returns 5.
+code.lsrk	230	i-pos>output.len-7	false	The size guard at entry requires 32 bytes. Every name in the pinned CE_SNAPSHOT_ROSTER has at most 18 bytes so the seven byte prefix always fits.

@@ -28,6 +28,8 @@ pub fn la_lists_child_call(edit a: Slice[u64], edit state: Slice[u64], op, index
 		r.events=la_released_take_last_chunk(edit a:, edit cursor: list)
 	if op==13:
 		if not la_child_list_from_iterator_from_iter(edit a:, edit list:, item:): r.status=1
+	if op==15:
+		r.events=la_released_take_directory(edit a:, edit cursor: list)
 	if op==14:
 		if index>=list.count: r.status=4
 		else:

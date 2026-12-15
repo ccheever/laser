@@ -1,0 +1,443 @@
+file	line	class	was	became	result	seconds	source	after_tests
+cli.lsrk	11	1	path==0 or mcp_next(s:, p: path)!=0	false	refused	2	"if path==0 or mcp_next(s:, p: path)!=0: return mcp_text(edit dst:, tag: 2, text: b""expected `dev-preflight <workspace_root>`"")"	refused
+cli.lsrk	14	1	not	(removed)	refused	2	"if not mcp_is(s:, p: cmd, word: b""manifest""): return mcp_text(edit dst:, tag: 2, text: b""expected `manifest <APP_DIR> [--projection manifest|public|mcp|webmcp|apple|android]` or `dev-preflight <workspace_root>`"")"	refused
+cli.lsrk	15	1	or	and	refused	2	"if path==0 or mcp_tag(s:, p: path+1)==45: return mcp_text(edit dst:, tag: 2, text: b""expected <APP_DIR> after `manifest`"")"	refused
+cli.lsrk	18	1	flag!=0	false	refused	2	while flag!=0:	refused
+cli.lsrk	29	1	stage==0	true	refused	2	if stage==0: return mcp_done(tag: 11, n:)	refused
+cli.lsrk	31	1	stage==1	true	refused	2	if stage==1:	refused
+cli.lsrk	31	1	==	!=	refused	2	if stage==1:	refused
+cli.lsrk	36	1	==	!=	refused	2	if stage==2: return mcp_done(tag: 12, n:)	refused
+cli.lsrk	37	1	==	!=	refused	2	"if projection==0 or mcp_is(s:, p: projection, word: b""manifest""): return mcp_done(tag: 20, n:)"	refused
+cli.lsrk	37	1	"projection==0 or mcp_is(s:, p: projection, word: b""manifest"")"	false	refused	2	"if projection==0 or mcp_is(s:, p: projection, word: b""manifest""): return mcp_done(tag: 20, n:)"	refused
+cli.lsrk	37	1	"projection==0 or mcp_is(s:, p: projection, word: b""manifest"")"	true	refused	2	"if projection==0 or mcp_is(s:, p: projection, word: b""manifest""): return mcp_done(tag: 20, n:)"	refused
+cli.lsrk	40	1	"mcp_is(s:, p: projection, word: b""webmcp"")"	true	refused	2	"if mcp_is(s:, p: projection, word: b""webmcp""): return mcp_done(tag: 23, n:)"	refused
+cli.lsrk	40	1	"mcp_is(s:, p: projection, word: b""webmcp"")"	false	refused	2	"if mcp_is(s:, p: projection, word: b""webmcp""): return mcp_done(tag: 23, n:)"	refused
+cli.lsrk	41	1	"mcp_is(s:, p: projection, word: b""apple"")"	false	refused	2	"if mcp_is(s:, p: projection, word: b""apple""): return mcp_done(tag: 24, n:)"	refused
+cli.lsrk	42	1	"mcp_is(s:, p: projection, word: b""android"")"	true	refused	2	"if mcp_is(s:, p: projection, word: b""android""): return mcp_done(tag: 25, n:)"	refused
+cli.lsrk	60	1	stage==2	true	refused	3	"if stage==2: n=mcp_put(edit dst:, at: n, text: b""failed to compile `"")"	refused
+cli.lsrk	64	1	==	!=	refused	2	"if stage==3: n=mcp_put(edit dst:, at: n, text: b""failed to derive agent manifest: "")"	refused
+cli.lsrk	68	1	stage==5	true	refused	2	if stage==5:	refused
+cli.lsrk	71	1	==	!=	refused	2	"if stage==6: n=mcp_put(edit dst:, at: n, text: b""failed to serialize JSON output: "")"	refused
+cli.lsrk	80	1	io_error	true	refused	2	if io_error:	refused
+cli.lsrk	82	1	==	!=	refused	2	if action==10: stage=1	refused
+cli.lsrk	83	1	action==12	true	refused	2	if action==12: stage=2	refused
+cli.lsrk	83	1	==	!=	refused	2	if action==12: stage=2	refused
+cli.lsrk	84	1	==	!=	refused	2	if action==15: stage=3	refused
+cli.lsrk	85	1	action==16	false	refused	2	if action==16: stage=4	refused
+cli.lsrk	85	1	==	!=	refused	2	if action==16: stage=4	refused
+cli.lsrk	86	1	action==18	true	refused	2	if action==18: stage=5	refused
+cli.lsrk	86	1	==	!=	refused	2	if action==18: stage=5	refused
+cli.lsrk	86	1	action==18	false	refused	2	if action==18: stage=5	refused
+cli.lsrk	87	1	action==17	false	refused	2	if action==17: stage=6	refused
+cli.lsrk	90	1	action==10	false	refused	2	if action==10: return mcp_done(tag: 16, n: 0)	refused
+cli.lsrk	90	1	action==10	true	refused	2	if action==10: return mcp_done(tag: 16, n: 0)	refused
+cli.lsrk	91	1	==	!=	refused	2	if action==11:	refused
+cli.lsrk	91	1	action==11	true	refused	3	if action==11:	refused
+cli.lsrk	94	1	action==13	true	refused	2	if action==13: return mcp_done(tag: 14, n: 0)	refused
+cli.lsrk	99	1	action==15	false	refused	2	if action==15: return mcp_cli(s:, stage: 3, edit dst:)	refused
+cli.lsrk	100	1	action>=20 and action<=25	true	refused	2	if action>=20 and action<=25: return mcp_done(tag: 17, n: 0)	refused
+cli.lsrk	100	1	and	or	refused	2	if action>=20 and action<=25: return mcp_done(tag: 17, n: 0)	refused
+cli.lsrk	102	1	action==16 or action==18	true	refused	2	if action==16 or action==18: return 0	refused
+cli.lsrk	102	1	or	and	refused	2	if action==16 or action==18: return 0	refused
+describe.lsrk	4	1	params==0	false	refused	4	if params==0: return mcp_copy(edit dst:, at:, s:, p: item)	refused
+describe.lsrk	4	1	params==0	true	refused	3	if params==0: return mcp_copy(edit dst:, at:, s:, p: item)	refused
+describe.lsrk	16	1	!=	==	refused	4	if effect!=0:	refused
+describe.lsrk	24	1	<	<=	refused	0	for i in 0..<total:	refused
+describe.lsrk	30	1	<	<=	refused	4	if prev==0 or mcp_cmp(s:, a: prev, b: key)<0:	refused
+describe.lsrk	30	1	prev==0 or mcp_cmp(s:, a: prev, b: key)<0	true	refused	3	if prev==0 or mcp_cmp(s:, a: prev, b: key)<0:	refused
+describe.lsrk	30	1	or	and	refused	3	if prev==0 or mcp_cmp(s:, a: prev, b: key)<0:	refused
+describe.lsrk	31	1	<	<=	SURVIVED	5	if best==0 or mcp_cmp(s:, a: key, b: best)<0:	equivalent
+describe.lsrk	41	1	ty==1	false	refused	3	if ty==1:	refused
+describe.lsrk	43	1	==	!=	refused	4	if ty==2:	refused
+describe.lsrk	43	1	ty==2	true	refused	4	if ty==2:	refused
+describe.lsrk	45	1	==	!=	refused	5	if ty==3:	refused
+describe.lsrk	67	1	!=	==	refused	4	while p!=0:	refused
+describe.lsrk	125	1	<	<=	refused	4	let more=start+returned<total	refused
+describe.lsrk	126	1	more	false	refused	5	if more:	refused
+describe.lsrk	147	1	!=	==	refused	4	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: false)	refused
+describe.lsrk	149	1	mcp_tag(s:, p: scope)!=34	false	refused	4	"if mcp_tag(s:, p: scope)!=34: return mcp_bad(edit dst:, text: b""describe requires string `scope`"")"	refused
+describe.lsrk	151	1	mcp_present(s:, p: name) and mcp_tag(s:, p: name)!=34	true	refused	4	"if mcp_present(s:, p: name) and mcp_tag(s:, p: name)!=34: return mcp_bad(edit dst:, text: b""describe `name` must be a string"")"	refused
+describe.lsrk	155	1	limit==0	true	refused	4	"if limit==0: return mcp_bad(edit dst:, text: b""describe `max_bytes` must be a non-negative integer"")"	refused
+describe.lsrk	156	1	"mcp_is(s:, p: scope, word: b""overview"")"	false	refused	4	"if mcp_is(s:, p: scope, word: b""overview""): return mcp_overview(s:, c:, st:, edit dst:)"	refused
+describe.lsrk	158	1	not	(removed)	refused	5	"if singular and not mcp_present(s:, p: name): return mcp_bad(edit dst:, text: b""describe scope `operation` requires `name`"")"	refused
+describe.lsrk	158	1	singular and not mcp_present(s:, p: name)	true	refused	4	"if singular and not mcp_present(s:, p: name): return mcp_bad(edit dst:, text: b""describe scope `operation` requires `name`"")"	refused
+describe.lsrk	158	1	and	or	refused	4	"if singular and not mcp_present(s:, p: name): return mcp_bad(edit dst:, text: b""describe scope `operation` requires `name`"")"	refused
+describe.lsrk	161	1	"mcp_is(s:, p: scope, word: b""routes"")"	true	refused	5	"if mcp_is(s:, p: scope, word: b""routes""): items=mcp_get(s:, p: m, key: b""routes"")"	refused
+describe.lsrk	162	1	"mcp_is(s:, p: scope, word: b""shapes"")"	true	refused	3	"if mcp_is(s:, p: scope, word: b""shapes""): items=mcp_get(s:, p: m, key: b""shapes"")"	refused
+describe.lsrk	163	1	"mcp_is(s:, p: scope, word: b""queries"")"	true	refused	3	"if mcp_is(s:, p: scope, word: b""queries""): items=mcp_get(s:, p: c.cfg, key: b""q"")"	refused
+describe.lsrk	164	1	or	and	refused	5	"if singular or mcp_is(s:, p: scope, word: b""operations""): items=mcp_get(s:, p: c.cfg, key: b""o"")"	refused
+describe.lsrk	171	1	mcp_present(s:, p: name)	true	refused	4	if mcp_present(s:, p: name):	refused
+describe.lsrk	171	1	mcp_present(s:, p: name)	false	refused	4	if mcp_present(s:, p: name):	refused
+describe.lsrk	173	1	item==0	true	refused	4	if item==0:	refused
+describe.lsrk	175	1	"mcp_is(s:, p: scope, word: b""routes"")"	true	refused	5	"if mcp_is(s:, p: scope, word: b""routes""):"	refused
+describe.lsrk	177	1	"mcp_is(s:, p: scope, word: b""shapes"")"	false	refused	4	"if mcp_is(s:, p: scope, word: b""shapes""):"	refused
+describe.lsrk	187	1	singular	true	refused	4	if singular:	refused
+describe.lsrk	198	1	mcp_uint(s:, p: off)<as_u64(total)	true	refused	4	if mcp_uint(s:, p: off)<as_u64(total): start=as_u32(mcp_uint(s:, p: off))	refused
+describe.lsrk	202	1	!=	==	refused	4	while p!=0:	refused
+describe.lsrk	204	1	returned!=0	false	refused	4	if returned!=0:	refused
+describe.lsrk	208	1	size>limit	false	refused	4	if size>limit:	refused
+describe.lsrk	209	1	==	!=	refused	4	if returned==0:	refused
+describe.lsrk	209	1	returned==0	true	refused	4	if returned==0:	refused
+describe.lsrk	209	1	returned==0	false	refused	4	if returned==0:	refused
+dev_preflight.lsrk	32	1	hole	true	refused	2	if hole:	refused
+dev_preflight.lsrk	44	1	summary	true	refused	2	if summary:	refused
+dev_preflight.lsrk	59	1	>=	>	SURVIVED	2	if pos>=s.len or s[pos]==34: break	equivalent
+dev_preflight.lsrk	84	1	false	true	refused	2	var local=false	refused
+dev_preflight.lsrk	89	1	mcp_tag(s:, p: warning)!=116	false	refused	3	if mcp_tag(s:, p: warning)!=116: errors+=1	refused
+dev_preflight.lsrk	92	1	true	false	refused	3	"if mcp_is(s:, p: id, word: b""contract-use-unreadable"") and mcp_suffix(s:, p: msg, suffix: b""-byte read limit""): local=true"	refused
+dev_preflight.lsrk	109	1	>	>=	refused	2	if n>limit:	refused
+dev_preflight.lsrk	112	1	local	true	refused	2	if local: n=mcp_local(edit dst:, at: n, buffer:)	refused
+dev_preflight.lsrk	125	1	!=	==	refused	11	while d!=0:	refused
+dev_preflight.lsrk	131	1	and	or	refused	2	if pass==1 and kept==0:	refused
+dev_preflight.lsrk	132	1	true	false	refused	2	let small=mcp_diag(s:, d:, file:, hole: false, summary: true, edit dst:, at: 0)	refused
+dev_preflight.lsrk	139	1	pass==0	false	refused	2	if pass==0: holes+=1	refused
+dev_preflight.lsrk	142	1	true	false	refused	2	if room==0: truncated=true	refused
+dev_preflight.lsrk	150	1	false	true	refused	2	n=mcp_diag(s:, d:, file:, hole: false, summary:, edit dst:, at: n)	refused
+dev_preflight.lsrk	162	1	i>0	true	refused	2	if i>0:	refused
+dev_preflight.lsrk	164	1	false	true	SURVIVED	2	n=mcp_diag(s:, d:, file:, hole: true, summary: false, edit dst:, at: n)	equivalent
+dev_preflight.lsrk	186	1	and	or	refused	2	"if not listing and not buffer and not mcp_is(s:, p: name, word: b""check""):"	refused
+dev_preflight.lsrk	186	1	not	(removed)	refused	2	"if not listing and not buffer and not mcp_is(s:, p: name, word: b""check""):"	refused
+dev_preflight.lsrk	186	1	"not listing and not buffer and not mcp_is(s:, p: name, word: b""check"")"	true	refused	2	"if not listing and not buffer and not mcp_is(s:, p: name, word: b""check""):"	refused
+dev_preflight.lsrk	196	1	listing	true	refused	3	if listing:	refused
+dev_preflight.lsrk	206	1	buffer	true	refused	2	if buffer:	refused
+dev_preflight.lsrk	208	1	mcp_decoded(s:, p: source)>MCP_MAX_SOURCE_BYTES	true	refused	2	if mcp_decoded(s:, p: source)>MCP_MAX_SOURCE_BYTES:	refused
+dev_preflight.lsrk	213	1	maxval!=0	true	refused	2	if maxval!=0:	refused
+dev_preflight.lsrk	215	1	ch!=45 and (ch<48 or ch>57)	false	refused	2	if ch!=45 and (ch<48 or ch>57):	refused
+dev_preflight.lsrk	216	1	listing	false	refused	3	"if listing: return mcp_bad(edit dst:, text: b""`limit` must be an integer"")"	refused
+dev_preflight.lsrk	218	1	not mcp_unsigned(s:, p: maxval)	true	refused	2	if not mcp_unsigned(s:, p: maxval):	refused
+dev_preflight.lsrk	218	1	not	(removed)	refused	2	if not mcp_unsigned(s:, p: maxval):	refused
+dev_preflight.lsrk	239	1	==	!=	refused	3	if path==0:	refused
+dev_preflight.lsrk	250	1	!=	==	refused	2	if err!=0:	refused
+dev_preflight.lsrk	252	1	==	!=	refused	3	"let local=not listing and not buffer and mcp_tag(s:, p: other)==116 and mcp_suffix(s:, p: err, suffix: b""-byte read limit"")"	refused
+dev_preflight.lsrk	259	1	buffer	false	refused	2	if buffer:	refused
+dev_preflight.lsrk	298	1	==	!=	refused	2	if mcp_tag(s:, p: files)==91: row=mcp_begin(s:, p: files)	refused
+dev_preflight.lsrk	301	1	!=	==	refused	2	while row!=0:	refused
+dev_preflight.lsrk	304	1	not fix or mcp_tag(s:, p: path)==34	false	refused	2	if not fix or mcp_tag(s:, p: path)==34:	refused
+dev_preflight.lsrk	306	1	!=	==	refused	2	if mcp_tag(s:, p: path)!=34 or mcp_width(s:, p: path)==2:	refused
+dev_preflight.lsrk	306	1	mcp_tag(s:, p: path)!=34 or mcp_width(s:, p: path)==2	true	refused	2	if mcp_tag(s:, p: path)!=34 or mcp_width(s:, p: path)==2:	refused
+dev_preflight.lsrk	311	1	mcp_present(s:, p: answer)	false	refused	3	if mcp_present(s:, p: answer):	refused
+dev_preflight.lsrk	317	1	not	(removed)	refused	2	if not fix: break	refused
+dev_preflight.lsrk	331	1	==	!=	refused	2	if op==1: return 2	refused
+dev_preflight.lsrk	333	1	==	!=	refused	2	if op==11:	refused
+dispatch.lsrk	27	1	"mcp_is(s:, p: uri, word: b""exact://manifest"")"	true	refused	3	"if mcp_is(s:, p: uri, word: b""exact://manifest""):"	refused
+dispatch.lsrk	39	1	"not mcp_is(s:, p: uri, word: b""exact://context"")"	false	refused	3	"if not mcp_is(s:, p: uri, word: b""exact://context""):"	refused
+dispatch.lsrk	39	1	"not mcp_is(s:, p: uri, word: b""exact://context"")"	true	refused	3	"if not mcp_is(s:, p: uri, word: b""exact://context""):"	refused
+dispatch.lsrk	45	1	n>MCP_MAX_CONTEXT_BYTES	true	refused	4	"if n>MCP_MAX_CONTEXT_BYTES: return mcp_text(edit dst:, tag: 21, text: b""context exceeds 4096 byte limit"")"	refused
+dispatch.lsrk	55	1	dim==2	false	refused	4	if dim==2:	refused
+dispatch.lsrk	62	1	>=	>	refused	5	n=mcp_bool(edit dst:, at: n, value: dim>=2 and used<limit)	refused
+dispatch.lsrk	62	1	<	<=	refused	3	n=mcp_bool(edit dst:, at: n, value: dim>=2 and used<limit)	refused
+dispatch.lsrk	92	1	==	!=	refused	3	if mcp_tag(s:, p: label)==34:	refused
+dispatch.lsrk	111	1	!=	==	refused	4	"if mcp_tag(s:, p: params)!=123: return mcp_bad(edit dst:, text: b""tools/call requires an object params"")"	refused
+dispatch.lsrk	111	1	mcp_tag(s:, p: params)!=123	true	refused	3	"if mcp_tag(s:, p: params)!=123: return mcp_bad(edit dst:, text: b""tools/call requires an object params"")"	refused
+dispatch.lsrk	113	1	mcp_tag(s:, p: name)!=34	true	refused	3	"if mcp_tag(s:, p: name)!=34: return mcp_bad(edit dst:, text: b""tools/call requires string `name`"")"	refused
+dispatch.lsrk	114	1	==	!=	refused	3	"if c.args==0: return mcp_bad(edit dst:, text: b""tools/call requires object `arguments`"")"	refused
+dispatch.lsrk	115	1	mcp_tag(s:, p: c.args)!=123	false	refused	3	"if mcp_tag(s:, p: c.args)!=123: return mcp_bad(edit dst:, text: b""tools/call `arguments` must be an object"")"	refused
+dispatch.lsrk	116	1	c.dev	true	refused	2	if c.dev: return mcp_preflight(s:, c:, edit dst:)	refused
+dispatch.lsrk	131	1	st.len<12	true	refused	2	if st.len<12: return 0	refused
+dispatch.lsrk	131	1	st.len<12	false	refused	4	if st.len<12: return 0	refused
+dispatch.lsrk	133	1	!=	==	refused	4	"if mcp_tag(s:, p: req)!=123: return mcp_text(edit dst:, tag: 4, text: b""JSON-RPC request must be an object"")"	refused
+dispatch.lsrk	135	1	id==0	true	refused	3	if id==0: return 0	refused
+dispatch.lsrk	135	1	==	!=	refused	3	if id==0: return 0	refused
+dispatch.lsrk	136	1	==	!=	refused	3	"if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: return mcp_text(edit dst:, tag: 4, text: b""JSON-RPC id must be a string, number, or null"")"	refused
+dispatch.lsrk	136	1	==	!=	refused	4	"if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: return mcp_text(edit dst:, tag: 4, text: b""JSON-RPC id must be a string, number, or null"")"	refused
+dispatch.lsrk	136	1	or	and	refused	3	"if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: return mcp_text(edit dst:, tag: 4, text: b""JSON-RPC id must be a string, number, or null"")"	refused
+dispatch.lsrk	136	1	==	!=	refused	3	"if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: return mcp_text(edit dst:, tag: 4, text: b""JSON-RPC id must be a string, number, or null"")"	refused
+dispatch.lsrk	138	1	not	(removed)	refused	3	"if not mcp_is(s:, p: version, word: b""2.0""): return mcp_text(edit dst:, tag: 4, text: b""missing or invalid jsonrpc version \\\""2.0\\\"""")"	refused
+dispatch.lsrk	138	1	"not mcp_is(s:, p: version, word: b""2.0"")"	false	refused	3	"if not mcp_is(s:, p: version, word: b""2.0""): return mcp_text(edit dst:, tag: 4, text: b""missing or invalid jsonrpc version \\\""2.0\\\"""")"	refused
+dispatch.lsrk	141	1	!=	==	refused	3	let dev=st[10]!=0	refused
+dispatch.lsrk	143	1	"mcp_is(s:, p: method, word: b""initialize"")"	false	refused	3	"if mcp_is(s:, p: method, word: b""initialize""):"	refused
+dispatch.lsrk	145	1	not dev	true	refused	3	if not dev:	refused
+dispatch.lsrk	145	1	not dev	false	refused	3	if not dev:	refused
+dispatch.lsrk	150	1	dev	false	refused	3	if dev:	refused
+dispatch.lsrk	154	1	"mcp_is(s:, p: method, word: b""ping"")"	true	refused	3	"if mcp_is(s:, p: method, word: b""ping""): return mcp_text(edit dst:, tag: 1, text: b""{}"")"	refused
+dispatch.lsrk	155	1	st[9]==0	false	refused	4	"if st[9]==0: return mcp_text(edit dst:, tag: 7, text: b""session not initialized"")"	refused
+dispatch.lsrk	156	1	"mcp_is(s:, p: method, word: b""tools/list"")"	false	refused	4	"if mcp_is(s:, p: method, word: b""tools/list""):"	refused
+dispatch.lsrk	156	1	"mcp_is(s:, p: method, word: b""tools/list"")"	true	refused	4	"if mcp_is(s:, p: method, word: b""tools/list""):"	refused
+dispatch.lsrk	159	1	dev	true	refused	3	if dev:	refused
+dispatch.lsrk	168	1	not	(removed)	refused	4	"let resource=not dev and mcp_is(s:, p: method, word: b""resources/read"")"	refused
+dispatch.lsrk	169	1	not	(removed)	refused	5	"if not resource and not mcp_is(s:, p: method, word: b""tools/call""):"	refused
+dispatch.lsrk	184	1	st[4]>=st[0]	false	refused	4	if st[4]>=st[0]: return mcp_exhausted(s:, c:, edit dst:, resource:, limit: st[0], used: st[4])	refused
+dispatch.lsrk	184	1	>=	>	refused	4	if st[4]>=st[0]: return mcp_exhausted(s:, c:, edit dst:, resource:, limit: st[0], used: st[4])	refused
+dispatch.lsrk	186	1	resource	true	refused	3	if resource: return mcp_resource(s:, c:, edit dst:)|charged	refused
+invoke.lsrk	7	1	dry	false	refused	3	if dry:	refused
+invoke.lsrk	7	1	dry	true	refused	3	if dry:	refused
+invoke.lsrk	15	1	mcp_present(s:, p: receipt)	true	refused	5	if mcp_present(s:, p: receipt):	refused
+invoke.lsrk	19	1	<	<=	refused	1	for i in start..<end:	refused
+invoke.lsrk	20	1	<	<=	refused	4	if n<dst.len: dst[n]=BASE_HEX[base_codec_nibble(s[i])]	refused
+invoke.lsrk	39	1	>=	>	refused	3	if st[5]>=st[1]: return 1	refused
+invoke.lsrk	39	1	st[5]>=st[1]	false	refused	2	if st[5]>=st[1]: return 1	refused
+invoke.lsrk	40	1	st[6]>st[2] or rows>st[2]-st[6]	false	refused	3	if st[6]>st[2] or rows>st[2]-st[6]: return 2	refused
+invoke.lsrk	86	1	!=	==	refused	4	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: false)	refused
+invoke.lsrk	86	1	false	true	refused	4	if key!=0: return mcp_unknown(s:, edit dst:, key:, dev: false)	refused
+invoke.lsrk	90	1	!=	==	refused	4	if mcp_tag(s:, p: name)!=34:	refused
+invoke.lsrk	94	1	mcp_tag(s:, p: args)!=123	false	refused	3	if mcp_tag(s:, p: args)!=123:	refused
+invoke.lsrk	100	1	mcp_tag(s:, p: receipt)!=34	true	refused	4	"if mcp_tag(s:, p: receipt)!=34: return mcp_bad(edit dst:, text: b""invoke `receipt` must be a 64-character hex string"")"	refused
+invoke.lsrk	102	1	not op_from_hex(src: s.tail(receipt+1).take(mcp_width(s:, p: receipt)-2), edit dst: digest.as_mut_slice())	true	refused	3	if not op_from_hex(src: s.tail(receipt+1).take(mcp_width(s:, p: receipt)-2), edit dst: digest.as_mut_slice()):	refused
+invoke.lsrk	109	1	reg==0 or status!=0	false	refused	4	if reg==0 or status!=0:	refused
+invoke.lsrk	111	1	not dry	true	refused	3	if not dry:	refused
+invoke.lsrk	111	1	not	(removed)	refused	5	if not dry:	refused
+invoke.lsrk	123	1	not dry	true	refused	4	"if not dry: n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: b""invalid_arguments"", committed: false, receipt:, reads: 0, rows: 0, fields: 0)"	refused
+invoke.lsrk	123	1	false	true	refused	4	"if not dry: n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: b""invalid_arguments"", committed: false, receipt:, reads: 0, rows: 0, fields: 0)"	refused
+invoke.lsrk	126	1	event==0	false	refused	4	if event==0:	refused
+invoke.lsrk	126	1	event==0	true	refused	3	if event==0:	refused
+invoke.lsrk	128	1	dry	true	refused	3	if dry: return mcp_done(tag: 14, n:)	refused
+invoke.lsrk	138	1	!=	==	refused	2	if recheck!=0:	refused
+invoke.lsrk	143	1	!=	==	refused	4	if err!=0 or denial!=0:	refused
+invoke.lsrk	145	1	not dry	false	refused	3	if not dry:	refused
+invoke.lsrk	145	1	not dry	true	refused	3	if not dry:	refused
+invoke.lsrk	147	1	!=	==	refused	2	if err!=0:	refused
+invoke.lsrk	153	1	not	(removed)	refused	3	"if not dry: n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: b""read_error"", committed: false, receipt: hex, reads:, rows: 0, fields: 0)"	refused
+invoke.lsrk	153	1	not dry	false	refused	3	"if not dry: n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: b""read_error"", committed: false, receipt: hex, reads:, rows: 0, fields: 0)"	refused
+invoke.lsrk	168	1	"mcp_is(s:, p: v, word: b""unchanged"")"	false	refused	3	"if mcp_is(s:, p: v, word: b""unchanged""):"	refused
+invoke.lsrk	178	1	write	false	refused	5	if write:	refused
+invoke.lsrk	194	1	false	true	refused	2	n=mcp_record(s:, name:, reg: 0, args:, edit dst:, at: n, dry:, outcome: s.tail(v+1).take(mcp_width(s:, p: v)-2), committed: false, receipt: hex, reads:, rows: 0, fields: 0)	refused
+invoke.lsrk	202	1	dim!=0	true	refused	3	if dim!=0:	refused
+invoke.lsrk	204	1	dim==2	false	refused	4	if dim==2: requested=rows	refused
+invoke.lsrk	205	1	==	!=	refused	3	if dim==3: requested=fields	refused
+invoke.lsrk	241	1	==	!=	refused	4	if recheck==0:	refused
+invoke.lsrk	244	1	commit==0	true	refused	3	if commit==0:	refused
+invoke.lsrk	244	1	==	!=	refused	3	if commit==0:	refused
+invoke.lsrk	251	1	mcp_present(s:, p: commit)	true	refused	3	if mcp_present(s:, p: commit):	refused
+invoke.lsrk	276	1	true	false	refused	4	"n=mcp_record(s:, name:, reg:, args:, edit dst:, at: n, dry:, outcome: b""committed"", committed: true, receipt: hex, reads:, rows:, fields:)"	refused
+limits.lsrk	2	3	128	129	refused	4	const MCP_AUDIT_CAP: u32=128	refused
+limits.lsrk	2	3	128	127	refused	4	const MCP_AUDIT_CAP: u32=128	refused
+limits.lsrk	3	3	128	127	refused	5	const MCP_COMMIT_AUDIT_CAP: u32=128	refused
+limits.lsrk	3	3	128	129	refused	4	const MCP_COMMIT_AUDIT_CAP: u32=128	refused
+limits.lsrk	4	3	32	31	refused	4	const MCP_MAX_PROBE_CANDIDATES: u32=32	refused
+limits.lsrk	5	3	64	65	refused	4	const MCP_MAX_QUERY_ROWS: u32=64	refused
+limits.lsrk	5	3	64	63	refused	4	const MCP_MAX_QUERY_ROWS: u32=64	refused
+limits.lsrk	6	3	1024	1025	refused	4	const MCP_MAX_CURSOR_BYTES: u32=1024	refused
+limits.lsrk	6	3	1024	1023	refused	4	const MCP_MAX_CURSOR_BYTES: u32=1024	refused
+limits.lsrk	7	3	4096	4095	refused	4	const MCP_MAX_CONTEXT_BYTES: u32=4096	refused
+limits.lsrk	7	3	4096	4097	refused	2	const MCP_MAX_CONTEXT_BYTES: u32=4096	refused
+limits.lsrk	8	3	32	31	refused	3	const MCP_MAX_CONTEXT_QUERY_PARAMS: u32=32	refused
+limits.lsrk	9	3	64	65	refused	4	const MCP_MAX_CONTEXT_SELECTION: u32=64	refused
+limits.lsrk	10	3	256	257	refused	3	const MCP_MAX_CONTEXT_ENTRY_BYTES: u32=256	refused
+limits.lsrk	10	3	256	255	refused	4	const MCP_MAX_CONTEXT_ENTRY_BYTES: u32=256	refused
+limits.lsrk	12	3	16384	16383	refused	3	const MCP_MAX_SOURCE_BYTES: u32=16384	refused
+limits.lsrk	13	3	262144	262145	refused	4	const MCP_MAX_COMPILE_READ_BYTES: u32=262144	refused
+limits.lsrk	13	3	262144	262143	refused	3	const MCP_MAX_COMPILE_READ_BYTES: u32=262144	refused
+limits.lsrk	14	3	8	7	refused	3	const MCP_MAX_WALK_DEPTH: u32=8	refused
+limits.lsrk	15	3	2048	2049	refused	4	const MCP_MAX_WALK_ENTRIES: u32=2048	refused
+limits.lsrk	16	3	128	127	refused	2	const MCP_MAX_LIST_FILES: u32=128	refused
+limits.lsrk	18	3	256	255	refused	4	const MCP_MIN_RESPONSE_BYTES: u32=256	refused
+limits.lsrk	19	3	8192	8193	refused	4	const MCP_DEFAULT_RESPONSE_BYTES: u32=8192	refused
+limits.lsrk	19	3	8192	8191	refused	2	const MCP_DEFAULT_RESPONSE_BYTES: u32=8192	refused
+limits.lsrk	20	3	32768	32769	refused	4	const MCP_MAX_RESPONSE_BYTES: u32=32768	refused
+limits.lsrk	25	1	listing	false	refused	5	if listing:	refused
+limits.lsrk	25	1	listing	true	refused	4	if listing:	refused
+limits.lsrk	26	1	<	<=	refused	4	if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0	refused
+limits.lsrk	26	1	n<1 or n>as_u64(MCP_MAX_LIST_FILES)	true	refused	4	if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0	refused
+limits.lsrk	26	1	or	and	refused	3	if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0	refused
+limits.lsrk	26	1	n<1 or n>as_u64(MCP_MAX_LIST_FILES)	false	refused	4	if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0	refused
+limits.lsrk	26	1	>	>=	refused	4	if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0	refused
+limits.lsrk	26	3	1	2	refused	4	if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0	refused
+limits.lsrk	26	3	1	0	SURVIVED	4	if n<1 or n>as_u64(MCP_MAX_LIST_FILES): return 0	equivalent
+limits.lsrk	28	1	n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES)	false	refused	3	if n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES): return 0	refused
+limits.lsrk	28	1	or	and	refused	4	if n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES): return 0	refused
+limits.lsrk	28	1	>	>=	refused	3	if n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES): return 0	refused
+limits.lsrk	28	1	n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES)	true	refused	4	if n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES): return 0	refused
+limits.lsrk	28	1	<	<=	refused	4	if n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES): return 0	refused
+limits.lsrk	28	3	0	1	refused	4	if n<as_u64(MCP_MIN_RESPONSE_BYTES) or n>as_u64(MCP_MAX_RESPONSE_BYTES): return 0	refused
+query.lsrk	7	1	v>32768	false	refused	2	if v>32768: return 32768	refused
+query.lsrk	12	1	==	!=	refused	3	if ty==3: return mcp_tag(s:, p:)==116 or mcp_tag(s:, p:)==102	refused
+query.lsrk	28	1	v==0	true	refused	2	if v==0: return mcp_done(tag: 5, n: k)	refused
+query.lsrk	44	1	==	!=	refused	2	if code==5:	refused
+query.lsrk	52	1	==	!=	refused	2	"if code==1: return mcp_put(edit dst:, at: n, text: b"" string"")"	refused
+query.lsrk	63	1	!=	==	refused	2	if p!=mcp_begin(s:, p: params):	refused
+query.lsrk	78	1	!=	==	refused	2	while row!=0:	refused
+query.lsrk	82	1	==	!=	refused	2	if mcp_uint(s:, p: tag)==as_u64(kind) and mcp_equal(s:, a: collection, b: col) and (kind==0 or mcp_equal(s:, a: field, b: f)): return mcp_next(s:, p: f)	refused
+query.lsrk	107	1	!=	==	refused	2	if f!=mcp_begin(s:, p: fields):	refused
+query.lsrk	117	1	red and mode==1	true	refused	2	if red and mode==1:	refused
+query.lsrk	117	1	red and mode==1	false	refused	2	if red and mode==1:	refused
+query.lsrk	122	1	==	!=	refused	2	if red and mode==1 and mcp_present(s:, p: before):	refused
+query.lsrk	133	1	mode==0	true	refused	2	if mode==0:	refused
+query.lsrk	135	1	red	false	refused	2	if red:	refused
+query.lsrk	177	1	"base_compare(a: outcome, b: b""ok"")==0"	true	refused	2	"if base_compare(a: outcome, b: b""ok"")==0: return mcp_done(tag: 2, n:)"	refused
+query.lsrk	177	1	==	!=	refused	3	"if base_compare(a: outcome, b: b""ok"")==0: return mcp_done(tag: 2, n:)"	refused
+query.lsrk	181	1	not	(removed)	refused	2	return not mcp_present(s:, p:) or mcp_clean(s:, p:, limit: MCP_MAX_CURSOR_BYTES, empty: false)	refused
+query.lsrk	191	1	mcp_tag(s:, p: args)!=123	true	refused	2	"if mcp_tag(s:, p: args)!=123: return mcp_bad(edit dst:, text: b""query requires object `args`"")"	refused
+query.lsrk	191	1	!=	==	refused	2	"if mcp_tag(s:, p: args)!=123: return mcp_bad(edit dst:, text: b""query requires object `args`"")"	refused
+query.lsrk	193	1	!=	==	refused	2	"if mcp_present(s:, p: cursor) and mcp_tag(s:, p: cursor)!=34: return mcp_bad(edit dst:, text: b""query `cursor` must be a string"")"	refused
+query.lsrk	196	1	==	!=	refused	2	"if limit==0: return mcp_bad(edit dst:, text: b""query `max_bytes` must be a non-negative integer"")"	refused
+query.lsrk	196	1	limit==0	true	refused	2	"if limit==0: return mcp_bad(edit dst:, text: b""query `max_bytes` must be a non-negative integer"")"	refused
+query.lsrk	200	1	==	!=	refused	2	if reg==0:	refused
+query.lsrk	206	1	!=	==	refused	2	if status!=0:	refused
+query.lsrk	217	1	mcp_present(s:, p: allowed) and not mcp_has(s:, p: allowed, v: col)	true	refused	2	if mcp_present(s:, p: allowed) and not mcp_has(s:, p: allowed, v: col):	refused
+query.lsrk	226	1	event==0	false	refused	2	if event==0:	refused
+query.lsrk	238	1	err!=0	true	refused	2	if err!=0:	refused
+query.lsrk	238	1	err!=0	false	refused	2	if err!=0:	refused
+query.lsrk	252	1	and	or	refused	2	while row!=0 and violation==0:	refused
+query.lsrk	252	1	row!=0 and violation==0	false	refused	2	while row!=0 and violation==0:	refused
+query.lsrk	255	1	==	!=	refused	2	"if violation==0 and not mcp_cursor(s:, p: mcp_get(s:, p: row, key: b""cursor"")): violation=4"	refused
+query.lsrk	255	1	"violation==0 and not mcp_cursor(s:, p: mcp_get(s:, p: row, key: b""cursor""))"	false	refused	2	"if violation==0 and not mcp_cursor(s:, p: mcp_get(s:, p: row, key: b""cursor"")): violation=4"	refused
+query.lsrk	257	1	violation!=0	true	refused	2	if violation!=0:	refused
+query.lsrk	259	1	violation==1	false	refused	2	if violation==1:	refused
+query.lsrk	264	1	violation==3	false	refused	2	if violation==3:	refused
+query.lsrk	267	1	==	!=	refused	2	"if violation==4: n=mcp_put(edit dst:, at: n, text: b"" invalid row cursor"")"	refused
+query.lsrk	267	1	violation==4	true	refused	2	"if violation==4: n=mcp_put(edit dst:, at: n, text: b"" invalid row cursor"")"	refused
+query.lsrk	276	1	row!=0	false	refused	2	while row!=0:	refused
+query.lsrk	284	1	==	!=	refused	3	if kept!=0 or total==0: n=mcp_page(s:, name:, labels:, rows:, cursor: resume, count: kept, total:, edit dst:)	refused
+query.lsrk	285	1	>	>=	refused	2	if n>limit:	refused
+registry.lsrk	20	1	i<s.len	false	refused	2	while i<s.len:	refused
+registry.lsrk	23	1	not base_whitespace(as_u32(x)-1)	true	refused	3	if not base_whitespace(as_u32(x)-1): return false	refused
+registry.lsrk	30	1	not empty and mcp_width(s:, p:)==2	true	refused	2	if not empty and mcp_width(s:, p:)==2: return false	refused
+registry.lsrk	31	1	>	>=	refused	3	if mcp_decoded(s:, p:)>limit: return false	refused
+registry.lsrk	50	1	s[i]==47	false	refused	2	if s[i]==47: return i	refused
+registry.lsrk	57	1	mcp_is(s:, p: k, word: s.tail(lo).take(hi-lo))	false	refused	3	if mcp_is(s:, p: k, word: s.tail(lo).take(hi-lo)): return k	refused
+registry.lsrk	67	1	==	!=	refused	3	while b<stop and s[b]==47: b+=1	refused
+registry.lsrk	71	1	b<j and s[b]==58	false	refused	3	if b<j and s[b]==58:	refused
+registry.lsrk	71	1	and	or	refused	2	if b<j and s[b]==58:	refused
+registry.lsrk	75	1	i==end or j==stop	true	refused	2	if i==end or j==stop: return i==end and j==stop	refused
+registry.lsrk	87	1	s[i]==63 or s[i]==35 or (s[i]==47 and s[i-1]==47)	false	refused	3	if s[i]==63 or s[i]==35 or (s[i]==47 and s[i-1]==47): clean=false	refused
+registry.lsrk	87	1	s[i]==63 or s[i]==35 or (s[i]==47 and s[i-1]==47)	true	refused	2	if s[i]==63 or s[i]==35 or (s[i]==47 and s[i-1]==47): clean=false	refused
+registry.lsrk	92	1	params!=0	true	refused	3	"if params!=0: n=mcp_put(edit dst:, at: n, text: b"" clean"")"	refused
+registry.lsrk	99	1	==	!=	refused	3	"if base_compare(a: part, b: b""."")==0 or base_compare(a: part, b: b"".."")==0:"	refused
+registry.lsrk	106	1	!=	==	refused	2	if params!=0 and s[pos]==58:	refused
+registry.lsrk	115	1	r!=0	false	refused	2	while r!=0:	refused
+registry.lsrk	118	1	params!=0 and mcp_equal(s:, a: route, b: pattern)	false	refused	2	if params!=0 and mcp_equal(s:, a: route, b: pattern): return 0	refused
+registry.lsrk	145	1	false	true	refused	3	if not mcp_clean(s:, p:, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: false) or not mcp_clean(s:, p: v, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: true):	refused
+registry.lsrk	145	1	not mcp_clean(s:, p:, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: false) or not mcp_clean(s:, p: v, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: true)	false	refused	2	if not mcp_clean(s:, p:, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: false) or not mcp_clean(s:, p: v, limit: MCP_MAX_CONTEXT_ENTRY_BYTES, empty: true):	refused
+registry.lsrk	159	1	n>MCP_MAX_CONTEXT_BYTES	false	refused	3	if n>MCP_MAX_CONTEXT_BYTES: return mcp_done(tag: 5, n:)	refused
+registry.lsrk	170	1	!=	==	refused	2	while p!=0:	refused
+registry.lsrk	172	1	x>=low and x<best	true	refused	11	if x>=low and x<best: best=x	refused
+registry.lsrk	172	1	and	or	refused	11	if x>=low and x<best: best=x	refused
+registry.lsrk	174	1	best==65536	true	refused	3	if best==65536: break	refused
+registry.lsrk	193	1	mcp_lookup(s:, p: catalog, name:)!=0	false	refused	2	if mcp_lookup(s:, p: catalog, name:)!=0: return mcp_done(tag: 2, n: 0)	refused
+registry.lsrk	216	1	false	true	refused	2	var inserted=false	refused
+registry.lsrk	221	1	not inserted and (next==0 or mcp_cmp(s:, a: name, b: key)<0)	true	refused	11	if not inserted and (next==0 or mcp_cmp(s:, a: name, b: key)<0):	refused
+registry.lsrk	222	1	true	false	refused	11	inserted=true	refused
+registry.lsrk	245	1	p!=0	false	refused	2	while p!=0:	refused
+registry.lsrk	252	1	or	and	refused	2	if not mcp_equal(s:, a:, b: x) or not mcp_equal(s:, a: b, b: y) or not mcp_equal(s:, a: f, b: z):	refused
+registry.lsrk	264	1	==	!=	refused	3	"if tag==7: return mcp_put(edit dst:, at: 0, text: b""query must declare at least one read collection"")"	refused
+registry.lsrk	271	1	==	!=	refused	3	"if tag==6: n=mcp_put(edit dst:, at: 0, text: b""invalid handoff route: "")"	refused
+registry.lsrk	272	1	==	!=	refused	3	"if tag==8: n=mcp_put(edit dst:, at: 0, text: b""invalid active route: "")"	refused
+registry.lsrk	272	1	tag==8	true	refused	2	"if tag==8: n=mcp_put(edit dst:, at: 0, text: b""invalid active route: "")"	refused
+registry.lsrk	275	1	tag==3	false	refused	3	"if tag==3: n=mcp_put(edit dst:, at: 0, text: b""expected "")"	refused
+registry.lsrk	279	1	tag==3	true	refused	3	"if tag==3: n=mcp_put(edit dst:, at: n, text: b"" parameter names, found "")"	refused
+registry.lsrk	281	1	tag==10	false	refused	3	"if tag==10: n=mcp_put(edit dst:, at: n, text: b"" selection entries (limit "")"	refused
+registry.lsrk	292	1	section==2	false	refused	3	"if section==2: return mcp_get(s:, p: cfg, key: b""q"")"	refused
+registry.lsrk	293	1	section==3	false	refused	2	"if section==3: return mcp_get(s:, p: cfg, key: b""l"")"	refused
+registry.lsrk	300	1	section==0	false	refused	2	if section==0:	refused
+schema.lsrk	4	3	0	1	refused	2	var n: u32=0	refused
+schema.lsrk	14	3	0	1	refused	2	var n: u32=0	refused
+session.lsrk	24	1	dev	true	refused	4	if dev:	refused
+session.lsrk	56	1	>	>=	SURVIVED	4	if st.len<12 or ((tag&31)>9 and (tag&31)!=20 and (tag&31)!=21): return 0	refused
+session.lsrk	56	1	and	or	refused	3	if st.len<12 or ((tag&31)>9 and (tag&31)!=20 and (tag&31)!=21): return 0	refused
+session.lsrk	57	1	as_u64(entries)>0xffffffffffffffff-st[11]	false	refused	4	if as_u64(entries)>0xffffffffffffffff-st[11]: return 0	refused
+session.lsrk	59	1	(tag&32)!=0 and st[4]<st[0]	false	refused	4	if (tag&32)!=0 and st[4]<st[0]: st[4]+=1	refused
+session.lsrk	59	1	and	or	SURVIVED	2	if (tag&32)!=0 and st[4]<st[0]: st[4]+=1	refused
+session.lsrk	61	1	committed	true	refused	3	if committed:	refused
+session.lsrk	65	1	!=	==	SURVIVED	2	if st[8]!=0xffffffffffffffff: st[8]+=1	refused
+session.lsrk	81	1	and	or	refused	3	if n>0 and s[n-1]==13: n-=1	refused
+session.lsrk	83	1	stream and s[s.len-1]!=10	true	refused	4	if stream and s[s.len-1]!=10: return 65540	refused
+session.lsrk	99	1	kind==0	true	refused	4	if kind==0: return 0	refused
+session.lsrk	101	1	or	and	SURVIVED	4	if mcp_tag(s:, p: id)==91 or mcp_tag(s:, p: id)==123 or mcp_tag(s:, p: id)==116 or mcp_tag(s:, p: id)==102: id=0	refused
+session.lsrk	109	1	kind==6	false	refused	3	if kind==6:	refused
+session.lsrk	113	1	==	!=	refused	4	if kind==21:	refused
+session.lsrk	126	1	==	!=	refused	3	if kind==20:	refused
+session.lsrk	134	1	==	!=	refused	4	if kind==2 or kind==3:	refused
+session.lsrk	149	1	status==65538	false	SURVIVED	3	"if status==65538: return mcp_text(edit dst:, tag: 8, text: b""invalid UTF-8 in JSON-RPC frame"")"	refused
+session.lsrk	149	1	status==65538	true	refused	3	"if status==65538: return mcp_text(edit dst:, tag: 8, text: b""invalid UTF-8 in JSON-RPC frame"")"	refused
+session.lsrk	158	1	code>0 and code<16	false	refused	3	while code>0 and code<16:	refused
+session.lsrk	171	1	code==16	true	refused	4	"if code==16: n=mcp_put(edit dst:, at: n, text: b""EOF while parsing a list"")"	refused
+session.lsrk	172	1	code==17	false	refused	4	"if code==17: n=mcp_put(edit dst:, at: n, text: b""EOF while parsing an object"")"	refused
+session.lsrk	173	1	code==18	true	refused	4	"if code==18: n=mcp_put(edit dst:, at: n, text: b""EOF while parsing a string"")"	refused
+session.lsrk	175	1	==	!=	refused	3	"if code==20: n=mcp_put(edit dst:, at: n, text: b""expected `:`"")"	refused
+session.lsrk	176	1	code==21	false	refused	5	"if code==21: n=mcp_put(edit dst:, at: n, text: b""expected `,` or `]`"")"	refused
+session.lsrk	177	1	code==22	false	refused	4	"if code==22: n=mcp_put(edit dst:, at: n, text: b""expected `,` or `}`"")"	refused
+session.lsrk	179	1	code==24	false	refused	3	"if code==24: n=mcp_put(edit dst:, at: n, text: b""expected value"")"	refused
+session.lsrk	180	1	code==25	false	refused	4	"if code==25: n=mcp_put(edit dst:, at: n, text: b""invalid escape"")"	refused
+session.lsrk	183	1	==	!=	refused	4	"if code==28: n=mcp_put(edit dst:, at: n, text: b""invalid unicode code point"")"	refused
+session.lsrk	186	1	==	!=	refused	3	"if code==31: n=mcp_put(edit dst:, at: n, text: b""lone leading surrogate in hex escape"")"	refused
+session.lsrk	186	1	code==31	false	refused	4	"if code==31: n=mcp_put(edit dst:, at: n, text: b""lone leading surrogate in hex escape"")"	refused
+session.lsrk	187	1	==	!=	refused	4	"if code==32: n=mcp_put(edit dst:, at: n, text: b""trailing comma"")"	refused
+session.lsrk	189	1	code==34	true	refused	5	"if code==34: n=mcp_put(edit dst:, at: n, text: b""unexpected end of hex escape"")"	refused
+session.lsrk	190	1	code==35	true	refused	4	"if code==35: n=mcp_put(edit dst:, at: n, text: b""recursion limit exceeded"")"	refused
+session.lsrk	190	1	code==35	false	refused	3	"if code==35: n=mcp_put(edit dst:, at: n, text: b""recursion limit exceeded"")"	refused
+session.lsrk	205	1	false	true	SURVIVED	4	if mcp_audit(len: used, commits: false): flags=1	equivalent
+session.lsrk	205	1	mcp_audit(len: used, commits: false)	true	refused	3	if mcp_audit(len: used, commits: false): flags=1	refused
+session.lsrk	210	1	true	false	refused	4	return true	refused
+session.lsrk	218	1	or	and	refused	4	if queue.len<2 or ordinal>=queue[1] or queue[0]>=cap or queue[1]>cap: return 0	refused
+session.lsrk	218	1	>	>=	refused	3	if queue.len<2 or ordinal>=queue[1] or queue[0]>=cap or queue[1]>cap: return 0	refused
+session.lsrk	224	1	commits	false	SURVIVED	6	if commits: cap=MCP_COMMIT_AUDIT_CAP	equivalent
+tools.lsrk	11	1	s[pos]==47	true	refused	5	if s[pos]==47:	refused
+tools.lsrk	29	1	!=	==	refused	4	while i<s.len and s[i]!=34:	refused
+tools.lsrk	35	1	==	!=	refused	4	if (b>=65 and b<=90) or (b>=97 and b<=122) or (b>=48 and b<=57) or b==45 or b==95 or b==126:	refused
+tools.lsrk	42	1	true	false	refused	4	dst[n+2]=base_hex_digit(n: as_u32(b)&15, upper: true)	refused
+tools.lsrk	54	1	!=	==	refused	5	if name!=0:	refused
+tools.lsrk	54	1	name!=0	true	refused	5	if name!=0:	refused
+tools.lsrk	54	1	name!=0	false	refused	4	if name!=0:	refused
+tools.lsrk	123	1	err!=0	true	refused	3	if err!=0:	refused
+tools.lsrk	123	1	!=	==	refused	4	if err!=0:	refused
+tools.lsrk	137	1	"mcp_is(s:, p: v, word: b""ready"")"	false	refused	6	"if mcp_is(s:, p: v, word: b""ready""):"	refused
+tools.lsrk	159	1	"mcp_is(s:, p: v, word: b""refused"")"	false	refused	5	"if mcp_is(s:, p: v, word: b""refused""):"	refused
+tools.lsrk	195	1	!=	==	refused	5	"if mcp_tag(s:, p: list)!=91: return mcp_bad(edit dst:, text: b""probe requires array `candidates`"")"	refused
+tools.lsrk	200	1	events==0	true	refused	5	if events==0:	refused
+tools.lsrk	212	1	false	true	refused	5	if extra!=0: return mcp_unknown(s:, edit dst:, key: extra, dev: false)	refused
+tools.lsrk	215	1	mcp_tag(s:, p: name)!=34	false	refused	4	"if mcp_tag(s:, p: name)!=34: return mcp_bad(edit dst:, text: b""probe candidate requires string `operation`"")"	refused
+tools.lsrk	216	1	!=	==	refused	5	"if mcp_tag(s:, p: args)!=123: return mcp_bad(edit dst:, text: b""probe candidate requires object `args`"")"	refused
+tools.lsrk	219	1	events==0	true	refused	4	if events==0:	refused
+tools.lsrk	220	1	and	or	refused	6	if reg!=0 and status==0:	refused
+tools.lsrk	220	1	!=	==	refused	4	if reg!=0 and status==0:	refused
+tools.lsrk	225	1	!=	==	refused	4	if p!=mcp_begin(s:, p: list):	refused
+tools.lsrk	227	1	==	!=	refused	4	if reg==0:	refused
+tools.lsrk	232	1	status!=0	true	refused	6	if status!=0:	refused
+tools.lsrk	248	1	==	!=	refused	5	if events==0: return mcp_done(tag: 13, n:)	refused
+tools.lsrk	265	1	==	!=	refused	5	"if code==1: return mcp_put(edit dst:, at: 0, text: b""mutating"")"	refused
+tools.lsrk	267	1	code==3	true	refused	4	"if code==3: return mcp_put(edit dst:, at: 0, text: b""unchanged"")"	refused
+tools.lsrk	268	1	code==4	false	refused	4	"if code==4: return mcp_put(edit dst:, at: 0, text: b""refused"")"	refused
+tools.lsrk	268	1	code==4	true	refused	6	"if code==4: return mcp_put(edit dst:, at: 0, text: b""refused"")"	refused
+tools.lsrk	268	1	==	!=	refused	5	"if code==4: return mcp_put(edit dst:, at: 0, text: b""refused"")"	refused
+tools.lsrk	270	1	==	!=	refused	5	"if code==6: return mcp_put(edit dst:, at: 0, text: b""arguments"")"	refused
+tools.lsrk	270	1	code==6	true	refused	4	"if code==6: return mcp_put(edit dst:, at: 0, text: b""arguments"")"	refused
+tools.lsrk	271	1	==	!=	refused	4	"if code==7: return mcp_put(edit dst:, at: 0, text: b""stored"")"	refused
+tools.lsrk	271	1	code==7	true	refused	6	"if code==7: return mcp_put(edit dst:, at: 0, text: b""stored"")"	refused
+tools.lsrk	272	1	code==8	false	refused	4	"if code==8: return mcp_put(edit dst:, at: 0, text: b""fault"")"	refused
+tools.lsrk	272	1	==	!=	refused	5	"if code==8: return mcp_put(edit dst:, at: 0, text: b""fault"")"	refused
+tools.lsrk	275	1	code==11	false	refused	5	"if code==11: return mcp_put(edit dst:, at: 0, text: b""write_not_permitted"")"	refused
+tools.lsrk	276	1	code==12	true	refused	5	"if code==12: return mcp_put(edit dst:, at: 0, text: b""collection_not_allowed"")"	refused
+tools.lsrk	276	1	==	!=	refused	4	"if code==12: return mcp_put(edit dst:, at: 0, text: b""collection_not_allowed"")"	refused
+tools.lsrk	276	1	code==12	false	refused	5	"if code==12: return mcp_put(edit dst:, at: 0, text: b""collection_not_allowed"")"	refused
+tools.lsrk	280	1	==	!=	refused	5	"if code==16: return mcp_put(edit dst:, at: 0, text: b""invalid_arguments"")"	refused
+tools.lsrk	281	1	==	!=	refused	5	"if code==17: return mcp_put(edit dst:, at: 0, text: b""stored_mismatch"")"	refused
+wire.lsrk	4	1	>=	>	SURVIVED	3	if p==0 or p>=s.len: return 0	refused
+wire.lsrk	16	1	i<s.len	false	refused	2	while i<s.len:	refused
+wire.lsrk	20	1	c==92	true	refused	2	if c==92:	refused
+wire.lsrk	23	1	c==34	false	refused	3	if c==34:	refused
+wire.lsrk	25	1	depth==0	false	SURVIVED	2	if depth==0: return i	refused
+wire.lsrk	28	1	true	false	refused	3	quoted=true	refused
+wire.lsrk	30	1	c==91 or c==123	true	refused	3	if c==91 or c==123: depth+=1	refused
+wire.lsrk	31	1	==	!=	refused	2	if c==93 or c==125:	refused
+wire.lsrk	31	1	c==93 or c==125	true	refused	2	if c==93 or c==125:	refused
+wire.lsrk	32	1	==	!=	refused	2	if depth==0: return i-1	refused
+wire.lsrk	34	1	depth==0	true	refused	2	if depth==0: return i	refused
+wire.lsrk	35	1	==	!=	refused	3	if depth==0 and (c==44 or c==58): return i-1	refused
+wire.lsrk	35	1	==	!=	refused	2	if depth==0 and (c==44 or c==58): return i-1	refused
+wire.lsrk	50	1	false	true	refused	2	if mcp_tag(s:, p:)!=34: return false	refused
+wire.lsrk	52	1	>=	>	SURVIVED	3	if word.len>=rest.len or rest[word.len]!=34: return false	refused
+wire.lsrk	52	1	false	true	refused	2	if word.len>=rest.len or rest[word.len]!=34: return false	refused
+wire.lsrk	53	1	==	!=	refused	2	return base_compare(a: rest.take(word.len), b: word)==0	refused
+wire.lsrk	56	1	a==0 or b==0	false	SURVIVED	2	if a==0 or b==0: return false	refused
+wire.lsrk	56	1	or	and	SURVIVED	3	if a==0 or b==0: return false	equivalent
+wire.lsrk	56	1	false	true	SURVIVED	2	if a==0 or b==0: return false	refused
+wire.lsrk	56	1	==	!=	refused	3	if a==0 or b==0: return false	refused
+wire.lsrk	61	1	mcp_tag(s:, p:)!=123	true	refused	3	if mcp_tag(s:, p:)!=123: return 0	refused
+wire.lsrk	71	1	!=	==	refused	2	if mcp_tag(s:, p:)!=123: return 0	refused
+wire.lsrk	73	1	!=	==	refused	2	while i!=0:	refused
+wire.lsrk	83	1	i==0	false	SURVIVED	3	if i==0: return 0	equivalent
+wire.lsrk	100	1	!=	==	refused	2	while i!=0:	refused
+wire.lsrk	108	1	k!=0	false	refused	3	while k!=0:	refused
+wire.lsrk	112	1	keys[i]==32	false	refused	3	if keys[i]==32:	refused
+wire.lsrk	113	1	mcp_is(s:, p: k, word: keys.tail(start).take(i-start))	true	refused	2	if mcp_is(s:, p: k, word: keys.tail(start).take(i-start)): found=true	refused
+wire.lsrk	115	1	not found and not mcp_is(s:, p: k, word: keys.tail(start))	false	refused	3	if not found and not mcp_is(s:, p: k, word: keys.tail(start)): return k	refused
+wire.lsrk	115	1	not	(removed)	refused	2	if not found and not mcp_is(s:, p: k, word: keys.tail(start)): return k	refused
+wire.lsrk	127	1	i<s.len and s[i]!=34	false	refused	2	while i<s.len and s[i]!=34:	refused
+wire.lsrk	128	1	s[i]==92	false	SURVIVED	3	if s[i]==92:	refused
+wire.lsrk	130	1	s[i]==117	false	SURVIVED	2	if s[i]==117: i+=4	refused
+wire.lsrk	138	1	==	!=	refused	2	if p==0: return 0	refused
+wire.lsrk	166	1	p==0	false	refused	2	"if p==0: return mcp_put(edit dst:, at:, text: b""null"")"	refused
+wire.lsrk	174	1	at>dst.len	false	refused	2	if at>dst.len: return at	refused
+wire.lsrk	174	1	>	>=	SURVIVED	3	if at>dst.len: return at	refused
+wire.lsrk	176	1	size<0	false	refused	2	if size<0: return dst.len+1	refused
+wire.lsrk	176	1	size<0	true	refused	2	if size<0: return dst.len+1	refused
