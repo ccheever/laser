@@ -54,7 +54,7 @@ impl Document {
             9 => Step::AnswerFetch {
                 prefix: self.string(a[0]),
                 method: (a[1] != NONE).then(|| self.string(a[1])),
-                status: a[2] as u16,
+                status: a[2].try_into().unwrap(),
                 headers: self
                     .list(a[3])
                     .map(|x| {
@@ -77,7 +77,7 @@ impl Document {
                         FetchFailure::Decode,
                     ][self.fields(a[1])[0] as usize]
                 }),
-                times: (a[2] != NONE).then(|| self.fields(a[2])[0] as u32),
+                times: (a[2] != NONE).then(|| self.fields(a[2])[0].try_into().unwrap()),
                 span: self.span(a[3]),
             },
             11 => Step::FailCall {
@@ -87,7 +87,7 @@ impl Document {
                     CallFailure::BadArguments,
                     CallFailure::Unavailable,
                 ][a[1] as usize],
-                times: a[2] as u32,
+                times: a[2].try_into().unwrap(),
                 span: self.span(a[3]),
             },
             12 => Step::PassFetch {
@@ -99,7 +99,7 @@ impl Document {
                 path: self.string(a[1]),
                 body: (a[2] != NONE).then(|| self.string(a[2])),
                 persona: (a[3] != NONE).then(|| self.string(a[3])),
-                status: (a[4] != NONE).then(|| self.fields(a[4])[0] as u16),
+                status: (a[4] != NONE).then(|| self.fields(a[4])[0].try_into().unwrap()),
                 span: self.span(a[5]),
             },
             14 => Step::Fresh {
@@ -256,7 +256,7 @@ impl Document {
                 subject: self.string(a[0]),
                 target: self.string(a[1]),
                 at_most: a[2] != 0,
-                value: a[3] as u32,
+                value: a[3].try_into().unwrap(),
                 span: self.span(a[4]),
             },
             44 => Step::ExpectRequest {
@@ -282,7 +282,9 @@ impl Document {
             2 => TapForm::Dblclick,
             3 => TapForm::Contextmenu,
             4 => TapForm::Into(self.string(a[0])),
-            5 => TapForm::History(a[0] as i32),
+            5 => TapForm::History(i32::from_ne_bytes(
+                u32::try_from(a[0]).unwrap().to_ne_bytes(),
+            )),
             6 => TapForm::Pinch {
                 scale: f64::from_bits(a[0]),
                 at: (a[1] != NONE).then(|| self.point(a[1])),
@@ -308,7 +310,7 @@ impl Document {
             },
             1 => MidiStep::Tap {
                 input: self.string(a[0]),
-                data: self.list(a[1]).map(|x| x as u8).collect(),
+                data: self.list(a[1]).map(|x| x.try_into().unwrap()).collect(),
             },
             2 => MidiStep::TapClock {
                 input: self.string(a[0]),
@@ -317,7 +319,7 @@ impl Document {
             },
             3 => MidiStep::Expect {
                 output: self.string(a[0]),
-                data: self.list(a[1]).map(|x| x as u8).collect(),
+                data: self.list(a[1]).map(|x| x.try_into().unwrap()).collect(),
                 at: (a[2] != NONE).then(|| f64::from_bits(self.fields(a[2])[0])),
                 present: a[3] != 0,
             },

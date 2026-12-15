@@ -47,12 +47,22 @@ source "$dir/oracle/seed.sh"
 node "$dir/oracle/wasm.js" joined.wasm | tee wasm-test.log
 node "$dir/oracle/wasm.js" graph.wasm | tee graph-test.log
 cmp wasm-test.log graph-test.log
+for binary in joined.wasm graph.wasm; do
+    (cd extra; node "$dir/oracle/wasm.js" "$here/$binary") | tee "$binary.extra.log"
+    (cd "$dir"; node oracle/limits.js "$here/$binary") | tee "$binary.limits.log"
+done
 (source "$dir/oracle/generate.sh") &
 paired=$!
 trap 'kill "$paired" 2>/dev/null || true' EXIT
 source "$dir/oracle/adapter/run.sh"
 wait "$paired"
 trap - EXIT
-mkdir mutation
-(source "$dir/oracle/mutate.sh") 2>&1 | tee mutations.log
+if [[ ${1:-} == mutate ]]; then
+    mkdir mutation
+    (source "$dir/oracle/mutate.sh") 2>&1 | tee mutations.log
+    export STEPS_MUTATION_RUN=rerun
+else
+    python3 "$dir/oracle/audit.py" | tee mutations.log
+    export STEPS_MUTATION_RUN=recorded
+fi
 python3 "$dir/oracle/evidence.py"

@@ -39,3 +39,153 @@ pub fn test_cs_steps_retry() -> bool:
     else:
       if r.status!=0 or p.pos!=3 or r.value!=1 or t.doc.rows!=2 or t.ranges!=1 or buf[0]!=120: return false
   return true
+
+// Use actual token boundaries for "expect state x == false". Every output
+// slice is the minimum length for this expression, except the message loan.
+fn cs_st_limit(which: u32) -> bool:
+  facets no_gc, fuel
+  var tokens: FixedArray[u32,77]=fixed_new()
+  tokens[7]=6
+  tokens[17]=6
+  tokens[18]=11
+  tokens[28]=11
+  tokens[29]=12
+  tokens[33]=CS_T_PUNCT
+  tokens[39]=12
+  tokens[40]=14
+  tokens[50]=14
+  tokens[51]=19
+  tokens[55]=CS_T_NEWLINE
+  tokens[66]=CS_T_EOF
+  for i in 0..<7:
+    let j=i*11
+    tokens[j+1]=1
+    tokens[j+2]=tokens[j+6]+i+1
+    tokens[j+3]=tokens[j+7]+i+1
+  var state: FixedArray[u32,8]=fixed_new()
+  var rows: FixedArray[u32,16]=fixed_new()
+  var cells: FixedArray[u64,16]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var kinds: FixedArray[u8,1]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var buf: FixedArray[u8,1]=fixed_new()
+  var side: FixedArray[u32,4]=fixed_new()
+  var msg: FixedArray[u8,128]=fixed_new()
+  var stack: FixedArray[u32,16]=fixed_new()
+  var lines: FixedArray[u32,2]=fixed_new()
+  var n: u32=77
+  var start: u32=0
+  var op: u32=0
+  var slots: u32=8
+  var records: u32=4
+  var bytes: u32=1
+  var ids: u32=2
+  var types: u32=1
+  var occurrences=CS_NONE-1
+  var text_size: u32=19
+  var src_size: u32=23
+  var context_size: u32=0
+  var expected: u32=0
+  if which==0:
+    slots=7
+    n=0
+    text_size=20
+    expected=CS_STACK_FULL
+  else if which<=4:
+    if which==1: n=0
+    if which==2: n=76
+    if which==3: start=7
+    if which==4: tokens[66]=CS_T_NEWLINE
+    text_size=20
+    expected=CS_TOKEN_FULL
+  else if which<=7:
+    if which==5: text_size=20
+    if which==6: src_size=25
+    if which==7: context_size=1
+    op=6
+    expected=CS_UTF8
+  else if which==8:
+    op=6
+    expected=CS_OVERFLOW
+  else if which==9:
+    occurrences=CS_NONE
+    records=3
+    expected=CS_OVERFLOW
+  else if which<=13:
+    if which==10: records=3
+    if which==11: bytes=0
+    if which==12: ids=1
+    if which==13: types=0
+    expected=CS_STACK_FULL
+  else if which==14:
+    start=6
+    op=5
+    occurrences=CS_NONE
+    expected=501
+  else if which==15:
+    occurrences=CS_NONE
+    expected=CS_OVERFLOW
+  let text_data=b"expectstatex==false\xff"
+  let text=text_data.take(text_size)
+  let src_data=b"expect state x == false\xc0\x80"
+  let src=src_data.take(src_size)
+  let context_data=b"\xe2"
+  let context=context_data.take(context_size)
+  state[0]=42
+  let r=cs_steps_parse(op:, pos: start, occurrences:, tokens: tokens.as_slice().take(n), text:, src:, context:, edit state: state.as_mut_slice().take_mut(slots), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice().take_mut(ids), edit kinds: kinds.as_mut_slice().take_mut(types), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(bytes), edit side: side.as_mut_slice().take_mut(records), edit msg: msg.as_mut_slice(), edit stack: stack.as_mut_slice(), edit lines: lines.as_mut_slice())
+  if r.status!=expected: return false
+  if which<=7: return r.value==start and state[0]==42
+  if which==14: return r.value==6 and state[0]==6 and state[2]>0
+  if expected!=0: return r.value==start and state[0]==start and state[1]==0 and state[3]==0
+  return state[1]==1 and side[1]==CS_NONE and side[2]==4 and side[3]==4
+
+pub fn test_cs_steps_limit_0() -> bool:
+  return cs_st_limit(0)
+
+pub fn test_cs_steps_limit_1() -> bool:
+  return cs_st_limit(1)
+
+pub fn test_cs_steps_limit_2() -> bool:
+  return cs_st_limit(2)
+
+pub fn test_cs_steps_limit_3() -> bool:
+  return cs_st_limit(3)
+
+pub fn test_cs_steps_limit_4() -> bool:
+  return cs_st_limit(4)
+
+pub fn test_cs_steps_limit_5() -> bool:
+  return cs_st_limit(5)
+
+pub fn test_cs_steps_limit_6() -> bool:
+  return cs_st_limit(6)
+
+pub fn test_cs_steps_limit_7() -> bool:
+  return cs_st_limit(7)
+
+pub fn test_cs_steps_limit_8() -> bool:
+  return cs_st_limit(8)
+
+pub fn test_cs_steps_limit_9() -> bool:
+  return cs_st_limit(9)
+
+pub fn test_cs_steps_limit_10() -> bool:
+  return cs_st_limit(10)
+
+pub fn test_cs_steps_limit_11() -> bool:
+  return cs_st_limit(11)
+
+pub fn test_cs_steps_limit_12() -> bool:
+  return cs_st_limit(12)
+
+pub fn test_cs_steps_limit_13() -> bool:
+  return cs_st_limit(13)
+
+pub fn test_cs_steps_limit_14() -> bool:
+  return cs_st_limit(14)
+
+pub fn test_cs_steps_limit_15() -> bool:
+  return cs_st_limit(15)
+
+pub fn test_cs_steps_limit_16() -> bool:
+  return cs_st_limit(16)

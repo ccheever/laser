@@ -49,7 +49,6 @@ pub fn cs_steps_parse(op, pos, occurrences: u32, tokens: Slice[u32], text, src, 
   if state.len<8: return CsResult(status: CS_STACK_FULL, value: pos)
   if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: pos)
   if cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(src)!=CS_NONE or cs_invalid_utf8(context)!=CS_NONE: return CsResult(status: CS_UTF8, value: pos)
-  if occurrences>CS_NONE-tokens.len: return CsResult(status: CS_OVERFLOW, value: pos)
   var p=cs_p_init(tokens.len/11)
   p.pos=pos
   p.expression_ranges=occurrences
@@ -57,7 +56,12 @@ pub fn cs_steps_parse(op, pos, occurrences: u32, tokens: Slice[u32], text, src, 
   var logs: u32=0
   var message_len: u32=0
   var events: FixedArray[u32,1]=fixed_new()
-  let r=cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:, op:, context:)
+  var r=CsResult(status: 0, value: 0)
+  if op==0: r=cs_p_step(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else if op==1: r=cs_p_test_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else if op==2: r=cs_p_font_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else if op==3: r=cs_p_sound_decl(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:)
+  else: r=cs_st_parse(edit p:, tokens:, text:, edit t:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit logs:, edit events: events.as_mut_slice(), edit msg:, src:, edit lines:, edit stack:, edit message_len:, op:, context:)
   let d=t.doc
   state[0]=p.pos
   state[1]=logs

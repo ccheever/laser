@@ -26,7 +26,8 @@ def lit(data):
 if __name__=='__main__':
     records=list(unique())
     print(len(records),'unique calls', 'max token words',max(len(p[0])//4 for h,p,d in records),file=sys.stderr)
+    suite='extra' if sys.argv[1:]==['extra'] else 'call'
     for i,(h,p,d) in enumerate(records):
-        assert len(p[0])<=12000 and len(p[10])<=66000
-        print(f'pub fn test_cs_steps_call_{i}() -> bool:')
+        assert len(p[0])<=24000 and len(p[10])<=66000
+        print(f'pub fn test_cs_steps_{suite}_{i}() -> bool:')
         print('  return cs_st_replay('+lit(d)+')')

@@ -21,7 +21,7 @@ fn cs_st_replay(data: Slice[u8]) -> bool:
     i+=4+data.read_u32_le(i)
   if i!=data.len: return false
   let count=data.read_u32_le(24)/4
-  var tokens: FixedArray[u32,3000]=fixed_new()
+  var tokens: FixedArray[u32,6000]=fixed_new()
   for k in 0..<count: tokens[k]=data.read_u32_le(28+k*4)
   let a=data.tail(offsets[1]+4)
   let b=data.tail(offsets[2]+4)

@@ -23,6 +23,11 @@ fn cs_st_path(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice
   return cs_st_finish_text(edit s:, edit ranges:, edit kinds:, edit buf:, msg:, n:)
 
 fn cs_st_expr_span(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], idx, first: u32) -> u32:
+  // Expression IDs are nonzero u32s. The final ID is valid even though
+  // the same bit pattern denotes absence for row handles.
+  if p.expression_ranges==CS_NONE:
+    cs_st_error(edit s:, code: CS_OVERFLOW, idx: first, end: 0)
+    return CS_NONE
   let occurrence=p.expression_ranges+1
   cs_st_log(edit s:, edit side:, tag: 0, key: occurrence, first:, last: p.pos-1)
   if s.code!=0: return CS_NONE

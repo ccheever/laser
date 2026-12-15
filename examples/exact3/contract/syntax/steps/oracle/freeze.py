@@ -17,3 +17,10 @@ if __name__=='__main__':
     if save:sums.write_text(snapshot())
     assert snapshot()==sums.read_text(),snapshot()
     print(snapshot(),end='')
+
+    folder=Path("extra")
+    for p in ("cases.bin", "expected.out", "calls.bin"):
+        data=(folder/p).read_bytes()
+        path=here/("extra-"+p+".zlib")
+        if save:path.write_bytes(zlib.compress(data,9))
+        assert zlib.decompress(path.read_bytes())==data,p

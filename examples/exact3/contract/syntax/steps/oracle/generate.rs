@@ -20,6 +20,7 @@ fn skips() {
     println!("9 adapter skips rejected");
 }
 fn main() {
+    adapted::parser::steps_count_limits();
     skips();
     let count: usize = std::env::args().nth(1).unwrap().parse().unwrap();
     let lines = std::fs::read_to_string("lines.txt").unwrap();
@@ -109,7 +110,7 @@ fn main() {
         if err {
             invalid += 1
         }
-        assert_eq!(err, r.status == 1, "{i} {b:?}");
+        assert_eq!(err, r.status == 1, "seed 1017 UTF-8 sample {i} {b:?}");
     }
     let hits = steps_hits();
     println!(

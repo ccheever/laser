@@ -17,7 +17,12 @@ pub(super) const LAUNCH: [&str; 11] = [
 ];
 
 fn tag(s: &Step) -> u32 {
-    Step::KINDS.iter().position(|k| *k == s.kind()).unwrap() as u32
+    Step::KINDS
+        .iter()
+        .position(|k| *k == s.kind())
+        .unwrap()
+        .try_into()
+        .unwrap()
 }
 fn selector(s: &Step) -> (&[u8], Option<&[u8]>) {
     match s {
@@ -75,12 +80,17 @@ fn diagnostic(code: u32) -> &'static str {
         _ => panic!("invalid K diagnostic {code}"),
     }
 }
-fn pack(tokens: &[Token]) -> (Vec<u32>, Vec<u8>) {
-    let mut words = Vec::with_capacity(tokens.len() * 11);
+fn word_count(tokens: usize) -> Option<usize> {
+    let n = tokens.checked_mul(11)?;
+    u32::try_from(n).ok().map(|_| n)
+}
+
+fn pack(tokens: &[Token]) -> Option<(Vec<u32>, Vec<u8>)> {
+    let mut words = Vec::with_capacity(word_count(tokens.len())?);
     let mut text = Vec::new();
     for t in tokens {
         let s = t.span;
-        let start = text.len() as u32;
+        let start = u32::try_from(text.len()).ok()?;
         let mut bits = 0;
         let mut unit = u32::MAX;
         use TokenKind::*;
@@ -98,7 +108,9 @@ fn pack(tokens: &[Token]) -> (Vec<u32>, Vec<u8>) {
                 unit = crate::grammar_table::KNOWN_UNITS
                     .iter()
                     .position(|v| v == u)
-                    .unwrap() as u32;
+                    .unwrap()
+                    .try_into()
+                    .unwrap();
                 2
             }
             Str(v) => {
@@ -126,13 +138,13 @@ fn pack(tokens: &[Token]) -> (Vec<u32>, Vec<u8>) {
             s.source_id,
             t.raw_idx.unwrap_or(u32::MAX),
             start,
-            text.len().try_into().unwrap(),
+            text.len().try_into().ok()?,
             bits as u32,
             (bits >> 32) as u32,
             unit,
         ]);
     }
-    (words, text)
+    Some((words, text))
 }
 
 struct Document {
@@ -149,8 +161,13 @@ impl Document {
     }
     fn span(&self, id: u64) -> Span {
         let a = self.fields(id);
-        let mut s = Span::at(a[0] as _, a[1] as _, a[2] as _, a[3] as _);
-        s.expression = std::num::NonZeroU32::new(a[4] as _);
+        let mut s = Span::at(
+            a[0].try_into().unwrap(),
+            a[1].try_into().unwrap(),
+            a[2].try_into().unwrap(),
+            a[3].try_into().unwrap(),
+        );
+        s.expression = std::num::NonZeroU32::new(a[4].try_into().unwrap());
         s
     }
     fn range(&self, id: u64) -> std::ops::Range<usize> {
@@ -182,7 +199,7 @@ impl Document {
                     FontFaceDecl {
                         weight: (f[0] != NONE).then(|| {
                             let w = self.fields(f[0]);
-                            [w[0] as _, w[1] as _]
+                            [w[0].try_into().unwrap(), w[1].try_into().unwrap()]
                         }),
                         italic: f[1] != 0,
                         source: self.string(f[2]),
@@ -212,7 +229,20 @@ impl Document {
 }
 impl Parser<'_> {
     fn k_steps<T>(&mut self, op: u32, context: &str, decode: fn(&Document, u64) -> T) -> R<T> {
-        let (tokens, text) = self.step_tokens.get_or_init(|| pack(&self.tokens));
+        let limit = || SyntaxError {
+            id: "syntax-limit",
+            span: self.peek().span,
+            message: "step input exceeds the K slice limit".into(),
+        };
+        let pos = u32::try_from(self.pos).map_err(|_| limit())?;
+        if u32::try_from(self.source.len()).is_err() || u32::try_from(context.len()).is_err() {
+            return Err(limit());
+        }
+        let (tokens, text) = self
+            .step_tokens
+            .get_or_init(|| pack(&self.tokens))
+            .as_ref()
+            .ok_or_else(limit)?;
         let mut state = [0; 8];
         let mut size = 64usize;
         loop {
@@ -226,10 +256,14 @@ impl Parser<'_> {
             let mut msg = vec![0; size * 2];
             let mut side = vec![0; size];
             let mut kinds = vec![0; size];
-            let occurrences = self.expression_ranges.len().try_into().unwrap();
+            let occurrences = self
+                .expression_ranges
+                .len()
+                .try_into()
+                .expect("source expression limit");
             let r = steps_ffi::cs_steps_parse(
                 op,
-                self.pos as u32,
+                pos,
                 occurrences,
                 tokens,
                 text,
@@ -248,9 +282,14 @@ impl Parser<'_> {
                 &mut vec![0; size],
             )
             .unwrap();
+            if r.status == 7 {
+                panic!("source expression limit");
+            }
             if r.status == 3 {
-                size = size.checked_mul(2).unwrap();
-                assert!(size <= u32::MAX as usize / 2);
+                size = size
+                    .checked_mul(2)
+                    .filter(|n| *n <= u32::MAX as usize / 2)
+                    .ok_or_else(limit)?;
                 continue;
             }
             // TRACE
