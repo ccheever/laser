@@ -19,7 +19,7 @@ opaque buffers of K's requested sizes. K also owns lamp
 registration, sorted rows, cache relocation, pose interpolation, socket
 and shadow placement, view lifetime, work totals and local shader edits.
 The adapter transports the renderer's socket matrices, pose caches,
-buffers and typed callbacks. The effects group covers six files. Nine other groups cover 101 files. The renderer, GPU, scene, animation, streaming and
+buffers and typed callbacks. The effects group covers six files. The lead also owns [geometry](geometry/README.md) with seven files. Eight other groups cover 94 files. The renderer, GPU, scene, animation, streaming and
 asset owners still execute their original bodies in the integration.
 
 The directional shadow port fits up to three cascades, emits depth and

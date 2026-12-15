@@ -1,0 +1,27 @@
+# Procedural geometry
+
+The lead claimed these seven paths in a041078e2. Visibility depends on
+geometry, and five further groups depend on it through visibility.
+This table defines the interface before implementation.
+
+| Rust item | K interface and lifetime |
+|---|---|
+| Vertex, new, colour and LAYOUT | G3Vertex, g3_vertex_new, g3_vertex_colour and g3_vertex_layout. Six binary32 words and a little-endian RGBA8 word |
+| Shape, empty, push, quad, sizes | G3Shape describes two borrowed spans. g3_shape_empty, g3_shape_push, g3_shape_quad and g3_shape_sizes own construction and validation |
+| Shape::bounds and bytes | g3_shape_bounds returns G3Bounds. g3_shape_bytes writes 28 bytes per vertex into caller storage |
+| Shape::cuboid and plane | g3_shape_cuboid and g3_shape_plane emit oriented faces |
+| Shape::sphere, cylinder, capsule, cone, ring and torus | g3_shape_sphere, g3_shape_cylinder, g3_shape_capsule, g3_shape_cone, g3_shape_ring and g3_shape_torus own seams, normals and triangle order |
+| Shape::beveled_cuboid, wedge, gable_roof, arch | g3_shape_beveled_cuboid, g3_shape_wedge, g3_shape_gable_roof and g3_shape_arch |
+| Shape::extrude_polygon and lathe | g3_shape_extrude_polygon and g3_shape_lathe borrow ordered pairs and scratch space |
+| Shape::grass_tuft, boulder, canopy, ribbon | g3_shape_grass_tuft, g3_shape_boulder, g3_shape_canopy and g3_shape_ribbon own generation, refinement and frame transport |
+| MAX_HEIGHTFIELD_VERTICES, HeightfieldError | g3_shape_height_limit and G3HeightfieldError. Error tags follow the Rust declaration from 1 through 7. Zero signals success |
+| Shape::try_heightfield_bounds and heightfield | g3_shape_try_heightfield_bounds and g3_shape_heightfield validate before any sample. K requests each height in order. The caller invokes its closure and returns only the sampled bits |
+
+The shape owner sizes and fills two contiguous loans. G3Shape offsets
+and counts are in vertices and indices. A vertex takes seven words.
+Index values are local to the shape. The caller retains published spans
+until upload or release. Temporary rings, triangle order, samples and
+normal accumulators belong to the current builder. No pointer is kept
+between calls. The adapter translates the public Rust types, supplies
+storage on request and returns typed buffers or the selected error.
+See coverage.csv for what has actually run.

@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/3d/src/shapes.rs,387,src,untouched,0,,Interface published
+game/3d/src/arch/mod.rs,395,src,untouched,0,,Interface published
+game/3d/src/arch/architectural.rs,478,src,untouched,0,,Interface published
+game/3d/src/arch/organic.rs,465,src,untouched,0,,Interface published
+game/3d/tests/shapes.rs,271,test,untouched,0,,Interface published
+game/3d/tests/arch.rs,478,test,untouched,0,,Interface published
+game/3d/tests/arch_heightfield.rs,206,test,untouched,0,,Interface published

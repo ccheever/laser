@@ -5,7 +5,7 @@
 The shared contract is a design for the whole crate. The implementation
 and test claims cover values, sun, clusters and parts of effects. The
 other owners can start from the checked layout and GROUPS.tsv. The
-mixed overlay does not establish coverage for the 101 other paths. The Rust implementation remains
+mixed overlay does not establish coverage for the 94 other paths. The Rust implementation remains
 the shipping reference.
 
 The 91 fixed-integer records declare 502 fields. Their imported constructor

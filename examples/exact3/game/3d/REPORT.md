@@ -1,8 +1,8 @@
 # Game 3D lead results
 
-The lead owns values, sun, clusters and effects. The 13 groups cover
+The lead owns values, sun, clusters, effects and geometry. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-The first three groups now have evidence on every row. Nine other
+The first three groups now have evidence on every row. Eight other
 groups have no landed work in this checkout. The effects group has
 integrated glow and surface effects. Particle integration is in progress.
 
@@ -209,7 +209,7 @@ Producer state and text remain in Rust in this first slice.
 
 ## Remaining work
 
-Nine ready groups remain open. The lead is verifying local lights
+Eight ready groups remain open. Geometry has been claimed. The lead is verifying local lights
 and porting effects, glow and particle emitters (six paths, 3,017 lines). The other groups’ path lists, owners,
 prerequisites and K entry points are in GROUPS.tsv, PLAN.md and README.md.
 Their code and test adapters have not landed here. Integrate them in
@@ -348,3 +348,11 @@ The repository gate passed in 42.01 seconds including 22 cap tests,
 issue format and 1,842 references in 36,170 files with no unchecked
 references. The refreshed sun and cluster timing medians are in
 research.md with the measured noise and peak process memory.
+
+## Geometry assignment
+
+At the 07:07 merge the shared ref was unchanged at 3b5476346 with no
+geometry directory or lead requests. Geometry was the prerequisite
+of six open groups counting transitive dependencies, the largest
+remaining number. Its standalone claim changed only the state field.
+Seven initial rows account for 2,680 lines and carry no coverage credit.
