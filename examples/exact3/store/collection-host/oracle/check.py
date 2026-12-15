@@ -104,6 +104,8 @@ from packed import packed
 packed_proof,packed_stats=packed(d,run,laser,verify,replay)
 from worker import worker
 worker_proof,worker_stats=worker(d,run,root,env,laser,verify,replay)
+from roots import roots
+root_proof,root_stats=roots(d,run,laser,verify,replay)
 run(*rustc,"oracle/price.rs",*host,"-o",d/"oracle")
 raw = run(d/"oracle")
 assert raw == Path("oracle/price.txt").read_text()
@@ -113,10 +115,10 @@ tests = replay("prices", price_test(lines), [
     ("dst[1]=CH_CAP","dst[1]=size"),("bytes+%pairs[i]","bytes+%1")])
 evidence = dict(exact3="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
                 compiler="dc92ac9bdf9c69cb80b57c2959c232341494323a", host=platform.platform(),
-                rung1={"packed":packed_proof,"admission":gate_proof,"worker":worker_proof,"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"packed":packed_stats,"admission_mutations_rejected":gate_count,"worker":worker_stats,"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),
+                rung1={"roots":root_proof,"packed":packed_proof,"admission":gate_proof,"worker":worker_proof,"source_and_view":port_proof,"queue":proof,"price":verify("price.lsrk")}, rung2={"roots":root_stats,"packed":packed_stats,"admission_mutations_rejected":gate_count,"worker":worker_stats,"source_and_view":port_stats,"queue":queue_stats,"price_vectors":len(lines),
                 "price_mutations_rejected":tests,"arms":["optimized","forced ASan/UBSan","Pilot"]},
                 stock={"passed":16,"ignored":1,"ignored_run_separately":1},
                 rung3={"met":False,"schedule_steps":steps,"adapted_source":5,"adapted_queue":10,"dependents":0}, commands=commands)
-evidence["rung2"]["mutation_total"] = tests + gate_count + sum(group["mutations_rejected"] for group in (queue_stats,port_stats,worker_stats,packed_stats))
-evidence["rung2"]["laser_tests"] = dict(packed=1,admission=3, queue=queue_stats["traces"]+4, price=1, **worker_stats["wasm"])
+evidence["rung2"]["mutation_total"] = tests + gate_count + sum(group["mutations_rejected"] for group in (queue_stats,port_stats,worker_stats,packed_stats,root_stats))
+evidence["rung2"]["laser_tests"] = dict(roots=root_stats["tests"],packed=1,admission=3, queue=queue_stats["traces"]+4, price=1, **worker_stats["wasm"])
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

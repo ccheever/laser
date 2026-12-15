@@ -4,18 +4,7 @@ import os
 import subprocess
 import sys
 from audit import audit
-
-
-def sources(names):
-    return "\n".join(Path(f+".lsrk").read_text() for f in names)+"\n"
-
-
-def source_code():
-    return "\n".join(Path(f).read_text() for f in Path("oracle/order").read_text().split())+"\n"
-
-
-def admission_code():
-    return "\n".join(Path(f).read_text() for f in Path("oracle/admission.order").read_text().split())+"\n"
+from publication import admission_code, linked, source_code, sources, worker_code
 
 
 def build(d):
@@ -37,15 +26,10 @@ def build(d):
         if name not in ("queue","admission"):
             subprocess.run([*base,"--target=wasm32","-o",d/(name+".wasm")],check=True)
 
-
-def packed_queue():
-    # The two storage implementations agree on all nine primitive
-    # operations. Only their storage types differ at the call sites.
-    algorithm=sources(["queue"]).replace("Arena[ChNode]","Slice[u32]").replace("Arena[ChWord]","Slice[u64]")
-    return sources(["types","price","packed"])+algorithm+sources(["session"])
-
-def worker_code():
-    return packed_queue()+sources(["lib","slab","wasm","backend","turn","carrier"])
+    for name in ("canonical","slab"):
+        src=d/(name+".lsrk")
+        src.write_text(audit(linked(name)))
+        subprocess.run([os.environ["LASER"],"build",src,"--target=wasm32","--lean","--release","-o",d/(name+".wasm")],check=True)
 
 
 if __name__=="__main__":

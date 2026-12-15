@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from build import admission_code
+from publication import admission_code
 from queue import literal
 
 
