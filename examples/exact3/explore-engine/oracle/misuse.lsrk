@@ -178,3 +178,17 @@ pub fn test_ee_decode_error() -> bool:
 	if ee_compile_error(app: b"Timer", detail: b"abc", edit dst: b.as_mut_slice().take_mut(9))!=10 or b[0]!=0: return false
 	if ee_compile_error(app: b"Timer", detail: b"abc", edit dst: b.as_mut_slice())!=10: return false
 	return b.as_slice().eq_at(0,b"Timer: abc")
+
+pub fn test_ee_mount() -> bool:
+	for i in 0..<6:
+		if ee_mount(done: i, failed: true, has_root: true, element: true)!=130: return false
+		let next=ee_mount(done: i, failed: false, has_root: true, element: true)
+		if i==5 and next!=0: return false
+		if i<5 and next!=i+1: return false
+	if ee_mount(done: 6, failed: false, has_root: true, element: true)!=255: return false
+	if ee_mount(done: 0, failed: false, has_root: false, element: true)!=128: return false
+	if ee_mount(done: 2, failed: false, has_root: true, element: false)!=129: return false
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let n=ee_mount_reason(status: 129, edit dst: dst.as_mut_slice())
+	if n==0 or not dst.as_slice().eq_at(0,b"Mount the fixture controls in the counterpart's single root"): return false
+	return ee_mount_reason(status: 128, edit dst: dst.as_mut_slice())==20 and dst.as_slice().eq_at(0,b"Fixture needs a root")
