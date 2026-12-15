@@ -51,3 +51,8 @@ edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk. The
 same conflict remains with records omitted. The web lead can resolve
 the duplicate number declarations in the shared assembly. Chunks makes
 no change to either owner.
+
+[The current builds](oracle/joined.json) link every chunk export with
+embed on native64 and wasm32. The wider release assembly adds sanitize,
+facts, images, draw and edits. It also exposes the 13 chunk exports and
+passes 189 embed Wasm calls.

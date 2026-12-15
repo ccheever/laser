@@ -81,3 +81,24 @@ destructuring diagnostic's spelling. The escaped binding regression is
 also executable with `./check.sh repro`. Full ECMAScript parsing, Unicode
 identifier classes, semantic resolution and Oxc diagnostics remain open.
 `./check.sh diagnostic` reproduces the first-diagnostic mismatch.
+
+## Additional mutation checks
+
+The reviewer found no surviving wrong answer. Fresh samples from the
+changed source exposed five gaps in the replay. The committed tests
+cover them as follows.
+
+| File and changed behavior | Replay test |
+|---|---|
+| documents accepts invalid filename or digest bytes | test_web_chunks_document_encoding |
+| policy accepts a short worker directive | test_web_chunks_finish_retry |
+| JS misclassifies a regex start | test_web_chunks_regex_contexts |
+| closure treats a key as a free reference | test_web_chunks_key_points |
+| closure accepts an empty or odd row table | test_web_chunks_row_shape |
+
+The first full run sampled the row-shape guard before the new fixture
+landed. The checked native replay of that exact mutation has since failed
+as intended. The [equivalence list](mutation-survivors.tsv) includes the
+earlier sampled changes as well. A missing guard before keyword comparison
+in the lexer is equivalent because a non-identifier token cannot have
+the spelling of a declaration keyword.

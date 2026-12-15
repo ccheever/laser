@@ -198,3 +198,10 @@ The update 5 build including sibling modules approved 685 sites and retained
 the sort, retry and escape code as well as a different checker. Indexing
 the heaps, cursor updates and slice boundaries still rely on runtime checks.
 No safety check was turned off. The release Wasm module is 101,305 bytes.
+
+The combined release build with embed approved 1,153 sites and retained
+753 on each target. [The seven-group build](oracle/joined.json) approved
+6,098 and retained 3,119 on each target. Both exported the 13 public K
+functions and passed 189 embed calls in Wasm. Assembly of all 41 groups
+with top-level K files still stops on NumWidth in the edits and modes
+vendor units. See [the note to the lead](NOTES.md).
