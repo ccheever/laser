@@ -70,7 +70,7 @@ The table lists the source counterparts. [Coverage](coverage.csv) records the ev
 
 ## Rust boundary
 
-The five implementation files in SOURCES total 1,162 K lines. The table
+The five implementation files in SOURCES total 1,165 K lines. The table
 names the K types and operations. Slice exports marshal their state in
 fixed-width words across the ABI. For example, la_scene_job dispatches
 new, keep, kept and drop, while la_scene_poll advances the same diff.
@@ -85,7 +85,7 @@ and core providers and the lists and graph sources once each. No generated
 Rust source or binding is needed to reconstruct the K library.
 
 The Rust adapter is 1,081 lines plus 51 lines of Python for the overlay.
-The remaining oracle harness is 2,026 lines of Python, Rust, JavaScript
+The remaining oracle harness is 2,079 lines of Python, Rust, JavaScript
 and K. These counts exclude check.sh, generated bindings, vector data and
 the sample CSV. Only the five implementation files count as ported K.
 

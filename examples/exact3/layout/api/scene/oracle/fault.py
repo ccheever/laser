@@ -13,7 +13,7 @@ cases = {
     "walk": ([198], ["walk", "apply", "walk_loans", "hold_limits", "compact"]),
     "canonical": ([46, 108, 227], ["collision", "tree_loans", "ref_sizes"]),
     "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234], ["capacity","sizes"]),
-    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit"]),
+    "receipt": ([109, 110, 111, 113, 197], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side"]),
 }
 stem = sys.argv[1]
 ids, private = cases[stem]
@@ -32,8 +32,26 @@ if stem=="interim":
     keep.update("test_la_scene_root_"+str(i) for i in range(5))
 defs={m[1]:m[0] for m in fn.finditer(source)}
 assert keep <= defs.keys()
-for name in reversed(defs):
-    if name in keep:
-        keep.update(re.findall(r"\b(\w+)\(",defs[name]))
+def closure(roots):
+    result = set(roots)
+    todo = list(roots)
+    while todo:
+        calls = set(re.findall(r"\b(\w+)\(",defs[todo.pop()])) & defs.keys()
+        todo.extend(calls - result)
+        result.update(calls)
+    return result
+
+
+# The unchanged run exercises all selected tests. A mutant needs every
+# caller of the changed body. A test outside that closure cannot observe it.
+# A changed declaration outside a body still gets the full selected run.
+if "SCENE_BASE" in os.environ:
+    original = Path(os.environ["SCENE_BASE"]).read_text()
+    changed = {m[1] for m in fn.finditer(original) if m[0] != defs.get(m[1])}
+    if changed:
+        affected = {root for root in keep if changed & closure([root])}
+        if affected:
+            keep = affected
+keep = closure(keep)
 Path("fault.lsrk").write_text(fn.sub(lambda m: m[0] if m[1] in keep else "",source))
 subprocess.run([os.environ["LASER"],"test","fault.lsrk","--json"],check=True)
