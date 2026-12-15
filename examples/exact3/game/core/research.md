@@ -1363,3 +1363,12 @@ Wasm module occupied 801,505 bytes. The fresh automatic sweep
 of world/fixed_rows.lsrk rejected all 248 edits, with zero
 timeouts. Both tool hashes matched at completion. The previous
 17 survivors and the changes they prompted are recorded above.
+
+[observed] The pending-break adapter at b4923b368 passed Core
+887 with 19 ignored, Drift 16 and all 49 negative controls on
+91ed8193. The first standalone invocation inherited Bun 1.3.14
+and every_test_file_is_registered failed at registered.rs line
+13, with 558 passing in that executable. Selecting the pinned
+Bun 1.4.5 as the two check scripts already do let the unchanged
+registration test pass. The later capability adapter adds one
+more control and still needs its own full run.
