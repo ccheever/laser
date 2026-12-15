@@ -1145,3 +1145,13 @@ and the 150 pending breaks appear in spawn order. Six distance
 edits and six publication edits reached their intended mismatches.
 A first publication build missed the game/data text provider
 which the Looks code uses. The driver now includes it.
+
+[observed] The 12:38 World snapshot at 2f09adfe2 completed in
+the combined check on 9d7587d8. Its individual receipt is now the
+published World receipt. Both targets approved 735 of 1,336 sites.
+The group passed 139 three-arm tests with 25,994 events per arm,
+427 targeted mutations, 887 core tests with 19 ignored, 16 Drift
+tests and eleven adapter probes. The stronger receipt changes
+neither the aggregate file counts nor the highest rungs. Seven
+group receipts now use 9d7587d8, ten use 2f0700f0. The whole
+combined check is still pending.

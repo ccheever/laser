@@ -873,3 +873,34 @@ detected the compiler change again. The lead base passed twelve
 three-arm tests and compared 237,984 Wasm calls. The integrated
 core suite passed 887 tests with 19 ignored and Drift passed 16.
 The aggregate has no new receipt.
+
+## 16:18 UTC
+
+The upstream tip remained 49a000de2. No new requests arrived.
+
+### World
+
+The joined build at e2a12ec7f stopped at oracle/join.py:80.
+
+```
+ValueError: duplicate gc_twin_present in world/dense/ordinary.lsrk and world/dense/readers.lsrk
+```
+
+06c95271d keeps the reader name and uses gc_twin_publish_shown
+for the new publication. The corrected join passed the declaration
+scan. The 12:38 World group run completed on 9d7587d8. Its receipt
+belongs to the earlier 2f09adfe2 source.
+
+### Pages
+
+The 12:58 snapshot at faa7a4cae predates the separate prefix.
+Its unprefixed projection still failed in the native link.
+
+```
+rust-lld: error: duplicate symbol: laser_gd_decimal
+error: could not compile `exact-game-drift` (lib) due to 1 previous error
+error: could not compile `exact-game-physics-kinematic` (lib test) due to 1 previous error
+```
+
+Keep the merged gc_projection_ prefix. The pending confirmation
+needs a snapshot that includes it.

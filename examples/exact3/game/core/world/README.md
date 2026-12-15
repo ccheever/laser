@@ -555,17 +555,19 @@ Store or support simultaneous structural edits.
 
 ## Last complete group receipt
 
-The [checked-in receipt](evidence.json) covers the 11:33 snapshot.
-The production source and adapter files match b4e08f0b1. Both
-targets approved 697 of 1,264 sites. The check recorded 7,116 events
-per arm, 121 native three-arm tests and 347 rejected edits. The core
-suite passed 887 cases with 19 ignored. Drift passed 16. The replaced
-adapter also matched six resource and four capability probes.
+The [checked-in receipt](evidence.json) covers the 12:38 snapshot
+at 2f09adfe2 on compiler 9d7587d8. Both targets approved 735 of
+1,336 sites and retained 601 checks. The group run compared 25,994
+events per arm across 139 three-arm tests and rejected 427 edits.
+The core suite passed 887 cases with 19 ignored. Drift passed 16.
+The replaced adapter also matched six resource probes, four
+capability probes and one comparison of retained resources.
 
-The later wide map, retained differences, Drift checkpoint, direct
-and guarded Transform edits, dense pose, reader and panic fixtures have separate
-focused results. Their new scopes stay out of coverage.csv until
-another complete group run confirms them.
+Later additions include the two Drift save forms, the distance
+cache and first presentation, required Transform diagnostics,
+ordinary Twins traversal and the ignored scratch input. Their
+focused results stay out of coverage.csv until the next complete
+group run at a revision containing them.
 
 ## Dense checkpoint replay
 
