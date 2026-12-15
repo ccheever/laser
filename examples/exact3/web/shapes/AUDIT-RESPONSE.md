@@ -65,3 +65,13 @@ stock failure still fails the command. The base check reads vendor/base
 without --write and requires a byte match to snapshot 006. The stale
 list has no shapes entry. RUST_TREE selects the reference checkout.
 The replay command requires no Rust source or generated Rust tables.
+
+## Update 6 checks
+
+The regenerated corpus contains 4,307 Rust vectors. I replayed the
+committed corpus with RUST_TREE, LANE_ROOT and EXACT3_BASE unset using
+a separate work directory. Optimized native, sanitizer native and Pilot
+passed all 4,449 checks. A first dispatch mutation removed the only
+specialization of the cache comparator and failed to compile. The
+revised mutation inserts the early return before the call. The Wasm
+control now executes op 63 and fails on its bytes.

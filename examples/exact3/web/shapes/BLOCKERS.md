@@ -123,3 +123,14 @@ and changing other groups or stock fixtures. Preserve full-suite and
 stock outcomes separately. See REPORT.md and oracle/failures for the
 gate status. The aggregate npm check timed out at the 60-second gate
 during the caps tests on the latest merge. All four checks passed independently.
+
+### Mutation of a function parameter call
+
+In a copy of writer.lsrk, replacing the only content-index call by an
+early return produced the following diagnostic.
+
+    fault.lsrk: K line 584: [LSR0105] `web_shapes_content_index` needs a concrete call with a named K function
+
+The mutant now inserts the early return ahead of the original call.
+The callback is still monomorphized. The Wasm test must run and return
+wrong bytes. A compilation error cannot satisfy the fault check.

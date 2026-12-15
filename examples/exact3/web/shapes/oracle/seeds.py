@@ -8,7 +8,9 @@ def mutants(work,run,src,counts):
     for op in sorted(counts,key=int):
         line=next(x for x in source.splitlines() if x.startswith(f'\tif op=={op}: return web_'))
         fault=work/'fault.lsrk'
-        fault.write_text(source.replace(line, f'\tif op=={op}: return 0',1))
+        # The compiler specializes the byte comparator at its concrete call.
+        # Insert before dispatch so this call remains type-checked.
+        fault.write_text(source.replace(line, f'\tif op=={op}: return 0\n'+line,1))
         run(os.environ['LASER'],'build',fault,'--release','--lean','--target=wasm32','-o',work/'fault.wasm')
         result=run('node','oracle/wasm.mjs',work/'fault.wasm',reject=True)
         assert 'AssertionError' in result, result[-600:]
