@@ -45,17 +45,18 @@ lead environment has llvm-ar and the scratch launcher passes.
 
 | Writer | Available | Still required for a first joined slice |
 |---|---|---|
-| semantics | Lead, hash, opcode flags, page, hour cycle | Schema table access, instruction walk, value decoding and text validation |
-| codec | Lead | Schema descriptors, code and semantic validation |
-| builder | Lead | Typed edits, value and code construction, codec |
+| semantics | Ready to start with plan_rows_get, plan_bytecode_instructions, scalar and composite decoding, catalog and message checks | Add generated typed accessors when schema publishes them. Redecode follows codec |
+| codec | Schema layout, row operations and code walk | Semantic validator for complete decoding |
+| builder | Row edits, assembler, value construction | Codec |
 | format | Reader count vectors | Builder, codec and linked symbol probes |
-| collection | Lead, envelope layout and field readers | Codec |
-| account | Lead and envelope layout | Collection framing |
-| collection_tests | Lead | Format fixtures, collection and account |
-| launch | Lead and opcode flags | Table access, instruction walk and values. Builder for integration |
+| collection | Envelopes ready, including field readers and writers | Codec header and body validation |
+| account | Settings layout and field codecs | Collection framing |
+| collection_tests | Six envelope fixtures | Format fixtures, collection and account |
+| launch | Ready for projected table fixtures using row, code and value interfaces | Builder and validation for end-to-end replay |
 
-The lead owns envelopes. The current schema hash is enough to start.
-
+At 4c2a6677 all four dependencies of semantics have a first usable
+slice. Launch can start its traversal against fixtures. No request for
+a change to types.lsrk reached this merge.
 
 ## Envelopes ready for use
 
@@ -84,7 +85,7 @@ the provided tool paths, from any checkout.
 ### schema
 
 The cursor, schema lookup, digest and width interfaces have landed.
-The envelope writer is adopting them. Please remove the machine
+Envelopes now use them for the collection schema. Please remove the machine
 specific source line from check.sh and accept RUST_TREE for the audit.
 
 ### values
@@ -97,3 +98,13 @@ environment for the independent audit.
 
 The combined checker includes base 002 text once. No new request
 for a shared type landed. Verifying cutpoint checks in the larger join.
+
+
+### Joined build
+
+The K-generated 854-byte layout at plan/layout.lsrk unblocks the join.
+The lead checks its digest against the code generator. Both the standalone
+and import builds pass with 2,380 of 3,408 sites approved. Of the 48
+importable records, 30 are referenced in this join. Include scalar.lsrk
+and the PLAN_NONE and PLAN_INLINE_CAP definitions when isolating
+values/page.lsrk.
