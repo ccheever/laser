@@ -50,13 +50,23 @@ pub fn ce_local_safe_area(edges:Slice[i32],edit dst:Slice[u32]) -> bool:
 	for i in 0..<4: dst[i]=ce_state_points(edges[i])
 	return true
 
+// Round wide signed gaps to odd before converting through binary64.
+// Beyond 2^53 every binary32 midpoint is a multiple of 4096. Preserve
+// the side of that midpoint with bit 11 when discarding lower bits.
+fn ce_viewport_gap(value:i64) -> f32:
+	if value>=-9007199254740992 and value<=9007199254740992:
+		return f64_to_f32(i64_to_f64(value))
+	var bits=as_u64(value)
+	if (bits&2047)!=0: bits=(bits&0xfffffffffffff800)|2048
+	return f64_to_f32(i64_to_f64(as_i64(bits)))
+
 @export_abi
 pub fn ce_scroll_terms(policy:u32,keyboard,gap:u32,local:bool,depth:i32,clearance:i64) -> u32:
 	var h=f32_from_bits(keyboard)-f32_from_bits(gap)
 	if local: h=f32_from_bits(ce_state_points(depth))
 	if h<=0.0 or policy==2 or (policy!=1 and not local): return 0
 	// Depth is bounded by the layout tree except the fully consumed i64::MAX sentinel.
-	let left=h-f64_to_f32(i64_to_f64(clearance))/64.0
+	let left=h-ce_viewport_gap(clearance)/64.0
 	if left>0.0: return f32_to_bits(left)
 	return 0
 

@@ -1,3 +1,9 @@
+fn ce_viewport_short_owner(i:u32,s:Slice[u32]) -> bool:
+	var d:FixedArray[u32,36]=fixed_new()
+	if ce_update_controller_regions(s:s.take(i),edit dst:d.as_mut_slice())!=34: return false
+	if ce_update_controller_regions(s:s,edit dst:d.as_mut_slice().take_mut(i))!=34: return false
+	return true
+
 @export_abi
 pub fn test_ce_viewport_owner_flags() -> bool:
 	var a:FixedArray[u32,6]=fixed_new()
@@ -48,8 +54,7 @@ pub fn test_ce_viewport_owner_quantization() -> bool:
 	for i in 16..<36:
 		if d[i]!=2: return false
 	for i in 0..<36:
-		if ce_update_controller_regions(s:s.as_slice().take(i),edit dst:d.as_mut_slice())!=34: return false
-		if ce_update_controller_regions(s:s.as_slice(),edit dst:d.as_mut_slice().take_mut(i))!=34: return false
+		if not ce_viewport_short_owner(i:,s:s.as_slice()): return false
 	for i in 0..<36:
 		if i<3 or i==10 or i==12 or i==15: continue
 		let saved=s[i]

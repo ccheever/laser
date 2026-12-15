@@ -1,5 +1,5 @@
 import workspace,vectors
-import csv, hashlib, json, os, platform, re, resource, shutil, subprocess, sys
+import csv, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path as P
 
 laser=os.environ['LASER']
@@ -73,13 +73,16 @@ def samples(bench=False):
         args+=['--extern',name+'='+str(libs[name])]
     run('rustc','--edition=2021','-O','-Cpanic=abort','sample.rs','-L','abi','-lstatic=viewport',*args,cwd=work)
     if bench:
-        code='import subprocess,resource; subprocess.run(["./sample","bench"],check=True);print("combined peak RSS",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'
+        code='import subprocess,resource,sys; subprocess.run(["./sample","bench"],check=True);print("combined peak RSS",resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,"bytes" if sys.platform=="darwin" else "KiB")'
+        output=run(sys.executable,'-c',code,cwd=work)
         print('calls rust_ns k_ns checksum')
-        print(run(sys.executable,'-c',code,cwd=work))
+        print(output,end='')
         return
     n,bad=map(int,run(work/'sample','strings').split())
     assert n>=1000000 and bad>0
-    stage['strings']=dict(per_entry=n,invalid_utf8=bad,entries=['keyboard_policy','dismissal','shown'])
+    stage['strings']=dict(per_entry=n,invalid_utf8=bad,entries=['keyboard_policy','dismissal','shown','layout_refusal'])
+    stage['gap_comparisons']=int(run(work/'sample','gaps'))
+    assert stage['gap_comparisons']>=1000000
     return run(work/'sample')
 
 def compare(name,data):
@@ -124,14 +127,16 @@ def test():
     stage['wasm']=int(run('node','../oracle/wasm_test.js',wasm))
     assert n==stage['wasm']
     stage['refused']=[]
+    mutant=work/'mutant.lsrk'
     for a,b in [('dst[0]=w\n\tdst[1]=h\n\tdst[2]=core_font_points','dst[0]=w\n\tdst[1]=w\n\tdst[2]=core_font_points'),('return CE_VIEWPORT_FONT_RANGE','return CE_VIEWPORT_INVALID'),('merged[i]=old[i]','merged[i]=0'),('draft[9]=size[2]','draft[9]=old[9]'),('if changed and before!=after','if changed and before==after'),('if error!=0:', 'if error==0:'),
+                ('ce_viewport_gap(clearance)/64.0','f64_to_f32(i64_to_f64(clearance))/64.0'),
                 ('if minimum: return 2','if minimum: return 1'),
                 ('if first_done: return 2','if first_done: return 0'),
                 ('if verdict==0: return height','if verdict==0: return previous'),
                 ('if s[9]>1: return 16','if s[9]>0: return 16')]:
         assert code.count(a)==1,a
-        probe.write_text(code.replace(a,b))
-        run(laser,'test',probe,negative=True)
+        mutant.write_text(code.replace(a,b))
+        run(laser,'test',mutant,negative=True)
         stage['refused'].append(a+' -> '+b)
     probe.write_text(code)
 

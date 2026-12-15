@@ -94,3 +94,14 @@ pub fn test_ce_viewport_overflow() -> bool:
 				else if d[4]!=0: return false
 	if ce_publish_overflow(scrolls:true,children:true,native:false,clips:true,layout:true,width:0,height:0x40000000,mode:0,port:a.as_slice(),x:-1.0,y:1.0,edit dst:d.as_mut_slice())!=3: return false
 	return d[4]==0 and d[5]==0x40400000
+
+@export_abi
+pub fn test_ce_viewport_gap() -> bool:
+	if f32_to_bits(ce_viewport_gap(9007199791611903))!=0x5a000000: return false
+	if f32_to_bits(ce_viewport_gap(9007199791611904))!=0x5a000000: return false
+	if f32_to_bits(ce_viewport_gap(9007199791611905))!=0x5a000001: return false
+	if f32_to_bits(ce_viewport_gap(-9007199791611905))!=0xda000001: return false
+	if f32_to_bits(ce_viewport_gap(-9007199254740992))!=0xda000000: return false
+	if f32_to_bits(ce_viewport_gap(9007199254740992))!=0x5a000000: return false
+	if f32_to_bits(ce_viewport_gap(9223372036854775807))!=0x5f000000: return false
+	return ce_scroll_terms(policy:1,keyboard:0x57000001,gap:0,local:false,depth:0,clearance:9007199791611905)==0

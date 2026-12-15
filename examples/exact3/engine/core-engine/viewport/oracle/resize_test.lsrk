@@ -1,3 +1,31 @@
+fn ce_viewport_short_sample(i:u32) -> bool:
+	var w:FixedArray[u32,64]=fixed_new()
+	var s:FixedArray[u32,55]=fixed_new()
+	var d:FixedArray[u32,68]=fixed_new()
+	if ce_resize_with_insets(old:w.as_slice(),s:s.as_slice().take(i),edit draft:d.as_mut_slice())!=34: return false
+	if ce_viewport_from_core_env(env:w.as_slice().take(i),font:0,edit sample:s.as_mut_slice()): return false
+	if ce_viewport_to_core_env(sample:s.as_slice().take(i),edit env:w.as_mut_slice()): return false
+	if ce_viewport_fold(w:w.as_slice().take(i),edit fold:s.as_mut_slice()): return false
+	if ce_viewport_sample(w:w.as_slice(),edit dst:s.as_mut_slice().take_mut(i)): return false
+	return true
+
+fn ce_viewport_short_window(i:u32) -> bool:
+	var w:FixedArray[u32,64]=fixed_new()
+	var s:FixedArray[u32,55]=fixed_new()
+	var d:FixedArray[u32,68]=fixed_new()
+	if ce_resize_with_sample(old:w.as_slice().take(i),s:s.as_slice(),edit draft:d.as_mut_slice())!=34: return false
+	if ce_resize_with_insets(old:w.as_slice().take(i),s:s.as_slice(),edit draft:d.as_mut_slice())!=34: return false
+	if ce_viewport_sample(w:w.as_slice().take(i),edit dst:s.as_mut_slice()): return false
+	return true
+
+fn ce_viewport_short_draft(i:u32) -> bool:
+	var w:FixedArray[u32,64]=fixed_new()
+	var s:FixedArray[u32,55]=fixed_new()
+	var d:FixedArray[u32,68]=fixed_new()
+	let r=ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice().take_mut(i))
+	if r!=34: return false
+	return true
+
 @export_abi
 pub fn test_ce_viewport_draft() -> bool:
 	var w:FixedArray[u32,64]=fixed_new()
@@ -63,22 +91,12 @@ pub fn test_ce_viewport_draft() -> bool:
 
 @export_abi
 pub fn test_ce_viewport_lengths() -> bool:
-	var w:FixedArray[u32,64]=fixed_new()
-	var s:FixedArray[u32,55]=fixed_new()
-	var d:FixedArray[u32,68]=fixed_new()
 	for i in 0..<68:
-		let r=ce_resize_viewport(old:w.as_slice(),s:s.as_slice(),edit draft:d.as_mut_slice().take_mut(i))
-		if r!=34: return false
+		if not ce_viewport_short_draft(i): return false
 	for i in 0..<64:
-		if ce_resize_with_sample(old:w.as_slice().take(i),s:s.as_slice(),edit draft:d.as_mut_slice())!=34: return false
-		if ce_resize_with_insets(old:w.as_slice().take(i),s:s.as_slice(),edit draft:d.as_mut_slice())!=34: return false
-		if ce_viewport_sample(w:w.as_slice().take(i),edit dst:s.as_mut_slice()): return false
+		if not ce_viewport_short_window(i): return false
 	for i in 0..<55:
-		if ce_resize_with_insets(old:w.as_slice(),s:s.as_slice().take(i),edit draft:d.as_mut_slice())!=34: return false
-		if ce_viewport_from_core_env(env:w.as_slice().take(i),font:0,edit sample:s.as_mut_slice()): return false
-		if ce_viewport_to_core_env(sample:s.as_slice().take(i),edit env:w.as_mut_slice()): return false
-		if ce_viewport_fold(w:w.as_slice().take(i),edit fold:s.as_mut_slice()): return false
-		if ce_viewport_sample(w:w.as_slice(),edit dst:s.as_mut_slice().take_mut(i)): return false
+		if not ce_viewport_short_sample(i): return false
 	return true
 
 @export_abi
