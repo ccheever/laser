@@ -11,3 +11,14 @@ fn cli_test_page_message(code, index: u32, name, raw, url, owner, expected: Slic
 	for i in 0..<expected.len:
 		if cli_pages_diagnostic(code:,index:,count: 4097,name:,raw:,url:,owner:,kind: b"Choice",variants: b"Red\x00blue\x00",detail: b"BadOpcode",edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
 	return true
+
+pub fn test_cli_page_invalid_completion() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,17]=fixed_new()
+	var h: FixedArray[u32,64]=fixed_new()
+	s[0]=10
+	s[1]=1
+	if cli_test_pass(op: 10,tag: 0,a: 0,b: 0,c: 0,name: b"",candidate: b"",pattern: b"",raw: b"",edit s: s.as_mut_slice(),edit h: h.as_mut_slice())!=254: return false
+	s[0]=5
+	if cli_test_pass(op: 5,tag: 0,a: 0,b: 0,c: 0,name: b"\xff",candidate: b"\xff",pattern: b"",raw: b"",edit s: s.as_mut_slice(),edit h: h.as_mut_slice())!=254: return false
+	return s[5]==0 and s[7]==0
