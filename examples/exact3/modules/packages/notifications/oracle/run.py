@@ -1,13 +1,15 @@
 """Rebuild from the pinned sources. Only scratch copies are linked to the adapter."""
 import fcntl
-import os, platform, subprocess, sys, json, shlex, hashlib
+import os, platform, subprocess, sys, json, shlex, hashlib, tempfile
 from workspace import Path, prepare, shutil, re
 
 root = Path.cwd()
 k_only=sys.argv[1:]==['k']
 if not k_only:
     rust=Path(os.environ["RUST_TREE"]).resolve()
-target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target=Path(os.environ.get("CARGO_TARGET_DIR") or tempfile.mkdtemp(prefix="exact3-modules-")).resolve()
+os.environ.setdefault("LASER_CACHE_DIR",str(target/'laser-cache'))
+Path(os.environ['LASER_CACHE_DIR']).mkdir(exist_ok=True,parents=True)
 os.environ["CARGO_TARGET_DIR"]=str(target)
 scratch=target/'exact3-modules'
 scratch.mkdir(exist_ok=True, parents=True)
@@ -235,6 +237,7 @@ fn main(){
     pairs=[{arm:sample(arm) for arm in (['k','rust'] if i%2 else ['rust','k'])} for i in range(7)]
     result=dict(compiler_pin=report["compiler_pin"],rustc=report["rustc"],workload=Path('oracle/workload').read_text().strip(),units=['elapsed_ns','peak_process_rss_bytes'],pairs=pairs,
                 medians={a:[statistics.median(p[a][i] for p in pairs) for i in range(2)] for a in ('rust','k')})
+    print('Baseline',d/'baseline.json',flush=True)
     print(json.dumps(result,indent=2))
     (d/'baseline.json').write_text(json.dumps(result,indent=2)+'\n')
 if bench: measure()
