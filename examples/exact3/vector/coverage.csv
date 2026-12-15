@@ -1,12 +1,12 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
 vector/src/lib.rs,41,untouched,,,Rust reference
 vector/src/lower.rs,969,untouched,,,Rust reference
-vector/src/record.rs,676,partial,record.lsrk,runtime_bounds.lsrk oracle/check.rs,Dash budget from length only. Rust owns geometry and codec.
+vector/src/record.rs,676,partial,record.lsrk wire.lsrk utf8.lsrk,runtime_bounds.lsrk oracle/check.rs,Runtime decoder plus encoder and dash checks. Rust retains compact expansion and serialization.
 vector/tests/arguments.rs,568,untouched,,,Rust reference
 vector/tests/convergence_boundaries.rs,262,untouched,,,Rust reference
 vector/tests/folding.rs,244,untouched,,,Rust reference
 vector/tests/lowering.rs,307,untouched,,,Rust reference
 vector/tests/no_kernel_dep.rs,83,untouched,,,Rust reference
-vector/tests/runtime_bounds.rs,169,partial,runtime_bounds.lsrk,test_vector_dash_expansion,Only direct dash checks. Rust owns wire and Swift tests.
+vector/tests/runtime_bounds.rs,169,partial,runtime_bounds.lsrk,test_vector_dash_expansion,Wire tests in K and Swift source supplied by oracle.
 vector/tests/seed.rs,104,untouched,,,Rust reference
 vector/tests/support/oracle.rs,150,untouched,,,Rust reference

@@ -1,0 +1,22 @@
+// Reject overlong forms, surrogate scalars and values above U+10FFFF.
+fn canvas_utf8(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i=0
+	while i<s.len:
+		let b=as_u32(s[i])
+		i+=1
+		if b<128: continue
+		if b<194 or b>244: return false
+		var n=1
+		if b>=224: n=2
+		if b>=240: n=3
+		if n>s.len-i: return false
+		let h=as_u32(s[i])
+		if b==224 and h<160: return false
+		if b==237 and h>159: return false
+		if b==240 and h<144: return false
+		if b==244 and h>143: return false
+		for k in 0..<n:
+			if (as_u32(s[i+k])&192)!=128: return false
+		i+=n
+	return true
