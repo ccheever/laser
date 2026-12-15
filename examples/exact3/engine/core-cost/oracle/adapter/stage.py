@@ -28,14 +28,14 @@ save("classes",read("classes").replace("grid::coordinate(core.into(), reference.
 save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:usize,changed:bool)->Vec<u8>{
     let mut dst=vec![0;48*n+2];
     let len=crate::k::ec_bodies(n.try_into().unwrap(),changed as u32,&mut dst).unwrap();
-    dst.truncate(len as usize); dst
+    assert_ne!(len,u32::MAX); dst.truncate(len as usize); dst
 }'''))
 # The build script also calls the K source rewriter.
 w=Path(os.environ['CC_WORK'])
 (w/'klink.rs').write_text('#[link(name="ccost",kind="static")] unsafe extern "C" {}\n')
 n=block(read('notes'),'fn listed','pub fn compare',frag('notes'))
 n=n.replace('let Some(at) = self.held.iter().position(|(l, _)| l.ends_with(suffix)) else {','''let mut bytes=Vec::new();
-        let ends:Vec<_>=self.held.iter().map(|(s,_)|{bytes.extend_from_slice(s.as_bytes());bytes.len() as u32}).collect();
+        let ends:Vec<_>=self.held.iter().map(|(s,_)|{bytes.extend_from_slice(s.as_bytes());u32::try_from(bytes.len()).unwrap()}).collect();
         let slot=crate::k::cc_held(&bytes,&ends,suffix.as_bytes(),again).unwrap();
         let at=slot as u32 as usize;
         if slot==u64::MAX {''').replace('if !again {','if slot>>32==0 {')
@@ -61,6 +61,7 @@ n=block(n,'fn settle(&mut self)','pub fn open','''fn settle(&mut self){
             }
         }
     }''')
+n=block(n,'fn event(', '/// Answers the oldest',frag('event'))
 save('notes',n)
 d=block(read('drive'),'pub fn rows_op_with','fn keep_setup')
 d=block(d,'pub fn repeat','fn finish')

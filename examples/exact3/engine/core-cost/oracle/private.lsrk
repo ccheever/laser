@@ -420,3 +420,24 @@ pub fn test_cc_verdict_capacity() -> bool:
 	if n>160 or n<25: return false
 	if cc_verdict(name: b"x", law: 2, row: r.as_slice(), edit dst: d.as_mut_slice().take_mut(n-1))!=EC_SHORT: return false
 	return cc_verdict(name: b"x", law: 2, row: r.as_slice(), edit dst: d.as_mut_slice().take_mut(n))==n
+
+pub fn test_cc_actions() -> bool:
+	facets fuel
+	var t: FixedArray[u8, 16]=fixed_new()
+	var d: FixedArray[u8, 32]=fixed_new()
+	let ops=b"odm12hsbtTlxD?aAcfFE"
+	let tags=b"1112222344567888899:"
+	for i in 0..<ops.len:
+		let a=cc_action(op: ops[i], edit target: t.as_mut_slice(), edit body: d.as_mut_slice())
+		if (a&255)!=as_u64(tags[i]-48): return false
+		if i>=10 and i<=16 and ((a>>16)&65535)!=200: return false
+		if i==17 and (a>>16)!=503: return false
+		if i==18 and (a>>16)!=500: return false
+		if i==19 and ((a>>32)!=16 or not d.as_slice().eq_at(0,b"schedule failure")): return false
+	if cc_action(op: 0, edit target: t.as_mut_slice(), edit body: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if cc_action(op: 97, edit target: t.as_mut_slice().take_mut(7), edit body: d.as_mut_slice())!=0xffffffffffffffff: return false
+	if cc_action(op: 97, edit target: t.as_mut_slice(), edit body: d.as_mut_slice().take_mut(24))!=0xffffffffffffffff: return false
+	if cc_event(kind: 3, step: 0, found: false)!=2 or cc_event(kind: 2, step: 1, found: false)!=7: return false
+	for i in 0..<6:
+		if cc_event(kind: 4, step: i, found: true)!=i+1: return false
+	return cc_event(kind: 2, step: 7, found: false)==0 and cc_event(kind: 3, step: 6, found: false)==0
