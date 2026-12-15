@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/actions.rs,582,src,untouched,0,,Original Rust body remains.
+contract/types/src/calls.rs,879,src,untouched,0,,Original Rust body remains.
+contract/types/src/posts.rs,132,src,untouched,0,,Original Rust body remains.
+contract/types/src/tasks.rs,160,src,untouched,0,,Original Rust body remains.
+contract/types/src/tasks/sequences.rs,213,src,untouched,0,,Original Rust body remains.

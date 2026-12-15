@@ -689,3 +689,4 @@ The seven-group [joined comparison](research.md) completed all
 five workloads. The combined command workload was 175.31% slower
 (95% paired interval +171.94 to +239.07%).
 Standalone ref-check passed 299 LLP documents and 1,889 references with zero errors or unchecked references.
+The full offline repository check then passed in 55.47 seconds, including 22 cap tests and reference validation.
