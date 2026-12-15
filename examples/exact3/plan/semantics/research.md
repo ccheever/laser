@@ -255,3 +255,56 @@ rotating measurements. Median elapsed times were 5.416 ms for K,
 0.998 with quartiles 0.994–1.006. These are exclusive sample quartiles
 on the shared host while the archive tests ran. Both path routines
 use constant scratch and no heap. Retain Rust.
+
+## Independent audit and compiler update 3
+
+[observed] The earlier 400-edit sample missed seven independent faults.
+Adjacent cases matter even with all Rust tests passing. A use and a
+slot can both traverse the same fill, so a visitation stamp must encode
+the walk namespace. A count-only K table with an invalid first row
+checks precisely when the limit wins over a row error. Separate stock
+and overlay probes exercise allocated tables around that threshold.
+
+[observed] The public owner and hold queries can see all u32 values.
+Using reserved wire IDs for absence lost results and raised an invalid
+index panic for a valid lookup. Passing presence outside the u32 fixed
+the three reported mismatches. The same issue reappeared while joining
+the codec for optional header words. The encoder now receives presence
+separately and preserves those words for the shared decoder. In a row
+the wire format itself can reserve a value. A Rust option before
+admission is a different input domain.
+
+[observed] The caller in redecode.lsrk selects the host surface and
+asks the shared decoder for an owned publication. Six stock vectors
+exercise the surface decision and WrongEntry on all three arms.
+Host probes release the original and check the re-encoded bytes after
+mutating its code, data and string stores. The five previous codec
+dependencies are resolved. Rust still projects the source, stages
+calls and publishes the result. No public carrier replacement or
+independent shipping review follows from this experiment.
+
+[observed] The generated comparisons use a deterministic xorshift
+stream and include accepted and rejected inputs. Their scope is native
+differential testing. Fixed vectors run on three arms. The new pin
+still rejects the freestanding arena allocation in repro/arena.lsrk.
+The small test-only arenas deliberately exercise failure before
+publication. Whole-plan Wasm performance remains unknown.
+
+[observed] The [updated path sample](update3.csv) repeats the previous
+release comparison. Median time per 140,000 calls was 5.414 ms in K,
+1.367 ms in optimized shipping Rust, 1.368 ms for the repeat Rust
+control and 1.970 ms for Rust with a UTF-8 check. Paired ratios had
+medians of 3.97 (quartiles 3.92–4.10) against shipping and 2.75
+(2.71–2.83) against checked Rust. The repeat control ratio was 1.001
+(0.997–1.005). Each routine needs constant scratch and no heap. The
+15 rotating observations followed three warmups on a shared host.
+These quartiles describe variability across runs.
+
+[proposed] Profile the data-range deduplication and package extension
+ordering on real projects. Both have quadratic worst cases. Test an
+index from each exact range to its first relocated offset and a stable
+sort on package names. Preserve byte order, first occurrence, refusal
+and ownership guarantees. Benchmark repeated and disjoint ranges,
+duplicate keys and reverse order. These are algorithm experiments.
+No language change is proposed. The brief prohibits convening the
+design panel, so Astra 6.3, Fable and Neon remain open for that review.

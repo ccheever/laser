@@ -51,5 +51,12 @@ fn main() {
         println!("hold {id} {got:?}");
         failed |= got != Some(SlotsId(id));
     }
+    p.route_guards.clear();
+    p.route_guards.push(RouteGuardsRow {
+        hold_slot: Some(SlotsId(u32::MAX)),
+        ..guard
+    });
+    let single = p.route_hold_slot();
+    assert_eq!(single, Some(SlotsId(u32::MAX)), "single maximum hold slot");
     assert!(!failed);
 }
