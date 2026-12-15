@@ -512,3 +512,17 @@ ancestor traces. All 33 tests passed on three arms and Wasm and
 all 27 targeted mutations were rejected. The paint build reported
 680 approvals and 401 residuals for both targets. See
 oracle/colour-cursor-comparison.json.
+
+The completed binding run passed 73 tests on every native arm and
+Wasm. All 47 targeted faults were refused. The million expressions
+again gave 400,268 dynamic bodies, 199,799 string literals and
+399,933 other literals. See oracle/binding-cursor-comparison.json.
+
+The 8e7a0926d native group run passed 33 specification and 123 native
+tests on three arms and Wasm and 12 integration cases with fields.
+The adapter passed 81 unit, 41 worker and 14 native view tests.
+The contract compilation still failed E0063. The regenerated diagnostic
+passed 279 tests and failed the three previously listed mirror cases.
+The unmodified reference under the same flags also failed those
+three cases, passing 12. The group exited 1. This run predates
+the latest native group revision.
