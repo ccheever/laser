@@ -303,3 +303,38 @@ fn wg_whole_step(bits: u64) -> bool:
 	let x=f64_from_bits(bits)
 	let difference=x-f64_round(x)
 	return difference> -0.001 and difference<0.001
+
+pub fn test_wg_feed() -> bool:
+	var belt: FixedArray[u64,7]=fixed_new()
+	var c: FixedArray[u64,4]=fixed_new()
+	var op: FixedArray[u64,5]=fixed_new()
+	if wg_feed(edit belt: belt.as_mut_slice(), edit cursor: c.as_mut_slice(), edit op: op.as_mut_slice(), target: 7, offset: 8, size: 0, web: true, excess: true)!=0: return false
+	for i in 0..<2:
+		if wg_feed(edit belt: belt.as_mut_slice(), edit cursor: c.as_mut_slice(), edit op: op.as_mut_slice(), target: 7, offset: 8, size: 4, web: true, excess: true)!=1: return false
+	if wg_feed(edit belt: belt.as_mut_slice(), edit cursor: c.as_mut_slice(), edit op: op.as_mut_slice(), target: 7, offset: 8, size: 4, web: true, excess: true)!=0 or belt[6]!=8: return false
+	c[0]=0
+	c[1]=0
+	for i in 0..<2:
+		if wg_feed(edit belt: belt.as_mut_slice(), edit cursor: c.as_mut_slice(), edit op: op.as_mut_slice(), target: 7, offset: 8, size: 4294967300, web: false, excess: false)!=2: return false
+		if op[2]!=7 or op[3]!=8+as_u64(i)*2097152 or op[4]!=2097152: return false
+		if c[2]!=as_u64(i)*2097152 or c[3]!=c[2] or c[0]!=c[2]+2097152: return false
+	c[0]=4294967300
+	return wg_feed(edit belt: belt.as_mut_slice(), edit cursor: c.as_mut_slice(), edit op: op.as_mut_slice(), target: 7, offset: 8, size: 4294967300, web: false, excess: false)==0
+
+pub fn test_wg_flush() -> bool:
+	var belt: FixedArray[u64,7]=fixed_new()
+	var c: FixedArray[u64,7]=fixed_new()
+	if wg_pool_limit()!=4 or wg_flush(edit belt: belt.as_mut_slice(), edit cursor: c.as_mut_slice(), keep: false)!=0: return false
+	belt[0]=2097156
+	belt[1]=3
+	belt[2]=1
+	belt[3]=3
+	let actions=b"\x01\x03\x02\x04\x05\x05\x05\x06\x07\x08\x09"
+	for i in 0..<actions.len:
+		let action=wg_flush(edit belt: belt.as_mut_slice(), edit cursor: c.as_mut_slice(), keep: false)
+		if action!=as_u32(actions[i]): return false
+		if action==3 and (c[5]!=0 or c[6]!=2097152 or c[1]!=2097152): return false
+		if action==2 and (c[5]!=2097152 or c[6]!=4 or c[1]!=2097156): return false
+		if action==5 and c[3]!=as_u64(i)-3: return false
+	if c[2]!=2 or c[4]!=2 or belt[0]!=0 or belt[1]!=0 or belt[2]!=0: return false
+	return belt[3]==4 and belt[4]==1 and belt[5]==1 and belt[6]==2097156

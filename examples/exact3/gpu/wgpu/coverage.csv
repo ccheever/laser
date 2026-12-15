@@ -8,7 +8,7 @@ gpu/wgpu/src/lib.rs,604,src,partial,2,lib.lsrk directory.lsrk,K session identity
 gpu/wgpu/src/submit.rs,591,src,partial,2,submit.lsrk lib.lsrk directory.lsrk,K controls limits grouping barriers query slots readiness and rollback. Host retains scopes and workers.
 gpu/wgpu/src/surfaces.rs,137,src,partial,2,surfaces.lsrk attachments.lsrk directory.lsrk,Canvas actions edit gate publication requests and exact messages. Host retains typed targets and device table.
 gpu/wgpu/src/surfaces_tests.rs,95,test,replayed,2,surfaces.lsrk,Four Rust cases and canvas answer vectors.
-gpu/wgpu/src/upload.rs,190,src,partial,2,upload.lsrk,K owns copy planning bytes credits and trim. Host owns Vec growth mapping channel submission and debug injection.
+gpu/wgpu/src/upload.rs,190,src,partial,2,upload.lsrk,K directs writes flush mapping credits and trim. Typed buffer loans channel and physical capacities stay in Rust.
 gpu/wgpu/src/window.rs,1160,src,partial,2,window.lsrk attachments.lsrk directory.lsrk,K chooses setup actions report and key slots. Host owns window objects transfer and blit.
 gpu/wgpu/tests/arrays.rs,151,test,replayed,2,execute.lsrk directory.lsrk,Executed 6 Rust cases. Layered views uploads and reads.
 gpu/wgpu/tests/batching.rs,871,test,replayed,2,submit.lsrk lib.lsrk diagnostic.lsrk,Executed 7 Rust cases. Batch boundaries counters and shader refusals.

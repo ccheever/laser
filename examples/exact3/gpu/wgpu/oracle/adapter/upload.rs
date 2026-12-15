@@ -71,36 +71,43 @@ impl UploadBelt {
         queue: &wgpu::Queue,
         target_id: u32,
         target: &wgpu::Buffer,
-        mut offset: u64,
-        mut bytes: &[u8],
+        offset: u64,
+        bytes: &[u8],
     ) {
         #[cfg(debug_assertions)]
-        if self.excess {
-            self.excess = false;
-            self.write(queue, target_id, target, offset, bytes);
-            self.excess = true;
-        }
-        if cfg!(target_arch = "wasm32") && !bytes.is_empty() {
-            queue.write_buffer(target, offset, bytes);
-            self.event(0, bytes.len() as u64);
-            return;
-        }
-        while !bytes.is_empty() {
+        let excess = self.excess;
+        #[cfg(not(debug_assertions))]
+        let excess = false;
+        let mut cursor = [0; 4];
+        loop {
             let mut op = [0; 5];
-            let start = self.words[0] as usize;
-            let n = k::wg_upload(
+            match k::wg_feed(
                 &mut self.words,
+                &mut cursor,
                 &mut op,
                 target_id,
                 offset,
-                bytes.len().try_into().unwrap(),
+                bytes.len() as u64,
+                cfg!(target_arch = "wasm32"),
+                excess,
             )
-            .unwrap() as usize;
-            self.staged.resize(self.words[0] as usize, 0);
-            assert!(k::wg_copy(&bytes[..n], &mut self.staged[start..]).unwrap());
-            self.ops.push(op);
-            bytes = &bytes[n..];
-            offset += n as u64;
+            .unwrap()
+            {
+                0 => return,
+                1 => queue.write_buffer(target, offset, bytes),
+                2 => {
+                    self.staged.resize(self.words[0] as usize, 0);
+                    assert!(
+                        k::wg_copy(
+                            &bytes[cursor[2] as usize..cursor[0] as usize],
+                            &mut self.staged[cursor[3] as usize..]
+                        )
+                        .unwrap()
+                    );
+                    self.ops.push(op);
+                }
+                _ => unreachable!(),
+            }
         }
     }
     pub fn flush(
@@ -109,50 +116,58 @@ impl UploadBelt {
         queue: &wgpu::Queue,
         buffers: &crate::store::Store<u32, wgpu::Buffer>,
     ) {
-        if self.words[1] == 0 {
-            return;
-        }
-        self.reclaim();
-        let size = k::wg_chunk_size().unwrap();
-        let mut staging = Vec::with_capacity(self.words[0].div_ceil(size) as usize);
+        let mut cursor = [0; 7];
+        let mut staging = Vec::new();
+        let mut encoder = None;
         let keep = self.keep();
-        for data in self.staged.chunks(size as usize) {
-            let buf = match k::wg_belt(&mut self.words, 1, data.len() as u64, keep).unwrap() {
-                1 => self.free.pop().unwrap(),
-                0 => device.create_buffer(&wgpu::BufferDescriptor {
-                    label: None,
-                    size,
-                    usage: wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
-                    mapped_at_creation: true,
-                }),
+        loop {
+            match k::wg_flush(&mut self.words, &mut cursor, keep).unwrap() {
+                0 => return,
+                1 => self.reclaim(),
+                action @ (2 | 3) => {
+                    let buf = match action {
+                        3 => self.free.pop().unwrap(),
+                        _ => device.create_buffer(&wgpu::BufferDescriptor {
+                            label: None,
+                            size: k::wg_chunk_size().unwrap(),
+                            usage: wgpu::BufferUsages::MAP_WRITE | wgpu::BufferUsages::COPY_SRC,
+                            mapped_at_creation: true,
+                        }),
+                    };
+                    let data = &self.staged[cursor[5] as usize..cursor[1] as usize];
+                    buf.get_mapped_range_mut(..cursor[6])
+                        .expect("belt owns mapped chunk")
+                        .copy_from_slice(data);
+                    buf.unmap();
+                    staging.push(buf);
+                }
+                4 => encoder = Some(device.create_command_encoder(&Default::default())),
+                5 => {
+                    let [chunk, src, target, dst, len] = self.ops[cursor[3] as usize - 1];
+                    encoder.as_mut().unwrap().copy_buffer_to_buffer(
+                        &staging[chunk as usize],
+                        src,
+                        &buffers[&(target as u32)],
+                        dst,
+                        len,
+                    );
+                }
+                6 => {
+                    queue.submit([encoder.take().unwrap().finish()]);
+                }
+                7 => {
+                    let buf = &staging[cursor[4] as usize - 1];
+                    let (tx, ready) = (self.tx.clone(), buf.clone());
+                    buf.map_async(wgpu::MapMode::Write, .., move |result| {
+                        let _ = tx.send(result.ok().map(|()| ready));
+                    });
+                }
+                8 => (),
+                9 => break,
                 _ => unreachable!(),
-            };
-            buf.get_mapped_range_mut(..data.len() as u64)
-                .unwrap()
-                .copy_from_slice(data);
-            buf.unmap();
-            staging.push(buf);
-        }
-        let mut encoder = device.create_command_encoder(&Default::default());
-        for [chunk, src, target, dst, len] in self.ops.drain(..) {
-            encoder.copy_buffer_to_buffer(
-                &staging[chunk as usize],
-                src,
-                &buffers[&(target as u32)],
-                dst,
-                len,
-            );
-        }
-        queue.submit([encoder.finish()]);
-        self.event(2, 0);
-        for buf in staging {
-            if self.event(3, 0) == 1 {
-                let (tx, ready) = (self.tx.clone(), buf.clone());
-                buf.map_async(wgpu::MapMode::Write, .., move |result| {
-                    let _ = tx.send(result.ok().map(|()| ready));
-                });
             }
         }
+        self.ops.clear();
         self.staged.clear();
         let actions = k::wg_trim(
             self.staged.capacity() as _,
@@ -168,7 +183,7 @@ impl UploadBelt {
             self.ops = vec![]
         }
         if actions & 4 != 0 {
-            self.free.shrink_to(4)
+            self.free.shrink_to(k::wg_pool_limit().unwrap() as usize)
         }
     }
     #[cfg(debug_assertions)]
