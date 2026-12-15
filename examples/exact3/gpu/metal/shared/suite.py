@@ -68,6 +68,14 @@ def generate(work, focus=''):
             data=pack(struct.pack(f'<{len(values)}I',*values))
             parts.append(f'pub fn test_shared_map_{i}() -> bool:\n\tfacets fuel\n\treturn gm_directory_trace({data})')
         counts['map_operations']=sum(len(t.splitlines()) for t in traces)
+    if focus in ('','layers'):
+        parts.append(Path('shared/layer_tests.lsrk').read_text())
+        traces=Path('shared/layers.tsv').read_text().strip().split('\n\n')
+        for i,trace in enumerate(traces):
+            values=[int(k) for k in trace.split()]
+            data=pack(struct.pack(f'<{len(values)}I',*values))
+            parts.append(f'pub fn test_shared_layers_{i}() -> bool:\n\tfacets fuel\n\treturn gm_layer_trace({data})')
+        counts['layer_operations']=sum(len(t.splitlines()) for t in traces)
     if focus in ('','accounting'):
         parts.append(Path('shared/accounting_tests.lsrk').read_text())
         rows=Path('oracle/memory.tsv').read_text().splitlines()
@@ -82,6 +90,11 @@ def generate(work, focus=''):
 
 
 def harvest(work,run,record=False):
+    run(['rustc','--edition=2024','-O','shared/layers.rs','-o',work/'layers'],'layers-build.log')
+    layer_data=run([work/'layers'],'layers-reference.log').strip()+'\n'
+    layers=Path('shared/layers.tsv')
+    if record: layers.write_text(layer_data)
+    assert layers.read_text()==layer_data, 'Metal layer observations changed'
     stock=Path(os.environ['RUST_TREE'],'gpu/metal/src/resources.rs').read_text()
     prefix=stock[stock.index('use std::collections::HashMap;'):stock.index('pub(super) struct Resources')]
     reference='type Object=u32;\n'+prefix.replace('pub(super) ','')+Path('shared/reference.rs').read_text()

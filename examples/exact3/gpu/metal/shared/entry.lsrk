@@ -1,8 +1,13 @@
+from "gm_layers.lsrk" import GmLayerIndex, gm_layers_edit, gm_layers_find
 from "gm_directory.lsrk" import GmDirectory, gm_directory_edit, gm_directory_find
 from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open
 
 pub fn gm_shared_link() -> bool:
 	facets fuel
+	var ids: FixedArray[u32,4]=fixed_new()
+	var index=GmLayerIndex(count: 0)
+	if gm_layers_edit(edit index:,edit keys: ids.as_mut_slice(),id: 17,erase: false)!=0: return false
+	if gm_layers_find(index:,keys: ids.as_slice(),id: 17)!=0: return false
 	var head=GmDirectory(live: 0,filled: 0)
 	var walk=GmMemoryWalk(source: 0,slot: 0,flight: 0,item: 0)
 	var keys: FixedArray[u64,8]=fixed_new()

@@ -24,7 +24,8 @@ For src/memory.rs import gm_account_open, gm_account_reply and
 GmMemoryWalk from gm_accounting.lsrk. Pass gm_directory_next the marks
 from gm_directory.lsrk. This replaces the live object iterator and
 all memory calculations, including the Rust idle_bytes and held_bytes
-subtotals. Host calls supply one size and no policy. This closes the 71 lines of memory.rs. The check replaces the opening
+subtotals. Host calls supply one size and no policy. Layer enumeration borrows the ordered prefix produced by gm_layers_edit
+in gm_layers.lsrk. This closes the 71 lines of memory.rs. The check replaces the opening
 request and subsequent request and overwrites the final answer separately.
 
 ## resources
@@ -54,6 +55,8 @@ encoder boundary. Bind-group payloads still need a separate owner.
 Transfer.rs uses the same directory lookup for upload and render input.
 Expose raw bucket, chunk, scratch and readback loans to gm_account_reply
 in gm_accounting.lsrk. Do not aggregate the byte counts in Rust.
+Transfer.rs resolves each present target with gm_layers_find from
+gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 
 ## queue
 
@@ -62,11 +65,20 @@ for staged publication and removal. gm_directory_clear releases the
 directory on loss. The Rust queue still retires the returned native object
 at the submission serial.
 
+In lib.rs replace the layers BTreeMap with GmLayerIndex and a loan of
+sorted keys from gm_layers.lsrk. gm_layers_edit removes a key on detach.
+gm_layers_empty guards the device scan. Use gm_layers_clear after taking
+the live prefix for device loss. The remaining retirement queue owns
+the retained layers after detach.
+
 ## surfaces
 
 Surface.rs resolves texture keys with gm_directory_find in
-gm_directory.lsrk. Move the separate SurfaceId index to K with ordered
-iteration before retiring the Rust layer map. Preserve snapshot order.
+gm_directory.lsrk. Surface.rs and window.rs use gm_layers_find from
+gm_layers.lsrk for shared and mutable lookups. gm_layers_capacity and
+gm_layers_edit replace insertion and replacement during attachment.
+The adapter shared/adapter/layers.rs holds the parallel native retain
+loan. Window size, display ownership and drawable lifetimes remain.
 
 ## native
 
@@ -82,10 +94,12 @@ resource directory's two-word key.
 
 ## pacing
 
-Pacing.rs needs the SurfaceId map and its pending update slot. The
+Pacing.rs now uses gm_layers_find in gm_layers.lsrk before borrowing a
+pending update slot. The mutex and delivery protocol still belong to Rust. The
 display delegate cannot retain a borrowed K slice across a callback.
 
 ## executor
 
-Frame_executor.rs needs that same SurfaceId index for a binding. The
+Frame_executor.rs resolves the binding's slot via gm_layers_find from
+gm_layers.lsrk. The stable key survives index movement. Reborrow on edit. The
 executor must release its pending drawable before destroying the source.

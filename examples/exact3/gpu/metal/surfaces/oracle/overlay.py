@@ -4,6 +4,10 @@ from overlay_tools import binding, replace, section, controls
 
 def overlay(tree):
     root=tree/"metal/src"
+    device=root/"lib.rs"
+    replace(device,"layers: BTreeMap<SurfaceId, MetalSurface>,","layers: Layers,")
+    replace(device,"layers: BTreeMap::new(),","layers: Layers::default(),")
+    device.write_text(device.read_text()+binding("layers")+Path("shared/adapter/layers.rs").read_text())
     section(root/"host.rs","impl DeviceThread {","impl MetalDevice {",
             binding("surfaces")+Path("surfaces/oracle/adapter/host.rs").read_text())
     section(root/"window.rs", "    pub fn unseen(self)", "impl MetalDevice {", """
@@ -43,7 +47,11 @@ def overlay(tree):
 
 
 def bypass(tree,cargo,run):
-    return controls(tree,cargo,run,"surfaces",[
+    return controls(tree,cargo,run,"layers",[
+        ("lib.rs","        gm_layers::gm_layers_find", "        return usize::MAX;","surface","layer_presents_on_the_frame_command_buffer"),
+        ("lib.rs","        let capacity = gm_layers::gm_layers_capacity", "        return None;","surface","layer_presents_on_the_frame_command_buffer"),
+        ("lib.rs","        let at = gm_layers::gm_layers_edit(&mut self.index, &mut self.keys, id.0, true)", "        return None;","surface","layer_presents_on_the_frame_command_buffer")
+    ])+controls(tree,cargo,run,"surfaces",[
         ("host.rs","        match Self::reservation(host, false)",'        return Err("skip claim".into());',"lib","another_host_device_is_refused_before_claiming_its_layer"),
         ("window.rs","        match gm_surfaces::gm_surfaces_unseen", "        return None;","lib","a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"),
         ("surface.rs","        if !gm_surfaces::gm_surfaces_extent",'        return Err("skip extent".into());',"surface","layer_presents_on_the_frame_command_buffer"),

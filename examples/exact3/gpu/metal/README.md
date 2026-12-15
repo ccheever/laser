@@ -18,7 +18,7 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 | [validation](validation/coverage.csv) | Texture, clip, compute and draw limits | Rust borrowed validation view, reflection and invalidation |
 | [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
 | [pacing](pacing/coverage.csv) | Update slot, generations, idle and rate policy | Rust lock, run loop, delegate and teardown |
-| [surfaces](surfaces/coverage.csv) | Session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
+| [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
 | [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
 | [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
 | [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |

@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-MetalDevice.layers	map	gpu/metal/src/lib.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs,gpu/metal/src/window.rs	5435	open
+MetalDevice.layers	map	gpu/metal/src/lib.rs,gpu/metal/src/surface.rs,gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs,gpu/metal/src/window.rs	5435	adopted
 surface::MetalSurface	object	gpu/metal/src/surface.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs,gpu/metal/src/pacing.rs,gpu/metal/src/frame_executor.rs,gpu/metal/src/memory.rs,gpu/metal/src/window.rs	5435	open
 resources::Map	map	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs,gpu/metal/src/surface.rs,gpu/metal/src/indirect.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/ffi/encode.rs,gpu/metal/src/memory.rs	5315	adopted
 resources::Object	payload	gpu/metal/src/resources.rs,gpu/metal/src/validate.rs,gpu/metal/src/lib.rs,gpu/metal/src/transfer.rs,gpu/metal/src/surface.rs,gpu/metal/src/indirect.rs,gpu/metal/src/render.rs,gpu/metal/src/compute.rs,gpu/metal/src/memory.rs	4938	open

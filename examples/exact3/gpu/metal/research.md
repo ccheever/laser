@@ -522,3 +522,20 @@ accounting mutations. The three equivalents in mutation-survivors.tsv
 change no reachable total or request. Run shared/check.sh or set FOCUS
 to directory or accounting and run shared/check.sh replay in the mutation
 copy. The two selectors leave other implementations unchanged.
+
+## Ordered layer directory
+
+GmLayerIndex supplies binary search and ordered shifts on a unique key
+prefix. Rust preserves destructor order in the parallel retain loan. The
+combined check passed 25 modules, 63 shared tests on each native arm and
+wasm32, 247 Metal tests and 60 painter tests. All 65 bypasses failed,
+including separate skipped search, attach and detach paths. There were
+384 comparisons with an independent Rust BTreeMap, checking every live
+key after each edit. Seven files (5,435 lines) use the ordered directory.
+Memory was already complete and the other six retain unrelated owners.
+
+The sweep refused 68 of 74 seeds. Four non-progressing loops timed out in
+60 seconds each (inclusive empty interval, endpoint pivot, zero search
+advance or zero shift decrement). The complete-prefix lookup added to
+test_shared_layer_limits rejected the stricter length precondition on a
+separate replay. Only the alternate search pivot is equivalent.

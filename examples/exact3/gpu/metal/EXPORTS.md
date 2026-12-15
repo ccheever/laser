@@ -42,3 +42,20 @@ probes report presence separately from a zero byte count. Inner sources
 12 through 15 observe one belt chunk, flight chunk, indirect scratch
 buffer or readback respectively. For a retired texture or buffer supply
 the second SDK observation when K requests 11 or 10. A view owns no bytes.
+
+## Surface directory
+
+[gm_layers.lsrk](shared/gm_layers.lsrk) defines GmLayerIndex with a u32
+count. Start empty. Lend a u32 column with ascending, unique SurfaceId
+words in its live prefix. A lookup borrows its result until the next edit.
+
+| Operation | Contract |
+|---|---|
+| gm_layers_capacity | Before inserting, return the next capacity, or zero if no growth is needed. Preserve the prefix when growing the loan. |
+| gm_layers_find | Binary search. The column length denotes a miss. |
+| gm_layers_edit | Insert or replace with erase false, remove with erase true. The result is the corresponding retain position. A length result means no space or a missing removal. A replacement preserves the count. |
+| gm_layers_empty | Test whether there are any live keys. |
+| gm_layers_clear | Reset the index after taking the prefix for device loss. Drop the retain at each position before retiring its key. |
+
+The memory visitor reads the live prefix in this order. There is no
+ordering dependency on the resource hash table.

@@ -60,3 +60,11 @@ if (api.laser_gm_account_reply) {
   word(4, 9)
   fails(reply)
 }
+if (api.laser_gm_layers_edit) {
+  word(0, 9)
+  word(8, p + 40)
+  word(12, 8)
+  fails(() => api.laser_gm_layers_capacity(p, 8, p + 152))
+  fails(() => api.laser_gm_layers_find(p, p + 8, 1, p + 152))
+  fails(() => api.laser_gm_layers_edit(p, p + 8, 1, 0, p + 152))
+}
