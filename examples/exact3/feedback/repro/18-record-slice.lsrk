@@ -1,0 +1,17 @@
+// laser check 18-record-slice.lsrk -> [LSR0102] a record element type needs edit rows: Slice[Row] or a read-only SlabView[Row] (for rs_sum), and [LSR1003] edit Slice[RsPose]: field `t` needs a fixed-width numeric type (for rs_first).
+record RsPair:
+	left: u32
+	right: u32
+record RsInner:
+	x: f32
+record RsPose:
+	t: RsInner
+	w: f32
+fn rs_sum(rows: Slice[RsPair]) -> u32:
+	if rows.len==0: return 0
+	return rows[0].left+%rows[0].right
+fn rs_first(edit rows: Slice[RsPose]) -> f32:
+	if rows.len==0: return 0.0
+	return rows[0].w
+pub fn test_rs_ok() -> bool:
+	return true

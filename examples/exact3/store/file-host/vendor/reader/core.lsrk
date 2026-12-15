@@ -1,0 +1,136 @@
+const SR_NEW: u32=0
+const SR_STORE: u32=1
+const SR_FOREIGN: u32=2
+const SR_NATIVE: u32=3
+const SR_SQLITE: u32=4
+const SR_NOMANIFEST: u32=10
+const SR_MANIFEST: u32=11
+const SR_MISSING: u32=12
+const SR_HEADER: u32=13
+const SR_FIRST: u32=14
+const SR_LOST: u32=15
+const SR_ENTRIES: u32=16
+const SR_SEQUENCE: u32=17
+const SR_FOOTER: u32=18
+const SR_INDEX: u32=19
+const SR_BLOCK: u32=20
+const SR_SPACE: u32=21
+const SR_INVALID: u32=22
+const SR_UNSUPPORTED: u32=65536
+const SR_BATCH: u32=4194304
+
+fn sr16(b: Arena[u8], p: u32) -> u32:
+	facets no_gc
+	return as_u32(b.at(p))|(as_u32(b.at(p+1))<<8)
+
+fn sr32(b: Arena[u8], p: u32) -> u32:
+	facets no_gc
+	return sr16(b: b, p: p)|(sr16(b: b, p: p+2)<<16)
+
+fn sr64(b: Arena[u8], p: u32) -> u64:
+	facets no_gc
+	return as_u64(sr32(b: b, p: p))|(as_u64(sr32(b: b, p: p+4))<<32)
+
+fn sr_zero(b: Arena[u8], p, end: u32) -> bool:
+	facets no_gc, fuel
+	for i in p..<end:
+		if b.at(i)!=0: return false
+	return true
+
+fn sr_crc(b: Arena[u8], p, end, poly: u32) -> u32:
+	facets no_gc, fuel
+	var c=SR_NONE
+	for i in p..<end:
+		c=sr_step(c: c, polynomial: poly, b: b.at(i))
+	return ~c
+
+fn sr_sealed(b: Arena[u8], p, end: u32) -> bool:
+	facets no_gc, fuel
+	return sr_crc(b: b, p: p, end: end-4, poly: SR_C)==sr32(b: b, p: end-4)
+
+fn sr_cmp(b: Arena[u8], p, n, q, m: u32) -> u32:
+	facets no_gc, fuel
+	var count=n
+	if m<count: count=m
+	for i in 0..<count:
+		if b.at(p+i)<b.at(q+i): return 0
+		if b.at(p+i)>b.at(q+i): return 2
+	if n<m: return 0
+	if n>m: return 2
+	return 1
+
+fn sr_key(b: Arena[u8], p, n: u32) -> bool:
+	facets no_gc
+	if n==0 or n>1024: return false
+	if n<13: return true
+	return sr64(b: b, p: p)!=0x732d746361786500 or sr32(b: b, p: p+8)!=0x65726f74 or b.at(p+12)!=0
+
+fn sr_put(b: Arena[u8], edit rows: Arena[srRow], r: srRow, replace: bool) -> bool:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=rows.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let old=rows.at(mid)
+		let order=sr_cmp(b: b, p: old.key, n: old.n, q: r.key, m: r.n)
+		if order==1:
+			if replace: rows[mid]=r
+			return true
+		if order==0:
+			low=mid+1
+		else:
+			high=mid
+	var i=rows.len
+	if not rows.push(r): return false
+	while i>low:
+		let prev=rows.at(i-1)
+		rows[i]=prev
+		i-=1
+	rows[low]=r
+	return true
+
+fn sr_entry(b: Arena[u8], p, end: u32, part: bool, edit r: srRow) -> u32:
+	facets no_gc
+	if end-p<6: return 0
+	let n=sr16(b: b, p: p)
+	let v=sr32(b: b, p: p+2)
+	if n>end-p-6 or not sr_key(b: b, p: p+6, n: n): return 0
+	let start=p+6+n
+	var count=v
+	let ptr=part and v!=SR_NONE and v>=2147483648
+	if ptr:
+		if v!=2147483668: return 0
+		count=20
+	if v==SR_NONE: count=0
+	if count>end-start: return 0
+	r=srRow(key: p+6,n: n,value: start,size: v,pointer: ptr)
+	return start+count
+
+fn sr_file(files: Arena[srFile], id, kind: u32) -> srFile:
+	facets no_gc, fuel
+	for i in 0..<files.len:
+		let f=files.at(i)
+		if f.id==id and f.kind==kind: return f
+	return srFile(id: id,base: 0,size: 0,kind: SR_NONE)
+
+fn sr_header(b: Arena[u8], p, n, kind: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<8:
+		if i>=n: return SR_HEADER
+		if b.at(p+i)!=as_u8((SR_MAGIC>>as_u64(8*i))&as_u64(255)): return SR_FOREIGN
+	if n<16 or not sr_sealed(b: b, p: p, end: p+16): return SR_HEADER
+	let version=sr16(b: b, p: p+8)
+	let found=sr16(b: b, p: p+10)
+	if version!=1 or (found!=1 and found!=3074 and found!=3): return SR_UNSUPPORTED+version
+	if (found&255)==kind: return 0
+	if kind==2: return SR_FIRST
+	return SR_HEADER
+
+fn sr_copy(edit b: Arena[u8], p, n: u32) -> bool:
+	facets no_gc, fuel
+	let base=b.len
+	if n>SR_NONE-base: return false
+	for i in 0..<n:
+		let v=b.at(p+i)
+		if not b.push(v): return false
+	return true

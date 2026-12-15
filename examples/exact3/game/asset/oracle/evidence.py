@@ -1,0 +1,19 @@
+import json,os,platform,re,hashlib
+from pathlib import Path
+d=Path(os.environ['S'])
+load=lambda n:json.loads((d/(n+'.json')).read_text())
+assert Path(os.environ['KPORT'],'compiler-pin').read_text().strip()==os.environ['K_PIN']
+report=dict(exact3=os.environ['EXACT3_PIN'],laser=os.environ['K_PIN'],host=platform.platform(),
+    source_sha256=hashlib.sha256((d/'asset.lsrk').read_bytes()).hexdigest())
+report['1']={'commands':['laser build --release --lean --target=native64 --emit-abi','laser verify --lean --target={native64,wasm32} --json','laser build --release --lean --target=wasm32']}
+for target in ['native64','wasm32']:
+    v=load(target)
+    assert v['ok'] and v['lean_certify_ok']
+    good=v['lean_approved_sites']
+    report['1'][target]=dict(approved=good,residual=v['lean_total_sites']-good,functions=v['total_fns'])
+t=(d/'test.log').read_text()
+n,total=map(int,re.search(r'(\d+)/(\d+) passed',t).groups())
+assert n==total and n>0
+report['2']=dict(commands=['cargo build --offline --locked -p exact-game-asset -p exact-game-core','rustc oracle/vectors.rs + run','python3 oracle/replay.py','laser test suite.lsrk --target=native64','node oracle/wasm.mjs','python3 oracle/mutate.py'],vectors=load('counts'),parity_tests=n,wasm=(d/'wasm.log').read_text().strip(),mutations=(d/'mutations.log').read_text().splitlines())
+report['3']={'commands':[],'passed':0}
+Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

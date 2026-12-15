@@ -77,3 +77,40 @@ pub fn ea_lookup_edges(w: Slice[u32], region: u8, edit dst: Slice[u32]) -> bool:
 	dst[2]=f32_to_bits(e.bottom)
 	dst[3]=f32_to_bits(e.left)
 	return true
+
+@export_abi
+pub fn ea_draw_stamp(session, previous: u64) -> u64:
+	facets no_gc
+	var issuer=EaIssuer(serial: previous, salt: 0)
+	let current=ea_advance(factory: ea_draw_session(session), edit issuer:)
+	return current.stamp
+
+@export_abi
+pub fn ea_stamp_equal(first, second: u64) -> bool:
+	facets no_gc
+	return first!=0 and first==second
+
+@export_abi
+pub fn ea_default_value(method, turns: u32) -> u64:
+	facets no_gc
+	let request=EaEngineRequest(method:, row: 0, argument: 0, arrival: ea_absent())
+	let r=ea_default_result(request:, turns:)
+	if method==EA_METHOD_POST_WORKER: return as_u64(r.rows.count)
+	return r.value
+
+@export_abi
+pub fn ea_observe(ingress, reading: u64) -> u64:
+	facets no_gc
+	let a=EaArrival(ingress:, observed: 0)
+	let b=ea_with_observation(a:, ms: f64_from_bits(reading))
+	return b.observed
+
+@export_abi
+pub fn ea_fence(edit words: Slice[u64]) -> bool:
+	facets no_gc
+	if words.len!=2: return false
+	var epoch=EaReplyEpoch(stamp: words[0], generation: words[1])
+	let ok=ea_rotate(edit epoch:)
+	words[0]=epoch.stamp
+	words[1]=epoch.generation
+	return ok

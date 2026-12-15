@@ -2,7 +2,7 @@
 set -euo pipefail
 source "${LANE_ROOT:-$(cd "$(dirname "$0")/../../../../.." && pwd)}/lane-env.sh"
 cd "$LANE_ROOT/laser/examples/exact3/game/replay"
-export TMPDIR="$LANE_ROOT/scratch" RUST_TEST_THREADS=2
+export PYTHONDONTWRITEBYTECODE=1 TMPDIR="$LANE_ROOT/scratch" RUST_TEST_THREADS=2
 export S="$(mktemp -d "$TMPDIR/replay.XXXXXX")"
 export R="$LANE_ROOT/rust/game/replay"
 echo "$S"

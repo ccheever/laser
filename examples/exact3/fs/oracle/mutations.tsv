@@ -7,7 +7,7 @@ drive	drive stack	drive: true,edit dst:	drive: false,edit dst:
 drive	grant spelling	b"win:"	b"win-"
 drive	prefix count	return gr_windows_prefix(s:,count:)	return gr_windows_prefix(s:,count: 0)
 norm	normalize parent	if n==1: return as_u64(6)	if n==1: return as_u64(8)
-known	roles	b"screenshots:/"	b"screen:/"
+known	roles	b"screenshots"	b"screen"
 io	io category	if kind==4: return 5	if kind==4: return 9
 quota	quota marker	kind==10 and gr_eq	kind==11 and gr_eq
 guest	guest redaction	b"document "	b"doc "
@@ -30,3 +30,25 @@ read	read bound	state[2]=65536	state[2]=32768
 limit	envelope	(bytes-13)	(bytes-12)
 extend	extension	dst[n]=46	dst[n]=47
 drive	native controls	if gr_control(part): return as_u64(6)	if gr_control(part): return as_u64(1)
+denied	denial text	b"denied: "	b"denied "
+message	IO context	b": "	b":-"
+general	finite module ops	if row.mask==128 or gr_eq	if row.mask==128 and gr_eq
+general	method permission	if method!=0: n.mask	if method==7: n.mask
+seed	dispatch lock	if op==17: return 12	if op==17: return 13
+seed	dispatch read	if op==0 or op==7 or op==9	if op==7 or op==9
+seed	lock timeout	if dst[0]>600000	if dst[0]>10
+guard	sticky refusal	links>1 or gr_covers	links>2 or gr_covers
+resolve	known path check	not efs_parts(s: rest,strict: false)	not efs_parts(s: rest,strict: true)
+refusal	publish category	if event==1: return gr_put	if event==3: return gr_put
+sort	UTF8 order	less=a[p]<b[p]	less=a[p]>b[p]
+names	name delimiter	if used>0:	if used>1 and used<3:
+tree	directory completion	if count==0: next=4	if count==0: next=7
+direct	direct arity	if op>18 or (efs_second(op) and not has)	if op>18 or (efs_second(op) and has)
+handle	decimal handle	as_u8(rest%10+48)	as_u8(rest%10+49)
+unlockmsg	missing lock	b"unlock: no lock "	b"unlock: missing lock "
+displaydoc	document display	b"document Io"	b"document IO"
+doc_action	document operation cutoff	if op>7 and op!=9: return 109	if op>11 and op!=9: return 109
+located	located suffix	if base[base.len-1]==47	if base[base.len-1]!=47
+fallback	fallback IO	if document: return 5	if document: return 7
+create	no replace	if exclusive: next=10	if exclusive: next=9
+create	regular source	if kind!=1: return 109	if kind==0: return 109

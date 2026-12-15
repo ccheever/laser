@@ -27,7 +27,7 @@ def run(*args, reject=False, **kw):
     cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
     phase["commands"].append(cmd)
     p = sp.run(args, text=True, capture_output=True, **kw)
-    if bool(p.returncode) != reject:
+    if bool(p.returncode) != reject or (reject and not p.stdout.startswith("{")):
         raise RuntimeError(cmd+"\n"+p.stderr+"\n"+p.stdout[-4000:])
     return p.stdout
 
@@ -41,6 +41,36 @@ def compile_rs(src, name, *args, deps=("exact_fs", "exact_grants", "tempfile")):
 def native():
     run(laser, "build", s/"efs.lsrk", "--lean", "--release", "--emit-abi", s,
         "--static-lib", s/"libefs.a")
+
+
+def harvest():
+    observer = s/"libobserver.rlib"
+    compile_rs("oracle/harvest.rs",observer,"--crate-type=rlib","--crate-name","observer")
+    compile_rs(rust/"fs/tests/seeded.rs","observed","--test","--extern","exact_fs="+str(observer),
+               deps=("exact_grants","tempfile"))
+    records = s/"seeded.txt"
+    records.unlink(missing_ok=True)
+    stats = run(s/"observed","--test-threads=1",env=dict(os.environ,EFS_RECORD=str(records)))
+    assert "7 passed" in stats
+    lines = records.read_text().splitlines()
+    phase["observed_calls"] = len(lines)
+    return "".join(f"pub fn test_efs_seed_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn efs_seeded_case({line})\n"
+                   for i,line in enumerate(lines))
+
+
+def private_vectors():
+    # Keep every line of the inactive implementation, including its body.
+    src = (rust/"fs/src/app_fs.rs").read_text()
+    start = src.index("mod implementation {")
+    end = src.index("\n}",start)+2
+    modules = s/"modules.rs"
+    modules.write_text(f'#[path="{rust}/fs/src/lib.rs"] mod reference;\nuse reference::*;\n'+src[start:end])
+    os.environ["EFS_MODULES"] = str(modules)
+    compile_rs("oracle/private.rs","private_stock",deps=("exact_grants","tempfile","libc","sha2","getrandom","serde_json"))
+    cases = run(s/"private_stock")
+    Path("oracle/private.txt").write_text(cases)
+    phase["private_module_vectors"] = cases.count("pub fn test_efs_")
+    return cases
 
 
 def integrate():
@@ -75,7 +105,7 @@ def integrate():
                "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
     other = run(s/"adapter_vectors")
     (s/"adapter.txt").write_text(other)
-    assert other == Path("oracle/vectors.txt").read_text(), "mismatched adapter transcript"
+    assert other == Path("oracle/vectors.txt").read_text()+Path("oracle/operations.txt").read_text(), "mismatched adapter transcript"
     win=(rust/"fs/src/windows_path.rs").read_text()
     unit=s/"windows_tests.rs"
     unit.write_text(win[win.index("#[cfg(test)]"):win.index("#[derive(Clone, Debug)]")])
@@ -85,6 +115,39 @@ def integrate():
     assert "3 passed" in tests
     phase["windows_path_unit"]=3
     phase["matched_vectors"] = other.count("pub fn test_efs_")
+    compile_rs("oracle/extra.rs","stock_extra")
+    compile_rs("oracle/extra.rs","k_extra","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    stock = run(s/"stock_extra")
+    replay = run(s/"k_extra")
+    (s/"extra.rust").write_text(stock)
+    (s/"extra.k").write_text(replay)
+    assert replay == stock, "extra IO transcript mismatch"
+    phase["extra_observations"] = len(stock.splitlines())
+    compile_rs("oracle/private.rs","k_create","--cfg","adapter","--extern","exact_fs="+str(bridge),
+               "-Lnative="+str(s),"-lstatic=efs",deps=("exact_grants","tempfile"))
+    creates=run(s/"k_create")
+    assert creates==Path("oracle/private.txt").read_text()[Path("oracle/private.txt").read_text().index("pub fn test_efs_create_0"):]
+    phase["private_creates"]=creates.count("pub fn test_efs_")
+
+
+def focused(program, roots):
+    # A mutation needs only the declarations reachable from the selected
+    # tests. Run every unmodified case on the full join before this pass.
+    pieces = re.split(r"(?m)(?=^(?:pub )?(?:fn|const|record) )", program)
+    table = {}
+    for part in pieces:
+        hit = re.match(r"(?:pub )?(?:fn|const|record) (\w+)", part)
+        if hit and not hit[1].startswith("test_"):
+            table[hit[1]] = part
+    seen = set()
+    todo = [roots]
+    while todo:
+        for name in re.findall(r"\b\w+\b",todo.pop()):
+            if name in table and name not in seen:
+                todo.append(table[name])
+                seen.add(name)
+    return "".join(part for name,part in table.items() if name in seen)+roots
 
 
 def check():
@@ -121,10 +184,14 @@ def check():
         return
     phase = steps["rung2"]
     compile_rs("oracle/vectors.rs", "vectors")
-    vectors = run(s/"vectors")
+    vectors = run(s/"vectors")+harvest()
     helpers = Path("oracle/trace.lsrk").read_text().expandtabs(2)
     body += "\n"+helpers
-    Path("oracle/vectors.txt").write_text(vectors)
+    prefix,rest = vectors.split("pub fn test_efs_seed_0",1)
+    Path("oracle/vectors.txt").write_text(prefix.split("pub fn test_efs_op_0")[0])
+    Path("oracle/operations.txt").write_text("pub fn test_efs_op_0"+prefix.split("pub fn test_efs_op_0")[1])
+    Path("oracle/seeded.txt").write_text("pub fn test_efs_seed_0"+rest)
+    vectors += private_vectors()
     phase["vectors"] = vectors.count("pub fn test_efs_")
     replay = s/"replay.lsrk"
     replay.write_text(body+"\n"+vectors.expandtabs(2))
@@ -140,7 +207,10 @@ def check():
         cases = [case for case in re.split(r"(?=^pub fn test_efs_)", vectors, flags=re.M)
                  if case.startswith("pub fn test_efs_"+suite)]
         assert cases, suite
-        mutant.write_text(body.replace(old,new,1)+"\n"+"".join(cases).expandtabs(2))
+        selected = "".join(cases).expandtabs(2)
+        if label=="publish before sync":
+            selected+=re.search(r"(?m)^pub fn test_efs_private.*\n(?:  .*\n)+",helpers)[0]
+        mutant.write_text(focused(body.replace(old,new,1),selected))
         result = json.loads(run(laser,"test",mutant,"--json",reject=True))
         assert result["failed"], label
         return label
@@ -159,7 +229,9 @@ def check():
         if key == "rung1":
             native()
         else:
-            run(laser,"build",replay,"--target=wasm32","--lean","--release","-o",s/"efs.wasm")
+            sysroot = Path(run("rustc","--print","sysroot",cwd=rust).strip())
+            rt = next((sysroot/"lib/rustlib/wasm32-unknown-unknown/lib").glob("libcompiler_builtins-*.rlib"))
+            run(laser,"build",replay,"--target=wasm32","--lean","--release","--wasm-ld-arg",rt,"-o",s/"efs.wasm")
             phase["passed"] = int(run("node","oracle/wasm.js",s/"efs.wasm").split()[-1])
             assert phase["passed"] == test["passed"]
     phase = steps["integration"]

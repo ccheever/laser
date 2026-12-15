@@ -1,9 +1,13 @@
+#[allow(dead_code)]
+mod native;
 mod markers;
 use exact_store_api::{Batch, Durability, Operation, Store, StoreDirectory};
 use exact_store_sqlite::SqliteDirectory;
 use rusqlite::Connection;
 
 fn main() {
+    native::vectors();
+    native::maintenance();
     markers::vectors();
     let dir = tempfile::tempdir().unwrap();
     let mut store = SqliteDirectory.open(dir.path(), 1).unwrap();

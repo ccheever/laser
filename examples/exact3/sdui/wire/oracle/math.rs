@@ -1,8 +1,33 @@
 use super::*;
 use r::math_layout::*;
+#[derive(Default)]
+struct Log(std::cell::RefCell<Tape>);
+impl MathTextMeasurer for Log {
+    fn measure(&self, s: &str, f: f32, b: bool) -> GlyphMetrics {
+        let m = ProportionalMathMeasurer.measure(s, f, b);
+        let mut t = self.0.borrow_mut();
+        t.text(s);
+        t.put(f.to_bits());
+        for v in [m.width, m.ascent, m.descent] {
+            t.put(v.to_bits())
+        }
+        m
+    }
+}
 fn sample(ast: MathBox, pt: f32, bold: bool) {
     let raw = encode_math_ast(&ast).unwrap();
-    let m = layout_math(&ast, pt, bold, &ProportionalMathMeasurer);
+    let log = Log::default();
+    let m = layout_math(&ast, pt, bold, &log);
+    let requests = log.0.into_inner();
+    record(
+        24,
+        pt.to_bits() as u64 | (bold as u64) << 32,
+        &raw,
+        &[],
+        0,
+        &requests.data,
+        &requests.words,
+    );
     let mut t = Tape::default();
     for x in [m.width, m.height, m.baseline] {
         t.put(x.to_bits())

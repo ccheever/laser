@@ -106,7 +106,7 @@ fn extra_cuts() {
     c.images(root, |_| {});
     let mut c = NativeCut::default();
     c.existing("/s/data".into(), 9, vec![3; 18]);
-    c.previous_owner(vec![1, 2, 3, 4]);
+    c.previous_owner(vec![13; 128]);
     c.step(&Write(9, 0, vec![4; 513]));
     c.images(root, |_| {});
 }

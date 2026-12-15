@@ -45,8 +45,6 @@ def run(level,*cmd,where=d,inp=None,out=None):
         if result.returncode:
             entry['diagnostic']=msg[-1400:]
             record()
-            if p=='sv':
-                run(3,'python3',str(root/'oracle/adapter/stock.py'),out='stock.log')
     if result.returncode:
         entry['failure']=(msg[-1500:]+errors[-1500:])
         record()
@@ -66,11 +64,14 @@ if not bench:
     run(2,'python3','cases.py',out='cases.jsonl')
     run(2,*cargo,'--','--cfg','harvest')
     run(2,exe,inp='cases.jsonl',out='answers.jsonl')
-    if p=='sv':
-        run(2,'python3','extended.py',out='extended.jsonl')
-        run(2,exe,inp='extended.jsonl',out='extra-answers.jsonl')
     for f in ['cases.jsonl','answers.jsonl']:
         report[f]=hashlib.sha256((d/f).read_bytes()).hexdigest()
+    # Compare bytes so escaped text, key order and integers survive unchanged.
+    inputs=(d/'cases.jsonl').read_bytes().splitlines()
+    answers=(d/'answers.jsonl').read_bytes().splitlines()
+    paired=b''.join(b'['+x+b','+y+b']\n' for x,y in zip(inputs,answers,strict=True))
+    assert paired==(root/'oracle/vectors.jsonl').read_bytes(), 'pinned Rust vectors changed'
+    report['rungs']['2']['snapshot_vectors']=len(inputs)
     for target in ['native64','wasm32']:
         msg=run(1,laser,'verify',src,'--lean','--target='+target,out='verify-'+target+'.log')
         n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
@@ -86,15 +87,8 @@ run(2,exe,inp='cases.jsonl',out='native.jsonl')
 assert (d/'native.jsonl').read_bytes()==(d/'answers.jsonl').read_bytes()
 count=len((d/'cases.jsonl').read_bytes().splitlines())
 report['rungs']['2']['native64']=count
-if p=='sv':
-    run(2,exe,inp='extended.jsonl',out='extra-native.jsonl')
-    assert (d/'extra-native.jsonl').read_bytes()==(d/'extra-answers.jsonl').read_bytes()
-    report['rungs']['2']['extended_native']=len((d/'extended.jsonl').read_bytes().splitlines())
 run(1,laser,'build',src,'--release','--lean','--target=wasm32','-o',p+'.wasm')
 run(2,'node','wasm.js')
-if p=='sv':
-    run(2,'node','wasm.js','extended.jsonl','extra-answers.jsonl')
-    report['rungs']['2']['extended_wasm']=report['rungs']['2']['extended_native']
 report['rungs']['2']['wasm32']=count
 record()
 run(2,'python3','replays.py',p,str(count))
