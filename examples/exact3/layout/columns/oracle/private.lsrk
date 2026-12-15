@@ -227,3 +227,91 @@ fn test_lc_precedence() -> bool:
 	tree[1]=s
 	if lc_column_item(tree:,fragmented: true)!=139: return false
 	return lc_column_item(tree:,fragmented: false)==140
+
+fn test_lc_last_trial() -> bool:
+	facets no_gc, fuel
+	if LC_FULL!=999 or LC_NONE!=4294967295: return false
+	var d: FixedArray[i32,80]=fixed_new()
+	var frame=lc_load_frame(d.as_slice())
+	frame.phase=3
+	frame.passes=62
+	frame.broken=true
+	frame.least=1
+	frame.cap=128
+	frame.block=100
+	var boxes: Arena[LcBox]=arena_new(0)
+	var runs: Arena[LcRun]=arena_new(0)
+	var pieces: Arena[LcPiece]=arena_new(0)
+	var opened: Arena[LcOpen]=arena_new(0)
+	var lines: Arena[LcLine]=arena_new(0)
+	var root=lc_load_box(d.as_slice())
+	root.parent=LC_NONE
+	if not boxes.push(root): return false
+	if lc_balance_step(boxes:,lines:,edit frame:,edit runs:,edit pieces:,edit opened:)!=0: return false
+	if frame.block!=101 or frame.passes!=63 or frame.broken or frame.least!=0: return false
+	frame.column=LC_NONE
+	return lc_balance_step(boxes:,lines:,edit frame:,edit runs:,edit pieces:,edit opened:)==906
+
+fn test_lc_admission_edges() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,4]=fixed_new()
+	if lc_inspect(cursor: c.as_slice(),children: 0,credit: 1): return false
+	c[1]=1
+	if lc_inspect(cursor: c.as_slice(),children: 2,credit: 1): return false
+	if lc_intrinsic_step(edit cursor: c.as_mut_slice(),children: 2,flags: 9)!=3: return false
+	c[1]=0
+	c[2]=1
+	if lc_intrinsic_step(edit cursor: c.as_mut_slice(),children: 0,flags: 9)!=1: return false
+	if c[0]!=0 or c[1]!=1 or c[2]!=1 or c[3]!=0: return false
+	if lc_intrinsic_step(edit cursor: c.as_mut_slice(),children: 0,flags: 0)!=3: return false
+	if lc_used(content: 30,edges: 10,minimum: 20,maximum: 60,size: 25,fixed: true,grows: true)!=40: return false
+	if lc_used(content: 30,edges: 10,minimum: 20,maximum: 60,size: 25,fixed: true,grows: false)!=25: return false
+	var v: FixedArray[i32,2]=fixed_new()
+	if not lc_intrinsic_finish(lower: 2,upper: 4,edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: false,width: 0,preferred: false,columns: 65535,gaps: 3,edit result: v.as_mut_slice()): return false
+	if v[0]!=131073 or v[1]!=262143: return false
+	if lc_intrinsic_finish(lower: 2,upper: 4,edges: 0,minimum: 0,maximum: LU_MAX,size: 0,fixed: false,grows: false,width: 0,preferred: false,columns: 65536,gaps: 3,edit result: v.as_mut_slice()): return false
+	if not lc_intrinsic_finish(lower: 5,upper: 7,edges: 1,minimum: 0,maximum: 30,size: 1,fixed: true,grows: true,width: 0,preferred: false,columns: 0,gaps: 0,edit result: v.as_mut_slice()): return false
+	if v[0]!=5 or v[1]!=5: return false
+	if not lc_intrinsic_finish(lower: 5,upper: 7,edges: 1,minimum: 0,maximum: 30,size: 1,fixed: false,grows: false,width: 2,preferred: true,columns: 2,gaps: 1,edit result: v.as_mut_slice()): return false
+	return v[0]==3 and v[1]==14
+
+fn test_lc_callbacks() -> bool:
+	facets no_gc
+	if lc_fitted_button(kind: 0,fixed: false,definite: false)!=1: return false
+	if lc_fitted_button(kind: 2,fixed: true,definite: true)!=2: return false
+	if lc_gap_source(kind: LA_LENGTH_VALUE_CALC,fraction: 0.25)!=0: return false
+	if lc_content_width(true)!=0 or lc_intrinsic_count(7)!=7: return false
+	if lc_request(state: 1,intrinsic: true)!=1 or lc_request(state: 3,intrinsic: false)!=3: return false
+	if lc_bit(false)!=0 or lc_bit(true)!=1: return false
+	var group=lc_empty_bases()
+	var child=group
+	child.first=LaOptionalUnit(present: true,raw: 3)
+	child.last=LaOptionalUnit(present: true,raw: 6)
+	group=lc_include(group:,child:,y: -1)
+	if not group.first.present or group.first.raw!=2: return false
+	group=lc_include(group:,child:,y: 10)
+	if group.first.raw!=2 or group.last.raw!=16: return false
+	group=lc_include(group:,child: lc_empty_bases(),y: 20)
+	if not group.last.present or group.last.raw!=16: return false
+	var credit: FixedArray[u32,2]=fixed_new()
+	if lc_charge(edit credit: credit.as_mut_slice()): return false
+	credit[0]=1
+	return lc_charge(edit credit: credit.as_mut_slice()) and credit[0]==0 and credit[1]==1
+
+fn test_lc_empty_rows() -> bool:
+	facets no_gc
+	var d: FixedArray[i32,80]=fixed_new()
+	let box=lc_load_box(d.as_slice())
+	if box.clipx or box.clipy or box.decorated or box.bases.first.present or box.bases.last.present: return false
+	if box.lines or box.normal or box.floating or box.scroll or box.columns or box.button or box.replaced or box.measured: return false
+	if box.text or box.oof or box.avoid or box.clone_edges or box.spans or box.inline_box or box.aligned or box.wrap: return false
+	if box.auto_fill or box.one or box.percent_h or box.percent_m or box.margin_ok or box.collapse_ok or box.basis or box.margin_px: return false
+	if box.margin_auto or box.margin_percent or box.padding_zero or box.has_positioned or box.direct_seq or box.nested_button: return false
+	if box.intrinsic_item or box.margin_positive or box.anchor_ok or box.block_parent_flex or box.flow: return false
+	let frame=lc_load_frame(d.as_slice().take(19))
+	if frame.fixed or frame.grows or frame.definite or frame.rtl or frame.contains or frame.relative or frame.check_baseline: return false
+	if not frame.single or frame.pending or frame.prefix or frame.broken: return false
+	let flow=lc_load_flow(d.as_slice().take(10))
+	if flow.cb or flow.simple or flow.block_parent or flow.parent_columns or flow.nested or flow.direct or flow.local or flow.exported: return false
+	let line=lc_load_line(d.as_slice().take(7))
+	return line.h==0 and line.bounds.height==0
