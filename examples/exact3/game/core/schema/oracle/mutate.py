@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from audit import focus
 
 source = Path("replay.lsrk").read_text()
 definition = re.compile(r"^(?:pub )?fn (\w+)\([^\n]*\n(?:[ \t][^\n]*\n|\n)*", re.M)
@@ -148,6 +149,8 @@ seed("append", "gc_registration_settings", "if change_hz", "if not change_hz")
 seed("kinds", "gc_schema_kinds", "columns+=1", "columns+=2")
 seed("kinds", "gc_registration_saved_slot", "slot+=1", "slot+=2")
 seed("collision_order", "gc_schema_duplicates", "prior<id", "prior<=id")
+seed("ascending_collisions", "gc_schema_duplicates", "cmp==0", "cmp!=0")
+seed("policy_first", "gc_schema_new", "if s.code!=0: return s", "if false: return s")
 
 
 def clone(index, test, target, old, new):
@@ -180,11 +183,12 @@ paths = [clone(i, *s) for i, s in enumerate(seeds)]
 for start in range(0, len(paths), 12):
     batch = paths[start:start+12]
     name = f"mutants_{start}"
-    Path(name+".lsrk").write_text(common+"".join(body for _, body in batch))
+    expected = {test for test, _ in batch}
+    source, _ = focus(common+"".join(body for _, body in batch), "", expected)
+    Path(name+".lsrk").write_text(source)
     run = subprocess.run([os.environ["LASER"], "test", name+".lsrk", "--target=native64"],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     Path(name+".log").write_text(run.stdout)
-    expected = {test for test, _ in batch}
     failures = set(re.findall(r"FAIL (test_gc_\w+):", run.stdout))
     wrong = {name for name in expected if
              f"FAIL {name}: pilot=Ok(0) arm1=`{name} 0 0` arm2=`{name} 0 0`" not in run.stdout}
