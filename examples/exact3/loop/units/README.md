@@ -60,9 +60,9 @@ budget.lsrk and rank-fault for rank.lsrk in place of fault.
 kmutate "$FILE" --root . --run 'bash check.sh fault' --max 500 --jobs 2 --timeout 40
 ```
 
-Scaffolding outside the K port totals 856 Rust lines of capture and
-measurement, 169 lines of adapters and their local contracts, 20 lines
-of query contract, 757 Python lines, 295 JavaScript lines and 43 Bash
+Scaffolding outside the K port totals 975 Rust lines of capture and
+measurement, 242 lines of adapters and their local contracts, 21 lines
+of query contract, 958 Python lines, 453 JavaScript lines and 56 Bash
 lines. Shared projection code is included once in measurement.
 Generated ABI declarations and unmodified tests are excluded.
 
@@ -124,3 +124,42 @@ catalog and retains the lazy OnceLock used by callers of closure.
 K owns the traversal, visited state, stack, count of examined edges
 and ordered result indices. A cycle can reach the original package.
 Use graph-fault in the mutation command for closure.lsrk.
+
+## Declared trigger paths
+
+The validator calls lo_units_trigger_step with operation 2, using the
+protocol in the [lead plan](../PLAN.md). Input is a stream of UTF-8
+paths prefixed by four-byte little-endian lengths. The caller retains
+the parallel unit IDs and original paths. Lend 18 words of state and a
+byte loan, initially empty. A shorter state returns 0xffffffff. State
+words 16 and 17 hold the input cursor and next path ordinal. Keep any
+grown storage alive and unchanged through the completion of the call.
+
+Start with action 0. Request 1 grows the output to the size in word 6.
+On request 6, run metadata following symlinks on the joined root and
+input range in words 7 and 8. Supply the six-word completion with
+sequence, result, errno, handle, generation and transferred bytes.
+Only a nonzero errno marks a failed metadata call. Echo sequence,
+handle and generation exactly. Action 1 delivers it. A stale completion
+or incomplete reply leaves the current request outstanding. Deliver
+its completion without reissuing the I/O. Use action 2 to cancel an
+active job. No live handles need releasing after metadata.
+
+Request zero ends the call. Status 1 and error 4 mean the published
+bytes contain little-endian u32 indices in declaration order. Errors
+1, 2 and 3 denote invalid operation, growth failure and malformed input.
+The host borrows each indexed name and path to call
+lo_units_trigger_message, which returns the byte count before writing
+to a sufficiently large loan. Invalid UTF-8 gives all ones. It produces
+the full Rust refusal line, without the newline between messages.
+
+For automatic mutation tests use the following from the group.
+The diagnostic sweep runs from the parent to include base 006.
+
+```bash
+kmutate triggers.lsrk --root . --run 'bash check.sh step' --max 500 --jobs 2 --timeout 40
+(cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message' --max 500 --jobs 2 --timeout 40)
+```
+
+escapes.lsrk is static table data. The check regenerates it from all
+1,112,064 Unicode scalar values with pinned rustc and compares each byte.

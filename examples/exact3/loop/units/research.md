@@ -253,3 +253,56 @@ matter. The tree here only stores the greatest active index. The partial
 budget source row now has differential coverage for active events,
 top-five order and median. Path and copy projections, command consistency,
 workspace sum and final diagnostics still run in Rust.
+
+## Trigger validation
+
+The input boundary is the ordered unit and path list in units.rs after
+declarations and Cargo inputs are collected. The capture records each
+real Path::exists call, including duplicates, and each emitted line.
+Rows keep their original byte lengths, order and unit identity. The
+Rust adapter performs the requested metadata call and supplies the
+result. K excludes the single dot, visits all remaining paths, charges
+attempts, rejects stale completions and publishes missing ordinals.
+A separate K function renders the Rust refusal bytes. Rust still parses
+the tables, projects the rows and joins completed lines with newlines.
+
+The original trigger_paths_tests.rs test performs three loads. In
+order these give five paths with no refusal, nine with three missing,
+then nine with two missing after a directory was created. All three
+cases also pass through the live K adapter in a single unmodified test.
+The local Unicode helper in diagnostic.lsrk and the generated escape
+ranges reproduce the Rust debug representation of paths. Snapshot 006
+does not supply a string debug formatter. base_scalar comes from the
+unaltered snapshot. Its import lacks an exported no_alloc guarantee.
+The failing check and minimal example are in BLOCKERS.md. The renderer
+has no such claim. The request loop retains its bound.
+
+The first standalone test name trigger-replay.lsrk produced
+`invalid native K module name`. The test used an underscore on retry.
+The first sweeps reported
+
+```
+triggers.lsrk: 215 seeded, 200 refused, 0 timed out, 15 SURVIVED
+diagnostic.lsrk: 162 seeded, 161 refused, 0 timed out, 1 SURVIVED
+```
+
+The corrected checks include a nonzero initial cursor, cancellation,
+bad reply lengths, invalid operation, growth failure, truncated length
+after a valid item, unpublished bytes and missing indices above 255.
+The repeat refused 215 of 215 and 161 of 162, with no timeouts. The
+latter command exited 1. Its one equivalent search bound has a reason
+in mutation-survivors.tsv. Ten targeted changes failed comparisons.
+The three-arm trigger replay alone passed 18 traces containing 394
+metadata calls plus 272 distinct messages. Wasm also checks the
+short-buffer and stale-completion protocol.
+
+The full group run passed eight capture cases, 756 batches in each
+arm and four adapter cases with 15 bypasses rejected. The generated
+release comparison passed 1,000,000 path checks on real temporary
+files. The native and Wasm builds each reported 239 approved sites
+and 283 residual sites. A separate exact run of
+seeded_dead_triggers_are_each_refused_and_live_ones_kept passed.
+Disabling either trigger_step or trigger_message failed that same
+test. All paths and results from its only case were replayed. That
+is the boundary of the 36-line test claim. The loader still parses
+TOML in Rust. This is separate from integrated coverage of the crate.

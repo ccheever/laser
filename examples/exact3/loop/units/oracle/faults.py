@@ -49,5 +49,8 @@ def ledger(paths, mode='fault', prefix=''):
         return r['file'],r['line'],r['was'],r['became']
     survivors=[key(r) for r in rows if r['result']=='SURVIVED']
     assert survivors==[key(r) for r in reasons if r['file'] in files and r['reason'].strip()]
-    return dict(command=f"kmutate $FILE --root . --run 'bash check.sh {mode}' --max 500 --jobs 2 --timeout 40",
+    command = f"kmutate $FILE --root . --run 'bash check.sh {mode}'"
+    if mode=='message':
+        command = "cd .. && kmutate units/diagnostic.lsrk --root . --run 'bash units/check.sh message'"
+    return dict(command=command+" --max 500 --jobs 2 --timeout 40",
                 seeded=len(rows),refused=len(rows)-len(survivors),explained=len(survivors),timeout=0)

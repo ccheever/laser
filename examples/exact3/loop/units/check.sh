@@ -5,6 +5,19 @@ cd "$(dirname "$0")"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/loop/unit-check/tmp"
 mkdir -p "$TMPDIR"
+if [[ ${1:-} == step || ${1:-} == message ]]; then
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    if [[ $1 == message ]]; then
+        cat diagnostic.lsrk escapes.lsrk > "$probe/source.lsrk"
+        cp ../vendor/base/text.lsrk "$probe"
+    else
+        cp triggers.lsrk "$probe/source.lsrk"
+    fi
+    "$LASER" build "$probe/source.lsrk" --dev --lean --target=wasm32 -o "$probe/check.wasm"
+    node oracle/triggers.js "$probe/check.wasm" "$1" oracle/triggers.jsonl
+    exit
+fi
 if [[ ${1:-} == graph-fault ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT

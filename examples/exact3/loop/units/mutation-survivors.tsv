@@ -26,3 +26,4 @@ budget.lsrk	90	>	>=	On equality the candidates have the same numeric value.
 budget.lsrk	100	(a&1)!=0	true	For even a the extra maximum includes a node already in the range. Incrementing an even index before the shift gives the same parent. A duplicate cannot change a maximum.
 budget.lsrk	100	&	|	OR with one makes the low bit test unconditional. For even a the extra node is in range and the parent index is unchanged. For odd a the branch already ran.
 budget.lsrk	102	1	2	The increment runs only at odd a. The next operation halves a with truncation so adding one or two reaches the same parent.
+diagnostic.lsrk	6	0	1	The first boundary is U+0001. NUL uses a short escape before this search, so every search key already includes that boundary.
