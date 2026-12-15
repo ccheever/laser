@@ -413,6 +413,41 @@ pub fn test_svg_xml_progress() -> bool:
 	return rc==0 and q.pos==6 and q.n==6 and rows[0]==2
 
 @export_abi
+pub fn test_svg_row_selection() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,4]=fixed_new()
+	if not svg_ignore(b"externalResourcesRequired") or not svg_ignore(b"class"): return false
+	if not svg_geometry(b"x") or not svg_geometry(b"cx"): return false
+	if svg_style(b"color")!=327755 or svg_style(b"mask")!=327811: return false
+	if svg_attribute(tag: b"g",key: b"font-family",value: b"serif",edit payload: p.as_mut_slice())!=8 or p[0]!=67: return false
+	if svg_attribute(tag: b"g",key: b"font-family",value: b"",edit payload: p.as_mut_slice())!=5: return false
+	if svg_attribute(tag: b"g",key: b"font-family",value: b"initial",edit payload: p.as_mut_slice())!=5: return false
+	if svg_attribute(tag: b"g",key: b"font-family",value: b"unset",edit payload: p.as_mut_slice())!=5: return false
+	if svg_attribute(tag: b"g",key: b"font-family",value: b"inherit",edit payload: p.as_mut_slice())!=5: return false
+	if svg_attribute(tag: b"rect",key: b"x",value: b"bad%",edit payload: p.as_mut_slice())!=5: return false
+	if svg_attribute(tag: b"g",key: b"tabIndex",value: b"3.5",edit payload: p.as_mut_slice())!=9: return false
+	return svg_attribute(tag: b"g",key: b"scrollTop",value: b"NaN",edit payload: p.as_mut_slice())==9
+
+@export_abi
+pub fn test_svg_row_storage() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,3]=fixed_new()
+	var slots: FixedArray[u64,4]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	var storage: FixedArray[u8,6]=fixed_new()
+	var bits: FixedArray[u32,4]=fixed_new()
+	var limits: FixedArray[u32,10]=fixed_new()
+	if svg_limits(edit sheet: limits.as_mut_slice().take_mut(9),edit info: bits.as_mut_slice()): return false
+	if svg_limits(edit sheet: limits.as_mut_slice(),edit info: bits.as_mut_slice().take_mut(3)): return false
+	if svg_fixed(tag: b"svg",edit bits: bits.as_mut_slice(),edit dst: storage.as_mut_slice())!=6: return false
+	rows[0]=1
+	rows[2]=1
+	if svg_font_id(text: b"A",rows: rows.as_slice(),edit storage: storage.as_mut_slice(),edit slots: slots.as_mut_slice().take_mut(0),edit state: state.as_mut_slice())!=SVG_NONE: return false
+	if state[1]!=0 or state[0]!=0: return false
+	if svg_font_id(text: b"A",rows: rows.as_slice(),edit storage: storage.as_mut_slice(),edit slots: slots.as_mut_slice(),edit state: state.as_mut_slice())!=8: return false
+	return state[0]==6 and state[1]==1
+
+@export_abi
 pub fn test_svg_byte_edges() -> bool:
 	facets no_gc, fuel
 	if not svg_at(s: b"x",p: 1,t: b""): return false

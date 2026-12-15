@@ -33,3 +33,9 @@ def retest(file, cases):
 
 def regressions():
     yield from retest("text",dict.fromkeys([2,13,15,23,32,37],"byte_edges"))
+    yield from retest("attribute", {
+        17:"prop_1",38:"row_selection",41:"row_selection",42:"row_selection",
+        47:"row_selection",69:"row_selection",70:"row_selection",82:"prop_13",
+        83:"prop_15",85:"prop_15",104:"row_selection",122:"row_storage",
+        153:"row_storage",159:"row_storage",183:"row_storage",
+    })
