@@ -101,6 +101,11 @@ assert digest('break-owner/break_owner.lsrk') == digest(g/'world/break_owner.lsr
 for method in ('new','create','add','find'):
     assert bypasses['column_owner_'+method] == 'staging_keys'
 assert digest('column-owner/column_owner.lsrk') == digest(g/'world/column_owner.lsrk')
+for method in ('new','create','take','give'):
+    assert bypasses['scratch_owner_'+method] == 'nested_scratch'
+for method in ('start','begin','snapshot'):
+    assert bypasses['scratch_owner_'+method] == 'scratch_epochs'
+assert Path('scratch-owner/scratch_owner.lsrk').read_bytes().endswith((g/'world/scratch_owner.lsrk').read_bytes())
 core = rust('exact-game-core.log')
 assert core == rust('harvest.log')
 groups = collect(Path('receipts'), text('checks').splitlines(), text('compiler-pin'), text('exact3-pin'))
@@ -124,6 +129,11 @@ receipt = {
     'compiler_sha256': laser_hash, 'lean_checker_sha256': checker_hash,
     'crate': 'exact-game-core',
     'group': 'base',
+    'scratch_loans': {
+        'owner_sha256': digest('scratch-owner/scratch_owner.lsrk'),
+        'binding_sha256': digest('scratch-owner/abi/scratch_owner.rs'),
+        'archive_sha256': digest('libscratch.a'),
+    },
     'stage_directory': {
         'owner_sha256': digest('column-owner/column_owner.lsrk'),
         'binding_sha256': digest('column-owner/abi/column_owner.rs'),

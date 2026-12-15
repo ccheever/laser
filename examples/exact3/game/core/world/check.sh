@@ -73,6 +73,12 @@ cmp boundary.txt "$here/oracle/resources/boundary.txt"
 python3 "$here/oracle/resources/assemble.py"
 bash "$here/oracle/scratch/record.sh" "$out"
 python3 "$here/oracle/scratch/vectors.py"
+mkdir scratch_owner
+(
+    cd scratch_owner
+    python3 "$here/oracle/scratch/owner_vectors.py"
+    python3 "$here/oracle/scratch/session.py"
+)
 bash "$here/oracle/hash/check.sh" "$out"
 bash "$here/oracle/restore/check.sh" "$out"
 bash "$here/oracle/columns/check.sh" "$out"

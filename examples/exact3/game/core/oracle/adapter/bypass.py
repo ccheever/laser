@@ -50,7 +50,8 @@ bindings = {}
 for kind, label, test, expected in [
         ('break','owner','paged_breaks',{'append','take','read'}),
         ('stage','stage_owner','staging_keys',{'admit','finish'}),
-        ('column','column_owner','staging_keys',{'add','find'})]:
+        ('column','column_owner','staging_keys',{'add','find'}),
+        ('scratch','scratch_owner','nested_scratch',{'start','begin','take','give','snapshot'})]:
     binding = out/(kind+'-owner')/'abi'/(kind+'_owner.rs')
     owner = binding.read_text()
     methods = set(re.findall(r'pub fn r#(\w+)\(', owner)) | {'new','create'}
@@ -58,6 +59,8 @@ for kind, label, test, expected in [
     for method in sorted(methods):
         name = label + '_' + method
         owner_sites[name] = test
+        if kind == 'scratch' and method in ('start','begin','snapshot'):
+            owner_sites[name] = 'scratch_epochs'
         prefix = '' if method in ('new','create') else 'r#'
         start = owner.index('{', owner.index(f'pub fn {prefix}{method}(')) + 1
         marker = f'''
@@ -125,8 +128,18 @@ shutil.copy(world/'clone_failure/observed.txt', 'clone_failure.txt')
 # 2^64 ticks. Leave the stock Cargo suites and their inputs alone.
 probe = (world/'epochs/observe.rs').read_text()
 assert probe.count('scratch.epoch') == 3
-with (src/'scratch.rs').open('a') as f:
-    f.write('\n' + probe.replace('scratch.epoch', 'scratch.meta[0]'))
+scratch_file = src/'scratch.rs'
+scratch_body = scratch_file.read_text()
+packed_scratch = scratch_body
+for stem in ('scratch','proof'):
+    current = (here/(stem+'.rs')).read_text().rstrip()
+    assert packed_scratch.count(current) == 1
+    packed_scratch = packed_scratch.replace(current, (here/(stem+'_packed.rs')).read_text().rstrip())
+packed_scratch += '\n' + probe.replace('scratch.epoch', 'scratch.meta[0]')
+active_probe = probe.replace('let mut scratch = Scratches::default();', 'let mut scratch = Scratches::new(start);')
+active_probe = active_probe.replace('scratch.epoch = start;', 'let mut words = Vec::new();')
+active_probe = active_probe.replace('scratch.epoch;', '{ scratch.project(&mut words); words[0] };')
+scratch_file.write_text(scratch_body+'\n'+active_probe)
 with (src/'lib.rs').open('a') as f:
     f.write('\npub use scratch::observe_epoch;\n')
 shutil.copy(world/'epochs/observed.txt', 'epochs.txt')
@@ -180,6 +193,9 @@ assert stage == {'gc_stage_admit','gc_stage_finish'} and stage <= sites
 packed.update(stage)
 assert 'gc_staging_column' in sites
 packed.add('gc_staging_column')
+scratch = {'gc_scratch_init','gc_scratch_epoch','gc_world_with_scratch','gc_scratch_return'}
+assert scratch <= sites
+packed.update(scratch)
 
 
 def recorded(names):
@@ -198,14 +214,16 @@ world_file.write_text(code.replace(active, (here/'packed.rs').read_text()))
 stage_file = src/'staged.rs'
 stage_code = stage_file.read_text()
 stage_file.write_text((out/'packed_staged.rs').read_text())
+scratch_file.write_text(packed_scratch)
 try:
     compile_control('packed')
 finally:
     world_file.write_text(code)
     stage_file.write_text(stage_code)
+    scratch_file.write_text(scratch_body+'\n'+active_probe)
     for instrumented, binding in bindings.items():
         lib.write_text(lib.read_text().replace(str(instrumented), str(binding)))
-for test in ('break_publication','paged_breaks','staging_keys',
+for test in ('break_publication','paged_breaks','staging_keys','scratch_epochs','nested_scratch',
              'staged::a_commit_spawns_the_whole_batch_and_a_dropped_staging_nothing'):
     assert not invoke('packed_'+test, '--exact', test, target='packed')
 sites.update(owner_sites)

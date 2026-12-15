@@ -607,6 +607,13 @@ traces = json.loads(Path('staging.json').read_text())
 loans = json.loads(Path('loans.json').read_text())
 assert len(loans) == 10
 loan_events = sum(sum(t['events'].values()) for t in loans.values())
+assert loan_events == 989 and sum(t['worlds'] for t in loans.values()) == 80
+assert '3/3 passed' in Path('scratch_owner/tests.log').read_text()
+assert 'Wasm matched 9130 scratch loan bytes' in Path('scratch_owner/wasm.log').read_text()
+assert Path('scratch_owner/trace.bin').stat().st_size == 9130
+loan_owner_edits = [line.split()[1] for line in Path('scratch_owner/mutations.log').read_text().splitlines()
+                    if line.startswith('rejected ')]
+assert len(set(loan_owner_edits)) == len(loan_owner_edits) == 24
 assert '9 passed; 0 failed; 1 ignored' in Path('loans.log').read_text()
 assert len(traces) == 5 and 'seeded' in traces
 assert '5 passed; 0 failed' in Path('fixtures.log').read_text()
@@ -659,6 +666,7 @@ mutations += [f'seal_{name}' for name in seal_edits]
 mutations += [f'cell_{name}' for name in cell_edits]
 mutations += [f'clone_retry_{name}' for name in clone_edits]
 mutations += [f'epoch_{name}' for name in epoch_edits]
+mutations += [f'scratch_owner_{name}' for name in loan_owner_edits]
 mutations += [f'stage_owner_{name}' for name in stage_owner_edits]
 mutations += [f'stage_key_{name}' for name in key_edits]
 mutations += [f'cursor_{name}' for name in pose_edits]
@@ -684,7 +692,7 @@ assert tests and tests[1] == tests[2]
 # Include the separate order controls. Keep the per-log counts in the
 # receipt so adding a suite cannot silently change the meaning of the sum.
 native_tests = {}
-for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'staging_keys/owner/tests', 'epochs/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
+for path in ('tests', 'res-tests', 'lend-tests', 'dense/dense-tests', 'ordinary/tests', 'permuted/tests', 'interrupt/tests', 'readers/tests', 'checkpoints/tests', 'checkpoints/wire-tests', 'checkpoints/load-tests', 'diagnostics/tests', 'attribution/tests', 'emission/tests', 'resource_text/tests', 'missing/tests', 'pending_breaks/tests', 'break_pages/tests', 'break_pages/owner/tests', 'ordinals/tests', 'propagation/tests', 'staging_keys/tests', 'staging_keys/owner/tests', 'epochs/tests', 'scratch_owner/tests', 'clone_failure/tests', 'cells/tests', 'seals/tests', 'order/tests',
              'order/control', 'fallback/fallback-tests', 'fallback/cost-tests', 'cow/tests', 'cow/large', 'entities/tests', 'entities/wide', 'notes/tests', 'transform/tests', 'transform_guard/tests', 'drift/tests', 'drift/frame-tests', 'drift/published-tests', 'anchors/tests', 'guards/tests', 'page_reason/tests', 'maps/map-tests', 'owned/tests',
              'callbacks/tests', 'construct/tests', 'capabilities/tests', 'difference/tests', 'games-tests', 'scratch_restore/tests', 'scratch_edges/tests', 'stage_frames_check/tests', 'proof-tests', 'hash-tests', 'restore-tests', 'columns-tests', 'column_owner/tests', 'fixed_rows/tests', 'text_rows/tests', 'string_resources/tests',
              'writes-tests', 'directory-tests'):
@@ -711,6 +719,11 @@ assert bypasses['gc_resource_unlisted'] == 'resource_refusals'
 assert bypasses['gc_seal_claim'] == 'resource_seals'
 assert bypasses['gc_resource_write_claim'] == 'failed_clone'
 assert bypasses['gc_scratch_epoch'] == 'scratch_epochs'
+for method in ('new','create','take','give'):
+    assert bypasses['scratch_owner_'+method] == 'nested_scratch'
+for method in ('start','begin','snapshot'):
+    assert bypasses['scratch_owner_'+method] == 'scratch_epochs'
+assert Path('scratch_owner/driver.lsrk').read_bytes().startswith(Path('scratch-owner/scratch_owner.lsrk').read_bytes())
 for method in ('new','create','admit','finish'):
     assert bypasses['stage_owner_'+method] == 'staging_keys'
 assert Path('staging_keys/owner/driver.lsrk').read_bytes().startswith(Path('stage-owner/stage_owner.lsrk').read_bytes())
@@ -825,6 +838,9 @@ evidence = {
               'dense_interrupt': {'layouts': [12, 1600], 'three_arm': [12], 'watch_sha256': digest('interrupt/watch.txt'),
                                   'panic_bytes': len(panic_reasons[0]), 'panic_sha256': digest('interrupt/panic.txt'), 'mutations_wasm': len(interrupt_edits)},
               'scratch_events': loan_events, 'scratch_vectors_sha256': digest('loans.bin'),
+              'scratch_owner': {'rows': loan_events, 'mutations': len(loan_owner_edits),
+                                'wasm_bytes': Path('scratch_owner/driver.wasm').stat().st_size,
+                                'sha256': digest('scratch_owner/trace.bin')},
               'scratch_rust': {'passed': 10, 'ignored': 1},
               'seals': {'rows': len(seal_rows), 'mutations': len(seal_edits), 'kinds': seal_kinds,
                         'sha256': digest('seals/requests.bin')},

@@ -1778,3 +1778,19 @@ retains a lower pivot and can cost linear work on a miss. Both
 preserve the returned result under the entry count bound. See
 [the interval argument](world/mutation-survivors.tsv). No new
 coverage is claimed from the focused runs.
+
+[observed] On 335a4d45 [GcScratchLoans](world/scratch_owner.lsrk)
+keeps the active ticket and last successful epoch for every registered
+scratch type in a K arena. An unwind returns the ticket without
+advancing the marker. Only a hash comparison requests the packed
+projection. The host still owns opaque values, callbacks and type
+identity. The older packed path runs in a separate control binary.
+
+The 989 original events partitioned into 80 histories with 9,130
+bytes. Three tests passed on three arms, including the live borrow
+guard, invalid returns, retry, repeated and fresh clears, and epoch
+exhaustion. Wasm matched the trace in a 5,647-byte module. Both
+targets approved 137/277 sites with 140 residual. All 24 directed
+edits failed. The live adapter passed 38 controls with one ignored
+and rejected 82 omissions including seven scratch session calls.
+These focused observations leave the published coverage unchanged.

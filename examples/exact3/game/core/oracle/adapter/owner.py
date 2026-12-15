@@ -10,20 +10,22 @@ sys.path.insert(0, str(here.parent))
 from imports import provider
 
 
-def stage_source():
+def private_source(paths, owner):
     # The native owner entry must contain all executable code. Keep
     # the joined library as the sole exporter of the ordinary ABI.
-    paths = ['vendor/game/data/text.lsrk', 'world/staging_keys.lsrk']
     code = ''.join((core/p).read_text() for p in paths)
     code = code.replace('@export_abi\npub fn ', 'fn ')
     assert '@export_abi' not in code
-    return code + (core/'world/stage_owner.lsrk').read_text()
+    return code + (core/owner).read_text()
 
 
 def build(out):
     units = [
         ('break', 'GcBreakPage', 'breaks', (core/'world/break_owner.lsrk').read_text()),
-        ('stage', 'GcStageKeys', 'stage', stage_source()),
+        ('stage', 'GcStageKeys', 'stage', private_source(
+            ['vendor/game/data/text.lsrk', 'world/staging_keys.lsrk'], 'world/stage_owner.lsrk')),
+        ('scratch', 'GcScratchLoans', 'scratch', private_source(
+            ['vendor/game/data/text.lsrk', 'world/scratch.lsrk', 'world/epochs.lsrk'], 'world/scratch_owner.lsrk')),
         ('column', 'GcStageDirectory', 'columns', (core/'world/column_owner.lsrk').read_text()),
     ]
     for kind, owner, archive, code in units:

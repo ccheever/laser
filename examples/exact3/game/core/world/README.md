@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 18,087 lines of oracle code include the Rust observers, K replay driver,
+Its 18,344 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -278,9 +278,18 @@ outside this implementation.
 
 The World check joins the base and World libraries and reuses the
 [lead adapter](../oracle/adapter/test.sh) with --joined. The same
-bridge serves the full combined build. Allocate gc_scratch_words(n)
-words for n types. A zero result refuses the allocation. Keep all
-metadata private to the World. The [search](scratch_search.lsrk) requests TypeId
+bridge serves the full combined build. Each World starts a
+[GcScratchLoans](scratch_owner.lsrk) session at epoch zero. A K arena
+keeps the successful epoch and live ticket of each type. It refuses
+an epoch change during a loan. An interrupted clear or callback
+returns the slot with the previous epoch marker. A retry in the
+same tick must clear it again.
+
+Only a proof needs a packed projection. For that comparison lend
+gc_scratch_words(n) words for n types. A zero result refuses the
+allocation. Keep all metadata private to the World. The separate
+packed implementation remains in the differential controls.
+The [search](scratch_search.lsrk) requests TypeId
 equality one slot at a time in insertion order. A match selects
 that slot. On exhaustion K asks for the default value of one new
 slot. The adapter constructs it before publishing, so a panic

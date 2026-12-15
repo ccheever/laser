@@ -215,6 +215,12 @@ if proof['2'].get('column_owner', {}).get('rows') == 92 and all(
 if proof['2'].get('epochs', {}).get('failures') == 6 and 'gc_scratch_epoch' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/scratch.rs']
     changes['src/scratch.rs'] = (paths + ' epochs.lsrk', notes + ' K refuses epoch exhaustion and emits the panic text.')
+if proof['2'].get('scratch_owner', {}).get('rows') == 989 and all(
+        'scratch_owner_'+method in proof['3']['adapter_bypasses_refused']
+        for method in ('new','create','start','begin','take','give','snapshot')):
+    paths, notes = changes['src/scratch.rs']
+    changes['src/scratch.rs'] = (paths + ' scratch_owner.lsrk',
+        notes + ' A K arena keeps each successful epoch and live ticket until the World releases it.')
 if proof['2'].get('clone_failure', {}).get('retries') == 6 and 'gc_resource_write_claim' in proof['3']['adapter_bypasses_refused']:
     paths, notes = changes['src/resources.rs']
     changes['src/resources.rs'] = (paths + ' clone_failure.lsrk', notes + ' K refuses a still-shared guard after a clone panic.')
