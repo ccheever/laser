@@ -47,7 +47,9 @@ impl Dirty {
 ''')
     for f in oracle.glob('*.rs'):
         shutil.copy(f,work)
-    poses=(source/'poses.rs').read_text()+(oracle/'poses.inc').read_text()
+    ends=(source.parent/'tests/pose_ends.rs').read_text()
+    ticks=ends[ends.index('fn ticks()'):ends.index("/// A pose's translation")]
+    poses=(source/'poses.rs').read_text()+ticks+(oracle/'poses.inc').read_text()
     (work/'poses.rs').write_text(poses)
     fixture=(source.parent/'tests/unit/span_bounds.rs').read_text()
     (work/'span_bounds.rs').write_text(fixture+'\npub(super) fn fixture(n:u32, seed:bool)->List{list(n,seed)}\n')
@@ -61,7 +63,7 @@ impl Dirty {
         results[case].append(data)
     if mode=='check' or mode=='smoke':
         from prepare import order_module, poses_module
-        (work/'poses.rs').write_text(poses_module(poses))
+        (work/'poses.rs').write_text(poses_module(poses,endpoints=True))
         (work/'order.rs').write_text(order_module(body))
         main=(work/'reference.rs').read_text().replace('mod mirror;', 'mod rc_native { include!("abi/storage.rs"); }\nmod mirror;')
         (work/'adapted.rs').write_text(main)
@@ -74,6 +76,10 @@ def build():
     shutil.copy(root.parent/'types.lsrk',work)
     src=(work/'types.lsrk').read_text()
     for path in (root/'sources.order').read_text().split():
+        if path=='endpoints.lsrk':
+            sys.path.insert(0,str(root.parent/'oracle'))
+            from providers import pose_math
+            src+='\n'+pose_math()
         shutil.copy(root/path,work)
         src+='\n'+re.sub(r'^from .*','',(work/path).read_text(),flags=re.M)
     (work/'storage.lsrk').write_text(src)

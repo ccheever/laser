@@ -15,6 +15,7 @@ include!("mirror_cases.rs");
 fn main() {
     poses::harvest_pages();
     poses::harvest_runs();
+    poses::harvest_endpoints();
     order::harvest();
     order::exercise();
     order::decisions();

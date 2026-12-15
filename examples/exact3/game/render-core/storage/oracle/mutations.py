@@ -105,3 +105,13 @@ edits.extend([
     ('runs_scan','probes=probes+%1\n\t\t\tif (holes[i]', 'probes=probes+%2\n\t\t\tif (holes[i]'),
     ('runs_compact','holes[next-1]=last+%1','holes[next-1]=last'),
 ])
+edits.extend([
+    ('pose_raw_tx','x: f32_from_bits(src[0])','x: f32_from_bits(src[1])'),
+    ('pose_raw_qw','w: f32_from_bits(src[6])','w: f32_from_bits(src[5])'),
+    ('pose_raw_sz','z: f32_from_bits(src[9])','z: f32_from_bits(src[7])'),
+    ('pose_admit','gm_admitted(p: rc_pose_value(src:))','rc_pose_value(src:)'),
+    ('pose_phase','phase: f32_from_bits(phase)','phase: f32_from_bits(0)'),
+    ('pose_endpoint','b: rc_pose_value(src: now)','b: rc_pose_value(src: before)'),
+    ('pose_word','dst[at]=as_u8(word&255)','dst[at]=as_u8(word&126)'),
+    ('pose_short','at+3<src.len: dst[i]=src.read_u32_le(at)','at+4<src.len: dst[i]=src.read_u32_le(at)'),
+])

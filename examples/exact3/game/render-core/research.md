@@ -317,3 +317,16 @@ run. All checksums and command bytes matched.
 [inferred] Baseline noise precludes attributing a specific percentage
 improvement to the change. The post-change regression still rules out
 adoption. The storage group study measures actual list edits separately.
+
+## Pose provider at e1c90be60
+
+[observed] The provider's vector, mix, scalar, shader helpers and
+generated definitions supply all 27 functions reached from the
+two pose math calls. The vendor files remain byte copies. The join
+uses the transitive closure so the unrelated shader parser and its
+data dependency stay out. All selected names resolve under 378c10b8.
+No stand-in is used. Record-bearing and nested floating-point values
+remain local to the joined source. The designated Rust toolchain
+is 1.100.1. The oracle compares all ten words after admission and
+interpolation, including signed zero, negative quaternion signs and
+differences which would overflow ordinary interpolation.

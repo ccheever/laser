@@ -70,3 +70,39 @@ pub fn harvest_runs() {
     assert_eq!(slots.high(),0);
     super::words("stream",&[digest as u32,(digest>>32) as u32]);
 }
+
+fn pose_words(p:Pose)->[u32;10] {
+    let (t,q,s)=(p.translation,p.rotation,p.scale);
+    [t.x,t.y,t.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z].map(f32::to_bits)
+}
+
+pub fn harvest_endpoints(){
+    let poses=Poses::default();
+    let mut pairs=ticks().to_vec();
+    for q in [
+        Quat{x:-0.0,y:0.0,z:0.0,w:1.0},
+        Quat{x:0.,y:0.,z:0.,w:0.},
+        Quat{x:0.1,y:0.2,z:-0.3,w:-0.8},
+        Quat{x:-3.,y:8.,z:4.,w:-1.},
+        Quat{x:0.,y:0.,z:0.,w:-1.},
+    ] {
+        let a=Pose{translation:Vec3::new(-0.,3.,-1e-22),rotation:q,scale:Vec3::new(0.,1.5,4.)};
+        pairs.push((a,Pose::IDENTITY));
+    }
+    for (a,b) in pairs {
+        for phase in [0.0f32,1.0,0.125,0.5,0.875] {
+            let mut row=vec![phase.to_bits()];
+            for p in [a,b,poses.admit(a),mix(a,b,phase)] {row.extend(pose_words(p));}
+            super::words("endpoints",&row);
+        }
+    }
+    let bytes=[0x80000000u32,0xff80a777,1,2,3,4,5,6,7,8,9].map(u32::to_le_bytes);
+    for n in [0,3,4,25,39,40,41,44] {
+        let p=decode(&bytes.as_flattened()[..n]);
+        let mut row=vec![n as u32];
+        for word in bytes { row.push(u32::from_le_bytes(word)); }
+        row.extend(pose_words(p));
+        for w in encode(&p).chunks_exact(4) { row.push(u32::from_le_bytes(w.try_into().unwrap())); }
+        super::words("codec",&row);
+    }
+}

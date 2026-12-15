@@ -77,3 +77,13 @@ A predecessor lookup takes logarithmic comparisons. A packed array
 can move a linear suffix when editing interior holes. The work counter
 measures searches and excludes such moves, just as the tested Rust
 contract measures comparisons. Measure fragmented workloads separately.
+
+## Pose endpoints
+
+rc_pose_encode and rc_pose_decode move ten raw binary32 words per pose.
+Decode zero-fills missing whole words. rc_pose_admit and rc_pose_mix call
+the math provider with a nested GMPose value inside the join. Only raw
+integer words cross the boundary. oracle/providers.py in the crate root
+imports the provider's unchanged type declarations, constants and the
+27 functions reachable from gm_admitted and gm_pose_lerp. This includes
+the exact generated lerp definition and its shader select helper.

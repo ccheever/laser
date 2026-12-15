@@ -66,6 +66,9 @@ def join(groups):
     for path in units:
         unit = str(path.relative_to(root))
         code = path.read_text()
+        if unit=='storage/endpoints.lsrk':
+            from providers import pose_math
+            code = pose_math()+code
         for name in re.findall(r'^(?:pub )?(?:fn|record|sum|const|owner) +(\w+)',code,re.M):
             if name in symbols:
                 raise ValueError(f'{unit} duplicates {name} from {symbols[name]}')

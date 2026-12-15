@@ -10,8 +10,14 @@ def order_module(original):
     return (entry+chunk+observer+(adapter/'order.rs').read_text()+
             '\nimpl List {\n'+(adapter/'query.rs').read_text()+'}\n\n'+tests)
 
-def poses_module(original):
+def poses_module(original, endpoints=False):
     adapter=Path(__file__).resolve().parent/'adapter'
+    if endpoints:
+        original=(original[:original.index('#[inline(always)]\nfn encode_words')]+
+                  (adapter/'endpoints.rs').read_text()+original[original.index('/// One range of slots'):])
+        original=original.replace('pose.admitted()', 'admitted(pose)').replace('{Lerp, Pose','{Pose')
+        original=original.replace('pub(crate) fn mix(before: Pose, now: Pose, phase: f32) -> Pose {\n    before.lerp(now, phase)\n}', '')
+        original=original.replace('/// A pose between two, as the shaders mix them: translation and scale along the\n/// line, rotation along the shorter arc.\n','')
     original=(original[:original.index('/// Single slots until')].replace('KeyMap, KeySet, OrderedMap','KeyMap, OrderedMap')+
               (adapter/'runs.rs').read_text()+original[original.index('/// One slot range, with its pending'):])
     return (original[:original.index('fn update_page(')]+

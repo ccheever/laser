@@ -95,3 +95,43 @@ pub fn test_rc_hole_bridge() -> bool:
 	if s[1]!=1 or holes[0]!=7: return false
 	if not rc_runs_take(edit s: s.as_mut_slice(),edit holes: holes.as_mut_slice(),count: 2,split: false,rescan: false): return false
 	return holes[0]==0x200000005 and s[2]==0
+
+fn rc_replay_endpoints(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,10]=fixed_new()
+	var b: FixedArray[u32,10]=fixed_new()
+	var output: FixedArray[u32,10]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<164: return false
+		for i in 0..<10:
+			a[i]=r.read_u32_le(4+(i<<2))
+			b[i]=r.read_u32_le(44+(i<<2))
+		if not rc_pose_admit(src: a.as_slice(),edit dst: output.as_mut_slice()): return false
+		for i in 0..<10:
+			if output[i]!=r.read_u32_le(84+(i<<2)): return false
+		if not rc_pose_mix(before: a.as_slice(),now: b.as_slice(),phase: r.read_u32_le(0),edit dst: output.as_mut_slice()): return false
+		for i in 0..<10:
+			if output[i]!=r.read_u32_le(124+(i<<2)): return false
+		offset+=164
+	return true
+
+fn rc_replay_codec(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var output: FixedArray[u32,10]=fixed_new()
+	var bytes: FixedArray[u8,40]=fixed_new()
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<128: return false
+		let n=r.read_u32_le(0)
+		if n>44: return false
+		if not rc_pose_decode(src: r.tail(4).take(n),edit dst: output.as_mut_slice()): return false
+		for i in 0..<10:
+			if output[i]!=r.read_u32_le(48+(i<<2)): return false
+		if rc_pose_encode(src: output.as_slice(),edit dst: bytes.as_mut_slice())!=1: return false
+		for i in 0..<40:
+			if bytes[i]!=r[88+i]: return false
+		offset+=128
+	return true
