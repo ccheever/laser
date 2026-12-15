@@ -188,7 +188,7 @@ def compare(exe):
         measured[key]=int(n)
     return result.stdout
 actual=compare(bench)
-if mode=='harvest':
+if mode in ('harvest','vectors'):
     vectors.write_text(actual)
 assert actual==vectors.read_text(), 'world oracle drift'
 parts.prepare(src,work)
