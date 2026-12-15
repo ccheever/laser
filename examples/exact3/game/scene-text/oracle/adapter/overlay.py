@@ -113,6 +113,12 @@ def integrate(here, out, root, run, env, timings=False):
     replace('command','fn lock_bundle(', 'fn bundle_parent(', 'lease')
     replace('command','/// Opens a temporary file', 'fn publication_failed(', 'stage')
     replace('command','    let mut files = Vec::new();','    let verdict = check(&desc, &files);','directory')
+    replace('desc','#[derive(Default)]\nstruct Listed', 'fn schema(message:', 'listed')
+    replace('desc','        let exact = listed', '        near.probe(1 + found.len()', 'listed_find')
+    body=desc.read_text().replace("use std::borrow::Borrow;","").replace("use std::hash::Hash;","")
+    body=body.replace('        for t in &description.tools {', '        for group in &mut listed { group.seen.resize(description.tools.len()*4, 0); }\n        for t in &description.tools {')
+    body=body.replace('        Commands(&description).check_command_extents()', '        for group in &mut listed { group.finish(); }\n        Commands(&description).check_command_extents()')
+    desc.write_text(body)
     rate=re.search(r'const ST_NEAR_PER_BYTE: u64=(\d+)',(here/'types.lsrk').read_text())[1]
     with (out/'abi/st.rs').open('a') as abi:
         abi.write('\npub const NEAR_PER_BYTE:u64='+rate+';\n')

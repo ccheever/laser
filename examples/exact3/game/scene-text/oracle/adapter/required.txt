@@ -60,6 +60,7 @@ st_quote
 st_range
 st_refresh
 st_refusal
+st_register
 st_report
 st_response
 st_same

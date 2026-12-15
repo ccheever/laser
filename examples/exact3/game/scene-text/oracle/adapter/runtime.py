@@ -8,6 +8,8 @@ import re,subprocess
 def substitution(name, body):
     if name=='st_directory':
         return 'if last!=2 || out_ret!=3 { return Ok(out_ret); } out_ret=2;'
+    if name=='st_register':
+        return 'if out_ret<0 { return Ok(out_ret); } out_ret=-1;'
     if name=='st_bind':
         return 'if errors.is_empty() || errors[0]!=0 { return Ok(out_ret); } errors[0]=2;'
     if name=='st_table':

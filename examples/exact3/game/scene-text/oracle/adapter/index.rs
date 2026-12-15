@@ -3,8 +3,8 @@
 use st_k::StKey;
 #[derive(Default)]
 pub(crate) struct Index {
-    data: Vec<u8>,
-    keys: Vec<StKey>,
+    pub(crate) data: Vec<u8>,
+    pub(crate) keys: Vec<StKey>,
     order: Vec<u32>,
 }
 impl Index {

@@ -124,6 +124,7 @@ pub fn generate() {
             path.push(alphabet[random(&mut seed) % if i % 2 == 0 { 16 } else { 20 }] as char);
         }
         inline(&path, false);
+        listing(i, &path);
         replies(i, &format!("{}{}", ["", "\0", "λ", "\"", "\\", "\r\n", "🙂"][i % 7], path), false);
         total += 1;
     }
@@ -425,4 +426,26 @@ fn replies(i: usize, text: &str, save: bool) {
         field(&mut data, want.as_bytes());
         output(data);
     }
+}
+
+fn listing(i: usize, prefix: &str) {
+    let part = ["", ":", "::", ":::", "α::", "::α::x", "x::::", "::x:"][i % 8];
+    let path = format!("{prefix}{}", part.repeat(i % 21));
+    let mut seen = [0; 4];
+    let mut starts = vec![0; path.len()/2];
+    let mut read = [i as u64];
+    let key = k::StKey { at: 0, past: path.len() as u32, major: 0, minor: 0 };
+    let mut from = 0;
+    let mut expected = vec![];
+    let mut work = i as u64;
+    while let Some(next) = path[from..].find("::") {
+        work += (path.len() - from) as u64;
+        expected.push(from as u32);
+        from += next+2;
+    }
+    let n = k::st_register(path.as_bytes(), key, &mut seen, &mut starts, &mut read).unwrap();
+    assert_eq!(n, expected.len() as i64, "{path:?}");
+    assert_eq!((&starts[..n as usize], read[0]), (expected.as_slice(), work), "{path:?}");
+    assert_eq!(k::st_register(path.as_bytes(), key, &mut seen, &mut starts, &mut read).unwrap(), -1, "{path:?}");
+    assert_eq!(read[0], work, "{path:?}");
 }
