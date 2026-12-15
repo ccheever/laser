@@ -250,7 +250,7 @@ the already tested serial tree. The runner reported
 sound results use the completed serial Cargo commands in that same
 workspace with the same library. The additional guide run uses the same
 tree and test settings. The recorded package exit codes include failures.
-There is no green single-command run.
+This interrupted update 4 run did not finish. See the later update 5 results.
 
 ## Update 5 verification failure
 
@@ -314,3 +314,30 @@ The same repro verified with `LEAN CHECKED (401.92 ms, 1/2 sites Lean-certified,
 The joined library then passed verification and both builds, with
 1,081 approved sites and 626 remaining. The update 5 cutpoint failure
 is resolved. No K source or checker files were edited to achieve it.
+
+## Update 5 repeat checks
+
+On the new build, the unmodified native-sound suite passed 37 tests
+with one ignored. The four quiet tests ran with the same watchdog
+under the same serial test settings. The log reported
+
+```text
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.66s
+```
+
+The previous failure on the adapted and stock hosts warrants keeping
+the timing sensitivity visible. The second result does not establish
+a specific cause for the first failure.
+
+On the branch including the coverage audit, npm run check again
+reported the same three ETIMEDOUT lines, followed by
+
+```text
+Gate exceeded its 60-second budget.
+4 check(s) failed in 61.44s.
+```
+
+The four prescribed individual checks passed. Caps inspected seven
+categories, caps tests passed 22/22, issue format passed and ref-check
+reported 310 LLP docs and 2,089 refs in 47,010 files, zero errors and
+zero unchecked.

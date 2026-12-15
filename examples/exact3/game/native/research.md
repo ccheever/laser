@@ -313,3 +313,15 @@ store could be matched to its parent. Only ten test files, comprising
 example rows with runtime evidence are all partial. The remaining
 17 partial rows have build credit only. The failure in native-sound
 is preserved separately.
+
+## Final run on 91ed8193
+
+The check driver rebuilt the Rust vectors, ran 5,000,010 stress
+comparisons, passed all 2,358 cases on three arms, refused all 35
+seeded mutants and matched the same 417 linked records. The native
+tests passed 241 and ignored 22. The guide passed 22 and ignored none.
+Native-sound passed 37, failed 0 and ignored 1. The recorded
+exit code for that package is 0. The native bindings recorded
+62 distinct entries. The trace covers all 60 required bindings
+and the same 99 tests in ten files. The inventory audit also compared
+the vendored sources with their upstream versions.

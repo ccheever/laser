@@ -114,7 +114,9 @@ No install or toolchain download is part of this check.
   may refer to a missing tree for a build. `./check.sh isolated` also
   regenerates the private and portable Rust oracles and runs mutations.
 - `./check.sh bench` prints paired samples for one hundred 256 by 128
-  images per batch. [Raw samples](oracle/bench.csv) include output checks.
+  images per batch. The [latest samples](oracle/bench_update5.csv)
+  follow output equality checks. The [previous samples](oracle/bench.csv)
+  used compiler update 4.
 - `./oracle/mutate.sh FILE_STEM` samples additional faults. FAULTS controls
   the count per file. The committed reports describe the samples used.
 
