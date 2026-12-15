@@ -58,3 +58,24 @@ standalone join takes only the edits prefix through the hook diagnostic
 because later functions also need the commands module. The integrated
 join takes the entire group. The first expanded build failed at
 web_commands_turn, then 526 tests passed with the smaller closure.
+
+## Workloads and decision
+
+Keep shipping Rust. For a second baseline assemble activation, bootstrap
+and all eight row parts for the same mixed mask and check each byte,
+1,000 times per round. Repeat each Rust observation for a noise control.
+Alternate the language going first. Report six raw pairs, the median
+relative change and its range, with process high-water RSS. Include Rust
+String construction and materialization on both paths. The same host also
+runs unrelated compilers. The range is descriptive and no sign of a
+noisy difference can certify equivalence. A publication-level release
+comparison is still necessary before adoption.
+
+[observed] The first integrated pass matched all 923 files and both
+refusals from the 172 publication fixtures. Passing 13 hook tests does
+not close the form gate. Stock and adapter both fail the same two
+8,909-byte checks and the same six route tests. A further failure in the
+first whole web build was specific to the adapter (E0432 unresolved
+import crate::hook_ffi at emission.rs:84 in events). That test includes
+the module directly, so emission now imports its binding locally.
+The lead's four-group join compiled for both targets.

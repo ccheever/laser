@@ -1,4 +1,5 @@
-use crate::hook_ffi::ffi as k;
+extern crate hook_ffi;
+use self::hook_ffi::ffi as k;
 use std::borrow::Cow;
 pub(crate) const AUDIT: bool = option_env!("EXACT_CONTROL_AUDIT").is_some();
 

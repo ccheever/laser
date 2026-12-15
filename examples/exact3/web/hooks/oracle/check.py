@@ -30,6 +30,8 @@ def tests(lines):
         name=name.replace('audit','')
         if name=='parts':
             call=f'web_hooks_parts(template: {a}, pairs: {b}'
+        elif name=='error':
+            call=f'web_hooks_error(name: {a}'
         elif name=='owned':
             call=f'web_hooks_owned(s: {a}, audit: {audit}'
         elif name=='payload':
@@ -47,6 +49,8 @@ def tests(lines):
         else:
             raise ValueError(name)
         setup = '\tvar ids: FixedArray[u32,2]=fixed_new()\n\tids[1]=42\n' if name=='control' else ''
+        if name=='control' and len(p)>3:
+            setup+='\tids[0]='+p[3]+'\n'
         yield f'''pub fn test_web_hooks_{i}() -> bool:
 	facets no_gc, fuel
 	var d: FixedArray[u8, {max(1,int(n))}]=fixed_new()
@@ -109,7 +113,7 @@ if mode==['harvest']:
     (tmp/'new.tsv').write_text(reference())
     sys.exit()
 lines=Path('oracle/vectors.tsv').read_text().splitlines()
-cases='\n'.join(tests(lines))
+cases='\n'.join(tests(lines))+Path('oracle/private.lsrk').read_text()
 if mode==['replay']:
     print(replay(body,cases))
     sys.exit()
