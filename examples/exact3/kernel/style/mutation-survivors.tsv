@@ -4,3 +4,6 @@ ratio.lsrk	83	height >= infinity becomes >	Only positive infinity passes the cha
 ratio.lsrk	83	or becomes and (two sites)	Letting a zero numerator or denominator reach division yields zero or a nonfinite quotient. A single negative operand yields a sign bit set. The result is zero in each case. Two negative operands still trip a guard.
 words.lsrk	21	p < length becomes <=	At the end base_scalar returns 0xffffffff. It is outside all Unicode whitespace ranges so the extra iteration exits with the same index.
 debug.lsrk	27	shift > 0 becomes >=	At shift zero the right operand tests the entire nonzero scalar against zero. A zero scalar has already returned via the short escape.
+build_host.lsrk	8	op <= 8 becomes <	Every reachable canceled request has op 8 with zero key, offset and count. The fallback constructs exactly that request again for every completion.
+build_codec.lsrk	162	remaining < 9 becomes <=	If exactly nine bytes remain the header leaves no field or codec bytes. A positive length fails its bound and the empty codec is invalid.
+build_codec.lsrk	168	field length > remaining becomes >=	A field ending at the last byte leaves an empty codec or a length overrun. Either path returns -1 without publishing this row.
