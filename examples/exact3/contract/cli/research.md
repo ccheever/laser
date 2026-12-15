@@ -807,3 +807,28 @@ The 335a4d45 renderer benchmark took 4.387 ms for Rust and 21.613 ms
 for K, median of nine paired batches. The allocation counts remained
 28,000 and 2,000 with 9,998,000 and 426,000 requested bytes respectively.
 The host also lends K a 1,024-byte stack array.
+
+## Lead group audits on 335a4d45
+
+| Group | Three-arm cases | Bypasses detected | Mutations refused | Equivalent | Timeouts |
+|---|---:|---:|---:|---:|---:|
+| Render | 182 | 5 | 114 | 6 | 0 |
+| Paths | 1,801 | 39 | 388 | 12 | 0 |
+| Agent | 317 | 17 | 454 | 21 | 0 |
+| Grants | 1,481 | 6 | 430 | 10 | 0 |
+| Total | 3,781 | 67 | 1,386 | 49 | 0 |
+
+All 36 samples used the actual compiler pin of this run. The effects
+module has only 35 possible mutations. The other 35 modules each
+sampled 40. Re-reading the tables through the scratch cache gave
+the same outcomes and equivalence ledgers. The separate 62 targeted
+renderer mutations and 178 Wasm vectors are excluded from this table.
+
+The manifest suite ran all three original cases with their face inputs
+and projection policies. The native sweep matched one million manifests
+including 250,094 refusals. The K assembly advances a five-word cursor
+and owns the ordered rows. On a short loan, the Rust caller still
+restores a saved cursor. It also materializes the public web manifest
+by selecting the records at the IDs returned by K. This boundary is
+explicit in coverage. Tool faces and hashes need only typed input
+marshalling and output conversion.
