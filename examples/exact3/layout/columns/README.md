@@ -7,25 +7,57 @@ separate direct K replay from calls through the native host.
 
 ## Run
 
-Use the pinned compiler and Lean checker with LASER, LASER_LEAN_CHECK,
-LASER_CACHE_DIR and CARGO_TARGET_DIR set. For the oracle and integration
-runs, point RUST_TREE at the Exact3 reference checkout. The lane environment
-also supports the default tree under LANE_ROOT. Cargo uses its offline
-locked dependency set.
+Run from this directory. Set LASER to the pinned binary,
+LASER_LEAN_CHECK to the Lean checker, and CARGO_TARGET_DIR and
+LASER_CACHE_DIR to writable scratch directories outside the source tree.
+Use absolute paths for these environment variables. The evidence command
+uses Git in the resolved compiler binary's directory. Set LASER_SOURCE to
+the compiler checkout if the binary is installed elsewhere.
+
+For the full check and benchmark, set RUST_TREE to the Exact3 checkout
+and RUSTUP_TOOLCHAIN to 1.100.1. Supply EXACT3_PIN for a source copy
+without Git metadata. Use the locked offline Cargo dependencies including libm 0.2.16, Python
+3.11 or newer, Clang and Node. CC can select a compatible C compiler.
 
 ```sh
-./check.sh build
+env -u RUST_TREE ./check.sh build
 ./check.sh
 ./check.sh bench
 ```
 
-The build joins the checked-in sources, verifies the complete owner with
+The build joins checked-in sources, verifies the complete owner with
 Lean and emits a native archive plus generated Rust bindings. It needs no
 Rust source. The full command regenerates and checks the vectors, runs
 three-arm replay, seeds independent faults and replaces the source of the
-crate in a scratch copy. It writes evidence.json. The benchmark prints
-seven release pairs and writes [bench.json](oracle/bench.json).
-Build intermediates stay under CARGO_TARGET_DIR and LASER_CACHE_DIR.
+crate in a scratch copy. It also checks native function entries as
+described below. The benchmark prints seven release pairs. Generated
+evidence.json and bench.json go under CARGO_TARGET_DIR/columns-check.
+The tracked reports are snapshots.
+
+For a separate mutation sweep put kmutate on PATH and run
+`python3 -B oracle/sweep.py`. It expands the committed bytes once in
+scratch and seeds each implementation file in turn. Use
+`python3 -B oracle/sweep.py --jobs 2 tracks.lsrk` for one file.
+Reports go under CARGO_TARGET_DIR/columns-sweep. The command in each copy
+builds a joined native K owner from that copy and checks admission,
+gap, frame and refusal results. Owner faults also run the Rust bridge
+tests. The [survivor table](mutation-survivors.tsv) explains equivalent
+changes. A sweep samples up to 40 faults per file with seed 1.
+The [file totals](mutation-results.tsv) use the last sweep for each implementation file. The
+[replay log](oracle/retrials.tsv) identifies each initial survivor by
+its zero-based index in the seeded sample and names a test that now
+rejects it or marks it equivalent. The test corpus grew during the
+sweep. A run with the final tests should find fewer survivors.
+
+The binary64 floor check builds the locked oracle/Cargo.toml in scratch
+and compares the native K export with libm on 20,472 bit patterns.
+The evidence also reports differences from the host Rust floor operation.
+
+The native entry check adds counters to a separate copy of the emitted C
+in scratch. Each local function must run at least once across the native
+replays, private tests and host exercises. The integration suites use
+the ordinary uninstrumented archive. Entry coverage does not measure
+branch coverage.
 
 The default block suite passes. Two extra hourly cases run on both
 trees. The cancellation case passes. The mixed-tree case fails on both
@@ -80,7 +112,11 @@ accumulation and graph publication. It packages the requested constraints,
 preserves outstanding service objects and executes the K instructions.
 It supplies the Rust trait objects, diagnostic strings and debug counters.
 The machine-facing rows are private loans between those implementations.
-They assume the service supplied valid lengths and live graph handles.
+Counts and combined offsets are checked before entering signed row
+words. Raw identifiers preserve their 32-bit patterns. Oversized storage
+returns UnsupportedSpace. The graph must still lend live handles. K
+classifies invalid replies and ordinal overflow before the adapter
+recreates a Rust panic.
 
 A granted layout step debits one credit. Intrinsic visits debit per child.
 The K owner retires one hold per release step. On cancellation the host
@@ -90,12 +126,14 @@ and generated binding calls succeed, as discussed in the study notes.
 
 ## Sources and scaffolding
 
-The 16 local production files contain 2,527 K lines. The shared records
+The 16 local production files contain 2,563 K lines. The shared records
 are in types.lsrk. The join order is in oracle/check.py. The layout API
-schema, its pinned unit library, API groups and block schema and bands
+schema, its pinned unit library, API groups and block schema, geometry and bands
 come from their respective producers. The continuation writer uses base
 snapshot 003. Vendor files are unchanged. The join removes the resolved
-BaseCursor import. The portable Wasm build includes tracks, admission and
+BaseCursor import. It selects the complete LbMetrics record and the
+block functions needed to compute used sizes. The base libm integral
+module supplies floor. The portable Wasm build includes tracks, admission and
 intrinsic sizing. The arena owner requires the native target.
 
 Scaffolding counts include comments and blank lines. Vectors, generated
@@ -103,13 +141,14 @@ bindings, build output, evidence and vendored code are excluded.
 
 | Files | Lines |
 |---|---:|
-| oracle/adapter/*.rs | 1,199 |
-| oracle/*.rs including observer and benchmark | 696 |
-| oracle/*.py | 442 |
-| oracle/*.lsrk | 547 |
+| oracle/adapter/*.rs | 1,292 |
+| oracle/*.rs including observer and benchmark | 932 |
+| oracle/*.py | 632 |
+| oracle/*.lsrk | 2,059 |
+| oracle/*.c | 55 |
 | oracle/wasm.js | 10 |
-| check.sh | 12 |
-| Total scaffold | 2,906 |
+| check.sh | 9 |
+| Total scaffold | 4,989 |
 
 ## Vector format
 

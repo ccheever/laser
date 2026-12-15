@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+refusal.lsrk	5	1	code==700	false	refused	1	if code==700: return 0xf11 // format
+refusal.lsrk	6	1	code==701	true	refused	1	if code==701: return 0xf11 // rate
+refusal.lsrk	6	1	code==701	false	refused	1	if code==701: return 0xf11 // rate
+refusal.lsrk	7	1	code==702	true	refused	1	if code==702: return 0xf1 // unknown
+refusal.lsrk	8	1	code==703	false	refused	1	if code==703: return 0xf31 // evolve
+refusal.lsrk	9	1	==	!=	refused	1	if code==704: return 0xf11 // params
+refusal.lsrk	10	1	code==705	true	refused	1	if code==705: return 0xf3111 // row
+refusal.lsrk	10	1	==	!=	refused	1	if code==705: return 0xf3111 // row
+refusal.lsrk	11	1	==	!=	refused	1	if code==706: return 0xf3111 // hole
+refusal.lsrk	11	1	code==706	true	refused	1	if code==706: return 0xf3111 // hole
+refusal.lsrk	12	1	code==707	false	refused	1	if code==707: return 0xf111 // capacity
+refusal.lsrk	12	1	==	!=	refused	1	if code==707: return 0xf111 // capacity
+refusal.lsrk	13	1	code==708	false	refused	1	if code==708: return 0xf311 // table
+refusal.lsrk	14	1	==	!=	refused	1	if code==709: return 0xf3 // malformed
+refusal.lsrk	14	1	code==709	true	refused	1	if code==709: return 0xf3 // malformed
+refusal.lsrk	15	1	==	!=	refused	1	if code==710: return 0xf31 // spawn_part
+refusal.lsrk	16	1	code==711	false	refused	1	if code==711: return 0xf111 // spawn_params
+refusal.lsrk	16	1	==	!=	refused	1	if code==711: return 0xf111 // spawn_params
+refusal.lsrk	17	1	code==712	true	refused	1	if code==712: return 0xf3 // spawn_key
+refusal.lsrk	18	1	code==713	true	refused	1	if code==713: return 0xf11 // spawn_key_used
+refusal.lsrk	19	1	code==714	false	refused	1	if code==714: return 0xf11 // spawn_room
+refusal.lsrk	20	1	code==715	false	refused	1	if code==715: return 0xf11 // spawn_column
+refusal.lsrk	21	1	==	!=	refused	1	if code==716: return 0xf3111 // spawn_row
+refusal.lsrk	39	1	==	!=	refused	1	if tag==15: return GD_NONE
+refusal.lsrk	39	1	tag==15	true	refused	1	if tag==15: return GD_NONE
+refusal.lsrk	42	1	==	!=	refused	1	if tag==3 or tag==5:
+refusal.lsrk	42	1	tag==3 or tag==5	false	refused	1	if tag==3 or tag==5:
+refusal.lsrk	42	1	tag==3 or tag==5	true	refused	1	if tag==3 or tag==5:
+refusal.lsrk	42	1	==	!=	refused	1	if tag==3 or tag==5:
+refusal.lsrk	45	1	>	>=	refused	1	if at>payload.len or n>payload.len-at: return GD_NONE
+refusal.lsrk	45	1	at>payload.len or n>payload.len-at	true	refused	1	if at>payload.len or n>payload.len-at: return GD_NONE
+refusal.lsrk	47	1	tag==3	true	SURVIVED	1	if tag==3:
+refusal.lsrk	50	1	n<5 or v[0]!=69	true	SURVIVED	1	if n<5 or v[0]!=69: return GD_NONE
+refusal.lsrk	50	1	n<5 or v[0]!=69	false	SURVIVED	1	if n<5 or v[0]!=69: return GD_NONE
+refusal.lsrk	55	1	pos==GD_NONE	false	SURVIVED	1	if pos==GD_NONE: return GD_NONE
+refusal.lsrk	55	1	==	!=	refused	1	if pos==GD_NONE: return GD_NONE
+refusal.lsrk	55	1	pos==GD_NONE	true	refused	1	if pos==GD_NONE: return GD_NONE
+refusal.lsrk	56	1	!=	==	refused	1	if sig!=15: return GD_NONE
+refusal.lsrk	56	1	sig!=15	false	refused	1	if sig!=15: return GD_NONE
+refusal.lsrk	56	1	sig!=15	true	refused	1	if sig!=15: return GD_NONE

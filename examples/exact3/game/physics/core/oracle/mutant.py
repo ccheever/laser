@@ -4,7 +4,7 @@ from pathlib import Path
 from join import join,reachable
 groups={
  'admission':'charge vector', 'math':'vector', 'lanes':'vector', 'authoring':'definition shape joint',
- 'batches':'batch','boundary':'pair bins pairs indices','cold':'cold','held':'component release fast',
+ 'batches':'batch','boundary':'pair bins pairs indices heap','cold':'cold','held':'component release fast',
  'owed':'owed','profile':'profile','registration':'list','schema':'schema','state':'impact contacts',
  'tier_authoring':'coeff','tier_inputs':'input','tier_kinematic':'input','tier_query':'filter',
  'tier_sweep_paths':'clock support straight face count','tier_sweep_paths_clamp':'project transfer fast',

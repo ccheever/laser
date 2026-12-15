@@ -1,6 +1,6 @@
 {
   "crate": "exact-game-host",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": {
     "os": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
@@ -28,23 +28,23 @@
       ],
       "lean_sites": {
         "suite_native64": {
-          "approved": 610,
-          "total": 1034,
-          "residual": 424
+          "approved": 688,
+          "total": 1123,
+          "residual": 435
         },
         "suite_wasm32": {
-          "approved": 610,
-          "total": 1034,
-          "residual": 424
+          "approved": 688,
+          "total": 1123,
+          "residual": 435
         },
         "api": {
-          "approved": 172,
-          "total": 382,
+          "approved": 171,
+          "total": 381,
           "residual": 210
         },
         "comparison": {
-          "approved": 240,
-          "total": 529,
+          "approved": 239,
+          "total": 528,
           "residual": 289
         }
       }
@@ -62,22 +62,22 @@
         "cmp oracle/embedded.lsrk embedded.lsrk",
         "laser build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm",
         "node oracle/stack.mjs",
-        "node oracle/run.mjs 156",
+        "node oracle/run.mjs 174",
         "./diff",
         "python3 -u oracle/mutate.py"
       ],
       "rust_cases": 125,
       "fixture_calls": 13358,
-      "added_calls": 752,
-      "unique_scripts": 2015,
-      "operations_after_coalescing": 11754,
-      "sha256": "78c6efcbb348d00cb285cc23eeb7a408837e4dab10ac6a12bd064f9ed4d6a96e",
+      "added_calls": 965,
+      "unique_scripts": 2226,
+      "operations_after_coalescing": 11965,
+      "sha256": "236e4e4f96251202aaf0da9d0e701a57b2748e9a394c6820b02b73a37cdd3256",
       "three_arm": {
         "replay_groups": 48,
-        "direct": 28,
+        "direct": 37,
         "base_shared": 2
       },
-      "wasm_passed": 78,
+      "wasm_passed": 87,
       "default_stack_queue_passed": 1,
       "native_differential": [
         "310 interval fixtures",
@@ -86,7 +86,7 @@
         "4000 record attempts and 2048 readbacks",
         "diff 100000 14633508479190954173"
       ],
-      "mutations_refused": 51,
+      "mutations_refused": 56,
       "mutations": [
         "refused identity r.has_fields=false",
         "refused identity return r.fields^1",
@@ -129,7 +129,12 @@
         "refused stamps_choose_their_tick if stamp>=began: return k",
         "refused vector for i in 8..<text.len:",
         "refused vector if tag==2: limit=",
+        "refused vector nx>=-1.0",
+        "refused vector nx<=1.0",
+        "refused vector ny>=-1.0",
+        "refused vector ny<=1.0",
         "refused vector depth>=0.0",
+        "refused vector depth<=1.0",
         "refused vector gh_finite(v:) and v>=0.0",
         "refused vector pixels[4*i+2]=r",
         "refused vector GH_MAX_POST_BYTES: u64=65536",

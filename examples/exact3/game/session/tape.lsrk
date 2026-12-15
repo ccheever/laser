@@ -13,3 +13,96 @@ pub fn gs_retry(refused, dropped: bool) -> bool:
 @export_abi
 pub fn gs_commit(paused, force: bool) -> bool:
 	return not paused or force
+
+// Session.Tape is an opaque callback token. Replacement requests run in
+// order. 1 detach with log, 2 blind detach, 3 construct, 4 reattach,
+// 5 restore and refuse, 6 clear held input, 7 install, 8 attach refused.
+@export_abi
+pub fn gs_attach(completed: u32, old, early, blind, failed, supplying, keep: bool) -> u32:
+	if completed==0:
+		if old and not early:
+			if blind: return 2
+			return 1
+		return 3
+	if completed==1 or completed==2: return 3
+	if completed==3:
+		if failed:
+			if old: return 4
+			return 5
+		if supplying and not keep: return 6
+		return 7
+	if completed==4:
+		if failed: return 8
+		return 5
+	if completed==6: return 7
+	return 8
+
+// Bit 0 clears held moves. Bits 1 and 2 detach with or without a
+// simulation loan. Bit 3 resumes the regular device rules.
+@export_abi
+pub fn gs_detach(tape, world, poisoned, drop, blind: bool) -> u32:
+	var plan: u32=0
+	if not poisoned and drop and world: plan=1
+	if not tape: return plan
+	if poisoned or blind or not world: plan=plan|4
+	else: plan=plan|2
+	if not poisoned: plan=plan|8
+	return plan
+
+@export_abi
+pub fn gs_suspend(old, supplied, world, restored: bool) -> bool:
+	return old!=supplied and world and restored
+
+// 1 advance around the callback, 2 before, 3 sync, 4 after,
+// 5 invalidate, 6 refuse. A completion never consumes another tick.
+record GsTapeRun:
+	left: u64
+	batch: u64
+	action: u32
+
+@export_abi
+pub fn gs_tape_run(n: u64, once, present: bool) -> GsTapeRun:
+	var r=GsTapeRun(left: 1, batch: n, action: 1)
+	if once or present:
+		r.action=2
+		if not once:
+			r.batch=1
+			r.left=n
+			if n==0: r.action=0
+		else if n==0: r.action=7
+	return r
+
+@export_abi
+pub fn gs_tape_done(edit r: GsTapeRun, failed: bool) -> u32:
+	if r.action==1: r.action=5
+	else if failed: r.action=6
+	else if r.action==2: r.action=3
+	else if r.action==3: r.action=4
+	else if r.action==4:
+		r.left=r.left-1
+		r.action=0
+		if r.left!=0: r.action=2
+	else if r.action==5: r.action=0
+	return r.action
+
+@export_abi
+pub fn gs_tape_phase(after: bool) -> u32:
+	if after: return 4
+	return 2
+
+// Optional contact tokens are encoded as slot+1. A release failure
+// restores the latest token behind the first if that first was retained.
+@export_abi
+pub fn gs_contact_match(tick, key, target, wanted: u64) -> bool:
+	return tick==target and key==wanted
+
+@export_abi
+pub fn gs_release_after(at: u32, same: bool) -> u32:
+	if same: return at+1
+	return at
+
+@export_abi
+pub fn gs_tape_delivery(taped, available: bool) -> u32:
+	if not available: return 0
+	if taped: return 2
+	return 1

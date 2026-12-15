@@ -98,3 +98,35 @@ rate must advance the clock. Further cases cover gain limits, a
 truncated feed, a partly valid PCM tag and the last residual below the
 large-angle rounding threshold. The 9-case boundary run repeats two
 owned-encoder checks, giving 23 distinct cases with the main 16.
+
+## Clean archive audit
+
+The rerun used the compiler and Rust versions in evidence.json. The
+standalone native library built with RUST_TREE unset. The full archive
+run passed 17 main cases and 14 boundary cases. Two of the latter also
+appear in the main run, giving 29 distinct cases. All 12 deliberate
+faults failed at runtime. Wasm passed 15 checks. Lean approved 427 of
+505 native sites and 460 of 542 Wasm sites. The remaining sites still
+need runtime checks. The adapter passed the original 4 music tests,
+26 audio-player tests and 4 new cases that also passed on stock Rust.
+The before and after SHA-256 manifests of the archived crate matched.
+
+A zero clock is refused before tick increment overflow. A maximum block
+index cannot advance. Slice lengths, queue capacities and frame counts
+cross the ABI with checked conversions or with the original saturation
+rule. The vectors check truncation before destination length, then left
+and right step indices. Q16 interpolation has distinct failures for
+multiplication, division and addition. Mix comparisons require the same
+NaN class and preserve signed zeros.
+
+I repeated the seed 1 sample after the implementation changed. Of 27
+faults across ten files, 24 were refused. A new readiness test covers
+a missing request, a future request and a request due now. The modified
+conjunction failed on rerun. The three equivalent changes, including
+the redundant head-tag shortcut, are in mutation-survivors.tsv. This
+sample does not exhaust the possible mutations.
+
+The Cargo artifact list now comes from the running build. The launcher
+uses the host clang and only drops the lld option on Darwin. The check
+writes evidence to the target directory. The host was Darwin arm64.
+Linux x86-64 was not available for an independent run.

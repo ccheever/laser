@@ -1,67 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/block/examples/block_and_flex.rs,10,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/block_only.rs,10,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/block_without_inline.rs,47,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/common/mod.rs,60,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/full_layout.rs,11,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/text_only.rs,48,example,untouched,0,,products group. Rust owns the file.
-layout/block/examples/with_columns.rs,50,example,untouched,0,,products group. Rust owns the file.
 layout/block/src/bands.rs,315,src,complete,3,bands/edges.lsrk bands/project.lsrk bands/tree.lsrk bands/index.lsrk bands/wasm.lsrk,K owner and growable native arenas. Embedded fixture replayed. Block and parity suites exercise queries. Wasm uses bounded storage.
-layout/block/src/button.rs,209,src,untouched,0,,controls group. Rust owns the file.
-layout/block/src/button_scope.rs,223,src,untouched,0,,controls group. Rust owns the file.
-layout/block/src/clamp.rs,517,src,untouched,0,,controls group. Rust owns the file.
-layout/block/src/content_alignment.rs,184,src,untouched,0,,alignment group. Rust owns the file.
-layout/block/src/flow.rs,965,src,untouched,0,,flow group. Rust owns the file.
 layout/block/src/geometry.rs,687,src,complete,3,geometry/geometry.lsrk geometry/resolution.lsrk geometry/metrics.lsrk geometry/style_input.lsrk geometry/intrinsics.lsrk geometry/empty.lsrk,"K owns metrics, dimensions, intrinsic runs and empty answers. The bridge lends the caller’s tree and publishes into its arena. K graph publication privately tested."
-layout/block/src/inline.rs,1204,src,untouched,0,,inline group. Rust owns the file.
-layout/block/src/inline_cache.rs,308,src,untouched,0,,shaping group. Rust owns the file.
-layout/block/src/lib.rs,1469,src,untouched,0,,frame group. Rust owns the file.
-layout/block/src/line_output.rs,890,src,untouched,0,,lines group. Rust owns the file.
 layout/block/src/logical.rs,310,src,complete,3,geometry/logical.lsrk geometry/vertical.lsrk,"K transforms, child space, placement and scroll overflow. Vertical paths ran on 1004 extra native cases only."
-layout/block/src/lookahead.rs,176,src,untouched,0,,inline group. Rust owns the file.
 layout/block/src/margin_trim.rs,134,src,complete,3,geometry/trim.lsrk geometry/metrics.lsrk geometry/style_input.lsrk,K owns the traversal and draft slots on caller storage. Host fetches the requested node and supplies capacity.
-layout/block/src/overflow_seed.rs,96,src,untouched,0,,alignment group. Rust owns the file.
-layout/block/src/place_seed.rs,258,src,untouched,0,,inline group. Rust owns the file.
-layout/block/src/position.rs,223,src,untouched,0,,position group. Rust owns the file.
-layout/block/src/positioned.rs,468,src,untouched,0,,position group. Rust owns the file.
-layout/block/src/resume.rs,558,src,untouched,0,,reuse group. Rust owns the file.
-layout/block/src/shaper.rs,484,src,untouched,0,,shaping group. Rust owns the file.
-layout/block/src/shaper/tests.rs,47,test,untouched,0,,shaping group. Rust owns the file.
-layout/block/src/simple_inline.rs,1290,src,untouched,0,,reuse group. Rust owns the file.
-layout/block/src/simple_inline/patch.rs,394,src,untouched,0,,reuse group. Rust owns the file.
-layout/block/tests/block_and_ifc.rs,1356,test,untouched,0,,inline group. Rust owns the file.
-layout/block/tests/bounded_runs.rs,1109,test,untouched,0,,bounds group. Rust owns the file.
-layout/block/tests/bounded_runs/calibration.rs,78,test,untouched,0,,bounds group. Rust owns the file.
-layout/block/tests/bounded_runs/checks.rs,653,test,untouched,0,,bounds group. Rust owns the file.
-layout/block/tests/bounded_runs/endings.rs,492,test,untouched,0,,bounds group. Rust owns the file.
-layout/block/tests/bounded_runs/trees.rs,293,test,untouched,0,,bounds group. Rust owns the file.
-layout/block/tests/column_edits.rs,397,test,untouched,0,,lines group. Rust owns the file.
-layout/block/tests/column_fresh.rs,536,test,untouched,0,,lines group. Rust owns the file.
-layout/block/tests/column_work.rs,129,test,untouched,0,,lines group. Rust owns the file.
-layout/block/tests/common/mod.rs,68,test,untouched,0,,frame group. Rust owns the file.
-layout/block/tests/common/policies.rs,57,test,untouched,0,,frame group. Rust owns the file.
-layout/block/tests/common/uncached.rs,102,test,untouched,0,,frame group. Rust owns the file.
-layout/block/tests/end_to_end_reuse_and_receipts.rs,596,test,untouched,0,,reuse group. Rust owns the file.
-layout/block/tests/features/block_justify.rs,336,test,untouched,0,,flow group. Rust owns the file.
-layout/block/tests/features/button_content.rs,409,test,untouched,0,,controls group. Rust owns the file.
 layout/block/tests/features/length_math.rs,195,test,replayed,3,geometry/resolution.lsrk geometry/metrics.lsrk geometry/oracle/values.lsrk,Both tests call K dimension resolution using layout/api lengths. The frame scheduler remains Rust.
-layout/block/tests/features/line_clamp.rs,554,test,untouched,0,,controls group. Rust owns the file.
-layout/block/tests/features/main.rs,13,test,untouched,0,,controls group. Rust owns the file.
 layout/block/tests/features/margin_trim.rs,97,test,replayed,3,geometry/trim.lsrk geometry/oracle/trim_check.lsrk,Both feature tests invoke K for every resolution. Cold and resumed layouts retain Rust scheduling.
-layout/block/tests/features/named_grid_lines.rs,96,test,untouched,0,,products group. Rust owns the file.
-layout/block/tests/flow_and_position.rs,1484,test,untouched,0,,position group. Rust owns the file.
-layout/block/tests/fragmentation.rs,98,test,untouched,0,,lines group. Rust owns the file.
-layout/block/tests/grid_contributions.rs,161,test,untouched,0,,products group. Rust owns the file.
-layout/block/tests/grid_fit_content.rs,232,test,untouched,0,,products group. Rust owns the file.
-layout/block/tests/inline_edits.rs,309,test,untouched,0,,inline group. Rust owns the file.
-layout/block/tests/inline_repairs.rs,207,test,untouched,0,,inline group. Rust owns the file.
-layout/block/tests/measured_leaves.rs,509,test,untouched,0,,flow group. Rust owns the file.
-layout/block/tests/paid_by_use.rs,278,test,untouched,0,,products group. Rust owns the file.
-layout/block/tests/prepared_cache.rs,250,test,untouched,0,,shaping group. Rust owns the file.
 layout/block/tests/ratio_sizing.rs,240,test,replayed,3,geometry/metrics.lsrk geometry/oracle/sizing.lsrk,All five tests call K metric construction. The frame scheduler remains Rust.
-layout/block/tests/scroll_containers.rs,1175,test,untouched,0,,alignment group. Rust owns the file.
-layout/block/tests/static_position_law.rs,365,test,untouched,0,,position group. Rust owns the file.
-layout/block/tests/tree_stores.rs,158,test,untouched,0,,frame group. Rust owns the file.
-layout/block/tests/wave8.rs,696,test,untouched,0,,reuse group. Rust owns the file.
-layout/block/tests/work_bounds.rs,1066,test,untouched,0,,frame group. Rust owns the file.
-layout/block/tests/wrapped_flex.rs,80,test,untouched,0,,products group. Rust owns the file.

@@ -97,3 +97,20 @@ pub fn test_core_pool_invalid_handle() -> bool:
 	if core_handle_retain(pool:, edit cells:, h: first): return false
 	let fresh=cells.at(0)
 	return fresh.value==0 and fresh.count==0 and pool.reclaims==1 and pool.issued==2
+
+pub fn test_core_pool_issue_boundary() -> bool:
+	facets no_gc, fuel
+	var pool=core_pool_new(5)
+	var cells: Arena[CorePoolCell]=arena_new(0)
+	// There is no unused cell to read when the issue cursor is exactly
+	// at the end of a page or at the start of a fresh pool.
+	if core_handle_valid(pool:, cells:, h: CoreHandle(pool: 5, slot: 0)): return false
+	for i in 0..<16:
+		let h=core_pool_put(edit pool:, edit cells:, value: as_u64(i))
+		if h.slot!=i: return false
+	if core_handle_valid(pool:, cells:, h: CoreHandle(pool: 5, slot: 16)): return false
+	// The resource limit must refuse before a page access or a write.
+	// Only the high-water mark is needed to reach that guard.
+	pool.issued=CORE_SLOT_LIMIT
+	let refused=core_pool_put(edit pool:, edit cells:, value: 1)
+	return refused.slot==CORE_NO_SLOT and pool.issued==65536 and cells.len==16 and pool.live==16

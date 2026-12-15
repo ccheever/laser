@@ -40,15 +40,24 @@ fn gc_pose_frame_child(parent: GcPoseFrame, local: GcPose, present, root: bool, 
 	return gc_pose_plain(pose)
 
 @export_abi
-pub fn gc_pose_compositions(count: u64, present: bool, faults: u32) -> u64:
-	if present or (faults&GC_POSE_UNCOUNTED)==0: return count+1
-	return count
+pub fn gc_pose_compositions(count: u64, present: bool, faults: u32) -> GcPoseCount:
+	if present or (faults&GC_POSE_UNCOUNTED)==0:
+		if count==0xffffffffffffffff: return GcPoseCount(count:, overflow: true)
+		return GcPoseCount(count: count+1, overflow: false)
+	return GcPoseCount(count:, overflow: false)
 
 // Ask the world for exactly the columns the current links select.
 @export_abi
 pub fn gc_pose_stored_request(entity, parented: bool) -> u32:
 	if not entity: return 0
 	if not parented: return 1
+	return 2
+
+// Only request 2 requires a WorldPose. Store supplied an optional loan.
+@export_abi
+pub fn gc_pose_stored_refusal(request: u32, available, alive: bool) -> u32:
+	if request!=2 or available: return 0
+	if alive: return 1
 	return 2
 
 fn gc_pose_frame_stored(request: u32, local: GcPose, present: bool, stored: GcPoseFrame, faults: u32) -> GcPoseFrame:

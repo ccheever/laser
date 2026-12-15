@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+deliver.lsrk	8	1	<	<=	SURVIVED	1	if readers[i]<low: low=readers[i]
+deliver.lsrk	8	1	readers[i]<low	false	refused	1	if readers[i]<low: low=readers[i]
+deliver.lsrk	9	1	<	<=	SURVIVED	2	if low<first: low=first
+deliver.lsrk	9	1	low<first	false	refused	1	if low<first: low=first
+deliver.lsrk	10	1	next>GS_KEPT and next-GS_KEPT>low	false	refused	1	if next>GS_KEPT and next-GS_KEPT>low: low=next-GS_KEPT
+deliver.lsrk	10	1	next>GS_KEPT and next-GS_KEPT>low	true	refused	1	if next>GS_KEPT and next-GS_KEPT>low: low=next-GS_KEPT
+deliver.lsrk	20	1	lo==hi	true	refused	1	if lo==hi: return lo
+deliver.lsrk	22	1	numbers[mid]<first	false	refused	1	if numbers[mid]<first: lo=mid+1
+deliver.lsrk	29	1	>=	>	refused	1	if index>=readers.len and unowned: return GsUnread(lost: 0, start: 0, valid: 2)
+deliver.lsrk	29	1	index>=readers.len and unowned	false	refused	1	if index>=readers.len and unowned: return GsUnread(lost: 0, start: 0, valid: 2)
+deliver.lsrk	29	1	index>=readers.len and unowned	true	refused	1	if index>=readers.len and unowned: return GsUnread(lost: 0, start: 0, valid: 2)
+deliver.lsrk	30	1	or	and	refused	1	if index>=readers.len or (not same and not unowned):
+deliver.lsrk	30	1	index>=readers.len or (not same and not unowned)	true	refused	1	if index>=readers.len or (not same and not unowned):
+deliver.lsrk	30	1	>=	>	refused	1	if index>=readers.len or (not same and not unowned):
+deliver.lsrk	30	1	and	or	refused	1	if index>=readers.len or (not same and not unowned):
+deliver.lsrk	36	1	>	>=	refused	1	if lost>0 and lost_only: start=numbers.len
+deliver.lsrk	36	1	and	or	refused	1	if lost>0 and lost_only: start=numbers.len
+deliver.lsrk	36	1	lost>0 and lost_only	false	refused	1	if lost>0 and lost_only: start=numbers.len
+deliver.lsrk	41	1	index>=readers.len	true	refused	2	if index>=readers.len: return false
+deliver.lsrk	43	1	true	false	refused	1	return true
+deliver.lsrk	70	1	not	(removed)	refused	2	if not installed or not same:
+deliver.lsrk	70	1	or	and	refused	1	if not installed or not same:
+deliver.lsrk	74	1	not quiet	true	refused	1	if not quiet: d.replace=1
+deliver.lsrk	76	1	single	true	refused	2	if single: d.clear=1
+deliver.lsrk	83	1	outbound and plan.retag!=0	false	refused	1	if outbound and plan.retag!=0: return plan.history
+deliver.lsrk	83	1	and	or	refused	1	if outbound and plan.retag!=0: return plan.history
+deliver.lsrk	88	1	replacement and plan.replace!=0	false	refused	1	if replacement and plan.replace!=0:
+deliver.lsrk	94	1	tick==0	true	refused	1	if tick==0: return 0
+deliver.lsrk	99	1	and	or	refused	1	return cue and tick>=simulated
+deliver.lsrk	103	1	not world	false	refused	1	if not world: return 0
+deliver.lsrk	104	1	not restore	true	refused	1	if not restore: return 1
+deliver.lsrk	117	1	not	(removed)	refused	2	if not queue or not world: return 0
+deliver.lsrk	117	1	not queue or not world	true	refused	1	if not queue or not world: return 0
+deliver.lsrk	117	1	not queue or not world	false	refused	1	if not queue or not world: return 0
+deliver.lsrk	117	1	not	(removed)	refused	1	if not queue or not world: return 0
+deliver.lsrk	118	1	not take	false	refused	1	if not take: return 1
+deliver.lsrk	118	1	not	(removed)	refused	1	if not take: return 1
+deliver.lsrk	118	1	not take	true	refused	1	if not take: return 1
+deliver.lsrk	119	1	returned	false	refused	1	if returned: return 3
+deliver.lsrk	119	1	returned	true	refused	1	if returned: return 3

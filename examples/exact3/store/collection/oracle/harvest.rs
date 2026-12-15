@@ -41,6 +41,9 @@ fn main() {
     layout_cases::cases();
     recovery::cases();
     stage::cases();
+    page_cases::cases();
+    page_ops::cases();
+    page_session::cases();
     probe::cases();
     tickets::cases();
     private::changes();
@@ -529,3 +532,6 @@ mod layout_cases {include!("layout.inc");}
 #[path="../tests/origin/fixture.rs"] mod origin_fixture;
 mod recovery{include!("recovery.inc");}
 mod stage {include!("stage.inc");}
+mod page_cases {include!("page.inc");}
+mod page_ops {include!("ops.inc");}
+mod page_session {include!("session.inc");}

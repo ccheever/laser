@@ -99,9 +99,11 @@ The replay passed 68/68 and the consumer traces matched byte for byte.
 
 ## Dates and provider checks
 
-The chrono-tz build dependency supplies only pinned static zone rows.
-oracle/tzdata.py checks the row count for each of 597 names and
-transcribes those constants into binary columns. K finds the transition
+The original trial projected the static chrono-tz rows at build time.
+The current implementation stores the table in K. The 597 names refer
+to 339 distinct transition arrays. All 66,175 rows counted by name
+matched the earlier unshared projection byte for byte. The oracle reads the same table to
+make the UTC and three-zone subsets used by the smaller tests. K finds the transition
 by UTC time, floors milliseconds, converts days on a March-based 400-year
 cycle, interprets ICU packed Gregorian skeletons, names and glue, and
 resolves BCP47 zone IDs and metazones through two ZeroTries. A missed
@@ -218,8 +220,9 @@ Inputs include every call from the inline tests, fixed extremes and a
 deterministic xorshift stream. Seeds are 7421 for twelve extra damaged
 blob bodies, 0x98bd12 for twenty option tuples and 13409 for nine raw
 binary64 samples. Each build replays the unmodified K program and
-generated assertions. For mutations only, the runner retains constants,
-types and the transitively reachable functions for the matching group.
+generated assertions. For mutations only, the runner retains types and the transitively
+reachable functions for the matching group. It skips the large zone
+constant if the group has no reference to it.
 Each source edit must match once and yield a reported test failure.
 The runner rejects a compilation error without a test failure report.
 
@@ -231,22 +234,35 @@ four styles and fourteen timestamps. These native comparisons overlap
 the smaller cross-target vectors. The Wasm test driver instantiates the
 compiled K suites directly in Node. The Rust adapters run on native only.
 
-### Remaining limitations
+### Validation and workspace changes
 
-A complete typed ICU4X decoder for every nested table, including sparse
-DFA validation and errors in the same order as Rust, remains unfinished.
-Some failures occur during rendering after a successful warmup and can
-leave a different cache trace. A generic status may lose formatter and
-marker detail. Malformed data outside the fixtures is unverified.
+The Rust and K consumers now corrupt nine more records in the same packed
+asset. They damage percent lengths and UTF-8, compact lengths and row
+offsets, currency data, relative day names, date and time patterns and
+decimal symbols. Each comparison includes the exact error string, cache
+lengths and build count. In each case both consumers report an ICU4X
+deserialization error and retain zero builds and zero occupancy.
+`validate.lsrk` checks the spans and nested rows before `intl_publish`.
+The session carries the failing marker ID to the adapter for error text.
 
-The K path owns all five FIFO caches, locale normalization, pattern
-lookup, rendering and refusal. Host memory supplies the backing loans.
-Decimal intermediates use up to 4,096 bytes, separate date and time
-parts use 512 bytes each and zone labels use 256 bytes. Large custom
-assets can exceed those limits. Full locale grammar, historical zone
-names and extreme calendar years require additional reference coverage.
-In particular, the GMT fallback uses whole minutes. These limitations
-keep catalogue.rs partial even with all of its public entry points in K.
+A call borrows separate resizable workspaces for number interpolation,
+currency samples or date, time and zone parts. A short write returns -1.
+`intl_grow` supplies the next capacity. The host retries on the same state.
+Two more native traces enlarge individual payloads in valid blobs. The
+percent output is 5,084 bytes with 251-byte grouping separators. The
+combined date and time is 537 bytes after adding 514 bytes to the
+morning label. Both outputs and cache counters agree with Rust. The
+separate K test checks the 4,096-byte intermediate refusal followed by
+success with exactly 5,083 intermediate and 5,084 output bytes.
+The clock test warms a plan, tries a zero-length output and retries with
+space, checking a single successful build across the three calls.
+
+The coverage classification measures ownership. Exhaustive correspondence
+with ICU4X for arbitrary damaged nested tables, simultaneous errors and
+every BCP 47 extension is unproven. Historical offsets in localized GMT
+use whole minutes. Calendar extremes outside the tabulated years and
+unusual name and era combinations have narrower differential coverage
+than current dates. No runtime Rust implementation fills these gaps.
 
 ### Key storage growth
 
@@ -279,31 +295,78 @@ explicit bounded views. All generated eq_at needles are literals.
 Record imports still cannot remove this join because private cursor
 records pass through helper calls.
 
-The [current compiler benchmark](oracle/bench-378c10b8.txt) uses Rust
+The [first update 2 benchmark](oracle/bench-378c10b8.txt) uses Rust
 1.100.1. For percent2_20000, median K time was 5.789 ms (5.508–6.072),
 Rust 3.544 ms (3.231–3.755) and Rust control 3.399 ms (3.305–3.491).
 K took longer in all nine pairs. Peak process RSS was 2,476 KiB.
 The earlier measurements are retained as historical results only.
 
-## Final evidence on 378c10b8
+## Update 2 audit
 
-[The recorded run](evidence.json) passed every group on native O3,
-native ASan/UBSan, Pilot and Wasm32. Lean verified each native library
-and each Wasm test program. The counts show approved and residual sites
-separately. The combined formatter contains the provider and decimal
-code, so adding the site counts would double count shared functions.
+The joined modules have unique definition names and no missing internal
+calls. The generated `eq_at` assertions all use byte literals. This boundary
+uses raw binary64 bits and fixed-width integer operations. It has no f32
+arithmetic, Slice[i64] loans or arena requests. The Wasm tests use a
+1 MiB stack. The largest individual test array is 65,540 bytes for the
+65,535-byte list joiner. The K-only build can run with both `RUST_TREE`
+and `LANE_ROOT` unset.
 
-| Suite | Groups per arm | Mutations rejected | Native approved | Native residual | Wasm approved | Wasm residual |
-|---|---:|---:|---:|---:|---:|---:|
-| Blob and fallback | 16 | 20 | 282 | 248 | 521 | 272 |
-| Decimal and options | 29 | 11 | 168 | 159 | 255 | 159 |
-| Full formatter | 82 | 59 | 1,307 | 1,488 | 2,135 | 1,555 |
+Each `kmutate` copy runs `oracle/mutate.py` on the sources within that copy.
+The Pilot driver lowers the joined program, rejects IR errors and checks
+each test with a 5,000,000 fuel allowance. The unmodified program has to
+pass before any faults are attempted. The three base modules are unchanged
+snapshot inputs. The application sweep covers the local modules including
+the static calendar file and the built-in zone entry point.
 
-All 127 groups passed per arm. All 90 edits failed their matching
-tests. The four original crate tests and the collator test passed both
-against stock Rust and through the K library. Comparison of the complete
-consumer traces found zero byte differences in 4,576 public results and
-8,400 calendar results. The compiler fingerprint, source and vector
-digests, assets and consumer hashes were recomputed from the files
-after the run. The two complete files and one partial file all reached
-rung 3. See [coverage.csv](coverage.csv) for the boundary of each claim.
+[The repeat measurement](oracle/bench-workspace.txt) used the same compiler
+and Rust 1.100.1 during mutation testing on the shared host. The median
+for 20,000 conversions was 3.878 ms for Rust, 13.407 ms for K and
+4.189 ms for the Rust control. Peak process RSS was 2,480 KiB. K took
+longer in all nine pairs. These measurements include host allocation,
+printing to owned strings and the K boundary. They only characterize
+this conversion workload. The range of the K measurements was
+5.929–21.003 ms, so comparisons across runs are sensitive to host load.
+
+The independent sweep used the default seed 1 and up to 40 faults per
+local file. The final [file counts and source hashes](oracle/mutation-counts.tsv)
+cover 20 files. Eighteen supplied 40 changes each. The static calendar
+data and the forwarding entry for built-in zones supplied zero sites.
+Of 720 changes, 697 were rejected and none timed out. The
+[23 remaining changes](mutation-survivors.tsv) preserve the returned
+values and state. These are arguments about specific edits. Sampling
+does not establish exhaustive branch coverage.
+
+The earlier sweeps exposed missing tests for malformed wire tables,
+fallback chains, plural rows, DFA transitions, exact buffer lengths,
+invalid date fields, currency affixes and Greek case mapping. The last
+cache rerun followed two targeted fixtures for explicit numbering
+systems and multi-scalar digits. It reduced three survivors to the
+one redundant length check already enforced by `intl_checked`.
+
+A focused cache run stopped because two boundary constants were emitted
+twice. The linker diagnostic was `redefinition of 'laser_rom_failed_INTL_TEST_SYMBOLS'`
+when reproduced in isolation. The driver now separates the test preamble,
+checks declaration uniqueness and surfaces compiler errors even when
+there is no JSON. The repaired cache fault failed two of its three groups.
+All 59 focused formatter edits were also rejected directly by Pilot.
+
+## Updated evidence
+
+The [recorded check](evidence.json) used compiler 378c10b8 and
+Rust 1.100.1. Each suite verified and built with Lean on both targets.
+The native counts describe the library. The Wasm counts include tests.
+
+| Suite | Groups per arm | Rejected edits | Lean native approved / residual | Lean Wasm approved / residual |
+|---|---:|---:|---:|---:|
+| Blob and fallback | 23 | 20 | 282 / 248 | 589 / 280 |
+| Decimal and options | 30 | 11 | 168 / 159 | 257 / 159 |
+| Full formatter | 128 | 59 | 1,386 / 1,528 | 2,687 / 1,747 |
+
+All 181 groups passed on each of native O3, native ASan/UBSan,
+Pilot and Node Wasm32. Each of the 90 targeted changes produced
+a test failure. The four original catalogue tests and the dependent
+collator test passed on the Rust reference and through K. The two
+native consumers matched byte for byte on 4,587 public results and
+8,400 calendar results. The full formatter includes the provider
+and decimal functions, so adding the proof counts would double count
+shared code.

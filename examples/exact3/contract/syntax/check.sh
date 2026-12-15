@@ -38,7 +38,13 @@ if [[ $# == 0 ]]; then
         fi
         echo "Checking $group"
         set +e
-        (cd "$src/$group" && exec bash ./check.sh) </dev/null > "$here/$group.log" 2>&1
+        # Different scratch workspaces instrument the same Rust package
+        # with different capture formats. Cargo can reuse test executables
+        # across them if they share a target directory.
+        (
+            export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/contract-syntax/groups/$group"
+            mkdir -p "$CARGO_TARGET_DIR" && cd "$src/$group" && exec bash ./check.sh
+        ) </dev/null > "$here/$group.log" 2>&1
         status=$?
         set -e
         if [[ $status != 0 ]]; then

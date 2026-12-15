@@ -3,13 +3,32 @@ import struct
 from collections import defaultdict
 
 
-def instruction():
+def evaluator():
+    """Use the provider's decoder, lowering, stack, branches and arithmetic."""
+    import re
     root = Path(__file__).resolve().parents[2] / "vendor/engine/core-eval"
-    wire = (root / "wire.lsrk").read_text()
-    constants = [line for line in (root / "strings.lsrk").read_text().splitlines()
-                 if line.startswith(("const CE_BAD:", "const CE_SPACE:"))]
-    assert len(constants) == 2 and wire.startswith("const CE_WIDTH:")
-    return "\n".join(constants + [wire.splitlines()[0], wire[wire.index("pub fn ce_instruction("):wire.index("fn ce_failure(")]])
+    selections = {
+        "types": "CeWriter CeSize CeFrame",
+        "strings": "CE_BAD CE_LONG CE_SPACE CE_UNCHANGED ce_width ce_scalar ce_valid ce_rank "
+                   "ce_writer ce_byte ce_copy ce_put",
+        "numbers": "CE_NAN CE_INF CE_ABS",
+        "value": "ce_end ce_value_len ce_valid_value ce_word ce_value_number ce_text_cmp",
+        "bounds": "ce_container ce_add ce_size ce_add_value",
+        "wire": "CE_WIDTH CE_ARITY ce_roster ce_jump_op ce_instruction ce_failure ce_lower",
+        "handles": "ce_alias",
+        "lib": "CE_WORDS ce_frame ce_init",
+        "expressions": "ce_rem ce_push ce_push_bool ce_push_number ce_dup ce_collection_size "
+                       "ce_collect ce_nth ce_compare ce_wire ce_branch ce_expression",
+        "callback": "ce_begin ce_callback",
+    }
+    chunks = []
+    for module, names in selections.items():
+        source = (root / (module + ".lsrk")).read_text()
+        blocks = re.split(r"(?=^(?:pub )?(?:fn|record|const) )", source, flags=re.M)
+        for name in names.split():
+            block, = [b for b in blocks if re.match(r"(?:pub )?(?:fn|record|const) " + name + r"\b", b)]
+            chunks.append(block)
+    return "\n".join(chunks)
 
 
 def implementation():
@@ -17,7 +36,7 @@ def implementation():
     fragments = (root / "join.txt").read_text().splitlines()
     base = (root / "../vendor/base/004/text.lsrk").read_text()
     chunks = [(root / "../types.lsrk").read_text(), base[base.index("pub fn base_scalar("):base.index("// Case data")]]
-    chunks.append(instruction())
+    chunks.append(evaluator())
     for path in fragments:
         if path != "owner.lsrk":
             chunks.append("\n".join(line for line in (root / path).read_text().splitlines()

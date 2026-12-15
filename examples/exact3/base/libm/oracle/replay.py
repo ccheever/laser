@@ -46,7 +46,7 @@ def vectors(i, signature, name, data, distinct=True):
 	let count=s.len/{stride}
 	for j in 0..<count:
 		let off=j*%{stride}
-		if base_{name}({', '.join(args)})!={field(len(args))}: return false
+		if not replay_equal_{w}(actual: base_{name}({', '.join(args)}),expected: {field(len(args))}): return false
 	return true
 """]
     data=b''.join(k+v for k,v in encoded.items())
@@ -60,7 +60,15 @@ def vectors(i, signature, name, data, distinct=True):
     return ''.join(code),count
 
 
-WORD = '''fn base_replay_word(s: Slice[u8],pos: u32) -> u64:
+WORD = '''fn replay_equal_32(actual,expected: u32) -> bool:
+	if actual==expected: return true
+	return (actual&0x7fffffff)>0x7f800000 and (expected&0x7fffffff)>0x7f800000
+
+fn replay_equal_64(actual,expected: u64) -> bool:
+	if actual==expected: return true
+	return (actual&0x7fffffffffffffff)>0x7ff0000000000000 and (expected&0x7fffffffffffffff)>0x7ff0000000000000
+
+fn base_replay_word(s: Slice[u8],pos: u32) -> u64:
 	let lo=as_u64(s.read_u32_le(pos))
 	let hi=as_u64(s.read_u32_le(pos+%4))
 	return (hi<<32)|lo
@@ -78,7 +86,7 @@ def replay(ids, names, signature, source, run, work, binary, laser, info):
         tests.append(code)
         body,edit=mutant(source,name)
         mutations.append(body)
-        changed.append(code.replace('if base_'+name+'(','if mutant_'+name+'('))
+        changed.append(code.replace('actual: base_'+name+'(','actual: mutant_'+name+'('))
         info[name]=dict(vectors=count,tests=code.count('pub fn'),mutation=edit)
     src=work/f'cases_{ids[0]}.lsrk'
     src.write_text(source+'\n'+'\n'.join(tests))
@@ -119,3 +127,22 @@ def pilot(ids, names, signature, source, run, work, binary, laser, count, start)
             assert f'{expected}/{expected} passed' in output,output[-300:]
             print('pilot',off,n,','.join(names[i] for i in group),
                   round(time.monotonic()-before,3),flush=True)
+
+
+def audit_mutations(names, signature, source, run, work, laser):
+    """Exercise the original six missed helper edits on the Rust replay."""
+    import csv
+    refused = []
+    with open('oracle/audit.tsv') as f:
+        for case in csv.DictReader(f,delimiter='\t'):
+            name, old, new = case['entry'], case['original'], case['mutant']
+            assert source.count(old) == 1, case
+            inputs = (work/(name+'.txt')).read_text()
+            tests, _ = vectors(names.index(name),signature,name,inputs)
+            mutant = work/(case['id']+'.lsrk')
+            mutant.write_text('\n'.join([source.replace(old,new),WORD,tests]))
+            bad = run(laser,'test',mutant,fail=True)
+            hit = re.search('FAIL (test_base_'+name+r'_\d+): pilot=Ok\(0\)',bad)
+            assert hit, (case, bad[-500:])
+            refused.append(dict(id=case['id'], test=hit[1]))
+    return refused

@@ -5,7 +5,14 @@ impl Generations {
         self.now
     }
     pub fn moving(&self) -> bool {
-        self.unsettled.len != 0
+        self.extent() >> 32 != 0
+    }
+    fn extent(&self) -> u64 {
+        let g = &self.range.generations;
+        k::rc_pose_extent(g[0].len(), g[1].len(), self.unsettled.len as u64).unwrap()
+    }
+    fn len(&self) -> u32 {
+        self.extent() as u32
     }
     pub fn turn(&mut self) {
         let action =

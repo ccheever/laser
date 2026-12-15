@@ -1,5 +1,5 @@
 fn number(v: &Value) -> usize {
-    v.as_u64().unwrap() as usize
+    usize::try_from(v.as_u64().unwrap()).expect("host count does not fit usize")
 }
 fn text(v: &Value) -> String {
     v.as_str().unwrap().to_owned()
@@ -246,6 +246,7 @@ impl<H: OperationHost> Driver for McpSession<H> {
         (&self.st, &self.packet)
     }
     fn publish(&mut self, tag: u32, lines: &[&[u8]]) {
+        let count = u32::try_from(lines.len()).expect("audit count does not fit the ABI");
         let mut committed = false;
         let mut rows = 0;
         let mut fields = 0;
@@ -254,16 +255,13 @@ impl<H: OperationHost> Driver for McpSession<H> {
             committed = a[3].as_bool().unwrap();
             rows = a[6].as_u64().unwrap();
             fields = a[7].as_u64().unwrap();
-            let mut plan = [0u64; 2];
-            assert!(ffi::mcp_log(
+            let plan = audit_plan(
                 self.st[11],
-                i as u32,
+                u32::try_from(i).expect("index bounded by audit count"),
                 self.log.queue[1],
                 self.commits.queue[1],
                 committed,
-                &mut plan
-            )
-            .unwrap());
+            );
             let cfg = format!(" {}", self.packet);
             let row = lend(|dst| ffi::mcp_entry(cfg.as_bytes(), line, plan[0], dst).unwrap());
             self.log.store(plan[1], &row);
@@ -276,7 +274,7 @@ impl<H: OperationHost> Driver for McpSession<H> {
                 committed,
                 rows,
                 fields,
-                lines.len() as u32
+                count
             )
             .unwrap(),
             1
@@ -320,4 +318,18 @@ impl fmt::Display for ContextError {
             },
         )
     }
+}
+
+fn audit_plan(seq: u64, index: u32, used: u32, commits: u32, committed: bool) -> [u64; 2] {
+    let mut plan = [0u64; 2];
+    if !ffi::mcp_log(seq, index, used, commits, committed, &mut plan).unwrap() {
+        panic!("attempt to add with overflow");
+    }
+    plan
+}
+
+#[test]
+#[should_panic(expected = "attempt to add with overflow")]
+fn audit_sequence_overflow() {
+    audit_plan(u64::MAX, 0, 0, 0, false);
 }

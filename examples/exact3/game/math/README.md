@@ -90,8 +90,8 @@ It needs neither a Rust tree nor Node. It uses the committed definitions.
 
 For the full check, also set RUST_TREE to the Exact3 checkout root,
 CARGO_TARGET_DIR to a writable build directory, RUSTUP_TOOLCHAIN to
-1.100.1 and K_PIN to the compiler revision (or set KPORT with
-compiler-pin). Provide cached Cargo dependencies, Node, Python 3, clang
+1.100.1 and K_PIN (or LASER_PIN) to the compiler revision. If present,
+`$KPORT/compiler-pin` must agree. Provide cached Cargo dependencies, Node, Python 3, clang
 and llvm-ar on PATH. Invoke `bash check.sh` from here or pass its path
 to Bash from another directory. The check writes all generated files,
 including evidence.json, under `$CARGO_TARGET_DIR/game-math-check`.
@@ -103,20 +103,35 @@ replays Rust answers under optimized native, sanitizers and Pilot,
 runs the earlier test blocks, checks Lean, compares native and Wasm,
 tests source mutations, sweeps square roots and runs math and audio
 through the adapter. The explicitly ignored square-root test runs too.
+The separate three-arm suite in tests/guards.lsrk covers the additional
+boundaries found in the mutation sweep. To repeat the sweep for one
+implementation file after the full check, run from this directory
+
+```
+kmutate data.lsrk --root . --run 'bash oracle/accept.sh' --jobs 2 --out "$CARGO_TARGET_DIR/data.tsv"
+```
+
+The copy uses the committed fixtures and reads the generated Rust vector
+streams from the check output. GM_VECTORS can point to another directory
+containing the same streams. See [the audit response](AUDIT-RESPONSE.md)
+for the sweep scope and results.
+
 Use `bash check.sh bench` separately for a single paired sample of
 axis_pose_transform. The two modes share scratch and run serially.
 
 ## Scaffolding and coverage
 
-`wc -l oracle/*.*` gives 1,835 lines of harness including measurement
+`wc -l oracle/*.*` gives 1,935 lines of harness including measurement
 and evidence. `wc -l oracle/adapter/*` gives 723 lines of adapter and
-workspace preparation. check.sh adds 57 lines, build.sh 13,
+workspace preparation. check.sh adds 53 lines, build.sh 13,
 tests/blocks.py 23 and shaders/build.mjs 20. These counts exclude
 generated bindings. None counts toward the assigned Rust lines.
 
 Both Rust test files are replayed. The earlier K tests remain additional
 checks. The assigned manifest counts the trailing empty line, giving
 1,487 lines across six files. Counting LF bytes with wc gives 1,481.
+In coverage.csv order those physical counts are 177, 51, 238, 606,
+302 and 107. The ledger retains the coordinator's assigned lengths.
 
 ## Floating-point portability
 

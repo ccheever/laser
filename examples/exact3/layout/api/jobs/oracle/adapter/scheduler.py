@@ -71,4 +71,94 @@ def install(text):
     s=s.replace("if w.received < w.requested {","if action==5 {")
     s=span(s,"if self.state.reclaim_next\n","                self.drain_releases(RELEASE_PER_CHARGE);","if action==7 {\n")
     s=s.replace("if let Some(kind) = self.state.current.as_mut().unwrap().root_cold.take() {","if action==8 { let kind=self.state.current.as_mut().unwrap().root_cold.take().unwrap();")
-    return s
+    s=method(s,"apply_writes",body="""
+        let mut state=[(*batch).try_into().unwrap(),self.applying.into(),0,0];
+        let mut action=0;
+        let mut reply=0;
+        loop {
+            action=jobs_k::ffi::la_jobs_turn(&mut state,action,reply).unwrap();
+            *batch=state[0] as usize;
+            self.applying=state[1]!=0;
+            reply=match action {
+                1=>{self.tree.mutations().expect("queued writes require a mutable tree").begin_turn();0},
+                2=>match self.writes.pop_front(){Some(edit)=>{edit(&mut self.tree);1},None=>0},
+                3=>self.tree.mutations().map_or(0,|e|e.removed_nodes().len().try_into().unwrap()),
+                4=>{
+                    let edits=self.tree.mutations().unwrap();
+                    for node in edits.removed_nodes().drain(state[3] as usize..){
+                        self.state.caches.remove(&node);
+                        self.state.leaf_memos.remove(&node);
+                        self.state.arena.clear_natural(&node);
+                    }
+                    0
+                },
+                5=>return false,
+                6=>{
+                    let tree=&self.tree;
+                    self.state.arena.evict_column_records(|node|tree.contains(node) && tree.style(node).establishes_columns());
+                    return true
+                },
+                _=>unreachable!()
+            };
+        }
+    """)
+    s=method(s,"retire_one",body="""
+        self.pending_ask=None;
+        loop {
+            match jobs_k::ffi::la_jobs_retire_work(self.posting.is_some(),self.stack.last().is_some_and(|f|!f.shaping.is_empty()),!self.stack.is_empty(),self.diff.is_some()).unwrap(){
+                1=>self.posting.take().unwrap().close(arena),
+                2=>{self.stack.last_mut().unwrap().shaping.pop();return false},
+                3=>{let f=self.stack.pop().unwrap();if let CacheInput::Box(_,space,_)=f.input{arena.release_space(space)}return false},
+                4=>{self.diff=None;return false},
+                5=>{self.clear_answer(arena);if let Some(root)=self.root.take(){arena.release(root)}return true},
+                _=>unreachable!()
+            }
+        }
+    """)
+    s=span(s,"        if !self.tree.contains(q.node) {","        let writing = match &q.kind", """        let present=self.tree.contains(q.node);
+        let root=work.stack.is_empty();
+        let unread=present && root && self.tree.has_unread_keywords(q.node);
+""")
+    s=span(s,"        if writing.mode.is_unsupported() {","        self.tree.check_subtree(q.node)?;", """        match jobs_k::ffi::la_jobs_admit(present,root,unread,writing.mode.is_unsupported()).unwrap(){
+            0=>{},
+            5=>return Err(LayoutRefusal::UnknownNode),
+            6=>return Err(LayoutRefusal::UnsupportedWritingMode),
+            7=>return Err(LayoutRefusal::MisplacedFlexItemKeywords),
+            _=>unreachable!()
+        }
+""")
+    s=method(s,"factory",body="""
+        [self.block,self.flex,self.grid,self.table,self.sticky,self.columns,self.shapes,self.balance]
+          [jobs_k::ffi::la_jobs_factory(solver as u32,false,false).unwrap() as usize]
+    """)
+    s=method(s,"frame_non_leaf",body="""
+        let mut configured=self.configured.as_ref();
+        let mut answer=None;
+        loop {
+            match jobs_k::ffi::la_jobs_factory(question.solver as u32,configured.is_some()||answer.is_some(),answer.is_some()).unwrap(){
+                8=>answer=configured.take().unwrap()(question),
+                9=>return answer.unwrap(),
+                slot=>return [self.block,self.flex,self.grid,self.table,self.sticky,self.columns,self.shapes,self.balance][slot as usize](question.node,&question.kind)
+            }
+        }
+    """)
+    s=span(s,"                    if self.apply_writes(&mut batch.left)", "                    // One call applies", """
+                    let applied=self.apply_writes(&mut batch.left);
+                    match jobs_k::ffi::la_jobs_batch_result(applied,batch.root.is_some()).unwrap(){
+                        0=>{},
+                        1=>{
+                            let root=w.batch.take().unwrap().root.unwrap();
+                            if let Err(e)=self.ask(&mut w,root,None){return self.refuse(w,e)}
+                        },
+                        2=>{w.batch=None;let receipt=w.diff.as_mut().unwrap().kept();return self.accept(w,receipt)},
+                        _=>unreachable!()
+                    }
+""")
+    pos=s.index("                FrameStep::Finish(mut answer)")
+    body=s[pos:].replace("match (answer, frame.input) {","""let route=jobs_k::ffi::la_jobs_answer_route(matches!(answer,FrameAnswer::Layout(_)),matches!(frame.input,CacheInput::Box(..)),provisional.is_some()).unwrap();
+                    match (route,answer, frame.input) {""",1)
+    body=body.replace("(FrameAnswer::Layout(id), CacheInput::Box(kind, space, epoch))","(1|2,FrameAnswer::Layout(id), CacheInput::Box(kind, space, epoch))",1)
+    body=body.replace("(FrameAnswer::Intrinsic(s), CacheInput::Intrinsic(k))","(3|4,FrameAnswer::Intrinsic(s), CacheInput::Intrinsic(k))",1)
+    body=body.replace("if provisional.is_none() {","if route==1 {",1).replace("if provisional.is_none() {","if route==3 {",1)
+    s=s[:pos]+body
+    return s.replace("const WRITES_A_CALL: usize = 64;","").replace("const MAX_POOLED_FRAMES: usize = 4;","")

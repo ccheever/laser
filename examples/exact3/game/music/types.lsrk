@@ -89,3 +89,7 @@ record MusicFraction:
 	e: u64
 	f: u64
 
+
+record MusicTick:
+	frames: u32
+	error: u32

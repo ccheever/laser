@@ -35,6 +35,7 @@ fn gs_replay_corrupt(data: Slice[u8]) -> bool:
 
 fn gs_replay_search(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gs_directory_limits(): return false
 	var keys: FixedArray[u64, 64]=fixed_new()
 	let n=data.read_u32_le(0)
 	var at: u32=4
@@ -75,6 +76,7 @@ fn gs_replay_distance(data: Slice[u8]) -> bool:
 
 fn gs_replay_header(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gs_node_limits(): return false
 	var at: u32=0
 	while at<data.len:
 		let d=data.tail(at)
@@ -84,6 +86,7 @@ fn gs_replay_header(data: Slice[u8]) -> bool:
 
 fn gs_replay_index(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gs_changes_limits(): return false
 	var state=gs_index()
 	var forward: FixedArray[u64, 60]=fixed_new()
 	var reverse: FixedArray[u64, 60]=fixed_new()
@@ -123,6 +126,7 @@ fn gs_replay_index(data: Slice[u8]) -> bool:
 
 fn gs_replay_receipts(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gs_text_limits(): return false
 	var fields: FixedArray[u64, 8]=fixed_new()
 	var dst: FixedArray[u8, 256]=fixed_new()
 	var at: u32=0
@@ -157,6 +161,7 @@ fn gs_same_bytes(a, b: Slice[u8]) -> bool:
 	return true
 
 fn gs_replay_fields(data: Slice[u8]) -> bool:
+	if not gs_wire_limits(): return false
 	var cells: FixedArray[u64, 5100]=fixed_new()
 	var dst: FixedArray[u8, 2550]=fixed_new()
 	let n=data.read_u32_le(0)
@@ -177,6 +182,7 @@ fn gs_replay_fields(data: Slice[u8]) -> bool:
 
 fn gs_replay_lantern(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gs_row_limits(): return false
 	let size=data.read_u32_le(16)
 	if gs_content_digest(data.tail(20).take(size))!=data.read_u64_le(0): return false
 	var offsets: FixedArray[u32, 128]=fixed_new()
@@ -211,6 +217,7 @@ fn gs_replay_lantern(data: Slice[u8]) -> bool:
 
 fn gs_replay_sidecars(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gs_near_limits(): return false
 	var at: u32=0
 	while at<data.len:
 		let n=data.read_u32_le(at)
@@ -243,3 +250,339 @@ fn gs_fill_offsets(offsets: Slice[u32], row, length: u32) -> bool:
 		holes[3*j+1]=offsets[j]
 		holes[3*j+2]=j
 	return gs_check_fill(holes: holes.as_slice().take(offsets.len*3), offsets:, row:, length:)
+
+// Corrupt internal directory offsets are never passed by a validated bundle.
+// Exercise the private readers directly at exact, short and impossible bounds.
+fn gs_wire_limits() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 48]=fixed_new()
+	var cells: FixedArray[u64, 40]=fixed_new()
+	if gs_decode(data: bytes.as_slice().take(20), edit cells: cells.as_mut_slice())!=10: return false
+	if gs_decode(data: bytes.as_slice().take(20), edit cells: cells.as_mut_slice().tail_mut(1))!=GS_NONE: return false
+	if gs_nodes(data: b"", at: GS_NONE)!=GS_NONE or gs_table_end(data: b"", at: 1)!=GS_NONE: return false
+	if gs_nodes(data: b"\x00\x00\x00\x00", at: 0)!=4: return false
+	bytes[0]=1
+	if gs_nodes(data: bytes.as_slice().take(15), at: 0)!=15: return false
+	if gs_nodes(data: bytes.as_slice().take(14), at: 0)!=GS_NONE: return false
+	bytes[0]=0
+	bytes[8]=2
+	if gs_part_end(data: bytes.as_slice(), at: 0)!=GS_NONE: return false
+	bytes[8]=0
+	var r=GsReader(pos: 0, count: 0)
+	if not gs_list(edit r:, data: bytes.as_slice(), edit cells: cells.as_mut_slice(), kind: 1): return false
+	if not gs_pairs(edit r:, data: bytes.as_slice(), edit cells: cells.as_mut_slice(), kind: 4): return false
+	if not gs_part_fields(edit r:, data: bytes.as_slice(), edit cells: cells.as_mut_slice()): return false
+	if r.pos!=41 or r.count!=18: return false
+	if gs_encode(cells: cells.as_slice().take(1), edit dst: bytes.as_mut_slice())!=GS_NONE: return false
+	for kind in 0..<4:
+		cells[0]=as_u64(kind)
+		var max: u64=1
+		if kind==1: max=255
+		if kind==2: max=65535
+		if kind==3: max=4294967295
+		cells[1]=max
+		if gs_encode(cells: cells.as_slice().take(2), edit dst: bytes.as_mut_slice())==GS_NONE: return false
+		cells[1]=max+1
+		if gs_encode(cells: cells.as_slice().take(2), edit dst: bytes.as_mut_slice())!=GS_NONE: return false
+	return true
+
+fn gs_directory_limits() -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var order: FixedArray[u32, 2]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	var seen: FixedArray[u8, 2]=fixed_new()
+	for i in 0..<13:
+		keys[0]=9
+		keys[1]=10
+		order[0]=1
+		order[1]=0
+		offsets[0]=0
+		offsets[1]=2
+		var a: u32=2
+		var b: u32=2
+		var short: u32=0
+		if i==1: a=1
+		if i==2: b=1
+		if i==3: short=1
+		if i==4: offsets[0]=1
+		if i==5: offsets[1]=3
+		if i==6: order[0]=2
+		if i==7: order[0]=0
+		if i==8: keys[0]=10
+		if i==9: keys[0]=11
+		if i==10: offsets[1]=0
+		if i==11: offsets[1]=1
+		if i==12:
+			order[0]=0
+			order[1]=1
+		if gs_sorted(keys.as_slice())!=(i!=8 and i!=9): return false
+		let valid=gs_table_order(keys: keys.as_slice(), offsets: offsets.as_slice().take(a), order: order.as_slice().take(b), bytes: 2, edit seen: seen.as_mut_slice().tail_mut(short))
+		if valid!=(i==0 or i>=10): return false
+	var kk: FixedArray[u64, 3]=fixed_new()
+	var oo: FixedArray[u32, 3]=fixed_new()
+	var off: FixedArray[u32, 3]=fixed_new()
+	var flags: FixedArray[u8, 3]=fixed_new()
+	for i in 0..<3:
+		kk[i]=as_u64(i+1)
+		oo[i]=i
+	off[1]=2
+	off[2]=1
+	if gs_table_order(keys: kk.as_slice(), offsets: off.as_slice(), order: oo.as_slice(), bytes: 2, edit seen: flags.as_mut_slice()): return false
+	if gs_search(keys: keys.as_slice().take(0), key: 9, scan: false).compared!=0: return false
+	for i in 0..<3:
+		let a=gs_search(keys: keys.as_slice(), key: as_u64(9+i), scan: true)
+		let b=gs_search(keys: keys.as_slice(), key: as_u64(9+i), scan: false)
+		if a.index!=b.index or b.compared!=2: return false
+		if i==0 and a.compared!=1: return false
+		if i>0 and a.compared!=2: return false
+	return true
+
+fn gs_node_limits() -> bool:
+	facets fuel
+	var parent: FixedArray[u32, 3]=fixed_new()
+	var first: FixedArray[u32, 3]=fixed_new()
+	var counts: FixedArray[u32, 3]=fixed_new()
+	var rows: FixedArray[u32, 3]=fixed_new()
+	var paths: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<15:
+		var n: u32=3
+		var m: u32=3
+		var expected: u32=0
+		for j in 0..<3:
+			parent[j]=0
+			first[j]=j
+			counts[j]=1
+			rows[j]=99
+		parent[0]=GS_NONE
+		paths[0]=1
+		paths[1]=2
+		if i==1: n=2
+		if i==2: m=2
+		if i==3: parent[1]=1
+		if i==4: first[1]=0
+		if i==5: counts[2]=2
+		if i==6: counts[2]=0
+		if i==7: paths[1]=3
+		if i==8: paths[0]=2
+		if i==9: paths[1]=0
+		if i==10: paths[0]=0
+		if i>=11: parent[1]=GS_NONE
+		if i==12: paths[1]=3
+		if i==13:
+			counts[0]=4
+			paths[1]=3
+		if i>0 and i<=5 or i==13: expected=1
+		if i>=6 and i<=9 or i==12: expected=2
+		if i==10 or i==11: expected=3
+		let code=gs_node_rows(parents: parent.as_slice(), first: first.as_slice().take(n), counts: counts.as_slice().take(m), paths: paths.as_slice(), prefab: i!=14, edit rows: rows.as_mut_slice())
+		if code!=expected: return false
+		for j in 0..<3:
+			if code==0 and rows[j]!=j: return false
+			if code!=0 and rows[j]!=99: return false
+	return true
+
+fn gs_changes_limits() -> bool:
+	facets fuel
+	var state=gs_index()
+	if state.used_forward!=0 or state.used_reverse!=0 or state.count!=0 or state.mapped!=0: return false
+	if state.visited!=0 or state.inserts!=0 or state.rebuilds!=0 or state.status!=0: return false
+	if state.free_forward!=GS_NONE or state.free_reverse!=GS_NONE or state.forward!=GS_NONE or state.reverse!=GS_NONE: return false
+	if not gs_rebuild(valid: true, force: true) or gs_rebuild(valid: true, force: false): return false
+	var a: FixedArray[u64, 6]=fixed_new()
+	var b: FixedArray[u64, 6]=fixed_new()
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var keys: FixedArray[u64, 1]=fixed_new()
+	var marked: FixedArray[u32, 1]=fixed_new()
+	ids[0]=7
+	keys[0]=12
+	for i in 0..<7:
+		var drop: u32=0
+		var n: u32=1
+		var m: u32=1
+		if i==0: m=0
+		if i==0 or i==1: drop=1
+		if i==4:
+			n=0
+			m=0
+		let r=gs_refresh(state:, edit by_key: a.as_mut_slice(), edit by_index: b.as_mut_slice().tail_mut(drop), rebuild: i==2 or i==5, marked: marked.as_slice().take(0), ids: ids.as_slice().take(n), keys: keys.as_slice().take(m))
+		if i==0 and r.status!=1: return false
+		if (i==1 or i==3 or i==6) and r.status!=2: return false
+		if i==2 or i==4 or i==5:
+			if r.status!=0 or r.count!=1 or r.mapped!=1: return false
+			state=r
+	if state.rebuilds!=2 or state.visited!=2 or state.inserts!=2: return false
+	var pairs: FixedArray[u64, 6]=fixed_new()
+	var work: FixedArray[u64, 6]=fixed_new()
+	if not gs_is_path(b"A.Z/a.z/0.9"): return false
+	if gs_is_path(b"0x") or gs_is_path(b"Z/9a"): return false
+	pairs[1]=41
+	pairs[5]=42
+	pairs[0]=23
+	pairs[2]=12
+	pairs[4]=23
+	let conflict=gs_conflict(state:, by_key: a.as_slice(), edit pairs: pairs.as_mut_slice(), edit work: work.as_mut_slice())
+	if conflict.status!=713 or conflict.key!=23: return false
+	if pairs[3]!=41 or pairs[5]!=42: return false
+	pairs[0]=90
+	pairs[2]=57
+	pairs[4]=3
+	let clear=gs_conflict(state:, by_key: a.as_slice(), edit pairs: pairs.as_mut_slice(), edit work: work.as_mut_slice())
+	if clear.status!=0 or clear.key!=0: return false
+	if gs_conflict(state:, by_key: a.as_slice(), edit pairs: pairs.as_mut_slice().tail_mut(1), edit work: work.as_mut_slice()).status!=1: return false
+	if gs_spawn_count(n: 5, half: true)!=3 or gs_spawn_count(n: 5, half: false)!=5: return false
+	if gs_ordinal(node: 5, n: 5, reversed: true)!=GS_NONE: return false
+	if gs_ordinal(node: 1, n: 5, reversed: true)!=3 or gs_ordinal(node: 1, n: 5, reversed: false)!=1: return false
+	return gs_child(root: gs_named(b"abc"), path: b"x")==gs_named(b"abc/x")
+
+fn gs_row_limits() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	for i in 0..<10:
+		a[0]=1
+		a[1]=2
+		b[0]=1
+		b[1]=2
+		dst[0]=99
+		dst[1]=98
+		var skip: u32=0
+		var n: u32=2
+		if i==0: a[0]=3
+		if i==1: a[1]=0
+		if i==2: b[1]=0
+		if i==3: b[1]=3
+		if i==4: b[1]=1
+		if i==5: n=1
+		if i==6: skip=1
+		if i==7: skip=3
+		if i==8:
+			a[0]=2
+			b[0]=2
+		let end=gs_assemble(literal: b"ab", fill: b"cd", offsets: a.as_slice(), ends: b.as_slice().take(n), edit dst: dst.as_mut_slice().tail_mut(skip))
+		if i<8 and (end!=GS_NONE or dst[0]!=99): return false
+		if i==6 and dst[1]!=98: return false
+		if i>=8 and end!=4: return false
+		if i==8 and not dst.as_slice().eq_at(0,b"abcd"): return false
+		if i==9 and not dst.as_slice().eq_at(0,b"acbd"): return false
+	a[0]=0
+	a[1]=2
+	if gs_resolved_digest(rows: b"ab", ends: a.as_slice())==0: return false
+	a[0]=2
+	a[1]=1
+	if gs_resolved_digest(rows: b"ab", ends: a.as_slice())!=0: return false
+	a[1]=3
+	if gs_resolved_digest(rows: b"ab", ends: a.as_slice())!=0: return false
+	a[1]=2
+	if gs_resolved_digest(rows: b"abc", ends: a.as_slice())!=0: return false
+	if gs_assemble(literal: b"abc", fill: b"", offsets: a.as_slice().take(0), ends: b.as_slice().take(0), edit dst: dst.as_mut_slice().tail_mut(1))!=3: return false
+	return gs_hole_limits()
+
+fn gs_hole_limits() -> bool:
+	facets fuel
+	var h: FixedArray[u32, 6]=fixed_new()
+	h[0]=1
+	h[1]=1
+	h[2]=5
+	h[3]=3
+	h[4]=4
+	h[5]=6
+	let end_hole=gs_fill(holes: h.as_slice(), row: 3, length: 4, next: GS_NONE, last: 4)
+	if end_hole.status!=0 or end_hole.begin!=4 or end_hole.end!=4 or end_hole.hole!=6: return false
+	for i in 0..<8:
+		var last: u32=0
+		var n: u32=6
+		var row: u32=1
+		var cursor=GS_NONE
+		if i==0: n=5
+		if i==1: last=4
+		if i==2: last=2
+		if i==3: row=3
+		if i==4: cursor=3
+		if i==5: row=2
+		if i==6: row=4
+		let f=gs_fill(holes: h.as_slice().take(n), row:, length: 3, next: cursor, last:)
+		if (f.status==1)!=(i<5): return false
+		if (i==5 or i==6) and (f.hole!=GS_NONE or f.end!=3): return false
+		if i==7 and (f.hole!=5 or f.next!=1 or f.end!=1): return false
+	return true
+
+fn gs_text_limits() -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	fields[0]=0xffffffffffffffff
+	if gs_render(template: b"%0", fields: fields.as_slice(), payload: b"", edit dst: dst.as_mut_slice())!=20: return false
+	if not dst.as_slice().eq_at(0,b"18446744073709551615"): return false
+	fields[0]=0
+	for count in 0..<5:
+		if gs_sentence(code: 799, fields: fields.as_slice().take(count), payload: b"", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	return gs_receipt_limits()
+
+fn gs_receipt_limits() -> bool:
+	facets fuel
+	var fields: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	if gs_receipt(code: 699, fields: fields.as_slice().take(0), payload: b"", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_receipt(code: 700, fields: fields.as_slice().take(0), payload: b"", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_receipt(code: 700, fields: fields.as_slice(), payload: b"", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_receipt(code: 700, fields: fields.as_slice().take(2), payload: b"", edit dst: dst.as_mut_slice().tail_mut(504))!=GS_NONE: return false
+	if gs_sentence(code: 700, fields: fields.as_slice().take(0), payload: b"", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	fields[0]=as_u64(2)<<32
+	if gs_receipt(code: 709, fields: fields.as_slice().take(1), payload: b"z", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_render(template: b"@", fields: fields.as_slice(), payload: b"zz", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_render(template: b"@/", fields: fields.as_slice(), payload: b"zz", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_render(template: b"@4", fields: fields.as_slice(), payload: b"zz", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_render(template: b"@0", fields: fields.as_slice(), payload: b"z", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_render(template: b"@0", fields: fields.as_slice(), payload: b"z\xff", edit dst: dst.as_mut_slice())!=GS_NONE: return false
+	if gs_render(template: b"@0", fields: fields.as_slice(), payload: b"zz", edit dst: dst.as_mut_slice().tail_mut(510))!=2: return false
+	if gs_render(template: b"@0", fields: fields.as_slice(), payload: b"zz", edit dst: dst.as_mut_slice().tail_mut(511))!=GS_NONE: return false
+	if gs_render(template: b"#[", fields: fields.as_slice().take(0), payload: b"", edit dst: dst.as_mut_slice().tail_mut(510))!=2: return false
+	if not dst.as_slice().eq_at(510,b"#["): return false
+	if gs_named(b"\xff")!=0: return false
+	if gs_names(data: b"", digest: 1, checked: true, installed: true)!=1: return false
+	if gs_names(data: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", digest: 0, checked: true, installed: false)!=1: return false
+	let blank=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if gs_names(data: blank, digest: 1, checked: true, installed: true)!=2: return false
+	if gs_names(data: blank, digest: 1, checked: false, installed: true)!=3: return false
+	if gs_names(data: blank, digest: 1, checked: false, installed: false)!=0: return false
+	return true
+
+fn gs_near_limits() -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var ends: FixedArray[u32, 3]=fixed_new()
+	var row: FixedArray[u32, 6]=fixed_new()
+	let a=gs_named(b"cat")
+	let b=gs_named(b"bat")
+	keys[0]=a
+	keys[1]=b
+	if a>b:
+		keys[0]=b
+		keys[1]=a
+	ends[0]=3
+	ends[1]=6
+	ends[2]=9
+	ends[0]=0
+	ends[1]=3
+	ends[2]=6
+	if gs_nearest(keys: keys.as_slice(), labels: b"batcat", ends: ends.as_slice(), wanted: b"mat", edit scratch: row.as_mut_slice())!=1: return false
+	ends[0]=3
+	ends[1]=6
+	ends[2]=9
+	if gs_nearest(keys: keys.as_slice(), labels: b"catcatcat", ends: ends.as_slice(), wanted: b"cat", edit scratch: row.as_mut_slice())!=0: return false
+	let names=b"catbatmat"
+	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"mat", edit scratch: row.as_mut_slice())!=1: return false
+	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"cat", edit scratch: row.as_mut_slice())!=0: return false
+	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"carxx", edit scratch: row.as_mut_slice())!=GS_NONE: return false
+	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"carx", edit scratch: row.as_mut_slice())!=0: return false
+	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"cat", edit scratch: row.as_mut_slice().tail_mut(3))!=GS_NONE: return false
+	if gs_nearest(keys: keys.as_slice(), labels: names, ends: ends.as_slice(), wanted: b"ca\xff", edit scratch: row.as_mut_slice())!=GS_NONE: return false
+	if gs_distance(a: b"x", b: b"123456", edit row: row.as_mut_slice())!=GS_NONE: return false
+	for i in 0..<3:
+		ends[2]=10
+		if i==1: ends[2]=5
+		if i==2: ends[2]=9
+		if gs_nearest(keys: keys.as_slice(), labels: b"catbatma\xff", ends: ends.as_slice(), wanted: b"bat", edit scratch: row.as_mut_slice())!=GS_NONE: return false
+	return true

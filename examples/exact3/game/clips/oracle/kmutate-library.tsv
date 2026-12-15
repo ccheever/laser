@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+library.lsrk	12	1	b<v	true	refused	1	if b<v: v=b
+library.lsrk	13	1	c<v	false	refused	2	if c<v: v=c
+library.lsrk	13	1	<	<=	SURVIVED	1	if c<v: v=c
+library.lsrk	24	1	not	(removed)	refused	1	if not gm_finite(x) or not gm_finite(y): return gcx_refused_weights(824)
+library.lsrk	24	1	not	(removed)	refused	1	if not gm_finite(x) or not gm_finite(y): return gcx_refused_weights(824)
+library.lsrk	24	1	not gm_finite(x) or not gm_finite(y)	true	refused	1	if not gm_finite(x) or not gm_finite(y): return gcx_refused_weights(824)
+library.lsrk	24	1	not gm_finite(x) or not gm_finite(y)	false	refused	1	if not gm_finite(x) or not gm_finite(y): return gcx_refused_weights(824)
+library.lsrk	24	1	or	and	refused	1	if not gm_finite(x) or not gm_finite(y): return gcx_refused_weights(824)
+library.lsrk	26	1	n==0 or points.len%2!=0	true	refused	1	if n==0 or points.len%2!=0: return gcx_refused_weights(817)
+library.lsrk	26	1	!=	==	refused	1	if n==0 or points.len%2!=0: return gcx_refused_weights(817)
+library.lsrk	26	1	or	and	refused	1	if n==0 or points.len%2!=0: return gcx_refused_weights(817)
+library.lsrk	27	1	!=	==	refused	1	if triangles.len%3!=0: return gcx_refused_weights(820)
+library.lsrk	27	1	triangles.len%3!=0	true	refused	1	if triangles.len%3!=0: return gcx_refused_weights(820)
+library.lsrk	36	1	triangles.len==0	true	refused	1	if triangles.len==0:
+library.lsrk	36	1	triangles.len==0	false	refused	1	if triangles.len==0:
+library.lsrk	37	1	n>1	false	refused	1	if n>1:
+library.lsrk	37	1	>	>=	refused	1	if n>1:
+library.lsrk	40	1	lo<hi	false	refused	1	while lo<hi:
+library.lsrk	40	1	<	<=	refused	1	while lo<hi:
+library.lsrk	42	1	points[2*m]<=x	true	refused	1	if points[2*m]<=x:
+library.lsrk	42	1	points[2*m]<=x	false	refused	1	if points[2*m]<=x:
+library.lsrk	56	1	at<triangles.len	false	refused	1	while at<triangles.len:
+library.lsrk	60	1	>=	>	refused	1	if p>=n or q>=n or r>=n: return gcx_refused_weights(820)
+library.lsrk	60	1	or	and	refused	2	if p>=n or q>=n or r>=n: return gcx_refused_weights(820)
+library.lsrk	60	1	>=	>	refused	1	if p>=n or q>=n or r>=n: return gcx_refused_weights(820)
+library.lsrk	60	1	or	and	refused	1	if p>=n or q>=n or r>=n: return gcx_refused_weights(820)
+library.lsrk	60	1	p>=n or q>=n or r>=n	true	refused	1	if p>=n or q>=n or r>=n: return gcx_refused_weights(820)
+library.lsrk	72	1	>	>=	refused	1	if least>best:
+library.lsrk	72	1	least>best	false	refused	1	if least>best:
+library.lsrk	80	1	>=	>	refused	1	if least>=0.0: break
+library.lsrk	82	1	not extrapolate	true	refused	1	if not extrapolate:
+library.lsrk	83	1	<=	<	SURVIVED	1	if a<=0.0: a=0.0
+library.lsrk	83	1	a<=0.0	true	refused	2	if a<=0.0: a=0.0
+library.lsrk	83	1	a<=0.0	false	refused	1	if a<=0.0: a=0.0
+library.lsrk	84	1	b<=0.0	true	refused	1	if b<=0.0: b=0.0
+library.lsrk	85	1	c<=0.0	true	refused	1	if c<=0.0: c=0.0
+library.lsrk	87	1	not (total>0.0) or total>=f64_from_bits(0x7ff0000000000000)	false	refused	1	if not (total>0.0) or total>=f64_from_bits(0x7ff0000000000000): return gcx_refused_weights(388)
+library.lsrk	87	1	>	>=	SURVIVED	1	if not (total>0.0) or total>=f64_from_bits(0x7ff0000000000000): return gcx_refused_weights(388)
+library.lsrk	87	1	not (total>0.0) or total>=f64_from_bits(0x7ff0000000000000)	true	refused	1	if not (total>0.0) or total>=f64_from_bits(0x7ff0000000000000): return gcx_refused_weights(388)
+library.lsrk	87	1	>=	>	refused	1	if not (total>0.0) or total>=f64_from_bits(0x7ff0000000000000): return gcx_refused_weights(388)

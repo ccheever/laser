@@ -8,7 +8,10 @@ types or original Rust tests. The lead merges the rows after exercising the
 connections. The reference is Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 
 [GROUPS.tsv](GROUPS.tsv) gives the same assignments with complete paths
-and local dependencies for the coordinator. Ready means that a writer can
+and local dependencies for the coordinator. [aggregate.csv](aggregate.csv) lists all paths and their
+current status. Each writer keeps a single coverage.csv for its assigned
+paths. The lead's [ledger](coverage.csv) covers geometry only. The joined
+check validates ownership and rebuilds the aggregate. Ready means a writer can
 start with K fixtures. Only integrated evidence can raise a coverage row.
 In each group an optional SOURCES file lists production .lsrk paths relative
 to that group, in order. The [root runner](oracle/groups.py) otherwise

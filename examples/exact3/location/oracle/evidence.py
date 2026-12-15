@@ -52,7 +52,7 @@ def loans(name):
     return {'replay':replay(name+'-loans'), 'retries':result(name+'-loans',r'capacity retries (\d+)')}
 
 pin = os.environ.get('K_PIN')
-if os.environ.get('KPORT') and (Path(os.environ['KPORT'])/'compiler-pin').is_file():
+if not pin and os.environ.get('KPORT') and (Path(os.environ['KPORT'])/'compiler-pin').is_file():
     pin = (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
 if not pin:
     raise SystemExit('Set K_PIN to the compiler revision')
@@ -60,13 +60,15 @@ source = s/'location.lsrk'
 r1 = {'commands':['bash oracle/build.sh','laser verify location.lsrk --target=native64 --lean',
                   'laser build location.lsrk --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 --release --lean'],
       'native64':lean('build'),'verify':lean('verify'),'wasm32':lean('wasm'),'forced':lean('forced')}
-r2 = {'commands':['bash oracle/harvest.sh','./replay vectors.bin all',
+r2 = {'commands':['bash oracle/harvest.sh','python3 oracle/corpus.py','./replay vectors.bin all',
                   'laser build location.lsrk --target=native64 --release --lean --force-all-checks --emit-abi forced',
                   'clang -O0 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all + forced-check vectors.bin',
                   'node oracle/wasm.js location.wasm vectors.bin','laser test location.lsrk --target=native64',
                   'python3 oracle/three.py focused','python3 oracle/three.py url','python3 oracle/mutate.py',
                   'bash oracle/link.sh probe && ./probe','./replay loans.bin',
                   './forced-check loans.bin','node oracle/wasm.js location.wasm loans.bin'],
+      'committed_vectors':result('corpus',r'(\d+) committed mutation vectors'),
+      'committed_vectors_sha256':checksum(Path('oracle/mutation-vectors.gz')),
       'workspace_probes':{name:loans(name) for name in ('native','forced','wasm')},
       'native':replay('native-replay'),'forced':replay('forced-replay'),'wasm':replay('wasm-run'),
       'by_operation':observed('native-replay'),'wasm_tests':result('wasm-run',r'(\d+) Wasm tests passed'),
@@ -109,7 +111,7 @@ data={'rust_pin':'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f','compiler_pin':pin,
       'rust_commands':['rustc --version','cargo test --offline --locked --release -p exact-location','cargo test --offline --locked -p exact-location'],
       'rust_release':tests('rust'),'rust_debug':tests('debug'),'vectors_sha256':checksum(s/'vectors.bin'),
       'workspace_probes_sha256':checksum(s/'loans.bin'),'joined_k_sha256':checksum(source),'rungs':{'1':r1,'2':r2,'3':r3},'coverage':{}}
-eligible={'url':set(range(11)), 'entity':{31,33,34,35,36},'redirect':{23}}
+eligible={'url':set(range(11)), 'entity':{31,33,34,35,36},'redirect':{23,24}}
 for row in csv.DictReader(open('coverage.csv')):
     path=row['rust_path']
     level=int(build_ok)

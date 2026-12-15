@@ -65,10 +65,15 @@ pub fn gr_recording_status(full, attached: bool) -> u32:
 pub fn gr_log(attach, world, same, retained, active: bool) -> u32:
 	if attach:
 		if not same: return 960
-		if retained: return 1
+		if retained:
+			// Only the action is used. The live guard retains its generation.
+			let resume=gc_input_recording_attach(detached: not active, active: false, generation: 0, capsule: true)
+			if resume.action==GC_QUEUE_RESUME: return 1
+			return 5
 		return 2
 	if not world: return 3
-	if active: return 4
+	let park=gc_input_recording_detach(detached: not active, generation: 0, capsule: true)
+	if park.action==GC_QUEUE_PARK: return 4
 	return 5
 
 @export_abi

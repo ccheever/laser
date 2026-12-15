@@ -3,9 +3,9 @@
 The audit found three incorrect seeded results, a partially committed
 pulse, missing mutation coverage, nonportable checks and Rust adapter
 shortcuts. The reference stays at Exact3 fa6a2bcc. The repairs use
-Laser dc92ac9b. Rung 4 remains with the coordinator.
+Laser 378c10b8 and rustc 1.100.1. Rung 4 remains with the coordinator.
 
-## Reproduction
+## Round 1 reproduction
 
 Commit 6428736f added [Rust probes](oracle/validation.rs) before changing
 the K implementation. The recorder now carries the binding seed into
@@ -24,14 +24,7 @@ to trace IDs.
 | F1. Duplicate channels | index.lsrk orders equal channels by target name, preserving row order within a target, then uses the last equal pair. Latching and let_go inspect all applicable duplicates. | Trace 174 selects c and latches through a different duplicate. Traces 176 and 178 put GamepadR2 on opposite sides of GamepadTriggers in target order. Mutations 43, 46 and 47. |
 | F2. RebindAll | gi_changed excludes the unlisted key sentinel before testing the seed. Reassignment still releases unlisted keys. | Trace 210 keeps Fo down across the Space to Enter rebind. Mutation 42 reverses the guards. |
 | F3. RebindKeepsKind | Section 8 stores a target ordinal and a separate bit identifying the held list. Migration preserves that bit. Emission removes only the entry of the current kind. | Traces 196 and 198 cover both kind changes, holding, subsequent input and removal. The axis-to-action case retains the zero axis after Released. Mutation 45 drops the list bit. |
-| F4. Last-tick pulse | gi_pulse computes the candidate without writes. A pulse requiring another tick at u64::MAX returns GI_OVERFLOW (3) before either event or any owner change. The adapter raises the message returned by K. | Traces 201 and 203 test motion and wheel travel at MAX-1 and MAX. Trace 205 covers suppression and a missing binding. Mutation 36 allows wrapping. test_gi_atomic_pulse checks every word of an owner with pending events and a previous error and retries. oracle/surface.rs checks that an existing output vector is untouched on both sides. |
-
-Rust sets last_tick before calling relative in hub.rs. Its overflow
-panic precedes both event pushes. The coordinator requested that K
-commit nothing, so the direct K refusal preserves even the old clock,
-device preference, visit counter and previous diagnostic. The Rust
-oracle compares the panic text and event output. The byte-for-byte
-state guarantee is a separate K test.
+| F4. Last-tick pulse | gi_pulse computes the candidate without writes. A pulse requiring another tick at u64::MAX returns GI_OVERFLOW (3) before either event. See Round 2 for the clock and device state. The adapter raises the message returned by K. | Traces 201 and 203 test motion and wheel travel at MAX-1 and MAX. Trace 205 covers suppression and a missing binding. Mutation 36 allows wrapping. test_gi_atomic_pulse checks every word of an owner with pending events and a previous error and retries. oracle/surface.rs checks that an existing output vector is untouched on both sides. |
 
 ## F5. Mutations
 
@@ -65,7 +58,7 @@ handles.
 All commands locate the crate from the script file. [The environment
 setup](oracle/env.sh) uses caller-supplied paths. The Rust toolchain
 linker stays ahead of the SDK-incompatible default for integration.
-LLVM ar is preferred when installed. The two base files come unchanged
+Update 2 accepts the system ar. The two base files come unchanged
 from snapshot 002. Their earlier tests remain in tests/base.lsrk. The
 control tables are checked-in K. The build subcommand never reads
 Exact3 source when RUST_TREE is unset.
@@ -97,16 +90,135 @@ E0401 and E0402. The three [delivery probes](oracle/delivery.rs) run
 against stock and adapter with the seed off and on. The original
 conditional delivery test runs unchanged. [Surface probes](oracle/surface.rs)
 also exercise the runtime wrappers and constants. The separate
-Fragment fault still has its own tests. No dynamic eq_at calls were
-introduced.
+Fragment fault still has its own tests.
+
+## Round 2
+
+Commit 34eef1da8 recorded the failing Rust vectors before the hub
+change in a9a850775. Traces 201, 203, 213 and 214 failed in all
+three arms, giving 26/30. The same focused replay then passed 30/30.
+The audit confirmed the other six source files. No rung 4 is claimed.
+
+### G1. Mixed action and axis rows
+
+For the seeded KeyG and GamepadLeftStick table, trace 213 checks two
+presses of fire, both entries in holding, both releases on removal and
+empty holding afterwards. Trace 214 resets LeftX, lifts the key and
+moves LeftY alone. It checks Released, empty holding and no release on
+the next rebind. These are the two audit inputs.
+
+In events.lsrk, gi_emit checks x alone for actions. gi_track appends
+every press, removes every matching entry on release and keeps axis
+updates unique. gi_held_room sums the actual batch size for holding
+and rebind. test_gi_many_presses holds twelve entries for two rows
+and checks one word short, exact capacity and release. Mutations 54
+and 55 restore the two wrong answers.
+
+### G2. Each of the six accepted mutations has a Rust trace
+
+| Audit ID | Behavior checked | Trace | Mutation |
+|---|---|---:|---:|
+| N1 | Motion selects the pointer for the next prompt after a pad join | 219 | 56 |
+| N3 | Letting go of a leaves b held and KeyB down | 217 | 57 |
+| N5 | An unassigned pointer changes neither prompt nor delivery from the assigned pointer | 226 | 58 |
+| N6 | A held but previously unbound KeyB is latched on rebind | 221 | 59 |
+| N8 | Both Motion and WheelTravel reject ticks before the clock | 225 | 60 |
+| N9 | Earlier rows of a duplicate-channel group count when deciding to latch | 223 | 61 |
+
+[validation.rs](oracle/validation.rs) supplies the calls. The
+[manifest](oracle/manifest.json) gives the trace IDs. The permanent
+[mutations](oracle/mutate.py) must each give a false result on the
+named test in all three arms.
+
+### F4 follow-up. The next call after overflow
+
+Rust records the attempted tick, pointer preference and binding visit
+before the checked addition. gi_relative does the same. Status 3
+preserves the queue and previous diagnostic. test_gi_atomic_pulse
+compares the entire owner allowing exactly those three updates.
+Traces 201 and 203 check the visit count and retry at MAX-1 after
+overflow at MAX. Mutation 62 drops the clock advance.
+
+The adapter retains the K-rendered fixed message in a OnceLock and
+raises a static str, matching the type exposed by catch_unwind.
+[The surface test](oracle/surface.rs) also checks the stale-tick
+message on the next call and preservation of a nonempty caller vector.
+Changing only the addition to wrapping (A6) is equivalent after the
+guard. Seed 36 removes the guard and wraps, which trace 201 detects.
+
+### G3 and G4. Arithmetic and provenance
+
+quantize.lsrk binds GI_AXIS_STEP to a typed f32 local before division
+and both multiplications. The guard and rounding tests, plus the native
+100,012-input comparison, exercise that code. Numeric NaNs compare
+by class, with signed zero and all other results compared bitwise.
+
+The environment helper requires K_PIN or LASER_PIN. check.sh records
+the actual rustc version and Exact3 pin, uses Cargo artifact messages
+to locate libraries and has no machine-specific paths. The Update 2
+equality probe passed. Replay checks both lengths before using a
+dynamic eq_at. The coverage ledger lists tests/owner.lsrk, tests/base.lsrk
+and both new boundary test files on the private validation row.
+Its counts use the assignment's newline split, including the empty
+last field in a newline-terminated file.
+
+### Per-file mutation sweep
+
+Ran kmutate on every file in modules, including the two unchanged
+base files. Fifteen files each contributed 40 substitutions with seed 1.
+types.lsrk offered none. The command in each private copy joined the
+implementation, K tests, replay and committed vectors. The quick
+screen uses the unmodified compiler's checked C backend at -O0.
+The full gate independently tests the 63 permanent mutations on all
+three arms.
+
+Of 600 seeded changes, 151 survived the initial screen. Two of the
+other processes were stopped after failing to terminate in over
+90 seconds. [Boundary tests](tests/boundaries.lsrk) and
+[base tests](tests/base_edges.lsrk) now detect 130 of the 151. The
+[remaining 21](mutation-survivors.tsv) have one equivalence argument
+each, plus a separate entry for A6. When the mutation report omitted
+the column, the rerun tried every matching token on the line.
+[The recheck results](oracle/sweep.tsv) identify the first failing
+test or checked runtime status for each position. The two stopped
+cases were repeated too. One now fails test_gi_exact_ties, the other
+still hits the new ten-second execution timeout.
+
+To reproduce with a checkout of the pinned Laser crates in LASER_SOURCE,
+set SCRATCH to an empty absolute build path. From this crate directory
+run the following commands. kmutate exits nonzero when it finds survivors.
+
+```bash
+mkdir -p "$SCRATCH"
+(cd "$LASER_SOURCE" && cargo build --offline --locked --release \
+    --target-dir "$SCRATCH/compiler" -p laser-ir -p laser-emit-c \
+    --message-format=json > "$SCRATCH/laser.jsonl")
+python3 oracle/artifacts.py "$SCRATCH/laser.jsonl" laser_syntax laser_ir laser_emit_c > "$SCRATCH/args"
+rustc --edition=2021 -O @"$SCRATCH/args" oracle/sweep.rs -o "$SCRATCH/sweep"
+export GI_SWEEP="$SCRATCH/sweep" TMPDIR="$SCRATCH"
+for f in $(cat modules); do
+    kmutate "$f" --root . --run 'bash oracle/screen.sh' --out "$SCRATCH/${f##*/}.tsv"
+done
+```
 
 ## Evidence for re-audit
 
-[The clean rerun](evidence.json) used an export of 7b10c830 on Linux
-x86-64 with empty output directories. The native three-arm run and
-Wasm each passed 225/225. All 54 mutations were refused. Stock and
-adapter each passed 88 debug, 43 release, one conditional and eight
-additional checks. The dependent passed 46 and ignored one timing
-test. The standalone build with no Exact3 tree configured produced
-the same joined K source. All fourteen rows remain at rung 3 pending
-independent review.
+The Linux x86-64 [gate](evidence.json) passed with fresh caches.
+The export started at 7d83d6f03. Before integration it received the
+two adapter and surface files from fdea49478. A recursive comparison
+against a separate export of that commit found identical source.
+The K-only build with RUST_TREE unset used identical joined source.
+
+- Lean verified the native64 and wasm32 claims. The native library
+  had 961 approved sites and 1,062 residual. The Wasm replay had
+  1,604 approved and 1,241 residual.
+- The recorder captured 3,046 calls in 344 histories, with 227
+  distinct traces. Those and 31 K tests passed 258/258 on all three
+  arms and 258/258 in Node. All 63 permanent mutations were refused.
+  The 100,012 quantizations agreed.
+- Stock and adapter each passed 88 debug and 43 release tests, one
+  conditional delivery case, two surface probes and six additional
+  delivery probes. The dependent passed 46 with one timing test ignored.
+
+The ledger records 7 complete source files and 7 replayed test files,
+all through rung 3. The next independent hub check is pending.

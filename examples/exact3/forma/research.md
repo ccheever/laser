@@ -322,4 +322,4 @@ limit cases when run separately. The adapter bypasses six of 53
 source files. All nine cases of tests/it/fmt.rs run against K.
 The other 47 source and 22 test files belong to ten open groups.
 No group checks or requests had arrived at this merge. Passing the
-suites with remaining Rust bodies only supports the [listed rows](coverage.csv).
+suites with remaining Rust bodies only supports the [listed rows](core/coverage.csv).

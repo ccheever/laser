@@ -54,3 +54,46 @@ pub fn comparison(value: &str, previous: &str) -> Vec<u32> {
     }
     result
 }
+
+pub fn poll_trace(value: &str, old: Option<&str>, grid: bool) -> Vec<u32> {
+    let previous = old.map(|v| DriverText::from_owned(v.to_owned()));
+    let mut pending = None;
+    let mut result = Vec::new();
+    loop {
+        use core::task::Poll;
+        match TextEdit::poll(
+            &mut pending,
+            "test",
+            SlotId::initial(1),
+            value,
+            previous.as_ref(),
+            grid,
+        )
+        .unwrap()
+        {
+            Poll::Pending => {
+                let p = pending.as_ref().unwrap();
+                result.extend([
+                    0,
+                    p.compared as u32,
+                    p.copy.as_ref().map_or(0, |c| 1 + c.value.len() as u32),
+                ]);
+            }
+            Poll::Ready(None) => {
+                result.extend([1, 0, 0]);
+                break;
+            }
+            Poll::Ready(Some(t)) => {
+                assert_eq!(&*t, value);
+                result.extend([
+                    2,
+                    t.len() as u32,
+                    t.0.as_ref().map_or(0, |d| d.lengths.len() as u32),
+                ]);
+                break;
+            }
+        }
+    }
+    assert!(pending.is_none());
+    result
+}

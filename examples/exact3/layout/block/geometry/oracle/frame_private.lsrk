@@ -2,7 +2,21 @@ pub fn test_lb_empty_publication() -> bool:
 	facets no_gc, fuel
 	// SimpleTree normalizes the overflow pair. Exercise the raw interface too.
 	var raw: FixedArray[u8,428]=fixed_new()
+	// Distinguish adjacent byte offsets even when an enum's two valid
+	// values happen to route like zero and nonzero, respectively.
+	raw[4]=1
+	raw[300]=3
+	raw[308]=0x67
+	raw[311]=0x24
+	raw[312]=0xef
+	raw[313]=0xcd
+	raw[314]=0xab
+	raw[315]=0x09
+	raw[316]=8
 	var style=lb_wire_style(raw.as_slice())
+	let length=style.size.first
+	if style.box_sizing!=1 or length.tag!=3: return false
+	if length.percent.coeff_lo!=0x24000067 or length.percent.coeff_hi!=0x09abcdef or length.percent.exponent!=8: return false
 	var sp=lb_empty_space(writing: LaWriting(mode: LA_WRITING_MODE_HORIZONTAL_TB,direction: LA_DIRECTION_LTR),env: 0)
 	sp.new_formatting_context=true
 	if not lb_empty_eligible(kind: LA_CACHE_KIND_LAYOUT,sp:,display: LA_DISPLAY_BLOCK,columns: false,s: style): return false

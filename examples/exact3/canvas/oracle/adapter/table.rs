@@ -19,9 +19,9 @@ impl ImageTable {
         let at = state.pool.len();
         state
             .pool
-            .extend(((5 + src.len() + payload.len()) as u32).to_le_bytes());
+            .extend(u32::try_from(5 + src.len() + payload.len()).expect("image event too large").to_le_bytes());
         state.pool.push(tag);
-        state.pool.extend((src.len() as u32).to_le_bytes());
+        state.pool.extend((u32::try_from(src.len()).expect("length exceeds u32")).to_le_bytes());
         state.pool.extend(src.as_bytes());
         state.pool.extend(payload);
         let mut next = [0; 2];
@@ -31,7 +31,7 @@ impl ImageTable {
         loop {
             let n = port_canvas::ffi::canvas_image_resume(
                 &state.pool,
-                at as u32,
+                u32::try_from(at).expect("image pool too large"),
                 &state.rows,
                 &mut rows,
                 &mut pool,
@@ -76,7 +76,7 @@ impl Images for ImageTable {
                 3
             }
             Err(msg) => {
-                data.extend((msg.len() as u32).to_le_bytes());
+                data.extend((u32::try_from(msg.len()).expect("length exceeds u32")).to_le_bytes());
                 data.extend(msg.as_bytes());
                 4
             }

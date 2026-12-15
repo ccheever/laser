@@ -10,23 +10,23 @@
     "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "system": "Linux"
   },
-  "library_sha256": "ca6ccdc2a127f7aad53706a8712de3ae38e208128e70f9dee2dd503da760afa3",
+  "library_sha256": "90f33a392b793ea56dd4dd5ea13b4eb3649634810660fbe7e2bf8e3d58220d37",
   "rungs": {
     "1": {
       "commands": [
-        "laser verify library.lsrk --lean --target={native64,wasm32} --json",
-        "laser build library.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libworld.a",
-        "laser build library.lsrk --lean --release --target=wasm32 -o library.wasm"
+        "laser verify joined.lsrk --lean --target={native64,wasm32} --json",
+        "laser build joined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libjoined.a",
+        "laser build joined.lsrk --lean --release --target=wasm32 -o joined.wasm"
       ],
       "native64": {
-        "approved": 537,
-        "residual": 449,
-        "total": 986
+        "approved": 649,
+        "residual": 534,
+        "total": 1183
       },
       "wasm32": {
-        "approved": 537,
-        "residual": 449,
-        "total": 986
+        "approved": 649,
+        "residual": 534,
+        "total": 1183
       }
     },
     "2": {
@@ -55,6 +55,10 @@
         "laser test guard-tests.lsrk --target=native64",
         "node oracle/guards/wasm.mjs",
         "python3 oracle/guards/mutate.py",
+        "bash oracle/order/check.sh $out",
+        "laser test tests.lsrk --target=native64 (order)",
+        "node oracle/order/wasm.mjs",
+        "python3 oracle/order/mutate.py",
         "bash oracle/cow/check.sh $out",
         "laser test tests.lsrk --target=native64 (cow)",
         "./native",
@@ -148,7 +152,7 @@
       },
       "dense_mutations_wasm": 27,
       "dense_sha256": "230a42f90ce60fd25d20071594d30f199c37fa4f0971fb25876fe19d0e14f8e9",
-      "events_per_arm": 4940,
+      "events_per_arm": 5184,
       "files": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
@@ -160,6 +164,7 @@
         "game/core/examples/dense_digest.rs",
         "game/core/tests/dense/twins.rs",
         "game/core/tests/cow_paging_020.rs",
+        "game/core/tests/dense.rs",
         "game/core/tests/miri.rs",
         "game/core/tests/scratch.rs",
         "game/core/tests/scratch_boundaries.rs"
@@ -174,9 +179,15 @@
         "seeded": 36
       },
       "lending_vectors_sha256": "44b174d31e15d86b8b876c255c8a3ccde2050d33ec942b9183ed9e5d90d81282",
-      "mutations_rejected": 170,
+      "mutations_rejected": 191,
       "mutations_survived": 0,
-      "native_tests": 48,
+      "native_tests": 85,
+      "order": {
+        "cases": 35,
+        "ticks": 244,
+        "visits": 81020
+      },
+      "order_vectors_sha256": "7924fc4bf84dfc8cb4f488e31c34fb575c276b535045997dfdf1b5076010c344",
       "partial": [
         "game/core/src/world.rs",
         "game/core/src/staged.rs",
@@ -184,11 +195,15 @@
         "game/core/src/resources.rs",
         "game/core/tests/dense/twins.rs",
         "game/core/tests/cow_paging_020.rs",
+        "game/core/tests/dense.rs",
         "game/core/tests/miri.rs",
         "game/core/tests/scratch.rs",
         "game/core/tests/scratch_boundaries.rs"
       ],
       "rejected": [
+        "table_size",
+        "table_limit",
+        "table_overflow",
         "epoch",
         "exhaustion",
         "busy",
@@ -332,6 +347,24 @@
         "cow_sparse",
         "cow_amplification",
         "cow_mover",
+        "order_capacity",
+        "order_short",
+        "order_shift",
+        "order_positions",
+        "order_fault",
+        "order_odd_tail",
+        "order_right_tail",
+        "order_flip",
+        "order_width",
+        "order_reverse",
+        "order_key",
+        "order_salt",
+        "order_row",
+        "order_page",
+        "order_sum",
+        "order_reset",
+        "order_write",
+        "order_difference",
         "dense_first",
         "dense_optional",
         "dense_empty",
@@ -368,7 +401,7 @@
         "the_hook_runs_once_at_each_boundary_after_the_tick_number": 19
       },
       "resource_vectors_sha256": "4f01b77e7ec70f0dcc660fed0984bfe85ed83ade8a8234e9713b1cd426ec7c26",
-      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans, proof comparison, retained resize and caught clear or callback failures, Counter resource transactions, clock, capability boundaries, Value lending, a copy-on-write Hot column, Anchor guard conflicts and the dense digest example",
+      "scope": "empty bundles and Transform staging, leaf removal, breaks, scratch loans, proof comparison, retained resize and caught clear or callback failures, Counter resource transactions, clock, capability boundaries, Value lending, a copy-on-write Hot column, Anchor guard conflicts Summing traversal order and the dense digest example",
       "scratch_events": 989,
       "scratch_rust": {
         "ignored": 1,
@@ -496,6 +529,30 @@
       "staging_cases": 4,
       "staging_events": 2164,
       "vectors_sha256": "8fe146e544c60aaa9faa3badbc26c67fe0c704b8cfecde6a65d868c16f581fdc"
+    },
+    "3": {
+      "commands": [
+        "bash ../oracle/adapter/test.sh $out",
+        "cargo test --offline --locked -p exact-game-core",
+        "cargo test --offline --locked -p exact-game-drift"
+      ],
+      "core": {
+        "failed": 0,
+        "ignored": 19,
+        "passed": 887
+      },
+      "dependent": {
+        "failed": 0,
+        "ignored": 0,
+        "passed": 16
+      },
+      "files": [
+        "game/core/src/scratch.rs",
+        "game/core/tests/scratch.rs",
+        "game/core/tests/scratch_boundaries.rs"
+      ],
+      "host": "typed payloads, opaque type tokens, callback code, counter sink, unwinding and three history drivers",
+      "scope": "metadata sizing, epochs, ticket admission and release, clear policy, proof comparison and key order"
     }
   }
 }

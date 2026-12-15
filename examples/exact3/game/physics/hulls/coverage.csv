@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/hulls/src/hulls.rs,322,src,complete,3,hulls.lsrk,Prism and exhaustive point construction with physics seal
-game/physics/hulls/src/lib.rs,5,src,complete,3,hulls.lsrk,Trait and constant exports
-game/physics/hulls/tests/world_sources.rs,327,test,replayed,3,oracle/adapter/lib.rs,Four unmodified cases in overlay make zero calls to hulls
+game/physics/hulls/src/hulls.rs,322,src,complete,3,hulls.lsrk,Prism and exhaustive point construction with physics seal. Work case explicitly run
+game/physics/hulls/src/lib.rs,5,src,complete,3,hulls.lsrk,Trait and constant exports through Cairn
+game/physics/hulls/tests/world_sources.rs,327,test,replayed,3,oracle/check.py,All four unmodified 2D tests replayed in overlay. No hull calls or direct parity evidence

@@ -33,6 +33,7 @@ cases=[
 ("m30 span underflow","if delta<0 and end>raw: negative=true","if delta<0 and end>raw: negative=false"),
 ("m32 stale violation","state[i]=0\n\t\t\tif delta<share","if delta<share"),
 ("m34 upper factor weight","value: LU_SIGN, clamped:","value: LU_SIGN-%1, clamped:"),
+("m36 one past maximum","if change<as_i64(item.upper)-%base:","if change<=as_i64(item.upper)-%base+%1:"),
 ("m36 maximum bound","var value=item.upper","var value=item.upper-%1"),
 ("signed order","if a<b: return -1","if a<b: return 1"),
 ("value equality","and x.d==y.d","and x.c==y.c"),
@@ -71,6 +72,7 @@ cases=[
 ("seeded example","gap*i64_to_f64(n)","gap*0.0"),
 ]
 audit_cases=[
+("n6 twice-listed file","file.hi==0 or lu_lookup(s:,entries:,file:)!=entries.len","file.hi==0"),
 ("alias closure",'w: b"c_double"','w: b"c_float"'),
 ("test filtering","if test and not keep:","if test and keep:"),
 ("gate","if lu_at(s:,p: a,end:,w: b\"#[ignore\")","if false"),
