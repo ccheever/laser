@@ -19,9 +19,9 @@ K owns reduction choices, entity bytes, work transitions, statistics, page refer
 
 ## Current integrated checkpoint
 
-The fifth run finished at 02:49 Pacific on Dec 15 with the production operations at adb5a59d7, Laser 378c10b8 and Rust 1.100.1. All 370 store tests and 887 dependent core tests that ran passed. Five store tests and 19 core tests remain ignored. The 5,144 portable vectors passed 32 replay entries with 32 matching isolated controls. The native owners passed 23 more three-arm tests. Twenty-nine bounded variants also passed all three arms. Node ran 61 Wasm exports. All 169 manual mutations compiled and failed as required. The three dynamic Wasm builds still report unknown type name LaserArena. No group checks or requests had landed by the sixth merge.
+The seventh combined check finished at 03:19 Pacific on Dec 15. It covers the snapshot implementation at 92a7dc570, before the directory owner described below. Laser 378c10b8 and Rust 1.100.1 passed the release compile check and 370 store and 887 dependent core tests. Five store tests and 19 core tests remain ignored. The 5,144 portable vectors passed 32 replay entries and 32 matching isolated controls. The native owners passed 24 more three-arm tests. Thirty bounded variants passed all three arms. Node ran 62 Wasm exports. All 172 manual mutations compiled and failed as required. The dynamic builds still report unknown type name LaserArena. No group checks or requests had landed by the seventh merge.
 
-Lean approved 348 of 477 sites on each portable target. Native owners approved 19 of 25 for the slab, 27 of 37 for holds and 48 of 61 for work. The full transition library contains 407 declarations. It approved 394 of 551 sites and linked eleven referenced public records through a sibling module. These checks overlap.
+Lean approved 348 of 477 sites on each portable target. Native owners approved 24 of 32 for the slab, 27 of 37 for holds and 48 of 61 for work. The full transition library contained 408 declarations. It approved 398 of 557 sites and linked eleven referenced public records through a sibling module. These checks overlap.
 
 The [new timing sample](bench.json) reports a median paired K change of −15.44% and a rounded control change of 0%. Peak RSS was 1,998,848 bytes for each arm. The previous [initial sample](bench-initial.json) had a positive paired change. Both ran on the shared host with one million rounded keys. The direction is unstable. Neither supports a whole-store performance conclusion.
 
@@ -78,7 +78,7 @@ The separate audit of twelve original group files sampled 421 changes. Including
 
 ## Table retain follow-up
 
-A new K operation acquires all page references for a snapshot together and rolls back on refusal. Its isolated check passed ten native tests, eleven bounded tests, eleven Wasm exports, twelve manual changes and 69 sampled changes. The new owner binding passed its native session check. Nine unmodified store test binaries passed 101 cases with one ignored. The full checkpoint above predates this change.
+A new K operation acquires all page references for a snapshot together and rolls back on refusal. Its isolated check passed ten native tests, eleven bounded tests, eleven Wasm exports, twelve manual changes and 69 sampled changes. The new owner binding passed its native session check. Nine unmodified store test binaries passed 101 cases with one ignored. The seventh check includes this change.
 
 ## Clean checkout
 

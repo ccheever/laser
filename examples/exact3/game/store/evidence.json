@@ -5,12 +5,77 @@
   "command": "./check.sh",
   "failures": [],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "coverage": {
+    "by_rung": {
+      "0": {
+        "files": 42,
+        "rust_lines": 11876
+      },
+      "1": {
+        "files": 0,
+        "rust_lines": 0
+      },
+      "2": {
+        "files": 0,
+        "rust_lines": 0
+      },
+      "3": {
+        "files": 19,
+        "rust_lines": 6709
+      },
+      "4": {
+        "files": 0,
+        "rust_lines": 0
+      }
+    },
+    "statuses": {
+      "untouched": 42,
+      "partial": 17,
+      "complete": 1,
+      "replayed": 1
+    },
+    "ledgers": {
+      "coverage.csv": 61
+    }
+  },
   "groups": {
     "base": {
       "files": 7,
       "rust_lines": 2097,
       "state": "lead",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 1,
+            "rust_lines": 589
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 6,
+            "rust_lines": 1508
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "partial": 5,
+          "complete": 1,
+          "untouched": 1
+        },
+        "ledgers": {
+          "coverage.csv": 7
+        }
+      },
       "sources": [
         "base/column_stats.lsrk",
         "base/component.lsrk",
@@ -31,6 +96,36 @@
       "rust_lines": 1591,
       "state": "open",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 7,
+            "rust_lines": 1591
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "untouched": 7
+        },
+        "ledgers": {
+          "coverage.csv": 7
+        }
+      },
       "sources": [],
       "check": "awaiting sources"
     },
@@ -39,6 +134,37 @@
       "rust_lines": 3235,
       "state": "open",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 7,
+            "rust_lines": 2881
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 2,
+            "rust_lines": 354
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "untouched": 7,
+          "partial": 2
+        },
+        "ledgers": {
+          "coverage.csv": 9
+        }
+      },
       "sources": [
         "holds/refusal.lsrk",
         "holds/stack.lsrk"
@@ -50,6 +176,37 @@
       "rust_lines": 4504,
       "state": "open",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 5,
+            "rust_lines": 2731
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 2,
+            "rust_lines": 1773
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "partial": 2,
+          "untouched": 5
+        },
+        "ledgers": {
+          "coverage.csv": 7
+        }
+      },
       "sources": [
         "store/allocator.lsrk"
       ],
@@ -60,6 +217,38 @@
       "rust_lines": 1743,
       "state": "open",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 7,
+            "rust_lines": 1146
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 3,
+            "rust_lines": 597
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "untouched": 7,
+          "partial": 2,
+          "replayed": 1
+        },
+        "ledgers": {
+          "coverage.csv": 10
+        }
+      },
       "sources": [
         "save/column_codec.lsrk",
         "save/staged.lsrk"
@@ -71,6 +260,37 @@
       "rust_lines": 1561,
       "state": "open",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 5,
+            "rust_lines": 1165
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 2,
+            "rust_lines": 396
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "untouched": 5,
+          "partial": 2
+        },
+        "ledgers": {
+          "coverage.csv": 7
+        }
+      },
       "sources": [
         "marks/words.lsrk"
       ],
@@ -81,6 +301,37 @@
       "rust_lines": 2244,
       "state": "open",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 4,
+            "rust_lines": 876
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 2,
+            "rust_lines": 1368
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "partial": 2,
+          "untouched": 4
+        },
+        "ledgers": {
+          "coverage.csv": 6
+        }
+      },
       "sources": [
         "query/dense.lsrk",
         "query/mask.lsrk"
@@ -92,6 +343,37 @@
       "rust_lines": 1610,
       "state": "open",
       "ready": "yes",
+      "coverage": {
+        "by_rung": {
+          "0": {
+            "files": 6,
+            "rust_lines": 897
+          },
+          "1": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "2": {
+            "files": 0,
+            "rust_lines": 0
+          },
+          "3": {
+            "files": 2,
+            "rust_lines": 713
+          },
+          "4": {
+            "files": 0,
+            "rust_lines": 0
+          }
+        },
+        "statuses": {
+          "untouched": 6,
+          "partial": 2
+        },
+        "ledgers": {
+          "coverage.csv": 8
+        }
+      },
       "sources": [
         "paged/cursor.lsrk",
         "paged/directory.lsrk"
@@ -153,12 +435,12 @@
     ]
   },
   "joined": {
-    "declarations": 407,
-    "source_sha256": "05e99a7a154cd521c0e64dbbe86835f134effe6dd9e82c97826fd48d39826879",
+    "declarations": 408,
+    "source_sha256": "c3e7dd2e5bed96d9191effad530b1be6ddc2f91ccd72409ebb552a23c2c7ec1d",
     "native64": {
-      "approved": 394,
-      "residual": 157,
-      "functions": 163
+      "approved": 398,
+      "residual": 159,
+      "functions": 164
     },
     "imports": [
       "GsSpan",
@@ -429,42 +711,45 @@
       "slab_drain",
       "slab_drop_pending",
       "slab_reserve",
-      "slab_capacity"
+      "slab_capacity",
+      "slab_snapshot_hole",
+      "slab_snapshot_undo",
+      "slab_snapshot_prefix"
     ],
     "traces": 4,
     "operations": 360,
     "vectors_sha256": "c1556ff45a36cddd5b99c4ed135394eabaf20b7bf5f52e56bca209bcf505af5c",
-    "tests": 9,
+    "tests": 10,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "source_sha256": "9c5655d50d53731b4e9b8c85f98dd914958206a1f4d37d42d81255c73c3bdca5",
+    "source_sha256": "cb1f4d7f1c85982b7e05a6e190eeca078dc6b60a96738e2711b1cc570af107f4",
     "native": {
-      "approved": 19,
-      "residual": 6
+      "approved": 24,
+      "residual": 8
     },
     "wasm32": {
-      "approved": 68,
-      "residual": 32,
-      "functions": 18,
-      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/page.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1679:44: error: unknown type name 'LaserArena'\n 1679 | uint32_t laser_gs_page_alloc(uint32_t l_0, LaserArena * l_1, uint32_t * l_2, uint32_t * l_3, uint32_t * l_4, uint64_t *out_ret);\n      |                                            ^"
+      "approved": 87,
+      "residual": 40,
+      "functions": 20,
+      "blocked": "$LASER build $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/page.wasm\nwasm32 clang failed (exit status: 1):\n<stdin>:1683:44: error: unknown type name 'LaserArena'\n 1683 | uint32_t laser_gs_page_alloc(uint32_t l_0, LaserArena * l_1, uint32_t * l_2, uint32_t * l_3, uint32_t * l_4, uint64_t *out_ret);\n      |                                            ^"
     },
     "bounded": {
-      "source_sha256": "8b4ef18b3a7c7edebf8a11bdbc362049e69609b92c972dcbb42cf664cebb9b7a",
+      "source_sha256": "3af7e5bf34ecd9b66151fa587c8b99c575529c92b09317ada980490946fa0dfa",
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 10,
+      "tests": 11,
       "wasm32": {
-        "approved": 82,
-        "residual": 58,
-        "functions": 20
+        "approved": 112,
+        "residual": 62,
+        "functions": 22
       },
-      "wasm_tests": 10
+      "wasm_tests": 11
     }
   },
   "holds": {
@@ -568,7 +853,8 @@
     }
   },
   "rung3": {
-    "scope": "Base operations, tie queue, page slots, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
+    "release_check": "passed",
+    "scope": "Base operations, tie queue, page slots, atomic table retention, masks, header reads, page ranges, row offsets and table budgets, hold decisions and fallback diagnostics, allocator, marks, query matching, run boundaries, row hashing and paged directory paths. Other Rust bodies still linked.",
     "tests": {
       "store": {
         "passed": 370,
@@ -584,10 +870,10 @@
   },
   "totals": {
     "portable_rows": 5144,
-    "three_arm_tests": 55,
-    "bounded_three_arm_tests": 29,
-    "wasm_tests": 61,
-    "rejected": 169
+    "three_arm_tests": 56,
+    "bounded_three_arm_tests": 30,
+    "wasm_tests": 62,
+    "rejected": 172
   },
   "commands": {
     "setup": [
@@ -834,6 +1120,9 @@
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_drop_pending.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_reserve.lsrk --json",
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_capacity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_hole.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_undo.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_prefix.lsrk --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/slab.lsrk --owner GsSlab --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/owner --static-lib $LANE_ROOT/scratch/store-joined-check/libslab.a --json",
       "$LASER verify $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --lean --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/page.wasm",
@@ -885,6 +1174,7 @@
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_ties.wasm"
     ],
     "rung3": [
+      "cd $LANE_ROOT/scratch/store-overlay/game && cargo check --locked --offline --release -p exact-game-store -p exact-game-core",
       "cd $LANE_ROOT/scratch/store-overlay/game && cargo test --locked --offline -p exact-game-store -p exact-game-core"
     ]
   }
