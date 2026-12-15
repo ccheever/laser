@@ -1,9 +1,10 @@
 # Exact Forma in Laser K
 
 Experimental port of `exact-forma` at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The [plan](PLAN.md) assigns all 53 source and 23 test files. The lead
-implements the core group, including grammar. [Coverage](core/coverage.csv) distinguishes working
-K from the interface below. All unimplemented logic and state remain Rust.
+The [plan](PLAN.md) assigns all 53 source and 23 test files. See [core](core/coverage.csv)
+and [values](values/coverage.csv) for implemented operations and their
+evidence. Each Rust file occurs in one group ledger. The [manifest](GROUPS.tsv)
+orders the groups. All unimplemented logic and state remain Rust.
 The real reference stays unmodified.
 
 ## Ownership contract
@@ -224,11 +225,13 @@ RUST_TREE to its rust directory. It takes a scratch snapshot under
 CARGO_TARGET_DIR for the duration of each check. The committed
 [identity file](oracle/identity.json) binds the 76 Rust sources, lock,
 workspace manifest and toolchain to the reference. A local compiler
-pin comes from KPORT/compiler-pin, LASER_PIN or COMPILER_PIN. For a
+pin comes from K_PIN, LASER_PIN, COMPILER_PIN or KPORT/compiler-pin in that order. For a
 standalone audit with no declared pin, identical binary hashes recover
 the recorded commit. A different binary is identified by its digest.
-`python3 oracle/production.py` supplies the joined K source without
-consulting the Rust tree.
+`python3 oracle/production.py` emits core alone. Supply a group name to
+include that group and every preceding group in manifest order. Use
+`python3 oracle/production.py all` for the whole landed library. These
+commands need only Python and the Forma directory. They read no Rust tree.
 
 The combined runner validates [group assignments](GROUPS.tsv), probes the shared records,
 runs each landed check in a scratch copy in dependency order, and verifies
@@ -313,11 +316,13 @@ thread-local storage for the borrowed job cells, closure calls, and
 projection of existing serde trees. The byte buffers, iterator loan,
 typed Vec and String results at the Rust API remain caller allocations.
 K owns the scan, order, status, positions, continuation, accounting and
-publication decisions for these operations. The combined Rust adapter
-still runs the other ten groups in Rust, including the checker, real import and export
-paths, editor and file operations. Suite credit stays tied to the bypass list in the evidence.
+publication decisions for these operations. The [values check](values/README.md) builds a second adapter over that
+core, including CSS, motion, typeface, residuals, quantities and shadows.
+The semantic checker, colour operations, editor, import, export and file
+operations remain Rust at this checkpoint. Suite credit stays tied to
+the bypass list in each evidence file.
 
-The runner executes the public Rust oracle and imports the original
+The core runner executes the public Rust oracle and imports the original
 private modules by path into the scratch examples. It re-harvests the
 recorded hex vectors on every full run. No source fixture is rewritten.
 Native consumers stage the flat sibling graph in scratch. The runner
@@ -326,7 +331,7 @@ the caller's Lean proof. Source copies in vendor remain unchanged.
 The three-arm replay, foreign ABI and Wasm use one deterministic join.
 See [research](research.md) for the comparison and limitations.
 
-| Scaffolding | Handwritten lines |
+| Core checkpoint scaffolding | Handwritten lines |
 |---|---:|
 | Rust adapter including the 25-line shared JSON projection | 427 |
 | Other Rust examples, K replay and smoke entry, Python and Node runner | 1954 |

@@ -68,3 +68,13 @@ Apply the same rule to any platform calls in color, dtcg and export.
 
 No additional group sources, checks or layout requests were present
 at ff3c572c6. Both record consumers and the joined archive passed.
+
+## Values
+
+The lead owns the active group when its state is lead. Keep the other
+nine directories available to their recorded writers. A group check
+uses the production modules in JOIN.txt and the provider roots in
+PROVIDERS. The production join uses the same closure as the library
+built by the combined runner. A group adapter is applied after the
+preceding adapters, so it can reuse their Rust signatures. No schema
+change was needed for the typed value packets.

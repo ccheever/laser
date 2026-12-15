@@ -27,5 +27,49 @@ def library():
     return body
 
 
+def sources(group):
+    folder = Path.cwd() / group
+    order = folder / "JOIN.txt"
+    if order.exists():
+        return [folder / line.strip() for line in order.read_text().splitlines()
+                if line.strip() and not line.lstrip().startswith("#")]
+    return sorted(p for p in folder.rglob("*.lsrk")
+                  if not set(p.relative_to(folder).parts[:-1]) & {"oracle", "tests", "vendor", "fixtures"}
+                  and not p.name.startswith(("test_", "smoke.")))
+
+
+def assembly(files):
+    from providers import select
+    providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
+    pieces = [library()]
+    if providers:
+        pieces.append(select(providers))
+    for p in files:
+        code = p.read_text()
+        pieces.append(re.sub(r"(?m)^from .*\n", "", code))
+    body = "\n".join(pieces)
+    names = re.findall(r"(?m)^(?:pub )?(?:fn|record|sum|const|owner) (\w+)", body)
+    seen = set()
+    for name in names:
+        if name in seen:
+            raise ValueError("duplicate joined declaration " + name)
+        seen.add(name)
+    plain = re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '', body)
+    calls = set(re.findall(r"\b((?:base|forma)_\w+)\(", plain))
+    assert not calls.difference(seen), sorted(calls.difference(seen))
+    return body
+
+
+def through(group):
+    import csv
+    with open("GROUPS.tsv") as f:
+        order=[row["group"] for row in csv.DictReader(f,delimiter="\t")]
+    if group=="core": return library()
+    if group!="all": order=order[:order.index(group)+1]
+    return assembly([path for item in order[1:] for path in sources(item)])
+
+
 if __name__ == "__main__":
-    print(library(), end="")
+    import sys
+    if len(sys.argv)>2: raise SystemExit("expected at most one group name")
+    print(through(sys.argv[1] if len(sys.argv)>1 else "core"), end="")

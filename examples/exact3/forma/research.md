@@ -323,3 +323,35 @@ source files. All nine cases of tests/it/fmt.rs run against K.
 The other 47 source and 22 test files belong to ten open groups.
 No group checks or requests had arrived at this merge. Passing the
 suites with remaining Rust bodies only supports the [listed rows](core/coverage.csv).
+
+## Values and provider selection
+
+The expanded library selects a closed set of declarations from unchanged
+vendor copies. The numeric reader and shortest writer come from num.
+Family validation uses plan's CSS family-name predicate. Transition
+validation uses motion's parser and its word tables, with the 95645d51
+snapshot kept separately from earlier vendor copies. The stock motion
+path already uses libm 0.2.16. No new platform trigonometry was needed.
+The standalone assembly command produced the same bytes as the library
+in the group check. The combined runner compares the core and vendored
+base whitespace predicates with the pinned Rust char predicate over
+1,112,064 Unicode scalar values, including all 25 accepted values.
+
+The CSS and motion integrations exposed the cost of re-encoding a parsed
+tree. A flat input with absolute subtree ends permits K to advance over
+one argument or scan a nested function without recursion. The typed
+adapter preserves argument order, unit spelling and the original text.
+The quantity machine keeps running sum and product slots separate, so
+a nested expression can replace the previous operand without copying
+the rest of the frame. Rust callbacks run in response to K requests.
+The resolver test emits both the next request and the final result,
+so a lookup in the wrong order is observable even when values coincide.
+
+The residual checkpoint ran 2,301 vectors in 22 tests, including signed
+zero, nonfinite refusal, cancellation, scale, selection, CSS and folded
+columns. Optimized native, sanitizer, Pilot and Node Wasm agreed. All
+27 targeted faults failed replay. The two Cargo suites passed with the
+same counts as core. The next replay widened to 6,358 rows over 76 tests,
+including the shadow tuple grammar, the 256-atom limit and guard entry at
+reference depths 511 and 512. See the [group evidence](values/evidence.json)
+for the exact integration reached.

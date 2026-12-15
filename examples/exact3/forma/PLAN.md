@@ -1,13 +1,16 @@
 # Forma ownership and file assignments
 
-Revision 2, 2026-12-15. Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+Revision 3, 2026-12-15. Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 Layout erratum 1a renames ParamsIndex.short to short_id because C rejects
 the original spelling. Its position, width and meaning remain unchanged.
 The lead owns **core**, including grammar. The lexer, budget, cursor,
 grammar and formatter are ready for sibling consumers. The color group also owns
 parameters and icons. Each of the eleven groups has one writer. The
 [launcher manifest](GROUPS.tsv) is in dependency order. Every group can
-start against the frozen interface.
+start against the frozen interface. With no independent writers currently
+assigned, the lead claims one eligible open group at a time. A landed writer
+retains its directory. The union of the eleven per-group coverage tables
+must equal the complete 76-file pin, with no duplicates.
 The lead alone edits types.lsrk, the group assignments, runner, vendor snapshots and
 root documents. Other writers work exclusively under `<group>/`, including their
 `check.sh`, `oracle/`, `coverage.csv` and `NOTES.md`. The lead runs these checks
