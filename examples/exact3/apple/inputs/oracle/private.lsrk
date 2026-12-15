@@ -334,3 +334,7 @@ pub fn test_ai_token_outputs() -> bool:
 	if ai_issue(armed: true, when: true, leeway: true, token: true)!=15: return false
 	if ai_ran(before: false, recorded: false) or not ai_ran(before: true, recorded: true): return false
 	return ai_ran(before: false, recorded: true) and ai_ran(before: true, recorded: false)
+
+pub fn test_ai_token() -> bool:
+	if ai_token(releasing: true, present: false)!=0 or ai_token(releasing: false, present: false)!=0: return false
+	return ai_token(releasing: true, present: true)==2 and ai_token(releasing: false, present: true)==1
