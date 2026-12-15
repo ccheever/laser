@@ -254,3 +254,32 @@ build uses paint/sides.lsrk directly.
 | ce_buffers_new, ce_buffers_accept | Decode ce_build_render. Grow image bytes, offset words or output bytes on phases 1, 2 or 3. Refuse on 4. Publish exactly used bytes on 5. |
 | ce_buffer_reserve, ce_buffer_publish | Reserve initialized K arena bytes. Copy only a completed visitor, leaving a short destination untouched. |
 | ce_source_new, ce_source_offer, ce_source_complete | Record the action and payload length from ce_build_request. Complete only that action before offering another. Stop on 0 or 5. |
+
+## Projection loans and route entries
+
+Import CeProjection, CeStaged, CeSpan and CePublicationState from
+types.lsrk and CeBuilt, CeProjectionLoan and the following functions
+from shared/epochs.lsrk. The engine owns one arena per session. A
+nonzero id identifies one immutable set of tables, row numbers, child
+ranges, keyed data and native tables. The current view owns the
+installed descriptor. It retains the old base until the scene accepts
+the replacement. Never reuse an id in a session.
+
+| Operation | Contract |
+| --- | --- |
+| ce_built_begin | Initialize empty structural ranges with the supplied CeStaged changes and removals. |
+| ce_children_append, ce_children_at | Append one checked child span per node in preorder, then read by zero-based position. |
+| ce_projection_offer | Stage a rooted candidate for the current generation and base. Zero means no transfer. |
+| ce_projection_finish | Consume once. A return of 1 releases the candidate on refusal or stale base. A return of 2 installs it, returning ownership of the previous base to the caller for release. Zero indicates an invalid token. |
+| ce_projection_active | Check that the view addresses a live, installed candidate of this generation with the same numbering. |
+
+Import CeEntries, CeRouteFence, CeRoutesVisit and CeSpan from types.lsrk.
+Use CeVisitLoan and ce_visit_bind in shared/visit_store.lsrk to bind
+the prefix returned by ce_routes_index to its seven-word inspector
+control block. Hold each visit's original URL in tab order through
+publication. Pass the row at the current position to ce_visit_read
+with its original URL spans. Codes 0, 1, 2 and 3 indicate invalid,
+split placeholder, ordinary and pushed. A missing URL never updates
+the output. Use ce_fence_store and ce_fence_read to move typed rows
+to and from the triple loan used by ce_routes_fences. Queue order and
+pop decisions remain in routes/actions.lsrk.

@@ -822,3 +822,29 @@ outer drawing clock separate and the last scene header and roots alive
 across acknowledgement. Use types.lsrk once. The root now recognizes
 the vendor/base/snapshot/007 layout and has verified all four files
 against the published snapshot. No group edits are needed for that.
+
+### projection and publish
+
+Import shared/epochs.lsrk for CeProjectionLoan and CeBuilt. In place
+of separate Rust replacements for view.numbers and view.last use
+ce_projection_offer and ce_projection_finish. Supply the scene
+encoder's acceptance there, before the later host acknowledgement.
+Do not undo installation on a later host refusal. Use ce_built_begin
+for the structural candidate and ce_children_append for child ranges.
+Borrow the active tables and their native handles together. EXPORTS.md
+lists return values and release order.
+
+### routes and state
+
+Use shared/visit_store.lsrk with the new types.lsrk records.
+ce_fence_store and ce_fence_read use the existing ce_routes_fences
+triple ordering. ce_visit_bind takes the inspector loan after indexing.
+In projection and publish use ce_visit_read with each occupied row and
+the URL spans in tab order to replace the Rows<Entry> and pushed mirrors.
+
+### input and projection
+
+When borrowing the last scene for input, submit, host command or
+image-size work, validate ce_projection_active from shared/epochs.lsrk.
+Use ce_children_at for preorder child spans. The descriptor and the
+generation of its live reader must stay paired for the entire call.

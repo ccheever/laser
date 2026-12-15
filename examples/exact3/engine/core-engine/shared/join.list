@@ -13,3 +13,5 @@ scope_cache.lsrk
 dispatch.lsrk
 paint_store.lsrk
 build_store.lsrk
+epochs.lsrk
+visit_store.lsrk
