@@ -288,3 +288,13 @@ pub fn test_ec_fixture_limit() -> bool:
 	if ec_table(edit d: d.as_mut_slice(), p: 4, header: 0, id: 3, widths: b"11", fields: b"1/")!=EC_SHORT: return false
 	if ec_table(edit d: d.as_mut_slice(), p: 7, header: 0, id: 3, widths: b"4", fields: b"1/")!=EC_SHORT: return false
 	return d[0]==0 and d[3]==0
+
+pub fn test_ec_text_boundaries() -> bool:
+	var d: FixedArray[u8, 2]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	if ec_put(edit dst: d.as_mut_slice(), pos: 2, s: b"")!=2: return false
+	if ec_uint(edit dst: d.as_mut_slice(), pos: 1, x: 10)!=EC_SHORT: return false
+	if ec_real(edit dst: d.as_mut_slice(), pos: 2, x: 1.0)!=EC_SHORT: return false
+	if not ec_font(text: b"", size: 10.0, width: f32_from_bits(0x80000000), offer: 0, edit dst: m.as_mut_slice()): return false
+	if m[0]!=0: return false
+	return ec_bodies(n: 1000000000, mode: 0, edit dst: d.as_mut_slice())==EC_SHORT
