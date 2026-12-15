@@ -514,3 +514,22 @@ and tokens_named in the new K library. The three separate lower operand
 workloads passed too. The full style suite passed 981 three-arm and
 981 Wasm tests on 14,998 answers. These results used the 005 shared
 prefix. See join_stacks, join_bindings and styles/evidence.json.
+
+## Base 006
+
+The initial R13 audit found an unpublished text table nested inside
+contract/types/vendor/engine/stdlib. The lead tree now uses the
+published bytes without edits, including its transitive copies.
+There are 88 lead-owned K files under vendor/base paths. Of those,
+57 changed and 31 were already current. Historical version numbers
+in upstream import paths are retained for path compatibility. The
+root uses one shared copy per module. The 006 radix and JSON modules
+enter this build together. No non-vendored K body calls base_hex4
+or base_unhex directly.
+
+The first audit after copying matched 89 of 92 files to snapshot 006.
+The three remaining files are the sources group's older 005 JSON,
+pull and number bytes. That writer has the refresh request. The
+published audit spreadsheet associates those files with earlier
+versions that had identical contents. The local check compares newest
+first. See LEAD-NOTES.md for the request to repeat that group's check.

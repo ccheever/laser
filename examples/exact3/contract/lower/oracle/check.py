@@ -1,6 +1,7 @@
 """Rebuild in scratch. Prior evidence is never read by the checks."""
 from pathlib import Path
 from inventory import audit
+from base_snapshots import audit_base
 from join import import_records, library
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 
@@ -9,6 +10,7 @@ oracle = src / 'oracle'
 env = os.environ
 tree = Path(env['RUST_TREE']).resolve()
 inventory = audit(src, tree)
+inventory["base"] = audit_base(src)
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='lower.', dir=target))
