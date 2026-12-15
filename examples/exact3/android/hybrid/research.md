@@ -63,7 +63,7 @@ unchanged. The delta group now supplies the shared colour rotation
 ah_delta_rgba_to_argb. The probe covered actual search, decimal,
 captured-submit and reveal/conceal plans plus a recoloured scene
 through Producer::walked. Rust still constructs the scene and owns the
-unported Session. Projecting the whole table per node in the adapter
+session object. Projecting the whole table per node in the adapter
 can cost quadratic work per frame. A production integration should
 lend a single retained row array per revision.
 
@@ -753,7 +753,7 @@ returns false. Both the unmodified package and the adapter fail before
 invoking Kotlin. A diagnostic in a separate scratch package identified
 the fifth case. No test or reference behavior was changed for the run.
 
-The inverse expectation is covered in
+The engine's expected behavior is covered in
 `engine/core-engine/tests/audit_p2p3_regressions.rs`. Its regression
 passed when run from the reference root with the pinned Rust compiler.
 
@@ -762,3 +762,18 @@ RUSTFLAGS="--cfg exact_native" cargo test --offline --locked \
   -p exact-core-engine --test audit_p2p3_regressions -- \
   disabled_back_keeps_the_editor_until_its_own_control_is_enabled --exact
 ```
+
+### Host suites run separately
+
+With the final 14-group library, the optional `./check.sh jvm`
+ran four ignored tests. Pointer occlusion, the full and stub Kotlin
+hosts and native views passed. Predictive Back failed at the same
+Rust assertion as the stock package. The command exited 1. Eight
+other ignored tests require installing and driving Android APKs.
+
+A separate run of the stock Rust package with the same build flags
+and package configuration as the adapter matched all 190 test names
+and outcomes, including the 12 ignored cases. The alternate tab build
+matched all 13, including its one ignored case. The ordinary root
+check runs the 47-case lead reference selection and each group's own
+captures before recording the joined replacement suite.

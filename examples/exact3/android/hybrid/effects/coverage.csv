@@ -5,4 +5,4 @@ android/hybrid/src/http.rs,230,src,partial,2,http.lsrk transport.lsrk,K owns hea
 android/hybrid/src/deadlines.rs,259,src,partial,2,deadlines.lsrk,K schedules arms and drives wake with engine completions. Rust samples Instant and formats engine diagnostics.
 android/hybrid/tests/http_transport.rs,123,test,untouched,0,,Kotlin source contracts have no HTTP codec input.
 android/hybrid/tests/deadlines.rs,406,test,untouched,0,,Engine steps replayed. Kotlin scheduling source checks have no K deadline call.
-android/hybrid/tests/apps/capability_door.rs,132,test,untouched,0,,Transport steps replayed. Session settlement and history require the session group.
+android/hybrid/tests/apps/capability_door.rs,132,test,untouched,0,,Transport steps replayed. Engine settlement and history are outside the ticket owner.
