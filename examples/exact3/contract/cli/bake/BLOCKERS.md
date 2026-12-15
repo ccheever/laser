@@ -94,5 +94,6 @@ the nonzero return, test identities and scoped panic output. The
 latest full comparison has 115 stock and 116 adapted failures. In
 scope, all six failures match. The additional failure in the adapted
 run is the 10 ms CPU budget in forma_rows_check.rs:478 at 12.514296 ms.
-The previous stock run failed this test as well. See evidence.json
-for both executions and research.md for isolated runs.
+The previous stock run failed this test as well. In isolation it
+failed 8/10 times on stock and 10/10 with the adapter. See evidence.json
+for both full executions and research.md for the isolated runs.

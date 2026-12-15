@@ -298,3 +298,14 @@ The [latest benchmark](oracle/steer-bench.csv) used the same command,
 were 12,155,950 ns Rust and 149,941,339 ns K per 100,000 calls.
 Both had zero counted Rust heap bytes. The sample variability across
 the three sets limits conclusions about speed.
+
+For the [isolated timing comparison](oracle/timing-recheck.csv) I
+rebuilt the unmodified integration test binary with
+`CARGO_PROFILE_TEST_DEBUG=0 cargo test --offline --locked --no-run -p contract --test it --message-format=json`.
+I used Cargo's executable path and the adapted test executable from
+the full run. Each pair alternated which binary ran first. Both ran
+the exact case above with `--exact` and `--test-threads=1` in their
+respective CLI crate directories. Eight of ten stock and ten of ten
+adapted trials exceeded a budget. A passing run prints no duration.
+This reproduces the failure independently of K. These trials cannot
+explain the pass-rate difference or establish performance parity.

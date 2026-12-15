@@ -42,8 +42,9 @@ The adapter passed 2,275 and failed 116. Both ignored four tests.
 Both runs passed 19/19 exact-agent-mcp tests. All stock failures
 remained. The extra failure was the 10 ms Forma CPU budget at
 tests/it/forma_rows_check.rs:478, which measured 12.514296 ms.
-The preceding stock run also failed that test. See research.md for
-separate repeats. None of the repeats replaces the full run.
+The previous stock run failed that test as well. Ten isolated
+repeats per binary produced eight stock and ten adapted failures.
+The difference remains unexplained. See research.md for commands.
 
 The scoped failure lists and all six panic messages match after
 normalizing thread IDs and test ordering. All three assigned test
