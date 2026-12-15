@@ -17,8 +17,16 @@ shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git',
 crate = tree / 'modules/door'
 examples = crate / 'examples'
 examples.mkdir(exist_ok=True)
-report = dict(rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
-              compiler_pin='dc92ac9bdf9c69cb80b57c2959c232341494323a',
+from audit import audit
+pins=Path(os.environ['KPORT']) if 'KPORT' in os.environ else Path(laser).resolve().parents[4]
+def pin(name):
+    value=subprocess.check_output(['cat',pins/name],text=True).strip()
+    assert re.fullmatch('[a-f0-9]{40}',value)
+    return value
+version=subprocess.check_output(['rustc','--version'],text=True).strip()
+assert version.split()[1]==re.search(r'channel\s*=\s*"([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1],version
+report = dict(rust_pin=pin('exact3-pin'), compiler_pin=pin('compiler-pin'), rustc=version,
+              provenance=['cat $KPORT/exact3-pin','cat $KPORT/compiler-pin','rustc --version'],
               compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
               host=platform.platform())
 bench = sys.argv[1:] == ['bench']
@@ -80,6 +88,7 @@ run(laser,'build',dependency,'--symbol-prefix','doorms','--lean','--release','--
 proof = json.loads(run(laser,'verify',dependency,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 stage['schema'] = dict(approved=proof['lean_approved_sites'],residual=proof['lean_total_sites']-proof['lean_approved_sites'])
+stage['audit'] = dict(owner=audit(core),schema=audit(dependency.read_text()))
 stage['store']['sha256']=hashlib.sha256(core.encode()).hexdigest()
 stage['schema']['sha256']=hashlib.sha256(dependency.read_bytes()).hexdigest()
 stage = report['rung2'] = dict(commands=[])
@@ -127,12 +136,17 @@ for line in raw.splitlines():
 portable = '\n'.join(Path(f'{name}.lsrk').read_text() for name in ['vendor/grants/text','vendor/grants/sha256','vendor/grants/paths','scope','lib','vendor/base/number','messages'])
 wasm = work/'portable.lsrk'
 wasm.write_text(portable+'\n'+'\n'.join(tests.values()))
+stage['audit']=audit(wasm.read_text())
 run(laser,'build',wasm,'--release','--lean','--target=wasm32','-o','portable.wasm')
 stage['wasm_passed'] = int(run('node',root/'oracle/wasm.js','portable.wasm'))
 assert stage['wasm_passed']==len(tests)
 for name,data in cases.items():
     literal = ''.join(f'\\x{x:02x}' for x in data)
     tests[name] = f'pub fn test_{name}() -> u32:\n\tfacets no_gc, fuel\n\treturn door_replay(b"{literal}")\n'
+private = sorted(Path('oracle/private').glob('*.lsrk'))
+for p in private:
+    tests['private_'+p.stem]=p.read_text()
+stage['private_tests']=len(private)
 body = core+'\n'+Path('oracle/replay.lsrk').read_text()
 test = work / 'replay.lsrk'
 test.write_text(body+'\n'+'\n'.join(tests.values()))
