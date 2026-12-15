@@ -31,3 +31,15 @@ The narrowed edit now changes only the nonfinite height refusal. The measured
 100,000-point elevation workload excludes mesh creation, shader validation,
 rendering and producer traffic. See oracle/bench.csv for raw samples including
 process RSS. Keep the existing renderer.
+
+The separate kmutate run tried 40 road, 40 terrain and all 28 shader
+changes. It first rejected 36, 35 and 28 respectively. New short-loan
+cases pass independently too few heights, bytes or indices, a short patch
+and a short registration array. Another case passes the widest segment
+count to the mesh function to distinguish its native error. Reapplying
+the five affected changes after those tests rejected all five, including
+both possible sites on the line with two disjunctions. The four remaining
+changes preserve the exact result. See mutation-survivors.tsv and the
+per-edit record in oracle/km.tsv. The extra shader test checks the required
+size and full byte digest with small dependency fragments. Stock Foliage
+independently gave the same adapter error as the overlay.
