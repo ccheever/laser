@@ -1,10 +1,10 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin_env": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "compiler_pin_env": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
   "compiler_announced": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "source_sha256": "4a50d4ad6eccc1d70168759a674013094b09b1ecfc91ab82e9a70118962e69a9",
+  "source_sha256": "c9b3d756e9e47bc1fb5a5386f2899733d01987e6b1a846276b4bba5c154fdacb",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "owner": {
     "source_sha256": "755b47d5bcad47d8921b13f29589ce89f10b4108b492b633e0a2a2c3b126d25f",
@@ -22,8 +22,8 @@
       "$CARGO_TARGET_DIR/core-data-oracle/session"
     ],
     "owner_sessions": 2,
-    "approved": 2425,
-    "residual": 1378
+    "approved": 2439,
+    "residual": 1394
   },
   "rung2": {
     "commands": [
@@ -87,9 +87,10 @@
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/core-data-oracle/mutant.lsrk --json"
     ],
-    "vectors_sha256": "136786fa17c21b9d44ff9110f263505f820a1d2e6ece1cbe26eafdb566f96290",
+    "vectors_sha256": "467b80c6a74a1264e6de3801dbcfc3ddb0a9d8c0ad5af6e0d08df120bdb798b8",
     "passed": 261,
     "arms": [
       "native-o3",
@@ -97,6 +98,12 @@
       "pilot"
     ],
     "mutations": [
+      [
+        "f64_from_bits(bits)!=f64_from_bits(value.read_u64_le(p))",
+        "bits!=value.read_u64_le(p)",
+        1,
+        "cd_same_wire_value"
+      ],
       [
         "pending.seq!=seq",
         "pending.seq==seq",
