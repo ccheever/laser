@@ -44,6 +44,7 @@ edits = [
     ('cl_tx_tablist','tree[p+5]==0 and cl_tx_has(data:, tree:, attrs:, node: i, name: b"role", value: b"tablist")','true','projection'),
     ('cl_native_program','op=13+kind','op=12+kind','program'),
     ('cl_a11y_merge_inputs','selected[lo]=i','selected[lo]=0','inputs'),
+    ('cl_swipe_rows_inputs','mode==2','mode!=2','source'),
     ('cl_swipe_rows_visit','context!=128','context==128','visit'),
     ('cl_tx_expr_equal','if left[i]==23:', 'if false:', 'identity'),
     ('cl_chrome_loop','if expr[0]==3 and stack:', 'if false:', 'loop'),

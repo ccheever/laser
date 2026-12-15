@@ -234,20 +234,14 @@ pub(crate) fn cells(children: &[Node]) -> Option<Vec<Node>> {
     Some(dst)
 }
 
-fn drawn(attrs: &[Attr], styles: &[StyleDecl]) -> Vec<Attr> {
+fn drawn<'a>(attrs: &[Attr], style: &dyn Fn(&str) -> Option<&'a [Attr]>) -> Vec<Attr> {
     let mut attrs = attrs.to_vec();
     for a in &mut attrs {
         untyped(&mut a.value, true);
     }
     let (mut sheet, rest) = crate::grouped::split(&attrs);
     let own = rest.as_deref().unwrap_or(&attrs);
-    let style = |name: &str| {
-        styles
-            .iter()
-            .find(|s| s.name == name)
-            .map(|s| s.attrs.as_slice())
-    };
-    if let Ok(Some((_, rows))) = crate::class::rows(own, &style, &[]) {
+    if let Ok(Some((_, rows))) = crate::class::rows(own, style, &[]) {
         sheet.extend(rows);
     }
     order(sheet, own, false)
@@ -285,6 +279,15 @@ fn walk(
     warn: bool,
     errors: &mut Vec<(u32, Span)>,
 ) {
+    let mut data = vec![];
+    let names: Vec<_> = styles
+        .iter()
+        .map(|s| crate::projection::add(&mut data, s.name.as_bytes()))
+        .collect();
+    let lookup = |name: &str| {
+        let i = cl_swipe_rows_inputs(&data, &names, name.as_bytes(), 2).unwrap();
+        styles.get(i as usize).map(|s| s.attrs.as_slice())
+    };
     let mut slots: Vec<_> = nodes.iter_mut().map(Some).collect();
     let mut frames = vec![0; 4];
     let mut first = 0;
@@ -312,7 +315,8 @@ fn walk(
             let step =
                 cl_expand_row_deletes(&t.data, &t.attrs, tag.as_bytes(), ctx, kind, warn).unwrap();
             if warn && step & 64 != 0 {
-                errors.push((1, attrs.iter().find(|a| a.name == "delete").unwrap().span));
+                let i = cl_swipe_rows_inputs(&t.data, &t.attrs, &[], 1).unwrap();
+                errors.push((1, attrs[i as usize].span));
             }
             if step & 32 != 0 {
                 *node = grouped(node, &|n, swiped| {
@@ -321,18 +325,7 @@ fn walk(
                         false,
                         swiped,
                         crate::grouped::ClassRows {
-                            rows: &|attrs| {
-                                crate::class::rows(
-                                    attrs,
-                                    &|name| {
-                                        styles
-                                            .iter()
-                                            .find(|s| s.name == name)
-                                            .map(|s| s.attrs.as_slice())
-                                    },
-                                    &[],
-                                )
-                            },
+                            rows: &|attrs| crate::class::rows(attrs, &lookup, &[]),
                             without_inherited: &|_| None,
                             cx: None,
                         },
@@ -350,9 +343,9 @@ fn walk(
             else {
                 unreachable!()
             };
-            let list = tag == "list";
+            let list = cl_swipe_rows_inputs(&[], &[], tag.as_bytes(), 0).unwrap() == 1;
             let all = if list {
-                drawn(attrs, styles)
+                drawn(attrs, &lookup)
             } else {
                 attrs.clone()
             };

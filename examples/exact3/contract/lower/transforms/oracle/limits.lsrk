@@ -225,3 +225,19 @@ pub fn test_cl_transforms_ranges_0() -> bool:
   if cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice()): return false
   t[6]=8
   return not cl_tx_check_tree(data:, tree: t.as_slice(), attrs: a.as_slice())
+
+pub fn test_cl_transforms_source_0() -> bool:
+  facets no_gc, fuel
+  let data=b"\x01\x00\x00\x00x\x06\x00\x00\x00delete"
+  var a: FixedArray[u32,12]=fixed_new()
+  a[4]=5
+  a[8]=5
+  let rows=a.as_slice()
+  if cl_swipe_rows_inputs(data:, rows:, name: b"list", mode: 0)!=1: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"List", mode: 0)!=0: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"", mode: 1)!=1: return false
+  if cl_swipe_rows_inputs(data:, rows: rows.take(4), name: b"", mode: 1)!=CL_NONE: return false
+  if cl_swipe_rows_inputs(data:, rows: rows.take(5), name: b"", mode: 1)!=CL_NONE: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"delete", mode: 2)!=4: return false
+  if cl_swipe_rows_inputs(data:, rows:, name: b"deleted", mode: 2)!=CL_NONE: return false
+  return cl_swipe_rows_inputs(data:, rows:, name: b"x", mode: 3)==CL_NONE

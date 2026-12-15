@@ -119,6 +119,13 @@ fn direct_transforms() {
 
 #[test]
 fn adapter_boundaries() {
+    let styles = ["plain", "café", "café"];
+    let mut pool = vec![];
+    let ids: Vec<_> = styles.iter().map(|s| crate::projection::add(&mut pool,s.as_bytes())).collect();
+    for name in ["plain","café","cafe"] {
+        let index = styles.iter().position(|&s|s==name).map_or(u32::MAX,|i|i as u32);
+        assert_eq!(cl_swipe_rows_inputs(&pool,&ids,name.as_bytes(),2).unwrap(),index);
+    }
     for decl in ["string", "number", "enum<red|blue>"] {
         let ty = Ty::String;
         let wire = crate::native_typed::wire::ty_bytes(&ty);
