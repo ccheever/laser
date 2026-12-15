@@ -60,24 +60,40 @@
       "exit": 1
     },
     {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
+      "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test /Users/ccheever/k-port/lanes/game-collide-steer/scratch/steer/suite.lsrk --target=native64 --json",
+      "exit": 1
+    },
+    {
       "command": "python3 oracle/adapter/run.py",
       "exit": 0
     }
   ],
-  "source_sha256": "14569780ac9f2bfd637f1d9cb86e5be68a8fa54a3b10c562de699b6b369ade99",
+  "source_sha256": "04f85f17fa642dd4297e293c2c7b8d43e2288d770039c7d899063d345034d333",
   "native64": {
-    "lean_approved_sites": 162,
-    "lean_total_sites": 162,
-    "residual": 0
+    "lean_approved_sites": 462,
+    "lean_total_sites": 477,
+    "residual": 15
   },
   "wasm32": {
-    "lean_approved_sites": 162,
-    "lean_total_sites": 162,
-    "residual": 0
+    "lean_approved_sites": 462,
+    "lean_total_sites": 477,
+    "residual": 15
   },
-  "vectors": 32,
-  "three_arm_passed": 32,
-  "wasm_passed": 32,
+  "vectors": 77,
+  "three_arm_passed": 77,
+  "wasm_passed": 77,
   "mutations": [
     [
       "hz==0",
@@ -87,12 +103,32 @@
     [
       "ST_ONE/f64_to_f32",
       "ST_HALF/f64_to_f32",
-      28
+      61
     ],
     [
       "if hz==0: return 3",
       "if hz==0: return 2",
       1
+    ],
+    [
+      "dist/f32_to_f64(slow)",
+      "0.0",
+      3
+    ],
+    [
+      "angle=st_limit(l)",
+      "angle=ST_ZERO",
+      24
+    ],
+    [
+      "st_roll(r0)*angle",
+      "ST_ZERO*angle",
+      6
+    ],
+    [
+      "if dist<=r:",
+      "if dist<0.0:",
+      6
     ]
   ],
   "integration": {
