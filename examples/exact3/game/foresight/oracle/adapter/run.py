@@ -2,15 +2,15 @@
 from pathlib import Path
 import json, os, shutil, subprocess, re
 env=os.environ.copy()
-root=Path(env['LANE_ROOT'])
+root=Path(env['RUST_TREE'])
 s=Path(env['S'])
 name=Path.cwd().name
 tree=s/'overlay'
 game=tree/'game'
 if not tree.exists():
-    subprocess.run(['cp','-cR',root/'rust',tree],check=True)
+    shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 src=game/name/'src'
-shutil.copytree(root/'rust/game'/name/'src',src,dirs_exist_ok=True)
+shutil.copytree(root/'game'/name/'src',src,dirs_exist_ok=True)
 def body(text,signature,replacement):
     p=text.index('{',text.index(signature))
     end=p+1
@@ -42,5 +42,5 @@ for package in ['exact-game-'+name,dependent]:
 expected={'collide':(91,2),'steer':(65,2),'foresight':(11,0)}[name]
 actual=stats['exact-game-'+name]
 assert (actual['passed'],actual['ignored'])==expected,actual
-invoke('diff','-r',root/'rust/game'/name/'tests',game/name/'tests')
+invoke('diff','-r',root/'game'/name/'tests',game/name/'tests')
 print(json.dumps(stats))
