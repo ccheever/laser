@@ -102,3 +102,4 @@ The VM or platform supplies the actual completion.
 | undo_target.lsrk | TuiUndoTargetRow | tui_undo_target_create, tui_undo_target_find, tui_undo_target_edit | kind, kernel, ordinal |
 | compiled_ts.lsrk | TuiCompiledTsRow | tui_compiled_ts_create, tui_compiled_ts_find, tui_compiled_ts_edit | bytecode, profile, exports |
 | digest_cache.lsrk | TuiDigestCacheRow | tui_digest_cache_create, tui_digest_cache_find, tui_digest_cache_edit | path, modified_secs, modified_nanos, known, size, digest |
+| kernel_actor_cmd.lsrk | TuiKernelActorCmdRow | tui_kernel_actor_cmd_create, tui_kernel_actor_cmd_find, tui_kernel_actor_cmd_edit | kind, source, params, out_len, deadline, reply |

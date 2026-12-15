@@ -52,7 +52,7 @@ PendingSwap	payload	host/tui-stub/src/dev_driver.rs	1308	published
 UndoTarget	storage	host/tui-stub/src/dev_driver.rs	1308	published
 CompiledTs	payload	host/tui-stub/src/supervisor.rs	1256	published
 DigestCache	map	host/tui-stub/src/supervisor.rs	1256	published
-KernelActorCmd	payload	host/tui-stub/src/kernel_override.rs	893	open
+KernelActorCmd	payload	host/tui-stub/src/kernel_override.rs	893	published
 KernelVmState	object	host/tui-stub/src/kernel_override.rs	893	open
 BudgetGuard	object	host/tui-stub/src/serve_js/net_rt.rs	871	open
 SurfaceBytes	payload	host/tui-stub/src/surface_js.rs	766	open

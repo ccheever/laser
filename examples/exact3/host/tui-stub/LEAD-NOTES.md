@@ -156,6 +156,7 @@ not free the rest of a source file.
 | WakeCallback | wake_callback.lsrk | tui_wake_callback | kernel_override.rs |
 | KernelMetricsEntry | kernel_metrics_entry.lsrk | tui_kernel_metrics_entry | kernel_override.rs |
 | VmRasterKernelOverride | vm_raster_kernel_override.lsrk | tui_vm_raster_kernel_override | kernel_override.rs |
+| KernelActorCmd | kernel_actor_cmd.lsrk | tui_kernel_actor_cmd | kernel_override.rs |
 
 ### build
 
