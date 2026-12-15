@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+web/src/binding-constants.rs,129,src,untouched,0,,Interface only
+web/src/binding-members.rs,329,src,untouched,0,,Interface only
+web/src/binding-stops.rs,361,src,untouched,0,,Interface only
+web/src/binding-styles.rs,306,src,untouched,0,,Interface only
+web/src/binding_elide.rs,537,src,untouched,0,,Interface only
+web/src/binding_length_tests.rs,27,test,untouched,0,,Interface only
+web/src/binding_members_tests.rs,93,test,untouched,0,,Interface only
+web/src/bindings.rs,1494,src,untouched,0,,Interface only
+web/src/length_writer_tests.rs,68,test,untouched,0,,Interface only
+web/tests/root_height.rs,289,test,untouched,0,,Interface only
