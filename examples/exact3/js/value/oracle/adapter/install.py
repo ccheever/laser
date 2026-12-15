@@ -71,6 +71,15 @@ parse = replace(parse, 'parse', 'crate::transfer::tree(bytes, None).map(|r|r.fie
 codes = parse.split('enum Code {', 1)[1].split('}', 1)[0]
 arms = ''.join(f'{i} => Code::{name.strip()},\n' for i, name in
                enumerate(codes.strip().rstrip(',').split(','), 1))
+parse = (parse[:parse.index('impl Code')].replace('{Json, Number, Object}','Json')
+    + """impl fmt::Display for Error {
+    fn fmt(&self, f:&mut fmt::Formatter<'_>)->fmt::Result {
+        let msg = crate::bridge::call(|dst|crate::k::jv_display(self.code as u32+1,
+            self.line as u64,self.column as u64,dst).unwrap()).unwrap();
+        f.write_str(std::str::from_utf8(&msg).unwrap())
+    }
+}
+""" + parse[parse.index('impl std::error'):parse.index('/// What a caller')])
 (here/'parse.rs').write_text(parse + '''
 pub(crate) fn received(tag:u8,line:usize,column:usize) -> Error {
     let code = match tag {
