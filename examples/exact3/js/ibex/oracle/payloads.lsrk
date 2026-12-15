@@ -52,3 +52,12 @@ pub fn test_ibx_pump_diagnostic() -> bool:
 	if ibx_diagnostic(kind: 8,name: b"name",detail: b"",edit dst: buf.as_mut_slice())!=expected.len: return false
 	if ibx_diagnostic(kind: 0,name: b"name",detail: b"",edit dst: buf.as_mut_slice())!=0: return false
 	return buf.as_slice().eq_at(0,b"the module exports no pump function `name`")
+
+@export_abi
+pub fn test_ibx_shape_diagnostic() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	if ibx_diagnostic(kind: 6,name: b"p",detail: b"bad",edit dst: buf.as_mut_slice())!=19: return false
+	if not buf.as_slice().eq_at(0,b"p: param shape: bad"): return false
+	if ibx_diagnostic(kind: 7,name: b"r",detail: b"why",edit dst: buf.as_mut_slice())!=20: return false
+	return buf.as_slice().eq_at(0,b"r: return shape: why")

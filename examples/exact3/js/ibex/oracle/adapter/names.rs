@@ -105,3 +105,15 @@ impl<T: Default> Names<T> {
         &mut self.values[slot]
     }
 }
+
+impl<T> Names<T> {
+    pub(crate) fn into_entries(self) -> impl Iterator<Item = (String, T)> {
+        let Self { rows, pool, values } = self;
+        let mut values: Vec<_> = values.into_iter().map(Some).collect();
+        rows.into_iter().map(move |row| {
+            let at = row.at as usize;
+            let key = String::from_utf8(pool[at..at + row.size as usize].to_vec()).unwrap();
+            (key, values[row.slot as usize].take().unwrap())
+        })
+    }
+}

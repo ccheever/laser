@@ -91,4 +91,6 @@ pub fn ibx_diagnostic(kind: u32, name, detail: Slice[u8], edit dst: Slice[u8]) -
 		var prefix: FixedArray[u8,96]=fixed_new()
 		let n=ibx_turn_text(key: 12,edit dst: prefix.as_mut_slice())
 		return ibx_join_bytes(a: prefix.as_slice().take(n),b: name,c: b"`",d: b"",edit dst:)
+	if kind==6: return ibx_join_bytes(a: name,b: b": param shape: ",c: detail,d: b"",edit dst:)
+	if kind==7: return ibx_join_bytes(a: name,b: b": return shape: ",c: detail,d: b"",edit dst:)
 	return 0
