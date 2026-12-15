@@ -175,14 +175,14 @@ across modules. The group still follows PLAN.md for the common join
 with nested records and peer ABI helpers. There are no graph arithmetic
 expressions using f32 constants to rebaseline.
 
-## Current baseline
+## Baseline before the audit checks
 
 Each optimized library first reproduced all 397 rows from the fragment
 programs. Eight alternating pairs then ran 8 × 8,192 default fragments
 per sample with drain limit 256. All checksums were 268533760. On this
 shared Linux machine the median elapsed times were 33.40 ms for Rust
 and 334.16 ms for the joined K adapter. Median process peak RSS was
-4,448 KiB and 9,296 KiB respectively. The [samples](oracle/latest.csv)
+4,448 KiB and 9,296 KiB respectively. The samples
 include ABI crossings, borrowed view storage and the K peer bindings.
 They show substantial scheduling variability. These are end-to-end
 measurements and cannot isolate compiler or graph cost.
@@ -242,3 +242,13 @@ A first Linux test of wait4 gave exactly 31,552 KiB for every process.
 That figure can reflect the launcher before exec. The Linux benchmark
 now reads VmHWM inside the measured process. Darwin uses wait4 with a
 conversion from bytes. The Darwin branch has not been run on this host.
+
+## Updated Linux baseline
+
+The [eight alternating pairs](oracle/latest.csv) used the same workload
+and produced 268533760 throughout. Both optimized binaries first
+reproduced the 397 fragment rows. Median wall times were 48.74 ms
+for stock Rust and 387.23 ms for the graph adapter. Median process
+high-water memory was 4,444 and 8,788 KiB respectively. The adapter,
+borrowed views and peer services are included. Shared-host variation
+makes this a baseline only.
