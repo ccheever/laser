@@ -134,3 +134,19 @@ or memory claim.
 selects the installed matching Bun. The registration test passed with
 1.4.5. Both Cargo packages were restarted using the same integrated tree
 and verified static library. No test source, assertion or filter changed.
+
+## Integrated result
+
+The final unfiltered Cargo runs passed 887 tests in exact-game-core with
+19 ignored by the crate, and 11 in exact-game-foresight with none ignored.
+All six autosave and three frozen tests, plus the inline overflow test,
+ran on the adapter. The dependent's parallel rollout uses freeze and
+open. The integrated recording harness passed all ten cases, with zero
+differences from the stock trace directory. The lead join checked 146
+sources with zero diagnostics. The receipt is for the archive group.
+
+The separate aggregate ledger command stopped on the Delivery receipt
+at an earlier compiler pin. Direct validation of the six archive rows
+against GROUPS.tsv, source lines, paths, pins, evidence and digests passed.
+The aggregate failure and the failed intermediate runs are in the lane
+report. The source join and the receipt aggregation are separate checks.
