@@ -326,3 +326,22 @@ fn sc_byte_keys() -> bool:
 		let at=data.read_u32_le((i+21)*4)
 		if data.read_u32_le(at)!=1 or data[at+4]!=as_u8(i): return false
 	return true
+
+fn sc_row_registry() -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u64, 2]=fixed_new()
+	var reg: FixedArray[u64, 3]=fixed_new()
+	var db: FixedArray[u8, 128]=fixed_new()
+	var leases: FixedArray[u64, 10]=fixed_new()
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	let token=sc_open(edit reg: pair.as_mut_slice(), edit leases: leases.as_mut_slice(), edit db: db.as_mut_slice(), epoch: 1)
+	if token==0: return false
+	reg[0]=pair.at(0)
+	reg[1]=pair.at(1)
+	var n: u32=1
+	while n<=3:
+		let rows=sc_rows(reg: reg.as_slice().take(n), edit leases: leases.as_mut_slice(), db: db.as_slice(), token:, lo: b"", hi: b"", left: 0, right: 0, limit: 1, reverse: false, edit offsets: offsets.as_mut_slice())
+		if n==2 and rows!=0: return false
+		if n!=2 and rows!=4294967295: return false
+		n+=1
+	return sc_close(edit leases: leases.as_mut_slice(), token:)==0
