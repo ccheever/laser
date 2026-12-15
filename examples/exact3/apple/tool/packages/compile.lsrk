@@ -1,0 +1,68 @@
+// Prefix each path and argument with its exact byte length. Swift target
+// names have been validated by the module schema owner.
+fn at_packages_target(dir, prefix, name, suffix: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let slash=dir.len>0 and dir[dir.len-1]!=47
+	var size=as_u64(dir.len)+as_u64(prefix.len)+as_u64(name.len)+as_u64(suffix.len)
+	if slash: size+=1
+	if n+size+4<=as_u64(dst.len):
+		for i in 0..<4:
+			dst[as_u32(n)+i]=as_u8((as_u32(size)>>(8*i))&255)
+	n+=4
+	let _=at_packages_append(edit dst:, edit n:, v: dir)
+	if slash:
+		let _=at_packages_append(edit dst:, edit n:, v: b"/")
+	let _=at_packages_append(edit dst:, edit n:, v: prefix)
+	let _=at_packages_append(edit dst:, edit n:, v: name)
+	return at_packages_append(edit dst:, edit n:, v: suffix)
+
+fn at_packages_compile_args(s: Slice[u8], stable: bool, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let name=s.tail(8).take(s.read_u32_le(4))
+	let sdk=ms_end(s:, p: 4)
+	let triple=ms_end(s:, p: sdk)
+	let output=ms_end(s:, p: triple)
+	let dir=s.tail(output+4).take(s.read_u32_le(output))
+	let start=ms_end(s:, p: output)
+	let _=at_packages_arg(a: b"swiftc", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-parse-as-library", b: b"", edit dst:, edit n:)
+	var p=start
+	for i in 0..<s.read_u32_le(0):
+		p=ms_end(s:, p:)
+	let _=at_packages_append(edit dst:, edit n:, v: s.tail(start).take(p-start))
+	let _=at_packages_arg(a: b"-whole-module-optimization", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-swift-version", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"6", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-module-name", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: name, b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-sdk", b: b"", edit dst:, edit n:)
+	let _=at_packages_append(edit dst:, edit n:, v: s.tail(sdk).take(triple-sdk))
+	let _=at_packages_arg(a: b"-target", b: b"", edit dst:, edit n:)
+	let _=at_packages_append(edit dst:, edit n:, v: s.tail(triple).take(output-triple))
+	let _=at_packages_arg(a: b"-I", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: dir, b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-emit-library", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-static", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-emit-module", b: b"", edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-emit-module-path", b: b"", edit dst:, edit n:)
+	let _=at_packages_target(dir:, prefix: b"", name:, suffix: b".swiftmodule", edit dst:, edit n:)
+	if stable:
+		let _=at_packages_arg(a: b"-enable-library-evolution", b: b"", edit dst:, edit n:)
+		let _=at_packages_arg(a: b"-emit-module-interface-path", b: b"", edit dst:, edit n:)
+		let _=at_packages_target(dir:, prefix: b"", name:, suffix: b".swiftinterface", edit dst:, edit n:)
+	let _=at_packages_arguments(s:, start: p, edit dst:, edit n:)
+	let _=at_packages_arg(a: b"-o", b: b"", edit dst:, edit n:)
+	return at_packages_target(dir:, prefix: b"lib", name:, suffix: b".a", edit dst:, edit n:)
+
+@export_abi
+pub fn at_packages_compile(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<4 or mode>1: return AT_PACKAGES_INVALID
+	let count=at_packages_fields(s:, start: 4)
+	if count==MS_NONE or count<4 or s.read_u32_le(0)>count-4: return AT_PACKAGES_INVALID
+	var size: u64=0
+	let _=at_packages_compile_args(s:, stable: mode==1, edit dst: dst.take_mut(0), edit n: size)
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_compile_args(s:, stable: mode==1, edit dst:, edit n:)
+	return as_i64(n)

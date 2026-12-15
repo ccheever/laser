@@ -146,3 +146,13 @@ impl Loan for ModuleSchema {
 pub fn schema_bytes(schema:&ModuleSchema,module:&str,stem:&str)->Vec<u8>{
     (schema,"core",module,stem).ms_bytes()
 }
+
+pub fn surface(schema:&ModuleSchema,id:&str,module:&str,stem:&str,names:&[String])->Vec<u8>{
+    let mut files=Vec::new();
+    for item in &schema.slices[0].contributions {
+        if let BundleContribution::AdapterSources{target,paths}=item{
+            files.push((*target as u32,paths));
+        }
+    }
+    (schema,"core",module,stem,(id,names,files)).ms_bytes()
+}

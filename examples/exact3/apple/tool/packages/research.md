@@ -70,3 +70,31 @@ The geometric stage starts at 1024 bytes and repeats generation on
 capacity misses. This adds a copy and can double peak storage compared
 with the final string. No integrated measurement isolates the cost.
 Try reserving from a measured high-water mark before proposing syntax.
+
+## Provider and SDK jobs
+
+[observed] The in-crate recorder now has 234 examples. With six
+private tests, 240 passed on optimized native, sanitizer and Pilot.
+The reference generates the compile argument list, provider output,
+registration suffix and manifest from verbatim regions of the pinned
+functions in extra private helpers. The original tests stay unedited.
+The directory job consumes an append-only completion log, with private
+state rebuilt on each resume. It owns recursion, confinement, symlink
+policy, first error and output order. One pending effect at a time
+allows a synchronous caller to discard the entire job on cancellation.
+The host owns the log and retains all path bytes until publication.
+There is no concurrency or interleaved cancellation claim.
+
+[inferred] The log is simple to audit but expensive for a large
+directory. Replaying the prefix repeats state construction. Replacing
+it with resumable arenas would require an agreed lifetime across the
+host calls. The SDK path store similarly copies the ordered prefix and
+suffix per insertion. Measurements for these owners remain open.
+
+[observed] The first mutation sample accepted dropping the argument
+boundary before a trailing -I, missing a separator on an empty path
+and skipping the short compile frame check. Added the boundary inputs,
+including a source path matching the output directory. New host vectors
+also exercise repeated separators, a terminal dot and a sibling whose
+name shares a prefix. The local path component comparator and argv
+encoder cover behavior supplied by std::path and Vec in Rust.

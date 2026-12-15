@@ -25,6 +25,13 @@ def prepare():
 def append(path,code):
     with path.open('a') as f: f.write('\n'+code+'\n')
 
+def attachment(txt):
+    a=txt.index('            registry.push_str("@MainActor ");')
+    b=txt.index('\n        }',a)
+    c=txt.index('            registry =\n',b)
+    d=txt.index('\n        }',c)
+    return a,b,c,d
+
 def collect():
     prepare()
     (src/'bridge.rs').write_text('include!("frames.rs");\n')
@@ -32,10 +39,47 @@ def collect():
     append(src.with_suffix('.rs'),'#[cfg(test)] mod probe;')
     append(src/'frameworks.rs','#[cfg(test)] pub(super) fn oracle_version(s:&str)->Result<[u32;3],String>{version(s)}')
     append(src/'local.rs',Path('oracle/flags.rs').read_text())
+    append(src/'reuse.rs',Path('oracle/host.rs').read_text())
     shutil.copyfile('oracle/extra.rs',src/'extra.rs')
     shutil.copyfile('oracle/directory.rs',src/'directory_vectors.rs')
     shutil.copyfile('oracle/probe.rs',src/'probe.rs')
-    v=work/'vectors.tsv'
+    f=src/'local.rs'
+    txt=f.read_text()
+    a,b,c,d=attachment(txt)
+    append(f,Path('oracle/attach.rs').read_text().replace('VIEW_BODY',txt[a:b]).replace('HOST_BODY',txt[c:d]))
+    a=txt.index('    fn compile(')
+    b=txt.index('        run_swift(&command',a)
+    body=txt[a:b].replace('fn compile(', 'pub(super) fn oracle_compile(').replace('Result<(), String>', 'Vec<String>')
+    append(f,"impl Build<'_> {\n"+body+'        command\n    }\n}')
+    f=src/'frameworks.rs'
+    txt=f.read_text()
+    a=txt.index('        if !path.extension()',txt.index('pub fn sign_frameworks'))
+    b=txt.index('        run("/usr/bin/codesign"',a)
+    append(f,'pub(super) fn oracle_sign(path:&Path,identity:&str,hardened:bool)->Result<Vec<String>,String>{\n'+txt[a:b]+'Ok(args)\n}')
+    shutil.copyfile('oracle/compiler.rs',src/'compiler_vectors.rs')
+    f=src/'local.rs'
+    txt=f.read_text()
+    a=txt.index('        let grants = access')
+    b=txt.index('        let mut bindings = codegen',a)
+    c=txt.index('        bindings.push_str',b)
+    d=txt.index('        for view in plan.views',c)
+    e=txt.index('        for name in schema',d)
+    g=txt.index('        result.graph.select',e)
+    body=txt[a:b]+"let mut bindings=String::new();\n"+txt[c:d]+txt[e:g]
+    append(f,Path('oracle/provider.rs').read_text().replace('ORACLE_BODY',body))
+    f=src/'sdk.rs'
+    txt=f.read_text()
+    a=txt.index('        let mut roots = ')
+    b=txt.index('        for source in self.bundles',a)
+    append(f,'impl Graph {fn oracle_link(&self,args:&mut Vec<String>){\n'+txt[a:b]+'}}\n')
+    append(f,Path("oracle/graph.rs").read_text())
+    a=txt.index('            dependencies.push(')
+    b=txt.index('\n        }',a)
+    c=txt.index('        let os = ctx',b)
+    d=txt.index('        for (path, bytes)',c)
+    body=txt[c:d].replace("ctx\n            .triple","triple")
+    append(f,Path('oracle/manifest.rs').read_text().replace('DEPENDENCY_BODY',txt[a:b]).replace('MANIFEST_BODY',body))
+    v=work/'vectors.tsv' 
     v.unlink(missing_ok=True)
     command=cargo+['exact-apple-tool','--lib','--','native_views::probe::harvest_packages']
     result=launch(command,'harvest')
@@ -57,7 +101,7 @@ def launch(command,name):
     text=log.read_text()
     counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     totals=dict(command=' '.join(command),exit=r.returncode,
-                **dict(zip(['passed','failed','ignored'],map(int,counts[-1] if counts else [0]*3))))
+                **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
     if r.returncode or not counts:
         totals['output']=text[-3000:].replace(str(work),'$WORK')
         totals['exit']=r.returncode or 1
@@ -102,6 +146,7 @@ def install():
 
     f=src/'reuse.rs'
     txt=f.read_text()
+    txt=txt.replace('    let dir = out.join("HostSDK").join(name);', (adapter/'sdk_directory.rs').read_text())
     a=txt.index('    if flags')
     b=txt.index('        command.extend',a)
     txt=txt[:a]+'    if super::bridge::ffi::at_packages_cache_flags(help.as_bytes()).unwrap() {\n'+txt[b:]
@@ -110,13 +155,83 @@ def install():
     b=txt.index('    if !command.iter()',a)
     f.write_text(txt[:a]+(adapter/'reuse.rs').read_text()+txt[b:])
 
+    f=src/'frameworks.rs'
+    txt=f.read_text()
+    a=txt.index('        if !path.extension()',txt.index('pub fn sign_frameworks'))
+    b=txt.index('        run("/usr/bin/codesign"',a)
+    txt=txt[:a]+(adapter/'sign.rs').read_text()+txt[b:]
+    a=txt.index('        if matches!(')
+    b=txt.index('            return Err',a)
+    txt=txt[:a]+'        if super::bridge::ffi::at_packages_nested(path.extension().unwrap_or_default().as_encoded_bytes()).unwrap() {\n'+txt[b:]
+    a=txt.index('        if name.is_empty()')
+    b=txt.index('            return Err',a)
+    f.write_text(txt[:a]+'        if !super::bridge::ffi::at_packages_framework_name(name.as_bytes()).unwrap() {\n'+txt[b:])
+    f=src/'sdk.rs'
+    txt=f.read_text()
+    a=txt.index('                || !name')
+    b=txt.index('            {',a)
+    f.write_text(txt[:a]+'                || !super::bridge::ffi::at_packages_framework_name(name.as_bytes()).unwrap()\n'+txt[b:])
+
+    f=src/'local.rs'
+    txt=f.read_text()
+    a=txt.index('        let mut command = strings(',txt.index('fn compile('))
+    b=txt.index('        run_swift(&command',a)
+    f.write_text(txt[:a]+(adapter/'compile.rs').read_text()+txt[b:])
+
+    f=src/'sdk.rs'
+    txt=f.read_text().replace('BTreeMap<String, PathBuf>', 'Inputs')
+    a=txt.index('fn unique(')
+    b=txt.index('impl Graph',a)
+    txt=txt[:a]+(adapter/'sdk.rs').read_text()+txt[b:]
+    a=txt.index('        let mut roots = ')
+    b=txt.index('        for source in self.bundles',a)
+    txt=txt[:a]+(adapter/'link.rs').read_text()+txt[b:]
+    f.write_text(txt.replace('embed(&self.frameworks,','embed(self.frameworks.values(),'))
+    f=src/'frameworks.rs'
+    txt=f.read_text().replace('fn embed(', "fn embed<'a>(").replace('paths: &BTreeMap<String, PathBuf>',"paths: impl Iterator<Item=&'a Path>")
+    f.write_text(txt.replace('for path in paths.values()', 'for path in paths').replace('archives.push(path.clone())','archives.push(path.to_owned())'))
+
+    f=src/'local.rs'
+    txt=f.read_text()
+    a=txt.index('        let grants = access')
+    b=txt.index('        for view in plan.views',a)
+    c=txt.index('        for name in schema',b)
+    d=txt.index('        result.graph.select',c)
+    f.write_text(txt[:a]+(adapter/'provider.rs').read_text()+txt[b:c]+txt[d:])
+
+    f=src/'sdk.rs'
+    txt=f.read_text()
+    a=txt.index('        let mut dependencies = ')
+    b=txt.index('        for (path, bytes)',a)
+    f.write_text(txt[:a]+(adapter/'manifest.rs').read_text()+txt[b:])
+
+    f=src/'local.rs'
+    txt=f.read_text()
+    a,b,c,d=attachment(txt)
+    f.write_text(txt[:a]+(adapter/'attach.rs').read_text()+txt[b:c]+
+        '            registry=super::bridge::text(|dst|super::bridge::ffi::at_packages_attach(4+self.calls as u8,&[],dst));'+txt[d:])
+    shutil.copyfile(adapter/'constants.rs',work/'constants.rs')
+    subprocess.run(['rustc','--edition=2021','-Awarnings','constants.rs','-L','.','-lstatic=packages'],cwd=work,check=True)
+    values=subprocess.check_output([work/'constants'],text=True).splitlines()
+    f=src.with_suffix('.rs')
+    txt=f.read_text()
+    f.write_text(txt[:txt.index('pub const NATIVE_VIEW_HOOKS')]+values[0]+'\n\n'+txt[txt.index('/// Exercise the production graph'):])
+    txt=calls.read_text()
+    a=txt.index('pub const WORKER')
+    b=txt.index('pub(super) fn adapter(')
+    c=txt.index('pub(super) const HOST')
+    d=txt.index('pub(super) fn registry')
+    e=txt.index('pub const VIEW_ONLY_ACK')
+    g=txt.index('pub(crate) fn pump')
+    calls.write_text(txt[:a]+'\n'.join(values[1:])+'\n'+txt[b:c]+txt[d:e]+txt[g:])
+
 def integrated():
     install()
     results=[]
     for name,args in [('library',['--lib','--','native_views::','--test-threads=1']),
-                      ('views',['--test','native_views']),('links',['--test','native_input_links'])]:
+                      ('native_swift',['--lib','--','native_views::','--ignored','--test-threads=1']),('views',['--test','native_views']),('links',['--test','native_input_links'])]:
         results.append(launch(cargo+['exact-apple-tool',*args],name))
-    results.append(launch(cargo+['exact-macos','--lib','--','--test-threads=1'],'dependent'))
+    results.append(launch(cargo+['exact-macos','--no-fail-fast','--','--test-threads=1'],'dependent'))
     return results
 
 if __name__=='__main__':

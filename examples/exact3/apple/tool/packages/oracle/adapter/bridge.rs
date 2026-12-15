@@ -22,3 +22,9 @@ pub(super) fn strings(mut bytes:&[u8])->Vec<String>{
     }
     result
 }
+pub(super) fn take<'a>(s:&mut &'a [u8])->&'a [u8] {
+    let n=u32::from_le_bytes(s[..4].try_into().unwrap()) as usize;
+    let (v,rest)=s[4..].split_at(n);
+    *s=rest;
+    v
+}

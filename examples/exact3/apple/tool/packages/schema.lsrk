@@ -13,6 +13,7 @@ fn at_packages_emit(s: Slice[u8], views: bool, edit dst: Slice[u8]) -> i64:
 	while true:
 		while stage.len<cap:
 			if not stage.push(0): return AT_PACKAGES_INVALID
+		if stage.len!=cap: return AT_PACKAGES_INVALID
 		var n: u32=0
 		var ok=false
 		if views:
