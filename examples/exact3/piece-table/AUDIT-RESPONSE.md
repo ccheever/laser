@@ -68,6 +68,39 @@ gates passed. A failed differential test or changed integration result
 cannot publish that control match. Both raw exits remain in evidence.
 Piece-table stays at rung 2.
 
+## Round 3 verification
+
+The clean source archive at a1c780f62 passed 6 Rust tests and
+regenerated 232 vectors byte for byte. All 255 tests passed on
+native O3, ASan/UBSan, Pilot and Wasm with zero Pilot fuel exhaustions.
+Lean approved 877 of 1,707 sites on each target. All 23 named
+faults were refused. The check matched 9 million generated cases.
+The archive file hashes and modification times were unchanged.
+
+A further one million typed tables and every Unicode scalar agreed.
+Both stock and adapted integration passed 45 of 48, including all
+six piece-table tests. Both returned 1. The check returned 2 after
+verifying the control match. The failures were
+`a_check_that_names_nothing_is_refused`, `every_tracked_path_is_governed`
+and `every_header_parses`. Scratch evidence tests rejected a changed
+failure on one side and an unknown failure on both sides.
+
+The supplemental search in `oracle/round3-faults.tsv` sampled 160
+mutations. It refused 155 immediately with no timeout. The five
+survivors failed at all eight matching positions after adding tests
+for row keys, separators before bad radix values, handled diagnostics
+and the typed root storage limit. The end-of-input fix subsequently
+added nine lines before two of those sites. The rerun used the shifted
+positions. Two incomplete arrays with invalid digits now report an
+unclosed array first. Closed arrays reach the digit error. The initial
+intermediate API and parser search also had five survivors. Their six
+operator positions all failed the final tests. Two non-advancing loops
+in that earlier run timed out and receive no credit.
+
+In separate scratch copies the P1, P2, P7 and P9 substitutions failed
+Wasm vectors 163, 167, 191 and 187 respectively. Four further EOF,
+spacing, array opener and comma faults also failed the checked replay.
+
 # Earlier audit and historical check results
 
 The earlier baseline was refuted. The claims from that round were recorded in

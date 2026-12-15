@@ -77,6 +77,18 @@ def control(work,tree):
             shutil.copy(row['executable'],work/'vp_control')
     assert (work/'vp_control').exists()
     result={'publisher':' '.join(cmd)}
+    import tempfile
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        app=Path(tmp)/'app'
+        app.mkdir()
+        shutil.copy(tree/'web/tests/fixtures/viewport/app.json',app)
+        shutil.copy('oracle/color.contract',app/'app.contract')
+        out=Path(tmp)/'site'
+        subprocess.run([work/'vp_control',app,out],check=True)
+        html=(out/'index.html').read_text()
+        guards=[s for s in re.findall('<script>.*?</script>',html,re.S) if 'exactViewportPending' in s]
+        assert guards==[json.loads(Path('oracle/color.jsonl').read_text())[-1]['Ok']]
+        result['whole_color_guards']=len(guards)
     for pkg,args in [('routes',['exact-web-routes-check']),('viewport',['exact-static-web','--test','viewport','viewport_bytes_and_seeded_growth'])]:
         result[pkg]=run_suite(tree,work,'stock-'+pkg,args)
     return result

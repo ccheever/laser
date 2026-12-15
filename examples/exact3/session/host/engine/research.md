@@ -51,12 +51,12 @@ That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 180 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 28 private checks. The public cases are committed as
+The 185 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 33 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-46 directed mutations failed at least one test. Wasm ran all 180 tests.
+51 directed mutations failed at least one test. Wasm ran all 185 tests.
 Lean approved 1,050 sites and retained 584 runtime checks.
 
 The observer compares journal length, first secure index, applied and
@@ -165,10 +165,10 @@ and exact reruns are in oracle/audit97.tsv, oracle/additional97.tsv
 and oracle/replay97.tsv respectively. All six surviving fault cases
 have regression tests. No seed 97 trial timed out.
 
-## Independent audit follow-up
+## First audit follow-up
 
 AUDIT-RESPONSE.md describes the regressions, remaining partial scope
-and replay commands. oracle/review237.tsv records the last sample for
+and replay commands. oracle/review237.tsv records the first audit sample for
 each implementation file. oracle/initial237.tsv preserves superseded
 samples, including the faults that led to new checks. A refusal in a
 kmutate sample can include a compile error. Each directed mutation in
@@ -180,3 +180,13 @@ On the same joined source, 9d7587d8 retains two more runtime arithmetic
 checks than 2f0700f0. Both are in base_exact at the two significant bit
 counts. I compared the residuals by function, span and kind. The shared
 number converter remains identical to snapshot 006.
+
+## Second audit
+
+The second independent review reproduced the engine evidence and
+identified unguarded branches. New tests preserve the first secure
+index across two secure inputs, distinguish an absent recorded verdict,
+check both sides of the foreign-slot and row limits and exercise
+invalid dispatch and replay inputs. Seed 491 added checks for initial
+presentation and staged versus direct editing. See AUDIT-RESPONSE.md
+and oracle/review491.tsv for the individual outcomes.

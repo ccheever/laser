@@ -120,6 +120,7 @@ impl FnElab<'_, '_> {
             out.push(IrStmt::FixedAsSlice {
                 dst,
                 array: slice,
+                field: None,
                 writable: false,
                 span,
             });

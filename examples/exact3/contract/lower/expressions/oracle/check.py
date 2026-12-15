@@ -9,6 +9,7 @@ from join import joined,library,import_records
 sys.path.pop(0)
 env=os.environ
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'lower_expressions'
+if sys.argv[1:] in [['shapes'],['static']]: work=work/'focused'
 if sys.argv[1:]==['mutate']: work=work/'samples'
 if sys.argv[1:]==['bench']: work=work/'benchmark'
 if sys.argv[1:]==['replay']: work=work/'replay'
@@ -28,7 +29,7 @@ if sys.platform=='darwin' and not env.get('SDKROOT'):
                 env['SDKROOT']=str(candidate)
                 break
 mode=sys.argv[1:] or ['full']
-assert __debug__ and mode in [['full'],['harvest'],['bench'],['core'],['replay'],['mutate']]
+assert __debug__ and mode in [['full'],['harvest'],['bench'],['core'],['replay'],['shapes'],['static'],['mutate']]
 def run(name,*args,cwd=work):
     result=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(name+'.log')).write_text(result.stdout)
@@ -57,6 +58,8 @@ def rust():
         flags+=['--extern',k+'='+str(libs[k])]
     shutil.copy(tree/'contract/lower/src/shape_types.rs',work/'shape_types.rs')
     (work/'projection.rs').write_text((oracle/'adapter/shape_types.rs').read_text().split('impl Lowerer')[0])
+    from controls import reference
+    (work/'controls.rs').write_text(reference(tree/'contract/lower/src'))
     shutil.copy(oracle/'harvest.rs',work/'harvest.rs')
     run('compile',*flags,'harvest.rs')
     return run('harvest','./harvest'),command,flags
@@ -89,6 +92,10 @@ def status(name,kind,ret,op):
     return f'(cl_expr_status(name: {literal(name)}, argc: 1, target: {kind})=={(int(ret)<<32)|int(op)})'
 def picture(name,want,expected):
     return f'cl_expressions_picture_check(name: {literal(name)}, want: {literal(want)}, expected: {expected})'
+def data_message(kind,name,reason,answer):
+    return f'cl_expressions_message_equal(kind: {kind}, name: {literal(name)}, reason: {literal(reason)}, expected: {literal(answer)})'
+def guards(args,field,steps,converted,word,width):
+    return f'cl_expressions_guard_check(args: {args}, field: {field}, steps: {steps}, converted: {converted}, word: {word}, width: {width})'
 def malformed(data,error):
     return f'cl_expressions_diagnostic_check(data: {literal(bytes.fromhex(data))}, expected: {literal(error)})'
 def replay(data):
@@ -105,14 +112,21 @@ def replay(data):
         counts[tag]=n+1
     return tests+'  return true\n',counts
 
+snapshot=max((root.parents[2]/'base/snapshot').glob('[0-9][0-9][0-9]'))
+modules=['fields','text','checksum','radix','cursor']+(root/'base.txt').read_text().splitlines()
+for module in modules:
+    filename=module+'.lsrk'
+    assert (root.parent/'vendor/base'/filename).read_bytes()==(snapshot/filename).read_bytes(),filename
 parts=(root/'sources.txt').read_text().splitlines()
 prefix=library(extra=(root/'base.txt').read_text().splitlines())+'\n'
 body='\n'.join(joined(root/p).expandtabs(2) for p in parts)
+names=re.findall(r'^(?:pub )?(?:fn|record|const) (\w+)',prefix+body,re.M)
+assert len(names)==len(set(names)),[name for name in set(names) if names.count(name)>1]
 source=import_records(prefix+body)
 shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
 (work/'expressions.lsrk').write_text(source)
 stored=oracle/'vectors.tsv'
-if mode not in [['replay'],['mutate']]:
+if mode not in [['replay'],['shapes'],['static'],['mutate']]:
     data,command_line,flags=rust()
     if mode==['harvest']:
         stored.write_text(data)
@@ -120,9 +134,17 @@ if mode not in [['replay'],['mutate']]:
     assert data==stored.read_text(), 'Rust vector drift. Inspect harvest.log'
 tests,counts=replay(stored.read_text())
 (work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
-from mutate import sample
+from mutate import sample,shapes,static
+if mode==['static']:
+    print(static(root,work,tests,parts,library(extra=['table'])+'\n'))
+    sys.exit(0)
+if mode==['shapes']:
+    print(shapes(root,work,tests))
+    sys.exit(0)
 if mode==['mutate']:
     results=sample(root,work,parts,library(extra=['table'])+'\n',tests)
+    results['static_data.lsrk_default']=static(root,work,tests,parts,library(extra=['table'])+'\n')
+    results['shape_types.lsrk_default']=shapes(root,work,tests)
     (work/'results.json').write_text(json.dumps(results))
     sys.exit(0)
 log=run('parity',laser,'test','parity.lsrk')
@@ -158,13 +180,23 @@ for name in re.findall(r'pub fn (test_cl_expressions_\w+)\(',suite):
 run('wasm',laser,*wasm)
 print(run('wasm_test','node',oracle/'wasm.js',str(total)),flush=True)
 faults=[('modules[j]!=0 or','modules[j]==0 or'),('size+i\n','size+i+1\n'),('b"title text url files "', 'b"url text title files "')]
+faults.extend([
+    ('if budget.steps>=32768:', 'if budget.steps>32768:'),
+    ('if tag==31: op=49', 'if tag==31: op=48'),
+    ('if tag==33: return plan_asm_store_slot', 'if tag==33: return plan_asm_load_slot'),
+    ('        op=14', '        op=13'),
+    ('if phase==2:', 'if phase==1:'),
+    ('and want==2 and same_entity', 'and want==2 and not same_entity'),
+    ('if body>=rows.len/5 or rows[body*5]<32:', 'if body>=rows.len/5 or rows[body*5]<=32:'),
+])
 for i,(old,new) in enumerate(faults):
     assert body.count(old)==1
     (work/'fault.lsrk').write_text(prefix+body.replace(old,new)+'\n'+tests)
     p=subprocess.run([laser,'test','fault.lsrk'],cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (work/f'fault{i}.log').write_text(p.stdout)
     assert p.returncode and 'FAIL test_cl_expressions_' in p.stdout,p.stdout[-300:]
-ev=dict(host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
+    print('rejected',i+1,old.strip(),flush=True)
+ev=dict(base_snapshot=snapshot.name,base_checked=modules,unique_declarations=len(names),host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         rust=run('rust','rustc','--version').strip(),
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
@@ -180,6 +212,8 @@ if mode==['full']:
         result=mutations.wait()
     assert result==0,'unaccounted mutations'
     ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
+    ev['rung2']['commands'].append('kmutate static_data.lsrk --root . --run <constant and error vector replay>')
+    ev['rung2']['commands'].append('kmutate shape_types.lsrk --root . --run <shape vector replay>')
     ev['rung2']['commands'].append('kmutate each private file --max 4 --seed 1243 with laser test trial.lsrk')
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)

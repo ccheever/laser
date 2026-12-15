@@ -128,3 +128,21 @@ def build_mutations(run,body,oracle):
         labels.append(label)
         print('Refused',label,flush=True)
     return labels
+
+
+def revision_mutations(run,body,oracle):
+    from metadata import metadata
+    prefix='pub fn test_xcli_revision_'
+    split=metadata(oracle).split(prefix)
+    seeds=[
+        ('windows stack','/STACK:8388608','/STACK:8388607',1),
+        ('source revision','EXACT_SOURCE_REVISION','EXACT_REVISION',4),
+        ('branch watch','if i==2 and branch==0: break','if i==2: break',3),
+    ]
+    labels=[]
+    for label,before,after,index in seeds:
+        test=split[0]+prefix+split[index+1]
+        assert run.replay(change(body,'revision',before,after),test,True)['failed']==1
+        labels.append(label)
+        print('Refused',label,flush=True)
+    return labels

@@ -24,7 +24,7 @@ source=assemble(root,work,{'archive'})
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'modules':{f:sha((work/f).read_bytes()) for f in sorted(set(re.findall(r'from "([^"]+)" import',source)))},'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
-def run(rung,args,refuse=False):
+def run(rung,args,refuse=False,trace=False):
     args=list(map(str,args))
     result=subprocess.run(args,cwd=work,capture_output=True,text=True)
     entry={'command':shlex.join(args),'exit':result.returncode}
@@ -34,6 +34,20 @@ def run(rung,args,refuse=False):
         entry['expected']=re.search(r'Error: (archive assertion [1-9][0-9]*)',log)[1]
     elif result.returncode or refuse:
         raise RuntimeError(entry['command']+'\n'+log[-2100:])
+    if trace:
+        logs=result.stderr.splitlines()
+        expected=[]
+        for row in map(json.loads,result.stdout.splitlines()):
+            if row[0]!='transaction':continue
+            emitted=[]
+            for name,a,b,reply,op,*rest in row[3]:
+                if op==8:emitted.append((name,reply[2]))
+            expected.extend(emitted*2)
+        assert len(logs)==len(expected)>0
+        for line,(name,size) in zip(logs,expected):
+            assert re.fullmatch(rf'toolchain: part={re.escape(name)} fetched_bytes={size} elapsed_ns=[0-9]+',line),line
+        report['rungs']['2']['part_log_pairs']=len(expected)//2
+        return result.stdout
     return log
 
 from emit import check_case
@@ -48,28 +62,43 @@ def harvest():
     code=(src/'lib.rs').read_text()
     parts=code[code.index('pub(crate) const ALLOWED_PARTS:'):]
     (work/'reference.rs').write_text(parts[:parts.index('];')+2]+'\n'+''.join(body(code,n) for n in
-        ['refuse','io','hex','safe','archive_executable','compress_archive','gzip']))
-    for name in ('main.rs','driver.rs','generated.rs','Cargo.lock'):
+        ['refuse','io','hex','safe','archive_executable','compress_archive','gzip','pin_from','validate_windows_files','validate_manifest_structure','validate_manifest']))
+    with (work/'reference.rs').open('a') as f:
+        parts_code=(src/'parts.rs').read_text()
+        f.write(body(code,'of_entry')+body(parts_code,'install_parts'))
+        f.write(code[code.index('const OPEN:'):code.index('/// A cache refusal')])
+        f.write(code[code.index('const LIMIT:'):code.index('type Files =')])
+    adapter=(oracle/'participants.rs').read_text()
+    marker='        if op == 0 {'
+    assert adapter.count(marker)==1
+    (work/'participants.rs').write_text(adapter.replace(marker,
+        '        transaction::record(name,&left,&right,&reply,&job,&reason);\n'+marker))
+    from reference_boot import selector
+    (work/'selectors.rs').write_text(selector((src/'main.rs').read_text()))
+    for name in ('main.rs','pin.rs','bootstrap.rs','transaction.rs','manifest.rs','driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=archive'])
     exe=target/'release/xtc-archive-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['path','hex','mode','digest']
+    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated archive comparisons',flush=True)
-    return run(2,[exe]).encode()
+    return run(2,[exe],trace=True).encode()
 
-def trial(rows):
+def trial(rows,only=None):
     tests=['test_xtc_archive_private']
     body='\n'+(oracle/'replay.lsrk').read_text()
     for i,row in enumerate(rows):
+        if only is not None and i+2!=only:continue
         name=f'test_archive_{i}'
         body+=f'\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n\t{check_case(row)}\n'
         tests.append(name)
     body+='\n@export_abi\npub fn xtc_archive_tests() -> u32:\n\tfacets no_gc, fuel\n'
+    if only is not None:
+        return body+f'\tif not {tests[-1]}(): return {only}\n\treturn 0\n'
     for i,name in enumerate(tests):body+=f'\tif not {name}(): return {i+1}\n'
     return body+'\treturn 0\n'
 
@@ -122,10 +151,24 @@ def check():
     seeds=json.loads((oracle/'seeds.json').read_text())
     counts['refused']=0
     counts['seeds_sha256']=sha((oracle/'seeds.json').read_bytes())
+    pinned=(oracle/'witnesses.json').read_bytes()
+    witnesses=json.loads(pinned)
+    ids={sha(row):n for n,row in enumerate(raw.splitlines(),2)}
+    ids['private']=1
+    keys=[sha(json.dumps(seed,separators=(',',':')).encode()) for seed in seeds]
+    assert len(set(keys))==len(keys) and set(witnesses)<=set(keys)
+    assert set(witnesses.values())<=set(ids)
+    counts.update(witnesses_sha256=sha(pinned),targeted_assertions=len(witnesses))
     for index,(old,new) in enumerate(seeds):
         assert source.count(old)==1 and old!=new,old
         try:
-            wasm(source.replace(old,new)+body,True)
+            witness=witnesses.get(keys[index])
+            replay=body if witness is None else trial(rows,only=ids[witness])
+            wasm(source.replace(old,new)+replay,True)
+            if witness is not None:
+                cmd=report['rungs']['2']['commands'][-1]
+                cmd['witness']=witness
+                assert cmd['expected']==f'archive assertion {ids[witness]}',cmd
         except Exception as exc:
             raise RuntimeError(f'seed {index} ({old!r}) failed: {exc}') from exc
         for key in ('1','2'):

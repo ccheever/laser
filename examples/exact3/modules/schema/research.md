@@ -836,3 +836,54 @@ retained above for provenance.
 The repository check twice timed out during the reference scan after
 the merge. The standalone scan succeeded with 1,840 references and
 zero errors. The unmodified full check then passed in 55.82 seconds.
+
+## Follow-up to the independent audit of 49a000de2
+
+I first harvested the audit's comment DEL, final CR and Contract NUL
+with adjacent control cases, all Kotlin keywords, the M2 package split
+and option close around the 128-wrapper limit. The old implementation
+gave 15 byte differences including all five reported answers. The
+shared TOML reader reports an offset. Its caller now distinguishes
+invalid comment characters from a key failure, and recognizes a CR
+before that offset without its LF. The Contract suffix handles
+unexpected controls at the lexer boundary. The changed code matched
+1,971 harvested vectors. Dropping typeof, starting the package search
+one byte later and moving the option guard each failed a test.
+
+The runtime gate used to accept a restored Rust export because the
+entry was outside its required subset. The schema tests still pass
+when the scratch export file is restored, but the missing K call is
+now detected. The original package and the overlay also run the same
+public examples for bindings outside the two suites. The surface
+includes a private scheme check and an explicit schema serialization
+probe. Every entry must have an independent adapter witness outside
+the direct vector replay.
+
+The remaining serde conversions shared one transport problem. The
+published representation contains keys, typed variants, defaulted
+collections and strings for nonfinite bounds. The adapter previously
+mapped those through serde with custom logic for floating fields.
+The new K entry ms_materialize indexes the existing K publication
+and uses the same field and variant tables as the TOML writer.
+It emits fully populated, declaration-order binary rows, including
+map pairs, flattened protocol records and typed default values.
+Rust assigns fields using the inverse of the existing Loan macros.
+This adds a traversal and a buffer round trip to those operations.
+The naming benchmark does not measure that cost.
+
+External JSON still goes through base_accept. Publications are internal,
+so a valid Contract type plus its enclosing fields may exceed the
+external JSON depth. A separate traversal stack has room for 160
+frames. Dedicated K cases cover 159 and 160 nested options plus the
+terminal type. The interface itself keeps the Rust 128-wrapper limit.
+The oracle now also compares the raw binary payload with 22 Rust
+values, including signed zero, subnormal and maximum finite bounds,
+maps, property literals, aliases and a 128-wrapper Contract type.
+Equivalent NaNs are compared by class in the public round trip.
+
+The six changed files each rejected their deterministic kmutate sample
+before the full campaign. The K sources from base are still snapshot
+006. Comparing a join with current Contract source gave identical
+transitive implementations for all 75 schema exports. The frozen
+Plan lookup is unchanged in the portion used by the port. The three
+host files remain partial because filesystem operations run in Rust.

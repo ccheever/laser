@@ -41,6 +41,13 @@ pub(crate) fn command_vectors(rows: &mut Vec<serde_json::Value>) {
             for popovers in [false, true] {
                 let input = TURN_MARKERS.join("\x01");
                 let template = turn_template(&plan, &input, popovers).unwrap();
+                if bits == 0 || bits == 3 || bits == 7 {
+                    rows.push(json!([
+                        "patch",
+                        [1, bits, scoped as u32, popovers as u32, input],
+                        template
+                    ]));
+                }
                 for (i, hook) in template.split('\x01').enumerate() {
                     rows.push(json!([
                         "commands_turn",
@@ -66,6 +73,24 @@ pub(crate) fn command_vectors(rows: &mut Vec<serde_json::Value>) {
         ]));
     }
     let p = Plan::new(&compiled);
+    for (i, anchor) in TURN_MARKERS.iter().enumerate() {
+        rows.push(json!(["anchor", [1, i], anchor]));
+    }
+    for (code, name, args) in [
+        (20, "setScheme", vec![]),
+        (21, "setMode", vec![]),
+        (22, "openWindow", vec![]),
+        (24, "copyText", vec!["a"]),
+        (25, "focus", vec![]),
+        (26, "blur", vec!["a", "b"]),
+        (27, "outside", vec![]),
+        (28, "showModal", vec![]),
+        (29, "close", vec!["x"]),
+    ] {
+        let args = args.into_iter().map(String::from).collect::<Vec<_>>();
+        let error = lower(&p, name, &args, None).unwrap_err();
+        rows.push(json!(["commands_error", [code, name, ""], error]));
+    }
     for (op, name, args) in [
         (2, "setScheme", vec!["a"]),
         (3, "openWindow", vec!["a"]),

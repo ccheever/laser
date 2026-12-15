@@ -202,3 +202,175 @@ pub fn cli_reach_substitute(kind: u32, doc, value: Slice[u8], edit tmp: Slice[u8
 	p=cli_pub_put(edit dst: tmp,pos: p,text: b"}")
 	if p==0xffffffff: return -1
 	return base_json(s: tmp.take(p),edit tape:,edit dst:)
+
+// A completion advances exactly one phase. The host stops immediately if
+// an auth, hatch, file or face request raises its own error. Offsets refer
+// to the immutable manifest loan. State = phase, next module, value, end.
+@export_abi
+pub fn cli_reach_next(edit state: Slice[u32], declared: bool, current,id,doc: Slice[u8], nav: bool, extensions: Slice[u32]) -> u32:
+	facets fuel
+	if state.len<4: return 99
+	var phase=state[0]
+	if phase==0:
+		state[0]=1
+		if declared: return 1
+		return 2
+	if phase==1:
+		let first=cli_from_manifest(declared:,current:,id:,root: true,shortcuts: false,quick: false,search: false)
+		if first==0: return 0
+		if first==2: return 10
+		state[0]=3
+		return 3
+	if phase==3:
+		state[0]=4
+		return 4
+	if phase==4:
+		var quick=false
+		var search=false
+		for i in 0..<extensions.len:
+			if extensions[i]==1: quick=true
+			if extensions[i]==2: search=true
+		let at=cli_pub_get(s: doc,obj: 0,key: b"shortcuts")
+		let items=at<doc.len and doc[at]==91 and at+1<doc.len and doc[at+1]!=93
+		let result=cli_from_manifest(declared:,current:,id:,root: nav,shortcuts: items,quick:,search:)
+		if result==3: return 11
+		if result==4: return 12
+		state[1]=0
+		if items:
+			state[2]=at
+			state[3]=cli_pub_end(s: doc,at:)
+			phase=5
+		else: phase=6
+	if phase==5:
+		while state[1]<extensions.len:
+			let i=state[1]
+			state[1]=i+1
+			if extensions[i]==1:
+				state[0]=5
+				return 5
+		phase=6
+	if phase==6:
+		let purchase=cli_pub_get(s: doc,obj: 0,key: b"purchases")
+		let file=cli_pub_get(s: doc,obj: purchase,key: b"catalog")
+		if file<doc.len:
+			if doc[file]!=34: return 13
+			state[2]=file
+			state[1]=0
+			state[0]=7
+			return 6
+		phase=8
+	if phase==7:
+		while state[1]<extensions.len:
+			let i=state[1]
+			state[1]=i+1
+			if extensions[i]==3: return 7
+		phase=8
+	if phase==8 and cli_pub_get(s: doc,obj: 0,key: b"intents")<doc.len:
+		state[0]=9
+		return 8
+	state[0]=10
+	return 9
+
+@export_abi
+pub fn cli_reach_catalog_error(code: i64, file,doc: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var p=cli_pub_put(edit dst:,pos: 0,text: b"`purchases.catalog`: ")
+	p=cli_pub_put(edit dst:,pos: p,text: file)
+	if code==-2: return cli_pub_put(edit dst:,pos: p,text: b" is a list of ItemDetails")
+	if code==-3:
+		p=cli_pub_put(edit dst:,pos: p,text: b": ")
+		return cli_pub_put(edit dst:,pos: p,text: doc)
+	if code<=0 or code>=as_i64(doc.len): return 0xffffffff
+	p=cli_pub_put(edit dst:,pos: p,text: b": each item has a unique `itemId`, a `title`, a `type` (product or subscription) and a `price` {currency, value}; `")
+	p=cli_pub_copy(s: doc,at: as_u32(code),edit dst:,pos: p)
+	return cli_pub_put(edit dst:,pos: p,text: b"` does not")
+
+fn cli_reach_quote(s: Slice[u8], at: u32, edit dst: Slice[u8], pos: u32) -> u32:
+	if pos>dst.len: return 0xffffffff
+	var next: FixedArray[u32, 1]=fixed_new()
+	let n=base_unquote(s:,start: at,edit next: next.as_mut_slice(),edit dst: dst.tail_mut(pos))
+	if n<0: return 0xffffffff
+	return pos+as_u32(n)
+
+// The only possible emitted doors have fixed ASCII names. Return a list
+// of enum tags for the borrowed plan's Value representation.
+@export_abi
+pub fn cli_reach_doors(doc: Slice[u8], edit tags: Slice[u32]) -> u32:
+	facets fuel
+	var at: u32=1
+	var n: u32=0
+	while at<doc.len and doc[at]!=93:
+		if n>=tags.len: return 0xffffffff
+		if cli_pub_is(s: doc,at:,token: b"\"apple\""): tags[n]=1
+		else if cli_pub_is(s: doc,at:,token: b"\"android\""): tags[n]=2
+		else if cli_pub_is(s: doc,at:,token: b"\"web\""): tags[n]=3
+		else: return 0xffffffff
+		n+=1
+		at=cli_pub_next(s: doc,at:)
+	return n
+
+@export_abi
+pub fn cli_reach_error(code: i64, name,sig,face: Slice[u8], info: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if info.len<2: return 0xffffffff
+	var p: u32=0
+	if code==-3:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-tool: intents.tools names `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`, and the app has no `tool ")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"` line (LLP 1133.023 D8)")
+		return p
+	if code==-4:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-door: tool `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`'s face names door `")
+		p=cli_reach_quote(s: face,at: info[0],edit dst:,pos: p)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`; the doors are apple, android and web")
+		return p
+	if code==-5:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-destroys-door: tool `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"` destroys, and the ")
+		p=cli_reach_quote(s: face,at: info[0],edit dst:,pos: p)
+		p=cli_pub_put(edit dst:,pos: p,text: b" door has no confirmation the person answers, so its face may not name it (LLP 1133.023 D10)")
+		return p
+	if code==-6:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-web-description: tool `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`'s face reaches the web door, and its description is blank: write what the tool does between its `tool` line's quotes, which an agent reads to choose it (WebMCP \xc2\xa74.2 requires a description), or leave web out of the face's `doors`")
+		return p
+	if code==-7:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-web-name: tool `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`'s face reaches the web door, and its name is ")
+		p=cli_pub_dec(edit dst:,pos: p,n: as_u64(info[0]))
+		p=cli_pub_put(edit dst:,pos: p,text: b" characters: a WebMCP tool name is at most 128 (WebMCP \xc2\xa73, tool definition), so shorten the `tool` line's name, or leave web out of the face's `doors`")
+		return p
+	if code<=-8 and code>=-11:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-face-type: tool `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`'s parameter `")
+		p=cli_reach_quote(s: sig,at: info[0],edit dst:,pos: p)
+		p=cli_pub_put(edit dst:,pos: p,text: b"` (")
+		p=cli_reach_quote(s: sig,at: info[1],edit dst:,pos: p)
+		p=cli_pub_put(edit dst:,pos: p,text: b"): ")
+		if code==-8: p=cli_pub_put(edit dst:,pos: p,text: b"`type` may only be `integer`, on a number")
+		if code==-9: p=cli_pub_put(edit dst:,pos: p,text: b"its entity kind is not in intents.entities")
+		if code==-10: p=cli_pub_put(edit dst:,pos: p,text: b"only a string may name an entity")
+		if code==-11: p=cli_pub_put(edit dst:,pos: p,text: b"a face's parameter is a string, number or bool")
+		p=cli_pub_put(edit dst:,pos: p,text: b" (LLP 1133.023 D5)")
+		return p
+	if code==-12:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-face-type: tool `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`'s face names parameter `")
+		p=cli_reach_quote(s: face,at: info[0],edit dst:,pos: p)
+		p=cli_pub_put(edit dst:,pos: p,text: b"`, which its action does not take")
+		return p
+	if code==-13:
+		p=cli_pub_put(edit dst:,pos: p,text: b"intents-face-type: tool `")
+		p=cli_pub_put(edit dst:,pos: p,text: name)
+		p=cli_pub_put(edit dst:,pos: p,text: b"` returns ")
+		p=cli_reach_quote(s: sig,at: info[0],edit dst:,pos: p)
+		p=cli_pub_put(edit dst:,pos: p,text: b"; a face's tool returns a string, number or bool (LLP 1133.023 D5)")
+		return p
+	return 0xffffffff

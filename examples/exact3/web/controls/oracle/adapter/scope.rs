@@ -2,47 +2,21 @@
 // resolves one-based table handles over the life of this plan borrow.
 struct ColdS0<'a> {
     plan: &'a Plan<'a>,
-    values: RefCell<Vec<Value>>,
+    values: RefCell<Vec<Vec<u8>>>,
     slots: RefCell<Vec<u32>>,
     derives: RefCell<Vec<u32>>,
     nodes: Vec<u32>,
+    header: Vec<u8>,
     arms: Vec<u32>,
 }
-struct S0Scope<'a>(&'a ColdS0<'a>);
-
-impl Scope for S0Scope<'_> {
-    fn slot(&mut self, slot: SlotsId, pc: usize) -> Result<Value, Trap> {
-        let h = k::web_control_cache(0, 0, slot.0, 0, &mut self.0.slots.borrow_mut()).unwrap();
-        self.0.value(h).ok_or(Trap::Malformed { pc })
-    }
-    fn derive(&mut self, index: u32, pc: usize) -> Result<Value, Trap> {
-        let d = &self.0.plan.derives[index as usize];
-        let flags = d.owner.is_some() as u8 | ((d.unsettled as u8) << 1);
-        let h = k::web_control_cache(1, flags, index, 0, &mut self.0.derives.borrow_mut()).unwrap();
-        if h == -1 {
-            let val = self.0.eval(d.body).ok_or(Trap::Malformed { pc })?;
-            self.0.store(&self.0.derives, index, val.clone());
-            Ok(val)
-        } else {
-            self.0.value(h).ok_or(Trap::Malformed { pc })
-        }
-    }
-    fn executable(&self, id: u32) -> Option<Rc<[Step]>> {
-        let body = self.0.plan.derives.get(id as usize)?.body;
-        lower_eval(self.0.plan.code(body)).ok().map(Rc::from)
-    }
-    fn cut(&self, _region: Option<u32>) -> Option<u16> {
-        Some(0)
-    }
-}
 impl<'a> ColdS0<'a> {
-    fn value(&self, h: i64) -> Option<Value> {
+    fn value(&self, h: i64) -> Option<Vec<u8>> {
         self.values
             .borrow()
             .get(usize::try_from(h - 1).ok()?)
             .cloned()
     }
-    fn store(&self, cache: &RefCell<Vec<u32>>, index: u32, val: Value) {
+    fn store(&self, cache: &RefCell<Vec<u32>>, index: u32, val: Vec<u8>) {
         let mut values = self.values.borrow_mut();
         values.push(val);
         let h = u32::try_from(values.len()).unwrap();
@@ -89,7 +63,20 @@ impl<'a> ColdS0<'a> {
                 ]);
             }
         }
+        let header = [
+            plan.strings.len(),
+            plan.slots.len(),
+            plan.derives.len(),
+            plan.types.len(),
+            plan.resources.len(),
+            plan.mutations.len(),
+        ]
+        .into_iter()
+        .chain(plan.types.iter().map(|t| t.fields.len as usize))
+        .flat_map(|n| u32::try_from(n).unwrap().to_le_bytes())
+        .collect();
         let s0 = Self {
+            header,
             plan,
             nodes,
             arms,
@@ -115,10 +102,10 @@ impl<'a> ColdS0<'a> {
         }
         Some(s0)
     }
-    fn eval(&self, code: Code) -> Option<Value> {
+    fn eval(&self, code: Code) -> Option<Vec<u8>> {
         self.evaluate(code, 0)
     }
-    fn evaluate(&self, code: Code, init: u8) -> Option<Value> {
+    fn evaluate(&self, code: Code, init: u8) -> Option<Vec<u8>> {
         for ins in active::walk(self.plan, vec![code]) {
             let arg = *ins.args.first().unwrap_or(&0) as usize;
             let mut flags = self.slots.borrow().get(arg).is_some_and(|h| *h != 0) as u8;
@@ -129,8 +116,7 @@ impl<'a> ColdS0<'a> {
                 return None;
             }
         }
-        let steps = lower_eval(self.plan.code(code)).ok()?;
-        eval_run(&steps, self.plan, &mut S0Scope(self)).ok()
+        self.run(code)
     }
     fn absent(&self, parent: Option<NodesId>, arm: Option<ArmsId>) -> bool {
         let mut state = [
@@ -148,15 +134,97 @@ impl<'a> ColdS0<'a> {
                 0 => return false,
                 n if n > 0 => {
                     let code = self.plan.regions[(n - 1) as usize].subject;
-                    reply = match self.eval(code) {
-                        Some(Value::Bool(false)) => 1,
-                        Some(Value::Bool(true)) => 2,
-                        Some(Value::Option(None)) => 3,
-                        Some(Value::Option(Some(_))) => 4,
-                        _ => 0,
-                    };
+                    reply = self.eval(code).map_or(0, |v| {
+                        k::web_control_value(v[0], v.get(1).copied().unwrap_or(0)).unwrap()
+                    });
                 }
                 _ => panic!("invalid control ancestry"),
+            }
+        }
+    }
+}
+// This driver lends evaluator wire values. It never materializes a
+// Rust Value, lowers a Rust Step or evaluates a guard itself.
+use crate::control_ffi::evaluator::ffi as ce;
+impl ColdS0<'_> {
+    fn run(&self, code: Code) -> Option<Vec<u8>> {
+        let raw = self.plan.code(code);
+        let mut steps = vec![0u64; raw.len() * 2];
+        let n = ce::ce_lower(raw, &mut steps).unwrap();
+        if n >> 32 != 0 {
+            return None;
+        }
+        steps.truncate(2 * n as usize);
+        let mut state = [0u64; 17];
+        state[1] = n;
+        let mut reply = vec![14, 0, 0, 0, 0]; // Empty outer locals.
+        let mut heap = vec![0; 8192];
+        let mut mem = vec![0; 1024];
+        let mut saved = vec![0; 1024];
+        let mut tmp = vec![0; 4096];
+        let mut aux = vec![0; 2048];
+        let mut text = vec![0; 4096];
+        let mut schema = vec![0; 4096];
+        loop {
+            let mut before = state;
+            assert!(ce::ce_rebase(&mut before, &mem, &mut saved).unwrap());
+            let status = ce::ce_drive(
+                &steps,
+                &self.header,
+                &reply,
+                &mut state,
+                &mut mem,
+                &mut heap,
+                &mut tmp,
+                &mut aux,
+                &mut text,
+                &mut schema,
+            )
+            .unwrap();
+            let index = state[12] as u32;
+            match k::web_control_request(status).unwrap() {
+                1 => return Some(heap[index as usize..state[13] as usize].to_vec()),
+                2 => {
+                    let s = self.plan.str(exact_plan::StrId(index));
+                    reply.clear();
+                    reply.push(2);
+                    reply.extend_from_slice(&u32::try_from(s.len()).unwrap().to_le_bytes());
+                    reply.extend_from_slice(s.as_bytes());
+                }
+                3 => {
+                    let h =
+                        k::web_control_cache(0, 0, index, 0, &mut self.slots.borrow_mut()).unwrap();
+                    reply = self.value(h)?;
+                }
+                4 => {
+                    let d = self.plan.derives.get(index as usize)?;
+                    let flags = d.owner.is_some() as u8 | ((d.unsettled as u8) << 1);
+                    let h =
+                        k::web_control_cache(1, flags, index, 0, &mut self.derives.borrow_mut())
+                            .unwrap();
+                    reply = if h == -1 {
+                        let val = self.evaluate(d.body, 0)?;
+                        self.store(&self.derives, index, val.clone());
+                        val
+                    } else {
+                        self.value(h)?
+                    };
+                }
+                request @ (5 | 6) => {
+                    if request == 5 {
+                        mem.resize(mem.len().checked_mul(2)?, 0)
+                    } else {
+                        heap.resize(heap.len().checked_mul(2)?, 0);
+                        tmp.resize(tmp.len().checked_mul(2)?, 0);
+                        aux.resize(aux.len().checked_mul(2)?, 0);
+                        text.resize(text.len().checked_mul(2)?, 0);
+                        schema.resize(schema.len().checked_mul(2)?, 0);
+                    }
+                    state = before;
+                    assert!(ce::ce_rebase(&mut state, &saved, &mut mem).unwrap());
+                    saved.resize(mem.len(), 0);
+                }
+                _ => return None,
             }
         }
     }
