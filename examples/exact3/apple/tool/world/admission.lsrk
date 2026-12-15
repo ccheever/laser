@@ -1,0 +1,19 @@
+// The two build stages must both refuse before include_bytes!.
+@export_abi
+pub fn at_world_magic(bytes: Slice[u8]) -> bool:
+	facets no_gc
+	return bytes.len>=13 and bytes.eq_at(0,b"EXASBND1") and bytes[8]!=0
+
+@export_abi
+pub fn at_world_verifier(ok: bool) -> bool:
+	facets no_gc
+	return ok
+
+// Zero refuses a bake. x86_64 has an ld platform but no shader target.
+@export_abi
+pub fn at_world_target(target: Slice[u8]) -> u32:
+	facets no_gc
+	if target.len==21 and target.eq_at(0,b"aarch64-apple-ios-sim"): return 1
+	if target.len==17 and target.eq_at(0,b"aarch64-apple-ios"): return 2
+	if target.len==20 and target.eq_at(0,b"aarch64-apple-darwin"): return 3
+	return 0
