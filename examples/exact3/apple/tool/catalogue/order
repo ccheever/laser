@@ -13,3 +13,4 @@ machine.lsrk
 ../shared/recipe_read.lsrk
 ../shared/snapshot_rows.lsrk
 ../shared/publication.lsrk
+../shared/restore.lsrk

@@ -899,3 +899,16 @@ tests passed per target. The sweep rejected 27 of 28 mutations, with
 one equivalent precondition change. The 334-source native and Wasm
 builds passed with 13,378 approvals and 7,542 residuals. Five Wasm ABI
 calls passed. See joined-store-publication.json.
+
+## Restore decision
+
+The 335-source joins passed on native and Wasm, with 13,384 approvals
+and 7,542 residuals each. All three callback tests passed per target
+and the Wasm ABI smoke passed. The sweep rejected 89 of 91 changes.
+Both remaining changes weaken a precondition outside the supported
+domain. See joined-store-restore.json. The 1,750 waiting lines overlap
+the publication and store counts. The host integration remains partial.
+
+The isolated haptics library run passed 423 cases, failed only the
+original Swift ceiling, ignored 43 and excluded the PID 1 case. The
+separate resident failure cleared. All 128 dependent cases passed.

@@ -100,3 +100,13 @@ AtStore. at_publication_new creates a row with no builder. File slot zero
 is valid. Only 4294967295 denotes absence. at_publication_attach refuses a
 second loan. at_publication_ready checks the store identity, stripe loan
 and disable bit. at_publication_release consumes the loan exactly once.
+
+## Restore callback
+
+`shared/restore.lsrk` exposes AtStoreRestore, at_restore_begin and
+at_restore_advance. Begin with the publication readiness bit and a
+builder and destination handle. The action selects a locked read (1),
+builder (2), transfer (3) or disable (4). Echo the outstanding action
+after validating the outer completion. A false return rejects a stale
+or malformed reply. Terminal outcomes 1 through 4 denote hit, built,
+builder failure and transfer failure respectively.

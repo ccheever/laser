@@ -127,6 +127,16 @@ source-range and account failures before any product selection.
 
 ## catalogue
 
+Use shared/restore.lsrk in Publication::restore and build_into
+(catalogue_store.rs, 311 lines). Pass the entry's builder token and
+destination handle from publish_with_compiler (catalogue.rs, 1,439 lines)
+to at_restore_begin, then drive at_restore_advance with the completed
+action. A locked read returns 0 miss, 1 hit or 2 I/O failure. On action
+4 use at_store_try_disable, report the first failure and continue. Only
+action 2 invokes the borrowed FnOnce. On action 3 lend the returned file
+to transfer. Propagate a build error unchanged. K selects hit, miss,
+callback failure or transfer failure.
+
 Use AtCataloguePublication, AtStore and shared/publication.lsrk.
 In Store::publication (catalogue_store.rs, 311 lines) construct the
 row with at_publication_new. On stripe-lock success call
