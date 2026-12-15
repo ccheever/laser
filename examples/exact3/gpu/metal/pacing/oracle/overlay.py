@@ -32,7 +32,26 @@ fn frame_rate(rate: Option<f32>) -> CAFrameRateRange {
 
 
 def bypass(tree,cargo,run):
-    return controls(tree,cargo,run,"pacing",[
+    # Upstream never reads back the configured rate. Observe it separately,
+    # once with the live adapter and once with that adapter returning early.
+    p=tree/"metal/src/ffi/link.rs"
+    original=p.read_text()
+    try:
+        with p.open("a") as f:
+            f.write("""
+#[test]
+fn gm_observe_scheduled_range() {
+    let r=frame_rate(Some(60.0));
+    assert_eq!([r.minimum,r.maximum,r.preferred],[60.0;3]);
+}
+""")
+        name="gm_observe_scheduled_range"
+        baseline=run(cargo(tree,"--lib",name),"pacing-rate-baseline.log")
+        assert name+" ... ok" in baseline
+        rate=controls(tree,cargo,run,"rate",[
+            ("ffi/link.rs","    let mut fields=[0;3]", "    return CAFrameRateRange{minimum:0.,maximum:0.,preferred:0.};","lib",name)])
+    finally:
+        p.write_text(original)
+    return rate+controls(tree,cargo,run,"pacing",[
         ("pacing.rs","        let action =", "        return 0;", "lib", "a_callback_begun_before_a_pause_is_retired_after_the_resume"),
-        ("pacing.rs","    if gm_pacing::gm_pacing_latency", "    return Ok(latency);", "m3_m4", "m3_preferred_frame_latency_validation_and_delivery"),
-        ("ffi/link.rs","    let mut fields=[0;3]", '    panic!("frame rate bypassed");', "lib", "missed_updates_release_drawables_and_the_idle_link_pauses")])
+        ("pacing.rs","    if gm_pacing::gm_pacing_latency", "    return Ok(latency);", "m3_m4", "m3_preferred_frame_latency_validation_and_delivery")])
