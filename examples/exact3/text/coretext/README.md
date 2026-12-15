@@ -13,6 +13,14 @@ case log in `oracle/cases.tsv` records distinct successful K calls on named
 Rust test threads. Replaying a test through this overlay does not establish
 that every operation it uses has moved to K.
 
+The two differential rows cover OpenType tables and the UTF-16 part of
+ffi.rs. Layered checks cover other modules, but their full host protocols
+lack three-build differential traces. The seven replayed rows are checked
+against the names of all their cases in the stock test log, including
+ignored measurements. Integration is still blocked. See [research](research.md)
+for the two Apple configurations and [the ledger](coverage.csv) for the
+rows with no runtime port.
+
 | Module | Running in K | Still in Rust or on the host |
 |---|---|---|
 | ffi and sys | `ct_fill`, `ct_byte`, `ct_unit` | Apple declarations, CF and CT ownership, pointer lifetimes, narrowing each unit into CFString storage |

@@ -30,7 +30,7 @@ def suite(name, command):
                 tally[key] += int(n)
     failures = sorted(re.findall(r"^test (.*?) \.\.\. FAILED$",log,re.M))
     messages = [x[x.index('apple/native-views/'):] if 'apple/native-views/' in x else x.strip()
-                for x in log.splitlines() if re.search(r'^error\[|^Swift has |contains process state:|^ *(?:left|right): \[\("src/ffi',x)]
+                for x in log.splitlines() if re.search(r'^(?:error\[|assertion failed: exact_session_open|assertion .+session creation in app must succeed)|^Swift has |contains process state:|^ *(?:left|right): \[\("src/ffi',x)]
     return dict(command=command,exit=int(read(name+".status")),results=results,
                 failures=failures,diagnostics=messages)
 

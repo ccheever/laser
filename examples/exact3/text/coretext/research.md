@@ -25,6 +25,11 @@ symbols including bzero and printf. The SDK clang driver in oracle/env.sh
 keeps sanitizer flags and omits only the lld override. Cargo's optimized
 objects require a matching ThinLTO link.
 
+[observed] The [update 4 repeat](oracle/bench-update4.txt) lost all 11
+pairs again. Median wall time was 6.41 ms for Rust and 45.44 ms for K.
+The same storage capacities were reported. These are separate runs on
+a shared machine. Their difference does not isolate a compiler effect.
+
 ## Face certificate
 
 [observed] K uses six 1024-word bitmaps for the entire CGGlyph domain,
@@ -158,3 +163,71 @@ replay time. The Apple product needs the product and tier-two cfg values
 as well as its Cargo feature. A feature-only build passed runtime tests
 without recording any calls from Apple test threads. That is why the
 dynamic product is checked separately.
+
+## Window admission and custom stacks
+
+[observed] The final window pass checks that the sorted logical runs
+overlap exactly one contiguous visual slice with a common direction
+and sized face. K advances the scan cursor even on rejection. The
+directional and edge tests refuse isolated spaces, unsafe neighbours,
+unmapped single-run edges and RTL slices with ASCII other than space.
+An accepted slice lets the host copy the glyph payload. The fifth
+window displaces the oldest, and a window over 4096 bytes is refused.
+The separate training pass refuses joins and variation selectors.
+
+[observed] A custom stack now asks in order for a bundled family,
+then a name, then the next member or generic fallback. A second call
+with a face index of zero is a success. A missing face has a distinct
+sentinel. The invalidation pass removes all style variants of a replaced
+stack. The comparison in [catalogue.rs](oracle/catalogue.rs) runs 480
+public requests in the original and mixed crates in one process. It
+checks range order, resolved IDs, sizes, PostScript names and seven
+metric bit patterns. Two stack indices include the largest u16 index.
+Six epochs cover missing resources, a new registration, a separate
+family change and a reset. The bundle refusal is real. Successful file
+loading in a packaged application remains untested.
+
+## Reading the Apple results
+
+[observed] The dynamic links select a layout driver without a late
+shaper slot. With the tier-two module compiled in, both unmodified
+window tests fail during setup even against the stock crate. The boot
+target also references an absent function. These failures are separate
+from the three default source audits. The dynamic result cannot be used
+as evidence that the dependent shaped text in K.
+
+[observed] In a plan-specific product the two tests need different link
+tables. The harness uses the same Hello contract as the first test and
+extracts the second test's inline modal contract. The pinned contract
+compiler and exact_core_link::emit_tier2 generate the two tables. The
+harness compiles the original Apple library and test source once for each
+table with exact_core_product and exact_tier2_text. It runs each named
+case with its own table. Stock and mixed executions both passed. Named
+call traces include ct_shape on both adapted test threads. This is a
+real dependent exercise, but it covers just those two product sessions.
+
+[observed] Cargo reused a previous build script's output across two
+scratch overlays, causing a link failure for the newer K exports. The
+installer now selects a script and archive named by the archive digest
+and declares the ABI directory as an input. The 30 focused adapter,
+certification and fast-path tests then linked and passed. A separate
+fresh overlay was used for the wider rerun.
+
+## Toolchain and remaining work
+
+[observed] The final native, Pilot, Wasm and differential checks ran on
+the update 4 compiler (9d7587d8). The local integration merge includes
+that commit. The vendored dependency files still compare byte for byte.
+The u16 slice and retained arena examples in the lane's BLOCKERS.md
+reproduce on both 2f0700f0 and 9d7587d8. The latter permits internally
+owned arenas on Wasm, but the generated Rust binding for the example
+still says C only.
+
+[inferred] For a complete replacement, an owned catalogue and glyph
+storage protocol would have to preserve the relationship between the
+index, the host handles and every borrowed run. A different flat ABI
+could express more of this. The present slot protocol delegates physical
+storage and cleanup to a live Rust owner. An engine handoff also needs
+to preserve private source and edge classifications, paragraph lifetime,
+budget and refusal. The tests in this port cannot establish those
+properties for a K owner. Keep shipping Rust.
