@@ -24,5 +24,7 @@
   ["reply[0]!=job[1]: return 255\n\tlet id=reply[7]", "reply[0]==job[1]: return 255\n\tlet id=reply[7]"],
   ["unrecognized non-metadata file in android-host", "unknown non-metadata file in android-host"],
   ["if component==10: command=xtc_managed", "if component==1: command=xtc_managed"],
-  ["kind>=6 and kind<=9", "kind>=6 and kind<=10"]
+  ["kind>=6 and kind<=9", "kind>=6 and kind<=10"],
+  ["changes.read_u32_le(mid*4)<=cp", "changes.read_u32_le(mid*4)<cp"],
+  ["xtc_escaped(cp)!=((lo&1)==1)", "xtc_escaped(cp)!=((lo&1)==0)"]
 ]

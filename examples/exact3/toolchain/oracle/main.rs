@@ -1,6 +1,7 @@
 mod bridge;
 mod directories;
 mod generated;
+mod unicode;
 use exact_toolchain::component_entry;
 use std::{fs, path::Path};
 include!("mode_reference.rs");
@@ -386,6 +387,10 @@ fn reference(kind: u32, path: &str, b: &[u8]) -> Result<()> {
 
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        if mode == "unicode" {
+            unicode::compare();
+            return;
+        }
         if mode == "generated" {
             generated::run();
             return;
