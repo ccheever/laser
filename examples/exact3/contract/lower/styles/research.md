@@ -769,3 +769,10 @@ mixed-case schemes, nonliteral values, duplicate forms, Unicode
 whitespace and missing or repeated declarations. The 57 focused native
 tests include the standard malformed-input probes. The first test
 driver required parentheses around the shifted return code (LSR0010).
+
+At compiler 9d7587d8 the complete atom declaration checkpoint passed
+1,519 three-arm tests and 1,519 Wasm tests on 23,343 comparisons.
+The first 48 declaration answers caught eight of 14 faults. Replaying
+the remaining six against the next 192 answers rejected all six,
+including reversed default paint handling and duplicate declaration
+wording.
