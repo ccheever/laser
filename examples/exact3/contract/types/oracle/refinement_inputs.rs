@@ -19,6 +19,11 @@ pub fn cases(
         results.push_str(&row);
         results.push('\n');
     }
-    assert_eq!(results.lines().count(), 18);
+    let declarations = body
+        .lines()
+        .filter(|line| line.trim_start().starts_with("let ") && line.contains("r#\""))
+        .count();
+    assert!(declarations > 0);
+    assert_eq!(results.lines().count(), declarations);
     results
 }

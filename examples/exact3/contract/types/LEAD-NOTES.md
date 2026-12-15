@@ -346,3 +346,14 @@ claim. Direct Wasm matched the three reference modules. The new
 store publishes complete snapshots and the generator observes
 all twelve exports per iteration. Use the later integrated timing
 after the store change for the adoption comparison.
+
+## 12:46 Pacific
+
+Read STEER.md again. The facts group has the only lead claim.
+Twelve implementation files now expose thirteen entries. The
+initial traversal build passed the type and analyzer suites.
+Retesting after moving declaration ordering, replacement and local
+name membership into the same K store. The full joined benchmark
+includes the checker with refinements. Use §./check.sh bench-joined
+facts§ to repeat the action control and the affected workload with
+all groups linked, including direct Wasm and the CLI comparison.

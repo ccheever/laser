@@ -184,3 +184,12 @@ pub fn test_ct_facts_visit_capacity() -> bool:
 	if ct_facts_visit(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: one.as_mut_slice(),edit dst: dst.as_mut_slice())!=grow: return false
 	if ct_facts_visit(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: two.as_mut_slice(),edit dst: short.as_mut_slice())!=grow: return false
 	return ct_facts_visit(p: p.as_slice(),a: b"",b: b"",c: b"",d: b"",edit h: two.as_mut_slice(),edit dst: dst.as_mut_slice())==12
+
+pub fn test_ct_facts_verdict_split_capacity() -> bool:
+	var tiny: FixedArray[u8,1]=fixed_new()
+	var prefix: FixedArray[u8,72]=fixed_new()
+	let grow: u64=0xffffffffffffffff
+	if ct_fa_unproved(a: b"x",b: b"1..2",c: b"?",edit dst: tiny.as_mut_slice())!=grow: return false
+	if ct_fa_unproved(a: b"x",b: b"1..2",c: b"?",edit dst: prefix.as_mut_slice())!=grow: return false
+	if ct_fa_ingress_error(kind: 1,a: b"x",b: b"",c: b"y",d: b"z",edit dst: tiny.as_mut_slice())!=grow: return false
+	return ct_fa_ingress_error(kind: 1,a: b"x",b: b"",c: b"y",d: b"z",edit dst: prefix.as_mut_slice())==grow

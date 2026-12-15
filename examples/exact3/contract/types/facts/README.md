@@ -39,6 +39,14 @@ The caller drops an image when its scope ends. K never saves a pointer
 into it. A short result returns all ones. The adapter discards the
 candidate and grows the loans before retrying.
 
+The same store indexes declaration handles and tracks local names.
+A declaration key starts with its AST discriminant. Fields sort by
+UTF-8, with a double NUL between fields and NUL followed by one for
+a literal NUL. This preserves prefix ordering and keeps a property
+distinct from a field with the same displayed name. K decides when
+a later declaration replaces an earlier one. The adapter owns the
+borrowed handle table and decodes indices only after a hit.
+
 The visitor reads a preorder array of syntax tags and exclusive
 subtree ends. It stacks one row index and one child ordinal per live
 frame. It opens a scope before visiting a narrowed branch, verifies
@@ -80,10 +88,10 @@ These line counts exclude generated bindings and the parent runner.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generators | 1681 |
+| Rust oracle and generators | 1693 |
 | Rust projections | 480 |
-| Rust adapter | 23 |
+| Rust adapter | 1447 |
 | Rust benchmarks | 108 |
 | Python | 470 |
-| K private probes | 186 |
+| K private probes | 195 |
 | Shell | 24 |

@@ -11,7 +11,7 @@ pub(crate) fn generated_probe(
     call: &Expr,
 ) -> (Vec<(u64, u64, bool, u32)>, Vec<(String, String, Span)>) {
     let mut sink = Sink::default();
-    let bank: BTreeMap<_, _> = rs.iter().map(|r| (r.target.clone(), r)).collect();
+    let bank = rs.iter().map(|r| (r.target.clone(), r)).collect();
     check_untrusted_ingress(file, types, &bank, &mut sink);
     let mut ch = Checker {
         file,

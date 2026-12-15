@@ -291,7 +291,7 @@ def bench():
     ph_check.bench(sys.modules[__name__])
     integrated_bench()
 
-def integrated_bench(joined=False):
+def integrated_bench(joined=False,only=None):
     link=["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
     if joined:
         import combined
@@ -324,6 +324,9 @@ def integrated_bench(joined=False):
     if not joined:
         rec_check.bench(sys.modules[__name__],args)
         return
+    if only:
+        shutil.copy(root/"oracle/meter.rs",work)
+        return joined_probe(only,lib,args)
     shutil.copy(root/"collections/oracle/bench.rs",work/"collections_probe.rs")
     shutil.copy(root/"oracle/meter.rs",work)
     for trace in (False,True):
@@ -384,15 +387,19 @@ def integrated_bench(joined=False):
             if trace:print(out,end="")
             else:summarize("joined-"+mode,out,64)
 
-    shutil.copy(root/"facts/oracle/bench.rs",work/"facts_probe.rs")
+    joined_probe("facts",lib,args)
+
+def joined_probe(group,lib,args):
+    name=group+"_probe"
+    mode="checker-"+group
+    shutil.copy(root/group/"oracle/bench.rs",work/(name+".rs"))
     for trace in (False,True):
-        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/"facts_probe.rs",
+        run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",work/(name+".rs"),
             *dependencies(),"--extern",external("contract_types"),"--extern",f"adapted={lib}",
-            "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/"facts_probe",cwd=rust)
-        for mode in ("checker-facts",):
-            out=run("./facts_probe",mode)
-            if trace:print(out,end="")
-            else:summarize("joined-"+mode,out,64)
+            "--cfg","joined",*args,*(["--cfg","trace"] if trace else []),"-o",work/name,cwd=rust)
+        out=run("./"+name,mode)
+        if trace:print(out,end="")
+        else:summarize("joined-"+mode,out,64)
 
 def summarize(name,samples,count=65536):
     from random import Random
@@ -412,5 +419,6 @@ if __name__=="__main__":
     elif not os.environ.get("RUST_TREE"): raise SystemExit("set RUST_TREE for differential and integrated tests")
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
+    elif sys.argv[1:]==["bench-joined","facts"]: integrated_bench(True,"facts")
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [bench|bench-joined|build]")
+    else: raise SystemExit("usage: ./check.sh [bench|bench-joined [facts]|build]")

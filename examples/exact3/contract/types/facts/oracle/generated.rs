@@ -79,6 +79,7 @@ pub fn run() {
     });
     let x = Expr::Ident("x".into(), s);
     let mut state = 0x681e_923a_e34d_7291u64;
+    let mut passed = 0u32;
     for i in 0..1_000_000u32 {
         state = state
             .wrapping_mul(6364136223846793005)
@@ -168,6 +169,7 @@ pub fn run() {
         assert_eq!(a, b, "iteration {i} state {seed}");
         let missing = crate::fa::k::missing();
         assert!(missing.is_empty(), "{missing:?} iteration {i}");
+        passed += 1;
     }
-    println!("1000000")
+    println!("{passed}")
 }

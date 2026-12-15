@@ -120,7 +120,7 @@ pub(crate) fn sample_checks() {
                     file: &f,
                     types: &types,
                     sink: &mut sink,
-                    by_target: BTreeMap::new(),
+                    by_target: Default::default(),
                     fn_summaries: Default::default(),
                 };
                 ch.verify_expr(e, &r, &env, &sc);
@@ -230,7 +230,7 @@ pub(crate) fn sample_checks() {
             span: s,
         })
         .collect();
-    let bank: BTreeMap<_, _> = rs.iter().map(|r| (r.target.clone(), r)).collect();
+    let bank: std::collections::BTreeMap<_, _> = rs.iter().map(|r| (r.target.clone(), r)).collect();
     let refs: Vec<_> = bank.values().copied().collect();
     for root in ["R", "S", "T", "V", "Free", "bool"] {
         let shape = TypeExpr::Named(root.into(), s);
@@ -250,7 +250,12 @@ pub(crate) fn sample_checks() {
         let mut bytes = vec![];
         loop {
             sink = Sink::default();
-            check_untrusted_ingress(&f, &types, &remaining, &mut sink);
+            check_untrusted_ingress(
+                &f,
+                &types,
+                &remaining.clone().into_iter().collect(),
+                &mut sink,
+            );
             let Some(err) = sink.errors.first() else {
                 break;
             };
@@ -311,7 +316,12 @@ pub(crate) fn sample_checks() {
             span: site(10),
         });
     sink = Sink::default();
-    check_untrusted_ingress(&wire, &types, &bank, &mut sink);
+    check_untrusted_ingress(
+        &wire,
+        &types,
+        &bank.clone().into_iter().collect(),
+        &mut sink,
+    );
     for e in &sink.errors {
         let (mode, a, b) = if e.span == site(9) {
             (2, "Items", "load")
@@ -342,7 +352,7 @@ pub(crate) fn sample_checks() {
         file: &f,
         types: &types,
         sink: &mut sink,
-        by_target: bank,
+        by_target: bank.into_iter().collect(),
         fn_summaries: Default::default(),
     };
     for args in [
@@ -431,7 +441,7 @@ pub(crate) fn sample_checks() {
             &sc,
             &f.components[0],
             &crate::ComponentTypes::default(),
-            &BTreeSet::new(),
+            &Default::default(),
         );
         assert_eq!(e.get("x").unwrap().to_owned().num, Interval::point(5.));
         record("flow", &[2, 1, 0], "", "", "", "", 0, b"ESWD");

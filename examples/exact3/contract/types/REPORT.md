@@ -8,8 +8,8 @@ evidence.
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 5 | 4,809 |
-| 1 | 1 | 1,080 |
-| 2 | 2 | 997 |
+| 1 | 0 | 0 |
+| 2 | 3 | 2,077 |
 | 3 | 59 | 19,837 |
 | 4 | 0 | 0 |
 | Total | 67 | 26,723 |
@@ -1240,3 +1240,31 @@ and all twelve suppression probes changed the result. K now also
 schedules expression and view scopes from a preorder projection.
 Direct Wasm matched 6,867 vectors with that thirteenth export.
 The expanded gate is running separately.
+
+During pre-audit the generated comparison loop printed its configured
+upper bound after reaching the end. It now increments a counter after
+each successful output and export comparison and prints that count.
+The CLI program check also counts raw test declarations in the pinned
+file independently of the program splitter.
+
+The first complete pass with K scheduling syntax visited 6,867
+observations. Native, sanitized native, Pilot and Wasm passed 1,155
+tests each. All 122 directed faults failed. Each of thirteen export
+suppressions changed at least one result. The program comparison
+agreed with stock on two successes and sixteen refusals. The unchanged
+type and analyzer tests passed 78 and 2. That snapshot still indexed
+refinements and tracked local names in Rust. Both now publish into
+the K store. Handles point back to borrowed declarations.
+
+The first metadata-only preflight guessed a release/deps directory
+and failed with `E0463: can't find crate for contract_syntax`. Replaying
+Cargo's actual dependency directories from the earlier evidence
+compiled both the revised generator and the suppression harness.
+
+The sampler initially accepted eight ingress edits, ten target edits
+and six verdict edits. The added cases exercise exact and insufficient
+workspace, duplicate descriptions, dirty scratch words, all three
+argument namespaces and a diagnostic short in either half. Two
+verdict comparisons at an exact prefix length are equivalent because
+the second fragment is mandatory and nonempty. The visitor sample
+rejected all forty edits.

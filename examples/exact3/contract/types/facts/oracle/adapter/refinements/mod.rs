@@ -11,9 +11,87 @@ use contract_syntax::ast::vnext::{RefinementKind, RefinementTarget, ScalarRefine
 use contract_syntax::{Component, Expr, File, Node, Span, Stmt, TemplatePart};
 use domain::{describe_kind, FactEnv, Interval, SeqFact, VarFact};
 use eval::{decode, raw, scope_with, strip_typed};
-use std::collections::{BTreeMap, BTreeSet};
 use RefinementTarget as Target;
-type Bank<'a> = BTreeMap<Target, &'a ScalarRefinement>;
+
+// The attachment is a borrowed AST handle. K stores its index in the
+// same 20-byte cell as a fact and publishes replacements on duplicates.
+#[derive(Default)]
+struct Bank<'a> {
+    index: FactEnv,
+    refs: Vec<&'a ScalarRefinement>,
+}
+fn target_key(key: &Target) -> String {
+    // Lexicographic enum tag and fields. Escape embedded NUL so that
+    // a delimiter sorts before every continuation, even another NUL.
+    let (tag, fields): (u8, &[&str]) = match key {
+        Target::ShapeField { shape, field } => (0, &[shape, field]),
+        Target::Prop { component, prop } => (1, &[component, prop]),
+        Target::State { component, state } => (2, &[component, state]),
+        Target::FnParam { func, param } => (3, &[func, param]),
+        Target::FnRet { func } => (4, &[func]),
+        Target::ActionParam {
+            component,
+            action,
+            param,
+        } => (5, &[component, action, param]),
+        Target::Data { name } => (6, &[name]),
+    };
+    let mut out = String::from(char::from(tag));
+    for field in fields {
+        out.push_str(&field.replace('\0', "\0\x01"));
+        out.push_str("\0\0")
+    }
+    out
+}
+impl<'a> Bank<'a> {
+    fn new() -> Self {
+        Self::default()
+    }
+    fn insert(&mut self, key: Target, r: &'a ScalarRefinement) {
+        let id = u32::try_from(self.refs.len()).unwrap();
+        self.index.publish(&target_key(&key), &[1, id, 0, 0, 0, 0]);
+        self.refs.push(r);
+    }
+    fn is_empty(&self) -> bool {
+        self.refs.is_empty()
+    }
+    fn entry(&self, name: &str) -> Option<&&'a ScalarRefinement> {
+        let cell = self.index.lookup(name)?;
+        self.refs
+            .get(u32::from_le_bytes(cell[..4].try_into().unwrap()) as usize)
+    }
+    fn get(&self, key: &Target) -> Option<&&'a ScalarRefinement> {
+        self.entry(&target_key(key))
+    }
+    fn values(&self) -> impl Iterator<Item = &&'a ScalarRefinement> {
+        self.index
+            .keys()
+            .into_iter()
+            .map(move |name| self.entry(&name).unwrap())
+    }
+    fn keys(&self) -> impl Iterator<Item = &'a Target> + '_ {
+        self.values().map(|r| &r.target)
+    }
+}
+impl<'a> FromIterator<(Target, &'a ScalarRefinement)> for Bank<'a> {
+    fn from_iter<T: IntoIterator<Item = (Target, &'a ScalarRefinement)>>(it: T) -> Self {
+        let mut result = Self::new();
+        for (key, r) in it {
+            result.insert(key, r)
+        }
+        result
+    }
+}
+#[derive(Clone, Default)]
+struct LocalNames(FactEnv);
+impl LocalNames {
+    fn insert(&mut self, name: String) {
+        self.0.publish(&name, &[1, 1, 0, 0, 0, 0]);
+    }
+    fn contains(&self, name: &str) -> bool {
+        self.0.lookup(name).is_some()
+    }
+}
 
 struct Checker<'a, 'b> {
     file: &'a File,
@@ -513,7 +591,7 @@ impl<'a> Checker<'a, '_> {
         scope: &Scope,
         c: &Component,
         ct: &crate::ComponentTypes,
-        outer: &BTreeSet<String>,
+        outer: &LocalNames,
     ) {
         let (mut sc, mut locals) = (scope.clone(), outer.clone());
         for stmt in stmts {
@@ -771,7 +849,7 @@ impl<'a> Checker<'a, '_> {
             self.check_expr(&d.expr, &env, s, Some(c))
         }
         for (j, a) in c.actions.iter().enumerate() {
-            let (mut inner, mut sc, mut locals) = (env.clone(), s.clone(), BTreeSet::new());
+            let (mut inner, mut sc, mut locals) = (env.clone(), s.clone(), LocalNames::default());
             for (k, p) in a.params.iter().enumerate() {
                 let ty = ct.actions.get(j).and_then(|row| row.get(k));
                 let key = Target::ActionParam {

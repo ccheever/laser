@@ -193,6 +193,13 @@ impl FactEnv {
         Self::default()
     }
     pub(super) fn get(&self, key: &str) -> Option<VarFact> {
+        let result = self.lookup(key)?;
+        Some(super::eval::decode(
+            u32::from_le_bytes(result[..4].try_into().unwrap()),
+            &result[4..],
+        ))
+    }
+    pub(super) fn lookup(&self, key: &str) -> Option<[u8; 20]> {
         let mut result = [0; 20];
         let r = k::ct_facts_store(
             &[0],
@@ -208,17 +215,17 @@ impl FactEnv {
             return None;
         }
         assert_eq!(r, 0x100000014);
-        Some(super::eval::decode(
-            u32::from_le_bytes(result[..4].try_into().unwrap()),
-            &result[4..],
-        ))
+        Some(result)
     }
     pub(super) fn insert(&mut self, key: String, v: VarFact) -> bool {
         let mut p = vec![1];
         crate::fa_input::arg(&mut p, super::eval::raw(v));
+        self.publish(&key, &p)
+    }
+    pub(super) fn publish(&mut self, key: &str, p: &[u32]) -> bool {
         let mut next = vec![0; self.0.len() + 24 + key.len()];
         let r =
-            k::ct_facts_store(&p, &self.0, key.as_bytes(), &[], &[], &mut [], &mut next).unwrap();
+            k::ct_facts_store(p, &self.0, key.as_bytes(), &[], &[], &mut [], &mut next).unwrap();
         assert!(r as u32 as usize <= next.len());
         next.truncate(r as u32 as usize);
         self.0 = next;

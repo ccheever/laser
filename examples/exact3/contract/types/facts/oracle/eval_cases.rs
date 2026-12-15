@@ -7,7 +7,7 @@ pub(crate) fn sample_guards() {
     let ch = Checker {
         file: &f,
         types: &types,
-        by_target: BTreeMap::new(),
+        by_target: Default::default(),
         fn_summaries: Default::default(),
         sink: &mut sink,
     };
@@ -277,7 +277,7 @@ pub(crate) fn sample_eval() {
             let ch = Checker {
                 file: &f,
                 types: &types,
-                by_target: BTreeMap::new(),
+                by_target: Default::default(),
                 fn_summaries: Default::default(),
                 sink: &mut sink,
             };
@@ -332,7 +332,7 @@ pub(crate) fn sample_eval() {
     let ch = Checker {
         file: &f,
         types: &types,
-        by_target: BTreeMap::from([(r.target.clone(), &r)]),
+        by_target: [(r.target.clone(), &r)].into_iter().collect(),
         fn_summaries: names
             .iter()
             .take(names.len() - 1)
