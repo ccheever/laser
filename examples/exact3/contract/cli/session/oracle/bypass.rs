@@ -14,8 +14,26 @@ mod views {
     use std::sync::Arc;
     include!("adapter/views.rs");
     pub fn check() {
-        let sorted = observe(["z", "a", "z"].map(PathBuf::from).to_vec());
-        assert_eq!(sorted, ["a", "z"].map(PathBuf::from));
+        let mut watch = Observations::default();
+        let frame = watch.begin();
+        for name in ["z", "a", "z"] {
+            watch.record(Path::new(name));
+        }
+        assert_eq!(watch.finish(frame), ["a", "z"].map(PathBuf::from));
+        let (a, b, z) = (Path::new("a"), Path::new("b"), Path::new("z"));
+        let mut overlays = Overlays::default();
+        overlays.put(z, z, "last");
+        overlays.put(b, a, "pair");
+        overlays.put(a, a, "first");
+        assert_eq!(overlays.get(b, a), Some("first"));
+        assert_eq!(overlays.get(b, z), Some("last"));
+        assert_eq!(overlays.get(b, b), Some("pair"));
+        assert_eq!(overlays.pairs().count(), 3);
+        let mut staged = overlays.snapshot();
+        assert_eq!(staged.get(b, b), Some("pair"));
+        staged.clear();
+        assert_eq!(staged.get(a, a), None);
+        assert_eq!(overlays.get(b, b), Some("pair"));
         let map = BTreeMap::from([
             (PathBuf::from("a"), Arc::from("raw")),
             (PathBuf::from("b"), Arc::from("canonical")),

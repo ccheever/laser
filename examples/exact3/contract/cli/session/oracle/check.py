@@ -70,6 +70,8 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
         step['aborted']=re.findall(r'^Aborted test (.*?) signal ',log,re.M)
         ok=ok and not step['aborted'] and step['passed']>0 and not step['failed'] and 'tests/incremental_session.rs' in log and 'tests/dev_preflight.rs' in log
     if name=='wasm':
+        assert 'overlay row replay passed' in log
+        step['overlay_rows']=True
         step['passed']=int(re.search(r'(\d+) wasm replays passed',log)[1])
     if not ok:
         step['error']=log[-1600:].replace(str(work),'$WORK').replace(str(root),'$SESSION')
@@ -80,7 +82,7 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
 
 
 def prepare():
-    for path in [root/'../shared.lsrk',*(root/'vendor/base').glob('*.lsrk')]:
+    for path in [root/'../shared.lsrk',root/'overlay_rows.lsrk',*(root/'vendor/base').glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
     published=sorted((root/'../../../base/snapshot').glob('[0-9][0-9][0-9]'))
     for f in (root/'vendor/base').glob('*.lsrk'):
@@ -150,7 +152,7 @@ def check():
         fixtures.extract(rust/'contract/cli',work)
         tests=vectors('observe')+vectors('session')
     tests=(root/'oracle/state.lsrk').read_text()+tests
-    for module in ('limits','cache_limits','callbacks'):
+    for module in ('limits','cache_limits','callbacks','ownership'):
         tests+=(root/'oracle'/(module+'.lsrk')).read_text()
     tests+=(root/'oracle/private.lsrk').read_text()
     replay=work/'replay.lsrk'
@@ -185,7 +187,7 @@ def check():
         summary=run(2,'generated',['./generated'])
         good,bad=map(int,re.search(r'per entry (\d+) accepted (\d+) refused',summary).groups())
         assert good+bad==1000000
-        report['rungs']['2'][-1].update(path_order_pairs=good+bad,intern_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
+        report['rungs']['2'][-1].update(path_order_pairs=good+bad,intern_pairs=good+bad,overlay_pairs=good+bad,observation_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
     if not modes:
         run(3,'integrated',integration,root,pending=pending)
 

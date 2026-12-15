@@ -1,0 +1,25 @@
+fn cli_empty_storage() -> CliStore:
+	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)
+
+pub fn test_cli_observation_owner() -> bool:
+	var s=cli_empty_storage()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"q").progress!=0: return false
+	let outer=cli_watch_begin(edit s:)
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"z").progress!=1: return false
+	let inner=cli_watch_begin(edit s:)
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"aaa").status!=2: return false
+	if s.bytes!=1 or s.rows!=1 or s.edges!=1: return false
+	for i in 0..<2:
+		if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"a").status!=0: return false
+	if cli_watch_append(edit s:, edit ids: ids.as_mut_slice(), edit ends: ends.as_mut_slice(), edit bytes: bytes.as_mut_slice(), path: b"").status!=2: return false
+	if cli_watch_end(edit s:, frame: outer, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=CLI_SESSION_NONE: return false
+	if cli_watch_end(edit s:, frame: inner, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=2: return false
+	if s.generation!=1 or s.rows!=3 or s.edges!=2 or inner.start!=1 or ids[1]!=1: return false
+	if cli_watch_end(edit s:, frame: outer, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=2: return false
+	if ids[0]!=1 or ids[1]!=0 or s.rows!=0 or s.edges!=0 or s.bytes!=0 or s.generation!=0: return false
+	if cli_watch_end(edit s:, frame: outer, edit ids: ids.as_mut_slice(), ends: ends.as_slice(), bytes: bytes.as_slice())!=CLI_SESSION_NONE: return false
+	s.generation=CLI_SESSION_NONE
+	return cli_watch_begin(edit s:).start==CLI_SESSION_NONE

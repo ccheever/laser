@@ -76,25 +76,8 @@ def adapt(name,s):
         k::cli_retention_returned(state.state.reused!=0,0,1).unwrap() as usize).unwrap();''')
         s=s.replace('reused: state.reused,','reused: state.state.reused!=0,')
         return replace(s,'stale: state.stale,','stale: state.state.stale!=0,')
-    s=replace(s,'''paths.sort_unstable();
-        paths.dedup();''','''paths=observe(paths);''')
-    s=replace(s,'''if canon != raw {
-            self.contract_overlays.insert(raw, text.clone());
-        }
-        self.contract_overlays.insert(canon, text);''','''let pair=[raw,canon];
-        let mut entries=[0;4];
-        let key=u32::from(pair[0]!=pair[1]);
-        let n=k::cli_compile_session_set_contract_overlay(&mut entries,0,0,key,0).unwrap();
-        for entry in entries[..2*n as usize].chunks_exact(2) {
-            self.contract_overlays.insert(pair[entry[0] as usize].clone(),text.clone());
-        }''')
-    s=replace(s,'''self.contract_overlays
-            .get(&key)
-            .or_else(|| self.contract_overlays.get(path))
-            .map(Arc::as_ref)''','''lookup(&self.contract_overlays,path,&key)''')
-    s=replace(s,'''(*held == key).then_some(text.as_ref())''','''let result=k::cli_compile_session_design_overlay(&[0,0],u32::from(*held!=key)).unwrap();
-        (result==0).then_some(text.as_ref())''')
-    return s+(here/"views.rs").read_text()
+    from session_stage import adapt_session
+    return adapt_session(s,here)
 
 
 if __name__=="__main__":

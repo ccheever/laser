@@ -56,3 +56,10 @@ row plus a pending ID and an endpoint (2,050 for files, 1,026 for
 data). On 0xfffffffb grow just the byte loan and retry. No borrowed
 path survives the call. Recycle the pool and offsets together on
 clear. While a key is pending the table refuses a second allocation.
+
+Stage overlay_rows.lsrk unchanged beside shared.lsrk. The entry imports
+cli_overlay_open_pair. Each overlay is a path/text pair of CliRanges in
+one packed byte loan. Keep store, row and byte loans private together.
+On status 2, value is the requested row capacity and remaining the byte
+capacity. Neither prefix has changed. Observation frames must close in
+reverse order. Copy returned paths before reusing the outermost loan.

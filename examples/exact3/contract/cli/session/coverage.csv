@@ -2,5 +2,5 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/cache.rs,248,src,partial,2,cache.lsrk cache_paths.lsrk,SHA256 UTF8 LRU spill and stats. K interns raw paths. Rust lends artifact slots and parses and remaps.
 contract/cli/src/cx.rs,143,src,partial,2,cx.lsrk,Overlay lookup and key selection on filesystem completions. Rust owns PathBuf and ActivePolicy.
 contract/cli/src/retained.rs,264,src,partial,2,retained.lsrk,K chooses reuse and stale state. Rust supplies cleared file equality and compilation.
-contract/cli/src/session.rs,390,src,partial,2,path_order.lsrk observe.lsrk session.lsrk callbacks.lsrk,Nested frames and overlay state. Rust still materializes snapshots and calls the driver.
+contract/cli/src/session.rs,390,src,partial,2,path_order.lsrk observe.lsrk session.lsrk callbacks.lsrk overlays.lsrk overlay_rows.lsrk watch.lsrk,K owns overlay bytes and sorted ranges plus nested observations. Rust converts CompileCx views and runs captured driver and publish callbacks.
 contract/cli/tests/incremental_session.rs,473,test,replayed,0,oracle/adapter,8/8 native integration cases. Seven exercise behavior and one scans the staged source. No full three-arm replay of the file. Crate integration failed.

@@ -53,17 +53,17 @@ fn measure(which: u32, turns: usize) -> u128 {
         let mut n = 0;
         if which >= 2 {
             let (inner, outer) = if which == 3 {
-                let mut outer = Vec::new();
+                let mut paths = Observations::default();
+                let first = paths.begin();
                 for &i in &input[..8] {
-                    outer.push(PathBuf::from(NAMES[i as usize]));
+                    paths.record(Path::new(NAMES[i as usize]));
                 }
-                let mut inner = Vec::new();
+                let second = paths.begin();
                 for &i in &input[8..] {
-                    inner.push(PathBuf::from(NAMES[i as usize]));
+                    paths.record(Path::new(NAMES[i as usize]));
                 }
-                let inner = observe(inner);
-                outer.extend_from_slice(&inner);
-                (inner, observe(outer))
+                let inner = paths.finish(second);
+                (inner, paths.finish(first))
             } else {
                 s.observe_source_paths(|s| {
                     for &i in &input[..8] {

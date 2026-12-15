@@ -179,3 +179,28 @@ file as replayed with no rung claim. The direct three-arm tests cover
 selected traces, and the original large workloads ran only natively.
 The adapter still depends on the foreign payloads and joins identified
 in [the blocker report](BLOCKERS.md).
+
+## Update 6 ownership pass
+
+[observed] The [pre-edit rerun](oracle/baseline.json) used the same
+335a4d45 compiler. It matched the prior 118 failed test names, one
+separate abort, two ignored cases and 2,292 passes across both packages.
+
+[observed] The original adapter stored the overlay map, found the
+candidates in Rust and lent two IDs to K. Session overlays now use one
+byte loan with sorted CliRange pairs. K reserves both names, compares
+Unix components, shifts the suffix, invalidates the old text, returns
+the winning range and snapshots the live prefix for temporary edits.
+The cross-module edit in overlay_rows.lsrk takes the shared numeric row
+type. A borrowed record array cannot be created in the local K test
+([diagnostics](oracle/failures/rows.txt)). The native generator and the
+Wasm test instead supply disjoint initialized row arrays. An overlay
+costs 16 index bytes plus both byte ranges per key before spare capacity.
+
+[observed] K now opens and closes observation frames and owns their
+IDs, offsets, bytes and depth. The parent already holds the compacted
+child suffix when it resumes. The unchanged sources and lowering
+callers still write through a temporary Rust vector. Resolution and
+edits need a temporary BTreeMap. No such map survives in CompileSession.
+The new benchmark keeps the nested sixteen-name workload and charges
+the adapter for the fresh backing and both output conversions.

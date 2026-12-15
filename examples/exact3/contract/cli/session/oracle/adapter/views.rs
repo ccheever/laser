@@ -1,5 +1,127 @@
 use session_bindings::ffi as k;
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
 
+fn view(bytes: &[u8], span: k::CliRange) -> &[u8] {
+    &bytes[span.start as usize..span.end as usize]
+}
+
+#[derive(Default)]
+struct Overlays {
+    store: k::CliStore,
+    rows: Vec<k::CliRange>,
+    bytes: Vec<u8>,
+}
+
+impl Overlays {
+    fn clear(&mut self) {
+        assert!(k::cli_overlay_clear(&mut self.store).unwrap());
+    }
+    fn put(&mut self, raw: &Path, key: &Path, text: &str) {
+        loop {
+            let r = k::cli_overlay_put(
+                &mut self.store,
+                &mut self.rows,
+                &mut self.bytes,
+                raw.as_os_str().as_bytes(),
+                key.as_os_str().as_bytes(),
+                text.as_bytes(),
+            )
+            .unwrap();
+            match r.status {
+                0 => return,
+                2 => {
+                    self.rows.resize(r.value as usize, Default::default());
+                    self.bytes.resize(r.remaining as usize, 0);
+                }
+                _ => panic!("invalid overlay result {r:?}"),
+            }
+        }
+    }
+    fn get(&self, raw: &Path, key: &Path) -> Option<&str> {
+        let span = k::cli_overlay_get(
+            &self.store,
+            &self.rows,
+            &self.bytes,
+            raw.as_os_str().as_bytes(),
+            key.as_os_str().as_bytes(),
+        )
+        .unwrap();
+        (span.start != u32::MAX).then(|| std::str::from_utf8(view(&self.bytes, span)).unwrap())
+    }
+    fn snapshot(&self) -> Self {
+        let mut rows = vec![k::CliRange::default(); self.store.rows as usize];
+        let mut bytes = vec![0; self.store.bytes as usize];
+        let store =
+            k::cli_overlay_snapshot(&self.store, &self.rows, &self.bytes, &mut rows, &mut bytes)
+                .unwrap();
+        Self { store, rows, bytes }
+    }
+    // Conversion for the independent resolver and edits APIs.
+    fn pairs(&self) -> impl Iterator<Item = (PathBuf, Arc<str>)> + '_ {
+        self.rows[..self.store.rows as usize]
+            .chunks_exact(2)
+            .map(|pair| {
+                let key = PathBuf::from(OsStr::from_bytes(view(&self.bytes, pair[0])));
+                let text = std::str::from_utf8(view(&self.bytes, pair[1])).unwrap();
+                (key, Arc::from(text))
+            })
+    }
+}
+
+#[derive(Default)]
+struct Observations {
+    store: k::CliStore,
+    ids: Vec<u32>,
+    ends: Vec<u32>,
+    bytes: Vec<u8>,
+}
+impl Observations {
+    fn begin(&mut self) -> k::CliRange {
+        let frame = k::cli_watch_begin(&mut self.store).unwrap();
+        assert_ne!(frame.start, u32::MAX);
+        frame
+    }
+    fn record(&mut self, path: &Path) {
+        loop {
+            let r = k::cli_watch_append(
+                &mut self.store,
+                &mut self.ids,
+                &mut self.ends,
+                &mut self.bytes,
+                path.as_os_str().as_bytes(),
+            )
+            .unwrap();
+            match r.status {
+                0 => return,
+                2 => {
+                    self.ids.resize(r.value as usize, 0);
+                    self.ends.resize(r.value as usize, 0);
+                    self.bytes.resize(r.remaining as usize, 0);
+                }
+                _ => panic!("invalid observation {r:?}"),
+            }
+        }
+    }
+    fn finish(&mut self, frame: k::CliRange) -> Vec<PathBuf> {
+        let end = k::cli_watch_end(
+            &mut self.store,
+            frame,
+            &mut self.ids,
+            &self.ends,
+            &self.bytes,
+        )
+        .unwrap();
+        self.ids[frame.start as usize..end as usize]
+            .iter()
+            .map(|&i| {
+                let index = i as usize;
+                let range = self.ends[index] as usize..self.ends[index + 1] as usize;
+                PathBuf::from(OsStr::from_bytes(&self.bytes[range]))
+            })
+            .collect()
+    }
+}
 pub(crate) fn lookup<'a>(
     map: &'a BTreeMap<PathBuf, Arc<str>>,
     raw: &Path,
@@ -19,25 +141,4 @@ pub(crate) fn lookup<'a>(
         .copied()
         .flatten()
         .map(Arc::as_ref)
-}
-
-fn observe(paths: Vec<PathBuf>) -> Vec<PathBuf> {
-    let mut bytes = Vec::new();
-    let mut offsets = vec![0];
-    let mut ids = vec![0; paths.len()];
-    for (i, p) in paths.iter().enumerate() {
-        bytes.extend_from_slice(p.as_os_str().as_encoded_bytes());
-        offsets.push(u32::try_from(bytes.len()).unwrap());
-        let id = u32::try_from(i).unwrap();
-        assert_eq!(
-            k::cli_compile_session_record_input_lookup(&mut ids, i as u32, id, true).unwrap(),
-            i as u32 + 1
-        );
-    }
-    let n =
-        k::cli_session_observe_paths(&mut ids, 0, paths.len() as u32, &bytes, &offsets).unwrap();
-    ids[..n as usize]
-        .iter()
-        .map(|&i| paths[i as usize].clone())
-        .collect()
 }

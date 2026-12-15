@@ -11,6 +11,10 @@ fn main() {
     let mut input = [0; 129];
     let mut path_table = [0u64; 21];
     let mut pool = [0u8; 130];
+    let mut state_map = ffi::CliStore::default();
+    let mut rows = [ffi::CliRange::default(); 32];
+    let mut text = [0u8; 4096];
+    let mut reference = std::collections::BTreeMap::<std::path::PathBuf, Vec<u8>>::new();
     let mut good = 0;
     let mut bad = 0;
     for i in 0..1_000_000 {
@@ -59,6 +63,61 @@ fn main() {
             u32::from(!expected.is_eq())
         );
         let valid = std::str::from_utf8(src).is_ok();
+        if i % 8 == 0 {
+            reference.clear();
+            assert!(ffi::cli_overlay_clear(&mut state_map).unwrap());
+        }
+        let before = state_map;
+        let r = ffi::cli_overlay_put(&mut state_map, &mut rows, &mut text, a, b, src).unwrap();
+        let pa = Path::new(OsStr::from_bytes(a));
+        let pb = Path::new(OsStr::from_bytes(b));
+        if valid {
+            assert_eq!(r.status, 0, "overlay {i}");
+            if pa != pb {
+                reference.insert(pa.into(), src.into());
+            }
+            reference.insert(pb.into(), src.into());
+        } else {
+            assert_eq!(r.status, 3);
+            assert_eq!(before, state_map);
+        }
+        assert_eq!(state_map.rows as usize, 2 * reference.len());
+        for (pair, (name, data)) in rows.chunks_exact(2).zip(&reference) {
+            assert_eq!(
+                &text[pair[0].start as usize..pair[0].end as usize],
+                name.as_os_str().as_bytes(),
+                "key {i}"
+            );
+            assert_eq!(
+                &text[pair[1].start as usize..pair[1].end as usize],
+                data,
+                "payload {i}"
+            );
+        }
+        let hit = ffi::cli_overlay_get(&state_map, &rows, &text, a, b).unwrap();
+        assert_eq!(
+            (hit.start != u32::MAX).then(|| &text[hit.start as usize..hit.end as usize]),
+            reference
+                .get(pb)
+                .or_else(|| reference.get(pa))
+                .map(Vec::as_slice),
+            "lookup {i}"
+        );
+        let mut frame_state = ffi::CliStore::default();
+        let frame = ffi::cli_watch_begin(&mut frame_state).unwrap();
+        let mut ids = [0; 2];
+        let mut offsets = [0; 3];
+        for p in [a, b] {
+            assert_eq!(
+                ffi::cli_watch_append(&mut frame_state, &mut ids, &mut offsets, &mut pool, p)
+                    .unwrap()
+                    .progress,
+                1
+            );
+        }
+        let n = ffi::cli_watch_end(&mut frame_state, frame, &mut ids, &offsets, &pool).unwrap();
+        assert_eq!(n, if pa == pb { 1 } else { 2 });
+        assert_eq!(ids[0], u32::from(pa > pb));
         if valid {
             good += 1
         } else {
