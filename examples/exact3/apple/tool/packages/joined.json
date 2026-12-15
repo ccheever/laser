@@ -8,9 +8,10 @@
     "packages"
   ],
   "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-  "sha256": "1b15d596e004ca52d0cc890b47a924f920e9ec6cb68b9298dea1535bca7895d4",
-  "approved": 9565,
-  "residual": 5757,
+  "sha256": "874205f7f3d7b24b6c9a1b97d3b631982415e28b67393a4d89c959f84cef6a7b",
+  "approved": 9581,
+  "residual": 5761,
   "source_count": 267,
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "integration": "549c1a092f543a7f118d752904f4ac5a17527fb4"
 }

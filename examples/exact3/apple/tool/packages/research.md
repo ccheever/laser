@@ -286,3 +286,15 @@ signatures, the framework executable and the absence of Modules. The
 linked library passed ten cases including these two. The probes
 make no assertions about displayed content, app startup or gestures.
 The fixture stays partial while real launch scenarios are unavailable.
+
+## Lead graph on 549c1a092f
+
+[observed] Release and Lean accepted 267 sources across controls,
+diagnostics, symbols, selection, seeds and packages. The total was
+9,581 approved sites and 5,761 residual sites. The integration test
+uses the symbols and packages pair, including the shared types file.
+Its counts are 1,843 and 1,093, respectively. In isolation packages
+has 1,301 approvals and 798 residual sites. In the full join the
+compiler rejected duplicate plan and TOML declarations. See the
+328-source build transcript in joined-failure.json. The subset build
+does not qualify the full graph.
