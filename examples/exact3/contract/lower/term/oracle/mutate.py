@@ -33,9 +33,9 @@ def mutations(work,selected=()):
                 return log.read_text() if log.exists() else ''
             if 'expected exclusive upper bound' in output('build'):
                 reason='syntax'
-            elif 'AssertionError' in output('result'):
+            elif (folder/'node-status').read_text()=='1' and 'AssertionError' in output('result'):
                 reason='wasm assertion'
-            elif 'FAIL test_cl_term_' in output('private'):
+            elif (folder/'node-status').read_text()=='0' and 'FAIL test_cl_term_' in output('private'):
                 reason='private test'
             else:
                 raise RuntimeError(f'unexplained mutant failure in {folder}')

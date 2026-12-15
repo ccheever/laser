@@ -78,22 +78,42 @@ copy of the record declarations.
 
 ## Reproduction
 
-Run `./check.sh` in the lane environment. Elsewhere provide LASER,
-LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, RUST_TREE, the two
-pins via KPORT or LASER_PIN and EXACT3_PIN, and the pinned Rust toolchain.
-The harness uses Python 3, Node, kmutate, Cargo and rustc. All builds and
-the disposable integrated tree go under scratch. Run `python3 -B
-oracle/join.py` for the K library alone, or add `--body` for the lead.
-The joined prefix reuses the shared base and Plan snapshots.
+Use the environment described in PORTING.md. Set LASER, LASER_LEAN_CHECK,
+K_PIN (or LASER_PIN), EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE (the
+pinned Exact3 checkout, defaults to EXACT3_BASE outside the lane).
+The harness uses Python 3, Node, kmutate, Cargo and rustc. Set an external
+CARGO_TARGET_DIR to retain outputs, otherwise it uses a temporary directory.
+LASER_CACHE_DIR may also be supplied separately.
 
-The adapter projects tables, lends buffers, retries on status 2 and
-transports published values through generated bindings. K owns all
-internal offsets, caches, traversal, checked arithmetic, input order,
-deduplication and diagnostic selection and text. The adapter keeps
-Rust signatures, the original public data declarations and Rust test
-hooks. No production termination body from the Rust tree runs there.
+* `./check.sh` writes lower_term/evidence.json under CARGO_TARGET_DIR.
+  Copy the result to the group only after reviewing it. The command takes
+  its library paths from Cargo artifact messages. Its disposable integrated
+  checkout retains the original test files and runs them under Cargo.
+* `unset RUST_TREE` and run `./check.sh library` for native and Wasm
+  builds, Lean verification and Wasm replay of committed plans and
+  limits without any Exact3 checkout. `python3 -B oracle/join.py` emits
+  just the K source. Add `--body` to omit the lead's shared prefix.
+* `./check.sh bench` times the admission predicate with a paired Rust
+  driver. Peak RSS is bytes on macOS and KiB with GNU time on Linux.
+* Mutation sampling runs one condition per file with seed 1254. Each copy
+  uses the same shared prefix and joins its own group sources. Wasm
+  assertions run with tier-up disabled to avoid a Node 26 shutdown hang.
+  Four additional executable faults test panel resolution, schema width,
+  overflow and the inclusive list limit. See mutation-survivors.tsv.
 
-The 2,345 production K lines exclude all scaffolding. The adapter has
-699 lines (411 in bridge.rs, 288 in plan.rs). The remaining harness has
-1,024 lines including check.sh, the two K test helpers, Python, JavaScript
-and Rust sources. Counts use wc -l and omit data and generated bindings.
+Public comparisons use exact integer, tag, byte, span and order equality.
+Private floating-point tests check NaN by class and distinguish both
+signed zeros by their bit patterns. No floating-point payload crosses
+the results interface.
+
+The adapter projects tables, checks lengths, lends buffers, retries on
+status 2 and transports published values through generated bindings. K
+owns all internal offsets, caches, traversal, checked arithmetic, input
+order, deduplication and diagnostic selection and text. The adapter keeps
+Rust signatures, public data declarations and test hooks. No production
+termination body from the Rust tree runs there.
+
+The 2,380 production K lines exclude scaffolding. The adapter has 787
+lines (458 in bridge.rs, 329 in plan.rs). The remaining harness has
+1,367 lines across check.sh and top-level oracle Rust, Python, K and JS
+sources. Counts use wc -l and omit data and generated bindings.

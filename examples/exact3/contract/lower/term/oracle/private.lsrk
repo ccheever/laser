@@ -222,3 +222,49 @@ pub fn test_cl_term_float_edges() -> bool:
   if cl_term_unsigned(18446744073709549568.0)!=18446744073709549568: return false
   if cl_term_unsigned(18446744073709551616.0)!=CL_TERM_MAX: return false
   return cl_term_unsigned(f64_from_bits(0x7ff0000000000000))==CL_TERM_MAX
+
+pub fn test_cl_term_navigation_and_uses() -> bool:
+  var p: FixedArray[u32,100]=fixed_new()
+  var m: FixedArray[u64,192]=fixed_new()
+  p[26]=60
+  p[27]=2
+  m[160]=12
+  if not cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 160, node: 1): return false
+  m[160]=4
+  if cl_term_navigation(edit m: m.as_mut_slice(), p: p.as_slice(), nodes: 160, node: 1): return false
+  p[46]=80
+  p[47]=1
+  p[80]=7
+  p[81]=CL_TERM_NONE
+  p[82]=CL_TERM_NONE
+  if cl_term_uses(edit m: m.as_mut_slice(), p: p.as_slice(), def_id: 8)!=0: return false
+  return cl_term_uses(edit m: m.as_mut_slice(), p: p.as_slice(), def_id: 7)==CL_TERM_ONE
+
+pub fn test_cl_term_value_projections() -> bool:
+  var p: FixedArray[u32,60]=fixed_new()
+  var m: FixedArray[u64,512]=fixed_new()
+  if not cl_term_begin(edit m: m.as_mut_slice(), buckets: 17): return false
+  let item=cl_term_number(edit m: m.as_mut_slice(), x: 10.0)
+  let opt=cl_term_option(edit m: m.as_mut_slice(), item:)
+  m[100]=as_u64(opt)
+  let rec=cl_term_record_value(edit m: m.as_mut_slice(), fields: 100, n: 1)
+  let scope=cl_term_member(edit m: m.as_mut_slice(), id: 1, v: rec)
+  if cl_term_context(edit m: m.as_mut_slice(), p: p.as_slice(), scope:, op: 9, a: 0)!=rec: return false
+  if cl_term_project(edit m: m.as_mut_slice(), p: p.as_slice(), v: rec, index: 0)!=opt: return false
+  if cl_term_project(edit m: m.as_mut_slice(), p: p.as_slice(), v: opt, index: CL_TERM_NONE)!=item: return false
+  let start=cl_term_number(edit m: m.as_mut_slice(), x: 3.5)
+  let end=cl_term_number(edit m: m.as_mut_slice(), x: 7.25)
+  let q=cl_term_slice_size(edit m: m.as_mut_slice(), first: item, second: start, third: end)
+  let a=cl_term_number(edit m: m.as_mut_slice(), x: -0.0)
+  let b=cl_term_number(edit m: m.as_mut_slice(), x: 0.0)
+  let small=cl_term_minmax(edit m: m.as_mut_slice(), first: b, second: a, f: 7, input: CL_TERM_PLAN)
+  let large=cl_term_minmax(edit m: m.as_mut_slice(), first: a, second: b, f: 6, input: CL_TERM_PLAN)
+  if m[small+6]!=0x8000000000000000 or m[large+6]!=0: return false
+  if not cl_term_solve(edit m: m.as_mut_slice()): return false
+  return m[21]==0 and m[q+5]==4
+
+pub fn test_cl_term_warning_identity() -> bool:
+  let b=b"ababac"
+  if not cl_term_same_bytes(b:, a: 2, other: 8589934594): return false
+  if cl_term_same_bytes(b:, a: 2, other: 1): return false
+  return not cl_term_same_bytes(b:, a: 2, other: 17179869186)
