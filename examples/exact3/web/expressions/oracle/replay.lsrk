@@ -91,3 +91,12 @@ fn web_expressions_test_merge(yes, no: Slice[u8], tag: u32, expected: Slice[u8])
 	if not buf.as_slice().eq_at(0,expected.tail(3)): return false
 	if size==0: return true
 	return web_expr_merge(test: b"test", yes:, no:, prefix: b"q", index: 0, left: tag&7, right: (tag>>3)&7, arms: tag>=64, edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().take_mut(size-1))==-1
+
+pub fn test_web_expressions_finish() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	var meta: FixedArray[u32,1]=fixed_new()
+	let err=web_expr_finish(schedule: 0, height: 0, choices: true, joins: false, statements: b"refresh(0);", top: b"", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if err!=24 or meta[0]!=2 or not dst.as_slice().eq_at(0,b"unclosed resource branch"): return false
+	let n=web_expr_finish(schedule: 1, height: 1, choices: false, joins: false, statements: b"a();", top: b"v", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==23 and meta[0]==1 and dst.as_slice().eq_at(0,b"(()=>{a();return v;})()")

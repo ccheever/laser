@@ -26,6 +26,8 @@ def install(work,run,stage):
     (src/'script_start.txt').write_text(start)
     s=(orig/'expr.rs').read_text()
     s=s[:s.index('const ACTION')]+(adapter/'disposition.rs').read_text()+s[s.index('#[path = "expr_helpers.rs"]'):]
+    s=s[:s.index('    let ordered = scope.page')]+(adapter/'schedule.rs').read_text()+s[s.index('    let materialize ='):]
+    s=s[:s.rindex('    if !choices.is_empty() || !joins.is_empty()')]+(adapter/'finish.rs').read_text()
     (src/'expr.rs').write_text(s)
     s=(orig/'expr_print.rs').read_text()
     s=s[:s.index('/// `form`')]+(adapter/'printer.rs').read_text()+s[s.index('pub(super) fn unprojected_payload'):]
@@ -37,7 +39,9 @@ def install(work,run,stage):
     (src/'expr_helpers.rs').write_text('use super::{Checked, Plan, Stdlib};\n'+
         h[h.index('#[derive'):h.index('impl Helper')]+
         'impl Helper {\n'+h[h.index('    pub(crate) const ALL'):h.index('    pub(crate) fn require')]+'}\n'+
-        helpers.replace('lower_abi::','crate::expr_k::'))
+        helpers.replace('lower_abi::','crate::expr_k::').replace(
+            'JS[i].get_or_init(|| output(|b|crate::expr_k::web_lower_helper_source(i as u32,b).unwrap()))',
+            'let s=output(|b|crate::expr_k::web_lower_helper_source(i as u32,b).unwrap()); JS[i].get_or_init(||s)'))
     lib=src/'lib.rs'
     lib.write_text((orig/'lib.rs').read_text()+'\nextern crate expr_k;\n')
     build=tree/'web/build.rs'
