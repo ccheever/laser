@@ -5,7 +5,7 @@
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "./check.sh",
   "passed": true,
-  "source_sha256": "7ff14592adaa82d4686f923bbcce66f43d20fc9f048549fa9711a2b3db17edff",
+  "source_sha256": "d201b1124c6a8cfcc33760880572ac8f5ab63d9f8351da1530e75cd931719456",
   "stock": {
     "command": "cargo test -p exact-game-data --offline --locked",
     "passed": 55
@@ -19,16 +19,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 943,
+        "approved": 944,
         "residual": 934,
         "ok": true
       },
       "wasm32": {
-        "approved": 943,
+        "approved": 944,
         "residual": 934,
         "ok": true
       },
-      "wasm_tests": 167
+      "wasm_tests": 168
     },
     "2": {
       "commands": [
@@ -84,7 +84,7 @@
       },
       "count": 6169,
       "vector_sha256": "3afdc3d0975b1d35a8cf56c3166b5eef0331ac0c3f7a0e4d8db205765f201d0f",
-      "native_tests": 167,
+      "native_tests": 168,
       "differential": 27,
       "mutants": 249
     },
@@ -133,6 +133,7 @@
         "gd_limit",
         "gd_measure",
         "gd_migration",
+        "gd_path_names",
         "gd_plan_order",
         "gd_put",
         "gd_removed_fields",
@@ -190,6 +191,7 @@
         "gd_limit",
         "gd_measure",
         "gd_migration",
+        "gd_path_names",
         "gd_plan_order",
         "gd_put",
         "gd_removed_fields",

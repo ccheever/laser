@@ -123,8 +123,10 @@ Publish only the returned prefix on success.
   refusal chunks and sorting to generated bindings. The overlay
   compares both test trees with the originals before running Cargo.
   Rust still handles const expressions, trait constraints, generic
-  ownership and panic semantics. The original map implementations,
-  shape conversion and diagnostic views also remain in that overlay.
+  ownership and panic semantics. path_names runs through K. The
+  original map implementations, shape conversion, render and
+  first_difference remain in that overlay. K's view walker keeps 66
+  frames in a fixed array, while Rust's recursion is unbounded.
   Direct K comparisons exercise the ported portions separately.
 
 ## Accounting
@@ -136,12 +138,12 @@ Those counts describe file scope. They do not credit every line in a
 partial file.
 
 Local production K totals 2,959 lines including the escape table.
-The private K tests add 1,381. Snapshot 006 supplies three unchanged
+The private K tests add 1,408. Snapshot 006 supplies three unchanged
 files under vendor/base, with 28 lines of fields, 539 of number and
 229 of text. The build selects the definitions it uses. The oracle
 excluding the adapter has 4,742 lines including 3,088 Rust and 956 K,
-plus 1,617 committed Rust answers. The adapter has 1,435 lines including
-980 Rust. The runner has 51 lines. Generated bindings, scratch
+plus 1,617 committed Rust answers. The adapter has 1,488 lines including
+1,025 Rust. The runner has 51 lines. Generated bindings, scratch
 fixtures and generated replay pages are excluded.
 
 ## Measurement

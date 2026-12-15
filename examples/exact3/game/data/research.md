@@ -463,7 +463,7 @@ test, because the stage replays only the subset.
 [observed] Full check on 335a4d45, macOS arm64: passed. Stock 55.
 Vectors 6,169 in 41 families, sha256 3afdc3d0. K suite 167 on three
 native arms and 167 on wasm32. Lean approves 943 of 1,877 sites on
-each target, down from 951 of 1,841 on 91ed8193. The new code adds
+each target, against 951 of 1,841 on 91ed8193. The new code adds
 sites, and update 6 notes that counts move. Differential 27, with
 1,000,000 generated cases. Mutants refused 249, of which 167 are
 regressions. Adapter rung: 55 data tests, 88 dependent tests, 55
@@ -481,3 +481,15 @@ and typed panic. The new shared records are fixed-width and
 non-generic, and a function parameter has a known set of bodies. The
 index comparator is a Rust closure over a caller type, so the
 request protocol stays. See BLOCKERS.md.
+
+[observed] Moved `Shape::path_names` into the overlay. The adapter
+marshals the declaration with the existing node layout and a preorder
+name stream. Writing the probe case showed that `gd_path_names`
+unwrapped at most 65 nested Options. Rust's loop is unbounded, and a
+declaration in memory may be deeper than the wire limit of 64. The
+bound is now the node count. A K test with 70 Options fails on the
+old bound and passes now. The probe prints six paths on both builds,
+the same. render and first_difference stay in Rust: the K walker
+keeps 66 frames in a fixed array, and moving them needs a
+caller-lent stack. The check then passed again: 168 K tests per
+target, Lean 944 of 1,878, 56 bypass and 56 spoil refusals.

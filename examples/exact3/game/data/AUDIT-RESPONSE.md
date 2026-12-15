@@ -198,16 +198,24 @@ run's output. The counts are:
 |---|---:|---:|
 | stock `cargo test -p exact-game-data` | 55 | 55 |
 | Rust vectors / families | 5,543 / 38 | 6,169 / 41 |
-| K tests, native three arms and wasm32 | 110 | 167 |
-| Lean approved / sites, each target | 951 / 1,841 | 943 / 1,877 |
+| K tests, native three arms and wasm32 | 110 | 168 |
+| Lean approved / sites, each target | 951 / 1,841 | 944 / 1,878 |
 | differential tests / generated cases | 27 / 1,000,000 | 27 / 1,000,000 |
 | mutants refused by the check | 110 | 249 |
-| rung 3: data / dependent / bypass / spoil | 55 / 88 / 54 / none | 55 / 88 / 55 / 55 |
+| rung 3: data / dependent / bypass / spoil | 55 / 88 / 54 / none | 55 / 88 / 56 / 56 |
 | wide (2^32) cases equal | none | 15 |
 
 The vector sha256 is `3afdc3d0975b1d35a8cf56c3166b5eef0331ac0c3f7a0e4d8db205765f201d0f`.
 I did not run the check on Linux. The audit's Linux rerun was of the
 earlier revision.
+
+After the audit work, `Shape::path_names` moved into the overlay. Its
+K version first gained an unbounded Option unwrap: it had stopped
+after 65 levels, while in-memory declarations may be deeper
+(`test_gd_km_path_deep_options` fails on the old bound). The probe
+prints names along six paths, including through 70 nested Options, on
+both builds. `gd_path_names` is in `required.txt`, so the bypass and
+spoil controls cover it.
 
 Coverage is unchanged in scope. 2 complete source rows and 8 replayed
 test rows, 1,509 lines, are at rung 3. 8 partial rows, 4,256 lines,
