@@ -25,6 +25,15 @@ both rounds for replay against original Rust and the partial overlay.
 | F7, E05 | Each closed JSON object gathers its immediate children's key offsets into reusable storage. A heap sort compares decoded scalars, then adjacent keys are checked for equality. This bounds comparisons by O(n log n) and leaves input order intact. The 64-key test checks the comparison budget. [The release probe](oracle/wide.rs) tests escaped duplicates and times valid 2,000- and 20,000-key objects against the original Rust parser. |
 | F8, E19 | Refreshed base to 006, including fields for the decimal reader. Removed the private leading-plus workaround, updated shared Plan and engine sources and retired the deleted trig file. The check prints snapshot matches, compares the pinned base inventory and digests, and compares all vendored K files with sibling sources when available. The platform test compares upper and lower case for every Unicode scalar with the pinned Rust toolchain. |
 
+## Final rerun
+
+The [Update 6 results](research.md#verified-update-6-run) use the
+current compiler and the [raw evidence](evidence.json) from a clean
+archive. All 336 replays passed in each arm and in Wasm. All 74 seeds,
+71 entry skips and nine altered successful results were rejected. The
+20,000-key medians were 12.758 ms in K and 3.137 ms in Rust. The
+quadratic scan is gone. The remaining time gap prevents adoption.
+
 ## Limits of these checks
 
 The old exported case function disagreed with Rust on 20 lowercase and

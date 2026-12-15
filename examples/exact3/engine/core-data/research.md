@@ -541,3 +541,72 @@ deadline owner, combine the root reads with the update and compare
 calls with the same return contract in Rust. Keep the current Rust
 paths until the open ownership boundaries and aggregate cost can be
 tested together.
+
+## Verified Update 6 run
+
+[observed] The compiler changed during the Update 5 check. Its
+record was superseded before publication. The new check ran on
+macOS arm64 with compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039,
+Rust fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
+The clean archive used da221790e. Its crate and base snapshots are
+identical to the corresponding files in the compiler merge 05483ec4d.
+All 178 vendored K files matched the merged sources. The isolated
+crate-only build required no Rust checkout or lane identifiers. Both
+joined source hashes matched. All 17 restored Rust sources matched the
+reference and each path appeared once in the port coverage tables.
+
+- Lean approved 2,606 sites with 1,495 residual in the joined library,
+  and 41 with 30 residual in the owner. These counts overlap. Two
+  independent owner slots ran and were destroyed.
+- All 336 tests passed on optimized native, ASan/UBSan and Pilot.
+  Two come from dependencies. The 117-test portable Wasm prefix
+  and the full 336-test Wasm replay passed. All 74 permanent mutations
+  caused test failures.
+- The separate seed 29 sweep under Update 5 sampled all 29 files,
+  including one with declarations only. Of 224 edits, 208 failed
+  initially and 16 survived. Replaying the 16 under both pins produced
+  12 failed tests and four equivalent edits. The fifth equivalence
+  in mutation-survivors.tsv is the independent NM11. The earlier
+  seed 17 campaign remains in revision 9bfa24c20.
+- All 1,112,064 whitespace checks, 2,224,128 casing checks and
+  8,206 libm floor cases matched. Native floor had zero differences.
+  NaNs compare by class. Signed zero compares by bits.
+- The original and overlaid builds matched all 38 audit observations.
+  Each of 18 operations matched on one million generated inputs,
+  including refusals. Operations share some input streams. The
+  unchanged core-data and core-fetch suites passed 10 and 32 tests.
+  The dependent reached only cd_failure_new. The new adapter probes
+  reached 13 distinct bindings. All 71 forced skips and nine changes
+  to successful answers were detected. No rung 3 claim follows.
+
+[observed] The table reports the median of paired K/Rust ratios
+and bootstrap 95% intervals with the same 10,000 resamples as the
+earlier experiment. Run python3 -B oracle/ratios.py for the summaries,
+including the repeat controls. The raw pairs are in oracle/bench.csv,
+oracle/tree.csv and differential.wide_objects in evidence.json.
+The parser comparison uses the original shipping parser directly
+on identical bytes. Timing excludes construction of the input.
+
+| Workload | Pairs | K / shipping Rust | K / layout-matched Rust |
+|---|---:|---:|---:|
+| 200,000 live clocks | 15 | 1.743 [1.704, 2.132] | Same state |
+| 100,000 updates at 64 leaves | 16 | 1.434 [1.274, 1.591] | 2.145 [1.835, 2.451] |
+| 100,000 updates at 4,096 leaves | 16 | 1.352 [1.186, 1.412] | 1.838 [1.790, 2.082] |
+| 2,000 JSON keys | 9 | 3.286 [2.631, 4.209] | Same parser contract |
+| 20,000 JSON keys | 9 | 4.308 [3.950, 4.742] | Same parser contract |
+
+[observed] The parser's separate medians were 0.896 ms K and
+0.259 ms Rust at 2,000 keys, then 12.758 ms K and 3.137 ms Rust at
+20,000. The old K code took 2.286 seconds in one local observation.
+The clock entry remains 72 bytes on both sides. Retained bytes for
+K, shipping and matched Rust were 6,416 / 3,088 / 2,064 at 64 leaves
+and 135,440 / 196,624 / 131,088 at 4,096. The host was shared.
+No workload establishes parity. Keep shipping Rust.
+
+[observed] Update 6 permits shared numeric records, internal arena
+loans and compile-time function parameters. The K machines already
+retain typed rows. Installing those rows into the live Book still
+requires the common transaction and borrowed Rust payloads. Stored,
+runtime-selected callbacks are outside the new function parameter
+subset. Executable owner code remains in its entry module. The
+remaining partial boundaries and 32-bit slice limits still apply.
