@@ -913,3 +913,13 @@ constructor fixture selects the sample loop including the 189
 previous inputs, leaving the new drivers to the full group check.
 The updated aggregate is awaiting a build slot. At d1a55a319 the
 revised product sample also rejected 40 of 40 with zero timeouts.
+
+## Engine at 9678f7049
+
+The engine check exited zero with 54 lifecycle and four initial-value
+tests on each native arm and Wasm. All 196 lifecycle changes and four
+initial-value changes were refused. The harness matched the 551 public
+observations and 189 constructor samples plus one million generated
+constructor inputs. See engine/evidence.json for the full breakdown.
+This is before the new schema column and settings bridge. The d1a55a319
+sampling of row pairs and lib.rs rejected 40 of 40 each with no timeouts.
