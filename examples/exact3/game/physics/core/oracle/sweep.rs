@@ -10,7 +10,7 @@ fn capture(origin:&[Point],planes:&[Plane],inv:&[f64]){
     let edges=words(planes.iter().flat_map(|p|p.ends.map(|i|i as u64).into_iter().chain(p.normal.0.map(f64::to_bits))));
     println!("pc_project_test(src: b\"{}\", planes: b\"{edges}\", inv: b\"{}\", ok: {}, expected: b\"{}\")",points(origin),words(inv.iter().map(|n|n.to_bits())),answer.is_some(),points(&answer.unwrap_or_default()));
 }
-pub fn cases(){more();
+pub fn cases(){more();clocks();
     let x=Point([1.,0.,0.]);
     let y=Point([0.,1.,0.]);
     let z=Point::ZERO;
@@ -89,4 +89,23 @@ fn more(){
         let (speed,[a,b])=h.unwrap_or_default();
         println!("pc_face_test(touching: {touching}, share: {share}, tolerance: {}, found: {}, speed: {}, a: {}, b: {})",f(tolerance),h.is_some(),speed.to_bits(),super::wide::v(a),super::wide::v(b));
     }}}
+}
+
+include!(concat!(env!("S"),"/turning.rs"));
+fn clocks(){
+    for limit in [0.,0.0001,0.015625,0.25,0.75,0.99,1.]{
+        for room in [0.,1.]{
+            let t=cells(0.,0.,1.,0.01,limit,room).unwrap();
+            println!("pc_cells_test(limit: {}, room: {}, expected: {})",f(limit),room.to_bits(),t.to_bits());
+        }
+    }
+    for distance in [0,1,2,12,31,65536,80000]{
+        for offset in [0,1,3,18,99999]{
+            let from=f32::from_bits(1f32.to_bits()-distance);
+            let limit=f32::from_bits(1f32.to_bits()-offset);
+            let mut work=0;
+            let ok=terminal(from,1.,1.,limit,&mut work).unwrap();
+            println!("pc_terminal_test(start: {}, limit: {}, work: {work}, ok: {ok})",f(from),f(limit));
+        }
+    }
 }

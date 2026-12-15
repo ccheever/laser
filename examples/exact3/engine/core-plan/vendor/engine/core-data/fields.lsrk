@@ -2,10 +2,7 @@
 // u8 plan kind, counted name and a count of permitted UTF-8 spellings.
 // The input plan has already resolved the record and list element IDs.
 fn cd_eq(a, b: Slice[u8]) -> bool:
-	if a.len!=b.len: return false
-	for i in 0..<a.len:
-		if a[i]!=b[i]: return false
-	return true
+	return base_compare(a:, b:)==0
 
 fn cd_record(edit dst: Slice[u8], edit w: CeWriter, fields: u32) -> bool:
 	if not ce_byte(edit dst:, edit w:, b: 7): return false

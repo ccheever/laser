@@ -26,3 +26,56 @@ pointing to the Exact3 pin. Use `./check.sh bench` for paired samples.
 
 The test harness and runtime adapter are scaffolding. They do not count
 toward the port. The reference stays Rust.
+
+## Reproduction
+
+`./check.sh build` needs Laser, Lean, the target and cache directories and
+the sibling K groups. It reads no Rust sources. `./check.sh` also needs
+the pinned Rust workspace in RUST_TREE, Cargo's offline dependencies,
+the wasm32-unknown-unknown Rust target, Clang, LLVM ar, Node and Bun.
+It regenerates observations in scratch, compares them with
+[the checked-in words](oracle/vectors.jsonl), verifies both targets, runs
+the three test modes and the Wasm replay, builds the mutations, then runs
+the unmodified API and flex tests. See [the evidence](evidence.json).
+The lead can join these five production files with `../check.sh build`.
+
+The stock generator links exact-layout. A separate observer in a scratch
+copy wraps the original leaf bodies. It captures the actual host replies,
+each preceding request, final sizes or refusal, and memo contents. Each
+JSON line holds two arrays of unsigned words for one call and its result.
+Operations 1, 6, 7, 8, 9 and 11 cover fixed-source measurement, block offer,
+the public cache, the frame, intrinsic projection and posting. Optional
+units carry presence in bit 32. Ratio bits occupy an entire word.
+The Rust fixture files stay unchanged.
+
+## Boundary
+
+A session lends page storage and opaque callback slots. K controls slot
+allocation, growth requests, reuse, the posted or awaiting state, save
+depth and the transfers on rollback and retirement. Rust grows the loans
+on request and keeps the actual host Rc objects alive. The cache uses
+one borrowed memo from the session's Pages service. No leaf read retains
+a tree reference or a slice.
+
+The integrated boundary still uses the other modules' Rust implementations
+for tree reads, touch and dependency propagation, length resolution, text
+property checks, scroll geometry, job scheduling, fragment installation and
+publication. The adapter supplies the projection of those service answers
+and decodes the effects K requests. The measurement callback remains the
+host's for custom sources. Fixed metrics execute K. This scope covers only
+the two assigned paths.
+
+## Size
+
+The five production files contain 783 K lines. The following scaffolding
+is excluded from coverage.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust runtime adapter under oracle/adapter | 466 |
+| Shared Rust transport in codec.rs | 191 |
+| Rust generator, observer and extra inputs | 669 |
+| Rust benchmark | 63 |
+| K transport, private checks and replay | 331 |
+| Python build, integration and mutation drivers | 365 |
+| Node Wasm replay and shell entry point | 48 |

@@ -275,3 +275,61 @@ ordered and unsorted walks use the original private changed_frames function.
 Six boundary probes and eleven search traces supplement the integrated tests.
 An initial Rust metadata check reported E0308 for &GrFrames. The generated
 binding takes this small record by value. The corrected build passed.
+
+### Example driver
+
+The example requests the original cases module's effects (including outcome
+and across_limit), capsule reads, text round trips, open, step and hash. Its
+K state selects the next request or terminates on error. An extra executable
+checks the driver against the pinned exports with the same underlying Rust
+replay library to isolate the example. It covered 10 cases, legacy replay,
+three growth paths and the oversized start. This is separate from the K
+wasm batches. The standalone trial initially lacked CARGO_PKG_NAME, required
+by components!, now explicitly set. A base 003 helper made the original
+limit mutation nonunique. Naming the accepted end in K isolated the same
+seeded defect again. Both retries passed.
+
+### Recording rules
+
+K owns the first matching pause name and Bool check, Rule decision and
+argument range, stale cursor restart and ordered supply requests. The host
+transports the development field labels (not encoded in a Shape), invokes
+the core log and supplies opaque events. The stock harness includes the
+original Rule and take method with a cursor test fixture. Six cursor cases
+include a drained cursor with retry enabled and suppressed. Four probe rows
+carry complete before and after argument bytes. Rust E0277 in a first
+trial identified that Shape needs its own encode method. The resulting
+rows and all corresponding mutation checks passed on the three builds.
+
+### Portable checkpoint tests
+
+The initial 46-batch run passed all three execution arms but the wasm
+build reported "Lean certify gate failed (1440/2562 sites Lean-certified)".
+The four affected functions were gr_check_pins and gr_check_slots and
+their callers. Local bindings for the retired and active ranges resolved
+the cutpoints. wasm-ld then reported "undefined symbol: __multi3" for
+the test's checked product. The test loop already bounds its index by
+(end-start)/spacing, so the product fits. With the wrapping spelling the
+full 46 batches passed under Node as well as the three native arms.
+
+### Capsule
+
+K now selects frame names and tags, encodes FrameData around core events,
+assembles schema sections, handles sparse binary lookup, checks order and
+interval coverage, and controls verification and rewriting of chain facts.
+The bridge still owns the collection of Rust capsule objects, including
+the original bytes and saved simulations. A mutation dropping resource
+entries survived the first schema vector because Still had none. The
+legacy fixture game adds a nonempty resource section and refuses that
+same mutation. The five sparse probes cover gaps and missing endpoints.
+
+### Text format
+
+K emits line labels, ticks, ordinals, numbered players, scalar and hex
+payloads, and the separators between event strings. K also scans CRLF
+lines, event spans and Unicode whitespace in identity fields. The bridge
+projects typed fields, calls the events module for one event and calls
+the codec module for the resulting parts. Every original valid line
+probe now has a reverse probe carrying its part and external event text.
+Seven identity probes include missing and extra fields, overflow, plus
+and whitespace. Both directions passed on all three builds.

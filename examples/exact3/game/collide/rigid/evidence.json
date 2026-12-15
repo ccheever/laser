@@ -1,7 +1,7 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "laser_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
+  "laser_sha256": "f7255f63706ab6f36b2b89a572a665fe35470f26abfb0b158b1f0ac2d4438fe4",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     {
@@ -63,18 +63,34 @@
     {
       "command": "$LASER test $S/suite.lsrk --json",
       "exit": 1
+    },
+    {
+      "command": "llvm-ar rcs $S/librigid.a $S/rigid.o",
+      "exit": 0
+    },
+    {
+      "command": "python3 $DIR/oracle/adapter/stage.py",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --target-dir $S/target -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --target-dir $S/target -p exact-game-rigid-source -p exact-game-physics-sources --no-fail-fast",
+      "exit": 0
     }
   ],
-  "source_sha256": "0de2c5c8d92318514b5e84efdfe17214f4d4530a9e89b30a239b32ec1ca419f6",
+  "source_sha256": "f8df99028c3ae3ee7bf1c89a88bf30175e960dc148eb9f88a1f6816e396d9248",
   "native64": {
-    "lean_approved_sites": 139,
-    "lean_total_sites": 268,
-    "residual": 129
+    "lean_approved_sites": 752,
+    "lean_total_sites": 1423,
+    "residual": 671
   },
   "wasm32": {
-    "lean_approved_sites": 139,
-    "lean_total_sites": 268,
-    "residual": 129
+    "lean_approved_sites": 752,
+    "lean_total_sites": 1423,
+    "residual": 671
   },
   "vectors": 2408,
   "three_arm_passed": 38,
@@ -105,5 +121,15 @@
       "0x300000000000000|u",
       1
     ]
-  ]
+  ],
+  "integration": {
+    "debug": {
+      "rigid": 116,
+      "physics-sources": 2
+    },
+    "release": {
+      "rigid": 59,
+      "physics-sources": 2
+    }
+  }
 }
