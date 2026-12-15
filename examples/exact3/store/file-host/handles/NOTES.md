@@ -21,3 +21,21 @@ and metadata checks, syscall and observer results, list of outstanding
 paths, lengths sum, error strings and effects. Actual failures stop the
 original caller before any later effect. The test harness exercises the
 integrated replacements against the original volume and web engine.
+## Checks
+
+Run `./check.sh` in this directory. The shared runner records the Rust
+fragments in oracle/adapter/cases.py, replaces them in a scratch copy,
+and checks the file-host and SQLite suites. Read coverage.csv for the
+scope of each claim. The other groups retain their Rust implementations
+during this check.
+
+* Lean approved 2 sites and retained 0 checks.
+* All three arms replayed 438 fixed and seeded vectors and 174 distinct observations.
+* The check rejected 18 targeted changes and 7 skipped calls.
+* The independent kmutate sweep rejected 57 of 58 changes.
+* File-host passed 1007 tests and SQLite passed 56.
+  Together they skipped 124 by default.
+
+## For the lead
+
+No change to the frozen shared declarations.
