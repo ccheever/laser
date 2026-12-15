@@ -122,6 +122,24 @@ fn ca_table_empty(edit h: Slice[u64], count: u32) -> u32:
 		for i in 0..<n: h[p+1+i]=0
 	return p
 
+// Double at two rows per bucket. Reserve before relinking the old
+// chains. No row, key or payload needs to move.
+fn ca_grow_keys(edit h: Slice[u64], table, slots, count: u32) -> u32:
+	facets fuel
+	let width=as_u32(h[table])
+	if count/2<width: return table
+	let next=ca_table_empty(edit h:, count: width*2)
+	if next==0: return 0
+	for i in 0..<width:
+		var link=as_u32(h[table+1+i])
+		while link!=0:
+			let after=as_u32(h[link+1])
+			let dst=ca_bucket(h:, table: next, slots:, fields: as_u32(h[link]))
+			h[link+1]=h[dst]
+			h[dst]=as_u64(link)
+			link=after
+	return next
+
 fn ca_served_window(edit h: Slice[u64], plan, collection, run: u32) -> bool:
 	let position=as_u32(h[plan+4])
 	if position==CA_NONE: return false
@@ -231,13 +249,17 @@ fn ca_convert_rows(edit h: Slice[u64], plan: u32, s: Slice[u8], flat: bool) -> u
 			if value==0: return 0
 			h[fields+1+i]=as_u64(value)
 		if index==1:
-			// A declared row needs at least a tag and its arity.
+			// Reserve for a prefix only. Even a very long reply can
+			// stop at the second row, before the next item is read.
 			var bound=count
-			if bound>s.len/5: bound=1
+			if bound>32: bound=32
 			table=ca_table_empty(edit h:, count: bound)
 			if table==0: return 0
 			let first=as_u32(h[link])
 			if not ca_remember(edit h:, table:, slots:, fields: as_u32(h[first+2])): return 0
+		if index>1:
+			table=ca_grow_keys(edit h:, table:, slots:, count: index)
+			if table==0: return 0
 		if index!=0 and not ca_remember(edit h:, table:, slots:, fields:):
 			let first=as_u32(h[meta+1+as_u32(h[slots+1])])
 			return ca_error(edit h:, code: 213, a: index, b: as_u32(h[first]), c: 0)
