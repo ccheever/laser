@@ -14,6 +14,9 @@ pub fn med_file(edit attempt: Slice[u64], event: u32, size: u64) -> u32:
 	if event==3: return 3
 	if event==4: return 4
 	if event==5: return 5
+	if event==6: return 26
+	if event==7: return 27
+	if event==8: return 28
 	return 8
 
 fn med_rot(x: u64, count: u64) -> u64:
@@ -177,3 +180,45 @@ pub fn med_admission(op: u32, foreground: bool, edit codec: Slice[u8]) -> bool:
 	if op==0: return true
 	if op==1: return false
 	return foreground
+
+// Native commands use a separate frame per outstanding operation. The status
+// in word 1 is a busy resource or the public error label for delivery.
+// Errors from the Door have priority over a refused provider completion.
+@export_abi
+pub fn med_request(edit state: Slice[u64], edit frame: Slice[u32], op, completion, error: u32, now: u64) -> u32:
+	facets no_gc
+	if frame.len<3 or state.len<3: return 0
+	let previous=frame[0]
+	var command: u32=0
+	if previous==0:
+		if op>5: return 0
+		frame[1]=0
+		frame[2]=op
+		command=1
+		if op==3: command=11
+		if op==4: command=12
+		if op==5: command=13
+	else if previous==1:
+		if completion==2: command=9
+		else if completion==1:
+			frame[1]=med_host(edit s: state, event: 1, op: frame[2], error: 0, now:)
+			command=2
+		else:
+			let selected=med_host(edit s: state, event: 2, op: frame[2], error: 0, now:)
+			command=3+selected
+	else if previous==2: command=10
+	else if previous>=3 and previous<=5:
+		if completion==0:
+			frame[1]=med_host(edit s: state, event: 3, op: frame[2], error: 0, now:)
+			command=6
+		else:
+			frame[1]=med_host(edit s: state, event: 4, op: frame[2], error:, now:)
+			command=7
+	else if previous==6 or previous==7:
+		command=8
+		if completion!=0: command=9
+		else if previous==7: command=15
+	else if previous==13: command=14
+	else if previous==14 or previous==11 or previous==12: command=8
+	frame[0]=command
+	return command

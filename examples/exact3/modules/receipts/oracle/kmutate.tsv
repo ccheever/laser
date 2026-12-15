@@ -1,17 +1,161 @@
-file	line	class	was	became	first	final	source
-api.lsrk	5	1	op==0	false	refused	refused	if op==0: return rc_pin_message(s:, edit dst:)
-api.lsrk	5	1	op==0	true	refused	refused	if op==0: return rc_pin_message(s:, edit dst:)
-api.lsrk	13	1	op==4	false	refused	refused	if op==4: return rc_roster(edit dst:)
-api.lsrk	14	1	op==5	true	SURVIVED	refused	if op==5: return rc_verify_beta_roster(s:, edit dst:)
-beta_roster.lsrk	3	1	false	true	refused	refused	if s.len!=64: return false
-beta_roster.lsrk	77	1	"rc_is(s:, at:, word: b""P"")"	true	refused	refused	"if rc_is(s:, at:, word: b""P""):"
-beta_roster.lsrk	132	1	and	or	refused	refused	if (rows&mask)!=0 and refusal:
-beta_roster.lsrk	132	1	(rows&mask)!=0 and refusal	true	refused	refused	if (rows&mask)!=0 and refusal:
-lib.lsrk	7	1	false	true	SURVIVED	refused	if b>=s.len: return false
-lib.lsrk	111	1	not	(removed)	refused	refused	if not failure: return rc_copy(edit dst:, p: start, s:, at: reason)
-lib.lsrk	136	1	cell<s.len	false	refused	refused	while cell<s.len:
-lib.lsrk	149	1	rc_bar(s:, at: receipt)	false	refused	refused	if rc_bar(s:, at: receipt): why=0
-wire.lsrk	9	1	false	true	SURVIVED	refused	if s.len-p<4: return false
-wire.lsrk	21	1	p>=s.len	false	SURVIVED	refused	if p>=s.len: return s.len
-wire.lsrk	38	1	<	<=	refused	refused	for i in 0..<value.len:
-wire.lsrk	65	1	==	!=	refused	refused	if p==RC_FULL: return -1
+file	line	class	was	became	final	source
+api.lsrk	4	1	not rc_valid(s)	false	refused	if not rc_valid(s): return -2
+api.lsrk	4	1	not	(removed)	refused	if not rc_valid(s): return -2
+api.lsrk	4	1	not rc_valid(s)	true	refused	if not rc_valid(s): return -2
+api.lsrk	4	2	-	+	refused	if not rc_valid(s): return -2
+api.lsrk	4	3	2	1	refused	if not rc_valid(s): return -2
+api.lsrk	5	1	op==0	false	refused	if op==0: return rc_pin_message(s:, edit dst:)
+api.lsrk	5	1	op==0	true	refused	if op==0: return rc_pin_message(s:, edit dst:)
+api.lsrk	5	1	==	!=	refused	if op==0: return rc_pin_message(s:, edit dst:)
+api.lsrk	5	3	0	1	refused	if op==0: return rc_pin_message(s:, edit dst:)
+api.lsrk	6	1	==	!=	refused	if op==1:
+api.lsrk	6	1	op==1	false	refused	if op==1:
+api.lsrk	6	1	op==1	true	refused	if op==1:
+api.lsrk	6	3	1	0	refused	if op==1:
+api.lsrk	7	1	dst.len==0	true	refused	if dst.len==0: return -1
+api.lsrk	7	1	dst.len==0	false	refused	if dst.len==0: return -1
+api.lsrk	7	1	==	!=	refused	if dst.len==0: return -1
+api.lsrk	7	2	-	+	refused	if dst.len==0: return -1
+api.lsrk	8	3	0	1	refused	dst[0]=0
+api.lsrk	9	1	rc_bar(s:, at: 0)	false	refused	if rc_bar(s:, at: 0): dst[0]=1
+api.lsrk	9	1	rc_bar(s:, at: 0)	true	refused	if rc_bar(s:, at: 0): dst[0]=1
+api.lsrk	9	3	0	1	refused	if rc_bar(s:, at: 0): dst[0]=1
+api.lsrk	9	3	0	1	refused	if rc_bar(s:, at: 0): dst[0]=1
+api.lsrk	10	3	1	0	refused	return 1
+api.lsrk	11	1	op==2	false	refused	if op==2: return rc_promote(s:, edit dst:)
+api.lsrk	11	1	==	!=	refused	if op==2: return rc_promote(s:, edit dst:)
+api.lsrk	11	1	op==2	true	refused	if op==2: return rc_promote(s:, edit dst:)
+api.lsrk	12	1	op==3	false	refused	if op==3: return rc_scan(s:, edit dst:)
+api.lsrk	12	1	op==3	true	refused	if op==3: return rc_scan(s:, edit dst:)
+api.lsrk	12	1	==	!=	refused	if op==3: return rc_scan(s:, edit dst:)
+api.lsrk	12	3	3	2	refused	if op==3: return rc_scan(s:, edit dst:)
+api.lsrk	12	3	3	4	refused	if op==3: return rc_scan(s:, edit dst:)
+api.lsrk	13	1	op==4	false	refused	if op==4: return rc_roster(edit dst:)
+api.lsrk	13	1	op==4	true	refused	if op==4: return rc_roster(edit dst:)
+api.lsrk	13	1	==	!=	refused	if op==4: return rc_roster(edit dst:)
+api.lsrk	14	1	op==5	true	refused	if op==5: return rc_verify_beta_roster(s:, edit dst:)
+api.lsrk	14	1	op==5	false	refused	if op==5: return rc_verify_beta_roster(s:, edit dst:)
+api.lsrk	14	1	==	!=	refused	if op==5: return rc_verify_beta_roster(s:, edit dst:)
+api.lsrk	14	3	5	6	refused	if op==5: return rc_verify_beta_roster(s:, edit dst:)
+api.lsrk	15	2	-	+	refused	return -2
+api.lsrk	15	3	2	1	refused	return -2
+beta_roster.lsrk	3	1	false	true	refused	if s.len!=64: return false
+beta_roster.lsrk	3	1	!=	==	refused	if s.len!=64: return false
+beta_roster.lsrk	6	1	and	or	refused	if (c<48 or c>57) and (c<97 or c>102): return false
+beta_roster.lsrk	6	1	(c<48 or c>57) and (c<97 or c>102)	false	refused	if (c<48 or c>57) and (c<97 or c>102): return false
+beta_roster.lsrk	6	1	(c<48 or c>57) and (c<97 or c>102)	true	refused	if (c<48 or c>57) and (c<97 or c>102): return false
+beta_roster.lsrk	7	1	true	false	refused	return true
+beta_roster.lsrk	14	1	!=	==	refused	if base_compare(a: pin, b: actual)!=0: return 2
+beta_roster.lsrk	21	1	b>=s.len	true	refused	if b>=s.len: return -2
+beta_roster.lsrk	21	1	b>=s.len	false	refused	if b>=s.len: return -2
+beta_roster.lsrk	23	1	code==0	false	refused	if code==0: return 0
+beta_roster.lsrk	25	1	code==1	true	refused	if code==1:
+beta_roster.lsrk	53	1	i<4 or i==8 or i==9	false	refused	if i<4 or i==8 or i==9: p=rc_put(edit dst:, p:, value: b"Attended")
+beta_roster.lsrk	64	1	==	!=	refused	if dst.len==0: return -1
+beta_roster.lsrk	75	1	>=	>	refused	if key>=s.len: return -2
+beta_roster.lsrk	77	1	rc_is(s:, at:, word: b"P")	true	refused	if rc_is(s:, at:, word: b"P"):
+beta_roster.lsrk	82	1	target>=s.len	true	refused	if target>=s.len: return -2
+beta_roster.lsrk	88	1	rc_is(s:, at:, word: b"S")	true	refused	if rc_is(s:, at:, word: b"S"):
+beta_roster.lsrk	92	1	rc_bar(s:, at: value)	false	refused	if rc_bar(s:, at: value): passed=passed|mask
+beta_roster.lsrk	93	1	rc_is(s:, at:, word: b"S")	true	refused	if rc_is(s:, at:, word: b"S"): at=rc_skip(s:, at: value, count: 1)
+beta_roster.lsrk	93	1	rc_is(s:, at:, word: b"S")	false	refused	if rc_is(s:, at:, word: b"S"): at=rc_skip(s:, at: value, count: 1)
+beta_roster.lsrk	97	1	==	!=	refused	if (shipped&(1<<i))==0:
+beta_roster.lsrk	97	1	(shipped&(1<<i))==0	false	refused	if (shipped&(1<<i))==0:
+beta_roster.lsrk	107	1	<	<=	SURVIVED	while at<s.len and rc_is(s:, at:, word: b"P"):
+beta_roster.lsrk	110	1	rc_index(table: RC_NAMES, value: text)==RC_FULL	false	refused	if rc_index(table: RC_NAMES, value: text)==RC_FULL:
+beta_roster.lsrk	110	1	rc_index(table: RC_NAMES, value: text)==RC_FULL	true	refused	if rc_index(table: RC_NAMES, value: text)==RC_FULL:
+beta_roster.lsrk	110	1	==	!=	refused	if rc_index(table: RC_NAMES, value: text)==RC_FULL:
+beta_roster.lsrk	111	1	prev==s.len or base_compare(a: text, b: s.tail(prev+4).take(s.read_u32_le(prev)))>0	true	timeout	if prev==s.len or base_compare(a: text, b: s.tail(prev+4).take(s.read_u32_le(prev)))>0:
+beta_roster.lsrk	111	1	or	and	refused	if prev==s.len or base_compare(a: text, b: s.tail(prev+4).take(s.read_u32_le(prev)))>0:
+beta_roster.lsrk	111	1	>	>=	timeout	if prev==s.len or base_compare(a: text, b: s.tail(prev+4).take(s.read_u32_le(prev)))>0:
+beta_roster.lsrk	114	1	best==s.len	true	refused	if best==s.len: break
+beta_roster.lsrk	121	1	<	<=	refused	for i in 0..<13:
+beta_roster.lsrk	126	1	==	!=	refused	let refusal=j==2 and (i==3 or i==4 or i==6)
+beta_roster.lsrk	127	1	!=	==	refused	if (rows&mask)!=0:
+beta_roster.lsrk	128	1	==	!=	refused	if refusal and (supported&mask)==0: continue
+beta_roster.lsrk	129	1	not refusal and (passed&mask)!=0	false	refused	if not refusal and (passed&mask)!=0: continue
+beta_roster.lsrk	129	1	!=	==	refused	if not refusal and (passed&mask)!=0: continue
+beta_roster.lsrk	132	1	and	or	refused	if (rows&mask)!=0 and refusal:
+beta_roster.lsrk	132	1	(rows&mask)!=0 and refusal	true	refused	if (rows&mask)!=0 and refusal:
+beta_roster.lsrk	135	1	==	!=	refused	if (rows&mask)==0: end=rc_append(edit dst:, p: end, value: b" missing support row for ")
+beta_roster.lsrk	139	1	p!=1	true	refused	if p!=1: dst[0]=0
+lib.lsrk	4	1	not rc_is(s:, at:, word: b"\x1f")	false	refused	if not rc_is(s:, at:, word: b"\x1f"): return false
+lib.lsrk	7	1	>=	>	refused	if b>=s.len: return false
+lib.lsrk	8	1	and	or	refused	return rc_hex(s.tail(a+4).take(s.read_u32_le(a))) and rc_hex(s.tail(b+4).take(s.read_u32_le(b)))
+lib.lsrk	16	1	rc_is(s:, at:, word: b"S")	false	refused	if rc_is(s:, at:, word: b"S"): return rc_skip(s:, at:, count: 9)
+lib.lsrk	16	1	rc_is(s:, at:, word: b"S")	true	refused	if rc_is(s:, at:, word: b"S"): return rc_skip(s:, at:, count: 9)
+lib.lsrk	28	1	pos>=s.len	true	refused	if pos>=s.len: return RC_FULL
+lib.lsrk	28	1	pos>=s.len	false	SURVIVED	if pos>=s.len: return RC_FULL
+lib.lsrk	37	1	buf.len<10	true	refused	if buf.len<10: return RC_FULL
+lib.lsrk	42	1	and	or	refused	while at<cell and rc_is(s:, at:, word: b"S"):
+lib.lsrk	49	1	n==RC_FULL	false	refused	if n==RC_FULL: return RC_FULL
+lib.lsrk	49	1	n==RC_FULL	true	refused	if n==RC_FULL: return RC_FULL
+lib.lsrk	69	1	matches	false	refused	if matches:
+lib.lsrk	73	1	not rc_same(s:, a:, b:)	true	refused	if not rc_same(s:, a:, b:): matches=false
+lib.lsrk	82	1	and	or	refused	if rc_same(s:, a: b, b: row) and rc_is(s:, at: pool, word: b"U")==unattended and rc_same(s:, a: schema, b: digest) and rc_same(s:, a: impl_digest, b: a):
+lib.lsrk	106	1	why==1	true	refused	if why==1:
+lib.lsrk	109	1	why==2	false	refused	if why==2:
+lib.lsrk	115	1	why==3	false	refused	if why==3:
+lib.lsrk	127	1	<=	<	refused	if at>=s.len or s.read_u32_le(at)<=12: return false
+lib.lsrk	132	1	rc_put(edit dst:, p: 0, value: s.tail(at+4).take(s.read_u32_le(at)))==RC_FULL	true	refused	if rc_put(edit dst:, p: 0, value: s.tail(at+4).take(s.read_u32_le(at)))==RC_FULL: return -1
+lib.lsrk	132	1	rc_put(edit dst:, p: 0, value: s.tail(at+4).take(s.read_u32_le(at)))==RC_FULL	false	refused	if rc_put(edit dst:, p: 0, value: s.tail(at+4).take(s.read_u32_le(at)))==RC_FULL: return -1
+lib.lsrk	138	1	record_hash>=s.len or dst.len==0	false	refused	if record_hash>=s.len or dst.len==0: return -1
+lib.lsrk	138	1	==	!=	refused	if record_hash>=s.len or dst.len==0: return -1
+lib.lsrk	142	1	or	and	refused	if not rc_is(s:, at: 0, word: b"1") or not rc_hex(s.tail(record_hash+4).take(s.read_u32_le(record_hash))):
+lib.lsrk	149	1	p>=dst.len	true	refused	if p>=dst.len: return -1
+lib.lsrk	151	1	row==RC_FULL	false	refused	if row==RC_FULL: return -1
+lib.lsrk	151	1	==	!=	refused	if row==RC_FULL: return -1
+lib.lsrk	151	1	row==RC_FULL	true	refused	if row==RC_FULL: return -1
+lib.lsrk	155	1	rc_is(s:, at: rc_skip(s:, at: row, count: 2), word: b"1")	true	refused	if rc_is(s:, at: rc_skip(s:, at: row, count: 2), word: b"1"):
+lib.lsrk	158	1	receipt<s.len	false	refused	if receipt<s.len:
+lib.lsrk	158	1	receipt<s.len	true	refused	if receipt<s.len:
+lib.lsrk	164	1	rc_split_digest(s:, at: schema)	true	refused	if rc_split_digest(s:, at: schema): return rc_digest_panic(s:, at: schema, edit dst:)
+lib.lsrk	165	1	rc_split_digest(s:, at: impl_key)	false	refused	if rc_split_digest(s:, at: impl_key): return rc_digest_panic(s:, at: impl_key, edit dst:)
+lib.lsrk	166	1	why==0	true	refused	if why==0: p=rc_put(edit dst:, p:, value: b"Q")
+lib.lsrk	193	1	<	<=	refused	while at<s.len:
+lib.lsrk	198	1	<	<=	refused	while prior<at:
+lib.lsrk	199	1	and	or	refused	if rc_same(s:, a: at, b: prior) and rc_same(s:, a: item, b: rc_skip(s:, at: prior, count: 1)): seen=true
+lib.lsrk	208	1	(i>=12)==asset and not rc_same(s: RC_KINDS, a: kind, b: last)	false	refused	if (i>=12)==asset and not rc_same(s: RC_KINDS, a: kind, b: last):
+lib.lsrk	210	1	base_find(s: text, needle: pattern, start: 0)>=0	false	refused	if base_find(s: text, needle: pattern, start: 0)>=0:
+lib.lsrk	210	1	>=	>	refused	if base_find(s: text, needle: pattern, start: 0)>=0:
+lib.lsrk	214	1	asset	true	refused	if asset:
+wire.lsrk	9	1	false	true	refused	if s.len-p<4: return false
+wire.lsrk	9	1	<	<=	refused	if s.len-p<4: return false
+wire.lsrk	9	1	s.len-p<4	false	refused	if s.len-p<4: return false
+wire.lsrk	12	1	false	true	refused	if n>s.len-p: return false
+wire.lsrk	12	1	n>s.len-p	true	refused	if n>s.len-p: return false
+wire.lsrk	12	1	n>s.len-p	false	refused	if n>s.len-p: return false
+wire.lsrk	12	1	>	>=	refused	if n>s.len-p: return false
+wire.lsrk	13	1	!=	==	refused	if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+wire.lsrk	13	1	base_validate(s.tail(p).take(n))!=as_u64(n)	true	refused	if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+wire.lsrk	13	1	false	true	refused	if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+wire.lsrk	20	1	<	<=	refused	for i in 0..<count:
+wire.lsrk	21	1	p>=s.len	false	refused	if p>=s.len: return s.len
+wire.lsrk	21	1	p>=s.len	true	refused	if p>=s.len: return s.len
+wire.lsrk	27	1	>=	>	refused	if at>=s.len: return false
+wire.lsrk	27	1	at>=s.len	true	refused	if at>=s.len: return false
+wire.lsrk	27	1	at>=s.len	false	refused	if at>=s.len: return false
+wire.lsrk	28	1	==	!=	refused	return base_compare(a: s.tail(at+4).take(s.read_u32_le(at)), b: word)==0
+wire.lsrk	32	1	false	true	refused	if b>=s.len: return false
+wire.lsrk	32	1	b>=s.len	false	refused	if b>=s.len: return false
+wire.lsrk	37	1	>	>=	refused	if p>dst.len or value.len>dst.len-p: return RC_FULL
+wire.lsrk	37	1	p>dst.len or value.len>dst.len-p	true	refused	if p>dst.len or value.len>dst.len-p: return RC_FULL
+wire.lsrk	37	1	or	and	refused	if p>dst.len or value.len>dst.len-p: return RC_FULL
+wire.lsrk	37	1	p>dst.len or value.len>dst.len-p	false	refused	if p>dst.len or value.len>dst.len-p: return RC_FULL
+wire.lsrk	38	1	<	<=	refused	for i in 0..<value.len:
+wire.lsrk	44	1	>	>=	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	or	and	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	or	and	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	or	and	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	<	<=	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	>	>=	SURVIVED	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	p==RC_FULL or mark>p or p-mark<4 or p>dst.len	true	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	==	!=	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	44	1	p==RC_FULL or mark>p or p-mark<4 or p>dst.len	false	refused	if p==RC_FULL or mark>p or p-mark<4 or p>dst.len: return RC_FULL
+wire.lsrk	51	1	>	>=	SURVIVED	if p>RC_FULL-4: return RC_FULL
+wire.lsrk	51	1	p>RC_FULL-4	true	refused	if p>RC_FULL-4: return RC_FULL
+wire.lsrk	61	1	at>=s.len	true	refused	if at>=s.len: return RC_FULL
+wire.lsrk	61	1	at>=s.len	false	refused	if at>=s.len: return RC_FULL
+wire.lsrk	65	1	==	!=	refused	if p==RC_FULL: return -1
+wire.lsrk	65	1	p==RC_FULL	false	refused	if p==RC_FULL: return -1
+wire.lsrk	65	1	p==RC_FULL	true	refused	if p==RC_FULL: return -1

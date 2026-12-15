@@ -1,3 +1,4 @@
+metric panic -exact-grouped-not-in-schema is no metric of the schema
 aria true Some(Bool(true, Span { line: 1, col: 3, end_col: 3, source_id: 0 }))
 aria false Some(Bool(false, Span { line: 1, col: 3, end_col: 3, source_id: 0 }))
 aria other None

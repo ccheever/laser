@@ -15,7 +15,7 @@ def cases(group):
     env=os.environ.copy()
     try:
         os.chdir(group)
-        if group in ("checks","sources","editing"):
+        if group in ("checks","sources","carriers","editing"):
             return runpy.run_path("oracle/render.py")["replay"]()
         if group=="archive":
             return "\n".join(Path("oracle",p+".lsrk").read_text() for p in ("trace","vectors","private","pool","bulk"))
@@ -24,11 +24,6 @@ def cases(group):
             waiting=runpy.run_path("oracle/replay.py")["suite"]
             return "\n".join([*render(Path("oracle/revisions.tsv").read_text().splitlines()),
                 *waiting(),Path("oracle/edges.lsrk").read_text()])
-        if group=="carriers":
-            render=runpy.run_path("oracle/run.py")["replay"]
-            traces=runpy.run_path("oracle/generate.py")["trace_tests"]
-            return "\n".join([render(Path("oracle/wake.tsv").read_text()),
-                traces(Path("oracle/trace.tsv").read_text()),Path("oracle/startup_tests.lsrk").read_text()])
         raise ValueError(f"{group} has no joined vector renderer")
     finally:
         os.chdir(root)

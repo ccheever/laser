@@ -4,7 +4,7 @@ Experimental port of exact-js-ibex. The reply string encoder is in K.
 The other twelve source files still need Rust. [Coverage](coverage.csv)
 identifies the portions tested through K. The table below is the original
 interface plan. The working entry points follow the table.
-Run `./check.sh` with the environment described below. The [dependency probes](repro/README.md) identify the missing operations and an origin normalization mismatch.
+Run `./check.sh` with the environment described below. The [dependency probes](repro/README.md) identify the missing operations and verify the corrected origin normalization case.
 
 ## Interface and ownership
 
@@ -66,9 +66,9 @@ a trusted caller and validated plan tables.
 |---|---|---|
 | wire/strings.rs | measure, reservation, string. Choose exact or conservative capacity, check limits, decode scalars, replace unpaired surrogates and commit the UTF-8 frame. | The caller in wire.rs lends a Vec tail and truncates unused capacity. |
 | wire.rs | list, typed, args, reserve, element_width, room, collection, charge, index. Fixed traversal stacks, error precedence, growth and charge policy. | Lend plan rows, allocate storage, perform guest conversions and consume VM charges. |
-| actor.rs | open_actor, schedule, cancel, advance, shutdown, can_turn, actor_result, origin, insert_origin, grant. Six-word clock, slot triples and length-prefixed grant keys. | Labels, backing buffers and engine lifetime. Combining marks can change the grant decision. |
+| actor.rs | open_actor, schedule, cancel, advance, shutdown, can_turn, actor_result, origin, insert_origin, grant. Six-word clock, slot triples and length-prefixed grant keys. | Labels, backing buffers and engine lifetime. The vendored grants implementation normalizes host labels. |
 | capsec.rs | admit, apply, turn_reset, release, epoch, live, commit. Five counters per account and epoch-aware release. | Grant store, account lookup, lock, lease lifetime and VM bindings. |
-| capsec_carriers.rs | http_step, follow, receive, redirect, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL processing, grants, transport, Vec and session. |
+| capsec_carriers.rs | http_step, follow, receive, redirect, sensitive, ipv4, ipv6. Four-word response cursor orders read, debit, reservation and publication. | Backend handles, URL joins, grants, transport, Vec and session. |
 | host.rs | seed, fill, draw, refilled, view, prelude, algorithm, digest, entropy, console and vendored crypto_format_uuid. K evolves stream words and checks log capacity. | OS entropy, synchronization, VM callbacks and heap loans. |
 | lib.rs | cache, promise, ibc_end, turn_fuel, frames, exc, message. Check section extent, compute limits, choose fault precedence and escape diagnostics. | Instruction verification, exception facts, realm, GC, evaluation and execution. |
 | carrier.rs and runtime.rs | app_source, invoke, worker, signature, row, answer. K sequences validation, retirement, execution, worker requests and signature traversal. | Plans, shapes, dispatcher, worker thread and engine. |
@@ -79,12 +79,19 @@ a trusted caller and validated plan tables.
 
 ## Reproduction
 
-Run in this directory. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR
-and CARGO_TARGET_DIR. Set RUST_TREE to the Exact3 checkout for harvest,
+Run in this directory. Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUSTUP_TOOLCHAIN. Set RUST_TREE
+to the Exact3 checkout for harvest,
 integration and benchmarking. In the lane shell use
 `export RUST_TREE="$LANE_ROOT/rust"` after sourcing lane-env.sh.
 Output goes under CARGO_TARGET_DIR/ibx-check. Use the pinned compiler,
 Node, Cargo with the locked offline dependencies and LLVM ar.
+The offline test uses Cargo directly. No Cargo deps directory is assumed.
+The recorded run used the following environment.
+
+* K_PIN `91ed8193ec878057442a32463ff2c33e4a7b57be`
+* EXACT3_PIN `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f`
+* `rustc 1.100.1 (20ddd0171 2026-11-25)`
 
 * `./check.sh build` verifies both targets and emits the archive
   without visiting the Rust tree.
@@ -94,12 +101,33 @@ Node, Cargo with the locked offline dependencies and LLVM ar.
   comparisons. Each mutant must produce an actual failed test. The
   script restores the stock sources in scratch before applying the
   adapters, then runs the original Ibex and Android session suites.
-  Only a successful full run replaces [evidence.json](evidence.json).
+  Three supplemental comparisons exercise the remaining calls.
+  A successful run writes `$CARGO_TARGET_DIR/ibx-check/evidence.json`.
+  The [committed evidence](evidence.json) is a copy of a successful run.
 * `./check.sh replay` checks stored vectors and writes replay.json in the output directory.
 * `./check.sh probe runtime intl` reharvests, checks selected modules
-  and runs library tests. It leaves evidence.json alone.
+  and runs library tests. It leaves the full evidence alone.
 * `./check.sh bench` builds the optimized mixed-text comparison and
-  writes raw timings to [oracle/paired.txt](oracle/paired.txt).
+  writes `$CARGO_TARGET_DIR/ibx-check/paired.txt`. See the
+  [recorded timings](oracle/paired.txt).
+
+All check modes leave tracked files unchanged. Rust writes fresh answers
+under the output directory. The check compares them byte for byte with
+the committed inputs before replay. A mismatch stops the check and
+names both files. Build, replay and benchmark commands share temporary
+files, so run them sequentially.
+
+For a clean run from the repository root with a temporary destination
+outside the checkout, use the following commands.
+
+```sh
+snapshot=$(mktemp -d)
+git archive HEAD | tar -x -C "$snapshot"
+cd "$snapshot/examples/exact3/js/ibex"
+env -u RUST_TREE ./check.sh build
+./check.sh bench
+./check.sh
+```
 
 The crate stays linked to the original VM. Handwritten adapter templates
 in oracle/adapter supply bodies only. oracle/prepare.py keeps the
@@ -113,11 +141,66 @@ Each oracle/writer.bin record starts with three little-endian u32s
 (wide flag, input length, prefixed frame length), then raw bytes, frame
 including a leading unit, then three (end, reservation) u32 pairs for
 short, exact and generous budgets. Other Rust probes emit K replay text
-into oracle/*_cases.txt. Private K tests cover allocation refusal, stack guards and protocol transitions. Those assertions are distinct from differential observations.
+compared with the files matching `oracle/*_cases.txt`. Private K tests
+cover allocation refusal, stack guards and protocol transitions.
+These assertions are counted separately in the study.
 
-Scaffolding totals are 1,570 lines of Rust oracle, 119 of benchmarking,
-1,307 of Rust adapter templates, 638 of Python including adapter assembly,
-215 of K replay support, 13 of JavaScript, 12 of shell and 106
+## What the checks cover
+
+The full run first tests the unmodified Rust writer with the adapter
+absent. The runtime check must reject this successful Rust run for
+missing K calls. It resets its markers before integration. Each mark
+follows the native return and status check. The [manifest](oracle/calls.tsv)
+lists the required symbols for each source. Only the adapted suites and
+their supplemental comparisons can satisfy it. The latter compare the
+Intl and carrier vectors and a local-call trace against Rust. This covers
+reply, cancellation, unknown ID, repeat completion and the two
+checked counter overflows. The check removes one symbol at a time from
+the observed set to confirm that each missing call causes rejection.
+It also verifies the file inventory, newline counts and the original
+Rust test bytes against the pin. The writer calls ibx_measure internally
+and the generated tests exercise it directly.
+
+[Generated inputs](oracle/generated.rs) exercise typed and untyped frames,
+Latin-1, UTF-16, URL keys with grant decisions, section extents after
+Rust header validation, sensitive header names, app source selection,
+runtime signatures and [local operations](oracle/generated_local.rs).
+Each has at least one million comparisons. Two
+more sweeps compare diagnostics on every Unicode scalar. Check bytes,
+public error text, reservation and guard bytes where applicable. NaN
+results are compared by class, other floating results by bits including
+signed zeros. These paths return bytes, integer decisions or statuses.
+No platform transcendental functions or serde derives supply a K answer.
+The Wasm tests link a 1 MiB stack. A separate Wasm measurement expands
+Latin-1 to exactly 64 MiB and then tries one extra output byte.
+
+## Mutation checks
+
+Run from this directory after setting the environment above. The
+default sample uses 40 faults per implementation file. A surviving
+fault gives a nonzero exit status. Retain each report for inspection.
+
+```sh
+for file in *.lsrk; do
+    kmutate "$file" --root "$PWD" --jobs 2 --run "python3 oracle/mutate.py ${file%.lsrk}" \
+        --out "$CARGO_TARGET_DIR/${file%.lsrk}.tsv"
+done
+python3 oracle/recheck.py
+```
+
+The [original samples](oracle/kmutate.tsv) precede the tests written
+for their survivors. Columns are one-based character positions, counting
+a tab as one character. The [recheck results](oracle/rechecked.tsv) name the failing tests.
+The recheck applies each previously surviving
+edit to a fresh in-memory source and requires a named Wasm test failure,
+except for [equivalent edits](mutation-survivors.tsv). It builds and runs
+the unmodified module first. The default seed and source remain fixed.
+The directed mutations in the full run are separate. The standalone
+[probes](repro/README.md) cover the outstanding dependency boundaries.
+
+Scaffolding totals are 2,183 lines of Rust oracle, 119 of benchmarking,
+1,325 of Rust adapter templates, 1,007 of Python including adapter assembly,
+616 of K replay support, 33 of JavaScript, 12 of shell and 112
 mutation manifest rows. Additional mutations are in oracle/run.py.
-Generated replay text adds 2,828 lines. The separate dependency probes
-add 73 K, 41 Python and 10 Rust lines. These counts exclude ported source.
+Generated replay text adds 2,872 lines. The separate dependency probes
+add 83 K, 41 Python and 10 Rust lines. These counts exclude ported source.

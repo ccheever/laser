@@ -18,7 +18,7 @@ pub(crate) fn fields(mut s: &[u8]) -> impl Iterator<Item = &[u8]> {
         if s.is_empty() {
             return None;
         }
-        let n = u32::from_le_bytes(s[..4].try_into().unwrap()) as usize;
+        let n = usize::try_from(u32::from_le_bytes(s[..4].try_into().unwrap())).unwrap();
         let (word, rest) = s[4..].split_at(n);
         s = rest;
         Some(word)
@@ -45,23 +45,5 @@ impl Table {
         } else {
             false
         }
-    }
-    pub(crate) fn get(&self, key: &[u8]) -> Option<Vec<u8>> {
-        self.call(2, key, &[])
-    }
-    pub(crate) fn keys(&self) -> Vec<Vec<u8>> {
-        fields(&self.call(3, &[], &[]).unwrap())
-            .map(|x| x.to_vec())
-            .collect()
-    }
-    pub(crate) fn drain<T: serde::de::DeserializeOwned>(&mut self) -> Vec<T> {
-        let values = self.call(9, &[], &[]).unwrap();
-        if values == [255] {
-            return vec![];
-        }
-        self.edit(5, &[], &[]);
-        fields(&values)
-            .map(|v| serde_json::from_slice(v).unwrap())
-            .collect()
     }
 }

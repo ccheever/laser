@@ -45,12 +45,13 @@ def scan(names,collect=False):
     with (root/'mutation-survivors.tsv').open() as f:
         equivalents={key(r) for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip() and r['file'] in names}
     reports={}
+    compiler=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     joined=program((root/'oracle/vectors.txt').read_text())
     for file in names:
         report=work/(file+'.tsv')
         size='40' if file in ('wake.lsrk','ffi.lsrk') else '5'
         selected=slice_program(joined,file)
-        identity=hashlib.sha256((env['K_PIN']+size+selected+Path(root/'oracle/mutations.py').read_text()+(root/'oracle/wasm.cjs').read_text()).encode()).hexdigest()
+        identity=hashlib.sha256((env['K_PIN']+compiler+size+selected+Path(root/'oracle/mutations.py').read_text()+(root/'oracle/wasm.cjs').read_text()).encode()).hexdigest()
         stamp=report.with_suffix('.sha256')
         cmd='./check.sh probe '+file
         args=['kmutate',file,'--root','.','--seed','1','--max',size,'--timeout','300','--run',cmd,'--out',str(report)]
