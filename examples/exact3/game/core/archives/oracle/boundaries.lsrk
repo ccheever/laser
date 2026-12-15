@@ -502,3 +502,143 @@ pub fn test_gc_archives_format_faults() -> bool:
 	var miss_tape: FixedArray[u8, 16]=fixed_new()
 	let miss=gc_archives_expand(src: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", refs: miss_refs.as_slice(), live: miss_live.as_slice(), ends: miss_ends.as_slice(), blobs: b"", edit tape: miss_tape.as_mut_slice())
 	return miss.status==2 and miss.at==6
+
+// BackgroundSaver rules from frozen.rs: only Keep and a ticked update commit
+// a tick, only a Keep tail coalesces a Keep of the same name, the first
+// error stays latched until a drained flush reports it, an idle open queue
+// asks for nothing, and a queue word short of a slot refuses the submission.
+pub fn test_gc_archives_queue_rules() -> bool:
+	var tiny: FixedArray[u64, 16]=fixed_new()
+	if gc_background_saver_spawn(edit q: tiny.as_mut_slice())!=0: return false
+	if gc_background_saver_submit_drop(edit q: tiny.as_mut_slice())!=0: return false
+	var store: FixedArray[u64, 33]=fixed_new()
+	let q=store.as_mut_slice()
+	if gc_background_saver_spawn(edit q:)!=0: return false
+	if not gc_archives_shutdown(edit q:): return false
+	if gc_background_saver_spawn(edit q:)!=0: return false
+	// Put and drop commit no tick.
+	let put=gc_background_saver_submit_put_raw(edit q:)
+	let gone=gc_background_saver_submit_drop(edit q:)
+	let j1=gc_archives_next(edit q:)
+	if j1.slot!=put or j1.request!=2 or not gc_archives_finish(edit q:, slot: put, error: 0, detail: 0): return false
+	let j2=gc_archives_next(edit q:)
+	if j2.slot!=gone or j2.request!=4 or not gc_archives_finish(edit q:, slot: gone, error: 0, detail: 0): return false
+	let s1=gc_background_saver_poll_status(q)
+	if s1.has_tick!=0 or s1.pending!=0: return false
+	// A ticked update is no Keep: the next Keep does not replace it.
+	let u=gc_background_saver_submit_update(edit q:, has: true, tick: 5)
+	let k=gc_background_saver_submit_keep(edit q:, name: b"w", prior: b"w", tick: 6)
+	if k==u or k==0: return false
+	// Neither an update nor a drop replaces a Keep tail.
+	let u2=gc_background_saver_submit_update(edit q:, has: false, tick: 0)
+	let d2=gc_background_saver_submit_drop(edit q:)
+	if u2==k or d2==k or d2==u2 or d2==0: return false
+	let s2=gc_background_saver_poll_status(q)
+	if s2.pending!=4: return false
+	let a=gc_archives_next(edit q:)
+	if a.slot!=u or a.request!=3 or not gc_archives_finish(edit q:, slot: u, error: 0, detail: 0): return false
+	let s3=gc_background_saver_poll_status(q)
+	if s3.has_tick!=1 or s3.tick!=5: return false
+	// Idle work is not an exit while the queue is open, even with a committed tick.
+	let b=gc_archives_next(edit q:)
+	if b.slot!=k or b.request!=1 or not gc_archives_finish(edit q:, slot: k, error: 3, detail: 51): return false
+	let c=gc_archives_next(edit q:)
+	if c.slot!=u2 or not gc_archives_finish(edit q:, slot: u2, error: 4, detail: 77): return false
+	let s4=gc_background_saver_poll_status(q)
+	if s4.error!=3 or s4.detail!=51 or s4.tick!=5 or s4.pending!=1: return false
+	let busy=gc_background_saver_flush(edit q:)
+	if busy.pending!=1 or busy.error!=0: return false
+	let e=gc_archives_next(edit q:)
+	if e.slot!=d2 or not gc_archives_finish(edit q:, slot: d2, error: 0, detail: 0): return false
+	let idle=gc_archives_next(edit q:)
+	if idle.request!=0 or idle.slot!=0: return false
+	let f=gc_background_saver_flush(edit q:)
+	if f.error!=3 or f.detail!=51 or f.has_tick!=1 or f.tick!=5 or f.pending!=0: return false
+	let s5=gc_background_saver_poll_status(q)
+	if s5.error!=4 or s5.detail!=77: return false
+	// Freed slots are reused in a consistent order after the drained flush.
+	let x=gc_background_saver_submit_put_raw(edit q:)
+	let y=gc_background_saver_submit_put_raw(edit q:)
+	let z=gc_background_saver_submit_put_raw(edit q:)
+	if x==y or y==z or x==z or x==0 or y==0 or z==0: return false
+	let n1=gc_archives_next(edit q:)
+	if n1.slot!=x or not gc_archives_finish(edit q:, slot: x, error: 0, detail: 0): return false
+	let n2=gc_archives_next(edit q:)
+	if n2.slot!=y or not gc_archives_finish(edit q:, slot: y, error: 0, detail: 0): return false
+	let n3=gc_archives_next(edit q:)
+	if n3.slot!=z or not gc_archives_finish(edit q:, slot: z, error: 0, detail: 0): return false
+	if not gc_archives_shutdown(edit q:): return false
+	let stop=gc_archives_next(edit q:)
+	return stop.request==5
+
+// AutosaveTracker rules from autosave.rs: the first commit is generation 1
+// and attempt 1, an open with no valid root forgets the old generation, an
+// opened root supplies generation and attempt, invalidation and a page size
+// change force a full capture, and failures mark uncertainty or debt.
+pub fn test_gc_archives_tracker_rules() -> bool:
+	var t=gc_autosave_tracker_new()
+	if gc_autosave_tracker_is_uncertain(t) or gc_autosave_tracker_reclaim_owed(t): return false
+	if gc_archives_target(t)!=0: return false
+	let d=gc_autosave_tracker_capture_delta(t:, revision: 10, page_rows: 64)
+	if d.full!=1 or d.history!=1 or gc_autosave_tracker_commit(t:, d:)!=0: return false
+	let s=gc_archives_begin(t:, d:)
+	if s.generation!=1 or s.attempt!=1 or s.puts!=0 or s.reclaimed_blobs!=0 or s.compacted_spans!=0: return false
+	t=gc_archives_observe(t:, key: s.attempt)
+	t=gc_archives_ack(t:, d:, stats: s, success: true)
+	if gc_archives_target(t)!=1 or gc_autosave_tracker_reclaim_owed(t): return false
+	let d2=gc_autosave_tracker_capture_delta(t:, revision: 11, page_rows: 64)
+	if d2.full!=0 or d2.generation!=1 or d2.attempt!=1: return false
+	let s2=gc_archives_begin(t:, d: d2)
+	if s2.generation!=2 or s2.attempt!=2: return false
+	// A failed publication marks uncertainty; commit then asks for recovery.
+	t=gc_archives_observe(t:, key: s2.attempt)
+	t=gc_archives_ack(t:, d: d2, stats: s2, success: false)
+	if not gc_autosave_tracker_is_uncertain(t) or gc_autosave_tracker_commit(t:, d: d2)!=1: return false
+	// Recovery that finds no root forgets generation, attempt and rows.
+	var empty=gc_autosave_tracker_open(t:, slot: GC_AR_NO_ROOT, root: b"", tick_at: 0)
+	if gc_autosave_tracker_is_uncertain(empty) or gc_autosave_tracker_commit(t: empty, d: d2)!=GC_AR_STALE: return false
+	let d3=gc_autosave_tracker_capture_delta(t: empty, revision: 12, page_rows: 64)
+	let s3=gc_archives_begin(t: empty, d: d3)
+	if d3.full!=1 or d3.generation!=0 or d3.attempt!=0 or s3.generation!=1 or s3.attempt!=3: return false
+	// Recovery that finds a root takes its generation, attempt and page rows.
+	var root: FixedArray[u8, 64]=fixed_new()
+	let g=gd_put(edit dst: root.as_mut_slice(), at: 16, kind: 4, bits: 7)
+	let a=gd_put(edit dst: root.as_mut_slice(), at: g, kind: 4, bits: 9)
+	let r=gd_len(edit dst: root.as_mut_slice(), at: 56, size: 512)
+	var opened=gc_autosave_tracker_open(t:, slot: 0, root: root.as_slice(), tick_at: 40)
+	opened=gc_archives_adopt(t: opened, revision: 20)
+	if gc_archives_target(opened)!=1: return false
+	let d4=gc_autosave_tracker_capture_delta(t: opened, revision: 21, page_rows: 512)
+	if d4.full!=0 or d4.generation!=7 or d4.attempt!=9 or gc_autosave_tracker_commit(t: opened, d: d4)!=0: return false
+	let s4=gc_archives_begin(t: opened, d: d4)
+	if s4.generation!=8: return false
+	let d5=gc_autosave_tracker_capture_delta(t: opened, revision: 21, page_rows: 64)
+	if d5.full!=1: return false
+	// Invalidation refuses the old delta and forces a full capture.
+	let fresh=gc_autosave_tracker_invalidate_history(opened)
+	if gc_autosave_tracker_commit(t: fresh, d: d4)!=GC_AR_STALE: return false
+	let d6=gc_autosave_tracker_capture_delta(t: fresh, revision: 22, page_rows: 512)
+	if d6.full!=1 or d6.history!=fresh.history or gc_autosave_tracker_commit(t: fresh, d: d6)!=0: return false
+	// A failed reclaim is owed until the next successful publication.
+	let owed=gc_archives_debt(fresh)
+	if not gc_autosave_tracker_reclaim_owed(owed): return false
+	let s6=gc_archives_begin(t: owed, d: d6)
+	let paid=gc_archives_ack(t: owed, d: d6, stats: s6, success: true)
+	return not gc_autosave_tracker_reclaim_owed(paid) and not gc_autosave_tracker_is_uncertain(paid)
+
+// rows_encoded counts the lengths of complete runs of a column span only
+// (autosave.rs encode_page_runs); spans_encoded counts every present span.
+pub fn test_gc_archives_count_rows() -> bool:
+	let d=gc_autosave_tracker_capture_delta(t: gc_autosave_tracker_new(), revision: 1, page_rows: 64)
+	let two=b"\x02\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x09\x00\x00\x00\x07\x00\x00\x00\xaa"
+	var c=gc_archives_count_span(d:, raw: two, column: true)
+	if c.spans!=1 or c.rows!=12: return false
+	c=gc_archives_count_span(d: c, raw: two.take(19), column: true)
+	if c.spans!=2 or c.rows!=17: return false
+	c=gc_archives_count_span(d: c, raw: two.take(3), column: true)
+	if c.spans!=3 or c.rows!=17: return false
+	c=gc_archives_count_span(d: c, raw: two, column: false)
+	if c.spans!=4 or c.rows!=17: return false
+	let many=b"\x09\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00"
+	c=gc_archives_count_span(d: c, raw: many, column: true)
+	return c.spans==5 and c.rows==17

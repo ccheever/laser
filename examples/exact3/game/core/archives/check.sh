@@ -75,7 +75,7 @@ cat archive.lsrk "$AR_DIR/oracle/corpus.lsrk" "$AR_DIR/oracle/corpus_tests.lsrk"
 bash "$AR_DIR/oracle/adapter/test.sh" &
 integration=$!
 trap 'wait "$integration" || true' EXIT
-cat archive.lsrk prefix.lsrk small.lsrk refusals.lsrk "$AR_DIR/oracle/tests.lsrk" > replay.lsrk
+cat archive.lsrk prefix.lsrk small.lsrk refusals.lsrk "$AR_DIR/oracle/tests.lsrk" "$AR_DIR/oracle/boundaries.lsrk" > replay.lsrk
 "$LASER" test replay.lsrk | tee replay.log
 python3 "$AR_DIR/oracle/mutate.py" | tee mutations.log
 source "$AR_DIR/oracle/paired.sh"
