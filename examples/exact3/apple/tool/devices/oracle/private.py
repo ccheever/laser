@@ -57,3 +57,32 @@ def include_private(rust, examples):
     (examples/"url.inc").write_text(data+Path("oracle/url.rs").read_text())
     from observations import observations
     observations(tests,examples)
+    launch=(rust/"apple/tool/src/launch.rs").read_text()
+    dist=launch[launch.index("pub fn distribution("):]
+    dist=dist[:dist.index("\n}")]
+    # Capture operands immediately before json! would erase nonfinite values.
+    sort=dist[dist.index("    let mut sorted"):dist.index("    json!")]
+    median=dist.split('"medianMs": ')[1].split(",")[0]
+    spread=dist.split('"spreadMs": ')[1].split("}")[0]
+    difference=suite[suite.index("    let difference = std::array::from_fn"):]
+    difference=difference[:difference.index(";")+1]
+    (examples/"float.inc").write_text("""
+    const ROUNDS:usize=10;
+    fn dist(values:&[f64;ROUNDS])->Vec<u64>{
+    """+sort+"""
+        let mut bits=values.map(f64::to_bits).to_vec();
+        bits.push(("""+median+""").to_bits());
+        bits.push(("""+spread+""").to_bits());
+        bits
+    }
+    pub fn run(){
+        let edges=[-0.0,0.0,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),-1.0,1.0,-f64::MAX,f64::MAX];
+        for shift in 0..edges.len(){
+            let hello=std::array::from_fn(|i|edges[(i+shift)%10]);
+            let reference=std::array::from_fn(|i|edges[(9+shift-i)%10]);
+    """+difference+"""
+            let expected=[dist(&hello),dist(&reference),dist(&difference)].concat();
+            println!("{}",serde_json::json!(["float",hello.map(f64::to_bits),reference.map(f64::to_bits),expected]));
+        }
+    }
+    """)

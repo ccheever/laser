@@ -23,6 +23,13 @@ def case(kind, row, lit):
     if kind == "range":
         s,source,ok=row
         return f"return at_devices_range(s: {lit(s)}, source: {lit(source)})=={flag(ok)}"
+    if kind == "float":
+        a,b,expected=row
+        calls="".join(chr(k) for i in range(10) for k in (i,i+10))
+        body="var a: FixedArray[f64,20]=fixed_new()\nvar b: FixedArray[f64,36]=fixed_new()\n"
+        for key,values in [("a",a+b),("b",expected)]:
+            for i,v in enumerate(values): body+=f"{key}[{i}]=f64_from_bits(0x{v:016x})\n"
+        return body+f"return at_devices_pairs(samples: a.as_slice(), expected: b.as_slice(), order: {lit(calls)})"
     if kind == "pairs":
         order,by_arm=row
         calls="".join(chr(n+(10 if arm=="reference" else 0)) for arm,n in order)
