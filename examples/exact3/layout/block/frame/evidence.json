@@ -385,10 +385,10 @@
     },
     "distinct": 236188,
     "forced": {
-      "approved": 919,
+      "approved": 945,
       "matched": 236188,
       "residual": 1289,
-      "size": 71948
+      "size": 72530
     },
     "mutations": {
       "advance parent": {
@@ -648,10 +648,10 @@
       "passed": 196
     },
     "release": {
-      "approved": 919,
+      "approved": 945,
       "matched": 236188,
       "residual": 1289,
-      "size": 71378
+      "size": 71938
     },
     "sha256": "2523d05e4aa3f4580424e5dbd11d20231a0a81860ffa3deee40e84f47f1d43c1",
     "three_arms": {
