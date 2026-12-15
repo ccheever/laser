@@ -98,7 +98,10 @@ pub fn web_assets_advance(serial, epoch: u64, handle, status: u32, bytes: u64, a
 	let req=web_images_request(job)
 	let op=req.operation
 	let c=WebCompletion(serial:, epoch:, status:, handle:, count: as_u32(bytes), bytes:, payload: 0)
-	if op<1 or op>4 or c.serial!=req.serial or c.epoch!=req.epoch or c.handle!=req.handle or c.bytes>as_u64(req.capacity): return 2
+	if op<1 or op>4 or c.serial!=req.serial or c.epoch!=req.epoch or c.handle!=req.handle: return 2
+	// A read completion describes a host blob by its u64 size. The host
+	// lends it to K in windows. Other requests still have a u32 payload.
+	if c.bytes>as_u64(req.capacity) and op!=3 and (op!=4 or c.bytes!=job[5]): return 2
 	if status==4:
 		job[2]=8
 		job[1]=0

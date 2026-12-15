@@ -20,6 +20,17 @@ def prepare(work,run):
     src=root/'web/src'
     lib=src/'lib.rs'
     def read(name):return Path('oracle/adapter',name+'.rs').read_text()
+    lower=root/'contract/lower'
+    # Keep a distinct build-script identity from the stock Rust harvest.
+    cfg=lower/'Cargo.toml'
+    cfg.write_text(cfg.read_text().replace('build = "build.rs"', 'build = "image_lower_build.rs"'))
+    (lower/'image_lower_build.rs').write_text((lower/'build.rs').read_text().replace(
+        'fn main() {', 'fn main() {\n    println!("cargo:rustc-link-search={}", env!("IMAGE_WORK"));\n    println!("cargo:rerun-if-changed={}/libimage_plan.rlib", env!("IMAGE_WORK"));'))
+    lower_lib=lower/'src/lib.rs'
+    lower_lib.write_text(lower_lib.read_text()+'\nextern crate image_plan;\n')
+    hints=lower/'src/images.rs'
+    old=hints.read_text()
+    hints.write_text(old[:old.index('pub(crate) fn check_value(')]+read('hints')+old[old.index('#[cfg(test)]\npub(crate) mod tests'):])
     lib.write_text(lib.read_text()+'\n'+read('host'))
     for name in ['img_dims','media']:
         path=src/(name+'.rs')

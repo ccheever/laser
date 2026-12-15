@@ -59,4 +59,11 @@ def resources(literal):
             code+=f'\npub fn test_web_images_resource_{i}() -> u32:\n'
         s,w,t=[literal(bytes.fromhex(x)) for x in (data,words,text)]
         code+=f'\tif web_images_resource_case(data: {s}, words: {w}, expected: {t}, want: {want})!=0: return {i+1}\n'
+    code+='\treturn 0\n'
+    for i,line in enumerate(Path('oracle/stream.tsv').read_text().splitlines()):
+        size,cut,want=line.split()
+        if i%7==0:
+            if i: code+='\treturn 0\n'
+            code+=f'\npub fn test_web_images_stream_{i}() -> u32:\n'
+        code+=f'\tif not web_images_chunk_case(data: {literal(bytes(range(int(size))))}, expected: b"{want}", cut: {cut}): return {i+1}\n'
     return code+'\treturn 0\n'

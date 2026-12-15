@@ -33,3 +33,25 @@ pub fn test_web_images_resource_origins() -> u32:
 	if web_assets_resource(data: empty, rid: 0, first: 1, offset: 0xffffffff, edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice().take_mut(0))!=4294967296: return 3
 	if rows[2]!=0xffffffff or rows[3]!=0: return 4
 	return 0
+
+fn web_images_chunk_case(data, expected: Slice[u8], cut: u32) -> bool:
+	var words: FixedArray[u32,8]=fixed_new()
+	var digest: FixedArray[u8,64]=fixed_new()
+	if cut>0:
+		if web_assets_chunk(data: data.take(cut), offset: 0, last: false, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice().take_mut(0))!=0: return false
+	if web_assets_chunk(data: data.tail(cut), offset: as_u64(cut), last: true, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice())!=0: return false
+	return base_compare(a: expected, b: digest.as_slice())==0
+
+pub fn test_web_images_chunk_limits() -> u32:
+	var words: FixedArray[u32,8]=fixed_new()
+	var digest: FixedArray[u8,64]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	if web_assets_chunk(data: b"", offset: 0, last: true, edit words: words.as_mut_slice().take_mut(7), edit digest: digest.as_mut_slice())!=2: return 1
+	if web_assets_chunk(data: b"", offset: 0, last: false, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice())!=2: return 2
+	if web_assets_chunk(data: b"a", offset: 0, last: false, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice())!=2: return 3
+	if web_assets_chunk(data: b"", offset: 1, last: true, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice())!=2: return 4
+	if web_assets_chunk(data: b"", offset: 0, last: true, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice().take_mut(63))!=1: return 5
+	let end: u64=0xffffffffffffffc0
+	if web_assets_chunk(data: data.as_slice(), offset: end, last: true, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice())!=2: return 6
+	if web_assets_chunk(data: data.as_slice().take(63), offset: end, last: true, edit words: words.as_mut_slice(), edit digest: digest.as_mut_slice())!=0: return 7
+	return 0

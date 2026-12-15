@@ -1,7 +1,7 @@
 # Joining images
 
 Use the production files in [order](order) as one module. The only shared
-web imports are WebImgPolicy, WebRequest and WebCompletion. Copy the seven
+web imports are WebImgPolicy, WebRequest and WebCompletion. Copy the eight
 base 006 modules unchanged. No production input comes from the Rust tree.
 
 ## For the lead
@@ -11,7 +11,9 @@ including index before assets, then flow, walk and cache. Build the
 separate plan library using oracle/check.py plan_source to keep the
 plan reader and validator in one proof unit. The vendored values_text
 is the upstream plan/values/text module with a collision-free filename.
-Link imageplan before webimages when both include base text.
+Link imageplan before webimages when both include base text and digest.
+The helper library also joins the Contract hint validator for the linked
+tests. The parent can use its existing Contract binding.
 
 The scalar and slice boundaries
 are available to nodes and output. The parent still needs to supply frozen
@@ -23,6 +25,15 @@ plan, lowering and per-build table views to replace the integration adapter.
   kind, ID and literal predicate and returns a one-based binding. Lower
   that expression in the parent and look up web_images_name(source).
   web_img_dims_write modes 0, 1 and 2 write CSS, HTML and JS respectively.
+- For files beyond the u32 slice limit pass a 1 MiB window to
+  web_img_dims_window with first and more flags. On a result from 1
+  through u32::MAX advance by that many bytes and resubmit. Otherwise
+  interpret the result as for web_img_dims_decode. Only JPEG continues.
+- For large assets use web_assets_chunk with an aligned u64 byte offset,
+  eight persistent words, complete 64-byte blocks before the last call
+  and space for 64 hex bytes on the last call. Start at offset zero.
+  Pass the digest and decoded geometry to web_assets_finish. See the
+  linked collector for the exact retention and status protocol.
 - web_media_read(tags) returns a video capability bit for facts and census.
   web_media_next takes binding triples and a zero-based start, returning a
   one-based binding or zero. Pass lowered values to web_media_literal.
@@ -90,6 +101,10 @@ combined graph. The 42-group assembly and the 41-group control without
 images both stopped before compilation with this diagnostic.
 
     edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk
+
+The lead subsequently reported a successful 39-group assembly including
+images, with styles, windows and modules held. See ../LEAD-NOTES.md
+and ../oracle/held.tsv. That result predates the new window exports.
 
 ## Malformed SVG progress
 

@@ -7,11 +7,11 @@ here=Path(__file__).resolve().parents[1]
 os.chdir(here)
 from check import tests,laser,literal
 from fixtures import fixtures,flows,cache
-if os.environ.get('WEB_MUTATION')=='resource':
+if os.environ.get('WEB_MUTATION') in ('resource','stream'):
     from check import plan_source
     from fixtures import resources
     cases=resources(literal)
-    src=plan_source(root/'resource.lsrk')
+    src=plan_source(root/'resource.lsrk',root/'stream.lsrk')
 else:
     for f in Path('vendor/base').glob('*/*.lsrk'):
         shutil.copyfile(f,root/f.name)

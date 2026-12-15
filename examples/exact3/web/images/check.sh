@@ -16,7 +16,7 @@ python3 -B oracle/check.py vectors
 # Separate roots and per-file logs prevent the two runs sharing drafts.
 ( python3 -B oracle/check.py seeds && ( . oracle/audit.sh bytes paths index assets cache ) ) &
 faults=$!
-( . oracle/audit.sh resource img_dims media flow walk ) &
+( . oracle/audit.sh resource stream img_dims media flow walk ) &
 samples=$!
 result=0
 python3 -B oracle/check.py full || result=$?

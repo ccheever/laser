@@ -93,7 +93,7 @@ pub fn test_web_images_decode() -> u32:
 	return 0
 """
 
-def plan_source(body):
+def plan_source(body,stream=Path('plan/stream.lsrk')):
     latest=max(Path('../../base/snapshot').glob('[0-9]*'))
     files=[Path('vendor/plan',f+'.lsrk') for f in 'types entry reader writer code/layout code/bytecode code/decode code/unsettled'.split()]
     files.extend(Path('vendor/plan/values',f+'.lsrk') for f in 'slots scalar shared values_text value'.split())
@@ -101,8 +101,19 @@ def plan_source(body):
         upstream=Path('../..')/path.relative_to('vendor')
         if path.name=='values_text.lsrk': upstream=upstream.with_name('text.lsrk')
         assert path.read_bytes()==upstream.read_bytes()
-    files.append(body)
-    return ('\n'.join(path.read_text() for path in [Path('vendor/base',latest.name,'text.lsrk')]+files))
+    base=Path('vendor/base',latest.name)
+    def lower(name):
+        src=Path('vendor/contract/lower',name+'.lsrk')
+        assert src.read_bytes()==(Path('../..')/src.relative_to('vendor')).read_bytes()
+        return src.read_text()
+    # Only the reachable helpers of the Contract image checker are needed.
+    helpers=part(lower('foundation/bytes'),'const CL_NONE','fn cl_decimal')
+    ci=part(lower('assets/bundled'),'fn cl_assets_lower','fn cl_assets_prefix')
+    cursor=(base/'cursor.lsrk').read_text().split('\n',1)[1]
+    source='\n'.join([*(p.read_text() for p in (base/'text.lsrk',base/'fields.lsrk',
+                     base/'digest.lsrk',*files,body,stream)),cursor,helpers,ci,lower('assets/images')])
+    return re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),source,flags=re.M)
+
 
 def stage_k():
     src=work/'webimages.lsrk'

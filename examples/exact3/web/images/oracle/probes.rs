@@ -38,3 +38,24 @@ fn path_outputs() {
     let n = k::web_assets_url(b"assets/a.svg", &mut out).unwrap();
     assert_eq!(&out[..n as usize], b"/assets/a.svg");
 }
+
+#[test]
+fn wide_windows() {
+    let bytes = b"GIF89a\x0c\0\x22\0";
+    let dims = k::web_img_dims_window(bytes, true, false).unwrap();
+    assert_eq!(dims, (12u64 << 32) | 34);
+    let mut output = [0; 128];
+    let mut state = [0; 8];
+    assert_eq!(
+        image_plan::web_assets_chunk(b"abc", 0, true, &mut state, &mut output).unwrap(),
+        0
+    );
+    assert_eq!(
+        &output[..64],
+        b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    let mut facts = [0; 2];
+    let n = k::web_assets_finish(b"assets/a", b"", dims, &mut output, &mut facts).unwrap();
+    assert_eq!(&output[64..n as usize], b"assets/a.ba7816bf8f01");
+    assert_eq!(facts, [dims, 0]);
+}
