@@ -129,3 +129,11 @@ report incorrect update operands until after location checks.
 Client can pass the decoded application view to xtc_archive_pin.
 The Windows filename check and command selection are portable tests.
 There is still no native Windows driver.
+
+### Matched checker gate
+
+The 17:35 UTC synchronization found 0b618a2e6 unchanged. The five
+groups passed their comparisons with the paired 91ed8193 tools.
+The full gate still reports the three uncalled entries and the
+existing CLI diagnostic mismatch. No requests for shared declaration
+changes arrived. The current records and layouts stay frozen.

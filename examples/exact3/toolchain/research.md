@@ -956,3 +956,21 @@ about 2.24 times as long here. These are shared-machine observations
 on a single input. They do not time the archive codecs or installations.
 See oracle/bench-91ed8193.txt for each pair. The corresponding joined
 build approved 5,091 sites and retained 2,446.
+
+### Combined gate on the matched 91ed8193 tools
+
+The rerun at 29909800f verified the imported records, their 145
+fields and their by-value calls in the two consumers. All four
+standalone checks passed. The combined build approved 5,091 sites
+and kept 2,446 checks. Across the five groups the replay covered
+3,192 fixed comparisons, 40 million generated comparisons and 469
+targeted mutations. The crate passed 96 tests with 69,344 completed
+K calls across 82 of 85 required functions. The audit rejected each
+of the 85 omitted bindings, a completely bypassed library and a stale
+artifact. It still reported xtc_admit_step, xtc_release_read_reason
+and xtc_roots_text absent from the original crate tests.
+
+The CLI reached seven functions over 25 calls, including three
+installation steps. It passed 166 tests and failed the same diagnostic
+at cli/tests/fixtures.rs:237. The overall result is failure. The
+earlier checker outage did not recur.
