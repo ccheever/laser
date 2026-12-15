@@ -368,6 +368,7 @@ pub fn test_ct_cache_limits() -> bool:
 	var key: FixedArray[u32,5]=fixed_new()
 	var a: FixedArray[u32,16407]=fixed_new()
 	for i in 0..<4097: text[i]=97
+	if ct_word_ok(b"a b") or not ct_word_ok(b"a!b"): return false
 	if ct_word_ok(b"") or ct_word_ok(text.as_slice().take(65)) or not ct_word_ok(text.as_slice().take(64)): return false
 	for i in 1..<4097: text[i]=32
 	if ct_insert(edit a: a.as_mut_slice(), key: key.as_slice(), word: b"a", safe: true)==0: return false
@@ -692,6 +693,10 @@ pub fn test_ct_line_retry_limits() -> bool:
 	var u: FixedArray[u32,3]=fixed_new()
 	u[2]=9
 	g[0]=1
+	if ct_tab(units: u.as_slice(),rows: g.as_slice().take(3),first: 1,start: 0,width: 1.0)!=0xffffffff: return false
+	u[1]=9
+	if ct_tab(units: u.as_slice(),rows: g.as_slice().take(3),first: 1,start: 0,width: 1.0)!=1: return false
+	u[1]=0
 	g[3]=2
 	g[4]=0
 	if ct_tab(units: u.as_slice(),rows: g.as_slice(),first: 1,start: 0,width: 1.0)!=2: return false
@@ -728,6 +733,9 @@ pub fn test_ct_interval_order() -> bool:
 	if not ct_intervals(g: glyph.as_slice().take(0),ranges: ranges.as_slice(),origin: 0,edit dst: dst.as_mut_slice()): return false
 	if dst[0]!=1 or dst[3]!=0: return false
 	if ct_gaps(cells: starts.as_slice(),blank: rows.as_slice().take(0),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_gaps(cells: starts.as_slice().take(0),blank: rows.as_slice().take(1),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_gaps(cells: starts.as_slice().take(0),blank: rows.as_slice().take(0),ink: rows.as_slice().take(1),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if ct_gaps(cells: starts.as_slice().take(0),blank: rows.as_slice().take(0),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffff: return false
 	if ct_gaps(cells: starts.as_slice().take(0),blank: rows.as_slice().take(0),ink: rows.as_slice().take(0),origin: 1.0,used: 3.0,retained: 2.0,trailing: 1.0,rtl: false,edit dst: dst.as_mut_slice())!=2: return false
 	return dst[0]==256 and dst[1]==320
 
@@ -807,6 +815,8 @@ pub fn test_ct_partition_edges() -> bool:
 	cursor[0]=0
 	g[1]=4
 	if ct_partition(g: g.as_slice(),word: b"a",start: 4096,space: 3,rtl: false,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=0: return false
+	if ct_partition(g: g.as_slice().take(4),word: b"\xd7\x87",start: 0,space: 3,rtl: false,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=4: return false
+	cursor[0]=0
 	if ct_partition(g: g.as_slice().take(4),word: b"\xd7\x87",start: 0,space: 3,rtl: true,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=1: return false
 	cursor[0]=0
 	if ct_partition(g: g.as_slice().take(4),word: b"\xd7\x88",start: 0,space: 3,rtl: true,cert: cert.as_slice(),flags: b"",edit cursor: cursor.as_mut_slice())!=3: return false

@@ -2,7 +2,7 @@
 # kmutate copies this whole directory before each single-fault run.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-tmp=$(mktemp -d "${TMPDIR:?}/ct-sample.XXXXXXXX")
+tmp=$(mktemp -d "${TMPDIR:-$(python3 -c 'import tempfile;print(tempfile.gettempdir())')}/ct-sample.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 {
     bash oracle/join.sh

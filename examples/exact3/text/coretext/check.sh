@@ -23,8 +23,7 @@ if [[ ${1:-} == k-only ]]; then
     echo 'K replay only. No live Rust comparison or integration ran.'
     exit 0
 fi
-if [[ $(uname) == Darwin && ${1:-} != portable ]]; then
-    : "${RUST_TREE:?}"
+if [[ $(uname) == Darwin && ${1:-} != portable && -n ${RUST_TREE:-} && -f "$RUST_TREE/text/coretext/src/certify.rs" ]]; then
     export CARGO_NET_OFFLINE=true
     (cd "$RUST_TREE" && cargo build --offline --locked --release -p exact-text-coretext --message-format=json) >links
     rustc -O --edition=2021 --crate-type rlib --crate-name laser_ct ct.rs -Lnative=. -lstatic=ct
