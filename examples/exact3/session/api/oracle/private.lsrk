@@ -164,3 +164,13 @@ pub fn test_sa_lookup_bounds() -> bool:
 	if sa_validate_record(kind: 79, s: b"{}", edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
 	if sa_validate_record(kind: 80, s: b"{}", edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
 	return sa_pair(s: b"[]", p: 2, edit v:, edit dst: dst.as_mut_slice())==2
+
+pub fn test_sa_error_event() -> bool:
+	if sa_bad_event(15) or not sa_bad_event(16) or not sa_bad_event(17): return false
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if sa_refused(code: 9, message: b"bad", edit dst: buf.as_mut_slice())!=9 or buf[0]!=0: return false
+	if sa_output_json(s: b"1e999", edit scratch: buf.as_mut_slice()): return false
+	if sa_output_json(s: b"[\x22\xff\x22]", edit scratch: buf.as_mut_slice()): return false
+	if sa_output_json(s: b"[1]true", edit scratch: buf.as_mut_slice()): return false
+	if sa_output_json(s: b"[{}", edit scratch: buf.as_mut_slice()): return false
+	return sa_output_json(s: b"[\x22x\x22,-1.0e3] ", edit scratch: buf.as_mut_slice())
