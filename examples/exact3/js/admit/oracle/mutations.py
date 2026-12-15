@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import os
 import subprocess
 
@@ -8,6 +9,21 @@ program = (tmp/'admit.lsrk').read_text()
 # Single, independently compiled source edits. A compilation failure is
 # never evidence of a detected semantic mutation.
 seeds = [
+    ('m01 lead','lead>244','lead>247'),
+    ('m02 scratch','buf.len<s.len or ',''),
+    ('m03 hex width','b-a>6','b-a>7'),
+    ('m04 class frame','ctx.parens*2+ja_bit(expr)','ctx.parens+2*ja_bit(expr)'),
+    ('m05 joiner','cp == 8205','cp == 8206'),
+    ('m07 missing brace','    if end==s.len: return JA_BAD\n',''),
+    ('m08 expression','hi-lo<5','hi-lo<6'),
+    ('m09 continuation','for j in 1..<count:', 'for j in 2..<count:'),
+    ('m10 whitespace','c==9 or c==12:', 'c==9 or c==11:'),
+    ('m11 yield','if k==JA_yield: return false','if k==JA_yield: return true'),
+    ('m12 semicolon','if ctx.parens!=0: t[(ctx.parens-1)*JA_STRIDE+7]=0','ctx.lhs=false'),
+    ('m13 cursor','cursor=stop','cursor=start'),
+    ('m15 header','  if dst.len<28: return 4\n',''),
+    ('m16 grants','grants>7 or ',''),
+
     ('strict','traps == 0','traps <= 1'),
     ('rewrite status','return refused == 0','return refused <= 1'),
     ('line separator','d==168 or d==169','d==168 or d==170'),
@@ -64,15 +80,40 @@ seeds = [
     ('report count','report.bridges=report.bridges+1','report.bridges=report.bridges+2'),
     ('finding line','x:site.line','x:site.line+1'),
 ]
-subprocess.run(['node',script,'admit.wasm'],cwd=tmp,check=True)
-misses=[]
-for index,(label,old,new) in enumerate(seeds):
+def native(source):
+    build = subprocess.check_output([os.environ['LASER'],'build',source+'.lsrk',
+        '--lean','--release','--target=native64','--json'], cwd=tmp)
+    obj = json.loads(build)['obj_path']
+    subprocess.run(['rustc','--edition=2021','-C','panic=abort',script.with_suffix('.rs'),
+                    '-C','link-arg='+obj,'-o','mutation'],cwd=tmp,check=True)
+    return [tmp/'mutation']
+
+def compare(module):
+    hits = []
+    commands=[['node',js,module] for js in (script,script.with_name('wasm.js'))]
+    commands.append(native(Path(module).stem))
+    for command in commands:
+        r=subprocess.run(command,cwd=tmp,capture_output=True,text=True)
+        if r.returncode==7 and r.stdout.startswith('mismatch '):
+            hits.append(r.stdout.strip())
+        else:
+            r.check_returncode()
+            if module=='admit.wasm':
+                print(r.stdout.strip(),flush=True)
+    return hits
+
+assert not compare('admit.wasm')
+results={}
+for label,old,new in seeds:
     assert old in program,old
     (tmp/'changed.lsrk').write_text(program.replace(old,new,1))
     subprocess.run([os.environ['LASER'],'build','changed.lsrk','--target=wasm32','--lean','--release'],
                    cwd=tmp,stdout=subprocess.DEVNULL,check=True)
-    r=subprocess.run(['node',script,'changed.wasm'],cwd=tmp,capture_output=True,text=True)
-    if r.returncode!=7: misses.append(label)
-    print(index,label,r.stdout.strip(),r.stderr.strip(),flush=True)
+    results[label]=compare('changed.wasm')
+    print(label,results[label],flush=True)
+assert len(results)==len(seeds)
+misses=[name for name,hits in results.items() if not hits]
 assert not misses,misses
-print(len(seeds),'mutations refused')
+assert any('native' in hit for hit in results['m04 class frame'])
+(tmp/'mutations.json').write_text(json.dumps(results))
+print(len(results),'mutations refused')

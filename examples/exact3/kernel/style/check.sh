@@ -1,10 +1,17 @@
 #!/bin/bash
-source "${LANE_ROOT:-/Users/ccheever/k-port/lanes/kernel-style-lead}/lane-env.sh"
-set -euo pipefail
+set -e
+if [[ -n ${LANE_ROOT:-} && -z ${RUST_TREE:-} ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+    export RUST_TREE="$LANE_ROOT/rust"
+fi
+set -uo pipefail
 cd "$(dirname "$0")"
-export TMPDIR="$LANE_ROOT/scratch"
-export PATH="/opt/homebrew/opt/llvm@22/bin:$PATH"
-mkdir -p "$TMPDIR/style-bin"
-ln -sf "$(command -v llvm-ar)" "$TMPDIR/style-bin/ar"
-export PATH="$TMPDIR/style-bin:$PATH"
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
+export TMPDIR="$CARGO_TARGET_DIR/ks-tmp"
+mkdir -p "$TMPDIR/bin"
+if command -v llvm-ar >/dev/null; then
+    archive_tool=$(command -v llvm-ar)
+    ln -sf "$archive_tool" "$TMPDIR/bin/ar"
+    export PATH="$TMPDIR/bin:$(dirname "$archive_tool"):$PATH"
+fi
 exec python3 -B oracle/check.py "$@"

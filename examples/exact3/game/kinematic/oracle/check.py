@@ -19,15 +19,22 @@ def run(*args,cwd=here,negative=False):
         raise SystemExit(result.returncode)
     return result.stdout
 def rust(source,link=False):
-    cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',here/'oracle'/f'{source}.rs','-L',f'dependency={dep}/deps','-o',s/source]
+    os.environ["CARGO_PKG_NAME"]="exact-game-physics-kinematic"
+    src=here/'oracle'/f'{source}.rs'
+    if source=='vectors':
+        link_source=s/'vectors.rs'
+        link_source.write_text(src.read_text().replace('SCRIPT_PATH',str(game/'kinematic/tests/common/script.rs')))
+        src=link_source
+    cmd=['rustc','--edition=2021','-Copt-level=3','-Coverflow-checks=yes',src,'-L',f'dependency={dep}/deps','-o',s/source]
     for folder in dep.glob("build/*/*/out"): cmd.extend(["-L","dependency="+str(folder)])
-    for crate in [name.replace('-', '_'),'core']:
+    for crate in [name.replace('-', '_'),'core','collide','spatial']:
         lib=dep/f'libexact_game_{crate}.rlib'
         if lib.exists(): cmd.extend(['--extern',f'exact_game_{crate}={lib}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
-run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core',cwd=game)
-body='\n'.join(Path(p).read_text() for p in Path('modules').read_text().split())
+run('cargo','build','--offline','--locked','--release','-p','exact-game-'+name,'-p','exact-game-core','-p','exact-game-collide','-p','exact-game-spatial',cwd=game)
+run('python3','oracle/expand.py')
+body='\n'.join((Path(p) if Path(p).exists() else s/p).read_text() for p in Path('modules').read_text().split())
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 src=s/'port.lsrk'
 src.write_text(body)

@@ -1,0 +1,37 @@
+fn del_expect_ring(cap: u64,count: u32,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var q: FixedArray[u64,4]=fixed_new()
+  var slots: FixedArray[u8,10]=fixed_new()
+  if del_queue(edit q: q.as_mut_slice(),action: 0,limit: cap)!=0: return false
+  for i in 0..<count:
+    let at=del_queue(edit q: q.as_mut_slice(),action: 1,limit: 0)
+    if at>=q[3]: return false
+    slots[as_u32(at)]=as_u8(i)
+  if q[2]!=as_u64(want.len): return false
+  for i in 0..<want.len:
+    let at=del_queue(edit q: q.as_mut_slice(),action: 2,limit: 0)
+    if at>=q[3] or slots[as_u32(at)]!=want[i]: return false
+  return del_queue(edit q: q.as_mut_slice(),action: 2,limit: 0)==0xffffffffffffffff
+
+fn del_expect_sites(kind,mod_id: u32,ids,keys,code: Slice[u8],number: u64,reason,exits: u32,failed: bool,message,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var words: FixedArray[u32,3]=fixed_new()
+  var output: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  let count=ids.len/4
+  for i in 0..<count:
+    words[i]=del_word(s: ids,i: i*4)
+  let resolved=del_sites(kind:,module: mod_id,count:,ids: words.as_slice(),keys:,edit frames: output.as_mut_slice())
+  var n: u32=0
+  if resolved!=count:
+    if not failed: return false
+    n=del_unknown(kind:,module: mod_id,site: words[resolved],edit dst: dst.as_mut_slice())
+  else:
+    if failed or want.len!=count: return false
+    for i in 0..<count:
+      if output[i]!=as_u32(want[i]): return false
+    n=del_summary(kind:,code:,number:,reason:,exits:,edit dst: dst.as_mut_slice())
+  if n!=message.len: return false
+  for i in 0..<n:
+    if dst[i]!=message[i]: return false
+  return true

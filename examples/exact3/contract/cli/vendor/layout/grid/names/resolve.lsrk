@@ -1,0 +1,204 @@
+// Zero cannot designate an explicit or implicit line. Keep it private as
+// the failure sentinel and expose tag 3 at the grid boundary.
+const GD_LINE_MIN: i64=-2147483648
+const GD_LINE_MAX: i64=2147483647
+
+fn gd_resolve_nth(entries: Arena[GdEntry], lines: Arena[GdOccurrence], id: u32, nth, tracks: i32, unknown: bool) -> i32:
+	facets no_gc, fuel
+	if nth==0 or nth==-2147483648: return 0
+	var count=as_i64(nth)
+	if count<0: count=as_i64(0)-count
+	if id!=0:
+		let e=entries.at(id-1)
+		if count<=as_i64(e.count):
+			var p=e.head
+			if nth<0: p=e.tail
+			while p!=0:
+				let l=lines.at(p-1)
+				if count==1: return l.line
+				count-=1
+				p=l.next
+				if nth<0: p=l.prev
+			return 0
+		count-=as_i64(e.count)
+	if not unknown: return 0
+	let value=as_i64(tracks)+1+count
+	if value>GD_LINE_MAX: return 0
+	if nth<0: return as_i32(as_i64(0)-value)
+	return as_i32(value)
+
+fn gd_distance(start, stop: i64) -> i32:
+	let d=stop-start
+	if d<=0 or d>GD_LINE_MAX: return 0
+	return as_i32(d)
+
+// @ref LLP 0040#grid-placement — preserve intermediate i32 refusal even
+// when adding a negative anchor would put the final result back in range.
+fn gd_resolve_span_from(entries: Arena[GdEntry], lines: Arena[GdOccurrence], id: u32, anchor, count, tracks: i32, forward: bool) -> i32:
+	facets no_gc, fuel
+	if count<=0: return 0
+	let implicit=as_i64(tracks)+2
+	var start=as_i64(anchor)
+	if anchor<=0:
+		if implicit>GD_LINE_MAX: return 0
+		start=implicit+start
+	var left=as_i64(count)
+	if id!=0:
+		let e=entries.at(id-1)
+		var p=e.head
+		if not forward: p=e.tail
+		while p!=0:
+			let l=lines.at(p-1)
+			let target=as_i64(l.line)
+			if (forward and target>start) or (not forward and target<start):
+				left-=1
+				if left==0:
+					if forward: return gd_distance(start:, stop: target)
+					return gd_distance(start: target, stop: start)
+			p=l.next
+			if not forward: p=l.prev
+	if forward:
+		var first=implicit
+		if start+1>first: first=start+1
+		let target=first+left-1
+		if target>GD_LINE_MAX: return 0
+		return gd_distance(start:, stop: target)
+	var first: i64=0
+	if start-1<0: first=start-1
+	let target=first-left+1
+	if target<GD_LINE_MIN: return 0
+	return gd_distance(start: target, stop: start)
+
+fn gd_first(entries: Arena[GdEntry], lines: Arena[GdOccurrence], id: u32) -> i32:
+	if id==0: return 0
+	let e=entries.at(id-1)
+	let link=lines.at(e.head-1)
+	return link.line
+
+fn gd_resolve(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines: Arena[GdOccurrence], name: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	if gd_find(keys:, buckets:, entries:, s: name, suffix: b"-start")!=0: return 0
+	if gd_find(keys:, buckets:, entries:, s: name, suffix: b"-end")!=0: return 0
+	let id=gd_find(keys:, buckets:, entries:, s: name, suffix: b"")
+	return gd_first(entries:, lines:, id:)
+
+fn gd_suffix(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], name: Slice[u8], end: bool) -> u32:
+	facets no_gc, fuel
+	if end: return gd_find(keys:, buckets:, entries:, s: name, suffix: b"-end")
+	return gd_find(keys:, buckets:, entries:, s: name, suffix: b"-start")
+
+fn gd_resolve_edge(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines: Arena[GdOccurrence], name: Slice[u8], end: bool) -> i32:
+	facets no_gc, fuel
+	var id=gd_suffix(keys:, buckets:, entries:, name:, end:)
+	if id==0: id=gd_find(keys:, buckets:, entries:, s: name, suffix: b"")
+	return gd_first(entries:, lines:, id:)
+
+// Token tags are absent, auto, span, integer, identifier and malformed.
+record GdWord:
+	kind: u32
+	value: i64
+	start: u32
+	end: u32
+
+fn gd_word(s: Slice[u8], start: u32) -> GdWord:
+	facets no_gc, fuel
+	var a=start
+	while a<s.len and gd_space(s[a]):
+		a+=1
+	var end=a
+	while end<s.len and not gd_space(s[end]):
+		end+=1
+	var w=GdWord(kind: 0, value: 0, start: a, end:)
+	if a==end: return w
+	let word=s.tail(a).take(end-a)
+	if gd_equal(s: word, key: b"auto"):
+		w.kind=1
+	else:
+		if gd_equal(s: word, key: b"span"):
+			w.kind=2
+		else:
+			if gd_valid_name(word):
+				w.kind=4
+			else:
+				var n: FixedArray[u64, 1]=fixed_new()
+				w.kind=5
+				if base_integer(s: word, is_signed: true, edit dst: n.as_mut_slice())==0:
+					w.value=as_i64(n[0])
+					if w.value>=GD_LINE_MIN and w.value<=4294967295 and w.value!=0: w.kind=3
+	return w
+
+fn gd_bad() -> GdLine:
+	return GdLine(tag: 3, value: 0)
+
+fn gd_checked(tag: u32, value: i32) -> GdLine:
+	if value==0: return gd_bad()
+	return GdLine(tag:, value: as_i64(value))
+
+// A deferred named span (tag 4) keeps its requested count in value.
+// The name ID is an owner-relative index, never a pointer into the request.
+record GdRaw:
+	edge: GdLine
+	id: u32
+
+fn gd_raw(edge: GdLine) -> GdRaw:
+	return GdRaw(edge:, id: 0)
+
+fn gd_parse(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines: Arena[GdOccurrence], s: Slice[u8], end: bool, tracks: i32, unknown: bool) -> GdRaw:
+	facets no_gc, fuel
+	let bad=gd_raw(gd_bad())
+	let a=gd_word(s:, start: 0)
+	let b=gd_word(s:, start: a.end)
+	let c=gd_word(s:, start: b.end)
+	if a.kind==0 or a.kind==5 or b.kind==5 or c.kind==5: return bad
+	if c.kind!=0:
+		let extra=gd_word(s:, start: c.end)
+		if extra.kind!=0 or a.kind!=2: return bad
+	var name=a
+	var count: i64=1
+	let span=a.kind==2 or b.kind==2
+	if b.kind==0:
+		if a.kind==1: return gd_raw(GdLine(tag: 0, value: 0))
+		if a.kind==3 and a.value<=GD_LINE_MAX: return gd_raw(GdLine(tag: 1, value: a.value))
+	else:
+		if span and c.kind==0:
+			if a.kind==2: name=b
+			if name.kind==3 and name.value>0: return gd_raw(GdLine(tag: 2, value: name.value))
+		else:
+			var n=a
+			name=b
+			if span:
+				n=b
+				name=c
+			if n.kind==4:
+				let swap=n
+				n=name
+				name=swap
+			if n.kind!=3 or n.value>GD_LINE_MAX or (span and n.value<=0): return bad
+			count=n.value
+	if name.kind!=4: return bad
+	let text=s.tail(name.start).take(name.end-name.start)
+	if b.kind==0:
+		let implicit=gd_suffix(keys:, buckets:, entries:, name: text, end:)
+		if implicit!=0: return gd_raw(gd_checked(tag: 1, value: gd_first(entries:, lines:, id: implicit)))
+	let id=gd_find(keys:, buckets:, entries:, s: text, suffix: b"")
+	if span: return GdRaw(edge: GdLine(tag: 4, value: count), id:)
+	let line=gd_resolve_nth(entries:, lines:, id:, nth: as_i32(count), tracks:, unknown:)
+	return gd_raw(gd_checked(tag: 1, value: line))
+
+fn gd_against(entries: Arena[GdEntry], lines: Arena[GdOccurrence], raw: GdRaw, other: GdLine, tracks: i32, forward: bool) -> GdLine:
+	facets no_gc, fuel
+	if raw.edge.tag!=4: return raw.edge
+	if other.tag==0: return GdLine(tag: 2, value: 1)
+	if other.tag!=1: return gd_bad()
+	let n=gd_resolve_span_from(entries:, lines:, id: raw.id, anchor: as_i32(other.value), count: as_i32(raw.edge.value), tracks:, forward:)
+	return gd_checked(tag: 2, value: n)
+
+fn gd_resolve_pair(keys: Arena[u8], buckets: Arena[u32], entries: Arena[GdEntry], lines: Arena[GdOccurrence], a, b: Slice[u8], tracks: i32, unknown: bool) -> GdPair:
+	facets no_gc, fuel
+	let x=gd_parse(keys:, buckets:, entries:, lines:, s: a, end: false, tracks:, unknown:)
+	var y=gd_parse(keys:, buckets:, entries:, lines:, s: b, end: true, tracks:, unknown:)
+	if (x.edge.tag==2 or x.edge.tag==4) and (y.edge.tag==2 or y.edge.tag==4):
+		y=gd_raw(GdLine(tag: 0, value: 0))
+	let first=gd_against(entries:, lines:, raw: x, other: y.edge, tracks:, forward: false)
+	let last=gd_against(entries:, lines:, raw: y, other: x.edge, tracks:, forward: true)
+	return GdPair(first_tag: first.tag, first: first.value, last_tag: last.tag, last: last.value)

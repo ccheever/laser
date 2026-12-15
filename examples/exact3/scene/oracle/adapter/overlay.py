@@ -63,3 +63,5 @@ patch("row_pairs_core.rs","    collect_inner(","}\n\n/// Look up", """
     rows.chunks_exact(2).take(usize::try_from(count).unwrap())
         .map(|pair|Replace::new(pair[0],pair[1])).collect()
 """)
+patch("presented_stack.rs","pub(crate) struct PresentedIndex", "#[cfg(test)]\nmod tests",
+      (src/"positions.rs").read_text())

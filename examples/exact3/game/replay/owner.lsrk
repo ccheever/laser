@@ -33,3 +33,6 @@ owner GrKeeper:
 
 	fn release() -> bool:
 		return gr_reset(edit pins:, n: 1)
+
+	fn offer(tick: u64) -> u32:
+		return gr_offer(pins:, state:, tick:)

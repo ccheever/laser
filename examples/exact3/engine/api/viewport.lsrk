@@ -176,3 +176,57 @@ pub fn ea_lookup_segment(w: Slice[u32], x, y: u8, edit dst: Slice[u32]) -> bool:
 	dst[2]=f32_to_bits(r.width)
 	dst[3]=f32_to_bits(r.height)
 	return true
+
+// Project an initialized sample into the same fixed-width transport used
+// by validation. Rust can retain const aggregate literals in const contexts.
+fn ea_put_edge(edit w: Slice[u32], at: u32, e: EaSafeAreaInsets) -> unit:
+	facets no_gc
+	w[at]=f32_to_bits(e.top)
+	w[at+1]=f32_to_bits(e.right)
+	w[at+2]=f32_to_bits(e.bottom)
+	w[at+3]=f32_to_bits(e.left)
+
+fn ea_put_rect(edit w: Slice[u32], at: u32, r: EaSegmentRect) -> unit:
+	facets no_gc
+	w[at]=f32_to_bits(r.x)
+	w[at+1]=f32_to_bits(r.y)
+	w[at+2]=f32_to_bits(r.width)
+	w[at+3]=f32_to_bits(r.height)
+
+@export_abi
+pub fn ea_view_default(empty: bool, edit w: Slice[u32]) -> bool:
+	facets no_gc
+	if w.len!=55: return false
+	let s=ea_sample(ea_default_viewport())
+	var env=ea_layout_env(s)
+	if empty: env=ea_default_env()
+	let f=env.fold
+	let r=env.regions
+	w[0]=as_u32(f.posture)
+	w[1]=as_u32(f.cols)
+	w[2]=as_u32(f.rows)
+	w[3]=as_u32(f.segment_count)
+	w[4]=0
+	if r.present: w[4]=1
+	w[5]=0
+	if f.separating: w[5]=1
+	w[6]=s.preferences
+	w[7]=f32_to_bits(env.width)
+	w[8]=f32_to_bits(env.height)
+	w[9]=f32_to_bits(s.font)
+	let edge=ea_put_edge(edit w:, at: 10, e: env.safe_area)
+	w[14]=f32_to_bits(env.keyboard_height)
+	let a=ea_put_edge(edit w:, at: 15, e: r.a)
+	let b=ea_put_edge(edit w:, at: 19, e: r.b)
+	let c=ea_put_edge(edit w:, at: 23, e: r.c)
+	let d=ea_put_edge(edit w:, at: 27, e: r.d)
+	let e=ea_put_edge(edit w:, at: 31, e: r.e)
+	w[35]=f32_to_bits(f.hinge_x)
+	w[36]=f32_to_bits(f.hinge_w)
+	w[37]=f32_to_bits(f.hinge_y)
+	w[38]=f32_to_bits(f.hinge_h)
+	let ra=ea_put_rect(edit w:, at: 39, r: f.a)
+	let rb=ea_put_rect(edit w:, at: 43, r: f.b)
+	let rc=ea_put_rect(edit w:, at: 47, r: f.c)
+	let rd=ea_put_rect(edit w:, at: 51, r: f.d)
+	return true

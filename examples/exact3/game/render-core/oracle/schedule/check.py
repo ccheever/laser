@@ -10,6 +10,8 @@ import sys
 
 root = Path.cwd()
 oracle = root / 'oracle/schedule'
+sys.path.insert(0,str(root/'oracle/adapter'))
+from overlay import integrate, prepare
 work = Path(sys.argv[1])
 rust = Path(os.environ.get('RUST_TREE','rust')).resolve()
 game = rust / 'game'
@@ -31,7 +33,7 @@ def run(*cmd, cwd=work, fail=False, label=None):
     log = label or f'log{len(evidence["commands"])}'
     (work/log).write_text(p.stdout)
     short = ' '.join(argv).replace(str(work),'$work').replace(str(target),'$CARGO_TARGET_DIR').replace(str(rust),'$RUST_TREE').replace(str(root),'$crate').replace(laser,'$LASER')
-    evidence['commands'].append(dict(command=short,exit=p.returncode))
+    evidence['commands'].append(dict(command=short,exit=p.returncode,log=log))
     if bool(p.returncode) != fail:
         sys.exit(short+'\n'+p.stdout[-2500:])
     return p.stdout
@@ -82,7 +84,8 @@ def bench(kind):
         run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
     shutil.copy(oracle/'bench.rs',work)
     shutil.copy(oracle/'geometry_bench.rs',work)
-    flags = [] if kind=='defaults' else ['--cfg','projection_bench','--extern','exact_gpu_device='+str(devlib),'--extern','exact_game_core='+str(corelib)]
+    shutil.copy(oracle/'fit_bench.rs',work)
+    flags = [] if kind=='defaults' else ['--cfg',kind+'_bench','--extern','exact_gpu_device='+str(devlib),'--extern','exact_game_core='+str(corelib)]
     file = 'bench.rs' if kind=='defaults' else 'private.rs'
     run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
         *['-Ldependency='+p for p in sorted(libs)],'--extern',
@@ -97,6 +100,55 @@ def bench(kind):
         boot = sorted(stats.median(rng.choices(change,k=len(rows))) for _ in range(10000))
         print(a,b,'paired median %',stats.median(change),'95% CI',boot[250],boot[9750])
 
+def compile_frame(workspace, output, harness=oracle/'frame_bench.rs'):
+    report = run('cargo','build','--offline','--locked','--release','--message-format=json',
+                 '-p','exact-game-render-core',cwd=workspace/'game')
+    deps = {}
+    for row in report.splitlines():
+        if not row.startswith('{'): continue
+        item = json.loads(row)
+        for path in item.get('filenames',[]):
+            if path.endswith(('.rlib','.dylib','.so')):
+                deps[item['target']['name']]=path
+    flags = ['-Ldependency='+p for p in sorted({str(Path(v).parent) for v in deps.values()})]
+    for name in ['exact_game_core','exact_gpu_device','exact_game_render_core']:
+        flags += ['--extern', name+'='+deps[name]]
+    run('rustc','--edition=2021','-O','-C','overflow-checks=yes','-C','codegen-units=1',
+        *flags,'-L'+str(target/'rc-ffi'),harness,'-o',work/output,cwd=workspace/'game')
+
+def frame_bench():
+    import statistics
+    import random
+    compile_frame(rust,'ship')
+    overlay,digest = prepare(run,work,rust,target,laser)
+    compile_frame(overlay,'integrated')
+    expected = None
+    samples = []
+    print('round,first,shipping_ns,integrated_ns,control_ns,digest,checksum,bytes,rust_rss,k_rss,control_rss')
+    for i in range(24):
+        times, rss = [0]*3,[0]*3
+        for j in range(3):
+            a=(i+j)%3
+            exe='integrated' if a==1 else 'ship'
+            with (work/'sample').open('w') as log:
+                p=subprocess.Popen([str(work/exe)],stdout=log,cwd=work)
+                _,status,resources=os.wait4(p.pid,0)
+                p.returncode=os.waitstatus_to_exitcode(status)
+            if p.returncode: sys.exit(exe+' benchmark failed')
+            elapsed,*result=(work/'sample').read_text().split()
+            if expected is None: expected=result
+            assert result==expected
+            times[a]=int(elapsed)
+            rss[a]=resources.ru_maxrss
+        if i>=3:
+            samples.append(times)
+            print(i-3,i%3,*times,*expected,*rss,sep=',')
+    rng = random.Random(401)
+    for col in (1,2):
+        change = [100*(r[col]/r[0]-1) for r in samples]
+        boot=sorted(statistics.median(rng.choices(change,k=len(samples))) for _ in range(10000))
+        print(col,'vs shipping paired median %',statistics.median(change),'95% CI',boot[250],boot[9750])
+
 def check():
     schema = (root/'types.lsrk').read_text()
     shutil.copy(root/'types.lsrk',work)
@@ -110,13 +162,18 @@ def check():
         run(laser,'build','rc.lsrk','--release','--lean','--emit-abi','abi','--static-lib','librc.a')
         run(laser,'build','rc.lsrk','--release','--lean','--target=wasm32','-o','rc.wasm')
         return
-    if sys.argv[2] not in ('check','bench'): sys.exit('expected check, build or bench')
+    if sys.argv[2]=='profile':
+        from call_counts import profile
+        return profile(run, work, rust, target, laser, prepare, compile_frame, oracle)
+    if sys.argv[2] not in ('check','bench'): sys.exit('expected check, build, profile or bench')
     data = harvest()
     assert data == (oracle/'defaults.txt').read_text(), 'Rust vectors changed'
     if sys.argv[2]=='bench':
         internal()
         bench('defaults')
-        return bench('projection')
+        bench('projection')
+        bench('fit')
+        return frame_bench()
     fields = schema.split('pub record RcScheduledPass:\n')[1].split('\n\n')[0].splitlines()
     checks = ['fn rc_matches(p: RcScheduledPass, expected: Slice[u8]) -> bool:', '\tfacets no_gc']
     for i,line in enumerate(fields):
@@ -141,7 +198,10 @@ def check():
     lean = json.loads(run(laser,'verify','rc.lsrk','--lean','--json'))
     assert lean['ok'] and lean['lean_certify_ok']
     evidence['rungs'][1] = {k:lean[k] for k in ('verified_fns','lean_total_sites','lean_approved_sites')}
-    print(run(laser,'test','tests.lsrk'),flush=True)
+    replay = run(laser,'test','tests.lsrk')
+    print(replay,flush=True)
+    evidence['native_tests']=int(re.search(r'(\d+)/(\d+) passed',replay)[1])
+    evidence['rungs'][1]['residual_sites']=len(lean['lean_residuals'])
     run(laser,'build','rc.lsrk','--release','--lean','--target=wasm32','-o','rc.wasm')
     run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
     evidence['wasm_tests'] = int(run('node',oracle/'wasm.js'))
@@ -187,12 +247,30 @@ def check():
         ('publish','tiles[0]=count+1','tiles[0]=count'),
         ('short','if declared.len<13: return 3\n\tfor j', 'if declared.len<13: return 1\n\tfor j'),
     ]
+    edits += [
+        ('short_camera','if declared.len<13: return 3\n\tif n>=4', 'if declared.len<13: return 2\n\tif n>=4'),
+        ('bad_flag','specs[at+2]>1','specs[at+2]>2'),
+        ('bad_depth','present>1 or depth>1','present>1 or depth>2'),
+        ('bad_shape','if specs.len!=names*3: return 1','if specs.len!=names*3: return 2'),
+        ('short_row','if declared.len<13 or tiles.len==0: return 3','if declared.len<13 or tiles.len==0: return 4'),
+        ('capacity','cameras.len<at+17','cameras.len<=at+17'),
+        ('matrix_count','matrix.len!=16 or tiles.len<at+21: return 3','matrix.len!=16 or tiles.len<at+21: return 4'),
+        ('bad_tag','if target.tag>3: return false\n\tp.target=', 'if target.tag>4: return false\n\tp.target='),
+        ('bad_source','if target.tag>3: return false\n\tp.has_depth_from=', 'if target.tag>4: return false\n\tp.has_depth_from='),
+        ('reads_count','p.read_count=count','p.read_count=first'),
+    ]
+    edits += [
+        ('fitted_clear','if clear: depth=1','if clear: depth=0'),
+        ('fitted_rect','if tiled:', 'if not tiled:'),
+        ('fitted_target','RcPassTarget(tag: 1, name:, width:, height:)', 'RcPassTarget(tag: 2, name:, width:, height:)'),
+        ('fitted_camera','let moved=rc_scheduled_pass_camera(edit p:, matrix:)', 'let moved=rc_scheduled_pass_camera(edit p:, matrix: 0)'),
+    ]
     for name,old,new in edits:
         assert src.count(old)==1
         (work/'mutant.lsrk').write_text(tests.replace(old,new,1))
         assert 'FAIL test_rc_' in run(laser,'test','mutant.lsrk',fail=True,label=name), name
     evidence['rungs'][2] = dict(cases={k:len(v.splitlines()) for k,v in vectors.items()},arms=3,mutations=len(edits))
-    evidence['rungs'][3] = dict(files=0)
+    evidence['rungs'][3] = integrate(run,work,rust,target,laser)
     (root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     print(evidence['rungs'])
 

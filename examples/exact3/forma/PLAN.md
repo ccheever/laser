@@ -1,6 +1,8 @@
 # Forma ownership and file assignments
 
 Revision 1, 2026-12-15. Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+Layout erratum 1a renames ParamsIndex.short to short_id because C rejects
+the original spelling. Its position, width and meaning remain unchanged.
 The lead takes **core** first. Each subsequent group has one writer.
 The lead alone edits types.lsrk, the root ledger, runner, vendor snapshots and
 root documents. Write group code under the group name and evidence under

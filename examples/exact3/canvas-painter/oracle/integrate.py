@@ -13,4 +13,5 @@ def integration(s,r,run,e):
     suite(s,r,e,'stock',run)
     run('python3','oracle/adapter/overlay.py')
     os.environ['RUSTFLAGS']='-Lnative='+str(s)
+    os.environ["CARGO_TARGET_DIR"]=str(s/"adapter-target")
     suite(s,s/'integrated',e,'rung3',run)

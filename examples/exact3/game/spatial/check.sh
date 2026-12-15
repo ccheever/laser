@@ -20,6 +20,10 @@ if [[ $driver == bench ]]; then /usr/bin/time -l "$dir/bench"; exit; fi
 "$dir/main" "$dir/vectors" | tee "$dir/oracle.log"
 source oracle/examples.sh
 source oracle/large.sh
+bash -eu -o pipefail oracle/fallback.sh
+bash -eu -o pipefail oracle/runs.sh
+bash -eu -o pipefail oracle/run_native.sh
+bash -eu -o pipefail oracle/run_mutate.sh
 python3 oracle/replay.py "$dir/vectors" queries >"$dir/vectors.lsrk"
 cat oracle/graph.lsrk >"$dir/graph-test.lsrk"
 python3 oracle/replay.py "$dir/vectors" graph >>"$dir/graph-test.lsrk"
