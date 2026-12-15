@@ -100,3 +100,4 @@ beside each source shows exact call labels and imports.
 | `gen::Mutation` | [generator](shared/generator.lsrk) | `DtGenMutation` | `dt_gen_mutation_` | add, find, set | Keep the slot, source name, argument types and queue permission. |
 | `compare::Batch` | [outcomes](shared/outcomes.lsrk) | `DtCompareBatch` | `dt_compare_batch_` | add, find, set | Retain parallel verdict slots and the compact prepared sequence. |
 | `compare::Prepared` | [outcomes](shared/outcomes.lsrk) | `DtPrepared` | `dt_prepared_row_` | add, find, set | Keep runner lines beside component metadata and the associated Lean job. |
+| `shrink::runner.predicate` | [visitors](shared/visitors.lsrk) | `DtPredicate (v1)` | `dt_holds_` | test | Match a property and line exactly, or match the refusal class with an optional action. |

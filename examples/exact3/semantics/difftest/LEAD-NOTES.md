@@ -183,6 +183,7 @@ Import `shared/strings.lsrk` for `walk.rs`, `receipt.rs`, `verify.rs`. Use push 
 * For `walk.rs`, `verify.rs`, replace `walk::Walk` with `DtWalk` via `shared/walk_rows.lsrk`. Use `dt_walk_row_` with add, find, set. Tie a walk to its script, observation list and rendered set.
 * For `verify.rs`, replace `BTreeSet<Predicate>` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_pred_` with insert, rank. Order by variant and tuple, placing absent actions first. Duplicate insertions return the existing rank.
 * For `verify.rs`, replace `finding::Predicate` with `DtPredicate` via `shared/property_rows.lsrk`. Use `dt_finding_predicate_` with add, find, set. Distinguish property and refusal identities and retain optional action.
+* For `verify.rs`, replace `shrink::runner.predicate` with `DtPredicate (v1)` via `shared/visitors.lsrk`. Use `dt_holds_` with test. Match a property and line exactly, or match the refusal class with an optional action.
 
 ### commands
 

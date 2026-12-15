@@ -1,3 +1,5 @@
+from "shared.lsrk" import DtPredicate
+
 // The public tag persists in the shrink request. The operation itself
 // stays local. Log each candidate observation once, including failures.
 pub record DtSeen:
@@ -62,3 +64,32 @@ pub fn dt_trace_finish(edit state: DtCommitTrace) -> u32:
 	state.active=0
 	state.used=0
 	return n
+
+// Take candidate identities already extracted from the steps. A property
+// is exact. A refusal with no requested action matches the whole class.
+sum DtPredicateKind:
+	Property
+	Refusal
+
+fn dt_hold_exact(expected: u32, actual: u32) -> bool:
+	return expected==actual
+
+fn dt_hold_action(expected: u32, actual: u32) -> bool:
+	return expected==0xffffffff or expected==actual
+
+fn dt_hold_any(target: DtPredicate, rows: Arena[DtPredicate], accept: fn(expected: u32, actual: u32) -> bool) -> bool:
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.tag==target.tag and row.first==target.first:
+			if accept(expected: target.second, actual: row.second): return true
+	return false
+
+fn dt_hold_kind(target: DtPredicate, rows: Arena[DtPredicate], kind: DtPredicateKind) -> bool:
+	match kind:
+		DtPredicateKind.Property: return dt_hold_any(target:, rows:, accept: dt_hold_exact)
+		DtPredicateKind.Refusal: return dt_hold_any(target:, rows:, accept: dt_hold_action)
+
+pub fn dt_holds_test(target: DtPredicate, rows: Arena[DtPredicate]) -> bool:
+	requires target.tag<=1
+	if target.tag==0: return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Property)
+	return dt_hold_kind(target:, rows:, kind: DtPredicateKind.Refusal)

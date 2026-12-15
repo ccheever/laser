@@ -60,7 +60,7 @@ Gen.writes	map	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/m
 gen::Mutation	payload	semantics/difftest/src/gen/action.rs,semantics/difftest/src/gen/mod.rs,semantics/difftest/src/gen/root.rs	1032	published
 compare::Batch	storage	semantics/difftest/src/lib.rs	1010	published
 compare::Prepared	payload	semantics/difftest/src/lib.rs	1010	published
-shrink::runner.predicate	callback	semantics/difftest/src/verify.rs	1010	open
+shrink::runner.predicate	callback	semantics/difftest/src/verify.rs	1010	published
 verify::Found	payload	semantics/difftest/src/verify.rs	1010	open
 verify::Located	payload	semantics/difftest/src/verify.rs	1010	open
 Oracle.facts	storage	semantics/difftest/src/leanrun.rs,semantics/difftest/src/oracle.rs	853	open

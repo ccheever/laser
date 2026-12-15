@@ -1,4 +1,5 @@
-from "visitors.lsrk" import DtSeen, dt_seen_apply, DtCommitTrace, dt_trace_start, dt_trace_emit, dt_trace_finish
+from "visitors.lsrk" import DtSeen, dt_seen_apply, DtCommitTrace, dt_trace_start, dt_trace_emit, dt_trace_finish, dt_holds_test
+from "shared.lsrk" import DtPredicate
 
 pub fn test_dt_seen() -> u32:
 	var state=DtSeen(tag: 0, used: 0)
@@ -24,4 +25,26 @@ pub fn test_dt_commit_trace() -> u32:
 	if dt_trace_finish(edit state:)!=2 or state.active!=0: return 4
 	if not dt_trace_emit(edit state:, line: 8, edit log: log.as_mut_slice()): return 5
 	if dt_trace_finish(edit state:)!=0 or log[0]!=9 or log[1]!=3: return 6
+	return 0
+
+pub fn test_dt_holds() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtPredicate]=arena_new(0)
+	var target=DtPredicate(tag: 0, first: 5, second: 6)
+	if dt_holds_test(target:, rows:): return 1
+	if not rows.push(target): return 2
+	if not dt_holds_test(target:, rows:): return 3
+	target.second=0xffffffff
+	if dt_holds_test(target:, rows:): return 4
+	target.tag=1
+	if dt_holds_test(target:, rows:): return 5
+	if not rows.push(DtPredicate(tag: 1, first: 5, second: 8)): return 6
+	if not dt_holds_test(target:, rows:): return 7
+	target.second=8
+	if not dt_holds_test(target:, rows:): return 8
+	target.first=4
+	if dt_holds_test(target:, rows:): return 9
+	target.first=5
+	target.second=6
+	if dt_holds_test(target:, rows:): return 10
 	return 0
