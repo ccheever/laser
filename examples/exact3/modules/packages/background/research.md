@@ -40,3 +40,70 @@ Completion wins over expiration, which wins over a simultaneous budget stop.
 History is appended once after a successful wake. The host checks the size
 returned with each revision. This follows the reserve-before-publication
 discipline in directory and layout_graph with caller storage for wasm32.
+
+## Door and dependencies
+
+[observed] The door supplies admission, delivery, cancellation and grant
+queries to a K continuation loop. The session stores pending calls by
+request ID. Removal precedes execution. Additional deliveries join the tail
+of the work list. Teardown cancels in numeric order and filters stale wakes
+after all releases. Rust owns the live external service and borrowed type
+projections. The adapter invokes K for each transition. Its only durable
+representation of the package's session is the K snapshot.
+
+[observed] At integration tree e1c90be6, vendor contains unchanged K files
+from grants, door, schema and doubles. Only grants/text and the four base
+004 files in order are linked into the background module. The other copies
+document the dependency interfaces. The published doubles port keeps the
+typed reducer with its caller. No other crate's scheduler or grant policy is
+duplicated here. The local helpers in wire.lsrk exist for compact JSON
+subtree spans, sorted key splicing and escaped key order. Base 004 ignore
+needs a stack per nesting level and accepts whitespace. The compact scanner
+borrows already typed tokens and tracks only depth. A joined build lets K
+helpers remain private and shares the record declarations from base/fields.
+There are no additional shared record types in this package. The updated
+compiler accepts the complete joined module.
+
+## Evidence and limitations
+
+[observed] The Rust harness runs the test scenarios against the pinned crate.
+A second real door supplies the corresponding completions in the queue
+fixtures. The replay checks the requested operations in order and compares
+terminal results, active keys, resumed replies and wake histories. It also
+checks the entire serialized schema and both halves of reducer state with
+every effect. A second example observes str searches in a copy of the
+platform source test, including the seeded Swift and Kotlin changes. K
+replays all 288 byte searches. The original test files remain byte-identical
+for the integrated run. The ignored macOS probes require Xcode. Neither
+source searches nor hostless receipt tests demonstrate OS scheduling.
+
+[observed] [Mutations](oracle/mutations.py) clone only the path from one
+test to the modified function, naming each clone independently. The
+unmodified graph passes first. An early mutation dropped the colon guard
+after a bracketed host and survived the input ending in `[x]foo`. The
+digit check still rejected that suffix. Adding `[x]x443` isolated the
+missing separator. Compilation errors cannot satisfy the mutation check.
+Some invalid range mutations trap, which is also a detectable difference.
+The proof checks bounds and effects under entry assumptions. It cannot
+establish intended JSON contents or runtime behavior of the foreign caller.
+
+[observed] The port copies state on updates and scans maps linearly.
+Large histories and repeated FIFO reserialization may be expensive.
+Memory refusal is tested on an explicit loan. Allocator failure and a
+caller unwinding during a door operation have no equivalence evidence.
+Typed Rust input and output conversion, the generated FFI and backing
+storage remain integration costs. An unexpected K trap has no known
+partial charge. No test covers documents beyond the u32 slice limit.
+
+## Registration baseline
+
+[observed] The final [seven pairs](oracle/baseline.json) ran 500,000
+validations per arm with alternating order after warmup. Each process
+checked all five results first and observed 18,100,000 message bytes in
+the timed loop. Median times were 44.06 ms for optimized Rust and
+41.74 ms for K including the ABI and String conversion. The paired changes
+ranged from −16.39% to +8.84%. Both median peak process sizes were
+2,384 KiB. This is whole-process RSS, including the two implementations
+in one executable. The K validator uses a 96-byte output loan and a
+20-byte digit buffer. The benchmark includes no scheduler, reducer or OS
+work. Shared machine noise and seven samples preclude a parity claim.

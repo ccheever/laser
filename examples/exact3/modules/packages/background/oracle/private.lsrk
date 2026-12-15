@@ -1,0 +1,43 @@
+// A loan too short for the successor must leave a retry possible.
+pub fn test_bg_retry() -> bool:
+	let s=b"[7,1,[100,4],false,{},[],{},[]]"
+	let a=b"[\"schedule\",[\"a\",\"registerSync\",{\"taskId\":\"x\",\"unmetered\":true,\"discretionary\":true}]]"
+	var tmp: FixedArray[u8, 128]=fixed_new()
+	var small: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var reply: FixedArray[u8, 64]=fixed_new()
+	let short_result=bg_native(s:, a:, edit tmp: tmp.as_mut_slice(), edit dst: small.as_mut_slice(), edit reply: reply.as_mut_slice())
+	if short_result!=0xffffffffffffffff: return false
+	let ok=bg_native(s:, a:, edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit reply: reply.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(as_u32(ok>>32)), b: b"[7,1,[100,4],false,{\"x\":[\"a\",15000,true,false,true]},[],{},[]]")
+
+pub fn test_bg_utf8() -> bool:
+	var tmp: FixedArray[u8, 10]=fixed_new()
+	if bg_validate(task: b"\xff", ms: 15000, edit dst: tmp.as_mut_slice())!=4294967294: return false
+	if bg_validate(task: b"", ms: 1, edit dst: tmp.as_mut_slice())!=4294967295: return false
+	return bg_redirect(g: b"", urls: b"\x01\x00\x00\x00\xff")==1 and bg_redirect(g: b"", urls: b"\x04")==1 and bg_redirect(g: b"", urls: b"\x04\x00\x00\x00")==1
+
+pub fn test_bg_teardown_order() -> bool:
+	let s=b"[1,1,[0,0],false,{},[],{\"10\":[],\"2\":[]},[]]"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let p=bg_cancel(s:, a: b"[\"teardown\",[]]", all: true, edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	return gr_eq(a: r.as_slice().take(as_u32(p)), b: b"[\"cancelLease\",2,[]]")
+
+pub fn test_bg_delivery_failure() -> bool:
+	let s=b"[1,1,[0,0],false,{},[],{},[]]"
+	let c=b"{\"Err\":{\"LeasePending\":{\"request_id\":5}}}"
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var r: FixedArray[u8, 128]=fixed_new()
+	let p=bg_delivered(s:, a: b"[\"deliver\",5,{\"Ok\":true},null]", c:, edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	if not gr_eq(a: r.as_slice().take(as_u32(p)), b: b"[\"done\",{\"Err\":{\"LeasePending\":{\"request_id\":5}}}]"): return false
+	let q=bg_delivered(s:, a: b"[\"deliver\",5,{\"Ok\":true},[[[8,1]],[],null]]", c:, edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	if not gr_eq(a: r.as_slice().take(as_u32(q)), b: b"[\"drain\",[[8,1]],[],null]"): return false
+	return gr_eq(a: dst.as_slice().take(as_u32(q>>32)), b: b"[1,1,[0,0],false,{},[],{},[[5,{\"Err\":{\"LeasePending\":{\"request_id\":5}}}]]]")
+
+pub fn test_bg_unsupported() -> bool:
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var r: FixedArray[u8, 256]=fixed_new()
+	let q=bg_run(s: b"[1,1,[0,0],false,{},[],{},[]]", a: b"[\"run\",[\"a\",\"enqueueTransfer\",{}],3,null]", edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit r: r.as_mut_slice())
+	return gr_eq(a: r.as_slice().take(as_u32(q)), b: b"[\"deliver\",3,{\"Err\":{\"Custom\":{\"code\":\"UnknownOperation\",\"message\":\"unsupported background operation \x60enqueueTransfer\x60\"}}},null]")

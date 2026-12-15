@@ -1,7 +1,9 @@
 use exact_pkg_background::*;
 use serde_json::json;
 
+mod doors;
 fn main() {
+    doors::vectors();
     native_vectors();
     reducer();
     redirects();
@@ -44,6 +46,34 @@ fn main() {
             other => panic!("{other:?}"),
         };
         println!("{}", json!(["validate", id, ms, msg]));
+    }
+    use exact_module_door::DoorError;
+    for outcome in [
+        Ok(json!(true)),
+        Ok(json!(false)),
+        Err(DoorError::SessionDestroyed {
+            session_id: u64::MAX,
+        }),
+        Err(DoorError::Custom {
+            code: "INVALID_CONSTRAINT".into(),
+            message: format!(
+                "{:?}",
+                BackgroundError::InvalidConstraint("task_id must be non-empty".into())
+            ),
+        }),
+        Err(DoorError::Custom {
+            code: "UnknownOperation".into(),
+            message: "unsupported background operation \x60enqueueTransfer\x60".into(),
+        }),
+    ] {
+        println!(
+            "{}",
+            json!([
+                "settled_reply",
+                outcome,
+                outcome.as_ref().map_err(|e| format!("{e:?}"))
+            ])
+        );
     }
 }
 
@@ -107,6 +137,7 @@ fn redirects() {
         "http://[x]:65535",
         "https://[]",
         "https://[a",
+        "https://[x]x443",
         "https://[x]foo",
         "https://ø:0000",
         "https://x:65536",
