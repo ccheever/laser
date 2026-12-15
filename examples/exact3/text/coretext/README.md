@@ -7,7 +7,7 @@ does not indicate a completed port. K symbols use the prefix `ct_`.
 ## Current boundary
 
 This is a mixed port. Keep the shipping Rust implementation. The [ledger](coverage.csv)
-reports each source and test separately. The [evidence](evidence.json) records
+reports each source and test separately. See the [audit response](AUDIT-RESPONSE.md) for the independent findings and reruns. The [evidence](evidence.json) records
 the stock and adapted Cargo failures, even when they are identical. The
 case log in `oracle/cases.tsv` records distinct successful K calls on named
 Rust test threads. Replaying a test through this overlay does not establish
@@ -26,7 +26,7 @@ rows with no runtime port.
 | ffi and sys | `ct_fill`, `ct_byte`, `ct_unit`, `ct_cf_range` | Apple declarations, CF and CT ownership, pointer lifetimes, narrowing each unit into CFString storage |
 | certify and tables | AAT probes, table tags, acquisition, cancellation, publication, three parsers, cmap, proofs, cache queries and bounds updates | Retaining table handles, allocating initialized loans and extracting rectangles |
 | fonts | Weight and style selection, names, custom stack search, invalidation, generic plans, indexed slots, metrics, coverage, resource lookup and system refresh requests | Face and language payloads, typed family records, filesystem and framework calls |
-| shaper | Request validity, cached matches, two-sided cut proofs, scalar and cascade directories, pens, monotone clusters, merged ranges, visual adjacency, retention limits, cascade training, boundary ordering, session reset, option and tokenizer slots, cache routes | Shaper lifetime, option and tokenizer handles, selection of platform calls, physical window storage and glyph materialization |
+| shaper | Request validity, cached matches, two-sided cut proofs, scalar and cascade directories, pens, monotone clusters, merged ranges, visual adjacency, retention limits, cascade training, CF token endpoint conversion and boundary ordering, session reset, option and tokenizer slots, cache routes | Shaper lifetime, option and tokenizer handles, selection of platform calls, physical window storage and glyph materialization |
 | word cache | Bounded word index, safety upgrade, eviction, missing words, cascade dialogue, batch and assembly plans, harvest cursor, visual partition, packed glyph payloads, rebasing and cut publication | Per-slot storage loans, typed run construction, host calls and window retention |
 | typesetter | Style admission, spans, spaces, breaks, tabs, fit, exclusions, hyphen requests, line box, source ends, glyph positions, omitted intervals, hanging edges and interval ordering | Engine Flow construction and following-item classification, styles, paragraph lifetime, CF calls, cell projection and final Rust records |
 
@@ -70,7 +70,7 @@ files and their [minimal binding examples](repro/) are described in
 | ffi::Utf16::{default, new, fill, byte, unit}, units, bytes | fill, byte, unit. Caller lends reusable unit and offset storage. K validates UTF-8, writes surrogate pairs and the terminal offset, returns published lengths. ASCII omits offsets. |
 | ffi::Ref, Borrowed, Deref, handle methods own, borrow, as_ptr, object, Drop, CtFont::clone | Host retains and releases CF objects. Borrowed slots expire with the supplying object. No pointer crosses into K. |
 | CfString::{new, of, units, text}, CfNumber::i8, CfArray, CfData::bytes, CfDictionary::{new, text_attributes} | Host string, number, array, data and attribute requests. The host holds each retained value. |
-| CfLocale::new, CfTokenizer::{new, words}, words, core_foundation_version | Host tokenizer and version requests. Token ranges borrow the current string until reset. |
+| CfLocale::new, CfTokenizer::{new, words}, words, core_foundation_version | Host tokenizer and version requests. The host copies the ranges before reset. K maps both signed UTF-16 endpoints to bytes, sorts them and removes duplicates with `ct_token_ranges`. |
 | CfMutableAttributedString::{new, units, all, set_font, set_language, set_paragraph_style, freeze}, CfAttributedString::{new, units} | Host owns the mutable reference, transfers it once on freeze. |
 | CtFont::{system, system_emphasized, named, from_bytes, main_bundle_resources_dir, sized, postscript_name, size, metrics, same, address, has_table, table, table_tags, bounding_rects} | Host font, identity, bundle, table and geometry operations. Face certificate owns derived glyph sets and overhang flags. |
 | CtParagraphStyle::new, CtTypesetterObject, CtTypesetter::{options, with_options, new, units, line, suggest_line_break, suggest_cluster_break} | Host paragraph, typesetter and line requests. A returned line owns its run borrows. |
@@ -90,29 +90,43 @@ own their concrete layouts, global values and entry points.
 
 ## Build and measurement
 
-Use Bash, Python 3, Node, the pinned Laser and Lean checker, and an offline
-Rust toolchain with the macOS SDK and wasm32-unknown-unknown target. Set
-`LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `LASER_PIN`,
-`EXACT3_PIN` and `RUST_TREE` in the port environment. Keep build output outside
-the checkout. Run from this directory.
+Use Bash, Python 3, Node and the pinned `LASER` and `LASER_LEAN_CHECK`.
+Source the port environment for the tool paths, `LASER_PIN` and `EXACT3_PIN`.
+Point `RUST_TREE` at the pinned Exact3 checkout for live comparisons.
+The Apple integration also needs the offline Rust toolchain with the
+macOS SDK and wasm32-unknown-unknown target. Keep `LASER_CACHE_DIR`,
+`CARGO_TARGET_DIR` and `CT_SCRATCH` outside the checkout. Relative paths
+resolve from the invoking directory.
 
-* `./check.sh k-only` builds and replays committed inputs without Rust.
-* `./check.sh diff` also regenerates the vectors on macOS and compares them byte for byte.
-* `./check.sh` also runs the mixed and unmodified suites, ignored release tests,
-  product link maps, face transactions, a custom stack comparison, dynamic
-  Apple builds, plan-specific Tier-2 window tests and a separate early
-  return for every adapter entry. It writes
-  evidence and exits nonzero on a red gate.
+* `./check.sh k-only` runs the committed vectors and compiled negative
+  controls without a Rust tree. It writes no integration verdict.
+* `./check.sh portable` exercises the non-Apple path on either host.
+  With a Rust tree it additionally compares the unedited raw OpenType
+  parsers. Without one it explicitly reports no live comparison. Both
+  cases write incomplete evidence with `passed=false` and exit 2.
+* `./check.sh diff` regenerates the vectors on macOS and compares them
+  byte for byte. It stops before integration.
+* `./check.sh` on macOS with a Rust tree also runs mixed and unmodified
+  suites, ignored release tests, product link maps, face transactions,
+  custom stack comparisons, dynamic Apple builds, plan-specific Tier-2
+  window tests and a separate early return for every adapter entry.
+  A failed gate exits nonzero. Off Apple or without Rust, the default
+  check follows the portable path.
 * `./check.sh bench` times UTF-16 refill in the same process as the optimized
-  Rust oracle. It alternates order after a warmup. See [latest samples](oracle/bench-steer.txt)
+  Rust oracle. It alternates order after a warmup. See [samples](oracle/bench-audit.txt)
   and the [measurement limits](research.md).
-* `kmutate tables.lsrk --root . --run 'bash oracle/mutate.sh' --jobs 1`
-  tests a private copy against the certification vectors. Repeat for
-  `certify.lsrk` and `cmap.lsrk`. For other files use `bash oracle/replay.sh`.
+* `python3 oracle/audit_faults.py` checks the unchanged source, then
+  requires each of the ten reviewer edits to fail an ordinary vector test.
+* `kmutate tables.lsrk --root . --run 'bash oracle/sample.sh' --jobs 1`
+  tests an isolated copy of the entire K implementation against the
+  ordinary tests and Rust-recorded vectors. Repeat for each top-level
+  `.lsrk` file. This sample needs a C compiler.
 
 The default scratch directory is `$CARGO_TARGET_DIR/coretext-k`. The optional
 `CT_SCRATCH` selects a separate overlay. Commands that share one overlay run
-sequentially. No test source is patched. The recorder copies the private
+sequentially. The check writes `evidence.json` and the Apple `cases.tsv`
+in the run directory. The tracked reports are reviewed snapshots copied
+explicitly from that directory. No test source is patched. The recorder copies the private
 Rust modules into scratch to observe otherwise inaccessible operations.
 The adapter installer restores the source from the pin, replaces method
 bodies and includes the generated Rust bindings in that separate tree.
@@ -129,6 +143,6 @@ searches for a profile-specific dependency directory.
 
 ## Scaffolding
 
-Excluded from implementation totals are 1,425 lines under `oracle/adapter`,
-2,366 lines of harness and test code directly under `oracle`, and 41 lines
+Excluded from implementation totals are 1,429 lines under `oracle/adapter`,
+2,858 lines of harness and test code directly under `oracle`, and 57 lines
 in `check.sh`. Generated bindings and binary fixtures are separate.

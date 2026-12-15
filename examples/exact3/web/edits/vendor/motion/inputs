@@ -1,0 +1,13 @@
+vendor/base/libm/cube.lsrk
+vendor/base/libm/elementary.lsrk
+vendor/base/libm/power.lsrk
+vendor/base/libm/trig.lsrk
+types.lsrk
+foundation/velocity.lsrk
+foundation/word.lsrk
+foundation/easing.lsrk
+foundation/math.lsrk
+springs/spring.lsrk
+paint/property.lsrk
+transitions/transition.lsrk
+transitions/parse.lsrk

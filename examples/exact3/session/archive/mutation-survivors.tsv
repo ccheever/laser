@@ -8,3 +8,5 @@ encode.lsrk	53	upper false to true	Only hex mode uses upper in base_padded. This
 encode.lsrk	58	words[pos]>255 to >=255	Tag 255 has no member in any enum. The next member lookup returns zero and yields the same -2 before any output.
 encode.lsrk	67	wrote<0 to <=0	base_quote writes both quote marks even for an empty name. Its result is negative or at least two.
 encode.lsrk	131	n<0 to n<=0	The full write returns either a negative status or a positive size that includes a newline. Only the second comparison on this line can change the retry boundary.
+pool.lsrk	21	as_u64(s.len)<wanted to false	ses_archive_new performs the identical loan length check before any write. Its false result returns exactly wanted in the enclosing function.
+pool.lsrk	114	cap>desired to cap>=desired	At equality the additional assignment copies the identical desired value into cap. No other branch changes.

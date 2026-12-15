@@ -1,0 +1,99 @@
+// A membership index over a caller-selected integer key range. Six words
+// hold live count, peak, bank, pending kind and pending [first,end).
+// Two bitmaps follow. One is published, the other is the next edit bank.
+// Each call accepts a disjoint insertion or a fully present removal.
+// A refused edit leaves membership and the delayed replay unchanged.
+const GC_LOOKS_BAD_INDEX: u64=18446744073709551615
+
+fn gc_looks_index_fits(data: Slice[u32], at, words: u32) -> bool:
+	if at>data.len or data.len-at<6: return false
+	return words<=(data.len-at-6)/2
+
+fn gc_looks_index_has(data: Slice[u32], at, words, key: u32, spare: bool) -> bool:
+	if not gc_looks_index_fits(data:, at:, words:) or key/32>=words: return false
+	var bank=data[at+2]
+	if spare: bank=1-bank
+	let word=data[at+6+bank*words+key/32]
+	return (word&(1<<(key%32)))!=0
+
+// First validate the entire run. No partial bit changes on conflict.
+fn gc_looks_index_run(edit data: Slice[u32], base, first, end: u32, add, write: bool) -> bool:
+	facets fuel
+	var i=first
+	while i<end:
+		let bit=i%32
+		var n=32-bit
+		if end-i<n: n=end-i
+		let mask=(4294967295>>(32-n))<<bit
+		let slot=base+i/32
+		let held=data[slot]&mask
+		if add:
+			if held!=0: return false
+			if write: data[slot]=data[slot]|mask
+		else:
+			if held!=mask: return false
+			if write: data[slot]=data[slot]^mask
+		i=i+n
+	return true
+
+fn gc_looks_index_settle(edit data: Slice[u32], at, words: u32) -> u64:
+	facets fuel
+	let pending=data[at+3]
+	if pending==0: return 0
+	let live=at+6+data[at+2]*words
+	let next=at+6+(1-data[at+2])*words
+	let first=data[at+4]
+	let end=data[at+5]
+	var work=end-first
+	if pending==3:
+		for i in 0..<words: data[next+i]=data[live+i]
+		work=data[at]
+	else:
+		if not gc_looks_index_run(edit data:, base: next, first:, end:, add: pending==1, write: true): return GC_LOOKS_BAD_INDEX
+	data[at+3]=0
+	return as_u64(work)
+
+// Users contract once at the end of a batch. A row index contracts at
+// each crossing of a quarter of its own peak. A contraction invalidates
+// the incremental log and forces a complete copy when the spare settles.
+fn gc_looks_index_contract(edit data: Slice[u32], at, after: u32, users: bool) -> u64:
+	facets fuel
+	var peak=data[at+1]
+	var copied: u64=0
+	while as_u64(peak)>4*as_u64(after):
+		if users:
+			peak=after
+		else:
+			peak=(peak-1)/4
+		copied=copied+as_u64(peak)
+		data[at+3]=3
+	data[at+1]=peak
+	return copied
+
+@export_abi
+pub fn gc_looks_index_batch(edit data: Slice[u32], at, words, first, end: u32, add, users, delay: bool) -> u64:
+	if not gc_looks_index_fits(data:, at:, words:) or end<=first or (end-1)/32>=words: return GC_LOOKS_BAD_INDEX
+	let before=data[at]
+	let live=at+6+data[at+2]*words
+	let next=at+6+(1-data[at+2])*words
+	if not gc_looks_index_run(edit data:, base: live, first:, end:, add:, write: false): return GC_LOOKS_BAD_INDEX
+	var replayed=gc_looks_index_settle(edit data:, at:, words:)
+	if replayed==GC_LOOKS_BAD_INDEX: return replayed
+	if not gc_looks_index_run(edit data:, base: next, first:, end:, add:, write: true): return GC_LOOKS_BAD_INDEX
+	let count=end-first
+	data[at+4]=first
+	data[at+5]=end
+	if add:
+		data[at]=before+count
+		if data[at]>data[at+1]: data[at+1]=data[at]
+		data[at+3]=1
+		if count>=32 and as_u64(count)*8>=as_u64(before): data[at+3]=3
+	else:
+		data[at]=before-count
+		data[at+3]=2
+		replayed=replayed+gc_looks_index_contract(edit data:, at:, after: before-count, users:)
+	data[at+2]=1-data[at+2]
+	if delay: return replayed
+	let settled=gc_looks_index_settle(edit data:, at:, words:)
+	if settled==GC_LOOKS_BAD_INDEX: return settled
+	return replayed+settled

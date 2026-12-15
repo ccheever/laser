@@ -7,12 +7,17 @@ controller, engine, backend and writer capabilities. They are dependencies
 of the door. This work does not replace their implementations or change
 the shipping workspace.
 
+The [audit response](AUDIT-RESPONSE.md) records the observed discrepancy,
+regression checks and remaining limits. Nine implementation rows are
+partial, including account projection. The remaining source row is a
+reexport adapter. Runtime integration is measured separately from how
+much Rust each file retains.
+
 ## Interface and ownership
 
 Names below omit the K prefix `ad_`. A dash denotes a direct Rust
 loan or forwarding method without a separate K entry. The adapter lends opaque objects, fixed-size state
-arrays
-and byte buffers. K alone updates the reservation, attempt, flight, header
+arrays and byte buffers. K alone updates the reservation, attempt, flight, header
 and file continuations. Door IDs cross as two u64 words, lengths and indexes
 as u32, counts of bytes on disk as u64. A refused operation publishes only
 its refusal. Unpublished output is discarded on a trap.
@@ -35,7 +40,7 @@ its refusal. Unpublished output is discarded on a trap.
 | Fenced::new, Door, AsyncClose | guard | Rust retains the writer and forwards post, close, pumped, detach_on_drop, worker_ended and begin_close. |
 | FencedDirectory::new, StoreDirectory | guard, fence, publish | K checks before open, open_next, open_next_when and destroy. Rust wraps and closes handles. |
 | FencedStore, Store | guard, fence, publish | Rust holds the lease on commit and forwards opened_durable, get, get_many, range, maintain and space. |
-| fill | next_header, capacity, fill, header_error | K drives list order, growth, grant and read requests and aborts on first refusal. Rust supplies memory, invokes closures and converts typed responses. |
+| fill | next_header, literal, capacity, fill, header_error | K drives list order, growth, grant and read requests and aborts on first refusal. Rust supplies memory, invokes closures and converts typed responses. |
 | Product (session, viewport, platform, draw, row_pairs), opener | opener | K orders platform creation, opening and row-pair configuration. Rust retains factories and creates the engine and live draw closure. |
 | AccountDoor::launch, launch_in | startup, opener | Rust supplies the selected opener to open or open_in. |
 | RefreshTicket, RefreshWork::ticket, refresh_with, Refreshing::result | issue, claim, finish, batch, commit | K stores one outstanding ticket. Rust retains the typed worker, completion and weak liveness handle. |
@@ -65,20 +70,25 @@ invokes external APIs. It retains secrets and closures in typed slots.
 The door never serializes these into fixtures. There is no serde decoder
 in the adapter. Text from Rust strings is UTF-8. Packed names have a
 little-endian u32 byte count before each string. A Unix path can contain
-non-UTF-8 bytes. The tested integration target is macOS arm64. Linux was
-not run locally. The portable tests also run on wasm32.
+non-UTF-8 bytes. This revision was tested on macOS arm64 and wasm32.
+The audit ran the prior revision on Linux x86-64. The revised Linux
+integration is awaiting a rerun.
 
 ### Refusals and limits
 
-The native ABI checks slice lengths at the u32 boundary. Queue growth and
-header capacity take wider input counts and refuse unrepresentable sizes
-before narrowing. Ticket exhaustion and visit-count overflow leave the
-prior state unchanged. The Rust adapter converts these private refusals to
-the checked-addition panic of a debug Rust build. The replay exercises
-the final valid value and the next attempted increment without allocating
-a huge array. No public input larger than 4 GiB was allocated. The public
-header and projection adapters report an error if a result outgrows the
-portable slice representation.
+The ABI checks individual slice lengths at the u32 boundary. K scans
+literal values in 1 MiB windows, so an unchanged 4 GiB value never
+needs a single ABI slice or a second buffer. A header list, value with
+handles, expansion or diagnostic may still outgrow u32. Account field
+packets, strings and encoded records have the same limit. The adapter
+can then refuse an input that Rust accepts. These limits are recorded
+in the corresponding partial rows.
+
+Queue growth and header capacity accept wide counts and check them
+before narrowing. K refuses an exhausted ticket before changing state.
+The host translates a checked overflow to Rust's panic. With overflow
+checks off, K wraps the counter and issues ticket zero. Visit counts
+are maintained only in builds with debug assertions.
 
 ## Checks
 
@@ -86,7 +96,8 @@ From this directory run `./check.sh` with the pinned `LASER`,
 `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`, `RUSTUP_TOOLCHAIN`,
 `K_PIN`, `EXACT3_PIN` and `RUST_TREE` pointing to the reference root.
 If `RUST_TREE` is unset, Rust comparisons use `EXACT3_BASE`. Python 3,
-Node, Cargo and a populated offline registry are required. Run modes
+Node, Cargo, kmutate and a populated offline registry are required.
+The large comparison allocates a 4 GiB string on the 64-bit host. Run modes
 sequentially. The driver rebuilds a disposable overlay and writes logs
 under `$CARGO_TARGET_DIR/auth_door`. If the environment does not supply
 a target, it prints the temporary output path it created.
@@ -105,22 +116,24 @@ files in this checkout match base 006.
 - The default compares fresh Rust output with the committed vectors,
   runs Laser's three test builds and fixed mutations, runs wasm32, checks
   ten million generated comparisons and runs both unmodified test suites
-  plus the vectors through the linked overlay. Exit 1 is expected only for
-  fault variants, which must report failing tests. The trace tables record
+  plus the vectors through the linked overlay. It includes the 4 GiB
+  literal, full 16 MiB packets and four counter profiles. Each fixed
+  fault must produce failing tests. The trace tables record
   completed K calls by test thread. A dash means none was recorded.
   A second pass returns an injected error before each door entry once.
   It requires a previously successful case to fail with that specific error.
-  No device, Swift host or external identity service is needed.
-- `./check.sh mutate` runs the separate kmutate sample on every implementation
-  file. It checks the source hashes, results and reviewed equivalent changes.
+  The default run finishes by sampling every K implementation with
+  kmutate and checking every survivor. No device, Swift host or external
+  identity service is needed.
+- `./check.sh mutate` runs just the per-file kmutate sample. It checks the source hashes, results and reviewed equivalent changes.
 - `./check.sh bench` prints alternating optimized state_name samples and
   combined process peak memory. See [research](research.md) for limitations.
 
-The 1,099 local implementation lines exclude all vendor and scaffolding
-files. The local adapter has 2,238 lines, including 555 Python lines with
-inline Rust and 1,683 Rust lines including two fragments. The unchanged
+The 1,118 local implementation lines exclude all vendor and scaffolding
+files. The local adapter has 2,283 lines, including 557 Python lines with
+inline Rust and 1,726 Rust lines including three fragments. The unchanged
 origin-start adapter adds 1,096 Rust lines. The oracle and drivers have
-2,303 lines, including 571 Python, 895 Rust, 825 private K and 12 JavaScript,
+2,551 lines, including 607 Python, 1,040 Rust, 892 private K and 12 JavaScript,
 plus a four-line shell launcher. Counts exclude tables, generated bindings,
 negative probes and the original Rust source. The adapter installs its
 changes in a disposable copy. Original tests and test support remain intact.

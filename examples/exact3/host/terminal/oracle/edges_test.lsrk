@@ -74,10 +74,10 @@ pub fn test_term_inline_edges() -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
 	let hide=term_inline_cursor(live: 1,row: 0,cx: 0,cy: 0,pending: 0,shown: false,mouse: true,want: false,finish: false,edit dst: dst.as_mut_slice())
 	let off=b"\x1b[?1006l\x1b[?1000l\x1b[?2026l"
-	if hide!=as_u64(off.len) or not dst.as_slice().eq_at(0,off): return false
+	if hide!=as_u64(off.len) or not term_match(s: dst.as_slice(),at: 0,word: off): return false
 	let mouse=term_inline_cursor(live: 1,row: 0,cx: 0,cy: 0,pending: 16,shown: false,mouse: false,want: true,finish: false,edit dst: dst.as_mut_slice())
 	let on=b"\x1b[?1000h\x1b[?1006h\x1b[?2026l"
-	if mouse!=as_u64(on.len) or not dst.as_slice().eq_at(0,on): return false
+	if mouse!=as_u64(on.len) or not term_match(s: dst.as_slice(),at: 0,word: on): return false
 	let end=term_inline_cursor(live: 1,row: 2,cx: 0,cy: 0,pending: 0,shown: false,mouse: false,want: false,finish: true,edit dst: dst.as_mut_slice())
 	return end==2 and dst.as_slice().eq_at(0,b"\x0d\x0a")
 

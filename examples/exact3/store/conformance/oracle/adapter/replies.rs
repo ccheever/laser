@@ -139,12 +139,12 @@ impl Check {
             return Ok(());
         }
         let mut dst = vec![0; 1060];
-        // The extra scalar preserves the truncation signal at byte 512.
+        // Only split at the ABI width. K chooses the preview boundary.
         let expected = format!("{expected:?}");
         let found = format!("{found:?}");
         let n = sc_k::sc_difference(
-            &expected.as_bytes()[..expected.floor_char_boundary(516)],
-            &found.as_bytes()[..found.floor_char_boundary(516)],
+            &expected.as_bytes()[..expected.floor_char_boundary(u32::MAX as usize)],
+            &found.as_bytes()[..found.floor_char_boundary(u32::MAX as usize)],
             &mut dst,
         )
         .unwrap();

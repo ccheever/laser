@@ -71,6 +71,23 @@ fn main() {
     fixtures();
     orient("component A\n  view\n    dialog\n      text \"a\"\n    dialog orientationlock=\"portrait\"\n",None);
     watch_entries();
+    watch_paths();
+    for prefix in [
+        "",
+        ":disabled ",
+        ":checked ",
+        ":hover ",
+        ":active ",
+        ":focus-visible ",
+        ":other ",
+        ":checked :disabled ",
+    ] {
+        for row in ["", "color", "naïve", ":checked width"] {
+            let raw = format!("{prefix}{row}");
+            let want = view::size(view::plain_index(&raw));
+            println!("0\t{}\t\t{}", hex(raw.as_bytes()), hex(&want.to_le_bytes()));
+        }
+    }
     picker_cases();
     watches();
     for tag in [
@@ -133,6 +150,7 @@ fn main() {
 }
 
 fn picker_cases() {
+    check(2, "component App\n  action pick\n    if true\n      showPicker(\"other\")\n    else\n      showPicker(\"again\")\n  view\n    column\n", Manifest::default());
     let src="component A\n  action open\n    showPicker(\"pick\")\n  view\n    input type=\"FiLe\" id=\"pick\" accept=\" IMAGE/png,video/*, .txt, ,audio/wav, */*, image/x@,video/, .PDF \"\n";
     for handlers in [
         serde_json::json!(null),
@@ -196,6 +214,7 @@ fn picker_cases() {
 }
 
 fn watches() {
+    check(4, "style Shared\n  width=10\nstyle hatch\n  width=20\ncomponent A\n  view\n    column class=Shared\n", Manifest::default());
     check(
         4,
         "component A\n  view\n    column\n      class\n",
@@ -302,4 +321,26 @@ fn watch_entries() {
         );
     }
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+fn watch_paths() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+    for app in [b"".as_slice(), b"/", b"/a/b", b"/a/b/", b"../x", b"\xff"] {
+        let dir = Path::new(OsStr::from_bytes(app));
+        for name in ["", "w", "./watch.contract", "/other", "sub/é", "../a"] {
+            let source = dir.join(name);
+            let src = source.as_os_str().as_bytes();
+            let mut expected = view::size(src.len()).to_le_bytes().to_vec();
+            expected.extend(src);
+            expected.extend(dir.join("app.json").as_os_str().as_bytes());
+            println!(
+                "9\t{}\t{}\t{}",
+                hex(app),
+                hex(name.as_bytes()),
+                hex(&expected)
+            );
+        }
+    }
 }

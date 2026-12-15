@@ -1,10 +1,10 @@
 {
-  "scope": "cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
+  "scope": "cursor. K builds CST intervals, projects leaves, queries edited trees and measures edit geometry, dispatches view nodes and statement heads and conditional suffixes, checks item ends, checks names and property placement, handles import rows, call arguments, literal and element lines, recovers from rejected declarations, resolves free calls and methods, produces source repairs, and orders file and lexer diagnostics. Rust still parses the full grammar.",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "module_sha256": "98ea8d3ab6e37f90d0fe518ebd3ca87a068c5c60ddcd95e979e19bacf174cc0f",
+  "module_sha256": "6ea17d165cd9f450e374625dbd1f4b096e4700e463f473a47c0fa877e48c3628",
   "vectors_sha256": {
     "trees.bin": "6af0f0e7ec2df621bc77f02bd0c60e3701d3f6b9bd9545017cf34537fe81e10c",
     "edited.bin": "91219bc1d19d6d1b4889e64f947ee551b94cfc07ef045d10756fba823b62cb28",
@@ -38,9 +38,9 @@
         "laser verify syntax.lsrk --lean --target=native64",
         "laser build syntax.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libsyntax.a"
       ],
-      "sites": 2943,
-      "approved": 1796,
-      "residual": 1147
+      "sites": 3006,
+      "approved": 1848,
+      "residual": 1158
     },
     "2": {
       "commands": [
@@ -52,7 +52,7 @@
         "laser test cursor_tests.lsrk",
         "python3 oracle/negative.py"
       ],
-      "tests": 78,
+      "tests": 81,
       "cst_vectors": 117,
       "public_queries": 266,
       "geometry_vectors": 117,
@@ -83,7 +83,7 @@
       "multiline_margins": 24,
       "retired_views": 6,
       "resolved_calls": 128,
-      "mutations_rejected": 372
+      "mutations_rejected": 396
     },
     "3": {
       "commands": [
@@ -93,6 +93,12 @@
         "source ../oracle/adapter/compare.sh",
         "source oracle/check_matches.sh"
       ],
+      "installed_call_plans": 128,
+      "installed_imports": 99,
+      "installed_declarations": 140,
+      "installed_literals": 126,
+      "installed_elements": 64,
+      "numeric_attributes": 70,
       "installed_match_vectors": 91,
       "installed_branch_vectors": 87,
       "installed_argument_lists": 58,
@@ -108,9 +114,32 @@
   },
   "wasm": {
     "commands": [
-      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
+      "laser build syntax.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_decl_head --wasm-export laser_cs_p_timeline_row --wasm-export laser_cs_p_call_plans --wasm-export laser_cs_p_method_error --wasm-export laser_cs_p_decl_result --wasm-export laser_cs_p_import_line --wasm-export laser_cs_p_element_next --wasm-export laser_cs_p_element_name --wasm-export laser_cs_p_literal_step --wasm-export laser_cs_p_attr_fold --wasm-export laser_cs_p_attr_unit --wasm-export laser_cs_p_call_step --wasm-export laser_cs_p_optional_pass --wasm-export laser_cs_p_recovery_result --wasm-export laser_cs_p_attribute_boundary --wasm-export laser_cs_p_position --wasm-export laser_cs_p_lookahead --wasm-export laser_cs_p_word --wasm-export laser_cs_p_side_frame --wasm-export laser_cs_p_if_return --wasm-export laser_cs_p_if_chain --wasm-export laser_cs_p_if_then --wasm-export laser_cs_p_body_step --wasm-export laser_cs_cst_query --wasm-export laser_cs_p_source_text --wasm-export laser_cs_p_method_plan --wasm-export laser_cs_p_view_plan --wasm-export laser_cs_p_name_policy --wasm-export laser_cs_p_read_key --wasm-export laser_cs_p_named_row --wasm-export laser_cs_is_platform --wasm-export laser_cs_timer_hint --wasm-export laser_cs_unique_attrs --wasm-export laser_cs_p_duplicate_attr --wasm-export laser_cs_section_hint --wasm-export laser_cs_reserved_message --wasm-export laser_cs_p_consume --wasm-export laser_cs_p_line --wasm-export laser_cs_p_option_binder --wasm-export laser_cs_p_if_suffix --wasm-export laser_cs_p_interval_mark --wasm-export laser_cs_p_interval_end --wasm-export laser_cs_p_merge_refusals --wasm-export laser_cs_p_file_refusals --wasm-export laser_cs_p_property_errors --wasm-export laser_cs_is_reserved --wasm-export laser_cs_build_cst --wasm-export laser_cs_cst_address --wasm-export laser_cs_p_statement --wasm-export laser_cs_p_statement_close --wasm-export laser_cs_p_node --wasm-export laser_cs_lex --wasm-export laser_cs_lex_cst --wasm-export laser_cs_measure_edit_geometry --wasm-export laser_cs_wrap_diff_lines --wasm-export laser_cs_scan_raw",
       "node oracle/wasm.js"
     ],
+    "declaration_heads": 47,
+    "timelines": 6,
+    "short_heads": 8,
+    "plans": 128,
+    "method_diagnostics": 56,
+    "short_plans": 60,
+    "declaration_completions": 320,
+    "short_declarations": 24,
+    "imports": 99,
+    "import_names": 63,
+    "short_imports": 99,
+    "element_requests": 36,
+    "element_names": 28,
+    "short_elements": 42,
+    "literal_lines": 126,
+    "literal_rows": 76,
+    "short_literals": 114,
+    "numeric_folds": 48,
+    "unit_checks": 20,
+    "short_units": 5,
+    "argument_lists": 58,
+    "argument_count": 171,
+    "short_arguments": 144,
     "blocks": 78,
     "short_blocks": 11,
     "discarded_items": 56,

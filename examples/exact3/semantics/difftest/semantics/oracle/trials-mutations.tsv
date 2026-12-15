@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+semantics/trials.lsrk	4	1	i==1	true	refused	2	if i==1: return 0x8000000000000000
+semantics/trials.lsrk	5	1	i==2	false	refused	2	if i==2: return 0x7ff0000000000000
+semantics/trials.lsrk	8	1	i==5	true	refused	2	if i==5: return 0x3ff0000000000000
+semantics/trials.lsrk	14	1	i==11	false	refused	2	if i==11: return 0x0010000000000000
+semantics/trials.lsrk	15	1	==	!=	refused	2	if i==12: return 0x0000000000000001
+semantics/trials.lsrk	18	1	==	!=	refused	3	if i==15: return 0x4330000000000000
+semantics/trials.lsrk	19	1	==	!=	refused	2	if i==16: return 0x7fe1ccf385ebc8a0
+semantics/trials.lsrk	19	1	i==16	false	refused	2	if i==16: return 0x7fe1ccf385ebc8a0
+semantics/trials.lsrk	20	1	==	!=	refused	2	if i==17: return 0x000730d67819e8d2
+semantics/trials.lsrk	20	1	i==17	false	refused	1	if i==17: return 0x000730d67819e8d2
+semantics/trials.lsrk	21	1	==	!=	refused	2	if i==18: return 0x000fffffffffffff
+semantics/trials.lsrk	28	1	i==1	false	refused	2	if i==1: return 0x0000000000000001
+semantics/trials.lsrk	30	1	i==3	false	refused	3	if i==3: return 0x3e46a09e00000000
+semantics/trials.lsrk	31	1	i==4	false	refused	2	if i==4: return 0x3e50000000000000
+semantics/trials.lsrk	42	1	i==15	true	refused	2	if i==15: return 0x413921fb00000000
+semantics/trials.lsrk	44	1	i==17	false	refused	2	if i==17: return 0x400921fb54442d18
+semantics/trials.lsrk	46	1	i==19	true	refused	2	if i==19: return 0x401921fb54442d18
+semantics/trials.lsrk	49	1	i==22	false	refused	2	if i==22: return 0x54b249ad2594c37d
+semantics/trials.lsrk	50	1	i==23	false	refused	3	if i==23: return 0x7e37e43c8800759c
+semantics/trials.lsrk	51	1	i==24	true	refused	1	if i==24: return 0x7fefffffffffffff
+semantics/trials.lsrk	52	1	i==25	false	refused	2	if i==25: return 0x7ff0000000000000
+semantics/trials.lsrk	60	1	(k&1)!=0	true	refused	2	if (k&1)!=0: product=product*x
+semantics/trials.lsrk	78	1	dt_rng_chance(edit state:, num: 1, den: 2)	true	refused	2	if dt_rng_chance(edit state:, num: 1, den: 2): base=9007199254740992
+semantics/trials.lsrk	100	1	k==9	false	refused	2	if k==9:
+semantics/trials.lsrk	110	1	==	!=	refused	2	if k==0:
+semantics/trials.lsrk	141	1	kind==3	true	refused	2	if kind==3: return tag==6 or tag==7
+semantics/trials.lsrk	141	1	==	!=	refused	3	if kind==3: return tag==6 or tag==7
+semantics/trials.lsrk	142	1	>	>=	refused	1	if kind==4: return (tag==6 or tag==7) and count>0
+semantics/trials.lsrk	143	1	==	!=	refused	1	if kind==5: return tag==8 or tag==9
+semantics/trials.lsrk	175	1	>=	>	refused	2	requires dst.len>=32

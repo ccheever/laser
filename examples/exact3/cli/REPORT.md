@@ -1,7 +1,8 @@
 # Exact CLI lead report
 
 The CLI port remains experimental and incomplete. The lead group owns
-the manual, parser and both ops helpers in K. Shipping Rust
+the manual, parser, version, help, schemas, operation listing,
+explanation and part of the table generator in K. Shipping Rust
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
@@ -9,15 +10,15 @@ join at the last local integration check.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 59 | 17,940 | 34 source files, build.rs and 24 Rust test files |
-| 1 | 0 | 0 | No build-only rows |
-| 2 | 5 | 1,119 | Four complete source files and a partial parser |
+| 0 | 53 | 17,276 | 29 source files and 24 Rust test files |
+| 1 | 2 | 420 | Explanation and partial build script awaiting combined evidence |
+| 2 | 9 | 1,363 | Eight complete source files and partial schema.rs |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
 
 The lead froze shared.lsrk, committed PLAN.md and GROUPS.tsv, mapped
-the public API in README.md, then ported manual and parse. All paths
+the public API in README.md, then ported manual, parse and part of catalog. All paths
 below are relative to examples/exact3/cli. The coverage.csv ledger
 counts no scaffolding or foreign source. The 44 table tests passed
 on both builds. Two directly check this group's output. Other tests
@@ -45,15 +46,21 @@ rung 0. No test file has full replay credit.
   Two differ on an impossible empty JSON result. The grammar literal had
   no automatic mutation sites.
 * The two-module record test passed 13 records and 67 fields in both
-  directions. The joined build approved 1,300 sites with 865 residual.
-  The parser matched 258 cases on all three arms and 1,093 Wasm calls.
+  directions. The joined build approved 1,608 sites with 975 residual.
+  The parser matched 262 cases on all three arms and 1,137 Wasm calls.
   Its Wasm test export adds one approved site. The generated command
   comparison matched 86,014 successes and 913,986 refusals. The parser
-  suite detected ten disabled adapter calls and 25 directed changes.
+  suite detected ten disabled adapter calls and 27 directed changes.
   The automatic sample rejected 189 of 200. Expanded vectors rejected
   eight of the remaining eleven. The last three leave the result unchanged.
-  See parse/mutation-survivors.tsv. The parser row stays partial while
-  public edits to a constructed command line are under test.
+  See parse/mutation-survivors.tsv. The edited words and text cases
+  now pass, including preservation of the original token starts.
+* Catalog passed 227 cases on all three arms, 1,043 Wasm calls and
+  19 directed changes. This includes 52 input and 52 output schemas,
+  60 operation listings and 63 version or help calls. The schema panic
+  strings for synthetic invalid data still differ. A separate trial
+  matched all 69 explanation calls and 30 build-script cases on the
+  three arms. The expanded combined run is pending.
 * The repository gate passed all seven budget categories and 22 of 22
   regression tests. Issue format passed. The reference check covered
   299 documents and 1,842 references with zero errors or unchecked items.
@@ -66,7 +73,7 @@ rung 0. No test file has full replay credit.
 
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
-The isolated adapter replaces five implementations and adds
+The isolated adapter replaced nine implementations on the last completed run and adds
 module and build linkage. All 24 test files and the downstream test were
 byte-identical to the originals. All 200 named outcomes agreed.
 
@@ -115,9 +122,16 @@ ns for Rust. Neither parser interval establishes parity. Peak RSS was
 research.md and parse/research.md for paired intervals and controls.
 These library comparisons omit ThinLTO.
 
-Admission, fix, dev, feedback, release, launch, catalog and process
-have frozen interfaces. None of those eight directories is present at
-the 07:54 Pacific merge. The coordinator's integration branch remains
-at 49a000de2. No shared-type request was pending. The lane brief
-excludes reviewers and remote calls. Astra 6.3, Fable and Neon seats
-remain open. The port is experimental. Keep Rust in place.
+The first ThinLTO process comparison includes only manual and parse.
+It preceded the command-line edits. All 188 invocations agreed after
+normalizing the receipt clock. The four paired intervals include
+slowdowns. See research.md for memory and uncertainty. The schema and
+handler measurements are in catalog/research.md. Input and output
+construction took 150% and 301% longer respectively on the paired
+median. No adoption case has been established.
+
+Admission, fix, dev, feedback, release, launch and process have frozen
+interfaces. None of those seven directories was present at the 08:33
+Pacific merge of 74a884c05. No shared-type request was pending.
+The lane brief excludes reviewers and remote calls. Astra 6.3, Fable
+and Neon seats remain open. The port is experimental. Keep Rust in place.

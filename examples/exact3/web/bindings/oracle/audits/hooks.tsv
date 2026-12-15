@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hooks.lsrk	12	1	step0!=0	false	refused	1	if step0!=0: return step0
+hooks.lsrk	12	1	step0!=0	true	refused	2	if step0!=0: return step0
+hooks.lsrk	12	1	!=	==	refused	2	if step0!=0: return step0
+hooks.lsrk	14	1	step1!=0	true	refused	1	if step1!=0: return step1
+hooks.lsrk	14	1	step1!=0	false	refused	1	if step1!=0: return step1
+hooks.lsrk	14	1	!=	==	refused	1	if step1!=0: return step1
+hooks.lsrk	20	1	!=	==	refused	1	if step0!=0: return step0
+hooks.lsrk	20	1	step0!=0	false	refused	2	if step0!=0: return step0
+hooks.lsrk	22	1	step1!=0	true	refused	2	if step1!=0: return step1
+hooks.lsrk	22	1	!=	==	refused	1	if step1!=0: return step1
+hooks.lsrk	22	1	step1!=0	false	refused	2	if step1!=0: return step1
+hooks.lsrk	34	1	step0!=0	false	refused	1	if step0!=0: return step0
+hooks.lsrk	35	1	true	false	refused	2	let step1=web_bindings_hook(edit buf:, anchor: b"const value=compute();", text: b"const captured=String(id).startsWith('binding:')?{value:compute()}:scopeCapture(identity,compute),value=captured.value;", copies: 2, scoped: true)
+hooks.lsrk	36	1	!=	==	refused	2	if step1!=0: return step1
+hooks.lsrk	37	1	true	false	refused	1	let step2=web_bindings_hook(edit buf:, anchor: b"{inputs,value}", text: b"{inputs,value,scope:captured.scope}", copies: 2, scoped: true)
+hooks.lsrk	38	1	step2!=0	true	refused	2	if step2!=0: return step2
+hooks.lsrk	38	1	step2!=0	false	refused	1	if step2!=0: return step2
+hooks.lsrk	38	1	!=	==	refused	2	if step2!=0: return step2
+hooks.lsrk	39	1	true	false	refused	1	let step3=web_bindings_hook(edit buf:, anchor: b"if(!visible)return old?.value||[];", text: b"if(!visible){const covered=members?scopeCovered(identity,old,version,members):old;scopeKeep(identity,covered?.scope);return covered?.value||[];}", copies: 1, scoped: true)
+hooks.lsrk	40	1	step3!=0	false	refused	1	if step3!=0: return step3
+hooks.lsrk	40	1	step3!=0	true	refused	1	if step3!=0: return step3
+hooks.lsrk	42	1	step4!=0	false	refused	1	if step4!=0: return step4
+hooks.lsrk	44	1	!=	==	refused	2	if step5!=0: return step5
+hooks.lsrk	44	1	step5!=0	true	refused	2	if step5!=0: return step5
+hooks.lsrk	44	1	step5!=0	false	refused	1	if step5!=0: return step5
+hooks.lsrk	46	1	step6!=0	true	refused	1	if step6!=0: return step6
+hooks.lsrk	46	1	!=	==	refused	2	if step6!=0: return step6
+hooks.lsrk	52	1	!=	==	refused	1	if step0!=0: return step0
+hooks.lsrk	52	1	step0!=0	false	refused	1	if step0!=0: return step0
+hooks.lsrk	52	1	step0!=0	true	refused	2	if step0!=0: return step0
+hooks.lsrk	58	1	!=	==	refused	1	if step0!=0: return step0
+hooks.lsrk	58	1	step0!=0	true	refused	1	if step0!=0: return step0
+hooks.lsrk	58	1	step0!=0	false	refused	1	if step0!=0: return step0
+hooks.lsrk	64	1	step0!=0	true	refused	1	if step0!=0: return step0
+hooks.lsrk	64	1	step0!=0	false	refused	1	if step0!=0: return step0
+hooks.lsrk	70	1	step0!=0	false	refused	1	if step0!=0: return step0
+hooks.lsrk	70	1	!=	==	refused	2	if step0!=0: return step0
+hooks.lsrk	80	1	step0!=0	false	refused	1	if step0!=0: return step0
+hooks.lsrk	80	1	!=	==	refused	1	if step0!=0: return step0
+hooks.lsrk	80	1	step0!=0	true	refused	4	if step0!=0: return step0

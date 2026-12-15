@@ -79,6 +79,8 @@ def source(path):
         return select([(SYNTAX/"lex/grammar_table.lsrk",["CS_HOST_COMMANDS"])])+"\n"+path.read_text()
     if path==Path("routes/table.lsrk"):return route()+path.read_text()
     s=path.read_text()
+    if path==Path("calls/names.lsrk"):
+        return select([(SYNTAX/"members/idioms.lsrk",["CS_NOW_REFUSED"])])+"\n"+s
     if path==Path("routes/calls.lsrk"):
         return select([(SYNTAX/"members/idioms.lsrk",["cs_refusal"])])+"\n"+s
     if path==Path("events/account.lsrk"):

@@ -9,12 +9,7 @@ impl Refusal {
 }
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let records = self
-            .refusals
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join("\n");
+        let records = crate::render_diagnostics(&self.refusals);
         let mut buf = vec![0; self.path.len() + records.len() + 128];
         let n = st_k::st_refusal(
             self.why as u32,
