@@ -21,9 +21,17 @@ impl AuthoredPercentage {
             [x as u32,(x>>32) as u32,y as u32,(y>>32) as u32,l,h,p]
         }
         let table=&self.tree.calc.expressions;
-        let rows:Vec<_>=table.iter().flat_map(row).collect();
-        let id=txn_k::la_txn_find_calc(&rows,&row(&expr),table.len().try_into().unwrap()).unwrap();
-        if (id as usize)<table.len() {CalcId(id)} else {self.tree.calc.insert(expr)}
+        // A seven-word row may straddle the ABI length limit before the
+        // table itself exhausts CalcId. Keep absolute indices in usize.
+        for (chunk,part) in table.chunks(1024).enumerate() {
+            let rows:Vec<_>=part.iter().flat_map(row).collect();
+            let id=txn_k::la_txn_find_calc(&rows,&row(&expr),part.len().try_into().unwrap()).unwrap();
+            assert_ne!(id,u32::MAX,"invalid calculation loan");
+            if (id as usize)<part.len() {
+                return CalcId((chunk*1024+id as usize).try_into().expect("calc table exhausted"));
+            }
+        }
+        self.tree.calc.insert(expr)
 """)
     s=method(s,"receive",body="""
         let reserve=txn_k::la_txn_receipt_reserve(self.receipts.len().try_into().unwrap(),
@@ -65,13 +73,13 @@ impl AuthoredPercentage {
             _=>None
         }
 """)
-    chunk=method(chunk,"len",body="txn_k::la_txn_chunk_length(self.top.len() as u32,self.full.len().try_into().unwrap()).unwrap().try_into().unwrap()")
+    chunk=method(chunk,"len",body="txn_k::la_txn_chunk_length(self.top.len().try_into().unwrap(),self.full.len().try_into().unwrap()).unwrap().try_into().unwrap()")
     chunk=method(chunk,"is_empty",body="self.chunk_action(1)==0")
     chunk=chunk.replace("if self.full.capacity() > CHUNK {","if self.chunk_action(2)==4 {")
     s=s[:i]+chunk+"""
 impl<T> Chunked<T> {
     fn chunk_action(&self,op:u32)->u32 {
-        txn_k::la_txn_chunk(op,self.top.len() as u32,self.full.len().try_into().unwrap(),
+        txn_k::la_txn_chunk(op,self.top.len().try_into().unwrap(),self.full.len().try_into().unwrap(),
             self.full.capacity().try_into().unwrap()).unwrap()
     }
 }
@@ -106,7 +114,7 @@ impl<T> Chunked<T> {
         if let Some((old,i))=old_parent.zip(old_index) {
             if let Some(mark)=self.state.bookmarks.get_mut(&old) {
                 let mut bounds=[0;2];
-                assert!(txn_k::la_txn_changed_range(i as u64,index as u64,same,&mut bounds).unwrap());
+                assert!(txn_k::la_txn_changed_range(i as u64,index as u64,same,&mut bounds).unwrap(),"attempt to add with overflow");
                 mark.changed(bounds[0] as usize,bounds[1] as usize);
             }
         }

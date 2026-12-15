@@ -1,10 +1,8 @@
-#!/bin/bash
-if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
-    source "$LANE_ROOT/lane-env.sh"
-fi
+#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld PYTHONDONTWRITEBYTECODE=1
+export PYTHONDONTWRITEBYTECODE=1
+if [[ $(uname -s) == Darwin ]]; then export CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld; fi
 export TMPDIR="${CARGO_TARGET_DIR:?}/seam-audit"
 mkdir -p "$TMPDIR"
 
@@ -12,7 +10,7 @@ if [[ $# -eq 0 ]]; then
     set -- failure presence launch_env request_http upload request_socket \
         request_socket_native local_network retirement process secrets listen \
         request_preload canvas store/socket store/presence auth encoding fetch_template fetch_template_native grants \
-        normalized text lib
+        normalized text lib store request source canvas_capture fetches fetches_native
 fi
 for module in "$@"; do
     grep -Fqx "$module" order order-native || exit 1
@@ -21,11 +19,10 @@ for module in "$@"; do
         failure|presence|fetch_template_native|lib) runner=fault ;;
     esac
     report="$TMPDIR/${module//\//_}.tsv"
-    command='if [ -n "$LANE_ROOT" ]; then source "$LANE_ROOT/lane-env.sh" || exit 1; fi;'
     status=0
     rm -f "$report"
     kmutate "$module.lsrk" --root . --seed 1 --max 40 --jobs 1 \
-        --run "$command python3 oracle/$runner.py $module" --out "$report" || status=$?
+        --run "python3 oracle/$runner.py $module" --out "$report" || status=$?
     python3 - "$report" "$status" <<'PY'
 import csv, sys
 from collections import Counter

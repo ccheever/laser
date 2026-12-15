@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const wasm = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("suite.wasm"))).exports;
-const tests = Object.keys(wasm).filter(name => name.startsWith("laser_test_cl_styles_"));
+const tests = Object.keys(wasm).filter(name => name.startsWith("laser_test_"));
 assert.equal(tests.length, Number(process.argv[2]));
 const bytes = new Uint8Array(wasm.memory.buffer);
 const result = bytes.length - 8;

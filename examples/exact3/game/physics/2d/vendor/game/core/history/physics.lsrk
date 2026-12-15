@@ -1,0 +1,22 @@
+// Specialize Sim::step to the empty Scene. No hooks, inputs or pages
+// can change. Every admitted tick adds one to the zero clock.
+@export_abi
+pub fn gc_physics_baseline(ticks: u32) -> u64:
+	facets no_gc
+	certify no_alloc, no_trap
+	var s=gd_word(v: gd_hasher(), word: as_u64(ticks), rounds: 1)
+	s=gd_word(v: s, word: 60, rounds: 1)
+	s=gd_word(v: s, word: 0, rounds: 1)
+	s=gd_word(v: s, word: GC_CHANCE_ID, rounds: 1)
+	s=gd_word(v: s, word: 0, rounds: 1)
+	// Allocator length, generations root and live root are all zero.
+	var a=gd_word(v: gd_hasher(), word: 0, rounds: 1)
+	a=gd_word(v: a, word: 0, rounds: 1)
+	a=gd_word(v: a, word: 0, rounds: 1)
+	s=gd_word(v: s, word: gd_finish(v: a, rounds: 1, final_rounds: 3), rounds: 1)
+	// Two zero u32 vector lengths encode held and queued input.
+	let prefix=gd_word(v: gd_hasher(), word: 8, rounds: 1)
+	let p=gd_word(v: prefix, word: 0, rounds: 1)
+	s=gd_word(v: s, word: gd_finish(v: p, rounds: 1, final_rounds: 3), rounds: 1)
+	s=gd_word(v: s, word: 0, rounds: 1)
+	return gd_finish(v: s, rounds: 1, final_rounds: 3)

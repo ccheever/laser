@@ -69,7 +69,14 @@ impl StartRefused {
     pub fn message(&self) -> String {
         let (kind, family, code, _) = tags::tags(&self.why);
         let (detail, app) = tags::text(&self.why);
-        let mut dst = vec![0; self.name.len() + detail.len() + app.len() + 160];
+        let cap = k::ost_capacity(
+            super::width(self.name.len()),
+            super::width(detail.len()),
+            super::width(app.len()),
+        )
+        .unwrap();
+        assert_ne!(cap, 2, "message exceeds the K slice ABI");
+        let mut dst = vec![0; usize::try_from(cap).unwrap()];
         let n = k::ost_message(
             kind,
             family,
@@ -81,7 +88,7 @@ impl StartRefused {
         )
         .unwrap();
         assert_ne!(n, 0);
-        dst.truncate(n as usize);
+        dst.truncate(usize::try_from(n).unwrap());
         String::from_utf8(dst).unwrap()
     }
     pub fn retry(&self) -> Retry {

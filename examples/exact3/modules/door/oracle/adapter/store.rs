@@ -20,9 +20,6 @@ impl Store {
         msg[..args.len()].copy_from_slice(args);
         self.session.borrow_mut().step(0, op, &msg).unwrap()
     }
-    pub fn edge(&self, operation: u64, key: u64) {
-        self.session.borrow_mut().edge(0, operation, key).unwrap();
-    }
     pub fn name(&self, s: &str) -> u64 {
         let id = self.session.borrow_mut().name(0, s.as_bytes()).unwrap();
         assert_ne!(id, 0);

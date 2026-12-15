@@ -3,7 +3,7 @@ from pathlib import Path
 for line in sys.stdin:
     msg=json.loads(line)
     if msg['reason']!='compiler-artifact': continue
-    for name in ('audio','core'):
+    for name in ('audio','core','data','math'):
         if msg['target']['name']=='exact_game_'+name:
             for file in msg['filenames']:
                 if file.endswith('.rlib'):

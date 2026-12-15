@@ -1,0 +1,466 @@
+file	line	class	was	became	result	source
+values/css.lsrk	20	1	c>=65 and c<=90	true	refused	if c>=65 and c<=90: return as_u8(as_u32(c)+32)
+values/css.lsrk	31	1	>	>=	refused	if p>dst.len or s.len>dst.len-p: return FORMA_SHORT
+values/css.lsrk	46	1	false	true	SURVIVED	let size=as_u32(base_digits(bits: as_u64(count), is_signed: false, edit dst: digits.as_mut_slice()))
+values/css.lsrk	53	1	<	<=	refused	for i in 0..<s.len:
+values/css.lsrk	56	1	==	!=	refused	if c==open: open=0
+values/css.lsrk	57	1	c==34 or c==39	true	refused	else if c==34 or c==39: open=c
+values/css.lsrk	57	1	or	and	refused	else if c==34 or c==39: open=c
+values/css.lsrk	61	1	!=	==	refused	else if c==41 and depth!=0: depth-=1
+values/css.lsrk	69	1	not	(removed)	refused	if c==34: quoted=not quoted
+values/css.lsrk	70	1	and	or	refused	else if not quoted and c==40: depth+=1
+values/css.lsrk	70	1	not quoted and c==40	true	refused	else if not quoted and c==40: depth+=1
+values/css.lsrk	70	1	not quoted and c==40	false	refused	else if not quoted and c==40: depth+=1
+values/css.lsrk	83	1	and	or	refused	while i<s.len and forma_vdigit(s[i]):
+values/css.lsrk	83	1	i<s.len and forma_vdigit(s[i])	false	refused	while i<s.len and forma_vdigit(s[i]):
+values/css.lsrk	87	1	j<s.len and (s[j]==43 or s[j]==45)	false	refused	if j<s.len and (s[j]==43 or s[j]==45): j+=1
+values/css.lsrk	101	1	op==3	false	refused	if op==3: return forma_write(edit dst:, pos: 0, v: 2)
+values/css.lsrk	101	1	==	!=	refused	if op==3: return forma_write(edit dst:, pos: 0, v: 2)
+values/css.lsrk	126	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+values/css.lsrk	132	1	==	!=	refused	if i==stop:
+values/css.lsrk	132	1	i==stop	true	refused	if i==stop:
+values/css.lsrk	133	1	d!=0 and not platform	true	refused	if d!=0 and not platform:
+values/css.lsrk	139	1	i==stop or s[i]==41 or s[i]==44	true	refused	if i==stop or s[i]==41 or s[i]==44:
+values/css.lsrk	139	1	==	!=	refused	if i==stop or s[i]==41 or s[i]==44:
+values/css.lsrk	140	1	==	!=	refused	if i!=stop and (d==0 or platform):
+values/css.lsrk	147	1	p==first[d]	true	refused	if p==first[d]: tag=11
+values/css.lsrk	161	1	or	and	refused	while i<stop and (forma_valpha(s[i]) or forma_vdigit(s[i])):
+values/css.lsrk	168	1	end==stop	true	refused	if end==stop:
+values/css.lsrk	175	1	c==42 or (signed and (i==stop or forma_vspace(s[i])))	false	refused	if c==42 or (signed and (i==stop or forma_vspace(s[i]))):
+values/css.lsrk	175	1	c==42 or (signed and (i==stop or forma_vspace(s[i])))	true	refused	if c==42 or (signed and (i==stop or forma_vspace(s[i]))):
+values/css.lsrk	175	1	==	!=	refused	if c==42 or (signed and (i==stop or forma_vspace(s[i]))):
+values/css.lsrk	181	1	j<stop and (forma_vdigit(s[j]) or (s[j]==46 and j+1<stop and forma_vdigit(s[j+1])))	true	refused	if j<stop and (forma_vdigit(s[j]) or (s[j]==46 and j+1<stop and forma_vdigit(s[j+1]))):
+values/css.lsrk	199	1	tag==4	true	refused	if tag==4: p=forma_vtext(edit dst:, pos: p, s: s.tail(unit).take(i-unit), lower: true)
+values/css.lsrk	202	1	or	and	refused	else if forma_vstart(c) or (c==45 and i<stop and (forma_vstart(s[i]) or s[i]==45)):
+values/css.lsrk	204	1	or	and	refused	if forma_name_rest(s[i]) or s[i]>=128: i+=1
+values/css.lsrk	205	1	<	<=	refused	else if s[i]==46 and i+1<stop and forma_vstart(s[i+1]): i+=1
+values/css.lsrk	207	1	i==stop or s[i]!=40	false	refused	if i==stop or s[i]!=40:
+values/css.lsrk	213	1	d>=FORMA_VALUE_DEPTH	true	refused	if d>=FORMA_VALUE_DEPTH:
+values/css.lsrk	213	1	>=	>	refused	if d>=FORMA_VALUE_DEPTH:
+values/css.lsrk	224	1	"forma_vword(s: name, word: b""-exact-platform-color"")"	true	refused	"if forma_vword(s: name, word: b""-exact-platform-color""):"
+values/css.lsrk	228	1	<	<=	SURVIVED	while i<close:
+values/family.lsrk	7	1	!=	==	refused	if quote!=0:
+values/family.lsrk	8	1	quote==c	true	refused	if quote==c: quote=0
+values/family.lsrk	11	1	quote!=0	false	refused	if quote!=0: return FORMA_SHORT
+values/family.lsrk	11	1	quote!=0	true	refused	if quote!=0: return FORMA_SHORT
+values/family.lsrk	15	1	true	false	refused	"return plan_semantics_words(s:, words: b""system-ui ui-sans-serif sans-serif ui-serif serif ui-monospace monospace ui-rounded"", fold: true)!=PLAN_NONE"
+values/family.lsrk	18	1	==	!=	refused	let quoted=s.len>0 and (s[0]==34 or s[0]==39)
+values/family.lsrk	18	1	>	>=	refused	let quoted=s.len>0 and (s[0]==34 or s[0]==39)
+values/family.lsrk	18	1	==	!=	refused	let quoted=s.len>0 and (s[0]==34 or s[0]==39)
+values/family.lsrk	21	1	and	or	refused	if quoted and s.len>=2 and s[0]==s[s.len-1] and forma_find(s:, start: 1, byte: s[0])==s.len-1:
+values/family.lsrk	21	1	and	or	refused	if quoted and s.len>=2 and s[0]==s[s.len-1] and forma_find(s:, start: 1, byte: s[0])==s.len-1:
+values/family.lsrk	21	1	and	or	refused	if quoted and s.len>=2 and s[0]==s[s.len-1] and forma_find(s:, start: 1, byte: s[0])==s.len-1:
+values/family.lsrk	21	1	quoted and s.len>=2 and s[0]==s[s.len-1] and forma_find(s:, start: 1, byte: s[0])==s.len-1	true	refused	if quoted and s.len>=2 and s[0]==s[s.len-1] and forma_find(s:, start: 1, byte: s[0])==s.len-1:
+values/family.lsrk	25	1	<	<=	refused	for i in 0..<s.len:
+values/family.lsrk	26	1	==	!=	refused	if s[i]==34 or s[i]==39:
+values/family.lsrk	29	1	==	!=	refused	if name.len!=0 and (name[0]==34 or name[name.len-1]==34):
+values/family.lsrk	29	1	or	and	refused	if name.len!=0 and (name[0]==34 or name[name.len-1]==34):
+values/family.lsrk	29	1	and	or	refused	if name.len!=0 and (name[0]==34 or name[name.len-1]==34):
+values/family.lsrk	29	1	!=	==	refused	if name.len!=0 and (name[0]==34 or name[name.len-1]==34):
+values/family.lsrk	32	1	<	<=	refused	for i in 0..<name.len:
+values/family.lsrk	33	1	true	false	refused	if name[i]==59 or name[i]==123 or name[i]==125: invalid=true
+values/family.lsrk	33	1	name[i]==59 or name[i]==123 or name[i]==125	false	refused	if name[i]==59 or name[i]==123 or name[i]==125: invalid=true
+values/family.lsrk	33	1	or	and	refused	if name[i]==59 or name[i]==123 or name[i]==125: invalid=true
+values/family.lsrk	36	1	not quoted	true	refused	if not quoted:
+values/family.lsrk	37	1	true	false	refused	"if plan_semantics_words(s: name, words: b""cursive fantasy math emoji fangsong"", fold: true)!=PLAN_NONE:"
+values/family.lsrk	37	1	!=	==	refused	"if plan_semantics_words(s: name, words: b""cursive fantasy math emoji fangsong"", fold: true)!=PLAN_NONE:"
+values/family.lsrk	37	1	"plan_semantics_words(s: name, words: b""cursive fantasy math emoji fangsong"", fold: true)!=PLAN_NONE"	false	refused	"if plan_semantics_words(s: name, words: b""cursive fantasy math emoji fangsong"", fold: true)!=PLAN_NONE:"
+values/family.lsrk	39	1	"plan_semantics_words(s: name, words: b""inherit initial unset revert revert-layer"", fold: true)!=PLAN_NONE"	false	refused	"if plan_semantics_words(s: name, words: b""inherit initial unset revert revert-layer"", fold: true)!=PLAN_NONE:"
+values/family.lsrk	39	1	"plan_semantics_words(s: name, words: b""inherit initial unset revert revert-layer"", fold: true)!=PLAN_NONE"	true	refused	"if plan_semantics_words(s: name, words: b""inherit initial unset revert revert-layer"", fold: true)!=PLAN_NONE:"
+values/family.lsrk	39	1	!=	==	refused	"if plan_semantics_words(s: name, words: b""inherit initial unset revert revert-layer"", fold: true)!=PLAN_NONE:"
+values/family.lsrk	41	1	not	(removed)	refused	if not plan_is_css_family_name(name):
+values/family.lsrk	43	1	"forma_vword(s: name, word: b""-apple-system"")"	true	refused	"if forma_vword(s: name, word: b""-apple-system""): return as_u64(forma_string(edit dst:, pos:, s: b""system-ui""))"
+values/family.lsrk	45	1	generic and quoted	false	refused	if generic and quoted:
+values/family.lsrk	56	1	forma_find(s:, start: 0, byte: 92)!=s.len	true	refused	if forma_find(s:, start: 0, byte: 92)!=s.len:
+values/family.lsrk	56	1	forma_find(s:, start: 0, byte: 92)!=s.len	false	refused	if forma_find(s:, start: 0, byte: 92)!=s.len:
+values/family.lsrk	63	1	==	!=	refused	if end==FORMA_SHORT or count==64:
+values/family.lsrk	63	1	end==FORMA_SHORT or count==64	false	refused	if end==FORMA_SHORT or count==64:
+values/family.lsrk	63	1	or	and	refused	if end==FORMA_SHORT or count==64:
+values/family.lsrk	67	1	end==s.len	false	refused	if end==s.len: break
+values/family.lsrk	77	1	result>0xffffffff or p==FORMA_SHORT	false	refused	if result>0xffffffff or p==FORMA_SHORT: return p
+values/family.lsrk	77	1	==	!=	refused	if result>0xffffffff or p==FORMA_SHORT: return p
+values/measure.lsrk	6	1	false	true	refused	let n=plan_semantics_words(s:, words: FORMA_KINDS, fold: false)
+values/measure.lsrk	7	1	==	!=	refused	if n==PLAN_NONE: return 9
+values/measure.lsrk	7	1	n==PLAN_NONE	true	refused	if n==PLAN_NONE: return 9
+values/measure.lsrk	7	1	n==PLAN_NONE	false	refused	if n==PLAN_NONE: return 9
+values/measure.lsrk	7	3	9	8	refused	if n==PLAN_NONE: return 9
+values/measure.lsrk	7	3	9	10	refused	if n==PLAN_NONE: return 9
+values/measure.lsrk	13	3	0	1	refused	var at: u32=0
+values/measure.lsrk	14	1	<	<=	refused	for i in 0..<9:
+values/measure.lsrk	14	3	9	10	refused	for i in 0..<9:
+values/measure.lsrk	14	3	9	8	refused	for i in 0..<9:
+values/measure.lsrk	15	3	32	31	refused	let end=forma_find(s: FORMA_KINDS, start: at, byte: 32)
+values/measure.lsrk	15	3	32	33	refused	let end=forma_find(s: FORMA_KINDS, start: at, byte: 32)
+values/measure.lsrk	16	1	kind==i	true	refused	if kind==i: return forma_add(edit dst:, pos: 0, s: FORMA_KINDS.tail(at).take(end-at))
+values/measure.lsrk	16	1	==	!=	refused	if kind==i: return forma_add(edit dst:, pos: 0, s: FORMA_KINDS.tail(at).take(end-at))
+values/measure.lsrk	16	1	kind==i	false	refused	if kind==i: return forma_add(edit dst:, pos: 0, s: FORMA_KINDS.tail(at).take(end-at))
+values/measure.lsrk	16	2	-	+	refused	if kind==i: return forma_add(edit dst:, pos: 0, s: FORMA_KINDS.tail(at).take(end-at))
+values/measure.lsrk	16	3	0	1	refused	if kind==i: return forma_add(edit dst:, pos: 0, s: FORMA_KINDS.tail(at).take(end-at))
+values/measure.lsrk	17	2	+	-	refused	at=end+1
+values/measure.lsrk	17	3	1	2	refused	at=end+1
+values/measure.lsrk	17	3	1	0	refused	at=end+1
+values/measure.lsrk	22	1	(bits<<1)==0	true	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	22	1	(bits<<1)==0	false	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	22	1	==	!=	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	22	2	<<	>>	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	22	3	1	2	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	22	3	0	1	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	22	3	1	0	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	22	3	0	1	refused	"if (bits<<1)==0: return forma_add(edit dst:, pos: 0, s: b""0"")"
+values/measure.lsrk	23	3	0	1	SURVIVED	let used=num_float(edit dst:, pos: 0, bits:, mode: 0, frac: 0)
+values/measure.lsrk	23	3	0	1	refused	let used=num_float(edit dst:, pos: 0, bits:, mode: 0, frac: 0)
+values/measure.lsrk	23	3	0	1	refused	let used=num_float(edit dst:, pos: 0, bits:, mode: 0, frac: 0)
+values/measure.lsrk	24	1	used>as_u64(dst.len)	false	refused	if used>as_u64(dst.len): return FORMA_SHORT
+values/measure.lsrk	24	1	used>as_u64(dst.len)	true	refused	if used>as_u64(dst.len): return FORMA_SHORT
+values/measure.lsrk	24	1	>	>=	refused	if used>as_u64(dst.len): return FORMA_SHORT
+values/motion.lsrk	9	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return false
+values/motion.lsrk	9	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return false
+values/motion.lsrk	21	1	p>dst.len or s.len>dst.len-p	false	refused	if p>dst.len or s.len>dst.len-p: return FORMA_SHORT
+values/motion.lsrk	21	1	p>dst.len or s.len>dst.len-p	true	refused	if p>dst.len or s.len>dst.len-p: return FORMA_SHORT
+values/motion.lsrk	21	1	or	and	refused	if p>dst.len or s.len>dst.len-p: return FORMA_SHORT
+values/motion.lsrk	22	1	<	<=	refused	for i in 0..<s.len:
+values/motion.lsrk	28	1	!=	==	refused	if base_validate(name)!=as_u64(name.len) or base_validate(text)!=as_u64(text.len) or base_validate(other)!=as_u64(other.len): return FORMA_SHORT
+values/motion.lsrk	28	1	!=	==	refused	if base_validate(name)!=as_u64(name.len) or base_validate(text)!=as_u64(text.len) or base_validate(other)!=as_u64(other.len): return FORMA_SHORT
+values/motion.lsrk	30	1	op==0	false	refused	if op==0:
+values/motion.lsrk	30	1	op==0	true	refused	if op==0:
+values/motion.lsrk	31	1	keyword	false	refused	if keyword: return forma_motion_word(s: name, edit dst:)
+values/motion.lsrk	34	1	or	and	refused	"let time=tag==4 and (seconds or forma_equal(a: name, b: b""ms""))"
+values/motion.lsrk	35	1	==	!=	refused	"let call=tag==6 and (forma_equal(a: name, b: b""linear"") or forma_equal(a: name, b: b""cubic-bezier"") or forma_equal(a: name, b: b""steps"") or forma_equal(a: name, b: b""-exact-spring""))"
+values/motion.lsrk	35	1	or	and	refused	"let call=tag==6 and (forma_equal(a: name, b: b""linear"") or forma_equal(a: name, b: b""cubic-bezier"") or forma_equal(a: name, b: b""steps"") or forma_equal(a: name, b: b""-exact-spring""))"
+values/motion.lsrk	35	1	or	and	refused	"let call=tag==6 and (forma_equal(a: name, b: b""linear"") or forma_equal(a: name, b: b""cubic-bezier"") or forma_equal(a: name, b: b""steps"") or forma_equal(a: name, b: b""-exact-spring""))"
+values/motion.lsrk	35	1	or	and	refused	"let call=tag==6 and (forma_equal(a: name, b: b""linear"") or forma_equal(a: name, b: b""cubic-bezier"") or forma_equal(a: name, b: b""steps"") or forma_equal(a: name, b: b""-exact-spring""))"
+values/motion.lsrk	36	1	==	!=	refused	if op==1:
+values/motion.lsrk	38	1	call or (tag==0 and keyword)	true	refused	if call or (tag==0 and keyword): return forma_write(edit dst:, pos: 0, v: 6)
+values/motion.lsrk	38	1	and	or	refused	if call or (tag==0 and keyword): return forma_write(edit dst:, pos: 0, v: 6)
+values/motion.lsrk	40	1	tag==0 and answer==0	false	refused	if tag==0 and answer==0: return forma_write(edit dst:, pos: 0, v: 3)
+values/motion.lsrk	41	1	==	!=	refused	if op==2:
+values/motion.lsrk	42	1	==	!=	refused	"if tag==9: return forma_vfail(edit dst:, id: 1, a: b""a duration is one time"", b: b"""", c: b"""")"
+values/motion.lsrk	42	1	tag==9	false	refused	"if tag==9: return forma_vfail(edit dst:, id: 1, a: b""a duration is one time"", b: b"""", c: b"""")"
+values/motion.lsrk	42	1	tag==9	true	refused	"if tag==9: return forma_vfail(edit dst:, id: 1, a: b""a duration is one time"", b: b"""", c: b"""")"
+values/motion.lsrk	43	1	tag==0	true	refused	if tag==0:
+values/motion.lsrk	48	1	!=	==	refused	"if tag!=4: return forma_vfail(edit dst:, id: 1, a: b""a duration is a time, `150ms` or `0.15s`"", b: b"""", c: b"""")"
+values/motion.lsrk	50	1	time	true	refused	if time:
+values/motion.lsrk	52	1	seconds	true	refused	if seconds: value=f64_to_bits(f64_from_bits(bits)*1000.0)
+values/motion.lsrk	54	1	"forma_motion_reads(prefix: b""opacity "", value: num.as_slice().take(size), suffix: b""ms"")"	true	refused	"if forma_motion_reads(prefix: b""opacity "", value: num.as_slice().take(size), suffix: b""ms""):"
+values/motion.lsrk	58	1	time	true	refused	"if time: return forma_add(edit dst:, pos: p, s: b""` is no duration a transition takes"")"
+values/motion.lsrk	60	1	==	!=	refused	"if tag==9: return forma_vfail(edit dst:, id: 1, a: b""an easing is one keyword or function"", b: b"""", c: b"""")"
+values/motion.lsrk	61	1	tag==0	true	refused	if tag==0:
+values/motion.lsrk	62	1	answer==3	false	refused	"if answer==3: return forma_vfail(edit dst:, id: 0, a: other, b: b"""", c: b"""")"
+values/motion.lsrk	63	1	!=	==	refused	"if answer!=1: return forma_vfail(edit dst:, id: 1, a: b""`"", b: name, c: b""` is not an easing"")"
+values/motion.lsrk	64	1	keyword	false	refused	if keyword: return forma_motion_word(s: name, edit dst:)
+values/motion.lsrk	64	1	keyword	true	refused	if keyword: return forma_motion_word(s: name, edit dst:)
+values/motion.lsrk	66	1	not call	false	refused	"if not call: return forma_vfail(edit dst:, id: 1, a: b""an easing is a keyword or an easing function"", b: b"""", c: b"""")"
+values/motion.lsrk	66	1	not	(removed)	refused	"if not call: return forma_vfail(edit dst:, id: 1, a: b""an easing is a keyword or an easing function"", b: b"""", c: b"""")"
+values/motion.lsrk	67	1	"forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b"""")"	false	refused	"if forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b""""):"
+values/motion.lsrk	67	1	"forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b"""")"	true	refused	"if forma_motion_reads(prefix: b""opacity 1s "", value: text, suffix: b"""") or forma_motion_reads(prefix: b""opacity "", value: text, suffix: b""""):"
+values/quantity.lsrk	41	1	or	and	refused	"if tag==4 and forma_face_unit(name)!=0 and (name.len==2 or forma_equal(a: name, b: b""rem"")):"
+values/quantity.lsrk	47	1	tag==6 and forma_qfunc(name)<4	true	refused	if tag==6 and forma_qfunc(name)<4:
+values/quantity.lsrk	63	1	length	true	refused	"if length: return forma_face_ask(edit dst:, tag: 1, key: b""a length is one value"")"
+values/quantity.lsrk	70	1	length	true	refused	if length:
+values/quantity.lsrk	71	1	x.len==0	true	refused	if x.len==0: return forma_face_ask(edit dst:, tag: 4, key: name)
+values/quantity.lsrk	92	1	<=	<	refused	if tag>=2 and tag<=4:
+values/quantity.lsrk	111	1	tag==6	false	refused	if tag==6:
+values/quantity.lsrk	134	1	tag==1	true	refused	if tag==1: i+=q.read_u32_le(i)
+values/quantity.lsrk	155	1	op==43 or op==45	false	refused	if op==43 or op==45:
+values/quantity.lsrk	157	1	>	>=	refused	if q.len>32:
+values/quantity.lsrk	166	1	==	!=	refused	if op==47 and right==0:
+values/quantity.lsrk	170	1	left==1	true	refused	if left==1: return forma_rcombine(data: q.tail(b), op: 5, factor: v, edit work:, edit dst: tmp)
+values/quantity.lsrk	174	1	left==1 and right==1	true	refused	if left==1 and right==1: kind=1
+values/quantity.lsrk	188	1	n!=16	true	refused	if n!=16: tree=true
+values/quantity.lsrk	193	1	==	!=	refused	if func==4: return FORMA_QUNFOLDED
+values/quantity.lsrk	198	1	func==3	false	refused	if func==3:
+values/quantity.lsrk	201	1	false	true	refused	value=forma_rpick(a: forma_rpick(a: mid, b: top, max: false), b: value, max: true)
+values/quantity.lsrk	229	1	tag==1 or tag==2	false	refused	if tag==1 or tag==2:
+values/quantity.lsrk	231	1	tag==5	true	refused	if tag==5:
+values/quantity.lsrk	234	1	x.read_u32_le(next-8)!=0	false	refused	if x.read_u32_le(next-8)!=0: return (as_u64(next)<<32)|as_u64(forma_qbase(name: bytes, edit pool:, pos:))
+values/quantity.lsrk	238	1	==	!=	refused	if bytes.read_u32_le(i+4)==1:
+values/quantity.lsrk	253	1	tag<=5	true	refused	if tag<=5:
+values/quantity.lsrk	256	1	==	!=	refused	"if tag==7: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b""` is a type token""))"
+values/quantity.lsrk	257	1	==	!=	refused	"if tag==8: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b""` is a motion token""))"
+values/quantity.lsrk	272	1	s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6	true	refused	if s.len==0 or s.read_u32_le(4)!=s.len or s.read_u32_le(0)!=6: return forma_qdirect(s:, x:, length:, edit dst:)
+values/quantity.lsrk	286	1	<=	<	refused	if d==0 or (tag==6 and forma_qfunc(name)<=4 and f[d-3]!=1):
+values/quantity.lsrk	287	1	d==256	false	refused	"if d==256: return forma_face_ask(edit dst:, tag: 10, key: b""a value nests at most 32 functions deep"")"
+values/quantity.lsrk	288	1	==	!=	refused	if at==x.len:
+values/quantity.lsrk	297	1	==	!=	refused	if s.read_u32_le(i+4)==next+24:
+values/quantity.lsrk	316	1	==	!=	refused	if tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45)):
+values/quantity.lsrk	316	1	tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45))	false	refused	if tag==9 or tag==10 or (tag==8 and (bits==43 or bits==45)):
+values/quantity.lsrk	317	1	op0!=1	true	refused	"if op0!=1: return forma_qbad(edit dst:, s: raw, tag: 6, reason: b""`: an operand is missing"")"
+values/quantity.lsrk	335	1	tag==9	true	refused	if tag==9:
+values/quantity.lsrk	353	1	at==x.len	false	refused	if at==x.len:
+values/quantity.lsrk	369	1	not number and not length	false	refused	"if not number and not length: return forma_qbad(edit dst:, s: raw, tag: 1, reason: b""` is a length, not a number"")"
+values/quantity.lsrk	374	1	tag==7 or (tag==8 and bits==42)	true	refused	else if tag==7 or (tag==8 and bits==42):
+values/quantity.lsrk	376	1	==	!=	refused	if tag==7: f[frame+5]=47
+values/quantity.lsrk	393	1	tag==0	true	refused	else if tag==0:
+values/quantity.lsrk	395	1	==	!=	refused	if as_u32(status>>32)==FORMA_SHORT:
+values/quantity.lsrk	405	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+values/residual.lsrk	16	1	!=	==	refused	if size!=data.read_u32_le(b): return false
+values/residual.lsrk	33	1	and	or	refused	if not max and b<a: return b
+values/residual.lsrk	55	1	forma_rsame(data:, a: as_u32(work[j*2]), b: i, atom: true)	false	refused	if forma_rsame(data:, a: as_u32(work[j*2]), b: i, atom: true):
+values/residual.lsrk	82	1	!=	==	refused	if p!=FORMA_SHORT:
+values/residual.lsrk	100	1	false	true	refused	var seen=false
+values/residual.lsrk	102	1	<	<=	refused	for j in 0..<n:
+values/residual.lsrk	109	1	n==0 and found	true	refused	if n==0 and found: return forma_rhead(edit dst:, pos: 0, size: 16, tag: 0, bits: f64_to_bits(value))
+values/residual.lsrk	110	1	n==1 and not found	false	refused	if n==1 and not found:
+values/residual.lsrk	132	1	d!=0 and as_u32(work[(d-1)*3])==i	false	refused	while d!=0 and as_u32(work[(d-1)*3])==i:
+values/residual.lsrk	144	1	>	>=	refused	if i+size>as_u32(work[(d-1)*3]): return FORMA_SHORT
+values/residual.lsrk	165	1	and	or	refused	return data.len>=32 and data.read_u32_le(16)==data.len-16 and data.read_u64_le(24)==FORMA_ONE and f64_from_bits(data.read_u64_le(8))==0.0
+values/residual.lsrk	174	1	<	<=	refused	while i<data.len:
+values/residual.lsrk	186	1	not	(removed)	refused	if not seen:
+values/residual.lsrk	197	1	or	and	refused	if a!=a or b!=b: return f64_from_bits(0x7ff8000000000000)
+values/residual.lsrk	212	1	==	!=	refused	if p==FORMA_SHORT: return p
+values/residual.lsrk	217	1	render and d!=0 and i!=as_u32(work[(d-1)*4])+16	false	refused	if render and d!=0 and i!=as_u32(work[(d-1)*4])+16:
+values/residual.lsrk	228	1	used==answers.len	true	refused	if used==answers.len:
+values/residual.lsrk	241	1	==	!=	refused	"else if tag==4 and render: p=forma_add(edit dst:, pos: p, s: b""clamp("")"
+values/residual.lsrk	257	1	scalar>0.0 or scalar<0.0	false	refused	else if scalar>0.0 or scalar<0.0:
+values/residual.lsrk	258	1	scalar<0.0	false	refused	"if scalar<0.0: p=forma_add(edit dst:, pos: p, s: b"" - "")"
+values/residual.lsrk	262	1	d==0	true	refused	if d==0:
+values/residual.lsrk	263	1	render	false	refused	if render:
+values/residual.lsrk	263	1	render	true	refused	if render:
+values/residual.lsrk	267	1	(f64_to_bits(value)&0x7fffffffffffffff)==0x7ff0000000000000	false	refused	if (f64_to_bits(value)&0x7fffffffffffffff)==0x7ff0000000000000:
+values/residual.lsrk	273	1	kind==4	true	refused	if kind==4:
+values/residual.lsrk	275	1	==	!=	refused	else if i==as_u32(work[(d-1)*4+1]):
+values/residual.lsrk	280	1	==	!=	refused	else: work[(d-1)*4+2]=f64_to_bits(forma_rreduce(a: acc, b: value, max: kind==3))
+values/residual.lsrk	283	1	render	true	refused	if render:
+values/residual.lsrk	286	1	!=	==	refused	if start!=parent+16: scale=f64_from_bits(bits&0x7fffffffffffffff)
+values/residual.lsrk	287	1	!=	==	refused	if scale!=1.0:
+values/residual.lsrk	301	1	base_validate(data)!=as_u64(data.len) or not forma_rfits(data.len)	true	refused	if base_validate(data)!=as_u64(data.len) or not forma_rfits(data.len): return bad
+values/residual.lsrk	308	1	>	>=	refused	if roots==FORMA_SHORT or op>14: return bad
+values/residual.lsrk	309	1	<=	<	refused	if op>=7 and op<=9:
+values/residual.lsrk	313	1	roots!=2	true	refused	if roots!=2: return bad
+values/residual.lsrk	314	1	roots!=1	true	refused	else if roots!=1: return bad
+values/residual.lsrk	314	1	!=	==	refused	else if roots!=1: return bad
+values/residual.lsrk	315	1	op==2	false	refused	if op==2:
+values/residual.lsrk	319	1	forma_rsimple(data) and data.read_u32_le(20)==1	false	refused	if forma_rsimple(data) and data.read_u32_le(20)==1: return forma_write(edit dst:, pos: 0, v: 1)
+values/residual.lsrk	321	1	op<=6	false	refused	if op<=6: return forma_rcombine(data:, op:, factor: f64_from_bits(scalar), edit work:, edit dst:)
+values/residual.lsrk	328	1	<=	<	refused	return n<=0xffffffdd
+values/shadow.lsrk	11	1	base_validate(s)!=as_u64(s.len)	false	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT
+values/shadow.lsrk	11	1	base_validate(s)!=as_u64(s.len)	true	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT
+values/shadow.lsrk	11	1	!=	==	refused	if base_validate(s)!=as_u64(s.len): return FORMA_SHORT
+values/shadow.lsrk	12	3	0	1	refused	var start: u32=0
+values/shadow.lsrk	13	3	0	1	refused	var depth: u32=0
+values/shadow.lsrk	14	3	0	1	refused	var p: u32=0
+values/shadow.lsrk	15	1	<	<=	refused	for i in 0..<s.len:
+values/shadow.lsrk	16	1	==	!=	refused	if s[i]==40: depth+=1
+values/shadow.lsrk	16	1	s[i]==40	true	refused	if s[i]==40: depth+=1
+values/shadow.lsrk	16	1	s[i]==40	false	refused	if s[i]==40: depth+=1
+values/shadow.lsrk	16	3	1	0	refused	if s[i]==40: depth+=1
+values/shadow.lsrk	16	3	40	39	refused	if s[i]==40: depth+=1
+values/shadow.lsrk	16	3	1	2	refused	if s[i]==40: depth+=1
+values/shadow.lsrk	16	3	40	41	refused	if s[i]==40: depth+=1
+values/shadow.lsrk	17	1	!=	==	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	1	s[i]==41 and depth!=0	false	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	1	s[i]==41 and depth!=0	true	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	1	and	or	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	1	==	!=	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	3	1	2	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	3	41	42	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	3	0	1	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	3	1	0	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	17	3	41	40	refused	else if s[i]==41 and depth!=0: depth-=1
+values/shadow.lsrk	18	1	s[i]==44 and depth==0	true	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	18	1	and	or	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	18	1	==	!=	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	18	1	s[i]==44 and depth==0	false	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	18	1	==	!=	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	18	3	44	43	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	18	3	44	45	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	18	3	0	1	refused	else if s[i]==44 and depth==0:
+values/shadow.lsrk	20	2	+	-	refused	start=i+1
+values/shadow.lsrk	20	3	1	0	refused	start=i+1
+values/shadow.lsrk	20	3	1	2	refused	start=i+1
+values/shadow_fold.lsrk	7	1	data.read_u32_le(0)>1	true	refused	if data.read_u32_le(0)>1: return forma_write(edit dst:, pos: 0, v: 1)
+values/shadow_fold.lsrk	13	1	false	true	refused	var inset=false
+values/shadow_fold.lsrk	36	1	x.read_u32_le(at)==0	false	refused	if x.read_u32_le(at)==0:
+values/shadow_fold.lsrk	36	1	x.read_u32_le(at)==0	true	refused	if x.read_u32_le(at)==0:
+values/shadow_fold.lsrk	45	1	>=	>	refused	if inset or lengths>=2: return forma_write(edit dst:, pos: 0, v: 1)
+values/shadow_fold.lsrk	82	1	!=	==	refused	"if (bits<<1)!=0: return done|as_u64(forma_snumber(edit dst:, bits:, unit: b"""", why: b""`: a shadow's length says px (unitless only zero)""))"
+values/shadow_fold.lsrk	85	1	"forma_equal(a: name, b: b""rem"") or forma_equal(a: name, b: b""em"")"	false	refused	"if forma_equal(a: name, b: b""rem"") or forma_equal(a: name, b: b""em""):"
+values/shadow_fold.lsrk	89	1	and	or	refused	else if tag==0 or (tag==6 and forma_qfunc(name)<4):
+values/shadow_fold.lsrk	89	1	tag==0 or (tag==6 and forma_qfunc(name)<4)	false	refused	else if tag==0 or (tag==6 and forma_qfunc(name)<4):
+values/shadow_fold.lsrk	90	1	==	!=	refused	if tag==0:
+values/shadow_fold.lsrk	91	1	next==x.len	true	refused	if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: name))
+values/shadow_fold.lsrk	93	1	x.read_u32_le(next-8)!=0	false	refused	if x.read_u32_le(next-8)!=0: return (as_u64(next)<<32)|as_u64(forma_sbase(edit dst:, p:, key: name))
+values/shadow_fold.lsrk	94	1	==	!=	refused	if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 3, key: name))
+values/shadow_fold.lsrk	95	1	==	!=	refused	else if next==x.len: return done|as_u64(forma_sask(edit dst:, tag: 14, index:))
+values/shadow_fold.lsrk	99	1	==	!=	refused	if kind==0 or kind>6: return (as_u64(next)<<32)|as_u64(p)
+values/shadow_fold.lsrk	100	1	kind==1	false	refused	"if kind==1: return done|as_u64(forma_qbad(edit dst:, s: name, tag: 1, reason: b""` is a number, not a shadow's length""))"
+values/shadow_fold.lsrk	104	1	<	<=	refused	while j<val.len:
+values/shadow_fold.lsrk	125	1	next==x.len	false	refused	if next==x.len: return done|as_u64(forma_face_ask(edit dst:, tag: 5, key: val))
+values/shadow_fold.lsrk	130	1	tag==0	true	refused	if tag==0: h=forma_add(edit dst:, pos: h, s: name)
+values/shadow_fold.lsrk	136	1	(bits&0x7fffffffffffffff)>0x47efffffe0000000	false	refused	if (bits&0x7fffffffffffffff)>0x47efffffe0000000:
+values/shadow_fold.lsrk	136	1	>	>=	refused	if (bits&0x7fffffffffffffff)>0x47efffffe0000000:
+values/shadow_fold.lsrk	145	1	op==41	true	refused	if op==41: return forma_slooks(data:, x:, edit dst:)
+values/shadow_fold.lsrk	152	1	>=	>	refused	if data.read_u32_le(head)==0 and whole.len>=24 and whole.read_u32_le(0)==0 and whole.read_u32_le(4)==whole.len:
+values/shadow_fold.lsrk	157	1	==	!=	refused	if answer==9 or answer==11:
+values/shadow_fold.lsrk	158	1	text==(answer==11)	true	refused	if text==(answer==11): return forma_write(edit dst:, pos: 0, v: 16)
+values/shadow_fold.lsrk	162	1	"forma_vword(s: raw.tail(start).take(end-start), word: b""none"")"	true	refused	"if forma_vword(s: raw.tail(start).take(end-start), word: b""none""): return forma_sask(edit dst:, tag: 0, index: 0)"
+values/shadow_fold.lsrk	164	1	>	>=	refused	"if count>8: return forma_sfail(edit dst:, why: b""at most 8 shadows in one box-shadow"")"
+values/shadow_fold.lsrk	168	1	<	<=	refused	for member in 0..<count:
+values/shadow_fold.lsrk	171	1	err!=0	true	refused	if err!=0: return forma_face_ask(edit dst:, tag: err, key: s)
+values/shadow_fold.lsrk	176	1	false	true	refused	var negative=false
+values/shadow_fold.lsrk	179	1	or	and	refused	if p>dst.len or dst.len-p<12: return FORMA_SHORT
+values/shadow_fold.lsrk	179	1	>	>=	SURVIVED	if p>dst.len or dst.len-p<12: return FORMA_SHORT
+values/shadow_fold.lsrk	185	1	==	!=	refused	"if tag==0 and forma_vword(s: word, word: b""inset""):"
+values/shadow_fold.lsrk	187	1	inset!=0	true	refused	"if inset!=0: return forma_sfail(edit dst:, why: b""`inset` once per shadow"")"
+values/shadow_fold.lsrk	189	1	!=	==	refused	closed=lengths!=0
+values/shadow_fold.lsrk	204	1	"not (text and tag==0 and forma_vword(s: word, word: b""currentcolor""))"	true	refused	"if not (text and tag==0 and forma_vword(s: word, word: b""currentcolor"")):"
+values/shadow_fold.lsrk	205	1	at==x.len	true	refused	if at==x.len: return forma_sask(edit dst:, tag: 15, index:)
+values/shadow_fold.lsrk	211	1	lengths<2 or lengths>4	true	refused	if lengths<2 or lengths>4:
+values/shadow_fold.lsrk	211	1	or	and	refused	if lengths<2 or lengths>4:
+values/shadow_fold.lsrk	214	1	negative	false	refused	"if negative: return forma_sfail(edit dst:, why: b""a blur radius is never negative"")"
+values/shadow_view.lsrk	5	1	<	<=	refused	for j in 0..<work.len:
+values/shadow_view.lsrk	7	1	forma_equal(a: s.tail(off+4).take(s.read_u32_le(off)), b: key)	false	refused	if forma_equal(a: s.tail(off+4).take(s.read_u32_le(off)), b: key): return true
+values/shadow_view.lsrk	7	1	true	false	refused	if forma_equal(a: s.tail(off+4).take(s.read_u32_le(off)), b: key): return true
+values/shadow_view.lsrk	16	1	==	!=	refused	"if render and rows==0: return forma_add(edit dst:, pos: 0, s: b""none"")"
+values/shadow_view.lsrk	16	1	render and rows==0	false	refused	"if render and rows==0: return forma_add(edit dst:, pos: 0, s: b""none"")"
+values/shadow_view.lsrk	16	1	render and rows==0	true	refused	"if render and rows==0: return forma_add(edit dst:, pos: 0, s: b""none"")"
+values/shadow_view.lsrk	18	1	not render and op!=45	true	refused	if not render and op!=45: p=forma_write(edit dst:, pos: 0, v: 0)
+values/shadow_view.lsrk	18	1	not	(removed)	refused	if not render and op!=45: p=forma_write(edit dst:, pos: 0, v: 0)
+values/shadow_view.lsrk	18	1	and	or	refused	if not render and op!=45: p=forma_write(edit dst:, pos: 0, v: 0)
+values/shadow_view.lsrk	18	1	!=	==	refused	if not render and op!=45: p=forma_write(edit dst:, pos: 0, v: 0)
+values/shadow_view.lsrk	28	1	and	or	refused	if render and not single:
+values/shadow_view.lsrk	28	1	not	(removed)	refused	if render and not single:
+values/shadow_view.lsrk	28	1	render and not single	false	refused	if render and not single:
+values/shadow_view.lsrk	29	1	!=	==	refused	"if row!=0: p=forma_add(edit dst:, pos: p, s: b"", "")"
+values/shadow_view.lsrk	29	1	row!=0	true	refused	"if row!=0: p=forma_add(edit dst:, pos: p, s: b"", "")"
+values/shadow_view.lsrk	30	1	inset!=0	true	refused	"if inset!=0: p=forma_add(edit dst:, pos: p, s: b""inset "")"
+values/shadow_view.lsrk	30	1	inset!=0	false	refused	"if inset!=0: p=forma_add(edit dst:, pos: p, s: b""inset "")"
+values/shadow_view.lsrk	31	1	<	<=	refused	for j in 0..<count:
+values/shadow_view.lsrk	34	1	render	false	refused	if render:
+values/shadow_view.lsrk	35	1	==	!=	refused	if tag==2: p=forma_face_put_number(edit dst:, pos: p, bits: value.read_u64_le(0), kind: 2)
+values/shadow_view.lsrk	35	1	tag==2	false	refused	if tag==2: p=forma_face_put_number(edit dst:, pos: p, bits: value.read_u64_le(0), kind: 2)
+values/shadow_view.lsrk	38	1	==	!=	refused	else if op==45:
+values/shadow_view.lsrk	38	1	op==45	false	refused	else if op==45:
+values/shadow_view.lsrk	39	1	==	!=	refused	if tag==6:
+values/shadow_view.lsrk	39	1	tag==6	true	refused	if tag==6:
+values/shadow_view.lsrk	41	1	<	<=	refused	while k<value.len:
+values/shadow_view.lsrk	41	1	k<value.len	false	refused	while k<value.len:
+values/shadow_view.lsrk	43	1	not forma_sprior(s:, key:, work: work.take(n))	false	refused	if not forma_sprior(s:, key:, work: work.take(n)):
+values/shadow_view.lsrk	43	1	not forma_sprior(s:, key:, work: work.take(n))	true	refused	if not forma_sprior(s:, key:, work: work.take(n)):
+values/shadow_view.lsrk	49	1	tag==2	true	refused	else if tag==2: p=forma_add(edit dst:, pos: p, s: value)
+values/shadow_view.lsrk	49	1	==	!=	refused	else if tag==2: p=forma_add(edit dst:, pos: p, s: value)
+values/shadow_view.lsrk	51	1	at==x.len	true	refused	if at==x.len: return forma_sask(edit dst:, tag: 17, index:)
+values/shadow_view.lsrk	51	1	at==x.len	false	refused	if at==x.len: return forma_sask(edit dst:, tag: 17, index:)
+values/shadow_view.lsrk	52	1	==	!=	refused	if x.read_u32_le(at)==0: return forma_write(edit dst:, pos: 0, v: 1)
+values/shadow_view.lsrk	57	1	and	or	refused	if render and not single:
+values/shadow_view.lsrk	57	1	not	(removed)	refused	if render and not single:
+values/shadow_view.lsrk	58	1	==	!=	refused	"if color==0: p=forma_add(edit dst:, pos: p, s: b""currentcolor"")"
+values/shadow_view.lsrk	58	1	color==0	false	refused	"if color==0: p=forma_add(edit dst:, pos: p, s: b""currentcolor"")"
+values/shadow_view.lsrk	58	1	color==0	true	refused	"if color==0: p=forma_add(edit dst:, pos: p, s: b""currentcolor"")"
+values/shadow_view.lsrk	60	1	color!=0	true	refused	if color!=0: i+=color-1
+values/tokens.lsrk	5	1	kind>=4	false	refused	if kind>=4: return 0xffffffffffffffff
+values/tokens.lsrk	5	1	>=	>	refused	if kind>=4: return 0xffffffffffffffff
+values/tokens.lsrk	5	1	kind>=4	true	refused	if kind>=4: return 0xffffffffffffffff
+values/tokens.lsrk	5	3	0xffffffffffffffff	0x10000000000000000	refused	if kind>=4: return 0xffffffffffffffff
+values/tokens.lsrk	5	3	0xffffffffffffffff	0xfffffffffffffffe	refused	if kind>=4: return 0xffffffffffffffff
+values/tokens.lsrk	5	3	4	3	refused	if kind>=4: return 0xffffffffffffffff
+values/tokens.lsrk	5	3	4	5	refused	if kind>=4: return 0xffffffffffffffff
+values/tokens.lsrk	7	2	<<	>>	refused	return (as_u64(t.kind)<<32)|as_u64(t.name)
+values/tokens.lsrk	7	2	|	&	refused	return (as_u64(t.kind)<<32)|as_u64(t.name)
+values/tokens.lsrk	7	3	32	33	refused	return (as_u64(t.kind)<<32)|as_u64(t.name)
+values/tokens.lsrk	7	3	32	31	refused	return (as_u64(t.kind)<<32)|as_u64(t.name)
+values/tokens.lsrk	11	1	weight>65535 or dst.len<5	true	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	1	false	true	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	1	or	and	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	1	<	<=	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	1	weight>65535 or dst.len<5	false	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	1	>	>=	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	3	65535	65536	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	3	5	4	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	3	65535	65534	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	11	3	5	6	refused	if weight>65535 or dst.len<5: return false
+values/tokens.lsrk	12	3	0	1	refused	var flag: u32=0
+values/tokens.lsrk	13	1	italic	false	refused	if italic: flag=1
+values/tokens.lsrk	13	1	italic	true	refused	if italic: flag=1
+values/tokens.lsrk	13	3	1	2	refused	if italic: flag=1
+values/tokens.lsrk	13	3	1	0	refused	if italic: flag=1
+values/tokens.lsrk	15	3	0	1	refused	dst[0]=f.size
+values/tokens.lsrk	16	3	1	0	refused	dst[1]=as_u64(f.weight)
+values/tokens.lsrk	16	3	1	2	refused	dst[1]=as_u64(f.weight)
+values/tokens.lsrk	17	3	2	1	refused	dst[2]=as_u64(f.italic)
+values/tokens.lsrk	17	3	2	3	refused	dst[2]=as_u64(f.italic)
+values/tokens.lsrk	18	3	3	2	refused	dst[3]=as_u64(f.line_height)
+values/tokens.lsrk	18	3	3	4	refused	dst[3]=as_u64(f.line_height)
+values/tokens.lsrk	19	3	4	5	refused	dst[4]=as_u64(f.family)
+values/tokens.lsrk	19	3	4	3	refused	dst[4]=as_u64(f.family)
+values/tokens.lsrk	20	1	true	false	refused	return true
+values/typeface.lsrk	7	1	==	!=	refused	if c==32 or c==47 or c==44 or c==34 or c==39: return false
+values/typeface.lsrk	7	1	c==32 or c==47 or c==44 or c==34 or c==39	false	refused	if c==32 or c==47 or c==44 or c==34 or c==39: return false
+values/typeface.lsrk	42	1	unit==3	false	refused	if unit==3: end-=1
+values/typeface.lsrk	46	1	and	or	refused	if v>0.0 and v<f64_from_bits(0x7ff0000000000000): return NumDecimal(bits: d.bits, status: 0)
+values/typeface.lsrk	65	1	not	(removed)	refused	if not after:
+values/typeface.lsrk	68	1	at==x.len	true	refused	if at==x.len: return forma_face_ask(edit dst:, tag: 4, key: size)
+values/typeface.lsrk	71	1	!=	==	refused	if known or forma_dimension(size).status!=2:
+values/typeface.lsrk	75	1	and	or	refused	"else if plan_semantics_words(s: word, words: b""italic oblique bold normal"", fold: false)==PLAN_NONE and num_read_decimal(s: word, single: false).status!=0:"
+values/typeface.lsrk	82	1	forma_vdigit(word[0]) or word[0]==35 or word[0]==45 or word[0]==46	true	refused	if forma_vdigit(word[0]) or word[0]==35 or word[0]==45 or word[0]==46: valid=false
+values/typeface.lsrk	83	1	or	and	refused	if after and before and valid and (count>1 or slash): return forma_write(edit dst:, pos: 0, v: 7)
+values/typeface.lsrk	85	1	==	!=	refused	if s[j]==34 or s[j]==39 or s[j]==44: return forma_write(edit dst:, pos: 0, v: 8)
+values/typeface.lsrk	95	1	==	!=	refused	if tag==7: return forma_add(edit dst:, pos:, s: x.tail(at+8).take(x.read_u32_le(at+4)))
+values/typeface.lsrk	108	1	<	<=	SURVIVED	while i<s.len:
+values/typeface.lsrk	108	1	i<s.len	false	refused	while i<s.len:
+values/typeface.lsrk	127	1	"forma_equal(a: word, b: b""normal"")"	false	refused	"if forma_equal(a: word, b: b""normal""): return as_u64(forma_add(edit dst:, pos:, s: word))"
+values/typeface.lsrk	139	1	==	!=	refused	"if tag==0: return 0x100000000|as_u64(forma_face_error(edit dst:, tag: 2, word:, reason: b""` is no token""))"
+values/typeface.lsrk	150	1	forma_face_name(s)	true	refused	if forma_face_name(s):
+values/typeface.lsrk	151	1	x.len==0	false	refused	if x.len==0: return forma_face_ask(edit dst:, tag: 4, key: s)
+values/typeface.lsrk	167	1	"not italic and weight==65536 and forma_equal(a: w, b: b""italic"")"	true	refused	"if not italic and weight==65536 and forma_equal(a: w, b: b""italic""): italic=true"
+values/typeface.lsrk	167	1	==	!=	refused	"if not italic and weight==65536 and forma_equal(a: w, b: b""italic""): italic=true"
+values/typeface.lsrk	170	1	==	!=	refused	"else if weight==65536 and forma_equal(a: w, b: b""bold""): weight=700"
+values/typeface.lsrk	170	1	"weight==65536 and forma_equal(a: w, b: b""bold"")"	true	refused	"else if weight==65536 and forma_equal(a: w, b: b""bold""): weight=700"
+values/typeface.lsrk	170	1	"weight==65536 and forma_equal(a: w, b: b""bold"")"	false	refused	"else if weight==65536 and forma_equal(a: w, b: b""bold""): weight=700"
+values/typeface.lsrk	178	1	or	and	refused	if n<1 or n>1000 or i64_to_f64(as_i64(n))!=v:
+values/typeface.lsrk	178	1	!=	==	refused	if n<1 or n>1000 or i64_to_f64(as_i64(n))!=v:
+values/typeface.lsrk	188	1	!=	==	refused	if slash!=end: lead=slash+1
+values/typeface.lsrk	188	1	slash!=end	false	refused	if slash!=end: lead=slash+1
+values/typeface.lsrk	189	1	<	<=	refused	if (slash!=end and lead==end) or (slash==end and rest<s.len and s[rest]==47):
+values/typeface.lsrk	189	1	(slash!=end and lead==end) or (slash==end and rest<s.len and s[rest]==47)	true	refused	if (slash!=end and lead==end) or (slash==end and rest<s.len and s[rest]==47):
+values/typeface.lsrk	194	1	==	!=	refused	"if lead==stop: return forma_face_error(edit dst:, tag: 1, word: s, reason: b""`: `/` is followed by the line height"")"
+values/typeface.lsrk	217	1	not forma_face_name(word)	false	refused	if not forma_face_name(word):
+values/typeface.lsrk	227	1	at==x.len	true	refused	if at==x.len: return forma_face_ask(edit dst:, tag: 4, key: value)
+values/typeface.lsrk	228	1	and	or	refused	"valid=x.read_u32_le(at)!=0 and not forma_equal(a: value, b: b""-exact-hairline"")"
+values/typeface.lsrk	230	1	not valid	false	refused	if not valid:
+values/typeface.lsrk	247	1	==	!=	refused	if size==FORMA_SHORT or (reply>>32)==1: return size
+values/typeface.lsrk	277	1	keys	true	refused	"if keys: p=forma_string(edit dst:, pos: p, s: b""font-size"")"
+values/typeface.lsrk	277	1	keys	false	refused	"if keys: p=forma_string(edit dst:, pos: p, s: b""font-size"")"
+values/typeface.lsrk	293	1	s.read_u32_le(i)!=0	true	refused	if s.read_u32_le(i)!=0:
+values/typeface.lsrk	304	1	==	!=	refused	if op==33 or op==34: return forma_face_print(s: src, keys: op==34, edit dst:)
+values/typeface.lsrk	310	1	==	!=	refused	if op==31:
+values/value.lsrk	5	1	==	!=	refused	if op==38:
+values/value.lsrk	5	1	op==38	true	refused	if op==38:
+values/value.lsrk	5	1	op==38	false	refused	if op==38:
+values/value.lsrk	6	1	==	!=	refused	if tag==0: return forma_write(edit dst:, pos: 0, v: aux)
+values/value.lsrk	6	1	tag==0	true	refused	if tag==0: return forma_write(edit dst:, pos: 0, v: aux)
+values/value.lsrk	6	1	tag==0	false	refused	if tag==0: return forma_write(edit dst:, pos: 0, v: aux)
+values/value.lsrk	7	1	<=	<	refused	if tag<=3: return forma_write(edit dst:, pos: 0, v: tag-1)
+values/value.lsrk	7	1	tag<=3	true	refused	if tag<=3: return forma_write(edit dst:, pos: 0, v: tag-1)
+values/value.lsrk	7	1	tag<=3	false	refused	if tag<=3: return forma_write(edit dst:, pos: 0, v: tag-1)
+values/value.lsrk	7	2	-	+	refused	if tag<=3: return forma_write(edit dst:, pos: 0, v: tag-1)
+values/value.lsrk	8	1	==	!=	refused	if tag==4: return forma_write(edit dst:, pos: 0, v: 3+aux)
+values/value.lsrk	8	1	tag==4	true	refused	if tag==4: return forma_write(edit dst:, pos: 0, v: 3+aux)
+values/value.lsrk	8	1	tag==4	false	refused	if tag==4: return forma_write(edit dst:, pos: 0, v: 3+aux)
+values/value.lsrk	8	2	+	-	refused	if tag==4: return forma_write(edit dst:, pos: 0, v: 3+aux)
+values/value.lsrk	8	3	3	4	refused	if tag==4: return forma_write(edit dst:, pos: 0, v: 3+aux)
+values/value.lsrk	10	1	op==39	false	refused	if op==39:
+values/value.lsrk	10	1	op==39	true	refused	if op==39:
+values/value.lsrk	10	1	==	!=	refused	if op==39:
+values/value.lsrk	11	1	tag==1	false	refused	if tag==1: return forma_write(edit dst:, pos: 0, v: 1)
+values/value.lsrk	11	1	tag==1	true	refused	if tag==1: return forma_write(edit dst:, pos: 0, v: 1)
+values/value.lsrk	11	1	==	!=	refused	if tag==1: return forma_write(edit dst:, pos: 0, v: 1)
+values/value.lsrk	13	1	==	!=	refused	"if tag==0: return forma_add(edit dst:, pos: 0, s: b""inherit"")"
+values/value.lsrk	13	1	tag==0	true	refused	"if tag==0: return forma_add(edit dst:, pos: 0, s: b""inherit"")"
+values/value.lsrk	13	1	tag==0	false	refused	"if tag==0: return forma_add(edit dst:, pos: 0, s: b""inherit"")"
+values/value.lsrk	14	1	(tag==2 or tag==9) and aux<=4	true	refused	if (tag==2 or tag==9) and aux<=4:
+values/value.lsrk	14	1	or	and	refused	if (tag==2 or tag==9) and aux<=4:
+values/value.lsrk	14	1	and	or	refused	if (tag==2 or tag==9) and aux<=4:
+values/value.lsrk	14	1	(tag==2 or tag==9) and aux<=4	false	refused	if (tag==2 or tag==9) and aux<=4:
+values/value.lsrk	14	1	==	!=	refused	if (tag==2 or tag==9) and aux<=4:
+values/value.lsrk	14	1	<=	<	refused	if (tag==2 or tag==9) and aux<=4:
+values/value.lsrk	14	1	==	!=	refused	if (tag==2 or tag==9) and aux<=4:
+values/value.lsrk	16	1	tag==3	false	refused	if tag==3: return forma_number(bits:, edit dst:)
+values/value.lsrk	16	1	tag==3	true	refused	if tag==3: return forma_number(bits:, edit dst:)
+values/value.lsrk	16	1	==	!=	refused	if tag==3: return forma_number(bits:, edit dst:)
+values/value.lsrk	17	1	tag==5	false	refused	if tag==5:
+values/value.lsrk	17	1	==	!=	refused	if tag==5:
+values/value.lsrk	17	1	tag==5	true	refused	if tag==5:
+values/value.lsrk	20	1	base_validate(child)!=as_u64(child.len)	true	refused	if base_validate(child)!=as_u64(child.len): return FORMA_SHORT
+values/value.lsrk	20	1	!=	==	refused	if base_validate(child)!=as_u64(child.len): return FORMA_SHORT
+values/value.lsrk	20	1	base_validate(child)!=as_u64(child.len)	false	refused	if base_validate(child)!=as_u64(child.len): return FORMA_SHORT

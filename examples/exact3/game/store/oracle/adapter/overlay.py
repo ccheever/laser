@@ -1,5 +1,6 @@
 """Install forwarding bodies only in a scratch copy. Keep Rust tests intact."""
 from .page import page
+from .directory import directory, directory_users
 from .ties import queue
 from .stats import counters, snapshots
 from .holds import holds
@@ -94,27 +95,50 @@ impl std::hash::Hash for Entity {
             return Err(DecodeError::End { at: start + result.at as usize });
         }
         Ok(Entity { index: result.index, generation: result.generation })''')
-    s = s.replace('fnv1a(b"Entity")', 'crate::k::gs_entity_shape().unwrap()').replace('{fnv1a, Data', '{Data')
+    s = body(s, 'shape', '''
+        // The Data interface requires static names. Intern the first output
+        // in fixed storage and compare each subsequent call with it.
+        static NAMES: std::sync::OnceLock<[u8; 21]> = std::sync::OnceLock::new();
+        let mut names = [0; 21];
+        let mut parts = [0; 11];
+        assert!(crate::k::gs_entity_schema(&mut names, &mut parts).unwrap());
+        let bytes = NAMES.get_or_init(|| names);
+        assert_eq!(*bytes, names);
+        let names = std::str::from_utf8(bytes).unwrap();
+        let mut at = parts[0] as usize;
+        let name = &names[..at];
+        let mut fields = Vec::with_capacity(parts[1] as usize);
+        assert_eq!(parts[2], 0, "unexpected retired field tags");
+        for spec in parts[3..].chunks_exact(4).take(parts[1] as usize) {
+            let end = spec[3] as usize;
+            fields.push(Field {
+                tag: spec[0],
+                name: &names[at..end],
+                shape: match spec[1] { 3 => Shape::U32, _ => unreachable!() },
+                default: match spec[2] { 0 => None, _ => unreachable!() },
+            });
+            at = end;
+        }
+        Shape::Record(Record {
+            id: crate::k::gs_entity_shape().unwrap(),
+            name, fields, retired: exact_game_data::Retired::default(),
+        })''').replace('{fnv1a, Data', '{Data')
     return body(s, 'listed_slot', '''
-    // Rust tuples have no stable ABI. Pack the borrowed registration without
-    // allocating on ordinary queries, including the allocation-counting tests.
+    // Rust tuples have no stable ABI. Offer consecutive bounded loans to K
+    // and continue only when the entire loan lacks the registration.
     let mut local = [0u64; 64];
-    let mut heap;
-    let size = 2 * bases.len();
-    let words = if size <= local.len() {
-        &mut local[..size]
-    } else {
-        heap = vec![0; size];
-        &mut heap[..]
-    };
-    for (slot, (id, base)) in words.chunks_exact_mut(2).zip(bases) {
-        slot.copy_from_slice(&[id.0, u64::from(*base)]);
+    for batch in bases.chunks(32) {
+        let words = &mut local[..2 * batch.len()];
+        for (slot, (id, base)) in words.chunks_exact_mut(2).zip(batch) {
+            slot.copy_from_slice(&[id.0, u64::from(*base)]);
+        }
+        match crate::k::gs_listed_slot(words, list.0, index).unwrap() {
+            4294967296 => continue,
+            4294967297 => panic!("attempt to add with overflow"),
+            slot => return slot as usize,
+        }
     }
-    match crate::k::gs_listed_slot(words, list.0, index).unwrap() {
-        4294967296 => panic!("`{name}` belongs to a list this game does not register; add its crate's `list()` to the game's registration"),
-        4294967297 => panic!("attempt to add with overflow"),
-        slot => slot as usize,
-    }''')
+    panic!("`{name}` belongs to a list this game does not register; add its crate's `list()` to the game's registration")''')
 
 
 def reduce(s):
@@ -239,7 +263,8 @@ def install(lane, build):
         path = name + '.rs'
         (src/path).write_text(patch((stock/path).read_text()))
     (src/'holds.rs').write_text(holds((stock/'holds.rs').read_text(), replace, body))
-    (src/'page.rs').write_text(page((stock/'page.rs').read_text(), replace, body))
+    pages = page((stock/'page.rs').read_text(), replace, body)
+    (src/'page.rs').write_text(directory(pages, replace, body))
     (src/'lib.rs').write_text(life(src, stock, replace, body) + '''
 #[allow(unused_imports, dead_code)]
 mod k {
@@ -251,17 +276,20 @@ fn main() {
     println!("cargo:rustc-link-search=native={}", env!("STORE_BUILD"));
     println!("cargo:rustc-link-lib=static=gs");
     println!("cargo:rustc-link-lib=static=slab");
+    println!("cargo:rustc-link-lib=static=directory");
     println!("cargo:rustc-link-lib=static=holds");
     println!("cargo:rustc-link-lib=static=ties");
     println!("cargo:rerun-if-changed={}/libties.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libholds.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libslab.a", env!("STORE_BUILD"));
+    println!("cargo:rerun-if-changed={}/libdirectory.a", env!("STORE_BUILD"));
     println!("cargo:rerun-if-changed={}/libgs.a", env!("STORE_BUILD"));
 }
 ''')
     queries(src, stock, replace, body)
     paged(src, stock, replace, body)
     snapshots(src, replace)
+    directory_users(src, replace)
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):

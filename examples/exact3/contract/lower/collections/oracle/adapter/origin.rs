@@ -12,10 +12,14 @@ use exact_plan::{
 mod actions;
 use actions::spans;
 #[cfg(test)]
+mod abi_edges;
+#[cfg(test)]
 mod work;
+#[cfg(test)]
+mod work_abi;
 const NONE: u32 = u32::MAX;
 
-fn trace(what: &str) {
+pub(super) fn trace(what: &str) {
     if let Some(path) = std::env::var_os("CL_COLLECTION_TRACE") {
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new()
@@ -323,13 +327,15 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
                 from.span,
             )
         }
-        3 => return err(
-            "lower-collection-pointer",
-            format!(
+        3 => {
+            return err(
+                "lower-collection-pointer",
+                format!(
                 "serve `{name}` from a named GraphQL root member, as in `pointer \"/data/items\"`"
             ),
-            from.span,
-        ),
+                from.span,
+            )
+        }
         4 => {
             return err(
                 "lower-collection-argument",
@@ -339,15 +345,18 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
                 from.span,
             )
         }
-        5 => return err(
-            "lower-collection-source",
-            format!(
+        5 => {
+            return err(
+                "lower-collection-source",
+                format!(
                 "declare `source {name}() as shape {list}[]`: its reply is the collection's rows"
             ),
-            from.span,
-        ),
+                from.span,
+            )
+        }
         _ => unreachable!(),
     }
+    let mut symbols = Symbols::default();
     let schema = plan.type_(shape).fields;
     let fields: Vec<_> = schema
         .iter()
@@ -359,7 +368,7 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
         .flat_map(|p| [symbols.id(&p.field), p.pointer.len() as u32])
         .collect();
     let second = d.second_key.as_ref().map_or(NONE, |(n, _)| symbols.id(n));
-    let mut map = vec![0; fields.len() + 1];
+    let mut map = vec![0; 2 * fields.len() + 1];
     let status = k::cl_col_mapping(&fields, &paths, second, &mut map).unwrap();
     if status != 0 {
         let path = &d.field_paths[((status - 1) / 2) as usize];
@@ -389,9 +398,16 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
                 begin as u32,
                 pool.len() as u32,
                 u32::from(path.is_some()),
-                exact_plan::collection::row_field(plan, f.ty, true)
+                {
+                    let t = plan.type_(f.ty);
+                    k::cl_col_row_field(
+                        t.kind as u32,
+                        t.elem.map_or(NONE, |id| plan.type_(id).kind as u32),
+                        true,
+                    )
                     .unwrap()
-                    .0 as u32,
+                        & 255
+                },
             ]);
             field_pointers.push(path.map_or_else(String::new, |p| p.pointer.clone()));
         }
@@ -401,14 +417,14 @@ fn served_part(plan: &Plan, shape: TypesId, d: &CollectionDecl) -> Result<Served
             &meta,
             &mut vec![0; pool.len() + n],
             &mut vec![0; n + 1],
-            &mut vec![0; n],
+            &mut vec![0; 2 * n],
         )
         .unwrap();
         if invalid != 0 {
             let field = plan.str(plan.field(FieldsId(schema.start + invalid - 1)).name);
             let at = d
                 .field_paths
-                .get(map[invalid as usize] as usize)
+                .get(map[n + invalid as usize] as usize)
                 .map_or(d.span, |p| p.pointer_span);
             return err(
                 "lower-collection-field-path",
@@ -484,7 +500,9 @@ impl Lowerer<'_> {
             .iter()
             .enumerate()
             .map(|(i, (_, t))| {
-                if matches!(t, Ty::Id(..)) {
+                let held = k::cl_col_held(actions::type_tag(t), o.decl.served.is_some()).unwrap();
+                assert_ne!(held, NONE);
+                if held & 512 != 0 {
                     i as u32
                 } else {
                     NONE
@@ -599,7 +617,7 @@ impl Lowerer<'_> {
             }
             _ => return None,
         };
-        let mut code = [0; 7];
+        let mut code = [0; 8];
         let size = k::cl_origin_status(name.as_bytes(), &slots, &mut code, &mut o.counts).unwrap();
         if size == 0 {
             return None;
@@ -607,10 +625,10 @@ impl Lowerer<'_> {
         assert_eq!(code[0], Opcode::LoadSlot as u8);
         asm.load_slot(SlotsId(u32::from_le_bytes(code[1..5].try_into().unwrap())));
         if size == 7 {
-            assert_eq!(&code[5..], &[Opcode::None as u8, Opcode::Ne as u8]);
+            assert_eq!(&code[5..7], &[Opcode::None as u8, Opcode::Ne as u8]);
             asm.simple(Opcode::None).simple(Opcode::Ne);
         }
-        Some(if name == "failure" {
+        Some(if code[7] == 1 {
             failure_type()
         } else {
             Ty::Bool
@@ -631,19 +649,25 @@ impl Lowerer<'_> {
         let op = o.table[6 * w as usize + 4];
         let binding = o.binding(w);
         let (shape, key, draft) = o.types.unwrap();
-        let argument = if op == 3 {
+        let constructor = match &args[0] {
+            Expr::Call(_, fields, _) => Some(fields.as_slice()),
+            _ => None,
+        };
+        let request = k::cl_col_input(op, constructor.is_some()).unwrap();
+        let argument = if request as u32 == 3 {
             self.expr_code(&args[0], scope, locals)?
         } else {
-            let input = if op == 2 {
-                args
-            } else if let Expr::Call(_, fields, _) = &args[0] {
-                fields.as_slice()
-            } else {
-                return err(
-                    "lower-collection-argument",
-                    "give the collection write a row constructor",
-                    args[0].span(),
-                );
+            let input = match request as u32 {
+                1 => constructor.unwrap(),
+                2 => args,
+                4 => {
+                    return err(
+                        "lower-collection-argument",
+                        "give the collection write a row constructor",
+                        args[0].span(),
+                    )
+                }
+                _ => unreachable!(),
             };
             let schema = self.b.plan().type_(shape).fields;
             let fields = self.types.shapes.map[&o.decl.shape].clone();
@@ -663,14 +687,26 @@ impl Lowerer<'_> {
                 })
                 .collect();
             let mut dst = vec![0; 3 + 4 * n];
-            let result = k::cl_col_arguments(
-                op,
-                n as u32,
-                key.0 - schema.start,
-                &names,
-                &mut dst,
-                &mut o.counts,
-            )
+            #[cfg(test)]
+            let rescan = o.rescan_seed && op == 2;
+            #[cfg(not(test))]
+            let rescan = false;
+            let result = if rescan {
+                assert_eq!(
+                    k::cl_col_rescan(n as u32, &names, &mut dst, &mut o.counts).unwrap(),
+                    0
+                );
+                k::cl_col_pack(op, n as u32, key.0 - schema.start, &mut dst, &mut o.counts)
+            } else {
+                k::cl_col_arguments(
+                    op,
+                    n as u32,
+                    key.0 - schema.start,
+                    &names,
+                    &mut dst,
+                    &mut o.counts,
+                )
+            }
             .unwrap();
             if result == 1 {
                 return err(
@@ -680,19 +716,6 @@ impl Lowerer<'_> {
                 );
             }
             assert_eq!(result, 0);
-            #[cfg(test)]
-            if o.rescan_seed && op == 2 {
-                // Preserve the original adversarial test's extra lookup work.
-                o.counts[3] -= (names.len() - 1) as u64;
-                for i in 0..n {
-                    for &arg in &names[1..] {
-                        o.counts[3] += 1;
-                        if arg == i as u32 {
-                            break;
-                        }
-                    }
-                }
-            }
             let mut body = Asm::new();
             let base = locals;
             let count = dst[0] as usize;
@@ -737,9 +760,9 @@ impl Lowerer<'_> {
                     }
                 }
             }
-            let ty = if op == 0 {
+            let ty = if request >> 32 == 1 {
                 draft.unwrap()
-            } else if dst[2] != 0 {
+            } else if request >> 32 == 2 || dst[2] != 0 {
                 shape
             } else {
                 let numbers = &dst[3 + 3 * n..3 + 3 * n + count];

@@ -23,7 +23,36 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag in ('computed','possibilities'):
+        if tag=='budget':
+            raw_input=bytes.fromhex(data)
+            op=raw_input[0]
+            remaining=int.from_bytes(raw_input[1:5],'little')
+            count=int.from_bytes(raw_input[5:],'little')
+            test=f'cl_styles_fold_charge(remaining: {remaining}, op: {op}, count: {count})=={code}'
+        elif tag=='budget_new':
+            test=f'cl_styles_fold_budget()=={code}'
+        elif tag=='budget_message':
+            test=f'cl_styles_test_budget(limit: {code}, at: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='state_choices':
+            test=f'cl_styles_state_choices(kinds: {lit(key)}, strings: {lit(data)})=={code}'
+        elif tag=='decoration':
+            test=f'cl_styles_test_decoration(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='font':
+            test=f'cl_styles_test_font(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='font_clear':
+            test=f'cl_styles_font_clear({lit(key)})=={code}'
+        elif tag in ('columns','column_long'):
+            test=f'cl_styles_test_columns(pair: {str(tag=="columns").lower()}, name: {lit(key)}, text: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='trim_policy':
+            label,parent=bytes.fromhex(key).split(b'\0')
+            test=f'cl_styles_test_policy(tag: {lit(label.hex())}, parent: {lit(parent.hex())}, attrs: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='timeline':
+            test=f'cl_styles_test_timeline(name: {lit(key)}, text: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='text_box':
+            test=f'cl_styles_test_box(name: {lit(key)}, text: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag in ('literals','portable'):
+            test=f'cl_styles_test_choices(portable: {str(tag=="portable").lower()}, name: {lit(key)}, kinds: {lit(data)}, code: {code}, expected: {lit(expected)})'
+        elif tag in ('computed','possibilities'):
             test=f'cl_styles_test_computed(name: {lit(key)}, graph: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='branches':
             test=f'cl_styles_test_branches(name: {lit(key)}, nodes: {lit(data)}, code: {code}, expected: {lit(expected)})'
@@ -64,6 +93,10 @@ def replay(cases):
     result+=(oracle/'template_tests.lsrk').read_text()
     result+=(oracle/'branch_tests.lsrk').read_text()
     result+=(oracle/'computed_tests.lsrk').read_text()
+    result+=(oracle/'choice_tests.lsrk').read_text()
+    result+=(oracle/'budget_tests.lsrk').read_text()
+    result+=(oracle/'box_tests.lsrk').read_text()
+    result+=(oracle/'column_tests.lsrk').read_text()
     for tag,group in cases.items():
         for i in range(0,len(group),16):
             result+=f'\npub fn test_cl_styles_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -91,7 +124,7 @@ if __name__=='__main__':
     bench=sys.argv[1:]==['bench']
     if sys.argv[1:] and not bench:
         sys.exit('usage: ./check.sh [bench]')
-    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num']
+    cmd=['cargo','build','--offline','--locked','--release','-p','contract-lower','-p','contract-syntax','-p','exact-kernel-style','-p','exact-forma','-p','exact-num','-p','exact-plan']
     subprocess.run(cmd,cwd=tree,check=True)
     raw=prepare(work)
     assert raw==committed,'Rust vectors changed'
@@ -120,7 +153,7 @@ if __name__=='__main__':
     assert passed==count and count>0 and '3-arm parity' in result.stdout
     suite=(work/'test.lsrk').read_text().replace('pub fn test_cl_styles_', '@export_abi\npub fn test_cl_styles_')
     (work/'suite.lsrk').write_text(suite)
-    names=re.findall(r'^pub fn (test_cl_styles_\w+)\(',suite,re.M)
+    names=re.findall(r'^(?:pub )?fn (test_\w+)\(',suite,re.M)
     assert len(names)==count
     run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
         *[arg for name in names for arg in ('--wasm-export','laser_'+name)],log='wasm')
@@ -145,7 +178,7 @@ if __name__=='__main__':
                   vectors_sha256=hashlib.sha256(raw.encode()).hexdigest(),
                   rung1=dict(commands=['laser verify catalog.lsrk --lean',
                     'laser build catalog.lsrk --release --lean --static-lib libcatalog.a',
-                    'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_styles_* (each test)'],
+                    'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_* (each test)'],
                     approved=approved,residual=total-approved),
                   rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],

@@ -4,7 +4,7 @@ The first slice compared EXOG length admission with the painter bitmap returned 
 
 ## Whole session
 
-The expanded replay compares the raw fields and encoder output, every ASCII code and premultiplied pixel, shaped glyph spans, run breaks and flags, retry outcomes and cache traces. The 512-entry eviction test starts at a private full state. The original overlap test checks nested calls through the shim. The K retry protocol carries capacity and retry state, including zero and oversize responses. The initial Rust shim kept a retry flag. In the revised version got_scratch consumes lock availability and got_packet owns both words of the operation. The synchronous bridge has no cancellation method. Base snapshot 002 supplies base_scalar and base_validate unchanged. Painter records cross as packed words and text as UTF-8. The bridge uses the Rust painter and host API for the types that carry these values.
+The expanded replay compares the raw fields and encoder output, every ASCII code and premultiplied pixel, shaped glyph spans, run breaks and flags, retry outcomes and cache traces. The 512-entry eviction test starts at a private full state. The original overlap test checks nested calls through the shim. The K retry protocol carries capacity and retry state, including zero and oversize responses. The initial Rust shim kept a retry flag. The revised browser loop resumes got_web with a lock result and import lengths. K tracks private ownership, capacity, phase and attempt count. The engine holds a tagged binding and returns slots for the host to release and install. The private Apple route is exercised with a platform tag only. The synchronous bridge has no cancellation method. Base snapshot 002 supplies base_scalar and base_validate unchanged. Painter records cross as packed words and text as UTF-8. The bridge uses the Rust painter and host API for the types that carry these values.
 
 The host owns mutex acquisition, overlapping scratch loans, OS handles, native imports and returned Rust values. K retains no pointer into those. On a miss it charges once, returns a backend request, validates the completed packet and reserves a span. An insufficient byte store returns the required capacity before the entry becomes visible. Caching the complete packet adds decoding on hits. Retaining high-water storage after eviction trades memory for fewer allocations. Apple-only font and Metal behavior was not exercised. Platform bindings are excluded under the host rule in PORTING.md.
 
@@ -19,7 +19,7 @@ The fixed 5 by 7 glyph bytes are committed as K data. The build never reads Rust
 
 ## Additional platform probes
 
-I used a second scratch overlay with the same adapter and compiled K archive to check the browser-specific Rust declarations and try another dependent. The Wasm Cargo check passed. It checks types only. Running the K suite under Node is separate. The contract-web package has no tests and cannot supply integrated evidence. Vector Swarm ran six tests, including three successes. Two calls could not acquire a wgpu device, and Vulkan baking could not find spirv-val. The failure output is in [oracle/platforms.txt](oracle/platforms.txt). To repeat using the checker overlay, set OUT to the first path printed by check.sh in the same environment.
+I used the checker overlay with the adapter and compiled K archive to check the browser-specific Rust declarations and try another dependent. The first Wasm check caught a u16 glyph ID widened to u32 in the browser import call. Passing the original u16 fixed E0308. The Wasm Cargo check and the four native tests passed on rerun. It checks types only. Running the K suite under Node is separate. The contract-web package has no tests and cannot supply integrated evidence. Vector Swarm ran six tests, including three successes. Two calls could not acquire a wgpu device, and Vulkan baking could not find spirv-val. The failure output is in [oracle/platforms.txt](oracle/platforms.txt). To repeat using the checker overlay, set OUT to the first path printed by check.sh in the same environment.
 
 ```bash
 export PORT_DIR="$OUT" PORT_ABI="$OUT/abi/port.rs"
@@ -29,15 +29,19 @@ cargo check --offline --locked --target wasm32-unknown-unknown -p exact-game-os-
 cargo test --offline --locked --no-fail-fast -p exact-game-vector-swarm
 ```
 
+## Additional mutation probes
+
+Zero glyphs is a valid EXSL boundary. The bitmap vectors include an invalid format with matching total length and dimensions immediately beyond the cap. K checks exact and short output loans for packets, glyphs and the memo store. A 32-pixel lightning badge exercises the 28-pixel advance cap. The browser replay now distinguishes an empty discard from publication and follows the original lock decision through both attempts.
+
 ## Baseline
 
 The workload is 20,000 alternating letter and badge rasterizations, summing all output pixel bytes. Six release pairs with alternating execution order in [oracle/bench.csv](oracle/bench.csv) have equal checksums. The timer covers the workload. Peak RSS covers the whole process including host initialization. Cargo release and optimized rustc are compared with Clang -O3 and contraction disabled. Shared-machine timings are descriptive.
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 27.94 | 26.20–56.02 | 1536–1536 |
-| K | 46.97 | 28.47–51.61 | 1536–1536 |
+| Rust | 36.47 | 26.64–70.55 | 1536–1536 |
+| K | 117.98 | 43.43–151.63 | 1536–1536 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 318 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 31 source mutations. Lean approved 169 sites with 191 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.
+[Evidence](evidence.json) records 322 Rust comparisons in 8 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 8 WebAssembly groups. The suite rejected 46 source mutations. Lean approved 192 sites with 212 residual sites on each target, including the joined providers. Residual sites retain runtime checks. All four native tests passed. Stock and overlay Chronobounce both passed five tests and failed one. The separate Vector Swarm probe is excluded from rung counts.

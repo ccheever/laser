@@ -1,0 +1,2 @@
+file	line	change	reason
+cells.lsrk	8	end-p<=2 becomes end-p<2	At exactly two bytes, an unrecognized suffix still fails. Either recognized suffix leaves an empty number, which num_css_f64 rejects.

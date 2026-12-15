@@ -64,3 +64,44 @@ pub fn g2_particle_quad(p: Slice[u32], edit points: Slice[u32]) -> bool:
 	points[8]=p[0]
 	points[9]=p[1]
 	return true
+
+// Seek the first owner, then walk only its generations. The host answers
+// comparisons over full opaque owners and payloads. Replies are less,
+// greater, equal with different payload, equal with equal payload.
+// Requests are 1 compare, 2 found, 3 missing. Zero rejects a bad cursor.
+@export_abi
+pub fn g2_report_seek(count, reply: u32, edit cursor: Slice[u32]) -> u32:
+	if cursor.len!=4 or reply>4: return 0
+	if reply==0:
+		cursor[0]=0
+		cursor[1]=count
+		cursor[3]=0
+	else:
+		let at=cursor[2]
+		if at>=count or cursor[3]>1: return 0
+		if cursor[3]==1:
+			if reply==4: return 2
+			if reply!=3: return 3
+			if at+1==count: return 3
+			cursor[2]=at+1
+			return 1
+		if cursor[1]>count or cursor[0]>at or at>=cursor[1]: return 0
+		if reply==1: cursor[0]=at+1
+		else: cursor[1]=at
+	let lo=cursor[0]
+	if lo==count: return 3
+	if lo==cursor[1]: cursor[3]=1
+	cursor[2]=lo+(cursor[1]-lo)/2
+	return 1
+
+@export_abi
+pub fn g2_report_route(word: u32, pixel, scope: bool) -> u32:
+	if (word&15)==14:
+		if scope: return 3
+		return 0
+	if pixel: return 2
+	return 1
+
+@export_abi
+pub fn g2_report_reject(present: bool, part: u32) -> bool:
+	return not present and part==65532

@@ -2,9 +2,17 @@
 
 ## Friction
 
+These are historical observations from bringing up the port. Update 3
+supports multi-file Wasm and cross-module record arguments. The existing
+join still serves production and tests. No current blocker remains.
+
+An inline byte table indexed as `b"abc"[i]` in a private test gave
+`index a named slice`. I used `let jumps=b"abc"` and `jumps[i]`. I
+would like both forms to lower to the same checked access.
+
 The workspace uses Rust 1.100.1, the Laser directory uses Rust 1.93.1.
 Using rustc from the latter to link the oracle gave E0514. The driver
-selects rustup which rustc inside the Rust workspace.
+uses RUSTUP_TOOLCHAIN and records the actual compiler version.
 
 Flat record imports cannot carry the existing PlanStatus sum or nested
 Plan rows. I joined vendor/plan/types.lsrk before the consumers. I would

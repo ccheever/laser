@@ -1,0 +1,33 @@
+"""Keep the same tests and their transitive call graph for focused fault runs."""
+import re
+
+def subset(code,tests,name):
+    entry = dict(
+        raster="sextant fit",color="color digit env",grid="axis url pointer sgr screen",paint="snap field",
+        measure="columns wrap cluster",pointer="pointer",surface="frame format slot",image="evict pixel header emit protocol",
+        keys="decode key",handlers="fixture",unix="osc poll",reload="overlay",input="paste",ibex="",
+        inline="view",vt="queries",host="scroll")
+    focused=dict(
+        raster="bad_fit",measure="bad_wrap bad_metrics",grid="bad_planes bad_url bad_screen", paint="snap_short bad_field",pointer="bad_planes",image="image_limits protocol_capacity",
+        surface="refusals",color="color_capacity digits",host="publication scroll_boundary",ibex="faults",
+        inline="retirement",vt="retirement",reload="retirement",input="input_state")
+    from replay import replay
+    vectors='\n'.join(line for line in tests.splitlines() if line.split()[0] in entry[name].split())
+    tests=replay(vectors)
+    fns={}
+    for block in re.split(r"(?=^(?:pub )?fn )",code+"\n"+tests,flags=re.M):
+        m=re.match(r"(?:pub )?fn (\w+)",block)
+        if not m: continue
+        fns[m[1]]=re.split(r"^(?:@|const )",block,flags=re.M)[0]
+    roots={n for n in fns if n.startswith("test_term_") and
+           (n[10:].isdigit() or n[10:] in entry[name].split()+focused.get(name,"").split()+["slot_trace","key_trace"])}
+    assert roots, name
+    reach=set()
+    while roots:
+        fn=roots.pop()
+        if fn in reach: continue
+        reach.add(fn)
+        roots.update(n for n in re.findall(r"\b(\w+)\(",fns[fn]) if n in fns)
+    body="\n".join(v for n,v in fns.items() if n in reach)
+    constants=[s for s in code.splitlines() if s.startswith("const ") and s.split()[1].rstrip(":") in body]
+    return "\n".join(constants+[body])
