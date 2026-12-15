@@ -6,8 +6,8 @@ kernel/style/build/rare.rs,116,src,complete,3,build_storage.lsrk build_templates
 kernel/style/build/validate.rs,53,src,complete,3,build_validate.lsrk,Generates validation guards and refusals in K. The generated runtime method remains Rust.
 kernel/style/src/error.rs,423,src,complete,3,error.lsrk error_traits.lsrk error_names.lsrk debug.lsrk debug_data.lsrk,KsError by value with borrowed static payload. K owns conversions and equality and requests primitive formatting for Debug. Display uses the compact K writer.
 kernel/style/src/generated.rs,32,src,partial,3,generated.lsrk masks.lsrk transfer.lsrk diff.lsrk blocks.lsrk vendor/kernel/schema,SafeArea::bits and patch clear copy and changed-mask decisions run in K. Block storage tested separately at rung 2. Rust holds typed payloads and relative rows. Other methods and reexports pending.
-kernel/style/src/lib.rs,67,src,partial,2,lib.lsrk,Diagnostic request lifecycle. Host provides formatting and stderr operations. Root exports await the other writers.
+kernel/style/src/lib.rs,67,src,partial,3,lib.lsrk,K requests lock and writes and release. Rust supplies formatting and stderr operations and still publishes the crate interface.
 kernel/style/src/position_try.rs,118,src,complete,3,position_try.lsrk words.lsrk,Attempt order and side checks in K. Both Rust suites passed with this file replaced.
 kernel/style/src/ratio.rs,165,src,complete,3,ratio.lsrk words.lsrk vendor/num,AspectRatio including authored float bits and canonical CSS.
 kernel/style/src/style/viewport.rs,79,src,complete,3,style_viewport.lsrk words.lsrk vendor/num,Viewport parsing and screen basis through runtime K calls.
-kernel/style/tests/grammar_and_recursion.rs,139,test,untouched,0,,Group storage
+kernel/style/tests/grammar_and_recursion.rs,139,test,replayed,3,ratio.lsrk roles/role.lsrk svg/paint.lsrk shapes/clip.lsrk effects/space.lsrk style_viewport.lsrk generated.lsrk,Each original case reaches the recorded K bindings and fails on a targeted skip. See rung3.regressions in evidence.json.
