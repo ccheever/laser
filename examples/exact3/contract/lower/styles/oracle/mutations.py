@@ -657,3 +657,16 @@ seeds += [
     ('atom_scope','mode:, syntax:, literal:, edit plan:', 'mode:, syntax: true, literal:, edit plan:'),
     ('atom_scope','mode:, syntax:, literal:, edit plan:', 'mode:, syntax:, literal: true, edit plan:'),
 ]
+
+seeds += [
+    ('decor_registry','if cmp==0: replaced=true','if cmp==0: replaced=false'),
+    ('decor_registry','if cmp>=0: break','if cmp<=0: break'),
+    ('decor_registry','index[j+2]=index[j+1]', 'index[j+2]=index[2]'),
+    ('decor_registry','index[slot+2]=(length<<32)', 'index[slot+2]=((length-1)<<32)'),
+    ('decor_registry','if replaced: return 7','if replaced: return 6'),
+    ('decor_registry','let ordinal=plan[2*i+1]', 'let ordinal=0'),
+    ('decor_registry','part: keys.tail(offset).take(end-offset)', 'part: keys.tail(offset).take(0)'),
+    ('decor_registry','part: packed.tail(4+packed.read_u32_le(0))','part: packed.tail(4)'),
+    ('decor_registry','scoped: scopes!=0, source:', 'scoped: scopes>1, source:'),
+    ('decor_registry','if scopes==0: return cl_decor_gather','if scopes!=0: return cl_decor_gather'),
+]

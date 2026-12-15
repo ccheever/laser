@@ -904,3 +904,20 @@ ran on 160 additional inputs with scopes before and after the queried
 id. The focused run passed 50 tests. Additional checks exercise short
 buffers, atomic insertion failure, duplicate replacement in a full
 index, invalid ordinals and exact paint capacity.
+
+## Decoration declaration storage
+
+Decoration names must be sorted even without aliases. K maintains
+a sorted locator index into an append-only arena of counted names
+and literal row streams. It inserts a replacement before returning
+duplicate phase 7. A new entry returns 6. The binder borrows the
+keys in index order and gathers rows from the same registry. Repeated
+aliases keep their final successful target. The lowerer supplies
+the expression and style services.
+
+Twenty-five comparisons use the original table code for unsorted
+declarations, collisions, empty rows and source visibility. The 43
+focused tests passed. Capacity probing initially took an immutable
+prefix and retained a read borrow while reusing its array. The probes
+now use take_mut and distinct arrays. The suite also includes all
+scope and registry capacity cases.

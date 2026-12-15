@@ -52,7 +52,7 @@ def prepare(work):
     shutil.copyfile(here/'paint_cases.rs',work/'paint_cases.rs')
     table=section('decorations','        let mut table = Map::new();','        let value = Expr::Str')
     (work/'decor_body.rs').write_text("{\n"+table+"        table\n}\n")
-    (work/'decor_input.rs').write_text((here/'adapter/decor_table.rs').read_text().split("pub fn table(")[0])
+    (work/'decor_input.rs').write_text((here/'adapter/decor_table.rs').read_text().split("pub struct Registry")[0])
     shutil.copyfile(here/'scope_cases.rs',work/'scope_cases.rs')
     binding=section('decorations','    pub(super) fn bind_decorations(', "/// What CSS's")
     (work/'decor_bind_body.rs').write_text("impl Lowerer<'_> {\n"+binding)

@@ -371,6 +371,55 @@ pub fn test_cl_styles_scope_bad() -> bool:
   if not cl_styles_scope_bad(b"same\x00\x00\x00\x00same\x00\x00\x00\x00"): return false
   return cl_styles_scope_bad(b"\x00\x00\x00\x00\x01\x00\x00\x00x")
 
+fn cl_styles_test_decor_records(count: u32, input: Slice[u8], edit index: Slice[u64], edit data: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=1
+  for i in 0..<count:
+    let phase=as_u32(input[p])
+    let size=input.read_u32_le(p+1)
+    let name=input.tail(p+5).take(size)
+    p+=5+size
+    let length=input.read_u32_le(p)
+    let rows=input.tail(p+4).take(length)
+    if cl_styles_decor_insert(name:, rows:, edit index:, edit data:)!=phase: return CL_NONE
+    p+=4+length
+  return p
+
+fn cl_styles_test_decor_registry(input, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u64,10]=fixed_new()
+  var data: FixedArray[u8,1024]=fixed_new()
+  var keys: FixedArray[u8,128]=fixed_new()
+  var plan: FixedArray[u32,32]=fixed_new()
+  var selected: FixedArray[u8,1024]=fixed_new()
+  let p=cl_styles_test_decor_records(count: as_u32(input[0]), input:, edit index: index.as_mut_slice(), edit data: data.as_mut_slice())
+  if p==CL_NONE: return false
+  let size=cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice())
+  if size==CL_NONE: return false
+  let used=cl_styles_decor_select(keys: keys.as_slice().take(size), aliases: input.tail(p+8), scopes: input.read_u32_le(p), source: input.read_u32_le(p+4), index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice())
+  if used>=as_u64(CL_NONE): return false
+  return cl_styles_test_decor_json(selected: selected.as_slice().take(as_u32(used)), expected:)
+
+pub fn test_cl_styles_decor_registry_capacity() -> bool:
+  facets no_gc, fuel
+  var index: FixedArray[u64,3]=fixed_new()
+  var data: FixedArray[u8,18]=fixed_new()
+  var keys: FixedArray[u8,5]=fixed_new()
+  var plan: FixedArray[u32,2]=fixed_new()
+  var selected: FixedArray[u8,9]=fixed_new()
+  if cl_styles_decor_insert(name: b"x", rows: b"", edit index: index.as_mut_slice(), edit data: data.as_mut_slice().take_mut(8))!=CL_NONE: return false
+  if index[0]!=0 or index[1]!=0: return false
+  if cl_styles_decor_insert(name: b"x", rows: b"", edit index: index.as_mut_slice(), edit data: data.as_mut_slice())!=6: return false
+  if cl_styles_decor_insert(name: b"y", rows: b"", edit index: index.as_mut_slice(), edit data: data.as_mut_slice())!=CL_NONE: return false
+  if cl_styles_decor_insert(name: b"x", rows: b"", edit index: index.as_mut_slice(), edit data: data.as_mut_slice())!=7: return false
+  if index[0]!=1 or index[1]!=18: return false
+  if cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice())!=5: return false
+  if cl_styles_decor_select(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice().take_mut(8))!=as_u64(CL_NONE): return false
+  if cl_styles_decor_select(keys: keys.as_slice(), aliases: b"", scopes: 0, source: 0, index: index.as_slice(), data: data.as_slice(), edit plan: plan.as_mut_slice(), edit selected: selected.as_mut_slice())!=9: return false
+  index[2]=0
+  return cl_styles_decor_keys(index: index.as_slice(), data: data.as_slice(), edit dst: keys.as_mut_slice())==CL_NONE
+
 pub fn test_cl_styles_atom_registry_limits() -> bool:
   facets no_gc, fuel
   var state: FixedArray[u64,13]=fixed_new()

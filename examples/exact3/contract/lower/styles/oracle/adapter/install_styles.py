@@ -36,12 +36,12 @@ def install_styles(lower, tag_data):
     lib=lower/'lib.rs'
     old="pub decorations: BTreeMap<String, serde_json::Value>,"
     assert lib.read_text().count(old)==1
-    lib.write_text(lib.read_text().replace(old,"pub decorations: BTreeMap<String, Vec<u8>>,"))
+    lib.write_text(lib.read_text().replace(old,"pub decorations: lower_decor_k::Registry,"))
     old="pub(crate) atoms: BTreeMap<String, atoms::Declared>,"
     assert lib.read_text().count(old)==1
     lib.write_text(lib.read_text().replace(old,"pub(crate) atoms: atoms::AtomRegistry,"))
     for source in [lib,lower/'asserts.rs']:
-        source.write_text(source.read_text().replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
+        source.write_text(source.read_text().replace("decorations: BTreeMap::new(),", "decorations: Default::default(),").replace("atoms: BTreeMap::new(),","atoms: Default::default(),"))
     with (lower/'lib.rs').open('a') as file:
         file.write('\nmod lower_choice_k;\n')
         file.write('\nmod lower_computed_k;\n')
@@ -76,8 +76,8 @@ def install_styles(lower, tag_data):
             text=text[:start]+"""                    crate::lower_decor_k::pack(&mut rows,id,&value);""" +text[end:]
             start=text.index('            if self\n                .decorations')
             end=text.index('\n        }\n        Ok(())',start)
-            text=text[:start]+"""            let replaced=self.decorations.insert(declaration.name.clone(), rows).is_some();
-            crate::lower_paint_k::publish(&declaration.name,replaced,declaration.span)?;"""+text[end:]
+            text=text[:start]+"""            let phase=self.decorations.insert(&declaration.name, &rows);
+            crate::lower_paint_k::publish(&declaration.name,phase,declaration.span)?;"""+text[end:]
             start=text.index('    pub(super) fn bind_decorations(')
             text=text[:start]+(here/'decor_bind.rs').read_text()+"}\n"
         if module=='atoms':

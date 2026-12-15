@@ -51,3 +51,4 @@ atom_json.lsrk
 atom_paint.lsrk
 atom_registry.lsrk
 atom_scope.lsrk
+decor_registry.lsrk

@@ -119,6 +119,8 @@ def tests(raw):
             test=f'cl_styles_test_atom_paint(input: {lit(data)}, expected: {lit(expected)})'
         elif tag=='atom_registry':
             test=f'cl_styles_test_atom_registry(names: {lit(key)}, input: {lit(data)}, expected: {lit(expected)})'
+        elif tag=='decor_registry':
+            test=f'cl_styles_test_decor_registry(input: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_json':
             test=f'cl_styles_test_decor_json(selected: {lit(data)}, expected: {lit(expected)})'
         elif tag=='decor_bind':

@@ -13,6 +13,7 @@ impl Context {
 }
 
 pub fn run() {
+    registry();
     let variants = ["", "unknown", "a", "b", "z\0é", "雪"];
     for n in 0..=4 {
         let mut cx = Context::default();
@@ -62,6 +63,98 @@ pub fn run() {
                     hex(&bytes)
                 );
             }
+        }
+    }
+}
+
+#[derive(Default)]
+struct RegistryContext {
+    decorations: Map<String, serde_json::Value>,
+    decoration_scopes: Map<u32, Vec<(String, String)>>,
+}
+impl RegistryContext {
+    fn table(&self, attr: &Attr) -> Map<String, serde_json::Value> {
+        include!("decor_body.rs")
+    }
+}
+
+fn registry() {
+    use serde_json::json;
+    for names in [
+        &["z", "a", "m", "a", "m", "z"][..],
+        &["a", "m", "z"],
+        &["z", "m", "a"],
+        &["雪", "", "é", "a", "é"],
+        &[],
+    ] {
+        for mode in 0..=4 {
+            let mut context = RegistryContext::default();
+            let mut span = Span::default();
+            span.source_id = 9;
+            if mode != 0 {
+                let pairs = context
+                    .decoration_scopes
+                    .entry(9 + u32::from(mode == 1))
+                    .or_default();
+                if mode != 2 {
+                    for (key, target) in [
+                        ("one", "z"),
+                        ("two", "m"),
+                        ("one", "a"),
+                        ("a", "missing"),
+                        ("\0", "雪"),
+                        ("赤", "é"),
+                        ("other", ""),
+                        ("three", "a"),
+                    ] {
+                        pairs.push((key.to_string(), target.to_string()));
+                    }
+                }
+                if mode == 4 {
+                    context
+                        .decoration_scopes
+                        .insert(0, vec![("two".into(), "a".into())]);
+                }
+            }
+            let mut declarations = vec![names.len() as u8];
+            for (i, &name) in names.iter().enumerate() {
+                let mut bytes = vec![];
+                let mut values = vec![];
+                if i != 2 {
+                    let text = format!("{name} \"{i}\n🦊");
+                    let id = StyleId::TextColor;
+                    pack(&mut bytes, id, &Expr::Str(text.clone(), span));
+                    values.push(json!([id as u16, text]));
+                    let id = StyleId::TextShadow;
+                    let number = i as f64 * -0.5;
+                    pack(&mut bytes, id, &Expr::Number(number, span));
+                    values.push(json!([id as u16, number]));
+                }
+                let previous = context.decorations.insert(name.to_string(), json!(values));
+                declarations.push(6 + u8::from(previous.is_some()));
+                field(&mut declarations, name);
+                declarations.extend((bytes.len() as u32).to_le_bytes());
+                declarations.extend(bytes);
+            }
+            let attr = Attr {
+                name: "decorations".into(),
+                value: Expr::None(span),
+                span,
+                written: true,
+            };
+            let table = context.table(&attr);
+            let (_, aliases, _) = inputs(std::iter::empty(), &context.decoration_scopes);
+            declarations.extend((context.decoration_scopes.len() as u32).to_le_bytes());
+            declarations.extend(span.source_id.to_le_bytes());
+            declarations.extend(aliases);
+            let expected = json!(table).to_string();
+            emit(
+                "decor_registry",
+                "",
+                &declarations,
+                expected.len() as u64,
+                expected.as_bytes(),
+            );
         }
     }
 }

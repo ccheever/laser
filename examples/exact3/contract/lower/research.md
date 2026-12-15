@@ -743,3 +743,7 @@ The 160 new file-scope answers raise the styles ledger to 25,556.
 All 50 focused tests passed. A stock Rust atom face fixture returned
 property 288 with its written bit set, now checked in a fifth runtime
 probe separate from the stock suites.
+
+Decoration names, ordered insertion, duplicate replacement and
+gathering now run in K. The new checkpoint has 25,581 answers with
+43 focused tests passed. Integration and mutation checks are pending.
