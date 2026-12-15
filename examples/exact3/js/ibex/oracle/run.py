@@ -83,7 +83,7 @@ def bench():
         "-o", work/"bench_text")
     result = run(work/"bench_text")
     print(result, end="")
-    Path("oracle/paired.txt").write_text(result)
+    (work/"paired.txt").write_text(result)
 
 
 def replay(name, body, tests, mutations):
@@ -108,6 +108,11 @@ def replay(name, body, tests, mutations):
         phase[name]["rejected"].append([old,new])
 
 
+def compare_vector(fresh, committed):
+    if fresh.read_bytes() != committed.read_bytes():
+        raise ValueError(f"Rust output {fresh} differs from {committed}")
+
+
 def strings(body):
     path = work/"cases"
     if sys.argv[1:] != ["replay"]:
@@ -128,10 +133,10 @@ def strings(body):
         harvested=totals(log)[0]
         assert harvested and (work/'local.stock').stat().st_size
         if not subset: generated()
-        for name in extra:
-            shutil.copy(work/(name+"_cases.lsrk"),"oracle/"+name+"_cases.txt")
-        shutil.copy(work/"wire_cases.lsrk","oracle/wire_cases.txt")
-        Path("oracle/writer.bin").write_bytes(path.read_bytes())
+        # Replay only vectors reproduced by the stock Rust run.
+        for name in extra + ["wire"]:
+            compare_vector(work/(name+"_cases.lsrk"), Path("oracle",name+"_cases.txt"))
+        compare_vector(path, Path("oracle/writer.bin"))
     else:
         path = Path("oracle/writer.bin")
     data = path.read_bytes()
@@ -170,7 +175,10 @@ def generated():
     compared = {name:dict(success=int(ok),refused=int(err)) for name,ok,err in observations}
     assert set(compared)=={"message","reply_fault","latin1","utf16","list","typed","origin","section_end"}
     assert all(sum(item.values())>=1_000_000 for item in compared.values())
+    granted, denied = map(int, re.search(r"IBX_ORIGIN_GRANTS (\d+) (\d+)",log).groups())
+    assert granted+denied==sum(compared["origin"].values())
     phase["differential"]=dict(tests=totals(log)[0],comparisons=compared,
+        grant_decisions=dict(granted=granted,denied=denied),
         header_refusals_before_k=int(re.search(r"IBX_HEADER_REFUSALS (\d+)",log)[1]),
         generator_sha256=sha(Path("oracle/generated.rs").read_bytes()))
     print("generated",compared,flush=True)
@@ -215,6 +223,7 @@ def integration():
     phase["supplemental"]=dict(modules=supplemental+["local_trace"],passed=totals(log)[0],
         local_trace_sha256=sha((work/'local.stock').read_bytes()))
     phase["all_calls"]=observe.check(trace)
+    phase["negative_controls"]=observe.reject_missing(phase["all_calls"])
 
 
 body = Path("strings.lsrk").read_text()
@@ -234,6 +243,8 @@ else:
     phase = report["rung2"] = dict(commands=[])
     strings(body)
     wire_cases = Path("oracle/wire_cases.txt").read_text()
+    if Path("oracle/wire.lsrk").is_file():
+        wire_cases = Path("oracle/wire.lsrk").read_text()+wire_cases
     if not subset: replay("wire", core, wire_cases, [
         ("if d==0: break","if true: break",wire_cases),
         ("if d==64:", "if d==63:",wire_cases),
@@ -266,4 +277,8 @@ else:
         print(log.split("test result: ")[-1])
     elif not sys.argv[1:]:
         integration()
-    (work/"replay.json" if sys.argv[1:] else Path("evidence.json")).write_text(json.dumps(report,indent=2)+"\n")
+    destination = work/("replay.json" if sys.argv[1:] else "evidence.json")
+    temporary = destination.with_suffix(".tmp")
+    temporary.write_text(json.dumps(report,indent=2)+"\n")
+    temporary.replace(destination)
+    print("Wrote", destination)
