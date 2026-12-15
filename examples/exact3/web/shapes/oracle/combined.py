@@ -13,6 +13,9 @@ def library_unit(work,run):
         src=assemble(['chunks','bindings','sanitize','shapes'],dest,{})
     finally:
         os.chdir(here)
+    from markdown import source
+    with src.open('a') as output:output.write('\n'+source())
+    assert src.read_text().count('fn base_scalar(')==1
     run(os.environ['LASER'],'build',src,'--release','--lean','--static-lib',dest/'libtogether.a','--emit-abi',dest)
     return dest,src
 

@@ -4,8 +4,8 @@ Use the lead's lexical assembly, the frozen WebSpan and the unchanged
 base 006 text, number and fields modules. Only web_shapes_emit crosses
 the ABI. It dispatches to web_shapes_read, web_component_factories_emit,
 web_markup_row and the other writers described in [README](README.md).
-The host retains no K pointer. K Markdown builds separately with its
-published Piece adapter. The lead's assembler joins chunks, bindings,
+The host retains no K pointer. K Markdown shares one native library and text module
+with web. Its published Piece adapter forwards to that same library. The lead's assembler joins chunks, bindings,
 sanitize and shapes. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
 for the numeric style bit. The URL parser still resolves relative references. The joined test feeds K declarations into
 web_check_chunk_ratchets. The binding-group reader does not currently

@@ -22,7 +22,7 @@ for the experiment and [handoff](NOTES.md) for dependencies.
 | `./check.sh generate` | One million seeded documents, byte slices, instruction lists and activation programs against Rust |
 | `./repro/check.sh` | Three probes for unresolved dependencies and a Rust URL control |
 | `./check.sh differential` | Fresh Rust traces, exact vector comparison, Lean builds, Wasm, Rust and K bypass checks and joined checks |
-| `./check.sh joined` | Assemble with the lead's joiner and chunks, bindings and sanitize, then compare factory spans and numeric style selection |
+| `./check.sh joined` | Assemble using the lead's joiner with chunks, bindings, sanitize and Markdown, then compare factory spans and numeric style selection |
 | `./check.sh bench` | Nine alternating pairs per workload for declarations, arms and factory definitions plus Rust/Rust controls |
 | `./oracle/audit.sh *.lsrk` | Seed 41, one job, up to 40 further faults per implementation file. Inspect survivors even on a nonzero exit |
 | `./check.sh capture` | Explicitly regenerate vectors from Rust and run the differential checks |
@@ -92,7 +92,7 @@ Only the production K files named in coverage.csv count toward the port.
 
 The 14 production K files total 1,731 lines, excluding vendors. Scaffolding
 includes 392 Rust lines under oracle/adapter, 2,055 more in oracle,
-1,395 Python lines including injected Rust, 46 Node lines, and 97 K
+1,416 Python lines including injected Rust, 46 Node lines, and 97 K
 fixture lines in oracle. The small dependency probes live under repro.
 Generated test functions and ABI bindings stay in scratch. The adapter
 still supplies substantive Rust for the three partial source rows.
