@@ -2,6 +2,18 @@
 
 ## For the lead
 
+The order now includes state/active_fields.lsrk and state/reply_fields.lsrk.
+Stage their basenames beside the respective native owner entry points
+active_store.lsrk and reply_store.lsrk. The shared group join resolves
+both imports locally. These are per-publication WebActiveStore and
+WebReplyStore instances. No host pointers or callbacks live in K rows.
+The Active page projects sorted handles only after successful project.
+Reproject after insert or replacement. Reply clones pass through save,
+rows and restore into a fresh owner. The generated bindings retain no
+borrowed slices. Rust still holds the objects referenced by page-local
+handles and performs calls into the shared providers.
+
+
 No change to the frozen shared records. Join the files listed in order.
 The reader is also compiled independently through live_reader.lsrk into
 its own browser module. Deduplicate the base and plan vendor bodies by
