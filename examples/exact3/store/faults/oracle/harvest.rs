@@ -1,6 +1,6 @@
 use exact_store_faults::{masks,generated,Step,Edit,Durability,Call};
 fn main(){
-    for n in 0..32 {
+    for n in (0usize..=40).chain([63, 64, 255, 256]) {
         print!("mask {n}");
         for v in masks(n){print!(" {v}");}
         println!();
