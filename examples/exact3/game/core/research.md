@@ -147,3 +147,39 @@ test files exercise many additional paths still in Rust. Passing through
 the harvested operations does not establish that an entire such file
 has been replayed. Keep those test files untouched until their assigned
 writer has compared every relevant behavior.
+
+## Replay on dc92ac9b
+
+[observed] The default core test run produced 238 test-thread traces,
+1,585,385 roll calls, 60,658 compression calls and 11,956 decode calls.
+Of 217,327 distinct input vectors, 209,624 were rolls. The recorder added
+584 distinct boundary and seeded block inputs and 1,528 decodes of
+compression results. Another 18,545 comparisons included constructed
+keys, late and on-time draws and the chance id. Native optimized,
+ASan/UBSan and Pilot matched the 237,984 answers in 46 replay tests.
+Twelve other tests passed, including the two previously restated
+Garden cases and a replay subset for mutation checks. All 29 source
+mutations failed tests. The native call boundary additionally checked
+both roles for every two-byte string against Rust UTF-8 validation.
+
+[observed] Lean approved 171/245 sites on both library targets. The
+74 remaining checks include 48 overflow sites and 26 bounds sites.
+Of these, 59 are in section handling and 15 in the vendored data files.
+The native test join has 247/335 approved, 88 residual. This verifies
+the requested claims under entry assumptions. It does not prove that
+every decoded byte is correct. The encoder's 4,096 u32 hash slots use
+16 KiB of local storage. The Rust adapter returns an owned Vec. It
+zeroes the K-selected capacity up front, unlike Rust's original growable
+output. Malformed high-length headers within the decode cap can therefore
+cost more backing memory in this experiment. Keep capacity limits at
+the K caller and do not infer a production allocation win.
+
+[observed] The [clean run](evidence.json) on dc92ac9b passed 887
+unmodified core tests, including 74 doctests, with 19 ignored. The
+same adapter passed 16 tests in the real dependent exact-game-drift.
+The freestanding Wasm binary matched all 237,984 vectors, including
+the largest decode with a slice destination. The adapter replaces the
+chance and compact codec bodies and four World roll methods. The other
+World and Sim operations remain in Rust. Of the 166 rows in
+[coverage.csv](coverage.csv), three are complete and one is partial at
+rung 3. No other row earns credit from the integration run.

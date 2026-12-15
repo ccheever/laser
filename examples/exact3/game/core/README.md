@@ -8,6 +8,11 @@ the K implementation.
 
 ## Implemented by the lead
 
+[Coverage](coverage.csv) records three complete files and the four roll
+methods of `world.rs` at [rung 3](evidence.json). The other 162 files
+remain untouched. The integration checks cover the base group's calls.
+Other engine methods still run in Rust.
+
 The [frozen shared declarations](types.lsrk) and [base join](base/join)
 are ready for other writers. The deployed surface here consists of
 addressed chance, World's four roll projections and compact save blocks.
