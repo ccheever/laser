@@ -91,3 +91,10 @@ Commit 5225bc28d reserved sockets after fetching the shared ref at
 513a16a27 and checking for a group directory. The [socket interface](sockets/README.md)
 uses G3AtJoint, G3Host, G3Socket and G3SocketView unchanged. The 09:58
 merge brought no new requests for shared records.
+
+## Maps
+
+Commit f286ef856 reserved maps after the 10:30 fetch at 513a16a27.
+There was no group directory or separate 3D branch for maps. The
+[maps interface](maps/README.md) uses the existing attached, pool,
+report and batch rows. No layout or path changed.
