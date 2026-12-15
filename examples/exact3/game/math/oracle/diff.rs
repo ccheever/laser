@@ -1,3 +1,4 @@
+mod data;
 use exact_game_math as m;
 use m::Lerp;
 use std::io::{BufWriter, Write};
@@ -80,6 +81,7 @@ fn reference(src: &[u32]) -> Vec<u32> {
 }
 
 fn main() {
+    data::check();
     let mut file = BufWriter::new(std::fs::File::create("cases.bin").unwrap());
     let mut count = 0;
     let mut check = |src: &[u32]| {
