@@ -16,10 +16,14 @@ const CLI_ABSENT: u32=4294967295
 @export_abi
 pub fn cli_machine(op, count, index, argument: u32, pc: u64, ok: bool, plan, args: Slice[u32], edit saved: Slice[u32], edit answer: Slice[u64]) -> bool:
 	facets no_gc, fuel
+	return cli_bounded_machine(op:,count:,index:,argument:,pc:,ok:,plan:,args:,edit saved:,edit answer:,slot_bytes: 0,derive_bytes: 0)
+
+fn cli_bounded_machine(op, count, index, argument: u32, pc: u64, ok: bool, plan, args: Slice[u32], edit saved: Slice[u32], edit answer: Slice[u64], slot_bytes, derive_bytes: u32) -> bool:
+	facets no_gc, fuel
 	let n=plan.len/3
 	if plan.len%3!=0 or count>n or saved.len<4 or n>(saved.len-4)/3 or answer.len<4: return false
-	var slots: Arena[CliScenarioCell]=arena_new(0)
-	var derives: Arena[CliScenarioCell]=arena_new(0)
+	var slots: Arena[CliScenarioCell]=arena_new(slot_bytes)
+	var derives: Arena[CliScenarioCell]=arena_new(derive_bytes)
 	var state=cli_scenario_new(0)
 	if op!=0:
 		state.phase=saved[0]
@@ -92,6 +96,10 @@ pub fn cli_machine(op, count, index, argument: u32, pc: u64, ok: bool, plan, arg
 @export_abi
 pub fn cli_report(kind, code, span, message, limit: u32, edit dst: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	return cli_bounded_report(kind:,code:,span:,message:,limit:,edit dst:,row_bytes: 0)
+
+fn cli_bounded_report(kind, code, span, message, limit: u32, edit dst: Slice[u32], row_bytes: u32) -> bool:
+	facets no_gc, fuel
 	if span==CLI_ABSENT or message==CLI_ABSENT: return false
 	var id=code
 	if kind>2: return false
@@ -109,7 +117,7 @@ pub fn cli_report(kind, code, span, message, limit: u32, edit dst: Slice[u32]) -
 	var first: u32=0
 	if kind!=0: first=message
 	if first>=limit or first>=dst.len/6: return false
-	var rows: Arena[CliCompileError]=arena_new(0)
+	var rows: Arena[CliCompileError]=arena_new(row_bytes)
 	let batch=cli_diagnostics(rows,limit-first)
 	let row=cli_diagnostic(phase:,id:,message:,span:,file: CLI_ABSENT,related: 0)
 	if not cli_diagnostic_push(edit rows:,batch:,row:): return false
@@ -120,6 +128,10 @@ pub fn cli_report(kind, code, span, message, limit: u32, edit dst: Slice[u32]) -
 // Reply status 0 value, 1 malformed, 2 cache miss, 4 evaluate code.
 @export_abi
 pub fn cli_constant(op, index, code, pc: u32, name: Slice[u8], success: bool, edit memo: Slice[u32], edit reply: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return cli_bounded_constant(op:,index:,code:,pc:,name:,success:,edit memo:,edit reply:,memo_bytes: 0)
+
+fn cli_bounded_constant(op, index, code, pc: u32, name: Slice[u8], success: bool, edit memo: Slice[u32], edit reply: Slice[u32], memo_bytes: u32) -> bool:
 	facets no_gc, fuel
 	if memo.len<3 or reply.len<2 or op>4: return false
 	if op==0:
@@ -133,7 +145,7 @@ pub fn cli_constant(op, index, code, pc: u32, name: Slice[u8], success: bool, ed
 	let n=memo[2]
 	if n>(memo.len-3)/2: return false
 	let scope=CliPureAssertScope(plan: memo[0],derive_cache: memo[1])
-	var entries: Arena[CliPureMemo]=arena_new(0)
+	var entries: Arena[CliPureMemo]=arena_new(memo_bytes)
 	for i in 0..<n:
 		let old=CliPureMemo(plan: scope.plan,cache: scope.derive_cache,index: memo[3+2*i],value: memo[4+2*i])
 		if not entries.push(old): return false
@@ -171,9 +183,13 @@ pub fn cli_constant(op, index, code, pc: u32, name: Slice[u8], success: bool, ed
 @export_abi
 pub fn cli_query_overlay(op, key, raw, text: u32, edit held: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	return cli_bounded_query_overlay(op:,key:,raw:,text:,edit held:,overlay_bytes: 0)
+
+fn cli_bounded_query_overlay(op, key, raw, text: u32, edit held: Slice[u32], overlay_bytes: u32) -> bool:
+	facets no_gc, fuel
 	if held.len<5 or key==CLI_ABSENT or raw==CLI_ABSENT or text==CLI_ABSENT: return false
 	let cx=cli_context_empty(0)
-	var overlays: Arena[CliOverlay]=arena_new(0)
+	var overlays: Arena[CliOverlay]=arena_new(overlay_bytes)
 	if op==4 or (op==5 and key==raw):
 		if not cli_overlay_set(edit overlays:,store: cx.contract_overlays,raw:,key:,text:): return false
 		let row=overlays.at(0)
@@ -197,8 +213,12 @@ pub fn cli_query_overlay(op, key, raw, text: u32, edit held: Slice[u32]) -> bool
 @export_abi
 pub fn cli_query_sources(op, source: u32, paths, locations: Slice[u32], edit files: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	return cli_bounded_query_sources(op:,source:,paths:,locations:,edit files:,unit_bytes: 0)
+
+fn cli_bounded_query_sources(op, source: u32, paths, locations: Slice[u32], edit files: Slice[u32], unit_bytes: u32) -> bool:
+	facets no_gc, fuel
 	if files.len==0: return false
-	var units: Arena[CliSourceUnit]=arena_new(0)
+	var units: Arena[CliSourceUnit]=arena_new(unit_bytes)
 	var table=cli_source_table(units)
 	for i in 0..<paths.len:
 		let unit=CliSourceUnit(path: paths[i],origin: i,home: CLI_ABSENT,digest: i,text: i)
