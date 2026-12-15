@@ -519,3 +519,43 @@ windows/windows_directory.lsrk	45	err!=0	true	refused	if err!=0:
 windows/windows_directory.lsrk	47	<=	<	refused	if op<=2:
 windows/windows_directory.lsrk	51	true	false	refused	return true
 windows/windows_directory.lsrk	54	true	false	refused	return true
+windows/windows_fs.lsrk	6	s.request==0	true	refused	if s.request==0: return false
+windows/windows_fs.lsrk	6	s.request==0	false	refused	if s.request==0: return false
+windows/windows_fs.lsrk	6	false	true	refused	if s.request==0: return false
+windows/windows_fs.lsrk	6	==	!=	refused	if s.request==0: return false
+windows/windows_fs.lsrk	7	s.request!=1	false	refused	if s.request!=1:
+windows/windows_fs.lsrk	7	s.request!=1	true	refused	if s.request!=1:
+windows/windows_fs.lsrk	7	!=	==	refused	if s.request!=1:
+windows/windows_fs.lsrk	7	1	0	refused	if s.request!=1:
+windows/windows_fs.lsrk	7	1	2	refused	if s.request!=1:
+windows/windows_fs.lsrk	8	s.index>=5	true	refused	if s.index>=5: return false
+windows/windows_fs.lsrk	8	>=	>	refused	if s.index>=5: return false
+windows/windows_fs.lsrk	8	s.index>=5	false	refused	if s.index>=5: return false
+windows/windows_fs.lsrk	8	false	true	refused	if s.index>=5: return false
+windows/windows_fs.lsrk	8	5	4	refused	if s.index>=5: return false
+windows/windows_fs.lsrk	11	true	false	refused	return true
+windows/windows_fs.lsrk	13	or	and	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	(result==32 or result==145) and s.index<5	false	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	==	!=	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	<	<=	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	and	or	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	(result==32 or result==145) and s.index<5	true	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	==	!=	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	145	146	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	13	32	33	refused	if (result==32 or result==145) and s.index<5:
+windows/windows_fs.lsrk	14	<<	>>	refused	s.request=2<<s.index
+windows/windows_fs.lsrk	15	true	false	refused	return true
+windows/windows_fs.lsrk	17	!=	==	refused	if result!=2: s.error=result
+windows/windows_fs.lsrk	17	result!=2	true	refused	if result!=2: s.error=result
+windows/windows_fs.lsrk	17	result!=2	false	refused	if result!=2: s.error=result
+windows/windows_fs.lsrk	17	2	1	refused	if result!=2: s.error=result
+windows/windows_fs.lsrk	17	2	3	refused	if result!=2: s.error=result
+windows/windows_fs.lsrk	18	false	true	refused	return false
+windows/windows_fs.lsrk	24	length==0	true	refused	if length==0: return 0
+windows/windows_fs.lsrk	24	==	!=	refused	if length==0: return 0
+windows/windows_fs.lsrk	24	length==0	false	refused	if length==0: return 0
+windows/windows_fs.lsrk	25	as_u64(length)<capacity	false	refused	if as_u64(length)<capacity: return 1
+windows/windows_fs.lsrk	25	as_u64(length)<capacity	true	refused	if as_u64(length)<capacity: return 1
+windows/windows_fs.lsrk	25	<	<=	refused	if as_u64(length)<capacity: return 1
+windows/windows_fs.lsrk	26	+	-	refused	return as_u64(length)+1
+windows/windows_fs.lsrk	26	1	2	refused	return as_u64(length)+1

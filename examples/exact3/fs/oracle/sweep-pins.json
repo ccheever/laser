@@ -45,10 +45,14 @@
   },
   "windows/app_fs_windows.lsrk": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "8fb0b880c674f74e14d181afc6eb5ca4dab38b9abbbc47cc37af5a1b74622d9d"
+    "sha256": "175d1c5ff9624b285ad110cb105ae5cda64ee421e0b7ec67c5c46fb6e826a9f2"
   },
   "windows/windows_directory.lsrk": {
     "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sha256": "15b4aa47d756e747a2a91620e9eae4689e1cde73f8b76584702ec4fe540e6cd8"
+    "sha256": "1a316dc155a5091a03169414fa44a73e1ab45cd7b5fa23d50826c6db9e74f853"
+  },
+  "windows/windows_fs.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "dadd624db642d25c03f5148739744ed96c1445cbf3295fd997557678de39378f"
   }
 }

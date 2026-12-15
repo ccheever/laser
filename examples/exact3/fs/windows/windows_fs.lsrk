@@ -1,0 +1,26 @@
+from "fields.lsrk" import EfsWinStep
+
+// remove. Request 1 runs a pass. Other positive requests are a sleep
+// duration in milliseconds. Index counts completed sleeps, up to five.
+pub fn efs_win_retry(edit s: EfsWinStep, result: u32) -> bool:
+	if s.request==0: return false
+	if s.request!=1:
+		if s.index>=5: return false
+		s.index+=1
+		s.request=1
+		return true
+	// ERROR_SHARING_VIOLATION or ERROR_DIR_NOT_EMPTY.
+	if (result==32 or result==145) and s.index<5:
+		s.request=2<<s.index
+		return true
+	s.request=0
+	if result!=2: s.error=result
+	return false
+
+// GetFinalPathNameByHandleW. Start at 512 UTF-16 units. Zero means
+// last_os_error, one means decode the returned units, else resize and retry.
+// Keep the full allocation length even at the DWORD boundary.
+pub fn efs_win_final(capacity: u64, length: u32) -> u64:
+	if length==0: return 0
+	if as_u64(length)<capacity: return 1
+	return as_u64(length)+1

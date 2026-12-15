@@ -70,6 +70,8 @@ def fingerprint(path, rows):
     # exact input (including helper tests) and to the seed and pilot driver.
     tests = program_for(path) if path.parent.name=="windows" else helper_source()+"".join(
         Path("oracle", f+".txt").read_text() for f in ("vectors","operations","seeded","private"))
+    # kmutate may emit extra metadata. Hash the six fields archived below.
+    rows = [{k: row[k] for k in ("file","line","was","became","result","source")} for row in rows]
     material = [path.read_text(), tests, Path("oracle/pilot.rs").read_text(), 1, 40, rows]
     return hashlib.sha256(json.dumps(material,sort_keys=True).encode()).hexdigest()
 

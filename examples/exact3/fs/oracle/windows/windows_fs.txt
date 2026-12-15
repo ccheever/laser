@@ -1,0 +1,1091 @@
+pub fn test_efs_win_retry_0() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_1() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_3() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_4() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_5() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_6() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_7() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_8() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_9() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_10() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_11() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_12() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_13() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_14() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_15() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_16() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_17() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_18() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_19() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_20() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_21() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_22() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_23() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_24() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_25() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_26() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_27() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_28() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 32)!=false: return false
+	return s.request==0 and s.error==32
+
+pub fn test_efs_win_retry_29() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 145)!=false: return false
+	return s.request==0 and s.error==145
+
+pub fn test_efs_win_retry_30() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_31() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_32() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_33() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_34() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_35() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_36() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_37() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_38() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_39() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_40() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_41() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_42() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_43() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_44() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_45() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_46() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_47() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_48() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_49() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_50() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_51() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_52() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_53() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 32)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_54() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_55() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 0)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_56() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 2)!=false: return false
+	return s.request==0 and s.error==0
+
+pub fn test_efs_win_retry_57() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 5)!=false: return false
+	return s.request==0 and s.error==5
+
+pub fn test_efs_win_retry_58() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 32)!=false: return false
+	return s.request==0 and s.error==32
+
+pub fn test_efs_win_retry_59() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=4 or s.index!=1: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=8 or s.index!=2: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=16 or s.index!=3: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 145)!=true: return false
+	if s.request!=32 or s.index!=4: return false
+	if efs_win_retry(edit s:, result: 0)!=true: return false
+	if s.request!=1 or s.index!=5: return false
+	if efs_win_retry(edit s:, result: 145)!=false: return false
+	return s.request==0 and s.error==145
+
+pub fn test_efs_final_0() -> bool:
+	if efs_win_final(capacity: 512, length: 0)!=0: return false
+	return true
+
+pub fn test_efs_final_1() -> bool:
+	if efs_win_final(capacity: 512, length: 1)!=1: return false
+	return true
+
+pub fn test_efs_final_2() -> bool:
+	if efs_win_final(capacity: 512, length: 511)!=1: return false
+	return true
+
+pub fn test_efs_final_3() -> bool:
+	if efs_win_final(capacity: 512, length: 512)!=513: return false
+	if efs_win_final(capacity: 513, length: 512)!=1: return false
+	return true
+
+pub fn test_efs_final_4() -> bool:
+	if efs_win_final(capacity: 512, length: 513)!=514: return false
+	if efs_win_final(capacity: 514, length: 0)!=0: return false
+	return true
+
+pub fn test_efs_final_5() -> bool:
+	if efs_win_final(capacity: 512, length: 512)!=513: return false
+	if efs_win_final(capacity: 513, length: 513)!=514: return false
+	if efs_win_final(capacity: 514, length: 514)!=515: return false
+	if efs_win_final(capacity: 515, length: 513)!=1: return false
+	return true
+
+pub fn test_efs_final_6() -> bool:
+	if efs_win_final(capacity: 512, length: 1024)!=1025: return false
+	if efs_win_final(capacity: 1025, length: 1023)!=1: return false
+	return true
+
+pub fn test_efs_dword() -> bool:
+	return efs_win_final(capacity: 512, length: 4294967295)==4294967296
+
+pub fn test_efs_stale_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 5, index: 0)
+	if efs_win_retry(edit s:, result: 32): return false
+	return s.request==0 and s.index==0 and s.error==5
+
+pub fn test_efs_stale_5() -> bool:
+	var s=EfsWinStep(request: 2, error: 5, index: 5)
+	if efs_win_retry(edit s:, result: 32): return false
+	return s.request==2 and s.index==5 and s.error==5
+
+pub fn test_efs_stale_6() -> bool:
+	var s=EfsWinStep(request: 2, error: 5, index: 6)
+	if efs_win_retry(edit s:, result: 32): return false
+	return s.request==2 and s.index==6 and s.error==5
