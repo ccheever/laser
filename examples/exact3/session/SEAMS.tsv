@@ -18,7 +18,7 @@ AbandonedStore.borrows	storage	session/src/abandoned.rs	980	published
 SpillHandle	object	session/src/abandoned.rs	980	published
 Shift	payload	session/src/authored.rs	687	published
 Carried.sent	map	session/src/carried.rs	634	adopted
-Carrying	callback	session/src/carried.rs	634	open
+Carrying	callback	session/src/carried.rs	634	published
 Starts	callback	session/src/carried.rs	634	open
 AppStartup	callback	session/src/carried.rs	634	open
 ModuleFactory	callback	session/src/carried.rs	634	open

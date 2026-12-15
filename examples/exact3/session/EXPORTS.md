@@ -204,3 +204,11 @@ the two consecutive 16-byte revisions to ses_shift_capture. The file
 occupies [file, before). ses_shift_associate stores a graph revision pair
 and an optional held reference. ses_shift_revision advances a matching
 interned revision and leaves any other revision unchanged.
+
+## Process builders
+
+Import SesCarrying(kind, operation, app, state, result) from
+`shared/carrying.lsrk`. ses_carry_new selects the built launcher for
+operation zero or a registered launcher otherwise. ses_carry_begin
+requests the selected builder once for an app with sources. Pass its
+result handle to ses_carry_done. State 2 is ready, 3 is a held error.

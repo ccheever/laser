@@ -474,3 +474,12 @@ signed delta from ses_shift_new in the same capture. Intern both graph
 revisions together and keep the held host identity through revert.
 Pass captured ranges to ses_shift_apply. Host identity assembly remains
 in NEEDS.md.
+
+## carriers
+
+For Carrying in carried.rs import SesCarrying, ses_carry_new,
+ses_carry_begin and ses_carry_done from shared/carrying.lsrk. Replace
+the builder closure with the selected tag and operation handle.
+Use ses_built_carrier in startup.lsrk for a built request. Keep the
+result even on failure. Only the engine or registered host performs
+the build. An absent app source must issue no request.
