@@ -55,6 +55,10 @@ fn publish(_: &FragmentArena, _: &ConstraintSpace) -> Vec<PublishedBox> {
 }
 
 pub fn run() {
+    let mode = std::env::args().nth(1).unwrap();
+    if mode == "unwind" {
+        return unwind_edits();
+    }
     std::panic::set_hook(Box::new(|info| {
         let p = info.payload();
         let msg = p
@@ -65,7 +69,9 @@ pub fn run() {
         eprintln!("PANIC {msg}");
         std::process::exit(101);
     }));
-    let mode = std::env::args().nth(1).unwrap();
+    if mode.starts_with("dag") || mode == "chunked" {
+        return dag(&mode);
+    }
     let a = FragmentArena::default();
     let key = (node(1), 0);
     if mode == "bad-canonical" {
@@ -246,4 +252,104 @@ pub fn run() {
     let result = slices.poll(pending.as_mut(), &mut Budget::new(1));
     assert!(result.is_ready());
     println!("patch {result:?}");
+}
+
+fn branch(a: &FragmentArena, key: u32, ids: impl IntoIterator<Item = FragmentId>) -> FragmentId {
+    let children = ids
+        .into_iter()
+        .enumerate()
+        .map(|(i, fragment)| PlacedChild {
+            fragment,
+            offset: LayoutPoint {
+                x: LayoutUnit::from_raw(i as i32),
+                y: LayoutUnit::from_raw(-(i as i32)),
+            },
+        })
+        .collect();
+    a.insert(Fragment {
+        children,
+        ..leaf(key)
+    })
+}
+
+fn dag(mode: &str) {
+    use std::io::Write;
+    let a = FragmentArena::default();
+    let (base, root, credits) = match mode {
+        "dag4" | "dag2" | "chunked" => {
+            let (width, depth) = if mode == "dag4" { (4, 3) } else { (2, 10) };
+            let mut id = a.insert(leaf(1));
+            for level in 0..depth {
+                id = branch(&a, 2 + level, vec![id; width]);
+            }
+            (None, id, if mode == "dag2" { 64 } else { 1 })
+        }
+        "dag7" => {
+            let x = branch(&a, 2, (10..20).map(|i| a.insert(leaf(i))));
+            (None, branch(&a, 1, [x; 7]), 1)
+        }
+        "dag16" => {
+            let x = branch(&a, 3, (100..120).map(|i| a.insert(leaf(i))));
+            let p = branch(&a, 2, [x; 16]);
+            let old = branch(&a, 1, [p]);
+            let q = a.insert(leaf(4));
+            (Some(old), branch(&a, 1, [q]), 1)
+        }
+        _ => unreachable!(),
+    };
+    let mut job = ReceiptDiffJob::new(&a, base, root);
+    let mut out = std::io::stdout().lock();
+    assert!(job.step(&mut Budget::new(0)).is_none());
+    loop {
+        let mut b = Budget::new(credits);
+        let receipt = job.step(&mut b);
+        writeln!(out, "{} {}", b.spent, b.remaining).unwrap();
+        assert_ne!(b.spent, 0);
+        if let Some(r) = receipt {
+            writeln!(out, "ops {}", r.ops.len()).unwrap();
+            out.write_all(&r.to_bytes()).unwrap();
+            break;
+        }
+    }
+}
+
+fn unwind_edits() {
+    // All removals precede edits, even when a later edit panics.
+    let mut scene = SceneModel::default();
+    let a = (node(1), 0);
+    let b = (node(2), 0);
+    scene.root = Some(FragmentId(9));
+    scene.records.insert(a, SceneRecord{geometry:Geometry::default(),placement:Placement::default()});
+    scene.records.insert(b, SceneRecord{geometry:Geometry::default(),placement:Placement::default()});
+    let receipt = LayoutReceipt {
+        base_root: scene.root,
+        new_root: FragmentId(10),
+        ops: vec![
+            ReceiptOp::Reorder {
+                key: b,
+                ordinal: 77,
+            },
+            ReceiptOp::Update {
+                key: a,
+                geometry: Geometry::default(),
+            },
+            ReceiptOp::Remove { key: a },
+            ReceiptOp::Reorder {
+                key: b,
+                ordinal: 88,
+            },
+        ],
+    };
+    let error = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        apply_receipt(&mut scene, &receipt)
+    }))
+    .unwrap_err();
+    println!(
+        "{:?} {:?} {} {:?} {:?}",
+        error.downcast_ref::<&str>(),
+        scene.root,
+        scene.records.len(),
+        scene.records.get(&a),
+        scene.records.get(&b)
+    );
 }

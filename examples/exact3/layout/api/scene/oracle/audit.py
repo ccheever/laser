@@ -51,10 +51,11 @@ def instrument(out, tmp):
 
 def compile_callers(out, tmp):
     artifacts = run("cargo", "build", "--release", "--offline", "--locked",
-                    "-p", "exact-layout", "--message-format=json", cwd=RUST, capture=True)
+                    "-p", "exact-layout", "--message-format=json", cwd=RUST, capture=True,
+                    env=dict(os.environ,CARGO_PROFILE_RELEASE_LTO="false",CARGO_PROFILE_RELEASE_PANIC="unwind"))
     libs = {a["target"]["name"]: Path(f) for a in map(json.loads, artifacts.splitlines())
             if a["reason"] == "compiler-artifact" for f in a["filenames"] if f.endswith(".rlib")}
-    args = ["rustc", "--edition=2021", "-Copt-level=1", "-Cpanic=abort", "-Cdebug-assertions=no",
+    args = ["rustc", "--edition=2021", "-Copt-level=1", "-Cpanic=unwind", "-Cdebug-assertions=no",
             "--crate-name=exact_layout", "-Aunused",
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
     for dep in ["exact_layout_unit", "hashbrown"]:
