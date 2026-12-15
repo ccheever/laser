@@ -1,9 +1,9 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "compiler_pin_command": "$K_PIN",
-  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
+  "compiler_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
   "rung1": {
     "commands": [
       "rustc --version",
@@ -79,14 +79,14 @@
       "tests::unsettled_network_answers_unknown_at_the_bound_and_android_battery_keeps_exact_flags"
     ],
     "tests_sha256": "abab68f748aa9b60ea9b7bc4ff11fc07ef2fcc6cc13e8d4d94ad2b3c973caedf",
-    "private_tests": 15,
-    "vectors_sha256": "d42aceb1470b1a553f6df72cd9ad2d1979e26fd8fb0a19fa9e6398f0ec558e5e",
+    "private_tests": 19,
+    "vectors_sha256": "016ab91111f145454315ba0568b3ffafd8bb7781c9e653faee73dbff59da8ebf",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 66,
+    "passed": 71,
     "refused": {
       "@exact/device": 1,
       ">=dev_bound_ms": 1,
@@ -112,28 +112,99 @@
       "if op==1:": 1,
       "if end>=i+2 and": 1,
       "if step==2: return 26": 1,
-      "if result==4: return 11": 1
+      "if result==4: return 11": 1,
+      "if base_validate(os)!=as_u64(os.len) or base_validate(arch)!=as_u64(arch.len):": 1,
+      "if completion==1: event=0": 1,
+      "if completion!=0:": 1,
+      "else if previous==9: cmd=10": 1,
+      "if op==2: return dev_put": 1,
+      "if step==1:": 1,
+      "while i<s.len and s[i]==34:": 1,
+      "if i>=s.len or s[i]!=44: break": 1,
+      "i>=s.len or s[i]!=44: break": 1,
+      "not dev_valid(durable)": 1,
+      "base_validate(target)!=as_u64(target.len)": 1,
+      "base_compare(a: name, b: b\"getInfo\")==0": 1
     },
-    "wasm_passed": 66,
-    "mutation_sha256": "d484befdf79fa11d043961f6759cb2e322eee9e877bc48bb771a2b76eaf48f18"
+    "wasm_passed": 71,
+    "mutation_sha256": "5f23dc668426e76c78a86c202b688966818bbc1c9cca48859a3fa31456ec6dc3"
   },
   "rung3": {
     "commands": [
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-device --lib -- --test-threads=1",
-      "cargo test --offline --locked -p exact-pkg-device",
-      "cargo test --offline --locked -p exact-module-registry"
+      "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-device",
+      "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
     ],
     "skip_k_refused": true,
     "matched_package_tests": 11,
     "package": {
       "name": "exact-pkg-device",
       "passed": 11,
-      "ignored": 0
+      "ignored": 0,
+      "k_entries": {
+        "dev_batch": 8,
+        "dev_battery": 1,
+        "dev_command": 18,
+        "dev_device_info_json": 2,
+        "dev_event": 2379,
+        "dev_initial": 1,
+        "dev_logical_cpus": 3,
+        "dev_monitor": 2290,
+        "dev_network_state_json": 105,
+        "dev_queue": 12,
+        "dev_request": 82,
+        "dev_schema": 16,
+        "dev_script": 5,
+        "dev_step": 2,
+        "dev_wakes": 20
+      }
     },
     "dependent": {
       "name": "exact-module-registry",
       "passed": 41,
-      "ignored": 23
-    }
+      "ignored": 23,
+      "k_entries": {
+        "dev_command": 5,
+        "dev_device_info_json": 3,
+        "dev_event": 12,
+        "dev_initial": 4,
+        "dev_logical_cpus": 3,
+        "dev_monitor": 16,
+        "dev_network_state_json": 8,
+        "dev_queue": 2,
+        "dev_request": 28,
+        "dev_schema": 72,
+        "dev_script": 10,
+        "dev_step": 6,
+        "dev_wakes": 5
+      }
+    },
+    "unreplayed": [],
+    "direct_calls": [
+      "dev_batch",
+      "dev_battery",
+      "dev_command",
+      "dev_device_info_json",
+      "dev_event",
+      "dev_initial",
+      "dev_logical_cpus",
+      "dev_monitor",
+      "dev_network_state_json",
+      "dev_queue",
+      "dev_request",
+      "dev_schema",
+      "dev_script",
+      "dev_step",
+      "dev_wakes"
+    ],
+    "replay_only_exports": [
+      "dev_publish"
+    ],
+    "outside_integration_graph": [
+      "dev_copy",
+      "dev_end",
+      "dev_field",
+      "dev_publish"
+    ]
   }
 }
