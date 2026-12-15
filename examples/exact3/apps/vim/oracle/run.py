@@ -82,7 +82,7 @@ def compile_rs(path,dest,crates,*args):
     for c in crates: cmd+=['--extern',c+'='+libs[c]]
     run(3 if 'adapter' in str(path) or '--test' in args or dest in ('through_k','interactive') else 2,*cmd)
 deps=[pkg.replace('-','_')]+(['exact_data_seam'] if name=='data' else [])
-if name=='vim': deps+=['exact_plan']
+if name=='vim': deps+=['exact_plan','exact_terminal']
 refdeps=deps.copy()
 if not bench:
     compile_rs(root/'oracle/limits.rs','limits',[],'--test')
@@ -182,7 +182,9 @@ for spec in early:
     file,method,value=spec.split('\t')
     path=fault_dir/file
     code=path.read_text()
-    pos=code.index('{', code.index('fn '+method+'('))+1
+    start=code.index('impl HarnessData {') if name=='harness' and method=='new' else 0
+    pos=code.index('{', code.index('fn '+method+'(',start))+1
+    method=file+'::'+method
     fault='if std::env::var("ORACLE_RETURN").as_deref()==Ok("'+method+'"){return '+value+';}'
     path.write_text(code[:pos]+fault+code[pos:])
 crate=pkg.replace('-','_')
@@ -195,7 +197,7 @@ e['early_returns']=[]
 for spec in ['']+early:
     env=os.environ.copy()
     env.pop('ORACLE_RETURN',None)
-    if spec: env['ORACLE_RETURN']=spec.split('\t')[1]
+    if spec: env['ORACLE_RETURN']='::'.join(spec.split('\t')[:2])
     result=subprocess.run(['./early_replay'],cwd=work,env=env,capture_output=True,text=True,timeout=120)
     equal=result.returncode==0 and result.stdout==vectors
     if equal==bool(spec):

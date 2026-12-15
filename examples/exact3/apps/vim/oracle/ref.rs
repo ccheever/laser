@@ -1,4 +1,19 @@
 fn main() {
+    use exact_terminal::CallHandler;
+    let mut buffer = exact_vim::buffer::Buffer::from_text("ab ab", None);
+    assert_eq!(buffer.line(0), "ab ab");
+    buffer.set_search("ab");
+    assert_eq!(buffer.next_search_hit(0, 0, true), Some((0, 3, 2, 2)));
+    let mut host = exact_vim::VimHost::new(buffer, 80, 24).unwrap();
+    host.on_resize(12, 5);
+    assert_eq!((host.view_cols, host.view_rows), (12, 5));
+    assert_eq!(host.cursor_override(), Some((4, 0)));
+    host.call("frame", &[]).unwrap();
+    assert_eq!(
+        host.call("unknown", &[]).unwrap_err(),
+        "unknown vim source `unknown`"
+    );
+    assert!(!host.should_quit());
     public_boundaries();
     file_edges();
     examples();
