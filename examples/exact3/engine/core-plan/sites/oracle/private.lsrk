@@ -228,4 +228,12 @@ pub fn test_cp_sites_boundaries() -> u32:
 	p[43]=0x3f800000
 	if cp_sites_frame_height(p:p.as_slice(),n:26,port:false)!=0: return 15
 	if not cp_sites_scoped(p:p.as_slice(),code:b"\x02\x03\x00\x00\x00") or cp_sites_scoped(p:p.as_slice(),code:b"\x02\x03\x00\x00"): return 16
+	var spans: FixedArray[u32, 3]=fixed_new()
+	spans[0]=16
+	spans[1]=1
+	spans[2]=1
+	if cp_visibility_selected(keys:b"style.visibility\xc3\xa9",sizes:spans.as_slice()): return 17
+	spans[1]=2
+	spans[2]=0
+	if not cp_visibility_selected(keys:b"style.visibility\xc3\xa9",sizes:spans.as_slice()): return 18
 	return 0
