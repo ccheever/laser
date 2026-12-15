@@ -113,3 +113,66 @@ pub fn layouts() {
         layout::<Empty>(n);
     }
 }
+
+// Allocator backing is derived from the already validated table, not from
+// the incoming component's rows per page. Supply complete backing tables.
+pub fn markers() {
+    for rows in [64usize, 512] {
+        for slots in [1u32, 2, 16, 55, 56, 57, 59, 60, 61, 64, 65, 256] {
+            let len = rows as u32 * slots;
+            for backing in [0usize, 64, 512] {
+                let work = Work::default();
+                let base = if backing == 0 {
+                    None
+                } else {
+                    let kind = Rc::new(Kind::saved::<()>(1, "live", backing));
+                    let mut wire: Vec<_> = [1, 0, len].into_iter().flat_map(u32::to_le_bytes).collect();
+                    let pages = (len as usize).div_ceil(backing);
+                    wire.resize(wire.len() + 2 * pages, 0);
+                    Some(Table::decode(&kind, &mut Reader::new(&wire), len, None, None, &work).unwrap())
+                };
+                let prior = base.as_ref().map_or(0, |table| table.slots.len());
+                let kind = Rc::new(Kind::saved::<()>(2, "tag", rows));
+                let bytes: Vec<_> = [2, 0, 1, len - 1, 1].into_iter().flat_map(u32::to_le_bytes).collect();
+                let within = base.as_ref().map(|table| (table, "outside"));
+                work.reset();
+                let mut reader = Reader::new(&bytes);
+                let result = Table::decode(&kind, &mut reader, len, within, None, &work);
+                let code = match result {
+                    Ok(table) => {
+                        assert!(table.has(0) && table.has(len - 1));
+                        assert_eq!(table.len(), 2);
+                        assert_eq!(table.slots.len(), slots as usize);
+                        0
+                    }
+                    Err(DecodeError::Invalid { at: 20, what: "table allocation exceeds remaining input budget" }) => {
+                        assert_eq!(work.counters().pages_allocated(), 0);
+                        3
+                    }
+                    Err(e) => panic!("{e:?}"),
+                };
+                let slot = size_of::<Cell<Slot>>();
+                println!("marker,{rows},{len},{slot},{prior},{backing},{code},{},{}",
+                         work.counters().pages_allocated(), reader.position());
+            }
+        }
+        for n in [1u32, 64, 65, 512, 513, 1024] {
+            for short in [false, true] {
+                let kind = Rc::new(Kind::saved::<u32>(3, "generation", rows));
+                let mut wire: Vec<_> = [1, 0, n].into_iter().flat_map(u32::to_le_bytes).collect();
+                let remaining = 4 * n as usize - usize::from(short);
+                wire.resize(wire.len() + remaining, 0);
+                let work = Work::default();
+                let result = Table::decode(&kind, &mut Reader::new(&wire), n, None, Some(4), &work);
+                let code = match result {
+                    Ok(t) => { assert_eq!(t.len(), n as usize); 0 }
+                    Err(DecodeError::Invalid { at: 12, what: "a generation for every entity ever made" }) => 1,
+                    Err(DecodeError::Invalid { at: 12, what: "table allocation exceeds remaining input budget" }) => 3,
+                    Err(e) => panic!("{e:?}"),
+                };
+                let slot = size_of::<Cell<Slot>>();
+                println!("generations,{rows},{n},{slot},{remaining},{code},{}", work.counters().pages_allocated());
+            }
+        }
+    }
+}
