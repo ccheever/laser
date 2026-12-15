@@ -1,6 +1,23 @@
 # exact-text lead
 
-## Current scope on 2f0700f0
+## Update 6 on 335a4d45
+
+Compiler update 6 admits mutable shared records, numeric row loans,
+borrowed arenas and named operations. The earlier import errors below
+are historical. A stored callback that captures a host loan still needs
+an explicit request protocol. See [the inventory](SEAMS.tsv) and
+[requests for other owners](NEEDS.md). The end walk in paint owns the
+cursor in K and consumes individual copied flow rows.
+
+The first flattened build reported "Wasm Arena, Pool and Handle values
+must stay inside a call". Keep public sibling arena operations internal
+when joining. To reproduce the naming restriction, replace flow.lsrk
+in the import of a scratch copy of paint/ends.lsrk with ../shared/flow.lsrk.
+The compiler reports "expected a sibling .lsrk filename". Stage both
+files together. A module search path for checked dependencies would
+avoid copying them.
+
+## Historical scope on 2f0700f0
 
 All nine groups have partial integration. The scans have a native loan size
 limit described below. The Rust module root in src/lib.rs
@@ -484,7 +501,7 @@ change. No result covers direct K publication of a typed Line.
 
 ## Selection and current pin
 
-Run `"$LASER" verify vendor/base/005/libm/remainder.lsrk --target=native64 --lean --json`.
+Run `"$LASER" verify vendor/base/006/libm/remainder.lsrk --target=native64 --lean --json`.
 The private unconstrained base_m_mod has one counterexample. Remainder
 uses two integer remainder operations, and the verifier cannot infer
 the divisor contract of the callers. See research.md for the joined

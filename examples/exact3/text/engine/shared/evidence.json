@@ -1,0 +1,72 @@
+{
+  "ok": true,
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    "$LASER test siblings/suite.lsrk --target=native64 --json",
+    "$LASER verify siblings/suite.lsrk --lean --target=native64 --json",
+    "$LASER verify siblings/suite.lsrk --lean --target=wasm32 --json",
+    "$LASER build siblings/suite.lsrk --target=wasm32 --lean --release -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER verify joined.lsrk --target=native64 --lean --json",
+    "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
+    "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
+    "$LASER verify joined.lsrk --lean --target=wasm32 --json",
+    "$LASER build joined.lsrk --target=wasm32 --lean --release -o joined.wasm"
+  ],
+  "siblings": {
+    "sha256": {
+      "flow.lsrk": "b530b599d97fda84b60b642b6bfa74f7f47d5a7c7cfb82d736b68680b33689db",
+      "flow_test.lsrk": "e1901437af33f27f4a2c884422d8e55d24e072c926318f4040f8806ba50f9c59"
+    },
+    "passed_per_arm": 2,
+    "native64": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 0
+    },
+    "wasm": 2
+  },
+  "joined": {
+    "paths": [
+      "flow/whitespace.lsrk",
+      "flow/items.lsrk",
+      "flow/index.lsrk",
+      "flow/paragraph.lsrk",
+      "flow/store.lsrk",
+      "flow/publish.lsrk",
+      "flow/views.lsrk",
+      "bidi/bidi.lsrk",
+      "bidi/sequence.lsrk",
+      "bidi/css.lsrk",
+      "bidi/visual.lsrk",
+      "bidi/embedding.lsrk",
+      "itemize/scripts.lsrk",
+      "itemize/shaping.lsrk",
+      "prepare/prepared.lsrk",
+      "prepare/prepare.lsrk",
+      "paint/pieces.lsrk",
+      "paint/alignment.lsrk",
+      "paint/paint.lsrk",
+      "paint/ends.lsrk",
+      "paint/fast.lsrk",
+      "selection/lines.lsrk",
+      "selection/balance.lsrk",
+      "selection/hyphen.lsrk",
+      "walk/walk.lsrk",
+      "edit/source.lsrk",
+      "edit/edit.lsrk"
+    ],
+    "symbols": 1275,
+    "sha256": "83aba3410627b10dfd35d8b7d19e5c7bd2832715709e235156a8287202d727f5",
+    "approved": 1244,
+    "residual": 818,
+    "wasm32": {
+      "approved": 1244,
+      "residual": 818
+    }
+  }
+}

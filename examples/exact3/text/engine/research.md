@@ -774,7 +774,7 @@ the effect of reusing the prepared artifacts across these edits.
 
 ## Integrated costs after editing
 
-[observed] The [26 workloads](bench.json) use 21 timed triples each
+[observed] The [26 workloads](pre-seams-bench.json) use 21 timed triples each
 and a separate 21 allocation triples each. For the public comparisons
 the reference is the unmodified release crate and the alternative
 is the same caller linked with the experimental K bodies. They use
@@ -1056,3 +1056,59 @@ gives the exact guard and a small reproducer.
 carry a 64-bit source origin between chunks. Stress boundary histories,
 poll charges, late invalid input, cancellation and rollback before
 timing it. No change to the language is needed to try that protocol.
+
+## Update 6. Flow cells and paint ends
+
+[observed] The flow cell seam was the largest at 10,130 lines.
+Those are dependent files, with overlap across seams. Only the
+337-line ends module is the first adoption target. The paint group
+had no separate lane. The new shared slot adds a checked position to
+the compact cell. The K cursor requests a cell and, when needed, a
+trim table lookup. It preserves original fit, hyphen, position and
+charge across polls. Rust converts the requested row and provides
+the existing PreparedRef lookup. No paragraph-wide copy occurs per
+poll. Published phase and optional hyphen are projected into PaintJob.
+Storage for the input Flow and its typed payloads still belongs to
+the flow group.
+
+Predeclared comparison on 335a4d45. Repeat the existing 26 workloads,
+including layout and paint_lines. Add four paint passes over the
+same prepared paragraph with 512 interleaved spaces and out-of-flow
+boxes, from the unchanged worst-case test. Compare the complete
+line dump before timing. Keep the same 21 alternating triples, meter
+and decision rule. The targeted case includes public layout and line
+emission. It cannot isolate native call overhead.
+
+[observed] The original shared build rejected mixed shift and equality
+precedence with LSR0010. Parenthesizing the shifts fixed it. The engine
+Wasm build then refused "Wasm Arena, Pool and Handle values must stay
+inside a call". Borrowing functions stay public to siblings and private
+inside the flattened program. The first sibling verification said
+"could not prove imported te_slots_at requires at call site". The test
+now checks the actual length after the borrowed appends before each
+lookup. All checks on the shared module then passed on both targets.
+The unmodified paint suite passed with the typed cursor. Returning
+before te_end_tick and replacing a successful charged step with zero
+each independently failed the original paint-bound assertion.
+
+[observed] [Raw paired results](bench.json) on the shared machine
+(load averages 117.83 and 86.79 at the ends) retained the full
+2,194-line layout dump. Stock Rust and the K adapter also matched on
+the additional prepared end-walk output.
+
+| Trial | Rust ns | K path ns | Paired change, 5th / median / 17th (%) | Control median (%) | Peak requested bytes, Rust / K |
+|---|---:|---:|---:|---:|---:|
+| 512 places | 104,417 | 166,958 | 4.77 / 61.30 / 122.22 | -0.84 | 145,888 / 145,888 |
+| Paint | 7,558,542 | 10,108,625 | 33.17 / 53.62 / 70.56 | -10.68 | 157,280 / 157,330 |
+| Full layout | 11,653,125 | 18,932,500 | 49.54 / 69.09 / 91.79 | 2.58 | 292,348 / 317,644 |
+
+[inferred] Keep shipping Rust. Per-read requests mean several calls
+per charged step. Replacing the Rust projection with a K-held flow
+would let a single call run to its budget. Keep the unchanged
+per-poll read assertion as the guard against batching too far.
+No new language feature is needed for the current cell loan.
+
+[observed] Update 6 checks the shared cell module and the edited
+paint file with eight sampled mutations each. All 16 were rejected.
+The earlier paint survivor belongs to the earlier file only. The
+unchanged files retain their earlier samples and compiler history.

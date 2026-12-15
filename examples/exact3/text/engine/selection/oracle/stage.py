@@ -1,7 +1,7 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/005/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
+support=["vendor/base/006/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
 bypassed=["Tab advance, candidate action, settled width with edge and discretionary contributions","Balance admission, forced prefixes and choice validation","Soft hyphen following class, visibility and displacement"]
 mutations=[]

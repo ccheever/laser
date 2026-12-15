@@ -1,7 +1,7 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/005/libm/integral.lsrk"]
+support=["vendor/base/006/libm/integral.lsrk","shared/flow.lsrk"]
 probes={"metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
 mutations=[]
@@ -42,7 +42,25 @@ def stage(engine):
         s=p.read_text()
         i=s.index(a,s.index(anchor))
         p.write_text(s[:i]+source+s[s.index(b,i):])
-    edit("paint/ends","        let cells = &p.flow.cells;","#[cfg(test)]\nmod tests",(adapter/"ends.rs").read_text()+"\n")
+    # Preserve the original test module verbatim. Only the K cursor survives a poll.
+    edit("paint/ends","/// The walks back", "#[cfg(test)]\nmod tests", (adapter/"ends.rs").read_text()+"\n")
+    page=engine/"items.rs"
+    page.write_text(page.read_text()+"""
+impl Cell {
+    pub(crate) fn end_slot(self, index: u32) -> engine_k::TeFlowSlot {
+        engine_k::TeFlowSlot { index, byte:self.byte, packed:self.ch_and_tag }
+    }
+}
+""")
+    page=engine/"lines/paint.rs"
+    s=page.read_text()
+    initial="ends: Some(Ends::Content { stepped: false }),"
+    assert s.count(initial)==1
+    page.write_text(s.replace(initial,"""ends: Some(engine_k::te_end_open(
+                start.try_into().unwrap(),first.try_into().unwrap(),fit_end.try_into().unwrap(),
+                end.try_into().unwrap(),p.flow.has_place,p.flow.has_paint_positions,
+                p.settings.applies(PlaceRule::SoftHyphen),b.byte()>=p.flow.text.len()
+            ).unwrap()),"""))
     edit("pieces","        if piece.first == cell","    /// Keep boxes",(adapter/"pieces.rs").read_text()+"\n","fn place(")
     edit("pieces","        let [left, right] = [","    pub(super) fn descendant",(adapter/"fragment.rs").read_text()+"\n","fn fragment(")
     edit("paint/alignment","        self.above = self.above.max","\n}\n\n#[derive(Clone, Copy)]","""        self.include_or_grow(other,0,down)
@@ -68,6 +86,11 @@ def stage(engine):
 ""","fn logical_used(")
 
 mutations=[
+ ("wrong_slot","row.index!=ask-1","row.index==ask-1"),
+ ("trim_limit","if trimmed>te_end_trim","if trimmed>=te_end_trim"),
+ ("last_read","if cost==0: return 0","if cost!=0: return 0"),
+ ("fit_restore","s.fit=s.original","s.fit=s.first"),
+ ("position_rule","positions and soft","positions or soft"),
  ("margin","row[2]-row[5]","row[2]+row[5]"),
  ("fragment","visual==next and not before","visual==next or not before"),
  ("next","if not after: code","if after: code"),

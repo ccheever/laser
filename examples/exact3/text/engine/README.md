@@ -14,6 +14,16 @@ and retirement. A scalar result transfers directly to the caller. A returned
 descriptor borrows its named table unless ownership explicitly transfers.
 Only the owner holds durable references. There are no process globals.
 
+## Shared modules
+
+The [ranked inventory](SEAMS.tsv) counts each waiting file once per
+seam. The totals overlap. See [stable interfaces](EXPORTS.md),
+[group instructions](LEAD-NOTES.md) and [other owners](NEEDS.md).
+Run `./check.sh seams` for native and Wasm sibling tests and both
+joined builds. The default run also checks the Rust callers. Stage
+the named shared files beside a consumer in scratch. The compiler
+requires sibling basenames. Each publication has a result in [checks.tsv](shared/checks.tsv).
+
 ## Integrated scope
 
 All nine [groups](GROUPS.tsv) have implementations and checks.

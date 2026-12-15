@@ -5,12 +5,14 @@ All nine groups were taken by the lead in dependency order. Each row
 remains marked lead because the integrated code still needs the host
 operations in [BLOCKERS.md](BLOCKERS.md). The 37 paths are disjoint.
 For the latest group and integrated results see [REPORT.md](REPORT.md).
-The 78 shared declarations remain frozen. On 2f0700f0 plain read-only
-record arguments and results work across modules when both sides
-import the type. The joined unit still handles
-mutable records and private contracts. The callback and loan cases
-in oracle/limits remain reproducible. No other writer supplied a
-replacement group in the merged tree.
+The 78 shared declarations remain frozen. On 335a4d45 import mutable records, row loans and
+named operations using the modules below. Keep the sibling filenames
+when staging a caller. Direct parent imports are refused. The linked
+program keeps arena functions internal to each invocation.
+The line totals in SEAMS.tsv are the initial dependency footprint.
+Published means the producer can be imported. Adopted means a waiting
+row uses it in the checked integration. Other consumers may still be
+pending. These states do not authorize replacing shipping Rust.
 
 The assembly follows GROUPS.tsv. Keep the native owners and their
 separate release paths when linking. Function manifests cover the
@@ -29,3 +31,43 @@ box and atomic payloads in the producer until the last borrower retires.
 Bidi supplies the edge control sequence as UTF-8 to TeItemsOwner.append
 with virtual_edge set. The virtual sequence has a zero-width source
 range. No shared layout change is needed.
+## Import by group
+
+The paths below identify consumers. A published interface can still
+need a caller migration. Only coverage.csv establishes a completed row.
+
+### core
+
+No published dependency in this step.
+
+### flow
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+
+### bidi
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/linebreak/css.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+
+### itemize
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/itemize.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+
+### prepare
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/lines/prepare.rs`, `src/lines/prepared.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+
+### paint
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/lines/paint.rs`, `src/lines/paint/ends.rs`, `src/lines/paint/fast.rs`, `src/lines/pieces.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+
+### selection
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/lines.rs`, `src/lines/hyphen.rs`, `src/lines/balance.rs`, `tests/place_rule.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+
+### walk
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/lines/walk.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
+
+### edit
+
+* Import [shared/flow.lsrk](shared/flow.lsrk) for `src/edit.rs`, `tests/inline_edits.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.

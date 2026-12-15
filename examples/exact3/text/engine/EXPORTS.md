@@ -1,0 +1,25 @@
+# Text engine shared interfaces
+
+Copy the named modules unchanged as siblings. Import a public record
+from the file defining it. No function lends a durable pointer.
+A caller owns each arena for one invocation. A failed allocation
+returns false. Discard unpublished work if a call traps. Tags and
+field order below are frozen. Add a new type to change a layout.
+
+## Flow.cells
+
+Import [flow.lsrk](shared/flow.lsrk). TeFlowSlot carries an index, byte
+start and packed scalar/tag in three u32 fields. It positions a TeCell
+without changing the compact storage schema. The scalar uses 21 low
+bits and the tag begins at bit 24.
+
+* te_slot projects an already validated cell. te_slot_scalar,
+  te_slot_place and te_slot_outside read the scalar, out-of-flow
+  place and line-breaking status.
+* te_slots_append checks the scalar, tag and ascending byte starts
+  before appending to the caller's arena. te_slots_at requires a live
+  index. te_slot_tag edits a detached row with a tag in 0 through 8.
+
+See [the sibling tests](shared/flow_test.lsrk) and [the combined
+result](shared/evidence.json). These are engine-local interface
+commitments. Adoption for production requires separate evidence.
