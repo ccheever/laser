@@ -18,6 +18,8 @@ def focus(replay,file):
     assert len(decl)==len(matches)
     def selected(name):
         if not name.startswith("test_la_txn_"): return False
+        if "_private_fields" in name: return file=="fields.lsrk"
+        if "_private_value" in name: return file=="incremental.lsrk"
         if "_restore_guard" in name: return file=="restore.lsrk"
         if "_control_" in name: return file=="control.lsrk"
         if "_review_" in name: return file=="publication.lsrk"

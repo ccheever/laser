@@ -1,4 +1,4 @@
-import re, atexit
+import re, atexit, csv
 import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
@@ -80,7 +80,15 @@ if mode=="audit":
 if mode not in ("check","bench","build"):
     sys.exit("usage: ./check.sh [build|bench|replay|audit]")
 if mode=="check":
-    (work/"evidence.json").unlink(missing_ok=True)
+    for name in ("evidence.json","pending.json","mutation.json"):
+        (work/name).unlink(missing_ok=True)
+    with Path("coverage.csv").open() as f:
+        rows=list(csv.DictReader(f))
+    for row in rows:
+        actual=(RUST/row["rust_path"]).read_bytes().count(b"\n")
+        assert int(row["rust_lines"])==actual,(row["rust_path"],actual)
+        if row["kind"]=="test": assert row["status"]=="replayed"
+    inspection["rust_lines"]=sum(int(r["rust_lines"]) for r in rows)
     audit=subprocess.Popen([sys.executable,"-B","oracle/mutate.py"],cwd=here)
     atexit.register(audit.wait)
 src.write_text(code)
@@ -158,6 +166,7 @@ e["rung2"]["targeted"]=[
 suites,adapted=integrate()
 e["rung3"]={"suites":suites,"products":adapted,"scope":"K drives example programs, validation, publication requests, undo and end cursors, frame slots, scheduling, shape and observation effects. Producer payloads, solver callbacks and live cache writes remain in Rust."}
 status=audit.wait()
+if not (work/"mutation.json").is_file(): raise RuntimeError(f"mutation audit exited {status} without a report")
 mutations=json.loads((work/"mutation.json").read_text())
 e["rung2"]["audit"]={"command":"kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run 'python3 -B oracle/mutate.py'",
     "limits":{name:len(items) for name,items in mutations.items()},"exit":status,"cases":mutations,"exceptions":"mutation-survivors.tsv"}

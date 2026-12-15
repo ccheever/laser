@@ -1,3 +1,7 @@
+TXN value 0 4621537642612260864
+TXN unchanged 0
+TXN changed 2 1 5 true
+TXN restored 2 0 false
 TXN calc 0 0
 TXN calc 9223372036854775808 1
 TXN calc 9223372036854775808 1

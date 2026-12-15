@@ -3,6 +3,25 @@
 // the original suites. Run the very same test against the stock Rust bodies.
 #[test]
 fn txn_runtime_observations() {
+    {
+        let mut tree=SimpleTree::default();
+        let root=tree.insert(None,BoxStyle::default());
+        let mut job=LayoutReleases::default().into_job(
+            1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        let id=job.intern_calc_value(CalcExpression {px:9.5,..Default::default()}.into());
+        println!("TXN value {} {}",id.0,job.tree.calc.get(id).px.to_bits());
+        job.begin_txn();
+        let mut style=BoxStyle::default();
+        job.txn_set_style(root,style.clone());
+        println!("TXN unchanged {}",job.state.txn.undo.len());
+        style.display=Display::Flex;
+        job.txn_set_shared_style(root,alloc::rc::Rc::new(style));
+        job.txn_set_leaf(root,Some(alloc::rc::Rc::new(LeafMetrics::fixed([Default::default();2]))));
+        println!("TXN changed {} {} {} {}",job.state.txn.undo.len(),job.state.txn.dirty.len(),
+            job.tree.style(root).display as u32,job.tree.has_measured_leaf(root));
+        let n=job.rollback_txn(&mut Budget::new(2)).unwrap();
+        println!("TXN restored {n} {} {}",job.tree.style(root).display as u32,job.tree.has_measured_leaf(root));
+    }
     let mut tree = SimpleTree::default();
     let root = tree.insert(None, BoxStyle::default());
     let child = tree.insert(Some(root), BoxStyle::default());
