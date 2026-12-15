@@ -11,7 +11,7 @@ game=tree/'game'
 crate=game/'2d'
 laser=os.environ['LASER']
 mode=sys.argv[1]
-assert mode in ('check','build','bench','quick')
+assert mode in ('check','build','bench','quick','mutant')
 commands=[]
 pin=Path(os.environ.get('KPORT','.'))/'compiler-pin'
 evidence=dict(compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
@@ -147,6 +147,14 @@ def replay(vectors,supplement=False):
         (work/'main-tests.lsrk').write_bytes((work/'tests.lsrk').read_bytes())
         (work/'main-tests.wasm').write_bytes((work/'tests.wasm').read_bytes())
     (work/'tests.lsrk').write_text(src+suite)
+    if mode=='mutant':
+        from focus import focus
+        subset,expected=focus((root/os.environ['G2_MODULE']).read_text(),src+suite)
+        (work/'tests.lsrk').write_text(subset)
+        run(laser,'build','tests.lsrk','--lean','--release','--target=wasm32')
+        count=int(run('node',oracle/'wasm.mjs'))
+        assert count==expected>0
+        return
     result=run(laser,'test','tests.lsrk')
     print(result,flush=True)
     passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
@@ -174,6 +182,9 @@ def bench(samples):
         boot=sorted(statistics.median(rng.choices(ratios,k=len(rows))) for _ in range(5000))
         print(n,statistics.median(ratios),boot[125],boot[4875])
 
+if mode=='mutant':
+    replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
+    sys.exit()
 build()
 if mode=='build': sys.exit()
 with (root/'coverage.csv').open() as f:
