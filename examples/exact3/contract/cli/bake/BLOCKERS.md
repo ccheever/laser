@@ -104,8 +104,14 @@ check parse_steps.lsrk: FAILED (0.16 ms, 1 diags, 0/0 checks deleted)
 
 ## Integrated gate
 
-Both complete contract runs failed the same 116 tests and passed
-2,275 with four ignored. All six failures in scope have matching
-normalized panic messages. The 10 ms Forma budget exceeded the limit
-in both runs. The full check keeps the failing exit status, test names
-and scoped panic output. See [the recorded failures](evidence.json).
+The stock contract suite passed 2,275 tests and failed 116. The adapter
+passed 2,276 and failed 115. Each run ignored four tests. The only
+difference was the 10 ms Forma budget at tests/it/forma_rows_check.rs
+line 478, which took 10.511451 ms in stock and passed in the adapter.
+
+Both runs reproduce the same six scoped failures. The release test at
+line 134 retains the replaced record. In refreshes.rs the overlay shows
+0 instead of 1 at line 194, the request repeats at 215, forced replacement
+fails at 242 and 310, and line 291 reports ReplyRefused. The normalized
+panic messages agree. [Evidence](evidence.json) retains the failing
+status, test names and scoped panic output. Rung 3 remains blocked.

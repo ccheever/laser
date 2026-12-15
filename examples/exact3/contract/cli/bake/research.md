@@ -503,3 +503,36 @@ All 40 text_leaf mutations were refused on the first run.
 The remaining dependency for leaf creation is the inherited font size.
 The same computed-row provider resolves direction for box lowering.
 The minimal layout caller now asks for that provider.
+
+### Full verification after text measurement
+
+The final run used 0469dec303 with documentation and an isolated
+arena caller added during the run. I compared the installed files to
+a separate scratch installation byte for byte. Of 1,421 original lines
+in mod.rs, 1,047 remain. The corresponding counts are 487 of 631 for
+layout.rs and 245 of 419 for tree.rs. These counts include unchanged
+tests, documentation and Rust-owned integration code.
+
+The native generator checked 46,001,152 answers for 26 entries, of
+which 1,000,128 exercised text. The 2,166 Rust cases and 75 K guards
+passed all three arms. The optimized Wasm module replayed all 2,166
+cases. Each optimized build had 1,192 approvals out of 2,002 sites.
+Every skipped entry and all 37 named mutations failed a comparison.
+The eight changed files have 318 refusals and two equivalent changes.
+The [per-file record](oracle/mutation-files.tsv) links both campaigns.
+
+The [complete suites](evidence.json) used the same pinned fixture
+tree and unchanged test modules. Stock contract passed 2,275, failed
+116 and ignored four. The adapter passed 2,276, failed 115 and ignored
+four. Both passed 19 exact-agent-mcp tests. The common 115 failures
+were present in both baseline runs too. The six scoped messages matched
+after normalizing thread IDs. Forma's breaking write exceeded the 10 ms
+budget in stock (10.511451 ms) and passed with the adapter. Growth
+passed in both runs. The full command still returns 1.
+
+I ran `./check.sh bench` after the suites. The [nine paired
+samples](oracle/update6-bench.csv) have median elapsed times of
+5,254,598 ns in Rust and 56,089,177 ns in K over 100,000 MIDI shape
+checks. Packing precedes timing. The Rust allocator counted zero
+bytes in both loops. The K call borrows 441 input bytes and 256 output
+bytes. This result measures one diagnostic path only.
