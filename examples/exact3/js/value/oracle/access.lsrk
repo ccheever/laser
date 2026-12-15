@@ -26,6 +26,10 @@ fn jv_access(s, path: Slice[u8], pointer: bool, edit buf: Arena[u8]) -> bool:
 		let p=jv_pointer(t:, pool:, root: 0, path:)
 		if p==JV_END: return true
 		return jv_write(edit buf:, t:, pool:, root: p)
+	var nodes: Arena[JvNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not jv_clone(t:, pool:, native: true, edit nodes:, edit bytes:): return false
+	if not jv_equal(a: t, b: nodes, left: pool, right: bytes, x: 0, y: 0): return false
 	if not jv_probe_member(t:, pool:, key: b"tag", edit buf:): return false
 	if not jv_probe_member(t:, pool:, key: b"float", edit buf:): return false
 	if not jv_probe_member(t:, pool:, key: b"neg", edit buf:): return false

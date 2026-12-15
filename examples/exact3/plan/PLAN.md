@@ -127,3 +127,24 @@ sentinels, work counters, malformed tails and retry after capacity
 refusal. Report unsupported paths with a standalone compiler probe.
 The pinned freestanding Wasm backend lacks Arena support. Keep the
 slice-only portion independently buildable. No Rust fallback.
+
+## Native imports at dc92ac9b
+
+Keep the original single-file layouts as the only editable definitions.
+For native builds run oracle/records.py on the assembled scratch source.
+It checks each record independently, then builds a provider with all
+48 accepted flat integer declarations and a consumer that constructs
+every one. It writes fields.lsrk with public visibility and imported.lsrk
+with the same declarations removed and a direct import of the names in
+use. No reordering, widening or renaming of fields. Build the latter
+with `laser build imported.lsrk --release --lean --static-lib libimported.a`.
+The argument of records.py is the path to the joined .lsrk file.
+The aggregate check also builds the standalone join for comparison.
+
+A group using only the eligible records locally can import just those
+names from fields.lsrk, as demonstrated with values/page.lsrk. Keep
+functions that pass or return records in the same consumer. Keep private
+and nested records, boolean fields and sums together. Wasm and three-arm
+tests use the standalone join. Place vendor/base/text.lsrk from snapshot
+002 before reader.lsrk and include each other base module only once.
+Nested Exact3 crates such as plan/observe have their own owners and gates.

@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/analyze/src/arity.rs,546,src,untouched,0,,Interface only
+contract/analyze/src/footprint.rs,670,src,untouched,0,,Interface only
+contract/analyze/src/gates.rs,340,src,complete,2,gates.lsrk walk.lsrk,Five inline page cases and task gate clock
+contract/analyze/src/lib.rs,721,src,partial,2,lib.lsrk tree.lsrk,check_routes_root only
+contract/analyze/src/properties.rs,126,src,untouched,0,,Interface only
+contract/analyze/src/rereads.rs,668,src,partial,2,rereads.lsrk guards.lsrk candidate.lsrk,38 fixture pairs of inputs and answers. Branch history reconstructed. Memoization pending
+contract/analyze/src/sends.rs,615,src,untouched,0,,Interface only
+contract/analyze/src/shortcuts.rs,450,src,untouched,0,,Interface only
+contract/analyze/src/suggestions.rs,232,src,untouched,0,,Interface only
+contract/analyze/src/suggestions/values.rs,674,src,untouched,0,,Interface only
+contract/analyze/src/vnext.rs,407,src,untouched,0,,Interface only

@@ -6,11 +6,10 @@ import re
 import shutil
 import subprocess
 
-ROOT = Path(os.environ["LANE_ROOT"])
+RUST = Path(os.environ.get("RUST_TREE",".")).resolve()
 API = Path(__file__).resolve().parents[1]
-OUT = ROOT / "scratch" / "core"
-RUST = ROOT / "rust"
-OUT.mkdir(exist_ok=True)
+OUT = Path(os.environ["CARGO_TARGET_DIR"]).resolve() / "layout-api"
+OUT.mkdir(exist_ok=True, parents=True)
 os.environ["TMPDIR"] = str(OUT)
 
 

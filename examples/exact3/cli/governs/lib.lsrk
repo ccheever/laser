@@ -39,6 +39,15 @@ fn gv_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, r
 		var matched: u64=0
 		if gv_runs(t:, b:, c:, name: gv_val(t:, b:, n: test, key: b"name"), ignore: gv_val(t:, b:, n: test, key: b"ignored")!=0): matched=1
 		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 6, val: matched))
+	if op==19:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		let text=gv_render(edit p:, edit t:, edit b:, a:, asked: t[gv_next(t:, n: a)+2])
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: text))
+	if op==20: return gv_run(edit p:, edit t:, edit b:, f:, stage:)
+	if op==21:
+		let a=gv_first(t:, n: gv_arg(t:, f:))
+		let value=gv_pattern_for(edit p:, edit b:, path: t[a+2], kind: t[gv_next(t:, n: a)+2])
+		return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: value))
 	if op==100:
 		let docs=gv_get(t:, b:, n: as_u32(t[14]), key: b"documents")
 		var i=gv_first(t:, n: docs)
