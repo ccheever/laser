@@ -147,14 +147,17 @@ def bindings():
     wasm.mkdir(exist_ok=True)
     target='wasm32-unknown-unknown'
     def run(*cmd):subprocess.run(cmd,cwd=ws.RUST,check=True)
-    run('clang','--target='+target,'-ffreestanding','-DLASER_FREESTANDING','-ffp-contract=off','-std=c11','-O3','-c',out/'lengths.c','-o',wasm/'lengths.o')
-    run('llvm-ar','rcs',wasm/'liblengths.a',wasm/'lengths.o')
+    run(os.environ.get('WASM_CC','clang'),'--target='+target,'-ffreestanding','-DLASER_FREESTANDING','-ffp-contract=off','-std=c11','-O3','-c',out/'lengths.c','-o',wasm/'lengths.o')
+    run(os.environ.get('WASM_AR','llvm-ar'),'rcs',wasm/'liblengths.a',wasm/'lengths.o')
     def binding(folder,*args):
         lib=folder/'liblengths_k.rlib'
         run('rustc','--edition=2024','--crate-name=lengths_k','--crate-type=rlib','-Copt-level=3',*args,out/'lengths.rs',f'-Lnative={folder}','-lstatic=lengths','-o',lib)
         return f'-Ldependency={folder} --extern=lengths_k={lib}'
     flags=binding(out)
-    return {'CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS':flags,'RUSTDOCFLAGS':flags,
+    toolchain=subprocess.check_output(['rustc','-vV'],cwd=ws.RUST,text=True)
+    host=next(line.split()[1] for line in toolchain.splitlines() if line.startswith('host:'))
+    host_key='CARGO_TARGET_'+host.upper().replace('-','_')+'_RUSTFLAGS'
+    return {host_key:flags,'RUSTDOCFLAGS':flags,
             'CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS':binding(wasm,'--target',target)}
 
 def integrated():
