@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/grid/src/lanes/incremental.rs,1295,src,untouched,0,,lane_updates group. Rust owns all behavior.

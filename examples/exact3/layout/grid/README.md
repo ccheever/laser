@@ -17,6 +17,9 @@ supplies child-walk replies, the parent grid frame, incremental lane
 updates, patches and the live fragment arena. The geometry
 constructors and bounded tree walk have standalone checks.
 
+The [incremental lanes interface](lane_updates/README.md) describes the cold,
+append and checkpoint paths under development.
+
 See [coverage](coverage.csv), the [ownership plan](PLAN.md), the
 [launcher assignments](GROUPS.tsv) and [results](research.md).
 The table below gives the intended public names for all groups. Check coverage.csv

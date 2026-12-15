@@ -395,3 +395,11 @@ item.lsrk has none of the named unresolved helpers. The lead retains
 the bounded natural-height experiment alongside the production results.
 The frozen record fields and layouts still apply to every writer.
 There were no new schema requests in place, tracks or sizing.
+
+## Merge check at 04:41 Pacific
+
+The integration branch remains at aa1a78cb3. No shared declaration
+change was requested by place, tracks or sizing. The lead reserved
+lane_updates in 20fb0b7ac after confirming it had no directory upstream.
+It and patch each supply two open groups. The existing lanes and
+support handoffs are ready for incremental updates.
