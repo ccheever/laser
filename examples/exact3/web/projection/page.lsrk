@@ -1,4 +1,4 @@
-from "webnodes.lsrk" import web_nodes_void
+from "webnodes.lsrk" import web_nodes_void, web_nodes_runtime
 from "types.lsrk" import WebSpan
 
 fn web_projection_number(edit dst: Slice[u8], edit pos: u32, n: u32) -> bool:
@@ -63,7 +63,10 @@ fn web_projection_open(row: Slice[u32], data: Slice[u8], live: bool, edit dst: S
 	if (flags&128)==0:
 		if (flags&256)!=0:
 			if not web_projection_put(edit dst:, edit pos:, data: content): return -1
-		else if not web_projection_quote(edit dst:, edit pos:, text: content): return -1
+		else:
+			if tag.len==8 and tag.eq_at(0,b"textarea") and content.len>0 and (content[0]==10 or content[0]==13):
+				if not web_projection_put(edit dst:, edit pos:, data: b"\x0a"): return -1
+			if not web_projection_quote(edit dst:, edit pos:, text: content): return -1
 	return 1
 
 fn web_projection_close(row: Slice[u32], data: Slice[u8], script: bool, edit dst: Slice[u8], edit pos: u32) -> bool:
@@ -97,11 +100,11 @@ pub fn web_projection_page(rows: Slice[u32], data: Slice[u8], live, split: bool,
 		let row=rows.tail(13*i).take(13)
 		let end=row[0]
 		let flags=row[2]
-		if end<=i or end>limit or flags>=512: return -3
+		if end<=i or end>limit or flags>=1024: return -3
 		if (flags&1)!=0 or ((flags&2)!=0 and not live and not split):
 			i=end
 			continue
-		if live and (flags&4)!=0 and not split:
+		if live and (flags&4)!=0 and not (split and (flags&512)!=0):
 			if not web_projection_key(edit dst:, edit pos:, prefix: b"<div data-k=\x22n", site: row[1]): return -1
 			if not web_projection_put(edit dst:, edit pos:, data: b"></div>"): return -1
 			i=end
@@ -122,3 +125,25 @@ pub fn web_projection_page(rows: Slice[u32], data: Slice[u8], live, split: bool,
 			if not stack.push(i): return -1
 			i+=1
 	return as_i64(pos)
+
+// Drive the shared activation rewrite only after admission. The shifts
+// and the byte prefix publish together, with no edit on a failed rewrite.
+pub fn web_projection_activate(html: Slice[u8], flags: u32, image, media, href, motion: Slice[u8], edit view: Slice[u32], edit edits: Slice[u32], edit detail: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=web_nodes_runtime(html:, flags:, image:, media:, href:, motion:, edit detail:, edit dst:)
+	if n<0: return n
+	let prefix=detail[0]
+	if as_u64(n)<as_u64(html.len)+as_u64(prefix): return -3
+	let suffix=as_u32(n)-html.len-prefix
+	if not web_projection_shift_activation_view(edit view:, edit edits:, prefix:, suffix:): return -3
+	return n
+
+// Maintain unique-site flags in plan order. An occurrence after the
+// second must leave the site nonunique.
+pub fn web_projection_region_site(site: u32, edit state: Slice[u8]) -> bool:
+	if site>=state.len: return false
+	if state[site]==0:
+		state[site]=1
+	else:
+		state[site]=2
+	return true

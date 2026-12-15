@@ -72,3 +72,18 @@ A compile error is never counted as a named seeded test failure.
 The second kmutate run with the expanded 810-case route oracle refused
 all four sampled route faults including the earlier survivor. The eight
 sampled byte faults were also refused. These samples are not exhaustive.
+
+## Dependency assembly
+
+After the latest nodes import, use web_nodes_runtime's result prefix
+together with its exact byte growth. A failed call must leave the view
+and edits alone. The document wave also uses a temporary arena of fresh
+seen indices. If a later append fails, revert just those fresh entries.
+The active group's walk and analysis of the chosen codes are still
+external inputs to this stage.
+
+The lead join assembled sanitize, nodes and projection. Trying all
+present groups outside the hold list reached nine source conflicts.
+The first was styles/support/printer.lsrk motion_easing_validate versus
+edits/vendor/motion/linked.lsrk. See the lead notes for the integration
+holds. No change was made in another group's directory.
