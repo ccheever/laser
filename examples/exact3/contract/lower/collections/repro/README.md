@@ -26,5 +26,5 @@ These probes check for absent dependencies outside
 production code. Each reports LSR0102 at integration b6a8643bd7. The
 separate `draft.lsrk` contains an earlier single-function cache search.
 Run `laser build draft.lsrk --lean --release --emit-abi draftabi --static-lib libdraft.a`
-on a scratch copy to reproduce its Lean cutpoint failure. The split
-helper in writes.lsrk builds successfully.
+on a scratch copy. The former Lean cutpoint failure on 9d7587d8
+is resolved on 335a4d45, which certifies 8 of 25 sites.
