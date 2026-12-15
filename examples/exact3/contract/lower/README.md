@@ -373,8 +373,11 @@ by the returned source ordinal. Rust owns the exchange buffers, converts
 the argument and result types, calls the overflow message closure when
 requested and projects the two K constant tables into static references.
 The integrated adapter also removes the tag, valued attribute, role and
-spelling implementations. Other lowerer modules, expression assembly,
-class resolution, overflow analysis and plan storage still run in Rust.
+spelling implementations. The styles adapter
+also uses K for class selection, shorthand projection, state row
+checks and press placement. K owns the atom and decoration indices
+and publication order. The remaining Rust includes condition and
+row folding, expression services, overflow analysis and plan storage.
 
 The oracle links the reference and compiles the three modules with
 private helpers verbatim beside the driver. It reads the inline operand
@@ -385,6 +388,7 @@ The adapter records successful K calls in each suite. The stock tests
 do not request spelling suggestions on this pin. A separate scratch
 probe calls both spelling entry points after all stock tests finish.
 Another checks the scoped decoration table and prop rows in a textarea.
+Three more check atom forms, style bindings and face publication.
 The dependent is exact-engine-origin, whose
 tests call lower_with_collection_port. See [evidence](evidence.json)
 for commands and counts, and [research](research.md) for two additional

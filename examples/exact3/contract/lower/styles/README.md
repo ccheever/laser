@@ -17,7 +17,7 @@ selection arms, omitted spans, calls and budgets.
 | decorations::check_field, declare_decorations | cl_styles_decorations_check_field and cl_styles_paint. K selects the diagnostic and ordered paint descriptors. |
 | type_tokens::tokens_named, theme_stacks | cl_styles_tokens_named and cl_styles_theme_stacks. The job owns family stacks and tuple bindings. |
 | keyframes::constant, constant_template, computed_string, condition, tokens, Limit | cl_styles_constant, cl_styles_constant_template, cl_styles_computed_string, cl_styles_condition, cl_styles_tokens and ClLimit. K owns visits, depth, text storage and first exhausted budget. |
-| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. Rust retains the declaration map and checks color values. |
+| atoms::check_field, scheme, declare_atoms, AtomStyle | cl_styles_atoms_check_field, cl_styles_scheme, cl_styles_atom_form, cl_styles_atom_style and cl_styles_atom_store. K checks forms and constructs ordered paint and measured fields. K maintains the atom index. Rust projects declarations and checks color values. |
 
 These are target interfaces. See coverage.csv for current scope.
 
@@ -758,3 +758,17 @@ replaces an earlier equal key with the latest rows. Two u32 plan
 words per entry and twice the input size in each byte buffer suffice.
 The result is the number of bytes to send to cl_styles_decor_json.
 The maximum u32 rejects malformed descriptors or short buffers.
+
+## State parts
+
+The routing entry point consumes names with little-endian lengths.
+It selects the target refusal, source position and list checks before
+evaluating the press opacity conflict. The expansion and base entry
+points request component and side expressions by ordinal. The choice
+entry point consumes an expression graph and emits the constructor
+sequence, including capture avoidance. The press entry point
+computes the scale quotient. The placement plan holds the order of
+press checks, discarded duplicates, output slots, early indices and
+class boundary. The adapter supplies the separate disabled-look
+service and reconstructs syntax values and spans. See coverage.csv
+for the remaining Rust and evidence.json for each replay snapshot.
