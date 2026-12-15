@@ -81,14 +81,21 @@ below. The remaining Rust is detailed after the table.
 
 Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 K_PIN, EXACT3_PIN and the pinned Rust toolchain in the port environment.
-Set RUST_TREE to the Exact3 export. From the lane after sourcing its
-environment, run these commands serially from the crate directory.
+Set RUST_TREE to the pinned Exact3 export. Run these commands serially
+from this directory.
 
 ```sh
-export RUST_TREE="$LANE_ROOT/rust"
 ./check.sh
 ./check.sh bench
 ```
+
+The full report is written to `$CARGO_TARGET_DIR/sh/evidence.json` and the
+benchmark report to `$CARGO_TARGET_DIR/sh/bench.json`. Other modes
+use `trial.json` there. The tracked reports are snapshots copied from
+successful runs. Running the check leaves the checkout untouched.
+The full report includes SHA-256 hashes of the joined K units and edge
+tests. The runner checks Rust file membership and newline counts and
+rejects duplicate rows elsewhere in the port.
 
 The full run compares fresh recording against committed vectors, checks
 vendor files, executes optimized, sanitizer and Pilot tests, requires
