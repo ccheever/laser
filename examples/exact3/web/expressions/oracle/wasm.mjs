@@ -217,7 +217,12 @@ if(k.laser_web_expr_read) {
         const expected=typeof want==="number"?want:Buffer.from(want)
         call("expr_read",[Buffer.from(code),empty,empty,flags,0,Buffer.alloc(256),Buffer.alloc(12)],expected.length??0,expected,bits,resultFlags)
     }
-    read([53,5,0,0,0,40],4,"resources[5].current",0)
+    for(const [op,js,bits] of [[44,"mutations[5].pending",1],[51,"(mutations[5].failure!==null)",1],
+        [52,"mutations[5].failure",4],[43,"resources[5].pending",1],[45,"resources[5].failed",1],
+        [50,"resources[5].failure",14]])read([op,5,0,0,0,40],0,js,0,bits)
+    for(const [op,key] of [[53,"current"],[56,"hasMore"],[57,"capped"],[58,"pendingMore"],[59,"failedMore"],[60,"failureMore"]]){
+        read([op,5,0,0,0,40],4,"resources[5]."+key,0,op===60?14:1)
+    }
     read([53,5,0,0,0,40],0,-25)
     read([9,0,0,33,31,40],0,"elementGeometry(p0,typeof k==='undefined'?null:k,false)",0)
     read([9,0,0,33,32,40],0,"elementGeometry(p0,typeof k==='undefined'?null:k,true)",0)
