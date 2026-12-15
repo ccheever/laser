@@ -252,3 +252,14 @@ The earlier control logs are in oracle/failures/resolved-library.txt
 and oracle/failures/resolved-turn-correctness.txt. The current run
 records the last summary for each Cargo target, excluding nested reports.
 Rung 3 requires the unmodified suites to pass.
+
+## Shared-volume control on compiler update 6
+
+The final whole check ran out of temporary storage while publishing
+control_slice artifacts. Eight tests passed and sixteen reported
+StorageFull or an explicit failure to create an artifact or staging
+directory. After space returned, I repeated the entire unmodified
+target through the same linked adapter and offline Cargo harness.
+All 24 passed. The second log is oracle/failures/rerun-control-slice.txt.
+I also repeated the concurrent styles.lsrk mutation sample. All 40
+edit identities and outcomes matched, with no timeouts on either run.
