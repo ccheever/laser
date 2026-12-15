@@ -32,3 +32,22 @@ and the K result also included "FolderItem". Input 11549 had the same
 difference. The legacy call collector includes inline data initializers
 but summary.rs omits them. The K agenda now skips DataDecl only in
 summary mode. Both cases stay in the harvested comparison.
+
+The corrected native differential matched the original crate on the 13,086
+trees yielded by 13,142 lexer inputs. In the first automated replay the
+summary fixture differed by one line in three vectors. The initial text
+extraction had removed the leading newline of Rust's raw string. The
+final generator retains it. Before replacing those vectors, I checked
+that incrementing just the line cell of each Span reproduced the entire
+difference.
+
+After the integration merge the pin changed to 3214567e. All 184 initial
+replays passed in the three-arm runner. The mutation control then hit
+"Lean cutpoint check failed" in the replay's two decoding loops under
+a checked library build. Separate byte and cell readers now build.
+The first 20-fault sample refused 12 and accepted eight. Added a long
+quoted name, the original clock cases through rescope, unknown attributes,
+conditional nesting and direct checks for binding capacity, refusal logs,
+ordered map collisions and roster suppression. The same 20 were then
+refused. See oracle/mutations.tsv. This is a sample from the full fault
+space. No exhaustive mutation result is claimed.

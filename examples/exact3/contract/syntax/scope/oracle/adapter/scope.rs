@@ -2,11 +2,12 @@ impl Kind {
     /// Diagnostic spelling returned by the scope pass.
     pub fn what(self)->&'static str {
         static WORDS:[std::sync::OnceLock<String>;7]=[const{std::sync::OnceLock::new()};7];
-        WORDS[self as usize].get_or_init(||{
-            let mut word=[0;32];
-            let n=scope_ffi::cs_scope_what(self as u32,&mut word).unwrap();
-            String::from_utf8(word[..n as usize].to_vec()).unwrap()
-        })
+        let mut word=[0;32];
+        let n=scope_ffi::cs_scope_what(self as u32,&mut word).unwrap();
+        let text=std::str::from_utf8(&word[..n as usize]).unwrap();
+        let value=WORDS[self as usize].get_or_init(||text.to_owned());
+        assert_eq!(text,value);
+        value
     }
 }
 impl Scope {

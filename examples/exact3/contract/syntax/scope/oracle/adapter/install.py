@@ -1,5 +1,5 @@
 """Generate field projections from the frozen schema in a scratch tree."""
-import os,sys,shutil
+import ast,json,os,sys,shutil
 from pathlib import Path
 here=Path(__file__).resolve().parent
 walk=here.parents[2]/'walk/oracle/adapter'
@@ -91,6 +91,18 @@ def install():
         body=file.read_text()
         if module=='scope':
             header=s[:s.index('impl Kind')].replace('mod motion;','').replace('use motion::{literal_roles, split_top, Part};','')
+            # Publish the immutable Rust ABI constant from the K spelling table.
+            source=(here.parents[1]/'names.lsrk').read_text()
+            words=ast.literal_eval(source.split('CS_SCOPE_STATUS: Slice[u8]=')[1].splitlines()[0])
+            values=[]
+            while words:
+                length=words[0]
+                values.append(words[1:length+1].decode())
+                words=words[length+1:]
+            before,rest=header.split('pub const STATUS_CALLS: &[&str] = &')
+            old,after=rest.split(';',1)
+            assert ast.literal_eval(old)==values
+            header=before+'pub const STATUS_CALLS: &[&str] = &'+json.dumps(values)+';'+after
             body=header+s[s.index('/// A name another'):s.index('impl Scope')]+body
         if '#[cfg(test)]' in s:body+='\n'+s[s.index('#[cfg(test)]'):]
         (dest/(module+'.rs')).write_text(body)

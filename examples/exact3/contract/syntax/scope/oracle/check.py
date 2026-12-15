@@ -1,51 +1,136 @@
-import json, os, platform, re, subprocess as sp, sys, tempfile
+"""Fresh isolated run. Build mode has no dependency on the Rust checkout."""
+import filecmp, hashlib, json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 from pathlib import Path
+from join import join
+from replay import tests
+
 src=Path.cwd()
+oracle=src/'oracle'
 env=os.environ
-work=Path(tempfile.mkdtemp(prefix="scope.",dir=env["CARGO_TARGET_DIR"])).resolve()
+target=Path(env['CARGO_TARGET_DIR']).resolve()
+work=Path(tempfile.mkdtemp(prefix="scope.",dir=target))
 print(work,flush=True)
 os.chdir(work)
 laser=env['LASER']
-commands=[]
-def run(*a,cwd=work):
+mode=sys.argv[1:] or ['all']
+assert mode in (['all'],['build'],['bench'])
+bench=mode==['bench']
+ev=dict(host=platform.platform(),commands={})
+stage="identity"
+def run(*a,cwd=work,extra=None,name=None):
     a=list(map(str,a))
-    commands.append(' '.join(a).replace(str(work),'$work').replace(str(src),'$group').replace(laser,'$LASER'))
-    p=sp.run(a,cwd=cwd,stdout=sp.PIPE,text=True)
-    if p.returncode: print(p.stdout);p.check_returncode()
+    cmd=' '.join(a).replace(str(work),'$work').replace(str(src),'$group').replace(str(target),'$CARGO_TARGET_DIR').replace(laser,'$LASER')
+    cmd=cmd.replace(str(src.parents[2]),'$EXACT3_K').replace(str(target.resolve()),'$CARGO_TARGET_DIR').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    ev['commands'].setdefault(stage,[]).append(cmd)
+    print(stage,cmd[:110],flush=True)
+    p=sp.run(a,cwd=cwd,stdout=sp.PIPE,stderr=sp.STDOUT,text=True,env={**env,**(extra or {})})
+    if name:Path(name).write_text(p.stdout)
+    if p.returncode:
+        print(p.stdout[-5000:]);p.check_returncode()
     return p.stdout
-from join import join
+def cargo(*args,cwd,extra=None,name=None):
+    return run("cargo",args[0],"--offline","--locked",*args[1:],cwd=cwd,extra=extra,name=name)
+def artifacts(log):
+    return [json.loads(l) for l in log.splitlines() if l.startswith('{"reason":')]
+def sha(p):
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def compare(a,b):
+    if not filecmp.cmp(a,b,shallow=False):
+        with open(a,'rb') as left,open(b,'rb') as right:
+            for i,(l,r) in enumerate(zip(left,right)):
+                if l!=r:
+                    at=next((k for k,(x,y) in enumerate(zip(l,r)) if x!=y),min(len(l),len(r)))
+                    print('first difference',i+1,at,l[:16],l[max(0,at-45):at+80],r[max(0,at-45):at+80])
+                    break
+        raise AssertionError((a,b))
+def report():
+    doc=json.dumps(ev,indent=2)+'\n'
+    Path("evidence.json").write_text(doc)
+    (src/'evidence.json').write_text(doc)
+    print(work/'evidence.json',flush=True)
+def binding(negative):
+    content=Path('abi/scope.rs').read_text()
+    names=set(re.findall(r'scope_ffi::(cs_\w+)\(',''.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))))
+    for fn in sorted(names):
+        head=re.search(rf'pub fn {fn}\(.*?\{{',content).group()
+        if negative:
+            missing=fn in ('cs_scope_foreign_shape','cs_scope_elsewhere','cs_notfound_reply')
+            value='u32::MAX' if missing else '0'
+            content=content.replace(head,head+f'\nif std::env::var("CS_SKIP").as_deref()==Ok("{fn}"){{eprintln!("bypassed {fn}");return Ok({value})}}')
+    Path("ffi.rs").write_text(content)
+    run('rustc','--edition=2024','--crate-name','scope_ffi','--crate-type=rlib','ffi.rs','-O','-L',work,'-l','static=scope','-o','libscope_ffi.rlib')
+    return names
+def timings():
+    samples=[]
+    for i in range(6):
+        row={}
+        for exe in (['probe','adapted'] if i%2==0 else ['adapted','probe']):
+            log=Path(exe+'.ns')
+            with log.open('wb') as stdout:
+                cmd=['./'+exe,'bench']
+                if sys.platform=='linux':cmd=['/usr/bin/time','-f','%M','-o',exe+'.rss']+cmd
+                p=sp.Popen(cmd,stdout=stdout)
+                _,code,ru=os.wait4(p.pid,0)
+                p.returncode=os.waitstatus_to_exitcode(code)
+                assert p.returncode==0
+            row[exe]={'ns':int(log.read_text()),'peak_rss_bytes':int(Path(exe+'.rss').read_text())*1024 if sys.platform=='linux' else ru.ru_maxrss}
+        print(row,flush=True)
+        if i:samples.append(row)
+    Path('bench.json').write_text(json.dumps(dict(workload="10000 clone and resolve local timeline P",host=ev['host'],compiler=ev['compiler'],rustc=ev['rustc'],samples=samples),indent=2)+'\n')
+    print(work/'bench.json')
+ev['compiler']=re.search(r'git=(\w+)',run(laser,'--version')).group(1)
+assert ev['compiler']==env['K_PIN']
+ev['exact3']=env['EXACT3_PIN']
+run('python3','-B',oracle/'vendor.py')
+ev['base']=run('python3','-B',src.parents[2]/'base/refresh.py',src.parent/'vendor/base').strip().splitlines()[-1]
 code=join()
-Path("scope.lsrk").write_text(code)
-verify=run(laser,'verify','scope.lsrk','--lean')
-print(verify,flush=True)
-if sys.argv[1:]==['build']: sys.exit()
-root=Path(env['RUST_TREE'])
-art=run("cargo","build","--offline","--locked","--release","-p","contract-syntax","--message-format=json",cwd=root)
-libs=[Path(f) for l in art.splitlines() for f in json.loads(l).get('filenames',[]) if f.endswith('.rlib')]
+Path('scope.lsrk').write_text(code)
+stage='rung1'
+verify=run(laser,'verify','scope.lsrk','--lean',name='verify.log')
+ok,n=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
+ev['lean']=dict(approved=ok,residual=n-ok)
+run(laser,'build','scope.lsrk','--release','--lean','--target=native64','--emit-abi',work/'abi','--static-lib',work/'libscope.a',name='native.log')
+if not bench:
+    exports=['scope_literal_roles','rescope','implicit_notfound','resolve_clock_timelines','summary','scope_collect']
+    wasm=run(laser,'build','scope.lsrk','--release','--lean','--target=wasm32',*[x for fn in exports for x in ('--wasm-export','laser_cs_'+fn)],name='wasm.log')
+    run('python3','-B',src.parent/'oracle/join.py',work,'lex','tree','members','walk','scope')
+    ev['graph']={}
+    for t in ['native64','wasm32']:
+        result=run(laser,'build','graph.lsrk','--release','--lean','--target='+t,name=t+'.log')
+        approved,sites=map(int,re.search('LEAN (\\d+)/(\\d+)',result).groups())
+        ev['graph'][t]=dict(approved=approved,residual=sites-approved)
+if mode==['build']:sys.exit()
+root=Path(env['RUST_TREE']).resolve()
+ev['rustc']=run('rustc','--version').strip()
+stage='oracle'
+libs=[Path(f) for r in artifacts(cargo('build','--release','-p','contract-syntax','--message-format=json',cwd=root,name='cargo.log')) for f in r.get('filenames',[]) if f.endswith('.rlib')]
 syntax,=[p for p in libs if p.name.startswith('libcontract_syntax')]
+motion,=[p for p in libs if p.name.startswith('libexact_motion')]
 deps=[x for d in sorted({p.parent for p in libs}) for x in ('-L',f'dependency={d}')]
-clock=(root/'contract/syntax/src/clock.rs').read_text().split('#[cfg(test)]')[1]
-inputs=re.findall(r'"timeline (?:[^"\\]|\\.)*"',clock)
-cases=[s for s in inputs if '{word}' not in s]
-for s in inputs:
-    if '{word}' in s:
-        cases.extend(s.replace('{word}',w) for w in 'auto unset NONE Inherit initial revert REVERT-layer Auto2 P'.split())
-Path('inputs.rs').write_text('['+','.join(cases)+']')
-Path("clock.rs").write_text((src/'oracle/clock.rs').read_text())
-run('rustc','--edition=2024','-O','-Cpanic=abort','clock.rs',*deps,'--extern',f'contract_syntax={syntax}')
-v=run('./clock')
-Path('clock.txt').write_text(v)
-if (src/'oracle/clock.txt').exists():assert v==(src/'oracle/clock.txt').read_text()
-tests=''
-for i,line in enumerate(v.splitlines()):
-    name,q,visible,local,expected=line.split()
-    tests+=f'pub fn test_cs_clock_{i}() -> bool:\n  return cs_clock_decide(name:b"{name}",quoted:{q},visible:{visible},shadowed:{local})=={expected}\n'
-Path("cases.lsrk").write_text(code+tests)
-print(run(laser,'test','cases.lsrk'))
-Path("fault.lsrk").write_text(code.replace('or shadowed','or false')+tests)
-p=sp.run([laser,'test','fault.lsrk'],capture_output=True,text=True)
-Path('fault.log').write_text(p.stdout+p.stderr)
-assert p.returncode and "test_cs_clock_" in p.stdout+p.stderr
-ev=dict(compiler=run(laser,'--version').strip(),exact3=env['EXACT3_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),commands=commands,lean=verify.strip(),clock_vectors=len(v.splitlines()),refused=["clock shadow"])
-Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
-print(work/'evidence.json')
+def driver(name,lib=syntax,exe=None):
+    run('rustc','--edition=2024','-O','-Cpanic=abort',name+'.rs',*deps,'-L',work,'--extern',f'contract_syntax={lib}','--extern',f'exact_motion={motion}','--extern','scope_ffi=libscope_ffi.rlib','-o',exe or name)
+names=binding(not bench)
+rust=root/'contract/syntax/src'
+for file in ['clock.rs','roles.rs','probe.rs']:shutil.copyfile(oracle/file,file)
+shutil.copyfile(rust/'scope/motion.rs','motion.rs')
+summary=(rust/'scope/summary.rs').read_text().split('let src = r#"')[1].split('"#;')[0]
+Path('summary.contract').write_text(summary)
+driver('probe')
+reference=run('./probe',name='ref.txt')
+ev['probes']=len(reference.splitlines())
+ev['probe_sha256']=sha('ref.txt')
+if bench:
+    shutil.copytree(root/'contract/syntax/src','work/contract/syntax/src')
+else:
+    exec((oracle/'differential.py').read_text())
+run('python3','-B',oracle/'adapter/install.py')
+stage='adapter'
+run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-name','contract_syntax','--crate-type=rlib','work/contract/syntax/src/lib.rs','-L',work,'--extern','scope_ffi=libscope_ffi.rlib','--extern',f'exact_motion={motion}',*deps,'-o','libadapt.rlib')
+driver('probe',work/'libadapt.rlib','adapted')
+run('./adapted',name='adapted.txt')
+compare('ref.txt','adapted.txt')
+if bench:
+    timings()
+    sys.exit()
+exec((oracle/'integrate.py').read_text())
+report()
