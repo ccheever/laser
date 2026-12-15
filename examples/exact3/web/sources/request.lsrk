@@ -1,0 +1,78 @@
+fn web_sources_headers(headers: Slice[u8], cuts: Slice[u32], names: Slice[u8], offsets: Slice[u32], params: u32, body: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: i64=0
+	var accept=false
+	var content=false
+	let count=cuts.len/2
+	for i in 0..<count:
+		let at=i*2
+		let key=headers.take(cuts[at+1]).tail(cuts[at])
+		let raw=headers.take(cuts[at+2]).tail(cuts[at+1])
+		for j in 0..<raw.len:
+			if raw.len-j>=8 and raw.eq_at(j,b"{secret:"): return -70
+		if base_ascii_eq(a: key, b: b"accept"): accept=true
+		if base_ascii_eq(a: key, b: b"content-type"): content=true
+		if i>0: n=web_sources_put(edit dst:, n:, s: b",")
+		n=web_sources_put(edit dst:, n:, s: b"[")
+		n=web_sources_quote(edit dst:, n:, s: key)
+		n=web_sources_put(edit dst:, n:, s: b",")
+		n=web_sources_template(text: raw, names:, offsets:, params:, url: false, edit dst:, pos: n)
+		if n<0: return n
+		n=web_sources_put(edit dst:, n:, s: b"]")
+	if not accept:
+		if count>0: n=web_sources_put(edit dst:, n:, s: b",")
+		n=web_sources_put(edit dst:, n:, s: b"[\"Accept\",\"application/json\"]")
+	if body and not content: n=web_sources_put(edit dst:, n:, s: b",[\"Content-Type\",\"application/json\"]")
+	return n
+
+pub fn web_sources_carried(origin, pointer, body, names: Slice[u8], offsets, kinds: Slice[u32], headers: u32) -> i32:
+	facets fuel
+	if not web_sources_valid(origin) or not web_sources_valid(pointer) or not web_sources_valid(body): return -2
+	if not web_sources_table(data: names, offsets:) or offsets.len-1!=kinds.len: return -3
+	if web_sources_same(s: origin, word: b"serving") or headers>0 or pointer.len>0: return 1
+	if body.len==0: return 0
+	if not web_sources_same(s: body, word: b"json"): return 1
+	for i in 0..<kinds.len:
+		if i>0 and web_sources_cmp(names:, offsets:, a: i-1, b: i)>0: return 1
+		if kinds[i]!=1 and kinds[i]!=2: return 1
+	return 0
+
+// Parameter fields follow the plan's fields. Render headers first and
+// accumulate body after them to preserve first refusal before URL parsing.
+pub fn web_sources_request(method, url, origin, body, document, headers: Slice[u8], cuts: Slice[u32], params: u32, rows, fields, offsets: Slice[u32], names: Slice[u8], edit dst: Slice[u8], edit parts: Slice[u8], edit tmp: Slice[u8]) -> i64:
+	if not web_sources_types(rows:, fields:, offsets:, names:) or params>fields.len: return -3
+	if cuts.len%2!=1 or not web_sources_table(data: headers, offsets: cuts): return -3
+	if not web_sources_valid(url) or not web_sources_valid(origin) or not web_sources_valid(body) or not web_sources_valid(document): return -2
+	let graph=web_sources_same(s: body, word: b"graphql")
+	if body.len>0 and not graph and not web_sources_same(s: body, word: b"json"): return -67
+	let h=web_sources_headers(headers:, cuts:, names:, offsets:, params:, body: body.len>0, edit dst: parts)
+	if h<0: return h
+	var m=h
+	if graph:
+		let prefix=web_sources_put(edit dst: tmp, n: 0, s: b"{\"query\":")
+		if prefix<0: return prefix
+		let len=base_quote(s: document, edit dst: tmp.tail_mut(as_u32(prefix)))
+		if len<0: return len
+		let size=web_sources_put(edit dst: tmp, n: prefix+len, s: b",\"variables\":")
+		if size<0: return size
+		m=web_sources_quote(edit dst: parts, n: m, s: tmp.take(as_u32(size)))
+		m=web_sources_put(edit dst: parts, n: m, s: b"+")
+	if body.len==0:
+		m=web_sources_put(edit dst: parts, n: m, s: b"''")
+	else:
+		m=web_sources_encode(rows:, fields:, offsets:, names:, params:, edit expr: dst, edit tmp:, edit dst: parts, pos: m)
+	if graph: m=web_sources_put(edit dst: parts, n: m, s: b"+'}'")
+	if m<0: return m
+	var n=web_sources_put(edit dst:, n: 0, s: b"args=>({method:")
+	n=web_sources_quote(edit dst:, n:, s: method)
+	n=web_sources_put(edit dst:, n:, s: b",url:")
+	let serving=web_sources_same(s: origin, word: b"serving")
+	if serving:
+		n=web_sources_put(edit dst:, n:, s: b"((path)=>{const origin=globalThis.origin;if(!origin?.startsWith('https://')&&!origin?.startsWith('http://'))throw Error(\"This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.\");return new URL(origin+path).href})(")
+	n=web_sources_template(text: url, names:, offsets:, params:, url: true, edit dst:, pos: n)
+	if serving: n=web_sources_put(edit dst:, n:, s: b")")
+	n=web_sources_put(edit dst:, n:, s: b",body:")
+	n=web_sources_put(edit dst:, n:, s: parts.take(as_u32(m)).tail(as_u32(h)))
+	n=web_sources_put(edit dst:, n:, s: b",headers:$headers([")
+	n=web_sources_put(edit dst:, n:, s: parts.take(as_u32(h)))
+	return web_sources_put(edit dst:, n:, s: b"])})")

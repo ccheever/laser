@@ -13,7 +13,9 @@ def generate(work,run,stage,save):
             if file.suffix in ('.rlib','.so','.dylib'): paths.add(str(file.parent))
             if file.suffix=='.rlib' and rec['target']['name'] in ('exact_plan','serde_json'):
                 deps[rec['target']['name']]=file
-    assert len(deps)==2
+            if file.suffix=='.rlib' and rec['target']['name']=='sha2' and '0.10.' in rec['package_id']:
+                deps['sha2']=file
+    assert len(deps)==3
     rust=Path(os.environ['RUST_TREE'])/'web/src'
     def original(name,start):
         src=(rust/(name+'.rs')).read_text()
@@ -29,13 +31,15 @@ def generate(work,run,stage,save):
     (work/'deps.args').write_text('\n'.join(flags)+'\n')
     run('rustc','--edition=2021','-O',source,'@'+str(work/'deps.args'),'-L',work,
         '-lstatic=imageplan','-lstatic=webimages','-o',work/'generated')
-    out=run(work/'generated',work/'resources.tsv')
+    out=run(work/'generated',work/'resources.tsv',work/'stream.tsv')
     counts=json.loads(out)
     print(counts,flush=True)
     for k in ('literal','resource','paths'):
         assert counts[k]['accepted']+counts[k]['refused']==1000000
     assert counts["collections"]==counts["quotes"]==1_000_000 and counts["cache_hits"]>=counts["collections"]
     stage['generated_entries']=counts
+    assert counts['hashed_bytes']>2**32
+    save('stream',(work/'stream.tsv').read_text())
     save('resources',(work/'resources.tsv').read_text())
 
 if __name__=='__main__':

@@ -2,7 +2,7 @@
 import sys, os, json, csv, subprocess
 from pathlib import Path
 
-def test(work,all_groups=False):
+def test(work,all_groups=False,available=False,without_css=False):
     base=Path.cwd()
     sys.path.insert(0,str(base.parent/'oracle'))
     os.chdir(base.parent)
@@ -11,8 +11,17 @@ def test(work,all_groups=False):
         with open('GROUPS.tsv') as stream:
             groups=[row['group'] for row in csv.DictReader(stream,delimiter='\t') if Path(row['group']).is_dir()]
         assert 'controls' in groups
-        if not all_groups:groups=['embed','events','controls']
+        held=[]
+        if available:
+            with open('oracle/held.tsv') as stream:
+                held=[row['group'] for row in csv.DictReader(stream,delimiter='\t')]
+            if without_css:held.append('css')
+            groups=[g for g in groups if g not in held]
+            assert 'controls' in groups and 'events' in groups
+        elif not all_groups:
+            groups=['embed','events','controls']
         data=dict(groups=groups)
+        if available:data['held']=held
         build(groups,work,data)
         data['controls']=json.loads(subprocess.check_output(['node','oracle/wasm.mjs',work/'joined/webjoined.wasm','--events'],cwd=base))
         return data
@@ -22,6 +31,7 @@ def test(work,all_groups=False):
 
 if __name__=='__main__':
     work=Path(os.environ['TMPDIR'])
-    data=test(work,'all' in sys.argv)
+    assert sys.argv[1:] in [[],['all'],['available'],['available','--without-css']]
+    data=test(work,'all' in sys.argv,'available' in sys.argv,'--without-css' in sys.argv)
     (work/'joined.json').write_text(json.dumps(data,indent=2)+'\n')
     print(data['controls'])

@@ -1,5 +1,5 @@
 impl Painter {
-    fn apply_words(&mut self, s: &[u64]) {
+    fn apply_words(&mut self, s: Vec<u64>) {
         self.base = s[0] as u32;
         self.next = s[1];
         if s[2] == 0 {
@@ -19,18 +19,7 @@ impl Painter {
         self.scratch = s[16] & 1 != 0;
         self.glyph_ready = s[16] & 2 != 0;
         self.blur_ready = s[16] & 4 != 0;
-        self.making.clear();
-        for row in s[18..].chunks_exact(3).take(s[17] as usize) {
-            self.making.push((
-                SubmissionId(row[0]),
-                Created {
-                    pipelines: row[1],
-                    scratch: row[2] & 1 != 0,
-                    glyph: row[2] & 2 != 0,
-                    blur: row[2] & 4 != 0,
-                },
-            ));
-        }
+        self.flight = s;
     }
 
     fn forward_reply(&mut self, reply: Reply, embedded: bool) {
@@ -42,11 +31,11 @@ impl Painter {
             ReplyBody::Fault { .. } => (5, 0),
             _ => (0, 0),
         };
-        let mut s = self.state_words();
+        let mut s = self.edit_flight();
         let action =
             gp_engine::gp_observe(&mut s, kind, reply.submission.0, tag, embedded).unwrap();
         assert!(action < 8);
-        self.apply_words(&s);
+        self.apply_words(s);
         if action & 2 != 0 {
             self.glyph_cache.clear();
         }

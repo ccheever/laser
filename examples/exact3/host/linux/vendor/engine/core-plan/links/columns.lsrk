@@ -1,6 +1,6 @@
 from "types.lsrk" import CpColumnLink
 from "types.lsrk" import CpLower
-from "text.lsrk" import base_scalar, base_validate, base_whitespace
+from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_compare
 from "integral.lsrk" import base_trunc, base_round
 from "number.lsrk" import base_float
 
@@ -129,7 +129,7 @@ pub fn cp_publish(column, operand: u32, accepted: bool, bits: u64, text: Slice[u
 	return 0
 
 fn cp_links_word(text, word: Slice[u8]) -> bool:
-	return text.len==word.len and text.eq_at(0,word)
+	return text.len==word.len and base_compare(a: text, b: word)==0
 
 fn cp_links_bit(prop, tag: u32, text: Slice[u8]) -> u32:
 	if tag==1:

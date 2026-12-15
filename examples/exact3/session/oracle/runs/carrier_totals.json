@@ -1,0 +1,103 @@
+{
+  "source_sha256": "b7716f928529dea7db2ed087df61f5f677887b1ddc1ba08e837a170da12811cd",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "stock": {
+    "exact-session": {
+      "passed": 427,
+      "failed": 16,
+      "ignored": 73,
+      "nested": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0,
+        "cases_failed": [
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+        ]
+      },
+      "cases_failed": [
+        "an_add_that_replaces_the_last_note_is_refused",
+        "close_tests::a_client_that_aborts_its_accepted_close_releases_the_wait",
+        "close_tests::a_close_client_that_never_reads_cannot_keep_the_resident_open",
+        "close_tests::close_is_answered_before_the_resident_exits",
+        "every_session_id_is_produced_by_its_fixture",
+        "notes_cli",
+        "notes_survive_a_session_stopped_without_close",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "exit": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session"
+    },
+    "exact-engine-js-carrier": {
+      "passed": 53,
+      "failed": 1,
+      "ignored": 0,
+      "cases_failed": [
+        "the_collection_launcher_uses_the_rust_data_crate"
+      ],
+      "regression_lines": [
+        "test carrier_work_is_one_build_and_one_runtime_per_login ... ok",
+        "test the_module_only_entry_runs_without_writer_symbols ... ok"
+      ],
+      "exit": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-js-carrier"
+    }
+  },
+  "rung3": {
+    "exact-session": {
+      "passed": 427,
+      "failed": 16,
+      "ignored": 73,
+      "nested": {
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0,
+        "cases_failed": [
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+        ]
+      },
+      "cases_failed": [
+        "an_add_that_replaces_the_last_note_is_refused",
+        "close_tests::a_client_that_aborts_its_accepted_close_releases_the_wait",
+        "close_tests::a_close_client_that_never_reads_cannot_keep_the_resident_open",
+        "close_tests::close_is_answered_before_the_resident_exits",
+        "every_session_id_is_produced_by_its_fixture",
+        "notes_cli",
+        "notes_survive_a_session_stopped_without_close",
+        "record_cli",
+        "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+        "seeded_a_why_answered_from_current_state",
+        "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+        "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+        "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+        "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+        "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+        "verifying_accepts_a_concrete_launcher_in_an_arc"
+      ],
+      "exit": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-session"
+    },
+    "exact-engine-js-carrier": {
+      "passed": 53,
+      "failed": 1,
+      "ignored": 0,
+      "cases_failed": [
+        "the_collection_launcher_uses_the_rust_data_crate"
+      ],
+      "regression_lines": [
+        "test carrier_work_is_one_build_and_one_runtime_per_login ... ok",
+        "test the_module_only_entry_runs_without_writer_symbols ... ok"
+      ],
+      "exit": 101,
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-engine-js-carrier"
+    }
+  }
+}

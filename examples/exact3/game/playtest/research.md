@@ -437,8 +437,8 @@ The xorshift generator in [generated.rs](oracle/generated.rs) uses
 seed 3235790509. It composes nested requests, repeated keys, escaped
 strings, invalid literals, controls, numbers, invalid UTF-8, raw byte
 tags and chunked line endings. The maximum-length strings sit on both
-sides of the public line cap. Only requests within the public cap go
-to the private parser. It compares all scalar values, array order and
+sides of the public line cap. The first version filtered private inputs
+at that cap. The current generator passes every size to the parser. It compares all scalar values, array order and
 the final value of each object key. The object comparison walks both
 key sets. NaN results compare by class. Non-NaN numeric results are
 compared bit for bit.
@@ -523,14 +523,14 @@ characters. Remaining windows contain whole quads. This works because
 the Rust decoder permits padded intermediate groups. The mixed and
 stock comparisons also exercise exact, short and long windows.
 
-## Measurements on the revised library
+## Earlier measurements at 318d42e81
 
-The ten alternating pairs in [bench.csv](oracle/bench.csv) use the
+The ten alternating pairs in that revision used the
 same 4,096-byte ramp and 5,000 encodes per sample. Median elapsed time
 was 45.99 ms for Rust and 41.47 ms for K. The median paired difference
 favored K by 5.18 ms. Individual differences ranged from 24.35 ms faster
 to 6.21 ms slower for K. Both checksums were 350000. Peak process RSS
-from wait4 in [memory.csv](oracle/memory.csv) was 24,988 KiB for both.
+from wait4 in that revision was 24,988 KiB for both.
 The child high-water mark can include the launcher before exec. These
 identical readings cannot resolve a difference in codec allocations.
 The earlier VmHWM experiment is recorded above. The workload covers
@@ -555,7 +555,7 @@ integer check was named out. Renaming it to answer allowed the unchanged
 case and the seeded checks to run. The same test distinguishes a supplied
 number, a negative refusal and the default for an absent field.
 
-## Current evidence
+## Earlier evidence at 318d42e81
 
 The [ledger](coverage.csv) accounts for all 14 Rust files and 5,869
 newlines. Rung 3 includes six complete sources, four partial sources
@@ -571,7 +571,7 @@ modes of all 30,249 archived files matched before and after each run.
 The [standalone evidence](oracle/standalone.json) records the same
 library hash as the integrated check.
 
-The [check results](evidence.json) record 1,236 Lean-approved sites
+The earlier check results recorded 1,236 Lean-approved sites
 and 880 residual sites per target. The oracle regenerated 1,371 vectors
 in 42 families byte for byte. All 116 tests and the two separate guards
 passed on optimized native, ASan/UBSan, Pilot and Wasm. Platform and
@@ -595,3 +595,82 @@ The compiler and library hashes were checked against the run. All 215
 vendored K files matched the corresponding game sources or base snapshot
 006. The run was on Linux x86-64. The macOS path has not been exercised
 in this lane.
+
+## Corrections after the two independent audits
+
+See [the response](AUDIT-RESPONSE.md) for reproductions and regression
+tests. These results supersede the measurements and counts above.
+The Rust pin is unchanged. The coordinator revision is 513a16a27 and
+the compiler pin is 91ed8193ec878057442a32463ff2c33e4a7b57be.
+
+The two target profiles make the signed-zero distinction explicit.
+Each host must reproduce its entire stock vector stream. The replay
+also includes the alternate profile, so both versions of bound
+selection execute on every target. The AArch64 expectations came
+from the reviewers' measured differences. The live comparison here
+used Linux x86-64. The direct parser now follows the caller's storage
+size independently of the public JSONL cap. The full stock and mixed
+parse results are compared even for the 1 MiB example.
+
+The ID pass now carries validity independently of the reciprocal of
+projected w. The oracle compares every pixel of each control and the
+overflow case. All 242 vendored K files and the libm license match the
+published sources. The check compares a digest for each file even if
+only this crate is present. The host still binds the live Sim, opaque
+retained values, game-specific Data and callbacks. The four partial
+sources and the unported re-export module are listed in [coverage.csv](coverage.csv).
+
+### Codec measurements
+
+The [ten alternating pairs](oracle/bench.csv) each time 5,000 base64
+encodes of a 4,096-byte ramp. Median elapsed time was 54.22 ms for
+Rust and 51.32 ms for K. The median paired difference favored K by
+2.74 ms. Individual pairs ranged from K finishing 24.23 ms earlier
+to 9.07 ms later. This run on a shared machine measures only the
+codec. Both [memory probes](oracle/memory.csv) produced checksum
+350,000 and peak RSS of 25,528 KiB. The wait4 high-water mark can
+include the launcher before exec, so these numbers cannot distinguish
+the codecs' allocation costs.
+
+### Differential results
+
+The clean run used compiler 91ed8193 and Rust 1.100.1. The Linux
+oracle regenerated 1,438 rows exactly. Sixty alternate AArch64 owner
+rows bring the replay total to 1,498 across 44 families. The 128 tests
+passed on optimized native, ASan/UBSan, Pilot and Wasm. Lean reported
+1,240 approved and 894 residual sites for each of native64 and wasm32.
+
+Seed 3235790509 produced 1,001,000 comparisons per entry for ten
+entries. The direct parser returned 500,873 errors. Dropping the
+private size filter allowed it to see the same input count as the
+public reader. Additional comparisons covered all 256 zero-sign
+assignments, four long strings, two capacity panics and 30 base64
+window checks. Of the capsule comparisons and replays, only 978 per
+entry returned reports. The distribution still favors malformed
+recordings, so the valid recording fixtures remain important.
+
+All 19 playtest tests passed and made calls to 77 distinct K entries.
+All 16 Drift tests passed. Four called K, reaching 37 entries. The
+five remaining ownership barriers were checked again against the
+current compiler. Even for a successful direct parse, the private
+tape must fit in a u32-length slice, with one header word and two
+words per input byte. This bound is far above the public line cap.
+
+The [evidence](evidence.json) includes a successful negative control
+for all 79 binding entries. The original cases matched across 1,048
+calls and 3,046,644 bytes. Another 26 calls matched across 8,141
+bytes. Replacing the quote implementation with stock Rust in a second
+build produced identical bytes and a missing pt_quote call. Static
+reachability covers all 137 local functions from both the adapter and
+the replay suite. The two additional guards passed on all four arms.
+All 190 selected mutations caused the required named test failure.
+The smaller independent run refused all 68 changes. Those are a subset
+of the 673 in [the per-file review](oracle/review.tsv).
+
+The full check used git archive 15d9bf5a8 and fresh Cargo output and
+Laser caches. The standalone and benchmark runs used 1199877ce, before
+the additional Unicode replay test. The production library and tool
+hashes agree between the full check and [standalone builds](oracle/standalone.json)
+where recorded. The standalone run had both Rust source variables
+unset. The benchmark reused Cargo output. All three checks left the
+names, modes and contents of 49,122 archived files unchanged.

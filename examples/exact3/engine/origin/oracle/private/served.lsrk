@@ -69,3 +69,20 @@ pub fn test_eo_decode_costs() -> bool:
 	if not eo_key_error(field: 1, key: 0, second: 3): return false
 	if not eo_key_error(field: 4, key: 0, second: 3): return false
 	return not eo_key_error(field: 3, key: 0, second: 3)
+
+@export_abi
+pub fn test_eo_short_replies() -> bool:
+	var a: FixedArray[u64, 6]=fixed_new()
+	a[4]=1
+	a[5]=0xffffffffffffffff
+	return eo_unstored_replies(a.as_slice().take(0))==0 and eo_unstored_replies(a.as_slice().take(5))==0 and eo_unstored_replies(a.as_slice())==0
+
+@export_abi
+pub fn test_eo_rollover() -> bool:
+	var a: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<9: a[i]=0xffffffffffffffff
+	if not eo_account(edit totals: a.as_mut_slice(), bytes: 1, numbers: 2, reread: 3, converted: 4): return false
+	for i in 0..<4:
+		if a[i]!=as_u64(i): return false
+	if eo_source(edit state: a.as_mut_slice(), event: 1, value: 7, paged: true)!=7 or a[6]!=0: return false
+	return eo_source(edit state: a.as_mut_slice(), event: 8, value: 2, paged: true)==1 and a[5]==0 and a[7]==0 and a[8]==1

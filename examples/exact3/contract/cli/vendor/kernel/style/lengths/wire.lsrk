@@ -1,0 +1,82 @@
+// Each call owns one complete wire prefix, including byte offset on
+// refusal. The caller commits the consumed prefix even on error.
+// Font expressions use the comparison codec after the 5-byte header.
+fn ks_len_extra(tag: u32) -> bool:
+	return tag==2 or (tag>=4 and tag<=6)
+
+@export_abi
+fn ks_len_encode(row,tag,id,bits: u32,edit dst: Slice[u8]) -> u32:
+	if row==SC_NONE:
+		if dst.len<2: return 0
+		dst[0]=as_u8(tag)
+		dst[1]=as_u8(tag>>8)
+		return 2
+	if tag>7: return 0
+	var n: u32=9
+	if ks_len_extra(tag): n=10
+	if tag==7: n=5
+	if dst.len<n: return 0
+	for i in 0..<4: dst[i]=as_u8(row>>(8*i))
+	dst[4]=as_u8(tag)
+	if n==10: dst[5]=as_u8(id)
+	if n!=5:
+		for i in 0..<4: dst[n-4+i]=as_u8(bits>>(8*i))
+	return n
+
+fn ks_len_valid(row,tag,id,bits: u32) -> bool:
+	if (bits&0x7fffffff)>=0x7f800000: return false
+	let scalar=f32_from_bits(bits)
+	if tag==2 or tag==3 or tag==4:
+		if scalar!=1.0: return false
+	if tag==5 and scalar<=0.0: return false
+	if (tag==2 or tag==5) and id>=sc_len(sc_group(b"textStyles")): return false
+	if tag==4 and id>=sc_len(sc_group(b"lengthRamps")): return false
+	return ks_len_accept(id: row,tag:,n: scalar)==1
+
+// 0 invalid, 1 count, 2 scalar, 3 expression, 4 short, 5 bad ABI.
+// Output words are consumed, row or count, tag, index, bits, needed.
+@export_abi
+fn ks_len_read(s: Slice[u8],mask: Slice[u64],header: bool,prev: u32,edit dst: Slice[u32]) -> u32:
+	if mask.len<4 or dst.len<6: return 5
+	for i in 0..<6: dst[i]=0
+	if header:
+		dst[5]=2
+		if s.len<2: return 4
+		dst[0]=2
+		let count=as_u32(s[0])|(as_u32(s[1])<<8)
+		var total: u32=0
+		for i in 0..<4:
+			for j in 0..<64: total+=as_u32((mask[i]>>j)&1)
+		if count>total: return 0
+		dst[1]=count
+		return 1
+	dst[5]=4
+	if s.len<4: return 4
+	dst[0]=4
+	let row=s.read_u32_le(0)
+	if row>=256 or (prev!=SC_NONE and row<=prev): return 0
+	if ((mask[row/64]>>(row%64))&1)==0: return 0
+	dst[1]=row
+	dst[5]=1
+	if s.len<5: return 4
+	dst[0]=5
+	let tag=as_u32(s[4])
+	dst[2]=tag
+	if tag==7 and (row==64 or row==69): return 3
+	if tag>6: return 0
+	var index: u32=0
+	var at: u32=5
+	if ks_len_extra(tag):
+		if s.len<6: return 4
+		index=as_u32(s[5])
+		at=6
+		dst[0]=at
+		dst[3]=index
+		if tag==6 and ks_viewport_unit_all(index)==SC_NONE: return 0
+	dst[5]=4
+	if s.len-at<4: return 4
+	let bits=s.read_u32_le(at)
+	dst[0]=at+4
+	dst[4]=bits
+	if not ks_len_valid(row:,tag:,id: index,bits:): return 0
+	return 2

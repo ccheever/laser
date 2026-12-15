@@ -19,6 +19,12 @@ pub fn cases() {
     ] {
         let mut patch = StyleProps::default();
         record(p, k, &patch, "");
+        if p == 36 {
+            for n in [15624., 15625., 20000., 33554430., 33554432., 33554436.] {
+                patch.set_dynamic(k, &S::Number(n)).unwrap();
+                record(p, k, &patch, "")
+            }
+        }
         for n in [0., 0.125, 1.1, 2., 33554432., -1.] {
             if patch.set_dynamic(k, &S::Number(n)).is_ok() {
                 record(p, k, &patch, "")

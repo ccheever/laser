@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/commands.rs,819,src,partial,2,commands.lsrk selection.lsrk scheme.lsrk,"K folds the operation stream and sequences template edits. Rust retains the active walk, handler captures, ID maps and shared publication."
-web/src/destructive.rs,120,src,partial,2,destructive.lsrk,K requests ancestor and snapshot reads and writes the unreachable indexes. Rust supplies plan and expression facts and applies the selected arms.
+web/src/commands.rs,819,src,partial,2,commands.lsrk selection.lsrk scheme.lsrk,"K scans tags with named predicates, folds operations and sequences template edits. Rust retains the active walk, handler captures, ID maps and shared publication."
+web/src/destructive.rs,120,src,partial,2,destructive.lsrk,"K requests ancestor and snapshot reads, merges sparse arm overrides and writes exclusion indexes. Rust supplies route, active walk and expression facts and installs the plan map."
 web/src/dialog_popover_tests.rs,113,test,replayed,0,oracle/integrate.py,Both popover cases passed against linked commands.
-web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,"K drives retirement edits and selects gesture and edge reads. Rust still owns plan traversal and static spelling caches. Siblings supply reach geometry and row templates."
-web/src/focus.rs,200,src,partial,2,focus.lsrk diagnostic.lsrk,Rust enumerates sites and supplies expression and idref facts. K selects aliases and arms and formats ambiguity errors.
+web/src/events.rs,745,src,partial,2,events.lsrk arguments.lsrk bytes.lsrk edits.lsrk runtime.lsrk,"K owns argument refusals, retirement edits, gesture queries and edge reads. Rust still owns plan traversal and static spelling caches. Siblings supply reach geometry and row templates."
+web/src/focus.rs,200,src,partial,2,focus.lsrk diagnostic.lsrk,"K requests literal fallback and folds each path into a focus record. Rust enumerates sites and queries live inclusion, expression and idref providers."
 web/src/press_haptic.rs,54,src,complete,2,press_haptic.lsrk press.lsrk,"K owns cue scans, lazy cache and emission deltas, attributes and scripts. Facts and page owners apply the outputs."
 web/src/press_rows.rs,54,src,complete,2,press_rows.lsrk encoding.lsrk press.lsrk,"K owns template lookup, alias and fallback order, source slots, flags and manifest. Rust converts slots to the caller map."
-web/src/shortcuts.rs,33,src,complete,2,shortcuts.lsrk policy.lsrk encoding.lsrk diagnostic.lsrk,"K validates and indexes three chord lists and selects and writes the policy. Rust transfers manifest rows and appends returned bytes."
-web/src/tooltip.rs,71,src,complete,2,tooltip.lsrk policy.lsrk diagnostic.lsrk,"K owns the policy schema, defaults, refusals and script and rule bytes. Manifest and page owners transfer values and apply deltas."
+web/src/shortcuts.rs,33,src,complete,2,shortcuts.lsrk policy.lsrk encoding.lsrk diagnostic.lsrk,K owns numeric refusal spelling and indexes three chord lists and selects and writes the policy. Rust transfers manifest rows and appends returned bytes.
+web/src/tooltip.rs,71,src,complete,2,tooltip.lsrk policy.lsrk diagnostic.lsrk,"K owns the policy schema, defaults, numeric decoding, refusal bytes and script and rule bytes. Manifest and page owners transfer values and apply deltas."
 web/tests/dialog_commands.rs,85,test,replayed,0,oracle/integrate.py,Both original cases passed in the linked publisher.
 web/tests/draft.rs,64,test,partial,0,oracle/integrate.py,All three ran. Only the publication reached K. The engine and synthetic byte tests bypass this group. The publication exceeded the Rust byte bound.
 web/tests/dynamic_controls.rs,69,test,replayed,0,oracle/integrate.py,"Both original cases reached K, including the named refusal."

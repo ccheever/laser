@@ -76,6 +76,7 @@ def exercise(work, run, laser, prefix, body, replay, cases, seeds):
             result = run(laser,'test','mutant.lsrk',success=False,log=name)
             log = result.stdout
             assert '3-arm parity' in log, log[:600]
+            assert 'FuelExhausted' not in log and 'Pilot steps' not in log, log[-600:]
             assert not re.search(r'FAIL test_(?!cl_styles_seed)', log), log[:600]
             failed = re.findall(r'FAIL (test_cl_styles_seed(\d+)_\w+):', log)
             assert bool(result.returncode) == bool(failed), log[-600:]

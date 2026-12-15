@@ -1,5 +1,12 @@
 from work import *
 seeds=[
+    ('ordered overlay view','keys[i]=t[p+1]','keys[i]=t[p+2]'),
+    ('wide literal offset','plan[at]=pos+%plan[0]','plan[at]=pos'),
+    ('left window edge','dst[i]=s[from+i]','dst[i]=s[i]'),
+    ('accepted layout identity','if e[1]==0 and row[13]!=(LA_OBS_SOME|e[9]): return false',''),
+    ('pending standing clamp','if row[11]>as_u64(keep): row[11]=as_u64(keep)',''),
+    ('intrinsic flags','for k in 0..<9:\n\t\tif row[at+k]!=e[k]', 'for k in 0..<8:\n\t\tif row[at+k]!=e[k]'),
+    ('idle without exceptions','return reason==0 or (allowed&','return (allowed&'),
     ('radix prefix','((sample^key)>>1)>=mask','((sample^key)>>1)>mask'),
     ('parent wrapper','b"Some(")\n\t\tlet _=la_obs_node_text','b"none(")\n\t\tlet _=la_obs_node_text'),
     ('intrinsic wrapper','b"Intrinsic(IntrinsicAnswer { input: "','b"Intrinsic(Answer { input: "'),

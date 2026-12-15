@@ -1,0 +1,12 @@
+[
+  {
+    "file": "settings_match.lsrk",
+    "line": "12",
+    "was": "1",
+    "became": "0",
+    "sha256": "53b51b8b6ea85adddf3c24e84e9fc79a8d255b73709208f7adce7788ee455cde",
+    "seconds": 120.11,
+    "diagnostic": "no completion within 120 s; unchanged check finished in 0.9 s",
+    "result": "refused"
+  }
+]

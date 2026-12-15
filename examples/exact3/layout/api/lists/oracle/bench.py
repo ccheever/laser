@@ -37,6 +37,20 @@ def binding(command,folder,rust,entries=None):
 """
         code=re.sub(r'pub fn (la_lists_\w+)\(.*?LaserError> \{',inject,src.read_text())
         assert entries and len(entries)==code.count('pub fn la_lists_')
+        # Index shares this entry with bulk reads. Fault only the point
+        # lookup, after K returns, leaving the other view operations intact.
+        view=code.index('pub fn la_lists_children_view(')
+        end=code.index('    Ok(out_ret)',view)
+        code=code[:end]+"""
+    if op == 8 {
+        static FAULT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        match FAULT.get_or_init(|| std::env::var("LISTS_POINT_FAULT").unwrap_or_default()).as_str() {
+            "status" => out_ret ^= 1,
+            "offset" if out_ret != 0 => dst[0] ^= 1,
+            _ => {}
+        }
+    }
+"""+code[end:]
         src=folder/'instrumented.rs'
         src.write_text(code)
     lib=folder/'liblists_k.rlib'

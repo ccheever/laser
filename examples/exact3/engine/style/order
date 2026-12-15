@@ -1,10 +1,12 @@
+vendor/base/fields.lsrk
 vendor/base/narrow.lsrk
 vendor/base/text.lsrk
 vendor/base/number.lsrk
+vendor/base/radix.lsrk
+vendor/base/pull.lsrk
 vendor/base/json.lsrk
 vendor/base/digest.lsrk
 vendor/style_api/json.lsrk
-vendor/style_api/style.lsrk
 vendor/plan/types.lsrk
 vendor/plan/entry.lsrk
 vendor/plan/reader.lsrk
@@ -17,6 +19,13 @@ vendor/schema/rows.lsrk
 property.lsrk
 trace.lsrk
 table.lsrk
+vendor/num/records.lsrk
+vendor/num/writer.lsrk
+vendor/kernel_style/types.lsrk
+vendor/kernel_style/words.lsrk
+vendor/kernel_style/position_try.lsrk
+vendor/kernel_style/debug_data.lsrk
+vendor/kernel_style/debug.lsrk
 diagnostics.lsrk
 omitted.lsrk
 selection.lsrk

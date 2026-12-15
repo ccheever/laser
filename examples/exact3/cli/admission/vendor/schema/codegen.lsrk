@@ -1,0 +1,20 @@
+// Only ASCII alphanumerics survive. Interior case is significant.
+@export_abi
+pub fn ms_pascal_slug(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	var initial=true
+	var n: u32=0
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		let lower=c>=97 and c<=122
+		if lower or (c>=65 and c<=90) or (c>=48 and c<=57):
+			if n==dst.len: return -1
+			var value=c
+			if initial and lower: value=c-32
+			dst[n]=as_u8(value)
+			n+=1
+			initial=false
+		else:
+			initial=true
+	return as_i64(n)

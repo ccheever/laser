@@ -566,3 +566,90 @@ pub fn test_space_late_filter() -> bool:
 	if not game_space_kept(late: true, present: true, layers: 1, mask: 1, every: false, excluded: false): return false
 	if game_space_kept(late: true, present: true, layers: 0, mask: 1, every: false, excluded: false): return false
 	return not game_space_kept(late: false, present: true, layers: 1, mask: 1, every: true, excluded: true)
+
+pub fn test_space_narrow_prefix_limit() -> u32:
+	facets no_gc
+	var ends: FixedArray[u64, 2]=fixed_new()
+	for i in 0..<2:
+		ends[0]=0xfffffffe
+		ends[1]=1+as_u64(i)
+		let ok=game_space_starts(edit ends: ends.as_mut_slice(), narrow: true)
+		if ok!=(i==0): return 1
+		if ends[0]!=0: return 2
+		if ok and ends[1]!=0xfffffffe: return 3
+	return 0
+
+pub fn test_space_sparse_bounds() -> u32:
+	facets no_gc
+	var rows: Arena[SpaceRow]=arena_new(0)
+	var directory: Arena[u32]=arena_new(0)
+	let z=game_space_zero()
+	let index=game_space_register(size: 2.0, coarse: 8, offsets: false)
+	if not directory.push(1): return 1
+	let value=game_space_row(id: 7, generation: 2, mask: 1, box: SpaceBox3(lo: z, hi: z), index:)
+	if not rows.push(value): return 2
+	if game_space_bounds(rows:, directory:, id: 7, generation: 2)!=1: return 3
+	if game_space_bounds(rows:, directory:, id: 8, generation: 2)!=0: return 4
+	if game_space_bounds(rows:, directory:, id: 7, generation: 3)!=0: return 5
+	return 0
+
+pub fn test_space_candidate_order() -> u32:
+	facets no_gc
+	var picks: Arena[SpacePick]=arena_new(0)
+	let a=SpacePick(id: 7, generation: 1, near: 1.0, far: 3.0, face: 0)
+	let b=SpacePick(id: 3, generation: 2, near: 2.0, far: 3.0, face: 0)
+	if not game_space_before(a: b, b: a, distance: false) or game_space_before(a: b, b: a, distance: true): return 1
+	if not game_space_choose(edit picks:, pick: a, cap: 1, distance: true): return 2
+	if not game_space_choose(edit picks:, pick: b, cap: 1, distance: true): return 3
+	if picks.len!=1 or picks.at(0).id!=7: return 4
+	if not game_space_choose(edit picks:, pick: b, cap: 1, distance: false): return 5
+	if picks.len!=1 or picks.at(0).id!=3: return 6
+	let p=SpaceWide3(x: 0.0, y: 0.0, z: 0.0)
+	let key=SpaceGridKey(x: 1, y: 0, z: 0)
+	if game_space_beyond(key:, p:, size: 2.0, limit: 4.0): return 7
+	if not game_space_beyond(key:, p:, size: 2.0, limit: 3.0): return 8
+	return 0
+
+pub fn test_space_ray_unit_only() -> bool:
+	facets no_gc
+	var data: FixedArray[u8, 52]=fixed_new()
+	data[19]=0x40
+	for i in 1..<7:
+		data[0]=as_u8(i)
+		let q=game_space_request(data: data.as_slice(), at: 0)
+		var expected=2.0
+		if i==3 or i==4 or i==6: expected=1.0
+		if q.direction.x!=expected: return false
+	return true
+
+pub fn test_space_edge_directions() -> u32:
+	facets no_gc
+	var picks: Arena[SpacePick]=arena_new(0)
+	var edges: Arena[SpaceEdge]=arena_new(0)
+	for i in 1..<4:
+		if not picks.push(SpacePick(id: i, generation: 1, near: 0.0, far: 0.0, face: 0)): return 1
+	if not game_space_connect(edit edges:, picks:, id: 2) or edges.len!=2: return 2
+	if not edges.push(SpaceEdge(a: 5, b: 2)) or not edges.push(SpaceEdge(a: 7, b: 8)): return 3
+	let index=game_space_register(size: 2.0, coarse: 8, offsets: false)
+	var dst: FixedArray[u32, 4]=fixed_new()
+	var p=SpaceProgress(error: 0, done: 0, written: 0, remaining: 4, index:)
+	if game_space_neighbors(edges:, id: 2, edit dst: dst.as_mut_slice(), edit progress: p)!=0: return 4
+	if dst[0]!=3 or dst[1]!=1 or dst[2]!=3 or dst[3]!=5: return 5
+	return 0
+
+pub fn test_space_spare_and_last_child() -> u32:
+	facets no_gc
+	let find=game_space_find_start(count: 0)
+	for i in 0..<2:
+		let r=game_space_reserve_item(find:, count: 2, room: 4, spare_len: i, spare_room: 2, used: 0, capacity: 1, total: 2, linear: false)
+		if r.recycle!=(i==1) or (r.spare==4)!=(i==0): return 1
+	var order: FixedArray[u32, 3]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3:
+		order[i]=i
+		ids[i]=10+i
+	game_space_sift(edit order: order.as_mut_slice(), ids: ids.as_slice(), root: 0, end: 2)
+	if order[0]!=1 or order[1]!=0 or order[2]!=2: return 2
+	game_space_sift(edit order: order.as_mut_slice(), ids: ids.as_slice(), root: 0, end: 3)
+	if order[0]!=2: return 3
+	return 0

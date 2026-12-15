@@ -5,6 +5,7 @@ vendor/grants/codec
 vendor/grants/paths
 scope
 vendor/base/fields
+vendor/base/radix
 vendor/base/number
 messages
 types
@@ -13,11 +14,13 @@ streams
 views
 lease
 symbols
+catalog
 bytes
 values
 lib
 schema
 session
+transfer
 storage
 reply
 owner

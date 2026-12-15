@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/types/src/refinements/domain.rs,390,src,complete,3,facts/interval.lsrk facts/describe.lsrk facts/store.lsrk,"Interval transfers, exact rounding, equality and rendering. All replay arms and Wasm."
+contract/types/src/refinements/eval.rs,607,src,complete,3,facts/guard.lsrk facts/narrow.lsrk facts/evaluate.lsrk facts/project.lsrk,"K guard effects, operand transfer, static decoding and member selection. All replay arms and Wasm."
+contract/types/src/refinements/mod.rs,1080,src,complete,3,facts/verdict.lsrk facts/ingress.lsrk facts/targets.lsrk facts/flow.lsrk facts/visit.lsrk,"K schedules scopes, targets and ingress, indexes declarations and local names, classifies verdicts and writes diagnostics."

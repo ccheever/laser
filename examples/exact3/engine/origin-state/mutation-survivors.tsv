@@ -1,5 +1,10 @@
 file	line	was	became	reason
-types.lsrk	75	82	83	OS_MOVED is an unused label. The fold uses direct word offsets for all six moved counters. No code reads this constant.
-heap.lsrk	72	<	<=	Only equal endpoints differ. The newly selected half-open loop is empty, the opposite direction is also empty, and both store the saved element at its original index.
+heap.lsrk	75	>	>=	Only equal endpoints differ. The newly selected branch subtracts equal indices, shifts zero elements and writes the saved element back to its original position.
+heap.lsrk	153	true	false	These two slices encode booleans. ce_compare consults bits only for number tag 0, and compares boolean tag 1 by the same byte in both modes.
+heap.lsrk	168	x!=y	true	An identical handle denotes the same immutable value. Traversing it again proves equality by induction on the finite acyclic children, including bitwise equality of a NaN with itself. This loses the sharing shortcut and can take longer.
+types.lsrk	75	82	83	OS_MOVED is unused. The six fold counters use direct word offsets. No reader or writer consults this constant.
 lib.lsrk	111	>	>=	Only signed zero heights enter the extra branch. Dividing either by the pitch gives signed zero or NaN. Neither passes a positive threshold, so rows stays zero.
 lib.lsrk	113	>=	>	At exactly 128 the alternate path converts the exact integer 128 and its round trip is equal, so it never rounds up. Both branches set rows to 128.
+plan.lsrk	6	false	true	The attempted offset read at h[h.len] traps on a failed push before the PlanText can be returned. Neither lent value reaches a caller.
+plan.lsrk	73	==	!=	The failing branch traps on h[h.len] before either comparison can be evaluated. On successful push neither comparison runs.
+plan.lsrk	78	==	!=	The failing branch traps on h[h.len] before either comparison can be evaluated. A successful table build skips the branch.

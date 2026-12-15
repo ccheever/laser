@@ -3,7 +3,7 @@
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 64 files at Exact3 fa6a2bcc
 to one writer, including build and test support. The lead owns this
 directory's metadata, [shared.lsrk](shared.lsrk), manual/, parse/,
-catalog/, fix/ and the joint driver. Each other writer owns the directory named by its group, including
+catalog/, fix/, admission/, release/ and the joint driver. Each other writer owns the directory named by its group, including
 its tests, vendor copies, evidence, report and check. Leave op/ and
 governs/ alone. They are distinct crates. Each group keeps its own
 coverage sheet. The root sheet covers the lead
@@ -18,15 +18,17 @@ test_xcli_ for tests. Include the group in private names. This avoids
 the Contract CLI prefix. Stage the unchanged shared file beside each
 consumer in scratch. Import the flat numeric records by name. The
 compiler accepts all 13 declarations in both consumers. The
-[record experiment](oracle/records.py) imports two functions per type.
+[record experiment](oracle/records.py) imports five functions per type.
 A provider returns a record and receives one as an argument. A second
 module checks every field in both directions, 67 fields in total.
-All 13 cases passed on all three arms at 9d7587d8. Import those records
+At 335a4d45 all 13 cases also edited each field in a sibling module
+and verified that a copy pushed into a borrowed arena retained the
+old values. All three arms passed. The record slice wrappers compile.
+Local arrays of imported records still cannot supply those rows. Import those records
 and public helpers directly instead of joining their declarations.
 Use scalar and slice interfaces at the external ABI. Shared sums use the numeric tags documented there, in Rust
 declaration order. Private state with invariants stays in its module.
-Join files in dependency order only for private helpers, sums, arena
-parameters, owner methods and exports requiring a single ABI. Include
+Join files in dependency order only for private helpers, sums, owner methods and exports requiring a single ABI. Include
 shared declarations once, ahead of those bodies, when joining. Never
 join a second copy of a dependency's types. See [the record import
 trial](../../../llp/0040.001.000-native-record-imports.rfc.md).
@@ -83,12 +85,12 @@ unavailable foreign bodies must stay explicit in each group's ledger.
 |---|---:|---|
 | manual | 1,807 | xcli_word, xcli_writes, xcli_usage, xcli_top, xcli_verb, xcli_parser_refusals, xcli_total_bytes, xcli_page. Each call owns its cursor and scratch until it publishes the exact byte count. |
 | parse | 1,143 | xcli_line, xcli_parse, xcli_target_at. Take a table, argv list and file completions. Resolve requested paths at the caller’s cwd. Line owns text, starts and tokens. Parse owns argument and flag maps and ordered findings until it publishes a row and request or refusals. Release scratch together. |
-| admission | 1,717 | xcli_check, xcli_fmt, xcli_module and xcli_admission_step. Own the overlay set, admission sites, edits and module worklist through final findings or atomic file commits. Drop overlay loans on exit. |
 | catalog | 902 | xcli_catalog, xcli_input, xcli_output, xcli_help, xcli_operations, xcli_explain, xcli_version. Validate the table, freeze a read-only grammar and static handler mapping, own schema construction and output until publication. Consume parse diagnostics and manual text. |
 | fix | 1,835 | xcli_fix, xcli_fix_step. Use manual and parse for byte writers and catalog for the unchanged diagnostic revision and edit planner. Own record order, edit grouping, file identity, temporary names and handles through independent rename or cleanup. Derive all projections from the decided items. |
+| admission | 1,717 | xcli_check, xcli_fmt, xcli_module and xcli_admission_step. Use the parser and manual transfers, the catalog diagnostic helpers and the fix path comparator. Own the overlay set, admission sites, edits and module worklist through final findings or atomic file commits. Drop overlay loans on exit. |
 | dev | 3,364 | xcli_dev, xcli_dev_step. One run owns runner, raw mode, active build, routes, connections and watch generations. Publish successful builds atomically. Retire snapshots after the last reader, restore terminal on shutdown. |
 | feedback | 3,641 | xcli_feedback, xcli_feedback_step, xcli_record_cli_exit. Own consent, salt, redaction, locks, session sequence and outbox. Release locks after publish or abort. Keep unsent records on failure. |
-| release | 1,773 | xcli_setup, xcli_build, xcli_push, xcli_symbolicate, xcli_migrate, xcli_update, xcli_verify, xcli_wait, xcli_why, xcli_release_step. Own plan, host selection, revision, staging, replay and cleanup. Foreign package and session owners release their leases. |
+| release | 1,773 | xcli_setup, xcli_build, xcli_push, xcli_symbolicate, xcli_migrate, xcli_update, xcli_verify, xcli_wait, xcli_why, xcli_release_step. Use the shared manual grammar, parser packet writer, catalog JSON cursor and fix oracle. Own plan, host selection, revision, staging, replay and cleanup. Foreign package and session owners release their leases. |
 | launch | 1,009 | xcli_entry, xcli_launch_step. Own mode selection, parts, executable search, invocation arguments, session handles and exit status. Release after join or refusal. |
 | process | 1,868 | xcli_run_os, xcli_run, xcli_render, xcli_emit, xcli_process_step. Own invocation, receipt, strictness, panic reporting and output choice through flush or final failure. This writer links all handler families. |
 
