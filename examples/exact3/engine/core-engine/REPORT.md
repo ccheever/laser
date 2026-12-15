@@ -384,3 +384,17 @@ The fields subset without state failed with nine occurrences of
 math functions when the state group existed on disk. It now checks
 the definitions included in this build. The full graph retained its
 SHA-256 of 4ea40c09473b37be07129df0309c7984aa7ff56cf5a21750040c0b081532a24a.
+
+All three reduced fields graphs now check with zero diagnostics.
+The paint, engine and fields subset removed 2,154 of 7,125 checks.
+Adding state removed 2,511 of 7,845. Adding native to the first
+subset removed 2,613 of 8,756.
+
+The follow-up index audit after adding the count-only probe recorded
+38 refusals, one timeout and one survivor out of 40. I stopped the
+remaining batch after the index finished because the queued lifecycle
+and catalogue sources had changed. The previous loop condition still
+timed out. The new survivor at line 35 changed `>=` to `>` at
+1,073,741,821. The alternative calculation gives exactly the same
+4,294,967,293 words there. The suite already exercises the tie and
+both adjacent values.

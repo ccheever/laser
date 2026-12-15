@@ -334,3 +334,7 @@ The lead join with paint, engine and fields failed with nine LSR0102
 errors for base_m_integral. The lead now drops the two matching
 integral functions only when the graph already provides them. Keep
 the fields manifest and the shared declarations unchanged.
+
+The corrected fields subset passes laser check with paint and engine,
+with state added, and with native added in place of state. All three
+reported zero diagnostics on compiler 2f0700f0.
