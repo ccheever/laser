@@ -1386,3 +1386,13 @@ CD_NONE exceeds every possible row capacity. Every other return from
 cd_decode_for_account counts entries costing at least 38 bytes after
 the header. The preflight reserves nine words per such entry. The
 capacity check now handles the failure token on its own.
+
+## Full saved-image prefix
+
+[observed] At 605467e0d the sampled comparison changing > to >= at
+line 72 treated a cursor at 524,288 bytes as invalid. The new case
+encodes two text entries with one-byte names and no validators.
+Their payloads occupy 262,139 and 262,045 bytes before plan framing.
+The full image has count two. A third entry leaves both the count
+and bytes unchanged. The stock and adapted encoders now agree on
+101,982 outputs including that boundary.

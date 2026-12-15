@@ -430,3 +430,8 @@ ignored. Please retain the ce_fields_side_visit action 2 in the
 new scene.py before row iteration. Transfer the whole incoming map
 on that action to preserve row addresses. This merge already contains
 the requested change. No shared type changes.
+
+Confirmed the correction with the former combined archive. Replacing
+only the generated carried.rs from the new fields installer passed
+the exact regression. Running the library again passed 90 with four
+ignored and no failures. No further change requested.

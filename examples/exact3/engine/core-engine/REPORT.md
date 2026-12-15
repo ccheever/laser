@@ -1042,3 +1042,14 @@ against that same aggregate archive. See LEAD-NOTES.md.
 The image sample at 605467e0d refused 39 of 40 with no timeouts.
 The audit exited 1 on line 72 changing > to >=. Added a comparison
 that fills the 524,288-byte image exactly before another entry.
+
+The updated fields bridge passed the exact table-address regression
+using the former joined archive and changing only the staged carried.rs.
+The subsequent engine library run passed 90 with four ignored. The
+older 91ed9354b and 083fae14e runs still use the superseded bridge.
+
+The 40d7075f5 settings passed 60 engine tests per native arm and Wasm,
+and rejected all six targeted image changes. All 101,982 image encodings
+and 1,000,369 decode comparisons matched. See
+engine/oracle/full-prefix-comparison.json. The new full check includes
+the current fields bridge.
