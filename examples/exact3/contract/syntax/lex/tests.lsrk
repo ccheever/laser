@@ -2,3 +2,10 @@
 // The 14px attribute fuses. Percent, 1200x800 and MIDI 3c stay separate.
 pub fn test_cs_unit_suffixes() -> bool:
   return cs_known_unit_static(b"px")==0 and cs_known_unit_static(b"%")==CS_NONE and cs_known_unit_static(b"x")==CS_NONE and cs_known_unit_static(b"c")==CS_NONE
+
+pub fn test_cs_shared_types() -> bool:
+  let kind=CsExpr.Ident
+  let ident=CsExprIdent(arg0: 12, arg1: 5)
+  let pos=CsSpan(line: 2, col: 3, end_col: 7, source_id: 8, expression: 5)
+  let t=CsToken(kind: 0, span: pos, raw_idx: 11, text: CsRange(start: 3, end: 7), bits: 0, unit_id: CS_NONE)
+  return t.span.expression==ident.arg1 and t.text.start==pos.col and ident.arg0==12

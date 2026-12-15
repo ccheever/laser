@@ -16,3 +16,13 @@ adoption follows from a table lookup. The baseline workload will be
 full scans and tokenization of the same UTF-8 Contract source on each
 side, with matching result checks, an untimed warmup, alternating
 timed pairs, a repeated reference and peak live allocation measurements.
+
+[observed] The pin's Rustdoc JSON (including private modules) identified
+103 public structs, 45 public enums, 314 variants and 927 fields including
+private fields of those types. K requires fieldless sum tags. Payload
+records plus case tags compile together, including parser and expansion
+scratch types. C rejected the Rust field name `default`, so K and C
+keywords carry a trailing underscore. A test constructs an expression
+payload and a token containing the corresponding occurrence. This does
+not exercise parser construction or lifetime. Declaration-only rows
+remain untouched for behavioral coverage.

@@ -1,46 +1,46 @@
 rust_path,rust_lines,status,k_paths,evidence,notes
-contract/syntax/src/anatomy.rs,121,untouched,,,members
-contract/syntax/src/ast.rs,1425,untouched,,,tree
-contract/syntax/src/ast/collections.rs,260,untouched,,,tree
-contract/syntax/src/ast/controls.rs,243,untouched,,,tree
+contract/syntax/src/anatomy.rs,121,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
+contract/syntax/src/ast.rs,1425,untouched,shared/tree.lsrk,,tree group. Declarations only. No behavior claimed.
+contract/syntax/src/ast/collections.rs,260,untouched,shared/tree.lsrk,,tree group. Declarations only. No behavior claimed.
+contract/syntax/src/ast/controls.rs,243,untouched,shared/tree.lsrk,,tree group. Declarations only. No behavior claimed.
 contract/syntax/src/ast/extent_tests.rs,330,untouched,,,parse_cases
 contract/syntax/src/ast/spelling.rs,55,untouched,,,tree
-contract/syntax/src/ast/vnext.rs,521,untouched,,,tree
-contract/syntax/src/ast_routes.rs,119,untouched,,,tree
+contract/syntax/src/ast/vnext.rs,521,untouched,shared/tree.lsrk,,tree group. Declarations only. No behavior claimed.
+contract/syntax/src/ast_routes.rs,119,untouched,shared/tree.lsrk,,tree group. Declarations only. No behavior claimed.
 contract/syntax/src/clock.rs,221,untouched,,,scope
-contract/syntax/src/colours.rs,55,untouched,,,tree
-contract/syntax/src/cst.rs,302,untouched,,,cst
+contract/syntax/src/colours.rs,55,untouched,shared/support.lsrk,,tree group. Declarations only. No behavior claimed.
+contract/syntax/src/cst.rs,302,untouched,shared/support.lsrk,,cst group. Declarations only. No behavior claimed.
 contract/syntax/src/cst_build.rs,193,untouched,,,cst
 contract/syntax/src/fmt.rs,1221,untouched,,,format
 contract/syntax/src/fmt_slate.rs,1272,untouched,,,format
 contract/syntax/src/fmt_slate/origin.rs,97,untouched,,,format
 contract/syntax/src/grammar_table.rs,177,partial,lex/grammar_table.lsrk,oracle/compare.rs,Only canonical units. Other tables and predicates pending.
 contract/syntax/src/idioms.rs,200,untouched,,,members
-contract/syntax/src/inline.rs,1467,untouched,,,inline
-contract/syntax/src/inline/calls.rs,788,untouched,,,substitute
+contract/syntax/src/inline.rs,1467,untouched,shared/support.lsrk,,inline group. Declarations only. No behavior claimed.
+contract/syntax/src/inline/calls.rs,788,untouched,shared/support.lsrk,,substitute group. Declarations only. No behavior claimed.
 contract/syntax/src/inline/derives.rs,957,untouched,,,substitute
 contract/syntax/src/inline/owned.rs,298,untouched,,,inline
 contract/syntax/src/inline/routes.rs,1181,untouched,,,inline
-contract/syntax/src/inline/subst.rs,793,untouched,,,substitute
+contract/syntax/src/inline/subst.rs,793,untouched,shared/support.lsrk,,substitute group. Declarations only. No behavior claimed.
 contract/syntax/src/inline/tests.rs,860,untouched,,,inline
-contract/syntax/src/inline/use_node.rs,1167,untouched,,,inline
+contract/syntax/src/inline/use_node.rs,1167,untouched,shared/support.lsrk,,inline group. Declarations only. No behavior claimed.
 contract/syntax/src/inline/vnext.rs,506,untouched,,,inline
-contract/syntax/src/lex_raw.rs,304,untouched,,,lex
-contract/syntax/src/lexer.rs,788,untouched,,,lex
-contract/syntax/src/lib.rs,369,untouched,,,lex
-contract/syntax/src/members.rs,121,untouched,,,members
-contract/syntax/src/midi.rs,47,untouched,,,members
-contract/syntax/src/migrate.rs,153,untouched,,,migrate
+contract/syntax/src/lex_raw.rs,304,untouched,shared/support.lsrk shared.lsrk,,lex group. Declarations only. No behavior claimed.
+contract/syntax/src/lexer.rs,788,untouched,shared/support.lsrk shared.lsrk,,lex group. Declarations only. No behavior claimed.
+contract/syntax/src/lib.rs,369,untouched,shared.lsrk,,lex group. Declarations only. No behavior claimed.
+contract/syntax/src/members.rs,121,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
+contract/syntax/src/midi.rs,47,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
+contract/syntax/src/migrate.rs,153,untouched,shared/support.lsrk,,migrate group. Declarations only. No behavior claimed.
 contract/syntax/src/migrate/press.rs,622,untouched,,,migrate
-contract/syntax/src/module_decl.rs,95,untouched,,,tree
+contract/syntax/src/module_decl.rs,95,untouched,shared/support.lsrk,,tree group. Declarations only. No behavior claimed.
 contract/syntax/src/normalize_vnext.rs,1377,untouched,,,normalize
 contract/syntax/src/normalize_vnext/outcome.rs,633,untouched,,,normalize
 contract/syntax/src/normalize_vnext/view.rs,925,untouched,,,normalize
 contract/syntax/src/notfound.rs,169,untouched,,,scope
-contract/syntax/src/params.rs,84,untouched,,,members
-contract/syntax/src/parser.rs,1430,untouched,,,cursor
+contract/syntax/src/params.rs,84,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
+contract/syntax/src/parser.rs,1430,untouched,shared/support.lsrk,,cursor group. Declarations only. No behavior claimed.
 contract/syntax/src/parser/anatomy.rs,42,untouched,,,view
-contract/syntax/src/parser/blocks.rs,412,untouched,,,cursor
+contract/syntax/src/parser/blocks.rs,412,untouched,shared/support.lsrk,,cursor group. Declarations only. No behavior claimed.
 contract/syntax/src/parser/collections.rs,502,untouched,,,decl
 contract/syntax/src/parser/collections_tests.rs,126,untouched,,,parse_cases
 contract/syntax/src/parser/color_profile.rs,36,untouched,,,view
@@ -72,17 +72,17 @@ contract/syntax/src/parser/vnext.rs,1098,untouched,,,expr
 contract/syntax/src/parser/vnext_decls.rs,1230,untouched,,,view
 contract/syntax/src/part.rs,12,untouched,,,tree
 contract/syntax/src/routes.rs,450,untouched,,,decl
-contract/syntax/src/scope.rs,1499,untouched,,,scope
+contract/syntax/src/scope.rs,1499,untouched,shared/support.lsrk,,scope group. Declarations only. No behavior claimed.
 contract/syntax/src/scope/motion.rs,156,untouched,,,scope
-contract/syntax/src/scope/summary.rs,543,untouched,,,scope
-contract/syntax/src/sequence.rs,39,untouched,,,members
+contract/syntax/src/scope/summary.rs,543,untouched,shared/support.lsrk,,scope group. Declarations only. No behavior claimed.
+contract/syntax/src/sequence.rs,39,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
 contract/syntax/src/share.rs,246,untouched,,,substitute
 contract/syntax/src/spans.rs,633,untouched,,,walk
 contract/syntax/src/state.rs,21,untouched,,,tree
-contract/syntax/src/tap.rs,50,untouched,,,members
-contract/syntax/src/test_steps.rs,634,untouched,,,members
-contract/syntax/src/tool.rs,70,untouched,,,members
-contract/syntax/src/walk.rs,677,untouched,,,walk
+contract/syntax/src/tap.rs,50,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
+contract/syntax/src/test_steps.rs,634,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
+contract/syntax/src/tool.rs,70,untouched,shared/support.lsrk,,members group. Declarations only. No behavior claimed.
+contract/syntax/src/walk.rs,677,untouched,shared/support.lsrk,,walk group. Declarations only. No behavior claimed.
 contract/syntax/tests/extents.rs,75,untouched,,,parse_cases
 contract/syntax/tests/it/fmt.rs,823,untouched,,,format
 contract/syntax/tests/it/main.rs,7,untouched,,,slate_cases

@@ -12,7 +12,7 @@ Shipping Rust still owns the integrated path. The differential program in
 All files join into one K module. The Rust modules in the table map to
 source groups. Re-exports share their definition. Read public fields
 in declaration order with the same spelling, adding a trailing underscore
-for K keywords. Tuple positions become `arg0`, `arg1` and so on. In an
+for K and C keywords. Tuple positions become `arg0`, `arg1` and so on. In an
 enum row the alternatives name the corresponding K sum cases. Each
 payload record adds the case name to the sum type. Raw and cooked tokens
 and errors have dedicated packed representations in the [plan](PLAN.md).

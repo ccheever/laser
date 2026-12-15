@@ -8,7 +8,7 @@ echo "$here"
 cd "$LANE_ROOT/rust"
 cargo build --offline --locked --release -p contract-syntax
 cd "$here"
-cat "$src"/shared.lsrk "$src"/lex/grammar_table.lsrk > syntax.lsrk
+cat "$src"/shared.lsrk "$src"/shared/{tree,support}.lsrk "$src"/lex/grammar_table.lsrk > syntax.lsrk
 cat syntax.lsrk "$src"/lex/tests.lsrk > cases.lsrk
 "$LASER" test cases.lsrk
 "$LASER" verify syntax.lsrk --lean --target=native64 > verify.log
