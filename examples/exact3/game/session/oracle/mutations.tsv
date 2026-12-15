@@ -39,3 +39,12 @@ count-shifts	w.shifts=w.shifts+gs_delta	w.shifts=0+gs_delta
 lookups	else if op==1: w.lookups=w.lookups+1	else if op==1: w.lookups=w.lookups+2
 callbacks	w.callbacks=w.callbacks+1	w.callbacks=w.callbacks+2
 visual	else if op==5: w.visits=w.visits+1	else if op==5: w.visits=w.visits+2
+staged	if staged and ticks>0	if staged and ticks>=0
+arrival	if arriving and installed	if arriving and not installed
+timed	timed and keep_settled	timed or keep_settled
+failed	if changed and not (timed and keep_settled)	if not failed and changed and not (timed and keep_settled)
+zero-turn	if ticks==0: return GS_SYNC	if ticks==0: return GS_SETTLE
+taped	if taped: return GS_TAPED_TIMED	if taped: return GS_SYNC_TIMED
+withdraw	if request==GS_WITHDRAW: return GS_DELIVER	if request==GS_WITHDRAW: return GS_DONE
+nudged	return nudged and ticks==0	return nudged
+split	if staged and not split	if staged and split

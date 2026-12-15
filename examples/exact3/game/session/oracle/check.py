@@ -114,12 +114,14 @@ for line in P('oracle/mutations.tsv').read_text().splitlines():
     name,old,new=line.split('\t')
     assert src.count(old)==1,(old,src.count(old))
     bad=w/'mutant.lsrk'
-    if old in P('clock.lsrk').read_text():
+    module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
+    focus={'held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue',
+           'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|no_capacity'}
+    if module=='clock.lsrk':
         focused=clock_tests
-    elif old in P('work.lsrk').read_text() or old in P('deliver.lsrk').read_text():
-        focused=inputs.reader_tests(actual)
     else:
-        focused=input_tests
+        parts=re.split('(?=pub fn test_gs_)',input_tests)
+        focused=parts[0]+''.join(t for t in parts[1:] if re.match('pub fn test_gs_('+focus[module]+')',t))
     bad.write_text(src.replace(old,new)+'\n'+focused)
     run(laser,'test',bad,mutant=True)
     proof['rung2']['mutations'].append(name)

@@ -31,3 +31,8 @@ record GsWork:
 	seen_shift: u64
 	comparisons: u64
 	shifts: u64
+
+record GsDue:
+	ticks: u64
+	phase: u32
+	request: u32

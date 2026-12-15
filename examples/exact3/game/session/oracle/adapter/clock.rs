@@ -2,7 +2,7 @@ use crate::{ffi::*, Seed};
 use std::time::Duration;
 #[derive(Clone, Debug, Default)]
 pub struct Clock {
-    state: GsClock,
+    pub(crate) state: GsClock,
     pub seed: Option<Seed>,
 }
 impl Clock {
@@ -13,7 +13,7 @@ impl Clock {
     pub(crate) fn rated(hz:u32)->Self{
         Self{state:gs_clock_rated(hz).unwrap(),seed:None}
     }
-    fn fault(&mut self) {
+    pub(crate) fn fault(&mut self) {
         #[cfg(debug_assertions)]
         {self.state.seed=match self.seed {
             Some(Seed::ReadsGoBack)=>1, Some(Seed::CapsTheSum)=>2,
@@ -36,7 +36,6 @@ impl Clock {
         gs_clock_rest(&mut self.state,moving as u32).unwrap()!=0
     }
     pub fn resting(&self)->bool{gs_clock_resting(&self.state).unwrap()!=0}
-    pub(crate) fn unsettled(&mut self){gs_clock_unsettled(&mut self.state).unwrap();}
     pub(crate) fn presentation_phase(&self,p:f32)->f32{
         f32::from_bits(gs_clock_present(&self.state,p.to_bits()).unwrap())
     }

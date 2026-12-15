@@ -2,6 +2,7 @@ from pathlib import Path as P
 def harvest(r,w,compile_rust,run):
     src=r/'session/src'
     readers(src,w)
+    step_sources(src,w)
     cases=(r/'session/tests/admit.rs').read_text()
     def span(a,b):
         return cases[cases.index(a):cases.index(b,cases.index(a))]
@@ -18,7 +19,8 @@ def harvest(r,w,compile_rust,run):
     return rows.read_text()
 
 def replay(text):
-    tests=[P('oracle/settings.lsrk').read_text()+'\n']
+    private=[P('oracle/'+x+'.lsrk').read_text().split('pub fn test_gs_',1) for x in ['advance','settings']]
+    tests=[a for a,b in private]+['pub fn test_gs_'+b for a,b in private]
     def literal(x):
         return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(x.replace('-','')))+'"'
 
@@ -26,7 +28,10 @@ def replay(text):
         op,*args=line.split()
         code=f'pub fn test_gs_{op}_{i}() -> bool:\n'
         if op in ("queue","work"):continue
-        if op=="settings":
+        if op=="advance":
+            a,b,c,d,e,f=args
+            code+=f"\treturn gs_steps(flags: {a}, failure: {b}, history: {c}, error: {d}, nudge: {e}, settled: {f})\n"
+        elif op=="settings":
             b,err,*answer=args
             code+=f'\treturn gs_check_settings(b: {literal(b)}, expected: {literal(answer[0] if answer else "")}, err: {err})\n'
         elif op=='volume':
@@ -94,3 +99,13 @@ def reader_tests(text):
         q+=f'\tif readers[0]!={ack} or readers[1]!={b}: return false\n'
         q+=f'\treturn gs_first(first: {low}, next: {nxt}, readers: readers.as_slice())=={again} and gs_partition(numbers: kept, first: {again})=={remain-left}\n'
     return q+work+'\treturn true\n'
+
+def step_sources(src,w):
+    (w/'advance.rs').write_bytes(P('oracle/advance.rs').read_bytes())
+    (w/'reload.rs').write_text('pub fn staged_advance_refused()->u32{10}')
+    steps='use crate::reload;\nimpl Driver {\n'
+    for path,fn in [('lib','advance_by'),('hosted/native','advance_by_timed')]:
+        body=(src/(path+'.rs')).read_text()
+        start=body.index('    fn '+fn+'(')
+        steps+=body[start:body.index('\n    }',start)+6]+'\n'
+    (w/'steps.rs').write_text(steps+'}\n')

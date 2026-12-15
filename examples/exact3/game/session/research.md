@@ -114,3 +114,15 @@ entries, confirmed cues and checkpoint storage still belong to Rust.
 The new K work record is seven u64 fields, matching the 56-byte debug
 counter payload. Reader selection allocates no additional buffers.
 The queue comparison excludes core emission and integrated timings remain open.
+
+## Stepping and live time
+
+[observed] The harness extracts both Rust step loops unchanged into a driver
+whose effects count calls and can refuse. The K request loop distinguishes
+staging, tape, arrival, zero turns, untimed and timed work, per-step history,
+withdrawal and nudge. 152 additional input rows and a split-sampling test
+bring the differential run to 513 passes. The host performs each requested
+effect, supplies its result and keeps ownership of the game and wall clock.
+The timed effects are available on the native Session specialization only.
+One scalar request per effect requires no queue allocation. Measure the cost
+of repeated crossings in the integrated driver before considering adoption.

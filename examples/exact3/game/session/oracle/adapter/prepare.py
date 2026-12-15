@@ -52,3 +52,24 @@ section('deliver.rs','        let unowned = seeded!', '        Some(Unread',"""
 """)
 replace('deliver.rs','self.readers[reader.index] = self.next;',
         'assert!(crate::ffi::gs_ack(&mut self.readers,reader.index.try_into().unwrap(),self.next).unwrap());')
+
+section('lib.rs','    fn advance_by(', '    /// What `f` reads',Path('oracle/adapter/advance.rs').read_text())
+section('hosted/native.rs','    fn advance_by_timed(', '    fn sync_timed(','''
+    fn advance_by_timed(&mut self,n:u64)->Result<u64,Refusal>{self.run_steps(n,Some((Self::sync_timed,Self::taped_timed)))}
+''')
+for method in ['sync_timed','taped_timed']:
+    replace('hosted/native.rs','    fn '+method+'(', '    pub(crate) fn '+method+'(')
+section('live.rs','            #[cfg(not(all(target_arch = "wasm32"', '            let draw = s.wanting();','''
+            s.clock.fault();
+            let d=crate::ffi::gs_live_due(&mut s.clock.state,now,s.staged,s.arriving,false).unwrap();
+            if d.request==10 {return Err(reload::staged_advance_refused());}
+            let (ticks,phase)=(d.ticks,f32::from_bits(d.phase));
+            if d.request!=0 {s.advance_by(ticks)?;}
+''')
+section('live.rs','            if s.arriving {','        })\n    }','''
+            s.clock.fault();
+            let d=crate::ffi::gs_live_due(&mut s.clock.state,now,s.staged,s.arriving,true).unwrap();
+            if d.request==1 {s.advance_by(0)?;}
+            Ok((d.ticks,f32::from_bits(d.phase),d.request==1))
+''')
+replace('hosted/native.rs','use crate::{devices, panicked,','use crate::{panicked,')
