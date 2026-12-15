@@ -35,6 +35,9 @@ if [[ ${1:-} == bench ]]; then
     "$S/compare" bench
     exit
 fi
+rustc -O oracle/unicode.rs -o "$S/unicode"
+"$S/unicode" > "$S/unicode.table"
+grep '^const CA_UNICODE:' messages.lsrk | cmp - "$S/unicode.table"
 (source oracle/stock.sh)
 (source oracle/harvest.sh) > "$S/harvest.log"
 gzip -dc oracle/vectors.gz | cmp - "$S/vectors"

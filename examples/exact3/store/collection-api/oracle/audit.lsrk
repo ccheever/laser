@@ -79,3 +79,10 @@ fn ca_equal_suffix(hay, needle: Slice[u8]) -> bool:
 pub fn test_ca_dynamic_expectation() -> bool:
 	let s=b"xabc"
 	return ca_equal_suffix(hay: s, needle: b"abc") and not ca_equal_suffix(hay: s, needle: b"abd") and not ca_equal_suffix(hay: s, needle: b"abcd")
+
+// U+0558 became printable on the pinned Rust Unicode table.
+pub fn test_ca_debug_table_boundary() -> bool:
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let n=ca_debug_scalar(s: b"\xd5\x98", edit dst: dst.as_mut_slice())
+	let bytes=dst.as_slice()
+	return n==4 and bytes.eq_at(0,b"\x22\xd5\x98\x22")

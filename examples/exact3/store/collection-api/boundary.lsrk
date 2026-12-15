@@ -28,3 +28,16 @@ fn ca_field_name(record: Slice[u8], number: u32, edit dst: Slice[u8]) -> u32:
 @export_abi
 fn ca_origin_id(app, name: Slice[u8]) -> u64:
 	return ca_collection_id(app:, name:)
+
+// Cross-check the string formatter against the host Unicode table.
+@export_abi
+fn ca_debug_scalar(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u64, 16]=fixed_new()
+	let h=words.as_mut_slice()
+	if not ca_init(edit h:) or s.len>4 or not ca_utf8(s): return 0
+	let name=ca_bytes(edit h:, s:)
+	let p=ca_reserve(edit h:, n: 32)
+	let n=ca_quote(edit h:, dst: p, offset: 0, name:)
+	if dst.len<n: return 0
+	for i in 0..<n: dst[i]=ca_byte(h:, p:, i:)
+	return n
