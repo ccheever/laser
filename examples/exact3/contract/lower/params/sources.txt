@@ -14,3 +14,4 @@ columns.lsrk
 shown.lsrk
 owners.lsrk
 refusal.lsrk
+scale_plan.lsrk

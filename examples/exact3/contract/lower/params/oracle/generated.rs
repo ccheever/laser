@@ -215,6 +215,12 @@ mod scaling {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
         pub fn witnesses() {
+            for (i,(_,c)) in scale::COLUMNS.into_iter().enumerate() {
+                for s in ["space.lg", "radius.sm", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
+                    assert_eq!(evaluate(s,i),scale::evaluate(s,c),"{s:?} {i}");
+                    assert_eq!(shadow(s,i),scale::fold_lengths(s, |n| scale::of(n,c).map(scale::css)),"{s:?} {i}");
+                }
+            }
             let vs = vec!["calc(space.md - 12px)".into()];
             let k = forma::Kind::Length;
             assert_eq!(expanded(k, &vs), super::expanded(k, &vs));
@@ -245,6 +251,11 @@ mod scaling {
                 forma::Kind::TextShadow,
                 forma::Kind::BoxShadow,
             ][n.to_bits() as usize % 3];
+            let idx = n.to_bits() as usize % scale::COLUMNS.len();
+            let c = scale::COLUMNS[idx].1;
+            let (rows, data) = plan(&v, idx, false);
+            assert_eq!(&data[..rows[3] as usize],scale::substitute(&v, c).unwrap().as_bytes(),"{v:?} {idx}");
+            assert_eq!(shadow(&v, idx),scale::fold_lengths(&v, |key| scale::of(key,c).map(scale::css)),"{v:?} {idx}");
             assert_eq!(columns(&v), super::columns(&v), "{v:?}");
             assert_eq!(ranged(&v), super::ranged(&v), "{v:?}");
             assert_eq!(unfolded(&v), super::unfolded(&v), "{v:?}");
@@ -490,7 +501,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "variable_selection motion_selection unused expanded place found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "variable_selection motion_selection unused expanded place found written grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }

@@ -468,7 +468,64 @@ fn words(rows: &[u32]) -> String {
 mod scaling {
     use super::{hex, pairs};
     include!("scale.rs");
+    // Rust is the oracle both for the per-column request and the final shadow.
+    // Mark the literal segments here, without teaching the oracle a second parser.
+    fn requests() {
+        for (i, (_, column)) in scale::COLUMNS.into_iter().enumerate() {
+            for value in scale::names().chain([
+                "", "calc(space.sm - radius.lg)", "xspace.md space.md-x space.md_",
+                "var(--space.md,space.xs)", "🦀 space.lg+radius.sm", "(space.xl,space.md)",
+            ]) {
+                let out = scale::substitute(value, column).unwrap();
+                let rows = [0, value.len() as u32, 0, out.len() as u32];
+                println!("plan\t{}\t{i}\t0\t{}\t{}\t\t", hex(value), super::words(&rows), hex(&out));
+            }
+            for (value, items) in [
+                ("", vec![]),
+                ("0px 0px #111", vec![]),
+                ("space.xs", vec!["space.xs"]),
+                ("0px space.md 0px space.sm", vec!["space.md", "space.sm"]),
+                ("space.sm,space.sm", vec!["space.sm", "space.sm"]),
+                ("inset space.md\tcalc(space.sm + 2px) red", vec!["space.md","calc(space.sm + 2px)"]),
+                ("🦀\u{3000}radius.sm\u{a0}space.lg, red", vec!["radius.sm","space.lg"]),
+                ("min(space.md, 4px) max(space.sm, 2px)", vec!["min(space.md, 4px)", "max(space.sm, 2px)"]),
+                ("clamp(0px, space.lg, 18px)", vec!["clamp(0px, space.lg, 18px)"]),
+                ("CaLc(space.xl) CLAMP(0px, radius.md, 50px)", vec!["CaLc(space.xl)", "CLAMP(0px, radius.md, 50px)"]),
+                ("cal(space.md) calcX(space.md) m(space.md) MINIMUM(space.xs)", vec![]),
+                ("asset(space.md) rgba(1, 2, 3, 1) spaces.md", vec![]),
+                ("calc(1px + 0px) space.md-long 0 8px", vec![]),
+                ("extra) space.xs 0", vec!["space.xs"]),
+                ("x( space.md, space.sm", vec![]),
+                ("calc(space.md * space.lg)", vec!["calc(space.md * space.lg)"]),
+                ("calc(space.md", vec!["calc(space.md"]),
+            ] {
+                let mut pos = 0;
+                let mut data = String::new();
+                let mut rows = vec![];
+                let mut replies = vec![];
+                let mut ok = true;
+                for item in items {
+                    assert!(scale::is_length_item(item) && !scale::named_in(item).is_empty());
+                    let start = pos + value[pos..].find(item).unwrap();
+                    pos = start + item.len();
+                    let expr = format!("calc({})", scale::substitute(item, column).unwrap());
+                    let at = data.len();
+                    data.push_str(&expr);
+                    rows.extend([start as u32, pos as u32, at as u32, data.len() as u32]);
+                    match scale::fold(&expr) {
+                        Some(n) => replies.push(n.to_bits()),
+                        None => ok = false,
+                    }
+                }
+                let result = scale::fold_lengths(value, |name| scale::of(name, column).map(scale::css));
+                assert_eq!(result.is_some(), ok, "{i} {value:?}");
+                println!("plan\t{}\t{i}\t{}\t{}\t{}\t{}\t{}",hex(value),if ok {1} else {2},
+                    super::words(&rows),hex(&data),super::words(&replies),hex(&result.unwrap_or_default()));
+            }
+        }
+    }
     pub fn run() {
+        requests();
         let mut cx = LowerCx {
             scale_declared: vec![],
         };

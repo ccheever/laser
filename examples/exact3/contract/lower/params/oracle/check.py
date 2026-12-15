@@ -58,7 +58,7 @@ def replay(raw,template=None):
     cases=collections.defaultdict(list)
     for line in raw.splitlines():
         tag,*vals=line.split('\t')
-        labels={'candidates':'names want','columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
+        labels={'plan':'s _column _mode want expression bits output','candidates':'names want','columns':'data px flat msg','entries':'data entries want msg','identity':'data _flag a b','tokens':'data msg want','filter':'data want','uses':'data s want','declared':'full kind attrs msg want','resolve':'data name _status _ordinal msg _known','warning':'s _count msg',
                 'layout':'s supported msg','template':'data names _ok want','size':'_index value','scale':'s data value','px':'_bits value',
                 'range':'_present s _status want why','number':'_tag bits s _status want','shown':'s data value','collision':'data value want','rewrite':'s data value bad','names':'id p token full','motion':'s data _flags value want','found':'s _flags want','row':'s _yes','var':'s data _flags _status _quote value reason notes _owner whole _fb'}[tag].split()
         assert len(labels)==len(vals)
@@ -189,6 +189,14 @@ if __name__=='__main__':
     # A seed tests one behavior. Keep the original assertions and the
     # corresponding Rust vectors on all three engines.
     groups='names names candidates declared var columns columns resolve resolve entries entries identity tokens filter filter filter uses declared declared declared resolve template warning layout collision shown found rewrite motion row var var var var scale scale scale px range number declared resolve shown'.split()
+    for before,after in [
+            ('if column==4:\n      n=cl_params_size', 'if column==4 and row<5:\n      n=cl_params_size'),
+            ('if depth!=0 or (c!=44', 'if depth!=0 or (c==44'),
+            ('lower: b"clamp"', 'lower: b"clampx"'),
+            ('rows[n+2]=pos\n      if shadow:', 'rows[n+2]=pos+1\n      if shadow:'),
+            ('let size=cl_scale_px(bits: replies[i]', 'let size=cl_scale_px(bits: replies[i]^0x80000000')]:
+        groups.append('plan')
+        mutations.append((before,after))
     assert len(groups)==len(mutations)
     failures=[]
     for i,(before,after) in enumerate(mutations):

@@ -689,3 +689,60 @@ pub fn test_cl_params_shown_workspace() -> bool:
   if not dst.as_slice().eq_at(0,b"nn"): return false
   if cl_params_shown(message: b"param.", names: row.take(9), edit slots: slots.as_mut_slice(), edit lengths: widths.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
   return cl_params_shown(message: b"x", names: row.take(9), edit slots: slots.as_mut_slice(), edit lengths: widths.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+fn cl_params_test_plan(s: Slice[u8], column, mode: u32, want, expression, bits, output: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,64]=fixed_new()
+  var dst: FixedArray[u8,384]=fixed_new()
+  var replies: FixedArray[u32,16]=fixed_new()
+  let n=cl_scale_plan(value: s, column:, shadow: mode!=0, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if n==CL_NONE or not cl_params_test_words(words: rows.as_slice(), count: 4*n, want:): return false
+  if n!=0 and rows[n*4-1]!=expression.len: return false
+  if not dst.as_slice().eq_at(0, expression): return false
+  if mode!=1: return true
+  if bits.len!=4*n: return false
+  for i in 0..<n: replies[i]=bits.read_u32_le(4*i)
+  let size=cl_scale_finish(value: s, rows: rows.as_slice().take(n*4), replies: replies.as_slice().take(n), edit dst: dst.as_mut_slice())
+  return size==output.len and dst.as_slice().eq_at(0,output)
+
+pub fn test_cl_params_bad_plan() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,8]=fixed_new()
+  var dst: FixedArray[u8,40]=fixed_new()
+  let s=b"space.sm"
+  if cl_params_math_name(name: b"cal", lower: b"calc") or cl_params_math_name(name: b"calcx", lower: b"calc"): return false
+  if not cl_params_math_name(name: b"CaLc", lower: b"calc"): return false
+  if cl_scale_plan(value: s, column: 5, shadow: false, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_plan(value: b"\xff", column: 1, shadow: false, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_plan(value: s, column: 0, shadow: true, edit rows: rows.as_mut_slice().take_mut(3), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_plan(value: s, column: 0, shadow: true, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(8))!=CL_NONE: return false
+  if cl_scale_plan(value: s, column: 0, shadow: true, edit rows: rows.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice().take_mut(9))!=1: return false
+  if rows[3]!=9 or not dst.as_slice().eq_at(0,b"calc(8px)"): return false
+  if cl_scale_plan(value: b"radius.sm", column: 0, shadow: false, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  return cl_scale_plan(value: b"radius.sm", column: 0, shadow: false, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(5))==1
+
+pub fn test_cl_params_bad_replies() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32,8]=fixed_new()
+  var bits: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u8,24]=fixed_new()
+  let s=b"abc "
+  rows[1]=2
+  rows[4]=2
+  rows[5]=3
+  if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice().take_mut(7))!=7: return false
+  if cl_scale_finish(value: s, rows: rows.as_slice().take(7), replies: bits.as_slice().take(1), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice().take(1), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_finish(value: b"abc\xff", rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice().take_mut(5))!=CL_NONE: return false
+  if cl_scale_finish(value: b"a\xc3\xa9 ", rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  rows[4]=1
+  if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  rows[4]=3
+  if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  rows[5]=5
+  if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  rows[5]=4
+  if cl_scale_finish(value: s, rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  rows[0]=1
+  return cl_scale_finish(value: b"\xc3\xa9cd", rows: rows.as_slice(), replies: bits.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE
