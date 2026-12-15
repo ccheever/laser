@@ -1,7 +1,13 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "compiler_sha256": "61abc2236d7afa30b876c3920b2e191949c3a4b4f26ab65957f31af5d7dfd143",
+  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "provenance": [
+    "cat $KPORT/exact3-pin",
+    "cat $KPORT/compiler-pin",
+    "rustc --version"
+  ],
+  "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "commands": [
@@ -11,20 +17,37 @@
       "$LASER build $WORK/store.lsrk --release --lean --owner DoorStore --emit-abi $WORK --static-lib $WORK/libstore.a",
       "$LASER verify $WORK/store.lsrk --lean --json",
       "$LASER build $WORK/dependency.lsrk --symbol-prefix doorms --lean --release --emit-abi $WORK --static-lib $WORK/libdependency.a",
-      "$LASER verify $WORK/dependency.lsrk --lean --json"
+      "$LASER verify $WORK/dependency.lsrk --lean --json",
+      "rustc --edition=2021 -O $DOOR/oracle/unicode.rs -o $WORK/unicode",
+      "$WORK/unicode",
+      "clang -shared -fPIC -O0 -ffp-contract=off store.c -o store.so",
+      "clang -shared -fPIC -O0 -ffp-contract=off dependency.c -o dependency.so"
     ],
     "approved": 0,
     "residual": 0,
     "store": {
-      "approved": 989,
-      "residual": 580,
-      "sha256": "543cff40a1b40fd9fc3e04c26e65b1657456f5757fe317da258dbce6a505bfb8"
+      "approved": 1023,
+      "residual": 624,
+      "sha256": "8c3082fc73137bd16d4ed37a328973d04ecb85f3792a5e2760b8ce2dd75bb47c",
+      "abi_checks": true
     },
     "schema": {
-      "approved": 1258,
-      "residual": 641,
-      "sha256": "4fc3cfc860b9a8099e3ba4aa6346ef46095f45f9faf2a3828b60c9c22573b56d"
-    }
+      "approved": 1686,
+      "residual": 779,
+      "sha256": "d214787b733194463a5234d8749c5c95e61abd2c1f78598c1b83bd6e314fff46",
+      "abi_checks": true
+    },
+    "audit": {
+      "owner": {
+        "unique_declarations": 143,
+        "max_local_array_bytes": 1920
+      },
+      "schema": {
+        "unique_declarations": 221,
+        "max_local_array_bytes": 1920
+      }
+    },
+    "unicode_table_sha256": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db"
   },
   "rung2": {
     "commands": [
@@ -33,53 +56,23 @@
       "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
       "node $DOOR/oracle/wasm.js portable.wasm",
       "$LASER test $WORK/replay.lsrk --json",
-      "$LASER test $WORK/mutant0.lsrk --json",
-      "$LASER test $WORK/mutant1.lsrk --json",
-      "$LASER test $WORK/mutant2.lsrk --json",
-      "$LASER test $WORK/mutant3.lsrk --json",
-      "$LASER test $WORK/mutant4.lsrk --json",
-      "$LASER test $WORK/mutant5.lsrk --json",
-      "$LASER test $WORK/mutant6.lsrk --json",
-      "$LASER test $WORK/mutant7.lsrk --json",
-      "$LASER test $WORK/mutant8.lsrk --json",
-      "$LASER test $WORK/mutant9.lsrk --json",
-      "$LASER test $WORK/mutant10.lsrk --json",
-      "$LASER test $WORK/mutant11.lsrk --json",
-      "$LASER test $WORK/mutant12.lsrk --json",
-      "$LASER test $WORK/mutant13.lsrk --json",
-      "$LASER test $WORK/mutant14.lsrk --json",
-      "$LASER test $WORK/mutant15.lsrk --json",
-      "$LASER test $WORK/mutant16.lsrk --json",
-      "$LASER test $WORK/mutant17.lsrk --json",
-      "$LASER test $WORK/mutant18.lsrk --json",
-      "$LASER test $WORK/mutant19.lsrk --json",
-      "$LASER test $WORK/mutant20.lsrk --json",
-      "$LASER test $WORK/mutant21.lsrk --json",
-      "$LASER test $WORK/mutant22.lsrk --json",
-      "$LASER test $WORK/mutant23.lsrk --json",
-      "$LASER test $WORK/mutant24.lsrk --json",
-      "$LASER test $WORK/mutant25.lsrk --json",
-      "$LASER test $WORK/mutant26.lsrk --json",
-      "$LASER test $WORK/mutant27.lsrk --json",
-      "$LASER test $WORK/mutant28.lsrk --json",
-      "$LASER test $WORK/mutant29.lsrk --json",
-      "$LASER test $WORK/mutant30.lsrk --json",
-      "$LASER test $WORK/mutant31.lsrk --json",
-      "$LASER test $WORK/mutant32.lsrk --json",
-      "$LASER test $WORK/mutant33.lsrk --json",
-      "$LASER test $WORK/mutant34.lsrk --json",
-      "$LASER test $WORK/mutant35.lsrk --json",
-      "$LASER test $WORK/mutant36.lsrk --json"
+      "$LASER test $WORK/seeds.lsrk --json",
+      "$LASER test $WORK/faults.lsrk --json"
     ],
     "reference_door": 15,
     "reference_doubles": 4,
-    "wasm_passed": 34,
+    "audit": {
+      "unique_declarations": 157,
+      "max_local_array_bytes": 1920
+    },
+    "wasm_passed": 73,
+    "private_tests": 12,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 86,
+    "passed": 140,
     "refused": {
       "origin2 origin<=1": 1,
       "handles h.e!=2": 1,
@@ -90,7 +83,7 @@
       "view v.c>x[1]": 1,
       "snapshot let staged=v.d": 1,
       "coordinator policy.b==3": 1,
-      "leases outer.f+=1": 1,
+      "nested outer.f+=1": 1,
       "epochs res.b+=1": 1,
       "buffer1 buffer.c>ty.b": 1,
       "buffer3 j!=i and other.t": 1,
@@ -119,7 +112,8 @@
       "predicate if failed!=0:": 1,
       "nonbytes if ty.a!=5: return 1": 1
     },
-    "observations": 1659
+    "observations": 1760,
+    "mutation_controls": 37
   },
   "rung3": {
     "commands": [
@@ -166,8 +160,8 @@
       "tests::three_stream_contracts_honor_idle_zero_ticks_e11_e12_and_gap_retention",
       "tests::two_gate_view_commands_honor_commit_mount_retire_and_closed_replay"
     ],
-    "matched_lines": 1820,
-    "full_values": 109,
-    "vector_sha256": "44c4d6d70bd766a08013d236b357d0ee548dd66a8dd1007f4130bbb22d9be138"
+    "matched_lines": 1932,
+    "full_values": 117,
+    "vector_sha256": "fb44870153f4cc97ee8501bec15765b8fd90bb53e504bbf384c088ddfb3cef55"
   }
 }
