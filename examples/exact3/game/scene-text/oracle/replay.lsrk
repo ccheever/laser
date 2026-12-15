@@ -294,6 +294,9 @@ pub fn test_st_grammar_limits() -> bool:
 	if st_parse(tags: b"\x01\x06", pool: b"x", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice().take_mut(22))!=2: return false
 	if st_parse(tags: b"\x01\x06", pool: b"x", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice().take_mut(23))!=0: return false
 	if st_parse(tags: b"$\x06", pool: b"$", ends: ends.as_slice().take(2), flags: 0, single: true, edit rows: rows.as_mut_slice())!=3: return false
+	ends[2]=2
+	ends[1]=2
+	if st_parse(tags: b"$\x01\x06", pool: b"$1", ends: ends.as_slice().take(3), flags: 0, single: true, edit rows: rows.as_mut_slice())!=3: return false
 	ends[0]=5
 	for i in 1..<7:
 		ends[i]=6
