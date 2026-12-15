@@ -196,3 +196,11 @@ fn gr_check_limit(row: Slice[u8]) -> bool:
 
 fn gr_check_start(row: Slice[u8]) -> bool:
 	return gr_wasm_number(row.tail(4))==row.read_u32_le(0)
+
+fn gr_check_pause(row: Slice[u8]) -> bool:
+	let n=row.read_u32_le(5)
+	let shape=row.tail(9)
+	let m=shape.read_u32_le(n)
+	let was=shape.tail(n+4)
+	var nodes: FixedArray[u64, 128]=fixed_new()
+	return gr_pause_only(shape: shape.take(n), was: was.take(m), now: was.tail(m), pause: row.read_u32_le(0), edit nodes: nodes.as_mut_slice())==(row[4]!=0)

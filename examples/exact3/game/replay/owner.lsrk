@@ -1,4 +1,5 @@
 owner GrKeeper:
+	slots: Arena[GrPin]=arena_new(0)
 	pins: Arena[GrPin]=arena_new(0)
 	state: GrKeeperState=GrKeeperState(start: 0, spacing: 0, cap: 0)
 
@@ -7,19 +8,19 @@ owner GrKeeper:
 		state.start=start
 		state.spacing=spacing
 		state.cap=cap
-		return gr_keep(edit pins:, edit state:, tick: start, thins: true)
+		return gr_keep(edit pins:, edit slots:, edit state:, tick: start, thins: true)==0
 
 	fn due(tick: u64) -> bool:
 		return gr_due(state:, tick:)
 
-	fn find(tick: u64) -> u32:
-		return gr_locate(pins:, tick:, upper: false)
+	fn find(tick: u64) -> u64:
+		return gr_find(pins:, tick:)
 
 	fn before(tick: u64) -> u32:
 		return gr_before(pins:, tick:)
 
-	fn keep(tick: u64, thins: bool) -> bool:
-		return gr_keep(edit pins:, edit state:, tick:, thins:)
+	fn keep(tick: u64, thins: bool) -> u32:
+		return gr_keep(edit pins:, edit slots:, edit state:, tick:, thins:)
 
 	fn spacing() -> u64:
 		return state.spacing
@@ -32,7 +33,15 @@ owner GrKeeper:
 		return row.tick
 
 	fn release() -> bool:
-		return gr_reset(edit pins:, n: 1)
+		return gr_release(edit pins:, edit slots:)
 
 	fn offer(tick: u64) -> u32:
 		return gr_offer(pins:, state:, tick:)
+
+	fn handle(i: u32) -> u32:
+		let pin=pins.at(i)
+		return pin.slot
+
+	fn retired(i: u32) -> u32:
+		let row=slots.at(i)
+		return row.slot

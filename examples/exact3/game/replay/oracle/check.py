@@ -46,7 +46,7 @@ def generate():
         Path('oracle/bench.csv').write_text(raw)
         return
     (s/'vectors.txt').write_text(raw)
-    assert raw.startswith(Path('oracle/envelope.txt').read_text())
+    assert raw==Path('oracle/vectors.txt').read_text(), 'stock replay vectors changed'
     groups=collections.defaultdict(list)
     for line in raw.splitlines():
         family,data=line.split()
@@ -98,6 +98,7 @@ def reachable(source, root):
 
 def main():
     body='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    evidence['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
     src=s/'gr.lsrk'
     src.write_text(body)
     verified={}
@@ -111,6 +112,7 @@ def main():
     keeper=Path("keeper.lsrk").read_text()
     owner=s/'pins.lsrk'
     owner.write_text(Path('types.lsrk').read_text()+keeper+Path('owner.lsrk').read_text())
+    evidence['keeper_sha256']=hashlib.sha256(owner.read_bytes()).hexdigest()
     info=json.loads(run(laser,'verify',owner,'--lean','--json'))
     approved=info['lean_approved_sites']
     verified['owner']=dict(approved=approved,residual=info['lean_total_sites']-approved)
@@ -120,12 +122,13 @@ def main():
     if bench: return
     replay=Path('oracle/replay.lsrk').read_text()
     suite=s/'suite.lsrk'
-    portable=body+replay+''.join(v for k,v in tests.items() if k!='pins')
+    portable=body+replay+''.join(v for k,v in tests.items() if k not in ('pins','slots'))
     body+=keeper
     replay+=Path('oracle/pins.lsrk').read_text()
     suite.write_text(body+replay+''.join(tests.values()))
     result=run(laser,'test',suite)
     print(result[-800:],flush=True)
+    assert '3-arm parity test' in result and 'Native -O3 == ASan/UBSan == Pilot' in result
     suite=s/'portable.lsrk'
     suite.write_text(portable)
     run(laser,'build',suite,'--target=wasm32','--lean','--release','-o',s/'suite.wasm')
@@ -142,12 +145,16 @@ def main():
         if 'FAIL test_gr_'+family not in result:
             raise RuntimeError(result[-1000:])
         killed.append(line)
+        log[-1]['rejected']=line
     evidence['rungs'][2]=dict(vectors=sum(evidence['vectors'].values()),mutants=killed,wasm=wasm.strip(),
                               tests=sum(t.count('pub fn test_') for t in tests.values()))
     print('mutations refused',len(killed),flush=True)
     if "slice" not in sys.argv:
         from adapter.run import integrate
         integrate(s,r,run,evidence)
+        evidence['rungs'][3]=dict(status='partial', integrated=evidence.pop('integrated'),
+            bypassed=['keeper directory and slot manager','refusal declaration and development renderer'],
+            adapter='oracle/adapter/replace.py and keeper.rs',crate_complete=False)
 try:
     main()
     evidence['passed']=True

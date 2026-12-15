@@ -29,21 +29,28 @@ fn gr_reset(edit pins: Arena[GrPin], n: u32) -> bool:
 		pins.pop()
 	return true
 
-fn gr_keep(edit pins: Arena[GrPin], edit state: GrKeeperState, tick: u64, thins: bool) -> bool:
+// The unused suffix of slots is a stack of vacant core handles. A
+// successful keep returns the assigned slot. Newly vacated handles are
+// exactly the range [pins.len, old_len + 1). A failed reservation leaves
+// the old ticks and free suffix usable for a retry.
+fn gr_keep(edit pins: Arena[GrPin], edit slots: Arena[GrPin], edit state: GrKeeperState, tick: u64, thins: bool) -> u32:
 	let size=pins.len
-	if state.cap<2 or state.spacing==0 or tick<state.start: return false
+	if state.cap<2 or state.spacing==0 or tick<state.start: return 4294967295
 	let at=gr_locate(pins:, tick:, upper: false)
 	if at<size:
 		let existing=pins.at(at)
-		if existing.tick==tick: return true
-	let pin=GrPin(tick:)
-	if not pins.push(pin): return false
+		if existing.tick==tick: return 4294967295
+	if size==slots.len:
+		if not slots.push(GrPin(tick: 0, slot: size)): return 4294967295
+	let vacant=slots.at(size)
+	let pin=GrPin(tick:, slot: vacant.slot)
+	if not pins.push(pin): return 4294967295
 	for j in at..<size:
 		let i=size-(j-at)
 		let prev=pins.at(i-1)
 		pins[i]=prev
 	pins[at]=pin
-	if not thins: return true
+	if not thins: return vacant.slot
 	for round in 0..<64:
 		let count=pins.len
 		if count<=state.cap: break
@@ -52,13 +59,17 @@ fn gr_keep(edit pins: Arena[GrPin], edit state: GrKeeperState, tick: u64, thins:
 		else:
 			state.spacing=state.spacing*2
 		var n: u32=0
+		var free=count
 		for i in 0..<count:
 			let old=pins.at(i)
 			if gr_due(state:, tick: old.tick):
 				pins[n]=old
 				n=n+1
+			else:
+				free-=1
+				slots[free]=old
 		let trimmed=gr_reset(edit pins:, n:)
-	return true
+	return vacant.slot
 
 // Return a checkpoint request only if it could be inserted.
 fn gr_offer(pins: Arena[GrPin], state: GrKeeperState, tick: u64) -> u32:
@@ -68,3 +79,18 @@ fn gr_offer(pins: Arena[GrPin], state: GrKeeperState, tick: u64) -> u32:
 		let old=pins.at(at)
 		if old.tick==tick: return 4294967295
 	return at
+
+fn gr_release(edit pins: Arena[GrPin], edit slots: Arena[GrPin]) -> bool:
+	let size=pins.len
+	if size==0: return false
+	for i in 1..<size:
+		let pin=pins.at(i)
+		slots[i]=pin
+	return gr_reset(edit pins:, n: 1)
+
+fn gr_find(pins: Arena[GrPin], tick: u64) -> u64:
+	let at=gr_locate(pins:, tick:, upper: false)
+	if at<pins.len:
+		let pin=pins.at(at)
+		if pin.tick==tick: return as_u64(at)
+	return 4294967296+as_u64(at)

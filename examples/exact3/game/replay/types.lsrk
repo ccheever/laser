@@ -1,5 +1,6 @@
 record GrPin:
 	tick: u64
+	slot: u32
 
 record GrKeeperState:
 	start: u64

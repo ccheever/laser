@@ -83,3 +83,32 @@ first checkpoint requirement mutation survived with "2/2 passed" on all
 three builds. Neither fixture held an optional checkpoint line. The stock
 driver now records three ticks at checkpoint cadence one and requires
 that it sees a checkpoint. The mutation is unchanged.
+
+## Checkpoint handles and claims
+
+An earlier adapter duplicated the keeper's sorted directory in Rust.
+The revised K owner uses two arenas. One holds pins in tick order, the
+other offers vacant handles by index. The live count divides the second
+arena into scratch and available slots. A keep reserves capacity before
+moving pins. When thinning, discarded handles are written backwards into
+the new free suffix. The caller consumes only that release range, also on
+release to the first checkpoint. The host transports opaque Checkpoint
+objects by slot and never sorts or compares ticks. Four additional traces
+test unsorted insertions, duplicate hits, vacancies, release, saturation
+and a keeper that does not thin.
+
+The claim policy now decodes a game/data shape, advances two readers and
+compares every field except the pause field. A 28-row driver uses the
+history test's Args and the stock private pause predicate. It includes
+invalid booleans, short or overlong inputs, changing a non-pause field
+and the index beyond the record. The driver first failed with 'cannot
+find derive macro Data in this scope'. Importing the core reexport
+brings both the trait and derive into scope.
+
+The first full text integration passed release and then failed in debug.
+Rust reported 'error[E0425]: cannot find function `digest` in this scope'
+at tests/codec/checkpoint_order.rs:39:30. This test uses its parent's
+import. Restored that import in the debug adapter. The stock test is
+unchanged. An earlier scratch adapter check also failed with 'mismatched
+closing delimiter' because a macro edit hit a helper's cfg branch. The
+adapter edits the original macro before inserting its helpers.

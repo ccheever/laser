@@ -1,5 +1,6 @@
 fn gr_check_pins(row: Slice[u8]) -> bool:
 	var pins: Arena[GrPin]=arena_new(0)
+	var slots: Arena[GrPin]=arena_new(0)
 	let start=row.read_u64_le(0)
 	let spacing=row.read_u64_le(8)
 	let end=row.read_u64_le(24)
@@ -8,17 +9,72 @@ fn gr_check_pins(row: Slice[u8]) -> bool:
 	for i in 0..<size:
 		let tick=start+(as_u64(i)*spacing)
 		if gr_offer(pins:, state:, tick:)!=4294967295:
-			if not gr_keep(edit pins:, edit state:, tick:, thins: true): return false
+			let old=pins.len
+			let handle=gr_keep(edit pins:, edit slots:, edit state:, tick:, thins: true)
+			if handle>=slots.len: return false
+			if pins.len<old+1:
+				for j in pins.len..<old+1:
+					let gone=slots.at(j)
+					if gr_due(state:, tick: gone.tick): return false
 			if gr_offer(pins:, state:, tick:)!=4294967295: return false
 	if state.spacing!=row.read_u64_le(32) or as_u64(pins.len)!=row.read_u64_le(40): return false
 	var at: u32=48
 	for i in 0..<pins.len:
 		let p=pins.at(i)
-		if p.tick!=row.read_u64_le(at): return false
+		if p.tick!=row.read_u64_le(at) or gr_find(pins:, tick: p.tick)!=as_u64(i): return false
 		at=at+8
 	for i in 0..<6:
 		let tick=row.read_u64_le(at)
 		let p=pins.at(gr_before(pins:, tick:))
 		if p.tick!=row.read_u64_le(at+8): return false
 		at=at+16
+	if not gr_release(edit pins:, edit slots:): return false
+	if pins.len!=1 or gr_find(pins:, tick: start)!=0: return false
+	let first=pins.at(0)
+	if first.slot!=0: return false
 	return row.len==at
+
+fn gr_check_slots(row: Slice[u8]) -> bool:
+	var pins: Arena[GrPin]=arena_new(0)
+	var slots: Arena[GrPin]=arena_new(0)
+	var occupied: FixedArray[u8, 32]=fixed_new()
+	var objects: FixedArray[u64, 32]=fixed_new()
+	var state=GrKeeperState(start: 0, spacing: row.read_u64_le(0), cap: as_u32(row.read_u64_le(8)))
+	let thins=row.read_u64_le(16)!=0
+	let count=as_u32(row.read_u64_le(24))
+	if gr_keep(edit pins:, edit slots:, edit state:, tick: 0, thins:)!=0: return false
+	occupied[0]=1
+	var at: u32=32
+	for step in 0..<count:
+		let tick=row.read_u64_le(at)
+		let found=gr_find(pins:, tick:)
+		if found!=row.read_u64_le(at+8): return false
+		if gr_due(state:, tick:)!=(row.read_u64_le(at+16)!=0): return false
+		let old=pins.len
+		let slot=gr_keep(edit pins:, edit slots:, edit state:, tick:, thins:)
+		if found>4294967295:
+			if slot>=32 or occupied[slot]!=0: return false
+			occupied[slot]=1
+			objects[slot]=tick
+			for i in pins.len..<old+1:
+				let freed=slots.at(i)
+				if occupied[freed.slot]!=1 or objects[freed.slot]!=freed.tick: return false
+				occupied[freed.slot]=0
+		else if slot!=4294967295:
+			return false
+		if state.spacing!=row.read_u64_le(at+24) or as_u64(pins.len)!=row.read_u64_le(at+32): return false
+		at+=40
+		for i in 0..<pins.len:
+			let p=pins.at(i)
+			if p.tick!=row.read_u64_le(at): return false
+			if occupied[p.slot]!=1 or objects[p.slot]!=p.tick: return false
+			at+=8
+	let size=pins.len
+	if not gr_release(edit pins:, edit slots:): return false
+	for i in 1..<size:
+		let freed=slots.at(i)
+		if occupied[freed.slot]!=1 or freed.tick!=objects[freed.slot]: return false
+		occupied[freed.slot]=0
+	for i in 1..<32:
+		if occupied[i]!=0: return false
+	return at==row.len and pins.len==1

@@ -1,3 +1,4 @@
+include!("pause.rs");
 include!("example.rs");
 include!("text.rs");
 include!("error_vectors.rs");
@@ -82,6 +83,8 @@ fn main() {
         }
     }
     pins();
+    slots();
+    claim::sample();
     records(&cases::valid());
     records(&Capsule::decode(&old).unwrap());
     searches();
