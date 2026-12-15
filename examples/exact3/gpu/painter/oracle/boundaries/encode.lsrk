@@ -8,6 +8,7 @@ pub fn test_gp_lending_limits() -> bool:
 	if gp_span_width(instances: 0,uploads: 0,atlas: 1048576,remaining: 2,masked: false,shaded: false)!=0: return false
 	if gp_span_width(instances: 0,uploads: 0,atlas: 0,remaining: 2,masked: false,shaded: true)!=1: return false
 	if not gp_group(instances: 0,uploads: 1048560,atlas: 0,extra: 0,coverage: 0): return false
+	if gp_group(instances: 0,uploads: 1048561,atlas: 0,extra: 0,coverage: 0): return false
 	if gp_group(instances: 1048577,uploads: 0,atlas: 0,extra: 0,coverage: 0): return false
 	if gp_group(instances: 0,uploads: 0,atlas: 0,extra: 4294967295,coverage: 0): return false
 	if gp_group(instances: 0,uploads: 0,atlas: 1,extra: 0,coverage: 4294967295): return false
