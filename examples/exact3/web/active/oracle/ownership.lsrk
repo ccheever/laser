@@ -65,6 +65,11 @@ pub fn test_web_active_build_protocol() -> bool:
 		reply[6]=req[4]
 		if web_active_build(mode: 0, event: 1, epoch: 7, reply: reply.as_slice(), edit state: state.as_mut_slice(), edit request: req.as_mut_slice())!=-3: return false
 		reply[1]=7
+		for field in 2..<7:
+			if field==5: continue
+			reply[field]+=4294967296
+			if web_active_build(mode: 0, event: 1, epoch: 7, reply: reply.as_slice(), edit state: state.as_mut_slice(), edit request: req.as_mut_slice())!=-3: return false
+			reply[field]-=4294967296
 		let result=web_active_build(mode: 0, event: 1, epoch: 7, reply: reply.as_slice(), edit state: state.as_mut_slice(), edit request: req.as_mut_slice())
 		if i<3 and result!=1: return false
 		if i==3 and result!=0: return false
@@ -141,3 +146,173 @@ pub fn test_web_active_private_admission() -> bool:
 	if web_active_parameter(event: 1, args: 1, params: 1, kind: 2)!=1: return false
 	if web_active_parameter(event: 37, args: 0, params: 0, kind: 2)!=-16: return false
 	return web_active_event_shape(form: 0, count: 2)==-14 and web_active_event_shape(form: 0, count: 1)==0
+
+pub fn test_web_active_runtime_order() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=1
+	ids[1]=2
+	ids[2]=3
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=1
+	rows[1]=1
+	rows[2]=4
+	rows[3]=4
+	var gates: FixedArray[u32,4]=fixed_new()
+	gates[2]=2
+	var script: FixedArray[u8,16384]=fixed_new()
+	var tmp: FixedArray[u8,16384]=fixed_new()
+	var dst: FixedArray[u8,16384]=fixed_new()
+	let input=b"credentials:'omit' const session=crypto.randomUUID() options.cache=forced?'reload':'default'; if(success)row.value=answer.value; const result=turn(apply(decodeReply(entry,reply)));(accountValid(v),(accountLeave(),function turn("
+	let n=web_active_auth_runtime(web: 1, pages: 1, gates: gates.as_slice(), rows: rows.as_slice(), fetches: ids.as_slice(), app: b"one", issuer: b"two", session: b"three", activation: input, edit script: script.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"accountRows=[0,1],accountScoped=[2,3],accountSignIn=1,accountSignOut=2;", start: 0)<0: return false
+	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"row.gate=p0=>gate.call(row,p0)&&!accountHold;", start: 0)<0: return false
+	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"row.gate=p0=>gate.call(row,p0)&&!accountLeaving();", start: 0)<0: return false
+	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"credentials:'same-origin' const session=accountId()", start: 0)!=0: return false
+	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"const result=accountAfter(entry,turn(apply(accountAnswer=decodeReply(entry,reply))));", start: 0)<0: return false
+	for j in 0..<9:
+		var web: u32=1
+		if j==0: web=0
+		var cut: u32=0
+		if j==2: cut=as_u32(base_find(s: input, needle: b" const session", start: 0))
+		if j==3: cut=as_u32(base_find(s: input, needle: b" options.cache", start: 0))
+		if j==4: cut=as_u32(base_find(s: input, needle: b" if(success)", start: 0))
+		if j==5: cut=as_u32(base_find(s: input, needle: b" const result", start: 0))
+		if j==6: cut=as_u32(base_find(s: input, needle: b"(accountValid(v),", start: 0))
+		if j==7: cut=as_u32(base_find(s: input, needle: b"(accountLeave(),", start: 0))
+		if j==8: cut=as_u32(base_find(s: input, needle: b"function turn(", start: 0))
+		let code=web_active_auth_runtime(web:, pages: 0, gates: gates.as_slice(), rows: rows.as_slice(), fetches: ids.as_slice(), app: b"", issuer: b"", session: b"", activation: input.take(cut), edit script: script.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if code!=-10-as_i64(j): return false
+		let size=web_active_auth_error(code:, edit dst: dst.as_mut_slice())
+		if size<=0: return false
+		if j==0 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"auth.web", start: 0)<0: return false
+		if j==1 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"credentials:'omit'", start: 0)<0: return false
+		if j==2 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"crypto.randomUUID", start: 0)<0: return false
+		if j==3 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"options.cache", start: 0)<0: return false
+		if j==4 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"row.value", start: 0)<0: return false
+		if j==5 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"decodeReply", start: 0)<0: return false
+		if j==6 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"accountValid", start: 0)<0: return false
+		if j==7 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"accountLeave", start: 0)<0: return false
+		if j==8 and base_find(s: dst.as_slice().take(as_u32(size)), needle: b"function turn(", start: 0)<0: return false
+	return true
+
+pub fn test_web_active_stream_emission() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,8192]=fixed_new()
+	var stream: FixedArray[u32,5]=fixed_new()
+	var names: FixedArray[u32,2]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	if web_active_replies_read(tag: 3, streams: 1, keyed: 1)!=-10: return false
+	if web_active_replies_read(tag: 2, streams: 1, keyed: 1)!=-12: return false
+	if web_active_replies_read(tag: 2, streams: 0, keyed: 1)!=1: return false
+	if web_active_replies_transport(streams: 1, launch: 1, src: b"", edit dst: dst.as_mut_slice())!=-11: return false
+	if web_active_replies_error(code: -11, name: b"", edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"Event streams cannot start as speculative requests"): return false
+	if web_active_replies_error(code: -12, name: b"", edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"event_streams requires scalar resources"): return false
+	if web_active_replies_error(code: -13, name: b"z", edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"event_streams.z must select one declared resource"): return false
+	if web_active_replies_insert(n: 0, name: 9, idle: 100, event: 8, opened: 0, closed: 6, edit streams: stream.as_mut_slice())!=1: return false
+	names[1]=9
+	ends[0]=3
+	ends[1]=3
+	ends[2]=6
+	let n=web_live_replies_emit(streams: stream.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"a()b()", sites: 1, module: b"ab", edit dst: dst.as_mut_slice())
+	if n<1: return false
+	if not dst.as_slice().eq_at(0,b"const eventStreams={1:{idle:100,event:()=>{a()},open:null,end:()=>{b()}},};\x0a"): return false
+	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"atob('YWI=')", start: 0)<0: return false
+	if web_live_replies_emit(streams: stream.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"a()b()", sites: 1, module: b"ab", edit dst: dst.as_mut_slice().take_mut(as_u32(n)-1))!=-1: return false
+	if web_live_replies_emit(streams: stream.as_slice(), names: names.as_slice(), ends: ends.as_slice(), bodies: b"a()b()", sites: 1, module: b"ab", edit dst: dst.as_mut_slice().take_mut(as_u32(n)))!=n: return false
+	return true
+
+pub fn test_web_active_build_diagnostics() -> bool:
+	facets fuel
+	var d: FixedArray[u8,64]=fixed_new()
+	let a=b"Install the workspace wasm32-unknown-unknown target"
+	let b=b"compile reader did not succeed"
+	let c=b"reader build failed"
+	if web_active_build_error(code: -22, edit dst: d.as_mut_slice())!=as_i64(a.len) or not d.as_slice().eq_at(0,a): return false
+	if web_active_build_error(code: -23, edit dst: d.as_mut_slice())!=as_i64(b.len) or not d.as_slice().eq_at(0,b): return false
+	return web_active_build_error(code: -20, edit dst: d.as_mut_slice())==as_i64(c.len) and d.as_slice().eq_at(0,c)
+
+pub fn test_web_active_stream_names() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if web_active_replies_match(name: b"b", data: b"ab", ends: ends.as_slice(), action: 0)!=1: return false
+	if web_active_replies_match(name: b"a", data: b"aa", ends: ends.as_slice(), action: 1)!=-19: return false
+	if web_active_replies_match(name: b"a", data: b"aa", ends: ends.as_slice(), action: 0)!=-13: return false
+	if web_active_replies_match(name: b"x", data: b"ab", ends: ends.as_slice(), action: 1)!=-18: return false
+	if web_active_replies_match(name: b"\xff", data: b"ab", ends: ends.as_slice(), action: 0)!=-2: return false
+	if web_active_replies_match(name: b"b", data: b"b\xff", ends: ends.as_slice(), action: 0)!=-2: return false
+	ends[1]=0
+	return web_active_replies_match(name: b"a", data: b"ab", ends: ends.as_slice(), action: 0)==-3
+
+pub fn test_web_active_router_reads() -> bool:
+	facets fuel
+	var reads: FixedArray[u32,2]=fixed_new()
+	reads[0]=3
+	reads[1]=4
+	if web_active_reads_state(reads: reads.as_slice().take(1), router: 4): return false
+	if not web_active_reads_state(reads: reads.as_slice(), router: 4): return false
+	if not web_active_reads_state(reads: reads.as_slice(), router: 0): return false
+	if not web_active_changing_regions(baked: 1, router: 4, reads: reads.as_slice(), fixed: reads.as_slice().take(0)): return false
+	if web_active_changing_regions(baked: 1, router: 4, reads: reads.as_slice(), fixed: reads.as_slice().tail(1)): return false
+	return not web_active_changing_regions(baked: 0, router: 0, reads: reads.as_slice(), fixed: reads.as_slice().take(0))
+
+pub fn test_web_active_capture() -> bool:
+	facets fuel
+	if web_active_capture(writes: 1, stages: 0, uses: 2, numeric: 1, arithmetic: 1, finite: 0, name: b"a")!=-17: return false
+	if web_active_capture(writes: 0, stages: 0, uses: 1, numeric: 1, arithmetic: 1, finite: 0, name: b"a")!=3: return false
+	if web_active_capture(writes: 0, stages: 0, uses: 1, numeric: 1, arithmetic: 1, finite: 0, name: b"@a")!=0: return false
+	if web_active_capture(writes: 0, stages: 1, uses: 1, numeric: 1, arithmetic: 1, finite: 1, name: b"")!=1: return false
+	if web_active_capture(writes: 0, stages: 0, uses: 2, numeric: 0, arithmetic: 1, finite: 0, name: b"")!=1: return false
+	if web_active_capture(writes: 0, stages: 0, uses: 1, numeric: 1, arithmetic: 0, finite: 0, name: b"")!=0: return false
+	if web_active_assignment(unit: 1, writes: 0)!=-18 or web_active_assignment(unit: 0, writes: 1)!=-18 or web_active_assignment(unit: 1, writes: 1)!=0: return false
+	if web_active_guard(numeric: 1, arithmetic: 1, temporaries: 0)!=2: return false
+	if web_active_guard(numeric: 1, arithmetic: 0, temporaries: 1)!=1: return false
+	if web_active_guard(numeric: 0, arithmetic: 1, temporaries: 0)!=0: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_active_effect_error(code: -17, edit dst: dst.as_mut_slice())<0 or not dst.as_slice().eq_at(0,b"an event handler argument writes state"): return false
+	if web_active_effect_error(code: -18, edit dst: dst.as_mut_slice())<0 or not dst.as_slice().eq_at(0,b"an event handler needs state assignments"): return false
+	return web_active_effect_error(code: -1, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_active_stream_jobs() -> bool:
+	facets fuel
+	var streams: FixedArray[u32,10]=fixed_new()
+	streams[0]=2
+	streams[2]=7
+	streams[5]=9
+	streams[7]=8
+	streams[8]=1
+	streams[9]=3
+	var names: FixedArray[u32,3]=fixed_new()
+	names[0]=9
+	names[1]=4
+	names[2]=2
+	var jobs: FixedArray[u32,12]=fixed_new()
+	if not web_active_site(sites: names.as_slice(), id: 4) or web_active_site(sites: names.as_slice(), id: 5): return false
+	if web_active_stream_jobs(streams: streams.as_slice().take(9), names: names.as_slice(), edit jobs: jobs.as_mut_slice())!=-3: return false
+	if web_active_stream_jobs(streams: streams.as_slice(), names: names.as_slice(), edit jobs: jobs.as_mut_slice().take_mut(11))!=-1: return false
+	if web_active_stream_jobs(streams: streams.as_slice(), names: names.as_slice(), edit jobs: jobs.as_mut_slice())!=12: return false
+	if jobs[0]!=0 or jobs[1]!=8 or jobs[3]!=1 or jobs[5]!=3: return false
+	if jobs[6]!=2 or jobs[7]!=7 or jobs[8]!=2 or jobs[9]!=0 or jobs[10]!=2 or jobs[11]!=0: return false
+	streams[2]=0
+	return web_active_stream_jobs(streams: streams.as_slice(), names: names.as_slice(), edit jobs: jobs.as_mut_slice())==-3
+
+pub fn test_web_active_event_admission() -> bool:
+	facets fuel
+	var parents: FixedArray[u32,1]=fixed_new()
+	var arms: FixedArray[u8,1]=fixed_new()
+	if web_active_in_region(site: 1, parents: parents.as_slice(), arms: arms.as_slice())!=-3: return false
+	if not web_active_text_events(form: 0, editable: 0, events: b"\x25\x01"): return false
+	if web_active_text_events(form: 0, editable: 0, events: b"\x06"): return false
+	if not web_active_text_events(form: 1, editable: 0, events: b"\x06"): return false
+	if web_active_text_events(form: 1, editable: 0, events: b"\x05"): return false
+	if not web_active_form(kind: 0, button: 1, events: b"\x00"): return false
+	if web_active_form(kind: 0, button: 0, events: b"\x00"): return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	if web_active_script(op: 5, id: 1, prop: 5, flags: 0, value: b"x", edit dst: dst.as_mut_slice())<0: return false
+	return dst.as_slice().eq_at(0,b"attachEvent(n1,{x,press:raw=>{const e={target:{value:raw.key},stopPropagation:()=>raw.stopPropagation()};e.stopPropagation();")

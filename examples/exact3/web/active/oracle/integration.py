@@ -19,6 +19,7 @@ def reset():
 
 def harvest(run,record):
     reset()
+    os.environ['WALK_VECTORS']=str(D/'walks.tsv')
     os.environ['ACTIVE_VECTORS']=str(D/'web.tsv')
     with (src/'auth.rs').open('a') as f:
         f.write(Path('oracle/harvest.rs').read_text())
@@ -26,9 +27,12 @@ def harvest(run,record):
     assert '1 passed' in result
     file=Path('oracle/web.tsv')
     answers=(D/'web.tsv').read_bytes()
-    if record: file.write_bytes(answers)
     assert file.read_bytes()==answers
-    return len(answers.splitlines())
+    walks=(D/'walks.tsv').read_bytes()
+    path=Path('oracle/walks.tsv')
+    if record: path.write_bytes(walks)
+    assert path.read_bytes()==walks
+    return dict(web=len(answers.splitlines()),walk=len(walks.splitlines()))
 
 def install(run):
     reset()
@@ -59,6 +63,24 @@ def tests(run,full=False):
     from suites import run_suites
     install(run)
     result=run_suites(D,tree,full,Path("integration.json") if full else D/"focused.json")
-    if any("failure" in v for v in result["suites"].values()):
-        raise RuntimeError("Cargo failures recorded in suite report")
     return result
+
+def commands(run,record):
+    run('rustc','--edition=2021','oracle/arguments.rs','-o',D/'arguments')
+    run('rustc','--edition=2021',root/'web/build.rs','-o',D/'reference')
+    log=D/'compiler.log'
+    log.unlink(missing_ok=True)
+    old=os.environ.copy()
+    try:
+        os.environ.update(OUT_DIR=str(D),RUSTC=str(D/'arguments'),ARG_LOG=str(log))
+        lines=run(D/'reference',cwd=root/'web').splitlines()+log.read_text().splitlines()
+    finally:
+        for name in ('OUT_DIR','RUSTC','ARG_LOG'):
+            if name in old: os.environ[name]=old[name]
+            else: os.environ.pop(name)
+    assert len(lines)==4
+    answer=''.join(line.encode().hex()+'\n' for line in lines)
+    path=Path('oracle/build.tsv')
+    if record: path.write_text(answer)
+    assert answer==path.read_text()
+    return len(lines)

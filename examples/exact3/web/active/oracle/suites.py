@@ -2,6 +2,35 @@
 import json, os, platform, re, shlex, subprocess, sys, tempfile
 from pathlib import Path
 
+def summary(data,D,code,command):
+    # Some fixture tests print the entire stdout of a nested test harness.
+    # Count only the last result in each Cargo target.
+    blocks=re.split(r'(?m)^(?=     Running |   Doc-tests )',data)
+    totals=[0,0,0]
+    errors=[]
+    for block in blocks:
+        results=list(re.finditer(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored.*$',block))
+        if not results: continue
+        last=results[-1]
+        totals=[v+int(n) for v,n in zip(totals,last.groups())]
+        if int(last[2]):
+            start=block.find('\nfailures:\n')
+            errors.append(block[start if start>=0 else 0:last.end()])
+    item=dict(zip(('passed','failed','ignored'),totals))
+    item.update(exit=code,command=command)
+    if code or not totals[0] or errors:
+        output='\n'.join(errors) or data[-3000:]
+        item['failure']=output.replace(str(D),'$TMPDIR').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    return item
+
+def recount(D):
+    output=Path('integration.json')
+    report=json.loads(output.read_text())
+    for label,item in report['suites'].items():
+        report['suites'][label]=summary((D/(label+'.log')).read_text(),D,item['exit'],item['command'])
+    report['complete']=len(report['suites'])==4 and all('failure' not in x for x in report['suites'].values())
+    output.write_text(json.dumps(report,indent=2)+'\n')
+
 def run_suites(D,tree,full,output):
     env=dict(os.environ,ACTIVE_DIR=str(D),RUST_TEST_THREADS='2',
              EXACT_REPLY_MOUNT_ORIGIN='https://active.example',
@@ -19,14 +48,8 @@ def run_suites(D,tree,full,output):
         with log.open('w') as f:
             code=subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT).returncode
         data=log.read_text()
-        counts=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data)
-        totals=[sum(map(int,col)) for col in zip(*counts)] if counts else [0,0,0]
-        item=dict(zip(('passed','failed','ignored'),totals))
-        item.update(exit=code,command=shlex.join(cmd).replace(str(Path('../oracle').resolve()),'../oracle'))
-        if code or not totals[0]:
-            errors=re.findall(r'(?ms)^failures:\n.*?^test result: FAILED.*?$',data)
-            item['failure']='\n'.join(errors) or data[-3000:]
-            item['failure']=item['failure'].replace(str(D),'$TMPDIR').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+        item=summary(data,D,code,shlex.join(cmd).replace(str(Path('../oracle').resolve()),'../oracle'))
+        totals=[item[k] for k in ('passed','failed','ignored')]
         result['suites'][label]=item
         output.write_text(json.dumps(result,indent=2)+'\n')
         print(label,code,totals,flush=True)

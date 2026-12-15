@@ -20,7 +20,7 @@ fn fragment(op:u32,id:u32,prop:u32,flags:u32,value:&str)->String {
     k::text(|d|k::web_active_script(op,id,prop,flags,value.as_bytes(),d))
 }
 ''')
-    replace('    if !(form ||','    let mut probe','''    if !k::web_active_admits_text_plan(form as u32,narrow(plan.regions.len()),(!plan.timers.is_empty()) as u32,
+    replace('    if !(form ||','    let mut probe','''    if !k::web_active_admits_text_plan(form as u32,narrow(plan.regions.len()),k::web_clock_enabled(narrow(plan.timers.len())).unwrap() as u32,
         narrow(plan.resources.len()),router(plan),narrow(plan.fetches.len()),narrow(plan.mutations.len())).unwrap() {return false;}''')
     replace('            if crate::projection::props::has_prop','        probe.node','''            let events:Vec<_>=node.handlers.iter().map(|h|plan.handler(h).event as u8).collect();
             if !k::web_active_text_events(form as u32,crate::projection::props::has_prop(plan,site,PropId::Editable) as u32,&events).unwrap(){return false;}
@@ -55,7 +55,24 @@ pub(crate) fn in_region(plan:&Plan,node:exact_plan::NodesRow)->bool {
         let args=match k::web_active_parameter(handler.event as u32,handler.args.len,action.params.len,kind).unwrap() {
             0=>vec![],
             1=>{''')
+    replace('                if !body.writes.is_empty()', '                    let value = body.value;', """                let param=plan.param(action.params.iter().next().unwrap());
+                let name=plan.str(param.name);
+                let flags=k::web_active_capture(narrow(body.writes.len()),narrow(body.staging.len()),narrow(uses()),
+                    numeric(plan,param.ty) as u32,body.value.arithmetic() as u32,
+                    body.value.finite_by_construction() as u32,name.as_bytes()).unwrap();
+                if flags<0 {return Err(k::text(|d|k::web_active_effect_error(flags,d)));}
+                checks.extend(body.checks);
+                let name=(flags&2!=0).then(|| name.to_owned());
+                if flags&1!=0 {""")
     replace('            (0, 1, _)','                if uses() > 1','            2=>{')
+    s=s.replace("if uses() > 1 {",'if k::web_active_capture(0,0,narrow(uses()),0,0,0,b"").unwrap()==1 {')
+    replace('        if !matches!(body.value, Expr::Unit)', '        let mut slots = BTreeSet::new();', '''        let verdict=k::web_active_assignment(matches!(body.value,Expr::Unit) as u32,narrow(body.writes.len())).unwrap();
+        if verdict<0 {return Err(k::text(|d|k::web_active_effect_error(verdict,d)));}''')
+    replace('                    let numeric = numeric(plan, d.ty)', '                    let mut reads', '''                    let guard=k::web_active_guard(numeric(plan,d.ty) as u32,body.value.arithmetic() as u32,narrow(body.temporaries.len())).unwrap();
+                    if guard==0 {return None;}
+                    let numeric=guard==2;''')
+    s=s.replace('body.writes.iter().any(|(id, _)| guard.reads.contains(id))',
+        'k::web_active_depends(&guard.reads.iter().copied().collect::<Vec<_>>(),&body.writes.iter().map(|(id,_)| *id).collect::<Vec<_>>()).unwrap()')
     s=s.replace('_ => return Err("an event handler beyond one scalar parameter".into()),','e => return Err(failure(e)),')
     replace('            if slot.persist','            self.slots.insert','''            let scalar=matches!(body.value,Expr::Number(_)|Expr::Text(_)|Expr::Bool(_));
             let e=k::web_active_keep(slot.persist as u32,scalar as u32,narrow(body.writes.len())).unwrap();
@@ -71,4 +88,4 @@ pub(crate) fn in_region(plan:&Plan,node:exact_plan::NodesRow)->bool {
     replace('                    if *prop == PropId::Value && settling_text','                    for id in plan.node(NodesId(*node)).bindings','''                    let flags=(settling_text && node==delivery_node) as u32 | ((compact_form as u32)<<1) | ((input as u32)<<2);
                     js.push_str(&fragment(7,*node,*prop as u32,flags,&value.js()));''')
     s=s.replace('js.push_str("})();</script>");','js.push_str(&fragment(6,0,0,0,""));')
-    return s
+    return s.replace('crate::drawing::codes(plan, &n)','drawing_codes(plan, &n)')

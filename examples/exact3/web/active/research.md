@@ -107,3 +107,16 @@ a range hash table if the remaining scan matters. No syntax change
 needed to test either. Explicit completion matching and checked offsets
 were straightforward. Multiple outstanding effects would benefit from
 a typed owner API, but a new language construct is not justified here.
+
+## Integrated reader measurement rule
+
+Use the complete parse.tsv set, including the 16 KiB document and both
+sides of the piece limit. Check every byte before timing. Warm each
+module with four passes. Measure eleven alternating pairs of four passes,
+including input copies, prepare, parse, size and a last-byte checksum,
+plus a repeated Rust control. Report the median paired difference, its
+second and tenth ordered samples, binary size and linear memory after
+warmup. Both are size-optimized freestanding Wasm modules on the same
+Node process. A positive or inconclusive difference retains Rust.
+These numbers include the host boundary. Report reserved memory, not
+peak resident usage or individual allocation traffic.

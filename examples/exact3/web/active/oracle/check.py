@@ -4,7 +4,7 @@ from pathlib import Path
 env = os.environ
 D = Path(env['TMPDIR'])
 L = env['LASER']
-mode = sys.argv[1] if len(sys.argv) > 1 else 'check'
+mode = sys.argv[1] if len(sys.argv) > 1 else 'all'
 report = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
               commands=[], failures=[], mode=mode)
 def run(*args, fail=False, cwd=None):
@@ -121,9 +121,48 @@ def test(src, tests, name, faults):
         assert 'test_web_active_'+case in refused,refused[-1000:]
         report.setdefault('mutations',[]).append([old,new])
 
+def benchmark():
+    samples=native('bench')
+    report.update(workload='reader prepare 14000 resizes',columns='rust_ns k_ns rust_control_ns checksum',
+                  samples=[list(map(int,r.split())) for r in samples.splitlines()],bytes_per_buffer=16384)
+    tree=Path(env['RUST_TREE'])
+    run('rustc','--edition=2021',tree/'web/build.rs','-o',D/'reference')
+    out=D/'reference_out'
+    out.mkdir(exist_ok=True)
+    run('env','OUT_DIR='+str(out),'RUSTC=rustc',D/'reference',cwd=tree/'web')
+    measured=json.loads(run('node','oracle/wasm_bench.mjs',out/'reader.wasm',D/'webactive.wasm'))
+    Path('wasm-baseline.json').write_text(json.dumps(measured,indent=4)+'\n')
+    Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+
+def templates():
+    import ast
+    result={}
+    for line in Path('templates.lsrk').read_text().splitlines():
+        if not line: continue
+        key=line.split(':')[0].removeprefix('const WEB_ACTIVE_').lower()+'.js'
+        expected=(Path(env['RUST_TREE'])/'web/src'/key).read_bytes()
+        assert ast.literal_eval(line.split('=',1)[1])==expected
+        result[key]=len(expected)
+    assert len(result)==3
+    return result
+
 def main():
+    if mode not in ('record','record-web','test','bench','publication','integrate','all','check','mutation','verify','sweep'):
+        raise ValueError(mode)
+    if mode=='sweep':
+        import sweep
+        report['sweep']=sweep.sweep(D)
+        return
+    if mode=='record-web':
+        import integration
+        report['harvested']=integration.harvest(run,True)
+        report['build_commands']=integration.commands(run,True)
+        return
     if mode in ('publication','integrate','all','check','mutation','verify'):
         import integration, source, vectors
+        if mode!='mutation':
+            report['js_bytes']=templates()
+            report['build_commands']=integration.commands(run,False)
         if mode not in ('mutation','verify'):
             report['rust_pin']=env['EXACT3_PIN']
             report['rustc']=run('rustc','--version').strip()
@@ -135,6 +174,9 @@ def main():
             ('b"resources.map(row=>row.pageLimit?null:row.value)"','b"resources.map(row=>row.value)"','script_'),
             ('b"if(row.reader)patchMarkdown(node,row);else if(row.text!==undefined){"','b"if(row.reader)patchMarkdown(node,row);"','patch_'),
             ('if idle<100','if idle<=100','idle'),
+            ('if step==1:', 'if step==0:', 'command_1'),
+            ('if stages!=0 or uses>1','if stages!=0 or uses>2','capture'),
+            ('jobs[n]=i','jobs[n]=j','stream_jobs'),
             ('done.status==1','done.status==2','build_failure'),
             ('if prop==42 and kind!=11','if prop==42 and kind==11','private_admission'),
             ('if op==7:\n\t\t\t\tif id>=derives.len','if op==0:\n\t\t\t\tif id>=derives.len','walk_closure')])
@@ -155,19 +197,32 @@ def main():
     if mode!='test':
         build(src,'webactive')
         report['wasm_vectors']=int(run('node','oracle/reader.mjs',D/'webactive.wasm','oracle/parse.tsv'))
-    if mode=='bench':
-        samples=native('bench')
-        print(samples)
-        report.update(workload='reader prepare 14000 resizes',columns='rust_ns k_ns rust_control_ns checksum',samples=[list(map(int,r.split())) for r in samples.splitlines()],bytes_per_buffer=16384)
-        Path('baseline.json').write_text(json.dumps(report,indent=2)+'\n')
-        return
+    if mode in ('bench','all','check'):
+        import timing, source
+        if mode=='bench': build(source.source(),'publication')
+        report['account_bench']=timing.publication(run,D)
+        benchmark()
+        if mode=='bench': return
     if mode!='test':
         report['generated_accepted_refused']=list(map(int,native('fuzz').split()))
     test(src,replay(),'reader',[('size>16384','size>=16384','prepare_3'),
          ('let weight=(flags&1)*700','let weight=(flags&1)*701','parse_7')])
-    if mode in ('check','integrate','all'):
-        report['integrated']=integration.tests(run,mode=='all')
+    if mode=='integrate':
+        report['integrated']=integration.tests(run,False)
+        if any('failure' in entry for entry in report['integrated']['suites'].values()):
+            raise RuntimeError('Assigned tests failed')
+    if mode in ('check','all'):
+        import comparison, receipt, sweep
+        result=integration.tests(run,True)
+        comparison.compare(D)
+        report['sweep']=sweep.sweep(D)
+        if not receipt.publish(report,result):
+            raise RuntimeError('Full Cargo results in integration.json')
     report['complete']=True
+
+if mode=='report':
+    import receipt
+    sys.exit(0 if receipt.collect(D) else 1)
 try:
     main()
 except Exception as e:

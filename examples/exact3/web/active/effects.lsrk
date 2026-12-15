@@ -1,0 +1,53 @@
+// Each pair requests an action in turn scope for one resource. A zero
+// action is the absent callback, which still contributes a body end.
+// The caller can retry the whole schedule before invoking the census.
+@export_abi
+pub fn web_active_stream_jobs(streams, names: Slice[u32], edit jobs: Slice[u32]) -> i64:
+	facets fuel
+	if streams.len%5!=0: return -3
+	var n: u32=0
+	for i in 0..<names.len:
+		let row=web_active_stream_row(streams:, name: names[i])
+		if row<0: continue
+		let p=as_u32(row)*5
+		if streams[p+2]==0: return -3
+		if jobs.len-n<6: return -1
+		for j in 0..<3:
+			jobs[n]=i
+			jobs[n+1]=streams[p+2+j]
+			n+=2
+	return as_i64(n)
+
+@export_abi
+pub fn web_active_site(sites: Slice[u32], id: u32) -> bool:
+	facets fuel
+	return web_active_index(ids: sites, key: id)>=0
+
+// An explicit scalar argument may need capture because it has stages,
+// a finite-value check, or several loads. Bit one requests the check.
+// Input events use the same decision with no stages and no name.
+@export_abi
+pub fn web_active_capture(writes, stages, uses, numeric, arithmetic, finite: u32, name: Slice[u8]) -> i64:
+	if writes!=0: return -17
+	if (name.len==0 or name[0]!=64) and numeric!=0 and arithmetic!=0 and finite==0: return 3
+	if stages!=0 or uses>1: return 1
+	return 0
+
+@export_abi
+pub fn web_active_assignment(unit, writes: u32) -> i64:
+	if unit==0 or writes==0: return -18
+	return 0
+
+// 0 skips, 1 stages a nonnumeric value and 2 also checks its range.
+@export_abi
+pub fn web_active_guard(numeric, arithmetic, temporaries: u32) -> u32:
+	if numeric!=0 and arithmetic!=0: return 2
+	if temporaries!=0: return 1
+	return 0
+
+@export_abi
+pub fn web_active_effect_error(code: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code==-17: return web_events_copy(s: b"an event handler argument writes state", edit dst:)
+	if code==-18: return web_events_copy(s: b"an event handler needs state assignments", edit dst:)
+	return -3

@@ -2,6 +2,14 @@ from pathlib import Path
 
 def publication(lit):
     tests=''
+    for i,want in enumerate(Path('oracle/build.tsv').read_text().splitlines()):
+        tests+=f'''
+pub fn test_web_active_command_{i}() -> bool:
+	facets fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	let n=web_active_build_payload(mode: 0, step: {i}, edit dst: d.as_mut_slice())
+	return n=={len(want)//2} and d.as_slice().eq_at(0,{lit(want)})
+'''
     for i,row in enumerate(Path('oracle/web.tsv').read_text().splitlines()):
         op,tag,raw,status,want=row.split(' ')
         t=lit(raw)
