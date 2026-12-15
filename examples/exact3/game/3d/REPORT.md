@@ -2,17 +2,35 @@
 
 The lead owns values, sun, clusters, effects, geometry, visibility, models, animation and sockets. The 13 groups cover
 142 files and 37,373 physical Rust lines, with one writer per path.
-Values, sun, clusters, effects, geometry, visibility and models have
+Values, sun, clusters, effects, geometry, visibility, models and animation have
 evidence on every row. Four open groups have no landed work here.
 Animation was reserved at 09:01 and sockets at 09:59.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
 | Awaiting evidence | 42 | 11,940 | 10 sources, 28 tests and four examples |
-| 1 only | 3 | 182 | Animated browser export, palette stages and the timing test |
-| 2 only | 15 | 3,517 | Animated drawing and model sync, cluster slack, the model setup example and 11 socket files |
-| 3, integrated | 82 | 21,734 | 26 sources (8,105), 54 test files (13,575) and two examples (54). Includes three partial animation rows. |
+| 1 only | 0 | 0 | No rows only at this rung |
+| 2 only | 13 | 3,184 | Cluster slack, the model setup example and 11 socket files |
+| 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes two partial animation rows. |
 | 4 | 0 | 0 | Reserved for the coordinator |
+
+## Joined animation work and drawing
+
+The 09:58 run finished at 10:20 on 91ed8193. The eight-group library
+had 3,855 Lean approvals and 2,852 residual checks per target. The
+root and seven children passed 270 replay batches and caught 814
+directed changes. All 296 independent native early returns were refused.
+The original release suite passed 232 3D cases and five sky cases,
+with 31 ignored. Terrain and foliage passed four each. Development
+runs added 40 animation cases and five clients. The original paused
+owner failure remains excluded.
+
+The ignored CPU timing case itself has no animation entry. Its default
+input ran separately in animated_stages, which matched K against Rust
+for 1,000 frames. The ignored 120-frame device case has 34 distinct
+animation witnesses. All receipts are linked from evidence.json. The
+matching animation receipt is animation/oracle/receipts/step26.json.
+The session revision and socket operations postdate that build.
 
 ## Attachment resolution
 
