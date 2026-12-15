@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-plan/src/baked.rs,383,src,untouched,0,,paint
+engine/core-plan/src/motion.rs,106,src,untouched,0,,paint
+engine/core-plan/src/paint.rs,1342,src,untouched,0,,paint
+engine/core-plan/src/paint_field.rs,143,src,untouched,0,,paint
+engine/core-plan/src/shadows.rs,45,src,untouched,0,,paint
