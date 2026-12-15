@@ -30,9 +30,9 @@ retry the entire call on capacity failure. No references escape the call.
 
 Run `./check.sh` with RUST_TREE pointing at the pinned checkout and the
 compiler and build environment in PORTING.md. Use `./check.sh bench`
-for paired measurements. The named workload is deferred template generation
-for the safe island fixture, with full output consumption and fresh result
-storage on each call. Report elapsed nanoseconds and process peak RSS.
+for paired measurements. The three workloads below use fresh result storage on each call and
+consume the entire output. The benchmark reports elapsed nanoseconds
+and combined process peak RSS.
 
 ### Measurement plan
 
@@ -96,7 +96,7 @@ the Rust oracle links.
 
 The 1,011 top-level K lines are the implementation. The nine vendored
 modules match snapshot 006 unchanged. The group check compares them
-byte for byte. The harness has 1,130 top-level source lines under
+byte for byte. The harness has 1,176 top-level source lines under
 oracle plus the 76-line bypass probe. The adapter has 214 lines including
 the asset extractor and compiler wrapper. Generated bindings, committed
 vectors, the harness and the adapter earn no implementation credit.

@@ -30,9 +30,29 @@ def install(d,tree):
     for path,text in [('sdui.rs',mod),('sdui/stream.rs',stream),('sdui/webview.rs',bridge)]:
         text=re.sub(r'pub const (\w+)_MAX_BROTLI: usize = [\d_]+;',lambda m:f'pub const {m[1]}_MAX_BROTLI: usize = {limits[m[1]]};',text)
         (src/path).write_text(text)
-        assert text.split('#[cfg(test)]')[-1]==(ref/path).read_text().split('#[cfg(test)]')[-1]
     shutil.copy(adapter/'publish.rs',src/'sdui/publish.rs')
     return root
+
+def verify_sources(tree,root):
+    original=tree/'web'
+    adapted=root/'web'
+    counts={}
+    for name,pattern in [('assets','src/sdui/*.mjs'),('rust_tests','tests/**/*.rs')]:
+        files=list(original.glob(pattern))
+        assert files
+        for path in files:
+            relative=path.relative_to(original)
+            assert path.read_bytes()==(adapted/relative).read_bytes(),relative
+        counts[name]=len(files)
+    for path in ['src/sdui.rs','src/sdui/stream.rs','src/sdui/webview.rs']:
+        a,b=[(r/path).read_text() for r in (original,adapted)]
+        assert a[a.index('#[cfg(test)]'):]==b[b.rindex('#[cfg(test)]'):],path
+    return dict(counts,unit_test_sections=3)
+
+def totals(output):
+    # Browser tests echo successful filtered child suites in panic output.
+    counts=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; 0 measured; 0 filtered out;',output,re.M)
+    return dict(suites=len(counts),**{k:sum(int(x[i]) for x in counts) for i,k in enumerate(['passed','failed','ignored'])})
 
 def suite(d,root,package,extra):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]+extra
@@ -42,20 +62,21 @@ def suite(d,root,package,extra):
     with log.open('w') as f:
         p=sp.run(cmd,cwd=root,env=env,stdout=f,stderr=sp.STDOUT)
     output=log.read_text()
-    counts=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',output,re.M)
-    result=dict(command=' '.join(cmd),code=p.returncode,suites=len(counts),**{k:sum(int(x[i]) for x in counts) for i,k in enumerate(['passed','failed','ignored'])})
+    result=dict(command=' '.join(cmd),code=p.returncode,**totals(output))
     if p.returncode: result['errors']=output[-1800:]
     print(result,flush=True)
     return result
 
 def full(d,tree):
     root=install(d,tree)
+    unchanged=verify_sources(tree,root)
     results={}
     for package in ['exact-static-web','exact-sdui-server','exact-web-bake']:
         results[package]=suite(d,root,package,[])
         output=(d/(package+'.log')).read_text()
         results[package]['failed_tests']=re.findall(r'^test (\S+) \.\.\. FAILED$',output,re.M)
         if package=='exact-static-web':
+            results[package]['unchanged']=unchanged
             results[package]['p2']=len(re.findall(r'^test p2_.* \.\.\. ok$',output,re.M))
             results[package]['sdui']=len(re.findall(r'^test sdui::.* \.\.\. ok$',output,re.M))
             results[package]['playwright_available']=(root/'node_modules/playwright-core').exists()

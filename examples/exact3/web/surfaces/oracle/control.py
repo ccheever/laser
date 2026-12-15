@@ -31,3 +31,27 @@ def diagnostic(d,tree,results):
         errors=re.findall(r'^test (\S+) \.\.\. FAILED$',path.read_text(),re.M)
         control[package]=dict(command=' '.join(cmd),code=proc.returncode,selected=len(failed),failed=len(errors),unmatched=sorted(set(failed)-set(errors)))
     return control
+
+def compare_locations(d,results):
+    # Match independent assertions, even when thread IDs and the temporary
+    # paths in Bun output change. Leave a missing panic location unknown.
+    def locations(text):
+        return dict(re.findall(r"^thread '([^']+)'[^\n]* panicked at ([^\n]+)",text,re.M))
+    for package,row in results.items():
+        adapted=locations((d/(package+'.log')).read_text())
+        original=locations((d/(package+'-control.log')).read_text())
+        row['same_panic_location']=sum(name in original and original[name]==location for name,location in adapted.items())
+        row['different_panic_locations']={name:[location,original.get(name)] for name,location in adapted.items() if location!=original.get(name)}
+
+        def messages(path):
+            # Exclude the optional backtrace hint and the test runner's footer.
+            raw=path.read_text()
+            raw=re.sub(re.escape(str(d))+r'/(workspace|control)/','<tree>/',raw)
+            raw=re.sub(re.escape(str(d))+r'/\.tmp\w+/','<temp>/',raw)
+            panics=re.findall(r"^thread '([^']+)'[^\n]* panicked at (.*?)(?=\n---- \S+ stdout ----|\nfailures:|\Z)",raw,re.M|re.S)
+            return {name:msg.partition('\nnote: run with `RUST_BACKTRACE=1`')[0].strip() for name,msg in panics}
+
+        left=messages(d/(package+'.log'))
+        right=messages(d/(package+'-control.log'))
+        row['same_normalized_panic']=sum(bool(msg) and msg==right.get(name) for name,msg in left.items())
+        row['different_normalized_panics']=sorted(k for k in left.keys() & right.keys() if left[k]!=right[k])

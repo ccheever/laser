@@ -126,6 +126,7 @@ def main():
         return
     evidence['integration']=integrate.full(d,tree)
     evidence['control']=control.diagnostic(d,tree,evidence['integration'])
+    control.compare_locations(d,evidence['control'])
     P('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     assert all(result['code']==0 and result['passed'] for result in evidence['integration'].values())
 

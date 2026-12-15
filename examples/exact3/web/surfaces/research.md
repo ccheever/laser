@@ -147,3 +147,54 @@ were seeded changes. Exhausting the output at each byte of the two
 attributes rejected both on the second run. [The final sample](mutations.json)
 refused 44 of 45. The remaining guard is redundant for the current
 fixed module set as detailed in [the ledger](mutation-survivors.tsv).
+
+## Integrated results at the pin
+
+[observed] The staged run used the same differential, integration and
+control functions as the default check. I checked all 149 Rust files
+under web/tests, three inline test sections and eight K-supplied module
+files against the pin. They matched byte for byte. All 396 replay cases
+passed on optimized native, forced-check ASan/UBSan, Pilot and Wasm.
+These include 387 Rust vectors plus nine K checks. Six generated input
+families agreed on a million cases each. The group Lean build approved
+1,143 sites and kept 1,027 runtime checks. The lead join with chunks
+and sanitize approved 1,658 and kept 1,328.
+
+| Adapted package | Suites | Passed | Failed | Ignored |
+|---|---:|---:|---:|---:|
+| exact-static-web | 88 | 1,040 | 44 | 250 |
+| exact-sdui-server | 12 | 40 | 0 | 0 |
+| exact-web-bake | 5 | 7 | 0 | 0 |
+
+[observed] Cargo reported all ten SDUI and nine P2 cases as passing.
+The strict streaming test returns early without playwright-core, so
+the result gives no Chromium evidence. Three filtered child summaries
+printed by failing browser tests are excluded from the table. The
+unmodified control ran the 44 failing cases in a separate build tree.
+43 failed at the same assertion locations. After removing the runner's
+backtrace hint and normalizing the two scratch roots and temporary
+directory names, 41 had identical panic messages. The two different
+messages include browser subprocess output. Both builds lacked
+playwright-core and the original Git index needed by omitted.rs.
+The remaining failures include byte ceilings, fixture differences,
+language refusals and style tests. No snapshots or budgets were changed.
+See evidence.json for commands, failing names and diagnostic excerpts.
+
+[observed] The adapter failed every_mechanism_and_pair_publishes at
+web/tests/mechanism_matrix.rs line 208 twice. Each run qualified 2,700
+of 2,701 cases, including seven expected refusals. First the navigation
+listener and then the modal command failed with design-mode. Both
+reported BadColor for TextColor. That fixture uses matrix.mode from
+app.forma. Rust resolves style values before the SDUI plan query at
+web/src/lib.rs line 876. This ordering alone cannot exclude an effect
+from an earlier iteration. The original filtered control passed.
+The second unmodified run also passed with 2,694 publications plus
+seven expected refusals. See [the isolated runs](matrix-reruns.txt).
+The difference remains unresolved. Keep the integrated gate failed.
+
+[observed] The repository check timed out twice while checking LLP
+references. Its final lines were `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` The
+standalone reference check passed with 310 docs, 2,091 references
+and zero errors. Caps passed all seven categories, all 22 caps tests
+passed, and the issue format check passed.
