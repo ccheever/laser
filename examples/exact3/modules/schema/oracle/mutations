@@ -150,7 +150,7 @@ protocol_schema_from_toml	missing field \x60	absent field \x60
 protocol_schema_from_toml	b"protocol"	b"schema"
 inputs	if order!=0: return order	if order!=0: return -order
 release_for	b" (fix: "	b" (help: "
-parse_read	if depth!=0 and dst[parents[depth-1]+10]==7:	if depth!=0 and dst[parents[depth-1]+10]==6:
+parse_read	if kinds[j]==7:	if kinds[j]==6:
 parse_read	if end>first:	if end<first:
 parse_read	if k==11:	if k==12:
 module_schema_from_toml	let size=base_digits(bits: value, is_signed: true	let size=base_digits(bits: value+1, is_signed: true
@@ -171,3 +171,11 @@ protocol_schema_from_toml	if index!=0: child=e[child+11]	if index==0: child=e[ch
 protocol_schema_from_toml	if count>1:	if count>2:
 protocol_schema_from_toml	invalid length 0, expected struct variant PredicateTerm	invalid length 1, expected struct variant PredicateTerm
 protocol_schema_from_toml	and tape[parent+1]!=predicates: span=parent	and tape[parent+1]==predicates: span=parent
+parse_read	if depth>0 and kinds[depth-1]==6	if depth>0 and kinds[depth-1]==7
+parse_read	if old: opens[level]=pos+1	if old: opens[level]=pos
+parse_read	if cs_is_reserved(name):	if not cs_is_reserved(name):
+parse_read	a decimal number cannot have leading zeroes	a number has a leading zero
+parse_read	if s[start]>=128:	if s[start]>=127 and s[start]<128:
+parse_read	if mark>0 and s[mark-1]==44:	if mark>0 and s[mark-1]==45:
+parse_read	if level==128: return ms_type_depth	if level==127: return ms_type_depth
+parse_read	if depth==128: return ms_type_depth	if depth==127: return ms_type_depth
