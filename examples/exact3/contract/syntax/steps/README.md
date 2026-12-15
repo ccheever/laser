@@ -37,3 +37,63 @@ location and progress. Drop unpublished prefixes on cancellation or trap.
 Run `./check.sh` with the environment in PORTING.md and RUST_TREE
 set to the pinned checkout. The coverage table tracks implementation
 separately from this interface.
+
+## Joining and calling
+
+Use the lead's `oracle/join.py` with `lex tree members cursor steps`.
+The group manifest lists 15 production files, 2,655 K lines.
+The shared tree schema supplies type 163 for the 47 Step variants.
+The reader uses type 179 for optional doubles, 198 through 200 for
+optional failure and integer values, and 178 for a weight range.
+Only an absent handle uses CS_NONE. A float cell contains its bits.
+
+`cs_p_step`, `cs_p_test_decl`, `cs_p_font_decl` and `cs_p_sound_decl`
+take PLAN.md's document arguments followed by the UTF-8 source, an
+editable line index, stack and message length. The first call uses
+`cs_p_init` and `cs_tree_new`, zero logs, and disjoint loans.
+Reuse the line index with its parser. Tokens must be initialized lexer
+rows ending in EOF, with valid UTF-8 text ranges and finite nonnegative
+numeric magnitudes. Only a leading minus token supplies a sign.
+The line index holds two words per source line. A pending perf frame
+uses two stack words plus two per child. A child can use the unused
+suffix for its own lists. These plain blocks emit no CST events.
+
+A successful CsResult carries an AST row ID. A syntax error carries
+the offending token ID with status 501 through 510. The adapter maps
+these codes to the stable diagnostic names. Consume the message prefix
+and the committed side effects, then let cursor decide recovery.
+Status CS_STACK_FULL restores the parser and leaves the document and
+log counts unchanged. Retry the whole production with larger slices.
+The caller discards the whole generation after a trap.
+
+`cs_steps_parse` is the single-call ABI. Operations 0 through 5 are step,
+test, font, sound, labelled string and labelled number. State words are
+next token, side record count, message bytes, row count, cell count,
+range count, edge count and text bytes. The ABI checks encoding, stream
+shape and occurrence capacity. It trusts the individual lexer rows.
+The launch predicates accept shared tag ordinals, UTF-8 selector and
+method bytes, and explicit method presence bits.
+
+## Reproduction
+
+`./check.sh build` needs only the K tools and caches. It builds the
+joined module and the version that imports nine records, for native64
+and wasm32. The full command also needs RUST_TREE, EXACT3_PIN and K_PIN
+or LASER_PIN. It prints a fresh directory under CARGO_TARGET_DIR and
+writes evidence.json there. This directory contains a committed result
+from that workflow. `./check.sh bench` measures the five-step workload.
+
+The scratch adapter replaces all six Rust files. It packs lexer rows,
+loans backing storage, retries capacity refusals, materializes Rust AST
+values and applies K's side records. The remaining parser and downstream
+passes stay Rust in this integration. The launch vocabulary is a constant
+at the adapter boundary. The parser logic and AST construction in K
+build independently of Rust. The other groups own their coverage.
+
+The oracle directory contains 985 lines of test and build code outside
+the adapter and 742 lines under adapter, including test-only tracing,
+skip controls and installation scripts. Neither total counts as K port
+coverage. The harness links stock Rust for public comparisons. A second
+scratch copy exposes private methods for cursor observations. The byte
+snapshots in oracle are zlib streams. Their hashes, the uncompressed
+corpus hash and the Rust answer digest are in oracle/answers.sha256.

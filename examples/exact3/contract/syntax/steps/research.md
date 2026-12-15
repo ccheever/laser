@@ -13,3 +13,10 @@ Lean verification. The JSON reader has a fixed delimiter stack. The MIDI
 reader reconstructs touching token pieces and uses the base whitespace
 table. The language accepts named arguments only in declaration order.
 The readers still need reachable entry and differential checks.
+
+The joined build now includes test and font blocks, all 47 step tags
+and the native adapter. The scratch Cargo run passed 167 syntax tests
+and one validation test. Every selected Rust module was replaced in
+that run. The same 13,142 harvested sources and 676 boundary cases
+matched the stock parser through its public interface. The direct
+probe also compares token position, names and expression ranges.

@@ -1,6 +1,8 @@
 """Keep complete reachable definitions from the production join for parity."""
 from pathlib import Path
 import re,sys
+abi=sys.argv[-1]=='--abi'
+if abi:sys.argv.pop()
 source='\n'.join(Path(p).read_text() for p in sys.argv[1:])
 pieces=re.split(r'(?=^(?:pub )?fn \w+\(|^(?:pub )?(?:record|sum|const|owner) \w+)',source,flags=re.M)
 names={}
@@ -10,6 +12,8 @@ for piece in pieces[1:]:
     names[name]=piece.replace('@export_abi','')
 keep=set()
 todo=[key for key in names if key.startswith('test_cs_')]
+roots=['cs_steps_parse','cs_is_launch','cs_same_launch']
+if abi:todo=roots.copy()
 while todo:
     name=todo.pop()
     if name in keep:continue
@@ -17,4 +21,6 @@ while todo:
     todo.extend(set(re.findall(r'\b\w+\b',names[name])) & names.keys()-keep)
 assert keep
 for name,body in names.items():
-    if name in keep: print(body)
+    if name in keep:
+        if abi and name in roots:print("@export_abi")
+        print(body)

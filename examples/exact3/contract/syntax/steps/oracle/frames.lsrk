@@ -1,0 +1,57 @@
+// Fixed replay loans are private to the test. The differential binary
+// and Wasm runner also compare larger cases with dynamically sized loans.
+fn cs_st_words(data: Slice[u8], pos: u32, actual: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let n=data.read_u32_le(pos)/4
+  if n>actual.len: return false
+  for i in 0..<n:
+    if data.read_u32_le(pos+4+i*4)!=actual[i]: return false
+  return true
+
+fn cs_st_bytes(data: Slice[u8], pos: u32, actual: Slice[u8]) -> bool:
+  let n=data.read_u32_le(pos)
+  return n<=actual.len and data.eq_at(pos+4,actual.take(n))
+
+fn cs_st_replay(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var offsets: FixedArray[u32,13]=fixed_new()
+  var i: u32=24
+  for j in 0..<13:
+    offsets[j]=i
+    i+=4+data.read_u32_le(i)
+  if i!=data.len: return false
+  let count=data.read_u32_le(24)/4
+  var tokens: FixedArray[u32,3000]=fixed_new()
+  for k in 0..<count: tokens[k]=data.read_u32_le(28+k*4)
+  let a=data.tail(offsets[1]+4)
+  let b=data.tail(offsets[2]+4)
+  let c=data.tail(offsets[3]+4)
+  let text=a.take(data.read_u32_le(offsets[1]))
+  let src=b.take(data.read_u32_le(offsets[2]))
+  let context=c.take(data.read_u32_le(offsets[3]))
+  var state: FixedArray[u32,8]=fixed_new()
+  var rows: FixedArray[u32,512]=fixed_new()
+  var cells: FixedArray[u64,512]=fixed_new()
+  var ranges: FixedArray[u32,512]=fixed_new()
+  var kinds: FixedArray[u8,512]=fixed_new()
+  var edges: FixedArray[u32,512]=fixed_new()
+  var buf: FixedArray[u8,66000]=fixed_new()
+  var side: FixedArray[u32,512]=fixed_new()
+  var msg: FixedArray[u8,1024]=fixed_new()
+  var stack: FixedArray[u32,512]=fixed_new()
+  var lines: FixedArray[u32,512]=fixed_new()
+  let r=cs_steps_parse(op: data.read_u32_le(0), pos: data.read_u32_le(4), occurrences: data.read_u32_le(8), tokens: tokens.as_slice().take(count), text:, src:, context:, edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit side: side.as_mut_slice(), edit msg: msg.as_mut_slice(), edit stack: stack.as_mut_slice(), edit lines: lines.as_mut_slice())
+  if r.status!=data.read_u32_le(12) or r.value!=data.read_u32_le(16): return false
+  if not cs_st_words(data:, pos: offsets[4], actual: state.as_slice()): return false
+  if not cs_st_words(data:, pos: offsets[5], actual: rows.as_slice()): return false
+  let m=data.read_u32_le(offsets[6])/8
+  for q in 0..<m:
+    let at=offsets[6]+4+q*8
+    let bits=as_u64(data.read_u32_le(at))|(as_u64(data.read_u32_le(at+4))<<32)
+    if bits!=cells[q]: return false
+  if not cs_st_words(data:, pos: offsets[7], actual: ranges.as_slice()): return false
+  if not cs_st_bytes(data:, pos: offsets[8], actual: kinds.as_slice()): return false
+  if not cs_st_words(data:, pos: offsets[9], actual: edges.as_slice()): return false
+  if not cs_st_bytes(data:, pos: offsets[10], actual: buf.as_slice()): return false
+  if not cs_st_words(data:, pos: offsets[11], actual: side.as_slice()): return false
+  return cs_st_bytes(data:, pos: offsets[12], actual: msg.as_slice())

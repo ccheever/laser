@@ -1,0 +1,41 @@
+// The enclosing document survives a capacity refusal. The next try must
+// have the old cursor, and can use a fresh, longer slice.
+pub fn test_cs_steps_retry() -> bool:
+  facets no_gc, fuel
+  var p=cs_p_init(4)
+  var t=cs_tree_new()
+  var logs: u32=0
+  var length: u32=0
+  var words: FixedArray[u32,44]=fixed_new()
+  words[0]=CS_T_IDENT
+  words[1]=7
+  words[2]=1
+  words[3]=6
+  words[7]=5
+  words[11]=CS_T_STR
+  words[17]=5
+  words[18]=6
+  words[22]=CS_T_NEWLINE
+  words[33]=CS_T_EOF
+  var rows: FixedArray[u32,8]=fixed_new()
+  var cells: FixedArray[u64,7]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var kinds: FixedArray[u8,1]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var buf: FixedArray[u8,1]=fixed_new()
+  var side: FixedArray[u32,1]=fixed_new()
+  var msg: FixedArray[u8,64]=fixed_new()
+  var stack: FixedArray[u32,1]=fixed_new()
+  var lines: FixedArray[u32,1]=fixed_new()
+  var events: FixedArray[u32,1]=fixed_new()
+  for i in 0..<3:
+    var size: u32=8
+    var m: u32=7
+    if i==0: size=7
+    if i==1: m=6
+    let r=cs_p_sound_decl(edit p:, tokens: words.as_slice(), text: b"soundx", edit t:, edit rows: rows.as_mut_slice().take_mut(size), edit cells: cells.as_mut_slice().take_mut(m), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit side: side.as_mut_slice(), edit logs:, edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice(), src: b"", edit lines: lines.as_mut_slice(), edit stack: stack.as_mut_slice(), edit message_len: length)
+    if i<2:
+      if r.status!=CS_STACK_FULL or p.pos!=0 or t.doc.rows!=0 or t.ranges!=0 or logs!=0: return false
+    else:
+      if r.status!=0 or p.pos!=3 or r.value!=1 or t.doc.rows!=2 or t.ranges!=1 or buf[0]!=120: return false
+  return true
