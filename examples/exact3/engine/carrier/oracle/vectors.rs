@@ -18,6 +18,26 @@ fn main() {
     let empty = tempfile::tempdir().unwrap();
     assert!(exact_engine_carrier::built_drawing(empty.path()).is_err());
     wire();
+    for depth in [126, 127, 128, 256] {
+        let extra = format!("{}0{}", "[".repeat(depth), "]".repeat(depth));
+        let call = format!(r#"{{"key":1,"source":"s","args":[],"extra":{extra}}}"#);
+        let reply = format!(r#"{{"key":1,"reply":{{"Called":{{"Ok":[]}}}},"extra":{extra}}}"#);
+        let _: Asked = serde_json::from_str(&call).unwrap();
+        let _: exact_engine_carrier::Answered = serde_json::from_str(&reply).unwrap();
+        println!("pub fn test_ec_asked_{depth}() -> bool:\n\treturn ec_check(line: {}, reply: false, key: 1, tag: 1, text: b\"s\", data: b\"\")",lit(call.as_bytes()));
+        println!("pub fn test_ec_answered_{depth}() -> bool:\n\treturn ec_check(line: {}, reply: true, key: 1, tag: 2, text: b\"\", data: b\"\")",lit(reply.as_bytes()));
+    }
+    let root = format!("/{}", "a".repeat(200));
+    let mut manifest = String::from("[patch.crates-io]\n");
+    for i in 0..120 {
+        manifest += &format!("p{i} = {{ path = \"x\" }}\n");
+    }
+    let expanded = exact_engine_carrier::patches(&manifest, std::path::Path::new(&root)).unwrap();
+    assert_eq!(expanded.matches(&root).count(), 120);
+    println!(
+        "// 120 expanded patches SHA256 {:x}",
+        Sha256::digest(expanded.as_bytes())
+    );
     for (i, (name, result)) in [
         ("echo", 1),
         ("error", 4),

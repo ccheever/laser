@@ -3,6 +3,11 @@ import json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
+def indent(line):
+    # Snapshot digest uses two spaces per level. Joined K needs one convention.
+    body=line.lstrip(" ")
+    return "\t"*((len(line)-len(body))//2)+body
+
 name = "carrier"
 pkg, dep = ('exact-engine-carrier', 'caltrain')
 env = os.environ
@@ -91,9 +96,15 @@ def example(kind):
     return run('cargo','run','--offline','--locked',*args,'-p',pkg,'--example',target,cwd=tree)
 
 def join():
-    return '\n'.join(line for p in (root/'order').read_text().split() for line in (root/p).read_text().splitlines() if not line.startswith('from '))
+    return '\n'.join(indent(line) for p in (root/'order').read_text().split() for line in (root/p).read_text().splitlines() if not line.startswith('from '))
 
 def build():
+    snapshot = root.parents[1]/"base/snapshot/006"
+    if snapshot.is_dir():
+        for group, origin in [("base", snapshot), ("toml", snapshot/"toml")]:
+            for copy in (root/"vendor"/group).glob("*.lsrk"):
+                assert copy.read_bytes()==(origin/copy.name).read_bytes(), copy
+        print("Vendored base matches snapshot 006", flush=True)
     src = name+'.lsrk'
     joined = join()
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined, re.M)

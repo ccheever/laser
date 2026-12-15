@@ -113,3 +113,4 @@ if name==0 or e[name]!=14 => if name==0 and e[name]!=14
 if patch==0: return 0 => if false: return 0
 if e[registry]>4: return STYLE_BAD-2 => if e[registry]>=4: return STYLE_BAD-2
 if patch!=0 and e[patch]<=4: => if patch!=0 and e[patch]<4:
+e[targets]<=4 => e[targets]<4
