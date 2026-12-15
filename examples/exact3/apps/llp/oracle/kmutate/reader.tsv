@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+reader.lsrk	14	1	llp_eq(s: paths.tail(p).take(n),t: key)	false	refused	11	if llp_eq(s: paths.tail(p).take(n),t: key): return as_u64(i)
+reader.lsrk	22	1	or	and	refused	11	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	120	1	not ok	true	refused	8	if not ok: return 8
+reader.lsrk	137	1	==	!=	refused	7	if llp_link(href:)==0: return 1
+reader.lsrk	140	1	file	false	refused	6	if file: return 4
+reader.lsrk	147	1	==	!=	refused	7	if llp_reader(src:)==1:
