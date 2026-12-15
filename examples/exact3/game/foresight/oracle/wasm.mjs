@@ -43,3 +43,21 @@ for(let row=0;row<128;row++) {
   const p=pixels+row*512;
   assert.deepEqual(raw.subarray(row*513+1,(row+1)*513),Buffer.from(mem.slice(p,p+512)));
 }
+
+// Construct independent, CRC-valid chunks on each side of the decode limit.
+// A bad CRC would bail out before the envelope size comparison.
+import {crc32} from 'node:zlib';
+for (const n of [max, max+1]) {
+  const chunk=Buffer.alloc(n+20);
+  chunk.set([137,80,78,71,13,10,26,10]);
+  chunk.writeUInt32BE(n,8);
+  chunk.write('exAcEX3M',12,'ascii');
+  chunk.writeUInt16BE(1,20);
+  chunk.writeUInt32BE(n-34,46);
+  chunk.writeUInt32BE(crc32(chunk.subarray(12,n+16)),n+16);
+  mem.set(chunk,dst);
+  assert.equal(w.laser_fs_scan(pack(0,dst,chunk.length),pack(2,save,0),pack(4,pixels,0),
+    0,0,0n,0n,0n,reply),0);
+  assert.equal(words[8],n===max ? 0 : 7);
+  assert.equal(size(),n===max ? n-34 : n);
+}
