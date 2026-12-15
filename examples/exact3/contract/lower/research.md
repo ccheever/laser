@@ -709,3 +709,14 @@ unmodified source. This includes the doctest that failed with E0463
 on the shared target. No isolated failure remains for the doctest.
 The root runner now gives this group its own per-run target. Its
 mutation selector at index 44 remains stale.
+
+At 49a000de2 the revised params ledger raises three partial files
+to rung 3. Across the crate the strongest published rungs are now
+55 files and 20,940 lines at rung 3, 10 and 4,777 at rung 2,
+and 121 and 51,232 untouched. No file is at rung 1 or 4.
+The warnings layout group published its interface and ten untouched
+rows. The collections driver now targets cache[found+1]. The fresh
+combined check is pending. The 210-file adapter from before that merge
+passed 205 lower and 177 origin tests, five explicitly enabled tests
+and four probes including store and row publication. The 211-file
+build approved 11,275 of 18,839 sites.
