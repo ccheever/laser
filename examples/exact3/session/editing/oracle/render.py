@@ -17,6 +17,15 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="calls":
+            _,n,rows,queries=row
+            def words(items):
+                return lit(b"".join(x.to_bytes(4,"little") for x in items))
+            s+=f"""
+pub fn test_ses_edit_index_{i}() -> bool:
+	return ses_edit_calls_case(n: {n},rows: {words(rows)},queries: {words(queries)})
+"""
+            continue
         if row[0]=="lines":
             _,text,sub,l,c,q,d,a,z,first,lo,hi,lines,after=row
             diff="".join(line+"\n" for line in lines)

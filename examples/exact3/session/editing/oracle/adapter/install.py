@@ -1,4 +1,4 @@
-"""Keep public result types and replace only the writer in the scratch tree."""
+"""Install the staging driver and the range and component projections in scratch."""
 from pathlib import Path
 
 
@@ -11,6 +11,9 @@ def install(tree):
     path.write_text(writer(path.read_text()))
     path=tree/"session/src/edit.rs"
     path.write_text(ranges(path.read_text()))
+    path=tree/"session/src/edit_component.rs"
+    src=path.read_text()
+    path.write_text(src[:src.index("pub(super) struct Calls")]+Path("oracle/adapter/calls.rs").read_text()+src[src.index("fn numeric_argument"):])
 
 
 def private(tree):
@@ -22,6 +25,7 @@ def private(tree):
 
 
 def prepare(tree):
+    prepare_calls(tree)
     examples=tree/"session/examples"
     (examples/"edit_private.rs").write_text(private(tree))
     (examples/"ranges.rs").write_text(Path("oracle/ranges.rs").read_text())
@@ -33,3 +37,17 @@ def ranges(text):
     replacement="use ses_bindings as k;\n"+Path("oracle/adapter/lines.rs").read_text()
     return (text[:start]+replacement+text[text.index("fn header_end(",start):]).replace(
         splice,"    let after = splice(text, cut.clone(), &replacement);",1)
+
+
+def prepare_calls(tree):
+    examples=tree/"session/examples"
+    parent=(tree/"session/src/edit.rs").read_text()
+    source=(tree/"session/src/edit_component.rs").read_text()
+    helpers=parent[parent.index("fn nodes("):parent.index("struct Target {")]
+    helpers+=parent[parent.index("type SourceFiles"):parent.index("fn apply_to(")]
+    helpers+="fn fixture(count:usize)->String {\n"
+    helpers+=source[source.index("            let mut source ="):source.index("            std::fs::write(&path,")]
+    helpers+="    source\n}\n"
+    (examples/"fixture.rs").write_text(helpers)
+    (examples/"component.rs").write_text(Path("oracle/component.rs").read_text())
+    (examples/"stock_calls.rs").write_text(source[source.index("pub(super) struct Calls"):source.index("fn numeric_argument")])

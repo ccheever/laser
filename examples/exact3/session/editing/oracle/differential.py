@@ -16,6 +16,9 @@ def compare(run,tree,target,dest):
     lines=Path('oracle/adapter/lines.rs').read_text()
     (examples/'edit_projection.rs').write_text(lines)
     body+=lines
+    calls=Path("oracle/adapter/calls.rs").read_text()
+    (examples/"call_projection.rs").write_text(calls)
+    body+=calls
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):

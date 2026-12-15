@@ -49,3 +49,14 @@ nothing. The adapter supplies the loan and decodes the final rows.
 `./check.sh bench` measures 50,000 changes across eight lines, including
 the owned line strings. The full check compares a million generated
 edits with the private Rust functions and rejects skipped adapter calls.
+
+## Component calls
+
+Each lookup borrows one graph generation. Rust projects parsed uses
+to triples of file rank, line and column. The caller retains the
+corresponding arguments and spans. K sorts a permutation of the row
+numbers in place, breaking ties by insertion order. Binary lookup
+returns the last equal row plus one, or zero when absent. Release
+the permutation with the graph. The original component test contributes
+its 50 and 400 use sources. The oracle checks every returned borrow and
+records the ordinal and the number of visits.

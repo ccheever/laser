@@ -262,3 +262,13 @@ compares cuts, line starts, removals, candidates and diffs on one million
 inputs. An independent sample rejected all 12 staging mutations and
 all 12 range mutations. The timing report includes allocator cost for
 the Rust Vec of lines on both arms.
+
+## Component call index
+
+The unmodified private Calls implementation serves as the reference for
+the authored map. The oracle takes the generated Badge source directly
+from edit_component.rs. It checks every returned attribute loan by
+pointer and verifies each input visit count. This covers the lookup in
+the original component example. Resolving a binding through a compiled
+use, choosing its writable argument and reproving the edited plan still
+rely on Rust. Plan lookup and the AST loans remain outside the K index.

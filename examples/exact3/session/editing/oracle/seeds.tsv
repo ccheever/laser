@@ -27,3 +27,9 @@ sign: 45	sign: 43
 sign: 43,at: b	sign: 45,at: b
 if finish and n!=0	if not finish and n!=0
 if pos>text.len: return false	if pos>=text.len: return false
+if left!=right: return left<right	if left!=right: return left>right
+return a<b	return a>b
+while root<n/2:	while root<n/3:
+if lo==0: return 0	if lo==0: return 1
+l==line and c>col	l==line and c>=col
+return as_i64(last)+1	return as_i64(last)

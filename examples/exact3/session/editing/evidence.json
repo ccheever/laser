@@ -12,12 +12,12 @@
       "$LASER build $BUILD/editing.lsrk --lean --release --target=wasm32 -o $BUILD/editing.wasm"
     ],
     "native64": {
-      "approved": 104,
-      "residual": 39
+      "approved": 133,
+      "residual": 70
     },
     "wasm32": {
-      "approved": 104,
-      "residual": 39
+      "approved": 133,
+      "residual": 70
     }
   },
   "rung2": {
@@ -58,11 +58,17 @@
       "$LASER test $BUILD/mutant_25.lsrk --json",
       "$LASER test $BUILD/mutant_26.lsrk --json",
       "$LASER test $BUILD/mutant_27.lsrk --json",
-      "$LASER test $BUILD/mutant_28.lsrk --json"
+      "$LASER test $BUILD/mutant_28.lsrk --json",
+      "$LASER test $BUILD/mutant_29.lsrk --json",
+      "$LASER test $BUILD/mutant_30.lsrk --json",
+      "$LASER test $BUILD/mutant_31.lsrk --json",
+      "$LASER test $BUILD/mutant_32.lsrk --json",
+      "$LASER test $BUILD/mutant_33.lsrk --json",
+      "$LASER test $BUILD/mutant_34.lsrk --json"
     ],
     "invalid_utf8": 499968,
     "iterations": 1000000,
-    "adapter_vectors": 59,
+    "adapter_vectors": 63,
     "adapter_skips_rejected": [
       "ses_edit_stage",
       "ses_edit_commit",
@@ -72,17 +78,19 @@
       "ses_edit_line_start",
       "ses_edit_removal",
       "ses_edit_splice",
-      "ses_edit_changed_lines"
+      "ses_edit_changed_lines",
+      "ses_edit_calls",
+      "ses_edit_get"
     ],
-    "passed": 64,
+    "passed": 69,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 64,
-    "vectors": 59,
-    "sha256": "f0a4045abaa89fa695212d850cb793aab1f8333039768c2907d526b9207fd83b",
+    "wasm": 69,
+    "vectors": 63,
+    "sha256": "cb446b282352b78959000a61afc38a0c64fe2c37b0e37c32e08a21025d7f5c8e",
     "rejected": [
       "if held: job[0]=2\tif held: job[0]=3",
       "if publish: job[0]=15\tif publish: job[0]=16",
@@ -112,7 +120,13 @@
       "sign: 45\tsign: 43",
       "sign: 43,at: b\tsign: 45,at: b",
       "if finish and n!=0\tif not finish and n!=0",
-      "if pos>text.len: return false\tif pos>=text.len: return false"
+      "if pos>text.len: return false\tif pos>=text.len: return false",
+      "if left!=right: return left<right\tif left!=right: return left>right",
+      "return a<b\treturn a>b",
+      "while root<n/2:\twhile root<n/3:",
+      "if lo==0: return 0\tif lo==0: return 1",
+      "l==line and c>col\tl==line and c>=col",
+      "return as_i64(last)+1\treturn as_i64(last)"
     ]
   }
 }

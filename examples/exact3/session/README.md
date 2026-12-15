@@ -98,9 +98,9 @@ excluded.
 
 | Directory | K | Rust oracle | Rust adapter | Python including installer | K replay | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| lead | 308 | 0 | 0 | 552 | 0 | 0 |
-| checks | 680 | 932 | 472 | 497 | 197 | 15 |
+| lead | 308 | 0 | 0 | 641 | 0 | 0 |
+| checks | 680 | 932 | 472 | 536 | 197 | 15 |
 | sources | 441 | 773 | 466 | 390 | 222 | 0 |
-| editing | 199 | 383 | 242 | 271 | 155 | 0 |
+| editing | 259 | 435 | 290 | 301 | 186 | 0 |
 
 See [research](research.md) for the ownership limits and failed tests.
