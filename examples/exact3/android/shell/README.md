@@ -49,13 +49,21 @@ owner. They are experimental and have no public untrusted-input ABI.
 
 ## Checks
 
-Run `./check.sh` after sourcing the lane environment. Outside the
-lane, set RUST_TREE, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, EXACT3_PIN, LASER_PIN and the pinned Rust toolchain.
-Cargo uses the game workspace offline and locked. A full JDK 17 or
-newer is required for the JVM fixtures. The script uses JAVA_HOME or
-an installed Gradle JDK on macOS. It uses the Apple linker for native
-Laser builds on Darwin.
+From the crate directory, run `./check.sh` with RUST_TREE pointing to
+the Exact3 checkout and JAVA_HOME pointing to a complete JDK 17 or newer.
+Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+EXACT3_PIN, K_PIN (or LASER_PIN) and RUSTUP_TOOLCHAIN through the
+environment. Keep build directories outside the checkout. The gate
+uses Python 3, Node, the native linker and locked offline Cargo. On
+Darwin, native builds use the Apple linker. A successful run prints
+the path of its evidence.json under CARGO_TARGET_DIR/ash-tmp. Review
+the result before copying it into the checkout.
+
+The native and WebAssembly builds check every vendored file against the
+newest base snapshot in the checkout. The Rust comparison checks coverage
+against physical newline counts at the pin. Generated NaN results compare
+by class. Other floating-point results, including signed zero, compare
+bit for bit. The libm reference and system hypot comparison are separate.
 
 The default gate joins committed K sources, verifies with Lean,
 reharvests and compares the Rust corpus, runs all replay groups on
@@ -66,24 +74,28 @@ replaces selected bodies and compares the test files byte for byte.
 After a successful ABI return each binding records its first call
 on that thread. The gate compares the stock and mixed test names,
 rejects a stock-only run as a bypass, and checks the required binding
-list separately from the build-time constant generator. The additional
-Darwin thermal run enables the original mock manager tests and supplies
-Darwin clock reads. It does not certify Linux signal or fd behavior.
+list separately from the build-time constant generator. It also removes
+each required binding from the captured trace in turn and checks that
+the omission fails. The additional Darwin thermal run enables the
+original mock manager tests and supplies Darwin clock reads. It does not certify Linux signal or fd behavior.
 
-* `./check.sh audit` also refreshes the sampled ledger with kmutate on
-  each local implementation file. The sample is capped per file.
+* `./check.sh k` verifies the native library and runs all three test arms
+  and Node WebAssembly with RUST_TREE unset.
+* `./check.sh audit` also produces a fresh mutations.tsv beside the new
+  evidence. It runs kmutate on each implementation file in a separate
+  copy and checks survivor explanations.
 * `./check.sh replay` uses committed vectors without Rust sources.
   An optional module name restricts fault runs to relevant groups.
-* `./check.sh capture` deliberately replaces the corpus from stock Rust.
+* `./check.sh capture` prints the scratch directory containing fresh Rust vectors.
 * `./check.sh integrate` runs the mixed suites alone.
 * `./check.sh bench` prints paired raw launch-clock samples.
   [Recorded samples](oracle/bench.csv) are the initial baseline.
 * `./check.sh generated` compares one million cases per input path
   and runs the debug and release batch misuse checks.
 
-Scaffolding includes 1,479 lines of Rust oracle and benchmark code,
-831 lines of drivers and private K checks, 1,257 lines of handwritten
-Rust adapters and 903 lines of overlay construction. These counts
+Scaffolding includes 1,492 lines of Rust oracle and benchmark code,
+889 lines of drivers and private K checks, 1,262 lines of handwritten
+Rust adapters and 934 lines of overlay construction. These counts
 exclude vectors, ledgers, generated bindings, copied dependencies and
-the 1,440 local K implementation lines. The Rust tests stay at the pin.
+the 1,448 local K implementation lines. The Rust tests stay at the pin.
 See [research](research.md) for coverage gaps and observed failures.

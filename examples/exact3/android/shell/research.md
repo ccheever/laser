@@ -172,9 +172,9 @@ typed as Box<str> do not enter a separate text parser. Rust and K agree
 on repeated takes and oversized tail returns with debug assertions
 enabled and disabled, including the queue state after catching a panic.
 
-The gate injects 114 directed changes. A separate ledger covers 740
+The gate injects 118 directed changes. A separate ledger covers 740
 kmutate changes in 19 local files. It samples 40 per file except clock,
-which has 20 candidates. The 13 survivors are equivalent and justified
+which has 20 candidates. The 12 survivors are equivalent and justified
 individually in mutation-survivors.tsv. The two sets overlap. The
 default gate checks the recorded source lines and outcomes. The audit
 mode reruns the samples in copies with the committed corpus.
@@ -245,3 +245,39 @@ on compiler 2f0700f0. One million translations took 0.384–0.389 ms in
 Rust and 0.800–0.823 ms through K. The two carriers are 16 bytes each.
 The paired checksums agreed. This excludes scheduling, JVM work,
 snapshot copying and locking from the timing.
+
+## Clean checkout audit
+
+The check reads the compiler pin from the environment and asks rustc
+for its version. It compares the vendored number, fields, roots and
+license files byte for byte against the latest published snapshot.
+Capture, sample regeneration, Cargo overlays and evidence all use
+scratch directories. The K-only run uses committed definitions and
+vectors. The Rust comparison extracts fixtures and reference bodies
+after that same library has built.
+
+The refreshed sample found a missed strict comparison when both
+distances exceed the fixed-point range. The additional Rust fixture
+compares (0, −40000000) with (40000000, 0) from the origin in both
+orders. The distances tie and neither candidate is farther. The
+refreshed input sample refused that change. Projection vectors also
+cover negative zero, zero divided by zero and infinity divided by
+infinity.
+
+The eight post header words count toward the u32 slice bound. K
+checks the returned tail against the remaining addressable length
+before addition, after handling closure. The adapter checks the
+refusal before resizing or moving a pin. Pad loans request pairs
+only while the extended word count fits. The K probes exercise the
+last representable size and the first refusal without allocating
+multi-gigabyte fixtures. Oversized input, full capacity and closure
+are tested together. A repeated take and an excessive return also
+run against the stock queue in both assertion modes.
+
+The stock runs bypass every K body. The mixed gate checks successful
+binding returns, including each named top-level crossing test and
+the child wait for each saturated-pipe parent. Removing one required
+binding at a time tests the trace validator. These omissions simulate
+lost calls and do not inject a separate compiled adapter per binding.
+Build-time JNI declarations and the hash are constant data. Live
+registration, handler and publication calls have separate traces.
