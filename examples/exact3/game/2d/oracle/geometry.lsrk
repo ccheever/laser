@@ -4,7 +4,7 @@ fn g2_check_shape(s: Slice[u8]) -> bool:
 	if status!=g2_w(s:, i: 5): return false
 	if status!=0: return dst[0]==0 and dst[7]==0
 	for i in 0..<8:
-		if dst[i]!=g2_w(s:, i: i+6): return false
+		if not g2_same_float(a: dst[i], b: g2_w(s:, i: i+6)): return false
 	return true
 
 fn g2_check_admit(s: Slice[u8]) -> bool:

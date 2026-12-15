@@ -80,7 +80,7 @@ fn diff(row: &Value) -> VerifiedDiff {
     let fields = array(&row["fields"])
         .iter()
         .map(|v| VerifiedFieldDiff {
-            field: number(&v["field"]) as u32,
+            field: u32::try_from(number(&v["field"])).expect("invalid field id"),
             field_name: optional(&v["field_name"]),
             before: (!v["before"].is_null()).then(|| owned(&v["before"])),
             after: owned(&v["after"]),
@@ -88,7 +88,7 @@ fn diff(row: &Value) -> VerifiedDiff {
         })
         .collect();
     VerifiedDiff {
-        collection: number(&row["collection"]) as u16,
+        collection: u16::try_from(number(&row["collection"])).expect("invalid collection id"),
         collection_name: optional(&row["collection_name"]),
         key: array(&row["key"]).iter().map(owned).collect(),
         fields,
@@ -96,11 +96,11 @@ fn diff(row: &Value) -> VerifiedDiff {
 }
 fn change(row: &Value) -> CommittedChange {
     CommittedChange {
-        collection: number(&row["collection"]) as u16,
+        collection: u16::try_from(number(&row["collection"])).expect("invalid collection id"),
         key: array(&row["key"]).iter().map(owned).collect(),
         fields: array(&row["fields"])
             .iter()
-            .map(|f| (number(&f[0]) as u32, owned(&f[2])))
+            .map(|f| (u32::try_from(number(&f[0])).expect("invalid field id"), owned(&f[2])))
             .collect(),
     }
 }

@@ -1,4 +1,5 @@
-// The schema visitor orders byte spans by field, then row. Build a
+// Each resource lends three adjacent ranges, followed by route ranges.
+// Visit resource fields in schema order, then each route. Build a
 // complete replacement in private scratch so a failed copy is invisible.
 fn plan_semantics_repack(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[u8], n: u32, all: bool, edit dst: Arena[u8], edit changed: Arena[u64]) -> u32:
 	facets no_gc, fuel
@@ -8,15 +9,18 @@ fn plan_semantics_repack(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[u8
 		if sources.len!=n: return PLAN_INVALID
 		var found=false
 		for i in 0..<n:
-			if sources[i]>=2 and ((ranges[i]>>32)!=0 or (ranges[n+i]>>32)!=0): found=true
+			if sources[i]>=2 and ((ranges[i*3]>>32)!=0 or (ranges[i*3+1]>>32)!=0): found=true
 		if not found: return 1
 	var seen: Arena[u64]=arena_new(0)
 	var offsets: Arena[u32]=arena_new(0)
 	for i in 0..<ranges.len:
-		let range=ranges[i]
+		if not changed.push(0): return PLAN_CAPACITY
+	for i in 0..<ranges.len:
+		var slot=i
+		if i<n*3: slot=(i%n)*3+i/n
+		let range=ranges[slot]
 		let len=as_u32(range>>32)
 		if len==0 or (i<n*2 and (all or sources[i%n]>=2)):
-			if not changed.push(0): return PLAN_CAPACITY
 			continue
 		let start=as_u32(range)
 		if start>bytes.len or len>bytes.len-start: return PLAN_INVALID
@@ -29,7 +33,7 @@ fn plan_semantics_repack(bytes: Slice[u8], ranges: Slice[u64], sources: Slice[u8
 			at=dst.len
 			if not seen.push(range) or not offsets.push(at): return PLAN_CAPACITY
 			if not plan_writer_bytes(edit dst:, b: bytes.tail(start).take(len)): return PLAN_CAPACITY
-		if not changed.push(as_u64(at)|(as_u64(len)<<32)): return PLAN_CAPACITY
+		changed[slot]=as_u64(at)|(as_u64(len)<<32)
 	return PLAN_OK
 
 fn plan_without_compiled_values(bytes: Slice[u8], ranges: Slice[u64], n: u32, edit dst: Arena[u8], edit changed: Arena[u64]) -> u32:

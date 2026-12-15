@@ -39,14 +39,14 @@ fn plan(tag:u8,ticks:u64) {
     caption(Line::Step(step.clone()));
     let mut data=vec![tag];
     data.extend(ticks.to_le_bytes());
-    data.push(offsets.len() as u8);
+    data.push(u8::try_from(offsets.len()).expect("length exceeds field width"));
     for t in offsets {data.extend(t.to_le_bytes());}
     let d=new().step(Step::advance(7)).step(step).expect(Expect::pin(Pin::default())).drive();
     match d {
         Err(e)=>{assert!(e.starts_with("portable drive cannot wait"));data.push(255);}
         Ok(d)=>{
             encoded(&d);
-            data.push(d.inputs.len() as u8);
+            data.push(u8::try_from(d.inputs.len()).expect("length exceeds field width"));
             for input in d.inputs {
                 let code=match input.event.kind {
                     InputKind::Pressed(_) if tag==9=>12,InputKind::Pressed(_)=>1,InputKind::Released(_)=>2,
@@ -62,7 +62,7 @@ fn plan(tag:u8,ticks:u64) {
     vector("plan",&data);
 }
 fn append(dst:&mut Vec<u8>,s:&str){
-    dst.extend((s.len() as u32).to_le_bytes());
+    dst.extend((u32::try_from(s.len()).expect("length exceeds field width")).to_le_bytes());
     dst.extend(s.as_bytes());
 }
 pub fn vectors(){
@@ -99,7 +99,7 @@ pub fn vectors(){
         let mut data=vec![];
         let mut input=vec![];
         for name in names {append(&mut input,name);}
-        data.extend((input.len() as u32).to_le_bytes());
+        data.extend((u32::try_from(input.len()).expect("length exceeds field width")).to_le_bytes());
         data.extend(input);
         for name in PlayerStart::new(Player(0),names).actions {append(&mut data,&name);}
         vector("names",&data);
@@ -122,7 +122,7 @@ pub fn vectors(){
         for limit in [0,1,u64::MAX] {
             for ticks in [0,1,3] {
                 let r=new().step(Step::advance(ticks)).expect(Expect::budget(Budget{kind:b,at_most:limit})).run::<GameClock>();
-                let mut data=vec![b as u8,ticks as u8,r.lines[1].status as u8,exact_game_core::Counters::COUNTED as u8];
+                let mut data=vec![b as u8,u8::try_from(ticks).unwrap(),r.lines[1].status as u8,exact_game_core::Counters::COUNTED as u8];
                 data.extend(limit.to_le_bytes());
                 data.extend(r.lines[1].seen.as_bytes());
                 vector("budget",&data);
@@ -131,17 +131,17 @@ pub fn vectors(){
     }
     for t in [1,2,3,10] {
         let r=new().step(Step::wait(Condition::new("tick two",check),t)).step(Step::advance(1)).run::<GameClock>();
-        vector("wait",&[t as u8,r.lines[0].status as u8,r.lines[1].status as u8,r.stopped_at.0 as u8]);
+        vector("wait",&[u8::try_from(t).unwrap(),r.lines[0].status as u8,r.lines[1].status as u8,u8::try_from(r.stopped_at.0).unwrap()]);
     }
     for offsets in [&[][..],&[0,0,1],&[1,0],&[2],&[1,1],&[0,3]] {
         let args=offsets.iter().map(|&t|RollbackInput::new(t,Player(0),InputKind::Pressed("a".into()))).collect();
         let r=new().step(Step::rollback_with(2,args)).run::<GameClock>();
         let mut data=vec![r.lines[0].status as u8];
-        data.extend(offsets.iter().map(|&t|t as u8));
+        data.extend(offsets.iter().map(|&t|u8::try_from(t).unwrap()));
         vector("rollback",&data);
-        let mut trace=vec![2,offsets.len() as u8];
-        trace.extend(offsets.iter().map(|&n|n as u8));
-        trace.extend([r.lines[0].status as u8,r.stopped_at.0 as u8]);
+        let mut trace=vec![2,u8::try_from(offsets.len()).expect("length exceeds field width")];
+        trace.extend(offsets.iter().map(|&n|u8::try_from(n).unwrap()));
+        trace.extend([r.lines[0].status as u8,u8::try_from(r.stopped_at.0).unwrap()]);
         vector("resim",&trace);
     }
     let r=new().step(Step::record_replay()).step(Step::record_replay()).run::<GameClock>();
@@ -176,18 +176,18 @@ pub fn vectors(){
 fn encoded(d:&Drive) {
     let mut row=Vec::new();
     for n in [d.seed,d.identity.logic,d.identity.content] {row.extend(n.to_le_bytes());}
-    row.extend((d.arguments.len() as u32).to_le_bytes());
+    row.extend((u32::try_from(d.arguments.len()).expect("length exceeds field width")).to_le_bytes());
     row.extend(&d.arguments);
     let mut inputs=Vec::new();
     for e in &d.inputs {
         let wire=exact_game_core::data::encode(&e.event);
-        inputs.extend((wire.len() as u32).to_le_bytes());
+        inputs.extend((u32::try_from(wire.len()).expect("length exceeds field width")).to_le_bytes());
         inputs.extend(e.enqueue.0.to_le_bytes());
         inputs.extend(wire);
     }
-    row.extend((inputs.len() as u32).to_le_bytes());
+    row.extend((u32::try_from(inputs.len()).expect("length exceeds field width")).to_le_bytes());
     row.extend(inputs);
-    row.push((d.pins.len()*2) as u8);
+    row.push(u8::try_from(d.pins.len()*2).unwrap());
     for pin in &d.pins {row.extend(pin.tick.0.to_le_bytes());row.extend(pin.input_cursor.to_le_bytes());}
     row.extend(d.encode());
     vector("wire",&row);

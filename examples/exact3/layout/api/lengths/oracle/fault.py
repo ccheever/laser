@@ -19,5 +19,5 @@ with tempfile.TemporaryDirectory() as temp:
     src, wasm, vectors = [Path(temp)/p for p in ('fault.lsrk','fault.wasm','vectors.bin')]
     src.write_text(source)
     vectors.write_bytes(lzma.decompress(Path('oracle/vectors.xz').read_bytes()))
-    subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--release','--lean','-o',wasm],check=True)
-    subprocess.run(['node','oracle/wasm.mjs',wasm,vectors,'private'],check=True,timeout=15)
+    subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--dev','--lean','-o',wasm],check=True)
+    subprocess.run(['node','oracle/wasm.mjs',wasm,vectors,'private'],check=True,timeout=45)

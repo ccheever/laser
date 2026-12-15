@@ -8,12 +8,16 @@ Each bench pair validates one default field at all 160,000 admitted counts. Conv
 
 ## Recorded checks
 
-The compiled K passed 35 three-arm tests and the suite refused 51 seeded mutations. Lean approved 94 sites and left 48 residual. The reference and adapter each passed the same 7 tests including exact-game-storm. The runner compares names as well as counts and invalidates restored library timestamps to exclude cached harvest tests.
+The archived source at `93248e5dd` passed 38 three-arm tests both with the committed vectors alone and after a byte comparison with a fresh Rust harvest. The replay caught 51 targeted mutations. Lean approved 94 sites and left 48 residual. The original and adapted builds passed the same 7 Rust tests including exact-game-storm. The driver compares test names as well as counts and refreshes the library timestamp after restoring the workspace to prevent reuse of a harvest binary.
 
 The normal shader configuration ran against the renderer. Node checks Wasm cascade admission and the embedded shader prefix. The three-arm tests include short output loans, unchanged producer state after refused updates, and unsupported pass and sampling requests.
 
-Across seven alternating release pairs, Rust took a median 540,458 ns and K through the adapter took 1,367,875 ns. Median peak RSS was 1,998,848 bytes for Rust and 2,031,616 bytes for K. The paired digests matched. See bench.json for individual measurements.
+Across seven alternating release pairs, Rust took a median 662,000 ns and K through the adapter took 1,650,084 ns. Median peak RSS was 1,998,848 bytes for Rust and 2,031,616 bytes for K. Every paired digest matched. See bench.json for individual measurements.
 
 ## Compiler update 2 and mutation audit
 
 Tests now challenge the private direction helper at, beyond and just inside both slice limits. A row with dirty padding verifies that no stale bytes enter the payload. Each of the four shader inputs also has its own invalid UTF-8 check. In the final samples the field suite refused 38 faults, the producer 40 and the shader 40. The two surviving comparisons of a start offset against a length both return false at equality via the next check for three available words. See mutation-survivors.tsv.
+
+The replay now checks conflicting failures in field validation, clamp neighbors and adjacent motion thresholds. The adapter checks cloud, shadow and combined shader lengths before allocation. The renderer ran the ordinary shader path. Baked shaders remain untested.
+
+The full run used rustc 1.100.1 (20ddd0171 2026-11-25) and compiler `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe` on macOS arm64. Linux x86-64 remains unverified. The standalone run omitted both Rust tree variables and the Rust revision. Its K and vector hashes in oracle/k-only.json match the full check in evidence.json.

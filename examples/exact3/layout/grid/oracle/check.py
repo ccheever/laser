@@ -157,7 +157,7 @@ def integration(abi):
     if (abi/'geo.rs').exists():
         info["bypassed"].append("layout/grid/src/style.rs")
         assert 'gd_item_bits' in (abi/'geo.rs').read_text()
-        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords"]}
+        info["partial"]={"layout/grid/src/geometry.rs":["logical_edges","logical_sides","physical_size","logical_size","physical_offset","union","border_box","item_alignment","ItemGeometry.baseline","ItemGeometry.offset","box_edges","row_dependent_ratio","non_scrolling_overflow","apply_container_inline_keywords","cyclic_baseline","resolve_fit_inline_width","clamp_stretch"]}
     if (abi/'place.rs').exists():
         assert 'gd_repeat_plan_step' in (abi/'place.rs').read_text()
         info["bypassed"].append("layout/grid/src/repeat.rs")
@@ -198,11 +198,15 @@ def provider_checks():
     return counts
 
 def main():
+    if sys.argv[1:] == ["audit"]:
+        import audit
+        audit.validate(rust, source())
+        return
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["build"],["stress"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers]")
+        raise SystemExit("Usage: ./check.sh [build|bench|joined-bench|stress|providers|audit]")
     abi=build()
     if sys.argv[1:] in ([],["build"]):
         import groups

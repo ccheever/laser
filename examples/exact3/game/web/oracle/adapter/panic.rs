@@ -23,8 +23,15 @@ impl Receipt {
         }
     }
     fn send(&mut self, op: u32, chunk: &[u8]) -> Result<(), ()> {
-        let state = self.len as u32 | ((self.cut as u32) << 16);
-        let result = k::gw_sink(&mut self.bytes, state, op, chunk).unwrap();
+        let state = u32::try_from(self.len).expect("bounded receipt") | ((self.cut as u32) << 16);
+        // An oversized typed chunk necessarily overflows the receipt.
+        // Present a representable prefix so K chooses the refusal code.
+        let chunk = if op == 2 && u32::try_from(chunk.len()).is_err() {
+            &chunk[..u32::MAX as usize]
+        } else {
+            chunk
+        };
+        let result = k::gw_sink(&mut self.bytes, state, op, chunk).map_err(|_| ())?;
         assert_ne!(result, u32::MAX);
         self.len = (result & 65535) as usize;
         self.cut = result & 65536 != 0;
@@ -44,7 +51,11 @@ impl Receipt {
 }
 impl Write for Receipt {
     fn write_str(&mut self, text: &str) -> std::fmt::Result {
-        self.send(1, text.as_bytes()).map_err(|_| std::fmt::Error)
+        // Keep the UTF-8 loan representable. Any longer string fills
+        // the receipt and K marks it cut during this first loan.
+        let end = text.floor_char_boundary(u32::MAX as usize);
+        self.send(1, &text.as_bytes()[..end])
+            .map_err(|_| std::fmt::Error)
     }
 }
 static TAKEN: AtomicBool = AtomicBool::new(false);
@@ -123,7 +134,7 @@ pub extern "C" fn panic_message() -> *const u8 {
 #[no_mangle]
 #[allow(unsafe_code)]
 pub extern "C" fn panic_len() -> u32 {
-    read().1 as u32
+    u32::try_from(read().1).unwrap_or(0)
 }
 
 #[cfg(test)]

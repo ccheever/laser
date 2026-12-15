@@ -31,7 +31,7 @@ fn outlines() {
         let mut data = vec![];
         let mut ans = vec![];
         let mut apply = |op: u8, a: &[f64]| {
-            data.extend([op, a.len() as u8]);
+            data.extend([op, u8::try_from(a.len()).expect("length exceeds u8")]);
             data.extend(doubles(a));
             match op {
                 0 => o.move_to(a[0], a[1]),

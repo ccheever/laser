@@ -22,10 +22,12 @@ pub fn test_music_trigger_at_tick_end() -> bool:
 	var pcm: FixedArray[f32, 4]=fixed_new()
 	var dst: FixedArray[f32, 2]=fixed_new()
 	var s=game_music_scheduler(rate: 1, hz: 1)
+	if game_music_need(s:): return false
 	s.waiting=true
 	s.trigger=1
+	if game_music_need(s:): return false
 	let r=game_music_render_tick(s:, tick: 0, bank: b"", edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), edit dst: dst.as_mut_slice())
-	return r.error==0 and r.waiting and r.now==1 and r.fired==0
+	return r.error==0 and r.waiting and r.now==1 and r.fired==0 and game_music_need(s: r)
 
 pub fn test_music_gain_limits() -> bool:
 	facets no_gc
@@ -70,4 +72,107 @@ pub fn test_music_block_tail() -> u32:
 	pcm[2]=0.5
 	let r=game_music_render(q: one, tags: tags.as_slice(), pcm: pcm.as_slice(), edit dst: dst.as_mut_slice(), frames: 2, gain: 1.0, start: 0, end: 3)
 	if r.error!=0 or r.missed!=1 or r.cursor!=2 or dst[0]!=1.0 or dst[2]!=0.0: return 2
+	return 0
+
+pub fn test_music_metadata_order() -> u32:
+	facets no_gc
+	var src: FixedArray[u8, 40]=fixed_new()
+	let short=game_music_parse(src: src.as_slice().take(39))
+	let magic=game_music_parse(src: src.as_slice())
+	if short.error!=1 or magic.error!=2: return 1
+	let ch=game_music_meta(channels: 3, rate: 0, bar: 0, total: 0, start: 0, end: 0)
+	let rate=game_music_meta(channels: 2, rate: 0, bar: 0, total: 0, start: 0, end: 0)
+	let bar=game_music_meta(channels: 1, rate: 1, bar: 0, total: 0, start: 0, end: 0)
+	if ch.error!=3 or rate.error!=4 or bar.error!=5: return 2
+	let empty=game_music_meta(channels: 1, rate: 1, bar: 1, total: 0, start: 0, end: 0)
+	let reversed=game_music_meta(channels: 2, rate: 1, bar: 1, total: 3, start: 2, end: 2)
+	let outside=game_music_meta(channels: 2, rate: 1, bar: 1, total: 3, start: 2, end: 4)
+	if empty.error!=6 or reversed.error!=6 or outside.error!=6: return 3
+	let max=game_music_meta(channels: 2, rate: 1, bar: 1, total: 0x3fffffffc00, start: 0, end: 0x3fffffffc00)
+	let beyond=game_music_meta(channels: 2, rate: 1, bar: 1, total: 0x3fffffffc01, start: 0, end: 1)
+	if max.error!=0 or max.blocks!=0xffffffff or beyond.error!=6: return 4
+	var odd: FixedArray[f32, 1]=fixed_new()
+	let a=game_music_track(src: odd.as_slice(), edit dst: src.as_mut_slice(), channels: 2, rate: 0, bar: 0, start: 0, end: 0)
+	let b=game_music_track(src: odd.as_slice(), edit dst: src.as_mut_slice(), channels: 0, rate: 0, bar: 0, start: 0, end: 0)
+	if a.error!=1 or b.error!=3 or src[0]!=0: return 5
+	return 0
+
+pub fn test_music_decode_order() -> u32:
+	facets no_gc
+	var data: FixedArray[u8, 1031]=fixed_new()
+	var pcm: FixedArray[f32, 2]=fixed_new()
+	pcm[0]=1.0
+	data[2]=89
+	data[6]=255
+	if game_music_decode(src: data.as_slice().take(1030), edit dst: pcm.as_mut_slice().take_mut(1), channels: 2, valid: 1)!=1: return 1
+	if game_music_decode(src: data.as_slice(), edit dst: pcm.as_mut_slice().take_mut(1), channels: 2, valid: 1)!=2: return 2
+	if game_music_decode(src: data.as_slice(), edit dst: pcm.as_mut_slice(), channels: 2, valid: 1)!=345: return 3
+	data[2]=88
+	if game_music_decode(src: data.as_slice(), edit dst: pcm.as_mut_slice(), channels: 2, valid: 1)!=511: return 4
+	if pcm[0]!=1.0: return 5
+	data[6]=88
+	if game_music_decode(src: data.as_slice(), edit dst: pcm.as_mut_slice(), channels: 2, valid: 1)!=0 or pcm[0]!=0.0: return 6
+	return 0
+
+pub fn test_music_block_number_limits() -> u32:
+	facets no_gc
+	var tags: FixedArray[u64, 2]=fixed_new()
+	var pcm: FixedArray[f32, 4096]=fixed_new()
+	let h=game_music_meta(channels: 1, rate: 1, bar: 1, total: 1025, start: 0, end: 1025)
+	let last=game_music_block(h:, index: 1, size: 1072)
+	let short=game_music_block(h:, index: 1, size: 1071)
+	let past=game_music_block(h:, index: 2, size: 0)
+	if last.offset!=556 or last.error!=0 or short.error!=1 or past.error!=8: return 1
+	var q=game_music_new()
+	q.cursor=0x3ffffffffff
+	if game_music_next(q:, tags: tags.as_slice(), start: 0, end: 1025)!=0xffffffff: return 2
+	q.cursor=0x40000000000
+	let bad=game_music_feed(h:, q:, edit tags: tags.as_mut_slice(), edit pcm: pcm.as_mut_slice(), blob: b"")
+	if bad.error!=9 or bad.used!=0: return 3
+	q.used=1
+	tags[0]=0xffffffff
+	if game_music_next(q:, tags: tags.as_slice(), start: 0, end: 1025)!=0x100000000: return 4
+	q.used=2
+	if game_music_tail(q:, generation: 0, capacity: 2, stale_fault: false)!=94: return 5
+	if game_music_tail(q:, generation: 1, capacity: 2, stale_fault: false)!=95: return 6
+	return 0
+
+pub fn test_music_scheduler_limits() -> u32:
+	facets no_gc
+	var s=game_music_scheduler(rate: 0, hz: 0)
+	if s.rate!=1 or s.hz!=1: return 1
+	var cmd=s.pending
+	cmd.stop=false
+	cmd.transition=1
+	s.fired=0xfffffffe
+	let last=game_music_accept(s:, cmd:, header: s.a.header, queue: s.a.queue)
+	if last.fired!=0xffffffff or last.error!=0: return 2
+	let full=game_music_accept(s: last, cmd:, header: s.a.header, queue: s.a.queue)
+	if full.error!=10 or full.fired!=0xffffffff: return 3
+	var invalid=last
+	var layer=last.a
+	var header=layer.header
+	header.bar=0
+	layer.header=header
+	invalid.a=layer
+	let bad=game_music_request(s: invalid, cmd:)
+	if bad.error!=11: return 4
+	s.now=0xfffffffffffffffe
+	let end=game_music_finish(s:, frames: 1)
+	let past=game_music_finish(s: end, frames: 1)
+	if end.now!=0xffffffffffffffff or end.error!=0 or past.error!=12: return 5
+	return 0
+
+pub fn test_music_ramp_refusals() -> u32:
+	facets no_gc
+	let max: u64=0x7fffffffffffffff
+	let min: u64=0x8000000000000000
+	let minus_one: u64=0xffffffffffffffff
+	if game_music_ramp(start: 0, target: 2, elapsed: max/2, total: max)!=0: return 1
+	if game_music_ramp(start: 0, target: 2, elapsed: max/2+1, total: max)!=0xffffffff: return 2
+	if game_music_ramp(start: 0, target: 1, elapsed: min, total: minus_one)!=0xfffffffe: return 3
+	if game_music_ramp(start: 2, target: 1, elapsed: max, total: minus_one)!=0xfffffffd: return 4
+	if game_music_ramp(start: 2, target: 1, elapsed: max-2, total: minus_one)!=65536: return 5
+	if game_music_ramp(start: 0, target: 2, elapsed: min, total: minus_one)!=0xffffffff: return 6
+	if game_music_ramp(start: 0, target: 2, elapsed: min, total: min)!=2: return 7
 	return 0

@@ -85,7 +85,15 @@ fn callback(){
 }
 
 fn text_digest(){
-    use exact_game_core::data::Hasher;
+    use exact_game_core::data::{Hasher,variant_fingerprint};
+    let bytes=|s:&[u8]|s.iter().map(|v|format!("\\x{v:02x}")).collect::<String>();
+    for (name,variant) in [(&b"walk"[..],&b"fast"[..]),(b"",b""),
+                            ("音".as_bytes(),"🎵".as_bytes()),(b"\x80",b"ok"),(b"ok",b"\xf0\x9f")] {
+        let expected=match (std::str::from_utf8(name),std::str::from_utf8(variant)) {
+            (Ok(n),Ok(v))=>variant_fingerprint(n,v), _=>0,
+        };
+        println!("gd_variant_fingerprint(name: b\"{}\", variant: b\"{}\")=={expected}",bytes(name),bytes(variant));
+    }
     for raw in [&b""[..],b"player","音🎵".as_bytes(),b"\xe0\x80\x80",b"\xf0\x9f"] {
         let mut h=Hasher::new();
         if let Ok(s)=std::str::from_utf8(raw){h.str(s);}

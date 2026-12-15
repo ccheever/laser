@@ -20,7 +20,9 @@ fn fixtures() {
             (true, 0, 32),
             (true, 1, 0),
             (true, 1, 1),
+            (true, width as u32 - 2, 1),
             (true, width as u32 - 1, 1),
+            (true, width as u32, 1),
             (true, u32::MAX, u32::MAX),
             (false, 1, 2),
         ] {

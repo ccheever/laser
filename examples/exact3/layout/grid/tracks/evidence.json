@@ -1,20 +1,30 @@
 {
-  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
     "$LASER build $WORK/tracks.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libtracks.a --json",
     "$LASER build $WORK/session.lsrk --release --lean --owner GdTrackSession --emit-abi $WORK/abi --static-lib $WORK/abi/libsession.a --json",
+    "printenv K_PIN",
+    "rustc --version",
+    "printenv EXACT3_PIN",
     "rustc --edition=2021 -O --crate-type=rlib --crate-name=gd_tracks $WORK/abi/tracks.rs -Lnative=$WORK/abi -lstatic=tracks -o $WORK/libgd_tracks.rlib",
     "rustc --edition=2021 -O $GROUP/oracle/abi.rs --extern=gd_tracks=$WORK/libgd_tracks.rlib -o $WORK/probe",
     "$WORK/probe",
+    "rustc --edition=2021 $GROUP/oracle/session.rs -Lnative=$WORK/abi -lstatic=session -o $WORK/session-probe",
+    "$WORK/session-probe",
     "cargo test --offline --locked -p exact-layout-grid -- --include-ignored --nocapture --test-threads=1",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $GROUP/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Adead_code -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $GROUP/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Adead_code -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
     "$LASER build $WORK/tracks.lsrk --target=wasm32 --release --lean -o $WORK/arena.wasm",
     "$LASER build $WORK/bounded.lsrk --release --target=wasm32 --lean --wasm-shim vendor/layout/unit/oracle/wasm_abi.c --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 -o $WORK/bounded.wasm",
     "node oracle/wasm.js $WORK/bounded.wasm",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
@@ -94,24 +104,30 @@
       "ignored": 0
     },
     "exact-layout-block": {
-      "passed": 181,
+      "passed": 192,
       "failed": 0,
-      "ignored": 4
+      "ignored": 21
     }
   },
   "rung1": {
-    "approved": 420,
-    "residual": 111,
-    "sha256": "773cc50791f7112e0df329e43c48d8a88e8a3294a25f6f98d7abc0341a5b0ffa",
+    "approved": 576,
+    "residual": 155,
+    "sha256": "52a8bccc6e741064443a3b89d06706656018d719278b4e7ced1b2b0ced919854",
     "owner": {
-      "approved": 430,
-      "residual": 135,
-      "sha256": "cae3eb1f74d12b6816d7284c329b635a892205b07dbbdab9c50b36e012866b4f"
+      "approved": 588,
+      "residual": 180,
+      "sha256": "859c6343ee825fd23ff3fab5d67c10ffff92c7261b8dbf7eca333e0eb7c6ad88"
     }
   },
-  "abi_guards": 3,
+  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rust_lines": 679,
+  "abi_guards": 6,
+  "owner_traces": 124,
   "harvest": {
-    "distinct": 7267,
+    "distinct": 7315,
     "passed": 68,
     "stock": 65,
     "supplemental": 3
@@ -119,29 +135,30 @@
   "wasm": {
     "arena_error": [
       "wasm32 clang failed (exit status: 1):",
-      "<stdin>:3185:116: error: unknown type name 'LaserArena'"
+      "<stdin>:3411:116: error: unknown type name 'LaserArena'"
     ],
-    "fixed_storage_tests": 219,
-    "bytes": 414211
+    "fixed_storage_tests": 229,
+    "bytes": 458839
   },
+  "test_linker": "Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
   "rung2": {
-    "tests": 219,
+    "tests": 230,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors": 7480,
+    "vectors": 7543,
     "by_operation": {
-      "add": 172,
+      "add": 181,
       "expand": 115,
-      "share": 204,
+      "share": 210,
       "unit": 3571,
       "plan": 1,
       "select": 2312,
       "spread": 124,
       "stage": 503,
-      "track": 214,
+      "track": 262,
       "value": 264
     },
     "rejected": [
@@ -207,9 +224,16 @@
       "track.implicit",
       "track.first",
       "track.clamp",
-      "track.counter"
+      "track.counter",
+      "plan.rollback",
+      "plan.allocate",
+      "track.pattern",
+      "track.slot",
+      "share.overflow",
+      "share.divisor",
+      "share.minimum"
     ],
-    "sha256": "cd0db79f7574977225bd8da7253fef6de597a1bb1eb4889c1da2a7c6d5bc37d6"
+    "sha256": "51560488eae3bc2c540b86d032a5f57a52de29c32e43178c917ac35db0fdf982"
   },
   "additional_ignored_block": {
     "passed_each": 1,

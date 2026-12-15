@@ -1,0 +1,65 @@
+// Search all hits and insertion gaps for keys 1,3,...,2n-1.
+@export_abi
+pub fn test_g2_table() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 3]=fixed_new()
+	for n in 0..<13:
+		let limit=2*n+1
+		for key in 0..<limit:
+			for op in 0..<3:
+				var action=g2_seek(count: n, op:, reply: 0, edit state: s.as_mut_slice())
+				for step in 0..<4:
+					if action==1:
+						let v=2*s[2]+1
+						var reply: u32=2
+						if v<key: reply=1
+						if v>key: reply=3
+						action=g2_seek(count: n, op:, reply:, edit state: s.as_mut_slice())
+				if s[2]!=key/2: return false
+				var expected: u32=2
+				if key%2==1:
+					expected=3
+					if op==1: expected=5
+					if op==2:
+						expected=6
+						if n==1: expected=7
+				else:
+					if op==1: expected=4
+					if op==2 and n==0: expected=8
+				if action!=expected: return false
+	return true
+
+@export_abi
+pub fn test_g2_table_bounds() -> bool:
+	var s: FixedArray[u32, 3]=fixed_new()
+	if g2_seek(count: 0, op: 0, reply: 0, edit state: s.as_mut_slice().take_mut(2))!=0: return false
+	if g2_seek(count: 0, op: 3, reply: 0, edit state: s.as_mut_slice())!=0: return false
+	if g2_seek(count: 0, op: 0, reply: 4, edit state: s.as_mut_slice())!=0: return false
+	if g2_seek(count: 0, op: 0, reply: 2, edit state: s.as_mut_slice())!=0: return false
+	if g2_seek(count: 6, op: 1, reply: 0, edit state: s.as_mut_slice())!=1: return false
+	if g2_seek(count: 5, op: 1, reply: 1, edit state: s.as_mut_slice())!=0: return false
+	s[2]=2
+	if g2_seek(count: 6, op: 1, reply: 1, edit state: s.as_mut_slice())!=0: return false
+	s[0]=3
+	if g2_seek(count: 6, op: 1, reply: 1, edit state: s.as_mut_slice())!=0: return false
+	s[0]=0
+	s[1]=1
+	s[2]=0
+	if g2_seek(count: 0xffffffff, op: 1, reply: 1, edit state: s.as_mut_slice())!=0: return false
+	return g2_index_seed(enabled: false, index: 1)==0 and g2_index_seed(enabled: true, index: 0xffffffff)==0x100000000
+
+@export_abi
+pub fn test_g2_drain() -> bool:
+	if g2_drain(clear: false, ready: false, found: true, scan: true)!=0: return false
+	if g2_drain(clear: false, ready: true, found: false, scan: true)!=0: return false
+	if g2_drain(clear: true, ready: false, found: true, scan: true)!=1: return false
+	if g2_drain(clear: false, ready: true, found: true, scan: false)!=13: return false
+	if g2_drain(clear: false, ready: true, found: true, scan: true)!=15: return false
+	if g2_wait_edit(action: 1, scope: false, payload: false)!=0: return false
+	if g2_wait_edit(action: 3, scope: false, payload: false)!=3: return false
+	if g2_wait_edit(action: 2, scope: true, payload: false)!=2: return false
+	if g2_wait_edit(action: 2, scope: true, payload: true)!=4: return false
+	var bytes: FixedArray[u8, 48]=fixed_new()
+	bytes[8]=5
+	bytes[15]=254
+	return g2_pivot(bytes: bytes.as_slice())==0xfe00000000000005 and g2_pivot(bytes: bytes.as_slice().take(47))==0

@@ -14,6 +14,19 @@ fn core_pages_get(directory: Arena[u32], slot: u32) -> u32:
 	if base==CORE_NO_SLOT: return CORE_NO_SLOT
 	return base+slot%CORE_PAGE_SIZE
 
+// Debug enumeration includes empty rows on a reserved page. Start at
+// zero, then pass the previous slot plus one. CORE_NO_SLOT ends the walk.
+fn core_pages_next(directory: Arena[u32], start: u32) -> u32:
+	facets no_gc, fuel
+	if start>=CORE_SLOT_LIMIT: return CORE_NO_SLOT
+	var slot=start
+	while slot<CORE_SLOT_LIMIT:
+		let page=slot/CORE_PAGE_SIZE
+		if page+1>=directory.len: return CORE_NO_SLOT
+		if directory.at(page+1)!=CORE_NO_SLOT: return slot
+		slot=(page+1)*CORE_PAGE_SIZE
+	return CORE_NO_SLOT
+
 fn core_pages_ensure(edit directory: Arena[u32], edit cells: Arena[CoreColumnCell], slot: u32) -> u32:
 	facets no_gc, fuel
 	if slot>=CORE_SLOT_LIMIT: return CORE_ALLOCATION_REFUSED

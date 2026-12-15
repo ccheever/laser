@@ -63,6 +63,12 @@ pub fn dg_compile(op: u32, table, s: Slice[u8], edit t: Slice[u64], edit b: Slic
 	let root=dg_import(edit p:, edit t:, edit b:, s: table, edit events:, edit raw:)
 	if p.err==1: return ~0
 	if p.err==2: return 8589934592+as_u64(p.at)
+	if op==28:
+		let rows=dg_shape(edit t:, b:, root:)
+		if rows==0: return 4294967296
+		let issue=dg_inventory(edit t:, b:, list: rows, s:, edit w:, edit dst:)
+		if w.full: return ~0
+		return (as_u64(issue)<<32)+as_u64(w.pos)
 	let list=dg_rows(edit t:, b:, root:)
 	if list==0: return 4294967296
 	let ok=dg_build_request(edit p:, edit t:, edit b:, list:, op:, s:, edit w:, edit dst:)

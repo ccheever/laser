@@ -42,7 +42,7 @@ impl Heightfield for TriMesh3D {
         [sx, sz]: [f32; 2],
         h: &[f32],
     ) -> Result<Self, StepError> {
-        let count = hf_count(nx, nz, u32::try_from(h.len()).unwrap_or(u32::MAX)).unwrap();
+        let count = hf_count(nx, nz, u64::try_from(h.len()).unwrap()).unwrap();
         if count != 0 {
             return Err(StepError::Invalid(REPAIR[count as usize]));
         }
@@ -70,6 +70,8 @@ pub(crate) struct Grid {
 impl mesh_windows::Index for Grid {
     fn read(mesh: &TriMesh3D) -> Option<Self> {
         let (v, t) = mesh.topology();
+        u32::try_from(v.len().checked_mul(3)?).ok()?;
+        u32::try_from(t.len().checked_mul(3)?).ok()?;
         let data: Vec<_> = v.iter().flat_map(|p| [p.x, p.y, p.z]).collect();
         let stride = hf_read(&data, t.as_flattened()).unwrap() as usize;
         if stride == 0 {
@@ -78,6 +80,7 @@ impl mesh_windows::Index for Grid {
         let mut x = vec![0.; stride];
         let mut z = vec![0.; v.len() / stride];
         let ids = mesh.triangle_clusters();
+        u32::try_from(ids.len()).ok()?;
         let kind = hf_axes(&data, &mut x, &mut z, &ids).unwrap();
         assert_ne!(kind, 0);
         Some(Self { x, z, ids, kind })

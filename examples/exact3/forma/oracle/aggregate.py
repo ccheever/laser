@@ -17,7 +17,16 @@ result = {"commands": [], "groups": {}, "failures": []}
 def manifest():
     rows = list(csv.DictReader(open("GROUPS.tsv"), delimiter="\t"))
     assert list(rows[0]) == ["group", "paths", "needs", "ready", "state"]
-    ledger = {r["rust_path"]: int(r["rust_lines"]) for r in csv.DictReader(open("coverage.csv"))}
+    ledger = {}
+    assert not Path("coverage.csv").exists()
+    for row in rows:
+        own = set(row["paths"].split(","))
+        for item in csv.DictReader(open(Path(row["group"])/"coverage.csv")):
+            path = item["rust_path"]
+            assert path in own and path not in ledger
+            ledger[path] = int(item["rust_lines"])
+    assert set(ledger) == {p for p in core.identity["source_sha256"] if p.endswith(".rs")}
+
     assigned = set()
     ordered = []
     for row in rows:
@@ -78,8 +87,12 @@ def sources(group):
                   and not p.name.startswith(("test_", "smoke.")))
 
 
-def joined(files):
+def assembly(files):
+    from providers import select
+    providers=list(dict.fromkeys(p.parent/"PROVIDERS" for p in files if (p.parent/"PROVIDERS").is_file()))
     pieces = [core.library()]
+    if providers:
+        pieces.append(select(providers))
     for p in files:
         code = p.read_text()
         pieces.append(re.sub(r"(?m)^from .*\n", "", code))
@@ -93,6 +106,11 @@ def joined(files):
     plain = re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '', body)
     calls = set(re.findall(r"\b((?:base|forma)_\w+)\(", plain))
     assert not calls.difference(seen), sorted(calls.difference(seen))
+    return body
+
+
+def joined(files):
+    body=assembly(files)
     src = work / "combined.lsrk"
     core.write(src, body)
     result["sha256"] = hashlib.sha256(body.encode()).hexdigest()
@@ -133,6 +151,8 @@ def main():
     core.stage = result
     groups = manifest()
     files = []
+    import unicode
+    attempt("Unicode whitespace", unicode.verify)
     attempt("shared records", records)
     for name in groups:
         if name == "core":

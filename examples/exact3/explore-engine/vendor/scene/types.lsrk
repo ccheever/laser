@@ -13,6 +13,7 @@ record ScenePresentedStack:
 	roots: u32
 
 record SceneProducer:
+	walked: u64
 	session: u64
 	generation: u32
 	revision: u64

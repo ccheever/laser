@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+keys.lsrk	3	3	3	2	refused	1	return as_u64(3)
+keys.lsrk	14	3	0	1	refused	1	return GsIndex(forward: GD_NONE, free_forward: GD_NONE, used_forward: 0, count: 0, reverse: GD_NONE, free_reverse: GD_NONE, used_reverse: 0, mapped: 0, visited: 0, inserts: 0, rebuilds: 0, status: 0)
+keys.lsrk	14	3	0	1	refused	1	return GsIndex(forward: GD_NONE, free_forward: GD_NONE, used_forward: 0, count: 0, reverse: GD_NONE, free_reverse: GD_NONE, used_reverse: 0, mapped: 0, visited: 0, inserts: 0, rebuilds: 0, status: 0)
+keys.lsrk	14	3	0	1	refused	1	return GsIndex(forward: GD_NONE, free_forward: GD_NONE, used_forward: 0, count: 0, reverse: GD_NONE, free_reverse: GD_NONE, used_reverse: 0, mapped: 0, visited: 0, inserts: 0, rebuilds: 0, status: 0)
+keys.lsrk	14	3	0	1	refused	1	return GsIndex(forward: GD_NONE, free_forward: GD_NONE, used_forward: 0, count: 0, reverse: GD_NONE, free_reverse: GD_NONE, used_reverse: 0, mapped: 0, visited: 0, inserts: 0, rebuilds: 0, status: 0)
+keys.lsrk	27	3	0	1	refused	1	let pos=gd_lookup(edit t:, nodes: by_key, key:, mode: 0)
+keys.lsrk	28	1	pos==GD_NONE	true	refused	1	if pos==GD_NONE: return GsEntity(index: 0, generation: 0, found: false)
+keys.lsrk	28	1	==	!=	refused	1	if pos==GD_NONE: return GsEntity(index: 0, generation: 0, found: false)
+keys.lsrk	28	1	false	true	refused	1	if pos==GD_NONE: return GsEntity(index: 0, generation: 0, found: false)
+keys.lsrk	28	1	pos==GD_NONE	false	refused	1	if pos==GD_NONE: return GsEntity(index: 0, generation: 0, found: false)
+keys.lsrk	29	2	+	-	refused	1	let raw=by_key[pos+1]
+keys.lsrk	30	1	true	false	refused	1	return GsEntity(index: as_u32(raw), generation: as_u32(raw>>32), found: true)
+keys.lsrk	30	2	>>	<<	refused	1	return GsEntity(index: as_u32(raw), generation: as_u32(raw>>32), found: true)
+keys.lsrk	30	3	32	31	refused	1	return GsEntity(index: as_u32(raw), generation: as_u32(raw>>32), found: true)
+keys.lsrk	34	1	not	(removed)	refused	1	return not valid or force
+keys.lsrk	34	1	or	and	refused	1	return not valid or force
+keys.lsrk	43	1	ids.len!=keys.len	false	refused	1	if ids.len!=keys.len:
+keys.lsrk	43	1	!=	==	refused	1	if ids.len!=keys.len:
+keys.lsrk	43	1	ids.len!=keys.len	true	refused	1	if ids.len!=keys.len:
+keys.lsrk	44	3	1	2	refused	1	next.status=1
+keys.lsrk	47	1	rebuild	true	refused	1	if rebuild: n=0
+keys.lsrk	47	1	rebuild	false	refused	1	if rebuild: n=0
+keys.lsrk	47	3	0	1	refused	1	if rebuild: n=0
+keys.lsrk	49	1	by_index.len/6<cap or n>cap or ids.len>cap-n	false	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	1	>	>=	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	1	or	and	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	1	>	>=	refused	0	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	1	by_index.len/6<cap or n>cap or ids.len>cap-n	true	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	1	or	and	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	1	<	<=	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	49	2	-	+	refused	1	if by_index.len/6<cap or n>cap or ids.len>cap-n:
+keys.lsrk	50	3	2	3	refused	1	next.status=2
+keys.lsrk	54	1	rebuild	true	refused	1	if rebuild:
+keys.lsrk	54	1	rebuild	false	refused	1	if rebuild:
+keys.lsrk	57	3	1	2	refused	1	next.rebuilds+=1
+keys.lsrk	61	1	<	<=	refused	0	for i in 0..<marked.len:
+keys.lsrk	62	1	gd_remove(edit t: b, edit nodes: by_index, key: as_u64(marked[i]))	false	refused	1	if gd_remove(edit t: b, edit nodes: by_index, key: as_u64(marked[i])):
+keys.lsrk	62	1	gd_remove(edit t: b, edit nodes: by_index, key: as_u64(marked[i]))	true	refused	1	if gd_remove(edit t: b, edit nodes: by_index, key: as_u64(marked[i])):
+keys.lsrk	64	1	<	<=	refused	0	for i in 0..<ids.len:
+keys.lsrk	66	2	&	|	refused	1	let right=gd_insert(edit t: b, edit nodes: by_index, key: ids[i]&0xffffffff, value: keys[i])

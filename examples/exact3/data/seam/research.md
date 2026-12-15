@@ -414,3 +414,78 @@ The default, spellings and all refusal text come from K. Reader replies use
 a ticket and triples of unsigned counts. The source declares a reader alias
 only. The K protocol also tests stale replies and malformed or short rows.
 The integrated collector matched 1,601 records after 149 substitutions.
+
+### Manifest filling
+
+The driver lends cumulative secret name and value ends with their bytes.
+K selects the last match, as collecting repeated keys into a BTreeMap
+does. It makes the placeholder, tracks the first insertion point, asks
+for the environment or parser as needed and renders fields in order.
+The launch entry point is a host callback held by slot. The Rust source
+provides no implementation of the external launch context. The integration
+run with both constructors replaced matched all 1,610 records.
+
+### Drawing
+
+K builds a list or object from argument and name spans, including empty
+objects, then writes Plan events and frame data with causes, optional
+currentColor, P3 and direction. The host adapter supplies the Frame and
+Value loans and materializes the reply. Capture helpers have moved into
+canvas_capture.lsrk. All 1,612 records matched after the change.
+
+### Store sockets
+
+K starts the call, selects the mapper, checks ticket, close and quota
+precedence and commits the payload and resource from the accepted row.
+The parent Store owns the separate queues across calls. A named mapper
+overload overrides the result once and clears the call. Tests include a
+full queue and a second resource. With 162 replacements the integrated
+collector matched 1,675 records.
+
+### Store presence
+
+The K policy index returns a row, a boolean for a reserved key, or the
+snapshot inclusion decision. K issues marker and write receipts against
+the surrounding store, including whether an optional backend copy is
+needed. The integrated collector with 177 replacements matched 1,696
+records. Full Store retention and checkpoint storage are separate work.
+
+### Authentication
+
+The refreshed grants vendor supplies origin processing. The adapter
+calls K for URL scheme and authority, query iteration, callback selection
+and origin admission. Only the environment reads and materialization of
+borrowed fields stay on the host. The truncation guard and a cursor test
+address nontermination observed in mutated programs. Neither hang was
+observed in the unchanged implementation.
+
+### Request construction
+
+Ten tags produce method, URL, header, payload and scheduling fields.
+Empty storage differs from no storage and zero continuation differs
+from no continuation. The integrated replay including the auth changes
+matched 1,750 records after 192 replacements. Subsequent arbitrary work
+and callback retention remain outside this slab.
+
+### Encoding
+
+The Display and Piece implementations now use the same K number writer
+as positional Plan JSON. Fourteen Rust outputs include the two zeros,
+nonfinite values, the shortest subnormal and large integers. The replay
+also distinguishes escaped form feed, high surrogates with bad low halves,
+truncated output and duplicate names following a nested container.
+
+### Template reexports and snapshot 005
+
+The hosted join now calls js/value's pointer and GraphQL implementations
+through a seam ABI. The pointer result is a preorder node id. The facade
+keeps a list of borrowed values in the same order while the call runs,
+so even two equal subtrees have distinct return addresses. A GraphQL
+error publishes two lengths and concatenated message and code bytes.
+Plan numeric conversion mode is irrelevant to the identity of a finite
+JSON value selected by path. The parser itself still needs native Arena.
+The portable template writer and encoder consume flat events and loans.
+
+After the merge at d45a2a5d3 all vendor K copies were refreshed, keeping
+base at snapshot 005. The first integration with these copies matched
+1,764 vectors through 196 substitutions and passed all 94 main checks.

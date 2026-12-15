@@ -11,7 +11,7 @@ vendor/game/math/vector.lsrk
 vendor/game/clips/indexed/vendor/data/digest.lsrk
 vendor/game/core/types.lsrk
 vendor/game/core/base/chance.lsrk
-vendor/game/asset/lib.lsrk
+vendor/game/clips/indexed/vendor/asset/lib.lsrk
 vendor/game/clips/indexed/vendor/asset/model.lsrk
 vendor/game/clips/indexed/vendor/asset/animation.lsrk
 vendor/game/clips/indexed/vendor/clips/types.lsrk

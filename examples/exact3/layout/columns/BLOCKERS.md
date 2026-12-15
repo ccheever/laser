@@ -5,6 +5,27 @@ The other items describe workarounds used on native.
 
 ## Friction
 
+### Compiler update 378c10b8
+
+The signed write example below now builds and Lean approves its single
+site. Update 2 also supports immutable field bounds. The unresolved
+floor example now fails with ``[LSR0102] unknown K function `floor_f64` ``.
+The original diagnostics below are historical. The same check identified
+three calls to la_graph_pair in the graph join. I included the vendored
+graph/lifetime.lsrk definitions. A packed-key regression covers the call.
+
+The first native replay probe reported
+`native K build: Lean certification failed; probe.lc_replay (function 247): Lean cutpoint check failed. Function not proved.`
+I replaced nested counted loops in oracle/replay.lsrk with explicit
+indices, increments and breaks in while loops. I would like to keep
+the nested ranges over these variable-length records. The test also
+needed `let _=lc_choose(...)` for a void result. A bare call reported
+`native K build: K line 5459: use an explicit return, binding or assignment`.
+I would like to call a void function as a statement.
+
+I reran the minimal owner, arena and checked-product Wasm builds on
+378c10b8. All three diagnostics below still reproduce.
+
 The shared layout contract contains nested values. For example
 `record LaColumnStyle` contains a LaOptionalUnit. Joining preserves the
 types. I would like to import them and pass them between sibling modules.
@@ -73,8 +94,8 @@ fn lc_mini(x: u32) -> bool:
 	var a: Arena[u32]=arena_new(0)
 	return a.push(x)
 wasm32 clang failed (exit status: 1):
-<stdin>:1302:5: error: use of undeclared identifier 'LaserArena'
- 1302 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
+<stdin>:1309:5: error: use of undeclared identifier 'LaserArena'
+ 1309 |     LaserArena l_1; l_1.data = NULL; l_1.len = 0u; l_1.cap = 0u; l_1.desc.drop_fn = NULL;
       |     ^
 ```
 

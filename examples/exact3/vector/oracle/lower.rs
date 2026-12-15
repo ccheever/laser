@@ -90,7 +90,7 @@ fn lower_values() {
                 .to_le_bytes(),
         );
         if let Some(d) = dashes(text) {
-            a.push(d.len() as u8);
+            a.push(u8::try_from(d.len()).expect("length exceeds u8"));
             for x in d {
                 a.extend(x.to_le_bytes())
             }

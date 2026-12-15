@@ -26,6 +26,7 @@ def prepare(work, workspace, run, info=None):
     assert out == "cases 87381 different 0",out
     if info is not None:
         info["stage_paths"] = int(out.split()[1])
+        info["parent_paths"] = int(out.split()[1])
     unit, *constants = run("rung3", work/"constants").splitlines()
     (crate/"src/pool.rs").write_text(unit+"\n")
     debt = crate/"src/debt.rs"

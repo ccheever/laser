@@ -86,6 +86,26 @@ def owner_checks(abi):
     print('Placement owner sequences',count,flush=True)
     return count
 
+def phase_bench(abi, flags):
+    # Compile the very same transfer code used by the test overlay.
+    sys.path.insert(0,str(root.parent/'oracle'))
+    from bench import measure
+    lib=abi/'libgd_place.rlib'
+    src=abi/'lib.rs'
+    src.write_text((abi/'place.rs').read_text()+'\npub mod cells;\n')
+    run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-name=gd_place','--crate-type=rlib',
+        src,'-Lnative='+str(abi),'-lstatic=place','-lstatic=cells','-o',lib,cwd=rust)
+    exe=work/'phase-bench'
+    run('rustc',root/'oracle/phase_bench.rs',*flags,'--extern=gd_place='+str(lib),'-o',exe,cwd=rust)
+    if sys.argv[1:]==["stress"]:
+        done,refused,steps=map(int,run(exe,'stress').split())
+        assert done>0 and refused>0 and done+refused==4096 and steps>done
+        evidence['stress']=dict(completed=done,refused=refused,steps=steps)
+        Path('oracle/stress.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        print(evidence['stress'],flush=True)
+    else:
+        measure(run,exe,'placement')
+
 def main():
     src=work/'place.lsrk'
     if shutil.which("llvm-ar"):
@@ -116,12 +136,16 @@ def main():
         owner_checks(abi)
         return
     flags=harness()
+    if sys.argv[1:]==["stress"]:
+        phase_bench(abi,flags)
+        return
     if sys.argv[1:]==["bench"]:
         os.environ["GD_ABI"]=str(abi/"place.rs")
         run("rustc",root/"oracle/bench.rs",*flags,"-Lnative="+str(abi),"-lstatic=place","-o",work/"bench",cwd=rust)
         raw=run(work/"bench")
         Path("oracle/bench.csv").write_text(raw)
         print(raw)
+        phase_bench(abi,flags)
         return
     run("rustc",root/"oracle/harvest.rs",*flags,"-o",work/"harvest",cwd=rust)
     vectors=run(work/"harvest")
@@ -149,7 +173,8 @@ def main():
     evidence['rung2']=dict(tests=result['passed'],arms=result['arms'],rejected=[])
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         kind,old,new=row.split('\t')
-        assert prod.count(old)==1,old
+        old,new = (v.replace(r'\t','\t') for v in (old,new))
+        assert prod.count(old)==1 and old!=new,old
         cases=[t for t in suite if 'test_gd_'+kind+'_' in t]
         src.write_text(prod.replace(old,new)+helpers+"\n".join(cases))
         bad=json.loads(run(laser,'test',src,'--json',reject=True))

@@ -1,11 +1,11 @@
 # exact-game-web in Laser K
 
-This experimental port covers the portable parts of the browser shell.
-[Coverage](coverage.csv) distinguishes 11 partial files, 11 replayed
-test files and one untouched platform entry. The 11 partial files use
-runtime K bindings. The surrounding Rust still contains substantial
-host, dependency and type-specific logic. The whole crate cannot yet
-run independently of Rust.
+[Coverage](coverage.csv) records seven complete implementations, four
+partial implementations, eleven replayed tests and one untouched Wasm
+entry. The port still depends on Rust for the consumer macro interface
+and open callbacks. All eleven implementation rows use K at runtime.
+The complete rows use typed host loans and dependency calls. Their
+portable choices, transitions, formatting and failure rules are in K.
 
 ## Interface and ownership
 
@@ -21,25 +21,25 @@ a number in K.
 | core, Entry, Reader, Renderer, Unread, KEPT, DeliverySeed, Seed, Capabilities, scenario | dependency reexports, unchanged handles and constants |
 | WebGame, producers, renderer, identity, inspect | Rust callbacks under the session guard during make, adopt and state. Renderer and Sim belong to exact-game-session |
 | Session, new, shared, set_capabilities | shell state plus a borrowed session handle. Host stores game, capabilities and callback handles |
-| bytes, output, message, code, allocate, message_bytes, done | reserve and status. Rust manages Vec growth, refusal objects and message lifetime. K writes portable outputs |
-| stamp, take_stamp, clamped, enqueue_deferred, flush_queued, input | stamp, consume, admit, order and dispatch. K owns queue order, stamp consumption and retry cursor. Host holds opaque payloads until release or delivery |
+| bytes, output, message, code, allocate, message_bytes, done | extent, reserve and status. Rust manages Vec growth, refusal objects and message lifetime. K writes portable outputs |
+| stamp, take_stamp, clamped, enqueue_deferred, flush_queued, input | stamp, consume, admit, order, dispatch and delivery. K owns queue order, stamp consumption and retry cursor. Host holds opaque payloads until release or delivery |
 | make, make_supplied, supply | seed, reset and word. Origin and content calls go to session |
 | attach, resize, detach, looks | view and size. Rust calls the decoder and installer. Session holds view and look objects |
-| live, advance, clock | time, due, dispatch, waiting, turn and clock. Session reports due ticks, K schedules, counts clamps and writes the receipt |
+| live, advance, clock | live, time, due, dispatch, waiting, turn, effect and clock. Session reports due ticks, K schedules, counts clamps and writes the receipt |
 | reader, take, seed_delivery, hold, rewind, confirm | reset and status. Rust forwards reader and rollback requests. Session owns checkpoint and reader |
-| encode, frame, frame_with, report, arena_len, staged | stage over command tags. GPU owns frame wire codec. Rust stores arena length, dispatches the post hook and publishes the frame |
-| hash, save, load, load_supplied, rebuild, state | gd_hex16, reset, state and status. Session owns save, load and rebuild |
+| encode, frame, frame_with, report, arena_len, staged | effect for frame and post-hook order, stage over command tags. GPU owns frame wire codec. Rust stores arena length, dispatches the post hook and publishes the frame |
+| hash, save, load, load_supplied, rebuild, state | effect, gd_hex16, reset, inspection, state and status. Session owns save, load and rebuild |
 | wants_frame, panicked, world, next_tick | wants and next plus session reads. Session owns poisoning |
-| adopt_staged, adopt_staged_supplied, probe_fork, forked_save, commit_staged, save_with_content, reconcile_actions, holding_actions | adopt, diagnostic, adopted, budget, probe, actions and holding. Session retains staged game, fork and save |
+| adopt_staged, adopt_staged_supplied, probe_fork, forked_save, commit_staged, save_with_content, reconcile_actions, holding_actions | reload, reload_room, restart, adopt, diagnostic, adopted, budget, probe, actions and holding. Session retains staged game, fork and save |
 | HostRecord, kind, name, payload | row and refusal writers, owned bytes released after packet transfer |
-| Bridge, new, history, omit, take, bridge_messages, bridge_holding | take, offer, packet, held and reject. K indexes held sizes and omissions. Rust retains pending rows, deferred names and reader handles, enumerates messages and calls the holding codec |
-| devices::install, install_with_wheel, rebind, rebind_with_wheel, rows | wheel and binding. Bindings owns conflicts and configuration |
-| devices::key, button, pointer, action, focus, lock, motion, wheel, wheel_scaled, canvas_wheel, virtual_motion | control validation and dispatch. Session performs device requests |
-| devices::pad_join, pad_leave, pad_button, pad_axis, pad_resume, Physical, keys, actions, buttons, pads | control and buttons. Data supplies decoded fields, session owns held controls |
-| panic::claim, panic_message, panic_len | claim and receipt. Instance owns atomic, mutex and hook. K bounds text and typed writes |
-| schema::render, print, Bridge, new, publication, message_in, message_out, render, print | name, index, payload, shape, export, scope, key, include, collision, reason and clash. Rust reflects game types, stores declared shapes, visits fields, supplies Debug labels, joins lines and prints |
-| calls!, export!, export_looks!, export_pipeline_warmup!, proof_exports!, export_bridge!, export_messages!, export_devices!, export_gamepad!, export_virtual_controls! | compile-time Rust ABI declarations. Session calls as above. visible and release choose poison behavior. Scenario owns proof exports |
-| canvas2d SEED, ACTIONS, SPRITE, Sprite (x, cell, score), Walk, Game and WebGame impls, replay, main, wasm exports | canvas, walk and replay. Host declares game metadata, links Game, drives Sim and handles CLI and Wasm |
+| Bridge, new, history, omit, take, bridge_messages, bridge_holding | take, batch, offer, packet, held, retain, message, reader, room, commit and reject. K indexes credit and omissions and orders the effects. Host loans pending rows, names and readers and calls the holding codec |
+| devices::install, install_with_wheel, rebind, rebind_with_wheel, rows | bindings, wheel and binding. K orders flush, parse and install or rebind. Bindings owns conflicts and configuration |
+| devices::key, button, pointer, action, focus, lock, motion, wheel, wheel_scaled, canvas_wheel, virtual_motion | control, device and dispatch. Session performs device requests |
+| devices::pad_join, pad_leave, pad_button, pad_axis, pad_resume, Physical, keys, actions, buttons, pads | physical, control and buttons. K requests each row and pad bit in order. Data supplies decoded fields, session owns held controls |
+| panic::claim, panic_message, panic_len | hook, claim, receipt and sink. K selects atomic, lock and payload requests and bounds text and typed writes. Host installs the hook |
+| schema::render, print, Bridge, new, publication, message_in, message_out, render, print | table, validate, namespace, prefix, name, registry, visit, declare, index, payload, shape, page, part, export, scope, key, include, collision, reason and clash. K owns traversal, keyed positions, label escaping and assembly order. Host lends type information and strings and writes stdout |
+| calls!, export!, export_looks!, export_pipeline_warmup!, proof_exports!, export_bridge!, export_messages!, export_devices!, export_gamepad!, export_virtual_controls! | compile-time Rust ABI declarations. Session calls as above. start, warmup, message_slot, message_code, visible and release choose startup, publication and poison behavior. Scenario owns proof exports |
+| canvas2d SEED, ACTIONS, SPRITE, Sprite (x, cell, score), Walk, Game and WebGame impls, replay, main, wasm exports | canvas, register, label, initial, sprite, world, walk, mode, demo and replay. K selects metadata, game and replay steps. Host projects Game and Sim, performs CLI effects and expands Wasm declarations |
 
 ## Storage contracts
 
@@ -65,40 +65,54 @@ a number in K.
 
 ## Reproduce
 
-Run from this directory with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, RUST_TREE and the pinned RUSTUP_TOOLCHAIN set. Supply
-EXACT3_PIN for a reference copy without Git metadata. The compiler
-revision comes from KPORT/compiler-pin or the compiler checkout. The
+Run from this directory. Supply LASER, LASER_LEAN_CHECK and the
+compiler commit in K_PIN or LASER_PIN. When both pins are present
+they must agree. Set CARGO_TARGET_DIR and LASER_CACHE_DIR for reusable
+builds. Otherwise the script makes temporary storage. The full run and
+benchmark use RUST_TREE or EXACT3_BASE and the pinned RUSTUP_TOOLCHAIN.
+Supply EXACT3_PIN for a reference copy without Git metadata. The
 runner uses the offline Cargo cache, the wasm32-unknown-unknown target,
-Clang, llvm-ar, Python 3 and Node.
+Clang with Wasm support, llvm-ar, Python 3 and Node.
 
 ```sh
 ./check.sh
+./check.sh k
 ./check.sh bench
 ./check.sh audit
 ```
 
-The first command joins the K sources in sources.order and verifies and
-builds them before reading any Rust source. It then rebuilds two
-disposable Cargo workspaces, checks stock observations against the
-committed vectors, tests K on all three builds and Wasm, refuses the
-seeded faults in oracle/mutations, compares native float formatting,
+The full run joins the K sources in sources.order and verifies and
+builds them before reading any Rust source. It rebuilds two disposable
+Cargo workspaces, checks stock observations against the committed
+vectors, tests K on all three builds and Wasm, refuses the seeded faults
+in oracle/mutations, compares native float formatting and Unicode,
 runs the unchanged Rust tests and both dependents, and compares calls
-into release Wasm. It writes [evidence.json](evidence.json). Stock and
-linked builds share no edited sources. The only modified game/web copy
-is under the build directory.
+into release Wasm. Floating results compare NaNs by class and every
+other value by bits, including signed zeros. The private empty stamp
+marker is an integer storage contract and is checked exactly.
 
-The second command prints nine raw paired stamp samples. The third is
-the slower independent kmutate audit. It verifies all outcomes against
-the survivor ledger and writes mutation-audit.tsv. To examine one source,
-run `bash oracle/audit.sh bytes.lsrk`. Raw results go under
-CARGO_TARGET_DIR/web_audit.
-See [research](research.md) for limitations and the survivor ledger.
+The runner writes `$CARGO_TARGET_DIR/game_web/evidence.json`. The
+[committed evidence](evidence.json) is a copy from a Linux x86-64
+archive run. Stock and linked builds share no edited sources.
+The only modified game/web copy is under the build directory.
+The K-only command needs no Rust tree. It writes k-evidence.json in
+the same output directory.
 
-Scaffolding is excluded from coverage. There are 2,101 Rust lines in
-oracle/adapter including interface declarations, host effects, original
-macro bodies and remaining Rust behavior. The Rust probe, benchmark
-and differential sources in oracle/*.rs total 291 lines. Generated
-bindings, generated test cases and copies of the unchanged tests are
-build outputs. All 740 lines in the 11 top-level K sources are local.
-Vendor sources are unchanged dependency snapshots.
+The benchmark prints nine raw paired stamp samples. The independent
+audit uses kmutate, verifies all outcomes against the survivor ledger
+and writes mutation-audit.tsv under `$CARGO_TARGET_DIR/web_audit`.
+To examine one source with CARGO_TARGET_DIR set, run
+`bash oracle/audit.sh bytes.lsrk`. See [research](research.md) for
+limitations and the survivor ledger.
+
+## Scaffolding
+
+Excluded from coverage are 2,503 Rust lines under oracle/adapter and
+168 under oracle/canvas, including host bindings, consumer macros and
+the constant generator. Only the Canvas2D constants SEED, ACTIONS and
+SPRITE use K output at build time. The Rust probes and benchmark in
+oracle/*.rs total 403 lines. The Python harness has 724 lines and the
+two Node runners have 58. The three oracle K files have 885 lines
+including stamp vectors and the standalone formatter. Generated bindings
+and tests are build outputs. The 15 local implementation files have
+1,262 K lines. The 20 vendor files are unchanged dependency snapshots.

@@ -117,13 +117,23 @@ fn es_decode(b: Slice[u8], t: Slice[u32], edit index: Slice[u64], edit records: 
 	return count<<32
 
 @export_abi
-fn es_omitted(index: Slice[u64], key: u64, scan: u32, edit visits: Slice[u64]) -> u64:
+fn es_omitted(index: Slice[u64], key: u64, scan: u32, checked: bool, edit visits: Slice[u64]) -> u64:
+	// A stored verdict cannot have all bits set. Keep the last successful
+	// increment visible when a checked Rust addition would panic.
+	let limit: u64=0xffffffffffffffff
+	if visits.len==0: return limit
+	if checked and visits[0]==limit: return limit
+	visits[0]=visits[0]+%1
 	let slot=es_probe(index:, key:)
-	visits[0]+=1
 	if slot==STYLE_BAD or index[slot+1]==0: return 0
 	let v=index[slot+1]
-	visits[0]+=as_u64(scan)
-	if as_u32(v)==0: visits[0]+=2
+	if checked and visits[0]>limit-as_u64(scan):
+		visits[0]=limit
+		return limit
+	visits[0]=visits[0]+%as_u64(scan)
+	if as_u32(v)==0:
+		if checked and visits[0]>limit-2: return limit
+		visits[0]=visits[0]+%2
 	return v
 
 // Once installed, even an invalid chain has a stable tag and tape index.
@@ -166,7 +176,7 @@ fn es_omitted_error(b: Slice[u8], t: Slice[u32], verdict: u64, edit dst: Slice[u
 	return style_write(edit dst:, p:, s: b"; rebuild development sites")
 
 @export_abi
-fn es_counted(index: Slice[u64], key: u64, seed: bool, count: u32, edit visits: Slice[u64]) -> u64:
+fn es_counted(index: Slice[u64], key: u64, seed: bool, count: u32, checked: bool, edit visits: Slice[u64]) -> u64:
 	var scan: u32=0
 	if seed: scan=count
-	return es_omitted(index:, key:, scan:, edit visits:)
+	return es_omitted(index:, key:, scan:, checked:, edit visits:)

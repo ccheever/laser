@@ -6,7 +6,14 @@ fn size(width:u32,height:u32,stride:Option<usize>,actual:usize)->Result<usize,Id
     let bytes_per_row=stride.unwrap_or(0);
     let r=k::idp_size(width,height,bytes_per_row as u64,actual as u64,usize::MAX as u64,stride.is_some()).unwrap();
     crate::encoding::value(k::idp_size_error(&r,width,height,bytes_per_row as u64,actual as u64).unwrap(),"",&[])?;
+    if r.expected>u64::from(u32::MAX) {return Err(IdError::InvalidDimensions{width,height});}
     Ok(r.packed as usize)
+}
+fn bin_words(records:usize)->Result<usize,IdError>{
+    let err=IdError::InvalidGeometry("ID report exceeds the K slice limit");
+    let n=k::idp_bin_words(u32::try_from(records).map_err(|_|err.clone())?).unwrap();
+    if n==0 {return Err(err);}
+    Ok(n as usize)
 }
 impl IdBuffer {
     pub fn from_rgba8(width:u32,height:u32,rgba:Vec<u8>)->Result<Self,IdError>{
@@ -15,7 +22,9 @@ impl IdBuffer {
     }
     pub fn from_strided(width:u32,height:u32,bytes_per_row:usize,raw:&[u8])->Result<Self,IdError>{
         let mut rgba=vec![0;size(width,height,Some(bytes_per_row),raw.len())?];
-        k::idp_unpack(raw,&mut rgba,bytes_per_row.try_into().unwrap(),width).unwrap();
+        let pitch=u32::try_from(bytes_per_row).map_err(|_|IdError::InvalidDimensions{width,height})?;
+        let used=k::idp_unpack(&raw[..bytes_per_row*height as usize],&mut rgba,pitch,width).unwrap();
+        if used as usize!=rgba.len(){return Err(IdError::InvalidDimensions{width,height});}
         Ok(Self{width,height,rgba})
     }
     pub fn from_readback(reply:&ReplyBody)->Result<Self,IdError>{
@@ -48,17 +57,17 @@ impl IdBuffer {
         }).collect()
     }
     pub fn pick_region(&self,x:u32,y:u32,w:u32,h:u32,t:&ProducerIdTable)->Result<Vec<(Owner,u64)>,IdError>{
-        let mut bins=vec![0;k::idp_bin_words(t.records.len() as u32).unwrap() as usize];
+        let mut bins=vec![0;bin_words(t.records.len())?];
         self.scan(t,&mut bins,[x,y,w,h],&[])?;
         Ok(self.entries(t,&mut bins,true).into_iter().map(|(o,v)|(o,v.visible_pixels)).collect())
     }
     pub fn coverage(&self,t:&ProducerIdTable)->Result<Vec<(Owner,ExactCoverage)>,IdError>{
-        let mut bins=vec![0;k::idp_bin_words(t.records.len() as u32).unwrap() as usize];
+        let mut bins=vec![0;bin_words(t.records.len())?];
         self.scan(t,&mut bins,self.full(),&[])?;
         Ok(self.entries(t,&mut bins,false))
     }
     pub(crate) fn masked(&self,t:&ProducerIdTable,target:OwnerRef<'_>,mask:&Self)->Result<ExactVisibility,IdError>{
-        let mut bins=vec![0;k::idp_bin_words(t.records.len() as u32).unwrap() as usize];
+        let mut bins=vec![0;bin_words(t.records.len())?];
         self.scan(t,&mut bins,self.full(),&mask.rgba)?;
         Ok(self.visibility(t,target,&mut bins,0,true))
     }
@@ -86,12 +95,14 @@ impl IdBuffer {
 }
 pub fn audit_visibility(report:&LookReport,id_buffer:&IdBuffer,table:&ProducerIdTable,target:OwnerRef<'_>)->Result<ExactVisibility,IdError>{
     crate::encoding::value(k::idp_view_error(id_buffer.width,id_buffer.height,report.pixels[0],report.pixels[1]).unwrap(),"",&[])?;
-    let mut bins=vec![0;k::idp_bin_words(table.records.len() as u32).unwrap() as usize];
+    let mut bins=vec![0;bin_words(table.records.len())?];
+    let seen=u32::try_from(report.seen.len()).map_err(|_|IdError::InvalidGeometry("too many seen entries"))?;
+    let rejected=u32::try_from(report.rejected.len()).map_err(|_|IdError::InvalidGeometry("too many rejected entries"))?;
     let mut region=[0;4];
     let mut op=k::IdpAudit::default();
     let (mut matched,mut extent)=(false,0);
     loop {
-        op=k::idp_audit(op,report.seen.len() as _,report.rejected.len() as _,matched,extent).unwrap();
+        op=k::idp_audit(op,seen,rejected,matched,extent).unwrap();
         let i=op.index as usize;
         match op.request {
             1=>{

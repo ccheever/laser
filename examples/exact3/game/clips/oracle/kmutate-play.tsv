@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+play.lsrk	4	1	v>=1.0	false	refused	1	if v>=1.0: return 65536
+play.lsrk	4	1	>=	>	SURVIVED	1	if v>=1.0: return 65536
+play.lsrk	5	1	>	>=	SURVIVED	1	if not (v>0.0): return 0
+play.lsrk	9	1	rate<0	true	refused	1	if rate<0: return as_u64(as_u32(0)-%as_u32(rate))
+play.lsrk	14	1	or	and	refused	1	if mode!=0 or not crossed: return false
+play.lsrk	15	1	ahead	true	refused	1	if ahead: return pos==end
+play.lsrk	23	1	and	or	refused	1	if (lo==0 and hi==0) or gcx_done(pos:, end:, mode:, ahead:, crossed:): return initial
+play.lsrk	25	1	not ahead	false	refused	1	if not ahead: start=end-pos
+play.lsrk	31	1	==	!=	refused	2	if mode==0:
+play.lsrk	31	1	mode==0	true	refused	1	if mode==0:
+play.lsrk	32	1	!=	==	refused	1	if s.hi!=0 or x>=end:
+play.lsrk	32	1	s.hi!=0 or x>=end	false	refused	1	if s.hi!=0 or x>=end:
+play.lsrk	37	1	mode==2	false	refused	1	if mode==2: period=end<<1
+play.lsrk	37	1	mode==2	true	refused	1	if mode==2: period=end<<1
+play.lsrk	37	1	==	!=	refused	1	if mode==2: period=end<<1
+play.lsrk	40	1	>	>=	refused	1	if x>end:
+play.lsrk	42	1	true	false	refused	1	reverse=true
+play.lsrk	43	1	not ahead	true	refused	1	if not ahead: x=end-x
+play.lsrk	43	1	not	(removed)	refused	1	if not ahead: x=end-x
+play.lsrk	43	1	not ahead	false	refused	1	if not ahead: x=end-x
+play.lsrk	50	1	<	<=	refused	1	while lo<hi:
+play.lsrk	53	1	pos<at or (not inclusive and pos==at)	false	refused	2	if pos<at or (not inclusive and pos==at):
+play.lsrk	53	1	or	and	refused	1	if pos<at or (not inclusive and pos==at):
+play.lsrk	53	1	and	or	refused	1	if pos<at or (not inclusive and pos==at):
+play.lsrk	65	1	end==0 or pos>end or mode>2	false	refused	1	if end==0 or pos>end or mode>2: return bad
+play.lsrk	65	1	end==0 or pos>end or mode>2	true	refused	1	if end==0 or pos>end or mode>2: return bad
+play.lsrk	65	1	or	and	refused	2	if end==0 or pos>end or mode>2: return bad
+play.lsrk	65	1	>	>=	refused	1	if end==0 or pos>end or mode>2: return bad
+play.lsrk	75	1	up	false	refused	2	if up: room=end-at
+play.lsrk	75	1	up	true	refused	1	if up: room=end-at
+play.lsrk	76	1	==	!=	refused	1	let reaches=left>room or (left==room and mode==0)
+play.lsrk	76	1	==	!=	refused	1	let reaches=left>room or (left==room and mode==0)
+play.lsrk	76	1	or	and	refused	1	let reaches=left>room or (left==room and mode==0)
+play.lsrk	80	1	up	false	refused	1	if up:
+play.lsrk	92	1	<	<=	refused	0	for j in first..<past:
+play.lsrk	100	1	not reaches	true	refused	1	if not reaches: break
+play.lsrk	105	1	mode==1	false	refused	1	if mode==1:
+play.lsrk	105	1	mode==1	true	refused	2	if mode==1:
+play.lsrk	107	1	up	false	refused	1	if up: at=0
+play.lsrk	110	1	not	(removed)	refused	10	reverse=not reverse

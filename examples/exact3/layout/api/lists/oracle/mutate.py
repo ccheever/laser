@@ -2,6 +2,14 @@ import json, re
 import subprocess
 
 seeds=[
+    ('child event order','a[dir+4+i])\n\t\t\tlet foreign=a[p+1]', 'a[dir+4+hi-1-i])\n\t\t\tlet foreign=a[p+1]'),
+    ('child event reservation','if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)):', 'if true:'),
+    ('lane snapshot offset','if LA_LANE_WORDS>items.count-as_u32(slot):','if false:'),
+    ('lane shared truncation','if count%64!=0:', 'if false:'),
+    ('size overflow','if length>0xffffffff-LA_INTERN_BASE-8:', 'if length>=0xffffffff-LA_INTERN_BASE-8:'),
+    ('break tail bytes','if i<full:', 'if i<=full:'),
+    ('child directory','cursor.count=as_u32(a[dir+2]>>32)','cursor.count=0'),
+    ('hole splitting','if n-size>2:', 'if n-size>=2:'),
     ('recent cache','if a[131+hot]==as_u64(p): a[131+hot]=0','if false: a[131+hot]=0'),
     ('ref overflow','a[p+1]>=limit','a[p+1]>limit'),
     ('lane index range','index>=list.count or item.start_lane>65535','index>=list.count or item.start_lane>65536'),
@@ -81,7 +89,7 @@ def reject(laser,folder,source):
     for name,old,new in seeds:
         prefix='intern'
         if name.startswith('lane '): prefix='lane|snapshot'
-        if name.startswith('child '): prefix='child_(0|1|4|5|32|33|65)$|inline_drop|writer|child_retry'
+        if name.startswith('child '): prefix='child_(0|1|4|5|32|33|65)$|inline_drop|writer|child_retry|child_drain|child_limits|child_order'
         if name.startswith('hash ') or name in ['inline calc','block percent','fixed inline','block offer','clearance','inline proof']:
             prefix='spaces'
         if prefix not in groups:

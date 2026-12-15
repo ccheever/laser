@@ -1,6 +1,11 @@
 file	line	was	became	reason
 cells.lsrk	75	<	<=	Tied heads have identical keys. Normal merging advances all of them. The intentionally unmerged mode breaks on the first head before any tie.
 digest.lsrk	102	>=	>	One more local value is filled at offset 9. The tile routine only reads offsets 0 to 8, and the script lookup has no side effects.
+digest.lsrk	102	not field and i>=9	false	Only local slots 9 to 15 receive extra pure script lookups. The tile branch reads exactly the first nine slots.
+errors.lsrk	9	false	true	The changed argument is upper. Decimal digits have no letter case. Setting hex instead is caught by decimal message vectors.
 heights.lsrk	41	true	false	Every caller discards the return from rg_point. The three output writes are unchanged.
-revision.lsrk	178	>	>=	The heap can take either equal child. The distinct sorted prefix of integer keys is identical.
+journal.lsrk	4	>	>=	At equality through minus since and pending are identical. Both branches return that count.
+revision.lsrk	186	>	>=	The heap can take either equal child. The distinct sorted prefix of integer keys is identical.
+round.lsrk	10	0x80000000	0x80000001	The preceding zero check handles the only newly included word, 0x80000000.
+round.lsrk	10	<	<=	The sole differing input would be negative zero. The preceding zero check returns 1 before this branch.
 tiles.lsrk	26	<	<=	Face 2 has nx zero, so ay is zero and the next condition ay==1 is false.

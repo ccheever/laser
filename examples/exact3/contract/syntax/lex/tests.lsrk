@@ -28,13 +28,14 @@ pub fn test_cs_raw() -> bool:
   let range=cs_raw_token_text(name)
   return name.col==4 and range.start==3 and range.end==7 and unit.kind==CS_UNIT and cs_raw_token_is_trivia(comment) and comment.col==1 and comment.line==2
 
+// A binding sees numeric ABI results independently of the K constants.
 pub fn test_cs_raw_retry() -> bool:
   var raw: FixedArray[u32, 10]=fixed_new()
   var stack: FixedArray[u32, 4]=fixed_new()
   let bad=cs_scan_raw(src: b"x\xed\xa0\x80", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
-  if bad.status!=CS_UTF8 or bad.progress!=1 or bad.count!=0: return false
+  if bad.status!=CS_UTF8 or bad.status!=1 or bad.progress!=1 or bad.count!=0: return false
   let full=cs_scan_raw(src: b"a+1", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
-  if full.status!=CS_RAW_FULL or full.progress!=2 or full.count!=0 or full.remaining!=2: return false
+  if full.status!=CS_RAW_FULL or full.status!=2 or full.progress!=2 or full.count!=0 or full.remaining!=2: return false
   let ok=cs_scan_raw(src: b"--attr ==", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
   if ok.status!=CS_RAW_FULL: return false
   let retry=cs_scan_raw(src: b"1px+", edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
@@ -88,15 +89,15 @@ fn cs_attempt(src: Slice[u8], t, e, b, d: u32) -> CsLexResult:
 
 pub fn test_cs_no_publication() -> bool:
   let short=cs_attempt(src: b"first", t: 32, e: 7, b: 4, d: 1)
-  if short.status!=CS_TEXT_FULL or short.count!=0 or short.text_left!=4 or short.raw_count!=0: return false
+  if short.status!=CS_TEXT_FULL or short.status!=6 or short.count!=0 or short.text_left!=4 or short.raw_count!=0: return false
   let esc=cs_attempt(src: b"\x22\x5cu{1f642}\x22", t: 33, e: 0, b: 3, d: 1)
   if esc.status!=CS_TEXT_FULL or esc.bytes!=0: return false
   let bad=cs_attempt(src: b"x ~", t: 33, e: 6, b: 64, d: 1)
-  if bad.status!=CS_ERRORS_FULL or bad.count!=0 or bad.errors!=0 or bad.progress!=2: return false
+  if bad.status!=CS_ERRORS_FULL or bad.status!=5 or bad.count!=0 or bad.errors!=0 or bad.progress!=2: return false
   let deep=cs_attempt(src: b"(", t: 33, e: 0, b: 5, d: 1)
-  if deep.status!=CS_STACK_FULL or deep.tokens_left!=3: return false
+  if deep.status!=CS_STACK_FULL or deep.status!=3 or deep.tokens_left!=3: return false
   let eof=cs_attempt(src: b"first", t: 32, e: 0, b: 5, d: 1)
-  if eof.status!=CS_TOKEN_FULL or eof.count!=0 or eof.tokens_left!=2: return false
+  if eof.status!=CS_TOKEN_FULL or eof.status!=4 or eof.count!=0 or eof.tokens_left!=2: return false
   let ok=cs_attempt(src: b"first", t: 33, e: 0, b: 5, d: 1)
   return ok.status==0 and ok.count==3 and ok.tokens_left==0 and ok.bytes==5 and ok.text_left==0
 
@@ -191,3 +192,17 @@ pub fn test_cs_query_refusals() -> bool:
   if short.refusal!=2 or short.code!=0 or short.next!=CS_NONE: return false
   if cs_vendor_query(src: b"--ok=\xff", pos: 0)!=0 or cs_vendor_query(src: b"--ok=", pos: 6)!=0: return false
   return cs_vendor_query(src: b"x--ok=", pos: 1)==2 and cs_trivia_query(CS_COMMENT) and not cs_trivia_query(CS_SLASHDASH)
+
+pub fn test_cs_origin_abi_bounds() -> bool:
+  var raw: FixedArray[u32, 10]=fixed_new()
+  var tokens: FixedArray[u32, 33]=fixed_new()
+  var errors: FixedArray[u32, 7]=fixed_new()
+  var text: FixedArray[u8, 2]=fixed_new()
+  var stack: FixedArray[u32, 2]=fixed_new()
+  let line=cs_lex(src: b"x", line: 4294967295, col: 1, source_id: 42, mode: 2, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if line.status!=7 or line.count!=0 or line.raw_count!=0: return false
+  let col=cs_lex(src: b"x", line: 1, col: 4294967295, source_id: 42, mode: 2, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if col.status!=7 or col.count!=0 or col.raw_count!=0: return false
+  let max=cs_lex(src: b"x", line: 4294967294, col: 4294967294, source_id: 42, mode: 2, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if max.status!=0 or max.count!=3 or tokens[3]!=4294967295: return false
+  return tokens[23]==4294967295 and tokens[27]==4294967295

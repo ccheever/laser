@@ -4,7 +4,7 @@ fn value<'a>(plan: &'a Plan, code: exact_plan::Code) -> Value<'a> {
         0 => Value::Bound,
         1 => Value::Num(f64::from_bits(payload[0])),
         2 => Value::Bool(payload[0] != 0),
-        3 => Value::Str(plan.str(exact_plan::StrId(payload[0] as u32))),
+        3 => Value::Str(plan.str(exact_plan::StrId(u32::try_from(payload[0]).unwrap()))),
         _ => unreachable!(),
     }
 }
@@ -18,7 +18,7 @@ impl Children {
         let n = plan.nodes.len();
         let mut nodes = Vec::with_capacity(3 * n);
         for i in 0..n {
-            let node = plan.node(NodesId(i as u32));
+            let node = plan.node(NodesId(u32::try_from(i).expect("plan index exceeds u32")));
             nodes.extend([
                 node.parent.map_or(u32::MAX, |p| p.0),
                 node.order,

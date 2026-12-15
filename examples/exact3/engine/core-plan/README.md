@@ -24,11 +24,11 @@ paths against the pinned files. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
 57,398 physical lines. All 43 test files remain untouched.
 
-The current merge adds [catalogue](catalogue/README.md),
+The combined check includes [catalogue](catalogue/README.md),
 [bytecode](bytecode/README.md), [clocks](clocks/README.md),
 [links](links/README.md), [sites](sites/README.md) and
-[native](native/README.md). The [display](display/README.md) interface
-has no implementation yet. All other group directories are pending.
+[native](native/README.md). It also includes [paint](paint/README.md)
+and [display](display/README.md). All other group directories are pending.
 The pinned census fails in both stock and adapted plan suites.
 See [the report](REPORT.md) for counts, [evidence](evidence.json)
 for commands and [blockers](BLOCKERS.md) for reproductions.
@@ -70,8 +70,11 @@ Use `session/check.sh bench` for the paired modal workload. The
 the combined run leaves group files alone. The root default also
 installs selected session calls beside the index adapter. It replays
 the full public session harvest against that overlay, including modal
-readback across multiple calls. The rest of
-the scene graph and action evaluator run in Rust in that overlay.
+readback across multiple calls. For a dense numeric snapshot the
+adapter asks K for ordered action stores and their program counters.
+It handles up to 256 root slots and 512 parameter and declared-write
+words. Hooks, unsupported actions, mixed values and graph settlement
+still use Rust. The reharvest counts K evaluations and stores.
 
 ## Running index interface
 
@@ -124,9 +127,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 1,868 lines and the index Rust adapter has 357. The
-session oracle has 1,114 lines and its adapter has 81 lines of Rust
-and 122 lines of Python. Shell launchers are separate. These counts
+root oracle has 2,148 lines and the index Rust adapter has 357. The
+session oracle has 1,305 lines and its adapter has 161 lines of Rust
+and 131 lines of Python. Shell launchers are separate. These counts
 earn no source coverage.
 
 ## Public interface by defining file

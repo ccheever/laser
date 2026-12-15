@@ -12,6 +12,28 @@ order=[]
 body=combined.assemble(combined.manifest(),order)
 assert set('state/'+f for f in (here/'join.list').read_text().splitlines())<=set(order)
 assert order.count('types.lsrk')==1
+if sys.argv[1:]==['--vendors']:
+    # Diagnostic only. At 95645d51d three groups lack vendor join lists.
+    # Pull the actual missing definitions from their checked-in snapshots.
+    present=set(re.findall(r'^(?:pub )?(?:record|fn|const|sum) (\w+)',body,re.M))
+    candidates={}
+    for group in ['fields','windows','native']:
+        for path in sorted(Path(group,'vendor').rglob('*.lsrk')):
+            for block in check.join.declarations(path.read_text())[1:]:
+                name=re.match(r'(?:pub )?\w+ (\w+)',block)[1]
+                if name not in present:
+                    candidates[name]=(str(path),block.split('\n@export_abi')[0])
+    missing={}
+    need={'base_fnv64','base_sha256','base_padded','sc_rel_has','sc_symbol','SC_SHORT'}-present
+    while need:
+        for name in sorted(need):
+            missing[name]=candidates[name]
+        code='\n'.join(missing[n][1] for n in need)
+        need=set(re.findall(r'\b\w+\b',re.sub(r'//.*','',code))) & candidates.keys()-missing.keys()
+    print('Additional declarations', sorted(missing))
+    check.report['additional']={k:v[0] for k,v in missing.items()}
+    extra='\n'.join(block for _,block in missing.values())
+    body=re.sub(r'(?m)^(  )+',lambda m:'\t'*(len(m[0])//2),extra)+'\n'+body
 os.chdir(here)
 check.report.update(order=order,joined_sha256=hashlib.sha256(body.encode()).hexdigest())
 # Native development probe imports the frozen declarations as a sibling.

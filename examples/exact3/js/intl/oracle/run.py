@@ -19,11 +19,10 @@ work.mkdir(parents=True,exist_ok=True)
 ref = work / 'ref'
 laser = shutil.which(os.environ['LASER'])
 def compiler_pin():
-    if 'COMPILER_PIN' in os.environ:
-        return os.environ['COMPILER_PIN']
-    if 'KPORT' in os.environ:
-        return (Path(os.environ['KPORT'])/'compiler-pin').read_text().strip()
-    return subprocess.check_output(['git','-C',str(Path(laser).resolve().parent),'rev-parse','HEAD'],text=True).strip()
+    pin = os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    if os.environ.get('LASER_PIN', pin) != pin:
+        raise ValueError('K_PIN and LASER_PIN disagree')
+    return pin
 
 def rust_pin():
     if 'EXACT3_PIN' in os.environ:
@@ -41,10 +40,21 @@ def run(*args, mutant=False, **kw):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kw)
     if bool(p.returncode) != mutant:
         raise RuntimeError(cmd+'\n'+p.stdout+p.stderr)
+    if mutant and not p.stdout.strip():
+        raise RuntimeError(cmd+' returned no test report\n'+p.stderr)
     return p.stdout
 
-evidence['rustc'] = run('rustc','-V').strip()
+evidence['rustc'] = run('rustc','--version').strip()
 evidence['laser_sha256'] = hashlib.sha256(Path(laser).read_bytes()).hexdigest()
+
+def compare_vectors(path, text):
+    # Keep the oracle output available even when the comparison fails.
+    generated = work / path
+    generated.parent.mkdir(parents=True, exist_ok=True)
+    generated.write_bytes(text.encode())
+    if generated.read_bytes() != Path(path).read_bytes():
+        raise ValueError(f'Rust output differs from {path}. Inspect {generated}')
+    return Path(path).read_text()
 
 def stage(path):
     path.mkdir(exist_ok=True)
@@ -70,7 +80,8 @@ def proof(src, target):
 
 def reachable(code,target):
     # Retain each transitively referenced definition verbatim, together
-    # with all constants/types. Trim unused functions only on mutants.
+    # with the types and constants. Omit the built-in zone table only
+    # when the selected tests cannot reach it.
     pat=re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:\t[^\n]*\n|\n)*')
     bodies={m[1]:m[0] for m in pat.finditer(code)}
     def calls(text): return set(re.findall(r'\b((?:intl|base)_\w+)\(',text))
@@ -81,7 +92,10 @@ def reachable(code,target):
         if fn in needed: continue
         needed.add(fn)
         queue.extend(calls(bodies[fn]))
-    return pat.sub(lambda m: m[0] if m[1] in needed else '',code)
+    focused=pat.sub(lambda m: m[0] if m[1] in needed else '',code)
+    if focused.count('INTL_ZONES')==1 and 'INTL_ZONES' not in target:
+        focused=re.sub(r'(?m)^const INTL_ZONES:.*$', '', focused)
+    return focused
 
 def replay(name, code, vectors):
     global log
@@ -121,10 +135,15 @@ def replay(name, code, vectors):
                 group='locales'
             else:
                 group='plural|list|number|relative|money|compact|french'
-            target=''.join('\n@export_abi'+body for body in vectors.split('@export_abi')[1:]
+            preamble=Path('oracle/boundaries.lsrk').read_text().split('@export_abi')[0]
+            assert vectors.count(preamble)==1
+            bodies=vectors.replace(preamble,'',1).split('@export_abi')[1:]
+            target=''.join('\n@export_abi'+body for body in bodies
                            if re.match(r'\s*pub fn test_intl_('+group+r')(_|\()',body))
             assert target,group
-            target=Path('oracle/boundaries.lsrk').read_text().split('@export_abi')[0]+target
+            target=preamble+target
+            declarations=re.findall(r'(?m)^(?:pub )?(?:const|fn) (\w+)',target)
+            assert len(declarations)==len(set(declarations))
         focused=reachable(code,target)
         assert focused.count(old)==1,line
         path.write_text(focused.replace(old,new,1)+target)
@@ -160,7 +179,7 @@ def pack():
     (data/'utc.bin').write_bytes(subset(db,{b'UTC'}))
     (data/'tiny.bin').write_bytes(subset(db,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
-    Path('oracle/pack/vectors.txt').write_text(vectors)
+    vectors=compare_vectors('oracle/pack/vectors.txt',vectors)
     evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
     evidence['asset_sha256']=hashlib.sha256((data/'pruned.bin').read_bytes()).hexdigest()
     replay('format',joined(FILES),vectors+Path('oracle/boundaries.lsrk').read_text())
@@ -199,12 +218,19 @@ if sys.argv[1:]==['bench']:
     run('cargo','rustc',*cargo,'--manifest-path',ref/'intl/Cargo.toml','--example','bench',
         '--','-Lnative='+str(work),'-lstatic=catalogue_k',
         env=dict(os.environ,INTL_BINDINGS=str(work/'catalogue.rs')))
-    print(run(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/bench'),end='')
+    # Measure just the benchmark process on both Linux and macOS.
+    with subprocess.Popen([work.parent/'release/examples/bench']) as child:
+        _, status, usage = os.wait4(child.pid, 0)
+        child.returncode = os.waitstatus_to_exitcode(status)
+        if child.returncode:
+            raise subprocess.CalledProcessError(child.returncode, child.args)
+    kib = usage.ru_maxrss // 1024 if sys.platform == 'darwin' else usage.ru_maxrss
+    print(f'Peak RSS: {kib} KiB')
     sys.exit()
 (examples/'vectors.rs').write_text((ref/'intl/src/catalogue.rs').read_text()+
                                   '\n'+Path('oracle/vectors.rs').read_text()+Path('oracle/blob.rs').read_text())
 vectors = run('cargo','run',*cargo,'--manifest-path',ref/'Cargo.toml','--example','vectors')
-Path('oracle/vectors.txt').write_text(vectors)
+vectors=compare_vectors('oracle/vectors.txt',vectors)
 vectors,blobs=vectors.split('// blob\n')
 replay('blob',joined('vendor/base/text vendor/base/codec blob fallback load'),blobs)
 replay('catalogue',Path('vendor/base/number.lsrk').read_text()+Path('catalogue.lsrk').read_text(),vectors)
@@ -249,4 +275,6 @@ for label,path in [('reference',ref),('integrated',integrated)]:
 assert evidence['reference']==evidence['integrated']
 assert evidence['compiler_pin']==compiler_pin()
 assert evidence['laser_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()
-Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+report=work/'evidence.json'
+report.write_text(json.dumps(evidence,indent=2)+'\n')
+print('Evidence written to',report)

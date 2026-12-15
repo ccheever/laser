@@ -19,6 +19,10 @@ overflow-checks = true
 TOML
 cargo generate-lockfile --offline
 cargo test --workspace --offline --locked
-cargo build --workspace --offline --locked
-cargo build --workspace --release --offline --locked
+for profile in debug release; do
+    options=(--message-format=json)
+    if [ "$profile" = release ]; then options+=(--release); fi
+    cargo build --workspace --offline --locked "${options[@]}" >"$S/$profile-artifacts.jsonl"
+    python3 "$common/artifacts.py" "$S/$profile-artifacts.jsonl" >"$S/$profile-args"
+done
 cd "$S"
