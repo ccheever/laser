@@ -411,3 +411,19 @@ pub fn ct_route(flags: u32, text: Slice[u8], same, clean: bool) -> u32:
 			if clean and (flags&4)==0: return route|16
 			return route
 	return route|8
+
+// CF supplies (location, length) pairs in signed UTF-16 coordinates.
+// Convert both endpoints before sorting. Surrogate halves can collapse
+// to the same byte even when the CF offsets differ.
+@export_abi
+pub fn ct_token_ranges(pairs: Slice[u64], offsets: Slice[u32], count: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if pairs.len%2!=0 or pairs.len>dst.len: return 0xffffffff
+	if offsets.len!=0 and offsets.len<=count: return 0xffffffff
+	for i in 0..<(pairs.len/2):
+		let p=i*2
+		let start=as_i64(pairs[p])
+		let length=as_i64(pairs[p+1])
+		dst[p]=ct_byte(offsets:, count:, index: start)
+		dst[p+1]=ct_byte(offsets:, count:, index: start+length)
+	return ct_boundaries(edit values: dst.take_mut(pairs.len))
