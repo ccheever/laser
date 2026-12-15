@@ -20,3 +20,6 @@ limits	if op==4: return s[3]	if false: return s[3]
 limits	if op==5 or op==6:	if true:
 single_slot	if q.len<4 or q[0]>q[1]	if q.len<=4 or q[0]>q[1]
 single_slot	if op==1:	if false:
+empty_field	if end>=i+2 and	if end>i+2 and
+wait_capacity	if step==2: return 26	if step!=2: return 26
+wait_capacity	if result==4: return 11	if false: return 11

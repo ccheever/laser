@@ -158,3 +158,18 @@ pub fn test_single_slot() -> bool:
 	if dev_queue(edit q: one.as_mut_slice(), op: 1, id: 1, action: 3)!=18446744073709551615: return false
 	if dev_queue(edit q: one.as_mut_slice(), op: 4, id: 0, action: 0)!=0: return false
 	return one[0]==0
+
+pub fn test_empty_field() -> bool:
+	return dev_field(s: b"{\"\":7}", start: 0, key: b"")==4
+
+pub fn test_wait_capacity() -> bool:
+	if dev_scenario(2)!=26 or dev_scenario(3)!=18: return false
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	f[0]=3
+	f[1]=17
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice().tail_mut(2), id: 17, action: 2, completion: 1)!=11: return false
+	if f[0]!=3 or a[2]!=0: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 17, action: 2, completion: 1)!=5: return false
+	return a[0]==1 and a[1]==17
