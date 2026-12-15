@@ -753,3 +753,17 @@ all suites. Thirty seeded edits were rejected. A further seven million
 generated decoder calls covered the seven variants equally. The largest
 legal row count produced identical 67,109,041-byte images. At one row
 over the limit the two panics identified list_maxima with the same text.
+
+## Builder and collection mutation replay
+
+Run the corresponding group check once and export its printed scratch
+path as PLAN_PRODUCER_VECTORS. Set TMPDIR to a scratch directory.
+The mutation replay compares the SHA-256 of each stock vector with
+the committed receipt before compiling the altered K source. For each
+builder file and for collection/write_sites.lsrk and
+collection/pointers.lsrk run the following from the plan root.
+
+```bash
+f=builder/types.lsrk
+kmutate "$f" --root . --run "python3 -B oracle/producer_fault.py $f" --max 6 --timeout 150
+```
