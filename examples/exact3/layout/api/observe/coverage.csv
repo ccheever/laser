@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+layout/api/src/incremental/children.rs,501,src,untouched,0,shared.lsrk,observe group. Shared declarations only. Rust owns behavior.
+layout/api/src/incremental/observe.rs,477,src,untouched,0,,observe group. Rust owns the file.
+layout/api/src/incremental/state.rs,211,src,untouched,0,,observe group. Rust owns the file.
+layout/api/src/incremental/state/compare.rs,100,src,untouched,0,,observe group. Rust owns the file.
+layout/api/src/incremental/unfinished.rs,52,src,untouched,0,,observe group. Rust owns the file.
