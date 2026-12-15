@@ -745,10 +745,13 @@ pub fn test_host_time() -> bool:
 	if s[0]!=0: return false
 	if med_host(edit s: s.as_mut_slice(), event: 2, op: 1, error: 0, now: 20)!=1: return false
 	if s[0]!=20: return false
-	var out: FixedArray[u8,64]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
 	let want=b"audio recording already active in session"
-	let n=med_text(code: 22, arg: b"", edit dst: out.as_mut_slice())
-	return n==want.len and out.as_slice().eq_at(0,want)
+	let n=med_text(code: 22, arg: b"", edit dst: buf.as_mut_slice())
+	return n==want.len and base_compare(a: buf.as_slice().take(n), b: want)==0
 
 pub fn test_no_boxes() -> bool:
 	return not med_moof(s: b"{}", p: 2)
+
+pub fn test_empty_field() -> bool:
+	return med_field(s: b"{\"\":7}", start: 0, key: b"")==4
