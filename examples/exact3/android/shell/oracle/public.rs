@@ -39,6 +39,28 @@ fn union(bypass: bool) {
     }
 }
 
+fn clock_debug() {
+    let samples = [
+        (0, 5), (7, 2), (0, 0), (u64::MAX, u64::MAX),
+        (0, u64::MAX), (u64::MAX, 0), (1, 0), (0, 1),
+        (0, 1 << 63), (1 << 63, 0), (0, (1 << 63) + 1), ((1 << 63) + 1, 0),
+    ];
+    let expected = samples.map(|pair| stock::LaunchClock::start(|| pair));
+    let actual = samples.map(|pair| mixed::LaunchClock::start(|| pair));
+    assert_eq!(actual.map(|v| format!("{v:?}")), expected.map(|v| format!("{v:?}")));
+    for (reference, clock) in expected.into_iter().zip(actual) {
+        assert_eq!(format!("{clock:#?}"), format!("{reference:#?}"));
+        assert_eq!(format!("{clock:x?}"), format!("{reference:x?}"));
+        assert_eq!(format!("{clock:X?}"), format!("{reference:X?}"));
+        for boot in [0, 5, u64::MAX] {
+            assert_eq!(clock.wall_at(boot), reference.wall_at(boot));
+        }
+        for (a, b) in expected.into_iter().zip(actual) {
+            assert_eq!(reference == a, clock == b);
+        }
+    }
+}
+
 fn clocks() {
     for (sec, ns) in [(2, 7), (18446744073, 709551615), (18446744073, 709551616),
                       (18446744074, 0), (18446744074, 999999999)] {
@@ -91,6 +113,7 @@ fn main() {
     let bypass = std::env::args().nth(1).as_deref() == Some("bypass");
     union(bypass);
     if bypass { return; }
+    clock_debug();
     let hook=std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
     clocks();
