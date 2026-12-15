@@ -526,3 +526,33 @@ fn plane(rects: impl Iterator<Item=CellRect>) -> Vec<i32> {
             start=end;
         }""")
     swap("vt","out.push_str(line.trim_end());","out.push_str(&line[..crate::k::term_vt_trim(line.as_bytes()).unwrap() as usize]);")
+    section("term/unix","let cols = ws.map_or(80", "\n    }\n}", """
+        let (c,r,x,y)=ws.map_or((0,0,0,0),|w|(w.ws_col,w.ws_row,w.ws_xpixel,w.ws_ypixel));
+        let mut d=[0;4];
+        assert!(crate::k::term_unix_size(ws.is_some(),c.into(),r.into(),x.into(),y.into(),&mut d).unwrap());
+        Self{cols:d[0] as usize,rows:d[1] as usize,cell_px_w:d[2] as u16,cell_px_h:d[3] as u16}""")
+    section("term/unix","if alt_screen {", "let tty_fd = tty_file", """
+        let mut step=[0];
+        let mut buf=[0;64];
+        let mut status=Ok(());
+        loop {
+            match crate::k::term_unix_guard(&mut step,alt_screen,status.is_ok(),&mut buf).unwrap() {
+                0=>break,
+                u32::MAX=>return Err(status.unwrap_err()),
+                65=>status=out.flush(),
+                n=>status=out.write_all(&buf[..n as usize])
+            }
+        }
+        """)
+    section("term/unix",r'let _ = out.write_all(b"\x1b[<u', "let stdin = io::stdin();","""
+        let mut step=[4];
+        let mut buf=[0;64];
+        let mut ok=true;
+        loop {
+            match crate::k::term_unix_guard(&mut step,self.alt_screen,ok,&mut buf).unwrap() {
+                66=>break,
+                65=>ok=out.flush().is_ok(),
+                n=>ok=out.write_all(&buf[..n as usize]).is_ok()
+            }
+        }
+        """)

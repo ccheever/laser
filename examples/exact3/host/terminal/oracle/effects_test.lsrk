@@ -139,3 +139,20 @@ pub fn test_term_vt_progress() -> bool:
 	if term_vt_piece(bytes: text,start: 0)!=4 or term_vt_piece(bytes: text,start: 4)!=5: return false
 	if term_vt_piece(bytes: text,start: 5)!=6 or term_vt_piece(bytes: text,start: 6)!=0: return false
 	return term_vt_trim(b" \x09x\xe3\x80\x80 ")==3 and term_vt_trim(b"\xff")==0xffffffff
+
+pub fn test_term_guard() -> bool:
+	facets fuel
+	var step: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u32,4]=fixed_new()
+	if not term_unix_size(ok: false,cols: 0,rows: 0,x: 0,y: 0,edit dims: d.as_mut_slice()): return false
+	if d[0]!=80 or d[1]!=24 or d[2]!=8 or d[3]!=16: return false
+	if not term_unix_size(ok: true,cols: 100,rows: 2,x: 50,y: 24,edit dims: d.as_mut_slice()): return false
+	if d[2]!=1 or d[3]!=12: return false
+	let n=term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: true,edit dst: buf.as_mut_slice())
+	if n!=15 or not buf.as_slice().eq_at(0,b"\x1b[?1049h\x1b[2J\x1b[H"): return false
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: true,ok: false,edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	step[0]=4
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: true,edit dst: buf.as_mut_slice())==0: return false
+	if term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())!=65: return false
+	return term_unix_guard(edit step: step.as_mut_slice(),alt: false,ok: false,edit dst: buf.as_mut_slice())==66

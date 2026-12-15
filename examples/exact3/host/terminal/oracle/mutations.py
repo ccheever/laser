@@ -36,6 +36,7 @@ seeds.update({
     "image_sample": ("red+=rgb>>16","red+=rgb>>17"),
     "image_protocol": ('b"ghostty"', 'b"Ghostty"'),
     "unix_hup": ("let closed=hup|err","let closed=err"),
+    "unix_cleanup": ("p==5 and not alt","p==5 and alt"),
     "keys_invalid": ("return (as_u64(i)<<32)|as_u64(repl)", "return (as_u64(i+1)<<32)|as_u64(repl)"),
     "measure_crlf": ("return paragraph","return not paragraph"),
     "measure_control": ("and g[0]==9", "and g[0]==8"),
