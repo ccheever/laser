@@ -169,7 +169,7 @@ calls explicitly allowed a separate cursor assertion at each step. The
 Node test uses the emitted wasm module and checks the first failed test
 index, in addition to direct word-for-word comparison of the 905 vectors.
 
-The repeated release run in oracle/baseline-current.txt had nine matching
+The earlier release run at b61370560 had nine matching
 digests. Median Rust time was 3,352,333 ns and median K time 7,214,292 ns
 for the same 102,800 operations. Rust won eight pairs and combined peak
 RSS was 2,473,984 bytes. Other lanes were active and individual samples
@@ -269,3 +269,26 @@ tests passed 2/2. The stock and adapter totals in the table above were
 reproduced on all 1,051 cases with identical failure operand digests.
 Both ignored wide draws passed separately. The check exited 1 with the
 dependent gate still red. No row has been promoted to rung 3.
+
+## Independent audit follow-up on 91ed8193
+
+The complete review response is in AUDIT-RESPONSE.md. The new collector
+adds 256 reflected and rotated placements and sweeps plus the reported
+signed-zero union. The K-only run from a Git export exercised 158 tests
+in native, ASan/UBSan, Pilot and wasm and matched the primary 1,162
+window observations and four separate zero cases. Lean approved 374 sites
+and kept 434 runtime checks. All 12 vendor sources matched the parent
+game ports and the license matched base snapshot 006.
+
+The nine paired samples in oracle/baseline-current.txt now cover 128,400
+window calls apiece. Every digest matched. Median elapsed times were
+4.023 ms for Rust and 12.851 ms for K. The combined peak RSS was
+2,572,288 bytes. The measurement includes a bridge crossing per call.
+The host was shared. The previous run used a smaller, different corpus.
+
+The separate algorithm probe allocates input and workspace outside the
+timed portions and checks the result against a known descending input,
+its complete permutation, the sequence of IDs from zero and the expected
+contact validation. It repeats the same sizes on every full check.
+The ordered-index trial still checks one million generated inputs through
+the Rust encoder and decoder. Its verdict concerns already decoded rows.
