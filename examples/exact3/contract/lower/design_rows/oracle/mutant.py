@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(dir=work) as path:
     roots=[]
     for name,b in blocks.items():
         if not name.startswith('test_cl_design_rows_'):continue
-        if group in ('control_roles','diagnostics') and 'cl_control_roles' in b:roots.append(name)
+        if group in ('control_roles','diagnostics') and ('cl_control_roles' in b or 'cl_dr_' in b):roots.append(name)
         elif group=='inherit' and 'cl_theme_inherit' in b:roots.append(name)
         elif group not in ('control_roles','diagnostics','inherit') and 'cl_rows_' in b:roots.append(name)
     assert roots

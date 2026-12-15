@@ -27,6 +27,7 @@ pub fn controls(cases:&mut Vec<Value>){
         (all,"select class=\"Hot Cold\" accent-color=(ok ? none : \"auto\")"),
         ("macos","input type=ok\n    input type=\"file\"\n    progress value=false start=true"),
         ("terminal","select"),
+        ("web","select appearance=\"auto\""),
         ("web","button buttonStyle=\"filled\""),
     ];
     for (i,(hosts,body)) in inputs.iter().enumerate(){
@@ -37,7 +38,7 @@ pub fn controls(cases:&mut Vec<Value>){
         for host in hosts.split_whitespace(){
             cx.targets.push(Target{name:host.to_owned(),from:vec![format!("`{host}/`")]});
         }
-        let ink=if i==22 {None} else {Some((if i==8{1.059}else{2.999},i%2==1))};
+        let ink=if i==23 {None} else {Some((if i==8{1.059}else{2.999},i%2==1))};
         roles::note_accent(&mut cx,ink);
         let (r,d)=cx.accent_ink.unwrap_or((3.0,false));
         cases.push(json!(["control_roles_note_accent",[ink.is_some(),r,d],

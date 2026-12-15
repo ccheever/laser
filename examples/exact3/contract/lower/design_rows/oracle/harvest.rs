@@ -1,5 +1,5 @@
 use crate::theme::rows::*;
-use contract_syntax::{Attr, Expr, Span};
+use contract_syntax::Span;
 use serde_json::{json, Value};
 
 #[test]
@@ -18,6 +18,9 @@ fn harvest_design_rows() {
     }
     crate::theme::inherit::harvester::harvest(&mut cases);
     crate::dr_controls::controls(&mut cases);
+    crate::theme::rows::harvester::harvest(&mut cases);
+    crate::theme::rows::harvester::timestamps(&mut cases);
+    crate::theme::rows::harvester::ordering(&mut cases);
     std::fs::write(std::env::var("DESIGN_VECTORS").unwrap(),
         cases.iter().map(|v|format!("{v}\n")).collect::<String>()).unwrap();
 }

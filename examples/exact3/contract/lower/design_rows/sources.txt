@@ -5,3 +5,5 @@ inherit.lsrk
 rows.lsrk
 control_roles.lsrk
 diagnostics.lsrk
+retention.lsrk
+query.lsrk

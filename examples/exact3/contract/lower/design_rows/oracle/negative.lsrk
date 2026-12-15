@@ -39,3 +39,70 @@ pub fn test_cl_design_rows_partition_limits() -> bool:
     attrs[i]=0
   if cl_theme_inherit_partition(data: b"",dials: ids.as_slice(),attrs: attrs.as_slice(),styles: b"",mode: 2,edit kept: kept.as_mut_slice().take_mut(0),edit omitted: omitted.as_mut_slice(),edit work: w.as_mut_slice())!=2: return false
   return cl_theme_inherit_partition(data: b"",dials: ids.as_slice(),attrs: attrs.as_slice(),styles: b"",mode: 3,edit kept: kept.as_mut_slice(),edit omitted: omitted.as_mut_slice(),edit work: w.as_mut_slice())==5
+
+@export_abi
+pub fn test_cl_design_rows_control_roles_invalid() -> bool:
+  var attrs: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  let empty=attrs.as_slice().take(0)
+  if cl_control_roles_all(text: b"",attrs: attrs.as_slice(),expr: empty,classes: empty,lo: 0,hi: 0,edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  if cl_control_roles_all(text: b"",attrs: empty,expr: empty,classes: empty,lo: 0,hi: 1,edit dst: dst.as_mut_slice())!=CL_NONE-1: return false
+  var h: FixedArray[u32,12]=fixed_new()
+  var a: FixedArray[u32,5]=fixed_new()
+  a[1]=5
+  let ok=cl_dr_hold(text: b"color",attrs: a.as_slice(),id: 0,edit holds: h.as_mut_slice())
+  if not ok or h[11]!=0 or h[10]!=1: return false
+  a[1]=19
+  let again=cl_dr_hold(text: b"::placeholder color",attrs: a.as_slice(),id: 0,edit holds: h.as_mut_slice())
+  return again and h[11]==1
+
+@export_abi
+pub fn test_cl_design_rows_query_limits() -> bool:
+  var one: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  var hit: FixedArray[u8,1]=fixed_new()
+  let empty=one.as_slice().take(0)
+  if cl_rows_reach(touched: empty,edges: one.as_slice(),edit hit: hit.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_reach(touched: one.as_slice(),edges: empty,edit hit: hit.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_rows_before(after: empty,places: one.as_slice(),edit ids: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_grouped(keys: one.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_literal_ty(b"\x04\x02")!=CL_NONE: return false
+  if cl_rows_kept(name: b"x",target: 0,rows: b"x",kinds: b"\x04")!=5: return false
+  if cl_rows_kept(name: b"x",target: 0,rows: b"x",kinds: b"\x03\x02")!=5: return false
+  return cl_rows_occurrences(name: b"font",target: 0,computed: false,kinds: b"",edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_scopes() -> bool:
+  if cl_rows_typed(kinds: b"\x06",refs: b"\xff")!=6: return false
+  if cl_rows_typed(kinds: b"\x04\x06\x02",refs: b"")!=0: return false
+  if cl_rows_typed(kinds: b"\x08",refs: b"\x04")!=0: return false
+  if cl_rows_typed(kinds: b"\x08",refs: b"\x06")!=0: return false
+  return cl_rows_typed(kinds: b"\x08",refs: b"\x00\x01\x02\x03\x07\x08\x09\x0a")==8
+
+@export_abi
+pub fn test_cl_design_rows_requests() -> bool:
+  var failure: FixedArray[u32,1]=fixed_new()
+  let empty=failure.as_slice().take(0)
+  if cl_rows_request(first: false,stale: false,reached: 0,after: empty)!=0: return false
+  if cl_rows_request(first: true,stale: true,reached: 1,after: empty)!=0: return false
+  if cl_rows_request(first: true,stale: false,reached: 1,after: failure.as_slice())!=3: return false
+  if cl_rows_request(first: false,stale: false,reached: 1,after: failure.as_slice())!=2: return false
+  if cl_rows_request(first: false,stale: false,reached: 1,after: empty)!=1: return false
+  if cl_rows_component(target: 4,index: 2,count: 3)!=1: return false
+  if cl_rows_component(target: 5,index: 3,count: 3)!=0: return false
+  if cl_rows_component(target: 5,index: 2,count: 3)!=2: return false
+  if cl_rows_refold(supplied: true,synthetic: false,profiled: false): return false
+  if not cl_rows_refold(supplied: true,synthetic: false,profiled: true): return false
+  if not cl_rows_refold(supplied: false,synthetic: false,profiled: false): return false
+  return cl_rows_refold(supplied: true,synthetic: true,profiled: false)
+
+@export_abi
+pub fn test_cl_design_rows_providers() -> bool:
+  if cl_rows_judge(name: b"font",target: 5,inherited: true,unread: true,fonts: true,computed: false,numbers: false)!=0: return false
+  if cl_rows_judge(name: b"font",target: 5,inherited: false,unread: true,fonts: true,computed: false,numbers: false)!=1: return false
+  if cl_rows_judge(name: b"font",target: 5,inherited: false,unread: false,fonts: true,computed: false,numbers: false)!=2: return false
+  if cl_rows_judge(name: b"font-family",target: 0,inherited: false,unread: false,fonts: true,computed: true,numbers: false)!=3: return false
+  if cl_rows_judge(name: b"flex",target: 4,inherited: false,unread: false,fonts: false,computed: false,numbers: false)!=4: return false
+  if cl_rows_judge(name: b"flex",target: 4,inherited: false,unread: false,fonts: false,computed: true,numbers: false)!=5: return false
+  if cl_rows_judge(name: b"width",target: 0,inherited: false,unread: false,fonts: false,computed: false,numbers: true)!=6: return false
+  return cl_rows_judge(name: b"font",target: 5,inherited: false,unread: false,fonts: false,computed: false,numbers: false)==7

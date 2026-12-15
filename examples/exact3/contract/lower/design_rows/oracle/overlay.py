@@ -25,6 +25,11 @@ def harvest(target,tree):
     with (src/'theme/inherit.rs').open('a') as f:
         f.write('\n#[cfg(test)] pub(crate) mod harvester {\n'+(here/'inherit.rs').read_text()+'\n}\n')
 
+    with (src/"theme/rows.rs").open("a") as f:
+        f.write("\n#[cfg(test)] pub(crate) mod harvester {\n"+(here/"rows.rs").read_text()+"\n}\n")
+
+    observe(src)
+
 def integrated(run,work,target,tree):
     from adapter.install import install
     folder=target/'dr_integrated'
@@ -44,3 +49,60 @@ def integrated(run,work,target,tree):
         print(package,counts[package],flush=True)
         assert counts[package]
     return counts
+
+def observe(src):
+    # Rename the reference functions in scratch and insert forwarding probes.
+    # No statements in their bodies or in the tests change.
+    shutil.copyfile(here/'live.rs',src/'dr_live.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod dr_live;\n')
+    p=src/'theme/inherit.rs'
+    raw=p.read_text()
+    head=raw[raw.index('pub(super) fn unsaid('):raw.index('    #[cfg(test)]\n    if tests::seeded')]
+    p.write_text(raw.replace(head,head+'''
+    let answer=dr_original_unsaid(dials,attr,#[cfg(test)] entries);
+    #[cfg(test)]
+    crate::dr_live::read(dials,attr,answer);
+    answer
+}
+'''+head.replace('fn unsaid(','fn dr_original_unsaid(')))
+    p=src/'theme/rows.rs'
+    raw=p.read_text()
+    head='    fn stale(&self) -> bool {'
+    raw=raw.replace(head,head+'''
+        let answer=self.dr_original_stale();
+        #[cfg(test)]
+        for (path,resolved,len,time) in &self.files {
+            let m=std::fs::metadata(resolved).ok();
+            let id=match (path.canonicalize(),m.as_ref()) {
+                (Ok(p),Some(_))=>u64::from(p!=*resolved),_=>u64::MAX
+            };
+            let new=m.as_ref().filter(|v|v.len()==*len).and_then(|v|v.modified().ok());
+            crate::dr_live::emit(serde_json::json!(["rows_stale",
+                [0,id,len,m.as_ref().map_or(0,|v|v.len()),0,u64::from(m.as_ref().is_some_and(|v| v.len()==*len) && new!=*time)],answer]));
+        }
+        answer
+    }
+    fn dr_original_stale(&self) -> bool {''')
+    head='fn literal_ty(e: &Expr) -> contract_types::Ty {'
+    raw=raw.replace(head,head+'''
+    let answer=dr_original_literal_ty(e);
+    #[cfg(test)] {
+        use contract_types::Ty;
+        let mut todo=vec![e];
+        let mut kinds=vec![];
+        while let Some(node)=todo.pop(){
+            kinds.push(match node{
+                Expr::Ternary(_,a,b,_)=>{todo.push(b);todo.push(a);4},
+                Expr::Match{some,none,..}=>{todo.push(none);todo.push(some);5},
+                Expr::Let{body,..}=>{todo.push(body);6},
+                Expr::Number(..)=>3,Expr::Str(..)=>2,Expr::None(..)=>1,_=>0
+            });
+        }
+        let result=match &answer{Ty::Number=>3,Ty::String=>2,Ty::Option(_)=>1,_=>0};
+        crate::dr_live::emit(serde_json::json!(["rows_literal_ty",[kinds],result]));
+    }
+    answer
+}
+fn dr_original_literal_ty(e: &Expr) -> contract_types::Ty {''')
+    p.write_text(raw)

@@ -40,8 +40,18 @@ def oracle():
     raw=work/'vectors.jsonl'
     raw.unlink(missing_ok=True)
     env['DESIGN_VECTORS']=str(raw)
-    run('cargo','test','--offline','--locked','-p','contract-lower','--lib','harvest_design_rows',cwd=ref)
-    return raw.read_text()
+    live=work/'live.tsv'
+    live.unlink(missing_ok=True)
+    env['DESIGN_LIVE']=str(live)
+    log=run('cargo','test','--offline','--locked','-p','contract-lower','--lib','--','--test-threads=1',cwd=ref)
+    rows=sorted(set(live.read_text().splitlines()))
+    tests=sorted(set(r.split('\t')[0] for r in rows))
+    for name in re.findall(r'test (theme::(?:rows|inherit)::tests::\w+) \.\.\. ok',log):
+        assert name in tests,name
+    assert len(tests)>=8
+    global live_tests
+    live_tests=tests
+    return raw.read_text()+''.join(r.split('\t')[1]+'\n' for r in rows)
 
 def main():
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
@@ -73,7 +83,7 @@ def main():
     counts=integrated(run,work,target,tree)
     report=dict(initial,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
         rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
-        rung2=dict(vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
+        rung2=dict(embedded_tests=live_tests,vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
         commands=commands)
     require_unchanged(initial,'design rows')
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
