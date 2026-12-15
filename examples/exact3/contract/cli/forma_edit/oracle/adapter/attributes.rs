@@ -22,7 +22,7 @@ fn style_attribute<'a>(decl:&'a contract_syntax::StyleDecl,row:&str)->Option<&'a
         attrs.extend([u32::from(a.written),names.len().try_into().unwrap(),a.name.len().try_into().unwrap()]);
         names.extend(a.name.bytes());
         for lowered in [contract_lower::tags::rows(a),contract_lower::tags::rows(&Attr{name:row.to_owned(),..a.clone()})]{
-            attrs.extend([ids.len().try_into().unwrap(),lowered.len().try_into().unwrap()]);
+            attrs.extend([u32::try_from(ids.len()).unwrap(),lowered.len().try_into().unwrap()]);
             ids.extend(lowered.iter().map(|x|*x as u32));
         }
     }
