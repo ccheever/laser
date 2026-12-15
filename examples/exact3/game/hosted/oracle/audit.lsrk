@@ -156,3 +156,57 @@ pub fn test_hw_plain_key_capacity() -> bool:
 		if hw_plain(schema: schema.as_slice(), names: b"a", data: b"\x01", edit stack: stack.as_mut_slice(), edit dst: buf.take_mut(i))!=HW_BAD: return false
 	if hw_plain(schema: schema.as_slice(), names: b"a", data: b"\x01", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=7: return false
 	return hw_prefix(s: dst.as_slice(), prefix: b"{\"a\":1}")
+
+// Quoted member cost includes both quotes, the colon and one separator.
+pub fn test_hw_member_cost() -> bool:
+	facets fuel
+	var keys: Arena[u8]=arena_new(0)
+	var r: FixedArray[u32, 12]=fixed_new()
+	for i in 0..<10921:
+		if not keys.push(31): return false
+	for i in 0..<7:
+		if not keys.push(97): return false
+	let bytes=keys.as_slice()
+	for i in 0..<3:
+		if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: bytes.take(10926+i), start: 0, id: 0, formed: true)!=12: return false
+		if i==0 and r[11]!=65535: return false
+		if i!=0 and r[11]!=65536: return false
+	return true
+
+pub fn test_hw_absent_withdrawal() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var errors: FixedArray[u32, 1]=fixed_new()
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	if hw_publish(edit state: s.as_mut_slice(), whole: false)!=1: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 0, start: 0, length: 0)!=0: return false
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"", edit refused: errors.as_mut_slice(), arrived: true)!=0: return false
+	return s[0]==0 and s[2]==1 and hw_publish(edit state: s.as_mut_slice(), whole: false)==0 and s[1]==1
+
+pub fn test_hw_publication_events() -> bool:
+	var r: FixedArray[u32, 24]=fixed_new()
+	var s: FixedArray[u64, 4]=fixed_new()
+	var errors: FixedArray[u32, 2]=fixed_new()
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: false)!=12: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 0, start: 0, length: 0)!=0 or r[10]!=0: return false
+	if hw_change(edit rows: r.as_mut_slice(), i: 0, event: 1, start: 0, length: 0)!=1: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)!=12: return false
+	if hw_declare(edit rows: r.as_mut_slice(), used: 12, keys: b"ab", start: 1, id: 1, formed: true)!=24: return false
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 0, event: 3, start: 0, length: 65530)
+	let _=hw_change(edit rows: r.as_mut_slice(), i: 12, event: 3, start: 0, length: 1)
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"1", edit refused: errors.as_mut_slice(), arrived: false)!=1 or r[19]!=1: return false
+	// Reconciliation can free space before this poll starts. Retry is
+	// measured against the byte count on entry to the poll itself.
+	if hw_retain(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), i: 0, exists: false) or s[0]!=0: return false
+	if hw_poll(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), data: b"1", edit refused: errors.as_mut_slice(), arrived: true)!=0: return false
+	return s[0]==0 and r[19]==1 and r[17]==0
+
+pub fn test_hw_snapshot_open() -> bool:
+	var s: FixedArray[u64, 4]=fixed_new()
+	var r: FixedArray[u32, 12]=fixed_new()
+	var key: FixedArray[u8, 8]=fixed_new()
+	var stack: FixedArray[u8, 8]=fixed_new()
+	let _=hw_declare(edit rows: r.as_mut_slice(), used: 0, keys: b"a", start: 0, id: 0, formed: true)
+	if hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" \t", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	if hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" [}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice()): return false
+	return hw_snapshot(edit state: s.as_mut_slice(), edit rows: r.as_mut_slice(), keys: b"a", src: b" {}", edit stack: stack.as_mut_slice(), edit key: key.as_mut_slice())

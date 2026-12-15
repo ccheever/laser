@@ -27,7 +27,7 @@ The first two programs link the original public crate. The last includes
 the unedited private Rust publication module to reach values a healthy
 Publish cannot produce. Replay generates K calls from the recorded inputs
 and checks expected values, lengths, refusals and progress. Several timing
-rows share one history. The resulting suite includes 248 tests with the
+rows share one history. The resulting suite includes 252 tests with the
 private checks. All passed under native optimization, forced checks with
 ASan and UBSan, and Pilot. Lean approved 1,201 of 2,187 CheckIr sites.
 The other 986 retain runtime checks. No assembly proof or general proof of

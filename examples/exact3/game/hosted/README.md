@@ -79,7 +79,7 @@ The original crate excludes wasm32 at its root.
 
 The seven implementation files contain 1,074 lines of K. Separate scaffolding
 comprises 1,568 lines of Rust in `oracle/adapter`, 1,250 lines of Rust harness
-and benchmark, 686 lines of K tests and 726 lines of Python and shell
+and benchmark, 740 lines of K tests and 731 lines of Python and shell
 including the entry point. These counts exclude generated bindings, input
 data and 24 verbatim dependency files. None of that scaffolding earns port
 credit.
