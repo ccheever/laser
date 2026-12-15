@@ -33,6 +33,9 @@ def install(src):
     p=src/"viewport.rs"
     s=p.read_text()
     p.write_text(s[:s.index("impl Sample")]+s[s.index("pub type Project"):s.index("fn project_segment")]+Path("oracle/adapter/viewport.rs").read_text())
+    p=src/"terminal_reload.rs"
+    s=p.read_text()
+    p.write_text(s[:s.index("/// Extract settled")]+Path("oracle/adapter/reload.rs").read_text())
     body("lib.rs","new",'''let mut dst=vec![0;20+code.len()+message.len()+2*reason.len()];
         let n=k::cd_failure_new(code.as_bytes(),message.as_bytes(),reason.as_bytes(),&mut dst).unwrap();
         Self(Cause::Report(Value::from_bytes(&dst[..n as usize]).expect("K report")))''')
@@ -176,7 +179,7 @@ def integrated(run,work,crate,reference,scratch):
         expected=[l for l in Path("oracle/state.txt").read_text().splitlines() if l.split()[0] in ("due","order","reload")]
         assert sorted(probes)==sorted(expected) and expected,(probes,expected)
         calls["additional_probes"]=sorted(set(re.findall(r"CD_ENTER (\w+)",log)))
-        assert {"cd_order","owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
+        assert {"cd_extract_settled_resources","cd_reload_snapshot","cd_reload_flags","cd_drain_live_tickets","cd_set_initial_terminal_surface","cd_queued_work_count","cd_viewport_from_env","cd_order","owner_open","owner_first_kind","owner_first_at","owner_set"}<=set(calls["additional_probes"]),calls
     finally:
         (crate/"build.rs").unlink(missing_ok=True)
         shutil.copytree(reference/"src",src,dirs_exist_ok=True)
