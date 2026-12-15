@@ -1,5 +1,6 @@
 def mutations():
     return [
+        ('binary source digest','if pool.eq_at(t[at+6],hash.as_slice()): return 0','if true: return 0'),
         ('overlay substitution','if index==replace: rows[2*i+1]=0','if index!=replace: rows[2*i+1]=0'),
         ('source path equality','a.len==b.len and a.eq_at(0,b)','a.len==b.len'),
         ('source uniqueness','if not text.eq_at(first,needle): continue','if first==start: continue'),

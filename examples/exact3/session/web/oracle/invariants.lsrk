@@ -168,3 +168,14 @@ pub fn test_sw_splice_refusal_keeps_range() -> bool:
 	span[1]=8
 	if sw_splice(before: b"abc",was: b"b",written: b"B",sha: b"wrong",start: 1,edit dst: dst.as_mut_slice(),edit range: span.as_mut_slice())>=0: return false
 	return span[0]==7 and span[1]==8
+
+pub fn test_sw_binary_source_change() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,9]=fixed_new()
+	var pool: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	if ses_sources_accept(edit t: rows.as_mut_slice(),edit pool: pool.as_mut_slice(),name: b"app.contract",text: b"\xff",contract: true)!=2: return false
+	if rows[6]!=0: return false
+	if ses_sources_check(t: rows.as_slice(),pool: pool.as_slice(),name: b"app.contract",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
+	if ses_sources_check(t: rows.as_slice(),pool: pool.as_slice(),name: b"app.contract",edited: b"",design: b"",has_edit: false,has_design: false,forma: false,completed: true,ok: true,result: b"\xfe",edit dst: dst.as_mut_slice())<=0: return false
+	return dst.as_slice().eq_at(0,b"app.contract changed since the page was published; reopen it before editing")

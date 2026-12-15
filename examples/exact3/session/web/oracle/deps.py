@@ -36,7 +36,7 @@ def inspect_join(code):
     # Undefined calls and unknown fields are rejected by the pinned Lean build.
     names=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner)\s+(\w+)',code,re.M)
     assert len(names)==len(set(names)),[n for n in names if names.count(n)>1]
-    needles=re.findall(r'\.eq_at\([^,]+,\s*([^)]*)\)',code)
+    needles=re.findall(r'\.eq_at\([^,]+,\s*((?:[^()\n]|\([^()\n]*\))*)\)',code)
     large=0
     for body in re.split(r'(?m)^(?:pub )?fn ',code):
         n=sum(int(length)*int(width)//8 for width,length in
