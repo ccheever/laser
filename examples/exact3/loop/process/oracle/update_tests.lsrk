@@ -1,0 +1,155 @@
+fn lo_process_test_config_error(doc, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,512]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	let code=lo_process_includes(doc:, path: b"config.toml", offset: 0, edit frames: buf.as_mut_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice())
+	if code!=-83 and code!=-84: return false
+	let n=lo_process_config_error(code: as_u64(0-code), path: b"config.toml", doc:, events: events.as_slice(), edit dst: buf.as_mut_slice())
+	return n==as_u64(expected.len) and buf.as_slice().eq_at(0,expected)
+
+pub fn test_lo_process_subscription() -> u32:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,6]=fixed_new()
+	let s=slots.as_mut_slice()
+	if lo_process_subscription(action: 3, edit slots: s)!=0 or s[1]!=0: return 1
+	if lo_process_subscription(action: 0, edit slots: s)!=1: return 2
+	if lo_process_subscription(action: 0, edit slots: s)!=1: return 3
+	if lo_process_subscription(action: 1, edit slots: s)!=2: return 4
+	if lo_process_subscription(action: 1, edit slots: s)!=0: return 5
+	if lo_process_subscription(action: 2, edit slots: s)!=1: return 6
+	if lo_process_subscription(action: 0, edit slots: s)!=0: return 7
+	if lo_process_subscription(action: 2, edit slots: s)!=2: return 8
+	if lo_process_subscription(action: 2, edit slots: s)!=0: return 9
+	// Second registration failed. Release only the successful one.
+	s.fill(0,6,0)
+	if lo_process_subscription(action: 0, edit slots: s)!=1: return 10
+	if lo_process_subscription(action: 1, edit slots: s)!=2: return 11
+	if lo_process_subscription(action: 2, edit slots: s)!=1: return 12
+	if lo_process_subscription(action: 2, edit slots: s)!=0: return 13
+	return 0
+
+fn lo_process_tool_test(kind: u32, src, want: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=lo_process_tool(kind:, data: src, edit dst: buf.as_mut_slice())
+	if n!=as_u64(want.len) or not buf.as_slice().eq_at(0,want): return false
+	if want.len==0: return true
+	let b=buf.as_mut_slice()
+	b[0]=0
+	if lo_process_tool(kind:, data: src, edit dst: b.take_mut(want.len-1))!=n or b[0]!=0: return false
+	return lo_process_tool(kind:, data: src, edit dst: b.take_mut(want.len))==n and b.eq_at(0,want)
+
+pub fn test_lo_process_tool() -> u32:
+	facets no_gc, fuel
+	if not lo_process_tool_test(kind: 0, src: b"", want: b"rust-toolchain.toml"): return 1
+	if not lo_process_tool_test(kind: 1, src: b"", want: b"rust-toolchain"): return 2
+	if not lo_process_tool_test(kind: 2, src: b"", want: b"rustup\x00which\x00cargo"): return 3
+	if not lo_process_tool_test(kind: 3, src: b"ab\x00", want: b"rustup\x00which\x00cargo\x00--toolchain\x00ab\x00"): return 4
+	if not lo_process_tool_test(kind: 4, src: b"no", want: b"no; install the pinned toolchain with rustup"): return 5
+	var empty: FixedArray[u8,1]=fixed_new()
+	if lo_process_tool(kind: 5, data: b" a ", edit dst: empty.as_mut_slice())!=4294967297: return 6
+	if not lo_process_tool_test(kind: 6, src: b"foo", want: b""): return 7
+	return 0
+
+pub fn test_lo_process_environment() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let b=buf.as_mut_slice()
+	let want=b"PATH=/a:\xff\x00RUSTUP_TOOLCHAIN=v\x00NO_COLOR=1\x00FORCE_COLOR"
+	let data=b"/a:\xffv"
+	let pair: u64=17179869185
+	if lo_process_environment(lengths: pair, src: data, edit dst: b.take_mut(want.len-1))!=as_i64(want.len) or b[0]!=0: return 1
+	if lo_process_environment(lengths: pair, src: data, edit dst: b.take_mut(want.len))!=as_i64(want.len) or not b.eq_at(0,want): return 2
+	if lo_process_environment(lengths: 0, src: data, edit dst: b)>=0 or not b.eq_at(0,b"rustup which cargo did not resolve the pinned Cargo executable"): return 3
+	if lo_process_environment(lengths: 1, src: data, edit dst: b)>=0 or not b.eq_at(0,b"rustup which cargo returned no toolchain directory"): return 4
+	if lo_process_environment(lengths: 2, src: data, edit dst: b)>=0 or not b.eq_at(0,b"path segment contains separator \x60:\x60"): return 5
+	if lo_process_environment(lengths: 3, src: data, edit dst: b)>=0 or not b.eq_at(0,b"path storage exhausted"): return 6
+	if lo_process_environment(lengths: pair-1, src: data, edit dst: b)>=0: return 7
+	if lo_process_environment(lengths: pair+1, src: data, edit dst: b)>=0: return 8
+	if lo_process_environment(lengths: pair, src: data.take(3), edit dst: b)>=0: return 9
+	if lo_process_environment(lengths: pair, src: data.take(4), edit dst: b)>=0: return 10
+	return 0
+
+pub fn test_lo_process_config_capacity() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	var tape: FixedArray[u32,4]=fixed_new()
+	let b=buf.as_mut_slice()
+	let want=b"\xef\xbf\xbd: io; Cargo reads this configuration, so it must be a readable file"
+	if lo_process_config_error(code: 82, path: b"\xff", doc: b"io", events: tape.as_slice(), edit dst: b.take_mut(4))!=5: return 1
+	if lo_process_config_error(code: 82, path: b"\xff", doc: b"io", events: tape.as_slice(), edit dst: b.take_mut(5))!=as_u64(want.len): return 2
+	if lo_process_config_error(code: 82, path: b"\xff", doc: b"io", events: tape.as_slice(), edit dst: b.take_mut(want.len))!=as_u64(want.len) or not b.eq_at(0,want): return 3
+	if lo_process_config_error(code: 85, path: b"", doc: b"", events: tape.as_slice(), edit dst: b)!=31 or not b.eq_at(0,b"configuration storage exhausted"): return 4
+	if lo_process_config_error(code: 2, path: b"t", doc: b"", events: tape.as_slice(), edit dst: b)!=28 or not b.eq_at(0,b"t: declare toolchain.channel"): return 5
+	return 0
+
+fn lo_process_test_roots(input, paths: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,48]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let s=state.as_mut_slice()
+	let b=buf.as_mut_slice()
+	let r=reply.as_mut_slice()
+	var op=lo_process_step(action: 0, operation: 5, input:, edit state: s, edit bytes: b, reply: r)
+	var pos: u32=0
+	while op!=0:
+		if op!=6 or s[4]!=80 or pos>=paths.len: return false
+		let n=as_u32(s[8])
+		if n>=paths.len-pos or paths[pos+n]!=0: return false
+		if not b.eq_at(as_u32(s[7]),paths.tail(pos).take(n)): return false
+		pos+=n+1
+		r[0]=s[1]
+		r[2]=1
+		r[3]=s[2]
+		r[4]=s[3]
+		op=lo_process_step(action: 1, operation: 5, input:, edit state: s, edit bytes: b, reply: r)
+	return s[15]==0 and pos==paths.len
+
+pub fn test_lo_process_home() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	let b=buf.as_mut_slice()
+	if lo_process_home(root: b"x", cargo: b"c", home: b"h", has_cargo: false, has_home: false, edit dst: b)!=0: return 1
+	if lo_process_home(root: b"x", cargo: b"c", home: b"h", has_cargo: false, has_home: true, edit dst: b)!=9 or not b.eq_at(0,b"h/.cargo"): return 2
+	if lo_process_home(root: b"x", cargo: b"/", home: b"h", has_cargo: true, has_home: true, edit dst: b)!=2 or b[0]!=47: return 3
+	if lo_process_home(root: b"r/", cargo: b"c", home: b"", has_cargo: true, has_home: false, edit dst: b.take_mut(2))!=4 or b[0]!=47: return 4
+	if lo_process_home(root: b"r/", cargo: b"c", home: b"", has_cargo: true, has_home: false, edit dst: b.take_mut(3))!=4 or not b.eq_at(0,b"r/c"): return 5
+	if lo_process_home(root: b"r", cargo: b"", home: b"", has_cargo: true, has_home: false, edit dst: b)!=3 or not b.eq_at(0,b"r/"): return 6
+	if lo_process_home(root: b"", cargo: b"", home: b"", has_cargo: true, has_home: false, edit dst: b)!=1: return 7
+	if lo_process_usage(user_s: 2, user_us: 999, system_s: 1, system_us: 2)!=3001001: return 8
+	return 0
+
+pub fn test_lo_process_raw_and_lossy_hash() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var state: FixedArray[u64,48]=fixed_new()
+	let b=buf.as_mut_slice()
+	let s=state.as_mut_slice()
+	s[4]=82
+	s[20]=64
+	s[23]=128
+	b[0]=255
+	if not lo_process_hash_part(edit s:, edit b:, tag: b"file", start: 0, size: 1): return 1
+	if s[23]!=151 or not b.eq_at(148,b"\xef\xbf\xbd"): return 2
+	if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: 0, size: 1): return 3
+	if s[23]!=160 or b[159]!=255: return 4
+	s[4]=81
+	if not lo_process_hash_part(edit s:, edit b:, tag: b"", start: 0, size: 1): return 5
+	if s[23]!=171 or not b.eq_at(168,b"\xef\xbf\xbd"): return 6
+	return 0
+
+pub fn test_lo_process_frame_growth() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var state: FixedArray[u64,48]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let s=state.as_mut_slice()
+	s[4]=83
+	s[20]=64
+	s[21]=57
+	s[10]=7
+	reply[5]=8
+	if lo_process_config_reply(edit s:, edit b: buf.as_mut_slice(), r: reply.as_slice())!=1: return 1
+	if s[6]!=512 or s[29]!=83 or s[30]!=8 or s[4]!=86: return 2
+	return 0

@@ -278,3 +278,14 @@ for unchanged implementation files. The numbered TOML reader now
 needs 16 words per row. The initial estimate of 13 still allowed
 growth on -86. The adapter now starts at 16. The separate joined probe
 also needs the lead's new base_module staging before group_source.
+
+[observed] In the process pass, new vectors capture complete Rust
+configuration failures and the names from Path::ancestors. All three
+arms first failed on vector 409. For root //, K tried /.cargo/config
+and Rust tried //.cargo/config. K now pushes the original root last
+and skips interior current-directory components in its parent walk.
+All 65 tests passed after the fix. The first generated comparisons
+for the formatter, rustup arguments and blocking environment each
+matched a million cases. The 66th test covers Cargo home and wait4.
+At 549c1a092f, staging the merged base and disambiguating two unit
+filenames fixed the standalone joined probe. See NOTES.md.

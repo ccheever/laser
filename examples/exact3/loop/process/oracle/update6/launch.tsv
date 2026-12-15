@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+process/launch.lsrk	11	1	action>2	false	refused	17	if action>2: return 0
+process/launch.lsrk	43	1	lengths==0	true	refused	14	if lengths==0: return 0-as_i64(lo_process_message(text: b"rustup which cargo did not resolve the pinned Cargo executable", edit dst:))
+process/launch.lsrk	45	1	lengths==2	false	refused	17	if lengths==2: return 0-as_i64(lo_process_message(text: b"path segment contains separator \x60:\x60", edit dst:))
+process/launch.lsrk	48	1	or	and	refused	16	if n==0 or m==0 or n>src.len or m>src.len-n:
+process/launch.lsrk	59	1	need>as_u64(dst.len)	false	refused	17	if need>as_u64(dst.len): return as_i64(need)
+process/launch.lsrk	72	1	kind==2	true	refused	17	if kind==2: return as_u64(lo_process_message(text: b"rustup\x00which\x00cargo", edit dst:))
+process/launch.lsrk	76	1	>	>=	refused	16	if size>as_u64(dst.len): return size
+process/launch.lsrk	79	1	==	!=	refused	16	if kind==4:

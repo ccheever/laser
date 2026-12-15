@@ -20,7 +20,7 @@ No speed claim or shipping substitution follows from this microbenchmark.
 |---|---|---|
 | Output, success, timed_out, code, log, elapsed_ms, cpu_ms | lo_process_run, projected to Output in the adapter | K publishes raw bytes, exit code or sentinel and accounting after wait. A shared LoOutput table is still pending |
 | command_output, stopped, MACHINE_LIMIT | lo_process_reason | Caller lends an error and keeps its bytes, K selects timeout conversion and stop class |
-| Interrupts, new, check, Drop | lo_process_step 2 | K requests a subscription and polls for pending signals. Rust orders individual registrations and owns tokens and cleanup |
+| Interrupts, new, check, Drop | lo_process_subscription and lo_process_step 2 | K orders registration and teardown. Rust owns the two signal_hook tokens and reads the atomic flag |
 | HOURLY_ROW, HOURLY_CHILD_GROUPS | LO_PROCESS_ROW, LO_PROCESS_GROUPS | Static keys. Host lends values per spawn |
 | run_until, run_unless, observed, program | lo_process_step 2 | Run owns command, watch and child until cleanup. Host supplies clock, stop and observation callbacks |
 | shell_command, shell, shell_until | lo_process_shell, lo_process_step 2 | K selects shell argv, caller supplies cwd and script |
@@ -28,10 +28,10 @@ No speed claim or shipping substitution follows from this microbenchmark.
 | reap_child_groups | lo_process_step 3 | Reaper holds verified group identities and deadline until drained or refused |
 | Lease, acquire, check, Drop | lo_process_step 4, lo_process_read_holder, lo_process_holder_error | K derives the holder path, computes saturated expiry and orders publication and release. Rust performs OS calls |
 | Fixed lease, interruption, deadline and UTF-8 errors | lo_process_failure_text | K selects the public text. The host lends a buffer and handles OS-specific failures |
-| BlockingEnvironment, resolve, shell | lo_process_channel, lo_process_resolve, lo_process_step 2 | Invocation owns toolchain and PATH while commands borrow them |
+| BlockingEnvironment, resolve, shell | lo_process_tool, lo_process_channel, lo_process_resolve, lo_process_environment | K constructs the argument list and environment changes. Command borrows the published bytes |
 | tail | lo_process_tail | K returns the start byte of the suffix. The caller retains UTF-8 text |
 | scrubbed | lo_process_scrubbed | Borrows one environment name without retaining it |
-| cargo_configuration, configuration_digest | lo_process_step 5, lo_process_configuration | Invocation owns search order, canonical seen set and digest material |
+| cargo_configuration, configuration_digest | lo_process_home, lo_process_step 5, lo_process_config_error | K owns search order, canonical seen set, digest material and refusal rendering |
 | tests/support cargo_home, isolate_cargo, link_registry, prepare, command, command_in | oracle/fixture.lsrk and Rust setup | K plans fixture assignments and charges visits. Rust lends inherited values and sets up the private directories and links |
 
 Shared rows and operation numbers follow ../PLAN.md. Native calls use fixed-width scalars and slices.
@@ -54,8 +54,8 @@ checks per-entry bypasses and runs both test binaries. See [evidence](evidence.j
 Rust still provides OS handles and primitives, allocation of initialized
 request buffers, process-global serialization, signal registrations, panic
 guards, some error rendering and the outer Command and Output conversions.
-The two production rows are partial. Exact serde and TOML errors, inputs
-beyond u32 storage, full tool lookup and installation diagnostics, unusual paths
+The two production rows are partial. Exact serde errors, inputs
+beyond u32 storage, unusual include paths
 and full-crate integration remain open. The adapter is for testing only.
 The high-level entries retain the original Rust calling conventions.
 

@@ -184,6 +184,22 @@ fn lo_process_vectors() {
         let data: Vec<serde_json::Value>=serde_json::from_slice(&std::fs::read(&output).unwrap()).unwrap();
         rows.extend(data);
     }
+    for doc in [b"a=".as_slice(), b"include=7", b"a=1\na=2",b"include=['x'",b"\xff",b"ab\xe2\x82",b"\xe2\x82X"] {
+        let file=home.join("config.toml");
+        std::fs::write(&file,doc).unwrap();
+        let refusal=configuration_file(&file,&mut Default::default(),&mut vec![]).unwrap_err();
+        rows.push(json!(["config_error",doc,refusal.replacen(file.to_str().unwrap(),"config.toml",1)]));
+    }
+    for root in ["","/","//",".","./","./x","a/.","a/./b","a/../b","/./a///b/./",".././x","././.","a///"] {
+        let mut paths=String::new();
+        for dir in Path::new(root).ancestors() {
+            for leaf in ["config","config.toml"] {
+                paths.push_str(dir.join(".cargo").join(leaf).to_str().unwrap());
+                paths.push('\0');
+            }
+        }
+        rows.push(json!(["roots",root,paths]));
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),
         serde_json::to_string_pretty(&rows).unwrap()).unwrap();
 }

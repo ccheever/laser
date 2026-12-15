@@ -83,6 +83,13 @@ def tests():
         if kind=='failure':
             lines.append(f'\tif not lo_process_test_failure(code: {v[0]}, text: {literal(s)}): return {i+1}')
             continue
+        if kind=='config_error':
+            lines.append(f'\tif not lo_process_test_config_error(doc: {literal(bytes(s))}, expected: {literal(v[0])}): return {i+1}')
+            continue
+        if kind=='roots':
+            wire=len(s.encode()).to_bytes(8,'little')+bytes(8)+s.encode()
+            lines.append(f'\tif not lo_process_test_roots(input: {literal(wire)}, paths: {literal(v[0])}): return {i+1}')
+            continue
         if kind=='holder_path':
             parent,path=v
             wire=bytes(24)+s.encode()
@@ -241,6 +248,11 @@ def generated():
             begin=rust.index('let named = |item:')
             end=rust.index('.ok_or_else(|| refusal(',begin)
             extra=extra.replace('// PINNED_NAMED',rust[begin:end].rstrip()+';')
+            begin=rust.index('let mut args = vec!["rustup"')
+            end=rust.index('let cargo = capture',begin)
+            extra=extra.replace('// PINNED_ARGS',rust[begin:end])
+            micros,=[line.strip() for line in rust.splitlines() if 'let micros = ' in line]
+            extra=extra.replace('// PINNED_MICROS',micros)
         with (src/(module+'.rs')).open('a') as f:
             f.write('\n'+extra)
     cmd=cargo+['lo_generated_', '--test-threads=1']
@@ -321,8 +333,18 @@ def joined_probe():
     os.chdir(root.parent)
     try:
         joined.base_module(d)
-        hooks={group: joined.group_source(d,group,joined.sources(group))
-               for group in ('schedule','process','units')}
+        hooks={}
+        for group in ('schedule','process','units'):
+            paths=joined.sources(group)
+            if group=='units':
+                # Local fragments called diagnostic and projection hide
+                # the base modules with the same basename in group_source.
+                # Stage unchanged fragments under distinct names.
+                for i,path in enumerate(paths):
+                    if path.name in {b.name for b in joined.BASE}:
+                        paths[i]=d/('unit_'+path.name)
+                        shutil.copy(path,paths[i])
+            hooks[group]=joined.group_source(d,group,paths)
         result=joined.probe(d,hooks)
     finally:
         os.chdir(root)
@@ -344,13 +366,13 @@ def joined_probe():
     print(json.dumps(result,indent=2))
 
 def main():
+    shutil.copy('../types.lsrk',d)
     shutil.copy('vendor/base/digest.lsrk',d)
     shutil.copy('vendor/base/text.lsrk',d)
     if mode=='build':
         print(json.dumps(build(),indent=2))
         return
-    if mode=='joined':
-        shutil.copy('../types.lsrk',d)
+
     if mode=='repro':
         build()
         return repro()
@@ -372,6 +394,7 @@ def main():
         print(json.dumps(exercise(source)))
         return
     base=Path('vendor/base')
+    assert Path('vendor/toml/diagnostic.lsrk').read_bytes()==Path('../../base/toml/diagnostic.lsrk').read_bytes()
     version=(base/'SNAPSHOT').read_text().strip()
     snapshot=Path('../../base/snapshot')/version
     assert snapshot==max(path for path in snapshot.parent.iterdir() if path.name.isdigit())
