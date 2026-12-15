@@ -170,3 +170,14 @@ link path and matching checksums in nine more pairs. The medians were
 5,313,708 ns for Rust and 7,119,667 ns for K per 100,000 results. That
 reverses the order of the first run on the same shared host. Cumulative
 output capacities remained 2,100,000 and 1,550,000 bytes respectively.
+
+## Archive proof
+
+The clean git archive of b80caf240 ran ./check.sh with fresh target and
+cache directories on macOS arm64. The 567 replay cases passed on all
+four engines. All 65 negative checks, 84 standard mutations, 167 syntax
+tests and the dependent regression passed. The standalone build also
+passed with RUST_TREE unset. A before-and-after comparison of 20,129
+files under examples/exact3 found no changes to names, modification
+times or SHA-256 hashes. The evidence snapshot was copied explicitly
+from the completed run. Linux x86-64 has not been exercised here.
