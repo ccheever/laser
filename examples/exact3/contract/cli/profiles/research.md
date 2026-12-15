@@ -172,3 +172,46 @@ its enclosing header, so the extra increment cannot overflow and no
 further iteration can occur. The current sample and the two remaining
 equivalence arguments are recorded with the commands. All eleven
 adapter-probe pairs matched the expected control and bypass outcomes.
+
+## Repository gates and repeat measurement
+
+The repository check timed out under load. Its output included
+`caps tests: spawnSync ... ETIMEDOUT`, `issues: spawnSync ... ETIMEDOUT`,
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The four direct checks then
+passed. Caps checked seven categories, its tests passed 22 of 22,
+issue formatting passed and ref-check checked 299 LLP documents and
+1,893 references across 39,716 files with no errors or unchecked items.
+
+The same batch on the final library produced the samples below. RSS is
+in KiB on this Linux host. Shared disk contention and the use of a dev
+dependency graph make the measurements unsuitable for release projections.
+
+```
+warm-terminal 1048576 lookups, Rust_ns K_ns
+27812049 3581327 3008263813210112
+27128503 3581628 3008263813210112
+26792681 3528949 3008263813210112
+27274979 3618637 3008263813210112
+27606342 3598469 3008263813210112
+27235805 3530251 3008263813210112
+27136889 3561089 3008263813210112
+Combined process peak RSS (host units) 18472
+```
+
+## Wakelock script
+
+A later merge brought in projection/tests_json.lsrk. The independent
+oracle/wake.py run uses the unchanged projection packer and three K
+modules with the group schema and base snapshot 006. It reads the
+positive test script from the assigned file, asks the pinned Rust
+parser for TestDecl rows and compares the complete tests_json result,
+including the held and released steps. A change to the operation name
+must make the comparison fail on all three arms. This adds one separate
+three-arm case and one fault to the profile counts above. The first
+trial correctly detected the change but the harness still expected
+the adapter probe exit. It now checks both native arm values and Pilot.
+Neither the profile adapter nor this projection supplies a replacement
+test parser. The five bad words, empty expectation among them, and
+the trailing holder clause still run through Rust. The test file
+remains partial.

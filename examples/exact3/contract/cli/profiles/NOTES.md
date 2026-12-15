@@ -23,5 +23,7 @@ The stock test gate fails before the adapter is installed. Reproduce in
 the scratch tree using the document test named in the lane blockers.
 Do not infer end-to-end warning or runner coverage from a picker call
 on a control or wakelock fixture. Control warnings need the design_rows
-group of contract/lower. Wakelock test steps need the CLI projection
-and the test parser. The profile API does not consume those steps.
+group of contract/lower. The positive wakelock script now runs through the projection snapshot
+in oracle/vendor/projection, independently of the group build. The
+test parser still needs to handle the six refusal inputs. The profile
+API does not consume those steps.

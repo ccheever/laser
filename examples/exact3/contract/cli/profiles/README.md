@@ -90,7 +90,8 @@ already defines cli_path_join and cli_policy_copy in the full compiler.
 
 The eight implementation files contain 888 lines of K. Excluded from
 that count are all unchanged dependencies, the 574 lines of Rust under
-oracle/adapter and 1,515 lines of oracle Rust, Python, JavaScript and
-K test sources. The tab-separated inputs store hex payloads with a
+oracle/adapter and 1,579 lines of oracle Rust, Python, JavaScript and
+K test sources. The 812-line projection packer and its K dependencies are also vendored
+and excluded. The profile tab-separated inputs store hex payloads with a
 dash for a zero-length answer. An empty field within a row is an empty
 input. Only the implementation is counted as port work.

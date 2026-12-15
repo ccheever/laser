@@ -5,4 +5,4 @@ contract/cli/src/terminal.rs,226,src,complete,2,profiles/columns.lsrk profiles/t
 contract/cli/src/watch.rs,502,src,partial,2,profiles/columns.lsrk profiles/watch.lsrk profiles/compile_watch.lsrk,K owns admission states paths and request order. Graph snapshots lowering and source resolution still use Rust
 contract/cli/tests/it/control_roles.rs,385,test,partial,2,profiles/picker.lsrk,28 view and host projections from all 12 tests. Control warnings and design data await lowering
 contract/cli/tests/it/orientationlock.rs,140,test,replayed,2,profiles/orientationlock.lsrk,All four cases supply inputs. Runner and lowering assertions still use Rust
-contract/cli/tests/it/wakelock.rs,83,test,partial,2,profiles/picker.lsrk,Six compilation inputs projected only. No K holder or test-step JSON check
+contract/cli/tests/it/wakelock.rs,83,test,partial,2,profiles/picker.lsrk projection/tests_json.lsrk,Six compilation inputs and valid held and released JSON. No K holder or parser refusals

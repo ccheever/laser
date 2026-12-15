@@ -53,7 +53,11 @@ def run(rung, name, cmd, cwd=work, reject=False):
         entry.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
     if m := re.search(r'(\d+)/(\d+) passed \(Native', text):
         entry.update(passed=int(m[1]), tests=int(m[2]))
-    if reject:
+    if reject=='wake_json':
+        entry['refused'] = (result.returncode!=0 and '0/1 passed (Native' in text
+            and 'FAIL test_cli_profiles_wake_json: pilot=Ok(0)' in text
+            and text.count('test_cli_profiles_wake_json 0 0')==2)
+    elif reject:
         entry['refused'] = result.returncode==7 and text.strip()=='mismatch '+reject
     if (not entry['refused'] if reject else result.returncode):
         failures.append(name)
