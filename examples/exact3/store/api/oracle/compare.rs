@@ -11,7 +11,12 @@ fn cases(bench:bool)->Vec<u8>{
             frame(&mut v,2,0,0,&k,b"");frame(&mut v,3,0,0,b"",b"");
         }
         for diff in [7,6,14,13] {
-            frame(&mut v,1,0,0,&[1],&vec![0;MAX_BATCH_BYTES-diff]);
+            let n=MAX_BATCH_BYTES-diff;
+            if cfg!(harvest) {
+                frame(&mut v,7,n as u32,0,&[1],b"");
+            } else {
+                frame(&mut v,1,0,0,&[1],&vec![0;n]);
+            }
             if diff>7 {frame(&mut v,2,0,0,&[1],b"");}
             frame(&mut v,3,0,0,b"",b"");
         }
@@ -46,6 +51,7 @@ fn replay(input:&[u8],out:&mut Vec<u8>){
     let mut ops=vec![];
     for (op,a,b,x,y) in frames(input){
         match op{
+            7=>ops.push(Operation::Put(x.to_vec(),vec![0;a as usize])),
             1=>ops.push(Operation::Put(x.to_vec(),y.to_vec())),
             2=>ops.push(Operation::Delete(x.to_vec())),
             3=>{
@@ -56,7 +62,10 @@ fn replay(input:&[u8],out:&mut Vec<u8>){
                         for (k,v) in batch.entries(){
                             out.extend((k.len() as u16).to_le_bytes());
                             word(out,v.map_or(u32::MAX,|v|v.len() as u32));
-                            out.extend(k);out.extend(v.unwrap_or_default());
+                            out.extend(k);
+                            let data=v.unwrap_or_default();
+                            if cfg!(harvest) && data.len()>8192 {assert!(data.iter().all(|b|*b==0));}
+                            else {out.extend(data);}
                         }
                         let len=(out.len()-p-4) as u32;
                         out[p..p+4].copy_from_slice(&len.to_le_bytes());

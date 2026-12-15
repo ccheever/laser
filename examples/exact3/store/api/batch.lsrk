@@ -1,9 +1,3 @@
-record SaBatch:
-	used: u32
-	remaining: u64
-	status: u32
-	detail: u64
-
 fn sa_batch() -> SaBatch:
 	return SaBatch(used: 0, remaining: SA_MAX_BATCH_BYTES, status: 0, detail: 0)
 

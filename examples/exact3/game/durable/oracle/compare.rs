@@ -5,6 +5,21 @@ const ROUNDS:usize=100;
 fn cases(bench:bool)->Vec<u8>{
     let mut v=vec![];
     if !bench {
+        for row in include_str!("reference/game/durable/tests/names.txt").lines(){
+            let name=row.split_once('\t').unwrap().1.replace("\\n","\n");
+            frame(&mut v,0,0,0,name.as_bytes(),b"");
+        }
+        for op in [1,2] {
+            frame(&mut v,0,0,0,b"",b"");
+            frame(&mut v,1,0,0,b"save",b"the previous whole blob");
+            frame(&mut v,op,0,0,b"save",b"a completely different replacement");
+            frame(&mut v,7,0,0,b"save",b"");
+        }
+        frame(&mut v,0,0,0,b"",b"");
+        for (op,k,y) in [(1,"z","z"),(1,"a","a"),(3,"a",""),(3,"../a","")] {
+            frame(&mut v,op,0,0,k.as_bytes(),y.as_bytes());
+        }
+        frame(&mut v,9,3,1,b"",b"");
         for tag in 1..=4 {frame(&mut v,9,tag,8193,b"",b"");}
         for seed in 0..=if cfg!(debug_assertions){3}else{0} {
             for step in 1..=7 {
