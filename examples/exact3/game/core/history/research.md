@@ -17,9 +17,9 @@ elapsed nanoseconds, alternating order after warmup and checking outputs.
 Count allocation traffic in the same workload. This includes construction
 and hashing and says little about a game with nonempty hooks.
 
-Nine pairs in oracle/baseline.csv range from 1.08 to 5.60 ms in Rust
-and 2.74 to 4.32 microseconds in K. The second Rust measurement ranges
-from 1.03 to 5.11 ms. The counting Rust allocator received 1,005,056 bytes
+Nine pairs in oracle/baseline.csv range from 0.99 to 10.98 ms in Rust
+and 2.42 to 3.84 microseconds in K. Medians are 1.065 ms and 3.605
+microseconds. The second Rust measurement ranges from 0.92 to 10.99 ms. The counting Rust allocator received 1,005,056 bytes
 per Rust batch and zero for the K call path. The K function also verifies
 no_alloc. This is allocation traffic, not peak memory. The Rust clock
 loop constructs a generic simulation with the full schema. Constant
@@ -57,3 +57,56 @@ fresh capture field by field avoided the freestanding link failure.
 During a merge a shortened mutation join lost gc_events_pending_reserved
 and GC_QUEUE_INVALID. Mutations now run the same join and tests as
 the positive cases. No failing build counts as a seeded refusal.
+
+## Interruption traces and limits
+
+The recorder now includes the original poison.rs fixture module. For
+Brittle it drives a tick and an edit, fails capability restore, drops
+a replaced page, interrupts despawn and interrupts a shared page copy.
+The Rust fixture checks every named call in CALLS against the cause.
+For each interruption K compares the common refusal gate, poisoned
+phase or store precedence, installed clock and recovery via open.
+A checkpoint at 2 opens to an independent history that reaches 4.
+For Dialed the argument levels are 1, 2 and 9. A drop failing at 2
+leaves the suffix untouched. A failure at 9 releases 2 first. Both
+observe clock 2. K obtains the same prefixes by walking the release
+cursor against retained and outgoing handles.
+
+The test applies the observed interruption as a failed provider call.
+It does not reimplement the game's component writes, execute a Rust
+unwind in K or prove equality of the rendered and saved worlds. The
+private checks additionally expose stale handles, aliased increments,
+invalid slices, pending release acknowledgements, fork closure,
+quarantine and clock exhaustion. The reference build initially reported
+`environment variable CARGO_PKG_NAME not defined at compile time` in
+components! and `expected (), found bool` for despawn. The recorder now
+sets the actual package name and discards the result in its unit closure.
+
+The first sample of checkpoint faults let a quarantined release be
+acknowledged. The next sample accepted two changes in the clock loan
+guard and two changes to discard on an ordinary simulation. New tests
+exercise an empty acknowledgement, retry after failure, a clock loan
+without admission, quarantine, overflow and the exact boundary between
+retained and discarded messages. The targeted checks keep regression
+seeds for those branches. Sampling leaves other mutations untested.
+
+## Dependencies and language friction
+
+The core prelude provides the canonical digest and text primitives from
+the vendored game data code. Queue and Events supply recording and input
+operations. Delivery provides emission, ordering, transfer and discard.
+No separate external library is needed by these paths. The closed Scene
+specializes the empty allocator and held-input encodings in physics.lsrk.
+The private history reservation table is local to this group. It covers
+root ownership only. An owner that supplies actual pages or resources
+must implement the final synchronous release behind each returned root.
+A caller has to keep the presented frame and mutable view separate from
+the capture. These constraints preclude claiming the full game.
+
+A native signature with a callback type failed with
+`[LSR0005] expected type; found fn`. A probe for catch_unwind reported
+`[LSR0102] unknown K function`. Private K uses explicit phases and
+completion results. Nested edit arguments need an explicit variable
+and writeback. The longest state copies also needed field construction.
+The audit cost includes reviewing the provider protocol and private
+tests even when the native adapter bypasses only control decisions.
