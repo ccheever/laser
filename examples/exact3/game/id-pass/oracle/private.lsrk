@@ -208,3 +208,9 @@ fn audit_registration() -> bool:
 	rows[6]=2
 	rows[7]=1
 	return short.at(0)==1 and idp_compare(rows: rows.as_slice(), keys: b"aaaz", a: 0, b: 1)==1
+
+fn audit_strided_rows() -> bool:
+	var packed: FixedArray[u8, 8]=fixed_new()
+	let src=b"\x01\x02\x03\xffxx\x09\x08\x07\xffyy"
+	let n=idp_unpack(raw: src, edit dst: packed.as_mut_slice(), pitch: 6, width: 1)
+	return n==8 and packed.as_slice().eq_at(0,b"\x01\x02\x03\xff\x09\x08\x07\xff")
