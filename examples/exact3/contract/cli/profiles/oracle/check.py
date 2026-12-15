@@ -53,7 +53,11 @@ def run(rung, name, cmd, cwd=work, reject=False):
         entry.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
     if m := re.search(r'(\d+)/(\d+) passed \(Native', text):
         entry.update(passed=int(m[1]), tests=int(m[2]))
-    if reject:
+    if reject=='wake_json':
+        entry['refused'] = (result.returncode!=0 and '0/1 passed (Native' in text
+            and 'FAIL test_cli_profiles_wake_json: pilot=Ok(0)' in text
+            and text.count('test_cli_profiles_wake_json 0 0')==2)
+    elif reject:
         entry['refused'] = result.returncode==7 and text.strip()=='mismatch '+reject
     if (not entry['refused'] if reject else result.returncode):
         failures.append(name)
@@ -161,10 +165,10 @@ def main():
     prepare(rust,oracle,work,[1,3,4])
     compile_rs('harvest')
     data=run(2,'harvest',['./harvest'])
-    assert {line[0] for line in data.splitlines()}==set('12345678')
-    for kind in '12345678':
+    assert {line[0] for line in data.splitlines()}==set('0123456789')
+    for kind in '0123456789':
         record('vectors' if kind=='1' else 'vectors'+kind,''.join(l for l in data.splitlines(True) if l.startswith(kind)))
-    replay = columns()+vectors(data,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()
+    replay = columns()+vectors(data,lit)+(oracle/'protocol.lsrk').read_text()+(oracle/'private.lsrk').read_text()+(oracle/'row_tests.lsrk').read_text()+(oracle/'plain.lsrk').read_text()
     (work/'tests.lsrk').write_text(source+'\n'+replay)
     run(2,'replay',[laser,'test','tests.lsrk'])
     assert steps['2'][-1]['passed']==replay.count('pub fn test_cli_')

@@ -104,6 +104,8 @@ def run():
     result=json.loads(c.run(c.laser,'test',program,'--json'))
     assert result['ok'] and result['arms']==c.arms and result['passed']>0
     c.stage.update(arms=c.arms,passed=result['passed'],refused=[])
+    if (local/'mutation-audit.tsv').exists():
+        c.stage['recorded_independent_audit']=json.loads(c.run(sys.executable,'oracle/group_audit.py',name,'recorded'))
     faults.run(c,group,body,tests,result['passed'])
     c.stage=report['wasm32']
     c.wasm(opt_size='folding' in selected)

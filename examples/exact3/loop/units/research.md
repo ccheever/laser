@@ -430,3 +430,236 @@ budget calls including repetitions and the release driver matched one
 million new catalogs. The seven original adapter cases and the contract
 passed. Each of the 24 disabled entries failed the contract. The registry
 integration case passed separately and refused a price event bypass.
+
+## Complete blocking command grammar
+
+The K scanner borrows the entire command. No Rust split or assignment
+parse runs in the adapter. K orders the requests to check coverage of
+Bun test files. The policy still depends on the Rust checkout resolver
+and the external reads projection. Scope exemptions and the other
+violations in the file remain separate. The table for Unicode
+whitespace comes from the unchanged shared text module. Its Wasm
+predicate agreed with the pinned Rust compiler on 1,112,064 scalars.
+
+The oracle observes file checks on the stock path. For additional
+cases, it extracts the pinned Rust grammar and replaces only the last
+coverage and metadata call with a callback. It checks request order,
+the first rejection and the exact message. Live calls and frozen
+examples include paths passed to the callback, success and failure,
+u32 overflow, nested separators, ASCII token boundaries and Unicode
+outer whitespace. Standalone replay passed all twelve named mutations
+by failing their respective comparisons.
+
+The first automatic sweeps exited 1 with the following results.
+
+```
+files.lsrk: 64 seeded, 61 refused, 0 timed out, 3 SURVIVED
+command_lines.lsrk: 65 seeded, 62 refused, 0 timed out, 3 SURVIVED
+command.lsrk: 358 seeded, 354 refused, 0 timed out, 4 SURVIVED
+```
+
+A test stem can consist of exactly .test or _spec. Adding these cases
+raised detection to 63 of 64. The remaining dot comparison is equivalent
+because an empty stem cannot match. A diagnostic request outside the
+valid range emits no bytes. Checking that property raised detection to
+64 of 65. The remaining kind change has no effect on a status 2
+message. A lone trailing ampersand and numeric assignments containing
+a slash or colon covered the other four changes.
+
+## Budget warnings
+
+The coverage predicate, the margin decisions and the three messages
+now run in K. The unchanged base number module supplies decimal digits.
+The same Debug string encoder used for missing trigger paths handles
+each check in the list. The Rust report still sorts the path errors
+and chooses the order of its phases. Capture observes each warning in
+the original function and also extracts its conditional blocks into
+test helpers to probe counts, missing measurements and charge limits.
+
+The standalone run matched 636 Wasm observations with 594 distinct
+cases in 38 batches in each K arm. All eight targeted mutations failed
+comparison. The automatic sweep exited 1 with 105 of 108 rejected and
+zero timeouts. Its three equivalent changes add one unused byte to a
+twenty-digit decimal buffer. The Wasm runner checks malformed command
+bytes, short output, a boundary canary and all twenty digits.
+
+## Command and warning replay in the group
+
+The command sweep rerun rejected 358 of 358 mutations with no timeouts.
+All three K modes passed 1,293 batches. The Wasm runner compared
+2,813 command calls and 1,290 warning calls across frozen and live
+observations. The release comparison tested a million commands and a
+million cases for each warning family. The seven original cases, unit
+contract and separate registry case passed. All 28 contract bypasses
+failed. Both command bypasses also failed the unmodified blocking policy
+case. The earlier registry and trigger bypasses still failed as expected.
+
+## Game and GPU command forms
+
+The game step uses the existing literal, number and game path checks.
+It allows a numeric CARGO_PROFILE_DEV_DEBUG assignment in addition to
+the two names the other blocking commands accept. Cargo arguments
+after a double dash still need to be literal. The short flag rule
+applies only to the prefix. The oracle stops at that exact point
+and records whether manifest resolution ran and how many arguments
+it received. The production overlay uses the real Rust resolver.
+
+The first sweep exited 1 with 208 refusals, three survivors and zero
+timeouts. Replacing either Bun keyword test with true passed because
+the negative cases also had unsuitable file paths. Two single-word
+changes to a valid invocation made both faults observable. The second
+sweep exited 1 with 210 refusals out of 211 and zero timeouts. Its
+only survivor changes a strict bound to an inclusive one. The loop
+index cannot equal the initial length or a past separator index.
+
+## Ordered blocking refusals
+
+Live capture records the original command result and each reason from
+the unmodified decision branches of violations. The extra Rust rows
+substitute that same result at the first call. The adapter sends the
+message from K command validation straight to K row validation.
+
+One targeted mutation changing the shift from 8 to 7 passed on all 216
+initial examples. The runner reported an unexpected successful status.
+Adding lengths on either side of 128 and 256 raised the set to 222 and
+caught all eight targeted changes. Each K mode passed 14 batches and
+Wasm checked each byte, including unchanged memory on a short loan.
+
+The automatic sweep exited 1 with 65 refusals, three survivors and
+zero timeouts. One writes a fifth byte inside the following nonempty
+payload. The copy overwrites it. The others change unused decimal
+capacity and a digit count that is overwritten before use.
+
+## Game steps and row refusals in the group
+
+All three K modes passed 1,332 batches. The Wasm runner compared
+486 game step calls and 489 row calls across frozen and live
+observations. The release comparison tested a million of each. The
+seven original cases, unit contract and separate registry case passed.
+All 30 contract bypasses failed. The two command bypasses and the
+row bypass also failed the unmodified blocking policy case.
+
+## Blocking row selection
+
+The stock predicate decides which rows receive the blocking policy and
+which fall under game scope. Capture records both kinds of command
+callback, their order, short circuits and final membership for each
+row. The standalone Rust predicate extracts the filter and substitutes
+the gate and package projections and scripted callbacks. It supplies
+268 rows, 264 distinct. All three K modes passed 17 batches. The
+Wasm runner compared every request and final answer.
+
+The initial targeted runner stopped at AssertionError for toolchain.
+Both catalog and route contained the literal under test. Limiting the
+replacement to the file under test let all nine named faults run and
+all nine failed comparison. The automatic sweep detected all 89
+mutations with zero timeouts.
+
+## Row selection in the group
+
+All three K modes passed 1,351 batches. The Wasm runner compared
+586 row selections, including live calls from the Rust suite.
+The optimized run passed a million generated rows, including the
+callback order. Eight original cases, the contract and the registry
+case passed. All 31 contract bypasses failed, including the selection
+bypass, which also failed the unmodified blocking case. Disabling the
+game step failed the original missing workspace and metadata case.
+
+## Unix path resolution
+
+The extraction keeps the pinned components iterator, CurDir filter,
+join, parent rejection, strip_prefix and UTF-8 conversion. The only
+substitutions supply canonical results and reads through callbacks.
+The fixtures include failed lookups, an absolute argument, parent
+components, a checkout at the filesystem root, prefix collisions,
+an empty suffix and non-UTF-8 bytes in the root or suffix. The Wasm
+comparison includes stale sequence, handle and generation replies,
+cancellation and short and failed grants. K performs the join and
+suffix check over Unix bytes. It asks for the lexical spelling before
+checking containment of the canonical result, as the Rust body does.
+
+The first certification attempt reported the following.
+
+```
+Lean certify gate failed on `covered` (53 residual site(s)): lo_units_covered_step failed certify no_alloc
+```
+
+As for the other text import, base_validate provides no such exported
+contract. The release builds use the shared predicate without claiming
+that certificate. The initial standalone run compared 71 transcripts,
+57 distinct inputs in four batches in each mode. All ten targeted
+changes failed comparison. A separate native Rust comparison passed
+a million generated inputs including the exact arguments and order
+of both callback families.
+
+The first sweep exited 1 with 397 of 431 refused, four timeouts
+and 30 survivors. All four timeouts involved non-advancing lexical
+loops. The scanner now uses a bounded range. The Wasm runner checks
+the refusal number, clearing old request fields, initialization,
+unused spans and exact u32 capacity without allocating four GiB.
+
+The second sweep rejected 426 of 430 changes. Four survived and none
+timed out. A reply of u64::MAX now tests the length check independently
+of the generation field. This caught one more mutation. The third sweep
+rejected 427 of 430 with zero timeouts. The remaining three move the
+u32 maximum by one. Both capacity guards yield the same error and
+request no further host work. The private length cells may differ on
+failure and are discarded. See mutation-survivors.tsv.
+
+## Command chain replay
+
+The two Rust functions use the same artifacts parser but handle
+parse errors differently. Game scope rejects a malformed command.
+The separate Bun walk treats it as an empty list. The Rust extraction
+keeps each predicate and records whether parsing was requested, each
+step or file callback and the final answer. The production overlay
+performs the requested callbacks with the actual step and file.
+
+The first automatic sweep reported 110 refusals, one timeout and no
+survivors among 111 mutations. Replacing the next step increment by
+zero prevented the manual loop from advancing. A bounded range keeps
+iteration independent of the returned token. The revised standalone
+runner compared 300 inputs, 122 distinct, and passed eight batches per
+mode and all nine targeted fault checks.
+
+A million generated command pairs matched in the standalone native
+run. The second sweep rejected all 110 changes with zero timeouts.
+
+## Cargo membership after argument splitting
+
+The Rust extraction starts at option_values and retains the original
+BTreeMap lookup and package scan. It observes the arguments to
+relative_manifest and canonicalize, then the result of the original
+comparison. The standalone sample uses the artifacts group's original
+Rust functions for the two projections. Discovery, Cargo metadata and
+construction of the scoped workspaces remain in Rust.
+
+The first standalone Wasm probe matched 353 observations. A million
+native comparisons agreed on the exact manifest spelling, request
+to canonicalize and final result. Fixtures include a checkout at the
+filesystem root, duplicate flags, attached short options, an empty
+workspace and a member manifest that is also the manifest of another
+workspace. Package queries must match the first workspace selected.
+
+The first sweep rejected 207 of 230 changes. Twenty-three survived and
+none timed out. Extra rows exercise empty, absolute, dotted and short
+member paths. A private test entry checks lengths near u32::MAX without
+allocating an enormous checkout path. The revised Wasm replay matched
+425 observations, 394 distinct. The standalone run passed 25 batches
+per mode, nine targeted checks and a further million native comparisons.
+
+The second sweep rejected 242 of 246 with no timeouts. One survivor
+continues a redundant member search after success. Three write a slash
+immediately before copying the relative spelling over it for a root
+of /. See mutation-survivors.tsv for the individual changes.
+
+## Paths, chains and memberships in the group
+
+All three K modes passed 1,391 batches. The Wasm runner compared
+156 covered paths, 620 chains and 860 membership decisions on
+live and frozen transcripts.
+Optimized native replay passed one million cases per operation. Eight
+original cases, one contract and the separate registry test passed.
+All 34 contract bypasses failed, including the path and chain controls.
+All six policy bypasses failed the original blocking case. Disabling the
+membership check failed the unmodified game workspace case.

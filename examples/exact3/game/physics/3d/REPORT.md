@@ -8,10 +8,10 @@ The files are under laser/examples/exact3/game/physics/3d.
 |---|---:|---:|
 | 2, complete source | 9 | 3,173 |
 | 2, replayed tests | 3 | 555 |
-| 1, partial source | 6 | 2,878 |
+| 1, partial source | 13 | 4,944 |
 | 3 or 4 | 0 | 0 |
-| 1, replayed test files | 9 | 2,306 |
-| 0, remaining and unclaimed | 84 | 26,574 |
+| 1, replayed test files | 10 | 2,522 |
+| 0, remaining and unclaimed | 76 | 24,292 |
 | Total | 111 | 35,486 |
 
 The 14 groups in GROUPS.tsv are in dependency order. The partition check
@@ -62,7 +62,7 @@ statuses and assertion text matched after removing thread IDs.
    5143, expected 5544. Byte 882 is 2 versus 0.
 3. Whole-crate K ownership needs the mesh, geometry, bodies,
    broad, terrain, packs, search, drift, solver, commit and step
-   groups. The 297 vendored K files include ten physics-sources files.
+   groups. The 301 vendored K files include ten physics-sources files.
    Neither rotation nor mesh uses a provider stand-in.
 
 For both assertions the pin's compact_save on the original fixture
@@ -75,8 +75,8 @@ limits of the samples and BLOCKERS.md in the lane root for reproducers.
 ## Current group status
 
 The revised steer assigns open groups to this lane in dependency order.
-Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies and
-packs are partial. Seven groups remain open. No additional group directory was present at
+Rotation, convex and scalar rows have K providers. Mesh, geometry, bodies, broad and
+packs are partial. Terrain is in progress. Five groups remain open. No additional group directory was present at
 the last merge.
 
 The mesh check
@@ -143,4 +143,60 @@ run printed `SURVIVED locked` and `SURVIVED free_three`. The twenty added
 body captures and twelve mass observations reject those edits in separate
 replays. The coverage rows stay partial because the client still reads
 components and resources. A full integrated rerun on the new vectors
-is pending. Broad-phase ownership comes next.
+is pending. The body merge found no upstream changes.
+
+The joined seven-group build passed with 3,005 sites approved and
+976 residual checks on both targets. The new tree replay passes 85
+histories on the three arms and WebAssembly. Lean approved 2,789
+sites and retained 1,160 checks on each target. Native replay also
+matched. Skipping removal changed 79 histories. Skipping insertion,
+query or overlap enumeration changed all 85 in each run. The full
+checks were still in progress at this checkpoint.
+
+The tree projection at ef4499e35 passed 11 original overlap tests, six
+refresh tests and ten topology tests. Physics-hulls passed four and
+ignored one. The 16,000-box case enumerates 127,992,000 masked pairs.
+The projection is archived in broad/tree-integration.json. The current
+projection also uses K body motion and placement. World mark recovery
+and index publication remain with the client.
+
+After adding prediction, filtering and motion limits, the combined
+broad-phase replay matched 349 Rust observations on all three arms,
+WebAssembly and the native adapter. This includes 85 tree histories,
+132 predicted bounds and 132 candidate, held and cold-bound checks.
+Lean approved 2,856 sites with 1,160 residual checks on each target.
+All eleven native bypasses changed observations. The checked-in
+evidence records the verification stage. Full mutation and Cargo
+replays of this combined projection remain pending.
+
+The eight-group build including broad verified on both targets with
+3,239 approved sites and 1,208 residual checks. The terrain observer
+matched 363 cases on the three arms and WebAssembly. These include
+163 direction requests, 64 source patches, 64 retry histories and
+72 indexed walks. Lean approved 3,008 sites and retained 1,299 on
+each target. The native comparison matched with all nine bypasses detected.
+
+With source contact and retry discovery installed the terrain comparison
+matched 669 cases through all three arms, WebAssembly and native. The
+306 new rows include 216 contacts with both pair orientations and
+90 two-attempt rediscovery histories. Lean approved 3,137 sites and
+retained 1,372 on each target. The first native bypass run exposed
+a panic in the observer when the source builder refused a contact
+fixture. It now records the refusal. The rerun observed differences
+in 279 rows with the source builder disabled.
+
+A development sweep of 69 edits used separate copies of the K call
+paths in a shared Wasm module. Only the clipped capsule interval edit
+survived the first 579 cases. The full per-edit production checks,
+including eight extra edits of the key searches, remain pending.
+
+The earlier six-group root run finished the 1,198-case geometry check.
+It rejected all 99 targeted edits and passed 96 projected crate cases
+and four dependent cases, with four and one ignored respectively.
+That snapshot predates the ordinary mesh sweep and terrain additions.
+
+The 96 tilted capsule rows brought the WebAssembly and three-arm
+totals to 765. The new rows rejected the surviving interval edit in
+a development build and all eight edits of retry discovery were
+detected. The native replay of this extension is pending. The normal
+group check still builds each mutation independently.

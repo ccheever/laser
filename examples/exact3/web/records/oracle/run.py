@@ -29,9 +29,11 @@ def harvest():
     shutil.copy('oracle/receipt.rs', src/'web_records_receipt.rs')
     with (src/'build_record.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_receipt.rs"] pub(crate) mod web_records_receipt;\n')
+    from adapter.live import stage
+    stage(src)
     vec = work/'vectors.json'
     run(['cargo','test','--offline','--locked','-p','exact-static-web','--lib','web_records_harvest'], tree,
-        env=dict(os.environ, WEB_VECTORS=str(vec)))
+        env=dict(os.environ, WEB_VECTORS=str(vec),WEB_STAGE_TRACE=str(work/'stage.json')))
     assert json.loads(vec.read_bytes()) == json.loads(Path('oracle/vectors.json').read_bytes())
 
 from replay import tests
@@ -120,10 +122,11 @@ def main():
     result=integration(work,rust,run)
     evidence['integration']=result
     observed=result['provenance']['observed']
-    evidence['integration']['provenance']['all_cases_reached_k']=len(observed)==9
+    traced=len(observed)>0 and len(observed)==result['provenance'].get('passed')
+    evidence['integration']['provenance']['all_cases_reached_k']=traced
     record()
     negative_controls(evidence)
-    if not (len(observed)==9 and all(item['exit']==0 for item in result.values())):
+    if not (traced and all(item['exit']==0 for item in result.values())):
         raise SystemExit('Integration incomplete. See evidence.json and oracle/failures.')
 
 if __name__ == '__main__':

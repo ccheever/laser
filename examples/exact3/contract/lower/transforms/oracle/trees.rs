@@ -76,9 +76,9 @@ fn tree_cases(v:&mut String) {
             writeln!(v,"template\t{}\t{}\t{}\t{mode}",hex(&t.data),words(&t.rows),words(&t.attrs)).unwrap();
         }
     }
-    for i in 0..13 {
+    for i in 0..15 {
         let routes=if i==0{String::new()}else{format!("routes nav\n  page \"/\" {}\n\n",if i==1{"Other"}else{"Page"})};
-        let file=contract_syntax::parse(&format!("{routes}component Page:\n  chrome:\n    title = \"Hello\"\n    scroll-edge = primary\n    tab-bar = {}\n  view:\n    text(\"hi\")\n",if i==2{"visible"}else if i>=7{"false"}else{"true"})).unwrap();
+        let file=contract_syntax::parse(&format!("{routes}component Page:\n  chrome:\n    title = \"Hello\"\n    scroll-edge = primary\n    tab-bar = {}\n  view:\n    text(\"hi\")\n",if i==2{"visible"}else if (7..13).contains(&i){"false"}else{"true"})).unwrap();
         assert_eq!(chrome::needs_pass(&file),!file.names.vnext().unwrap().chrome.is_empty());
         let mut scroll=vec![];
         if i==5{scroll.push(attr("id",s("scroll")));}
@@ -88,7 +88,13 @@ fn tree_cases(v:&mut String) {
         let mut arm=when(root,vec![]);
         let route=if i==12 {"other"} else {"page"};
         if let Node::When{cond:Expr::Binary(_,_,r,_),..}=&mut arm { **r=s(route); }
-        let mut view=vec![each(vec![arm])];
+        // The same route condition at root or after a closed stack loop
+        // must not receive the edits of a condition inside the loop.
+        let mut view=match i {
+            13=>vec![arm],
+            14=>vec![each(vec![]),arm],
+            _=>vec![each(vec![arm])],
+        };
         if i==8||i==9{
             view.push(el("row",vec![attr("role",s("tablist")),attr("display",if i==8{s("grid")}else{var("vis")})],vec![]));
             if let Node::Element{instance,..}=view.last_mut().unwrap(){*instance=0;}
@@ -124,7 +130,7 @@ fn tree_cases(v:&mut String) {
             }
         }
         counts[5]=u32::try_from(err.len()).unwrap();
-        let msg=err.first().map_or(String::new(),|e|hex(e.message.as_bytes()));
+        let msg=err.first().map_or_else(||"-".into(),|e|hex(e.message.as_bytes()));
         writeln!(v,"chrome\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{msg}",hex(&t.data),words(&t.rows),words(&t.attrs),words(&decls),words(&rt),file.routes.is_some(),words(&counts)).unwrap();
     }
     for mask in 0..32 {

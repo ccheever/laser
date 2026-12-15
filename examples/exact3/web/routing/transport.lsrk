@@ -38,21 +38,28 @@ pub fn web_routing_decode(flags: u32) -> i64:
 @export_abi
 pub fn web_routing_sender(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	let n=web_routing_sender_checked(s:, flags:, edit dst:)
+	if n< -3: return -3
+	return n
+
+@export_abi
+pub fn web_routing_sender_checked(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
 	if flags>15: return -3
 	if not web_routing_valid(s): return -2
 	let shared=web_routing_bit(flags:, mask: 1)
 	let normalized=web_routing_bit(flags:, mask: 2)
 	let startup=web_routing_bit(flags:, mask: 4)
 	let headers=web_routing_bit(flags:, mask: 8)
-	if web_routing_count(s:, key: b"/*reply{*/")!=4: return -3
-	if web_routing_count(s:, key: b"/*}else{*/")!=4: return -3
-	if web_routing_count(s:, key: b"/*}reply*/")!=4: return -3
+	if web_routing_count(s:, key: b"/*reply{*/")!=4: return -4
+	if web_routing_count(s:, key: b"/*}else{*/")!=4: return -5
+	if web_routing_count(s:, key: b"/*}reply*/")!=4: return -6
 	let left=b"/*keep-headers{*/"
 	let right=b"/*}keep-headers*/"
-	if web_routing_count(s:, key: left)!=1 or web_routing_count(s:, key: right)!=1: return -3
+	if web_routing_count(s:, key: left)!=1 or web_routing_count(s:, key: right)!=1: return -7
 	let a=web_routing_find(s:, key: left, start: 0)
 	let b=web_routing_find(s:, key: right, start: a+left.len)
-	if b==s.len: return -3
+	if b==s.len: return -11
 	var p: i64=0
 	if shared:
 		p=web_routing_put(edit dst:, p:, s: b"function fetchRequest(request,controller,forced,referrer){")
@@ -64,26 +71,28 @@ pub fn web_routing_sender(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
 		p=web_routing_put(edit dst:, p:, s: b"const {capability,request,forced=false}=entry,controller=entry.controller=new AbortController();")
 	if p<0: return p
 	var temp: Arena[u8]=arena_new(s.len)
-	var end=s.len
-	while end>0 and (s[end-1]==32 or s[end-1]==10 or s[end-1]==13 or s[end-1]==9): end-=1
-	for i in 0..<end:
+	for i in 0..<s.len:
 		if i>=a and i<b+right.len and (not headers or i<a+left.len or i>=b): continue
 		if not temp.push(s[i]): return -1
-	let n=web_routing_choose(s: temp.as_slice(), name: b"reply", yes: not normalized, edit dst: dst.tail_mut(as_u32(p)))
+	let end=web_routing_trim_end(temp.as_slice())
+	let n=web_routing_choose(s: temp.as_slice().take(end), name: b"reply", yes: not normalized, edit dst: dst.tail_mut(as_u32(p)))
 	if n<0: return n
 	p+=n
 	if shared or startup:
 		p=web_routing_patch(edit dst:, n: p, key: b"/*request.options*/", value: b"const options={method:request.method,headers:request.headers,body:request.body||undefined,signal:controller.signal,redirect:'error',credentials:'omit',referrer};if(request.method==='GET')options.cache=forced?'reload':'default';", count: 1)
 	else:
 		p=web_routing_patch(edit dst:, n: p, key: b"/*request.options*/", value: b"const options={method:request.method,headers:request.headers,body:request.body||undefined,signal:controller.signal,redirect:'error',credentials:'omit'};if(request.method==='GET')options.cache=forced?'reload':'default';", count: 1)
+	if p==-3: return -8
 	if shared:
 		p=web_routing_patch(edit dst:, n: p, key: b"/*request.dispatch*/", value: b"return ", count: 1)
 	else:
 		p=web_routing_patch(edit dst:, n: p, key: b"/*request.dispatch*/", value: b"", count: 1)
+	if p==-3: return -9
 	if normalized and not shared:
 		p=web_routing_patch(edit dst:, n: p, key: b"/*request.finish*/", value: b".then(reply=>complete(capability,reply))", count: 1)
 	else:
 		p=web_routing_patch(edit dst:, n: p, key: b"/*request.finish*/", value: b"", count: 1)
+	if p==-3: return -10
 	p=web_routing_put(edit dst:, p:, s: b"}")
 	return p
 
@@ -225,11 +234,20 @@ pub fn web_route_requests_emit(s: Slice[u8], flags: u32, edit detail: Slice[u32]
 @export_abi
 pub fn web_routing_boot(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	let n=web_routing_boot_checked(s:, flags:, edit dst:)
+	if n< -3: return -3
+	return n
+
+@export_abi
+pub fn web_routing_boot_checked(s: Slice[u8], flags: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
 	if flags>3: return -3
 	if not web_routing_valid(s): return -2
-	if web_routing_count(s:, key: b"/*work{*/")!=8 or web_routing_count(s:, key: b"/*}work*/")!=8: return -3
-	if web_routing_count(s:, key: b"/*args{*/")!=2 or web_routing_count(s:, key: b"/*}args*/")!=2: return -3
-	if web_routing_count(s:, key: b"/*}else{*/")!=10: return -3
+	if web_routing_count(s:, key: b"/*work{*/")!=8: return -4
+	if web_routing_count(s:, key: b"/*}work*/")!=8: return -5
+	if web_routing_count(s:, key: b"/*args{*/")!=2: return -6
+	if web_routing_count(s:, key: b"/*}args*/")!=2: return -7
+	if web_routing_count(s:, key: b"/*}else{*/")!=10: return -8
 	var temp: Arena[u8]=arena_new(s.len)
 	for i in 0..<s.len:
 		if not temp.push(0): return -1

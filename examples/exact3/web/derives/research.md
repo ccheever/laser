@@ -21,3 +21,19 @@ absence of integrated measurements preclude a speed claim.
 The import of WebSpan from the frozen declaration file avoids copying
 the type. Explicit labels make byte writer chains long, but keeping
 negative results through each append gives one publication point.
+
+## Leaf updates
+
+All 127 leaf cases match the original writers in an isolated plan
+fixture. They include every combination of the six flags, exact output
+bytes and the exact error for each missing or duplicate work and DOM
+hook. The K test repeats each successful write with one byte too little.
+The three-arm run with runtime tests took 570 seconds on the shared host.
+The 4 KiB helper scratch holds only a fixed template with finite edits.
+Neither the supplied code nor its resource indices need to fit there.
+Shared base text snapshot 006 provides UTF-8 validation. The constant
+hooks in bindings and shapes are local until those groups land.
+
+Node and arm triples replace parent references. The caller supplies facts
+from projection, active and bindings. K walks ancestry and removes slots
+on any incompatible use. These functions have build evidence only.

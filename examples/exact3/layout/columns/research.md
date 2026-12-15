@@ -3,7 +3,7 @@
 ## What ran
 
 [Gate commands and counts](evidence.json) cover Exact3 fa6a2bcc and
-Laser 2f0700f0 with rustc 1.100.1. The reference stays intact. The first slice put the
+Laser 9d7587d8 with rustc 1.100.1. The reference stays intact. The first slice put the
 Rust intrinsic factory behind a one-step observer. It used the real
 8-child and 64-child restart scenarios, then empty, zero-credit and
 seeded spanning inputs. The 206 answers matched all three builds.
@@ -19,8 +19,8 @@ equivalence of the solvers.
 |---|---|
 | [Percentage vectors](oracle/gaps.xz) | 339,480 private Rust Gap results, grouped into 111 K tests. Five more boundary sums have paired Rust and K assertions. The joined decimal service also answers at both ends of each count sweep. |
 | [Frame vectors](oracle/vectors.xz) | 20 original integration tests and 10 additional cases, 10,193 frames and 182,026 polls. The extra cases include seed 0x5c19, forced breaks, a spanner, text, edited positions and depths 62 through 65. |
-| Direct replay | 82 bounded frame tests, one admission test, 40 private tests and 55 refusal tests, in addition to the 111 percentage groups. Native O3, ASan/UBSan and Pilot run the same 289 tests. |
-| Faults | [24 separate source mutations](oracle/seeds.py). A separate diagnostic substitution run changes 65 return sites together. Each of the 55 layout refusal cases must fail. Intrinsic spanner refusal has its own admission seed. |
+| Direct replay | 82 bounded frame tests, one admission test, 41 private tests and 55 refusal tests, in addition to the 111 percentage groups. Native O3, ASan/UBSan and Pilot run the same 290 tests. |
+| Faults | [25 separate source mutations](oracle/seeds.py). A separate diagnostic substitution run changes 65 return sites together. Each of the 55 layout refusal cases must fail. Intrinsic spanner refusal has its own admission seed. |
 
 The observer wraps the factory in scratch test copies, then the integration
 gate runs the original Rust tests unchanged. The observer records the
@@ -43,6 +43,13 @@ on K. Disabling registration, either factory, either step or Drop failed
 one or more of these tests. Cancelling after every yield and draining
 the release owner exposed a skipped Drop.
 
+The last independent review found a missing exclusive-bound test.
+I added three adjacent box positions to the K test and exercised
+the original private Pieces::child in [a Rust fixture](oracle/pushed.rs).
+At top 219 the nested box crosses the column end at 220. At 220 and
+221 the cutter skips it. The same K test now runs in Node, including
+the local allocations that required the fourth compiler update.
+
 ## Fault sweeps and runtime calls
 
 I ran kmutate on all 16 production files, sampling 40 changes per file
@@ -52,19 +59,15 @@ refusal cases and private assertions. The owner command also compiled
 the host probe. The unmodified copies had to pass before seeding.
 The [file totals](mutation-results.tsv) record 603 nonzero exits,
 five survivors and zero timeouts across 608 edits. A nonzero exit can
-include a compile failure. The separate 24 seeds in check.sh all
+include a compile failure. The separate 25 seeds in check.sh all
 required actual test failures in the three-arm runner.
 
-The sweep used the production files at 798ec3ec7 with the committed
-79 bounded frames and the three new private regressions. While the
-sweep ran, I extended positioned replay and regenerated the frame
-stream. The production files remained byte-identical. I applied all
-five surviving edits again in separate copies with the final 82 frames.
-The [replays](oracle/retrials.tsv) confirm that all five survived.
-The [equivalence arguments](mutation-survivors.tsv) cover three track
-boundaries, one overwritten field and an unused lookup. The table
-also lists the independent review's m8, outside the 608 samples.
-The results cover the sampled faults only.
+The sweep used all 82 bounded frames and the new boundary cases.
+The [replays](oracle/retrials.tsv) identify each surviving edit by file
+and sample index. The [equivalence arguments](mutation-survivors.tsv)
+also include m8 from the first review and i from the second. Those two
+changes fall outside the 608 samples. The results apply to the sampled
+faults only.
 
 The native entry probe recorded all 154 local K functions and owner
 methods. It uses the emitted implementation with entry logging,
@@ -88,7 +91,7 @@ The production dependencies are checked in unchanged. The join uses
 the layout API's unit snapshot, schema, budget, core types, percentage
 arithmetic and graph overflow logic. Older local anonymous-key and
 overflow helpers gave way to these producers. The continuation writer
-uses base snapshot 003's BaseCursor and base_write_le after checking the
+uses base snapshot 006's BaseCursor and base_write_le after checking the
 whole output capacity. The four-byte reads use the K slice operation.
 
 The block snapshot contains the shared schema, bands and geometry.
@@ -175,7 +178,7 @@ still matter until the wider layout port is assembled.
 
 ## Authoring and target limits
 
-Sibling imports at this compiler pin handle plain integer fields. LaBudget
+Sibling imports at this pin handle flat integer and float records. LaBudget
 and LaMinMaxSizes share a schema with nested records and sums. A single
 join preserves these types and the arena arguments. The join resolves the BaseCursor import and selects only the block
 metric declarations needed for sizing. Copying a nested value into a local before
@@ -184,14 +187,14 @@ editing it and assigning it back works. Direct nested assignment produced
 iteration worked on the starting compiler. Update 2 accepts field
 bounds. The replay still needed explicit induction variables for nested
 loops to pass the Lean cutpoint check. Multi-line constructors and
-the C keyword inline as a field name also needed changes.
+the C keyword inline as a field name needed changes on earlier pins.
+Update 4 accepts keyword field names.
 
 The full owner remains native. The compiler reports
 `--target requires check, verify, build or native test on a source file`.
-A standalone arena reproducer gives
-`error: use of undeclared identifier 'LaserArena'`.
-The portable subset builds with Lean for wasm32 and runs admission,
-count and gap checks in Node. Bounded wide products use wrapping
+The standalone arena reproducer now builds on update 4.
+The solver functions build with Lean for wasm32 and run admission,
+count, gap and crossing checks in Node. Bounded wide products use wrapping
 multiplication because checked Wasm multiplication needed __multi3.
 The operand bounds in the code keep those products representable.
 The minimal checked product now builds on update 3.
@@ -202,8 +205,8 @@ The named workload is intrinsic admission of 64 children with one credit
 per poll. Seven alternating release pairs each create and drop 40,000
 frames and check 2,560,000 visits. The same registry, input tree and Rust
 caller measure the original solver and the K bridge. The [raw pairs](oracle/bench.json)
-give median elapsed times of 93.18 ms for Rust and 106.54 ms for K.
-The median paired ratio was 1.46. Median process peak RSS was 2,560 KiB
+give median elapsed times of 71.24 ms for Rust and 173.37 ms for K.
+The median paired ratio was 1.88. Median process peak RSS was 2,304 KiB
 for each implementation. A small Rust launcher prevents the Python
 driver from setting the memory floor on all fourteen measurements.
 The workload queries getrusage in process. Timing varied under load. Process peaks include the runtime. They do
@@ -223,21 +226,29 @@ isolating every individual path to the same diagnostic. Allocator
 exhaustion, malformed host rows and foreign traps were not injected.
 The bridge expects valid graph loans and successful binding allocation.
 A K trap leaves the charge unknown. The [audit response](AUDIT-RESPONSE.md) records
-the regressions from the first review. These changes still await the
-coordinator's independent recheck.
+the regressions from both reviews. The coordinator closed the audit rounds
+after confirming the rows on macOS with the two workarounds below.
 
 ## Reproduction checks
 
-I extracted a Git archive of 39834a954 into a new directory, ran the full command
+I extracted the crate and published base snapshots and checker from
+2cde915c2 into a new directory with git archive, ran the full command
 and repeated the build with RUST_TREE unset. Hashing all file names
 and contents confirmed that neither invocation rewrote the checkout.
-This ran on Linux x86-64. macOS arm64 was unavailable. The coverage
+This ran on Linux x86-64. The earlier macOS arm64 review needed LTO
+disabled and a shim for Python 3.9's missing hashlib.file_digest.
+The script now disables release LTO and hashes chunks with hashlib.sha256.
+I checked the Python 3.9 grammar locally. I had no macOS host.
+The coverage
 paths match every Rust source or integration test at the pin. Counts
 use wc -l, which excludes each of the 14 unterminated final lines.
-All 31 vendored K files are unchanged copies. The initial 27 match the
+All 42 vendored K files are unchanged copies. The initial 27 match the
 producers at Laser 0a3e0296, with the layout/api unit snapshot and base
 snapshot 003. The block logical coordinates file matches e1c90be6. The block
 geometry and metrics files and the libm integral module match d45a2a5d3.
+All current base files match snapshot 006. The base checker supplied
+11 additional libm siblings for the complete group. The join still uses
+only integral.lsrk from this group.
 
 ## Additional block checks
 

@@ -34,6 +34,10 @@ fn main() {
     for n in [1000, 2000] {
         scale(n);
     }
+    println!("params,markers,Rust shown ns,K shown ns,result bytes");
+    for n in [2_000, 20_000, 100_000] {
+        display(n);
+    }
 }
 
 use contract_lower::params;
@@ -106,4 +110,42 @@ fn scale(n: usize) {
     let chain = start.elapsed().as_nanos();
     assert!(marks[..n].iter().all(|&m| m == 2));
     println!("{n},{rust},{collisions},{index},{entries},{chain}");
+}
+
+// Include input packing and all output retries, as in the one-shot adapter.
+fn display(n: usize) {
+    let ps: Vec<_> = (0..n)
+        .map(|i| token(&format!("file{i}.contract#Card{i}"), "x"))
+        .collect();
+    let words: Vec<_> = ps.iter().step_by(13).map(|p| p.token.as_str()).collect();
+    let message = words.join(" ");
+    let start = Instant::now();
+    let expected = params::shown(black_box(&message), black_box(&ps));
+    let rust = start.elapsed().as_nanos();
+    let start = Instant::now();
+    let mut names = Vec::new();
+    for p in &ps {
+        pack(&mut names, &p.token, &p.full);
+    }
+    let mut slots = vec![0; 5 * (2 * n + 1)];
+    let mut lengths = vec![0; n];
+    let mut dst = vec![0; message.len()];
+    let got = loop {
+        let count = k::cl_params_shown(
+            message.as_bytes(),
+            &names,
+            &mut slots,
+            &mut lengths,
+            &mut dst,
+        )
+        .unwrap();
+        if count != u32::MAX {
+            dst.truncate(count as usize);
+            break String::from_utf8(dst).unwrap();
+        }
+        dst.resize(2 * dst.len() + 1, 0);
+    };
+    let elapsed = start.elapsed().as_nanos();
+    assert_eq!(got, expected);
+    println!("{n},{},{rust},{elapsed},{}", words.len(), got.len());
 }

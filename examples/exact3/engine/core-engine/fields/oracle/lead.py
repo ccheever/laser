@@ -28,7 +28,7 @@ check.evidence.update(compiler=os.getenv("K_PIN") or os.environ["LASER_PIN"],
 rows=list(csv.reader(Path('oracle/vectors.tsv').open(),delimiter='\t'))
 tests=check.video_tests([r for r in rows if r[0]=='video'])
 tests+=check.site_tests.generate([r for r in rows if r[0] in ('site','sha')])
-tests+=check.publication_tests.generate([r for r in rows if r[0] in ('key','nav','fault','extent','sort')])
+tests+=check.publication_tests.generate([r for r in rows if r[0] in ('key','nav','fault','extent','sort','sitefacts')])
 for group in check.carried_tests.names:
     tests+=check.carried_tests.group_cases(rows,group)[0]
 

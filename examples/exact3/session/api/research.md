@@ -66,10 +66,10 @@ on every possible noncanonical input, error string or allocation failure.
 
 ## Verification
 
-The runner reharvests 236 answers from the pinned Rust implementation.
+The runner reharvests 252 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Seventeen private K checks exercise behavior invisible at the Rust interface.
-The installed adapter reproduced all 236 answers and passed the original
+Twenty-two private K checks exercise behavior invisible at the Rust interface.
+The installed adapter reproduced all 252 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
 source dependency. See evidence.json for the commands and counts.
@@ -166,7 +166,7 @@ These samples are separate from the earlier seed 1 results.
 
 ## Timing and memory
 
-The declared workload allocates a returned string for each of 100,000
+The original benchmark workload allocates a returned string for each of 100,000
 checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
@@ -190,10 +190,10 @@ failures and 17 ignored tests. Five need playwright-core, two fail on
 ambiguous selection and one expects three notes tests where four ran.
 This suite remains a failed check. The lane blockers file has both outputs.
 
-## Independent audit follow-up
+## First audit follow-up
 
 AUDIT-RESPONSE.md describes the regressions, remaining partial scope
-and replay commands. oracle/review237.tsv records the last sample for
+and replay commands. oracle/review237.tsv records the first audit sample for
 each implementation file. oracle/initial237.tsv preserves superseded
 samples, including the faults that led to new checks. A refusal in a
 kmutate sample can include a compile error. Each directed mutation in
@@ -205,3 +205,27 @@ On the same joined source, 9d7587d8 retains two more runtime arithmetic
 checks than 2f0700f0. Both are in base_exact at the two significant bit
 counts. I compared the residuals by function, span and kind. The shared
 number converter remains identical to snapshot 006.
+
+## Second audit
+
+The original writer serializes a typed value before writing one line.
+Its JSON serializer can construct deeper documents than the reader
+will parse. K keeps the input recursion budget on receive. For send,
+bit 31 on the kind identifies a serialized value. When base_accept
+fails, sa_output_json uses base_ignore on the unpublished destination
+to check the entire structure and enforce one complete document. It
+then validates scalar tokens with the strict string and number routines.
+The stack needs at most one byte per byte of output. No second fixed
+depth limit is introduced. This path copies the supplied field order.
+Rust supplies those serialized fields and the foreign visitor's error
+on the original frame. This prevents a location in a normalized copy
+from escaping to the caller.
+
+The two installations run the same nested sends at six depths with
+four payload types. For a DeliveryReport they compare full error text
+on the three reported cases. A second seeded program in the same probe
+compares one million refusal messages, error kinds and remaining bytes.
+Four isolated sends capture successful native returns. For each, the
+writer must reproduce the real line, then a different line when just
+the payload or the framed line changes. See AUDIT-RESPONSE.md for
+the discarded-output counterexample and the seed 491 mutation replay.

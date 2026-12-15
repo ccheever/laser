@@ -389,3 +389,26 @@ records and bound associations change. Opaque payloads are interned
 only for one comparison, preserving all private generation and owner
 fields without assuming their layout. The host binds the entry names
 returned by K to the renderer's static string lifetime.
+
+## Joining geometry and visibility
+
+The six-group build runs the same record and registration callbacks as
+the focused checks. K owns the bound selection and compares payload
+identity as well as both words and the sort key. The renderer supplies
+opaque handles and the spatial key. In the joined run each of 40 named
+visibility cases reached at least one of those paths or pane declaration.
+The three shape modules and architectural facade together reached 21
+geometry cases. See the per-case function lists in evidence.json and
+the group's mutation tables for equivalent changes.
+
+## Rigid scene ownership
+
+See [the model evidence](models/research.md). The live host transports
+opaque payloads, geometry, bounds and renderer references. K selects
+the asset indices, transfers, layer addresses, publication boundary,
+stand-in changes and winding counts. The browser path uses the
+unchanged GPU wire provider and the pinned base checksum. The device
+and data providers both use private gd_ names. The joined build qualifies
+only the colliding device names in the generated output. No vendor
+source is edited. Motion and drawing have independent owners under
+the frozen plan.

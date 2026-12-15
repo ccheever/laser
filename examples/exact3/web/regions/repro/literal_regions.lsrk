@@ -1,0 +1,12 @@
+// Two documents. Settlement of the second route determines whether
+// the first route's local write is observed by the second.
+pub fn test_web_regions_repro_literal() -> bool:
+	var events: FixedArray[u32,6]=fixed_new()
+	events[0]=1
+	events[1]=34
+	events[2]=1
+	events[3]=2
+	events[4]=6
+	if web_regions_literal(router: 0, slots: 2, derives: 0, events: events.as_slice())!=1: return false
+	events[5]=1
+	return web_regions_literal(router: 0, slots: 2, derives: 0, events: events.as_slice())==0

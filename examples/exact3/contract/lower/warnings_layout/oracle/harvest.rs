@@ -13,8 +13,11 @@ fn save(op: u32, t: Tree, out: &[LowerError]) {
         let s = e.span;
         bytes.extend(
             [
-                24 + e.message.len() as u32,
-                i as u32,
+                u32::try_from(e.message.len())
+                    .unwrap()
+                    .checked_add(24)
+                    .unwrap(),
+                u32::try_from(i).unwrap(),
                 s.line,
                 s.col,
                 s.end_col,
@@ -601,6 +604,42 @@ component App:
             row(&c);
         }
     }
+    for held in [false, true] {
+        let mut file =
+            contract_syntax::parse("component App:\n  view:\n    text \"hi\"\n").unwrap();
+        if held {
+            file.styles.push(StyleDecl {
+                name: "Card".into(),
+                base: None,
+                params: vec![],
+                reduced_motion: vec![],
+                attrs: vec![attr("overflow-y", "hidden")],
+                span: at,
+            });
+        }
+        let mut styled = contract_types::check(&file, crate::tags::style).unwrap();
+        for value in [
+            id("Card"),
+            id("Other"),
+            Expr::Str("Card".into(), at),
+            Expr::Ternary(
+                Box::new(id("flag")),
+                Box::new(id("Other")),
+                Box::new(id("Card")),
+                at,
+            ),
+        ] {
+            let class = Attr {
+                name: "class".into(),
+                value,
+                span: at,
+                written: true,
+            };
+            styled.expanded.root.view =
+                vec![each("items", vec![element("view", vec![class], vec![], 2)])];
+            row(&styled);
+        }
+    }
     for name in ["doc", "@x", "", "wrong"] {
         let handle = node(
             "view",
@@ -785,6 +824,44 @@ fn drag_cases() {
             }
         }
     }
+    let template = |a: &str, b: &str, v: &str| {
+        Expr::Template(
+            vec![
+                TemplatePart::Text(a.into()),
+                TemplatePart::Expr(id(v)),
+                TemplatePart::Text(b.into()),
+            ],
+            at,
+        )
+    };
+    for (a, b) in [
+        ("doc", "end"),
+        ("do", "nd"),
+        ("d", "z"),
+        ("x", "end"),
+        ("", ""),
+    ] {
+        let mut pair = repeated.clone();
+        if let Node::Element {
+            attrs, children, ..
+        } = &mut pair
+        {
+            attrs[0].value = template("doc", "end", "x");
+            for child in children {
+                if let Node::Element { attrs, .. } = child {
+                    attrs[0].value = template("doc", "end", "x");
+                }
+            }
+        }
+        let outer = Attr {
+            name: "id".into(),
+            value: template(a, b, "y"),
+            span: at,
+            written: true,
+        };
+        c.expanded.root.view = vec![element("view", vec![outer], vec![pair], 1), target.clone()];
+        owners(&c, &mut vec![]);
+    }
     for prefix in ["", "d", "x"] {
         for middle in ["o", "other", "dc", "c", "do", "doc"] {
             for suffix in ["", "c", "z"] {
@@ -915,14 +992,18 @@ fn reference_cases() {
         out.push(resolved.is_some().into());
         for a in resolved.unwrap_or_default() {
             out.extend(
-                (refs.iter().position(|v| std::ptr::eq(*v, a)).unwrap() as u32).to_le_bytes(),
+                u32::try_from(refs.iter().position(|v| std::ptr::eq(*v, a)).unwrap())
+                    .unwrap()
+                    .to_le_bytes(),
             )
         }
         record(14, tree, &out);
         for name in ["class", "height", "gap", "width", "absent"] {
             let (tree, _) = Tree::refs(&input, &[], name);
             let answer = width::last(&input, name).map(|a| {
-                (input.iter().position(|v| std::ptr::eq(*v, a)).unwrap() as u32).to_le_bytes()
+                u32::try_from(input.iter().position(|v| std::ptr::eq(*v, a)).unwrap())
+                    .unwrap()
+                    .to_le_bytes()
             });
             record(15, tree, answer.as_ref().map_or(&[], |x| x.as_slice()));
         }

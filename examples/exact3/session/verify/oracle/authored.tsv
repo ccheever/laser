@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+authored.lsrk	7	1	job.len<5	false	refused	5	if job.len<5: return 0
+authored.lsrk	8	1	phase==0	false	refused	6	if phase==0:
+authored.lsrk	18	1	==	!=	refused	6	if phase==2:
+authored.lsrk	19	1	and	or	refused	7	if tag==1 and job[2]==0 and job[0]==0:
+authored.lsrk	19	1	tag==1 and job[2]==0 and job[0]==0	true	refused	8	if tag==1 and job[2]==0 and job[0]==0:
+authored.lsrk	19	1	tag==1 and job[2]==0 and job[0]==0	false	refused	7	if tag==1 and job[2]==0 and job[0]==0:
+authored.lsrk	22	1	tag==2 and job[2]==0 and job[1]==0	true	refused	5	if tag==2 and job[2]==0 and job[1]==0:
+authored.lsrk	22	1	==	!=	refused	7	if tag==2 and job[2]==0 and job[1]==0:
+authored.lsrk	25	1	(tag==3 or tag==4) and plain	true	refused	5	if (tag==3 or tag==4) and plain:
+authored.lsrk	25	1	and	or	refused	8	if (tag==3 or tag==4) and plain:
+authored.lsrk	32	1	==	!=	refused	7	if job[0]==0: return 14
+authored.lsrk	48	1	op==2	false	refused	9	if op==2:
+authored.lsrk	55	1	a	true	refused	6	if a: return 1
+authored.lsrk	57	1	op==5	false	refused	5	if op==5:
+authored.lsrk	64	1	a	false	refused	6	if a: return 1
+authored.lsrk	70	1	a	true	refused	6	if a: return 13
+authored.lsrk	76	1	==	!=	refused	7	if op==11:
+authored.lsrk	77	1	not a	true	refused	12	if not a: return 17
+authored.lsrk	79	1	n!=m+1	true	refused	7	if n!=m+1: return 19
+authored.lsrk	79	1	n!=m+1	false	refused	7	if n!=m+1: return 19
+authored.lsrk	79	1	!=	==	refused	7	if n!=m+1: return 19
+authored.lsrk	84	1	op==13	false	refused	6	if op==13:
+authored.lsrk	88	1	op==14	false	refused	5	if op==14:
+authored.lsrk	97	1	op==18	true	refused	8	if op==18:
+authored.lsrk	97	1	op==18	false	refused	6	if op==18:
+authored.lsrk	117	1	==	!=	refused	7	if as_u32(next)==0xffffffff:
+authored.lsrk	117	1	as_u32(next)==0xffffffff	false	refused	6	if as_u32(next)==0xffffffff:
+authored.lsrk	124	1	>	>=	refused	11	if p>as_u64(dst.len): return p
+authored.lsrk	127	1	<	<=	refused	0	for remaining in 0..<as_u32(p):
+authored.lsrk	128	1	i>=as_u32(p)	false	refused	6	if i>=as_u32(p): break
+authored.lsrk	138	1	op==1	false	refused	6	if op==1:
+authored.lsrk	144	1	op==3	false	refused	7	if op==3:
+authored.lsrk	157	1	op==7	true	refused	8	if op==7:
+authored.lsrk	164	1	op==8	true	refused	8	if op==8:
+authored.lsrk	184	1	op==13	true	refused	7	if op==13:
+authored.lsrk	205	1	op==19	false	refused	5	if op==19:
+authored.lsrk	208	1	op==20	true	refused	5	if op==20:
+authored.lsrk	213	1	==	!=	refused	31	if op==21:
+authored.lsrk	213	1	op==21	false	refused	7	if op==21:
+authored.lsrk	234	1	op==26	false	refused	10	if op==26:
