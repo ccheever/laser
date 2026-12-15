@@ -662,10 +662,22 @@ fails the audit unless another example distinguishes the same fault.
 The check requires every forwarded entry to be distinguished.
 The benchmark uses the original bindings.
 
-The [environment](environment/README.md) and [shapes](shapes/README.md)
-groups document the active subset of each inventory entry. Their local
+The [environment](environment/README.md), [shapes](shapes/README.md)
+and [timelines](timelines/README.md) groups document the active subset of each inventory entry. Their local
 checks also invoke both stock and integrated Cargo suites. The shapes
 oracle redirects only the math calls in the relevant original functions
 to the libm reference during harvesting. Its platform comparisons are
 in the setup section of the evidence. The unmodified sources are
 restored before the stock suites run.
+
+
+The [timeline interface](timelines/NOTES.md) maps the planned
+per-type names above to the current mode argument and word layout.
+Six declarations share ks_timeline_parse and ks_timeline_css.
+The seventh mode recovers a stored anonymous value. The K range
+resolver issues one request per named edge. Rust still publishes
+the link cell, owns public strings and invokes the resolver.
+
+For a bounded parallel run set KS_FAULT_JOBS=2. The default runs
+one fault at a time. Both paths require the same positive controls,
+three-arm refusal of each fault and the same skipped-call checks.

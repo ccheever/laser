@@ -96,3 +96,8 @@ passed 153 style and 30 dependent tests. Native and Wasm recorded
 2,244 Lean approvals and 1,001 residual checks each. The suite
 included the seven unchanged corner tests. Coverage is partial for
 all three implementation files. See coverage.csv.
+
+[observed] The timeline integration removed host dispatch from
+oracle/provider.py. Every host now uses the same provider file
+platform.lsrk for the extrema of nonnegative SVG magnitudes.
+This is the same source used for the original arm64 measurements.

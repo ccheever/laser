@@ -135,6 +135,7 @@ def replay(body, cases):
         stage["refused"]=[scope+"/"+name for name in group["refused"]]
         return
     focused = {}
+    jobs = []
     with open(oracle/"mutations.tsv") as inputs:
         mutations = list(csv.reader(inputs,delimiter="\t"))
     for group,name,before,after in mutations:
@@ -158,11 +159,8 @@ def replay(body, cases):
             passed = json.loads(run(laser,"test",control,"--json"))
             assert passed["ok"] and passed["arms"]==arms and passed["passed"]>0
         mutant.write_text(focused[group].replace(original,changed)+fixture)
-        response = run(laser,"test",mutant,"--json",rejected=True)
-        assert response.strip(), f"no test results for {mutant.name}"
-        result = json.loads(response)
-        assert result["failed"]>0 and result["arms"]==arms and not result["ok"]
-        stage["refused"].append(group+"/"+name)
+        jobs.append((group+"/"+name,mutant))
+    stage["refused"]=writers.refuse(jobs,run,laser,arms)
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
 
 

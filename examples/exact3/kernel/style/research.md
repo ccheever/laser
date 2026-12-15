@@ -895,3 +895,18 @@ integrated suites both passed 153 style and 30 SVG dependent
 tests. All 73 skipped binding calls changed output or failed.
 The assignment table contains a provisional timelines row.
 No timeline code entered this run.
+
+## Timeline integration
+
+[observed] The additional source-only check produced the same
+native archive and Wasm bytes as the timeline build with the Rust
+tree available. See timelines/research.md for the signed-zero
+counterexamples, the seeded change that survived its first replay
+and the added generated probes. The repository check passed 22
+budget tests, issue format and 1,674 references in 271 LLP files.
+
+[decision] Allow two independent negative tests to run at a time
+under KS_FAULT_JOBS=2. The default remains one. All controls run
+before negative tests, and each fault must have a distinct file.
+The runner checks results in input order and still requires every
+negative test to report failures on the standard three-arm run.

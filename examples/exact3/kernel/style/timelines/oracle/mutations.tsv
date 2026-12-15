@@ -1,0 +1,25 @@
+parseUnlinked	if not linked or mode>6	if linked or mode>6
+rangeName	b"entry-crossing"): return 5	b"entry-crossing"): return 6
+rangeOffset	end>=2 and s.eq_at(end-2,b"px")	end>=2 and s.eq_at(end-2,b"PX")
+rangeZero	if v[1]==0 and v[2]==0 and ks_time_equal	if v[1]!=0 and v[2]==0 and ks_time_equal
+pair	if n==1: v[2]=v[1]	if n==0: v[2]=v[1]
+axis	if axis==1 or axis==2: v[1]=0	if axis==1 or axis==3: v[1]=0
+side	if key!=KS_TIME_INVALID and mode!=0:	if key!=KS_TIME_INVALID and mode==0:
+view	n!=0 and p!=s.len	n==0 and p!=s.len
+inset	if n==1: v[4]=v[3]	if n==0: v[4]=v[3]
+viewZero	if mode==1 and ks_time_equal	if mode==6 and ks_time_equal
+root	if v[2]==1: p=num_bytes	if v[2]==2: p=num_bytes
+scope	names.eq_at(end,b", ")	names.eq_at(end,b",,")
+ident	if s.len==0: return false	if s.len==0: return true
+clock	if s.len<15 or not s.eq_at	if s.len<16 or not s.eq_at
+dash	c!=45 and (c<48	c!=46 and (c<48
+finite	(v[i]&0x7fffffff)>=0x7f800000	(v[i]&0x7fffffff)>0x7f800000
+readX	return axis==1 or axis==2	return axis==1 or axis==3
+lengths	v[4]<KS_TIME_START	v[4]>KS_TIME_START
+position	*x/100.0	*x/101.0
+nameOrder	v[1+index]	v[2-index]
+namedInterval	at=2+2*i	at=2
+callback	(present&(1<<i))!=0	(present&(1<<i))==0
+max	if a!=a or b>a: return b	if a!=a or b<a: return b
+endAtStart	let d=start+size-first	let d=start+size+first
+offsets	x=lo	x=hi
