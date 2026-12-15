@@ -1,5 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
-Ty	payload	contract/types/src/lib.rs,contract/types/src/frame.rs,contract/types/src/surface_arguments.rs	1577	open
+Ty	payload	contract/types/src/lib.rs,contract/types/src/frame.rs,contract/types/src/surface_arguments.rs	1577	published
 Sink	storage	contract/types/src/lib.rs,contract/types/src/sink.rs	1556	open
 Scope	storage	contract/types/src/lib.rs	1497	open
 ComponentTypes	storage	contract/types/src/lib.rs	1497	open

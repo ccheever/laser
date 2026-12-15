@@ -9,12 +9,8 @@ import shutil
 
 def prepare(src,tree,oracle,abi):
     installed=tree/"contract/types/src"
+    shutil.copytree(installed,src,dirs_exist_ok=True)
     shutil.copy(oracle/"generated.rs",src)
-    shutil.copy(oracle/"dr_input.rs",src)
-    for name in ['lib.rs']:
-        body=(installed/name).read_text()
-        (src/("other_"+name)).parent.mkdir(parents=True,exist_ok=True)
-        (src/("other_"+name)).write_text(body)
     entries=re.findall(r"(?m)^pub fn (ct_driver_\w+)\(",abi)
     assert 0<len(entries)<64
     hooks=['pub(crate) mod k {','pub use driver_ffi::ffi::LaserError;',
@@ -31,5 +27,5 @@ def prepare(src,tree,oracle,abi):
     text=(oracle/"adapter/dr.rs").read_text()
     (src/"dr.rs").write_text(text.replace("pub(crate) use driver_ffi::ffi as k;","\n".join(hooks)))
     with (src/"lib.rs").open("a") as f:
-        f.write("\nmod dr;mod dr_input;mod other_lib;mod generated;fn main(){generated::run()}\n")
+        f.write("\nmod generated;fn main(){generated::run()}\n")
     return entries

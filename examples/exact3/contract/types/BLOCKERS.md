@@ -403,14 +403,15 @@ including finished files. See each coverage table for progress.
 
 | Pending group | Files | Rust lines | Needed from the writer |
 |---|---:|---:|---|
-| holes | 2 | 2,466 | Hole collection and suggestions |
+| lead | 3 | 139 | Move surface payloads, frame edits and the diagnostic stores to K |
 | driver | 3 | 2,343 | Check publication, scope and integration tests |
 
 The driver needs syntax expansion and hygiene and the remaining Plan
 value operations. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
 roster. The record and frame helpers share a field index.
-No lead source needs a local copy of a shared type.
+See [NEEDS.md](NEEDS.md) for the requests to the owning crates and
+[SEAMS.tsv](SEAMS.tsv) for overlapping file counts.
 
 ## Adoption
 
@@ -540,3 +541,13 @@ In `holes/plan.lsrk` the same visit schedule proves after factoring
 out `ct_ho_walk` and assigning `let count=p[kind]` before that
 inner loop. I want to write the direct bound and see which loop and
 value need a witness when the compiler cannot prove it.
+
+### Projected mutable tails on the frame reader
+
+A scratch consumer tried to return metadata and the typed rows in
+a single word loan. `ct_type_decode(data: text, start: at+4, length:
+count, edit rows: rows.tail(4))` produced `LSR0105`, expected
+`MutSlice[u32]`, found `Slice[u32]`, followed by an aliasing
+diagnostic. I want a mutable suffix whose borrow ends on return.
+For now the host can lend metadata and output separately. No
+compiler change is required for the surface reader.

@@ -8,8 +8,8 @@
 
 ## Current decision
 
-Keep shipping Rust. The first eleven groups cover 62 files at rung 3.
-Two groups remain. The sections below follow the work in time
+Keep shipping Rust. The [current register](SEAMS.tsv) identifies the
+remaining shared stores and operations. The sections below follow the work in time
 order. See [the coverage report](REPORT.md) for current totals and
 each group's research file for the isolated comparisons.
 
@@ -1124,3 +1124,51 @@ run has substantial variation, particularly for actions. Both paired
 intervals still exclude parity. The integrated holes path requested
 over four times as many bytes as Rust. Profile after the driver lands,
 then repeat affected comparisons. Retain shipping Rust.
+
+## Shared type payloads on compiler 335a4d45
+
+The first consumer is the ordered surface-argument store. One module
+owns the byte range for each key and another reads it into typed
+rows. The decoder tracks unfinished children and enum names without
+using the host stack. Native and Wasm exercise exactly fitting loans,
+a nonzero starting offset, malformed arities and a short destination.
+A disputed key no longer exposes even the first observed vector.
+
+The typed row fits the sibling interface. Length checks in `requires`
+cover the two input bounds without pointer arithmetic. K can pass a
+record to a sibling, but a public Rust method must borrow a slice of
+Rust enums for the lifetime of the component. The adapter constructs
+that slice on its first read. K retains no Rust address. The projection
+has a separate cost for transient row storage and enum reconstruction.
+
+[Twenty-one rotating triples](oracle/bench-type-rows.txt) measured
+the existing diagnostics workload with the joined library, 128 batches
+per sample and 24 submissions per batch. Each batch exercises repeated
+sites, one conflict, duplicates and the hole exception. The stock
+private Rust modules are also the shipping implementations. The
+median batch took 2,405 ns in Rust and 17,468 ns through K. The
+median paired increase was 629.83% with a bootstrap 95% interval
+from 622.48% to 635.02%. The identical Rust control moved −0.32%
+with an interval from −0.78% to +1.22%. A separate allocation run
+reported 78 allocations and 7,798 requested bytes in Rust versus
+440 and 60,602 through K. These counts measure allocation traffic.
+They give no peak resident memory estimate.
+
+The existing adapter repacks every prior diagnostic on each append.
+The measurement mixes that work with surface lookup and cannot
+assign the whole difference to the decoder. Profile the joined
+checker after moving the error store. Compare identical outcomes
+including drop cost before considering adoption. Keep Rust.
+
+### Sub-RFC for borrowed result views
+
+Measure an interop view of a caller-owned initialized prefix with a
+statically checked lifetime ending at the next edit. A K reader would
+return its written row range, and a generated host view would borrow
+that range without copying it. Validate range bounds, stale views,
+short loans and nested action arities on both targets. A host API
+requiring a native enum still pays for conversion. Reject the change
+if it only moves the allocation to a different boundary or requires
+unchecked host references. Measure this separately from improvements
+to the existing adapter. The lane brief excludes reviewers, leaving
+the Astra 6.3, Fable and Neon seats open.

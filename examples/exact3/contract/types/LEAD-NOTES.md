@@ -415,3 +415,30 @@ depths and observation handles. Its separate map rows have ordered
 field, variant and signature payloads. The driver also needs the
 component slot store, source signatures, expression memo, checker
 state and success publication. Syntax owns the input and expansion.
+
+## Update 6 type payloads
+
+### lead
+
+Stage [type_rows.lsrk](shared/type_rows.lsrk) beside
+[the surface module](lead/surface_arguments.lsrk). Replace
+`SurfaceArguments.payloads` with `ct_surface_types`, which selects
+the only accepted encoding and calls `ct_type_decode`. A borrowed
+Rust result may be materialized from those rows after lookup. Never
+save an input vector. This addresses `surface_arguments.rs` (30).
+For `frame.rs` (50), replace the payload index into `Frame.names`
+with the K byte range and decode it for readers. Send retyping
+through the same store and invalidate the returned view on edit.
+The frame also needs the original reference kind and slot preserved
+through the first-name index.
+
+### driver
+
+Import `CtTypeRow`, `ct_type_create`, `ct_type_find`, `ct_type_edit`
+and `ct_type_decode` from [type_rows.lsrk](shared/type_rows.lsrk).
+Use offsets into the K projection for the payloads of scope bindings,
+source signatures, component slots and the inference memo. The API
+returns a forest, including enum members in declaration order, so
+no Rust-side type traversal is needed for lookups. This removes one
+dependency of `lib.rs` (1,497). It does not complete that file.
+See [NEEDS.md](NEEDS.md) for the remaining foreign inputs.

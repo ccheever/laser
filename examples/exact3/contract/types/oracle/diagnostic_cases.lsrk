@@ -130,3 +130,23 @@ pub fn test_ct_sink_unreadable_range() -> bool:
 	w[1]=1
 	w[2]=1
 	return ct_sink_push(edit w: w.as_mut_slice(), text: b"x\xff", entry: row.as_slice())==3
+
+pub fn test_ct_surface_types() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 18]=fixed_new()
+	var key: FixedArray[u32, 5]=fixed_new()
+	var data: FixedArray[u8, 4]=fixed_new()
+	var rows: FixedArray[u32, 8]=fixed_new()
+	key[0]=99
+	if ct_sink_surface_arguments(edit w: w.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"\x03", id: 0)!=0: return false
+	key[0]=7
+	if ct_surface_types(w: w.as_slice(), key: key.as_slice(), data: data.as_slice(), edit rows: rows.as_mut_slice())!=4294967295: return false
+	if ct_sink_surface_arguments(edit w: w.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"\x08\x06", id: 1)!=0: return false
+	if ct_surface_types(w: w.as_slice(), key: key.as_slice(), data: data.as_slice(), edit rows: rows.as_mut_slice())!=8: return false
+	if rows[0]!=8 or rows[2]!=1 or rows[4]!=6: return false
+	if ct_surface_types(w: w.as_slice(), key: key.as_slice(), data: b"", edit rows: rows.as_mut_slice())!=4294967295: return false
+	if ct_sink_surface_arguments(edit w: w.as_mut_slice(), edit data: data.as_mut_slice(), enabled: 1, key: key.as_slice(), args: b"\x04", id: 1)!=0: return false
+	if ct_surface_types(w: w.as_slice(), key: key.as_slice(), data: data.as_slice(), edit rows: rows.as_mut_slice())!=4294967295: return false
+	key[0]=99
+	w[17]=4
+	return ct_surface_types(w: w.as_slice(), key: key.as_slice(), data: data.as_slice(), edit rows: rows.as_mut_slice())==4294967295

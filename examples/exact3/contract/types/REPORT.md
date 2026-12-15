@@ -1,11 +1,13 @@
 # Contract types integration
 
-**Lead, algebra, events, routes, collections, data, checks, calls, patterns, components, facts and holes passed rung 3.**
+**Eleven groups have complete ownership claims.** The lead and
+driver are open. Three lead files previously reached rung 3 in
+integration and remain partial pending the stricter ownership check.
 The eleven-group application passed the type, analyzer and lower suites. Keep shipping
 Rust until the full port has correctness, ownership and performance
 evidence.
 
-| Highest rung | Files | Rust lines |
+| Highest tested rung | Files | Rust lines |
 |---|---:|---:|
 | 0 | 2 | 846 |
 | 1 | 1 | 1,497 |
@@ -1444,3 +1446,33 @@ approved 121 sites and retained 111 checks. The Rust scope harness
 matched 966 observations through the adapter, including repeated
 write sites, empty regions and rebasing item and bound references.
 The next work covers signatures, type predicates and inference.
+
+## Update 6 and shared ownership
+
+The earlier combined runs ended when the lane was redirected.
+`ct-root12.log` ends at `Running group calls` after checks passed.
+`ct-root13.log` records 78 types, 2 analyze and 205 lower passes
+(3 ignored), then `Running group events`. `ct-root14.log` ends at
+`literals` after `diagnostics Wasm 12`. None is evidence for all
+groups on the current pin. The 30 lines of surface arguments, 50
+of frames and 59 of the sink were reopened for retained Rust state.
+Counts by seam overlap. See [the register](SEAMS.tsv).
+
+On 335a4d45 the joined native and Wasm builds include the driver.
+Each approved 7,885 sites and retained 7,142 checks. Joined Wasm
+replayed 50,570 vectors. All four sibling type tests passed on
+native O3, ASan/UBSan, Pilot and Wasm. A million generated surface
+payloads matched the original module, alongside a million generated
+URL and literal cases. The direct public application comparison
+caught 42 skipped calls. The mixed diagnostic workload regressed
+by 629.83%. See [research.md](research.md) for intervals and memory.
+A second application run detected all 42 skips and replacement of
+a correct one-row answer with a valid but wrong unit type. The
+refinement probe produced the same two accepted and sixteen refused
+programs as stock.
+
+The offline repository check reported `caps tests: spawnSync ...
+ETIMEDOUT`, `issues: spawnSync ... ETIMEDOUT`, `LLP references
+and metadata: spawnSync python3 ETIMEDOUT` and `4 check(s) failed
+in 60.02s.` Seven budget categories passed before the deadline.
+Separately the caps tests passed 22/22 and issue format passed.

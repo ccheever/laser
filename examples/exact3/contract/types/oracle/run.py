@@ -136,7 +136,7 @@ def step(name):
     return stage
 
 def stage_sources():
-    for p in [Path("shared.lsrk"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
+    for p in [Path("shared.lsrk"),*assembly.production("shared"),*sorted(Path("vendor/base").glob("*.lsrk")),*sorted(Path("lead").glob("*.lsrk"))]:
         (work/p.name).write_text(pieces.source(p))
     (work/"abi").mkdir()
 
@@ -157,6 +157,19 @@ def check():
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
     assembly.join(ctx)
     assembly.replay_joined(ctx)
+    for test in sorted(Path("shared").glob("test_*.lsrk")):
+        checks=step(test.stem)
+        checks["sha256"]=sha(test)
+        path=root/test
+        native=json.loads(run(laser,"test",path,"--json"))
+        assert native["ok"] and native["passed"]>0
+        assert set(native["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+        checks.update(arms=native["arms"],passed=native["passed"])
+        checks["native"]=verify(path)
+        checks["wasm32"]=verify(path,"--target=wasm32")
+        run(laser,"build",path,"--lean","--release","--target=wasm32","-o",test.stem+".wasm")
+        assert int(run("node",root/"oracle/wasm.js",test.stem+".wasm"))==native["passed"]
+        print(test.stem,"both targets",native["passed"])
     probe=step("schema_imports")
     probe.update(schema.probe(ctx))
     print("Native sibling imports",probe["records"],"records",probe["fields"],"fields")

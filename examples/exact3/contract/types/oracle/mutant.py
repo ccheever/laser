@@ -32,11 +32,18 @@ def main(module):
         "shadows":("shadows",shadow_check.MODULES,shadow_check,("fields","number")),
         "strings":("strings",string_check.MODULES,string_check,()),
     }
+    if module=="type_rows":
+        p=Path("shared/test_types.lsrk").resolve()
+        result=json.loads(run.run(run.laser,"test",p,"--json"))
+        assert result["ok"] and result["passed"]==p.read_text().count("pub fn test_ct_")
+        return
     name,modules,driver,extra=suite[module]
     rows=trace(name)
     tests=driver.render(rows,run.lit) if driver else run.render(rows)
     s=Path("shared.lsrk").read_text()+"\n"
     s+=replay.test_code({m:Path("lead" if m=="frame" else "vendor/base",m+".lsrk").read_text() for m in ["text",*extra]},"")
+    if name=="diagnostics":
+        s+=Path("shared/type_rows.lsrk").read_text()+"\n"
     s+=replay.test_code(replay.codes(modules),tests)
     p=run.work/"mutated.lsrk"
     p.write_text(s)
