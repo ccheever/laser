@@ -49,6 +49,10 @@ where
             return Err(LayoutRefusal::UnsupportedSpace);
         }
         if let Some(id) = w::some(state[0]) {
+            assert!(
+                k::la_scene_live(&w::view(arena).0, id).unwrap(),
+                "unknown fragment"
+            );
             arena.retain(FragmentId(id))
         }
         Ok(Self {
@@ -59,12 +63,19 @@ where
         })
     }
     pub fn step(&mut self, b: &mut Budget) -> Poll {
+        self.drive(b, k::la_interim_job_step)
+    }
+    fn drive(
+        &mut self,
+        b: &mut Budget,
+        step: fn(&mut [u64], u32, u32) -> Result<bool, k::LaserError>,
+    ) -> Poll {
         let state = &mut self.state;
-        if !k::la_interim_job_step(state, b.remaining, b.spent).unwrap() {
+        if !step(state, b.remaining, b.spent).unwrap() {
             return Poll::Yielded;
         }
-        b.remaining = state[4] as u32;
-        b.spent = state[5] as u32;
+        b.remaining = u32::try_from(state[4]).unwrap();
+        b.spent = u32::try_from(state[5]).unwrap();
         let a = &self.arena;
         let mut rows = self.solve.take().unwrap()(a, &self.space);
         let published: Vec<_> = rows
@@ -73,7 +84,9 @@ where
                 [
                     w::node(r.fragment.node),
                     r.fragment.index as u64,
-                    w::opt(r.parent.map(|p| p.try_into().unwrap())),
+                    r.parent.map_or(0, |p| {
+                        u32::try_from(p).map_or(u64::MAX, |v| w::opt(Some(v)))
+                    }),
                     r.origin[0].raw() as u64,
                     r.origin[1].raw() as u64,
                 ]
@@ -81,15 +94,21 @@ where
             .collect();
         let base = w::some(state[0]).map(FragmentId);
         let mut plan = vec![0; published.len()];
-        let mut children = vec![0; rows.len() * 2];
+        let mut children = vec![0; w::words(rows.len(), 2)];
         let (previous, positions, map) = base.map(|id| w::walk(a, id, None)).unwrap_or_default();
-        assert!(
-            k::la_interim_plan(state, &published, &previous, &positions, &map, &mut plan).unwrap()
-        );
+        if !k::la_interim_plan(state, &published, &previous, &positions, &map, &mut plan).unwrap() {
+            match state[10] {
+                1 => panic!("assertion failed: rows.first().is_some_and(|r| r.parent.is_none() && r.fragment.node == self.root)"),
+                2 => panic!("published child requires a parent"),
+                3 => panic!("assertion failed: parent < idx"),
+                _ => panic!("invalid scene storage"),
+            }
+        }
         let mut request = [0; 5];
         while k::la_interim_next(state, &plan, &mut request).unwrap() {
-            let mut f = core::mem::take(&mut rows[request[0] as usize].fragment);
-            let edges = &children[2 * request[1] as usize..2 * request[2] as usize];
+            let mut f = core::mem::take(&mut rows[usize::try_from(request[0]).unwrap()].fragment);
+            let edges = &children[2 * usize::try_from(request[1]).unwrap()
+                ..2 * usize::try_from(request[2]).unwrap()];
             f.children = edges.chunks_exact(2).map(w::placed).collect();
             let space = (request[4] != 0).then(|| {
                 a.intern_space(
@@ -123,6 +142,7 @@ where
                 a.release(FragmentId(pair[0] as u32))
             }
             k::la_interim_installed(state, &published, &mut plan, &mut children, id.0).unwrap();
+            assert_eq!(state[6], request[0]);
         }
         let root = FragmentId(w::some(state[3]).unwrap());
         let mut job = ReceiptDiffJob::new(a, base, root);
@@ -176,7 +196,7 @@ where
     F: FnOnce(&FragmentArena, &ConstraintSpace) -> Vec<PublishedBox>,
 {
     fn step(&mut self, budget: &mut Budget) -> Poll {
-        InterimJob::step(self, budget)
+        self.drive(budget, k::la_interim_job_job_step)
     }
     fn deliver_shaping(
         &mut self,
@@ -190,6 +210,7 @@ where
         }
     }
     fn cancel(mut self) {
-        InterimJob::cancel(&mut self)
+        k::la_interim_job_job_cancel(&mut self.state).unwrap();
+        self.solve = None;
     }
 }

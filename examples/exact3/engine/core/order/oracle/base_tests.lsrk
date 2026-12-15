@@ -1,0 +1,16 @@
+fn core_order_base(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len!=528: return false
+	for i in 0..<12:
+		let at=i*44
+		let ok=core_splice_accepts(ack: 3, frozen: true, fence: 4, head: 5, parent: (as_u64(41)<<32)|17, other_ack: data.read_u64_le(at), other_frozen: data.read_u32_le(at+8)!=0, other_fence: data.read_u64_le(at+12), other_head: as_u64(data.read_u32_le(at+20)), other_parent: data.read_u64_le(at+24), next_head: data.read_u64_le(at+32))
+		if ok!=(data.read_u32_le(at+40)!=0): return false
+	if not core_splice_accepts(ack: 0, frozen: false, fence: 1, head: 9, parent: 4, other_ack: 0, other_frozen: false, other_fence: 0, other_head: 9, other_parent: 4, next_head: 10): return false
+	if core_splice_range(index: 0xffffffff, count: 1, size: 0xffffffff): return false
+	if not core_splice_range(index: 0xffffffff, count: 0, size: 0xffffffff): return false
+	if core_splice_range(index: 2, count: 0, size: 1): return false
+	if core_splice_width(size: 1, remove: 2, insert: 0)!=CORE_STALE_BASE: return false
+	if core_splice_width(size: 5, remove: 3, insert: 0xfffffffd)!=0: return false
+	if core_splice_width(size: 5, remove: 3, insert: 0xfffffffe)!=CORE_INTEGER_OVERFLOW: return false
+	if core_splice_width(size: 5, remove: 5, insert: as_u64(1)<<32)!=CORE_INTEGER_OVERFLOW: return false
+	return core_order_visible(count: 2, start: 5, dest: 6) and not core_order_visible(count: 0, start: 0, dest: 1) and not core_order_visible(count: 1, start: 1, dest: 1)

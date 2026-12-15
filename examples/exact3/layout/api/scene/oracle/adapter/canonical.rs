@@ -10,13 +10,14 @@ pub fn canonicalize_fragment_tree(arena: &FragmentArena, root: FragmentId) -> Ca
         at
     };
     for (id, (f, _)) in arena.store.borrow().fragments.iter() {
-        let p = id as usize * 7;
+        let id = u32::try_from(id).unwrap();
+        let p = w::words((id as usize).checked_add(1).unwrap(), 7) - 7;
         if refs.len() < p + 7 {
             refs.resize(p + 7, 0)
         }
         let s = arena.space(f.key.0);
-        refs[p] = add(id as u32, w::fragment(f));
-        refs[p + 1] = add(f.key.0.0, w::space(&s).to_vec());
+        refs[p] = add(id, w::fragment(f));
+        refs[p + 1] = add(f.key.0 .0, w::space(&s).to_vec());
         for (off, ex, token) in [
             (2, s.exclusions, s.incoming_break),
             (4, f.exclusions_out, f.break_token),
@@ -36,7 +37,7 @@ pub fn canonicalize_fragment_tree(arena: &FragmentArena, root: FragmentId) -> Ca
         }
     }
     let n = refs.len() / 7;
-    let mut table = vec![0; 6 + n * 10];
+    let mut table = vec![0; w::words(6usize.checked_add(w::words(n, 10)).unwrap(), 1)];
     assert!(
         scene_k::la_canonicalize_fragment_tree(
             root.0,
@@ -45,25 +46,28 @@ pub fn canonicalize_fragment_tree(arena: &FragmentArena, root: FragmentId) -> Ca
             &mut vec![0; n],
             &mut vec![0; n],
             &mut table,
-            &mut vec![0; n * 20]
+            &mut vec![0; w::words(n, 20)]
         )
-        .unwrap()
+        .unwrap(),
+        "unknown fragment"
     );
     let domain = |i: usize| {
         let p = 6 + i * n * 2;
-        table[p..p + table[i + 1] as usize].iter().map(|&at| {
-            let at = at as usize;
-            (
-                data[at] as u32,
-                &data[at + 2..at + 2 + data[at + 1] as usize],
-            )
-        })
+        table[p..p + usize::try_from(table[i + 1]).unwrap()]
+            .iter()
+            .map(|&at| {
+                let at = usize::try_from(at).unwrap();
+                (
+                    data[at] as u32,
+                    &data[at + 2..at + 2 + usize::try_from(data[at + 1]).unwrap()],
+                )
+            })
     };
     let fragments = domain(0)
         .map(|(id, r)| {
             let mut f = (*arena.get(FragmentId(id))).clone();
             f.key.0 = SpaceId(r[1] as u32);
-            f.children = r[26..26 + 2 * r[4] as usize]
+            f.children = r[26..26 + w::words(r[4].try_into().unwrap(), 2)]
                 .chunks_exact(2)
                 .map(w::placed)
                 .collect();

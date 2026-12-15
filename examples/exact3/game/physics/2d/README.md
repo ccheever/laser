@@ -43,5 +43,5 @@ EXACT3_PIN and RUST_TREE as described in [PORTING](../../../PORTING.md).
 Run `./check.sh`. The oracle and adapter are excluded from coverage.
 
 Use `./check.sh replay` for committed vectors without the Rust sources
-and `./check.sh bench` for the paired topology workload. The initial
-oracle has 233 source lines and no integrated adapter yet.
+and `./check.sh bench` for the paired topology workload. The
+oracle has 662 source lines plus 230 adapter lines. Generated bindings are excluded.

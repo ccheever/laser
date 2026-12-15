@@ -32,23 +32,26 @@ document. Field order follows the Rust declarations. st_call takes phase
 nonnegative result is the published length. Retry -1 with a larger loan.
 Discard invalid input on -2. st_new takes a zero-based code ordinal.
 
-The adapter retains Rust field declarations and the abstract Studio trait.
-Serde remote derives marshal those fields. K owns document acceptance and
-canonical bytes, the constructor and the two bound values. This bridge
-targets the session JSON stream. Other Serde formats and error wording
-are untested. The session host plan has no Applied implementation here.
-Its three tags live in board.lsrk.
+The committed Rust adapter declares the public types and Studio trait.
+Its Slots implementations project records to arrays, enums to ordinal
+arrays and leaves to scalars. st_transform converts those arrays to the
+session JSON protocol in mode 1 and converts wire documents back to
+positions in mode 2. Mode 0 canonicalizes a wire document directly.
+The adapter uses raw JSON for the protocol boundary. K owns the names,
+schema, field order, required fields, constructor and bounds. Only
+Bounds::DECLARED is evaluated at build time. The adapter's own negative
+test returns its input from document() and requires a runtime failure.
+Other Serde formats and diagnostic wording are unverified.
 
-Run `./check.sh bench` for the refusal baseline.
+The Applied tag mapping is local in board.lsrk. The scratch manifest
+uses the already locked serde_json version. Run `./check.sh bench`
+for the refusal baseline.
 
-The bridge dispatches Op, Said and Refused through st_call at run time.
-Only Bounds::DECLARED is read at build time. The runner emits bindings
-from the original public declarations and adds the already locked
-serde_json to the scratch adapter's dependencies.
+See [the audit response](AUDIT-RESPONSE.md) for the regression cases.
 
 ## Portable checks
 
-Set LASER to a compiler built in its Git checkout, LASER_LEAN_CHECK
+Set LASER to the compiler, K_PIN or LASER_PIN to its commit, LASER_LEAN_CHECK
 to its Lean checker, LASER_CACHE_DIR and CARGO_TARGET_DIR to writable
 build directories and RUST_TREE to the pinned Exact3 source. For a
 source export without Git metadata supply EXACT3_PIN. Select the pinned
@@ -64,7 +67,7 @@ be on PATH. Run these from the crate directory.
 * `env -u RUST_TREE ./check.sh replay` runs every committed case
   with the native K runner, including the additional private checks.
   For each local implementation file use
-  `kmutate FILE.lsrk --root . --run './check.sh replay'`.
+  `kmutate FILE.lsrk --seed 17 --root . --run './check.sh replay'`.
 * `./check.sh bench` runs eight alternating timing pairs. The peak RSS
   covers the single process running both implementations.
 
@@ -79,8 +82,8 @@ The fixed seeds run by `./check.sh` are separate from that sample.
 
 ## Scaffolding
 
-The Rust generator is 113 lines, the committed vectors
-210 lines, the private K tests 35 lines and the Rust benchmark
-35 lines. The runner uses 220 lines of Python, 11 lines of Node
+The Rust generator is 120 lines, the committed vectors
+274 lines, the private K tests 85 lines and the Rust benchmark
+35 lines. The runner uses 225 lines of Python, 11 lines of Node
 and 5 shell lines. The Rust adapter, build and client sources total
-115 lines. Generated ABI files stay in the build directory.
+246 lines. Generated ABI files stay in the build directory.

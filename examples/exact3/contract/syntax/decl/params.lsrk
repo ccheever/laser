@@ -24,13 +24,16 @@ fn cs_decl_param(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
     return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-param-default|param `%x`'s default is a string: a token's value, as a row writes it (`\x22radius.md\x22`)", x: name, y: CS_NONE)
   let value=p.pos
   let literal=cs_p_next(edit p:, tokens:)
-  let param=cs_decl_row(edit a:, ty: 142, tag: 0, n: 6)
+  let param=cs_decl_row(edit a:, ty: 142, tag: 0, n: 7)
   if param==CS_NONE: return cs_decl_full()
+  let lo=tokens[kind*11+6]
+  let hi=tokens[last*11+7]
   a[param+3]=name
-  a[param+4]=kind
+  a[param+4]=lo
   a[param+5]=value
   a[param+6]=value
   a[param+8]=name
+  a[param+9]=hi
   while cs_p_peek_kind(p:, tokens:)==CS_T_IDENT:
     let at=p.pos
     let attr=cs_p_next(edit p:, tokens:)
@@ -38,8 +41,8 @@ fn cs_decl_param(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
       return cs_decl_bad(edit a:, at: at, msg: b"syntax-param-attribute|param `%x`: `%y` is no param attribute (range, step, control, options, label, help, group, priority)", x: name, y: at)
     if cs_decl_find(a:, tokens:, text:, last: a[param+7], name: at)!=CS_NONE:
       return cs_decl_bad(edit a:, at: at, msg: b"syntax-duplicate-declaration|param `%x` says `%y` twice", x: name, y: at)
-    let check27=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
-    if check27.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
+    let check29=cs_p_expect_punct(edit p:, tokens:, text:, word: b"=")
+    if check29.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `=`, found %d", x: CS_NONE, y: CS_NONE)
     let k=cs_p_peek_kind(p:, tokens:)
     if k!=CS_T_STR and k!=CS_T_NUMBER:
       return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-param-attribute|param `%x`'s `%y` is a string or a number", x: name, y: at)
@@ -54,17 +57,17 @@ fn cs_decl_param(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: 
     a[field+3]=at
     a[field+4]=v
     a[field+5]=at
-    let link38=cs_decl_append(edit a:, head: param+7, item: field)
-  let res39=cs_p_newline(edit p:, tokens:)
-  if res39.status!=CS_OK: return res39
+    let link40=cs_decl_append(edit a:, head: param+7, item: field)
+  let res41=cs_p_newline(edit p:, tokens:)
+  if res41.status!=CS_OK: return res41
   return CsResult(status: CS_OK, value: param)
 
 fn cs_p_params_section(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
   facets fuel
   let start=p.pos
   let section=cs_p_next(edit p:, tokens:)
-  let res46=cs_decl_header(edit p:, tokens:, text:)
-  if res46.status!=CS_OK: return res46
+  let res48=cs_decl_header(edit p:, tokens:, text:)
+  if res48.status!=CS_OK: return res48
   let root=cs_decl_row(edit a:, ty: 141, tag: 0, n: 4)
   if root==CS_NONE: return cs_decl_full()
   if cs_decl_indent(edit p:, tokens:):
@@ -72,7 +75,7 @@ fn cs_p_params_section(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
       let param_result=cs_decl_param(edit p:, tokens:, text:, edit a:, replies:)
       if param_result.status!=CS_OK: return param_result
       let param=param_result.value
-      let link51=cs_decl_append(edit a:, head: root+6, item: param)
+      let link53=cs_decl_append(edit a:, head: root+6, item: param)
   let last=a[root+6]
   if last==CS_NONE:
     return cs_decl_bad(edit a:, at: start, msg: b"syntax-empty-block|`a `params` section` needs a non-empty indented body", x: CS_NONE, y: CS_NONE)

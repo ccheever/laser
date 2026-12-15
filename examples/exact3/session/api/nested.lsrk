@@ -1,0 +1,63 @@
+// Adapt the upstream Studio field table to SaVisit. Tags 200+t are
+// Studio nodes, 300+t are sequences. The tag is two bytes in a row,
+// with A..X for tens 10..33. The low digit is always decimal.
+fn sa_studio_type(edit row: Slice[u8], pos, child: u32) -> u32:
+	if row.len<2 or pos>row.len-2: return SA_FAIL
+	var id=child+200
+	if child==0: id=5
+	if child==1: id=1
+	if child==2: id=3
+	if child==3: id=2
+	if child==4: id=104
+	var tens=id/10+48
+	if id>=100: tens=id/10+55
+	row[pos]=as_u8(tens)
+	row[pos+1]=as_u8(id%10+48)
+	return pos+2
+
+fn sa_studio(s: Slice[u8], p, t: u32, edit v: SaVisit, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var row: FixedArray[u8, 320]=fixed_new()
+	var key: FixedArray[u8, 32]=fixed_new()
+	var at: u32=0
+	if t>=100:
+		row[0]=42
+		at=sa_studio_type(edit row: row.as_mut_slice(), pos: 1, child: t-100)
+	else:
+		if t>=30:
+			row[0]=124
+			at=1
+		for i in 0..<8:
+			let spec=st_member(t:, i:, edit key: key.as_mut_slice())
+			if spec==0: break
+			var child=spec>>8
+			if i>0: at=sa_byte(edit dst: row.as_mut_slice(), at:, c: 32)
+			at=sa_put(edit dst: row.as_mut_slice(), at:, text: key.as_slice().take(spec&255))
+			var mode: u8=61
+			if child>=200:
+				child-=200
+				mode=63
+			at=sa_byte(edit dst: row.as_mut_slice(), at:, c: mode)
+			at=sa_studio_type(edit row: row.as_mut_slice(), pos: at, child:)
+	if at==0 or at>320: return 2
+	return sa_member(s:, p:, row: row.as_slice().take(at), edit v:, edit dst:)
+
+// A build selection is a sorted map whose values must be strings.
+// The Value encoder supplies key decoding, sorting and duplicate policy.
+fn sa_selection(s: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	if p>=s.len or s[p]!=123: return false
+	var key=sa_first(s:, p:)
+	while key<s.len:
+		let value=sa_value(s:, key:)
+		if value>=s.len or s[value]!=34: return false
+		key=sa_next_item(s:, p: value)
+	return true
+
+fn sa_range(s: Slice[u8], p: u32) -> bool:
+	facets no_gc, fuel
+	var item=sa_first(s:, p:)
+	for i in 0..<4:
+		if item>=s.len: return false
+		item=sa_next_item(s:, p: item)
+	return item==s.len

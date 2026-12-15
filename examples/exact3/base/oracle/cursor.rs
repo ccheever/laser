@@ -57,5 +57,20 @@ fn main() {
         }
     }
     assert_eq!(base_reserve(&mut [1], 1, 0).unwrap(), -1);
+    let mut count=0;
+    for i in 0..1_000_000 {
+        let src=g.bytes(i%21);
+        let pos=(g.next()%15) as usize;
+        let n=i%11;
+        let mut st=[pos as u32,0];
+        let mut bytes=[0;8];
+        let status=if !(1..=8).contains(&n) {2} else if n+pos>src.len() {1} else {
+            bytes[..n].copy_from_slice(&src[pos..pos+n]);0
+        };
+        let got=base_read_le(&src,&mut st,n as u32).unwrap();
+        assert_eq!((got,st),(u64::from_le_bytes(bytes),[if status==0 {(pos+n) as u32} else {pos as u32},status]),"{src:?} {pos} {n}");
+        count+=1;
+    }
+    println!("{count} generated word reads");
     println!("4096 sticky traces, 49152 byte operations");
 }

@@ -27,7 +27,7 @@ impl Fold {
 }
 impl Default for Fold {
     fn default() -> Self {
-        Self::FLAT
+        Viewport::default().fold
     }
 }
 impl Preferences {
@@ -74,11 +74,11 @@ fn decode(b: &[u8]) -> Viewport {
         height: f(8),
         device_pixel_ratio: (b[32] != 0).then_some(f(16)),
         keyboard_height: f(24),
-        preferences: Preferences::from_bits(super::word(&b[33..]) as u32),
+        preferences: Preferences::from_bits(super::read_word(&b[33..])),
         fold: Fold {
             posture: POSTURES[b[37] as usize],
-            cols: super::word(&b[38..]) as u32,
-            rows: super::word(&b[42..]) as u32,
+            cols: super::read_word(&b[38..]),
+            rows: super::read_word(&b[42..]),
         },
     }
 }

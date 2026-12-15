@@ -328,3 +328,11 @@ started a full run from the fixed script with a new scratch directory.
 The reference command for the release failure again exited 101 with
 one pass and one failure. game/store/src/work.rs explicitly makes its
 counters empty in release builds. The column audit still expects 16.
+
+The final uninterrupted ./check.sh run in a fresh workspace reached
+all 48 focused mutation failures and wrote evidence.json before exiting
+1 on the integration gate. The file matched the resumed run byte for
+byte. I checked the joined source, test and adapter hashes against that
+receipt and compared the six recorded vector files with the committed
+copies. Both core failures repeated. The dependent passed in both
+profiles.

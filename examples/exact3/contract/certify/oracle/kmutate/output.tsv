@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+output.lsrk	41	1	h[a]==0	true	refused	20	if h[a]==0: let done34=cv_put(edit d:, edit w:, t: b"\"Add\"")
+output.lsrk	42	1	h[a]==1	true	refused	14	if h[a]==1: let done35=cv_put(edit d:, edit w:, t: b"\"Sub\"")
+output.lsrk	50	1	==	!=	refused	20	if h[a+2]==0: let done43=cv_put(edit d:, edit w:, t: b"null")
+output.lsrk	62	1	x.hi<cv_SIGN	false	refused	19	if x.hi<cv_SIGN: return cv_print(edit d:, edit w:, v: x)
+output.lsrk	62	1	<	<=	refused	16	if x.hi<cv_SIGN: return cv_print(edit d:, edit w:, v: x)
+output.lsrk	67	1	true	false	refused	14	let r=cc_udiv(x: a, y: cv_small(10), remainder: true)
+output.lsrk	80	1	!=	==	refused	22	while p!=0:
+output.lsrk	83	1	weights	false	refused	16	if weights: let done74=cv_dec(edit d:, edit w:, v: as_u64(h[p]))
+output.lsrk	87	1	weights	false	SURVIVED	11	if weights: let done78=cc_unsigned(edit d:, edit w:, x:)
+output.lsrk	97	1	!=	==	refused	10	while p!=0:
+output.lsrk	98	1	!=	==	refused	19	if p!=rows: let done88=cv_put(edit d:, edit w:, t: b",")
+output.lsrk	98	1	p!=rows	false	refused	19	if p!=rows: let done88=cv_put(edit d:, edit w:, t: b",")
+output.lsrk	98	1	p!=rows	true	refused	19	if p!=rows: let done88=cv_put(edit d:, edit w:, t: b",")
+output.lsrk	100	1	kind==0	false	refused	19	if kind==0: let done90=cc_write_domain(h:, edit d:, edit w:, a:)
+output.lsrk	100	1	==	!=	refused	16	if kind==0: let done90=cc_write_domain(h:, edit d:, edit w:, a:)
+output.lsrk	101	1	kind==1	true	refused	18	if kind==1:
+output.lsrk	103	1	false	true	refused	16	let done93=cc_terms(h:, edit d:, edit w:, terms: h[a+1], weights: false)
+output.lsrk	111	1	kind==2	true	refused	18	if kind==2: let done101=cc_truth(edit d:, edit w:, v: h[a+1])
+output.lsrk	115	1	==	!=	refused	14	if kind==6: let done105=cc_quote(h:, edit d:, edit w:, a:)
+output.lsrk	142	1	h[st+5]!=0	true	refused	15	if h[st+5]!=0:
+output.lsrk	142	1	!=	==	refused	12	if h[st+5]!=0:
+output.lsrk	146	1	==	!=	refused	15	if kind==0:
+output.lsrk	146	1	kind==0	false	refused	15	if kind==0:
+output.lsrk	149	1	kind==1	true	refused	21	if kind==1:
+output.lsrk	152	1	kind==2	true	refused	19	if kind==2:
+output.lsrk	152	1	kind==2	false	refused	14	if kind==2:
+output.lsrk	158	1	kind==3	false	refused	24	if kind==3:
+output.lsrk	158	1	kind==3	true	refused	18	if kind==3:
+output.lsrk	165	1	h[st+5]!=0	false	refused	17	if h[st+5]!=0: let done154=cv_put(edit d:, edit w:, t: b"]}")
+output.lsrk	165	1	!=	==	refused	16	if h[st+5]!=0: let done154=cv_put(edit d:, edit w:, t: b"]}")
+output.lsrk	170	1	<	<=	refused	1	for i in 1..<6:
+output.lsrk	180	1	parsed==0	true	refused	13	if parsed==0: return cc_error(edit h:, t: b"invalid certificate encoding")
+output.lsrk	180	1	==	!=	refused	19	if parsed==0: return cc_error(edit h:, t: b"invalid certificate encoding")
+output.lsrk	181	1	>	>=	SURVIVED	27	if parsed==1 or check[6]>check.len/3:
+output.lsrk	181	1	or	and	refused	15	if parsed==1 or check[6]>check.len/3:
+output.lsrk	185	1	not	(removed)	refused	20	if not cv_validate(edit d: errors, edit w: ew, edit s: check):
+output.lsrk	185	1	not cv_validate(edit d: errors, edit w: ew, edit s: check)	true	refused	14	if not cv_validate(edit d: errors, edit w: ew, edit s: check):
+output.lsrk	186	1	ew.n>as_u64(errors.len)	true	SURVIVED	17	if ew.n>as_u64(errors.len):
+output.lsrk	190	1	==	!=	refused	19	if kind==3: h[3]=msg
+output.lsrk	193	1	h[12]==0	false	refused	21	if h[12]==0: h[7]=cc_pair(edit h:, a: cc_str(edit h:, t: bytes), b: h[7])

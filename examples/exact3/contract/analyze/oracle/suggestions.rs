@@ -172,3 +172,37 @@ pub fn budgets() {
         test(&f)
     }
 }
+
+pub fn propagation(){
+    let check=|file:&File,expanded:&Expanded| {
+        let mut ps=vec![prop(PropertyKind::Always,PropertyForm::Expr(Expr::Bool(true,expanded.root.span)))];
+        for name in ["n","m","last"]{
+            for test in [PropertyTest::Whole,PropertyTest::In(vec![V::Number(1.),V::Number(2.)]),PropertyTest::Stays(V::Number(1.))] {
+                ps.push(prop(PropertyKind::Always,PropertyForm::Hold{name:name.into(),test}));
+            }
+        }
+        ps.push(prop(PropertyKind::Clock,PropertyForm::OnlyWrites(vec![])));
+        probe(file,expanded,&ps);
+    };
+    for value in ["\"hi\"","1","missing","[]","[1, 2]","[\"x\"]"] {
+        for expr in ["m.length","unknown(m)","unknown(m, m)","m.length + 1","min(m)","floor(m, m)","min(1,2)","m"] {
+            let file=parse(&format!("component App\n  state n = 1\n  state m = {value}\n  derive last = {expr}\n  action go\n    n = {expr}\n  view\n    text n\n")).unwrap();
+            check(&file,&expand(&file).unwrap());
+        }
+    }
+    for event in ["for row in [1, 2] key=row\n      button \"go\" press=save(row)","button \"go\" press=save(1)","button \"go\" press=save","button \"go\" press=run"]{
+        let file=parse(&format!("component App\n  state n = 1\n  state m = 2\n  derive last = n + m\n  action save(arg: number)\n    n = arg\n  action run\n    save(2)\n  view\n    {event}\n")).unwrap();
+        let mut e=expand(&file).unwrap();
+        check(&file,&e);
+        e.root=file.components[0].clone();
+        check(&file,&e);
+    }
+    let mut file=parse("component App\n  state n = 1\n  state m = 2\n  derive last = m\n  view\n    text n\n").unwrap();
+    let at=file.components[0].span;
+    for text in ["a\"b","\\","\r\n\t\0","\u{7f}\u{1}","\u{10ffff}\u{9ff}"]{
+        file.components[0].states[0].expr=Expr::Str(text.to_string(),at);
+        check(&file,&expand(&file).unwrap());
+    }
+    file.components[0].states[0].expr=Expr::Typed(Box::new(Expr::Number(1.,at)),TypeExpr::Named("number".into(),at),at);
+    check(&file,&expand(&file).unwrap());
+}

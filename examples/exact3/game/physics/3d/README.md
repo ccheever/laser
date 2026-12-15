@@ -53,3 +53,59 @@ is a 2×2 friction solve over a repeated mix of coupled and singular inputs.
 Compare optimized implementations with identical output checks, alternate
 order, report raw nanoseconds and memory per pair. These are baselines
 on a shared host. No production performance decision follows.
+
+The Rust oracle has 506 lines. This includes 325 in vectors.rs and
+turn.rs, 28 in capture.rs, 111 in forward.rs, 7 for the save diagnostic
+and 35 for timing. The two forwarding adapters contain 160 more lines.
+The harness also uses 115 lines of K, 26 of JavaScript and 756 of Python.
+Generated bindings, copied tests and all scaffolding are excluded from
+the port count.
+
+* `./check.sh differential` checks the partition and header import, verifies
+  the library on native64 and Wasm32, harvests and compares the committed
+  Rust vectors, runs the three-arm and Wasm replays, and rejects the
+  specific edits in oracle/mutations.tsv. A separate probe replays every
+  adapter operation with the same vectors and demands a mismatch on an
+  early return from each of the 11 entries. The remaining six inputs
+  target two physics-core functions directly in K.
+* `./check.sh audit` runs just the committed vectors on a fresh Wasm build.
+  `./check.sh mutations` uses that command to evaluate kmutate edits.
+* `./check.sh` runs the full sequence including the original and adapted
+  Cargo suites. Failed assertions stay in evidence and make the command
+  fail even when both outputs agree. The integration workspace replaces
+  just the two source modules in rotation and retains their inline tests.
+  The other groups still execute Rust and receive no integration credit.
+
+Vectors are named, little-endian u32 words in hexadecimal. Float payloads
+match bit for bit including signed zero. NaN is compared by class. A
+quaternion refusal has numeric status 2 and publishes no quaternion.
+The eight original tests in tests/tumble.rs run twice in the comparison.
+For sampling, only the callers in a scratch build redirect Turn::new to
+a recorder. Each case contributes its first two calls and calls 7, 64,
+1,024 and 100,000 where reached. The original tumble.rs computes the
+answers. The independent integration run sends every rotation call to
+K, including those between samples. The unmodified architecture/free.rs
+family is shared by the scenario and inline tests.
+
+Two stock save assertions block rung 3. Both fail in the same way with
+K. The reported compact_save comparison is diagnostic only. It cannot
+turn a failed byte assertion into a pass. See [research](research.md).
+
+The runtime production join is independent of Rust. To print it, run
+`python3 -B oracle/join.py` from this directory.
+
+## Whole-crate integration
+
+Run `./check.sh` at the crate root. It discovers groups in GROUPS.tsv
+order, builds one release module for native and Wasm, tests every
+importable declaration across module boundaries, then runs the rotation
+suite and each landed group's check.sh. A failed group keeps its exit
+status and diagnostic tail in combined.json. Other groups still run.
+A directory missing its production join or check is reported.
+
+`./check.sh joined` runs the same build and group checks with just the
+differential stage for rotation. The independent build and interface
+experiments are available as `./check.sh build-joined` and
+`./check.sh imports`. See [PLAN](PLAN.md) for the integer-only recipe
+and [LEAD-NOTES](LEAD-NOTES.md) for group decisions. These scripts
+do not alter assignments or substitute implementations for absent groups.

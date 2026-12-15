@@ -1,13 +1,13 @@
 ## For the lead
 
-Use the physical source lengths from the pin. The four counts in
-GROUPS.tsv's sibling coverage.csv include an extra trailing empty line.
-CpSite is sufficient. No change requested.
+The four counts in coverage.csv follow the physical lengths accepted
+in LEAD-NOTES.md. No schema change requested. CpSite is sufficient.
 
-Use join.txt in order after the lead's base_validate, CE_WIDTH and
-CpSite. The standalone join extracts sc_node, sc_computed and their
-prerequisites unchanged from kernel/schema. vendor/schema/selected.lsrk
-contains those declarations for the lead join.
+Use join.txt in order. The combined build provides CpSite, base_validate,
+CE_WIDTH, SC_NONE and sc_flag. The last two come from native/vendor/join0.lsrk
+at 9a723f226. The sites manifest includes only sc_node and sc_computed
+from the schema vendor. The standalone join checks that selection against
+the source snapshots and includes the two common prerequisites itself.
 
 ## Table contract
 
@@ -23,3 +23,10 @@ order. A binding key stores the wire ordinal plus 65536 for styles.
 Direct string ids retain the plan pool identity. cp_sites_word classifies
 their validated UTF-8 bytes for comparison. Value-domain and catalogue
 facts come from the corresponding providers. All loans are synchronous.
+
+The plan producer supplies structurally validated ids, acyclic regions
+and parents, and disjoint tables. K checks bounds and tags again before
+indexing. A row query may append a detached NodesRow to the projection.
+That copy preserves the binding and handler ranges in the original plan.
+The visibility census takes concatenated UTF-8 bytes and explicit key
+sizes so embedded zero bytes cannot create an extra key.

@@ -1,9 +1,20 @@
+unset CS_WALK_SKIP CS_WALK_FIXED
+./driver probe >reference.txt 2>spellings.log || { cat spellings.log; exit 1; }
+cat spellings.log
 python3 -B "$group/oracle/adapter/install.py"
-rustc --edition 2024 --crate-name walk_ffi --crate-type rlib "$here/abi/walk.rs" -O -L "$here" -l static=walk -o "$here/libwalk_ffi.rlib"
+python3 -B "$group/oracle/adapter/bypass.py" inject
+# The reference executable has already linked its unmodified bindings.
+# Downstream Rust crates look up this exact stem in the dependency path.
+rustc --edition 2024 --crate-name walk_ffi --crate-type rlib checked.rs -O -L "$here" -l static=walk -o "$here/libwalk_ffi.rlib"
 (
-  cd work
-  export RUSTFLAGS="-L dependency=$here --extern walk_ffi=$here/libwalk_ffi.rlib"
-  export RUSTDOCFLAGS="$RUSTFLAGS" RUST_TEST_THREADS=2
-  cargo test --offline --locked -p contract-syntax -p contract-validate
+  cd work || exit 1
+  # Cargo's encoded form also preserves spaces in the scratch path.
+  export CARGO_ENCODED_RUSTFLAGS=$'-L\x1f'"dependency=$here"$'\x1f--extern\x1f'"walk_ffi=$here/libwalk_ffi.rlib"
+  export CARGO_ENCODED_RUSTDOCFLAGS="$CARGO_ENCODED_RUSTFLAGS" RUST_TEST_THREADS=2
+  cargo test --offline --locked -p contract-syntax -p contract-validate || exit 1
+  mkdir -p contract/syntax/examples || exit 1
+  cp "$group/oracle/probe.rs" contract/syntax/examples/walk_probe.rs || exit 1
+  cargo build --offline --locked -p contract-syntax --example walk_probe --message-format=json >"$here/probe.json"
 ) >integrated.log 2>&1 || { tail -80 integrated.log; exit 1; }
 grep -E 'Running |test result:' integrated.log
+python3 -B "$group/oracle/adapter/bypass.py" compare | tee bypass.log

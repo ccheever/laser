@@ -7,7 +7,7 @@ pub fn oversize(n: usize) -> String {
 pub fn surface_name<'a>(p: &'a Plan, r: &ResourcesRow) -> Option<&'a str> {
     let mut s = wire::pack(p, 0);
     wire::resource(&mut s, r);
-    let id = super::word(&call(pa_values, 4, &s)) as u32;
+    let id = super::read_word(&call(pa_values, 4, &s));
     (id != u32::MAX).then(|| p.str(exact_plan::StrId(id)))
 }
 pub fn keep_signature(p: &Plan, t: TypesId) -> Option<Value> {

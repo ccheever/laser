@@ -37,6 +37,11 @@ fn codec(src: &[u8], decode: bool) {
 }
 
 fn main() {
+    round_vectors();
+    let limits = [DEFAULT_MAX_STEP_BUDGET, MAX_STOP_DEPTH as u64, MAX_CHECKPOINTS as u64,
+        MAX_EVENTS_RETAINED as u64, MAX_JSON_LINE_BYTES as u64, MAX_JSON_DEPTH as u64,
+        MAX_GESTURE_ID_BYTES as u64, MAX_RETIRED_GESTURES as u64, MAX_LOOK_OWNERS_REPORTED as u64];
+    emit("limits", &limits.into_iter().flat_map(u64::to_le_bytes).collect::<Vec<_>>());
     pixel::run();
     json::run();
     messages::run();
@@ -107,9 +112,9 @@ fn looks() {
     let mut snap: LookSnapshot = include!(concat!(env!("WORK"), "/snapshot.rs"));
     selection::run(snap.clone());
     let targets: Vec<_> = snap.seen.iter().map(|s| s.owner.clone()).collect();
-    for mode in 0..7 {
+    for mode in 0..8 {
         for target in std::iter::once(None).chain(targets.iter().map(Some)) {
-            let cap = [128, 1, 0, 4, 10, 9, 10][mode];
+            let cap = [128, 1, 0, 4, 10, 9, 10, 10][mode];
             let (rows, truncated) = match target {
                 Some(t) => (
                     original::resolve_owner_actionability(&snap, t)
@@ -163,6 +168,7 @@ fn looks() {
                 snap.seen[0].rect_px = [f32::INFINITY, 1., 2., 3.];
                 snap.seen[0].visible_point_px = None;
             }
+            5 => snap.seen[2].rect_px = [-7., -6., -4., -3.],
             _ => snap.seen.clear(),
         }
     }
@@ -323,3 +329,18 @@ mod render {
     include!("adapter/render.rs");
 }
 mod pixel;
+
+fn round_vectors() {
+    for x in [
+        0.0_f64, -0.0, 0.49, -0.49, 0.5, -0.5, 1.5, -1.5, 2.5, -2.5,
+        0.5_f64.next_down(), 0.5_f64.next_up(), 1.5_f64.next_down(), 1.5_f64.next_up(),
+        2147483647.5, -2147483648.5, 4294967295.5, 4503599627370495.5,
+        4503599627370496.0, f64::from_bits(1), f64::MAX, f64::INFINITY, f64::NEG_INFINITY,
+    ] {
+        let x = std::hint::black_box(x);
+        let mut row = x.to_le_bytes().to_vec();
+        row.extend(libm::round(x).to_le_bytes());
+        row.extend(x.round().to_le_bytes());
+        emit("round", &row);
+    }
+}

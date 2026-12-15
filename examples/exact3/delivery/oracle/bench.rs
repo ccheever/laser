@@ -24,6 +24,4 @@ fn main() {
         assert_eq!((a.1,c.1), (b.1,b.1));
         println!("{i},{},{},{},{}",a.0,b.0,c.0,b.1);
     }
-    let status = std::fs::read_to_string("/proc/self/status").unwrap();
-    println!("{}",status.lines().find(|line|line.starts_with("VmHWM")).unwrap());
 }
