@@ -24,3 +24,21 @@ Each function name below has the prefix `web_`. Use the single shared
 The tests in baked_arrangement.rs and list_decl.rs remain unmodified Rust.
 A check limited to a guard or a writer cannot claim the surrounding
 publication tests as replayed.
+
+## Baked guards
+
+Run `./check.sh` with the environment in the parent README for Rust
+differential checks, Lean, K replay, Wasm and seeded faults. `./check.sh k`
+uses committed vectors without the Rust checkout. The first harness has
+531 lines of code plus 53 JSON lines and no integration adapter.
+
+Supply a single byte store and word arrays. A byte span is an offset and
+length. Derives use two spans for name and body. Resources use one span
+for the initial value and one selected byte in a parallel array. Regions
+use a When flag and one span for the subject. web_baked_branch returns
+-1 for an unknown guard and otherwise the arm index. web_baked_mark
+returns the number of triples written or -1 on refusal. Each triple is
+a region ID, a Boolean and a derive ID. On its first occurrence, call
+web_baked_guard with that Boolean and derive ID. Its last nine bytes
+encode the constant body (three) and reference (six). The prefix is the
+derive name. Discard output on a negative result.

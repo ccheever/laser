@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/plan.rs,703,src,untouched,0,,
 web/src/snapshot.rs,173,src,untouched,0,,
-web/src/baked_arms.rs,84,src,untouched,0,,
+web/src/baked_arms.rs,84,src,partial,2,baked_arms.lsrk vendor/base/006/text.lsrk vendor/plan/types.lsrk vendor/plan/entry.lsrk vendor/plan/reader.lsrk vendor/plan/writer.lsrk vendor/plan/code/layout.lsrk vendor/plan/code/decode.lsrk vendor/plan/values/slots.lsrk vendor/plan/values/scalar.lsrk vendor/plan/values/shared.lsrk vendor/plan/values/text.lsrk vendor/plan/values/value.lsrk,K computes both arm choices and marker edits. Application to the persistent builder is outstanding
 web/src/list_maximum.rs,196,src,untouched,0,,
 web/src/list_hint.rs,421,src,untouched,0,,
 web/src/address_check.rs,174,src,untouched,0,,

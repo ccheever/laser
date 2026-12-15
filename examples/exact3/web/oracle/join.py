@@ -34,7 +34,8 @@ def assemble(groups, dest, log):
     vendors = defaultdict(list)
     for folder in [Path('vendor'), *(Path(g)/'vendor' for g in groups)]:
         for path in sorted(folder.rglob('*.lsrk')):
-            vendors[path.name].append(path)
+            if path not in local:
+                vendors[path.name].append(path)
     # Detect even duplicate private constants before the compiler can silently
     # select the wrong one. Generated tests live outside the production unit.
     for path in local:
@@ -101,7 +102,7 @@ def build(groups, work, log):
         args = (['--static-lib', dest/'libwebjoined.a', '--emit-abi', dest] if target == 'native64'
                 else ['--target=wasm32', '-o', dest/'webjoined.wasm'])
         out = subprocess.check_output([laser, 'build', src, '--release', '--lean', *args], text=True)
-        a, t = map(int, re.search(r'LEAN (\d+)/(\d+)', out).groups())
+        a, t = map(int, re.search(r'(?:LEAN |^  )(\d+)/(\d+)(?: CheckIr sites approved by Lean|\)|,)', out,re.M).groups())
         log[target] = dict(approved=a, residual=t-a)
         print(target, log[target], flush=True)
     log['embed'] = json.loads(subprocess.check_output(['node', 'oracle/wasm.mjs', dest/'webjoined.wasm']))
