@@ -15,7 +15,7 @@ evidence = {"host": platform.platform(), "rust_pin":os.environ["EXACT3_PIN"], "c
 def run(args, refused=False):
     command = " ".join(str(x) for x in args).replace(laser,"laser").replace(str(Path.cwd()),".")
     result = subprocess.run(args, cwd=work, text=True, capture_output=True,
-                            env=native if args[0]==laser else None,timeout=120)
+                            env=native if args[0]==laser else None,timeout=300)
     log = result.stdout+result.stderr
     evidence["commands"].append([command,result.returncode])
     if (result.returncode != 0) != refused or (refused and "FAIL test_at_" not in log):
@@ -28,6 +28,9 @@ def literal(raw):
 
 def test(i,name,data,want):
     import decisions
+    if name=="interfaces":
+        from interfaces import test_stage
+        return test_stage(i,data,want,literal)
     if name=="embed":
         boundary=5+int.from_bytes(data[1:5],"little")
         return f"pub fn test_at_{i}() -> bool:\n\tfacets fuel\n\treturn at_packages_embed(ids: {literal(data[5:boundary])}, required: {literal(data[boundary:])})=={want[0]}\n"
@@ -107,7 +110,7 @@ def main():
     evidence["compiler_pin"]=os.environ["K_PIN"]
     evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
-    vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()
+    vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()+Path("oracle/stage.tsv").read_bytes()+Path("oracle/driver.tsv").read_bytes()
     evidence["vectors_sha256"]=hashlib.sha256(vectors).hexdigest()
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()
@@ -120,6 +123,13 @@ def main():
         if mode==['bench']: return bench()
         run(['rustc','--edition=2021','-O','reference.rs'])
         assert Path('oracle/vectors.tsv').read_text().startswith(run(['./reference']))
+        from interfaces import extract_driver, extract_stage
+        extract_driver(work)
+        run(['rustc','--edition=2021','-O','driver.rs'])
+        assert Path('oracle/driver.tsv').read_text()==run(['./driver'])
+        extract_stage(work)
+        run(['rustc','--edition=2021','-O','stage.rs'])
+        assert Path('oracle/stage.tsv').read_text()==run(['./stage'])
         from images import extract_images
         extract_images(work)
         run(['rustc','--edition=2021','-O','images.rs'])

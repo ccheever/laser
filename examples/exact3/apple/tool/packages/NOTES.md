@@ -15,3 +15,10 @@ replace the complete build or signing job with one of these calls.
 AtPackages, AtPackageBuild and AtGraph describe handles only.
 The lead build must supply the lifetimes and backing stores before
 a caller can hand off those jobs. Keep the remaining Rust owners.
+
+For core, lend the aggregate calls bit separately from at_packages_local_views.
+The local view predicate takes the binding byte count. The reuse predicate
+takes provider count, legacy source count and legacy-root presence. A
+present legacy root with no source still rules out reuse. In the host job
+call at_packages_interfaces on the public staging directory before
+at_host_object. Its single file slot is local to the copy operation.

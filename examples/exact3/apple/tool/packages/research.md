@@ -181,3 +181,31 @@ library.log. The reference has added private probes with the original
 production bodies. The linked copy replaces the selected bodies.
 See ratchet-reference.json and ratchet-linked.json. No Swift count
 or budget edit belongs to this lane. This blocks rung 3.
+
+## Host interface copies
+
+[observed] The original host command compares all three public Swift
+interfaces before launching the compiler. The new job owns the file
+order, source bytes, equality check, truncation decision, byte offsets,
+retries and first failure. The host owns one File slot. It returns raw
+results and errno, closes on request and drops any remaining File on
+unwind. Opening a missing destination causes a write. A source failure
+closes an opened file before reporting the original error.
+
+[observed] Eleven traces lower the original filesystem calls to
+completions. Source and destination short reads, interrupted reads and
+writes, unequal lengths, differing bytes, empty files and a failed
+write are covered. The first 291-test replay failed the write failure
+case. Its trace had incorrectly modeled a missing destination as a
+successful read in that case. Fixed the lowering and added the separate
+read failure case. Thirty-six compiler probes use the original Swift and
+Clang flag bodies with tool help supplied by a double. Those inputs plus
+one private test bring the three-arm replay to 329.
+
+[inferred] Rebuilding the stage from the log avoids a live arena crossing
+the ABI and makes the retry position explicit. It repeats parsing and
+copying for each read and write. The effect log, source, destination
+chunks and host write window can coexist. No throughput or peak memory
+comparison for this stage is implied by the pump baseline. The compiler
+rejected as_slice on an edit parameter. Keeping the loop beside its
+local arena removed that borrow.

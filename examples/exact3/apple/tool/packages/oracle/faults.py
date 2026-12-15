@@ -29,5 +29,10 @@ faults = [
     ("ordering","if a[i]==47: return true","if a[i]==47: return false","directory"),
     ("loans","s.read_u64_le(p)!=w.generation","s.read_u64_le(p)==w.generation","private"),
     ("capacity","if next<=as_u64(dst.len)","if next<as_u64(dst.len)","registry"),
+    ("interfaces","ExactRegistration.swiftinterface","FakeRegistration.swiftinterface","interfaces"),
+    ("retry_read","if job.errno==4: continue","if job.errno==44: continue","interfaces"),
+    ("cache_equality","not equal or offset!=body.len","not equal and offset!=body.len","interfaces"),
+    ("clang","-fdepscan=inline","-fdepscan=off","driver"),
+    ("swift_cache",'name: b"cas"','name: b"car"',"driver"),
     ("staging","if n>dst.len: return -as_i64(n)","if n>=dst.len: return -as_i64(n)","views"),
 ]

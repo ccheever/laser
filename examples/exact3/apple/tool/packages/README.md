@@ -24,7 +24,7 @@ before retry and publish only a successful prefix.
 | Packages::{url_schemes,route_source} | at_packages_url_schemes, at_packages_route_source | package owns ordered routes and callbacks, writer owns registration and host windows |
 | sdk::{entries,Graph}, Graph::{select,frameworks,link,build} | at_packages_entries, ordered path stores, at_packages_sdk_select, at_packages_link, at_packages_sdk_build | SDK job owns sorted maps, staging and command arguments |
 | frameworks::embed, sign_frameworks (re-exported) | at_packages_version, at_packages_image, at_packages_embed, at_packages_nested, at_packages_framework_name, at_sign_frameworks | K owns image rules, first unsatisfied dependency and argv. Rust reads and stages files |
-| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_packages_cache_flags, at_packages_sdk_directory, at_packages_clock_object, at_host_object | compile job owns arguments, interface copies and object paths |
+| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_packages_cache_flags, at_packages_driver, at_packages_sdk_directory, at_packages_clock_object, at_packages_interfaces, at_host_object | compile job owns arguments, interface copies and object paths |
 
 ## Production boundary
 
@@ -56,7 +56,10 @@ checks, schema loading, grants, receipt, framework inspection, filesystem
 effects and subprocess scheduling in Rust. The SDK job owns insertion
 order by folded stem, dependency text and linker flags. The host stages
 the directory and invokes SwiftPM. The framework writer borrows tool output. It parses the target, writes the install name and linker search path, and drops platform libraries from the dependency list. The stage check returns the first missing dependency in input order. The cache probes choose compiler
-features. The host still stages interfaces and invokes the toolchain.
+features. K requests the three interface copies and owns the read, compare, write
+and close sequence. The host lends a single file slot and invokes
+the toolchain. Failures close the current file before publication.
+The interface job preserves any previously written file on error.
 See NOTES.md before connecting the shared records.
 
 ## Reproduction

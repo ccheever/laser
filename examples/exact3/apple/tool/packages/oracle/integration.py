@@ -148,15 +148,24 @@ def install():
             txt=txt[:a]+piece+txt[b:]
         f.write_text(txt)
 
+    append(src/'bridge.rs',(adapter/'interfaces.rs').read_text())
     f=src/'reuse.rs'
     txt=f.read_text()
+    a=txt.index('    fs::create_dir_all(&api)')
+    b=txt.index('    let mut command = Vec::new();',a)
+    txt=txt[:a]+'    super::bridge::interfaces(out,&api)?;\n'+txt[b:]
     txt=txt.replace('    let dir = out.join("HostSDK").join(name);', (adapter/'sdk_directory.rs').read_text())
-    a=txt.index('    if flags')
-    b=txt.index('        command.extend',a)
-    txt=txt[:a]+'    if super::bridge::ffi::at_packages_cache_flags(help.as_bytes()).unwrap() {\n'+txt[b:]
-    txt=txt.replace('help.contains("-fcache-compile-job") && help.contains("-fcas-path")','super::bridge::ffi::at_packages_clock_object(help.as_bytes()).unwrap()')
+    txt=txt.replace('    let mut command = Vec::new();\n','',1)
+    a=txt.index('    let flags = [')
+    b=txt.index('/// Give each',a)
+    txt=txt[:a]+'    Ok(driver(out,0,&help,&[]))\n}\n'+(adapter/'driver.rs').read_text()+txt[b:]
+    txt=txt.replace('    let mut command = args.to_vec();\n','',1)
+    a=txt.index('    if help.contains(')
+    b=txt.index('    run("xcrun", &command)',a)
+    txt=txt[:a]+'    let command=driver(out,1,&help,args);\n'+txt[b:]
     a=txt.index('    let mut command = Vec::new();',txt.index('fn host_command'))
     b=txt.index('    if !command.iter()',a)
+    b=txt.index('        command.extend(cache_flags(out)?);',b)
     f.write_text(txt[:a]+(adapter/'reuse.rs').read_text()+txt[b:])
 
     f=src/'frameworks.rs'

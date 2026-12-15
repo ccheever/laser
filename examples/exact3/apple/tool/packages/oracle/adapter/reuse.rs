@@ -5,5 +5,7 @@
     }
     for arg in args {super::bridge::field(&mut s,arg);}
     for src in sources {super::bridge::field(&mut s,&src.display().to_string());}
-    let mut command=super::bridge::strings(&super::bridge::write(|dst|
-        super::bridge::ffi::at_host_object(0,&s,dst)));
+    let bytes=super::bridge::write(|dst|
+        super::bridge::ffi::at_host_object(0,&s,dst));
+    let mut command=super::bridge::strings(&bytes);
+    if !super::bridge::ffi::at_packages_cached(&bytes).unwrap() {
