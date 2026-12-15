@@ -1,0 +1,17 @@
+// The caller inserts (owner, tokens[end].span) in names.extents. CS_NONE
+// selects the original owner when even a synthetic span has no predecessor.
+fn cs_p_record_extent(p: CsParser, tokens: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var i=p.pos
+  while i>0:
+    i-=1
+    let k=tokens[i*11]
+    if k<CS_T_NEWLINE: return i
+  return CS_NONE
+
+@export_abi
+pub fn cs_view_end(tokens: Slice[u32], pos: u32) -> u32:
+  var p=cs_p_init(tokens.len/11)
+  if pos>p.tokens: return CS_NONE
+  p.pos=pos
+  return cs_p_record_extent(p:, tokens:)

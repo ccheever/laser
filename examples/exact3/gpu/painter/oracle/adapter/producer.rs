@@ -1,16 +1,16 @@
 fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
-    let mut atlas = vec![];
-    let mut instances = vec![];
-    let mut steps = vec![];
+    let mut atlas = ByteLoan::default();
+    let mut instances = ByteLoan::default();
+    let mut steps = StepLoan::default();
     let mut tiles = vec![];
     let mut staging = 0;
     while let Some(b) = replay.batches.front_mut() {
         let mut src = [0; 18];
         src[..6].copy_from_slice(&[
-            instances.len() as u32,
+            instances.end,
             staging,
-            atlas.len() as u32,
-            steps.len() as u32,
+            atlas.end,
+            steps.count,
             state.slot * state.dim * state.dim / 2,
             tiles.len() as u32,
         ]);
@@ -49,11 +49,13 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
                 let [x, w, origin, next, copies] = dst;
                 if copies != 0 {
                     b.group = None;
-                    steps.extend(std::mem::take(&mut b.copies).into_iter().map(Step::Copy));
+                    for r in std::mem::take(&mut b.copies) {
+                        steps.append(Step::Copy(r));
+                    }
                 }
                 let s = &b.spans.as_slice()[0];
                 if origin != SOLID {
-                    atlas.extend_from_slice(&s.bytes[b.leading as usize..(b.leading + w) as usize]);
+                    atlas.append(&s.bytes[b.leading as usize..(b.leading + w) as usize]);
                 }
                 let mut record = [0; 36];
                 assert!(
@@ -68,8 +70,14 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
                     )
                     .unwrap()
                 );
-                instances.extend(record);
-                emit_draw(&mut steps, b.pipeline, b.scissor.clone(), b.constant, false);
+                instances.append(&record);
+                steps.append(Step::Draw(
+                    b.pipeline,
+                    b.scissor.clone(),
+                    b.constant,
+                    1,
+                    false,
+                ));
                 b.leading = next;
                 if next == 0 {
                     b.spans.next();
@@ -126,8 +134,8 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
                             )
                             .unwrap()
                         );
-                        instances.extend(record);
-                        emit_draw(&mut steps, pipe, b.scissor.clone(), None, true);
+                        instances.append(&record);
+                        steps.append(Step::Draw(pipe, b.scissor.clone(), None, 1, true));
                     }
                     1 => {
                         q.pop_front();
@@ -139,27 +147,38 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
             3 => {
                 let tile = b.blur_tiles.as_mut().unwrap().pop_front().unwrap();
                 let origin = tile.clip_mask.as_ref().map(|m| {
-                    atlas.extend_from_slice(m);
+                    atlas.append(m);
                     dst[2]
                 });
-                steps.push(Step::Blur(tiles.len()));
+                steps.append(Step::Blur(tiles.len()));
                 tiles.push((tile, origin));
             }
             4 => break,
             _ => unreachable!(),
         }
     }
-    if steps.is_empty() {
+    if steps.count == 0 {
         return false;
     }
-    let mut uniforms = Vec::with_capacity(tiles.len() * 512);
+    let mut uniforms = ByteLoan::default();
     for (tile, mask) in &tiles {
         let src = pair_source(tile, [replay.size.width, replay.size.height], *mask);
         let mut pair = [0; 128];
         assert!(gp_driver::gp_pair(&src, &mut pair).unwrap());
-        uniforms.extend(pair.into_iter().flat_map(u32::to_le_bytes));
+        uniforms.append(
+            &pair
+                .into_iter()
+                .flat_map(u32::to_le_bytes)
+                .collect::<Vec<_>>(),
+        );
     }
-    uploads(state, replay, &atlas, &instances, &uniforms);
-    issue(state, replay, &steps, &tiles);
+    uploads(
+        state,
+        replay,
+        atlas.bytes(),
+        instances.bytes(),
+        uniforms.bytes(),
+    );
+    issue(state, replay, &steps.unpack(), &tiles);
     true
 }

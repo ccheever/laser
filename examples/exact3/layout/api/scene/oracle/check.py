@@ -52,7 +52,11 @@ def scope():
 
 def check(e):
     mode = sys.argv[1:]
-    assert mode in ([], ["build"], ["bench"], ["adapter"])
+    assert mode in ([], ["build"], ["bench"], ["adapter"], ["mutate"])
+    if mode == ["mutate"]:
+        from sweep import scan
+        scan(out, prod)
+        return
     e["rung1"] = dict(commands=[
         "laser verify scene.lsrk --target={native64,wasm32} --lean --json",
         "laser build scene.lsrk --target=native64 --release --lean --static-lib libscene.a --emit-abi . --json",
@@ -97,7 +101,7 @@ def check(e):
         "laser test mutated.lsrk (each seeded copy must return false on every arm)"],
         vectors_sha256=digest(raw), vectors=dict(zip(["canonical","receipt","line","space","publication"],
         [Counter(v[0] for v in vectors)[i] for i in range(5)])), roots=len(roots), wasm32=wasm,
-        vector_tests=sum(counts.values()), test=result)
+        vector_tests=sum(counts.values())+len(roots), private_tests=result["passed"]-sum(counts.values())-len(roots), test=result)
     e["rung2"]["mutations"] = mutations.check(LASER, out, prod, tests)
     e["rung3"] = dict(commands=[
         "rustc --edition=2024 --crate-type=rlib --crate-name=scene_k -Copt-level=3 scene.rs -Lnative=. -lstatic=scene",

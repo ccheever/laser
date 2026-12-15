@@ -1,0 +1,246 @@
+// Request descriptors. Source, origin, method, URL, document, encoding
+// and seal are byte ranges. Slots 14..19 carry seal presence, parameter
+// count and base, header count and base, and the typed variables record.
+fn fetch_quote(text: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	if at>=dst.len: return FETCH_NONE
+	let n=base_quote(s: text, edit dst: dst.tail_mut(at))
+	if n<0: return FETCH_NONE
+	return at+as_u32(n)
+
+fn fetch_print(b: Slice[u8], w: Slice[u32], v: u32, json: bool, edit dst: Slice[u8], at: u32) -> u32:
+	if at>=dst.len: return FETCH_NONE
+	if w[v]==FETCH_NUM:
+		let bits=as_u64(w[v+1])|(as_u64(w[v+2])<<32)
+		let p=num_float(edit dst:, pos: as_u64(at), bits:, mode: 5, frac: 0)
+		if p>as_u64(dst.len): return FETCH_NONE
+		return as_u32(p)
+	if w[v]==FETCH_BOOL:
+		if w[v+1]!=0: return fetch_append(s: b"true", edit dst:, at:)
+		return fetch_append(s: b"false", edit dst:, at:)
+	if w[v]==FETCH_STR:
+		let text=b.tail(w[v+1]).take(w[v+2])
+		if json: return fetch_quote(text:, edit dst:, at:)
+		return fetch_append(s: text, edit dst:, at:)
+	return fetch_append(s: b"null", edit dst:, at:)
+
+fn fetch_expand(s, b: Slice[u8], w: Slice[u32], url: bool, edit dst: Slice[u8], edit tmp: Slice[u8], at: u32) -> u32:
+	var n=at
+	var i: u32=0
+	let count=w[15]
+	while i<s.len:
+		let open=fetch_delim(s:, start: i, chars: b"{")
+		n=fetch_append(s: s.tail(i).take(open-i), edit dst:, at: n)
+		if n==FETCH_NONE or open==s.len: return n
+		let end=fetch_delim(s:, start: open+1, chars: b"}")
+		if end==s.len: return FETCH_NONE-1
+		let name=s.tail(open+1).take(end-open-1)
+		i=end+1
+		if not url and name.len>=7 and name.eq_at(0,b"secret:"):
+			if w[14]==0: return FETCH_NONE-1
+			n=fetch_append(s: b"\x01", edit dst:, at: n)
+			n=fetch_append(s: b.tail(w[12]).take(w[13]), edit dst:, at: n)
+			n=fetch_append(s: name.tail(7), edit dst:, at: n)
+			n=fetch_append(s: b"\x01", edit dst:, at: n)
+		else:
+			var v: u32=0
+			for j in 0..<count:
+				let f=w[16]+3*j
+				if fetch_same(x: name, y: b.tail(w[f]).take(w[f+1])):
+					v=w[f+2]
+					break
+			if v==0 or w[v]>FETCH_STR: return FETCH_NONE-1
+			let len=fetch_print(b:, w:, v:, json: false, edit dst: tmp, at: 0)
+			if len==FETCH_NONE: return FETCH_NONE
+			if url:
+				n=fetch_encode(s: tmp.take(len), edit dst:, at: n)
+			else:
+				n=fetch_append(s: tmp.take(len), edit dst:, at: n)
+		if n==FETCH_NONE: return n
+	return n
+
+fn fetch_before(b: Slice[u8], w: Slice[u32], x, y: u32) -> bool:
+	return base_compare(a: b.tail(w[x]).take(w[x+1]), b: b.tail(w[y]).take(w[y+1]))<0
+
+// Each open container stores type, value, next place and previous key.
+// Object keys use the same byte order as the ordered JSON object map.
+fn fetch_json(b: Slice[u8], w: Slice[u32], edit dst: Slice[u8], at: u32, edit t: Slice[u32]) -> u32:
+	var stack: FixedArray[u32, 272]=fixed_new()
+	var top: u32=0
+	var ty=w[19]
+	var v=w[20]
+	var n=at
+	var done=false
+	while true:
+		if n>=dst.len: return FETCH_NONE
+		if done:
+			if top==0: return n
+			let parent=stack[top-4]
+			let value=stack[top-3]
+			let i=stack[top-2]
+			let count=w[value+2]
+			if i==count:
+				dst[n]=93
+				if w[parent]==FETCH_REC: dst[n]=125
+				n+=1
+				top-=4
+				continue
+			if i!=0:
+				dst[n]=44
+				n+=1
+			var index=i
+			if w[parent]==FETCH_REC:
+				let prev=stack[top-1]
+				var key: u32=0
+				for j in 0..<count:
+					let f=w[parent+3]+6*j
+					if (prev==0 or fetch_before(b:, w:, x: prev, y: f)) and (key==0 or fetch_before(b:, w:, x: f, y: key)):
+						key=f
+						index=j
+				if key==0: return FETCH_NONE-1
+				stack[top-1]=key
+				n=fetch_quote(text: b.tail(w[key]).take(w[key+1]), edit dst:, at: n)
+				if n>=dst.len: return FETCH_NONE
+				dst[n]=58
+				n+=1
+				ty=w[key+2]
+				if top==4: t[6]=index
+			else:
+				ty=w[parent+1]
+			v=fetch_item(w:, v: value, i: index)
+			stack[top-2]=i+1
+			done=false
+			continue
+		if ty==0 or w[ty]!=w[v]: return FETCH_NONE-1
+		let tag=w[ty]
+		if tag==FETCH_NUM and (w[v+2]&0x7ff00000)==0x7ff00000: return FETCH_NONE-2
+		if tag==FETCH_OPT and w[v+1]!=0:
+			ty=w[ty+1]
+			v=w[v+1]
+			continue
+		if tag==FETCH_REC or tag==FETCH_LIST:
+			if top==272: return FETCH_NONE-1
+			if tag==FETCH_REC and w[ty+2]!=w[v+2]:
+				t[7]=w[v+2]
+				t[8]=w[ty+2]
+				return FETCH_NONE-3
+			dst[n]=91
+			if tag==FETCH_REC: dst[n]=123
+			n+=1
+			stack[top]=ty
+			stack[top+1]=v
+			stack[top+2]=0
+			stack[top+3]=0
+			top+=4
+		else:
+			n=fetch_print(b:, w:, v:, json: true, edit dst:, at: n)
+		done=true
+	return FETCH_NONE
+
+fn fetch_header_pair(key, value: Slice[u8], edit dst: Slice[u8], edit t: Slice[u32], at: u32) -> u32:
+	let i=10+t[5]*4
+	let p=fetch_append(s: key, edit dst:, at:)
+	let n=fetch_append(s: value, edit dst:, at: p)
+	if n==FETCH_NONE: return n
+	t[i]=at
+	t[i+1]=key.len
+	t[i+2]=p
+	t[i+3]=value.len
+	t[5]=t[5]+1
+	return n
+
+fn fetch_build_request(w: Slice[u32], b: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8], edit t: Slice[u32]) -> u32:
+	if w.len<21 or t.len<18 or w[17]>(t.len-18)/4 or base_validate(b)!=as_u64(b.len): return 1
+	if fetch_same(x: b.tail(w[2]).take(w[3]), y: b"serving"): return 2
+	let url=b.tail(w[6]).take(w[7])
+	var n=fetch_expand(s: url, b:, w:, url: true, edit dst:, edit tmp:, at: 0)
+	if n==FETCH_NONE: return 1
+	if n==FETCH_NONE-1: return 3
+	t[0]=n
+	t[5]=0
+	var accept=false
+	var content=false
+	let count=w[17]
+	for i in 0..<count:
+		let off=w[18]+4*i
+		let key=b.tail(w[off]).take(w[off+1])
+		let expr=b.tail(w[off+2]).take(w[off+3])
+		t[6]=i
+		let len=fetch_expand(s: expr, b:, w:, url: false, edit dst:, edit tmp:, at: n)
+		if len==FETCH_NONE: return 1
+		if len==FETCH_NONE-1: return 4
+		var j=n
+		while j<len:
+			if dst[j]==13 or dst[j]==10 or dst[j]==0: return 5
+			j+=1
+		let a=10+i*4
+		t[a]=len
+		t[a+1]=key.len
+		t[a+2]=n
+		t[a+3]=len-n
+		t[5]=i+1
+		n=fetch_append(s: key, edit dst:, at: len)
+		if n==FETCH_NONE: return 1
+		if fetch_ci(s: key, pat: b"accept"): accept=true
+		if fetch_ci(s: key, pat: b"content-type"): content=true
+	if not accept: n=fetch_header_pair(key: b"Accept", value: b"application/json", edit dst:, edit t:, at: n)
+	if w[11]!=0 and not content: n=fetch_header_pair(key: b"Content-Type", value: b"application/json", edit dst:, edit t:, at: n)
+	if n==FETCH_NONE: return 1
+	t[1]=n
+	if w[11]!=0:
+		let graph=fetch_same(x: b.tail(w[10]).take(w[11]), y: b"graphql")
+		if graph:
+			n=fetch_append(s: b"{\"query\":", edit dst:, at: n)
+			n=fetch_quote(text: b.tail(w[8]).take(w[9]), edit dst:, at: n)
+			n=fetch_append(s: b",\"variables\":", edit dst:, at: n)
+		n=fetch_json(b:, w:, edit dst:, at: n, edit t:)
+		if n==FETCH_NONE-1: return 6
+		if n==FETCH_NONE-2: return 7
+		if n==FETCH_NONE-3: return 8
+		if graph: n=fetch_append(s: b"}", edit dst:, at: n)
+	if n==FETCH_NONE: return 1
+	t[2]=n
+	return 0
+
+fn fetch_uint(x, at: u32, edit dst: Slice[u8]) -> u32:
+	if at>=dst.len: return FETCH_NONE
+	let n=base_digits(bits: as_u64(x), is_signed: false, edit dst: dst.tail_mut(at))
+	if n<0: return FETCH_NONE
+	return at+as_u32(n)
+
+// A refused request publishes just its reason. The source expression,
+// expanded prefix and secret markers never appear in that message.
+fn fetch_reason(w: Slice[u32], b: Slice[u8], code: u32, t: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var n=fetch_append(s: b.tail(w[0]).take(w[1]), edit dst:, at: 0)
+	n=fetch_append(s: b": ", edit dst:, at: n)
+	if code==2:
+		return fetch_append(s: b"This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host.", edit dst:, at: n)
+	if code==3:
+		return fetch_append(s: b"an argument its URL names is not text", edit dst:, at: n)
+	if code==4 or code==5:
+		let f=w[18]+t[6]*4
+		if code==4:
+			n=fetch_append(s: b"the kept secret `` its header `", edit dst:, at: n)
+		else:
+			n=fetch_append(s: b"the header `", edit dst:, at: n)
+		n=fetch_append(s: b.tail(w[f]).take(w[f+1]), edit dst:, at: n)
+		if code==4: return fetch_append(s: b"` names is absent or not granted, so nothing was sent", edit dst:, at: n)
+		return fetch_append(s: b"` would have a line break", edit dst:, at: n)
+	let f=w[16]+t[6]*3
+	n=fetch_append(s: b"`", edit dst:, at: n)
+	n=fetch_append(s: b.tail(w[f]).take(w[f+1]), edit dst:, at: n)
+	n=fetch_append(s: b"`: ", edit dst:, at: n)
+	if code==6: return fetch_append(s: b"a value outside its declared shape", edit dst:, at: n)
+	if code==7: return fetch_append(s: b"a non-finite number", edit dst:, at: n)
+	n=fetch_append(s: b"a record with ", edit dst:, at: n)
+	n=fetch_uint(x: t[7], at: n, edit dst:)
+	n=fetch_append(s: b" fields where the shape has ", edit dst:, at: n)
+	return fetch_uint(x: t[8], at: n, edit dst:)
+
+@export_abi
+pub fn fetch_request(w: Slice[u32], b: Slice[u8], edit dst: Slice[u8], edit tmp: Slice[u8], edit t: Slice[u32]) -> u32:
+	let code=fetch_build_request(w:, b:, edit dst:, edit tmp:, edit t:)
+	if code<2: return code
+	let n=fetch_reason(w:, b:, code:, t:, edit dst:)
+	if n==FETCH_NONE: return 1
+	t[0]=n
+	return code

@@ -5,10 +5,7 @@
 // A nonzero low word discards the entire batch.
 @export_abi
 pub fn ss_jsonl_compile_document(doc: Slice[u8],edit d: Slice[u64],edit pool: Slice[u8],edit a: Slice[u64],edit links: Slice[u32],edit json: Slice[u8],edit t: Slice[u64],edit tmp: Slice[u64],edit dst: Slice[u8],edit frames: Slice[u32]) -> u64:
-	if d.len<1825 or frames.len==0: return 8
-	for j in 0..<1825:
-		d[j]=0
-	d[9]=1
+	if frames.len==0 or not ss_jsonl_new(edit d:): return 8
 	frames[0]=0
 	var sizes: FixedArray[u32,2]=fixed_new()
 	var start: u32=0
