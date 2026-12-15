@@ -1,0 +1,336 @@
+{
+  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release -p exact-game-3d --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/bc892f595dd96a93/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/68c6ec8a3059f6da/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_3d=$CARGO_TARGET_DIR/release/libexact_game_3d.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/df963b1e2e4bca84/out/libexact_gpu_device-df963b1e2e4bca84.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/build/exact-game-asset/0796f78c94148fdb/out/libexact_game_asset-0796f78c94148fdb.rlib --extern exact_game_render_core=$CARGO_TARGET_DIR/release/build/exact-game-render-core/25cbd760ef4c5fb0/out/libexact_game_render_core-25cbd760ef4c5fb0.rlib observe.rs -o observe",
+      "exit": 0
+    },
+    {
+      "command": "./observe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm --wasm-ld-arg -zstack-size=1048576",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_draw_shader laser_test_g3_map_bounds",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test faults_0.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_0",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "if first==GD_NONE or end==GD_NONE or end<first",
+            "if first!=GD_NONE or end==GD_NONE or end<first"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_1",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "let body=src.take(end).tail(first)",
+            "let body=src.take(end).tail(first+1)"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_2",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "pat: b\"lit_vertex\", to: b\"model_vertex\"",
+            "pat: b\"lit_vertex\", to: b\"lit_vertex\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_3",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "@location(3) uv: vec2f",
+            "@location(2) uv: vec2f"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_4",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "0x80000000u) != 0u);\\n    out.uv",
+            "0x40000000u) != 0u);\\n    out.uv"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_5",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "out.uv = uv;",
+            "out.uv = xy;"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_6",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "to: b\"model_missing_vertex\"",
+            "to: b\"model_missing_vertEx\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_7",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "to: b\"out.material = 1u;\"",
+            "to: b\"out.material = 0u;\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_8",
+          "target": "g3_map_vertices",
+          "mutation": [
+            "to: b\"out.over = 0u;\"",
+            "to: b\"out.over = 1u;\""
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_9",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "@location(5) @interpolate(flat) over: u32",
+            "@location(6) @interpolate(flat) over: u32"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        }
+      ],
+      "passed": 12,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "$LASER test faults_10.lsrk --json",
+      "exit": 0,
+      "mutations": [
+        {
+          "check": "test_g3_refuse_10",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "let m = model_surface(in);",
+            "let m = model_surface(xx);"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_11",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "model_picture(in).rgb",
+            "model_picture(in).bgr"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_12",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "model_normal(in, front, m[5].x, m[6].x)",
+            "model_normal(in, front, m[6].x, m[5].x)"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_13",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "l[4].w * m[5].w;",
+            "l[4].w * m[6].w;"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_14",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "model_picture(in).a",
+            "model_picture(in).x"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_15",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "at: n, src: model)",
+            "at: n, src: model.take(0))"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        },
+        {
+          "check": "test_g3_refuse_16",
+          "target": "g3_model_draw_text",
+          "mutation": [
+            "at: n, src: sampling)",
+            "at: n, src: sampling.take(0))"
+          ],
+          "cases": [
+            "test_g3_draw_shader",
+            "test_g3_map_bounds"
+          ]
+        }
+      ],
+      "passed": 9,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 191,
+        "residual": 74
+      },
+      "wasm32": {
+        "approved": 191,
+        "residual": 74
+      }
+    },
+    "2": {
+      "test": {
+        "ok": true,
+        "passed": 2,
+        "failed": 0,
+        "pilot_fuel": 5000000,
+        "fuel_exhausted": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "failures": [],
+        "wasm": 2
+      },
+      "mutations_refused": 17
+    }
+  },
+  "base_snapshots": {
+    "vendor/base/006/checksum.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "vendor/base/006/number.lsrk": [
+      "006"
+    ],
+    "vendor/base/006/text.lsrk": [
+      "005",
+      "006"
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "joined": {
+    "groups": [
+      "values",
+      "maps"
+    ],
+    "sources": [
+      "maps/material.lsrk"
+    ]
+  },
+  "vectors": {
+    "material": 1
+  }
+}

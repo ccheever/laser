@@ -1,0 +1,31 @@
+@export_abi
+pub fn test_g3_draw_shader() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,13397]=fixed_new()
+	var a: FixedArray[u8,8192]=fixed_new()
+	var c: FixedArray[u8,8192]=fixed_new()
+	let data=G3_MAP_MATERIAL
+	let n=data.read_u32_le(0)
+	let src=data.tail(4)
+	let m=src.read_u32_le(n)
+	let model=src.tail(n+4)
+	let k=model.read_u32_le(m)
+	let sampling=model.tail(m+4)
+	let end=g3_model_draw_text(src: src.take(n), model: model.take(m), sampling: sampling.take(k), edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())
+	return end==sampling.read_u32_le(k) and sampling.eq_at(k+4,dst.as_slice())
+
+@export_abi
+pub fn test_g3_map_bounds() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var a: FixedArray[u8,512]=fixed_new()
+	var c: FixedArray[u8,512]=fixed_new()
+	let src=b"@vertex\nfn lit_vertex(@builtin(instance_index)) {out.material = record.payload;}\nfn lit_det"
+	let x=g3_model_draw_text(src:, model: b"x", sampling: b"y", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())
+	if x==GD_NONE or not dst.as_slice().eq_at(x-2,b"xy"): return false
+	if g3_model_draw_text(src:, model: b"x", sampling: b"y", edit dst: dst.as_mut_slice().take_mut(x-1), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_model_draw_text(src:, model: b"", sampling: b"", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice().take_mut(4), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_model_draw_text(src:, model: b"", sampling: b"", edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice().take_mut(8))!=GD_NONE: return false
+	if g3_map_vertices(src: b"\nfn lit_det@vertex\nfn lit_vertex", used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	if g3_map_vertices(src: b"\nfn lit_det", used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())!=GD_NONE: return false
+	return g3_map_vertices(src: b"@vertex\nfn lit_vertex", used: 0, edit dst: dst.as_mut_slice(), edit a: a.as_mut_slice(), edit c: c.as_mut_slice())==GD_NONE

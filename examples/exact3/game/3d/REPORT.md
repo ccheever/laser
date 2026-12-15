@@ -8,9 +8,9 @@ Animation was reserved at 09:01, sockets at 09:59 and maps at 10:31.
 
 | Highest rung reached | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| Awaiting evidence | 41 | 11,924 | 10 sources, 28 tests and three examples |
+| Awaiting evidence | 40 | 11,177 | 9 sources, 28 tests and three examples |
 | 1 only | 0 | 0 | No rows only at this rung |
-| 2 only | 14 | 3,200 | Cluster slack, the model setup example and 12 socket files |
+| 2 only | 15 | 3,947 | Cluster slack, the model setup example, 12 socket files and part of model_draw |
 | 3, integrated | 87 | 22,249 | 28 sources (8,438), 56 test files (13,730) and three examples (81). Includes the partial animation_states test file. |
 | 4 | 0 | 0 | Reserved for the coordinator |
 
@@ -1032,3 +1032,12 @@ The scheduler harness records 96 traces from the Rust frame body with
 borrowed test doubles at palette evaluation and device output. The
 projection harness records 18 real camera answers, including hidden
 geometry. The vertex shader and carried-light export remain separate.
+
+## Model material shader
+
+At 10:34 both replay batches passed and all 17 targeted edits were
+caught. The first mutation driver selected two occurrences of the
+override mask. Its selector now includes the UV assignment unique to
+the model vertex. Both targets had 191 approvals and 74 residual
+checks. The complete 13,397-byte output matches the pinned Rust
+material_text body and three shader inputs.
