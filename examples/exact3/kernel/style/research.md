@@ -1053,3 +1053,12 @@ in all the group overlay scripts. In grid this covers the token,
 template, validation and line bindings in addition to the entries
 in edges.rs. See grid/research.md for the generated counts and
 the three timed out changes in the sweeps.
+
+[observed] The combined root check on 9d7587d8 compared
+18,735 fixed records and 58,000,000 generated inputs across entries.
+All 775 tests passed on native O3, forced ASan with UBSan,
+Pilot and Node Wasm. The check rejected 500 seeded changes
+and distinguished all 153 skipped binding calls.
+The stock and integrated builds each passed 153 style tests
+and 30 SVG tests. Native had 4,194 approved and 1,701 residual
+sites. Wasm had 4,194 approved and 1,701 residual sites.

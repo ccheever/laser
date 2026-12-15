@@ -59,6 +59,7 @@
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example timelines",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example colors",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example roles",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example grid",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example gradients",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example grammar",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example schema_stress",
@@ -67,6 +68,7 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example timelines_generated",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example colors_generated",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example roles_generated",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example grid_generated",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example gradients_generated"
     ],
     "debug_table_sha256": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd",
@@ -121,6 +123,10 @@
       "roles": {
         "count": 600,
         "sha256": "381a67218262d721d78efd3fc3a0d4080866eed4e9a4a28573c7c92d0fd1a3aa"
+      },
+      "grid": {
+        "count": 1432,
+        "sha256": "b817efa7a03c6e71c59a9c5ec75f527069ba9a39db4c12bf0839a4f6f0f5f174"
       },
       "gradients": {
         "count": 1712,
@@ -331,6 +337,19 @@
       },
       "theme_property": 1000000
     },
+    "grid_generated": {
+      "per_entry": 1000000,
+      "seed": "8868759",
+      "accepted": {
+        "placement": 362646,
+        "flow": 15610,
+        "justify": 27914,
+        "none": 3928,
+        "identifier": 879876,
+        "tracks": 160813,
+        "tracks_wire": 160813
+      }
+    },
     "gradients_generated": {
       "per_entry": 1000000,
       "seed": "203984195",
@@ -346,7 +365,7 @@
   },
   "rung1": {
     "compiler_sha256": "8aba0664e772aae40109b39d8aa2df8159fc0d177ed88faf7b4c8c2b5aabd3e5",
-    "sha256": "176e3e5cf8b38eeebbf125a1221a7ed37146dab44fe5d9567b868d6fa1a3a28a",
+    "sha256": "a9b56842532d9d3291826dda0549c24ec255321be63a580faf02d58abe329044",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
       "$LASER check $CARGO_TARGET_DIR/ks-build/native/position_try.lsrk --json",
@@ -359,10 +378,10 @@
       "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 3958,
-      "residual": 1641,
-      "functions": 706,
-      "verified": 418
+      "approved": 4194,
+      "residual": 1701,
+      "functions": 738,
+      "verified": 438
     },
     "native_imports": {
       "modules": 4,
@@ -665,7 +684,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 708,
+    "passed": 775,
     "refused": [
       "tactic/range",
       "tactic/opposites",
@@ -927,6 +946,8 @@
       "kernel/style/src/style/wide/reclaim.rs (see group coverage)",
       "kernel/style/src/style/roles.rs (see group coverage)",
       "kernel/style/src/style/roles/session.rs (see group coverage)",
+      "kernel/style/src/style/grid.rs (see group coverage)",
+      "kernel/style/src/style/grid/parse.rs (see group coverage)",
       "kernel/style/src/gradient.rs (see group coverage)",
       "kernel/style/src/gradient/placed.rs (see group coverage)",
       "kernel/style/src/gradient/tests.rs (see group coverage)"
@@ -951,6 +972,7 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example timelines",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example colors",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example roles",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example grid",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example gradients",
       "rustc --edition=2021 $CARGO_TARGET_DIR/ks-build/integrated/kernel/style/k_build.rs -Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib -o $CARGO_TARGET_DIR/ks-build/skip/entry"
     ],
@@ -1029,6 +1051,10 @@
       "roles": {
         "count": 600,
         "sha256": "381a67218262d721d78efd3fc3a0d4080866eed4e9a4a28573c7c92d0fd1a3aa"
+      },
+      "grid": {
+        "count": 1432,
+        "sha256": "b817efa7a03c6e71c59a9c5ec75f527069ba9a39db4c12bf0839a4f6f0f5f174"
       },
       "gradients": {
         "count": 1712,
@@ -1666,6 +1692,56 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_grid_allowed": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_css": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_ident": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_identifier": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_placement": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_scalar": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_template": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_token": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_valid_line": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_grid_words": {
+        "example": "grid",
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_grad_average": {
         "example": "gradients",
         "exit": 0,
@@ -1761,13 +1837,13 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 3958,
-      "residual": 1641,
-      "functions": 706,
-      "verified": 418
+      "approved": 4194,
+      "residual": 1701,
+      "functions": 738,
+      "verified": 438
     },
-    "style_bytes": 940057,
-    "replay_bytes": 4401205,
+    "style_bytes": 958424,
+    "replay_bytes": 4497347,
     "tests": [
       "laser_test_sc_capacity",
       "laser_test_ks_safe_area",
@@ -2399,6 +2475,73 @@
       "laser_test_ks_roles_528",
       "laser_test_ks_roles_552",
       "laser_test_ks_roles_576",
+      "laser_test_ks_grid_capacity",
+      "laser_test_ks_grid_bad_tokens",
+      "laser_test_ks_grid_manual_events",
+      "laser_test_ks_grid_track_prefix",
+      "laser_test_ks_grid_bad_name",
+      "laser_test_ks_grid_repeat_span",
+      "laser_test_ks_grid_cursor_progress",
+      "laser_test_ks_grid_0",
+      "laser_test_ks_grid_24",
+      "laser_test_ks_grid_48",
+      "laser_test_ks_grid_72",
+      "laser_test_ks_grid_96",
+      "laser_test_ks_grid_120",
+      "laser_test_ks_grid_144",
+      "laser_test_ks_grid_168",
+      "laser_test_ks_grid_192",
+      "laser_test_ks_grid_216",
+      "laser_test_ks_grid_240",
+      "laser_test_ks_grid_264",
+      "laser_test_ks_grid_288",
+      "laser_test_ks_grid_312",
+      "laser_test_ks_grid_336",
+      "laser_test_ks_grid_360",
+      "laser_test_ks_grid_384",
+      "laser_test_ks_grid_408",
+      "laser_test_ks_grid_432",
+      "laser_test_ks_grid_456",
+      "laser_test_ks_grid_480",
+      "laser_test_ks_grid_504",
+      "laser_test_ks_grid_528",
+      "laser_test_ks_grid_552",
+      "laser_test_ks_grid_576",
+      "laser_test_ks_grid_600",
+      "laser_test_ks_grid_624",
+      "laser_test_ks_grid_648",
+      "laser_test_ks_grid_672",
+      "laser_test_ks_grid_696",
+      "laser_test_ks_grid_720",
+      "laser_test_ks_grid_744",
+      "laser_test_ks_grid_768",
+      "laser_test_ks_grid_792",
+      "laser_test_ks_grid_816",
+      "laser_test_ks_grid_840",
+      "laser_test_ks_grid_864",
+      "laser_test_ks_grid_888",
+      "laser_test_ks_grid_912",
+      "laser_test_ks_grid_936",
+      "laser_test_ks_grid_960",
+      "laser_test_ks_grid_984",
+      "laser_test_ks_grid_1008",
+      "laser_test_ks_grid_1032",
+      "laser_test_ks_grid_1056",
+      "laser_test_ks_grid_1080",
+      "laser_test_ks_grid_1104",
+      "laser_test_ks_grid_1128",
+      "laser_test_ks_grid_1152",
+      "laser_test_ks_grid_1176",
+      "laser_test_ks_grid_1200",
+      "laser_test_ks_grid_1224",
+      "laser_test_ks_grid_1248",
+      "laser_test_ks_grid_1272",
+      "laser_test_ks_grid_1296",
+      "laser_test_ks_grid_1320",
+      "laser_test_ks_grid_1344",
+      "laser_test_ks_grid_1368",
+      "laser_test_ks_grid_1392",
+      "laser_test_ks_grid_1416",
       "laser_test_ks_gradient_limits",
       "laser_test_ks_grad_short_and_exact",
       "laser_test_ks_grad_zero_alpha",
@@ -3014,6 +3157,121 @@
           "$LASER test $CARGO_TARGET_DIR/ks-build/fault_drop.lsrk --json"
         ]
       }
+    },
+    "grid": {
+      "sources": [
+        "grid/names.lsrk",
+        "grid/placement.lsrk",
+        "grid/keywords.lsrk",
+        "grid/tracks.lsrk",
+        "grid/limits.lsrk"
+      ],
+      "check": "passed",
+      "command": "cd grid && bash check.sh",
+      "exit": 0,
+      "focused": {
+        "tests": 67,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": [
+          "comment",
+          "hex",
+          "leading",
+          "escape",
+          "unicode",
+          "replacement",
+          "null",
+          "ident",
+          "digit",
+          "singleDash",
+          "bound",
+          "zero",
+          "lineSign",
+          "ceiling",
+          "dimension",
+          "duplicate",
+          "span",
+          "second",
+          "copy",
+          "slash",
+          "omit",
+          "dense",
+          "baseline",
+          "safe",
+          "unsafe",
+          "flow",
+          "none",
+          "autoFit",
+          "calc",
+          "flex",
+          "percent",
+          "fit",
+          "negativeFr",
+          "rem",
+          "minmax",
+          "adjacent",
+          "trackName",
+          "nested",
+          "finite",
+          "automatic",
+          "fixed",
+          "expanded",
+          "scalar"
+        ],
+        "commands": [
+          "$LASER test $CARGO_TARGET_DIR/ks-build/group_control.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_comment.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_hex.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_leading.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_escape.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_unicode.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_replacement.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_null.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_ident.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_digit.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_singleDash.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_bound.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_zero.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_lineSign.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_ceiling.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_dimension.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_duplicate.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_span.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_second.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_copy.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_slash.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_omit.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_dense.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_baseline.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_safe.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_unsafe.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_flow.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_none.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_autoFit.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_calc.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_flex.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_percent.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_fit.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_negativeFr.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_rem.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_minmax.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_adjacent.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_trackName.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_nested.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_finite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_automatic.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_fixed.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_expanded.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/ks-build/fault_scalar.lsrk --json"
+        ]
+      }
+    },
+    "svg": {
+      "sources": [],
+      "check": "pending"
     },
     "gradients": {
       "sources": [
