@@ -804,3 +804,13 @@ comparisons passed in 51 focused tests.
 The complete measured-field checkpoint passed 1,548 tests on each
 native arm and Wasm on 23,779 comparisons. All eight specified
 mutations failed named tests.
+
+The atom style checkpoint invokes the original method with a recording
+color validator. It observes the service's bare property, ordered IDs
+and text, resulting paint, optional measurements, span and diagnostic
+bytes. Starting a second copy with a populated width separates border
+shorthand replacement from a plain style write. The 905 comparisons
+include Unicode trim, functional colors, invalid state names, nested
+words, signed zero, absent and repeated components, implicit widths
+and forbidden measured properties on states. All 94 focused native
+tests passed. The adapter still owns persistent AtomStyle storage.

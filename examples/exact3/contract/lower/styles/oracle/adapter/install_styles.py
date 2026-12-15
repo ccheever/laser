@@ -196,6 +196,8 @@ def install_styles(lower, tag_data):
             end=text.index("impl Lowerer",start)
             text=text[:start]+(here/'atom_finish.rs').read_text()+"}\n"+text[end:]
             text = length_bridge(text)
+            start=text.index('    pub(crate) fn atom_style_row(')
+            text=text[:start]+(here/'atom_style.rs').read_text()+"}\n"
         if module=='type_tokens':
             text = type_bridge(text)
         if module=='keyframes':

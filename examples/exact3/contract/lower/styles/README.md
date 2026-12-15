@@ -676,3 +676,26 @@ solid. Width uses binary64 bits and a presence flag. Action 1 returns
 the field mask in the low word. Bit 3 publishes a width in the separate
 border slot. Action 2 reports a diagnostic byte count. Attribute the
 error to the width span. Discard output on u64 maximum.
+
+### Atom style row plan
+
+cl_styles_atom_style takes kind name, full attribute key, literal bytes
+and a string literal flag. Action 1 is ready. Action 2 requests color
+validation on the indicated property with the returned text and
+consecutive style IDs. Action 3 reports lower-atom-style, NUL and the
+detail using the attribute span. The low word counts returned bytes.
+Discard output on u64 maximum.
+
+| u64 slot | Meaning |
+|---|---|
+| 0, 1 | State (base, hover, checked), byte offset of the bare property |
+| 2, 3 | First text paint ID and consecutive count |
+| 4, 5 | Numeric paint ID or zero, binary64 bits for paint or width |
+| 6 | Measurement operation (none, padding, icon size, gap, width, border style, whole border) |
+| 7, 8 | Solid bit and width presence |
+| 9 | Open state before reporting the result of outline parsing |
+
+Apply measurements before color validation. A whole border clears the
+old width if none is present. Publish text paint followed by numeric
+paint after validation succeeds. K uses cs_state_of from the vendored
+syntax module and the atom variant of cl_styles_words.
