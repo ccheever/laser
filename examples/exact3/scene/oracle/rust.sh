@@ -1,0 +1,32 @@
+#!/bin/bash
+source "${LANE_ROOT:?}/lane-env.sh"
+set -eu
+export TMPDIR="$LANE_ROOT/scratch"
+src="$LANE_ROOT/laser/examples/exact3/scene"
+cd "$LANE_ROOT/rust"
+compiler=$(rustup which rustc)
+if [ "$1" = native ]; then
+    export CARGO_TARGET_DIR="$TMPDIR/native-oracle"
+    export RUSTFLAGS="--cfg exact_native --cfg exact_typography"
+    cargo build --offline --locked --release -p exact-scene
+else
+    cargo build --offline --locked --release -p exact-scene -p exact-scene-images --features exact-scene/native_headers
+fi
+cd "$TMPDIR"
+deps=()
+for dir in "$CARGO_TARGET_DIR"/release/{deps,build/*/*/out}; do deps+=(-L "dependency=$dir"); done
+flags=(--edition 2021 -C panic=abort -C opt-level=3 "${deps[@]}" --extern exact_scene="$CARGO_TARGET_DIR/release/libexact_scene.rlib")
+if [ "$1" = native ]; then
+    "$compiler" "${flags[@]}" "$src/oracle/native.rs" -o native-vectors
+    ./native-vectors
+else
+    flags+=(--extern exact_scene_images="$CARGO_TARGET_DIR/release/libexact_scene_images.rlib")
+    if [ "$1" = vectors ]; then
+        python3 "$src/oracle/fixtures.py" layout
+        "$compiler" "${flags[@]}" "$src/oracle/harvest.rs" -o harvest
+        ./harvest
+    else
+        "$compiler" "${flags[@]}" "$src/oracle/main.rs" -L . -l static=scene -o compare
+        ./compare "$1"
+    fi
+fi

@@ -1,0 +1,476 @@
+//! Test bridge for Linux. Only declarations are extracted from Exact3.
+//! The executable links no exact-fs rlib from Cargo.
+#![allow(dead_code)]
+use exact_grants::{Grant, GrantSet};
+use std::ffi::CString;
+use std::fs::{File, Metadata, OpenOptions};
+use std::io::{self, Read, Write};
+use std::os::fd::{AsRawFd, FromRawFd};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+include!(env!("K_BINDINGS"));
+include!(env!("FS_DECLS"));
+mod host;
+mod locks;
+mod publish;
+use host::*;
+pub use locks::*;
+pub use publish::*;
+
+pub const RESULT_LIMIT: &str = "storage result exceeds its byte limit";
+pub const RESULT_BYTES: usize = 16 << 20;
+pub const READ_BYTES: usize = ((RESULT_BYTES - 13) / 4) * 3;
+pub const DOCUMENT_PREFIX: &str = "doc:/";
+type Answer<T> = Result<T, FsError>;
+
+fn code(e: &io::Error) -> u32 {
+    use io::ErrorKind::*;
+    match e.kind() {
+        NotFound => 1,
+        IsADirectory => 2,
+        PermissionDenied => 3,
+        WouldBlock => 4,
+        Unsupported => 5,
+        InvalidInput => 6,
+        NotADirectory => 7,
+        DirectoryNotEmpty => 8,
+        AlreadyExists => 9,
+        Other => 10,
+        Interrupted => 13,
+        _ => 0,
+    }
+}
+fn error(n: u32, msg: impl Into<String>) -> FsError {
+    let m = msg.into();
+    match n {
+        1 => FsError::Denied {
+            capability: "fs.read",
+        },
+        10 => FsError::Denied {
+            capability: "fs.write",
+        },
+        11 => FsError::Denied {
+            capability: "sqlite.open",
+        },
+        2 => FsError::NotFound(m),
+        3 => FsError::IsDirectory(m),
+        4 => FsError::PermissionDenied(m),
+        5 => FsError::Locked(m),
+        6 => FsError::OutsideRoot(m),
+        7 => FsError::Unavailable(m),
+        8 => FsError::InvalidArgument(m),
+        12 => FsError::Io(RESULT_LIMIT.into()),
+        _ => FsError::Io(m),
+    }
+}
+impl FsError {
+    pub fn failed(s: impl Into<String>) -> Self {
+        error(9, s)
+    }
+    pub fn from_io(ctx: impl std::fmt::Display, e: io::Error) -> Self {
+        error(efs_io_error(code(&e)).unwrap(), format!("{ctx}: {e}"))
+    }
+    pub fn message(&self) -> Option<&str> {
+        use FsError::*;
+        match self {
+            Denied { .. } => None,
+            NotFound(m) | IsDirectory(m) | PermissionDenied(m) | Locked(m) | OutsideRoot(m)
+            | Unavailable(m) | InvalidArgument(m) | Io(m) => Some(m),
+        }
+    }
+}
+impl std::fmt::Display for FsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Denied { capability } => write!(f, "denied: {capability}"),
+            _ => f.write_str(self.message().unwrap()),
+        }
+    }
+}
+impl std::error::Error for FsError {}
+impl From<io::Error> for FsError {
+    fn from(e: io::Error) -> Self {
+        Self::from_io("filesystem", e)
+    }
+}
+impl FsOp {
+    pub fn required(self) -> (bool, bool) {
+        let mask = efs_required(self as u32).unwrap();
+        (mask & 1 != 0, mask & 2 != 0)
+    }
+    pub fn takes_second_path(self) -> bool {
+        efs_second(self as u32).unwrap()
+    }
+}
+impl Default for ResultLimits {
+    fn default() -> Self {
+        Self {
+            bytes: RESULT_BYTES,
+        }
+    }
+}
+pub type KnownFolderResolver = Arc<dyn Fn(&str) -> io::Result<KnownFolder> + Send + Sync>;
+impl<'a> FsContext<'a> {
+    pub fn new(grants: &'a GrantSet) -> Self {
+        Self {
+            grants,
+            directories: None,
+            roots: None,
+            documents: None,
+            locks: None,
+            limits: ResultLimits::default(),
+        }
+    }
+    fn flags(&self) -> u32 {
+        self.directories.is_some() as u32
+            | ((self.roots.is_some_and(|r| r.home.is_some()) as u32) << 1)
+            | ((self.roots.is_some_and(|r| r.bundle.is_some()) as u32) << 2)
+            | ((self.documents.is_some() as u32) << 3)
+            | ((self.locks.is_some() as u32) << 4)
+            | ((self.roots.is_some_and(|r| r.known_folder.is_some()) as u32) << 5)
+    }
+}
+fn permissions(g: &GrantSet, path: &str) -> u32 {
+    let mut rows = Vec::new();
+    for grant in g.iter() {
+        let (family, p) = match grant {
+            Grant::FsRead(p) => (1, p),
+            Grant::FsWrite(p) => (2, p),
+            Grant::SqliteOpen(p) => (4, p),
+            _ => continue,
+        };
+        let parts = p.components();
+        let prefix = format!("{}/{}", parts[0], parts[1..].join("/"));
+        rows.push(family);
+        rows.extend(u32::try_from(prefix.len()).unwrap().to_le_bytes());
+        rows.extend(prefix.as_bytes());
+    }
+    efs_permit(&rows, path.as_bytes(), &mut vec![0; path.len()]).unwrap()
+}
+pub fn normalize(s: &str) -> Answer<PathBuf> {
+    let mut dst = vec![0; s.len()];
+    let r = efs_normalize(s.as_bytes(), &mut dst).unwrap();
+    if r >> 32 != 0 {
+        return Err(error((r >> 32) as u32, s));
+    }
+    dst.truncate(r as usize);
+    Ok(String::from_utf8(dst).unwrap().into())
+}
+pub fn is_known_folder(s: &str) -> bool {
+    efs_known(s.as_bytes()).unwrap() != 0
+}
+
+impl DocumentError {
+    pub fn new(kind: DocumentErrorKind) -> Self {
+        Self { kind }
+    }
+}
+impl From<io::Error> for DocumentError {
+    fn from(e: io::Error) -> Self {
+        use DocumentErrorKind::*;
+        let n = efs_document_error(code(&e), e.to_string().as_bytes()).unwrap();
+        Self {
+            kind: [
+                NotFound,
+                PermissionDenied,
+                InvalidPath,
+                Unsupported,
+                IsDirectory,
+                NotDirectory,
+                DirectoryNotEmpty,
+                AlreadyExists,
+                ResultLimit,
+                Io,
+            ][n as usize],
+        }
+    }
+}
+fn guest(n: u32, path: &str) -> FsError {
+    let mut buf = vec![0; path.len() + 64];
+    let len = efs_guest(n, path.as_bytes(), &mut buf).unwrap();
+    buf.truncate(len as usize);
+    error(
+        efs_guest_status(n).unwrap(),
+        String::from_utf8(buf).unwrap(),
+    )
+}
+pub type DocumentGuard = Arc<dyn Send + Sync>;
+pub type Documents =
+    dyn Fn(&str, DocumentAccess) -> Result<DocumentLease, DocumentError> + Send + Sync;
+#[derive(Clone)]
+pub struct DocumentLease {
+    tag: u32,
+    dir: Option<Arc<File>>,
+    relative: String,
+    name: String,
+    _guard: DocumentGuard,
+}
+impl DocumentLease {
+    fn new(
+        tag: u32,
+        dir: Option<Arc<File>>,
+        relative: String,
+        name: String,
+        guard: DocumentGuard,
+    ) -> Result<Self, DocumentError> {
+        if !efs_lease(tag, relative.as_bytes(), name.as_bytes()).unwrap() {
+            return Err(DocumentError::new(DocumentErrorKind::InvalidPath));
+        }
+        Ok(Self {
+            tag,
+            dir,
+            relative,
+            name,
+            _guard: guard,
+        })
+    }
+    pub fn root(s: String, g: DocumentGuard) -> Result<Self, DocumentError> {
+        Self::new(0, None, s, String::new(), g)
+    }
+    pub fn directory(d: Arc<File>, s: String, g: DocumentGuard) -> Result<Self, DocumentError> {
+        Self::new(1, Some(d), s, String::new(), g)
+    }
+    pub fn selected_file_named(
+        d: Arc<File>,
+        s: String,
+        name: String,
+        g: DocumentGuard,
+    ) -> Result<Self, DocumentError> {
+        Self::new(2, Some(d), s, name, g)
+    }
+    pub fn selected_file(d: Arc<File>, s: String, g: DocumentGuard) -> Result<Self, DocumentError> {
+        Self::selected_file_named(d, s.clone(), s, g)
+    }
+}
+pub fn run(
+    g: &GrantSet,
+    d: Option<&AppDirectories>,
+    op: FsOp,
+    p: &str,
+    to: Option<&str>,
+    data: Option<&[u8]>,
+) -> Answer<FsResult> {
+    run_with_documents(g, d, None, op, p, to, data)
+}
+pub fn run_with_documents(
+    g: &GrantSet,
+    d: Option<&AppDirectories>,
+    docs: Option<&Documents>,
+    op: FsOp,
+    p: &str,
+    to: Option<&str>,
+    data: Option<&[u8]>,
+) -> Answer<FsResult> {
+    dispatch(
+        &FsContext {
+            directories: d,
+            documents: docs,
+            ..FsContext::new(g)
+        },
+        op,
+        p,
+        to,
+        data,
+        false,
+    )
+}
+pub fn run_with_limits(
+    g: &GrantSet,
+    d: Option<&AppDirectories>,
+    docs: Option<&Documents>,
+    limits: ResultLimits,
+    op: FsOp,
+    p: &str,
+    to: Option<&str>,
+    data: Option<&[u8]>,
+) -> Answer<FsResult> {
+    run_with_context(
+        &FsContext {
+            directories: d,
+            documents: docs,
+            limits,
+            ..FsContext::new(g)
+        },
+        op,
+        p,
+        to,
+        data,
+    )
+}
+pub fn run_document(
+    g: &GrantSet,
+    docs: Option<&Documents>,
+    op: FsOp,
+    p: &str,
+    data: Option<&[u8]>,
+) -> Answer<FsResult> {
+    dispatch(
+        &FsContext {
+            documents: docs,
+            ..FsContext::new(g)
+        },
+        op,
+        p,
+        None,
+        data,
+        true,
+    )
+}
+pub fn copy_document(
+    g: &GrantSet,
+    d: Option<&AppDirectories>,
+    docs: Option<&Documents>,
+    p: &str,
+    to: &str,
+) -> Answer<FsResult> {
+    run_with_documents(g, d, docs, FsOp::CopyFile, p, Some(to), None)
+}
+pub fn run_with_context(
+    ctx: &FsContext,
+    op: FsOp,
+    p: &str,
+    to: Option<&str>,
+    data: Option<&[u8]>,
+) -> Answer<FsResult> {
+    let r = dispatch(ctx, op, p, to, data, false)?;
+    let size = match &r {
+        FsResult::Stat(st) => efs_stat_size(
+            st.size,
+            st.modified_ms,
+            st.mode,
+            st.is_file,
+            st.is_directory,
+            st.is_symlink,
+        )
+        .unwrap(),
+        FsResult::Text(s) => efs_quote_size(s.as_bytes()).unwrap(),
+        _ => 0, // byte and name budgets checked incrementally
+    };
+    if size > ctx.limits.bytes as u64 {
+        return Err(error(12, ""));
+    }
+    Ok(r)
+}
+fn dispatch(
+    ctx: &FsContext,
+    op: FsOp,
+    p: &str,
+    to: Option<&str>,
+    data: Option<&[u8]>,
+    direct: bool,
+) -> Answer<FsResult> {
+    let limit = ctx.limits.bytes as u64;
+    let status = efs_dispatch(
+        op as u32,
+        p.as_bytes(),
+        to.unwrap_or("").as_bytes(),
+        to.is_some(),
+        ctx.flags(),
+        permissions(ctx.grants, p),
+        to.map_or(0, |t| permissions(ctx.grants, t)),
+        limit,
+        direct,
+    )
+    .unwrap();
+    if status >= 100 {
+        return Err(guest(status - 100, p));
+    }
+    if status != 0 {
+        return Err(error(status, p));
+    }
+    let data = data.unwrap_or_default();
+    if op == FsOp::Unlock {
+        return ctx
+            .locks
+            .ok_or_else(|| error(7, p))?
+            .unlock(p)
+            .map(|_| FsResult::Done)
+            .map_err(FsError::failed);
+    }
+    let dest = to.map(|t| parent(ctx, t, false)).transpose()?;
+    if efs_namespace(p.as_bytes()).unwrap() == 2 {
+        let mode = if op.required().1 && dest.is_none() {
+            DocumentAccess::Write
+        } else {
+            DocumentAccess::Read
+        };
+        let lease = ctx.documents.unwrap()(p, mode).map_err(|e| guest(e.kind as u32, p))?;
+        let action = efs_document(
+            op as u32,
+            lease.tag,
+            p.as_bytes(),
+            lease.relative.as_bytes(),
+            lease.name.as_bytes(),
+        )
+        .unwrap();
+        match action {
+            20 => return Ok(FsResult::Names(vec![lease.relative.clone()])),
+            21 => {
+                return Ok(FsResult::Stat(Stat {
+                    is_directory: true,
+                    is_file: false,
+                    size: 0,
+                    modified_ms: 0,
+                    mode: 0,
+                    is_symlink: false,
+                }))
+            }
+            0 => {}
+            _ => return Err(guest(action - 100, p)),
+        }
+        let root = lease.dir.as_ref().unwrap();
+        let source = walk(root.try_clone()?, &lease.relative, 0, op == FsOp::Mkdir)
+            .map_err(|e| guest(DocumentError::from(e).kind as u32, p))?;
+        return execute(ctx, op as u32, &source, dest.as_ref(), data, p, true);
+    }
+    let source = parent(ctx, p, op == FsOp::Mkdir)?;
+    execute(ctx, op as u32, &source, dest.as_ref(), data, p, false)
+}
+pub use host::{digest, read_bounded_file};
+pub mod fs_more {
+    pub use super::{digest, LockTable};
+}
+pub fn admit_fs(g: &GrantSet, op: FsOp, p: &Path, to: Option<&Path>) -> Answer<()> {
+    for pass in 0..2 {
+        let path = if pass == 0 { p.to_owned() } else { realize(p) };
+        let dest = to.map(|d| if pass == 0 { d.to_owned() } else { realize(d) });
+        let status = efs_admit(
+            op as u32,
+            permissions(g, &path.to_string_lossy()),
+            dest.as_ref()
+                .map_or(0, |t| permissions(g, &t.to_string_lossy())),
+            to.is_some(),
+        )
+        .unwrap();
+        if status != 0 {
+            return Err(error(status, path.display().to_string()));
+        }
+    }
+    Ok(())
+}
+pub fn realize(path: &Path) -> PathBuf {
+    let mut existing = path;
+    loop {
+        let at = existing.canonicalize();
+        let event = efs_realize(
+            at.is_ok(),
+            existing.file_name().is_some(),
+            existing.parent().is_some(),
+        )
+        .unwrap();
+        match event {
+            0 => return path.into(),
+            1 => {
+                let mut result = at.unwrap();
+                for part in path.strip_prefix(existing).unwrap().components() {
+                    result.push(part)
+                }
+                return result;
+            }
+            _ => existing = existing.parent().unwrap(),
+        }
+    }
+}

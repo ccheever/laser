@@ -1,16 +1,3 @@
-record GhView:
-	x: f32
-	y: f32
-	scale: f32
-	top: f32
-	right: f32
-	bottom: f32
-	left: f32
-
-record GhPixels:
-	width: u32
-	height: u32
-
 fn gh_finite(v: f32) -> bool:
 	facets no_gc
 	return (f32_to_bits(v)&0x7f800000)!=0x7f800000
@@ -26,7 +13,8 @@ fn gh_side(p, scale: f32) -> u32:
 	if not (side>=1.0 and side<8193.0): return 0
 	return as_u32(f64_to_i32_sat(f32_to_f64(side)))
 
-fn gh_pixels(v: GhView) -> GhPixels:
+@export_abi
+pub fn gh_pixels(v: GhView) -> GhPixels:
 	facets no_gc
 	let invalid=GhPixels(width: 0, height: 0)
 	if not (v.scale>0.0 and v.x>0.0 and v.y>0.0): return invalid

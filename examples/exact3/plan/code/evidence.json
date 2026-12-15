@@ -1,0 +1,89 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "ok": true,
+  "rungs": {
+    "1": [
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser verify code.lsrk --target=native64 --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 6,
+        "sites": 6,
+        "residual": 0
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser build code.lsrk --target=native64 --release --lean --emit-abi codeabi --static-lib libcode.a",
+        "cwd": "$WORK",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p exact-plan",
+        "cwd": "$LANE_ROOT/rust",
+        "exit": 0
+      },
+      {
+        "command": "/Users/ccheever/.rustup/toolchains/1.100.1-aarch64-apple-darwin/bin/rustc --edition=2021 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 -Clto=thin $LANE_ROOT/laser/examples/exact3/plan/code/oracle/vectors.rs --extern exact_plan=$LANE_ROOT/scratch/target/release/libexact_plan.rlib -Ldependency=$LANE_ROOT/scratch/target/release -Ldependency=$LANE_ROOT/scratch/target/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$LANE_ROOT/scratch/target/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$LANE_ROOT/scratch/target/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$LANE_ROOT/scratch/target/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$LANE_ROOT/scratch/target/release/build/digest/4877efe74a4b343d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$LANE_ROOT/scratch/target/release/build/exact-plan/1691adce896d29af/out -Ldependency=$LANE_ROOT/scratch/target/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$LANE_ROOT/scratch/target/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$LANE_ROOT/scratch/target/release/build/itoa/109d90c86aaeb853/out -Ldependency=$LANE_ROOT/scratch/target/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$LANE_ROOT/scratch/target/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$LANE_ROOT/scratch/target/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$LANE_ROOT/scratch/target/release/build/quote/6629ff850b6c2a59/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$LANE_ROOT/scratch/target/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$LANE_ROOT/scratch/target/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$LANE_ROOT/scratch/target/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$LANE_ROOT/scratch/target/release/build/typenum/07bf689b89602535/out -Ldependency=$LANE_ROOT/scratch/target/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$LANE_ROOT/scratch/target/release/build/version_check/4902ca3d525390fc/out -Ldependency=$LANE_ROOT/scratch/target/release/build/zmij/71004e2288cc996a/out -o vectors",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./vectors",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test test.lsrk --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:"
+      },
+      {
+        "command": "/Users/ccheever/k-port/tools/laser/target/release/laser test mut.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "rejected": "FAIL test_plan_code_roster:"
+      }
+    ],
+    "3": []
+  },
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vectors": {
+    "flags": {
+      "bytes": 63,
+      "sha256": "91f6ea273d22677b66d3caae1b89ef020806b4d8880d230dd124815102ccb572"
+    },
+    "ops": {
+      "bytes": 122,
+      "sha256": "9d33aea114274bd67687943d5e3c6f97739fd58a8b10bf3670d8cdb1cb5e6b50"
+    }
+  },
+  "files": {
+    "plan/src/bytecode.rs": 2
+  }
+}

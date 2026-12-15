@@ -1,0 +1,94 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "setup": [
+    "cargo tree --offline",
+    "cargo run --offline --locked --quiet -p exact-documents-parity --example vectors"
+  ],
+  "source_sha256": "576cf73ab0d6d4734de968566fe3a264f69d94fec5ad5c90e6891046c1c3c040",
+  "rung2": {
+    "vectors": 27,
+    "sha256": "3ef74473ed0d8883dbbdfba9857a156a227e717187817aa27f941d2abc807373",
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/documents-parity/replay.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/documents-parity/mutant.lsrk --json"
+    ],
+    "refused": [
+      "return 2|return 1",
+      "s.len>70|s.len>69",
+      "state[0]=1|state[0]=0",
+      "dst[j]=13|dst[j]=12",
+      "Content-Disposition|content-Disposition",
+      "form-data; boundary|form-data; Boundary",
+      "prev==5|prev==6",
+      "complete-unless-open|complete-unless-opEn",
+      "number+1|number+2",
+      "exact-kept-doc-v1|exact-kept-doc-v2",
+      "shape-1|shape+1",
+      "x>=97 and x<=102|x>=97 and x<=122",
+      "version!=1|version!=2",
+      "index[3+mid*2]<number|index[3+mid*2]<=number"
+    ],
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 27
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $LANE_ROOT/scratch/documents-parity/port.lsrk --lean --target=native64 --json",
+      "$LASER build $LANE_ROOT/scratch/documents-parity/port.lsrk --target=native64 --lean --release --emit-abi $LANE_ROOT/scratch/documents-parity --static-lib $LANE_ROOT/scratch/documents-parity/libport.a",
+      "$LASER verify $LANE_ROOT/scratch/documents-parity/port.lsrk --lean --target=wasm32 --json",
+      "$LASER build $LANE_ROOT/scratch/documents-parity/replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
+      "node /Users/ccheever/k-port/lanes/modules-small/laser/examples/exact3/modules/documents-parity/oracle/wasm.js replay.wasm"
+    ],
+    "native64": {
+      "approved": 494,
+      "residual": 200
+    },
+    "wasm32": {
+      "approved": 494,
+      "residual": 200
+    },
+    "wasm_tests": 27
+  },
+  "rung3": {
+    "commands": [
+      "cargo test --offline --locked --lib -p exact-documents-parity",
+      "cargo test --offline --locked --lib -p exact-module-registry"
+    ],
+    "tests_sha256": "8268d5fcd1a86f90f80c898a14ddad76b5e5f78b4352877cc0ff570ea69bac78",
+    "crate": [
+      "tests::seeded_refuses_non_saf_uris_and_corrupted_kept_manifest",
+      "tests::windows_ntfs_and_android_saf_kept_documents_survive_relaunch_and_stream_over_64mib"
+    ],
+    "dependent": [
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
+      "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
+      "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
+    ]
+  }
+}

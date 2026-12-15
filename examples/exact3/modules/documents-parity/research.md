@@ -1,0 +1,9 @@
+# Documents port study
+
+[observed] K checks SAF URI shapes, validates portal IDs and writes canonical UTF-8 records. The hash uses the grants K SHA-256 implementation copied unchanged. Snapshot 001 provides text. strings.lsrk adapts the unpublished base JSON string helper. The local field scanner, decimal writer, sorted index, multipart cursor and staged write protocol are local K. The joined file makes private functions available for standalone verification. Update 1's record-only import does not expose them.
+
+[observed] The 27 tests include byte comparisons to manifests produced by Rust, reopen and corrupted hash, a refused keep, a failed mkdir with retained entry, random inode values, escaping, class names, and stream framing. The 70 MiB trace compresses identical 16 KiB body completions into a loop. Body bytes pass directly from the host reader to the loan. The unmodified crate tests run the actual synthetic reader. See evidence.json. An initial Wasm build reported “wasm32 Lean certify gate failed (590/826 sites Lean-certified)” for test_doc_large. Extracting the body replay loop retained the same 4,480 completions and passed.
+
+[observed] Median per 200,000 SAF validations in oracle/baseline.json was 2.22 ms Rust and 45.66 ms K. Whole-process median peak RSS was 1,998,848 bytes for each. K validates UTF-8 at entry and uses a scalar scan. No integrated throughput or allocation parity follows.
+
+[inferred] The map favors simple checked spans over insertion throughput. It keeps superseded bytes until drop. Appending and saving use separate loans. Only the host performs file operations, stream reads and physical buffer growth. Syntax errors lack serde_json line and column text, and unknown JSON fields and adversarial malformed envelopes require more coverage. The class and record projections still use Serde at the Rust interface. These are limits on full-file credit.

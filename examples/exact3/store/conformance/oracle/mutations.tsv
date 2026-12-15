@@ -1,0 +1,8 @@
+stream	>>30	>>29
+initial long value	n=99987	n=99986
+many order	276-i	i
+takeover	step%64==63	step%64==62
+maintenance	step%64==31	step%64==30
+range limit	width: 10	width: 9
+duplicate	index: first	index: 0
+durability	width: 32	width: 31

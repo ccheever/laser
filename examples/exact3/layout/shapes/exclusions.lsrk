@@ -196,3 +196,44 @@ fn test_sh_fill_rules_distinguish_a_double_traced_polygon() -> bool:
 	if not sh_poly_test(s:,points: points.as_slice(),top: 12,bottom: 14,a: sh_span(a: 0,b: 40),b: 0,c: 0): return false
 	s.w=0
 	return sh_poly_test(s:,points: points.as_slice(),top: 12,bottom: 14,a: sh_span(a: 0,b: 10),b: sh_span(a: 20,b: 40),c: 0)
+
+@export_abi
+fn test_sh_refusal_and_retry() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[i32,17]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	var full: FixedArray[u64,2]=fixed_new()
+	if not sh_store(s: sh_circle(0),edit rows: row.as_mut_slice(),at: 0): return false
+	let n=sh_free_inline_segments(width: 2560,top: 1280,bottom: 1344,shapes: row.as_slice(),points: row.as_slice(),data: b"",edit work: short.as_mut_slice())
+	if n!=4294967298: return false
+	let m=sh_free_inline_segments(width: 2560,top: 1280,bottom: 1344,shapes: row.as_slice(),points: row.as_slice(),data: b"",edit work: full.as_mut_slice())
+	if m!=2 or full[0]!=sh_span(a: 0,b: 15) or full[1]!=sh_span(a: 25,b: 40): return false
+	if sh_short(0xffffffff)!=12884901888: return false
+	row[4]=4
+	if sh_next_band_y(y: 0,shapes: row.as_slice(),points: row.as_slice(),data: b"")!=2147483648: return false
+	row[4]=0
+	row[0]=SH_POLYGON
+	row[5]=0
+	row[6]=9
+	row[7]=0
+	if sh_free_inline_segments(width: 1,top: 0,bottom: 1,shapes: row.as_slice(),points: row.as_slice(),data: b"",edit work: full.as_mut_slice())!=8589934592: return false
+	row[0]=SH_MASK
+	row[6]=2
+	return sh_next_band_y(y: 0,shapes: row.as_slice(),points: row.as_slice(),data: b"x")==2147483648
+
+@export_abi
+fn test_sh_extreme_products_and_crossings() -> bool:
+	facets no_gc, fuel
+	// p² - (p-1)(p+1) cancels to one even above binary64 precision.
+	let p=4294967294.0
+	if sh_det(a: p,b: p,c: p-1.0,d: p+1.0)!=1.0: return false
+	if sh_det(a: p,b: p,c: -p,d: p)!=36893488113059364864.0: return false
+	if sh_integer_chord(rx: 4294967294,ry: 4294967294,d: 4294967293)!=92682: return false
+	let e=ShEdge(x: 0.0,y: 0.0,dx: 30.0,dy: 30.0,winding: 1)
+	let f=ShEdge(x: 30.0,y: 0.0,dx: -30.0,dy: 30.0,winding: -1)
+	if sh_crossing(e:,f:)!=15.0: return false
+	if sh_norm(0.75)!=1.25: return false
+	if sh_edge_up(4294967295.0)!=2147483647: return false
+	if sh_edge_up(-4294967295.0)!=-2147483648: return false
+	if sh_edge_up(-1.75)!=-1: return false
+	return sh_edge_up(1.25)==2

@@ -1,0 +1,30 @@
+fn core_mix(digest, value: u64) -> u64:
+	facets no_gc
+	return (digest^value)*%1099511628211
+
+@export_abi
+pub fn core_scroll_bench(ops: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if ops.len%4!=0: return 0
+	var win: CoreWindow2D=CoreWindow2D()
+	if win.open(rows: 100000, cols: 100, sticky_rows: 1, sticky_cols: 1)!=0: return 0
+	var digest: u64=1
+	let n=ops.len/4
+	for i in 0..<n:
+		let at=4*i
+		if win.scroll_step(r0: ops[at], r1: ops[at+1], c0: ops[at+2], c1: ops[at+3])!=0: return 0
+		let d=win.changes()
+		digest=core_mix(digest:, value: win.version())
+		digest=core_mix(digest:, value: as_u64(win.realized_count()))
+		if d.woke_engine: digest=core_mix(digest:, value: 1)
+		digest=core_mix(digest:, value: as_u64(d.entered))
+		digest=core_mix(digest:, value: as_u64(d.left))
+		let enters=d.entered
+		let exits=d.left
+		for j in 0..<enters:
+			digest=core_mix(digest:, value: win.change(index: j, departed: false, identity: false))
+			digest=core_mix(digest:, value: win.change(index: j, departed: false, identity: true))
+		for k in 0..<exits:
+			digest=core_mix(digest:, value: win.change(index: k, departed: true, identity: false))
+			digest=core_mix(digest:, value: win.change(index: k, departed: true, identity: true))
+	return digest

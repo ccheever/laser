@@ -1,0 +1,131 @@
+{
+  "crate": "exact-js-admit",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "af0e038d40604495d1dd9d5f1d0fccee0baa4487",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rung": 3,
+  "files": [
+    "js/admit/src/analysis.rs",
+    "js/admit/src/lex.rs",
+    "js/admit/src/lib.rs",
+    "js/admit/tests/matrix.rs"
+  ],
+  "line_count_convention": "split on LF, including terminal empty entry as in the lane inventory",
+  "k_sha256": "8706dc1c620fd57449f77e97fd5425d145f4ff243924c4362c1472ba75215b2d",
+  "rungs": {
+    "1": {
+      "commands": [
+        "cd \"$LANE_ROOT/rust\" && rustc /Users/ccheever/k-port/lanes/js-admit/laser/examples/exact3/js/admit/oracle/unicode.rs -o /Users/ccheever/k-port/lanes/js-admit/scratch/unicode",
+        "bash oracle/full.sh"
+      ],
+      "targets": [
+        "native64",
+        "wasm32"
+      ],
+      "lean_approved_each": 545,
+      "lean_residual_each": 282,
+      "lean_total_each": 827
+    },
+    "2": {
+      "commands": [
+        "cd \"$LANE_ROOT/rust\" && cargo build --offline --locked -p exact-js-admit",
+        "cd \"$LANE_ROOT/rust\" && cargo build --offline --locked --release -p exact-js-admit",
+        "cd \"$LANE_ROOT/rust\" && cargo test --offline --locked -p exact-js-admit",
+        "bash oracle/harvest.sh",
+        "bash oracle/thin.sh",
+        "bash oracle/lexer.sh",
+        "bash oracle/replay.sh",
+        "bash oracle/tests.sh",
+        "bash oracle/full.sh (native.sh and wasm.js)",
+        "python3 oracle/mutations.py"
+      ],
+      "rust_tests": 4,
+      "matrix_calls": 191,
+      "boundaries": 337,
+      "seeded_random": 64,
+      "vectors": 592,
+      "vectors_sha256": "bf630cc6955fc19eaaf96c1de728b6b85e1a0f4fbdefebb2ae17a678dc209bbf",
+      "laser_test_predicate_slice": 1,
+      "predicate_mutation_rejected": true,
+      "laser_test_vector_groups": 37,
+      "laser_test_other": 18,
+      "three_arms": [
+        "native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot"
+      ],
+      "token_streams_or_errors": 1942,
+      "native_calls": 62144,
+      "wasm_calls": 62144,
+      "short_buffer_retries": 212,
+      "mutations_rejected": 55,
+      "mutation_seeds": [
+        "0 strict",
+        "1 rewrite status",
+        "2 line separator",
+        "3 invalid unicode",
+        "4 unicode",
+        "5 surrogate",
+        "6 hex",
+        "7 octal",
+        "8 line count",
+        "9 comment",
+        "10 template",
+        "11 regexp",
+        "12 control",
+        "13 postfix",
+        "14 slash",
+        "15 numeric separator",
+        "16 radix",
+        "17 bigint",
+        "18 exponent",
+        "19 depth",
+        "20 concatenation",
+        "21 template folding",
+        "22 numeric grammar",
+        "23 assignment",
+        "24 destructuring",
+        "25 for of",
+        "26 async",
+        "27 function",
+        "28 class",
+        "29 shorthand",
+        "30 dynamic key",
+        "31 quoted key",
+        "32 member",
+        "33 in probe",
+        "34 typeof",
+        "35 eval",
+        "36 new Function",
+        "37 meta",
+        "38 import",
+        "39 require",
+        "40 builtin",
+        "41 with",
+        "42 globalThis",
+        "43 foreign",
+        "44 nondeterminism",
+        "45 clock",
+        "46 crypto",
+        "47 timers",
+        "48 allowlist",
+        "49 math alias",
+        "50 origin",
+        "51 escape",
+        "52 replacement",
+        "53 report count",
+        "54 finding line"
+      ]
+    },
+    "3": {
+      "commands": [
+        "bash oracle/adapter/test.sh"
+      ],
+      "adapter": "oracle/adapter/lib.rs",
+      "tests": {
+        "exact-js-admit": 4,
+        "exact-js-prelude": 2
+      }
+    }
+  }
+}

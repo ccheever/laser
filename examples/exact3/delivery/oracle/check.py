@@ -1,0 +1,138 @@
+from pathlib import Path
+import hashlib, json, os, platform, re, shlex, subprocess, sys
+
+root = Path.cwd()
+lane = Path(os.environ["LANE_ROOT"])
+rust = lane / "rust"
+work = lane / "scratch" / "delivery"
+work.mkdir(exist_ok=True)
+laser = os.environ["LASER"]
+pin = Path(os.environ["KPORT"]) / "compiler-pin"
+entry = sys.argv[1:]
+evidence = dict(rust_pin="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+                compiler_pin=pin.read_text().strip(), host=platform.platform(),
+                modules={}, setup=[], rung3={})
+commands = evidence["setup"]
+profile = Path(os.environ["CARGO_TARGET_DIR"]) / "release"
+
+
+def run(*args, cwd=root, mutant=False, env=None):
+    cmd = shlex.join(list(map(str, args))).replace(laser, "$LASER").replace(str(lane), "$LANE_ROOT")
+    commands.append(cmd)
+    p = subprocess.run(args, cwd=cwd, text=True, capture_output=True, env=env)
+    if (p.returncode != 0) != mutant:
+        raise RuntimeError(f"{cmd}\n{p.stdout}\n{p.stderr}")
+    return p.stdout
+
+
+def compile_rs(name, *link, env=None):
+    run("rustc", "--edition=2021", "-Cpanic=abort", "-Copt-level=3",
+        "-Ldependency=" + str(work / "deps"),
+        "--extern", "exact_delivery=" + str(profile / "libexact_delivery.rlib"),
+        *link, root / "oracle" / (name+".rs"), "-o", work / name, env=env, cwd=rust)
+
+
+def native(src, name):
+    run(laser, "build", src, "--release", "--lean", "--emit-abi", work,
+        "--static-lib", work / ("lib" + name + ".a"))
+
+
+def check(name, sources):
+    global commands
+    report = {"rung1": {"commands": []}, "rung2": {"commands": [], "rejected": []}}
+    evidence["modules"][name] = report
+    print(name, flush=True)
+    commands = report["rung1"]["commands"]
+    raw = "\n".join(Path(x+".lsrk").read_text() for x in sources)
+    def source(stem,text):
+        src = work / (stem+".lsrk")
+        src.write_text(text)
+        if name in ("transfer","trust"):
+            beam = run(laser,"lower-k",src)
+            src=src.with_suffix(".lsr")
+            std=root.parents[2]/"std"
+            src.write_text((std/"sha256.lsr").read_text()+"\n"+beam)
+        return src
+    src = source(name,raw)
+    proof = json.loads(run(laser, "verify", src, "--lean", "--json"))
+    assert proof["ok"] and proof["lean_certify_ok"]
+    approved = proof["lean_approved_sites"]
+    report["rung1"].update(approved=approved, residual=proof["lean_total_sites"]-approved,
+                           sha256=hashlib.sha256(raw.encode()).hexdigest())
+    native(src, name)
+    diff = report["rung2"]
+    commands = diff["commands"]
+    vectors = run(work / "vectors", name, cwd=rust)
+    (root / "oracle" / (name+".vectors")).write_text(vectors)
+    checks = vectors.splitlines()
+    tests = "".join(f"\n@export_abi\npub fn test_del_{name}_{i}() -> bool:\n  facets no_gc, fuel\n  return {expr}\n"
+                    for i, expr in enumerate(checks))
+    helpers = root / "oracle" / (name+".lsrk")
+    if helpers.exists():
+        tests = "\n"+helpers.read_text()+tests
+    suite = source(name+"_suite",raw+tests)
+    verdict = json.loads(run(laser, "test", suite, "--json"))
+    assert verdict["ok"] and verdict["passed"] == tests.count("pub fn test_del_") + (name in ("transfer","trust")) and checks
+    assert set(verdict["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+    diff.update(vectors=len(checks),tests=verdict["passed"], arms=verdict["arms"],
+                vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
+    for line in Path("oracle/mutations.tsv").read_text().splitlines():
+        module, old, new = line.split("\t")
+        if module != name:
+            continue
+        assert old in raw, old
+        mutated = source("mutant",raw.replace(old,new,1)+tests)
+        answer = json.loads(run(laser, "test", mutated, "--json", mutant=True))
+        assert answer["failed"]
+        diff["rejected"].append([old,new,answer["failed"]])
+    assert diff["rejected"]
+    wasm = work / (name+".wasm")
+    run(laser, "build", suite, "--target=wasm32", "--release", "--lean", "-o", wasm)
+    diff["wasm32"] = int(run("node", "oracle/wasm.js", wasm))
+    assert diff["wasm32"] == tests.count("pub fn test_del_")
+    print("Lean", approved, "residual", report["rung1"]["residual"],
+          "vectors", len(checks), "mutants", len(diff["rejected"]), flush=True)
+
+
+modules = {"faults": ["faults"], "evolution":["wire","evolution"], "transfer":["vendor/trust/lib","transfer"], "record":["record"],"store":["store"]}
+artifacts = run("cargo", "build", "--release", "--offline", "--locked",
+                "--message-format=json", "-p", "exact-delivery", cwd=rust)
+deps = work / "deps"
+deps.mkdir(exist_ok=True)
+for old in deps.iterdir():
+    old.unlink()
+for msg in map(json.loads, artifacts.splitlines()):
+    for path in msg.get("filenames", []):
+        if path.endswith((".rlib", ".so")):
+            (deps / Path(path).name).symlink_to(path)
+if entry == ["bench"]:
+    native(root / "faults.lsrk","faults")
+    compile_rs("bench", "-Lnative="+str(work), "-lstatic=faults",
+               env=dict(os.environ,BINDINGS=str(work / "faults.rs")))
+    print(run(work / "bench"),end="")
+else:
+    cases = (rust / "delivery/tests/evolution.rs").read_text()
+    names = re.findall(r"#\[test\]\s+fn (\w+)",cases)
+    calls = "".join(name+"();" for name in names)
+    cases = cases.replace("#[test]", "").replace("check_beta_ota_evolution(", "super::beta(").replace("check_ga_ota_evolution(", "super::ga(").replace("SafeModeRefusal::check_embedded(", "super::safe(")
+    (work / "evo.rs").write_text(cases+"\npub fn run_all(){"+calls+"}\n")
+    libs=[arg for lib in ("exact_trust","ring","tempfile","rustix","serde_json") for arg in
+          ("--extern",lib+"="+str(next(deps.glob("lib"+lib+"-*.rlib"))))]
+    compile_rs("vectors",*libs,env=dict(os.environ,EVOLUTION_CASES=str(work / "evo.rs"),
+                                       COMMON=str(rust / "delivery/tests/common/mod.rs")))
+    for name in ([] if entry==["integrate"] else entry or modules):
+        check(name,modules[name])
+    if not entry or entry==["integrate"]:
+        sys.path.insert(0,str(root / "oracle/adapter"))
+        from integrate import tests, build_journeys
+        commands=evidence["rung3"]["commands"]=[]
+        evidence["rung3"].update(tests(run,work,rust,modules))
+        build_journeys(run,work,rust)
+        print("hybrid tests",evidence["rung3"],flush=True)
+        if not entry:
+            output=run("python3","-B","oracle/traces.py")
+            evidence["rung3"]["journey"]=json.loads(output.splitlines()[-1])
+            print("traces",evidence["rung3"]["journey"],flush=True)
+    assert evidence["compiler_pin"] == pin.read_text().strip()
+    if not entry:
+        Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

@@ -10,6 +10,26 @@ notes under their group until integration. The coordinator can dispatch
 groups in parallel once the shared declarations are available. No lane
 overwrites another's functions or adds competing definitions of shared types.
 
+## Frozen interface for the first parallel join
+
+Only the lead writes [types.lsrk](types.lsrk). Its frozen SHA-256 is
+`749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f`. The table
+below and this file establish the first join. Use the actual field spellings
+in the file. A payload-bearing sum has a tag and an accompanying row.
+GcDraw carries both key words, the draw and admission status. The only
+group-specific types outside this file are private to one writer, e.g.
+the Garden fixture row. Share no new record by defining it twice.
+
+Each group supplies deterministic Rust vector harvesting and a K replay
+entry for the crate's check.sh. Retain the original tests in Rust. Mark
+a test file replayed only after covering every case. The two Garden tests
+already restated remain complete. Each writer updates only its assigned
+coverage rows. The lead records the four chance projections in world.rs
+until the world writer takes over its single row. Check the original
+tests and a real dependent against a forwarding adapter before assigning
+rung 3. Only the coordinator sets rung 4. All other evidence and host
+boundaries follow [PORTING](../../PORTING.md).
+
 ## Link and ownership contract
 
 Join `types.lsrk` first, then the required groups in the table order,

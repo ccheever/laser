@@ -9,4 +9,4 @@ pub fn gh_place(began: u64, hz, k: u32, stamp: u64) -> u32:
 	let billion: u64=1000000000
 	let rate=as_u64(hz)
 	if age>(as_u64(k)*billion-1)/rate: return 257
-	return k-as_u32(age*rate/billion)
+	return k-as_u32(age*%rate/billion)

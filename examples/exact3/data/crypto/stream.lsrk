@@ -2,7 +2,8 @@ const CRYPTO_MAX_RANDOM_BYTES: u64=65536
 
 // Words 0..15 are the ChaCha input. The next 16 cache the output,
 // and word 32 counts consumed bytes, including the initial empty block.
-fn crypto_keyed(key, nonce: Slice[u8], counter: u32, edit state: Slice[u32]) -> bool:
+@export_abi
+pub fn crypto_keyed(key, nonce: Slice[u8], counter: u32, edit state: Slice[u32]) -> bool:
   facets no_gc, fuel
   if key.len!=32 or nonce.len!=12 or state.len!=33: return false
   state[0]=0x61707865

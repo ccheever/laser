@@ -3,6 +3,10 @@ from pathlib import Path
 import subprocess,os
 s=Path(os.environ['S'])
 cases=[
+('0xcbf29ce484222325','0xcbf29ce484222324','wire'),
+('if mode!=1: w[3]=end','if mode<=2: w[3]=end','wire'),
+('magic=0x50524745','magic=0x50524744','replies'),
+('gd_cases[p+1]==0','gd_cases[p+1]!=0','replies'),
 ('return 8\n','return 7\n','compressed'),
 ('life.bits=bits^flag','life.bits=bits^flag\n\t\tif event==7: life.bits=life.bits&0xfffffffb','overlapping'),
 ('life.generation+1','life.generation+0','overlapping'),

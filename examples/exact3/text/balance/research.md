@@ -12,3 +12,45 @@ Baseline plan before timing: run complete three-line selection over a
 fixed prefix vector repeatedly, warm up both, alternate order and check
 all results. Record raw durations, repeated Rust as noise control and
 memory for working storage. No production replacement claim.
+
+## Integrated checkpoint
+
+The final differential replays 46 jobs including callback results, budget
+and output order. A separate native comparison checks 254,808 polls, with
+32 cancellation runs and a small-buffer retry. A repeated endpoint mutant
+initially survived because the invalid case also missed the terminal index.
+The invalid pair now ends at the right index and all 18 mutations fail.
+The first dependent link failed with E0463 for laser_balance. Supplying
+the generated rlib directory as a dependency search path fixed it.
+The layout-block suite passed three tests with two hourly ignores.
+
+K implements the exact-layout Budget rule in search.lsrk and the fit and
+pixel conversion subset of exact-layout-unit in layout.lsrk. Unlike the
+earlier page experiment, a single outstanding pair is sufficient. The
+fixed-width job and explicit slices let the adapter lend raw space without
+retaining a callback. A table too large for one u32 slice cannot finish
+through this interface. The wide-count Rust fallback is absent. The
+adapter supplies actual backing and boxes and the caller supplies widths.
+Lean approved 21 of 71 production sites on each target. Remaining runtime
+checks include cursor arithmetic and row indexing.
+
+On Apple arm64 the check.sh bench workload selects three lines over 65
+opportunities 500 times per sample, checking every answer. Times are
+microseconds in Rust, K, Rust control order. The first two alternate
+execution order. Cargo release and Laser release include allocation and
+drop. These are the single post-steer smoke run.
+
+```
+6676 11837 6929
+6720 11571 6943
+7059 12023 6961
+6856 12127 6831
+6864 12239 6926
+6833 12227 6767
+6977 12274 6931
+```
+
+K was slower in every pair. A separate allocator run measured peak
+requested live bytes above pre-call storage at 2,672 Rust and 1,760 K
+including supplied buffers, excluding stack and allocator overhead.
+No performance claim for integrated shaping follows.

@@ -25,13 +25,6 @@ fn sh_det(a,b,c,d: f64) -> f64:
 	if neg: return -value
 	return value
 
-record ShEdge:
-	x: f64
-	y: f64
-	dx: f64
-	dy: f64
-	winding: i32
-
 fn sh_edge(points: Slice[i32],i: u32) -> ShEdge:
 	facets no_gc
 	let at=i*2
