@@ -1,0 +1,69 @@
+// Validation and collision diagnostics borrow the current declaration,
+// the failing element and, for collisions, the previous owner.
+fn cli_page_reason(code: u32, kind, variants: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	facets no_gc, fuel
+	if code==1: return ce_put(edit dst:,edit w:,s: b"path segment cannot be empty")
+	if code==2: return ce_put(edit dst:,edit w:,s: b"path segment cannot be `.` or `..`")
+	if code==3: return ce_put(edit dst:,edit w:,s: b"path segment cannot contain `/`, `\\`, `?`, `#`, or NUL")
+	if code==4: return ce_put(edit dst:,edit w:,s: b"path segment cannot contain ASCII control characters")
+	if code==5: return ce_put(edit dst:,edit w:,s: b"path segment cannot be a dot segment")
+	if code==7: return ce_put(edit dst:,edit w:,s: b"expected non-negative safe integer (`uint`)")
+	if code==8: return ce_put(edit dst:,edit w:,s: b"`uint` parameter cannot have leading zeroes")
+	if code==9: return ce_put(edit dst:,edit w:,s: b"exceeds JavaScript safe integer maximum (`2^53 - 1`)")
+	if code==10: return ce_put(edit dst:,edit w:,s: b"expected canonical safe integer (`int`)")
+	if code==11: return ce_put(edit dst:,edit w:,s: b"exceeds JavaScript safe integer range (`-(2^53-1)..=(2^53-1)`)")
+	if code==12: return ce_put(edit dst:,edit w:,s: b"expected `true` or `false` (`bool`)")
+	if not ce_put(edit dst:,edit w:,s: b"not a variant of enum `"): return false
+	if not ce_put(edit dst:,edit w:,s: kind): return false
+	if not ce_put(edit dst:,edit w:,s: b"` (expected one of: "): return false
+	var start: u32=0
+	for i in 0..<variants.len:
+		if variants[i]==0:
+			if start!=0 and not ce_put(edit dst:,edit w:,s: b", "): return false
+			if not ce_copy(edit dst:,edit w:,s: variants,a: start,z: i): return false
+			start=i+1
+	return ce_byte(edit dst:,edit w:,b: 41)
+
+@export_abi
+pub fn cli_page_error(code, index: u32, name, raw, url, owner, kind, variants: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==0 or code==6 or code==18 or code>19: return -2
+	if not ce_valid(name) or not ce_valid(raw) or not ce_valid(url) or not ce_valid(owner): return -2
+	if not ce_valid(kind) or not ce_valid(variants): return -2
+	if variants.len!=0 and variants[variants.len-1]!=0: return -2
+	var w=ce_writer(0xffffffff)
+	if not ce_put(edit dst:,edit w:,s: b"`pages=` on route `"): return -1
+	if not ce_put(edit dst:,edit w:,s: name): return -1
+	if code<=13 or code==19:
+		if not ce_put(edit dst:,edit w:,s: b"` item "): return -1
+		let pos=num_unsigned(edit dst:,pos: as_u64(w.pos),v: as_u64(index))
+		if pos>as_u64(dst.len): return -1
+		w.pos=as_u32(pos)
+		if not ce_put(edit dst:,edit w:,s: b" ("): return -1
+		if not ce_debug_string(s: raw,edit dst:,edit w:): return -1
+		if code==19:
+			if not ce_put(edit dst:,edit w:,s: b") is not a valid URL segment"): return -1
+		else:
+			if not ce_put(edit dst:,edit w:,s: b"): "): return -1
+			if not cli_page_reason(code:,kind:,variants:,edit dst:,edit w:): return -1
+		return as_i64(w.pos)
+	if code==16:
+		if not ce_put(edit dst:,edit w:,s: b"` contains duplicate or case-colliding segment "): return -1
+		if not ce_debug_string(s: raw,edit dst:,edit w:): return -1
+		if not ce_put(edit dst:,edit w:,s: b" (`"): return -1
+		if not ce_put(edit dst:,edit w:,s: url): return -1
+		if not ce_put(edit dst:,edit w:,s: b"`)"): return -1
+		return as_i64(w.pos)
+	if not ce_put(edit dst:,edit w:,s: b"` produces `"): return -1
+	if not ce_put(edit dst:,edit w:,s: url): return -1
+	if not ce_put(edit dst:,edit w:,s: b"`, which collides with "): return -1
+	if code==15:
+		if not ce_put(edit dst:,edit w:,s: b"a declared `redirect`"): return -1
+		return as_i64(w.pos)
+	if code==14:
+		if not ce_put(edit dst:,edit w:,s: b"literal route `"): return -1
+	else:
+		if not ce_put(edit dst:,edit w:,s: b"a page of route `"): return -1
+	if not ce_put(edit dst:,edit w:,s: owner): return -1
+	if not ce_byte(edit dst:,edit w:,b: 96): return -1
+	return as_i64(w.pos)

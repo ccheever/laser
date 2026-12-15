@@ -1,0 +1,12 @@
+file	line	class	was	became	result	seconds	source
+bytes.lsrk	3	1	>	>=	refused	23	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	3	1	or	and	refused	10	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	3	1	at>dst.len or s.len>dst.len-at	false	refused	12	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	3	1	at>dst.len or s.len>dst.len-at	true	refused	67	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	3	1	>	>=	refused	17	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	3	2	-	+	refused	26	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	3	3	0xffffffff	0x100000000	refused	1	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	3	3	0xffffffff	0xfffffffe	refused	12	if at>dst.len or s.len>dst.len-at: return 0xffffffff
+bytes.lsrk	4	1	<	<=	refused	1	for i in 0..<s.len: dst[at+i]=s[i]
+bytes.lsrk	4	2	+	-	refused	12	for i in 0..<s.len: dst[at+i]=s[i]
+bytes.lsrk	5	2	+	-	refused	12	return at+s.len

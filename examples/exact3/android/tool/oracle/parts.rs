@@ -171,13 +171,20 @@ fn args_case(args: &[&str], save: bool) {
     emit("args", args.concat().as_bytes(), body);
 }
 fn main() {
+    assert_eq!(
+        parse_verify_hybrid_args(&[], "usage").is_err(),
+        ffi::at_parse_args(b"", &[0], &mut [0; 10]).unwrap() != 0
+    );
+    generated_cases();
     app_cases();
     vector_cases();
     inspect_vectors();
     hosts::host_cases();
     selectors::cases();
     game_ref::cases();
+    rows::fixture_cases();
     rows::cases();
+    rows::generated();
     dex_inputs();
     let mut zero = fixtures::bundle(b"ok");
     zero[8] = 0;
@@ -194,6 +201,33 @@ fn main() {
         true,
     );
     use fixtures::{archive, archive_with_descriptor, archive_with_entries, bundle, zip};
+    // Rust's structural check accepts overlapping payloads. Make the
+    // accounted payload exactly equal to the archive, then one byte over.
+    let mut overlap = zip(
+        &[
+            ("classes.dex", b"x", 0),
+            ("AndroidManifest.xml", &[0; 300], 0),
+            ("resources.arsc", &[0; 300], 0),
+        ],
+        true,
+        None,
+    );
+    let (_, central, _) = directory(&overlap).unwrap();
+    let size = overlap.len() - signature(&overlap, central).unwrap() - 600;
+    for delta in [0, 1] {
+        for offset in [18, 22, central + 20, central + 24] {
+            overlap[offset..offset + 4].copy_from_slice(&((size + delta) as u32).to_le_bytes());
+        }
+        if delta == 0 {
+            assert_eq!(
+                measure(&overlap, Product::Reference, false)
+                    .unwrap()
+                    .zip_overhead,
+                0
+            );
+        }
+        measure_case(&overlap, false, false, true);
+    }
     let good = archive(0, 16384, true);
     let (_, cd, _) = directory(&good).unwrap();
     for pos in [cd - 24, cd + 42, cd + 30] {
@@ -407,6 +441,7 @@ fn main() {
     );
     let mut state = 141u64;
     let mut bytes = good.clone();
+    let mut total = 0;
     for i in 0..1000000 {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
         let k = (state >> 32) as usize;
@@ -430,10 +465,17 @@ fn main() {
             },
             false,
         );
+        total += 1;
     }
+    eprintln!("COUNT apk {total}");
+    eprintln!("COUNT shader_bundle {total}");
+    eprintln!("COUNT asset_bundle {total}");
+    eprintln!("COUNT signer {total}");
+    eprintln!("COUNT text {total}");
 }
 
 fn vector_cases() {
+    let mut count = 0;
     let mut seed = 7u64;
     for words in [
         vec![],
@@ -474,11 +516,17 @@ fn vector_cases() {
         if bytes.is_empty() {
             continue;
         }
-        for _ in 0..1000 {
+        for _ in 0..83334 {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             let mut s = bytes.clone();
             s[(seed >> 32) as usize % bytes.len()] ^= seed as u8;
-            assert_eq!(validate_vectors_bin(&s), adapted::validate_vectors_bin(&s));
+            assert_eq!(
+                validate_vectors_bin(&s),
+                adapted::validate_vectors_bin(&s),
+                "{s:?}"
+            );
+            count += 1;
         }
     }
+    eprintln!("COUNT vectors {count}");
 }

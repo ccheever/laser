@@ -5,6 +5,12 @@ the owners. [Coverage](coverage.csv) records what has run.
 The original Swift host and account controller remain callers. All K
 names in the table have the prefix `aa_` unless qualified.
 
+All seven rows reached rung 3 on macOS. The two portable decision
+modules cover 618 source lines. The 264-line Security file remains
+partial because the native bridge owns object lifetimes. All four test
+files ran unchanged. [Evidence](evidence.json) lists each test and
+[research](research.md) describes the limits and measured costs.
+
 | Public Rust item including reexports | K entry or representation | Ownership |
 |---|---|---|
 | Refusal (Callback, Url, Redirect, Space) | negative sheet results −1 through −4 | K chooses the first refusal |
@@ -16,7 +22,7 @@ names in the table have the prefix `aa_` unless qualified.
 | Security and its SecOps implementation (Apple only) | security | K specifies dictionary entries and result interpretation. Host holds and releases Core Foundation references and performs framework calls. |
 | refusal, read_answer | refusal, read, text | K maps status and UTF-8 failures and writes diagnostics. The error owns the message. |
 | keep_readable_with (Unix) | protection | K supplies command and class and interprets errno. Host lends the descriptor and invokes fcntl. |
-| KeychainBackend::for_app, in_directory, Debug | namespace, text | K checks the absolute HOME flag and names, derives paths, keys and visible fields. Host retains immutable strings and the SecOps object. |
+| KeychainBackend::for_app, in_directory, Debug | namespace, text | K checks the absolute HOME flag and names, derives paths and keys. Rust formats the Debug projection. Host retains immutable strings and the SecOps object. |
 | KeychainBackend::lease_path, flight_path | text, stored lease path | Store owns the lease name for its lifetime. Caller takes the flight path. |
 | TypedBackend::{read_typed, write_typed} | record_step | K validates the name and sequences reads, updates, adds and deletes. |
 | LeasedBackend::{lease, try_lease, try_flight} | hold | K owns retry progress, protection, identity comparisons, probe order and the mark decision. OS owns exclusion. Host provides atomic storage, clocks and file handles. |
@@ -98,8 +104,8 @@ For the separate automatic mutation sample, run
 `TMPDIR="$CARGO_TARGET_DIR/apple_auth/tmp" python3 -B oracle/audit.py`
 after the normal check. This uses kmutate with seed 1 and four faults
 per file. The [sample results](oracle/mutation-results.tsv) contain
-20 refusals and zero timeouts under 9d7587d8. The focused runner removes unused declarations and duplicate
-calls. The full replay and 35 named mutations in check.sh use the
+20 refusals and zero timeouts under 9d7587d8. The focused runner removes
+unused declarations and duplicate calls. The full replay and 35 named mutations in check.sh use the
 assembled providers. A negative test binary also skips individual K
 bindings at runtime and must fail selected tests. A shared provider is
 copied byte for byte. The compiler input normalizes indentation and

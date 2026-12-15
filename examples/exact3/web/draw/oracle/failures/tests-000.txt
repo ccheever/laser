@@ -1,0 +1,216 @@
+Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
+
+running 15 tests
+test snapshot_constant_data_preserves_delivery ... FAILED
+
+failures:
+
+---- snapshot_constant_data_preserves_delivery stdout ----
+
+thread 'snapshot_constant_data_preserves_delivery' (2995350) panicked at web/tests/authored_data.rs:1145:5:
+assertion `left == right` failed
+  left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+ right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_constant_data_preserves_delivery
+
+test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.32s
+
+error: test failed, to rerun pass `-p exact-static-web --test authored_data`
+
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eab954bb291df41b/out/browser_fixture-eab954bb291df41b)
+
+running 11 tests
+test counter_closure_ratchet ... FAILED
+test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
+test seeded_idle_client_does_not_block_server_shutdown ... FAILED
+test seeded_active_browser_steps ... FAILED
+test seeded_text_geometry has been running for over 60 seconds
+test seeded_text_geometry ... FAILED
+
+failures:
+
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
+
+thread 'counter_closure_ratchet' (2999596) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
+
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (2999802) panicked at web/tests/browser_fixture.rs:593:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_idle_client_does_not_block_server_shutdown stdout ----
+
+thread 'seeded_idle_client_does_not_block_server_shutdown' (2999924) panicked at web/tests/browser_fixture.rs:545:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_active_browser_steps stdout ----
+
+thread 'seeded_active_browser_steps' (2999783) panicked at web/tests/browser_fixture.rs:873:5:
+bun test v1.3.14 (0d9b296a)
+
+running 1 test
+test std_site ... FAILED
+
+failures:
+
+failures:
+    std_site
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.74s
+
+
+web/tests/browser.test.mjs:
+
+thread 'std_site' (3000107) panicked at web/tests/browser_fixture.rs:288:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+36 |   let timer,active=true;
+37 |   const reading=(async()=>{
+38 |     while(active){
+39 |       try{return (await Bun.file(file).text()).trim();}
+40 |       catch(error){if(error.code!=='ENOENT')throw error;}
+41 |       if(child.exitCode!==null)throw Error(`browser_fixture exited before readiness: ${child.exitCode}`);
+                                          ^
+error: browser_fixture exited before readiness: 101
+      at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:41:38)
+      at async fixtureAddress ($TMPDIR/linked/web/tests/browser.test.mjs:45:28)
+      at async <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:89:16)
+(fail) (unnamed) [1772.15ms]
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 101
+
+      at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [0.99ms]
+
+ 0 pass
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [1.96s]
+
+
+---- seeded_text_geometry stdout ----
+
+thread 'seeded_text_geometry' (2999951) panicked at web/tests/browser_fixture.rs:790:9:
+assertion `left == right` failed: bun test v1.3.14 (0d9b296a)
+
+running 1 test
+
+web/tests/browser.test.mjs:
+   Compiling ring v0.17.14
+   Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
+   Compiling exact-delivery v0.1.0 ($TMPDIR/linked/delivery)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
+    Finished `test` profile [unoptimized] target(s) in 58.82s
+killed 1 dangling process
+(fail) (unnamed) [60000.10ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [31.53ms]
+
+ 0 pass
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [60.22s]
+
+  left: false
+ right: true
+
+
+failures:
+    counter_closure_ratchet
+    seeded_active_browser_steps
+    seeded_client_hangup_keeps_the_next_request_alive
+    seeded_idle_client_does_not_block_server_shutdown
+    seeded_text_geometry
+
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 60.53s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
+
+     Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b50f94cab6525aea/out/cold_entries-b50f94cab6525aea)
+
+running 3 tests
+77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 |
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($TMPDIR/linked/web/tests/cold-entries/compare.mjs:82:22)
+      at $TMPDIR/linked/web/tests/cold-entries/compare.mjs:244:19
+
+Bun v1.3.14 (Linux x64)
+test cold_entries_match_full_publications_in_chromium ... FAILED
+77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
+78 | }
+79 |
+80 | function resourceServer() {
+81 |   const seen = new Map();
+82 |   const server = Bun.serve({
+                          ^
+error: Failed to start server. Is port 0 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at resourceServer ($TMPDIR/linked/web/tests/cold-entries/compare.mjs:82:22)
+      at $TMPDIR/linked/web/tests/cold-entries/compare.mjs:244:19
+
+Bun v1.3.14 (Linux x64)
+test cold_entry_browser_subset ... FAILED
+
+failures:
+
+---- cold_entries_match_full_publications_in_chromium stdout ----
+
+thread 'cold_entries_match_full_publications_in_chromium' (3076130) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cold_entry_browser_subset stdout ----
+
+thread 'cold_entry_browser_subset' (3076134) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+
+
+failures:
+    cold_entries_match_full_publications_in_chromium
+    cold_entry_browser_subset
+
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p exact-static-web --test cold-entries`

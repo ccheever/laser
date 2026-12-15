@@ -119,3 +119,158 @@ zero for the head. Measure allocations inside UseViews and time the
 integrated failure replay before drawing a conclusion. Inlining the
 six-byte recognition into the Rust comparison is a useful control to
 separate algorithm choice from language costs. No syntax change proposed.
+
+## Panic restoration
+
+The seeded engine delegates ordinary traits directly to CoreEngine. Its
+two checked exits request the turns, then the last detail, then a loan for
+the panic string if needed. The current ABI needs two substring scans for
+a panic to get exact storage without allocating on the ordinary path. A
+single pass could return the prefix and a reason offset as a formatting
+job. The K language supports that representation today. A short output
+returns its required size without a partial write.
+
+[observed] The routed fixture produced two panics in six launches including
+replay. The payloads agreed byte for byte. For timing, compile the fixture
+once, then start 16 engines, open the route and post the selected press
+per batch with the logging hook disabled on both arms. Catch and check
+the payload. Each engine holder occupies 5040 bytes. K needs eight bytes
+for the ordinal or required length, and one 161-byte temporary message
+before raising the host panic. The host's panic allocation is additional.
+These measurements exclude stack unwinding metadata and peak heap use.
+
+The first nine-workload run is in bench.json. The table reports percentage
+changes in elapsed time, followed by the same Rust control comparison.
+The original shipping private modules and their K adapters both use the
+same optimized rustc settings for this harness. Full release linkage and
+integrated allocation costs remain open.
+
+| Work | Median | Interval | Control |
+|---|---:|---:|---:|
+| Projection | +41.4 | +37.2 to +53.1 | −0.4 |
+| Projection and index | +42.0 | +30.5 to +47.5 | −0.7 |
+| Source scan | +192.2 | +180.2 to +196.7 | −0.6 |
+| Clean pointer | +35.9 | +35.5 to +37.1 | −0.4 |
+| Occluded pointer | +21.2 | +20.0 to +21.6 | −0.2 |
+| Tail | −4.3 | −6.3 to −2.9 | −0.8 |
+| Head | −4.0 | −5.3 to +2.2 | −0.5 |
+| Restored panic | +2.2 | −5.8 to +7.1 | +0.1 |
+| Ordinary event | −3.6 | −11.6 to +5.8 | +1.2 |
+
+## Journal and child process
+
+A borrowed line cursor and ten u64 slots suffice to parse the record.
+Rust supplies handles for processes and files. K advances on each result
+without repeating prior effects. The current journal keeps all duplicate
+paths with an ordinal search from the end. A file with many updates to
+one path retains more memory than the original map. Compare an index and
+one retained value per path in the optimization pass.
+
+[observed] The parser agreed on one million generated lines including
+signed and overflowing unsigned keys. An independent million generated
+panic logs agreed with the private Rust extractor. A first test trapped on
+a prefix comparison longer than its haystack. The corrected recognizer
+checks remaining bytes before each eq_at. A mutation consumed an extra
+empty line after the last LF. Final trimming hid the difference. Test the
+private length before trimming as well as the public message.
+
+Time 128 opens and reads of 64 records with two lookups per read. Both
+implementations use the same warm 1998-byte file. The journal holder is
+56 bytes on each side. K also uses an 80-byte row loan. Map nodes, string
+capacities and resident memory remain unmeasured. A first run reduced
+time by 22.5% (5.6 to 30.9%, control −2.6%). No claim covers longer files
+or the process round trip. The Debug helper is vendored unchanged from
+kernel/style. Its dependencies are selected by whole function without
+translating identifiers or constants. No new language feature is needed.
+
+The first adapter still chose whether to read and open an environment
+journal. A separate K transition table now requests those effects,
+selects the empty fallback on a failed UTF-8 read and consumes best-effort
+write errors. Added actual missing-path, directory, invalid UTF-8 and
+malformed-key cases to the oracle. Counterexamples for the earlier
+unguarded ready-line trim now include a whitespace-only response.
+
+## Observed state keys
+
+[observed] Compared 512 generated write/work sets, including order,
+ticket independence, duplicate slots, non-ASCII, embedded zeroes and absent
+providers. The image writer agreed on 8192 sets of raw f32 words including
+signed zero, infinity and NaN. The key ordering test now also checks that
+a row cannot be less than itself. Insertion visits unequal ordinals only,
+so the first mutation of this strict relation escaped the public tests.
+
+For 64 complete reads of the image-routes snapshot with a repeated write,
+the first paired median was +3.6% (+3.2 to +4.4%, control −0.5%). Each
+Observed value is 136 bytes. The two writes use 8 useful payload bytes,
+40 bytes of cuts and 8 bytes of order indices before capacity slack.
+The original BTreeMap nodes and the allocation cost of formatting each
+line separately remain unmeasured. Use one growing destination across
+fields and compare large reversed batches before replacing insertion
+sort. Current K supports this with indexed loans and a retry count.
+
+## World and carrier
+
+Compared the original module on 128 calls, three process replies including
+a stale key before each matched reply, and eight settlement batches. The
+local process protocol uses the external Carrier crate on both sides.
+Its serde work is outside this module. The K step handles cancelled,
+held, exhausted and stale-result paths. Real timeouts use synthetic
+completions, so the check does not wait 30 seconds.
+
+[observed] With 64 fresh worlds and 256 calls per world to 32 fixed
+source/argument pairs, the median K difference was +71.9% (70.6 to 77.7%,
+control −0.2%). The world itself is 40 bytes on each side and holds
+192 payload bytes of keys before the container and the retained replies.
+The K search currently visits retained entries in insertion order. A
+hash-directed list of candidates with exact byte comparison is a plausible
+improvement. Measure hit and miss distributions, then test at walk scale.
+Target lookup now uses K-owned slots. Rust materializes the public
+collections at the API boundary. Benchmark the retained slots in the
+whole walk before considering adoption.
+
+## Symmetry
+
+[observed] The reference agreed on 512 orbit states including non-finite
+values, repeated identifiers across entities and nested options. The
+analysis agreed on 29 apps, four test declarations under four combinations
+of flags and a typed call example. A nonzero last byte in the output
+loan exposed a previously unobserved omitted write. Added a relative
+two-segment URL to distinguish counting from the second byte. Both
+mutation samples now reject every change.
+
+[observed] In 21 pairs of 512 canonicalizations on the 32-ID workload,
+the median difference was +42.5% (38.4 to 53.2%). The Rust output had
+960 bytes of capacity, the K output 908. K also used 512 bytes of input
+capacity, 1536 bytes of row capacity and 376 bytes for the ordinal table.
+The linear lookup can make a state quadratic. Compare a byte-key index
+with collision checking on larger states before changing the layout.
+The adapter cost is included. There is no integrated parity claim.
+
+## Replay
+
+[observed] Compared step results and JSON quoting on a million generated
+strings including controls and multi-byte scalars. The live comparison
+checks the checkpoint, input list and key at apps/notes, a refused read
+and a final input which does not close the session. Compile the reference
+crate inside scratch to keep its private module paths and traits intact.
+The probe includes only the adapter it is testing.
+
+[observed] For 2048 conversions of 60 steps per pair, the median time
+difference was −20.7% (−32.4 to −18.2%, control −0.5%). Output string
+capacity was 6780 bytes against 630. The adapter currently lends enough
+space for the worst JSON expansion. A short initial buffer followed by
+retry on expansion could reduce retained capacity. The drive job uses
+16 bytes plus host session handles. This measures no session startup
+or integrated verification cost.
+
+## Failure probes
+
+[observed] For 16 checks per measurement on a single release the
+app-call median difference was −3.1% (−21.9 to 26.5%, Rust control
+−12.4%). For HTTP it was −5.8% (−18.0 to 22.0%, control −8.1%).
+Neither establishes parity. Both paths include a new engine per fork.
+The inline checks were 72 bytes on both sides for calls and 152 for
+HTTP. K borrows a further 48 and 40 bytes for counters respectively.
+Compare long schedules separately. Folding typed engine replies into
+one buffer per batch might reduce the number of ABI crossings without
+allowing a probe to read the following input before its own settlement.

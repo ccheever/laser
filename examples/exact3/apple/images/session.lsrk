@@ -91,3 +91,22 @@ pub fn aim_scroll_finish(verdict, seed: u32) -> u32:
 	if verdict==EA_ACCEPTED or verdict==EA_IDLE: return 1
 	if verdict==EA_DROPPED and seed!=3: return 2
 	return 0
+
+// Consume the engine result exactly once. 0 returns a null pointer,
+// 1 transfers the revision, 2 records a failure before returning null.
+@export_abi
+pub fn aim_finish_take(ok, published: bool) -> u32:
+	if not ok: return 2
+	if published: return 1
+	return 0
+
+// The ABI lends the selected bytes until the next snapshot apply.
+// Select slot 0 (static empty) or slot 1 (borrowed image row).
+@export_abi
+pub fn aim_source_slot(present: bool) -> u32:
+	if present: return 1
+	return 0
+
+@export_abi
+pub fn aim_query_posted(pending: u64) -> bool:
+	return pending==0

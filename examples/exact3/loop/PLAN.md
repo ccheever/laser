@@ -142,7 +142,8 @@ Run `bash check.sh` here after each merge. The root driver runs the
 schedule comparison and adapter, then checks each landed group in
 GROUPS.tsv order. Each group with a check runs from its directory in a
 disposable copy with its own Cargo target. Its result goes into the
-combined entry of evidence.json. Missing directories stay listed as
+combined entry of evidence.json. A copied file left unchanged by a group
+check is flagged and excluded from fresh results. Missing groups stay listed as
 absent. A directory with K but no check is an integration failure.
 
 In each directory put the production source names in `order`, one
@@ -155,8 +156,12 @@ in NOTES.md. Keep the group's standalone test harness separate.
 
 The combined graph builds as a native static library and a Wasm module
 with Lean. The driver runs the three test arms, invokes the record probe
-on Wasm and compares the scheduler and unit vectors through that same
-combined Wasm. The record checks are test-only. They do not establish that the
+on Wasm and compares the scheduler, process and unit vectors through
+that same combined Wasm. Generate bindings for both lead modules from the native
+graph. In a separate indexed workspace install both adapters over the
+same static library, run the union of their original cases and both
+contracts, then disable one operation per group and require failure.
+The record checks are test-only. They do not establish that the
 other groups' business operations call one another at run time.
 
 ### Update 4 and typed collections

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+examples.lsrk	7	1	walk	false	refused	1	if walk: pos=pos+%1
+examples.lsrk	7	1	walk	true	refused	1	if walk: pos=pos+%1
+examples.lsrk	8	1	collect and score<4294967295	true	refused	1	if collect and score<4294967295: score=score+1
+examples.lsrk	8	1	and	or	refused	2	if collect and score<4294967295: score=score+1
+examples.lsrk	13	1	code==49	false	refused	1	if code==49: return 1
+examples.lsrk	14	1	code==124	true	refused	1	if code==124: return 2
+examples.lsrk	24	1	sampled and playing	true	refused	2	if sampled and playing:
+examples.lsrk	24	1	sampled and playing	false	refused	1	if sampled and playing:
+examples.lsrk	24	1	and	or	refused	1	if sampled and playing:
+examples.lsrk	25	1	<	<=	refused	2	if now<previous: return GsPending(value: pending, error: 1)
+examples.lsrk	25	1	now<previous	false	refused	1	if now<previous: return GsPending(value: pending, error: 1)
+examples.lsrk	27	1	>	>=	refused	2	if pending>18446744073709551615-elapsed: return GsPending(value: pending, error: 2)
+examples.lsrk	27	1	pending>18446744073709551615-elapsed	true	refused	1	if pending>18446744073709551615-elapsed: return GsPending(value: pending, error: 2)
+examples.lsrk	27	1	pending>18446744073709551615-elapsed	false	refused	1	if pending>18446744073709551615-elapsed: return GsPending(value: pending, error: 2)
+examples.lsrk	37	1	>	>=	refused	2	if messages.len%2!=0 or n>splits.len: return 4294967295
+examples.lsrk	37	1	!=	==	refused	1	if messages.len%2!=0 or n>splits.len: return 4294967295
+examples.lsrk	38	1	==	!=	refused	2	if level.phase==0:
+examples.lsrk	38	1	level.phase==0	false	refused	1	if level.phase==0:
+examples.lsrk	39	1	==	!=	refused	1	if level.position==4294967295: return 4294967294
+examples.lsrk	39	1	level.position==4294967295	true	refused	1	if level.position==4294967295: return 4294967294
+examples.lsrk	40	1	<	<=	refused	2	if level.position<9: level.position=level.position+1
+examples.lsrk	40	1	level.position<9	false	refused	1	if level.position<9: level.position=level.position+1
+examples.lsrk	40	1	level.position<9	true	refused	1	if level.position<9: level.position=level.position+1
+examples.lsrk	43	1	==	!=	refused	1	if messages[2*i]==7: return 4294967293
+examples.lsrk	44	1	==	!=	refused	1	if messages[2*i]==1:
+examples.lsrk	44	1	messages[2*i]==1	false	refused	1	if messages[2*i]==1:
+examples.lsrk	49	1	<	<=	refused	0	for i in 0..<n:
+examples.lsrk	51	1	==	!=	refused	1	if level.phase==0 and tag==2:
+examples.lsrk	53	1	level.phase==1 and tag==3	true	refused	1	if level.phase==1 and tag==3:
+examples.lsrk	53	1	==	!=	refused	1	if level.phase==1 and tag==3:
+examples.lsrk	53	1	level.phase==1 and tag==3	false	refused	1	if level.phase==1 and tag==3:
+examples.lsrk	55	1	and	or	refused	1	if level.phase==0 and tag==4:
+examples.lsrk	55	1	==	!=	refused	1	if level.phase==0 and tag==4:
+examples.lsrk	55	1	level.phase==0 and tag==4	false	refused	2	if level.phase==0 and tag==4:
+examples.lsrk	55	1	==	!=	refused	1	if level.phase==0 and tag==4:
+examples.lsrk	55	1	level.phase==0 and tag==4	true	refused	1	if level.phase==0 and tag==4:
+examples.lsrk	59	1	==	!=	refused	2	if (level.phase==2 and tag==5) or (level.phase==0 and tag==6):
+examples.lsrk	59	1	(level.phase==2 and tag==5) or (level.phase==0 and tag==6)	true	refused	2	if (level.phase==2 and tag==5) or (level.phase==0 and tag==6):
+examples.lsrk	59	1	or	and	refused	1	if (level.phase==2 and tag==5) or (level.phase==0 and tag==6):
+examples.lsrk	59	1	and	or	refused	1	if (level.phase==2 and tag==5) or (level.phase==0 and tag==6):

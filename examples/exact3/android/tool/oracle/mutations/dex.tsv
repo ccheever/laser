@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+dex.lsrk	30	1	true	false	refused	5	var slash=true
+dex.lsrk	54	1	<=	<	refused	5	else if cp>=56320 and cp<=57343: return 22
+dex.lsrk	95	1	!=	==	refused	5	if info[2]!=dex.len or info[3]!=0: return 5

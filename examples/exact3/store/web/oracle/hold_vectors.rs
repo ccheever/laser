@@ -1,3 +1,5 @@
+include!("reserve_vectors.rs");
+include!("holder_vectors.rs");
 pub(super) fn cases() {
     use super::{case, example};
     for (i, (size, n, file, at, value, previous, copied)) in [

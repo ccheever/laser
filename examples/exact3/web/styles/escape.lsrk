@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate
+from "types.lsrk" import WebSpan, WebLayoutDefaults
 
 // Negative positions propagate refusal. A prefix is private until final success.
 fn web_styles_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:

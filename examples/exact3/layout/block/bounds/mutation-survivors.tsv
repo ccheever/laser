@@ -1,0 +1,3 @@
+file	line	was	became	reason
+bounds/calibration.lsrk	29	<	<=	The only extra assignment in the minimum reduction stores system when it already equals own. No counter or index is changed.
+bounds/calibration.lsrk	48	<	<=	On equal raw instruction counts the minimum value is unchanged. The tally of undisturbed passes advances outside the comparison.

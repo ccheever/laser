@@ -1,0 +1,71 @@
+from "web_events_location.lsrk" import web_events_canonical
+
+// Consume one non-fallback route at a time. The current prefix is
+// always a slice of the first pattern, ending on a segment boundary.
+@export_abi
+pub fn web_commands_path(first, next: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(first)!=as_u64(first.len) or base_validate(next)!=as_u64(next.len): return -2
+	if first.len==0 or next.len==0 or first[0]!=47 or next[0]!=47: return 0
+	var shared: u32=0
+	var i: u32=1
+	while i<first.len:
+		if first[i]==47 or first[i]==58: break
+		while i<first.len and first[i]!=47:
+			if i>=next.len or first[i]!=next[i]: return as_i64(shared)
+			i+=1
+		if i<next.len and next[i]!=47: break
+		shared=i
+		if i==first.len or i==next.len: break
+		i+=1
+	return as_i64(shared)
+
+@export_abi
+pub fn web_commands_canonical(path: Slice[u8], edit scratch: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	return web_events_canonical(path:, edit scratch:, edit dst:)
+
+@export_abi
+pub fn web_commands_head(escaped: Slice[u8], present: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if present==0: return 0
+	if base_validate(escaped)!=as_u64(escaped.len): return -2
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"<style>html{color-scheme:light dark}</style><script>(()=>{try{const v=document.cookie.match(/(?:^|; )")
+	let _=web_events_put(edit dst:, edit pos:, s: escaped)
+	let _=web_events_put(edit dst:, edit pos:, s: b"=(light|dark|system)(?:;|$)/)?.[1];if(v&&v!=='system')document.documentElement.style.colorScheme=v;}catch(error){console.error('Cannot read the kept scheme',error);}})();</script>")
+	return pos
+
+@export_abi
+pub fn web_commands_scheme(enabled, cold, step: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if step>3: return -3
+	if enabled==0: return 0
+	var pos: i64=0
+	if step==0 and cold!=0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"verdict='Accepted';/*scheme.release*/return verdict;")
+	if step==1:
+		let _=web_events_put(edit dst:, edit pos:, s: b"const previousScheme=schemeNext;schemeNext=undefined;")
+	if step==2:
+		let _=web_events_put(edit dst:, edit pos:, s: b"releaseScheme(previousScheme);")
+	if step==3:
+		let _=web_events_put(edit dst:, edit pos:, s: b"schemeNext=previousScheme;")
+	return pos
+
+@export_abi
+pub fn web_commands_cookie(key, path: Slice[u8], present: u32, template: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(template)!=as_u64(template.len): return -2
+	var pos: i64=0
+	let _=web_events_put(edit dst:, edit pos:, s: b"const schemeCookie=")
+	let _=web_events_quote(s: key, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b",schemePath=")
+	if present==0:
+		let _=web_events_put(edit dst:, edit pos:, s: b"(location.pathname.replace(/(?:\x5c/index\x5c.html|\x5c/)$/,'')||'/')")
+	else:
+		let _=web_events_quote(s: path, edit dst:, edit pos:)
+	let _=web_events_put(edit dst:, edit pos:, s: b";")
+	let _=web_events_put(edit dst:, edit pos:, s: b"let schemeNext;\x0afunction chooseScheme(value){if(value!=='system'&&value!=='light'&&value!=='dark')throw Error('setScheme expects system, light or dark');if(schemePath.includes(';'))throw Error('setScheme needs a cookie-safe publication path');schemeNext=value;}\x0afunction releaseScheme(previous){\x0a  const choice=schemeNext;\x0a  schemeNext=previous;\x0a  if(choice===undefined)return;\x0a  const style=document.documentElement.style,value=choice==='system'?'':choice;\x0a  const unchanged=style.colorScheme===value;\x0a  if(unchanged&&value)return;\x0a  if(!unchanged)style.colorScheme=value;\x0a  try{\x0a    if(unchanged&&!document.cookie.split('; ').some(cookie=>cookie.startsWith(schemeCookie)))return;\x0a    document.cookie=schemeCookie+value+'; Path='+schemePath+'; SameSite=Lax; Max-Age='+(value?31536000:0)+(location.protocol==='https:'?'; Secure':'');\x0a  }\x0a  catch(error){console.error('Cannot keep the scheme',error);}\x0a}\x0a")
+	let _=web_events_put(edit dst:, edit pos:, s: template)
+	return pos

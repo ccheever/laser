@@ -41,18 +41,15 @@ fail on each bypass independently. The unmodified tests use clean bindings.
 
 ## Reproducing the cancellation finding
 
-Run `python3 oracle/stock/retire.py` from place to see the unresolved
-release queue differences. The following commands test the proposed
-[retirement patch](retirement.patch) in a scratch copy. Run them in a
-disposable checkout to refresh the separate committed evidence.
+The [retirement patch](retirement.patch) is applied in the parent join.
+Run these commands from place to reproduce the checks in a fresh copy.
 
 ```sh
-python3 oracle/stock/retire.py --patch --integrate
+python3 oracle/stock/retire.py --integrate
 python3 oracle/stock/mutations.py
 ```
 
-The driver checks the original K owner hash before applying the
-zero-context K hunks. Two 36-child trees stop after every possible
+Two 36-child trees stop after every possible
 prefix, including publication. The test drops the placement objects
 before draining each queue one step at a time. It checks terminal results
 and queue lengths, plus early release, short loans, double retirement
@@ -66,11 +63,10 @@ Line counts use wc -l. They are excluded from ported source totals.
 
 | Scope | Rust | Python | Node | K tests | Shell |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| oracle/adapter | 449 | 0 | 0 | 0 | 0 |
-| oracle, direct files | 1,200 | 269 | 27 | 174 | 0 |
-| oracle/stock, direct files | 751 | 396 | 32 | 134 | 0 |
+| oracle/adapter | 472 | 0 | 0 | 0 | 0 |
+| oracle, direct files | 1,200 | 272 | 27 | 174 | 0 |
+| oracle/stock, direct files | 749 | 397 | 32 | 134 | 0 |
 | check.sh | 0 | 0 | 0 | 0 | 21 |
 
-Neither the retirement proposal nor the proposed parent manifest is
-part of the production join. [Results and diagnostics](research.md)
+The production owner now retires all five batches. [Results and diagnostics](research.md)
 include the failing cancellation comparison and the mutation commands.

@@ -1,0 +1,139 @@
+// The caller owns a fresh sticky cursor. Keep the first failed read even
+// when its zero placeholder would fail a canonicality check.
+const PLAN_CODEC_GUI: u32=0
+const PLAN_CODEC_TERMINAL: u32=1
+const PLAN_CODEC_SNAPSHOT: u32=2
+const PLAN_CODEC_DIRECTORY: u32=4294967294
+
+fn plan_codec_bad(table, row, field: u32) -> PlanError:
+	facets no_gc
+	var e=plan_error(tag: PLAN_BAD_REFERENCE, x: 0, y: 0)
+	e.table=table
+	e.row=row
+	e.field=field
+	return e
+
+fn plan_codec_unadmitted(id: u32) -> PlanError:
+	facets no_gc
+	var e=plan_error(tag: PLAN_UNADMITTED_TABLE, x: as_u64(id), y: 0)
+	e.table=id
+	return e
+
+fn plan_codec_extensions(edit r: PlanReader, data: Slice[u8], admitted: PlanMask) -> PlanMask:
+	facets no_gc, fuel
+	var declared=PlanMask(low: 0, high: 0)
+	let low=plan_reader_u64(edit r:, data:)
+	let high=plan_reader_u64(edit r:, data:)
+	if plan_sticky_failed(r): return declared
+	let required=PlanMask(low:, high:)
+	for id in 0..<128:
+		if plan_mask_has(mask: required, id:) and not plan_mask_has(mask: admitted, id:):
+			r.error=plan_codec_unadmitted(id)
+			return declared
+	let n=as_u32(plan_reader_u8(edit r:, data:))
+	if plan_sticky_failed(r): return declared
+	if n==0 or n>128:
+		r.error=plan_error(tag: PLAN_BAD_COUNT, x: as_u64(n), y: 0)
+		return declared
+	var prev: u32=0
+	for i in 0..<n:
+		let id=as_u32(plan_reader_u8(edit r:, data:))
+		let actual=plan_reader_u64(edit r:, data:)
+		if plan_sticky_failed(r): return declared
+		if (i!=0 and id<=prev) or id>=128:
+			r.error=plan_codec_bad(table: PLAN_NONE, row: id, field: 7)
+			return declared
+		prev=id
+		if id>=PLAN_TABLE_COUNT:
+			r.error=plan_codec_unadmitted(id)
+			return declared
+		if not plan_mask_has(mask: plan_schema_optional_mask(), id:) or not plan_mask_has(mask: required, id:):
+			r.error=plan_codec_bad(table: PLAN_NONE, row: id, field: 7)
+			return declared
+		let expected=plan_codec_table_digest(id)
+		if expected!=actual:
+			var e=plan_error(tag: PLAN_TABLE_DIGEST_MISMATCH, x: expected, y: actual)
+			e.table=id
+			r.error=e
+			return declared
+		declared=plan_mask_add(mask: declared, id:)
+	if not plan_mask_equal(a: required, b: declared):
+		r.error=plan_codec_bad(table: PLAN_NONE, row: 0, field: 7)
+	return declared
+
+fn plan_codec_text(edit r: PlanReader, data: Slice[u8], field: u32) -> PlanText:
+	facets no_gc, fuel
+	let span=plan_reader_str(edit r:, data:)
+	if not plan_sticky_failed(r) and field!=0 and span.len==0:
+		r.error=plan_codec_bad(table: PLAN_NONE, row: 0, field:)
+	return PlanText(offset: span.offset, len: span.len, lent: true)
+
+fn plan_codec_id(edit r: PlanReader, data: Slice[u8], field: u32) -> u32:
+	facets no_gc
+	let id=plan_reader_u32(edit r:, data:)
+	if not plan_sticky_failed(r) and id==PLAN_NONE:
+		r.error=plan_codec_bad(table: PLAN_NONE, row: 0, field:)
+	return id
+
+fn plan_codec_empty_header() -> PlanHeader:
+	facets no_gc
+	let empty=PlanText(offset: 0, len: 0, lent: true)
+	return PlanHeader(kernel_schema_digest: 0, compiler_identity: 0, app_id: empty, router: PLAN_NONE, locale: PLAN_NONE, format: PLAN_NONE, snapshot_entry: empty, surface: empty, snapshot_refresh: PLAN_NONE)
+
+// mode names the requested surface. Lending is independent of admission.
+// On WrongSurface the caller retains input through formatting the label.
+fn plan_codec_header(edit r: PlanReader, data: Slice[u8], admitted: PlanMask, mode: u32, entry: Slice[u8], edit ext: PlanMask) -> PlanHeader:
+	facets no_gc, fuel
+	var h=plan_codec_empty_header()
+	if mode>PLAN_CODEC_SNAPSHOT or not r.sticky or r.pos!=0:
+		r.error=plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+		return h
+	if mode==PLAN_CODEC_SNAPSHOT and entry.len==0:
+		r.error=plan_error(tag: PLAN_WRONG_ENTRY, x: 0, y: 0)
+		return h
+	let magic=plan_reader_bytes(edit r:, data:, n: 4)
+	if plan_sticky_failed(r): return h
+	if not data.eq_at(magic.offset,PLAN_MAGIC):
+		r.error=plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0)
+		return h
+	let version=plan_reader_u32(edit r:, data:)
+	if plan_sticky_failed(r): return h
+	if version!=PLAN_FORMAT_VERSION:
+		r.error=plan_error(tag: PLAN_UNSUPPORTED_VERSION, x: as_u64(version), y: 0)
+		return h
+	let digest=plan_reader_u64(edit r:, data:)
+	if plan_sticky_failed(r): return h
+	if digest!=PLAN_FORMAT_DIGEST:
+		r.error=plan_error(tag: PLAN_FORMAT_DIGEST_MISMATCH, x: PLAN_FORMAT_DIGEST, y: digest)
+		return h
+	h.kernel_schema_digest=plan_reader_u64(edit r:, data:)
+	h.app_id=plan_codec_text(edit r:, data:, field: 0)
+	let mask=plan_reader_u8(edit r:, data:)
+	if (mask&1)!=0: h.router=plan_codec_id(edit r:, data:, field: 1)
+	if (mask&2)!=0: h.locale=plan_codec_id(edit r:, data:, field: 2)
+	if (mask&4)!=0: h.format=plan_codec_id(edit r:, data:, field: 3)
+	if (mask&8)!=0: h.snapshot_entry=plan_codec_text(edit r:, data:, field: 4)
+	if (mask&16)!=0: h.surface=plan_codec_text(edit r:, data:, field: 5)
+	if (mask&32)!=0: h.snapshot_refresh=plan_codec_id(edit r:, data:, field: 6)
+	if plan_sticky_failed(r): return h
+	ext=PlanMask(low: 0, high: 0)
+	if (mask&PLAN_HEADER_EXT_FEATURES)!=0:
+		ext=plan_codec_extensions(edit r:, data:, admitted:)
+		if plan_sticky_failed(r): return h
+	if (mask&PLAN_HEADER_COMPILER_IDENTITY)!=0:
+		h.compiler_identity=plan_reader_u64(edit r:, data:)
+		if plan_sticky_failed(r): return h
+		if h.compiler_identity==0:
+			r.error=plan_codec_bad(table: PLAN_NONE, row: 0, field: 8)
+			return h
+	let key=h.snapshot_entry
+	if (mode==PLAN_CODEC_SNAPSHOT and (key.len!=entry.len or not data.eq_at(key.offset,entry))) or (mode!=PLAN_CODEC_SNAPSHOT and key.len!=0):
+		r.error=plan_error(tag: PLAN_WRONG_ENTRY, x: 0, y: 0)
+		return h
+	let s=h.surface
+	let terminal=s.len==8 and data.eq_at(s.offset,b"terminal")
+	if terminal!=(mode==PLAN_CODEC_TERMINAL):
+		var host: u64=0
+		if mode==PLAN_CODEC_TERMINAL: host=1
+		r.error=plan_error(tag: PLAN_WRONG_SURFACE, x: as_u64(s.offset)|(as_u64(s.len)<<32), y: host)
+	return h

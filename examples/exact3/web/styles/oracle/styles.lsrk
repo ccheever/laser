@@ -1,0 +1,129 @@
+fn web_styles_row_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let id=as_u32(data[0])
+	let present=data[1]!=0
+	let source=as_u32(data[2])
+	let bits=data.read_u64_le(3)
+	let a=data.read_u16_le(11)
+	let b=data.read_u16_le(13)
+	let text=data.tail(16).take(a)
+	let input=data.tail(16+a).take(b)
+	let expected=data.tail(16+a+b)
+	let p=web_styles_disposition(id)
+	if (p&255)==0:
+		let size=web_styles_value(id:, printer: p>>8, present:, kind: source, bits:, text: input, edit dst: dst.as_mut_slice().take_mut(a))
+		if size!=as_i64(a) or not dst.as_slice().eq_at(0,text): return false
+	var kind: u32=0
+	if id==158: kind=1
+	if id==179 or id==60: kind=2
+	let n=expected.len
+	var size=web_styles_print(id:, present:, motion: false, kind:, x: 0, y: 0, text:, edit dst: dst.as_mut_slice().take_mut(n))
+	if data[15]!=0:
+		if size!= -3: return false
+		size=web_styles_unsupported(id:, edit dst: dst.as_mut_slice())
+	else if n!=0:
+		if web_styles_print(id:, present:, motion: false, kind:, x: 0, y: 0, text:, edit dst: dst.as_mut_slice().take_mut(n-1))!= -1: return false
+	return size==as_i64(n) and dst.as_slice().eq_at(0,expected)
+
+fn web_styles_table_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let id=as_u32(data[0])
+	let tag=data.read_u16_le(1)
+	if web_styles_disposition(id)!=tag: return false
+	if (tag&255)==0 and web_styles_rows(as_u32(data[3]))!=id: return false
+	if web_styles_part(id)!=data.read_u16_le(4): return false
+	if web_styles_height(id)!=(data[6]!=0): return false
+	if web_styles_pattern_length(id)!=(data[7]!=0): return false
+	let n=as_u32(data[8])
+	let label=data.tail(9).take(n)
+	let prop=data.tail(9+n)
+	if web_styles_name(id:, property: false, edit dst: dst.as_mut_slice())!=as_i64(n): return false
+	if not dst.as_slice().eq_at(0,label): return false
+	if web_styles_name(id:, property: true, edit dst: dst.as_mut_slice())!=as_i64(prop.len): return false
+	return dst.as_slice().eq_at(0,prop)
+
+fn web_styles_layout_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	if data[0]==0:
+		let expected=data.tail(5)
+		let n=web_styles_local_insets(selector: b"body", selected: data.read_u32_le(1), edit dst: dst.as_mut_slice())
+		return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+	let flags=data.read_u16_le(1)
+	let mark=web_styles_mark(tag: data.tail(4).take(2), heading: (flags&128)!=0, button: (flags&256)!=0, declared: flags&63)
+	if mark!=as_i64(data[3]): return false
+	let expected=data.tail(6)
+	let n=web_styles_layout_css(rows: as_u32(mark), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn web_styles_group_test(group: u32, data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let len=data.read_u16_le(i)
+		let row=data.tail(i+2).take(len)
+		if group==1 and not web_styles_table_case(row): return false
+		if group==2 and not web_styles_layout_case(row): return false
+		if group==3 and not web_styles_row_case(row): return false
+		i+=len+2
+	return true
+
+pub fn test_web_styles_invalid_ids() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 8]=fixed_new()
+	if web_styles_layout_css(rows: 8, edit dst: buf.as_mut_slice())!= -3: return false
+	if web_styles_mark(tag: b"\xff", heading: true, button: false, declared: 0)!= -2: return false
+	if web_styles_local_insets(selector: b"\xff", selected: 1, edit dst: buf.as_mut_slice())!= -2: return false
+	if web_styles_disposition(256)!=65535 or web_styles_rows(WEB_STYLES_ROWS.len)!=256: return false
+	if web_styles_name(id: 256, property: true, edit dst: buf.as_mut_slice())!= -3: return false
+	let state=web_styles_layout_add(state: WebLayoutDefaults(rows: 1, overrides: 4), mark: 2)
+	return state.rows==3 and state.overrides==4
+
+pub fn test_web_styles_value_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if web_styles_bits(id: 224, value: 255.0, edit dst: dst.as_mut_slice())<=0: return false
+	if web_styles_bits(id: 224, value: 256.0, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_bits(id: 72, value: 2.0, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_text_edge(word: b"text-alphabetic", edit dst: dst.as_mut_slice())!=15: return false
+	if not dst.as_slice().eq_at(0,b"text alphabetic"): return false
+	if web_styles_number(v: 4.0, pos: -2, compact: true, edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_value(id: 256, printer: 2, present: false, kind: 0, bits: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 11, present: false, kind: 0, bits: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 3, bits: 0, text: b"-exact-x", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 3, bits: 0, text: b"round", edit dst: dst.as_mut_slice())!=5: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 2, bits: 0, text: b"round", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_value(id: 1, printer: 7, present: true, kind: 0, bits: 0, text: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_print(id: 256, present: true, motion: false, kind: 0, x: 0, y: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_print(id: 256, present: true, motion: true, kind: 0, x: 0, y: 0, text: b"\xff", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_print(id: 0, present: true, motion: false, kind: 0, x: 0, y: 0, text: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_styles_print(id: 179, present: true, motion: false, kind: 2, x: 0, y: f64_to_bits(1.0), text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	if web_styles_print(id: 158, present: true, motion: false, kind: 1, x: f64_to_bits(1.0), y: 0, text: b"", edit dst: dst.as_mut_slice())!= -3: return false
+	let tenth=f64_to_bits(f32_to_f64(f64_to_f32(0.1)))
+	let expected=b"translate:0.1px 0.1px;"
+	if web_styles_print(id: 60, present: true, motion: false, kind: 2, x: tenth, y: tenth, text: b"", edit dst: dst.as_mut_slice())!=as_i64(expected.len): return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_styles_signed_translation() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let n=web_styles_print(id: 60, present: true, motion: false, kind: 2, x: 0x8000000000000000, y: 0, text: b"", edit dst: dst.as_mut_slice())
+	return n==19 and dst.as_slice().eq_at(0,b"translate:-0px 0px;")
+
+pub fn test_web_styles_value_kinds() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if web_styles_text_edge(word: b"ex-alphabetic", edit dst: dst.as_mut_slice())!=13: return false
+	if not dst.as_slice().eq_at(0,b"ex alphabetic"): return false
+	if web_styles_value(id: 1, printer: 4, present: false, kind: 0, bits: 0, text: b"1px", edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"unset"): return false
+	if web_styles_value(id: 166, printer: 0, present: false, kind: 0, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"none"): return false
+	if web_styles_value(id: 180, printer: 2, present: true, kind: 2, bits: 0, text: b"auto", edit dst: dst.as_mut_slice())!=4: return false
+	if web_styles_value(id: 180, printer: 3, present: true, kind: 1, bits: 0, text: b"", edit dst: dst.as_mut_slice())!=3: return false
+	if not dst.as_slice().eq_at(0,b"0px"): return false
+	let tenth=f64_to_bits(f32_to_f64(f64_to_f32(0.1)))
+	if web_styles_value(id: 62, printer: 7, present: true, kind: 1, bits: tenth, text: b"x", edit dst: dst.as_mut_slice())!=8: return false
+	return dst.as_slice().eq_at(0,b"x 0.1deg")

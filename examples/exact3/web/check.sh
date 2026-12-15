@@ -8,7 +8,7 @@ mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 export CARGO_NET_OFFLINE=true
 if [[ $# -eq 0 ]]; then set -- check; fi
 case "$1" in
-    check|joined) python3 -B oracle/combined.py "$1" ;;
+    check|joined|groups) python3 -B oracle/combined.py "$@" ;;
     interfaces) python3 -B oracle/interfaces.py ;;
     *) python3 -B oracle/check.py "$@" ;;
 esac

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+omission.lsrk	7	1	not	(removed)	refused	14	if not web_edits_eq(a: alias, b: b"app.forma"): return false
+omission.lsrk	86	1	or	and	refused	15	if readers[k]>=q[3] or (i>0 and readers[k-3]>=readers[k]): return false
+omission.lsrk	86	1	>=	>	refused	16	if readers[k]>=q[3] or (i>0 and readers[k-3]>=readers[k]): return false
+omission.lsrk	89	1	not web_edits_select_themes(q:, b:, names:, readers:, edit mask:, edit found:)	true	refused	14	if not web_edits_select_themes(q:, b:, names:, readers:, edit mask:, edit found:): return false
+omission.lsrk	166	1	>	>=	refused	15	if token>data.len or rows[k+4]>data.len-token: return -3

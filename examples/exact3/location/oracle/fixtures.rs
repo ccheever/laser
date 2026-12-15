@@ -507,12 +507,11 @@ fn declaration(rows: &[Declared], params: &[&str], queries: &[&str]) -> String {
     let mut cfg = format!("!|{}|{}", params.join(","), queries.join(","));
     for r in rows {
         let parent = r.parent.map(|n| n.to_string()).unwrap_or_default();
-        let flag = if r.notfound {
-            "N"
-        } else if r.tab {
-            "T"
-        } else {
-            "D"
+        let flag = match (r.notfound, r.tab) {
+            (true, true) => "B",
+            (true, false) => "N",
+            (false, true) => "T",
+            (false, false) => "D",
         };
         cfg.push_str(&format!(
             "\n{}|{}||||||{parent}|||{flag}",
@@ -898,13 +897,11 @@ fn typed_cases(v: &mut Vectors) {
     let rows = [closed.clone(), rest];
     for s in ["/articles/intro", "/articles/caf%C3%A9"] {
         let r = match_route_names(&rows, &["slug"], &[], &[s.to_string()].into())
-            .map(|set| set.into_iter().collect::<Vec<_>>().join("\n"));
-        v.text(
+            .map(frames::names);
+        v.binary(
             29,
-            s,
-            "",
+            s.as_bytes(),
             "!|slug|\nstatic|/articles/:slug||||||||+intro|D\nrest|/articles/:slug|||||||||D",
-            0,
             r,
         );
     }
