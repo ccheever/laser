@@ -161,3 +161,25 @@ latter with if_action set. CS_CALL_SKIP discards an entry. Emit
 retired errors between the free-call and method diagnostics, then
 order the complete file errors. On insufficient space preserve the
 input counts and retry with fresh output loans.
+
+## File diagnostics
+
+At end of input call cs_p_property_errors with component and property
+counts and one message buffer. A nonzero length attaches the same
+syntax-property-component message to each property keyword span.
+Place these errors after the shadowed methods.
+
+For every diagnostic supply its line, column and migration group's
+is_retired bit. Loan one output word per input row. On a normal close
+cs_p_file_refusals orders by line, column and insertion index, then
+keeps the first 20 unless any row is retired. On an early stop skip
+this pass. For the final merge, prefix this stream with the lexical
+refusals and pass their count to cs_p_merge_refusals. It suppresses
+parser errors on refused lines before ordering and capping. An empty
+lexical prefix leaves the parser stream in its original order. Neither
+call moves messages. Read only the successful count of output IDs.
+
+The cursor integration installs oracle/install.py in a scratch copy.
+It routes the reserved-word predicate, property-placement check and
+both diagnostic passes to K alongside lexical scanning and CST building.
+The parser still decides when to stop and whether to normalize.

@@ -60,6 +60,7 @@ fn diagnostics(s: &str, dst: &mut Vec<u8>) {
     }
 }
 fn main() {
+    file_close();
     resolve_calls();
     margin_values();
     arguments();
@@ -780,4 +781,43 @@ fn resolve_calls() {
     }
     std::fs::write("resolve.bin", out).unwrap();
     println!("{count} resolution vectors");
+}
+
+fn file_close() {
+    let mut out = vec![];
+    let mut count = 0;
+    for n in [0, 1, 2, 3, 7, 19, 20, 21, 37, 63, 79] {
+        for retired in [false, true] {
+            for seed in 0..3 {
+                let mut input = Vec::new();
+                for i in 0..n {
+                    let line = 1 + (n - i + seed) % (2 + seed);
+                    let col = 1 + (7 * i + seed) % 5;
+                    input.push(parser::SyntaxError {
+                        id: if retired && i + 1 == n {
+                            "syntax-method-form"
+                        } else {
+                            "syntax-expected"
+                        },
+                        span: cs_capture::Span::point(line, col),
+                        message: i.to_string(),
+                    });
+                }
+                let errors = parser::close_capture(input.clone());
+                put(&mut out, input.len());
+                put(&mut out, errors.len());
+                for e in &input {
+                    put(&mut out, e.span.line as usize);
+                    put(&mut out, e.span.col as usize);
+                    put(&mut out, contract_syntax::migrate::is_retired(e.id) as usize);
+                }
+                for e in errors {
+                    put(&mut out, e.message.parse().unwrap());
+                }
+                count += 1;
+            }
+        }
+    }
+    std::fs::write("closing.bin", out).unwrap();
+    println!("{count} file close vectors");
 }

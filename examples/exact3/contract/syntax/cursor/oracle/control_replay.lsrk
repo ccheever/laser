@@ -387,3 +387,25 @@ fn cs_verify_resolve(data: Slice[u8]) -> bool:
       if n!=18 or not cs_matches(data:, pos:, word: b"captured free call"): return false
     pos+=n
   return pos==data.len
+
+// File close runs before the optional merge with lexical diagnostics.
+// The capture assigns each pending message its decimal input index.
+fn cs_verify_closing(data: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u32, 237]=fixed_new()
+  var order: FixedArray[u32, 79]=fixed_new()
+  var pos: u32=0
+  while pos<data.len:
+    let n=data.read_u32_le(pos)
+    let count=data.read_u32_le(pos+4)
+    pos+=8
+    let size=n*3
+    for i in 0..<size:
+      rows[i]=data.read_u32_le(pos)
+      pos+=4
+    let r=cs_p_file_refusals(rows: rows.as_slice().take(size), edit order: order.as_mut_slice().take_mut(n))
+    if r.status!=0 or r.value!=count: return false
+    for i in 0..<count:
+      if order[i]!=data.read_u32_le(pos): return false
+      pos+=4
+  return pos==data.len

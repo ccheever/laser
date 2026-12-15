@@ -37,7 +37,7 @@ seeds=[
     ('slashdash','mark: frame[3], kind: 8','mark: frame[3], kind: 7','blocks'),
     ('list','items[count]=item.value','items[count]=item.value+1','blocks'),
     ('suppress','if line==rows[j*3]:','if line!=rows[j*3]:','errors'),
-    ('sort','if l<line or (l==line','if l>line or (l==line','errors'),
+    ('sort','return rows[i]<rows[j]','return rows[i]>rows[j]','errors'),
     ('budget','n=CS_MAX_REFUSALS','n=CS_MAX_REFUSALS-1','errors'),
     ('retired','and not retired and n>CS_MAX_REFUSALS','and n>CS_MAX_REFUSALS','errors'),
     ('path','ext: b".contract"','ext: b".contractx"','uses'),
@@ -85,6 +85,12 @@ seeds=[
     ('shadow','plans[i]=CS_CALL_SHADOW','plans[i]=CS_CALL_FORM','resolve'),
     ('length_property','if name.len!=6 or','if name.len!=5 or','resolve'),
     ('call_edits','order[written]=k','order[written]=k+1','resolve'),
+    ('order_tie','  return a<b\n\nfn cs_p_sink','  return a>b\n\nfn cs_p_sink','cursor_file_order'),
+    ('order_col','return rows[i+1]<rows[j+1]','return rows[i+1]>rows[j+1]','cursor_file_order'),
+    ('order_empty','arrange: lexed!=0','arrange: true','cursor_file_order'),
+    ('property_files','components==0 or properties==0','components==0 and properties==0','cursor_properties'),
+    ('property_msg','a property lives in the test','a property lives in a test','cursor_properties'),
+    ('pending_group','if child.status==CS_P_GROUPED: return child','if false: return child','cursor_decl_capacity'),
     ('call_retry','if n>plans.len or','if n>=plans.len or','cursor_call_order'),
 ]
 for name,old,new,test in seeds:

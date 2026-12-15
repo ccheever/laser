@@ -325,3 +325,17 @@ pub fn resolve_capture(
         .collect();
     (errors, file.deferred, edits)
 }
+
+/// Observe file close with queued refusals in a known insertion order.
+/// The parser never sees a lexical error or recovers a declaration here.
+pub fn close_capture(input: Vec<SyntaxError>) -> Vec<SyntaxError> {
+    let mut p = Parser::for_file(Lexer::tokenize("", 1).unwrap(), "");
+    p.retired = input;
+    match p.file_all_raw() {
+        Ok(_) => vec![],
+        Err(partial) => {
+            assert!(partial.file.is_some());
+            partial.errors
+        }
+    }
+}

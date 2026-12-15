@@ -143,14 +143,14 @@ pub fn test_cs_cst_crossing_reject_invalid() -> bool:
   return gap.status==CS_RAW_FULL and gap.value==0
 
 pub fn test_cs_cursor_decl_capacity() -> bool:
-  var raw: FixedArray[u32, 80]=fixed_new()
-  var tokens: FixedArray[u32, 160]=fixed_new()
+  var raw: FixedArray[u32, 160]=fixed_new()
+  var tokens: FixedArray[u32, 240]=fixed_new()
   var errors: FixedArray[u32, 14]=fixed_new()
   var stack: FixedArray[u32, 16]=fixed_new()
   var bytes: FixedArray[u8, 80]=fixed_new()
   var events: FixedArray[u32, 4]=fixed_new()
   var hidden: FixedArray[u32, 2]=fixed_new()
-  let r=cs_tokenize(src: b"routes\n/- routes\nuse A, B\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
+  let r=cs_tokenize(src: b"routes\n/- routes\nuse A, B\nuse { C }\n", first_line: 1, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: bytes.as_mut_slice(), edit stack: stack.as_mut_slice())
   if r.status!=CS_OK or r.errors!=0: return false
   let text=bytes.as_slice()
   let words=tokens.as_slice()
@@ -167,6 +167,14 @@ pub fn test_cs_cursor_decl_capacity() -> bool:
   p.recovered=2
   let short=cs_p_decl_resume(edit p:, tokens: words, text:, saved:, start: 2, child: one, previous: 0, no_components: true, edit hidden: hidden.as_mut_slice(), edit events: events.as_mut_slice().take_mut(3))
   if short.status!=CS_STACK_FULL or p.cst!=0 or p.recovered!=0: return false
+  var group=p
+  group.pos=10
+  var decl: FixedArray[u32, 8]=fixed_new()
+  let checkpoint=group
+  let pending=cs_p_use_decl(edit p: group, tokens: words, text:, edit decl: decl.as_mut_slice())
+  if pending.status!=CS_P_GROUPED or pending.value!=10: return false
+  let suspended=cs_p_decl_resume(edit p: group, tokens: words, text:, saved: checkpoint, start: 10, child: pending, previous: 2, no_components: true, edit hidden: hidden.as_mut_slice(), edit events: events.as_mut_slice())
+  if suspended.status!=CS_P_GROUPED or suspended.value!=10 or group.pos!=11 or group.hidden!=0: return false
   let prior=p
   let refusal=CsResult(status: CS_P_EXPECTED, value: 5)
   let bad=cs_p_decl_resume(edit p:, tokens: words, text:, saved: prior, start: 5, child: refusal, previous: 0, no_components: true, edit hidden: hidden.as_mut_slice(), edit events: events.as_mut_slice())
@@ -215,3 +223,39 @@ pub fn test_cs_cursor_call_order() -> bool:
   if ok.status!=0 or ok.value!=3 or p.edits!=3: return false
   if plans[0]!=CS_CALL_FORM or plans[1]!=CS_CALL_FORM or plans[2]!=CS_CALL_METHOD_LATER: return false
   return order[0]==3 and order[1]==4 and order[2]==8
+
+pub fn test_cs_cursor_file_order() -> bool:
+  var rows: FixedArray[u32, 81]=fixed_new()
+  var order: FixedArray[u32, 27]=fixed_new()
+  for i in 0..<27:
+    rows[3*i]=9-i/3
+    rows[3*i+1]=2-i%2
+  let short=cs_p_file_refusals(rows: rows.as_slice(), edit order: order.as_mut_slice().take_mut(26))
+  if short.status!=CS_ERRORS_FULL or short.value!=0: return false
+  let bad=cs_p_file_refusals(rows: rows.as_slice().take(80), edit order: order.as_mut_slice())
+  if bad.status!=CS_ERRORS_FULL or bad.value!=0: return false
+  let keep=cs_p_merge_refusals(lexed: 0, rows: rows.as_slice(), edit order: order.as_mut_slice())
+  if keep.status!=0 or keep.value!=27 or order[0]!=0 or order[26]!=26: return false
+  let sorted=cs_p_file_refusals(rows: rows.as_slice(), edit order: order.as_mut_slice())
+  if sorted.status!=0 or sorted.value!=20 or order[0]!=25 or order[1]!=24 or order[2]!=26: return false
+  rows[2]=1
+  let all=cs_p_file_refusals(rows: rows.as_slice(), edit order: order.as_mut_slice())
+  if all.status!=0 or all.value!=27: return false
+  for i in 0..<9:
+    let base=(8-i)*3
+    if i%2==0:
+      if order[3*i]!=base+1 or order[3*i+1]!=base or order[3*i+2]!=base+2: return false
+    else:
+      if order[3*i]!=base or order[3*i+1]!=base+2 or order[3*i+2]!=base+1: return false
+  return true
+
+pub fn test_cs_cursor_properties() -> bool:
+  var buf: FixedArray[u8, 80]=fixed_new()
+  let plain=cs_p_property_errors(components: 0, properties: 2, edit message: buf.as_mut_slice())
+  let app=cs_p_property_errors(components: 3, properties: 0, edit message: buf.as_mut_slice())
+  if plain.status!=0 or plain.value!=0 or app.status!=0 or app.value!=0: return false
+  let msg=b"a property lives in the test file beside the app"
+  let bad=cs_p_property_errors(components: 2, properties: 1, edit message: buf.as_mut_slice().take_mut(msg.len-1))
+  if bad.status!=CS_TEXT_FULL or bad.value!=0: return false
+  let ok=cs_p_property_errors(components: 1, properties: 2, edit message: buf.as_mut_slice().take_mut(msg.len))
+  return ok.status==0 and ok.value==msg.len and cs_matches(data: buf.as_slice(), pos: 0, word: msg)

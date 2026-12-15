@@ -461,3 +461,18 @@ at the external boundary. An additional case checks overflowing line
 and column origins and an exact endpoint at u32::MAX. The unmodified
 module passed 62/62 three-arm tests, and the same mutation failed
 test_cs_no_publication on all three builds.
+
+[observed] A second seed-1 sample accepted dropping the special
+CS_P_GROUPED return from declaration resumption. The new test sends a
+real grouped use through this edge and requires a suspended request
+before the opening brace, with no hidden names. All five resolution
+mutations in the sample failed. The new file-close tests first failed
+with LSR1003, “aliasing conflict on rows”. A shared slice was still
+live when the test changed the retired flag. Borrowing the slice at
+each call fixed this. The 47 tests before the grouped-use extension
+then passed on all three builds. Lean certified 1,173 of 2,155 sites
+with 982 residual. The scratch adapter now forwards reserved words,
+property diagnostics, stable file sorting and the lexer merge to K.
+The Rust parser still produces the individual refusal records and the
+migration group supplies the retirement predicate. Keep the affected
+files at rung 1 pending a complete run.

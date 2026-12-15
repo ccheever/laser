@@ -36,3 +36,8 @@ with open("repairs.lsrk","w") as out:
         batch+=1
     assert offset==len(data)
     print(batch,"declaration batches")
+with open("closing.lsrk","w") as out:
+    data=Path("closing.bin").read_bytes()
+    text=''.join('\\x%02x'%i for i in data)
+    out.write(f'const CS_CURSOR_CLOSING: Slice[u8]=b"{text}"\n')
+    out.write('pub fn test_cs_closing() -> bool:\n  return cs_verify_closing(CS_CURSOR_CLOSING)\n')
