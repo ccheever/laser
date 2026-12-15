@@ -99,7 +99,7 @@ def rust():
     if MODE!=['bench']:
         import adapter_probe
         adapter_probe.build(run,RUST,WORK,paths,out)
-        for mode in ("shared","caption","unread","scope","depth"):
+        for mode in ("mixed","shared","caption","unread","scope","depth"):
             run(2,"./audit",mode)
         run(2,"./audit","grammar",seed="0x1258",operations=[23,35,36,39,59,43,51,46,56])
         for mode in ("skip-unread","skip-scope"):

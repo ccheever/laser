@@ -125,6 +125,69 @@ fn unread() -> bool {
     }
     ok && seen(32)
 }
+fn arm_plan(kind: exact_plan::RegionKind) -> Plan {
+    use exact_plan::*;
+    let mut p = Plan::default();
+    p.arms.push(ArmsRow {
+        region: RegionsId(0),
+    });
+    p.regions.push(RegionsRow {
+        kind,
+        parent: None,
+        arm: None,
+        order: 0,
+        subject: Default::default(),
+        key: Default::default(),
+        arms: ArmsRange { start: 0, len: 1 },
+    });
+    p
+}
+
+fn mixed() -> bool {
+    use exact_plan::*;
+    let mut p = arm_plan(RegionKind::When);
+    binding(&mut p, 31, "block");
+    node(&mut p, 0, None, 0, 1);
+    p.component_defs.push(ComponentDefsRow {
+        arm: ArmsId(0),
+        name: StrId(0),
+        props: DerivesRange { start: 0, len: 0 },
+    });
+    let n = p.node(NodesId(0));
+    let b = p.binding(BindingsId(0));
+    let mut ok = true;
+    for first in [false, true] {
+        let mut r = display_scope::DisplayScope {
+            plan: &p,
+            order: &[],
+            inputs: None,
+        };
+        let mut k = k_scope::DisplayScope {
+            plan: &p,
+            order: &[],
+            inputs: None,
+        };
+        for mode in [first, !first, !first, first] {
+            let (want, got) = if mode {
+                (
+                    display_scope::display_in_scope::<true>(&mut r, &n, &b),
+                    k_scope::display_in_scope::<true>(&mut k, &n, &b),
+                )
+            } else {
+                (
+                    display_scope::display_in_scope::<false>(&mut r, &n, &b),
+                    k_scope::display_in_scope::<false>(&mut k, &n, &b),
+                )
+            };
+            if got != want || want != mode {
+                eprintln!("first {first} mode {mode} expected {want} got {got}");
+                ok = false;
+            }
+        }
+    }
+    ok
+}
+
 fn scope<const COMPONENTS: bool>() -> bool {
     let mut p = Plan::default();
     binding(&mut p, 31, "block");
@@ -163,6 +226,7 @@ pub fn probe() {
     let ok = match mode.as_str() {
         "grammar" => return grammar(),
         "depth" => depth(),
+        "mixed" => mixed(),
         "shared" => shared(),
         "caption" => caption(),
         "unread" => unread(),
