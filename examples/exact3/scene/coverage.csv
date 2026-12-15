@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-scene/build.rs,1161,build,partial,2,tier.lsrk,Core tier and raising rules. Rust owns schema compilation and generated output
+scene/build.rs,1161,build,partial,2,tier.lsrk vector_build.lsrk,Core tiers and feature filtering. Rust owns schema compilation and remaining code generation
 scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk,K wire runtime. Rust generates source for other languages
 scene/codegen_kotlin.rs,338,src,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/codegen_layout.rs,127,src,complete,2,codegen_layout.lsrk layout_source.lsrk,Placement and exact Rust declaration and catalogue emission over stored field descriptors
