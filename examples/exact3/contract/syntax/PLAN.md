@@ -2,8 +2,7 @@
 
 Pin Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Join at build time
 in the order below. K sibling imports cannot share nominal types yet.
-The lead alone writes `shared.lsrk` and the payload declarations under
-`shared/`, plus the root README, coverage table and research. Each group
+The lead alone writes the frozen `shared.lsrk`, plus the root README, coverage table and research. Each group
 has one writer under its own named directory, including its own tests,
 oracle cases, evidence and proposed coverage rows. The coordinator can
 merge these rows without parallel edits to the root table. Start groups
@@ -17,9 +16,10 @@ K disallows recursion. No placeholder behavior counts toward coverage.
 * Prefix functions with `cs_`, types with `Cs` and constants with `CS_`.
   A test entry is `test_cs_*`. Every public Rust record maps to the
   like-named K record. Enums use fieldless K sums with matching variant
-  names. Payloads live in companion records named `Cs<Type><Variant>`.
+  names. Payloads live in CsRow cells in the order listed on each tag.
   This split is necessary on the pinned K front end. Store ordinals
-  in declaration order from zero. Keep the sum for exhaustive dispatch.
+  in declaration order from zero. Use the explicit type numbers in the
+  header comments. Keep the sum for exhaustive dispatch.
 * A K document owns byte, row and edge storage. The caller loans disjoint
   backing slices synchronously. K owns allocation within each slice,
   checking capacity before advancing a cursor, and returns logical lengths.
@@ -63,13 +63,19 @@ K disallows recursion. No placeholder behavior counts toward coverage.
 
 ## Work in dependency order
 
-The file lists include all inline tests. The lead supplies lexer-specific
-cases from the two integration suites as independent K tests. The writers
-assigned those Rust suites own completion of each suite.
+The file lists include inline tests. Keep all Rust suites as oracles.
+Harvest inputs and results as vectors and join generated K replays after
+the production sources. Each group writer owns the replay of the suites
+listed there. The lead owns the joined check.sh and evidence.json.
+Update a test row to replayed only after every case has run through K.
+Each writer supplies a source order inside their directory. Join
+`shared.lsrk` once first, then the groups in this order. A private
+scratch type stays inside its group. Send shared schema changes to the
+lead. Neither change the frozen file nor introduce a second definition.
 
 ### lex (1,638 lines)
 
-Needs only the shared types. The scanner owns this work. Lead. Span coordinates, HOST_COMMANDS and typed_event, raw and logical token streams, UTF-8, numeric conversion, escape and template scanners. TypeExpr display waits for tree handles. See the lexer calls below.
+Needs only the shared types. The scanner owns this work. Lead. Span coordinates, HOST_COMMANDS and typed_event, raw and logical token streams, UTF-8, numeric conversion, escape and template scanners. TypeExpr display waits for tree handles. See the lexer calls above.
 
 - `src/lib.rs`
 - `src/grammar_table.rs`
@@ -233,7 +239,7 @@ Needs format. The migration owns this work. cs_migrate and cs_retired_edits retu
 
 ### parse_cases (1,860 lines)
 
-Needs expr, decl, view, steps, normalize. The test fixture owns this work. Port AST and parser assertions, partial results, span and collection oracles. Reuse lex origin and character fixtures. Exercise recovery and source remapping.
+Needs expr, decl, view, steps, normalize. The test fixture owns this work. Replay AST and parser assertions, partial results, span and collection oracles. Reuse lex origin and character fixtures. Exercise recovery and source remapping.
 
 - `src/ast/extent_tests.rs`
 - `src/parser/collections_tests.rs`
