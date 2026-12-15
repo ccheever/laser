@@ -21,17 +21,6 @@ replace("parser.rs", "                    errors.sort_by_key(", "               
         "                    let errors = ordered_errors(None, errors);\n")
 with (src / "parser.rs").open("a") as file:
     file.write((adapter / "file.rs").read_text())
-replace("parser/migration.rs", "    let bad: Vec<u32>", "    let partial = Partial {", """    let n = lexed.len();
-    let mut rows: Vec<_> = lexed.into_iter().map(SyntaxError::from).collect();
-    let hidden = match parsed {
-        Ok(_) => Vec::new(),
-        Err(partial) => {
-            rows.extend(partial.errors);
-            partial.hidden
-        }
-    };
-    let all = ordered_errors(Some(n), rows);
-""")
 replace("parser.rs", "                    if !file.components.is_empty() {\n                        errors.extend(file.properties", "                    file.deferred = deferred;", """                    let mut message = [0; 80];
                     let property = syntax_ffi::cs_p_property_errors(
                         file.components.len().try_into().unwrap(),
@@ -104,20 +93,11 @@ replace("parser/blocks.rs", "    /// Parse action `if`",
         "    /// Parse action `match`", (adapter / "branches.rs").read_text() + "\n")
 replace("parser.rs", "    opt_seq: u32,", "    /// Optional parser-driven lossless",
         "    opt_seq: u32,\n    loan: std::cell::OnceCell<(Vec<u32>, Vec<u8>)>,\n")
-replace("parser/migration.rs", "            opt_seq: 0,", "            cst: None,",
-        "            opt_seq: 0,\n            loan: Default::default(),\n")
-
 replace("parser.rs", "    fn expect_punct(&mut self,", "    fn newline(&mut self)",
         (adapter / "consume.rs").read_text() + "\n")
 shutil.copyfile(adapter / "names.rs", src / "parser/names.rs")
 replace("parser.rs", "    lines: Vec<&'src str>,", "    #[cfg(test)]\n    spelling_work:",
         "    lines: Vec<u32>,\n    line_count: u32,\n")
-replace("parser/migration.rs", "            lines: Vec::new(),", "            #[cfg(test)]\n            spelling_work:",
-        "            lines: Vec::new(),\n            line_count: 0,\n")
-replace("parser/migration.rs", "    /// Read the original digits", "pub(crate) fn parsed_with_edits(",
-        (adapter / "repair_adapter.rs").read_text() + "\n")
-replace("parser/migration.rs", "        let lines: Vec<_> = src.lines().collect();", "    if lexed.is_empty()",
-        (adapter / "margins.rs").read_text())
 replace("cst.rs", "impl CstNode {", "/// Tokenize `src` into a byte-exact stream",
         (adapter / "public_tree.rs").read_text() + "\n")
 replace("parser/blocks.rs", "    /// Parse an indented Slate block", "    // Keep an immutable row loan per parser",
@@ -132,26 +112,6 @@ replace("parser/blocks.rs", "    /// Execute ", "    pub(super) fn block_or_brac
         (adapter / "discard.rs").read_text() + "\n")
 replace("parser.rs", "    fn peek(&self) -> &Token", "    fn err<T>(",
         (adapter / "position.rs").read_text() + "\n")
-replace("parser/migration.rs", '    if !src.contains("option")', "        return src;",
-        "    if !syntax_ffi::cs_p_optional_pass(src.as_bytes()).unwrap() {\n")
-replace("parser/migration.rs", "    if let Some(file) = file.filter(", "        let mut state = [p.line_count", """    let result = syntax_ffi::cs_p_recovery_result(
-        lexed.len().try_into().unwrap(), file.as_ref().map_or(u32::MAX, |_| 0),
-        p.margin_ranges.len().try_into().unwrap(),
-    ).unwrap();
-    if result.value != 0 {
-        let file = file.unwrap();
-""")
-replace("parser/migration.rs", "    if lexed.is_empty()", "        return (parsed, p.edits);",
-        "    if result.status == 0 {\n")
-replace("parser/migration.rs", "    p.pos = start + 2;", "#[cfg(test)]\n#[derive(Clone, Copy, Debug, Default", """    let head = start.try_into().unwrap();
-    let count = tokens.len().try_into().unwrap();
-    let boundary = |at| syntax_ffi::cs_p_attribute_boundary(head, count, at).unwrap() as usize;
-    p.pos = boundary(u32::MAX);
-    p.attr_value()?;
-    Ok(p.tokens[boundary(p.pos.try_into().unwrap())].span)
-}
-
-""")
 replace("parser.rs", "    fn use_decl(", "    /// `fn name(param:", (adapter / "imports.rs").read_text() + "\n\n")
 replace("parser.rs", "    /// Whether the line begins", "    /// An attribute\x27s value.", (adapter / "elements.rs").read_text() + "\n")
 replace("parser.rs", "    fn literal_line(", "    fn action(", (adapter / "literals.rs").read_text() + "\n")
@@ -274,3 +234,10 @@ for kind, label, var, child, field, end in (
 """)
 replace("parser.rs", "    /// One top-level declaration", "    fn declaration(&mut self,",
         (adapter / "publication.rs").read_text() + "\n")
+
+# Only the original tests follow the installed migration entry points.
+replace("parser/migration.rs", "//! Repairs recorded", "#[cfg(test)]\n#[derive(Clone, Copy, Debug, Default",
+        "\n".join((adapter / name).read_text() for name in
+                  ("session.rs", "repair_adapter.rs", "margins.rs", "outcome.rs")))
+replace("migrate.rs", "    start: Span,\n    end: Span,\n    text: String,", "}\n\nimpl Edit {",
+        "    pub(crate) start: Span,\n    pub(crate) end: Span,\n    pub(crate) text: String,\n")

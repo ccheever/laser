@@ -492,3 +492,39 @@ enclosing session on discards and return child progress separately.
 A saved session is a value copy. These three rows total 2,157 lines
 with overlapping dependencies. No row rises on the interface alone.
 See EXPORTS.md for the request and outcome tags.
+
+### cursor
+
+The migration entry now uses shared/session.lsrk in cursor/entry_session.lsrk.
+cs_p_boot constructs the CsParser defaults. cs_p_file_request selects
+file_all or file_all_raw. cs_p_session_open and cs_p_session_finish drive
+the canonical and attribute requests. In parser/migration.rs these
+replace the entry and exit decisions, including publication after
+partial recovery. Only the requested grammar calls cross to parser.rs.
+One file session owns the original lexer count, even if a grammar
+temporarily swaps tokens.
+
+Import CsSpanEntry and cs_span_set from shared/locations.lsrk for
+name tables in parser.rs and parser/blocks.rs. Use cs_span_find in
+place of get. The key stays with its document. cs_p_margin_map already
+uses this for parser/migration.rs. Keep the final Rust BTreeMap solely
+as the caller's result conversion. Import CsRepairRange and
+cs_repair_insert from shared/edits.lsrk for an ordered edit stream.
+cs_p_apply_optional uses them in place of migrate::apply_edits for
+the parser's canonical option pass. cs_p_retired_id replaces the
+Rust predicate in the lexical and file closure adapters.
+
+The first waiting row is parser/migration.rs (315 lines). Its Rust
+test module is copied byte for byte. The other parser rows still
+depend on grammar callbacks and side state. The map and edit arena
+are shared primitives for these rows. Their publication alone does
+not finish either parser.rs or parser/blocks.rs.
+
+### migrate
+
+For migrate.rs, import CsRepairRange, cs_repair_after and
+cs_repair_insert from shared/edits.lsrk. The canonical pass in
+cursor/entry_session.lsrk exercises offset calculation, ordered
+insertion and output. For apply_edits_with, add the boundary
+visitor at each copy point and retain original source offsets.
+The no-visitor path in the parser does not cover that visitor.

@@ -5,10 +5,12 @@ cs_is_platform output
 cs_is_reserved output
 cs_lex_cst output
 cs_measure_edit_geometry output
+cs_p_apply_optional repair
 cs_p_attr_fold repair
 cs_p_attr_unit repair
 cs_p_attribute_boundary repair
 cs_p_body_step match
+cs_p_boot repair
 cs_p_call_plans match
 cs_p_call_step match
 cs_p_consume match
@@ -20,6 +22,7 @@ cs_p_element_name repair
 cs_p_element_next match
 cs_p_file_outcome match
 cs_p_file_refusals match
+cs_p_file_request repair
 cs_p_if_chain match
 cs_p_if_return match
 cs_p_if_suffix match
@@ -31,6 +34,7 @@ cs_p_interval_mark match
 cs_p_line match
 cs_p_literal_step match
 cs_p_lookahead repair
+cs_p_margin_map repair
 cs_p_match_cells match
 cs_p_match_request match
 cs_p_match_store match
@@ -48,6 +52,9 @@ cs_p_read_key output
 cs_p_recovery_result output
 cs_p_repeated match
 cs_p_required match
+cs_p_retired_id repair
+cs_p_session_finish repair
+cs_p_session_open repair
 cs_p_side_frame match
 cs_p_signature_step match
 cs_p_source_text output
