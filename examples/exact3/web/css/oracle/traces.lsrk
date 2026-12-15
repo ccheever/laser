@@ -165,3 +165,21 @@ pub fn test_web_css_binding_document_limit() -> bool:
 	s[2]=0xfffffffe
 	if not web_css_next(edit s: s.as_mut_slice()): return false
 	return not web_css_next(edit s: s.as_mut_slice()) and s[2]==0xffffffff
+
+pub fn test_web_css_binding_loans() -> bool:
+	facets fuel
+	var sizes: FixedArray[u32, 3]=fixed_new()
+	var s: FixedArray[u32, 5]=fixed_new()
+	if web_css_capacity(s: s.as_slice().take(0), bytes: 0, payload: 0, room: 0, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[0]!=5 or sizes[1]!=0 or sizes[2]!=0: return false
+	if web_css_count(s.as_slice().take(4))!= -3 or web_css_count(s.as_slice())!=0: return false
+	s[0]=1
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 8, room: 20, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[0]!=16 or sizes[1]!=56 or sizes[2]!=41: return false
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 7, room: 0x7fffffff, edit sizes: sizes.as_mut_slice())!=0: return false
+	if sizes[1]!=8 or sizes[2]!=0xffffffff: return false
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 7, room: 0x80000000, edit sizes: sizes.as_mut_slice())!= -3: return false
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 0xffffffff, room: 1, edit sizes: sizes.as_mut_slice())!= -3: return false
+	s[1]=1
+	if web_css_capacity(s: s.as_slice(), bytes: 8, payload: 8, room: 20, edit sizes: sizes.as_mut_slice())!=0: return false
+	return sizes[0]==5 and sizes[1]==8 and sizes[2]==41

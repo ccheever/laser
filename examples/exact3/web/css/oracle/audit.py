@@ -26,6 +26,7 @@ FAULTS=[
     ("attributes","radix: 36","radix: 2"),
     ("attributes","if added>=0:","if added>0:"),
     ("javascript","not development and not link","not development or not link"),
+    ("state","payload>=pool-s[4]","payload>pool-s[4]"),
     ("state","overhead<saved","overhead>saved"),("state","tuples>1","tuples>2"),
     ("resolve","c>57","c<57"),("resolve","cursor=as_u32(slot)+3","cursor=as_u32(slot)+2"),
 ]

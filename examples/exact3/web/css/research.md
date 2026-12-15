@@ -180,3 +180,16 @@ the unchanged 78-line layout sibling as well makes the graph self-contained.
 With the explicit order, CSS plus automatic peers passed laser check
 (1,025/2,340 checks deleted) and the unheld assembly took 471 source
 files. Copies under vendor are excluded from CSS coverage.
+
+## Persistent storage
+
+Changing to compiler 335a4d45 reopens typed cross-file loans but an
+owner still cannot lend its own u32 and byte arenas as mutable slices.
+Both the owner method and a helper receiving its arena report
+`LSR0107 unknown Arena method as_mut_slice`. The byte path also reports
+`LSR1003 as_mut_slice requires a local var of type Arena[u8]`. Keeping
+the pointer-free census loan lets the same sheet implementation serve
+native and Wasm calls. A K capacity query now sizes the next loans. A
+full output buffer alone no longer doubles an already sufficient
+interning pool. Tests cover the exact byte boundary, an extra semicolon,
+a finalized sheet and capacity arithmetic at the u32 limit.

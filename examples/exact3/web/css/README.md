@@ -14,7 +14,7 @@ their style snapshots and event state.
 | can_share_class | web_css_share | Census supplies sheet and region facts |
 | can_hoist_site, can_hoist_prefix, dynamic_style_ids | web_css_site | K reduces borrowed binding facts to eligibility and exclusions |
 | normalize_css | web_css_normalize | K owns declaration spans, group selection, order and rendering |
-| Sheet, Sheet.enabled, Default | web_css_init, web_css_enabled | One private sheet per census, cleared on reinitialization |
+| Sheet, Sheet.enabled, Default | web_css_init, web_css_enabled | One private sheet per census. K sets the initial and retry sizes with web_css_capacity and exposes counts with web_css_count |
 | Sheet.MARK, SHEET_SLOT | WEB_CSS_MARK, WEB_CSS_SLOT | Immutable protocol bytes |
 | init_for_build, init | web_css_init | K admits the build and clears entries, counts and ranks |
 | apply_doc, next_doc | web_css_apply, web_css_next | K owns document number and irreversible disable within a build |
@@ -50,7 +50,7 @@ The Rust oracle and adapter are scaffolding and excluded from coverage.
 
 A census gives one build exclusive access to a pair of buffers. Only
 K constructs entries, chooses IDs, assigns classes and advances counters.
-The adapter grows the backing Vecs on a capacity refusal. All callers
+The adapter grows the backing Vecs to K's requested lengths on a capacity refusal. All callers
 must initialize before use, keep the two loans together and discard the
 entire scratch output on refusal. The state words begin with enabled,
 finalized, document, entry count and used bytes. Six words per entry hold
@@ -99,7 +99,7 @@ accessors. The original Rust tree is read only. The scoped runner records
 which named test threads returned from K. A passing binary alone cannot
 establish that every case reached a CSS function.
 
-Scaffolding includes 581 lines of Rust adapter, 404 of Rust fixtures and
-drivers, 710 of Python, 91 of JavaScript and 260 of K test helpers.
+Scaffolding includes 594 lines of Rust adapter, 404 of Rust fixtures and
+drivers, 711 of Python, 91 of JavaScript and 278 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.

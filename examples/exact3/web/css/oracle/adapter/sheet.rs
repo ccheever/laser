@@ -192,9 +192,11 @@ pub(crate) struct Sheet {
 }
 impl Default for Sheet {
     fn default() -> Self {
+        let mut sizes = [0; 3];
+        assert_eq!(k::web_css_capacity(&[], 0, 0, 0, &mut sizes), Ok(0));
         Self {
             enabled: false,
-            words: vec![0; 5],
+            words: vec![0; sizes[0] as usize],
             bytes: vec![],
         }
     }
@@ -262,9 +264,20 @@ impl Sheet {
             let n = call(&mut self.words, &mut self.bytes, &mut which, &mut dst);
             observed();
             if n == -1 {
-                self.words.resize(self.words.len() * 2 + 6, 0);
-                self.bytes.resize(self.bytes.len() * 2 + size + 32, 0);
-                dst.resize(dst.len() * 2, 0);
+                let mut sizes = [0; 3];
+                assert_eq!(
+                    k::web_css_capacity(
+                        &self.words,
+                        index(self.bytes.len()),
+                        index(size),
+                        index(dst.len()),
+                        &mut sizes
+                    ),
+                    Ok(0)
+                );
+                self.words.resize(sizes[0] as usize, 0);
+                self.bytes.resize(sizes[1] as usize, 0);
+                dst.resize(sizes[2] as usize, 0);
                 continue;
             }
             let n = usize::try_from(n).unwrap();
@@ -335,7 +348,7 @@ impl Sheet {
         assert!(k::web_css_finalize(&mut self.words, &self.bytes).unwrap() >= 0)
     }
     fn count(&self) -> usize {
-        self.words[3] as usize
+        usize::try_from(k::web_css_count(&self.words).unwrap()).unwrap()
     }
     pub(crate) fn snapshot_uses(&self) -> Vec<usize> {
         let mut buf = vec![0; self.count()];
