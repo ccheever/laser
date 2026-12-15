@@ -121,3 +121,12 @@ The final archive replay passed on native O3, native ASan/UBSan, Pilot
 and Node Wasm with the Rust reference variables unset. All 94 production
 functions ran. The separate radix stress command in README.md matched
 one million operations and lower bounds against Rust.
+
+The full gate ran from a Git archive of layout/api at 9ba96af9e,
+using compiler 2f0700f0 and rustc 1.100.1 on macOS arm64. The directory
+digest was unchanged after the run. It rejected 48 deterministic faults
+and all 34 binding bypasses. The original and integrated suites each
+passed 115 layout and 65 grid tests. The subsequent changes to two
+existing replay cases were checked separately on all four targets of
+the replay. The production source digest matches the final checkout.
+The earlier audit's Linux result predates these changes.
