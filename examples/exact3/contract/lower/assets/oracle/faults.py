@@ -3,6 +3,7 @@ from join import read
 import re
 
 edits = [
+    ('targets','event>=16','false'),
     ('images','kind==1 or kind==2','kind==1'),
     ('sounds','size>=s.len-body','size>s.len-body'),
     ('sounds','wav[0]>wav[1]*10','wav[0]>=wav[1]*10'),
