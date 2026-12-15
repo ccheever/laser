@@ -17,6 +17,7 @@ def source(name):
 def copy_tree():
     if tree.exists(): shutil.rmtree(tree)
     shutil.copytree(root,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','node_modules'))
+    (tree/'target').mkdir(exist_ok=True)
 
 def observe():
     shutil.copyfile('oracle/observe.rs',src/'pages_observe.rs')
@@ -27,10 +28,13 @@ def observe():
         end=s.index('\n}',body)
         return s[:body]+'''
     #[allow(unused_imports)] use crate::pages_observe::{record,hex};
+    '''+('let located=location.is_some();' if name=='check_expr_reason' else '')+'''
     let result=(|| {'''+s[body:end]+'''
     })();
     '''+log+'''
     result'''+s[end:]
+    packing=Path('oracle/adapter/native_route.rs').read_text()
+    packing=packing[packing.index('    let mut headers ='):packing.index('    let result =')]
     modules={
       'head':{
         'helper':'''let title=crate::resource::quote(&census.title);
@@ -42,6 +46,7 @@ def observe():
         'enabled':'''let kinds:String=plan.nodes.iter().map(|n|format!("{:02x}",n.node_type)).collect();
         record(format!("enabled {kinds} {} {result}",exact_kernel_style::NodeType::Head as u8));'''},
       'native_route':{
+        'check_expr_reason':packing+Path('oracle/reasons.rs').read_text(),
         'authored_name':'''record(format!("name {} {}",hex(name),String::len(&result)));''',
         'candidate_route':'''let selected=plan.route_pattern(url).or_else(||plan.route_index().fallback());
         if let Some(i)=selected {
@@ -63,15 +68,16 @@ def observe():
             s=hook(s,fn,log)
         (src/(name+'.rs')).write_text(s)
 
-def suite(label,args,observe=False):
+def suite(label,args,observe=False,extra=(),fault='',workspace=tree):
     log=work/(label+'.log')
     trace=work/(label+'.trace')
     trace.write_text('')
     key='PAGES_CAPTURE' if observe else 'PAGES_HITS'
     print('running',label,*args,flush=True)
+    command=args+['--','--test-threads=2',*extra]
     with log.open('w') as out:
-        rc=subprocess.run(args+['--','--test-threads=2'],cwd=tree,
-            env=dict(env,**{key:str(trace)}),stdout=out,stderr=subprocess.STDOUT).returncode
+        rc=subprocess.run(command,cwd=workspace,
+            env=dict(env,PAGES_BYPASS=fault,**{key:str(trace)}),stdout=out,stderr=subprocess.STDOUT).returncode
     s=log.read_text()
     rows=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',s)
     results={k:sum(int(row[i]) for row in rows) for i,k in enumerate(['passed','failed','ignored'])}
@@ -80,9 +86,13 @@ def suite(label,args,observe=False):
         thread,_,call=line.partition('\t')
         calls[thread]+=1
     tests=re.findall(r'^test (\S+) \.\.\. ok$',s,re.M)
-    results.update(exit=rc,commands=[' '.join(args+['--','--test-threads=2'])],
+    results.update(exit=rc,commands=[' '.join(command)],
         traced_tests=sorted(set(tests).intersection(calls)),calls=sum(calls.values()))
-    if rc: print(s[-2500:],flush=True)
+    results['failures']=re.findall(r'^test (\S+) \.\.\. FAILED$',s,re.M)
+    if fault:
+        results['commands'][0]='PAGES_BYPASS='+fault+' '+results['commands'][0]
+        assert rc and results['failed'] and 'seeded bypass '+fault in s
+    elif rc: print(s[-800:],flush=True)
     print(label,results['passed'],results['failed'],results['ignored'],results['calls'],flush=True)
     return results
 
@@ -91,9 +101,51 @@ def capture():
     result=suite('capture',cargo+targets,True)
     if not result["passed"]: return result
     lines=sorted(set(s.split('\t',1)[1] for s in (work/'capture.trace').read_text().splitlines()))
-    (work/'observed.tsv').write_text('\n'.join(lines)+'\n')
+    (work/'observed.tsv').write_text('\n'.join(l+'-' if l.endswith(' ') else l for l in lines)+'\n')
     return result
 
 if __name__=='__main__':
     copy_tree()
     print(capture())
+
+def full(label,package):
+    import sys, shlex
+    cmd=cargo[:-1]+[package]
+    if sys.platform=='darwin':
+        cmd=['sandbox-exec','-p','(version 1)(allow default)(deny network*)']+cmd
+    elif sys.platform.startswith('linux'):
+        cmd=[sys.executable,'-B',str(Path('../oracle/offline.py').resolve())]+cmd
+    log=work/(label+'.log')
+    trace=work/(label+'.trace')
+    trace.write_text('')
+    options=dict(env,RUST_TEST_THREADS='2',PAGES_HITS=str(trace),CARGO_NET_OFFLINE='true',
+        NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
+    (tree/'target').mkdir(exist_ok=True)
+    print('running',label,flush=True)
+    with log.open('w') as out:
+        rc=subprocess.run(cmd,cwd=tree,env=options,stdout=out,stderr=subprocess.STDOUT).returncode
+    summary=summarize(label,rc,shlex.join(cmd))
+    print(label,summary,flush=True)
+    (work/(label+'.json')).write_text(json.dumps(summary))
+    return summary
+
+
+def summarize(label,rc,command):
+    out=(work/(label+'.log')).read_text()
+    trace=work/(label+'.trace')
+    sections=re.split(r'(?m)(?=^ +(?:Running [^\n]+\.rs \(|Doc-tests ))',out)[1:]
+    totals=collections.Counter()
+    failed=[]
+    for group in sections:
+        stats=re.findall(r'(?m)^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',group)
+        if stats:
+            totals.update(dict(zip(['passed','failed','ignored'],map(int,stats[-1]))))
+            # Nested test processes can also print a FAILED banner. Only
+            # the final parent failure list belongs to this target.
+            if int(stats[-1][1]):
+                block=group.rsplit('test result:',1)[0].rsplit('\nfailures:\n',1)[-1]
+                names=re.findall(r'(?m)^    (\S+)$',block)
+                assert len(names)==int(stats[-1][1]),(group[:90],names)
+                failed.extend(names)
+    return dict(totals,exit=rc,command=command,traced_entries=len(trace.read_text().splitlines()),
+                failures=sorted(failed))

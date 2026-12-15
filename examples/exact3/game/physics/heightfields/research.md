@@ -12,7 +12,7 @@ The archive passed 42 three-arm tests both without Rust and after a fresh Rust h
 
 The replay includes full 65,536-cell and 65,537-cell saved meshes (`test_hf_saved_capacity`) and cluster windows (`test_hf_window_capacity`), checking both sides of the cell-count guard in `hf_read` and `hf_window`. Node runs the actual Wasm builder and recognizer. Short axis and visit loans, malformed stride and insufficient triangle storage also run under all three replay engines.
 
-Across seven alternating release pairs, Rust took a median 25,765,209 ns and K through the adapter took 25,476,083 ns. Median peak RSS was 2,588,672 bytes for Rust and 2,457,600 bytes for K. Every paired digest matched. See bench.json for individual measurements.
+Across seven alternating release pairs on compiler 335a4d45 (update 6), Rust took a median 29,838,792 ns and K through the adapter took 28,156,458 ns. The per-pair K/Rust ratio ranged from 0.86 to 1.04. That range crosses parity, so the comparison is inconclusive. Median peak RSS was 2,605,056 bytes for Rust and 2,555,904 bytes for K. Every paired digest matched. The host load average was about 34. The update 4 run gave 25,765,209 and 25,476,083 ns. See bench.json for individual measurements.
 
 ## Mutation audit and compiler update 4
 

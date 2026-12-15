@@ -1,0 +1,121 @@
+// Internal PlanError and CodeError tags follow the vendored plan order.
+// A scalar occupies eight bytes, a string is length-prefixed UTF-8.
+// 1 inserts a decimal, 2 a Debug string, 3 a bool, 4 a region kind.
+fn cli_emit_plan_format(p: Slice[u8], tag: u8, edit w: CliEmitWriter, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag==1: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"Truncated { needed: \x01, available: \x01 }")
+	if tag==2: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadMagic")
+	if tag==3: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"DeriveOrder { row: \x01, dependency: \x01 }")
+	if tag==4: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"WrongEntry")
+	if tag==5: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"WrongSurface { plan: \x02, host: \x02 }")
+	if tag==6: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"UnsupportedVersion(\x01)")
+	if tag==7: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"FormatDigestMismatch { expected: \x01, actual: \x01 }")
+	if tag==8: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"UnadmittedTable { id: \x01, table: \x02 }")
+	if tag==9: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"TableDigestMismatch { table: \x02, expected: \x01, actual: \x01 }")
+	if tag==10: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadCount(\x01)")
+	if tag==11: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadUtf8")
+	if tag==12: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"TrailingBytes(\x01)")
+	if tag==13: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"UnknownEnum { table: \x02, field: \x02, value: \x01 }")
+	if tag==14: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadReference { table: \x02, row: \x01, field: \x02 }")
+	if tag==15: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadCode { table: \x02, row: \x01, field: \x02, error: ")
+	if tag==16: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"UnknownValueTag(\x01)")
+	if tag==17: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"NonFiniteValue")
+	if tag==18: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"ValueTooDeep")
+	if tag==19: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"RegionArms { region: \x01, kind: \x04, arms: \x01 }")
+	if tag==20: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"ArmOwner { arm: \x01 }")
+	if tag==21: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"TimerWait { timer: \x01 }")
+	if tag==22: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"ZeroInterval { timer: \x01 }")
+	if tag==23: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"FrameTimer { timer: \x01 }")
+	if tag==24: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"MutationSlotOwned { mutation: \x01, slot: \x01 }")
+	if tag==25: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"MutationSlotType { mutation: \x01, slot: \x01 }")
+	if tag==26: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"FaceWeight { face: \x01, weight: \x01 }")
+	if tag==27: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"FaceStretch { face: \x01 }")
+	if tag==28: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"FaceSource { face: \x01 }")
+	if tag==29: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"DuplicateFace { family: \x01, face: \x01, weight: \x01, italic: \x03 }")
+	if tag==30: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"StackMembers { stack: \x01, members: \x01 }")
+	if tag==31: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"StackMember { member: \x01 }")
+	if tag==32: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"GenericStacks")
+	if tag==33: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"TooManyStacks(\x01)")
+	if tag==34: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"SiteTooDeep { table: \x02, row: \x01 }")
+	if tag==35: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"TypeCycle { ty: \x01 }")
+	return -2
+
+fn cli_emit_code_format(p: Slice[u8], tag: u8, edit w: CliEmitWriter, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag==1: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"Empty")
+	if tag==2: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"Truncated { pc: \x01 }")
+	if tag==3: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"UnknownOpcode { pc: \x01, byte: \x01 }")
+	if tag==4: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"NonFinite { pc: \x01 }")
+	if tag==5: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadIndex { pc: \x01, table: \x02, index: \x01 }")
+	if tag==6: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadEnum { pc: \x01, name: \x02, value: \x01 }")
+	if tag==7: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"NoReturn")
+	if tag==8: return cli_emit_pattern(p:, edit w:, edit dst:, fmt: b"BadJump { pc: \x01, target: \x01 }")
+	return -2
+
+fn cli_emit_wide(edit w: CliEmitWriter, edit dst: Slice[u8], x: u64) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	var v=x
+	while true:
+		i-=1
+		buf[i]=as_u8(48+v%10)
+		v=v/10
+		if v==0: break
+	return cli_emit_put(edit w:, edit dst:, s: buf.as_slice().tail(i))
+
+fn cli_emit_pattern(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], fmt: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	for i in 0..<fmt.len:
+		let c=fmt[i]
+		if c>4:
+			let _=cli_emit_byte(edit w:, edit dst:, c:)
+		else if c==2:
+			if p.len-at<4: return -2
+			let size=p.read_u32_le(at)
+			at+=4
+			if size>p.len-at: return -2
+			if base_validate(p.tail(at).take(size))!=as_u64(size): return -2
+			let _=cli_emit_debug(edit w:, edit dst:, s: p.tail(at).take(size))
+			at+=size
+		else:
+			if p.len-at<8: return -2
+			let n=p.read_u64_le(at)
+			at+=8
+			if c==1:
+				let _=cli_emit_wide(edit w:, edit dst:, x: n)
+			if c==3:
+				if n>1: return -2
+				if n==0:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"false")
+				else:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"true")
+			if c==4:
+				if n>2: return -2
+				if n==0:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"When")
+				if n==1:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"Each")
+				if n==2:
+					let _=cli_emit_put(edit w:, edit dst:, s: b"Match")
+	return as_i64(at)
+
+@export_abi
+pub fn cli_emit_invalid(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len==0: return -2
+	if dst.len==0: return -1
+	var w=CliEmitWriter(pos: 1, status: 1)
+	let _=cli_emit_put(edit w:, edit dst:, s: b"invalid plan: ")
+	let n=cli_emit_plan_format(p: p.tail(1), tag: p[0], edit w:, edit dst:)
+	if n<0: return n
+	var at=1+as_u32(n)
+	if p[0]==15:
+		if at>=p.len: return -2
+		let count=cli_emit_code_format(p: p.tail(at+1), tag: p[at], edit w:, edit dst:)
+		if count<0: return count
+		at+=1+as_u32(count)
+		let _=cli_emit_put(edit w:, edit dst:, s: b" }")
+	if at!=p.len: return -2
+	return cli_emit_finish(w:, edit dst:)

@@ -9,3 +9,5 @@ pin
 unpack
 ustar
 wire
+retention
+gzip

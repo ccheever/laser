@@ -1,5 +1,6 @@
 import re
 def route(raw,base):
+    raw=raw.replace("use exact_static_web::sdui::stream::sha256_b64;","")
     raw=raw[:raw.index("fn inject_demo_assets(")]+raw[raw.index("fn collect_files("):]
     raw=raw[:raw.index("fn read_request(")]+(base/"request.rs").read_text()+raw[raw.index("fn handle_app_client("):]
     raw=raw[:raw.index("fn write_http_chunk(")]+(base/"transport.rs").read_text()+raw[raw.index("fn repo_root("):]

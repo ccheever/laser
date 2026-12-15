@@ -124,8 +124,10 @@ fn compare_doc(s: &str, i: usize) {
 fn shapes_extra_generated() {
     let mut seed = 0x5eeda171_u64;
     let mut refusals = 0;
+    let mut finite_seed = 0x5eeda17100000001_u64;
     let mut path_seed = 0xab51u64;
     let mut count = 0;
+    let base = url::Url::parse("https://markup.invalid/").unwrap();
     for i in 0..1_000_000 {
         let s = document(i, &mut seed);
         let trial = std::panic::catch_unwind(|| compare_doc(&s, i));
@@ -182,7 +184,13 @@ fn shapes_extra_generated() {
             scheme.is_ok(),
             "scheme {i} {s:?}"
         );
+        let href = s.trim();
+        if crate::shapes_bridge::emit(64, &[], &[href]) == "A" {
+            let resolved = base.join(href).unwrap();
+            assert_eq!(resolved.scheme(), "https", "local {i} {href:?}");
+        }
         compare_kept(i, &s);
+        compare_finite(i, &mut finite_seed);
         compare_path(i, &mut path_seed);
         count += 1;
     }
@@ -240,4 +248,32 @@ fn compare_kept(i: usize, tail: &str) {
         reference,
         "activation {i} {source:?}"
     );
+}
+
+// Vary the quoted parameter independently of Markdown and its grammar.
+fn compare_finite(i: usize, seed: &mut u64) {
+    const EXTRA: &[char] = &[
+        '<', '>', '-', '"', '\\', '@', '/', '\x7f', '\u{2028}', '\u{2029}', 'é', '😀', '\u{fffd}',
+        '\u{2027}', '\u{80}', '!', ' ',
+    ];
+    let mut name = String::new();
+    for _ in 0..next(seed) % 14 {
+        let j = next(seed) % (32 + EXTRA.len());
+        name.push(if j < 32 {
+            char::from(j as u8)
+        } else {
+            EXTRA[j - 32]
+        });
+    }
+    if i % 7 == 0 {
+        name = format!("--{name}>");
+    }
+    let value = if i % 5 == 0 { "" } else { "v" };
+    let expected = if name.starts_with('@') {
+        format!("V{value}")
+    } else {
+        format!("Ffinite({value},{})", crate::resource::quote(&name))
+    };
+    let got = crate::shapes_bridge::emit(26, &[1, 1, 1], &[&name, value]);
+    assert_eq!(got, expected, "finite {i} {name:?}");
 }

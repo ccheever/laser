@@ -156,6 +156,15 @@ pub fn differences() {
             );
         }
     }
+    let (layout, _, id) = number();
+    for raw in crate::module_cases::malformed() {
+        let err = layout.verify(raw.as_bytes(), id).unwrap_err();
+        println!(
+            "diff\t1\t00\t{}\t{id}\t{}",
+            crate::hex(raw.as_bytes()),
+            crate::hex(err.as_bytes())
+        );
+    }
     let legacy = br#"{"version":2,"args":[{"List":[{"Scalar":"Number"},1]}]}"#;
     let id = signature_id(legacy);
     let known = Layout::read(&[List(Box::new(Number))]).unwrap();

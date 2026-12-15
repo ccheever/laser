@@ -1,99 +1,114 @@
-     Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/60287eefd88ef0ff/out/feed-60287eefd88ef0ff)
-
-running 12 tests
-test feed_closure_and_handwritten_bytes ... FAILED
-test seeded_feed_hostless_forced_refresh ... FAILED
-
-failures:
-
----- feed_closure_and_handwritten_bytes stdout ----
-feed.raw = 17901
-feed.brotli = 5052
-feed.script = 16812
-feed.script_brotli = 4777
-
-thread 'feed_closure_and_handwritten_bytes' (1851978) panicked at web/tests/feed.rs:69:5:
-feed.raw = 17901: growth needs a recorded exception
-feed.brotli = 5052: growth needs a recorded exception
-feed.script = 16812: growth needs a recorded exception
-feed.script_brotli = 4777: growth needs a recorded exception
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
----- seeded_feed_hostless_forced_refresh stdout ----
-{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
-
-
-
-thread 'seeded_feed_hostless_forced_refresh' (1852327) panicked at web/tests/feed.rs:313:5:
-feed hostless batches: [1]
-
-
-failures:
-    feed_closure_and_handwritten_bytes
-    seeded_feed_hostless_forced_refresh
-
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.76s
-
-error: test failed, to rerun pass `-p exact-static-web --test feed`
-     Running tests/form.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1b26823ea9463a77/out/form-1b26823ea9463a77)
-
-running 8 tests
-test standalone_form_and_static_items_keep_their_script_bounds ... FAILED
-
-failures:
-
----- standalone_form_and_static_items_keep_their_script_bounds stdout ----
-
-thread 'standalone_form_and_static_items_keep_their_script_bounds' (1852731) panicked at web/tests/form.rs:364:5:
-standalone form ships 9664 bytes, above 8,909
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-
-failures:
-    standalone_form_and_static_items_keep_their_script_bounds
-
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 6.03s
-
-error: test failed, to rerun pass `-p exact-static-web --test form`
-     Running tests/list_decl.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/5d8503672513527e/out/list_decl-5d8503672513527e)
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eab954bb291df41b/out/browser_fixture-eab954bb291df41b)
 
 running 11 tests
-test control_publication_matches_main_bytes ... FAILED
-test long_list_fixture_writes_both_declarations_and_zero_extra_script_logic ... FAILED
-test static_long_list_emits_declarations_and_zero_script ... FAILED
+test counter_closure_ratchet ... FAILED
+test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
+test seeded_active_browser_steps ... FAILED
+test seeded_idle_client_does_not_block_server_shutdown ... FAILED
+test seeded_text_geometry has been running for over 60 seconds
+test seeded_text_geometry ... FAILED
 
 failures:
 
----- control_publication_matches_main_bytes stdout ----
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
 
-thread 'control_publication_matches_main_bytes' (1855594) panicked at web/tests/list_decl.rs:521:5:
-assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
-  left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
- right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
+thread 'counter_closure_ratchet' (3585609) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
+---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
 
-thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (1855691) panicked at web/tests/list_decl.rs:112:73:
-called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (3585841) panicked at web/tests/browser_fixture.rs:593:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
----- static_long_list_emits_declarations_and_zero_script stdout ----
+---- seeded_active_browser_steps stdout ----
 
-thread 'static_long_list_emits_declarations_and_zero_script' (1855853) panicked at web/tests/list_decl.rs:159:5:
-assertion `left == right` failed
-  left: 1
- right: 250
+thread 'seeded_active_browser_steps' (3585642) panicked at web/tests/browser_fixture.rs:873:5:
+bun test v1.3.12 (700fc117)
+
+running 1 test
+test std_site ... FAILED
+
+failures:
+
+failures:
+    std_site
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 4.48s
+
+
+web/tests/browser.test.mjs:
+
+thread 'std_site' (3585866) panicked at web/tests/browser_fixture.rs:288:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+36 |   let timer,active=true;
+37 |   const reading=(async()=>{
+38 |     while(active){
+39 |       try{return (await Bun.file(file).text()).trim();}
+40 |       catch(error){if(error.code!=='ENOENT')throw error;}
+41 |       if(child.exitCode!==null)throw Error(`browser_fixture exited before readiness: ${child.exitCode}`);
+                                          ^
+error: browser_fixture exited before readiness: 101
+      at <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:41:38)
+      at async fixtureAddress ($TMPDIR/reference/web/tests/browser.test.mjs:45:28)
+      at async <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:89:16)
+(fail) (unnamed) [4518.03ms]
+103 |       let timer;
+104 |       try {
+105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
+106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
+107 |         })]);
+108 |         expect(code).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 101
+
+      at <anonymous> ($TMPDIR/reference/web/tests/browser.test.mjs:108:22)
+(fail) (unnamed) [13.00ms]
+
+ 0 pass
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [5.08s]
+
+
+---- seeded_idle_client_does_not_block_server_shutdown stdout ----
+
+thread 'seeded_idle_client_does_not_block_server_shutdown' (3586577) panicked at web/tests/browser_fixture.rs:545:56:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- seeded_text_geometry stdout ----
+
+thread 'seeded_text_geometry' (3586598) panicked at web/tests/browser_fixture.rs:790:9:
+assertion `left == right` failed: bun test v1.3.12 (700fc117)
+
+web/tests/browser.test.mjs:
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling ring v0.17.14
+killed 1 dangling process
+(fail) (unnamed) [60000.34ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.08s]
+
+  left: false
+ right: true
 
 
 failures:
-    control_publication_matches_main_bytes
-    long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
-    static_long_list_emits_declarations_and_zero_script
+    counter_closure_ratchet
+    seeded_active_browser_steps
+    seeded_client_hangup_keeps_the_next_request_alive
+    seeded_idle_client_does_not_block_server_shutdown
+    seeded_text_geometry
 
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.73s
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 65.44s
 
-error: test failed, to rerun pass `-p exact-static-web --test list_decl`
-error: 3 targets failed:
-    `-p exact-static-web --test feed`
-    `-p exact-static-web --test form`
-    `-p exact-static-web --test list_decl`
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`

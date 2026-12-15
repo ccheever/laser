@@ -1,703 +1,966 @@
 file	line	class	was	became	result	seconds	source
-sanitize.lsrk	10	1	>	>=	refused	3	if s.len>dst.len-n: return false
+sanitize.lsrk	10	1	>	>=	refused	4	if s.len>dst.len-n: return false
 sanitize.lsrk	10	1	s.len>dst.len-n	true	refused	3	if s.len>dst.len-n: return false
-sanitize.lsrk	10	1	false	true	refused	3	if s.len>dst.len-n: return false
-sanitize.lsrk	10	1	s.len>dst.len-n	false	refused	4	if s.len>dst.len-n: return false
-sanitize.lsrk	10	2	-	+	refused	3	if s.len>dst.len-n: return false
+sanitize.lsrk	10	1	false	true	refused	8	if s.len>dst.len-n: return false
+sanitize.lsrk	10	1	s.len>dst.len-n	false	refused	7	if s.len>dst.len-n: return false
+sanitize.lsrk	10	2	-	+	refused	4	if s.len>dst.len-n: return false
 sanitize.lsrk	11	1	<	<=	refused	0	for i in 0..<s.len:
-sanitize.lsrk	12	2	+	-	refused	4	dst[n+i]=s[i]
-sanitize.lsrk	14	1	true	false	refused	3	return true
-sanitize.lsrk	19	1	!=	==	refused	4	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	19	1	base_validate(raw)!=as_u64(raw.len)	false	refused	3	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	19	1	base_validate(raw)!=as_u64(raw.len)	true	refused	4	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	19	2	-	+	refused	0	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	19	3	2	3	refused	2	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	19	3	2	1	refused	2	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	20	3	0	1	refused	3	var n: u32=0
-sanitize.lsrk	21	3	0	1	refused	3	var i: u32=0
-sanitize.lsrk	22	1	i<raw.len	false	refused	2	while i<raw.len:
-sanitize.lsrk	22	1	<	<=	refused	3	while i<raw.len:
-sanitize.lsrk	24	1	c==60	true	refused	2	if c==60:
-sanitize.lsrk	24	1	==	!=	refused	3	if c==60:
-sanitize.lsrk	24	1	c==60	false	refused	4	if c==60:
-sanitize.lsrk	24	3	60	59	refused	2	if c==60:
-sanitize.lsrk	24	3	60	61	refused	2	if c==60:
-sanitize.lsrk	25	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
-sanitize.lsrk	25	1	not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
-sanitize.lsrk	25	1	not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
-sanitize.lsrk	25	2	-	+	refused	1	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
-sanitize.lsrk	25	3	1	0	refused	2	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
-sanitize.lsrk	25	3	1	2	refused	3	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
-sanitize.lsrk	26	1	and	or	refused	2	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	1	and	or	refused	3	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	1	==	!=	refused	2	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	1	c==62 and i>=2 and raw.eq_at(i-2,b"--")	true	refused	3	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	1	c==62 and i>=2 and raw.eq_at(i-2,b"--")	false	refused	5	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	1	>=	>	refused	3	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	2	-	+	refused	3	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	3	2	3	refused	3	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	3	2	3	refused	2	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	3	62	61	refused	2	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	3	62	63	refused	3	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	3	2	1	refused	3	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	26	3	2	1	refused	2	else if c==62 and i>=2 and raw.eq_at(i-2,b"--"):
-sanitize.lsrk	27	1	not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
-sanitize.lsrk	27	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
-sanitize.lsrk	27	1	not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:)	true	refused	2	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
-sanitize.lsrk	27	2	-	+	refused	1	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
-sanitize.lsrk	27	3	1	2	refused	2	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
-sanitize.lsrk	27	3	1	0	refused	2	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
-sanitize.lsrk	29	1	c==226 and raw.eq_at(i,b"\xe2\x80\xa8")	false	refused	3	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa8"):
-sanitize.lsrk	29	1	==	!=	refused	3	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa8"):
-sanitize.lsrk	29	1	c==226 and raw.eq_at(i,b"\xe2\x80\xa8")	true	refused	2	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa8"):
-sanitize.lsrk	29	1	and	or	refused	4	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa8"):
-sanitize.lsrk	29	3	226	227	refused	2	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa8"):
-sanitize.lsrk	29	3	226	225	refused	3	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa8"):
-sanitize.lsrk	30	1	not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:)	true	refused	2	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
-sanitize.lsrk	30	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
-sanitize.lsrk	30	1	not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
-sanitize.lsrk	30	2	-	+	refused	0	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
-sanitize.lsrk	30	3	1	0	refused	2	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
-sanitize.lsrk	30	3	1	2	refused	3	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
-sanitize.lsrk	31	3	2	1	refused	2	i+=2
-sanitize.lsrk	31	3	2	3	refused	2	i+=2
-sanitize.lsrk	32	1	c==226 and raw.eq_at(i,b"\xe2\x80\xa9")	true	refused	2	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa9"):
-sanitize.lsrk	32	1	c==226 and raw.eq_at(i,b"\xe2\x80\xa9")	false	refused	4	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa9"):
-sanitize.lsrk	32	1	and	or	refused	3	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa9"):
-sanitize.lsrk	32	1	==	!=	refused	3	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa9"):
-sanitize.lsrk	32	3	226	227	refused	2	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa9"):
-sanitize.lsrk	32	3	226	225	refused	3	else if c==226 and raw.eq_at(i,b"\xe2\x80\xa9"):
-sanitize.lsrk	33	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
-sanitize.lsrk	33	1	not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
-sanitize.lsrk	33	1	not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
-sanitize.lsrk	33	2	-	+	refused	1	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
-sanitize.lsrk	33	3	1	0	refused	2	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
-sanitize.lsrk	33	3	1	2	refused	2	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
-sanitize.lsrk	34	3	2	1	refused	2	i+=2
-sanitize.lsrk	34	3	2	3	refused	2	i+=2
-sanitize.lsrk	36	1	==	!=	refused	4	if n==dst.len: return -1
-sanitize.lsrk	36	1	n==dst.len	true	refused	2	if n==dst.len: return -1
-sanitize.lsrk	36	1	n==dst.len	false	refused	4	if n==dst.len: return -1
-sanitize.lsrk	36	2	-	+	refused	0	if n==dst.len: return -1
-sanitize.lsrk	36	3	1	0	refused	2	if n==dst.len: return -1
-sanitize.lsrk	36	3	1	2	refused	3	if n==dst.len: return -1
-sanitize.lsrk	38	3	1	0	refused	3	n+=1
-sanitize.lsrk	38	3	1	2	refused	2	n+=1
-sanitize.lsrk	39	3	1	2	refused	3	i+=1
-sanitize.lsrk	39	3	1	0	refused	2	i+=1
-sanitize.lsrk	45	1	!=	==	refused	3	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	45	1	base_validate(raw)!=as_u64(raw.len)	false	refused	3	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	45	1	base_validate(raw)!=as_u64(raw.len)	true	refused	3	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	45	2	-	+	refused	1	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	45	3	2	3	refused	2	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	45	3	2	1	refused	2	if base_validate(raw)!=as_u64(raw.len): return -2
-sanitize.lsrk	46	3	0	1	refused	2	var n: u32=0
-sanitize.lsrk	47	3	0	1	refused	2	var i: u32=0
-sanitize.lsrk	48	1	i<raw.len	false	refused	3	while i<raw.len:
-sanitize.lsrk	48	1	<	<=	refused	3	while i<raw.len:
-sanitize.lsrk	49	1	raw[i]==60	false	refused	3	if raw[i]==60:
-sanitize.lsrk	49	1	==	!=	refused	3	if raw[i]==60:
-sanitize.lsrk	49	1	raw[i]==60	true	SURVIVED	2	if raw[i]==60:
-sanitize.lsrk	49	3	60	59	refused	2	if raw[i]==60:
-sanitize.lsrk	49	3	60	61	refused	2	if raw[i]==60:
-sanitize.lsrk	51	1	>=	>	refused	4	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	51	1	and	or	refused	4	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	51	1	rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style")	true	refused	3	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	51	1	rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style")	false	refused	3	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	51	3	7	8	refused	4	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	51	3	7	6	refused	2	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	51	3	7	6	refused	2	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	51	3	7	8	refused	2	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
-sanitize.lsrk	52	1	not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
-sanitize.lsrk	52	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
-sanitize.lsrk	52	1	not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
-sanitize.lsrk	52	2	-	+	refused	0	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
-sanitize.lsrk	52	3	1	0	refused	2	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
-sanitize.lsrk	52	3	1	2	refused	3	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
-sanitize.lsrk	53	3	7	6	refused	3	i+=7
-sanitize.lsrk	53	3	7	8	refused	2	i+=7
-sanitize.lsrk	55	1	>=	>	refused	3	if rest.len>=4 and rest.eq_at(0,b"<!--"):
-sanitize.lsrk	55	1	rest.len>=4 and rest.eq_at(0,b"<!--")	true	refused	4	if rest.len>=4 and rest.eq_at(0,b"<!--"):
-sanitize.lsrk	55	1	rest.len>=4 and rest.eq_at(0,b"<!--")	false	refused	3	if rest.len>=4 and rest.eq_at(0,b"<!--"):
-sanitize.lsrk	55	1	and	or	refused	3	if rest.len>=4 and rest.eq_at(0,b"<!--"):
-sanitize.lsrk	55	3	4	5	refused	3	if rest.len>=4 and rest.eq_at(0,b"<!--"):
-sanitize.lsrk	55	3	0	1	refused	2	if rest.len>=4 and rest.eq_at(0,b"<!--"):
-sanitize.lsrk	55	3	4	3	refused	2	if rest.len>=4 and rest.eq_at(0,b"<!--"):
-sanitize.lsrk	56	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
-sanitize.lsrk	56	1	not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
-sanitize.lsrk	56	1	not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
-sanitize.lsrk	56	2	-	+	refused	1	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
-sanitize.lsrk	56	3	1	2	refused	2	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
-sanitize.lsrk	56	3	1	0	refused	2	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
-sanitize.lsrk	57	3	4	3	refused	2	i+=4
-sanitize.lsrk	57	3	4	5	refused	2	i+=4
-sanitize.lsrk	59	1	n==dst.len	false	refused	2	if n==dst.len: return -1
-sanitize.lsrk	59	1	n==dst.len	true	refused	3	if n==dst.len: return -1
-sanitize.lsrk	59	1	==	!=	refused	3	if n==dst.len: return -1
-sanitize.lsrk	59	2	-	+	refused	0	if n==dst.len: return -1
-sanitize.lsrk	59	3	1	2	refused	3	if n==dst.len: return -1
-sanitize.lsrk	59	3	1	0	refused	3	if n==dst.len: return -1
-sanitize.lsrk	61	3	1	0	refused	2	n+=1
-sanitize.lsrk	61	3	1	2	refused	2	n+=1
-sanitize.lsrk	62	3	1	0	refused	3	i+=1
-sanitize.lsrk	62	3	1	2	refused	2	i+=1
-sanitize.lsrk	69	3	0	1	refused	2	var n: u32=0
-sanitize.lsrk	72	1	(pattern>>32)==6	true	refused	4	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	1	==	!=	refused	3	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	1	(pattern>>32)==6	false	refused	3	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	2	>>	<<	refused	2	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	2	-	+	refused	1	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	3	6	5	refused	4	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	3	32	33	refused	2	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	3	6	7	refused	2	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	3	2	1	refused	2	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	3	2	3	refused	2	if (pattern>>32)==6: return -2
-sanitize.lsrk	72	3	32	31	refused	2	if (pattern>>32)==6: return -2
-sanitize.lsrk	73	1	==	!=	refused	3	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	1	or	and	refused	3	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	1	not start or (pattern>>32)==7	false	refused	3	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	1	not	(removed)	refused	3	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	1	not start or (pattern>>32)==7	true	refused	4	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	2	>>	<<	refused	2	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	2	-	+	refused	1	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	3	32	31	refused	2	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	3	1	0	refused	2	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	3	32	33	refused	2	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	3	1	2	refused	2	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	3	7	6	refused	3	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	73	3	7	8	refused	2	if not start or (pattern>>32)==7: return -1
-sanitize.lsrk	75	1	sink==1	false	refused	3	if sink==1:
-sanitize.lsrk	75	1	==	!=	refused	4	if sink==1:
-sanitize.lsrk	75	1	sink==1	true	refused	4	if sink==1:
-sanitize.lsrk	75	3	1	2	refused	2	if sink==1:
-sanitize.lsrk	75	3	1	0	refused	2	if sink==1:
-sanitize.lsrk	76	1	not web_sanitize_append(s: b")	false	refused	0	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
-sanitize.lsrk	76	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
-sanitize.lsrk	76	1	not web_sanitize_append(s: b")	true	refused	1	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
-sanitize.lsrk	76	2	-	+	refused	1	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
-sanitize.lsrk	76	3	1	2	refused	2	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
-sanitize.lsrk	76	3	1	0	refused	3	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
-sanitize.lsrk	78	1	==	!=	refused	4	if (raster>>32)==7: return -1
-sanitize.lsrk	78	1	(raster>>32)==7	true	refused	3	if (raster>>32)==7: return -1
-sanitize.lsrk	78	1	(raster>>32)==7	false	SURVIVED	3	if (raster>>32)==7: return -1
-sanitize.lsrk	78	2	>>	<<	SURVIVED	2	if (raster>>32)==7: return -1
-sanitize.lsrk	78	2	-	+	refused	1	if (raster>>32)==7: return -1
-sanitize.lsrk	78	3	1	0	refused	2	if (raster>>32)==7: return -1
-sanitize.lsrk	78	3	7	6	SURVIVED	3	if (raster>>32)==7: return -1
-sanitize.lsrk	78	3	1	2	refused	2	if (raster>>32)==7: return -1
-sanitize.lsrk	78	3	32	31	SURVIVED	3	if (raster>>32)==7: return -1
-sanitize.lsrk	78	3	7	8	SURVIVED	2	if (raster>>32)==7: return -1
-sanitize.lsrk	78	3	32	33	SURVIVED	2	if (raster>>32)==7: return -1
-sanitize.lsrk	80	1	not web_sanitize_append(s: tail, edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
-sanitize.lsrk	80	1	not web_sanitize_append(s: tail, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
-sanitize.lsrk	80	1	not	(removed)	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
-sanitize.lsrk	80	2	-	+	refused	1	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
-sanitize.lsrk	80	3	1	0	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
-sanitize.lsrk	80	3	1	2	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
-sanitize.lsrk	88	3	1	2	SURVIVED	3	var empty: FixedArray[u32, 1]=fixed_new()
-sanitize.lsrk	88	3	1	0	refused	1	var empty: FixedArray[u32, 1]=fixed_new()
-sanitize.lsrk	89	3	1	2	refused	3	return web_sanitize_guard(head:, tail:, sink: 1, custom: b"", ends: empty.as_slice().take(0), edit dst:)
-sanitize.lsrk	89	3	1	0	refused	2	return web_sanitize_guard(head:, tail:, sink: 1, custom: b"", ends: empty.as_slice().take(0), edit dst:)
-sanitize.lsrk	89	3	0	1	SURVIVED	3	return web_sanitize_guard(head:, tail:, sink: 1, custom: b"", ends: empty.as_slice().take(0), edit dst:)
-sanitize.lsrk	96	3	1	2	SURVIVED	2	var empty: FixedArray[u32, 1]=fixed_new()
-sanitize.lsrk	96	3	1	0	refused	0	var empty: FixedArray[u32, 1]=fixed_new()
-sanitize.lsrk	97	3	0	1	SURVIVED	2	return web_sanitize_guard(head:, tail:, sink: 2, custom: b"", ends: empty.as_slice().take(0), edit dst:)
-sanitize.lsrk	97	3	2	1	refused	3	return web_sanitize_guard(head:, tail:, sink: 2, custom: b"", ends: empty.as_slice().take(0), edit dst:)
-sanitize.lsrk	97	3	2	3	refused	3	return web_sanitize_guard(head:, tail:, sink: 2, custom: b"", ends: empty.as_slice().take(0), edit dst:)
-sanitize.lsrk	104	3	0	1	refused	3	return web_sanitize_guard(head:, tail:, sink: 0, custom:, ends:, edit dst:)
-sanitize.lsrk	114	3	0	1	refused	2	var n: u32=0
-sanitize.lsrk	116	3	0	1	refused	2	let size=web_sanitize_guard(head:, tail:, sink: 0, custom:, ends:, edit dst: dst.tail_mut(n))
-sanitize.lsrk	117	1	size<0	false	refused	2	if size<0: return size
-sanitize.lsrk	117	1	size<0	true	refused	4	if size<0: return size
-sanitize.lsrk	117	1	<	<=	SURVIVED	2	if size<0: return size
-sanitize.lsrk	117	3	0	1	SURVIVED	2	if size<0: return size
-sanitize.lsrk	118	2	+	-	refused	2	return as_i64(n)+size
-sanitize.lsrk	131	1	size<0	true	refused	3	if size<0: return size
-sanitize.lsrk	131	1	size<0	false	refused	3	if size<0: return size
-sanitize.lsrk	131	1	<	<=	SURVIVED	2	if size<0: return size
-sanitize.lsrk	131	3	0	1	SURVIVED	2	if size<0: return size
-sanitize.lsrk	133	1	not	(removed)	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	133	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	133	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	133	2	-	+	refused	1	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	133	3	1	0	refused	2	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	133	3	1	2	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	139	1	base_validate(source)!=as_u64(source.len)	true	refused	3	if base_validate(source)!=as_u64(source.len): return -2
-sanitize.lsrk	139	1	base_validate(source)!=as_u64(source.len)	false	refused	3	if base_validate(source)!=as_u64(source.len): return -2
-sanitize.lsrk	139	1	!=	==	refused	2	if base_validate(source)!=as_u64(source.len): return -2
-sanitize.lsrk	139	2	-	+	refused	1	if base_validate(source)!=as_u64(source.len): return -2
-sanitize.lsrk	139	3	2	3	refused	2	if base_validate(source)!=as_u64(source.len): return -2
-sanitize.lsrk	139	3	2	1	refused	2	if base_validate(source)!=as_u64(source.len): return -2
-sanitize.lsrk	140	3	0	1	refused	3	let at=base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: 0)
-sanitize.lsrk	141	1	at<0	true	refused	3	if at<0: return -10
-sanitize.lsrk	141	1	at<0	false	refused	2	if at<0: return -10
-sanitize.lsrk	141	1	<	<=	refused	3	if at<0: return -10
-sanitize.lsrk	141	2	-	+	refused	1	if at<0: return -10
-sanitize.lsrk	141	3	10	11	refused	3	if at<0: return -10
-sanitize.lsrk	141	3	10	9	refused	2	if at<0: return -10
-sanitize.lsrk	141	3	0	1	refused	5	if at<0: return -10
-sanitize.lsrk	142	2	+	-	refused	3	let end=as_u32(at)+WEB_SANITIZE_ROUTE.len
-sanitize.lsrk	143	1	>=	>	SURVIVED	4	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-sanitize.lsrk	143	1	base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0	true	refused	3	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-sanitize.lsrk	143	1	base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0	false	refused	3	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-sanitize.lsrk	143	2	-	+	refused	1	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-sanitize.lsrk	143	3	10	11	refused	3	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-sanitize.lsrk	143	3	0	1	SURVIVED	2	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-sanitize.lsrk	143	3	10	9	refused	2	if base_find(s: source, needle: WEB_SANITIZE_ROUTE, start: end)>=0: return -10
-sanitize.lsrk	144	3	0	1	refused	2	var n: u32=0
-sanitize.lsrk	145	1	not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:)	true	refused	2	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
-sanitize.lsrk	145	1	not	(removed)	refused	4	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
-sanitize.lsrk	145	1	not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
-sanitize.lsrk	145	2	-	+	refused	0	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
-sanitize.lsrk	145	3	1	2	refused	2	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
-sanitize.lsrk	145	3	1	0	refused	3	if not web_sanitize_append(s: source.take(as_u32(at)), edit dst:, edit n:): return -1
-sanitize.lsrk	146	1	not	(removed)	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
-sanitize.lsrk	146	1	not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
-sanitize.lsrk	146	1	not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
-sanitize.lsrk	146	2	-	+	refused	0	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
-sanitize.lsrk	146	3	1	2	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
-sanitize.lsrk	146	3	1	0	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
-sanitize.lsrk	147	1	not web_sanitize_append(s: source.tail(end), edit dst:, edit n:)	false	refused	2	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
-sanitize.lsrk	147	1	not web_sanitize_append(s: source.tail(end), edit dst:, edit n:)	true	refused	2	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
-sanitize.lsrk	147	1	not	(removed)	refused	6	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
-sanitize.lsrk	147	2	-	+	refused	0	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
-sanitize.lsrk	147	3	1	2	refused	2	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
-sanitize.lsrk	147	3	1	0	refused	2	if not web_sanitize_append(s: source.tail(end), edit dst:, edit n:): return -1
-sanitize.lsrk	148	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	true	refused	2	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	148	1	not	(removed)	refused	4	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	148	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	148	2	-	+	refused	0	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	148	3	1	2	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	148	3	1	0	refused	2	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
-sanitize.lsrk	154	3	0	1	refused	2	var n: u32=0
-sanitize.lsrk	156	1	not web_sanitize_append(s: message, edit dst:, edit n:)	true	refused	2	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
-sanitize.lsrk	156	1	not	(removed)	refused	4	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
-sanitize.lsrk	156	1	not web_sanitize_append(s: message, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
-sanitize.lsrk	156	2	-	+	refused	0	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
-sanitize.lsrk	156	3	1	0	refused	3	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
-sanitize.lsrk	156	3	1	2	refused	2	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
-sanitize.lsrk	168	3	0	1	refused	2	var n: u32=0
-sanitize.lsrk	169	1	which==0	true	refused	3	if which==0:
-sanitize.lsrk	169	1	==	!=	refused	2	if which==0:
-sanitize.lsrk	169	1	which==0	false	refused	5	if which==0:
-sanitize.lsrk	169	3	0	1	refused	3	if which==0:
-sanitize.lsrk	170	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	170	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	170	1	not	(removed)	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	170	2	-	+	refused	0	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	170	3	1	2	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	170	3	1	0	refused	2	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	171	1	which==1	false	refused	4	else if which==1:
-sanitize.lsrk	171	1	==	!=	refused	3	else if which==1:
-sanitize.lsrk	171	1	which==1	true	refused	2	else if which==1:
-sanitize.lsrk	171	3	1	0	refused	3	else if which==1:
-sanitize.lsrk	171	3	1	2	refused	2	else if which==1:
-sanitize.lsrk	172	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:)	true	refused	2	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	172	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	172	1	not	(removed)	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	172	2	-	+	refused	1	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	172	3	1	2	refused	2	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	172	3	1	0	refused	4	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	173	1	which==2	true	refused	3	else if which==2:
-sanitize.lsrk	173	1	which==2	false	refused	3	else if which==2:
-sanitize.lsrk	173	1	==	!=	refused	3	else if which==2:
-sanitize.lsrk	173	3	2	1	refused	2	else if which==2:
-sanitize.lsrk	173	3	2	3	refused	3	else if which==2:
-sanitize.lsrk	174	1	not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	174	1	not	(removed)	refused	3	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	174	1	not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	174	2	-	+	refused	0	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	174	3	1	0	refused	2	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	174	3	1	2	refused	4	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
-sanitize.lsrk	175	2	-	+	refused	0	else: return -3
-sanitize.lsrk	175	3	3	4	refused	2	else: return -3
-sanitize.lsrk	175	3	3	2	refused	3	else: return -3
-sanitize.lsrk	180	3	0	1	refused	2	var start: u32=0
-sanitize.lsrk	181	1	<	<=	refused	0	for i in 0..<table.len+1:
-sanitize.lsrk	181	2	+	-	refused	3	for i in 0..<table.len+1:
-sanitize.lsrk	181	3	1	2	refused	2	for i in 0..<table.len+1:
-sanitize.lsrk	181	3	1	0	refused	3	for i in 0..<table.len+1:
-sanitize.lsrk	182	1	and	or	refused	2	if i<table.len and table[i]!=44: continue
-sanitize.lsrk	182	1	<	<=	refused	5	if i<table.len and table[i]!=44: continue
-sanitize.lsrk	182	1	!=	==	refused	3	if i<table.len and table[i]!=44: continue
-sanitize.lsrk	182	1	i<table.len and table[i]!=44	true	refused	4	if i<table.len and table[i]!=44: continue
-sanitize.lsrk	182	1	i<table.len and table[i]!=44	false	refused	3	if i<table.len and table[i]!=44: continue
-sanitize.lsrk	182	3	44	43	refused	2	if i<table.len and table[i]!=44: continue
-sanitize.lsrk	182	3	44	45	refused	2	if i<table.len and table[i]!=44: continue
-sanitize.lsrk	183	2	-	+	refused	2	let token=table.tail(start).take(i-start)
-sanitize.lsrk	184	1	fold	false	refused	3	if fold:
-sanitize.lsrk	184	1	fold	true	refused	4	if fold:
-sanitize.lsrk	185	1	base_ascii_eq(a: token, b: name)	false	refused	2	if base_ascii_eq(a: token, b: name): return true
-sanitize.lsrk	185	1	base_ascii_eq(a: token, b: name)	true	refused	2	if base_ascii_eq(a: token, b: name): return true
-sanitize.lsrk	185	1	true	false	refused	4	if base_ascii_eq(a: token, b: name): return true
-sanitize.lsrk	186	1	true	false	refused	2	else if base_compare(a: token, b: name)==0: return true
-sanitize.lsrk	186	1	base_compare(a: token, b: name)==0	false	refused	4	else if base_compare(a: token, b: name)==0: return true
-sanitize.lsrk	186	1	==	!=	refused	4	else if base_compare(a: token, b: name)==0: return true
-sanitize.lsrk	186	1	base_compare(a: token, b: name)==0	true	refused	2	else if base_compare(a: token, b: name)==0: return true
-sanitize.lsrk	186	3	0	1	refused	2	else if base_compare(a: token, b: name)==0: return true
-sanitize.lsrk	187	2	+	-	refused	3	start=i+1
-sanitize.lsrk	187	3	1	2	refused	3	start=i+1
-sanitize.lsrk	187	3	1	0	refused	2	start=i+1
-sanitize.lsrk	188	1	false	true	refused	3	return false
-sanitize.lsrk	192	2	-	+	refused	2	return -4-as_i64(refusal.tag)
-sanitize.lsrk	192	2	-	+	refused	1	return -4-as_i64(refusal.tag)
-sanitize.lsrk	192	3	4	3	refused	2	return -4-as_i64(refusal.tag)
-sanitize.lsrk	192	3	4	5	refused	3	return -4-as_i64(refusal.tag)
-sanitize.lsrk	197	1	base_validate(tag)!=as_u64(tag.len)	false	refused	5	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	197	1	!=	==	refused	4	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	197	1	base_validate(tag)!=as_u64(tag.len)	true	refused	4	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	197	2	-	+	refused	1	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	197	3	2	1	refused	3	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	197	3	2	3	refused	2	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	198	1	and	or	refused	4	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	1	!=	==	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	1	==	!=	refused	4	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	1	and	or	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	1	tag.len==3 and tag.eq_at(0,b"svg") and depth!=0	false	refused	2	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	1	tag.len==3 and tag.eq_at(0,b"svg") and depth!=0	true	refused	2	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	3	0	1	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	3	3	2	refused	2	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	3	1	0	refused	2	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	3	1	2	refused	2	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	3	0	1	refused	2	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	198	3	3	4	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
-sanitize.lsrk	199	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false)	false	refused	4	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	199	1	false	true	refused	3	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	199	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false)	true	refused	4	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	199	3	0	1	refused	4	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	200	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false)	true	refused	3	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	200	1	false	true	refused	5	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	200	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false)	false	refused	2	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	200	3	0	1	refused	3	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
-sanitize.lsrk	201	3	0	1	refused	2	return web_sanitize_refuse(0)
-sanitize.lsrk	205	1	id.len==0 or id.len>64	true	refused	3	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	1	id.len==0 or id.len>64	false	refused	3	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	1	false	true	refused	3	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	1	>	>=	refused	4	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	1	==	!=	refused	5	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	1	or	and	refused	4	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	3	64	65	refused	3	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	3	0	1	refused	2	if id.len==0 or id.len>64: return false
-sanitize.lsrk	205	3	64	63	refused	2	if id.len==0 or id.len>64: return false
-sanitize.lsrk	206	1	<	<=	refused	0	for i in 0..<id.len:
-sanitize.lsrk	208	1	>=	>	refused	2	if c>=48 and c<=57: continue
-sanitize.lsrk	208	1	<=	<	refused	3	if c>=48 and c<=57: continue
-sanitize.lsrk	208	1	c>=48 and c<=57	false	refused	4	if c>=48 and c<=57: continue
-sanitize.lsrk	208	1	and	or	refused	2	if c>=48 and c<=57: continue
-sanitize.lsrk	208	1	c>=48 and c<=57	true	refused	3	if c>=48 and c<=57: continue
-sanitize.lsrk	208	3	57	56	refused	2	if c>=48 and c<=57: continue
-sanitize.lsrk	208	3	48	47	refused	2	if c>=48 and c<=57: continue
-sanitize.lsrk	208	3	57	58	refused	2	if c>=48 and c<=57: continue
-sanitize.lsrk	208	3	48	49	refused	2	if c>=48 and c<=57: continue
-sanitize.lsrk	209	1	>=	>	refused	4	if c>=65 and c<=90: continue
-sanitize.lsrk	209	1	<=	<	refused	2	if c>=65 and c<=90: continue
-sanitize.lsrk	209	1	and	or	refused	4	if c>=65 and c<=90: continue
-sanitize.lsrk	209	1	c>=65 and c<=90	true	refused	4	if c>=65 and c<=90: continue
-sanitize.lsrk	209	1	c>=65 and c<=90	false	refused	3	if c>=65 and c<=90: continue
-sanitize.lsrk	209	3	90	89	refused	2	if c>=65 and c<=90: continue
-sanitize.lsrk	209	3	90	91	refused	2	if c>=65 and c<=90: continue
-sanitize.lsrk	209	3	65	66	refused	2	if c>=65 and c<=90: continue
-sanitize.lsrk	209	3	65	64	refused	3	if c>=65 and c<=90: continue
-sanitize.lsrk	210	1	c>=97 and c<=122	false	refused	3	if c>=97 and c<=122: continue
-sanitize.lsrk	210	1	c>=97 and c<=122	true	refused	4	if c>=97 and c<=122: continue
-sanitize.lsrk	210	1	<=	<	refused	6	if c>=97 and c<=122: continue
-sanitize.lsrk	210	1	>=	>	refused	4	if c>=97 and c<=122: continue
-sanitize.lsrk	210	1	and	or	refused	4	if c>=97 and c<=122: continue
-sanitize.lsrk	210	3	97	98	refused	2	if c>=97 and c<=122: continue
-sanitize.lsrk	210	3	122	121	refused	3	if c>=97 and c<=122: continue
-sanitize.lsrk	210	3	97	96	refused	3	if c>=97 and c<=122: continue
-sanitize.lsrk	210	3	122	123	refused	3	if c>=97 and c<=122: continue
-sanitize.lsrk	211	1	false	true	refused	3	if c!=95 and c!=45: return false
-sanitize.lsrk	211	1	c!=95 and c!=45	true	refused	3	if c!=95 and c!=45: return false
-sanitize.lsrk	211	1	and	or	refused	3	if c!=95 and c!=45: return false
-sanitize.lsrk	211	1	!=	==	refused	4	if c!=95 and c!=45: return false
-sanitize.lsrk	211	1	!=	==	refused	2	if c!=95 and c!=45: return false
-sanitize.lsrk	211	1	c!=95 and c!=45	false	refused	2	if c!=95 and c!=45: return false
-sanitize.lsrk	211	3	95	96	refused	4	if c!=95 and c!=45: return false
-sanitize.lsrk	211	3	95	94	refused	2	if c!=95 and c!=45: return false
-sanitize.lsrk	211	3	45	46	refused	2	if c!=95 and c!=45: return false
-sanitize.lsrk	211	3	45	44	refused	2	if c!=95 and c!=45: return false
-sanitize.lsrk	212	1	true	false	refused	2	return true
-sanitize.lsrk	216	1	!=	==	refused	3	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
-sanitize.lsrk	216	1	base_validate(raw_id)!=as_u64(raw_id.len)	true	refused	2	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
-sanitize.lsrk	216	1	base_validate(raw_id)!=as_u64(raw_id.len)	false	refused	2	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
-sanitize.lsrk	216	2	-	+	refused	1	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
-sanitize.lsrk	216	3	2	3	refused	2	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
-sanitize.lsrk	216	3	2	1	refused	3	if base_validate(raw_id)!=as_u64(raw_id.len): return -2
-sanitize.lsrk	217	1	not web_sanitize_local_id(raw_id)	false	refused	3	if not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
-sanitize.lsrk	217	1	not web_sanitize_local_id(raw_id)	true	refused	5	if not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
-sanitize.lsrk	217	1	not	(removed)	refused	3	if not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
-sanitize.lsrk	217	3	4	5	refused	2	if not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
-sanitize.lsrk	217	3	4	3	refused	2	if not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
-sanitize.lsrk	218	3	0	1	refused	2	var n: u32=0
-sanitize.lsrk	219	1	paint	true	refused	4	if paint:
-sanitize.lsrk	219	1	paint	false	refused	4	if paint:
-sanitize.lsrk	220	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
-sanitize.lsrk	220	2	-	+	refused	0	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
-sanitize.lsrk	220	3	1	2	refused	3	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
-sanitize.lsrk	220	3	1	0	refused	3	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
-sanitize.lsrk	221	1	not web_sanitize_append(s: b"x3a-", edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
-sanitize.lsrk	221	1	not web_sanitize_append(s: b"x3a-", edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
-sanitize.lsrk	221	1	not	(removed)	refused	4	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
-sanitize.lsrk	221	2	-	+	refused	0	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
-sanitize.lsrk	221	3	1	2	refused	2	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
-sanitize.lsrk	221	3	1	0	refused	3	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
-sanitize.lsrk	222	1	false	true	SURVIVED	2	let digits=base_digits(bits: as_u64(sub_arena_id), is_signed: false, edit dst: dst.tail_mut(n))
-sanitize.lsrk	223	1	digits<0	true	refused	3	if digits<0: return -1
-sanitize.lsrk	223	1	<	<=	SURVIVED	3	if digits<0: return -1
-sanitize.lsrk	223	1	digits<0	false	refused	3	if digits<0: return -1
-sanitize.lsrk	223	2	-	+	refused	0	if digits<0: return -1
-sanitize.lsrk	223	3	1	0	refused	2	if digits<0: return -1
-sanitize.lsrk	223	3	1	2	refused	2	if digits<0: return -1
-sanitize.lsrk	223	3	0	1	SURVIVED	2	if digits<0: return -1
-sanitize.lsrk	225	1	not web_sanitize_append(s: b"-", edit dst:, edit n:)	false	refused	2	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
-sanitize.lsrk	225	1	not web_sanitize_append(s: b"-", edit dst:, edit n:)	true	refused	3	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
-sanitize.lsrk	225	1	not	(removed)	refused	4	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
-sanitize.lsrk	225	2	-	+	refused	0	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
-sanitize.lsrk	225	3	1	2	refused	5	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
-sanitize.lsrk	225	3	1	0	refused	2	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
-sanitize.lsrk	226	1	not web_sanitize_append(s: raw_id, edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
-sanitize.lsrk	226	1	not	(removed)	refused	5	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
-sanitize.lsrk	226	1	not web_sanitize_append(s: raw_id, edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
-sanitize.lsrk	226	2	-	+	refused	0	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
-sanitize.lsrk	226	3	1	0	refused	2	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
-sanitize.lsrk	226	3	1	2	refused	3	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
-sanitize.lsrk	227	1	paint	false	refused	4	if paint:
-sanitize.lsrk	227	1	paint	true	refused	3	if paint:
-sanitize.lsrk	228	1	not web_sanitize_append(s: b")", edit dst	false	refused	0	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
-sanitize.lsrk	228	1	not web_sanitize_append(s: b")", edit dst	true	refused	1	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
-sanitize.lsrk	228	1	not	(removed)	refused	5	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
-sanitize.lsrk	228	2	-	+	refused	0	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
-sanitize.lsrk	228	3	1	0	refused	2	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
-sanitize.lsrk	228	3	1	2	refused	2	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
-sanitize.lsrk	234	1	false	true	refused	2	return web_sanitize_id(sub_arena_id:, raw_id:, paint: false, edit dst:)
-sanitize.lsrk	239	1	true	false	refused	3	return web_sanitize_id(sub_arena_id:, raw_id:, paint: true, edit dst:)
-sanitize.lsrk	246	1	<	<=	refused	1	for i in 0..<word.len:
-sanitize.lsrk	247	1	pos<s.len and s[pos]==32	false	refused	4	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	247	1	==	!=	refused	3	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	247	1	and	or	refused	2	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	247	1	<	<=	refused	4	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	247	3	32	33	refused	2	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	247	3	1	0	refused	12	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	247	3	1	2	refused	3	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	247	3	32	31	refused	3	while pos<s.len and s[pos]==32: pos+=1
-sanitize.lsrk	248	1	false	true	refused	3	if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-sanitize.lsrk	248	1	pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]	true	refused	2	if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-sanitize.lsrk	248	1	or	and	refused	4	if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-sanitize.lsrk	248	1	pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]	false	refused	4	if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-sanitize.lsrk	248	1	!=	==	refused	4	if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-sanitize.lsrk	248	1	==	!=	refused	3	if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-sanitize.lsrk	248	1	false	true	refused	3	if pos==s.len or base_ascii_byte(c: s[pos], upper: false)!=word[i]: return false
-sanitize.lsrk	249	3	1	0	refused	4	pos+=1
-sanitize.lsrk	249	3	1	2	refused	2	pos+=1
-sanitize.lsrk	250	1	true	false	refused	4	return true
-sanitize.lsrk	255	3	0	1	SURVIVED	2	var last: u32=0
-sanitize.lsrk	256	1	false	true	refused	2	var url=false
-sanitize.lsrk	257	3	0	1	refused	3	var at: u32=0
-sanitize.lsrk	258	1	<	<=	refused	4	while at<s.len:
-sanitize.lsrk	258	1	at<s.len	false	refused	4	while at<s.len:
-sanitize.lsrk	261	2	>>	<<	refused	12	let next=as_u32(scalar>>32)
-sanitize.lsrk	261	3	32	31	refused	12	let next=as_u32(scalar>>32)
-sanitize.lsrk	261	3	32	33	refused	12	let next=as_u32(scalar>>32)
-sanitize.lsrk	262	1	base_control(code)	true	refused	2	if base_control(code): return false
-sanitize.lsrk	262	1	base_control(code)	false	refused	2	if base_control(code): return false
-sanitize.lsrk	262	1	false	true	refused	3	if base_control(code): return false
-sanitize.lsrk	263	1	not base_whitespace(code)	false	refused	2	if not base_whitespace(code):
-sanitize.lsrk	263	1	not	(removed)	refused	5	if not base_whitespace(code):
-sanitize.lsrk	263	1	not base_whitespace(code)	true	refused	4	if not base_whitespace(code):
-sanitize.lsrk	264	1	first==s.len	true	refused	3	if first==s.len: first=at
-sanitize.lsrk	264	1	first==s.len	false	refused	4	if first==s.len: first=at
-sanitize.lsrk	264	1	==	!=	refused	3	if first==s.len: first=at
-sanitize.lsrk	266	1	false	true	refused	3	let c=base_ascii_byte(c: s[at], upper: false)
-sanitize.lsrk	267	1	c==92	false	refused	2	if c==92: return false
-sanitize.lsrk	267	1	==	!=	refused	3	if c==92: return false
-sanitize.lsrk	267	1	false	true	refused	3	if c==92: return false
-sanitize.lsrk	267	1	c==92	true	refused	4	if c==92: return false
-sanitize.lsrk	267	3	92	91	refused	2	if c==92: return false
-sanitize.lsrk	267	3	92	93	refused	2	if c==92: return false
-sanitize.lsrk	268	1	==	!=	refused	3	if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-sanitize.lsrk	268	1	false	true	refused	3	if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-sanitize.lsrk	268	1	c==106 and web_sanitize_token(s:, at:, word: b"javascript:")	true	refused	2	if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-sanitize.lsrk	268	1	and	or	refused	2	if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-sanitize.lsrk	268	1	c==106 and web_sanitize_token(s:, at:, word: b"javascript:")	false	refused	3	if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-sanitize.lsrk	268	3	106	107	refused	3	if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-sanitize.lsrk	268	3	106	105	refused	2	if c==106 and web_sanitize_token(s:, at:, word: b"javascript:"): return false
-sanitize.lsrk	269	1	and	or	refused	4	if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-sanitize.lsrk	269	1	==	!=	refused	2	if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-sanitize.lsrk	269	1	c==100 and web_sanitize_token(s:, at:, word: b"data:")	true	refused	3	if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-sanitize.lsrk	269	1	c==100 and web_sanitize_token(s:, at:, word: b"data:")	false	refused	3	if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-sanitize.lsrk	269	1	false	true	refused	2	if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-sanitize.lsrk	269	3	100	101	refused	2	if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-sanitize.lsrk	269	3	100	99	refused	3	if c==100 and web_sanitize_token(s:, at:, word: b"data:"): return false
-sanitize.lsrk	270	1	and	or	refused	3	if c==117 and web_sanitize_token(s:, at:, word: b"url("):
-sanitize.lsrk	270	1	==	!=	refused	2	if c==117 and web_sanitize_token(s:, at:, word: b"url("):
-sanitize.lsrk	270	3	117	116	refused	3	if c==117 and web_sanitize_token(s:, at:, word: b"url("):
-sanitize.lsrk	270	3	117	118	refused	2	if c==117 and web_sanitize_token(s:, at:, word: b"url("):
-sanitize.lsrk	271	1	css	false	refused	3	if css: return false
-sanitize.lsrk	271	1	false	true	refused	4	if css: return false
-sanitize.lsrk	271	1	css	true	refused	4	if css: return false
-sanitize.lsrk	272	1	true	false	refused	2	url=true
-sanitize.lsrk	273	1	css	true	refused	2	if css:
-sanitize.lsrk	273	1	css	false	refused	3	if css:
-sanitize.lsrk	274	1	or	and	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	c==59 or c==123 or c==125 or c==60 or c==62	true	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	==	!=	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	false	true	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	==	!=	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	==	!=	refused	4	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	==	!=	refused	4	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	or	and	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	or	and	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	==	!=	refused	5	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	c==59 or c==123 or c==125 or c==60 or c==62	false	refused	4	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	1	or	and	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	123	122	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	125	124	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	59	60	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	125	126	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	123	124	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	59	58	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	60	61	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	62	63	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	62	61	refused	2	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	274	3	60	59	refused	3	if c==59 or c==123 or c==125 or c==60 or c==62: return false
-sanitize.lsrk	275	1	==	!=	refused	3	if c==105 and web_sanitize_token(s:, at:, word: b"image-set("): return false
-sanitize.lsrk	275	1	and	or	refused	3	if c==105 and web_sanitize_token(s:, at:, word: b"image-set("): return false
-sanitize.lsrk	275	1	false	true	refused	3	if c==105 and web_sanitize_token(s:, at:, word: b"image-set("): return false
-sanitize.lsrk	275	3	105	104	refused	3	if c==105 and web_sanitize_token(s:, at:, word: b"image-set("): return false
-sanitize.lsrk	275	3	105	106	refused	3	if c==105 and web_sanitize_token(s:, at:, word: b"image-set("): return false
-sanitize.lsrk	276	1	==	!=	refused	6	if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-sanitize.lsrk	276	1	c==64 and web_sanitize_token(s:, at:, word: b"@import")	false	refused	4	if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-sanitize.lsrk	276	1	false	true	refused	2	if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-sanitize.lsrk	276	1	c==64 and web_sanitize_token(s:, at:, word: b"@import")	true	refused	4	if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-sanitize.lsrk	276	1	and	or	refused	3	if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-sanitize.lsrk	276	3	64	63	refused	2	if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-sanitize.lsrk	276	3	64	65	refused	3	if c==64 and web_sanitize_token(s:, at:, word: b"@import"): return false
-sanitize.lsrk	277	1	==	!=	refused	4	if c==101 and web_sanitize_token(s:, at:, word: b"expression("): return false
-sanitize.lsrk	277	1	false	true	refused	4	if c==101 and web_sanitize_token(s:, at:, word: b"expression("): return false
-sanitize.lsrk	277	1	and	or	refused	4	if c==101 and web_sanitize_token(s:, at:, word: b"expression("): return false
-sanitize.lsrk	277	3	101	102	refused	4	if c==101 and web_sanitize_token(s:, at:, word: b"expression("): return false
-sanitize.lsrk	277	3	101	100	refused	2	if c==101 and web_sanitize_token(s:, at:, word: b"expression("): return false
-sanitize.lsrk	278	1	and	or	refused	3	if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
-sanitize.lsrk	278	1	false	true	refused	2	if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
-sanitize.lsrk	278	1	==	!=	refused	4	if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
-sanitize.lsrk	278	1	c==47 and web_sanitize_token(s:, at:, word: b"/*")	true	refused	2	if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
-sanitize.lsrk	278	1	c==47 and web_sanitize_token(s:, at:, word: b"/*")	false	refused	3	if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
-sanitize.lsrk	278	3	47	46	refused	2	if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
-sanitize.lsrk	278	3	47	48	refused	2	if c==47 and web_sanitize_token(s:, at:, word: b"/*"): return false
-sanitize.lsrk	280	1	not	(removed)	refused	4	if not url: return true
-sanitize.lsrk	280	1	true	false	refused	2	if not url: return true
-sanitize.lsrk	280	1	not url	false	refused	3	if not url: return true
-sanitize.lsrk	280	1	not url	true	refused	3	if not url: return true
-sanitize.lsrk	282	2	-	+	refused	2	let trimmed=s.tail(first).take(last-first)
-sanitize.lsrk	283	1	<	<=	SURVIVED	2	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	1	not	(removed)	refused	3	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	1	or	and	refused	5	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	1	or	and	refused	5	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	1	!=	==	refused	3	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	1	false	true	refused	2	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	2	-	+	refused	3	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	3	6	7	SURVIVED	2	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	3	1	2	refused	2	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	3	41	40	refused	3	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	3	41	42	refused	4	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	3	0	1	refused	2	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	3	1	0	refused	2	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	283	3	6	5	SURVIVED	2	if trimmed.len<6 or not trimmed.eq_at(0,b"url(#") or trimmed[trimmed.len-1]!=41: return false
-sanitize.lsrk	284	2	-	+	refused	3	return web_sanitize_local_id(trimmed.tail(5).take(trimmed.len-6))
-sanitize.lsrk	284	3	5	4	refused	4	return web_sanitize_local_id(trimmed.tail(5).take(trimmed.len-6))
-sanitize.lsrk	284	3	6	5	refused	2	return web_sanitize_local_id(trimmed.tail(5).take(trimmed.len-6))
-sanitize.lsrk	284	3	5	6	refused	2	return web_sanitize_local_id(trimmed.tail(5).take(trimmed.len-6))
-sanitize.lsrk	284	3	6	7	refused	2	return web_sanitize_local_id(trimmed.tail(5).take(trimmed.len-6))
-sanitize.lsrk	289	1	or	and	refused	2	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	289	1	!=	==	refused	3	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	289	1	!=	==	refused	2	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	289	1	base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len)	false	refused	4	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	289	1	base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len)	true	refused	3	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	289	2	-	+	refused	1	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	289	3	2	1	refused	3	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	289	3	2	3	refused	2	if base_validate(attr)!=as_u64(attr.len) or base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	290	1	attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on")	false	refused	2	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	1	and	or	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	1	attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on")	true	refused	4	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	1	>=	>	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	3	2	3	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	3	2	3	refused	2	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	3	2	3	refused	2	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	3	2	1	refused	2	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	3	2	1	refused	2	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	290	3	2	1	refused	2	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
-sanitize.lsrk	291	1	web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true)	true	refused	3	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
-sanitize.lsrk	291	1	web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true)	false	refused	5	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
-sanitize.lsrk	291	1	true	false	refused	3	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
-sanitize.lsrk	291	3	2	3	refused	2	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
-sanitize.lsrk	291	3	2	1	refused	2	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
-sanitize.lsrk	292	1	not web_sanitize_value(s: value, css: false)	false	refused	3	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
-sanitize.lsrk	292	1	not	(removed)	refused	6	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
-sanitize.lsrk	292	1	false	true	refused	3	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
-sanitize.lsrk	292	1	not web_sanitize_value(s: value, css: false)	true	refused	3	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
-sanitize.lsrk	292	3	3	4	refused	2	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
-sanitize.lsrk	292	3	3	2	refused	2	if not web_sanitize_value(s: value, css: false): return web_sanitize_refuse(3)
-sanitize.lsrk	293	3	0	1	refused	3	return 0
-sanitize.lsrk	297	1	not	(removed)	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	1	value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true)	true	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	1	>	>=	refused	4	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	1	or	and	refused	4	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	1	or	and	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	1	value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true)	false	refused	4	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	1	true	false	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	1	==	!=	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	3	5	4	refused	2	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	3	5	6	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	3	256	257	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	3	0	1	refused	2	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	297	3	256	255	refused	3	if value.len==0 or value.len>256 or not web_sanitize_value(s: value, css: true): return web_sanitize_refuse(5)
-sanitize.lsrk	298	3	0	1	refused	2	return 0
-sanitize.lsrk	303	1	base_validate(value)!=as_u64(value.len)	true	refused	3	if base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	303	1	!=	==	refused	3	if base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	303	1	base_validate(value)!=as_u64(value.len)	false	refused	12	if base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	303	2	-	+	refused	0	if base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	303	3	2	1	refused	2	if base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	303	3	2	3	refused	2	if base_validate(value)!=as_u64(value.len): return -2
-sanitize.lsrk	309	1	>	>=	refused	3	if present>1: return -3
-sanitize.lsrk	309	1	present>1	true	refused	3	if present>1: return -3
-sanitize.lsrk	309	1	present>1	false	refused	2	if present>1: return -3
-sanitize.lsrk	309	2	-	+	refused	0	if present>1: return -3
-sanitize.lsrk	309	3	3	2	refused	2	if present>1: return -3
-sanitize.lsrk	309	3	1	0	refused	2	if present>1: return -3
-sanitize.lsrk	309	3	1	2	refused	5	if present>1: return -3
-sanitize.lsrk	309	3	3	4	refused	3	if present>1: return -3
-sanitize.lsrk	310	1	base_validate(tag)!=as_u64(tag.len)	true	refused	3	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	310	1	base_validate(tag)!=as_u64(tag.len)	false	refused	3	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	310	1	!=	==	refused	2	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	310	2	-	+	refused	1	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	310	3	2	3	refused	3	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	310	3	2	1	refused	3	if base_validate(tag)!=as_u64(tag.len): return -2
-sanitize.lsrk	311	1	!=	==	refused	2	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	1	present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len))	true	refused	4	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	1	!=	==	refused	2	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	1	present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len))	false	refused	3	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	1	and	or	refused	2	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	1	==	!=	refused	4	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	1	or	and	refused	4	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	2	-	+	refused	1	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	3	2	3	refused	3	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	3	1	0	refused	2	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	3	1	2	refused	3	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	311	3	2	1	refused	3	if present==1 and (base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len)): return -2
-sanitize.lsrk	312	1	not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false)	false	refused	3	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
-sanitize.lsrk	312	1	false	true	refused	4	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
-sanitize.lsrk	312	1	not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false)	true	refused	3	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
-sanitize.lsrk	312	1	not	(removed)	refused	2	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
-sanitize.lsrk	312	3	0	1	refused	2	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
-sanitize.lsrk	313	1	present==0	true	refused	4	if present==0: return 0
-sanitize.lsrk	313	1	present==0	false	refused	3	if present==0: return 0
-sanitize.lsrk	313	1	==	!=	refused	3	if present==0: return 0
-sanitize.lsrk	313	3	0	1	refused	2	if present==0: return 0
-sanitize.lsrk	313	3	0	1	refused	3	if present==0: return 0
-sanitize.lsrk	314	1	not	(removed)	refused	3	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
-sanitize.lsrk	314	1	not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false)	true	refused	2	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
-sanitize.lsrk	314	1	not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false)	false	refused	3	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
-sanitize.lsrk	314	1	false	true	refused	3	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
-sanitize.lsrk	314	3	2	3	refused	2	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
-sanitize.lsrk	314	3	2	1	refused	2	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+sanitize.lsrk	12	2	+	-	refused	5	dst[n+i]=s[i]
+sanitize.lsrk	14	1	true	false	refused	6	return true
+sanitize.lsrk	21	3	32	33	refused	4	const WEB_SANITIZE_PART: u32=32
+sanitize.lsrk	21	3	32	31	refused	3	const WEB_SANITIZE_PART: u32=32
+sanitize.lsrk	27	1	or	and	refused	3	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	1	<	<=	refused	7	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	1	>	>=	refused	4	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	1	==	!=	refused	8	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	1	last>1 or (last==0 and s.len<WEB_SANITIZE_PART)	true	refused	5	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	1	last>1 or (last==0 and s.len<WEB_SANITIZE_PART)	false	refused	4	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	1	and	or	refused	5	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	2	-	+	refused	0	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	3	3	2	refused	3	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	3	3	4	refused	3	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	3	1	2	refused	3	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	3	1	0	refused	3	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	27	3	0	1	refused	3	if last>1 or (last==0 and s.len<WEB_SANITIZE_PART): return -3
+sanitize.lsrk	29	1	valid==as_u64(s.len)	true	refused	4	if valid==as_u64(s.len): return as_i64(valid)
+sanitize.lsrk	29	1	==	!=	refused	3	if valid==as_u64(s.len): return as_i64(valid)
+sanitize.lsrk	29	1	valid==as_u64(s.len)	false	refused	5	if valid==as_u64(s.len): return as_i64(valid)
+sanitize.lsrk	32	1	last==1 or valid>as_u64(s.len)	true	refused	4	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	1	>	>=	SURVIVED	6	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	1	==	!=	refused	4	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	1	or	and	refused	4	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	1	last==1 or valid>as_u64(s.len)	false	refused	6	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	2	-	+	refused	0	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	3	2	1	refused	3	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	3	1	0	refused	3	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	3	2	3	refused	3	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	32	3	1	2	refused	4	if last==1 or valid>as_u64(s.len): return -2
+sanitize.lsrk	40	1	or	and	refused	4	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	1	state.len<2 or state[1]>2	true	refused	8	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	1	<	<=	refused	6	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	1	state.len<2 or state[1]>2	false	refused	4	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	1	>	>=	refused	3	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	2	-	+	refused	0	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	2	1	refused	3	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	1	2	refused	3	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	2	1	refused	3	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	2	3	refused	4	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	1	0	refused	4	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	3	4	refused	3	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	3	2	refused	3	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	40	3	2	3	refused	3	if state.len<2 or state[1]>2: return -3
+sanitize.lsrk	42	1	<	<=	refused	6	if cut<0: return cut
+sanitize.lsrk	42	1	cut<0	false	refused	5	if cut<0: return cut
+sanitize.lsrk	42	1	cut<0	true	refused	3	if cut<0: return cut
+sanitize.lsrk	42	3	0	1	refused	4	if cut<0: return cut
+sanitize.lsrk	44	3	1	2	refused	4	var dashes=state[1]
+sanitize.lsrk	44	3	1	0	refused	3	var dashes=state[1]
+sanitize.lsrk	45	3	0	1	refused	3	var n: u32=0
+sanitize.lsrk	46	3	0	1	refused	4	var i: u32=0
+sanitize.lsrk	47	1	i<s.len	false	refused	5	while i<s.len:
+sanitize.lsrk	47	1	<	<=	refused	5	while i<s.len:
+sanitize.lsrk	49	1	c==60	false	refused	3	if c==60:
+sanitize.lsrk	49	1	c==60	true	refused	4	if c==60:
+sanitize.lsrk	49	1	==	!=	refused	3	if c==60:
+sanitize.lsrk	49	3	60	61	refused	3	if c==60:
+sanitize.lsrk	49	3	60	59	refused	3	if c==60:
+sanitize.lsrk	50	1	not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
+sanitize.lsrk	50	1	not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:)	false	refused	6	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
+sanitize.lsrk	50	1	not	(removed)	refused	5	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
+sanitize.lsrk	50	2	-	+	refused	0	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
+sanitize.lsrk	50	3	1	2	refused	3	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
+sanitize.lsrk	50	3	1	0	refused	3	if not web_sanitize_append(s: b"\\u003c", edit dst:, edit n:): return -1
+sanitize.lsrk	51	1	==	!=	refused	6	else if c==62 and dashes==2:
+sanitize.lsrk	51	1	and	or	refused	5	else if c==62 and dashes==2:
+sanitize.lsrk	51	1	c==62 and dashes==2	true	refused	4	else if c==62 and dashes==2:
+sanitize.lsrk	51	1	c==62 and dashes==2	false	refused	5	else if c==62 and dashes==2:
+sanitize.lsrk	51	1	==	!=	refused	6	else if c==62 and dashes==2:
+sanitize.lsrk	51	3	2	3	refused	5	else if c==62 and dashes==2:
+sanitize.lsrk	51	3	62	61	refused	3	else if c==62 and dashes==2:
+sanitize.lsrk	51	3	2	1	refused	3	else if c==62 and dashes==2:
+sanitize.lsrk	51	3	62	63	refused	4	else if c==62 and dashes==2:
+sanitize.lsrk	52	1	not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
+sanitize.lsrk	52	1	not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
+sanitize.lsrk	52	1	not	(removed)	refused	4	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
+sanitize.lsrk	52	2	-	+	refused	1	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
+sanitize.lsrk	52	3	1	0	refused	3	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
+sanitize.lsrk	52	3	1	2	refused	3	if not web_sanitize_append(s: b"\\u003e", edit dst:, edit n:): return -1
+sanitize.lsrk	54	1	c==226 and s.eq_at(i,b"\xe2\x80\xa8")	false	refused	5	else if c==226 and s.eq_at(i,b"\xe2\x80\xa8"):
+sanitize.lsrk	54	1	c==226 and s.eq_at(i,b"\xe2\x80\xa8")	true	refused	4	else if c==226 and s.eq_at(i,b"\xe2\x80\xa8"):
+sanitize.lsrk	54	1	==	!=	refused	5	else if c==226 and s.eq_at(i,b"\xe2\x80\xa8"):
+sanitize.lsrk	54	1	and	or	refused	5	else if c==226 and s.eq_at(i,b"\xe2\x80\xa8"):
+sanitize.lsrk	54	3	226	225	refused	4	else if c==226 and s.eq_at(i,b"\xe2\x80\xa8"):
+sanitize.lsrk	54	3	226	227	refused	3	else if c==226 and s.eq_at(i,b"\xe2\x80\xa8"):
+sanitize.lsrk	55	1	not	(removed)	refused	8	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
+sanitize.lsrk	55	1	not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
+sanitize.lsrk	55	1	not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:)	true	refused	6	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
+sanitize.lsrk	55	2	-	+	refused	0	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
+sanitize.lsrk	55	3	1	0	refused	3	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
+sanitize.lsrk	55	3	1	2	refused	4	if not web_sanitize_append(s: b"\\u2028", edit dst:, edit n:): return -1
+sanitize.lsrk	56	3	2	3	refused	3	i+=2
+sanitize.lsrk	56	3	2	1	refused	3	i+=2
+sanitize.lsrk	57	1	==	!=	refused	6	else if c==226 and s.eq_at(i,b"\xe2\x80\xa9"):
+sanitize.lsrk	57	1	and	or	refused	8	else if c==226 and s.eq_at(i,b"\xe2\x80\xa9"):
+sanitize.lsrk	57	1	c==226 and s.eq_at(i,b"\xe2\x80\xa9")	true	refused	6	else if c==226 and s.eq_at(i,b"\xe2\x80\xa9"):
+sanitize.lsrk	57	1	c==226 and s.eq_at(i,b"\xe2\x80\xa9")	false	refused	6	else if c==226 and s.eq_at(i,b"\xe2\x80\xa9"):
+sanitize.lsrk	57	3	226	225	refused	3	else if c==226 and s.eq_at(i,b"\xe2\x80\xa9"):
+sanitize.lsrk	57	3	226	227	refused	4	else if c==226 and s.eq_at(i,b"\xe2\x80\xa9"):
+sanitize.lsrk	58	1	not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:)	false	refused	7	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
+sanitize.lsrk	58	1	not	(removed)	refused	7	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
+sanitize.lsrk	58	1	not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
+sanitize.lsrk	58	2	-	+	refused	0	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
+sanitize.lsrk	58	3	1	2	refused	3	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
+sanitize.lsrk	58	3	1	0	refused	4	if not web_sanitize_append(s: b"\\u2029", edit dst:, edit n:): return -1
+sanitize.lsrk	59	3	2	1	refused	5	i+=2
+sanitize.lsrk	59	3	2	3	refused	3	i+=2
+sanitize.lsrk	61	1	n==dst.len	true	refused	6	if n==dst.len: return -1
+sanitize.lsrk	61	1	==	!=	refused	7	if n==dst.len: return -1
+sanitize.lsrk	61	1	n==dst.len	false	refused	5	if n==dst.len: return -1
+sanitize.lsrk	61	2	-	+	refused	0	if n==dst.len: return -1
+sanitize.lsrk	61	3	1	2	refused	4	if n==dst.len: return -1
+sanitize.lsrk	61	3	1	0	refused	4	if n==dst.len: return -1
+sanitize.lsrk	63	3	1	0	refused	3	n+=1
+sanitize.lsrk	63	3	1	2	refused	3	n+=1
+sanitize.lsrk	64	1	c!=45	false	refused	4	if c!=45: dashes=0
+sanitize.lsrk	64	1	c!=45	true	refused	7	if c!=45: dashes=0
+sanitize.lsrk	64	1	!=	==	refused	8	if c!=45: dashes=0
+sanitize.lsrk	64	3	45	44	refused	3	if c!=45: dashes=0
+sanitize.lsrk	64	3	45	46	refused	4	if c!=45: dashes=0
+sanitize.lsrk	64	3	0	1	refused	3	if c!=45: dashes=0
+sanitize.lsrk	65	1	dashes<2	true	refused	4	else if dashes<2: dashes+=1
+sanitize.lsrk	65	1	<	<=	refused	5	else if dashes<2: dashes+=1
+sanitize.lsrk	65	1	dashes<2	false	refused	6	else if dashes<2: dashes+=1
+sanitize.lsrk	65	3	2	1	refused	3	else if dashes<2: dashes+=1
+sanitize.lsrk	65	3	2	3	refused	4	else if dashes<2: dashes+=1
+sanitize.lsrk	65	3	1	2	refused	3	else if dashes<2: dashes+=1
+sanitize.lsrk	65	3	1	0	refused	5	else if dashes<2: dashes+=1
+sanitize.lsrk	66	3	1	0	refused	3	i+=1
+sanitize.lsrk	66	3	1	2	refused	4	i+=1
+sanitize.lsrk	67	3	0	1	refused	3	state[0]=s.len
+sanitize.lsrk	68	3	1	2	refused	4	state[1]=dashes
+sanitize.lsrk	68	3	1	0	refused	3	state[1]=dashes
+sanitize.lsrk	74	3	2	1	refused	4	var state: FixedArray[u32, 2]=fixed_new()
+sanitize.lsrk	74	3	2	3	SURVIVED	3	var state: FixedArray[u32, 2]=fixed_new()
+sanitize.lsrk	75	3	1	2	refused	5	return web_escape_inline_script_part(raw:, last: 1, edit state: state.as_mut_slice(), edit dst:)
+sanitize.lsrk	75	3	1	0	refused	5	return web_escape_inline_script_part(raw:, last: 1, edit state: state.as_mut_slice(), edit dst:)
+sanitize.lsrk	82	1	state.len<1	false	refused	7	if state.len<1: return -3
+sanitize.lsrk	82	1	state.len<1	true	refused	3	if state.len<1: return -3
+sanitize.lsrk	82	1	<	<=	refused	5	if state.len<1: return -3
+sanitize.lsrk	82	2	-	+	refused	0	if state.len<1: return -3
+sanitize.lsrk	82	3	1	2	refused	3	if state.len<1: return -3
+sanitize.lsrk	82	3	3	4	refused	3	if state.len<1: return -3
+sanitize.lsrk	82	3	3	2	refused	3	if state.len<1: return -3
+sanitize.lsrk	82	3	1	0	refused	4	if state.len<1: return -3
+sanitize.lsrk	84	1	cut<0	true	refused	7	if cut<0: return cut
+sanitize.lsrk	84	1	<	<=	refused	8	if cut<0: return cut
+sanitize.lsrk	84	1	cut<0	false	refused	3	if cut<0: return cut
+sanitize.lsrk	84	3	0	1	refused	4	if cut<0: return cut
+sanitize.lsrk	86	3	0	1	refused	3	var n: u32=0
+sanitize.lsrk	87	3	0	1	refused	3	var i: u32=0
+sanitize.lsrk	88	1	i<s.len	false	refused	5	while i<s.len:
+sanitize.lsrk	88	1	<	<=	refused	5	while i<s.len:
+sanitize.lsrk	89	1	s[i]==60	false	refused	4	if s[i]==60:
+sanitize.lsrk	89	1	==	!=	refused	6	if s[i]==60:
+sanitize.lsrk	89	1	s[i]==60	true	refused	5	if s[i]==60:
+sanitize.lsrk	89	3	60	61	refused	4	if s[i]==60:
+sanitize.lsrk	89	3	60	59	refused	3	if s[i]==60:
+sanitize.lsrk	91	1	last==0 and rest.len<7	false	refused	8	if last==0 and rest.len<7: break
+sanitize.lsrk	91	1	and	or	refused	4	if last==0 and rest.len<7: break
+sanitize.lsrk	91	1	last==0 and rest.len<7	true	refused	6	if last==0 and rest.len<7: break
+sanitize.lsrk	91	1	==	!=	refused	6	if last==0 and rest.len<7: break
+sanitize.lsrk	91	1	<	<=	refused	4	if last==0 and rest.len<7: break
+sanitize.lsrk	91	3	0	1	refused	3	if last==0 and rest.len<7: break
+sanitize.lsrk	91	3	7	8	refused	3	if last==0 and rest.len<7: break
+sanitize.lsrk	91	3	7	6	refused	3	if last==0 and rest.len<7: break
+sanitize.lsrk	92	1	rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style")	true	refused	4	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	92	1	and	or	refused	6	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	92	1	rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style")	false	refused	5	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	92	1	>=	>	refused	6	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	92	3	7	6	refused	4	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	92	3	7	6	refused	3	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	92	3	7	8	refused	3	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	92	3	7	8	refused	4	if rest.len>=7 and base_ascii_eq(a: rest.take(7), b: b"</style"):
+sanitize.lsrk	93	1	not	(removed)	refused	3	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
+sanitize.lsrk	93	1	not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
+sanitize.lsrk	93	1	not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
+sanitize.lsrk	93	2	-	+	refused	1	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
+sanitize.lsrk	93	3	1	2	refused	4	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
+sanitize.lsrk	93	3	1	0	refused	3	if not web_sanitize_append(s: b"<\\2f style", edit dst:, edit n:): return -1
+sanitize.lsrk	94	3	7	8	refused	6	i+=7
+sanitize.lsrk	94	3	7	6	refused	4	i+=7
+sanitize.lsrk	96	1	and	or	refused	5	if rest.len>=4 and rest.eq_at(0,b"<!--"):
+sanitize.lsrk	96	1	rest.len>=4 and rest.eq_at(0,b"<!--")	false	refused	7	if rest.len>=4 and rest.eq_at(0,b"<!--"):
+sanitize.lsrk	96	1	>=	>	refused	5	if rest.len>=4 and rest.eq_at(0,b"<!--"):
+sanitize.lsrk	96	1	rest.len>=4 and rest.eq_at(0,b"<!--")	true	refused	5	if rest.len>=4 and rest.eq_at(0,b"<!--"):
+sanitize.lsrk	96	3	4	5	refused	3	if rest.len>=4 and rest.eq_at(0,b"<!--"):
+sanitize.lsrk	96	3	4	3	refused	3	if rest.len>=4 and rest.eq_at(0,b"<!--"):
+sanitize.lsrk	96	3	0	1	refused	3	if rest.len>=4 and rest.eq_at(0,b"<!--"):
+sanitize.lsrk	97	1	not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:)	true	refused	6	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
+sanitize.lsrk	97	1	not	(removed)	refused	4	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
+sanitize.lsrk	97	1	not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
+sanitize.lsrk	97	2	-	+	refused	1	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
+sanitize.lsrk	97	3	1	0	refused	3	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
+sanitize.lsrk	97	3	1	2	refused	3	if not web_sanitize_append(s: b"\\3c !--", edit dst:, edit n:): return -1
+sanitize.lsrk	98	3	4	5	refused	3	i+=4
+sanitize.lsrk	98	3	4	3	refused	4	i+=4
+sanitize.lsrk	100	1	==	!=	refused	7	if n==dst.len: return -1
+sanitize.lsrk	100	1	n==dst.len	true	refused	4	if n==dst.len: return -1
+sanitize.lsrk	100	1	n==dst.len	false	refused	4	if n==dst.len: return -1
+sanitize.lsrk	100	2	-	+	refused	0	if n==dst.len: return -1
+sanitize.lsrk	100	3	1	0	refused	3	if n==dst.len: return -1
+sanitize.lsrk	100	3	1	2	refused	3	if n==dst.len: return -1
+sanitize.lsrk	102	3	1	2	refused	4	n+=1
+sanitize.lsrk	102	3	1	0	refused	3	n+=1
+sanitize.lsrk	103	3	1	2	refused	4	i+=1
+sanitize.lsrk	103	3	1	0	refused	4	i+=1
+sanitize.lsrk	104	3	0	1	refused	3	state[0]=i
+sanitize.lsrk	110	3	1	2	SURVIVED	4	var state: FixedArray[u32, 1]=fixed_new()
+sanitize.lsrk	110	3	1	0	refused	0	var state: FixedArray[u32, 1]=fixed_new()
+sanitize.lsrk	111	3	1	2	refused	3	return web_escape_inline_style_part(raw:, last: 1, edit state: state.as_mut_slice(), edit dst:)
+sanitize.lsrk	111	3	1	0	refused	3	return web_escape_inline_style_part(raw:, last: 1, edit state: state.as_mut_slice(), edit dst:)
+sanitize.lsrk	117	3	0	1	refused	4	var n: u32=0
+sanitize.lsrk	120	1	(pattern>>32)==6	true	refused	6	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	1	==	!=	refused	6	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	1	(pattern>>32)==6	false	refused	4	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	2	-	+	refused	1	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	2	>>	<<	refused	4	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	3	6	5	refused	3	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	3	2	3	refused	4	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	3	32	33	refused	3	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	3	6	7	refused	3	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	3	32	31	refused	4	if (pattern>>32)==6: return -2
+sanitize.lsrk	120	3	2	1	refused	4	if (pattern>>32)==6: return -2
+sanitize.lsrk	121	1	not	(removed)	refused	5	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	1	==	!=	refused	7	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	1	not start or (pattern>>32)==7	false	refused	4	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	1	not start or (pattern>>32)==7	true	refused	6	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	1	or	and	refused	6	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	2	>>	<<	refused	4	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	2	-	+	refused	0	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	3	32	31	refused	3	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	3	7	6	refused	7	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	3	1	0	refused	3	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	3	32	33	refused	3	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	3	7	8	refused	4	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	121	3	1	2	refused	4	if not start or (pattern>>32)==7: return -1
+sanitize.lsrk	123	1	==	!=	refused	5	if sink==1:
+sanitize.lsrk	123	1	sink==1	true	refused	4	if sink==1:
+sanitize.lsrk	123	1	sink==1	false	refused	3	if sink==1:
+sanitize.lsrk	123	3	1	0	refused	3	if sink==1:
+sanitize.lsrk	123	3	1	2	refused	3	if sink==1:
+sanitize.lsrk	124	1	not web_sanitize_append(s: b")	false	refused	1	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
+sanitize.lsrk	124	1	not web_sanitize_append(s: b")	true	refused	1	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
+sanitize.lsrk	124	1	not	(removed)	refused	5	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
+sanitize.lsrk	124	2	-	+	refused	1	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
+sanitize.lsrk	124	3	1	0	refused	4	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
+sanitize.lsrk	124	3	1	2	refused	3	if not web_sanitize_append(s: b"):|", edit dst:, edit n:): return -1
+sanitize.lsrk	126	1	==	!=	refused	6	if (raster>>32)==7: return -1
+sanitize.lsrk	126	1	(raster>>32)==7	false	SURVIVED	3	if (raster>>32)==7: return -1
+sanitize.lsrk	126	1	(raster>>32)==7	true	refused	3	if (raster>>32)==7: return -1
+sanitize.lsrk	126	2	-	+	refused	0	if (raster>>32)==7: return -1
+sanitize.lsrk	126	2	>>	<<	SURVIVED	4	if (raster>>32)==7: return -1
+sanitize.lsrk	126	3	1	2	refused	4	if (raster>>32)==7: return -1
+sanitize.lsrk	126	3	7	6	SURVIVED	3	if (raster>>32)==7: return -1
+sanitize.lsrk	126	3	7	8	SURVIVED	3	if (raster>>32)==7: return -1
+sanitize.lsrk	126	3	1	0	refused	4	if (raster>>32)==7: return -1
+sanitize.lsrk	126	3	32	33	SURVIVED	3	if (raster>>32)==7: return -1
+sanitize.lsrk	126	3	32	31	SURVIVED	3	if (raster>>32)==7: return -1
+sanitize.lsrk	128	1	not web_sanitize_append(s: tail, edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
+sanitize.lsrk	128	1	not	(removed)	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
+sanitize.lsrk	128	1	not web_sanitize_append(s: tail, edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
+sanitize.lsrk	128	2	-	+	refused	1	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
+sanitize.lsrk	128	3	1	0	refused	4	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
+sanitize.lsrk	128	3	1	2	refused	3	if not web_sanitize_append(s: tail, edit dst:, edit n:): return -1
+sanitize.lsrk	136	3	1	2	SURVIVED	4	var empty: FixedArray[u32, 1]=fixed_new()
+sanitize.lsrk	136	3	1	0	refused	0	var empty: FixedArray[u32, 1]=fixed_new()
+sanitize.lsrk	137	3	0	1	SURVIVED	3	return web_sanitize_guard(head:, tail:, sink: 1, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+sanitize.lsrk	137	3	1	0	refused	3	return web_sanitize_guard(head:, tail:, sink: 1, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+sanitize.lsrk	137	3	1	2	refused	3	return web_sanitize_guard(head:, tail:, sink: 1, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+sanitize.lsrk	144	3	1	2	SURVIVED	3	var empty: FixedArray[u32, 1]=fixed_new()
+sanitize.lsrk	144	3	1	0	refused	0	var empty: FixedArray[u32, 1]=fixed_new()
+sanitize.lsrk	145	3	2	1	refused	3	return web_sanitize_guard(head:, tail:, sink: 2, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+sanitize.lsrk	145	3	0	1	SURVIVED	3	return web_sanitize_guard(head:, tail:, sink: 2, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+sanitize.lsrk	145	3	2	3	refused	3	return web_sanitize_guard(head:, tail:, sink: 2, custom: b"", ends: empty.as_slice().take(0), edit dst:)
+sanitize.lsrk	152	3	0	1	refused	3	return web_sanitize_guard(head:, tail:, sink: 0, custom:, ends:, edit dst:)
+sanitize.lsrk	162	3	0	1	refused	3	var n: u32=0
+sanitize.lsrk	164	3	0	1	refused	4	let size=web_sanitize_guard(head:, tail:, sink: 0, custom:, ends:, edit dst: dst.tail_mut(n))
+sanitize.lsrk	165	1	<	<=	SURVIVED	4	if size<0: return size
+sanitize.lsrk	165	1	size<0	true	refused	5	if size<0: return size
+sanitize.lsrk	165	1	size<0	false	refused	6	if size<0: return size
+sanitize.lsrk	165	3	0	1	SURVIVED	3	if size<0: return size
+sanitize.lsrk	166	2	+	-	refused	5	return as_i64(n)+size
+sanitize.lsrk	179	1	size<0	false	refused	8	if size<0: return size
+sanitize.lsrk	179	1	<	<=	SURVIVED	5	if size<0: return size
+sanitize.lsrk	179	1	size<0	true	refused	4	if size<0: return size
+sanitize.lsrk	179	3	0	1	SURVIVED	3	if size<0: return size
+sanitize.lsrk	181	1	not	(removed)	refused	7	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	181	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	181	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	181	2	-	+	refused	0	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	181	3	1	2	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	181	3	1	0	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	193	1	or	and	refused	5	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	1	state.len<2 or state[1]>1	false	refused	8	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	1	<	<=	refused	6	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	1	>	>=	refused	6	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	1	state.len<2 or state[1]>1	true	refused	5	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	2	-	+	refused	1	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	1	0	refused	4	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	1	0	refused	4	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	1	2	refused	4	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	3	4	refused	3	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	2	3	refused	3	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	3	2	refused	3	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	2	1	refused	4	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	193	3	1	2	refused	3	if state.len<2 or state[1]>1: return -3
+sanitize.lsrk	195	1	cut<0	true	refused	5	if cut<0: return cut
+sanitize.lsrk	195	1	cut<0	false	refused	5	if cut<0: return cut
+sanitize.lsrk	195	1	<	<=	refused	5	if cut<0: return cut
+sanitize.lsrk	195	3	0	1	refused	3	if cut<0: return cut
+sanitize.lsrk	198	1	last==0	true	refused	6	if last==0:
+sanitize.lsrk	198	1	==	!=	refused	4	if last==0:
+sanitize.lsrk	198	1	last==0	false	refused	4	if last==0:
+sanitize.lsrk	198	3	0	1	refused	3	if last==0:
+sanitize.lsrk	199	2	-	+	refused	4	stop=s.len-(WEB_SANITIZE_ROUTE.len-1)
+sanitize.lsrk	199	2	-	+	refused	6	stop=s.len-(WEB_SANITIZE_ROUTE.len-1)
+sanitize.lsrk	199	3	1	2	refused	3	stop=s.len-(WEB_SANITIZE_ROUTE.len-1)
+sanitize.lsrk	199	3	1	0	refused	3	stop=s.len-(WEB_SANITIZE_ROUTE.len-1)
+sanitize.lsrk	201	1	>=	>	refused	4	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	1	and	or	refused	3	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	1	<	<=	SURVIVED	3	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	1	s[stop]>=128 and s[stop]<192	false	refused	3	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	3	1	0	refused	15	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	3	128	127	refused	5	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	3	192	191	refused	3	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	3	1	2	SURVIVED	4	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	3	192	193	SURVIVED	4	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	201	3	128	129	refused	3	while s[stop]>=128 and s[stop]<192: stop-=1
+sanitize.lsrk	202	3	1	2	refused	4	var count=state[1]
+sanitize.lsrk	202	3	1	0	refused	3	var count=state[1]
+sanitize.lsrk	203	3	0	1	refused	3	let at=base_find(s:, needle: WEB_SANITIZE_ROUTE, start: 0)
+sanitize.lsrk	204	1	at>=0	true	refused	5	if at>=0:
+sanitize.lsrk	204	1	at>=0	false	refused	7	if at>=0:
+sanitize.lsrk	204	1	>=	>	refused	4	if at>=0:
+sanitize.lsrk	204	3	0	1	refused	4	if at>=0:
+sanitize.lsrk	205	1	count==1	true	refused	5	if count==1: return -10
+sanitize.lsrk	205	1	==	!=	refused	8	if count==1: return -10
+sanitize.lsrk	205	1	count==1	false	refused	5	if count==1: return -10
+sanitize.lsrk	205	2	-	+	refused	1	if count==1: return -10
+sanitize.lsrk	205	3	10	11	refused	6	if count==1: return -10
+sanitize.lsrk	205	3	1	0	refused	4	if count==1: return -10
+sanitize.lsrk	205	3	10	9	refused	3	if count==1: return -10
+sanitize.lsrk	205	3	1	2	refused	4	if count==1: return -10
+sanitize.lsrk	206	3	1	2	refused	3	count=1
+sanitize.lsrk	206	3	1	0	refused	3	count=1
+sanitize.lsrk	207	2	+	-	refused	6	let end=as_u32(at)+WEB_SANITIZE_ROUTE.len
+sanitize.lsrk	209	1	again>=0	true	refused	6	if again>=0: return -10
+sanitize.lsrk	209	1	again>=0	false	refused	4	if again>=0: return -10
+sanitize.lsrk	209	1	>=	>	SURVIVED	5	if again>=0: return -10
+sanitize.lsrk	209	2	-	+	refused	0	if again>=0: return -10
+sanitize.lsrk	209	3	0	1	SURVIVED	3	if again>=0: return -10
+sanitize.lsrk	209	3	10	11	refused	4	if again>=0: return -10
+sanitize.lsrk	209	3	10	9	refused	4	if again>=0: return -10
+sanitize.lsrk	210	1	last==1 and count==0	true	refused	6	if last==1 and count==0: return -10
+sanitize.lsrk	210	1	last==1 and count==0	false	refused	8	if last==1 and count==0: return -10
+sanitize.lsrk	210	1	and	or	refused	4	if last==1 and count==0: return -10
+sanitize.lsrk	210	1	==	!=	refused	5	if last==1 and count==0: return -10
+sanitize.lsrk	210	1	==	!=	refused	6	if last==1 and count==0: return -10
+sanitize.lsrk	210	2	-	+	refused	1	if last==1 and count==0: return -10
+sanitize.lsrk	210	3	10	11	refused	3	if last==1 and count==0: return -10
+sanitize.lsrk	210	3	0	1	refused	4	if last==1 and count==0: return -10
+sanitize.lsrk	210	3	1	2	refused	3	if last==1 and count==0: return -10
+sanitize.lsrk	210	3	10	9	refused	4	if last==1 and count==0: return -10
+sanitize.lsrk	210	3	1	0	refused	3	if last==1 and count==0: return -10
+sanitize.lsrk	211	3	0	1	refused	3	var n: u32=0
+sanitize.lsrk	212	3	0	1	refused	3	var i: u32=0
+sanitize.lsrk	213	1	count>state[1]	false	refused	7	if count>state[1]:
+sanitize.lsrk	213	1	>	>=	refused	5	if count>state[1]:
+sanitize.lsrk	213	1	count>state[1]	true	refused	3	if count>state[1]:
+sanitize.lsrk	213	3	1	0	refused	3	if count>state[1]:
+sanitize.lsrk	213	3	1	2	refused	3	if count>state[1]:
+sanitize.lsrk	214	1	not	(removed)	refused	7	if not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:): return -1
+sanitize.lsrk	214	1	not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:): return -1
+sanitize.lsrk	214	1	not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:)	false	refused	3	if not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:): return -1
+sanitize.lsrk	214	2	-	+	refused	0	if not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:): return -1
+sanitize.lsrk	214	3	1	0	refused	5	if not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:): return -1
+sanitize.lsrk	214	3	1	2	refused	3	if not web_sanitize_append(s: s.take(as_u32(at)), edit dst:, edit n:): return -1
+sanitize.lsrk	215	1	not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:)	false	refused	8	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+sanitize.lsrk	215	1	not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:)	true	refused	7	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+sanitize.lsrk	215	1	not	(removed)	refused	5	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+sanitize.lsrk	215	2	-	+	refused	1	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+sanitize.lsrk	215	3	1	0	refused	5	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+sanitize.lsrk	215	3	1	2	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_BASE, edit dst:, edit n:): return -1
+sanitize.lsrk	216	2	+	-	refused	5	i=as_u32(at)+WEB_SANITIZE_ROUTE.len
+sanitize.lsrk	217	1	<	<=	SURVIVED	6	if i<stop:
+sanitize.lsrk	217	1	i<stop	true	refused	6	if i<stop:
+sanitize.lsrk	217	1	i<stop	false	refused	6	if i<stop:
+sanitize.lsrk	218	1	not	(removed)	refused	6	if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+sanitize.lsrk	218	1	not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+sanitize.lsrk	218	1	not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+sanitize.lsrk	218	2	-	+	refused	6	if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+sanitize.lsrk	218	2	-	+	refused	1	if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+sanitize.lsrk	218	3	1	2	refused	4	if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+sanitize.lsrk	218	3	1	0	refused	3	if not web_sanitize_append(s: s.tail(i).take(stop-i), edit dst:, edit n:): return -1
+sanitize.lsrk	220	1	last==1	false	refused	5	if last==1:
+sanitize.lsrk	220	1	==	!=	refused	8	if last==1:
+sanitize.lsrk	220	1	last==1	true	refused	5	if last==1:
+sanitize.lsrk	220	3	1	0	refused	3	if last==1:
+sanitize.lsrk	220	3	1	2	refused	3	if last==1:
+sanitize.lsrk	221	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	false	refused	9	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	221	1	not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:)	true	refused	6	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	221	1	not	(removed)	refused	7	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	221	2	-	+	refused	1	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	221	3	1	0	refused	5	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	221	3	1	2	refused	3	if not web_sanitize_append(s: WEB_SANITIZE_WRAPPER, edit dst:, edit n:): return -1
+sanitize.lsrk	222	3	0	1	refused	3	state[0]=i
+sanitize.lsrk	223	3	1	2	refused	3	state[1]=count
+sanitize.lsrk	223	3	1	0	refused	3	state[1]=count
+sanitize.lsrk	229	3	2	3	SURVIVED	3	var state: FixedArray[u32, 2]=fixed_new()
+sanitize.lsrk	229	3	2	1	refused	4	var state: FixedArray[u32, 2]=fixed_new()
+sanitize.lsrk	230	3	1	0	refused	4	return web_wrap_fragment_href_part(source:, last: 1, edit state: state.as_mut_slice(), edit dst:)
+sanitize.lsrk	230	3	1	2	refused	3	return web_wrap_fragment_href_part(source:, last: 1, edit state: state.as_mut_slice(), edit dst:)
+sanitize.lsrk	235	3	0	1	refused	6	var n: u32=0
+sanitize.lsrk	237	1	not	(removed)	refused	4	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
+sanitize.lsrk	237	1	not web_sanitize_append(s: message, edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
+sanitize.lsrk	237	1	not web_sanitize_append(s: message, edit dst:, edit n:)	true	refused	6	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
+sanitize.lsrk	237	2	-	+	refused	0	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
+sanitize.lsrk	237	3	1	2	refused	6	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
+sanitize.lsrk	237	3	1	0	refused	3	if not web_sanitize_append(s: message, edit dst:, edit n:): return -1
+sanitize.lsrk	249	3	0	1	refused	3	var n: u32=0
+sanitize.lsrk	250	1	==	!=	refused	3	if which==0:
+sanitize.lsrk	250	1	which==0	false	refused	3	if which==0:
+sanitize.lsrk	250	1	which==0	true	refused	4	if which==0:
+sanitize.lsrk	250	3	0	1	refused	4	if which==0:
+sanitize.lsrk	251	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:)	true	refused	9	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	251	1	not	(removed)	refused	6	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	251	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	251	2	-	+	refused	0	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	251	3	1	2	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	251	3	1	0	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	252	1	which==1	false	refused	6	else if which==1:
+sanitize.lsrk	252	1	==	!=	refused	6	else if which==1:
+sanitize.lsrk	252	1	which==1	true	refused	5	else if which==1:
+sanitize.lsrk	252	3	1	0	refused	3	else if which==1:
+sanitize.lsrk	252	3	1	2	refused	3	else if which==1:
+sanitize.lsrk	253	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:)	true	refused	5	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	253	1	not	(removed)	refused	7	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	253	1	not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	253	2	-	+	refused	0	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	253	3	1	2	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	253	3	1	0	refused	3	if not web_sanitize_append(s: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	254	1	which==2	true	refused	6	else if which==2:
+sanitize.lsrk	254	1	==	!=	refused	7	else if which==2:
+sanitize.lsrk	254	1	which==2	false	refused	4	else if which==2:
+sanitize.lsrk	254	3	2	3	refused	4	else if which==2:
+sanitize.lsrk	254	3	2	1	refused	3	else if which==2:
+sanitize.lsrk	255	1	not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:)	true	refused	6	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	255	1	not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	255	1	not	(removed)	refused	6	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	255	2	-	+	refused	1	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	255	3	1	0	refused	3	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	255	3	1	2	refused	4	if not web_sanitize_append(s: WEB_MATHML_CORE_TAGS, edit dst:, edit n:): return -1
+sanitize.lsrk	256	2	-	+	refused	0	else: return -3
+sanitize.lsrk	256	3	3	2	refused	3	else: return -3
+sanitize.lsrk	256	3	3	4	refused	3	else: return -3
+sanitize.lsrk	261	3	0	1	refused	3	var start: u32=0
+sanitize.lsrk	262	1	<	<=	refused	0	for i in 0..<table.len+1:
+sanitize.lsrk	262	2	+	-	refused	3	for i in 0..<table.len+1:
+sanitize.lsrk	262	3	1	0	refused	3	for i in 0..<table.len+1:
+sanitize.lsrk	262	3	1	2	refused	3	for i in 0..<table.len+1:
+sanitize.lsrk	263	1	i<table.len and table[i]!=44	false	refused	7	if i<table.len and table[i]!=44: continue
+sanitize.lsrk	263	1	!=	==	refused	5	if i<table.len and table[i]!=44: continue
+sanitize.lsrk	263	1	<	<=	refused	6	if i<table.len and table[i]!=44: continue
+sanitize.lsrk	263	1	i<table.len and table[i]!=44	true	refused	7	if i<table.len and table[i]!=44: continue
+sanitize.lsrk	263	1	and	or	refused	5	if i<table.len and table[i]!=44: continue
+sanitize.lsrk	263	3	44	43	refused	4	if i<table.len and table[i]!=44: continue
+sanitize.lsrk	263	3	44	45	refused	3	if i<table.len and table[i]!=44: continue
+sanitize.lsrk	264	2	-	+	refused	5	let token=table.tail(start).take(i-start)
+sanitize.lsrk	265	1	fold	false	refused	5	if fold:
+sanitize.lsrk	265	1	fold	true	refused	7	if fold:
+sanitize.lsrk	266	1	base_ascii_eq(a: token, b: name)	true	refused	7	if base_ascii_eq(a: token, b: name): return true
+sanitize.lsrk	266	1	true	false	refused	7	if base_ascii_eq(a: token, b: name): return true
+sanitize.lsrk	266	1	base_ascii_eq(a: token, b: name)	false	refused	6	if base_ascii_eq(a: token, b: name): return true
+sanitize.lsrk	267	1	base_compare(a: token, b: name)==0	true	refused	4	else if base_compare(a: token, b: name)==0: return true
+sanitize.lsrk	267	1	true	false	refused	6	else if base_compare(a: token, b: name)==0: return true
+sanitize.lsrk	267	1	==	!=	refused	7	else if base_compare(a: token, b: name)==0: return true
+sanitize.lsrk	267	1	base_compare(a: token, b: name)==0	false	refused	4	else if base_compare(a: token, b: name)==0: return true
+sanitize.lsrk	267	3	0	1	refused	3	else if base_compare(a: token, b: name)==0: return true
+sanitize.lsrk	268	2	+	-	refused	6	start=i+1
+sanitize.lsrk	268	3	1	2	refused	4	start=i+1
+sanitize.lsrk	268	3	1	0	refused	3	start=i+1
+sanitize.lsrk	269	1	false	true	refused	3	return false
+sanitize.lsrk	273	2	-	+	refused	4	return -4-as_i64(refusal.tag)
+sanitize.lsrk	273	2	-	+	refused	0	return -4-as_i64(refusal.tag)
+sanitize.lsrk	273	3	4	3	refused	4	return -4-as_i64(refusal.tag)
+sanitize.lsrk	273	3	4	5	refused	3	return -4-as_i64(refusal.tag)
+sanitize.lsrk	282	1	total==as_u64(s.len)	false	refused	6	if total==as_u64(s.len):
+sanitize.lsrk	282	1	==	!=	refused	4	if total==as_u64(s.len):
+sanitize.lsrk	282	1	total==as_u64(s.len)	true	refused	5	if total==as_u64(s.len):
+sanitize.lsrk	283	1	base_validate(s)!=total	true	refused	7	if base_validate(s)!=total: return -2
+sanitize.lsrk	283	1	!=	==	refused	5	if base_validate(s)!=total: return -2
+sanitize.lsrk	283	1	base_validate(s)!=total	false	refused	5	if base_validate(s)!=total: return -2
+sanitize.lsrk	283	2	-	+	refused	0	if base_validate(s)!=total: return -2
+sanitize.lsrk	283	3	2	1	refused	6	if base_validate(s)!=total: return -2
+sanitize.lsrk	283	3	2	3	refused	3	if base_validate(s)!=total: return -2
+sanitize.lsrk	284	3	1	0	refused	3	return 1
+sanitize.lsrk	284	3	1	2	refused	3	return 1
+sanitize.lsrk	285	1	total<=as_u64(4294967295)	false	refused	6	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	285	1	total<=as_u64(4294967295)	true	refused	7	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	285	1	<=	<	refused	5	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	285	2	-	+	refused	0	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	285	3	3	4	refused	4	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	285	3	4294967295	4294967294	refused	3	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	285	3	4294967295	4294967296	refused	0	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	285	3	3	2	refused	4	if total<=as_u64(4294967295): return -3
+sanitize.lsrk	286	3	0	1	refused	3	let cut=web_sanitize_cut(s:, last: 0)
+sanitize.lsrk	287	1	<	<=	SURVIVED	6	if cut<0: return cut
+sanitize.lsrk	287	1	cut<0	false	refused	6	if cut<0: return cut
+sanitize.lsrk	287	1	cut<0	true	refused	5	if cut<0: return cut
+sanitize.lsrk	287	3	0	1	SURVIVED	3	if cut<0: return cut
+sanitize.lsrk	288	3	0	1	refused	3	return 0
+sanitize.lsrk	295	1	whole<0	true	refused	7	if whole<0: return whole
+sanitize.lsrk	295	1	whole<0	false	refused	4	if whole<0: return whole
+sanitize.lsrk	295	1	<	<=	refused	5	if whole<0: return whole
+sanitize.lsrk	295	3	0	1	refused	4	if whole<0: return whole
+sanitize.lsrk	296	1	and	or	refused	7	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	1	tag.len==3 and tag.eq_at(0,b"svg") and depth!=0	true	refused	4	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	1	and	or	refused	4	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	1	!=	==	refused	6	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	1	tag.len==3 and tag.eq_at(0,b"svg") and depth!=0	false	refused	5	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	1	==	!=	refused	5	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	3	0	1	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	3	1	2	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	3	0	1	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	3	1	0	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	3	3	4	refused	3	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	296	3	3	2	refused	4	if tag.len==3 and tag.eq_at(0,b"svg") and depth!=0: return web_sanitize_refuse(1)
+sanitize.lsrk	297	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false)	true	refused	4	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	297	1	false	true	refused	4	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	297	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false)	false	refused	4	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	297	3	0	1	refused	3	if web_sanitize_member(table: WEB_DYNAMIC_SVG_CORE_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	298	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false)	false	refused	6	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	298	1	false	true	refused	5	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	298	1	web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false)	true	refused	5	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	298	3	0	1	refused	3	if web_sanitize_member(table: WEB_DYNAMIC_SVG_LOCAL_DEFS_TAGS, name: tag, fold: false): return 0
+sanitize.lsrk	299	3	0	1	refused	3	return web_sanitize_refuse(0)
+sanitize.lsrk	308	1	==	!=	refused	4	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	1	id.len==0 or id.len>64	true	refused	5	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	1	false	true	refused	7	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	1	or	and	refused	5	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	1	>	>=	refused	5	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	1	id.len==0 or id.len>64	false	refused	4	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	3	64	63	refused	4	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	3	64	65	refused	4	if id.len==0 or id.len>64: return false
+sanitize.lsrk	308	3	0	1	refused	3	if id.len==0 or id.len>64: return false
+sanitize.lsrk	309	1	<	<=	refused	0	for i in 0..<id.len:
+sanitize.lsrk	311	1	c>=48 and c<=57	true	refused	7	if c>=48 and c<=57: continue
+sanitize.lsrk	311	1	and	or	refused	6	if c>=48 and c<=57: continue
+sanitize.lsrk	311	1	<=	<	refused	7	if c>=48 and c<=57: continue
+sanitize.lsrk	311	1	c>=48 and c<=57	false	refused	4	if c>=48 and c<=57: continue
+sanitize.lsrk	311	1	>=	>	refused	5	if c>=48 and c<=57: continue
+sanitize.lsrk	311	3	57	58	refused	4	if c>=48 and c<=57: continue
+sanitize.lsrk	311	3	48	49	refused	3	if c>=48 and c<=57: continue
+sanitize.lsrk	311	3	57	56	refused	3	if c>=48 and c<=57: continue
+sanitize.lsrk	311	3	48	47	refused	3	if c>=48 and c<=57: continue
+sanitize.lsrk	312	1	c>=65 and c<=90	true	refused	5	if c>=65 and c<=90: continue
+sanitize.lsrk	312	1	and	or	refused	8	if c>=65 and c<=90: continue
+sanitize.lsrk	312	1	<=	<	refused	6	if c>=65 and c<=90: continue
+sanitize.lsrk	312	1	>=	>	refused	3	if c>=65 and c<=90: continue
+sanitize.lsrk	312	1	c>=65 and c<=90	false	refused	3	if c>=65 and c<=90: continue
+sanitize.lsrk	312	3	90	89	refused	5	if c>=65 and c<=90: continue
+sanitize.lsrk	312	3	65	66	refused	4	if c>=65 and c<=90: continue
+sanitize.lsrk	312	3	65	64	refused	4	if c>=65 and c<=90: continue
+sanitize.lsrk	312	3	90	91	refused	3	if c>=65 and c<=90: continue
+sanitize.lsrk	313	1	>=	>	refused	5	if c>=97 and c<=122: continue
+sanitize.lsrk	313	1	c>=97 and c<=122	false	refused	6	if c>=97 and c<=122: continue
+sanitize.lsrk	313	1	<=	<	refused	8	if c>=97 and c<=122: continue
+sanitize.lsrk	313	1	c>=97 and c<=122	true	refused	6	if c>=97 and c<=122: continue
+sanitize.lsrk	313	1	and	or	refused	5	if c>=97 and c<=122: continue
+sanitize.lsrk	313	3	122	123	refused	5	if c>=97 and c<=122: continue
+sanitize.lsrk	313	3	97	96	refused	4	if c>=97 and c<=122: continue
+sanitize.lsrk	313	3	122	121	refused	3	if c>=97 and c<=122: continue
+sanitize.lsrk	313	3	97	98	refused	3	if c>=97 and c<=122: continue
+sanitize.lsrk	314	1	c!=95 and c!=45	false	refused	3	if c!=95 and c!=45: return false
+sanitize.lsrk	314	1	and	or	refused	6	if c!=95 and c!=45: return false
+sanitize.lsrk	314	1	!=	==	refused	9	if c!=95 and c!=45: return false
+sanitize.lsrk	314	1	c!=95 and c!=45	true	refused	6	if c!=95 and c!=45: return false
+sanitize.lsrk	314	1	!=	==	refused	6	if c!=95 and c!=45: return false
+sanitize.lsrk	314	1	false	true	refused	9	if c!=95 and c!=45: return false
+sanitize.lsrk	314	3	95	94	refused	5	if c!=95 and c!=45: return false
+sanitize.lsrk	314	3	45	44	refused	4	if c!=95 and c!=45: return false
+sanitize.lsrk	314	3	95	96	refused	3	if c!=95 and c!=45: return false
+sanitize.lsrk	314	3	45	46	refused	3	if c!=95 and c!=45: return false
+sanitize.lsrk	315	1	true	false	refused	4	return true
+sanitize.lsrk	320	1	whole<0	true	refused	5	if whole<0: return whole
+sanitize.lsrk	320	1	whole<0	false	refused	5	if whole<0: return whole
+sanitize.lsrk	320	1	<	<=	refused	4	if whole<0: return whole
+sanitize.lsrk	320	3	0	1	refused	3	if whole<0: return whole
+sanitize.lsrk	321	1	or	and	refused	4	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	321	1	==	!=	refused	4	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	321	1	not	(removed)	refused	5	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	321	1	whole==0 or not web_sanitize_local_id(raw_id)	true	refused	3	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	321	1	whole==0 or not web_sanitize_local_id(raw_id)	false	refused	4	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	321	3	4	5	refused	3	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	321	3	0	1	refused	3	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	321	3	4	3	refused	3	if whole==0 or not web_sanitize_local_id(raw_id): return web_sanitize_refuse(4)
+sanitize.lsrk	322	3	0	1	refused	6	var n: u32=0
+sanitize.lsrk	323	1	paint	false	refused	4	if paint:
+sanitize.lsrk	323	1	paint	true	refused	5	if paint:
+sanitize.lsrk	324	1	not	(removed)	refused	5	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
+sanitize.lsrk	324	2	-	+	refused	1	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
+sanitize.lsrk	324	3	1	0	refused	3	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
+sanitize.lsrk	324	3	1	2	refused	3	if not web_sanitize_append(s: b"url(#", edit dst:, edit n:): return -1
+sanitize.lsrk	325	1	not web_sanitize_append(s: b"x3a-", edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
+sanitize.lsrk	325	1	not web_sanitize_append(s: b"x3a-", edit dst:, edit n:)	true	refused	6	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
+sanitize.lsrk	325	1	not	(removed)	refused	4	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
+sanitize.lsrk	325	2	-	+	refused	0	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
+sanitize.lsrk	325	3	1	2	refused	5	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
+sanitize.lsrk	325	3	1	0	refused	3	if not web_sanitize_append(s: b"x3a-", edit dst:, edit n:): return -1
+sanitize.lsrk	326	1	false	true	SURVIVED	4	let digits=base_digits(bits: as_u64(sub_arena_id), is_signed: false, edit dst: dst.tail_mut(n))
+sanitize.lsrk	327	1	digits<0	false	refused	8	if digits<0: return -1
+sanitize.lsrk	327	1	digits<0	true	refused	6	if digits<0: return -1
+sanitize.lsrk	327	1	<	<=	SURVIVED	3	if digits<0: return -1
+sanitize.lsrk	327	2	-	+	refused	1	if digits<0: return -1
+sanitize.lsrk	327	3	1	2	refused	4	if digits<0: return -1
+sanitize.lsrk	327	3	0	1	SURVIVED	3	if digits<0: return -1
+sanitize.lsrk	327	3	1	0	refused	3	if digits<0: return -1
+sanitize.lsrk	329	1	not web_sanitize_append(s: b"-", edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
+sanitize.lsrk	329	1	not web_sanitize_append(s: b"-", edit dst:, edit n:)	false	refused	4	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
+sanitize.lsrk	329	1	not	(removed)	refused	6	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
+sanitize.lsrk	329	2	-	+	refused	0	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
+sanitize.lsrk	329	3	1	0	refused	3	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
+sanitize.lsrk	329	3	1	2	refused	3	if not web_sanitize_append(s: b"-", edit dst:, edit n:): return -1
+sanitize.lsrk	330	1	not web_sanitize_append(s: raw_id, edit dst:, edit n:)	true	refused	4	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
+sanitize.lsrk	330	1	not	(removed)	refused	7	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
+sanitize.lsrk	330	1	not web_sanitize_append(s: raw_id, edit dst:, edit n:)	false	refused	5	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
+sanitize.lsrk	330	2	-	+	refused	0	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
+sanitize.lsrk	330	3	1	2	refused	3	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
+sanitize.lsrk	330	3	1	0	refused	3	if not web_sanitize_append(s: raw_id, edit dst:, edit n:): return -1
+sanitize.lsrk	331	1	paint	false	refused	4	if paint:
+sanitize.lsrk	331	1	paint	true	refused	5	if paint:
+sanitize.lsrk	332	1	not	(removed)	refused	5	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+sanitize.lsrk	332	1	not web_sanitize_append(s: b")", edit dst	false	refused	0	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+sanitize.lsrk	332	1	not web_sanitize_append(s: b")", edit dst	true	refused	0	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+sanitize.lsrk	332	2	-	+	refused	0	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+sanitize.lsrk	332	3	1	2	refused	9	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+sanitize.lsrk	332	3	1	0	refused	4	if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+sanitize.lsrk	338	1	false	true	refused	5	return web_sanitize_id(sub_arena_id:, raw_id:, total:, paint: false, edit dst:)
+sanitize.lsrk	343	1	false	true	refused	4	return web_sanitize_id(sub_arena_id:, raw_id:, total: as_u64(raw_id.len), paint: false, edit dst:)
+sanitize.lsrk	348	1	true	false	refused	9	return web_sanitize_id(sub_arena_id:, raw_id:, total:, paint: true, edit dst:)
+sanitize.lsrk	353	1	true	false	refused	6	return web_sanitize_id(sub_arena_id:, raw_id:, total: as_u64(raw_id.len), paint: true, edit dst:)
+sanitize.lsrk	364	3	88	89	refused	4	const WEB_SANITIZE_STATE: u32=88
+sanitize.lsrk	364	3	88	87	refused	4	const WEB_SANITIZE_STATE: u32=88
+sanitize.lsrk	365	3	70	69	refused	4	const WEB_SANITIZE_KEPT: u32=70
+sanitize.lsrk	365	3	70	71	SURVIVED	3	const WEB_SANITIZE_KEPT: u32=70
+sanitize.lsrk	371	1	==	!=	refused	6	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+sanitize.lsrk	371	2	-	+	refused	5	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+sanitize.lsrk	371	3	11	10	refused	3	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+sanitize.lsrk	371	3	11	12	refused	3	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+sanitize.lsrk	371	3	11	12	refused	3	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+sanitize.lsrk	371	3	11	10	refused	4	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+sanitize.lsrk	371	3	0	1	refused	3	return base_compare(a: state.take(11).tail(11-word.len), b: word)==0
+sanitize.lsrk	375	3	0	1	refused	3	var at: u32=0
+sanitize.lsrk	376	1	<	<=	refused	18	while at<s.len:
+sanitize.lsrk	376	1	at<s.len	false	refused	3	while at<s.len:
+sanitize.lsrk	379	2	>>	<<	refused	15	let next=as_u32(scalar>>32)
+sanitize.lsrk	379	3	32	31	refused	3	let next=as_u32(scalar>>32)
+sanitize.lsrk	379	3	32	33	refused	13	let next=as_u32(scalar>>32)
+sanitize.lsrk	380	1	false	true	refused	5	if base_control(code): return false
+sanitize.lsrk	380	1	base_control(code)	false	refused	7	if base_control(code): return false
+sanitize.lsrk	380	1	base_control(code)	true	refused	4	if base_control(code): return false
+sanitize.lsrk	382	1	not blank	false	refused	5	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	1	not blank	true	refused	7	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	1	not	(removed)	refused	4	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	2	|	&	refused	5	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	3	2	1	refused	5	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	3	11	10	refused	3	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	3	11	12	refused	6	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	3	11	10	refused	3	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	3	2	3	refused	3	if not blank: state[11]=state[11]|2
+sanitize.lsrk	382	3	11	12	refused	4	if not blank: state[11]=state[11]|2
+sanitize.lsrk	383	1	!=	==	refused	6	if (state[11]&2)!=0:
+sanitize.lsrk	383	1	(state[11]&2)!=0	true	refused	3	if (state[11]&2)!=0:
+sanitize.lsrk	383	1	(state[11]&2)!=0	false	refused	4	if (state[11]&2)!=0:
+sanitize.lsrk	383	2	&	|	refused	5	if (state[11]&2)!=0:
+sanitize.lsrk	383	3	11	10	refused	3	if (state[11]&2)!=0:
+sanitize.lsrk	383	3	2	1	refused	3	if (state[11]&2)!=0:
+sanitize.lsrk	383	3	0	1	refused	3	if (state[11]&2)!=0:
+sanitize.lsrk	383	3	11	12	refused	3	if (state[11]&2)!=0:
+sanitize.lsrk	383	3	2	3	SURVIVED	3	if (state[11]&2)!=0:
+sanitize.lsrk	384	3	12	11	refused	4	var kept=as_u32(state[12])
+sanitize.lsrk	384	3	12	13	refused	3	var kept=as_u32(state[12])
+sanitize.lsrk	385	1	<	<=	refused	0	for j in at..<next:
+sanitize.lsrk	386	1	kept<WEB_SANITIZE_KEPT	false	refused	4	if kept<WEB_SANITIZE_KEPT: state[16+kept]=s[j]
+sanitize.lsrk	386	1	<	<=	SURVIVED	7	if kept<WEB_SANITIZE_KEPT: state[16+kept]=s[j]
+sanitize.lsrk	386	1	kept<WEB_SANITIZE_KEPT	true	SURVIVED	4	if kept<WEB_SANITIZE_KEPT: state[16+kept]=s[j]
+sanitize.lsrk	386	2	+	-	refused	5	if kept<WEB_SANITIZE_KEPT: state[16+kept]=s[j]
+sanitize.lsrk	386	3	16	15	refused	3	if kept<WEB_SANITIZE_KEPT: state[16+kept]=s[j]
+sanitize.lsrk	386	3	16	17	refused	4	if kept<WEB_SANITIZE_KEPT: state[16+kept]=s[j]
+sanitize.lsrk	387	1	kept<=WEB_SANITIZE_KEPT	true	refused	4	if kept<=WEB_SANITIZE_KEPT: kept+=1
+sanitize.lsrk	387	1	<=	<	refused	7	if kept<=WEB_SANITIZE_KEPT: kept+=1
+sanitize.lsrk	387	1	kept<=WEB_SANITIZE_KEPT	false	refused	7	if kept<=WEB_SANITIZE_KEPT: kept+=1
+sanitize.lsrk	387	3	1	2	refused	3	if kept<=WEB_SANITIZE_KEPT: kept+=1
+sanitize.lsrk	387	3	1	0	refused	3	if kept<=WEB_SANITIZE_KEPT: kept+=1
+sanitize.lsrk	388	3	12	13	refused	6	state[12]=as_u8(kept)
+sanitize.lsrk	388	3	12	11	refused	4	state[12]=as_u8(kept)
+sanitize.lsrk	389	1	not blank	false	refused	7	if not blank: state[13]=state[12]
+sanitize.lsrk	389	1	not blank	true	refused	5	if not blank: state[13]=state[12]
+sanitize.lsrk	389	1	not	(removed)	refused	3	if not blank: state[13]=state[12]
+sanitize.lsrk	389	3	12	11	refused	3	if not blank: state[13]=state[12]
+sanitize.lsrk	389	3	13	12	refused	3	if not blank: state[13]=state[12]
+sanitize.lsrk	389	3	12	13	refused	3	if not blank: state[13]=state[12]
+sanitize.lsrk	389	3	13	14	refused	3	if not blank: state[13]=state[12]
+sanitize.lsrk	390	1	<	<=	refused	0	for j in at..<next:
+sanitize.lsrk	391	1	false	true	refused	5	let c=base_ascii_byte(c: s[j], upper: false)
+sanitize.lsrk	392	1	==	!=	refused	8	if c==32: continue
+sanitize.lsrk	392	1	c==32	false	refused	5	if c==32: continue
+sanitize.lsrk	392	1	c==32	true	refused	4	if c==32: continue
+sanitize.lsrk	392	3	32	31	refused	3	if c==32: continue
+sanitize.lsrk	392	3	32	33	refused	3	if c==32: continue
+sanitize.lsrk	393	1	false	true	refused	5	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	==	!=	refused	8	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	or	and	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	css and (c==59 or c==123 or c==125 or c==60 or c==62)	true	refused	3	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	css and (c==59 or c==123 or c==125 or c==60 or c==62)	false	refused	5	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	or	and	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	==	!=	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	or	and	refused	5	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	==	!=	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	==	!=	refused	5	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	and	or	refused	5	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	==	!=	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	1	or	and	refused	6	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	123	124	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	60	59	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	59	58	refused	3	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	62	63	refused	3	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	123	122	refused	3	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	125	126	refused	3	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	125	124	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	62	61	refused	3	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	60	61	refused	3	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	393	3	59	60	refused	4	if css and (c==59 or c==123 or c==125 or c==60 or c==62): return false
+sanitize.lsrk	394	1	c==92	true	refused	5	if c==92: return false
+sanitize.lsrk	394	1	==	!=	refused	5	if c==92: return false
+sanitize.lsrk	394	1	c==92	false	refused	6	if c==92: return false
+sanitize.lsrk	394	1	false	true	refused	5	if c==92: return false
+sanitize.lsrk	394	3	92	91	refused	3	if c==92: return false
+sanitize.lsrk	394	3	92	93	refused	3	if c==92: return false
+sanitize.lsrk	395	1	<	<=	refused	1	for k in 0..<10:
+sanitize.lsrk	395	3	10	11	SURVIVED	3	for k in 0..<10:
+sanitize.lsrk	395	3	10	9	refused	3	for k in 0..<10:
+sanitize.lsrk	396	2	+	-	refused	5	state[k]=state[k+1]
+sanitize.lsrk	396	3	1	0	refused	5	state[k]=state[k+1]
+sanitize.lsrk	396	3	1	2	refused	3	state[k]=state[k+1]
+sanitize.lsrk	397	3	10	11	refused	4	state[10]=c
+sanitize.lsrk	397	3	10	9	refused	3	state[10]=c
+sanitize.lsrk	398	1	==	!=	refused	4	if c==58:
+sanitize.lsrk	398	1	c==58	true	SURVIVED	4	if c==58:
+sanitize.lsrk	398	1	c==58	false	refused	4	if c==58:
+sanitize.lsrk	398	3	58	59	refused	4	if c==58:
+sanitize.lsrk	398	3	58	57	refused	3	if c==58:
+sanitize.lsrk	399	1	web_sanitize_ends(state:, word: b"javascript:") or web_sanitize_ends(state:, word: b"data:")	true	refused	4	if web_sanitize_ends(state:, word: b"javascript:") or web_sanitize_ends(state:, word: b"data:"): return false
+sanitize.lsrk	399	1	or	and	refused	9	if web_sanitize_ends(state:, word: b"javascript:") or web_sanitize_ends(state:, word: b"data:"): return false
+sanitize.lsrk	399	1	web_sanitize_ends(state:, word: b"javascript:") or web_sanitize_ends(state:, word: b"data:")	false	refused	4	if web_sanitize_ends(state:, word: b"javascript:") or web_sanitize_ends(state:, word: b"data:"): return false
+sanitize.lsrk	399	1	false	true	refused	5	if web_sanitize_ends(state:, word: b"javascript:") or web_sanitize_ends(state:, word: b"data:"): return false
+sanitize.lsrk	400	1	c==40	false	refused	8	if c==40:
+sanitize.lsrk	400	1	c==40	true	SURVIVED	5	if c==40:
+sanitize.lsrk	400	1	==	!=	refused	3	if c==40:
+sanitize.lsrk	400	3	40	41	refused	6	if c==40:
+sanitize.lsrk	400	3	40	39	refused	5	if c==40:
+sanitize.lsrk	402	1	css	true	refused	4	if css: return false
+sanitize.lsrk	402	1	css	false	refused	7	if css: return false
+sanitize.lsrk	402	1	false	true	refused	5	if css: return false
+sanitize.lsrk	403	2	|	&	refused	4	state[11]=state[11]|1
+sanitize.lsrk	403	3	1	2	refused	6	state[11]=state[11]|1
+sanitize.lsrk	403	3	11	12	refused	4	state[11]=state[11]|1
+sanitize.lsrk	403	3	1	0	refused	7	state[11]=state[11]|1
+sanitize.lsrk	403	3	11	10	refused	3	state[11]=state[11]|1
+sanitize.lsrk	403	3	11	12	refused	3	state[11]=state[11]|1
+sanitize.lsrk	403	3	11	10	refused	3	state[11]=state[11]|1
+sanitize.lsrk	404	1	and	or	refused	7	if css and (web_sanitize_ends(state:, word: b"image-set(") or web_sanitize_ends(state:, word: b"expression(")): return false
+sanitize.lsrk	404	1	false	true	refused	4	if css and (web_sanitize_ends(state:, word: b"image-set(") or web_sanitize_ends(state:, word: b"expression(")): return false
+sanitize.lsrk	404	1	or	and	refused	3	if css and (web_sanitize_ends(state:, word: b"image-set(") or web_sanitize_ends(state:, word: b"expression(")): return false
+sanitize.lsrk	405	1	==	!=	refused	5	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	405	1	and	or	refused	6	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	405	1	css and c==116 and web_sanitize_ends(state:, word: b"@import")	false	refused	6	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	405	1	and	or	refused	5	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	405	1	css and c==116 and web_sanitize_ends(state:, word: b"@import")	true	refused	6	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	405	1	false	true	refused	4	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	405	3	116	115	refused	6	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	405	3	116	117	refused	3	if css and c==116 and web_sanitize_ends(state:, word: b"@import"): return false
+sanitize.lsrk	406	1	and	or	refused	4	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	406	1	false	true	refused	8	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	406	1	css and c==42 and web_sanitize_ends(state:, word: b"/*")	false	refused	5	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	406	1	css and c==42 and web_sanitize_ends(state:, word: b"/*")	true	refused	5	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	406	1	==	!=	refused	4	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	406	1	and	or	refused	3	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	406	3	42	43	refused	3	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	406	3	42	41	refused	3	if css and c==42 and web_sanitize_ends(state:, word: b"/*"): return false
+sanitize.lsrk	408	1	true	false	refused	5	return true
+sanitize.lsrk	413	1	==	!=	refused	6	if (state[11]&1)==0: return true
+sanitize.lsrk	413	1	(state[11]&1)==0	false	refused	4	if (state[11]&1)==0: return true
+sanitize.lsrk	413	1	(state[11]&1)==0	true	refused	3	if (state[11]&1)==0: return true
+sanitize.lsrk	413	1	true	false	refused	4	if (state[11]&1)==0: return true
+sanitize.lsrk	413	2	&	|	refused	7	if (state[11]&1)==0: return true
+sanitize.lsrk	413	3	11	10	refused	5	if (state[11]&1)==0: return true
+sanitize.lsrk	413	3	1	2	refused	3	if (state[11]&1)==0: return true
+sanitize.lsrk	413	3	0	1	refused	4	if (state[11]&1)==0: return true
+sanitize.lsrk	413	3	1	0	refused	4	if (state[11]&1)==0: return true
+sanitize.lsrk	413	3	11	12	refused	3	if (state[11]&1)==0: return true
+sanitize.lsrk	414	3	13	12	refused	4	let size=as_u32(state[13])
+sanitize.lsrk	414	3	13	14	refused	4	let size=as_u32(state[13])
+sanitize.lsrk	415	1	>	>=	refused	4	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	415	1	or	and	refused	3	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	415	1	false	true	refused	4	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	415	1	size<7 or size>WEB_SANITIZE_KEPT	false	refused	6	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	415	1	<	<=	refused	5	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	415	1	size<7 or size>WEB_SANITIZE_KEPT	true	refused	3	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	415	3	7	6	SURVIVED	3	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	415	3	7	8	refused	3	if size<7 or size>WEB_SANITIZE_KEPT: return false
+sanitize.lsrk	416	3	16	17	refused	4	let trimmed=state.tail(16).take(size)
+sanitize.lsrk	416	3	16	15	refused	4	let trimmed=state.tail(16).take(size)
+sanitize.lsrk	417	1	or	and	refused	7	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	1	!=	==	refused	4	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	1	not	(removed)	refused	5	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	1	false	true	refused	4	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	2	-	+	refused	5	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	3	1	0	refused	4	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	3	0	1	refused	4	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	3	1	2	refused	3	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	3	41	42	refused	3	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	417	3	41	40	refused	4	if not trimmed.eq_at(0,b"url(#") or trimmed[size-1]!=41: return false
+sanitize.lsrk	418	2	-	+	refused	5	return web_sanitize_local_id(trimmed.tail(5).take(size-6))
+sanitize.lsrk	418	3	5	4	refused	5	return web_sanitize_local_id(trimmed.tail(5).take(size-6))
+sanitize.lsrk	418	3	5	6	refused	5	return web_sanitize_local_id(trimmed.tail(5).take(size-6))
+sanitize.lsrk	418	3	6	5	refused	3	return web_sanitize_local_id(trimmed.tail(5).take(size-6))
+sanitize.lsrk	418	3	6	7	refused	3	return web_sanitize_local_id(trimmed.tail(5).take(size-6))
+sanitize.lsrk	426	1	whole<0	false	refused	7	if whole<0: return whole
+sanitize.lsrk	426	1	whole<0	true	refused	6	if whole<0: return whole
+sanitize.lsrk	426	1	<	<=	refused	3	if whole<0: return whole
+sanitize.lsrk	426	3	0	1	refused	4	if whole<0: return whole
+sanitize.lsrk	427	1	attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on")	true	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	1	>=	>	refused	6	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	1	attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on")	false	refused	4	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	1	and	or	refused	4	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	3	2	3	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	3	2	3	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	3	2	1	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	3	2	1	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	3	2	1	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	427	3	2	3	refused	3	if attr.len>=2 and base_ascii_eq(a: attr.take(2), b: b"on"): return web_sanitize_refuse(2)
+sanitize.lsrk	428	1	web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true)	false	refused	4	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
+sanitize.lsrk	428	1	true	false	refused	8	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
+sanitize.lsrk	428	1	web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true)	true	refused	4	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
+sanitize.lsrk	428	3	2	1	refused	3	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
+sanitize.lsrk	428	3	2	3	refused	4	if web_sanitize_member(table: WEB_SANITIZE_FORBIDDEN, name: attr, fold: true): return web_sanitize_refuse(2)
+sanitize.lsrk	429	3	0	1	refused	5	return 0
+sanitize.lsrk	436	1	<	<=	refused	3	if state.len<WEB_SANITIZE_STATE: return -3
+sanitize.lsrk	436	1	state.len<WEB_SANITIZE_STATE	false	refused	4	if state.len<WEB_SANITIZE_STATE: return -3
+sanitize.lsrk	436	1	state.len<WEB_SANITIZE_STATE	true	refused	3	if state.len<WEB_SANITIZE_STATE: return -3
+sanitize.lsrk	436	2	-	+	refused	1	if state.len<WEB_SANITIZE_STATE: return -3
+sanitize.lsrk	436	3	3	4	refused	3	if state.len<WEB_SANITIZE_STATE: return -3
+sanitize.lsrk	436	3	3	2	refused	3	if state.len<WEB_SANITIZE_STATE: return -3
+sanitize.lsrk	438	1	cut<0	true	refused	4	if cut<0: return cut
+sanitize.lsrk	438	1	<	<=	refused	8	if cut<0: return cut
+sanitize.lsrk	438	1	cut<0	false	refused	6	if cut<0: return cut
+sanitize.lsrk	438	3	0	1	refused	3	if cut<0: return cut
+sanitize.lsrk	439	1	not	(removed)	refused	5	if not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:): return web_sanitize_refuse(3)
+sanitize.lsrk	439	1	false	true	refused	4	if not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:): return web_sanitize_refuse(3)
+sanitize.lsrk	439	1	not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:)	true	refused	4	if not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:): return web_sanitize_refuse(3)
+sanitize.lsrk	439	1	not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:)	false	refused	4	if not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:): return web_sanitize_refuse(3)
+sanitize.lsrk	439	3	3	4	refused	4	if not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:): return web_sanitize_refuse(3)
+sanitize.lsrk	439	3	3	2	refused	3	if not web_sanitize_scan(s: value.take(as_u32(cut)), css: false, edit state:): return web_sanitize_refuse(3)
+sanitize.lsrk	440	1	last==0	false	refused	6	if last==0: return cut
+sanitize.lsrk	440	1	last==0	true	refused	4	if last==0: return cut
+sanitize.lsrk	440	1	==	!=	refused	4	if last==0: return cut
+sanitize.lsrk	440	3	0	1	refused	4	if last==0: return cut
+sanitize.lsrk	441	1	not web_sanitize_finish(state)	false	refused	5	if not web_sanitize_finish(state): return web_sanitize_refuse(3)
+sanitize.lsrk	441	1	not	(removed)	refused	6	if not web_sanitize_finish(state): return web_sanitize_refuse(3)
+sanitize.lsrk	441	1	not web_sanitize_finish(state)	true	refused	7	if not web_sanitize_finish(state): return web_sanitize_refuse(3)
+sanitize.lsrk	441	3	3	2	refused	3	if not web_sanitize_finish(state): return web_sanitize_refuse(3)
+sanitize.lsrk	441	3	3	4	refused	4	if not web_sanitize_finish(state): return web_sanitize_refuse(3)
+sanitize.lsrk	442	3	0	1	refused	3	return 0
+sanitize.lsrk	447	1	!=	==	refused	6	if base_validate(value)!=as_u64(value.len): return -2
+sanitize.lsrk	447	1	base_validate(value)!=as_u64(value.len)	false	refused	6	if base_validate(value)!=as_u64(value.len): return -2
+sanitize.lsrk	447	1	base_validate(value)!=as_u64(value.len)	true	refused	3	if base_validate(value)!=as_u64(value.len): return -2
+sanitize.lsrk	447	2	-	+	refused	0	if base_validate(value)!=as_u64(value.len): return -2
+sanitize.lsrk	447	3	2	3	refused	3	if base_validate(value)!=as_u64(value.len): return -2
+sanitize.lsrk	447	3	2	1	refused	4	if base_validate(value)!=as_u64(value.len): return -2
+sanitize.lsrk	449	1	!=	==	refused	5	if name!=0: return name
+sanitize.lsrk	449	1	name!=0	false	refused	5	if name!=0: return name
+sanitize.lsrk	449	1	name!=0	true	refused	6	if name!=0: return name
+sanitize.lsrk	449	3	0	1	refused	3	if name!=0: return name
+sanitize.lsrk	450	3	88	87	refused	3	var state: FixedArray[u8, 88]=fixed_new()
+sanitize.lsrk	450	3	88	89	SURVIVED	4	var state: FixedArray[u8, 88]=fixed_new()
+sanitize.lsrk	451	3	1	0	refused	5	return web_admit_dynamic_svg_value_part(value:, last: 1, edit state: state.as_mut_slice())
+sanitize.lsrk	451	3	1	2	refused	3	return web_admit_dynamic_svg_value_part(value:, last: 1, edit state: state.as_mut_slice())
+sanitize.lsrk	455	1	or	and	refused	4	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	1	>	>=	refused	8	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	1	or	and	refused	4	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	1	whole!=1 or value.len==0 or value.len>256	true	refused	3	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	1	whole!=1 or value.len==0 or value.len>256	false	refused	6	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	1	!=	==	refused	4	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	1	==	!=	refused	4	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	3	1	2	refused	3	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	3	5	6	refused	4	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	3	256	257	refused	4	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	3	0	1	refused	3	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	3	256	255	refused	7	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	3	5	4	refused	3	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	455	3	1	0	refused	3	if whole!=1 or value.len==0 or value.len>256: return web_sanitize_refuse(5)
+sanitize.lsrk	456	3	88	87	SURVIVED	4	var state: FixedArray[u8, 88]=fixed_new()
+sanitize.lsrk	456	3	88	89	SURVIVED	3	var state: FixedArray[u8, 88]=fixed_new()
+sanitize.lsrk	457	1	not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice())	false	refused	4	if not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice()): return web_sanitize_refuse(5)
+sanitize.lsrk	457	1	true	false	refused	7	if not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice()): return web_sanitize_refuse(5)
+sanitize.lsrk	457	1	not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice())	true	refused	5	if not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice()): return web_sanitize_refuse(5)
+sanitize.lsrk	457	1	not	(removed)	refused	5	if not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice()): return web_sanitize_refuse(5)
+sanitize.lsrk	457	3	5	4	refused	4	if not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice()): return web_sanitize_refuse(5)
+sanitize.lsrk	457	3	5	6	refused	3	if not web_sanitize_scan(s: value, css: true, edit state: state.as_mut_slice()): return web_sanitize_refuse(5)
+sanitize.lsrk	458	3	0	1	refused	3	return 0
+sanitize.lsrk	464	1	whole<0	true	refused	4	if whole<0: return whole
+sanitize.lsrk	464	1	<	<=	refused	3	if whole<0: return whole
+sanitize.lsrk	464	1	whole<0	false	refused	4	if whole<0: return whole
+sanitize.lsrk	464	3	0	1	refused	3	if whole<0: return whole
+sanitize.lsrk	475	1	present>1	false	refused	8	if present>1: return -3
+sanitize.lsrk	475	1	>	>=	refused	6	if present>1: return -3
+sanitize.lsrk	475	1	present>1	true	refused	4	if present>1: return -3
+sanitize.lsrk	475	2	-	+	refused	0	if present>1: return -3
+sanitize.lsrk	475	3	1	0	refused	3	if present>1: return -3
+sanitize.lsrk	475	3	3	2	refused	3	if present>1: return -3
+sanitize.lsrk	475	3	1	2	refused	3	if present>1: return -3
+sanitize.lsrk	475	3	3	4	refused	3	if present>1: return -3
+sanitize.lsrk	477	1	tag_whole<0	false	refused	8	if tag_whole<0: return tag_whole
+sanitize.lsrk	477	1	<	<=	refused	6	if tag_whole<0: return tag_whole
+sanitize.lsrk	477	1	tag_whole<0	true	refused	4	if tag_whole<0: return tag_whole
+sanitize.lsrk	477	3	0	1	refused	3	if tag_whole<0: return tag_whole
+sanitize.lsrk	479	3	0	1	SURVIVED	3	var value_whole: i64=0
+sanitize.lsrk	480	1	==	!=	refused	7	if present==1:
+sanitize.lsrk	480	1	present==1	true	refused	4	if present==1:
+sanitize.lsrk	480	1	present==1	false	refused	4	if present==1:
+sanitize.lsrk	480	3	1	0	refused	3	if present==1:
+sanitize.lsrk	480	3	1	2	refused	3	if present==1:
+sanitize.lsrk	482	1	name_whole<0	false	refused	6	if name_whole<0: return name_whole
+sanitize.lsrk	482	1	name_whole<0	true	refused	6	if name_whole<0: return name_whole
+sanitize.lsrk	482	1	<	<=	refused	3	if name_whole<0: return name_whole
+sanitize.lsrk	482	3	0	1	refused	4	if name_whole<0: return name_whole
+sanitize.lsrk	484	1	value_whole<0	false	refused	9	if value_whole<0: return value_whole
+sanitize.lsrk	484	1	value_whole<0	true	refused	6	if value_whole<0: return value_whole
+sanitize.lsrk	484	1	<	<=	refused	4	if value_whole<0: return value_whole
+sanitize.lsrk	484	3	0	1	refused	3	if value_whole<0: return value_whole
+sanitize.lsrk	485	1	not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false)	false	refused	6	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
+sanitize.lsrk	485	1	not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false)	true	refused	4	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
+sanitize.lsrk	485	1	not	(removed)	refused	4	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
+sanitize.lsrk	485	1	false	true	refused	4	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
+sanitize.lsrk	485	3	0	1	refused	5	if not web_sanitize_member(table: WEB_MATHML_CORE_TAGS, name: tag, fold: false): return web_sanitize_refuse(0)
+sanitize.lsrk	486	1	present==0	true	refused	5	if present==0: return 0
+sanitize.lsrk	486	1	present==0	false	refused	5	if present==0: return 0
+sanitize.lsrk	486	1	==	!=	refused	6	if present==0: return 0
+sanitize.lsrk	486	3	0	1	refused	5	if present==0: return 0
+sanitize.lsrk	486	3	0	1	refused	3	if present==0: return 0
+sanitize.lsrk	487	1	not	(removed)	refused	6	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+sanitize.lsrk	487	1	not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false)	false	refused	8	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+sanitize.lsrk	487	1	false	true	refused	4	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+sanitize.lsrk	487	1	not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false)	true	refused	5	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+sanitize.lsrk	487	3	2	3	refused	3	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)
+sanitize.lsrk	487	3	2	1	refused	3	if not web_sanitize_member(table: WEB_SANITIZE_MATH_ATTRS, name:, fold: false): return web_sanitize_refuse(2)

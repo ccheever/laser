@@ -64,12 +64,7 @@ fn fs_visit(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[Fs
 		if info.directory:
 			let sub=fs_join(edit io:, edit b:, left: path, sep: b"/", right: 0)
 			let child=fs_child(edit io:, log:, b:, fd: frame.dir, leaf:, create: false, ancestor: false)
-			if io.err!=0: continue
-			let start=names.len
-			let more=fs_names(edit io:, log:, edit b:, edit names:, dir: child, limit: FS_NONE)
-			if not stack.push(FsFrame(dir: child, prefix: sub, at: start, end: names.len)):
-				if io.err==0: io.err=FS_FULL
-				let closed=fs_close(edit io:, log:, fd: child)
+			let entered=fs_enter(edit io:, log:, edit b:, edit names:, edit stack:, child:, prefix: sub)
 			continue
 		if io.err!=0: continue
 		if not info.regular:
@@ -119,9 +114,28 @@ fn fs_tree(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit js: Arena[FsN
 		let parent=fs_parent(edit io:, log:, edit b:, root: dst, path: item.key, create: true)
 		let body=fs_decode(edit io:, edit b:, p: item.val)
 		let token=fs_field(edit io:, b:, js:, obj: input, key: b"token", missing: 10045)
-		let plan=FsCommit(root: dst, path: item.key, mode: 0, digest: 0, immutable: false, sync: true)
+		let plan=fs_copy_plan(root: dst, path: item.key)
 		let written=fs_write(edit io:, log:, edit b:, lock: fs_unheld(), plan:, dir: parent.fd, leaf: parent.leaf, body:, token:)
 		let closed=fs_close(edit io:, log:, fd: parent.fd)
 		j=item.next
 	let released=fs_close(edit io:, log:, fd: dst)
 	return fs_result(edit io:, edit js:, node: fs_node(tag: 5, val: 0))
+
+// Reserve the frame before reading any directory entry. Failure to
+// reserve closes the new descriptor and preserves the primary error.
+fn fs_enter(edit io: FsIo, log: Slice[u64], edit b: Slice[u8], edit names: Arena[u32], edit stack: Arena[FsFrame], child, prefix: u32) -> bool:
+	facets no_gc, fuel
+	if io.err!=0: return false
+	var frame=FsFrame(dir: child, prefix:, at: names.len, end: names.len)
+	let top=stack.len
+	if not stack.push(frame):
+		io.err=FS_FULL
+		let closed=fs_close(edit io:, log:, fd: child)
+		return false
+	let more=fs_names(edit io:, log:, edit b:, edit names:, dir: child, limit: FS_NONE)
+	frame.end=names.len
+	stack[top]=frame
+	return io.err==0
+
+fn fs_copy_plan(root, path: u32) -> FsCommit:
+	return FsCommit(root:, path:, mode: 0, digest: 0, immutable: false, sync: true)

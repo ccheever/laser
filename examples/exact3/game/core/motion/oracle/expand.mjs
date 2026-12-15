@@ -23,6 +23,8 @@ function expand(src) {
     const text = Buffer.from(mem.slice(196608,196608+args[8])).toString();
     return {cpu,text};
 }
+assert.equal(expand("1u32").text,"","digit at byte zero must be refused");
+assert.equal(expand(" 1u32").text," 1u");
 const {cpu,text} = expand(source);
 assert(cpu && text);
 const helpers = read(new URL('vendor/math/shader_fns.lsrk',root),'utf8').split('// Byte lengths')[0];

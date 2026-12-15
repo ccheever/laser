@@ -1,0 +1,27 @@
+"""One fault per test family. Require each family to reject its own fault."""
+import re
+faults={
+    'reach':('if child==name: continue','if child!=name: continue'),
+    'style':('or id==86 or id==145','or id==87 or id==145'),
+    'word':('if c>=97 and c<=122: continue','if c>97 and c<=122: continue'),
+    'control':('if code==5: mask=48','if code==5: mask=16'),
+    'written':('if kind==3 and quote!=state[7*a+5]', 'if kind==3 and quote==state[7*a+5]'),
+    'provider':('or packages[writer]!=package','or packages[writer]==package'),
+    'reads':('if bound or not under: continue','if not under: continue'),
+    'slot':('if kind>=3: cause=kind','if kind>3: cause=kind'),
+    'platform':('if kind==2 and held[facts[p+3]]==0: continue','if kind==2 and held[facts[p+3]]!=0: continue'),
+    'snapshot':('if touched.len==0: selected[i]=1','if touched.len!=0: selected[i]=1'),
+    'deny':('if scale and n>=2: return 4','if scale and n>2: return 4'),
+}
+
+def suite(prod, tests):
+    for name,(old,new) in faults.items():
+        if prod.count(old)!=1: raise ValueError(name)
+        prod=prod.replace(old,new)
+    return prod+tests
+
+def rejected(log):
+    failed=set(re.findall(r'FAIL test_cl_anatomy_([a-z]+)_',log))
+    missing=sorted(set(faults)-failed)
+    if missing: raise ValueError('surviving families '+str(missing))
+    return sorted(failed)

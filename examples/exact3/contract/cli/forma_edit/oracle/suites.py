@@ -51,3 +51,51 @@ if __name__=='__main__':
     result=adapted(before)
     (work/'integration.json').write_text(json.dumps(result,indent=2)+'\\n')
     raise SystemExit(any(result[k]['exit'] for k in ['stock','adapted','forma']))
+
+def named(data):
+    from collections import Counter
+    return Counter(re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',data,re.M))
+
+def statuses(label):
+    return named((work/(label+'.log')).read_text(errors='replace'))
+
+def comparison(before,after):
+    def changes(delta):
+        return sorted([name,status,n] for (name,status),n in delta.items())
+    return dict(named_status_multisets_equal=bool(before) and before==after,
+                removed=changes(before-after),added=changes(after-before))
+
+def compare_logs(reference,current):
+    return comparison(statuses(reference),statuses(current))
+
+def check_suite(evidence,label,report,delta=None,baseline=None):
+    # A Cargo failure without a corresponding test or target is an
+    # infrastructure failure. A different roster is a discrepancy too.
+    failures=evidence.setdefault('failed_steps',[])
+    known=evidence.setdefault('baseline_failures',[])
+    if delta is not None:
+        report['comparison']=delta
+    if not report['passed']+report['failed']+report['ignored']:
+        failures.append(label+' has no test results')
+    elif delta is not None and not delta['named_status_multisets_equal']:
+        failures.append(label+' named statuses differ')
+    elif baseline is not None and (report['exit'],sorted(report['failed_targets']))!=(baseline['exit'],sorted(baseline['failed_targets'])):
+        failures.append(label+' exit or failed targets differ')
+    elif report['exit']:
+        if report['exit']==101 and report['failed_targets']:
+            known.append(label)
+        else:
+            failures.append(label+' runner failed')
+    elif report['failed']:
+        failures.append(label+' inconsistent result')
+
+def exit_code(evidence):
+    return 1 if evidence['failed_steps'] else 2 if evidence.get('baseline_failures') else 0
+
+def check_classifier():
+    ok='test forma_rows_check::a_worst_case_write_is_checked_within_the_budget ... ok\n'
+    red=ok.replace(' ok',' FAILED')+'error: test failed, to rerun pass `-p contract --test it`\n'
+    for old,new,expected in [(ok,ok,0),(red,red,2),(ok,red,1),(red,ok,1),(ok,'',1),(ok,ok+ok,1)]:
+        ev={}
+        check_suite(ev,'fixture',dict(summary(new),exit=101 if new==red else 0),comparison(named(old),named(new)))
+        assert exit_code(ev)==expected,ev

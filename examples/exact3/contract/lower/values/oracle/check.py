@@ -152,17 +152,18 @@ def replay(groups):
     return body
 
 def audit_used_base():
-    # These are exactly the base modules pulled in by library(syntax=True).
-    # The lead checks other groups' modules in its aggregate.
+    # Check the entire shared base directory, including modules outside the join.
     snapshots=root.parents[1]/'base/snapshot'
     latest=max(d for d in snapshots.iterdir() if d.is_dir() and d.name.isdigit())
     matches={}
-    for module in ['fields','text','checksum','radix','cursor','number']:
-        file=module+'.lsrk'
-        data=(root/'vendor/base'/file).read_bytes()
+    vendor=root/'vendor/base'
+    for path in sorted(vendor.rglob('*.lsrk')):
+        file=path.relative_to(vendor).as_posix()
+        data=path.read_bytes()
         assert data==(latest/file).read_bytes(), 'base snapshot drift: '+file
         matches[file]=latest.name
         print('base',file,latest.name,flush=True)
+    assert {'fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk','number.lsrk'}<=matches.keys()
     return matches
 
 def program():
@@ -247,6 +248,10 @@ if __name__=='__main__':
     with ThreadPoolExecutor(max_workers=1) as pool:
         sweep=pool.submit(mutations,src,work)
         seeds=[
+            ('guard','let pct=s.len>0 and s[s.len-1]==37','let pct=v.len>0 and v[v.len-1]==37'),
+            ('abs',r'\x90\x93\x94\x9f"',r'\x90\x93\x94\xa0"'),
+            ('edit','if s.len!=0 and s[0]==45: i=1','if false: i=1'),
+            ('metric','not written or kind!=1 or sc_named(text)==SC_NONE','not written or sc_named(text)==SC_NONE'),
             ('guard','if row==174:', 'if row==175:'),
             ('field','if allowed or first==0:', 'if allowed and first==0:'),
             ('describe','if code==39: return cl_put','if code==40: return cl_put'),
@@ -274,14 +279,14 @@ if __name__=='__main__':
             refused=run('fault'+str(i),laser,'test','fault.lsrk',refuse=True)
             assert 'FAIL test_cl_values_' in refused,refused[:500]
         info=integrate(tree,work,run)
-        parser_counts=generate_cases(tree,work,run)
+        parser_counts,wide_bytes=generate_cases(tree,work,run)
         fault_counts=sweep.result()
     assert sha(compiler.read_bytes())==compiler_hash, 'compiler changed during check'
     evidence=dict(base=base,bindings_sha256=sha((here/'bindings.txt').read_bytes()),rung3=dict(commands=commands[3],suites=info),pins=dict(exact3=env['EXACT3_PIN'],laser=env['K_PIN']),
         compiler_sha256=compiler_hash,rust=subprocess.check_output(['rustc','--version'],text=True).strip(),
         host=platform.platform(),source_sha256=sha(code.encode()),vectors_sha256=sha(raw.encode()),
         rung1=dict(commands=commands[1],approved=approved,residual=total-approved),
-        rung2=dict(commands=commands[2],reachable_functions=len(owned),kmutate=fault_counts,generated_parsers=parser_counts,binding_witnesses=len((here/'bindings.txt').read_text().splitlines()),vectors={k:len(v) for k,v in groups.items()},generated_targets=generated,tests=n,wasm_tests=n,mutations_refused=len(seeds)))
+        rung2=dict(commands=commands[2],reachable_functions=len(owned),kmutate=fault_counts,generated_parsers=parser_counts,wide_stream_literal_bytes=wide_bytes,binding_witnesses=len((here/'bindings.txt').read_text().splitlines()),vectors={k:len(v) for k,v in groups.items()},generated_targets=generated,tests=n,wasm_tests=n,mutations_refused=len(seeds)))
     output=work/'evidence.json'
     output.write_text(json.dumps(evidence,indent=2)+'\n')
     # The parent stages a fresh directory, removing its old evidence first.

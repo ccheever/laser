@@ -74,3 +74,8 @@
     (!text.is_empty()).then_some(text)
 // data_arms split
     super::data_library::move_arms(library,modules,selectors)
+// data_library inert
+    let (store,rows)=initializer_rows(e,source,bound);
+    match split_k::web_split_inert(store.as_bytes(),&rows).unwrap() {
+        0=>false, 1=>true, status=>panic!("unexpected initializer status {status}")
+    }

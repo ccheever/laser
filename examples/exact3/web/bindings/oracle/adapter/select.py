@@ -12,4 +12,10 @@ def apply(path):
                 }
 '''+s[b:]
     s=s.replace('            let scope = Scope::default();\n            for region in &plan.regions {','            for region in &plan.regions {',1)
+    a=s.index('    let mut values = BTreeSet::new();',s.index('fn version_inputs('))
+    b=s.index('    let mut values: Vec<_> = values.into_iter().collect();',a)
+    c=s.index('\n}',b)
+    walk=s[a:b].replace('let mut values = BTreeSet::new();','let mut values = Vec::new();').replace('values.insert(', 'values.push(')
+    s=s[:a]+walk+'    Ok(finish_versions(values, router))'+s[c:]
+    s+='\n'+Path('oracle/adapter/versions.rs').read_text()
     path.write_text(s+'\n'+Path("oracle/adapter/selection.rs").read_text())

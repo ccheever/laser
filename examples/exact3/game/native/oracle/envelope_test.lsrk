@@ -3,3 +3,7 @@ pub fn test_gn_ends_short() -> bool:
 	var bytes: FixedArray[u8, 25]=fixed_new()
 	let n=gn_envelope(save: b"", prefs: b"", edit dst: bytes.as_mut_slice())
 	return n==25 and gn_parts(bytes: bytes.as_slice(), edit ends: a.as_mut_slice())==3 and a[0]==0
+
+pub fn test_gn_bad_signature() -> bool:
+	var x: FixedArray[u32, 3]=fixed_new()
+	return gn_parts(bytes: b"EXACT3KP\x03",edit ends: x.as_mut_slice())==1

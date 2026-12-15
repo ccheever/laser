@@ -138,6 +138,61 @@ pub fn all() {
         head("shown"),
     ];
     cases(&rows, &[0], &[], Some(8));
+    // The first tablist names no panel, so the second list's panels count.
+    let rows = [
+        row(N::View, &[1], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "Z")],
+        ),
+        row(N::View, &[3], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(N::View, &[], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+    ];
+    cases(&rows, &[0, 2, 4], &[], None);
+    // Two tabs in one list name two panels: a resumed walk keeps the first.
+    let rows = [
+        row(N::View, &[1, 2], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "B")],
+        ),
+        row(N::View, &[], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+        row(N::View, &[], &[(AccessibilityRole, "tabpanel"), (Id, "B")]),
+    ];
+    cases(&rows, &[0, 3, 4], &[], None);
+    // A hidden route two levels above the head, under a panel with a
+    // smaller ID than the walk's depth: the resumed ancestor path decides.
+    let rows = [
+        row(
+            N::View,
+            &[4, 1],
+            &[(NavigationKey, "y"), (NavigationBack, "go")],
+        ),
+        row(N::View, &[2, 6], &[(AccessibilityRole, "tabpanel"), (Id, "A")]),
+        row(N::View, &[3], &[(NavigationKey, "x")]),
+        row(N::View, &[7], &[]),
+        row(N::View, &[5], &[(AccessibilityRole, "tablist")]),
+        row(
+            N::View,
+            &[],
+            &[(AccessibilityRole, "tab"), (AccessibilityControls, "A")],
+        ),
+        row(N::View, &[], &[(NavigationKey, "y")]),
+        head("deep"),
+    ];
+    cases(&rows, &[0], &[], Some(7));
     cases(&rows, &[1, 4, 5], &[], Some(9));
 
     for kind in ["modal", "page"] {

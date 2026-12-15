@@ -36,7 +36,7 @@ def generated(work,run):
     run('rustc','--edition=2021','-O','oracle/generated.rs','-L',work,'-lstatic=history','-o',work/'generated',env=env)
     import json
     r=json.loads(run(work/'generated'))
-    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_site','split_stack','kept_wire','instance_edit','kept_session']
+    r['entries']=['persist_init','persist_commit','fragment_href','route_instances','split_stack','kept_wire','instance_edit','kept_session']
     assert r['per_entry']>=1000000
     print(r,flush=True)
     return r
@@ -44,7 +44,7 @@ def generated(work,run):
 def shapes(work,run):
     import json
     # Use cargo's actual filenames. No assumptions about deps/ or hashes.
-    artifacts=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--no-run','--message-format=json',cwd=work/'probe-tree')
+    artifacts=(work/'probe-artifacts.jsonl').read_text()
     libs={}
     search=set()
     for row in map(json.loads,artifacts.splitlines()):

@@ -1,0 +1,5 @@
+from "types.lsrk" import WebCensus, WebPlan
+
+// Needs the real projected page handle for a full-session embed.
+pub fn web_publication_need_page(plan: WebPlan, settled: u32, edit census: WebCensus) -> u32:
+	return web_projection_page(plan:, settled:, edit census:)

@@ -1,8 +1,11 @@
-from "json.lsrk" import base_quote, base_unquote
-from "sanitize.lsrk" import web_escape_inline_script
+from "pull.lsrk" import base_pull
+from "images.lsrk" import web_assets_url_for
+from "number.lsrk" import base_display, base_digits, base_float
+from "json.lsrk" import base_quote, base_unquote, base_json
+from "sanitize.lsrk" import web_escape_inline_script, web_image_runtime_js, web_media_runtime_js, web_href_runtime_js
 from "url.lsrk" import ct_admit_url_scheme
 from "types.lsrk" import WebSpan
-from "text.lsrk" import base_validate, base_find, base_compare
+from "text.lsrk" import base_validate, base_find, base_compare, base_scalar, base_whitespace
 
 fn web_nodes_put(edit dst: Slice[u8], pos: i64, data: Slice[u8]) -> i64:
 	if pos<0: return pos
@@ -63,3 +66,45 @@ pub fn web_nodes_window(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if web_nodes_eq(a: s, b: b"_exact_auto") or web_nodes_eq(a: s, b: b"_exact_reuse") or web_nodes_eq(a: s, b: b"_exact_new"):
 		return web_nodes_put(edit dst:, pos: 0, data: s.tail(7))
 	return 0
+
+// URL diagnostics quote denied schemes. Controls have their own
+// diagnostic before this writer runs.
+fn web_nodes_debug_url(value: Slice[u8], pos: i64, edit dst: Slice[u8]) -> i64:
+	var p=web_nodes_put(edit dst:, pos:, data: b"\x22")
+	var start: u32=0
+	for i in 0..<value.len:
+		if value[i]==34 or value[i]==92:
+			p=web_nodes_put(edit dst:, pos: p, data: value.tail(start).take(i-start))
+			p=web_nodes_put(edit dst:, pos: p, data: b"\\")
+			start=i
+	p=web_nodes_put(edit dst:, pos: p, data: value.tail(start))
+	return web_nodes_put(edit dst:, pos: p, data: b"\x22")
+
+@export_abi
+pub fn web_nodes_url_error(raw: Slice[u8], sink: u32, edit dst: Slice[u8]) -> i64:
+	let status=web_nodes_url(raw:, sink:)
+	if status==0: return 0
+	if status==7: return -1
+	if status==6:
+		if sink>3: return -3
+		return -2
+	var p: i64=0
+	if sink==1:
+		p=web_nodes_put(edit dst:, pos: p, data: b"imageSource")
+	else if sink==2:
+		p=web_nodes_put(edit dst:, pos: p, data: b"media src")
+	else:
+		p=web_nodes_put(edit dst:, pos: p, data: b"href")
+	if status==5:
+		return web_nodes_put(edit dst:, pos: p, data: b" contains control characters; use a browser URL")
+	if status==8:
+		p=web_nodes_put(edit dst:, pos: p, data: b" ")
+		p=web_nodes_put(edit dst:, pos: p, data: raw)
+		return web_nodes_put(edit dst:, pos: p, data: b" has no licensed web symbol asset; supply licensed application SVG art or a browser image URL")
+	p=web_nodes_put(edit dst:, pos: p, data: b" scheme in ")
+	p=web_nodes_debug_url(value: raw, pos: p, edit dst:)
+	if sink==1:
+		return web_nodes_put(edit dst:, pos: p, data: b" is refused; use http, https, a raster base64 data:image/* URL, or a relative browser URL")
+	if sink==2:
+		return web_nodes_put(edit dst:, pos: p, data: b" is refused; use http, https or a relative browser URL")
+	return web_nodes_put(edit dst:, pos: p, data: b" is refused; use http, https, mailto, tel or a relative browser URL")

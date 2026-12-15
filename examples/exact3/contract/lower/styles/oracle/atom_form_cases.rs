@@ -24,6 +24,7 @@ struct Lowerer<'a> {
     atoms: BTreeMap<String, Declared>,
     states: &'a [&'static str],
     service: Vec<String>,
+    calls: Vec<Span>,
 }
 impl Lowerer<'_> {
     fn atom_style_row(
@@ -33,6 +34,7 @@ impl Lowerer<'_> {
         style: &mut style::AtomStyle,
     ) -> Result<(), LowerError> {
         self.service.push(attr.name.clone());
+        self.calls.push(attr.span);
         style.paint = self.states.iter().map(|&s| (s, vec![json!(1)])).collect();
         Ok(())
     }
@@ -141,6 +143,7 @@ fn sample(
 }
 
 pub fn run() {
+    declarations();
     for name in ["mention", "été\0星"] {
         for prior in 0..=2 {
             for (key, values) in [
@@ -192,4 +195,93 @@ pub fn run() {
             sample(name, phase, 2, "", false, "", &[]);
         }
     }
+}
+
+fn counted(out: &mut Vec<u8>, value: &str) {
+    out.extend(u32::try_from(value.len()).unwrap().to_le_bytes());
+    out.extend(value.as_bytes());
+}
+
+pub(super) fn declaration(name: &str, attrs: &[(&str, Option<&str>)]) -> (Vec<u8>, u64, Vec<u8>) {
+    let mut fields = Vec::new();
+    let mut file = File::default();
+    let span = Span::point(2, 1);
+    file.atoms.push(StyleDecl {
+        name: name.into(),
+        attrs: attrs.iter().enumerate().map(|(i, &(key, text))| {
+            let at = Span::point(3 + i as u32, 1);
+            counted(&mut fields, key);
+            fields.push(text.is_some() as u8);
+            counted(&mut fields, text.unwrap_or_default());
+            Attr {
+                name: key.into(),
+                value: match text {
+                    Some(s) => Expr::Str(s.into(), at),
+                    None => Expr::Ident("variable".into(), at),
+                },
+                span: at,
+                written: true,
+            }
+        }).collect(),
+        span,
+        params: vec![],
+        base: None,
+        reduced_motion: vec![],
+    });
+    let position = |at: Span| {
+        let attrs = &file.atoms[0].attrs;
+        if at == span {
+            u8::try_from(attrs.len()).unwrap()
+        } else {
+            u8::try_from(attrs.iter().position(|a| a.span == at).unwrap()).unwrap()
+        }
+    };
+    let mut lower = Lowerer::default();
+    let result = lower.declare_atoms(&file);
+    let mut expected = vec![u8::try_from(lower.calls.len()).unwrap()];
+    expected.extend(lower.calls.iter().copied().map(position));
+    match result {
+        Err(error) => {
+            expected.push(position(error.span));
+            expected.extend(format!("{}\0{}", error.id, error.message).as_bytes());
+            (fields, 8, expected)
+        }
+        Ok(()) => {
+            expected.push(position(span));
+            let row = &lower.atoms[name].row;
+            let (kind, form) = match row.get("link") {
+                Some(link) => (1, link),
+                None => (2, &row["prefix"]),
+            };
+            expected.push(kind);
+            counted(&mut expected, form.as_str().unwrap());
+            expected.extend(row.get("role").and_then(Value::as_str).unwrap_or_default().as_bytes());
+            (fields, 5, expected)
+        }
+    }
+}
+
+fn declarations() {
+    let cases = [
+        ("link", Some("Https:")),
+        ("prefix", Some("🔥")),
+        ("role", Some("link")),
+        ("role", Some("button")),
+        ("color", Some("red")),
+        ("hover", None),
+        ("link", Some("bad")),
+        ("prefix", None),
+        ("role", Some("bad")),
+    ];
+    for a in cases {
+        for b in cases {
+            for c in cases {
+                let name = "星\0x";
+                let (input, code, data) = declaration(name, &[a,b,c]);
+                emit("atom_declare", name, &input, code, &data);
+            }
+        }
+    }
+    let (input, code, data) = declaration("empty", &[]);
+    emit("atom_declare", "empty", &input, code, &data);
 }

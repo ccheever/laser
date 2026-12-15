@@ -1,0 +1,107 @@
+"""Present the safe generated Rust bindings to an isolated test build."""
+import os, re, shutil
+from pathlib import Path
+here=Path(__file__).resolve().parent
+
+def replace(src,start,end,body):
+    lo=src.index(start)
+    return src[:lo]+body+src[src.index(end,lo):]
+
+def install(lower):
+    p=lower/'components.rs'
+    code=replace(p.read_text(),'    pub(crate) fn def_name','\n}',(here/'name.rs').read_text())
+    code=replace(code,'    let mut use_counts =','    if keep.is_empty()', (here/'admit.rs').read_text())
+    code=replace(code,'            let mut by_ctx:', '        }\n        if allow_frames', (here/'select.rs').read_text())
+    code=replace(code,'fn display_only(', 'fn expr_reads', (here/'display.rs').read_text())
+    p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+(here.parent/'inputs.rs').read_text())
+    p=lower/'components_frames.rs'
+    code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
+    code=replace(code,'pub(crate) fn prune_nested_dag','/// Resolve an action',(here/'graph.rs').read_text())
+    code=replace(code,'fn checked_instances(', '/// Whether `value` on a', (here/'project.rs').read_text())
+    code=replace(code,'pub(crate) fn framed_candidate(', 'fn stmts_pure_local', (here/'frames.rs').read_text())
+    code=replace(code,'pub(crate) fn has_children_slot(', '/// Filter', (here/'targets.rs').read_text())
+    code=replace(code,'pub(crate) fn split_action_arg(', '/// Collect identifiers', (here/'split.rs').read_text())
+    code=replace(code,'fn stmts_pure_local(', '/// Whether `c` has any', (here/'reads.rs').read_text())
+    code=replace(code,'/// Collect identifiers', '/// Link each selectively','')
+    code=code[:code.index('/// Whether `value` on a')]+(here/'style.rs').read_text()
+    p.write_text(code+'\n'+(here.parent/'view.rs').read_text())
+    (lower/'components_frames').mkdir(exist_ok=True)
+    shutil.copy(here.parent/'graph.rs',lower/'components_frames/graph.rs')
+
+    p=lower/'sharing.rs'
+    code=replace(p.read_text(),'    by_inst_span:', '    pub root_scope:', '''
+    keys:Vec<u32>,
+    links:Vec<u32>,
+    table:Vec<u32>,
+    cache:Vec<u32>,
+    types:Vec<Option<Ty>>,
+    stack:Vec<u32>,
+''').replace('parents: Vec<Option<u32>>','parents: Vec<u32>')
+    code=replace(code,'    pub fn new(ex:', '            root_scope:',(here/'share_new.rs').read_text())
+    code=replace(code,'            parents: ex.instances','            svg_arm_owners:', '')
+    code=replace(code,'            if self.cx.stops_at_refusal()', '            if let Err(e) = self.node(', (here/'nodes.rs').read_text())
+    code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+(here.parent/'reads.rs').read_text())
+    p.write_text(code)
+
+def integrate(work,run,stage):
+    code=(work/'abi/components.rs').read_text()
+    for name in re.findall(r'pub fn (cl_(?:components|sharing)\w*)\(',code):
+        start=code.index('    let st = unsafe { laser_'+name+'(')
+        end=code.index('    Ok(out_ret)',start)
+        code=code[:start]+f'''
+    if std::env::var("CL_BYPASS").as_deref()==Ok("{name}") {{return Ok(Default::default())}}
+'''+code[start:end]+f'''
+    static ONCE:std::sync::Once=std::sync::Once::new();
+    ONCE.call_once(||{{
+        if let Some(dir)=std::env::var_os("CL_TRACE") {{
+            std::fs::write(std::path::Path::new(&dir).join("{name}"), "ok").unwrap();
+        }}
+    }});
+'''+code[end:]
+    (work/'bindings.rs').write_text(code)
+    run(['rustc','--crate-type=rlib','--crate-name=cl_ffi','--edition=2021','-O','bindings.rs','-L','.','-lstatic=components'],'bindings')
+    overlay=stage()
+    lower=overlay/'contract/lower/src'
+    install(lower)
+    os.environ.update(CL_COMPONENTS_LIB=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
+        RUST_TEST_THREADS='2',CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L','dependency='+str(work),'--extern','cl_ffi='+str(work/'libcl_ffi.rlib')]))
+    results={}
+    for pkg in ('contract-lower','exact-core-eval'):
+        trace=work/('trace_'+pkg)
+        if trace.exists(): shutil.rmtree(trace)
+        trace.mkdir()
+        os.environ['CL_TRACE']=str(trace)
+        cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',pkg]
+        log=run(cmd,pkg,overlay)
+        totals=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',log)
+        passed,failed,ignored=map(sum,zip(*(map(int,t) for t in totals)))
+        reached=sorted(p.name for p in trace.iterdir())
+        print(pkg,passed,ignored,reached,flush=True)
+        assert passed>0 and not failed and reached
+        results[pkg]=dict(command=' '.join(cmd),passed=passed,ignored=ignored,reached=reached)
+    cmd=['cargo','test','--offline','--locked','-p','contract-lower','--test','operand_limits','--','--ignored','--test-threads=1']
+    log=run(cmd,'width',overlay)
+    count=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
+    assert count==results['contract-lower']['ignored']
+    results['width']=dict(command=' '.join(cmd),passed=count)
+    results['bypasses_rejected']=bypasses(work,run)
+    return results
+
+def bypasses(work,run):
+    import subprocess
+    probe=here/'probes.rs'
+    run(['rustc','--edition=2021',probe,'--extern','cl_ffi=libcl_ffi.rlib','-L','.', '-o','probe'],'probe_build')
+    trace=work/'trace_probe'
+    if trace.exists():shutil.rmtree(trace)
+    trace.mkdir()
+    os.environ['CL_TRACE']=str(trace)
+    run(['./probe'],'probe_control')
+    names=set(re.findall(r'pub fn (cl_(?:components|sharing)\w*)\(',(work/'abi/components.rs').read_text()))
+    assert names=={p.name for p in trace.iterdir()},names-{p.name for p in trace.iterdir()}
+    del os.environ['CL_TRACE']
+    for name in sorted(names):
+        marker=trace/name
+        marker.unlink()
+        p=subprocess.run(['./probe'],cwd=work,env=dict(os.environ,CL_BYPASS=name),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        assert p.returncode and b'assertion' in p.stdout and not marker.exists(),name
+    return sorted(names)

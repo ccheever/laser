@@ -245,6 +245,19 @@ fn vim_history(edit m: Slice[u32], edit d: Slice[u8], edit h: Slice[u8], edit tm
 	else if tag==3:
 		let stop=vim_start(d:,n: m[0],r: line+m[t+9])
 		old=stop-first
+	// Rust applies the delta to its recorded row of the current public
+	// lines and panics when that row or byte range is missing or splits a
+	// character. Refuse exactly there, before changing anything.
+	let rows=m[1]
+	if tag==0 or tag==2:
+		if line>=rows: return false
+		let z=vim_endline(d:,n: m[0],start: first)
+		if m[t]>z-first or not vim_lead(c: d[p]): return false
+		if tag==0 and (old>z-p or not vim_lead(c: d[p+old])): return false
+	else if tag==1:
+		if rows<2 or line>rows-2: return false
+	else if tag==3:
+		if line>rows or m[t+9]>rows-line: return false
 	if p>m[0] or old>m[0]-p: return false
 	let offset=m[t+6]
 	if tmp.len<old or fresh>d.len-(m[0]-old) or old>h.len-(m[7]-fresh): return false
@@ -483,3 +496,10 @@ pub fn vim_complete(edit m: Slice[u32],write,ok,cancel: bool,path,why: Slice[u8]
 	let _=vim_raw(edit b:,edit w:,s: why)
 	if w.failed: return 0
 	return w.pos
+
+// The adapter lends the original String. K selects the requested row
+// or the empty-string fallback without narrowing an oversized position.
+@export_abi
+pub fn vim_line_index(row,lines: u32) -> u32:
+	if row>=lines: return 0xffffffff
+	return row

@@ -8,11 +8,5 @@
         if let Some(steps) = self.steps_by_code.get(&(code.offset, code.len)) {
             return Ok(steps.clone());
         }
-        let mut words=vec![0;2*code.len as usize];
-        let mut message=[0;128];
-        let n=snapshot_abi::code::ce_snapshot_uncached(self.plan.code(code),&mut words,&mut message).unwrap();
-        if n<0 {
-            return Err(String::from_utf8(message[..(-n) as usize].to_vec()).unwrap());
-        }
-        Ok(unpack_steps(&words[..2*n as usize]))
+        lower(self.plan.code(code))
     }

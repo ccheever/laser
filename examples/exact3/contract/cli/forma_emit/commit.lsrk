@@ -1,0 +1,73 @@
+// Request one file operation. A create, write or rename error stops
+// the protocol. Removing a stale temporary is best effort. An empty
+// payload in request 4 means write the original export bytes by loan.
+// The caller advances the sequence only after completing the request.
+@export_abi
+pub fn cli_fe_commit(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fe_valid(s) or s.read_u32_le(0)!=1: return -2
+	let pid=s.read_u32_le(4)
+	let phase=s.read_u32_le(8)
+	if phase>8: return -2
+	let digest=s.tail(cli_fe_start(s:, i: 0))
+	var file: Arena[u8]=arena_new(0)
+	if not cli_fe_reserve(edit buf: file, size: digest.len+5): return -3
+	let size=cli_keep(s: digest, edit dst: file.as_mut_slice())
+	if size==-2:
+		return cli_fe_row(edit dst:, p0: 0, tag: 7, a: b"the export names no digest", b: b"")
+	if size<0: return size
+	if phase==8:
+		return cli_fe_row(edit dst:, p0: 0, tag: 6, a: file.as_slice(), b: b"")
+	if phase<4:
+		return cli_fe_write_request(name: b".gitignore", pid:, phase:, edit dst:)
+	return cli_fe_write_request(name: file.as_slice(), pid:, phase:, edit dst:)
+
+fn cli_fe_write_request(name: Slice[u8], pid, phase: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let step=phase%4
+	if step==2:
+		if phase==2: return cli_fe_row(edit dst:, p0: 0, tag: 3, a: b"*\n", b: b"")
+		return cli_fe_row(edit dst:, p0: 0, tag: 4, a: b"", b: b"")
+	if name.len>0xffffffff-16: return -3
+	var tmp: Arena[u8]=arena_new(0)
+	if not cli_fe_reserve(edit buf: tmp, size: name.len+16): return -3
+	var p=cli_fe_put(edit dst: tmp.as_mut_slice(), p: 0, s: b".")
+	p=cli_fe_put(edit dst: tmp.as_mut_slice(), p:, s: name)
+	p=cli_fe_put(edit dst: tmp.as_mut_slice(), p:, s: b".")
+	if p<0: return p
+	p=base_padded(x: as_u64(pid), hex: false, upper: false, width: 0, at: as_u32(p), edit dst: tmp.as_mut_slice())
+	p=cli_fe_put(edit dst: tmp.as_mut_slice(), p:, s: b".tmp")
+	if p<0: return p
+	let path=tmp.as_slice().take(as_u32(p))
+	if step==3: return cli_fe_row(edit dst:, p0: 0, tag: 5, a: path, b: name)
+	return cli_fe_row(edit dst:, p0: 0, tag: as_u8(step+1), a: path, b: b"")
+
+// Select evictions by index. Exactly fifteen other files can remain,
+// even when the replacement has an old mtime or loses a path tie.
+@export_abi
+pub fn cli_fe_evict(s: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if s.len<12: return -2
+	let bytes=s.read_u32_le(4)
+	if bytes==0 or bytes>s.len-12: return -2
+	let end=s.len-bytes
+	let pin=s.tail(end)
+	let data=s.take(end)
+	let n=data.read_u32_le(0)
+	if n>(data.len-12)/4: return -2
+	var heap: Arena[u32]=arena_new(0)
+	let count=cli_fe_sorted(s: data, edit ids: heap)
+	if count<0: return count
+	var keep=cli_fe_retained(true)
+	var remove: u32=0
+	for i in 0..<as_u32(count):
+		let id=heap.get(i)
+		let name=data.tail(cli_fe_start(s: data, i: id)).take(cli_fe_size(s: data, i: id)).tail(12)
+		if cli_fe_eq(a: name, b: pin): continue
+		if keep!=0:
+			keep-=1
+		else:
+			if remove==ids.len: return -1
+			ids[remove]=id
+			remove+=1
+	return as_i64(remove)

@@ -1,0 +1,167 @@
+// A setup probe borrows OS answers. State holds the outstanding request,
+// developer root selection, iOS, macOS, Android and remote availability.
+// The last four words are the input of the pure setup renderer.
+@export_abi
+pub fn xcli_setup_probe(apple,found: bool,edit st: Slice[u32],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if st.len<6: return -1
+	let last=st[0]
+	if last>7 or st[1]>2: return -2
+	var op=last+1
+	var root=st[1]
+	if last==0 and not apple: op=2
+	if last==2 and not apple: op=7
+	if last==3 and found:
+		root=2
+		op=5
+	if last==4 and found: root=1
+	if last==5 and found: op=7
+	var p: u32=0
+	if op==1: xcli_p_b(edit d:,edit p:,s: b"/Applications/Xcode.app")
+	if op==2: xcli_p_b(edit d:,edit p:,s: b"EXACT_REMOTE_IOS_HOST")
+	if op==3: xcli_p_b(edit d:,edit p:,s: b"DEVELOPER_DIR")
+	if op==4: xcli_p_b(edit d:,edit p:,s: b"/var/db/xcode_select_link")
+	if op==5 or op==6:
+		if root==0: xcli_p_b(edit d:,edit p:,s: b"/Applications/Xcode.app/")
+		if root==1: xcli_p_b(edit d:,edit p:,s: b"/var/db/xcode_select_link/")
+		if op==6: xcli_p_b(edit d:,edit p:,s: b"Contents/Developer/")
+		xcli_p_b(edit d:,edit p:,s: b"Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk")
+	if p>d.len: return -1
+	st[0]=op
+	st[1]=root
+	if last==0:
+		for i in 2..<6: st[i]=0
+	if last==1 and found: st[2]=1
+	if last==2 and found: st[5]=1
+	if (last==5 or last==6) and found: st[3]=1
+	if last==7 and found: st[4]=1
+	return as_i64(p)
+
+// Three boolean fields and the two tags occupy at most 110 words
+// of the toolchain API's preorder row. The tags come from tc_tag
+// and tc_ReleasePlatform. No caller-supplied table is interpreted.
+fn xcli_s_key(edit s: Slice[u32],at: u32,key: Slice[u8]) -> u32:
+	facets fuel
+	let end=at+5+key.len
+	s[at]=5
+	s[at+1]=end
+	s[at+2]=key.len
+	for i in 0..<key.len: s[at+5+i]=as_u32(key[i])
+	return end
+
+fn xcli_s_bool(edit s: Slice[u32],at: u32,key: Slice[u8],value: bool) -> u32:
+	facets fuel
+	let slot=xcli_s_key(edit s:,at:,key:)
+	s[slot]=2
+	if value: s[slot]=3
+	s[slot+1]=slot+5
+	return slot+5
+
+fn xcli_s_mode(host,target: Slice[u8],sdk,xcode,remote: bool,edit output: Slice[u8]) -> u32:
+	facets fuel
+	var words: FixedArray[u32,128]=fixed_new()
+	words[5]=7
+	let a=xcli_s_bool(edit s: words.as_mut_slice(),at: 10,key: b"sdk",value: sdk)
+	let b=xcli_s_bool(edit s: words.as_mut_slice(),at: a,key: b"xcode",value: xcode)
+	let h=xcli_s_bool(edit s: words.as_mut_slice(),at: b,key: b"remote",value: remote)
+	words[6]=h
+	words[7]=6
+	let t=xcli_s_key(edit s: words.as_mut_slice(),at: h,key: host)
+	let end=xcli_s_key(edit s: words.as_mut_slice(),at: t,key: target)
+	var w=tc_Writer(n: 0,escape: false)
+	if not tc_host(edit d: output,edit w:,s: words.as_slice(),a: 5,host: h,target: t,ios: false): return 0
+	if w.n>as_u64(output.len): return 0
+	return as_u32(w.n)
+
+fn xcli_s_row(name,mode: Slice[u8],edit d: Slice[u8],edit p: u32,edit text: Slice[u8],edit n: u32) -> bool:
+	facets fuel
+	xcli_p_b(edit d:,edit p:,s: b"\x22")
+	xcli_p_b(edit d:,edit p:,s: name)
+	xcli_p_b(edit d:,edit p:,s: b"\x22:")
+	xcli_p_b(edit d: text,edit p: n,s: b"\n  ")
+	xcli_p_b(edit d: text,edit p: n,s: name)
+	if mode.len<2: return false
+	if mode[0]==34:
+		xcli_p_b(edit d:,edit p:,s: b"{\x22ready\x22:true,\x22mode\x22:")
+		xcli_p_b(edit d:,edit p:,s: mode)
+		xcli_p_b(edit d:,edit p:,s: b",\x22remedy\x22:null}")
+		xcli_p_b(edit d: text,edit p: n,s: b" ready (")
+		xcli_p_b(edit d: text,edit p: n,s: mode.take(mode.len-1).tail(1))
+		xcli_p_b(edit d: text,edit p: n,s: b")")
+		return true
+	// A refusal contains [code, reason, remedy, display].
+	var next: FixedArray[u32,1]=fixed_new()
+	var msg: FixedArray[u8,512]=fixed_new()
+	if base_unquote(s: mode,start: 1,edit next: next.as_mut_slice(),edit dst: msg.as_mut_slice())<0: return false
+	let start=next[0]+1
+	let size=base_unquote(s: mode,start:,edit next: next.as_mut_slice(),edit dst: msg.as_mut_slice())
+	if size<0: return false
+	xcli_p_b(edit d:,edit p:,s: b"{\x22ready\x22:false,\x22mode\x22:null,\x22remedy\x22:")
+	xcli_p_b(edit d:,edit p:,s: mode.take(next[0]).tail(start))
+	xcli_p_b(edit d:,edit p:,s: b"}")
+	xcli_p_b(edit d: text,edit p: n,s: b" unavailable \xe2\x80\x94 ")
+	xcli_p_b(edit d: text,edit p: n,s: msg.as_slice().take(as_u32(size)))
+	return true
+
+@export_abi
+pub fn xcli_setup(tag: Slice[u8],check: bool,available: Slice[u32],edit text: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if available.len<4: return -2
+	var labels: FixedArray[u8,32]=fixed_new()
+	var w=tc_Writer(n: 0,escape: false)
+	var h: u32=2
+	for i in 0..<4:
+		w.n=0
+		let got=tc_tag(edit d: labels.as_mut_slice(),edit w:,i:)
+		if base_compare(a: labels.as_slice().take(as_u32(w.n)),b: tag)==0: h=i
+	w.n=0
+	let wrote=tc_tag(edit d: labels.as_mut_slice(),edit w:,i: h)
+	let host=labels.as_slice().take(as_u32(w.n))
+	var p: u32=4
+	var n: u32=0
+	xcli_p_b(edit d:,edit p:,s: b"{\x22host\x22:\x22")
+	xcli_p_b(edit d:,edit p:,s: host)
+	xcli_p_b(edit d:,edit p:,s: b"\x22,\x22check_only\x22:")
+	if check: xcli_p_b(edit d:,edit p:,s: b"true")
+	else: xcli_p_b(edit d:,edit p:,s: b"false")
+	xcli_p_b(edit d:,edit p:,s: b",\x22targets\x22:{")
+	xcli_p_b(edit d: text,edit p: n,s: b"setup (")
+	xcli_p_b(edit d: text,edit p: n,s: host)
+	xcli_p_b(edit d: text,edit p: n,s: b")")
+	var label: FixedArray[u8,16]=fixed_new()
+	var mode: FixedArray[u8,1024]=fixed_new()
+	for i in 0..<4:
+		if i!=0: xcli_p_b(edit d:,edit p:,s: b",")
+		var t=i
+		if i==2: t=3
+		if i==3: t=2
+		w.n=0
+		let named=tc_ReleasePlatform(edit d: label.as_mut_slice(),edit w:,i: t)
+		let name=label.as_slice().take(as_u32(w.n))
+		let xcode=(t==1 and available[0]!=0) or (t==3 and available[1]!=0)
+		let size=xcli_s_mode(host:,target: name,sdk: available[2]!=0,xcode:,remote: available[3]!=0,edit output: mode.as_mut_slice())
+		if not xcli_s_row(name:,mode: mode.as_slice().take(size),edit d:,edit p:,edit text:,edit n:): return -2
+	xcli_p_b(edit d:,edit p:,s: b"}}")
+	if p>d.len or n>text.len: return -1
+	xcli_p_set(edit dst: d,i: 0,x: p-4)
+	xcli_p_b(edit d:,edit p:,s: text.take(n))
+	if p>d.len: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_signing_unavailable(host: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	var p: u32=4
+	xcli_p_b(edit d:,edit p:,s: b"Apple codesign is unavailable on \x60")
+	xcli_p_b(edit d:,edit p:,s: host)
+	xcli_p_b(edit d:,edit p:,s: b"\x60; pass \x60--unsigned\x60 to emit an unsigned .app bundle and entitlements.plist")
+	xcli_p_close(edit d:,p:,start: 0)
+	xcli_p_s(edit d:,edit p:,s: b"No iOS app bundle was produced.")
+	xcli_p_s(edit d:,edit p:,s: b"Stamp an unsigned development .app bundle")
+	xcli_p_u(edit d:,edit p:,x: 4)
+	xcli_p_s(edit d:,edit p:,s: b"exact")
+	xcli_p_s(edit d:,edit p:,s: b"build")
+	xcli_p_s(edit d:,edit p:,s: b"ios")
+	xcli_p_s(edit d:,edit p:,s: b"--unsigned")
+	if p>d.len: return -1
+	return as_i64(p)

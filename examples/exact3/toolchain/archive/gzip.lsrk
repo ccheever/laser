@@ -1,0 +1,137 @@
+from "text.lsrk" import base_scalar
+from "checksum.lsrk" import base_crc32
+
+// A complete fixed header precedes validation in flate2. Each optional
+// string has its own limit, excluding the terminator. The header CRC
+// covers all bytes before the CRC itself, including both terminators.
+fn xtc_gzip_header(s: Slice[u8],edit offset: Slice[u32]) -> u32:
+	facets fuel
+	if s.len<10: return 1
+	if s[0]!=31 or s[1]!=139 or s[2]!=8 or s[3]>=32: return 2
+	let flags=as_u32(s[3])
+	var p: u32=10
+	if (flags&4)!=0:
+		if s.len-p<2: return 1
+		let n=as_u32(s[p])|(as_u32(s[p+1])<<8)
+		p+=2
+		if n>s.len-p: return 1
+		p+=n
+	for i in 0..<2:
+		if (flags&(as_u32(8)<<i))!=0:
+			let start=p
+			while p<s.len and s[p]!=0:
+				if p-start==65535: return 3
+				p+=1
+			if p==s.len: return 1
+			p+=1
+	if (flags&2)!=0:
+		if s.len-p<2: return 1
+		let got=as_u32(s[p])|(as_u32(s[p+1])<<8)
+		let crc=base_crc32(prior: 0,s: s.take(p),castagnoli: false)
+		if (crc&65535)!=got: return 4
+		p+=2
+	offset[0]=p
+	return 0
+
+// The pinned Rust streaming inflater uses a zero-initialized 32 KiB
+// circular history. Before the first complete window, a match can
+// consume leading zeroes and then bytes produced by the same match.
+// Asset-bake decodes into an unpadded buffer and rejects this case.
+fn xtc_gzip_codes(src: Slice[u8],edit bits: AbBits,limit: u64,edit dst: Slice[u8],lit,dist: Slice[u32]) -> u32:
+	facets fuel
+	while true:
+		let symbol=ab_symbol(src:,edit bits:,table: lit)
+		if bits.error!=0: return bits.error
+		if symbol==256: return 0
+		if symbol>285: return 14
+		var distance: u32=0
+		var run: u32=1
+		if symbol>256:
+			run=ab_length(src:,edit bits:,code: symbol-257)
+			if bits.error!=0: return bits.error
+			let code=ab_symbol(src:,edit bits:,table: dist)
+			if bits.error!=0: return bits.error
+			if code>=30: return 15
+			distance=ab_distance(src:,edit bits:,code:)
+			if bits.error!=0: return bits.error
+		if as_u64(run)>limit-bits.written: return 9
+		if dst.len!=0:
+			for j in 0..<run:
+				let index=as_u32(bits.written)+j
+				if distance==0: dst[index]=as_u8(symbol)
+				else if index<distance: dst[index]=0
+				else: dst[index]=dst[index-distance]
+		bits.written+=as_u64(run)
+	return 1
+
+// With an empty output loan the block reader still checks
+// every code, repetition and back-reference. No member may refer into
+// the history of its predecessor.
+fn xtc_gzip_inflate(src: Slice[u8],limit: u64,edit dst: Slice[u8],edit counts: Slice[u32]) -> u32:
+	facets fuel
+	var bits=AbBits(at: 0,held: 0,count: 0,error: 0,written: 0)
+	var lit: FixedArray[u32,304]=fixed_new()
+	var dist: FixedArray[u32,46]=fixed_new()
+	while true:
+		let last=ab_take(src:,edit bits:,n: 1)
+		let kind=ab_take(src:,edit bits:,n: 2)
+		if bits.error!=0: return 5
+		if kind==3: return 6
+		var err: u32=0
+		if kind==0: err=ab_stored(src:,edit bits:,expect: limit,edit dst:)
+		else:
+			if kind==1:
+				if not ab_fixed(edit lit: lit.as_mut_slice(),edit dist: dist.as_mut_slice()): return 6
+			else: err=ab_dynamic(src:,edit bits:,edit lit: lit.as_mut_slice(),edit dist: dist.as_mut_slice())
+			if err==0: err=xtc_gzip_codes(src:,edit bits:,limit:,edit dst:,lit: lit.as_slice(),dist: dist.as_slice())
+		if err==1: return 5
+		if err==9: return 7
+		if err!=0: return 6
+		if last==1: break
+	counts[0]=bits.at
+	counts[1]=as_u32(bits.written)
+	return 0
+
+// One fresh zeroed job per archive. On 8, preserve the existing prefix,
+// grow the loan to job[2] bytes, and resubmit the same source. Only zero
+// publishes job[1] bytes. A short read, CRC failure or size refusal
+// discards all unpublished members. Bound is LIMIT+1, as in Read::take.
+@export_abi
+pub fn xtc_archive_gzip(src: Slice[u8],bound: u64,edit job: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if job.len!=3 or bound==0 or bound>0xffffffff: return 255
+	if job[0]>as_u64(src.len) or job[1]>=bound or job[2]>=bound: return 255
+	if job[1]>job[2] or job[2]>as_u64(dst.len): return 255
+	var at=as_u32(job[0])
+	var used=as_u32(job[1])
+	var offset: FixedArray[u32,1]=fixed_new()
+	var counts: FixedArray[u32,2]=fixed_new()
+	while true:
+		let head=xtc_gzip_header(s: src.tail(at),edit offset: offset.as_mut_slice())
+		if head!=0: return head
+		let p=at+offset[0]
+		let capacity=bound-as_u64(used)
+		let measure=xtc_gzip_inflate(src: src.tail(p),limit: capacity,edit dst: dst.take_mut(0),edit counts: counts.as_mut_slice())
+		if measure!=0: return measure
+		let n=counts[1]
+		if as_u64(n)>=capacity: return 7
+		let end=used+n
+		let tail=p+counts[0]
+		if src.len-tail<8: return 1
+		if end>dst.len:
+			job[0]=as_u64(at)
+			job[1]=as_u64(used)
+			job[2]=as_u64(end)
+			return 8
+		if n!=0:
+			let body=xtc_gzip_inflate(src: src.tail(p),limit: as_u64(n),edit dst: dst.tail_mut(used).take_mut(n),edit counts: counts.as_mut_slice())
+			if body!=0: return body
+		let checksum=base_crc32(prior: 0,s: dst.tail(used).take(n),castagnoli: false)
+		if checksum!=src.read_u32_le(tail) or n!=src.read_u32_le(tail+4): return 4
+		at=tail+8
+		used=end
+		if at==src.len: break
+	job[0]=as_u64(at)
+	job[1]=as_u64(used)
+	job[2]=as_u64(used)
+	return 0
