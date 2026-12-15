@@ -69,8 +69,9 @@ impl Tape {
             .collect())
     }
     fn parse(s: &[u8]) -> Result<Self, String> {
+        let cap = extent(s.len(), 4, 4)?;
         let mut buf = vec![0; s.len()];
-        let mut t = vec![0; 4 * s.len() + 4];
+        let mut t = vec![0; cap];
         let n = ffi::es_parse(s, &mut buf, &mut t).unwrap();
         if n == 0 {
             return Err(diagnostic(14, 0, "", &[]));
@@ -79,13 +80,13 @@ impl Tape {
         let mut index = vec![0; n as usize / 2];
         let mut records = vec![0; n as usize / 4];
         let r = ffi::es_decode(&buf, &t, &mut index, &mut records).unwrap();
-        match r as u32 {
+        match u32::try_from(r & 0xffff_ffff).unwrap() {
             0 => Ok(Self {
                 buf,
                 t,
                 index,
                 records,
-                count: (r >> 32) as u32,
+                count: u32::try_from(r >> 32).unwrap(),
                 rows: vec![OnceLock::new(); n as usize / 4],
             }),
             1..=4 => Err(omitted_error(&buf, &t, r)),
@@ -95,6 +96,7 @@ impl Tape {
 }
 impl SelectionTable {
     pub fn read(bytes: &[u8], plan: &[u8]) -> Result<Self, String> {
+        extent(bytes.len(), 1, 0)?;
         let mut catalogue = vec![0; bytes.len()];
         let p = ffi::es_install(bytes, &mut catalogue).unwrap() as usize;
         let (locations, payload) = match p {
@@ -113,7 +115,7 @@ impl SelectionTable {
     pub fn token_selection(&self, token: usize, tuple: usize, dark: bool) -> Option<Json> {
         let t = &self.2;
         let mut ids = [0; 3];
-        ffi::es_token(&t.buf,&t.t,token as _,tuple as _,dark,&mut ids).unwrap().then(||serde_json::json!({"candidates":t.json(ids[0]),"winner":t.json(ids[1]),"links":t.json(ids[2])}))
+        ffi::es_token(&t.buf,&t.t,u64::try_from(token).ok()?,u64::try_from(tuple).ok()?,dark,&mut ids).unwrap().then(||serde_json::json!({"candidates":t.json(ids[0]),"winner":t.json(ids[1]),"links":t.json(ids[2])}))
     }
     pub fn selection_program(&self) -> Result<Option<Plan>, String> {
         let t = &self.2;
@@ -141,12 +143,16 @@ impl SelectionTable {
             key,
             cfg!(test) && self.1["seed_scan"] == true,
             t.count,
+            cfg!(debug_assertions),
             &mut v,
         )
         .unwrap();
-        *visits = v[0] as usize;
-        let a = (r >> 32) as u32;
-        match r as u32 {
+        *visits = usize::try_from(v[0]).unwrap();
+        if r == u64::MAX {
+            panic!("attempt to add with overflow");
+        }
+        let a = u32::try_from(r >> 32).unwrap();
+        match u32::try_from(r & 0xffff_ffff).unwrap() {
             0 if r == 0 => Ok(None),
             0 => {
                 let c = &t.records[a as usize - 1..];
@@ -164,6 +170,7 @@ impl SelectionTable {
         }
     }
     pub fn selection_reads(plan: &Plan, mut code: exact_plan::Code) -> Result<Vec<String>, String> {
+        extent(plan.derives.len(), 1, 1)?;
         let mut seen = vec![0; plan.derives.len()];
         let mut stack = vec![0; seen.len() + 1];
         let mut names = Vec::new();
@@ -171,6 +178,7 @@ impl SelectionTable {
         let mut cursor = [0; 2];
         loop {
             let data = plan.read_code(plan.code(code)).0;
+            extent(data.len(), 1, 0)?;
             let action = ffi::es_walk(data, &mut cursor, &mut seen, &mut stack).unwrap();
             let n = cursor[1] as usize;
             let name = match action {
@@ -185,8 +193,11 @@ impl SelectionTable {
                 _ => return Err(format!("DecodeError {{ pc: {} }}", cursor[0])),
             };
             if let Some(name) = name {
-                names.extend_from_slice(plan.str(name).as_bytes());
-                ends.push(names.len() as u32);
+                let part = plan.str(name).as_bytes();
+                extent(ends.len(), 1, 1)?;
+                let end = extent(names.len() + part.len(), 1, 0)?;
+                ends.push(u32::try_from(end).unwrap());
+                names.extend_from_slice(part);
             }
         }
         let mut order = vec![0; ends.len()];

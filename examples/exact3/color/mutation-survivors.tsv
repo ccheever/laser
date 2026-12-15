@@ -1,0 +1,156 @@
+file	line	column	was	became	reason
+common.lsrk	35	5	v!=v	false	A NaN stays NaN through the sign bitcast. Sign and payload are outside the comparison.
+common.lsrk	44	6	<	<=	Equal values, including both signs of zero, returned before this comparison.
+common.lsrk	51	6	>	>=	Equal values, including both signs of zero, returned before this comparison.
+common.lsrk	72	5	v!=v	false	A NaN fails all ordered comparisons, so neither bounded loop changes a. Both paths return NaN.
+common.lsrk	74	6	>=	>	For infinity, doubling 6, 12 or 360 reaches infinity within 1024 iterations. Subtracting infinity produces NaN as before.
+common.lsrk	74	5	a>=f64_from_bits(0x7ff0000000000000)	false	For infinity, doubling 6, 12 or 360 reaches infinity within 1024 iterations. Subtracting infinity produces NaN as before.
+vendor/num/decimal.lsrk	20	5	single	false	The color reader always requests binary64, so single is false.
+vendor/num/decimal.lsrk	113	6	<	<=	At equality the assignment writes the existing exponent.
+vendor/num/decimal.lsrk	114	6	<	<=	At exponent zero either branch shifts a live integer by zero.
+vendor/num/decimal.lsrk	201	5	j==27	true	Earlier returns handle 1 through 26. The only remaining inverse requested is 27.
+vendor/num/decimal.lsrk	344	25	>=	>	At scale -27 the fallback performs exact long division for the same rounded binary64 value.
+vendor/num/digits.lsrk	64	11	<	<=	At factor zero the remainder is zero, so the second conjunct is false.
+vendor/num/digits.lsrk	120	8	digits==limit	false	A carry to 10^place would require the upper interval to reach the next decade. The initial upper-bound test already advances point in that case.
+vendor/num/digits.lsrk	132	26	!=	==	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	133	31	!=	==	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	135	6	a[j]!=0	false	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	135	10	!=	==	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	143	6	part!=0 and t+1<n	true	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	143	21	<	<=	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	143	10	!=	==	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	145	6	value!=0	false	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	145	11	!=	==	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	147	34	!=	==	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	147	11	and	or	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	165	5	shift==0	false	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	165	5	shift==0	true	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	181	7	a[i]!=0 and i+1>top	false	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	183	17	and	or	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	188	19	==	!=	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+vendor/num/digits.lsrk	188	7	done and rem==0	true	Only fixed-precision formatting calls this path. Color uses shortest round-trip digits in JS mode.
+format.lsrk	9	26	32	33	The longest color_name is display-p3-linear (17 bytes). Both capacities exceed it and only the written prefix is read.
+format.lsrk	9	26	32	31	The longest color_name is display-p3-linear (17 bytes). Both capacities exceed it and only the written prefix is read.
+hue.lsrk	20	11	>	>=	Near 180 the exact difference is a multiple of 2^-45. Neither signed binary64 tolerance 1e-6 lies on that grid.
+hue.lsrk	20	32	<	<=	Near 180 the exact difference is a multiple of 2^-45. Neither signed binary64 tolerance 1e-6 lies on that grid.
+hue.lsrk	21	8	<	<=	The surrounding half-turn condition excludes zero.
+vendor/num/js.lsrk	6	70	0	1	Only fixed mode reads frac. JS always uses the shortest representation.
+vendor/num/lib.lsrk	6	10	false	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	7	15	false	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	8	12	false	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	9	11	true	false	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	12	7	>=	>	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	12	17	<=	<	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	12	6	c>=48 and c<=57	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	12	6	c>=48 and c<=57	false	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	14	11	sign and (c==43 or c==45)	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	17	33	not	(removed)	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	17	12	==	!=	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	17	21	not	(removed)	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	17	17	and	or	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	17	11	c==46 and not dot and not exponent	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	20	46	and	or	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	20	29	and	or	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	20	22	==	!=	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	20	13	==	!=	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	20	18	or	and	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	20	11	(c==69 or c==101) and not exponent and digit	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	20	11	(c==69 or c==101) and not exponent and digit	false	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	21	13	true	false	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	22	10	false	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	26	11	false	true	Color validates tokens with color_scans, never num_is_css_number.
+vendor/num/lib.lsrk	47	11	<	<=	No basis-point conversion in color. The adapter and K keep binary64 alpha.
+vendor/num/lib.lsrk	47	5	scaled<0.0	true	No basis-point conversion in color. The adapter and K keep binary64 alpha.
+vendor/num/lib.lsrk	49	49	==	!=	No basis-point conversion in color. The adapter and K keep binary64 alpha.
+vendor/num/lib.lsrk	49	5	f64_to_f32(i64_to_f64(as_i64(points))/100.0)==percent	false	No basis-point conversion in color. The adapter and K keep binary64 alpha.
+vendor/num/lib.lsrk	49	5	f64_to_f32(i64_to_f64(as_i64(points))/100.0)==percent	true	No basis-point conversion in color. The adapter and K keep binary64 alpha.
+vendor/num/lib.lsrk	51	38	false	true	No basis-point conversion in color. The adapter and K keep binary64 alpha.
+vendor/num/lib.lsrk	54	5	not	(removed)	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+vendor/num/lib.lsrk	54	5	not num_is_css_number(s)	false	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+vendor/num/lib.lsrk	57	5	(v.bits&f.inf)==f.inf	true	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+vendor/num/lib.lsrk	62	29	true	false	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+vendor/num/lib.lsrk	70	10	==	!=	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+vendor/num/lib.lsrk	71	5	s[s.len-1]!=37	false	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+vendor/num/lib.lsrk	71	5	s[s.len-1]!=37	true	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+vendor/num/lib.lsrk	75	5	ratio>0.0	true	Only num_parse_f64 is called from this file. Color handles its own CSS units and validation.
+math.lsrk	23	5	x==1.0	false	At x=1 the split logarithm and both corrections are zero. Scaling the polynomial gives exactly 1.
+math.lsrk	29	7	<	<=	At the smallest normal, multiplying by 2^53 and subtracting 53 from the exponent preserves the normalized pair.
+math.lsrk	76	57	>	>=	Only a tie of low+8.008566259537294e-17 with z-high at z=1024 differs. No tie for any curve exponent in the overflow brackets (research.md).
+math.lsrk	100	6	bits>=0x3ff0a2b2	true	On this HLG interval the computed positive value before truncation is in [1.000000001,1.999999661]. The fallback is already 1.
+math.lsrk	150	27	<	<=	Inside mid!=lower, less than and less than or equal are identical.
+math.lsrk	158	6	<	<=	Scaling the smallest normal by 2^54 adds exactly 18 to the cube-root exponent, cancelled by the bias adjustment.
+mix.lsrk	80	25	or	and	The changed or joins first and space. Both words must independently match declared ASCII spellings after validation.
+named.lsrk	23	5	n>20	false	No keyword exceeds 20 bytes. The final spelling check also requires exact length after a wrapping hash.
+parse.lsrk	46	5	not num_utf8(input)	false	Every successful color_parse spelling is ASCII. A free-form profile name exits this entry as invalid and color_parse_profiled checks UTF-8 separately.
+repair.lsrk	122	22	<	<=	pct is populated only for slots 0 through 2. Bit 3 is always clear.
+repair.lsrk	147	14	>=	>	Only a two-byte body can change. The only matching body is --, with no channels or repairs, so both routes give no diagnostic.
+syntax.lsrk	202	6	at>=s.len	false	The preceding break established at < hi, and hi is s.len-1.
+syntax.lsrk	213	44	false	true	A comma selects the separate comma grammar. A second slash either leaves unconsumed input or makes the alpha token invalid.
+vendor/num/text.lsrk	18	5	frac==0	false	JS mode bypasses num_zero and num_fixed and passes force_dot=false to num_decimal_text.
+vendor/num/text.lsrk	37	5	force_dot	false	JS mode bypasses num_zero and num_fixed and passes force_dot=false to num_decimal_text.
+vendor/num/text.lsrk	57	5	d.exp<0	false	JS mode bypasses num_zero and num_fixed and passes force_dot=false to num_decimal_text.
+vendor/num/text.lsrk	58	11	>	>=	JS mode bypasses num_zero and num_fixed and passes force_dot=false to num_decimal_text.
+vendor/num/text.lsrk	58	5	places>frac	true	JS mode bypasses num_zero and num_fixed and passes force_dot=false to num_decimal_text.
+vendor/num/text.lsrk	58	5	places>frac	false	JS mode bypasses num_zero and num_fixed and passes force_dot=false to num_decimal_text.
+vendor/num/text.lsrk	68	5	places==0 and frac>0	true	JS mode bypasses num_zero and num_fixed and passes force_dot=false to num_decimal_text.
+vendor/num/text.lsrk	80	6	js	false	The sole mode requested by color is JS, so js is already true.
+vendor/num/text.lsrk	80	6	js	true	The sole mode requested by color is JS, so js is already true.
+vendor/num/text.lsrk	83	6	mode==2	true	JS zero returns the digit 0 before the other layouts inspect mag==0.
+vendor/num/text.lsrk	84	6	mode==3	true	JS zero returns the digit 0 before the other layouts inspect mag==0.
+vendor/num/text.lsrk	85	6	mode==4 or mode==6	true	JS zero returns the digit 0 before the other layouts inspect mag==0.
+vendor/num/text.lsrk	85	21	==	!=	JS zero returns the digit 0 before the other layouts inspect mag==0.
+vendor/num/text.lsrk	85	6	mode==4 or mode==6	false	JS zero returns the digit 0 before the other layouts inspect mag==0.
+vendor/num/text.lsrk	96	5	mode==4	false	The following JS branch always sets scientific from point, overwriting any earlier mode decision.
+vendor/num/text.lsrk	96	9	==	!=	The following JS branch always sets scientific from point, overwriting any earlier mode decision.
+vendor/num/text.lsrk	99	5	mode==6	true	The following JS branch always sets scientific from point, overwriting any earlier mode decision.
+vendor/num/text.lsrk	99	9	==	!=	The following JS branch always sets scientific from point, overwriting any earlier mode decision.
+vendor/num/text.lsrk	103	20	<	<=	The single-precision threshold is only used in mode 6. Color selects mode 5.
+vendor/num/text.lsrk	112	20	==	!=	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	112	9	>	>=	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	112	12	or	and	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	112	32	>	>=	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	120	9	==	!=	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	120	5	mode==4	true	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	124	5	mode==0	true	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	125	5	mode==1	false	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	130	5	pretty	false	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	132	5	mode==3	false	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	132	5	mode==3	true	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+vendor/num/text.lsrk	138	5	pretty	true	Color uses num_js and num_float directly. Neither num_format nor num_debug is called.
+trig.lsrk	6	5	ix>=0x44100000	false	For a>=2^66 the reciprocal correction is at most 2^-66. Adding it to the split pi/2 still rounds to the same binary64 value.
+trig.lsrk	152	7	>	>=	At e0=3, (e0-3)/24 is zero, the existing base.
+trig.lsrk	225	7	<	<=	In high word 0x3e500000, |x|^3/6 is below 0.17 ulp. The polynomial rounds to x.
+write.lsrk	8	24	>=	>	The changed comparison is i>=s.len. The loop has i<hi and the entry guard requires hi<=s.len.
+vendor/num/writer.lsrk	38	37	>=	>	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	38	10	<=	<	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	38	26	<	<=	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	41	5	c<128	false	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	41	5	c<128	true	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	43	5	c<2048	true	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	43	5	c<2048	false	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	43	6	<	<=	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	46	7	<	<=	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	55	6	<	<=	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	55	5	c<128	false	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	57	5	c>=2048	true	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	57	6	>=	>	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	60	5	end>as_u64(dst.len)	false	Color prints ASCII digits via num_js. No scalar fill, padded messages or num_error.
+vendor/num/writer.lsrk	70	5	width>n	false	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	72	5	align==1	false	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	82	48	or	and	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	82	51	not	(removed)	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	82	5	status<1 or status>2 or style>2 or align>2 or not num_scalar_valid(fill)	false	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	82	34	>	>=	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	82	37	or	and	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	82	11	<	<=	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	84	10	==	!=	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	84	5	style==1	true	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	85	6	status==1	true	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	87	10	==	!=	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	87	5	style==2	true	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	87	5	style==2	false	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	88	6	status==1	true	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	88	6	status==1	false	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	88	12	==	!=	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	90	5	status==1	false	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.
+vendor/num/writer.lsrk	90	11	==	!=	Color diagnostics come from color_reason. No numeric error formatting or padding is requested.

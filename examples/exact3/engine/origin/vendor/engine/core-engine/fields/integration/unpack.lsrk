@@ -1,0 +1,6 @@
+fn sc_unpack(code: u32,edit dst: Slice[u32]) -> bool:
+	if dst.len<3: return false
+	dst[0]=code&3
+	dst[1]=(code>>2)&63
+	dst[2]=(code>>8)&63
+	return true

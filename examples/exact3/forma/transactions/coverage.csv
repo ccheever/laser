@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+forma/src/file.rs,127,src,untouched,0,,transactions
+forma/src/history.rs,1069,src,untouched,0,,transactions
+forma/src/session.rs,593,src,untouched,0,,transactions
+forma/tests/file.rs,119,test,untouched,0,,transactions

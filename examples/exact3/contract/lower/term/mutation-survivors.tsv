@@ -1,0 +1,2 @@
+file	line	was	became	reason
+coverage.lsrk	11	>	>=	i equal to 4 always takes continue immediately above this comparison. All remaining values compare identically.

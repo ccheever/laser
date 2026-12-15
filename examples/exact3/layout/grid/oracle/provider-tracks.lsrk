@@ -29,3 +29,16 @@ pub fn test_gd_absent_track() -> bool:
 	let r=gd_track_new(index: -1, count: 0, explicit: absent, implicit:, basis:, calc: calc.as_slice().take(0), comparisons: false, sizes:)
 	let t=r.track
 	return r.diagnostic==0 and r.cyclic==0 and t.min_tag==GD_AUTO and t.max_tag==GD_AUTO and t.base==0
+
+// Prefix Add(1 + 2^-30, -1) has no Min or Max parent. Its leaf values
+// retain binary64 precision. Casting the first to f32 loses the residual.
+pub fn test_gd_binary_calc_precision() -> bool:
+	facets fuel
+	var calc: FixedArray[u32, 21]=fixed_new()
+	calc[1]=0x40340000
+	calc[3]=0x7ff00000
+	calc[7]=0x00400000
+	calc[8]=0x3ff00000
+	calc[15]=0xbff00000
+	let sum=la_resolve_comparison(rows: calc.as_slice(), id: 0, basis: 0)
+	return f64_to_bits(sum)==0x3e10000000000000

@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from batches import frames
+from tools import identity
 
 s = Path(os.environ['S'])
 arms = ['native-o3', 'native-asan-ubsan', 'pilot']
@@ -49,7 +50,7 @@ actual = {line.split()[1].replace('::', '_') for line in log('replog').splitline
           if line.startswith('test ') and line.endswith(' ... ok')}
 host = {'seeded_counting_allocator_detects_an_allocation',
         'form_runtime_manifest_has_no_dependencies', 'form_seeded_manifest_guard_checks_target_dependencies'}
-assert actual - host == set(counts) and len(actual) == 34
+assert actual - host == set(counts) and len(actual) == 35
 assert {p.name for p in (s/'cases').iterdir()} == set(counts)
 decodes, evaluations = map(sum, zip(*counts.values()))
 batches = {}
@@ -60,12 +61,14 @@ for line in log('full.log').splitlines():
         batches[int(index)] = (int(length), passed(json.loads(result)))
 assert sorted(batches) == list(range(115))
 chunks = sum(passed_tests - 6 for _, passed_tests in batches.values())
-assert chunks == 28138
-assert sum(n for n, _ in batches.values()) == decodes + evaluations == 980504
+assert chunks == 28137
+assert sum(n for n, _ in batches.values()) == decodes + evaluations == 980510
 focused = passed(json.loads(log('all.json')))
 schema = passed(json.loads(log('schema.json')))
 wasm = json.loads(log('wasm.json'))
-assert focused == wasm['passed'] == 42 and schema == 18
+assert focused == wasm['passed'] == 55 and schema == 25
+assert wasm['loans'] == len(counts) and wasm['capacity'] == 24900
+assert 'FixedArray[u8,24900]' not in log('wasm_focus.lsrk')
 good, total = map(int, re.search(r'LEAN (\d+)/(\d+)', log('wasm.log')).groups())
 wasm.update(approved=good, residual=total-good)
 mutants = {}
@@ -78,13 +81,14 @@ for row in log('mutation.log').splitlines():
         full[name] = families
 assert set(mutants) == {row.split()[0] for row in Path('oracle/mutations.tsv').read_text().splitlines()}
 assert all(n > 0 or name in full for name,n in mutants.items())
+assert all(mutants[k] > 0 for k in ('n1_drift', 'n2_code', 'n3_unique', 'n4_reply'))
 assert set(full) >= {'a09_group','a11_text'}
 assert len([name for name in mutants if re.match(r'a\d\d_', name)]) == 20
 assert json.loads(log('schema_mutation.json'))['failed']
-assert json.loads(log('capacity_mutation.json'))['failed'] == 9
+assert json.loads(log('capacity_mutation.json'))['failed'] == 10
 assert 'op_finish failed certify no_alloc' in log('alloc.log')
 assert log('hex.log').strip() == 'hex: 256 encodes + 1024 decodes'
-assert suite('cargo.log') == suite('own.log') == 33 and suite('replog') == 34
+assert suite('cargo.log') == suite('own.log') == 33 and suite('replog') == 35
 assert suite('dependent.log') == 19
 negative = json.loads(log('negative.json'))
 assert set(negative) == {'probe_id','op_probe','op_diff','op_checked'}
@@ -95,26 +99,29 @@ for mode in ('reference','adapter'):
     assert log(f'boundary-{mode}.log').strip() == '16 boundary cases passed'
     assert len(log(f'wide-{mode}.log').splitlines()) == 6
 assert log('wide-reference.log') == log('wide-adapter.log')
+tools = json.loads(log('tools.json'))
+assert tools == identity(), 'toolchain changed during the run'
 report = {
     'crate': 'exact-operation',
-    'compiler_pin': os.environ['K_PIN'],
+    **tools,
     'exact3_pin': os.environ['EXACT3_PIN'],
     'host': dict(system=platform.platform(), machine=platform.machine()),
     'command': './check.sh',
     'rungs': {
         '1': {
-            'commands': ['bash join.sh', 'laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)'],
+            'commands': ['python3 oracle/tools.py', 'bash join.sh', 'laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)'],
             'table': approved('table.log'), 'op': approved('build'),
             'operation_with_bridge': approved('integrate.log'),
         },
         '2': {
             'commands': [
                 'cargo test --offline --locked --release -p exact-operation',
-                'compare oracle/hex.rs', 'bash oracle/replay.sh',
+                'cargo test --no-run --offline --locked --release -p exact-operation --message-format=json',
+                'python3 oracle/artifacts.py', 'compare oracle/hex.rs', 'bash oracle/replay.sh',
                 'laser test $S/all.lsrk --target=native64 --json',
                 'python3 oracle/batches.py (laser test $S/batchN.lsrk --json)',
                 'python3 oracle/mutate.py', 'python3 oracle/table.py',
-                'laser build $S/all.lsrk --target=wasm32 --release --lean -o $S/all.wasm',
+                'laser build $S/wasm_focus.lsrk --target=wasm32 --release --lean -o $S/all.wasm',
                 'node oracle/wasm.js $S/all.wasm',
             ],
             'reference_tests': suite('cargo.log'), 'instrumented_tests': suite('replog'),
@@ -125,7 +132,7 @@ report = {
             'corpus_sha256': digest.hexdigest(), 'decode_and_execution_counts': counts,
             'decode': decodes, 'execution': evaluations,
             'full_native_mutant_failures': dict(sorted(full.items())),
-            'audit_edits': 20, 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
+            'audit_edits': 24, 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
             'other_mutants': ['retired tag collision', 'unchecked capacities', 'allocation in certified decoder'],
         },
         '3': {

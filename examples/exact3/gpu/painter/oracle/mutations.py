@@ -89,8 +89,8 @@ def focus(src):
     return '\n'.join(p for k,p in decl.items() if k in used),names
 
 def main(name):
-    extra=Path('oracle/boundaries')/(name+'.lsrk')
-    body,names=focus(suite(name)+('\n'+extra.read_text() if extra.exists() else ''))
+    import boundaries
+    body,names=focus(suite(name)+boundaries.extra(name))
     with tempfile.TemporaryDirectory() as work:
         path=Path(work)/'cases.lsrk'
         path.write_text(body)

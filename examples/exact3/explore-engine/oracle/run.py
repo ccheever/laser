@@ -5,14 +5,14 @@ root = Path.cwd()
 env = os.environ
 rust = Path(env['RUST_TREE']).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
-work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_verified')
+work = target / ('ee_bench' if 'bench' in sys.argv else 'ee_sessions')
 work.mkdir(exist_ok=True, parents=True)
 laser = env['LASER']
 profile = 'host-dev' if 'bench' in sys.argv else 'dev'
 lib = target / ('debug' if profile == 'dev' else profile)
 def identity():
-    file=env.get('K_PIN_FILE') or (Path(env['KPORT'])/'compiler-pin' if 'KPORT' in env else None)
-    pin=Path(file).read_text().strip() if file else env['K_PIN']
+    pin=env['K_PIN']
+    assert pin==env.get('LASER_PIN',pin)
     assert re.fullmatch('[a-f0-9]{40}',pin)
     version=sp.check_output(['rustc','--version'],text=True,cwd=rust).strip()
     assert version.startswith('rustc 1.100.1 ')
@@ -41,9 +41,9 @@ def rustc(name):
     extra=[]
     if profile!='dev':
         extra=['-O','-Cpanic=abort','-L',work,'-lstatic=ee']
-    paths=sorted(lib.glob('build/*/*/out'))
+    paths=sorted({Path(f).parent for f in artifacts})
     response=work/'search.args'
-    response.write_text(''.join('-Ldependency='+str(p)+'\n' for p in [lib/'deps',*paths]))
+    response.write_text(''.join('-Ldependency='+str(p)+'\n' for p in paths))
     args=[]
     deps=['exact_explore_engine','exact_explore','exact_model']
     if name=='private':
@@ -57,6 +57,7 @@ raw=join.source()
 if profile!='dev': raw=raw.split('// The embedded document')[0]
 source=work/'ee.lsrk'
 source.write_text(raw)
+group['audit']=join.audit(raw)
 proof=json.loads(run(laser,'verify',source,'--lean','--json'))
 assert proof['ok'] and proof['lean_certify_ok']
 group.update(approved=proof['lean_approved_sites'], residual=proof['lean_total_sites']-proof['lean_approved_sites'],
@@ -67,7 +68,9 @@ group=report['oracle']=dict(commands=[])
 args=['test','--no-run','-p','exact-explore-engine'] if profile=='dev' else [
     'build','--profile',profile,'--lib','-p','exact-explore-engine','-p','exact-model','-p','exact-explore']
 messages=run('cargo',*args,'--locked','--offline','--message-format=json',cwd=rust)
-rlibs={m['target']['name']:f for m in map(json.loads,messages.splitlines()) for f in m.get('filenames',[]) if f.endswith('.rlib')}
+messages=[m for m in map(json.loads,messages.splitlines()) if m['reason']=='compiler-artifact']
+artifacts=[f for m in messages for f in m['filenames'] if f.endswith(('.rlib','.so','.dylib','.rmeta'))]
+rlibs={m['target']['name']:f for m in messages for f in m.get('filenames',[]) if f.endswith('.rlib')}
 if profile!='dev':
     rustc('bench')
     print(run(work/'bench'))
@@ -87,9 +90,15 @@ if 'record' in sys.argv: private_snapshot.write_text(extra)
 assert private_snapshot.read_text()==extra,'Private Rust output drift'
 vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+vectors+extra
 group.update(public_cases=snapshot.read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
+# After both immutable snapshots agree, run the two unfiltered Cargo
+# suites serially alongside the K replays. Wait even on a replay failure.
+import atexit
+suites=sp.Popen([sys.executable,'oracle/integration.py','suites'])
+atexit.register(suites.wait)
 group=report['rung2']=dict(commands=[],mutations=[])
 tests=work/'vectors.lsrk'
 tests.write_text(raw+'\n'+vectors)
+group['audit']=join.audit(tests.read_text())
 v=json.loads(run(laser,'test',tests,'--json'))
 assert v['ok'] and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 assert v['passed']==vectors.count('pub fn test_')>0
@@ -102,3 +111,7 @@ group['passed']=int(run('node','oracle/wasm.js',work/'ee.wasm'))
 assert group['passed']==v['passed']
 assert tools==identity()
 (work/'differential.json').write_text(json.dumps(report,indent=2)+'\n')
+print('Wasm32',group['passed'],flush=True)
+sp.run([sys.executable,'oracle/sample.py','run'],check=True)
+if suites.wait()!=0: raise RuntimeError('Cargo suite driver failed')
+assert tools==identity()

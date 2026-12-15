@@ -67,7 +67,11 @@ writer's checkout. Keep a group check at `<group>/check.sh`. A group
 can list its production fragments in `<group>/join.txt`, one group-relative
 path per line, in local definition order. Otherwise the lead discovers
 the group's production K. Keep owner declarations in their own file.
-The combined build includes the frozen schema once, elides imports of
+Include vendor projections in the group manifest only when the lead
+has assigned the definitions to that group. Bytecode supplies its plan
+reader and base_compare, links supplies the decimal reader, and display
+supplies layout and radix. The join rejects duplicate declarations before
+compilation, including constants. It includes the frozen schema once, elides imports of
 names provided by the joined graph and builds a single native library
 with CpSizeIndex. Every additional owner also gets a build against the
 same helpers. Put requests for shared declarations in NOTES.md under
@@ -162,12 +166,24 @@ land. This does not change path assignments or any shared declaration.
   owns traversal order and generation reuse. The rows and lists writers
   will supply the linked producers.
 
-The remaining four test groups require window, region or display
-execution through session. Their input paths stay reserved.
+The region_cases writer can start with numeric actions and the
+refused quotient in tests/expressions.rs. The session owner evaluates
+one root derive on candidate writes using op 25. Retain the original
+failure and retry inputs. This covers the slot and derive path only.
+Three other test groups have a starting point in the linked adapters.
+Window cases can harvest the compact band from revealed_tests.rs and
+replay window_led with the real gap and measurements using CpSizeIndex.
+Display cases can project binding frames from bound_display.rs using
+display/oracle/integration.py and the scope and block entry points.
+Hello cases can start with the choices in grid_columns.rs and the
+selection checks in selection.rs through display/entry.lsrk. Preserve
+each compiled fixture and its assertions. These are entry points for
+collecting real cases. Continue to withhold whole-file credit until
+every case runs against K.
 
-The session helper join also selects `ce_instruction`, `CE_WIDTH`,
-`CE_SPACE` and `CE_BAD` from the vendored core-eval modules. The
-definition is in session/oracle/source.py. Reuse these symbols when
+The session helper join selects the core-eval wire decoder, lowering,
+frame, expression, local binding and value operations. The complete
+list is in session/oracle/source.py under evaluator(). Reuse these symbols when
 accessing Format 7 instructions. Keep the dependency source unchanged.
 
 

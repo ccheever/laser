@@ -1,0 +1,180 @@
+// A slot row is [interned name, owned, successful initializer handle].
+// The route launcher and evaluator supply results in authored order.
+// Failed initializers leave unit intact. Last root override wins.
+@export_abi
+pub fn ce_project_static_snapshot_indexed(slots, overrides: Slice[u32], router_plus, launched, fallback, unit_value: u32, edit values: Slice[u32]) -> u32:
+	facets fuel
+	let n=slots.len/3
+	if slots.len%3!=0 or overrides.len%2!=0 or router_plus>n: return 2
+	if values.len<n: return 1
+	for i in 0..<n: values[i]=unit_value
+	if router_plus!=0:
+		var value=launched
+		if value==0: value=fallback
+		if value==0: return 5
+		values[router_plus-1]=value
+	let count=overrides.len/2
+	for i in 0..<n:
+		let p=i*3
+		if i+1!=router_plus and slots[p+2]!=0: values[i]=slots[p+2]
+		if slots[p+1]!=0: continue
+		for j in 0..<count:
+			if overrides[j*2]==slots[p]: values[i]=overrides[j*2+1]
+	return 0
+
+// Session slots use the same layout. An absent committed value carries
+// zero. Initialize local slots before overlaying live scoped values.
+@export_abi
+pub fn ce_snapshot_committed_slots(slots, runtime: Slice[u32], unit_value: u32, edit values: Slice[u32]) -> u32:
+	facets fuel
+	let n=slots.len/3
+	let m=runtime.len/3
+	if slots.len%3!=0 or runtime.len%3!=0: return 2
+	if values.len<n: return 1
+	for i in 0..<n:
+		let p=i*3
+		var value=unit_value
+		if slots[p+1]!=0 and slots[p+2]!=0: value=slots[p+2]
+		for j in 0..<m:
+			let q=j*3
+			if slots[p]==runtime[q] and slots[p+1]==runtime[q+1] and runtime[q+2]!=0: value=runtime[q+2]
+		values[i]=value
+	return 0
+
+// Core and projected rows are ordered by DFS. Key-vector handles are
+// interned by full value. Zip duplicates within each (site, keys) pair.
+// Core rows [node, site, keys, value, text], views [view,site,keys,text].
+// Emit [node,view,value override,text override] in core order. Empty text
+// has handle zero. Presence of an empty Value property is independent.
+@export_abi
+pub fn ce_style_snapshot(core, views: Slice[u32], edit claimed: Slice[u32], edit pairs: Slice[u32]) -> i64:
+	facets fuel
+	if core.len%5!=0 or views.len%4!=0: return -2
+	let n=core.len/5
+	let m=views.len/4
+	if claimed.len<m: return -1
+	for i in 0..<m: claimed[i]=0
+	var count: u32=0
+	for i in 0..<n:
+		let a=i*5
+		for j in 0..<m:
+			let b=j*4
+			if claimed[j]!=0 or core[a+1]!=views[b+1] or core[a+2]!=views[b+2]: continue
+			if count>=pairs.len/4: return -1
+			let p=count*4
+			pairs[p]=core[a]
+			pairs[p+1]=views[b]
+			pairs[p+2]=core[a+3]
+			var text=core[a+4]
+			if text==views[b+3]: text=0
+			pairs[p+3]=text
+			claimed[j]=1
+			count+=1
+			break
+	return as_i64(count)
+
+@export_abi
+pub fn ce_dev_style_snapshot_map_back(pairs: Slice[u32], view: u32) -> u32:
+	let n=pairs.len/4
+	for i in 0..<n:
+		if pairs[i*4+1]==view: return pairs[i*4]
+	return view
+
+// Return the requested frame chain head (zero at root), or -1 for a
+// missing mounted core node. Program ownership stays with the evaluator.
+@export_abi
+pub fn ce_dev_style_snapshot_eval_at(pairs, sites: Slice[u32], node: u32) -> i64:
+	let n=pairs.len/4
+	for i in 0..<n:
+		if pairs[i*4]!=node: continue
+		let view=pairs[i*4+1]
+		if view==0 or view>sites.len/5: return 0
+		return as_i64(sites[(view-1)*5+2])
+	return -1
+
+// Encode instance steps as [tag,region,payload]. Row payloads are actual
+// lexical key handles. Component uses do not consume a visible depth.
+@export_abi
+pub fn ce_dev_style_snapshot_view_site_path(frames, keys: Slice[u32], leaf: u32, edit path: Slice[u32]) -> i64:
+	facets fuel
+	var frame=leaf
+	var depth: u32=0
+	while frame!=0:
+		if frame>frames.len/7: return -2
+		let p=(frame-1)*7
+		let tag=frames[p]
+		if tag>3 or frames[p+1]>=frame: return -2
+		if tag!=3: depth+=1
+		frame=frames[p+1]
+	if depth>path.len/3: return -1
+	var left=depth
+	frame=leaf
+	while frame!=0:
+		let p=(frame-1)*7
+		let tag=frames[p]
+		if tag!=3:
+			left=left-1
+			let at=left*3
+			path[at+1]=frames[p+2]
+			if tag==1:
+				if frame>keys.len: return -2
+				path[at]=0
+				path[at+2]=keys[frame-1]
+			else:
+				path[at]=1
+				path[at+2]=frames[p+3]
+		frame=frames[p+1]
+	return as_i64(depth)
+
+// Caller passes the count of pipe-separated alternatives per axis.
+// Zero is treated as one empty alternative.
+@export_abi
+pub fn ce_dev_style_snapshot_modes_of_view(tuple: u32, counts: Slice[u32], edit picks: Slice[u32]) -> u32:
+	facets fuel
+	if picks.len<counts.len: return 1
+	var left=counts.len
+	var value=tuple
+	while left!=0:
+		left=left-1
+		var n=counts[left]
+		if n==0: n=1
+		picks[left]=value%n
+		value=value/n
+	return 0
+
+// Track only slot, derive and the nine resource parts at the outer level.
+// Loads inside a derive, mutation reads and failure payloads are untracked.
+@export_abi
+pub fn ce_dev_style_snapshot_eval_root_tracking(loads: Slice[u32], edit reads: Slice[u32]) -> i64:
+	let n=loads.len/3
+	if loads.len%3!=0: return -2
+	var count: u32=0
+	for i in 0..<n:
+		let p=i*3
+		if loads[p+2]!=0: continue
+		let op=loads[p]
+		if op!=6 and op!=7 and op!=8 and op!=43 and op!=45 and op!=53 and (op<56 or op>60): continue
+		if count>=reads.len/2: return -1
+		reads[count*2]=op
+		reads[count*2+1]=loads[p+1]
+		count+=1
+	return as_i64(count)
+
+// Visits are flat in tab order. A stack start marks a hard boundary.
+// Return one-based location positions, zero for absence.
+@export_abi
+pub fn ce_dev_style_snapshot_visit_location(ids: Slice[u64], id: u64) -> u32:
+	for i in 0..<ids.len:
+		if ids[i]==id: return i+1
+	return 0
+
+@export_abi
+pub fn ce_dev_style_snapshot_location_beneath(ids: Slice[u64], first: Slice[u32], id: u64) -> u32:
+	if ids.len!=first.len: return 0
+	var seen=false
+	for i in 0..<ids.len:
+		if first[i]!=0: seen=false
+		if ids[i]==id and not seen:
+			if i!=0 and first[i]==0: return i
+			seen=true
+	return 0

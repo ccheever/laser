@@ -6,24 +6,34 @@
   "sha256": {
     "app.rs": "4a00edea7c5ed768f439230c1faab4da2702dcf5ed34d0848868a0dc51512709",
     "multi_window_1212.rs": "550fdc60709a9fedf6c2eba8ffa07edd4e2c7b62938c45a5dbf4378132471e7a",
-    "laser": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395"
+    "laser": "a5e1950cb552a0fff5a088db47a7cf276e2780b98db41599d5bf427ae3d69395",
+    "windows.lsrk": "5d1114c2797d4d0026716b99d0ffafc3a66c4ea5fb1160aa1ec211af16a82fd4",
+    "replay.lsrk": "d34ef66fb6a85c6920000aaf706b2afe6cbb67abc71f15bce9cf936a6e8455c2",
+    "route.lsrk": "e514d0995467cf339b2a5c04f6129137f7f492081c4968f675058051a33e9f1c",
+    "vectors.tsv": "fd894d79bf66beac035e7483d799cd580033de84a934eaa921c868b0ca0fe53a",
+    "mutations.tsv": "ee41618c7efe87ee4ed2c525e1b91da3a28fb4eaa9366ea78165b3166b3596fb"
   },
   "rungs": {
     "1": {
       "sites": {
         "native64": {
-          "approved": 189,
-          "residual": 175
+          "approved": 245,
+          "residual": 216
         },
         "wasm32": {
-          "approved": 189,
-          "residual": 175
+          "approved": 245,
+          "residual": 216
         }
       },
       "commands": [
         "laser verify windows.lsrk --lean --target=ARCH --json",
         "laser build windows.lsrk --lean --target=ARCH --release (native ABI archive or wasm)"
-      ]
+      ],
+      "exact_route": {
+        "command": "laser build route.lsrk --lean --release --emit-abi abi --static-lib abi/libroute_k.a",
+        "approved": 1643,
+        "residual": 253
+      }
     },
     "2": {
       "commands": [
@@ -32,18 +42,127 @@
         "laser test replay.lsrk",
         "laser build replay.lsrk --lean --release --target=wasm32 -o replay.wasm",
         "node oracle/wasm_test.js replay.wasm",
-        "laser test per seeded mutation"
+        "laser test per seeded mutation",
+        "rustc --edition=2021 reference.rs (stock Cargo artifact paths)",
+        "reference"
       ],
-      "tests": 39,
-      "wasm": 39,
+      "tests": 117,
+      "wasm": 117,
       "arms": [
         "optimized",
         "forced ASan/UBSan",
         "Pilot"
       ],
       "refused": [
-        "cancel"
-      ]
+        "dispatch after close",
+        "origin included",
+        "inverted lookup",
+        "epoch wraps",
+        "underallocate",
+        "empty span overflows",
+        "drop empty target",
+        "FNV separator",
+        "skip guards",
+        "bad signature",
+        "accept invalid text",
+        "lose last key",
+        "accept suffix",
+        "corrupt high bits",
+        "write big endian",
+        "wrong breakpoint",
+        "reject exact unit",
+        "accept unchanged commit",
+        "miss stale request",
+        "wake under lock",
+        "skip release",
+        "apply without hold",
+        "lose first error",
+        "early close",
+        "lose equal epoch",
+        "close primary",
+        "skip guard",
+        "accept old schema",
+        "double intent",
+        "early target"
+      ],
+      "protocol_traces": 46,
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test multi_window_1212 --message-format=json",
+        "passed": 8
+      },
+      "vectors": {
+        "digest": 9,
+        "fold": 70,
+        "modal": 60,
+        "encode": 4,
+        "decode": 33,
+        "sync": 2,
+        "restore": 4,
+        "registry": 47,
+        "prefix": 143
+      },
+      "kmutate": {
+        "command": "./oracle/mutate.sh wake registry digest snapshot bounds window effects",
+        "seed": 1212,
+        "limit_per_file": 40,
+        "sampled": 246,
+        "refused": 244,
+        "equivalent": 2
+      }
+    },
+    "3": {
+      "assigned": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test multi_window_1212 --message-format=json",
+        "passed": 8
+      },
+      "adapter_records": 372,
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-worker",
+        "exit": 0,
+        "passed": 41,
+        "failed": 0,
+        "ignored": 0
+      },
+      "crate": {
+        "command": "cargo test --offline --locked -p exact-core-engine",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\n"
+      },
+      "other_targets": {
+        "command": "cargo test --offline --locked -p exact-core-engine --lib --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes --no-fail-fast",
+        "exit": 101,
+        "passed": 244,
+        "failed": 4,
+        "ignored": 6,
+        "diagnostic": "FAILED oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\nFAILED oracle::seeded_observation\nFAILED oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\nFAILED oracle::programs_match_ledger\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
+      },
+      "doc": {
+        "command": "cargo test --offline --locked -p exact-core-engine --doc",
+        "exit": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0
+      },
+      "passed": false,
+      "stock_contract": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test contract",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\n"
+      },
+      "stock_oracle": {
+        "command": "cargo test --offline --locked -p exact-core-engine --test oracle",
+        "exit": 101,
+        "passed": 10,
+        "failed": 4,
+        "ignored": 0,
+        "diagnostic": "FAILED oracle::a_direct_action_matches_lean_after_commit_and_after_refusal\nFAILED oracle::seeded_observation\nFAILED oracle::switching_arms_reordering_and_repeating_keys_match_lean_turns\nFAILED oracle::programs_match_ledger\ncalled `Result::unwrap()` on an `Err` value: \"lake build: No such file or directory (os error 2) (is Lean installed? see semantics/README.md)\"\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
+      }
     }
   }
 }

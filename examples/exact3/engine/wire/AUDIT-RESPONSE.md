@@ -1,5 +1,46 @@
 # Audit response for engine/wire
 
+## Final round at 95645d51d
+
+### F6. Linking the dependent
+
+The reference and adapter have the same Cargo package name, version
+and relative path. Their build scripts do different work. Sharing a
+target directory lets Cargo reuse the reference script and omit the
+native link directives needed by the adapter.
+
+I reproduced both undefined symbols in a Linux x86-64 cross-build.
+I built the reference first, kept the adapter build script timestamp
+no newer than its reference counterpart, then linked the explorer test
+against that shared target. Cargo's saved build script output contained
+only the actor table change trigger. The adapter rlib lacked wire.o.
+The exact timestamp history of the review machine is unknown.
+
+run.py now puts the reference in cargo-reference and integrate.sh
+uses cargo-adapter. With the same source tree and timestamps, switching
+the target directory restored the static kwire link directive and
+wire.o in the rlib. The four Linux test binaries linked with Rust 1.100.1
+and Zig 0.16.0 targeting x86_64-unknown-linux-gnu. The explorer artifact
+was an x86-64 ELF executable. I ran the integration tests on macOS arm64.
+I did not execute the cross-built tests on Linux. All four coverage rows
+stay at rung 2 pending native Linux confirmation.
+
+### F9. Counter publication and truncated UTF-8
+
+The original 21 runtime tests passed with the allocation counter replaced
+by the item counter. Each Rust trace now runs through both wire_charge
+and the public wire_step ABI. The new trace keeps three items while
+charging 262,143 bytes, refusing two more, consuming the final byte as
+a string and refusing one more. It compares the returned counters after
+each call. The mandatory mutation swaps counters[1] to t.items.
+
+The generator mutation changing base_validate's inequality to a strict
+greater-than also passed all 34 earlier tests. A truncated scalar returns
+its starting offset, below the input length. A new test ends a comment
+with a lone lead byte and then with a complete scalar. Both the dropped
+validation and greater-than versions failed one or more tests.
+The counter swap failed three. All 32 mandatory wire mutations were refused.
+
 ## F3 and F4. Wire schema, generator and runtime
 
 Before changing the generator, the old code failed all eleven altered
@@ -30,8 +71,8 @@ ids, nonempty message fields and a version-first envelope. In addition
 to the pinned runtime, the wide build compiles the generated K schema
 with id 9 and encodes and decodes twelve fields. A dedicated mutation
 restores the old nine-field limit. The other alternate tables compare
-JS generation and refusals. Base TOML at the merged
-revision has an interface description but no implementation.
+JS generation and refusals. At a4758abd the base TOML reader had only
+an interface description.
 
 ## F8 and F9. Replay and boundaries
 
@@ -46,7 +87,8 @@ count even when JS is unmodified.
 
 ## F2, F5 and F6. Reproduction
 
-The shared driver forces Rust 1.100.1 and verifies rustc -V. Evidence
+The shared driver takes the deployed pin from K_PIN or LASER_PIN,
+forces Rust 1.100.1 and verifies rustc -V. Evidence
 records the actual compiler version and the Laser binary SHA-256 as
 well as pins. It uses the supplied tools, RUST_TREE, output directories
 and Cargo cache. Offline builds require the pinned dependencies in that

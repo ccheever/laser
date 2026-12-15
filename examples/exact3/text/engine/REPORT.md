@@ -1,36 +1,77 @@
 # exact-text lead
 
-At ff3c572c6 the lead owns core and flow. Nine fixed groups cover all
-37 files and 16,967 Rust lines. The other seven groups have no delivered
-module in this checkout. All can start with the published declarations.
-Shipping Rust remains in place.
+The lead took the unstaffed groups in dependency order. Rungs describe
+the implementations named in each coverage row. Partial files still
+require Rust. The line counts measure the size of the assigned files.
+Shipping Rust stays in place.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 19 | 10896 | 11 | 3984 |
+| 0 | 12 | 6131 | 8 | 3180 |
 | 1 | 0 | 0 | 0 | 0 |
 | 2 | 0 | 0 | 1 | 230 |
-| 3 | 5 | 1791 | 1 | 66 |
+| 3 | 12 | 6556 | 4 | 870 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12687 | 13 | 4280 |
 
-Two source files are complete. Work, items and whitespace have partial
-integrated evidence. The two normal-collapse tests are replayed. The
-Unicode conformance file has only subset evidence. Test helpers and
-lib.rs depend on the remaining groups. See [coverage](coverage.csv).
+## Evidence by group
 
-The latest full check used K 378c10b8 and rustc 1.100.1. Core passed
-1,927 vector cases and 47 tests per arm. Flow passed 724 cases and 200
-tests per arm. The suites refused 64 and 44 seeded changes respectively.
-The paired Rust runs passed 81 normal engine tests, three additional
-release tests, three balance and twelve typeset tests. Four external
-Unicode suites remain unavailable. Native imports passed for all 78
-records and 380 fields, including a linked aggregate check. The old
-arena-budget and system archive problems are resolved.
+| Group | Rust vectors | Tests per native arm | Wasm tests | Seeded changes refused |
+|---|---:|---:|---:|---:|
+| [core](evidence.json) | 1927 | 48 | 15 | 64 |
+| [flow](flow/evidence.json) | 762 | 223 | 33 | 65 |
+| [bidi](bidi/evidence.json) | 3524 | 47 | 47 | 35 |
+| [itemize](itemize/evidence.json) | 401 | 14 | 14 | 16 |
+| [prepare](prepare/evidence.json) | 158 | 4 | 4 | 13 |
 
-The index and layout publication checks are in progress. The timing
-and memory regressions are detailed in [research](research.md).
-The remaining typed payloads, generic drop and queue ownership, explicit
-target joins, missing groups, Unicode inputs and review constraints
-are tracked in [BLOCKERS.md](BLOCKERS.md). The brief prohibits the
-three independent reviewers. No review credit or adoption is claimed.
+Next groups in order are paint, selection, walk, edit.
+
+Each group runs in isolation. The combined check links their K bodies
+together. The [research log](research.md) keeps the earlier comparisons
+and limitations. [Blockers](BLOCKERS.md) includes the ownership and
+compiler reproducers. The lane forbids reviewers. Astra 6.3, Fable and
+Neon were unavailable under that rule. No adoption decision is supported.
+
+## Files
+
+Each group has a disjoint coverage table. Paths omit text/engine/.
+
+| Path | Group | Kind | Lines | Status | Rung |
+|---|---|---|---:|---|---:|
+| `src/bidi.rs` | bidi | src | 1015 | partial | 3 |
+| `src/bidi/sequence.rs` | bidi | src | 172 | partial | 3 |
+| `src/edit.rs` | edit | src | 602 | untouched | 0 |
+| `src/edit/source.rs` | edit | src | 180 | untouched | 0 |
+| `src/grapheme.rs` | core | src | 119 | complete | 3 |
+| `src/itemize.rs` | itemize | src | 811 | partial | 3 |
+| `src/itemize/fallback_tests.rs` | itemize | test | 410 | replayed | 3 |
+| `src/items.rs` | flow | src | 788 | partial | 3 |
+| `src/lib.rs` | core | src | 31 | untouched | 0 |
+| `src/linebreak.rs` | core | src | 338 | complete | 3 |
+| `src/linebreak/css.rs` | bidi | src | 698 | partial | 3 |
+| `src/lines.rs` | selection | src | 1211 | untouched | 0 |
+| `src/lines/balance.rs` | selection | src | 215 | untouched | 0 |
+| `src/lines/hyphen.rs` | selection | src | 157 | untouched | 0 |
+| `src/lines/paint.rs` | paint | src | 1277 | untouched | 0 |
+| `src/lines/paint/alignment.rs` | paint | src | 382 | untouched | 0 |
+| `src/lines/paint/ends.rs` | paint | src | 337 | untouched | 0 |
+| `src/lines/paint/fast.rs` | paint | src | 620 | untouched | 0 |
+| `src/lines/paint/tests.rs` | paint | test | 317 | untouched | 0 |
+| `src/lines/pieces.rs` | paint | src | 367 | untouched | 0 |
+| `src/lines/prepare.rs` | prepare | src | 907 | partial | 3 |
+| `src/lines/prepared.rs` | prepare | src | 494 | partial | 3 |
+| `src/lines/scheduling_tests.rs` | prepare | test | 168 | partial | 3 |
+| `src/lines/tests.rs` | selection | test | 267 | untouched | 0 |
+| `src/lines/walk.rs` | walk | src | 752 | untouched | 0 |
+| `src/shaping.rs` | itemize | src | 668 | partial | 3 |
+| `src/whitespace.rs` | flow | src | 344 | partial | 3 |
+| `src/work.rs` | core | src | 202 | partial | 3 |
+| `tests/collapse_normal.rs` | flow | test | 66 | replayed | 3 |
+| `tests/css_text_and_shaping.rs` | selection | test | 866 | untouched | 0 |
+| `tests/inline_edits.rs` | edit | test | 338 | untouched | 0 |
+| `tests/place_rule.rs` | selection | test | 212 | untouched | 0 |
+| `tests/prepared_footprint.rs` | prepare | test | 226 | replayed | 3 |
+| `tests/streaming_edits.rs` | edit | test | 445 | untouched | 0 |
+| `tests/support/mod.rs` | core | test | 90 | untouched | 0 |
+| `tests/unicode_conformance.rs` | core | test | 230 | partial | 2 |
+| `tests/walk_and_tight.rs` | walk | test | 645 | untouched | 0 |

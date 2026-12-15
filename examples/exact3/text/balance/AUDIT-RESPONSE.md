@@ -16,8 +16,40 @@ The stock and adapter tests run in separate offline workspaces. See
 cargo test --offline --locked --release -p exact-layout-block --test end_to_end_reuse_and_receipts -- --ignored
 ```
 
-The default check passed 29 mutation trials, 46 recorded searches and
+The default check passed 30 mutation trials, 46 recorded searches and
 254,808 native polls. The three original tests, three active dependent
 tests and three supplemental tests passed over the adapter. The separate
 K-only build uses committed vectors without a Rust checkout. Coverage
 uses newline counts from wc -l.
+
+## Round 2
+
+**N3.** The earlier repeated pair also had a wrong final endpoint.
+The new K and native probes use two equal endpoints at 2^32 for
+2^32 + 1 opportunities. The order check alone rejects them. The K
+test also checks decreasing endpoints, valid increasing ones and a
+sentinel that must survive refusal.
+
+**B1 and B2.** The integrated callback driver uses balance_step.
+balance_poll and balance_select are explicitly rung 2 in the coverage
+notes and README. K replay now covers the eight B1 faults itself.
+The check builds and executes each of mutations 19–26 and 30 a second
+time in the Wasm replay, independently of the native comparator. The
+evidence lists the IDs that failed there.
+
+**N4.** K_PIN supplies the declared compiler revision. The fit, selection,
+wide skip and schedule counters advance when their comparisons run.
+The totals are 50, 74, 2 and 555 respectively.
+
+**Additional mutations.** I ran kmutate on each implementation file with
+its default sample and the following command from the crate directory.
+
+```bash
+kmutate "$PWD/search.lsrk" --root "$PWD" --run 'bash oracle/probe.sh'
+```
+
+Of 8 layout and 40 search edits, 7 initially survived. The added tests
+cover the largest finite f64, empty and skipped jobs, the first missing
+parent slot, successful prefix measurements and the exact u32 boundary
+of the wide interface. All seven failed when reapplied to K replay.
+No equivalent mutations remain in balance.

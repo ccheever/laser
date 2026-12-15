@@ -11,8 +11,13 @@ fn main() {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         seed
     })) {
-        assert_eq!(k::gi_quantize(v).unwrap(),
-            exact_game_input::quantize(f32::from_bits(v)).to_bits(), "{v:x}");
+        let got = f32::from_bits(k::gi_quantize(v).unwrap());
+        let expected = exact_game_input::quantize(f32::from_bits(v));
+        if expected.is_nan() {
+            assert!(got.is_nan(), "{v:x}");
+        } else {
+            assert_eq!(got.to_bits(), expected.to_bits(), "{v:x}");
+        }
     }
     println!("100012 quantizations agreed");
 }

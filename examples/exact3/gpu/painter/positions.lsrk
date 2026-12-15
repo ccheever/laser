@@ -127,3 +127,27 @@ pub fn gp_glyph_mask(src: Slice[u32],pixels: Slice[u8],rgba: bool,debug: bool,ed
 			if not gp_run(edit spans:,edit data: bytes,edit stats:,x:,y: c.y,width: 1,byte:): return bad
 	if spans.len==0: return 0
 	return gp_mask(spans:,data: bytes,stats:,edit dst:,debug:)
+
+// Host owns the opaque pixel loan. K owns its publication and whether a
+// missing or empty result can produce a glyph. Slots are 0 pending,
+// 1 negative cache, 2 empty bitmap, 3 drawable bitmap.
+@export_abi
+pub fn gp_raster_complete(edit states: Slice[u32],slot: u32,present: bool,w,h: u32) -> bool:
+	if slot>=states.len or states[slot]!=0: return false
+	var state: u32=1
+	if present:
+		state=2
+		if w!=0 and h!=0: state=3
+	states[slot]=state
+	return true
+
+@export_abi
+pub fn gp_raster_action(states: Slice[u32],slot: u32) -> u32:
+	if slot>=states.len or states[slot]>3: return 3
+	if states[slot]==0: return 0
+	if states[slot]==3: return 2
+	return 1
+
+@export_abi
+pub fn gp_visible_run(alpha: f32) -> bool:
+	return not (alpha<=gp_zero)

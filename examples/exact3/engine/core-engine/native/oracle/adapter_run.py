@@ -4,6 +4,12 @@ import re
 import shutil
 import subprocess
 
+def failure_output(text):
+    failures = re.findall(r'^failures:\n\n---- .*?^test result: FAILED\..*?$', text, re.M|re.S)
+    start = text.find('error[')
+    detail = '\n'.join(failures) if failures else text[start if start>=0 else -2600:]
+    return re.sub(r'\(\d+\) panicked at', 'panicked at', detail.strip().replace(str(tmp),'$TMPDIR'))
+
 def record(name, args, results):
     code, text = cargo(name, *args)
     counts = re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored', text)
@@ -13,8 +19,7 @@ def record(name, args, results):
                                 ignored=sum(int(c) for a,b,c in counts), exit=code)
     print(result, flush=True)
     if code:
-        start = text.find('error[')
-        result['output'] = text[start if start>=0 else -2600:].strip().replace(str(tmp),'$TMPDIR')
+        result['output'] = failure_output(text)
     return code, text
 
 def diagnostic(results):
@@ -39,6 +44,7 @@ def integrate():
     prepare()
     engine = ['-p','exact-core-engine']
     record('reference', engine+['--test','contract'], results)
+    record('reference_oracle', engine+['--test','oracle'], results)
     install(root, tmp/'abi')
     record('unit', engine+['--lib'], results)
     record('worker', ['-p','exact-engine-worker'], results)

@@ -5,7 +5,13 @@ fn atom_rows() {
             w.u32($kind);
             w.str($s);
             match $s.parse::<$ty>(){
-                Ok(value)=>{w.bytes(&exact_game_data::encode(&value));w.raw(value.to_string().as_bytes());}
+                Ok(value)=>{
+                    let text=value.to_string();
+                    if text=="NaN" && $kind==9 {w.bytes(&0x7fc00000u32.to_le_bytes());}
+                    else if text=="NaN" && $kind==10 {w.bytes(&0x7ff8000000000000u64.to_le_bytes());}
+                    else {w.bytes(&exact_game_data::encode(&value));}
+                    w.raw(text.as_bytes());
+                }
                 Err(_)=>w.len(0)
             }
             vector("atom",w.as_bytes());
@@ -20,7 +26,7 @@ fn atom_rows() {
     samples!(6, i16, "-32768", "32768");
     samples!(7, i32, "-2147483648", "2147483647", "2147483648");
     samples!(8, i64, "-9223372036854775808", "-9223372036854775809");
-    samples!(9, f32, "0.1", "1.25", "-9.75", "-0", "1e-42", "inf", "NaN", "1.1.1");
+    samples!(9, f32, "0.1", "1.25", "-9.75", "-0", "1e-42", "inf", "NaN", "-NaN", "0", "1.1.1");
     samples!(
         10,
         f64,
@@ -28,6 +34,7 @@ fn atom_rows() {
         "-0.1",
         "0.0000001234",
         "NaN",
+        "-NaN", "0", "-0",
         "-inf",
         "12b"
     );

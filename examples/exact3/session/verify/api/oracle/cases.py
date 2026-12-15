@@ -108,3 +108,18 @@ for degraded in [[],['fallback']]:
 emit(dict(op='walk',value=walk(roots=['\x01\b\f\r\t\n"\\'])))
 emit(dict(op='claim',value=dict(fact='custom',detail='',verdict='unknown',obligation='x',assuming=['b']),display=True))
 emit(dict(op='game',app='g',pin='d',legs=[dict(arch='a',digest=None,reason=None)]))
+# G4 and G5. Competing replays must report the claim first, even when
+# its two states differ only in the high word.
+high=replay|dict(session=2**32+1)
+emit(high|dict(op='replay'))
+r=receipt('fuuuuuu',properties=[nested])
+r['claims'][0]['counterexample']=high
+emit(r)
+# K5. A bad width anywhere in the request precedes domain errors.
+for field in ('depth','deepest'):
+    for width in (2**32-1,2**32):
+        later=walk(**{field:width})
+        emit(dict(op='claim',value=nested|dict(evidence=dict(kind='of',walk=later))))
+        emit(receipt('h',facts=facts[1:],w=later))
+        prop=dict(fact="custom",detail="",verdict='held',evidence=dict(kind='of',walk=later))
+        emit(r|dict(properties=[prop]))

@@ -1,8 +1,9 @@
 # exact-game-render-core in Laser K
 
 This is an experimental port at Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-[Coverage](coverage.csv) identifies the implemented subset. Rows at zero
-remain Rust. The [plan](PLAN.md) assigns publication and release for each
+See [the file inventory](inventory.csv), [schedule coverage](coverage.csv)
+[storage coverage](storage/coverage.csv) and [values coverage](values/coverage.csv). A file with no group claim
+remains at rung zero. The [plan](PLAN.md) assigns publication and release for each
 store. The renderer owns session roots, slots, pose generations and GPU
 resources. Each producer store owns its records, payloads, clips and order.
 The frame owns fit storage, commands and report until publication. Producers
@@ -11,6 +12,11 @@ Private invariants are checked on admission to the owning table. No borrowed
 slice may outlive the call. A rejected edit leaves the previous root live.
 
 ## Implemented slice
+
+The [values group](values/README.md) builds views and projections.
+K also compares Place poses, checks fault membership and writes typed
+receipt bytes. Its README lists the remaining host work and test sizes.
+NaN output compares by class. Signed zeros and all other values are exact.
 
 The lead owns [schedule](schedule/). K constructs passes, edits raw
 colour words and borrowed ids, selects cameras and targets, validates
@@ -60,7 +66,7 @@ to runs and manages first-fit allocation in a borrowed word array.
 K also selects both generation destinations, reads pending endpoints
 and sequences settlement. K owns page lookup, held ranges and scoped owner
 buckets using the unchanged game-data AVL. Rust still provides
-physical owner vectors, callback transport and outer routing. Passing
+physical owner vectors and callback transport. K routes pose reads and writes. Passing
 a surrounding suite gives no coverage credit to those implementations.
 
 ## Verification
@@ -72,7 +78,18 @@ RUST_TREE pointing to the Exact3 root for checks involving Rust. Use
 the pins in [evidence.json](evidence.json), the game's Rust toolchain
 with cached dependencies, Python 3, Node and Bun 1.4.5. The
 script prints the scratch directory containing logs and generated
-bindings. Cargo runs locked and offline.
+bindings. Cargo runs locked and offline. In a coordinator environment
+EXACT3_BASE supplies the default Rust tree. The probes check 98 record
+copies and 196 short loans on each of the native and Wasm ABIs.
+The [Wasm run](oracle/record-loans.json) checks all 484 field values,
+destination guards and unchanged storage on refusal. A host without a
+usable adapter records the named readbacks as skipped with zero replay
+credit. The committed native run required actual device output.
+
+Signed zeros, finite values and copied payloads are compared bitwise.
+A NaN produced by floating arithmetic would be compared by class. No
+current arithmetic output vector is NaN. A signaling NaN in the codec
+and the raw matrices is a byte-preservation test.
 
 | Command | Work |
 |---|---|
@@ -92,15 +109,23 @@ The integrated check counts 33 storage cases, including both pose
 readbacks, as well as all surrounding tests in both packages. See [research](research.md) for
 the performance gaps, scope of the measurements and proposal.
 
+For optional device checks, use `python3 oracle/adapter/readbacks.py "$WORK"`
+after a combined run. WORK is its printed directory. The script
+uses the existing K archive, native adapter and a GPU. It reruns
+four normally ignored renderer cases and two normally ignored 2D
+cases. It also invokes the unmodified Rust fixture producers and
+compares six packets byte for byte. See [recorded packet hashes](oracle/adapter/readbacks.json).
+Timing output from those debug tests is excluded from the paired study.
+
 | Scaffolding excluded from coverage | Physical lines |
 |---|---:|
 | Rust oracle, reference.rs, private.rs and depth.rs | 513 |
 | K replay, excluding generated data | 247 |
 | Runtime Rust adapters | 400 |
-| Python overlay | 156 |
+| Python overlay and supplemental device runner | 233 |
 | Four Rust benchmarks | 412 |
-| Shell, Python driver, profiling script and Wasm runner | 381 |
-| Import, join, provider and mutation drivers | 273 |
+| Shell, Python driver, profiling script and Wasm runner | 383 |
+| Import, join, provider and mutation drivers including record loans | 396 |
 | Storage oracle, adapters and scripts | See [storage](storage/README.md) |
 
 The 303 schedule implementation lines and frozen 699-line schema are separate
@@ -273,11 +298,11 @@ order from zero unless specified by the schema.
 | `Pipeline::new` | `rc_pipeline_new` | producer / producer.rs |
 | `Pipeline::procedural` | `rc_pipeline_procedural` | producer / producer.rs |
 | `Pipeline::samples` | `rc_pipeline_samples` | producer / producer.rs |
-| `Place::CLASS` | `rc_place_CLASS` | values / looks.rs |
-| `Place::ID` | `rc_place_ID` | values / looks.rs |
-| `Place::INDEX` | `rc_place_INDEX` | values / looks.rs |
-| `Place::LIST` | `rc_place_LIST` | values / looks.rs |
-| `Place::LISTED` | `rc_place_LISTED` | values / looks.rs |
+| `Place::CLASS` | `rc_place_class` | values / looks.rs |
+| `Place::ID` | `rc_place_id` | values / looks.rs |
+| `Place::INDEX` | `rc_place_index` | values / looks.rs |
+| `Place::LIST` | `rc_place_list` | values / looks.rs |
+| `Place::LISTED` | `host type witness` | values / looks.rs |
 | `Placed::layer` | `rc_placed_layer` | frame / report.rs |
 | `Placed::new` | `rc_placed_new` | frame / report.rs |
 | `Placed::tint` | `rc_placed_tint` | frame / report.rs |
@@ -487,16 +512,16 @@ order from zero unless specified by the schema.
 | `TableBuilder::insert` | `rc_table_builder_insert` | keys / keys.rs |
 | `TableBuilder::merge` | `rc_table_builder_merge` | keys / keys.rs |
 | `TableBuilder::table` | `rc_table_builder_table` | keys / keys.rs |
-| `ViewMath::camera_translation` | `rc_view_math_camera_translation` | values / view.rs |
-| `ViewMath::matrix` | `rc_view_math_matrix` | values / view.rs |
-| `ViewMath::of` | `rc_view_math_of` | values / view.rs |
-| `ViewMath::phase` | `rc_view_math_phase` | values / view.rs |
-| `ViewMath::project` | `rc_view_math_project` | values / view.rs |
-| `ViewMath::project_2d` | `rc_view_math_project_2d` | values / view.rs |
-| `ViewMath::project_2d_pair` | `rc_view_math_project_2d_pair` | values / view.rs |
-| `ViewMath::size` | `rc_view_math_size` | values / view.rs |
-| `ViewMath::snapping` | `rc_view_math_snapping` | values / view.rs |
-| `ViewMath::viewport` | `rc_view_math_viewport` | values / view.rs |
+| `ViewMath::camera_translation` | `rc_view_build words 22..25` | values / view.rs |
+| `ViewMath::matrix` | `rc_view_build words 0..16` | values / view.rs |
+| `ViewMath::of` | `rc_view_build` | values / view.rs |
+| `ViewMath::phase` | `RcViewMath.phase` | values / view.rs |
+| `ViewMath::project` | `rc_view_project` | values / view.rs |
+| `ViewMath::project_2d` | `rc_view_project` | values / view.rs |
+| `ViewMath::project_2d_pair` | `rc_view_project` | values / view.rs |
+| `ViewMath::size` | `RcViewMath.width / height` | values / view.rs |
+| `ViewMath::snapping` | `rc_view_build word 25` | values / view.rs |
+| `ViewMath::viewport` | `rc_view_build words 16..20` | values / view.rs |
 | `Registrar::shader_baked` | `rc_registrar_shader_baked` | keys / baked.rs |
 
 ### Fields and alternatives

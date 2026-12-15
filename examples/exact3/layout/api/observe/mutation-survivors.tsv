@@ -1,3 +1,5 @@
 file	line	was	became	reason
 unfinished.lsrk	10	32	33	Commit bit is necessarily zero after the first return.
 state.lsrk	5	<	<=	At exact capacity dst.len-start is zero. Both paths copy zero bytes and add the full length.
+children.lsrk	131	<	<=	On equal inputs min(a,b) returns a instead of b. The values are identical.
+children.lsrk	159	<	<=	For values[at]<c[3] only. When equal the lower bound of c[3] is already at, since overlay indices are unique and increasing.

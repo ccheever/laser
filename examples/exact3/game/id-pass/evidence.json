@@ -23,7 +23,7 @@
       "exit": 0
     },
     {
-      "command": "cargo build --offline --locked --release -p exact-game-id-pass -p exact-game-core -p exact-gpu-device",
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-id-pass -p exact-game-core -p exact-gpu-device",
       "exit": 0
     },
     {
@@ -35,7 +35,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -L dependency=$CARGO_TARGET_DIR/release/deps -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio/ada236f892c5e67b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-audio-player/cbcbfd6b546c52e7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/7d33beea306d388f/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-host/bbc64f223cc11f71/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-kinematic/92103dbd4acf012c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/bbcd1b0691988dca/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/a8625d05fcc63362/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/77982e4f52efaa00/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_id_pass=$CARGO_TARGET_DIR/release/libexact_game_id_pass.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib",
+      "command": "rustc --edition=2021 -Copt-level=3 -Coverflow-checks=yes $PWD/oracle/vectors.rs -o $S/vectors -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-id-pass/e08afc015932eeeb/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/0c833ff7137085c8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/db435cab135fcab9/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/568b5751d43c602f/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_id_pass=$CARGO_TARGET_DIR/release/libexact_game_id_pass.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib",
       "exit": 0
     },
     {
@@ -162,21 +162,26 @@
     "largest_fixed_locals_bytes": 96,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "7d5e38f002d93389a3411502009a2464760d7e9c4a6b0713183b125b37d73bc9",
+  "source_sha256": "c415d725e5a3d52270c1e125c7b220b38d37b301dda86b9269d1cc0143e95e32",
   "laser": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 415,
-    "lean_total_sites": 815,
+    "lean_approved_sites": 420,
+    "lean_total_sites": 821,
     "lean_certify_ok": true,
-    "residual": 400
+    "residual": 401
   },
   "wasm32": {
-    "lean_approved_sites": 415,
-    "lean_total_sites": 815,
+    "lean_approved_sites": 420,
+    "lean_total_sites": 821,
     "lean_certify_ok": true,
-    "residual": 400
+    "residual": 401
+  },
+  "cargo_artifacts": {
+    "exact_gpu_device": "release/libexact_gpu_device.rlib",
+    "exact_game_core": "release/libexact_game_core.rlib",
+    "exact_game_id_pass": "release/libexact_game_id_pass.rlib"
   },
   "reference_passed": 8,
   "vectors": 133,
@@ -184,10 +189,26 @@
     "audit_report_edges",
     "audit_payload",
     "audit_shared_edge",
-    "audit_scene"
+    "audit_scene",
+    "audit_pitch_and_clipping",
+    "audit_rejected",
+    "audit_bin_order",
+    "audit_error_variants",
+    "audit_validate",
+    "audit_alpha",
+    "audit_frame_lengths",
+    "audit_frame_commands",
+    "audit_scene_wire",
+    "audit_registration",
+    "audit_strided_rows",
+    "audit_report_limits",
+    "audit_wire_limits",
+    "audit_pick_bounds",
+    "audit_scene_refusals",
+    "audit_unpublished"
   ],
   "replay_audit": {
-    "declarations": 256,
+    "declarations": 288,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -198,8 +219,8 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 137,
-  "wasm_passed": 137,
+  "three_arm_passed": 153,
+  "wasm_passed": 153,
   "mutations": [
     [
       "id>idp_max_object_id",
@@ -209,7 +230,7 @@
     [
       "!=255",
       "==255",
-      42
+      44
     ],
     [
       "base<ranges.at",
@@ -219,12 +240,12 @@
     [
       "bins.at(at+1)+1",
       "bins.at(at+1)+2",
-      1
+      2
     ],
     [
       "z>=depth.at(at)",
       "z<=depth.at(at)",
-      5
+      6
     ],
     [
       "<mask.cutoff",
@@ -254,7 +275,7 @@
     [
       "if stride<row",
       "if stride<=row",
-      2
+      3
     ],
     [
       "key.len!=bytes.len",
@@ -274,7 +295,7 @@
     [
       "if id==0: return 0x100000000",
       "if id==1: return 0x100000000",
-      5
+      7
     ],
     [
       "if pixel!=0",
@@ -299,7 +320,7 @@
     [
       "if not accepted: return t",
       "if accepted: return t",
-      4
+      6
     ],
     [
       "if r.total==0: r.tag=1",

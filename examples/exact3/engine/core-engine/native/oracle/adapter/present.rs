@@ -69,7 +69,7 @@ pub(super) fn present<const SELECT: u32>(
         Some(Value::Str(t)) => t.try_string().unwrap_or_default(),
         _ => String::new(),
     };
-    let mut dst = [0; 85];
+    let mut dst = [0; 94];
     let mut buf = vec![0; dataset.len() + 32];
     let status = ce_native_abi::ce_native_present(
         SELECT,
@@ -89,54 +89,84 @@ pub(super) fn present<const SELECT: u32>(
         return Err(format!("native presentation refused {status}"));
     }
     let f = |i: usize| f32::from_bits(dst[i]);
-    if dst[9] != 0 {
-        side(sides, exact_scene::TextSelection::new(node, dst[9] - 1));
-    }
-    if dst[8] != 0 {
-        buf.truncate(dst[8] as usize - 1);
-        insert(
-            sides,
-            exact_scene::Gesture::new(node, dst[0], f(1), f(2), f(3), f(4), f(5), f(6), dst[7]),
-            String::from_utf8(buf).unwrap(),
-        );
-    }
-    if dst[10] != 0 {
-        if let Some(edge) = crate::carried::scroll_edge_row(node, paint) {
-            side(sides, edge);
-        }
-    }
-    if dst[11] != 0 {
-        side(sides, exact_scene::ForegroundBlur::new(node, f(12)));
-    }
-    if dst[13] != 0 {
-        let ramp = |i: usize| {
-            let mut out = exact_scene::GradientRamp {
-                count: dst[i],
-                ..Default::default()
-            };
-            for (j, d) in out.stops.iter_mut().enumerate() {
-                *d = exact_scene::GradientStop::new(f(i + 1 + j * 2), dst[i + 2 + j * 2]);
+    for &action in &dst[85..] {
+        match action {
+            0 => (),
+            1 => {
+                side(sides, exact_scene::TextSelection::new(node, dst[9] - 1));
             }
-            out
-        };
-        side(
-            sides,
-            exact_scene::LinearGradient::new(node, f(14), f(15), f(16), f(17), ramp(18), ramp(51)),
-        );
-    }
-    if let Some((s, t)) = crate::carried::box_shadow_row(node, paint) {
-        insert(sides, s, t);
-    }
-    if dst[84] != 0 {
-        if let Some(tr) = crate::carried::transform_row(node, paint, presentation) {
-            side(sides, tr);
+            2 => {
+                buf.truncate(dst[8] as usize - 1);
+                insert(
+                    sides,
+                    exact_scene::Gesture::new(
+                        node,
+                        dst[0],
+                        f(1),
+                        f(2),
+                        f(3),
+                        f(4),
+                        f(5),
+                        f(6),
+                        dst[7],
+                    ),
+                    String::from_utf8(std::mem::take(&mut buf)).unwrap(),
+                );
+            }
+            3 => {
+                if let Some(edge) = crate::carried::scroll_edge_row(node, paint) {
+                    side(sides, edge);
+                }
+            }
+            4 => {
+                side(sides, exact_scene::ForegroundBlur::new(node, f(12)));
+            }
+            5 => {
+                let ramp = |i: usize| {
+                    let mut out = exact_scene::GradientRamp {
+                        count: dst[i],
+                        ..Default::default()
+                    };
+                    for (j, d) in out.stops.iter_mut().enumerate() {
+                        *d = exact_scene::GradientStop::new(f(i + 1 + j * 2), dst[i + 2 + j * 2]);
+                    }
+                    out
+                };
+                side(
+                    sides,
+                    exact_scene::LinearGradient::new(
+                        node,
+                        f(14),
+                        f(15),
+                        f(16),
+                        f(17),
+                        ramp(18),
+                        ramp(51),
+                    ),
+                );
+            }
+            6 => {
+                if let Some((s, t)) = crate::carried::box_shadow_row(node, paint) {
+                    insert(sides, s, t);
+                }
+            }
+            7 => {
+                if let Some(tr) = crate::carried::transform_row(node, paint, presentation) {
+                    side(sides, tr);
+                }
+            }
+            8 => {
+                if let Some(press) = crate::carried::press_feedback_row(node, paint) {
+                    side(sides, press);
+                }
+            }
+            9 => {
+                if let Some((anim, wire)) = crate::carried::keyframe_anim_row(node, paint)? {
+                    insert(sides, anim, wire);
+                }
+            }
+            _ => return Err(format!("bad presentation action {action}")),
         }
-    }
-    if let Some(press) = crate::carried::press_feedback_row(node, paint) {
-        side(sides, press);
-    }
-    if let Some((anim, wire)) = crate::carried::keyframe_anim_row(node, paint)? {
-        insert(sides, anim, wire);
     }
     Ok(())
 }

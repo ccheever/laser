@@ -49,3 +49,16 @@ See protocol above for the slot handoff. Keep the writer locked
 while a rollback is incomplete. The intermediate state may refer
 to a page that has already been removed. Acknowledgement stays
 outside the undo log. There is no change to the shared records.
+
+## keyed
+
+For a single charged probe when updating a live key count, use
+`core_keyed_index_value_mut` in [storage/index.lsrk](storage/index.lsrk).
+Check `status` and `present` before using the old `value`. A successful
+edit installs the replacement and returns a one-based `entry` in the
+exclusive bucket. To finish an edit that depends on the old count,
+write the new word through that entry before cloning, looking up or
+releasing this root. Do not retain the entry after another operation
+on the same root. A snapshot taken before the edit keeps its own
+value. A miss or refusal gives entry zero. See the collision and
+retained-root cases in [the index tests](storage/oracle/index_tests.lsrk).

@@ -235,3 +235,10 @@ const PC_NO_SLEEP: u32=128
 const PC_KEPT: u32=0
 const PC_REPAIRED: u32=1
 const PC_REBUILT: u32=2
+
+@export_abi
+pub fn pc_rigid_default(edit fields: Slice[u32]) -> u32:
+	if fields.len<7: return 0
+	for i in 0..<7: fields[i]=0
+	fields[4]=0x3f800000
+	return 7

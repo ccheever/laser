@@ -16,7 +16,7 @@ fn sc_source(rom: Slice[u8], digest: u64, edit dst: Slice[u8]) -> u32:
 		if n==SC_SHORT: return n
 	n=sc_copy(edit dst:,pos:n,s:b"\x22\x0aconst SC_DIGEST: u64=")
 	if n==SC_SHORT: return n
-	let size=base_digits(bits:digest,signed:false,edit dst:dst.tail_mut(n))
+	let size=base_digits(bits:digest,is_signed:false,edit dst:dst.tail_mut(n))
 	if size<0 or as_u32(size)>=SC_SHORT-n: return SC_SHORT
 	return sc_byte(edit dst:,pos:n+as_u32(size),c:10)
 
@@ -30,3 +30,10 @@ fn test_sc_source() -> bool:
 		if sc_source(rom:raw,digest:42,edit dst:dst.as_mut_slice().tail_mut(128-i))!=SC_SHORT: return false
 	let size=sc_source(rom:raw,digest:42,edit dst:dst.as_mut_slice().tail_mut(128-expected.len))
 	return size==expected.len and sc_eq(a:dst.as_slice().tail(128-expected.len),b:expected)
+
+@export_abi
+fn test_sc_unsigned_source() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=sc_source(rom:b"",digest:0xffffffffffffffff,edit dst:dst.as_mut_slice())
+	return n<SC_SHORT and sc_eq(a:dst.as_slice().take(n),b:b"const SC_ROM: Slice[u8]=b\x22\x22\x0aconst SC_DIGEST: u64=18446744073709551615\x0a")

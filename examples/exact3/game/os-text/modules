@@ -2,4 +2,5 @@ vendor/base/002/text.lsrk
 decode.lsrk
 fallback.lsrk
 engine.lsrk
+session.lsrk
 packet.lsrk

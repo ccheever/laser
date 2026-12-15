@@ -1,7 +1,9 @@
 fn records(seed: &mut u32) {
     for flags in [0, 1, 8, 32768, 32777] {
         for b in 0..3 {
-            for w in [0u32, 0x3f888888, 0x80808080, 0xff00003f, 0x7fffffff] {
+            for w in [
+                0u32, 0x3f888888, 0x80808080, 0xff00003f, 0x7fffffff, 0x80000000,
+            ] {
                 for m in 0..2 {
                     let order = if m == 0 {
                         Order::Y

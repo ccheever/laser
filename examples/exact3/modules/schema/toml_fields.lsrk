@@ -112,7 +112,40 @@ fn ms_t_expected(tag: u32, edit dst: Slice[u8], edit n: u32) -> bool:
 	if tag==4: return ms_put(edit dst:, edit n:, v: b"i64")
 	if tag==5: return ms_put(edit dst:, edit n:, v: b"f64")
 	if tag>=128: return ms_put(edit dst:, edit n:, v: b"a sequence")
+	if tag==6: return ms_put(edit dst:, edit n:, v: b"unit")
+	if tag==8: return ms_put(edit dst:, edit n:, v: b"variant identifier")
+	if tag==7: return ms_put(edit dst:, edit n:, v: b"any value")
+	if tag>=100: return ms_put(edit dst:, edit n:, v: b"string or map")
+	if tag==54: return ms_put(edit dst:, edit n:, v: b"internally tagged enum PredicateTerm")
 	if tag>=10 and tag<=28:
 		if not ms_put(edit dst:, edit n:, v: b"struct "): return false
 		return ms_word(words: b"ResourceKey FieldDecl ShapeDecl EnumDecl CallbackDecl OperationDecl PublishedValueDecl StreamDecl ViewCommandDecl ViewEventDecl ViewDecl ActivationRoot SupportPredicate TargetSupport CoordinatorDecl SliceDecl ProviderDecl ModuleSchema ResponsePredicate", index: tag-10, edit dst:, edit n:)
 	return ms_put(edit dst:, edit n:, v: b"a schema field")
+
+// Serde unit variants also admit a single key with an empty payload.
+// A flattened map has already become serde Content at this point.
+fn ms_t_enum(e: Slice[u32], w: Slice[u8], p, tag: u32, flat: bool, edit err: Slice[u32], edit dst: Slice[u8], edit n: u32) -> i32:
+	facets no_gc, fuel
+	if e[p]>4:
+		if flat: return 13
+		return 51
+	let child=e[p+10]
+	if child==0 or e[child+11]!=0:
+		if flat: return 52
+		if child==0: return 53
+		return 54
+	err[0]=child
+	let name=w.tail(e[child+2]).take(e[child+4])
+	if ms_t_variant(text: name, tag:)==MS_NONE: return 50
+	let k=e[child]
+	if k>4 or e[child+10]!=0:
+		if flat:
+			err[1]=6
+			return 13
+		if k<=4: return 55
+		if k>6: return 57
+		if e[child+10]!=0: return 56
+	let size=base_quote(s: name, edit dst: dst.tail_mut(n))
+	if size<0: return -1
+	n+=as_u32(size)
+	return 0

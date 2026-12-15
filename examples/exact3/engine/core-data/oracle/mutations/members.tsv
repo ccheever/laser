@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+members.lsrk	6	1	active	false	SURVIVED	1	if active: flags+=1
+members.lsrk	6	1	active	true	refused	1	if active: flags+=1
+members.lsrk	8	1	failed	true	refused	8	if failed: flags+=4
+members.lsrk	8	1	failed	false	SURVIVED	2	if failed: flags+=4
+members.lsrk	9	1	answered	false	refused	1	if answered:
+members.lsrk	10	1	or	and	refused	1	if closed or not asked: flags+=8
+members.lsrk	10	1	closed or not asked	true	SURVIVED	1	if closed or not asked: flags+=8
+members.lsrk	11	1	differs	true	SURVIVED	1	if differs: flags+=32
+members.lsrk	18	1	false	true	SURVIVED	3	if id>=rows.len: return false
+members.lsrk	18	1	id>=rows.len	false	SURVIVED	1	if id>=rows.len: return false
+members.lsrk	20	1	m.visited	false	SURVIVED	9	if m.visited: return false
+members.lsrk	20	1	false	true	SURVIVED	1	if m.visited: return false
+members.lsrk	21	1	!=	==	refused	1	let flags=cd_member_update(active: m.active, stale: m.stale, failed: m.failure!=0, answered: error==0, closed:, asked:, differs: m.value!=value)
+members.lsrk	22	1	!=	==	refused	1	if (flags&1)!=0: state.pending-=1
+members.lsrk	22	1	(flags&1)!=0	false	SURVIVED	1	if (flags&1)!=0: state.pending-=1
+members.lsrk	22	1	(flags&1)!=0	true	refused	1	if (flags&1)!=0: state.pending-=1
+members.lsrk	23	1	!=	==	refused	1	if (flags&2)!=0: state.stale-=1
+members.lsrk	23	1	(flags&2)!=0	false	refused	1	if (flags&2)!=0: state.stale-=1
+members.lsrk	24	1	(flags&4)!=0	false	SURVIVED	1	if (flags&4)!=0: state.failed-=1
+members.lsrk	25	1	!=	==	refused	1	if (flags&8)!=0: state.stale+=1
+members.lsrk	27	1	!=	==	refused	1	if (flags&32)!=0:
+members.lsrk	28	1	true	false	refused	20	state.changed=true
+members.lsrk	31	1	!=	==	SURVIVED	1	m.stale=(flags&8)!=0
+members.lsrk	32	1	false	true	SURVIVED	2	m.active=false
+members.lsrk	37	1	true	false	refused	1	return true
+members.lsrk	44	1	not	(removed)	refused	1	if not values.push(row.value):
+members.lsrk	44	1	not values.push(row.value)	true	refused	1	if not values.push(row.value):
+members.lsrk	44	1	not values.push(row.value)	false	refused	1	if not values.push(row.value):
+members.lsrk	45	1	values.len>start	false	SURVIVED	2	while values.len>start:
+members.lsrk	45	1	>	>=	SURVIVED	2	while values.len>start:
+members.lsrk	48	1	not row.visited	true	refused	1	if not row.visited: state.touched+=1
+members.lsrk	48	1	not	(removed)	refused	1	if not row.visited: state.touched+=1
+members.lsrk	55	1	index>=count	false	refused	1	if index>=count: return CD_NONE
+members.lsrk	59	1	or	and	SURVIVED	19	if request.len!=3 or kind>10: return false
+members.lsrk	59	1	!=	==	refused	1	if request.len!=3 or kind>10: return false
+members.lsrk	59	1	request.len!=3 or kind>10	false	SURVIVED	1	if request.len!=3 or kind>10: return false
+members.lsrk	59	1	false	true	SURVIVED	2	if request.len!=3 or kind>10: return false
+members.lsrk	63	1	kind!=0	false	refused	1	if kind!=0: return true
+members.lsrk	63	1	kind!=0	true	refused	1	if kind!=0: return true
+members.lsrk	64	1	cd_parameter(index:, count: args.len)==CD_NONE	true	refused	1	if cd_parameter(index:, count: args.len)==CD_NONE: return false

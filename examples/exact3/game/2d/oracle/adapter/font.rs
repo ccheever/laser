@@ -61,16 +61,16 @@ pub(crate) fn glyph_char(i: u8) -> Option<char> {
         c => char::from_u32(c),
     }
 }
-fn raster(numbers: u32, size: [u32; 2]) -> Vec<u8> {
-    let mut rgba = vec![0; (size[0] * size[1] * 4) as usize];
+fn raster(numbers: u32) -> Vec<u8> {
+    let mut rgba = vec![0; k::g2_raster_bytes(numbers).unwrap() as usize];
     assert!(k::g2_raster(numbers, &mut rgba).unwrap());
     rgba
 }
 pub(crate) fn ascii_atlas_rgba() -> Vec<u8> {
-    raster(0, ASCII_ATLAS_SIZE)
+    raster(0)
 }
 pub(crate) fn font_atlas_rgba() -> Vec<u8> {
-    raster(1, FONT_ATLAS_SIZE)
+    raster(1)
 }
 pub(crate) fn ascii_set() -> GlyphSet {
     let mut words = [0; 760];
@@ -98,8 +98,8 @@ pub(crate) fn ascii_set() -> GlyphSet {
     )
 }
 pub(crate) fn format_number(n: &crate::Number, ignore: bool) -> Vec<(u8, u32)> {
-    let mut bytes = [0; 513];
-    let len = k::g2_format(
+    let mut rows = [0; 513];
+    let len = k::g2_columns(
         n.value as u64,
         n.digits.into(),
         n.decimals.into(),
@@ -107,12 +107,11 @@ pub(crate) fn format_number(n: &crate::Number, ignore: bool) -> Vec<(u8, u32)> {
         n.percent as u32,
         n.minutes_seconds as u32,
         ignore as u32,
-        &mut bytes,
+        &mut rows,
     )
     .unwrap();
-    bytes[..len as usize]
+    rows[..len as usize]
         .iter()
-        .enumerate()
-        .map(|(i, &g)| (g, i as u32))
+        .map(|&w| (w as u8, w >> 8))
         .collect()
 }

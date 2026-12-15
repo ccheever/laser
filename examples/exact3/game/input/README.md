@@ -1,6 +1,8 @@
 # exact-game-input in Laser K
 
 Experimental interface for Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The current Linux rerun uses Laser `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
+and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 The file ledger in [coverage.csv](coverage.csv) records implementation status.
 Join the sources to share private types (LLP 0040.001.000). Names below
 omit the `gi_` prefix. Control and device tags use declaration order.
@@ -67,11 +69,18 @@ float words, a byte length, then a target name with one byte per word.
 
 Mutations returning status use 0 for success, 1 for capacity, 2 for
 invalid input, 3 for pulse tick overflow and 400–412 for typed refusals.
-On a relative event at the final tick, status 3 leaves the entire owner
-unchanged, including queued events and the previous refusal. Query
+For status 3 the clock advances to the final tick. K records the pointer
+preference and binding visit, preserving queued events and the previous
+diagnostic. A subsequent lower tick is stale. Query
 `gi_overflow_message` for this status. Unbound and suppressed pulses
 need no second tick. For delivery call `gi_delivery_args` with seed false.
 The exact_input_seed_refusal test passes true and receives no arguments.
+
+When AcceptAmbiguous admits action and axis rows with a shared target,
+the first row determines its kind. An action tests x alone on each
+change of the pair. Every press adds a held entry. Release removes all
+its action entries. A batch may therefore outgrow the binding count.
+K sizes the holding and rebind loans using the actual list.
 
 Section 10 holds the last refusal's ordered arguments, each with a kind
 and length in words.
@@ -91,10 +100,10 @@ working directory. Set `LASER` and `LASER_LEAN_CHECK` to the pinned tools,
 `CARGO_TARGET_DIR` and `LASER_CACHE_DIR` to writable build directories and
 `RUST_TREE` to the Exact3 root containing game/. Use absolute paths.
 Bash, the game toolchain with its offline Cargo registry, Clang, LLVM
-tools, Python 3, gzip and Node are required for the full run. If available,
-the environment's KPORT pin files identify the revisions. Otherwise
-`EXACT3_PIN` and `COMPILER_PIN` default to the revisions in the committed
-evidence. Supply the actual hashes if using other tools or sources.
+tools, Python 3, gzip and Node are required for the full run. Supply
+`EXACT3_PIN` and `K_PIN` (or `LASER_PIN`) for the revisions under test.
+The gate records those variables and the output of `rustc --version`.
+Cargo JSON artifact paths supply the Rust library arguments.
 
 ```bash
 bash check.sh
@@ -125,6 +134,12 @@ look up the trace ID in the manifest and inspect the corresponding
 `$CARGO_TARGET_DIR/input-check/traces.*` file. The first 60 bytes of each call
 are 15 little-endian words described in `oracle/replay.lsrk`.
 
+For numeric results a NaN matches another NaN regardless of sign and
+payload. All other values must match bit for bit, including signed zeros.
+Quantization and clamped axes produce finite values even on nonfinite
+inputs. Refusal argument words and diagnostic text are exact wire data.
+The K test test_gi_scalar_comparison checks the comparison rules.
+
 The one benchmark measures a joined pad receiving 250,000 LeftX samples
 with a dead zone and scale, using a reused event buffer. Alternate order
 for five pairs, compare output counts and digests and report raw elapsed
@@ -134,11 +149,12 @@ the generated K boundary. See [research.md](research.md) for limitations.
 
 ## Scaffolding excluded from coverage
 
-The recording and probing Rust totals 1,004 lines across record.rs,
+The recording and probing Rust totals 1,128 lines across record.rs,
 extra.rs, validation.rs and quantize.rs. The surface and delivery drivers
-add 115 Rust lines. The K vector interpreter is 127 lines.
+add 119 Rust lines. The K vector interpreter is 132 lines.
+The separate mutation screen uses 37 Rust lines.
 The benchmark driver uses 79 Rust and 29 Python lines. The adapter has
-686 Rust lines and a 52-line Python surface generator. It copies only
+692 Rust lines and a 52-line Python surface generator. It copies only
 type declarations from the reference, generates
 enum bridges and installs the Laser-generated ABI under scratch. The
 original tests and dependent are unchanged. The adapter lends word
@@ -151,8 +167,8 @@ come from K declarations. The build order in [modules](modules) includes an unch
 copy of the shared base text and number sources pinned by
 [vendor/base/snapshot](vendor/base/snapshot).
 
-The remaining drivers are 166 lines of Bash (including check.sh),
-185 Python lines for packing, mutations and evidence, and 14 lines of
+The remaining drivers are 157 lines of Bash (including check.sh),
+217 Python lines for artifact paths, packing, mutations and evidence, and 14 lines of
 JavaScript for Wasm. Generated bindings and replay literals are data
 or build products. The ledger uses the brief's line counts, including
 each empty final field after splitting a file at newlines.

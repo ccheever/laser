@@ -1,0 +1,130 @@
+// The three hint keys and five active mappings are disjoint from style names.
+// Plain styles retain foundation ordinals in a disjoint range.
+const CL_TAGS_STYLE: u32=65536
+
+fn cl_tags_find(family: u32, name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var h: u32=2166136261^family
+  for i in 0..<name.len:
+    h=(h^as_u32(name[i]))*%16777619
+  let slots=CL_TAGS_SLOTS
+  let offsets=CL_TAGS_OFFSETS
+  let table=CL_TAGS_DATA
+  var bucket=h&2047
+  for probe in 0..<2048:
+    let stored=slots.read_u16_le(bucket*2)
+    if stored==0: return CL_NONE
+    let pos=offsets.read_u16_le((stored-1)*2)
+    if as_u32(table[pos])==family and as_u32(table[pos+1])==name.len:
+      if table.eq_at(pos+4,name): return stored-1
+    bucket=(bucket+1)&2047
+  return CL_NONE
+
+@export_abi
+pub fn cl_tags_tag(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  return cl_tags_find(family: 0, name:)
+
+@export_abi
+pub fn cl_tags_attr(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  let target=cl_tags_find(family: 1, name:)
+  if target!=CL_NONE: return target
+  let style=cl_style_names_lookup(name)
+  if style==CL_NONE: return CL_NONE
+  return CL_TAGS_STYLE+style
+
+@export_abi
+pub fn cl_tags_renamed(old: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(old): return CL_NONE
+  return cl_tags_find(family: 2, name: old)
+
+@export_abi
+pub fn cl_tags_html_tag(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  return cl_tags_find(family: 3, name:)
+
+@export_abi
+pub fn cl_tags_paragraph(tag: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: tag, b: b"text") or cl_same(a: tag, b: b"p")
+
+@export_abi
+pub fn cl_tags_prop_ty(prop: u32) -> u32:
+  facets no_gc
+  let types=CL_TAGS_PROP_TYPES
+  if prop>=types.len or types[prop]==255: return CL_NONE
+  return as_u32(types[prop])
+
+fn cl_tags_state_offset(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let space=cs_state_of(name)
+  if space==CS_NONE: return 0
+  return space+1
+
+fn cl_tags_payload(ordinal: u32) -> u32:
+  facets no_gc
+  let offsets=CL_TAGS_OFFSETS
+  let table=CL_TAGS_DATA
+  let pos=offsets.read_u16_le(ordinal*2)
+  return pos+4+as_u32(table[pos+1])
+
+fn cl_tags_kind(ordinal: u32) -> u32:
+  facets no_gc
+  if ordinal==CL_NONE: return CL_NONE
+  if ordinal>=CL_TAGS_STYLE:
+    let offsets=CL_STYLE_OFFSET
+    let table=CL_STYLE_NAMES_STYLE_NAMES
+    let pos=offsets.read_u16_le((ordinal-CL_TAGS_STYLE)*2)
+    return as_u32(table[pos+2])
+  let table=CL_TAGS_DATA
+  return as_u32(table[cl_tags_payload(ordinal)])
+
+@export_abi
+pub fn cl_tags_style(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let offset=cl_tags_state_offset(name)
+  let kind=cl_tags_kind(cl_tags_attr(name.tail(offset)))
+  return kind==0 or kind==4 or kind==5
+
+@export_abi
+pub fn cl_tags_head_field(index: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let data=CL_TAGS_HEAD_FIELDS
+  var pos: u32=0
+  var i: u32=0
+  while pos<data.len:
+    let n=as_u32(data[pos])
+    let bytes=data.tail(pos+1)
+    if index==i: return cl_put(edit dst:, pos: 0, part: bytes.take(n))
+    pos+=1+n
+    i+=1
+  return CL_NONE
+
+// Tag payloads hold node, positional prop (u16), counts, fixed rows.
+// Attribute payloads start with the target discriminant, then its bytes.
+@export_abi
+pub fn cl_tags_entry(ordinal: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if ordinal>=CL_TAGS_STYLE:
+    let offsets=CL_STYLE_OFFSET
+    let table=CL_STYLE_NAMES_STYLE_NAMES
+    let index=ordinal-CL_TAGS_STYLE
+    if index>=offsets.len/2: return CL_NONE
+    let pos=offsets.read_u16_le(index*2)
+    let size=as_u32(table[pos+3])
+    if dst.len<=size: return CL_NONE
+    dst[0]=table[pos+2]
+    let ids=table.tail(pos+4)
+    return cl_put(edit dst:, pos: 1, part: ids.take(size))
+  let offsets=CL_TAGS_OFFSETS
+  let table=CL_TAGS_DATA
+  if ordinal>=offsets.len/2: return CL_NONE
+  let pos=offsets.read_u16_le(ordinal*2)
+  let size=table.read_u16_le(pos+2)
+  let data=table.tail(pos+4+as_u32(table[pos+1]))
+  return cl_put(edit dst:, pos: 0, part: data.take(size))

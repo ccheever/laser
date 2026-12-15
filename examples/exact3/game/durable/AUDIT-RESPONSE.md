@@ -6,18 +6,18 @@ guard behaviors that its mutations changed without failing a check.
 ## F2 and F3. Inputs and mutations
 
 The README distinguishes the game Store from the byte-store interface.
-test_gd_name_edges checks 64 bytes and the backtick and colon gaps.
-test_gd_targeted_seeds checks CommitButError before and at its target,
-then exercises a page write under DoneAtWrite. test_gd_max_quota
+test_gdur_name_edges checks 64 bytes and the backtick and colon gaps.
+test_gdur_targeted_seeds checks CommitButError before and at its target,
+then exercises a page write under DoneAtWrite. test_gdur_max_quota
 checks all 20 digits. The added mutations fail in the three-arm test,
 including the length mutation formerly caught only by names.sh.
 
 ## F4 and F5. Native storage and limits
 
-gd_plan sizes native writes and copies before conversion to u32.
-SaBacking allocates and releases the K arena. Rust owns the handle
+gdur_plan sizes native writes and copies before conversion to u32.
+SapiBacking allocates and releases the K arena. Rust owns the handle
 and public result copies. Clone and reopen copy bytes through K.
-test_gd_capacity_edges checks exact fit and overflow arithmetically,
+test_gdur_capacity_edges checks exact fit and overflow arithmetically,
 then tests a failed replacement, call count and required read length
 on a small store. A conservative reservation can refuse earlier
 than Rust. Wasm uses caller storage. No physical 4 GiB run is claimed.
@@ -25,7 +25,7 @@ than Rust. Wasm uses caller storage. No physical 4 GiB run is claimed.
 ## F8. Inventory and run time
 
 The sources have 226 and 14 lines and the 105-line test is replayed.
-The Rust table is a constant. K produces its entries and gd_code_index
+The Rust table is a constant. K produces its entries and gdur_code_index
 now calls K at runtime for code selection. The adapter comparison runs
 all debug frames through the public methods. Native and Wasm also
 replay the release subset with the debug seeds omitted. K retains the
@@ -41,6 +41,43 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 15 tests on all three K arms,
-21 refused mutations, 46 integration passes and 0 ignored.
+[Evidence](evidence.json) records 18 tests on all three K arms,
+22 refused mutations, 46 integration passes and 0 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
+
+## Round 2
+
+**N1 and N4.** The new Rust trace puts, page-writes, reopens and
+drops names of 63, 64 and 65 copies of `z`. K replay calls `gdur_plan`
+before both writes. The 64-byte name succeeds. The 65-byte name fails
+with Name. The `planner-name-64` mutation rejects the valid endpoint
+and now fails the frozen-vector test. The same trace reaches FaultStore
+through `full_trace_through_adapter`. The K source and host bindings
+use `gdur_`, `Gdur` and `GDUR_` to avoid gpu/device.
+
+The extra K tests cover the upper-case alphabet edge, full-length
+and short output buffers, failed clone, reset on reopen, invalid codes,
+list preflight and the packed adapter fields. The owner smoke test
+includes an allocation failure and retry in each arena. Under N7 the
+adapter still uses a store-sized output buffer for reads. A value of
+4 GiB or more can produce Quota before Name for an invalid short name.
+This size lies outside the u32 loan model.
+
+**N3 and N5.** The common check requires K_PIN and EXACT3_PIN for a
+full run, records both and captures `rustc --version`. It locates rlibs
+through Cargo artifact messages. The stage runner terminates the
+process group on timeout. A seeded mutation has 60 seconds and must
+produce a failing test. Timeouts fail the check. A one-second probe
+of a ten-second sleep exited 124. The reference and integration stages
+each have a 600-second limit.
+
+### Mutation sweep
+
+I ran `kmutate` with its default seed and up to 40 edits per implementation
+file, including the K adapter. Each copy joined the source and tests with
+the frozen Rust vectors and ran all three K test arms.
+
+I reran the edits that passed after adding the new tests. Of 229 seeds,
+225 returned a nonzero exit code and 0 timed out.
+[The survivor list](mutation-survivors.tsv) explains the remaining
+4 equivalent edits.

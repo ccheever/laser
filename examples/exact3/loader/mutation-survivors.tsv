@@ -4,3 +4,5 @@ url.lsrk	92	end==s.len	false	The last segment has already been processed. Advanc
 url.lsrk	140	>	>=	At p==root+1 the extra check reads the slash just written at dst[root]. The loop cannot decrement past it.
 common.lsrk	68	>=	>	The invariant is evaluated inside while power>0. Every iteration already has power strictly positive.
 digest.lsrk	9	32	33	The private output buffer grows by one unused byte. base_sha256 accepts any capacity >=32, writes exactly 32 bytes and prefix reads the first eight.
+launch.lsrk	57	<	<=	Only bytes below 32, quotation marks and backslashes enter the escape branch. Named escapes replace controls with letters. The value at this comparison can never be 32.
+top.lsrk	89	true	false	loader_table always initializes a[6] as an empty redirect list. loc_check_redirects passes checked only to loc_redirect inside the loop over this list, which runs zero times.

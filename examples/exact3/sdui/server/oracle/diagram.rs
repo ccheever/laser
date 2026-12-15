@@ -45,6 +45,11 @@ fn diagrams() {
     let mut unknown = specs[0].clone();
     unknown.edges[1].to = "other".into();
     specs.push(unknown);
+    // At nine nodes the natural radius 216 is between 190 and 220.
+    let mut below_cap = specs.iter().find(|s| s.nodes.len() == 11).unwrap().clone();
+    below_cap.nodes.truncate(9);
+    below_cap.edges.truncate(8);
+    specs.push(below_cap);
     for (i, spec) in specs.iter().enumerate() {
         let mut raw = vec![];
         for n in &spec.nodes {

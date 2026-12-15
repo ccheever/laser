@@ -17,6 +17,8 @@ def run(*args,cwd=None,refuse=False):
     return p.stdout.strip('\n')
 
 def pin(name):
+    value = os.getenv('K_PIN',os.getenv('LASER_PIN')) if name=='compiler' else os.getenv('EXACT3_PIN')
+    if value: return value
     f=P(os.environ.get('KPORT','.'))/(name+'-pin')
     return f.read_text().strip() if f.exists() else run('git','rev-parse','HEAD',cwd=rust if name=='exact3' else P(laser).resolve().parent)
 
@@ -49,7 +51,7 @@ fn test_ce_spec_{i}() -> bool:
 	var buf: FixedArray[u8,80]=fixed_new()
 	let want={answer}
 	let n=ce_native_spec(title:{a},symbol:{b},detail:{c},edit dst:buf.as_mut_slice().take_mut(want.len))
-	if n!=want.len or not buf.as_slice().eq_at(0,want): return false
+	if n!=want.len or not buf.as_slice().eq_at(0,{answer}): return false
 	return ce_native_spec(title:{a},symbol:{b},detail:{c},edit dst:buf.as_mut_slice().take_mut(n-1))==4294967295
 """
     return tests+"""
@@ -108,6 +110,7 @@ def verify_reference():
 def faults():
     import csv
     names = [x for x in P('modules').read_text().split() if '/' not in x]
+    names.sort(key=lambda x:x not in ('entries','presentation','field','retained'))
     subprocess.run(['bash','oracle/mutations.sh',*names],check=True)
     table=[]
     for name in names:
@@ -122,7 +125,7 @@ def main():
     global report
     from adapter_run import integrate
     stage=sys.argv[1] if len(sys.argv)>1 else 'all'
-    assert stage in ('all','bench','k','oracle','integrated','mutations')
+    assert stage in ('all','bench','k','join','oracle','integrated','mutations')
     report=dict(host=platform.platform(),rustc=run('rustc','--version'),compiler=pin('compiler'),exact3=pin('exact3'),
                 compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
                 rungs={1:dict(commands=['laser verify NAME.lsrk --target=ARCH --lean --json','laser build NAME.lsrk --target=ARCH --lean --release (native64 static ABI and wasm32)']),
@@ -137,12 +140,26 @@ def main():
             print(run(tmp/'bench'))
             return
         build('ce_native',P('modules').read_text().split(),tests(),{})
-    if stage in ('all','oracle'):
-        report['rungs'][2]['harvest']=verify_reference()
-    if stage in ('all','mutations'):
-        report['rungs'][2]['kmutate']=faults()
-    if stage in ('all','integrated'):
-        report['rungs'][3]=dict(RUSTFLAGS='--cfg exact_native --cfg exact_typography',results=integrate())
+    if stage in ('all','join'):
+        from lead_join import check_join
+        report['rungs'][1]['lead_join']=check_join(tmp,laser)
+        result=run(sys.executable,'-B','oracle/effects_join.py')
+        print(result,flush=True)
+        passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
+        assert passed==total>0
+        report['rungs'][2]['fields_join']=dict(command='python3 -B oracle/effects_join.py',tests=passed)
+    # A single mutation worker runs in isolated copies. Cargo uses
+    # its own scratch tree and the lane's two build jobs.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        pending = worker.submit(faults) if stage in ('all','mutations') else None
+        if stage in ('all','oracle'):
+            report['rungs'][2]['harvest']=verify_reference()
+        if stage in ('all','integrated'):
+            from overlay import env
+            report['rungs'][3]=dict(RUSTFLAGS=env['RUSTFLAGS'],results=integrate())
+        if pending:
+            report['rungs'][2]['kmutate']=pending.result()
     path=P('evidence.json') if stage=='all' else tmp/(stage+'.json')
     path.write_text(json.dumps(report,indent=2)+'\n')
     if 3 in report['rungs']:

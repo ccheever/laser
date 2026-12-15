@@ -42,13 +42,13 @@ fn ce_clock_lease(edit arm: CeClockArm) -> u64:
 @export_abi
 pub fn ce_state_max_arrival(old, ingress: u64) -> u64:
 	if ingress==0: return old
-	if old==0 or f64_from_bits(~old)<f64_from_bits(~ingress): return ingress
+	if old==0 or f64_from_bits(~old)<=f64_from_bits(~ingress): return ingress
 	return old
 
 fn ce_commit_arrival(edit arm: CeClockArm, ingress: u64) -> bool:
 	if ingress==0: return true
 	if not ea_reading(~ingress): return false
-	if (arm.present&1)==0 or f64_from_bits(arm.last_arrival)<f64_from_bits(~ingress):
+	if (arm.present&1)==0 or f64_from_bits(arm.last_arrival)<=f64_from_bits(~ingress):
 		arm.last_arrival=~ingress
 		arm.present=arm.present|1
 	return true
@@ -110,20 +110,25 @@ pub fn ce_refuse_posted(captured, shown, submit_active, submit, raw_refused: boo
 // presence and target. All retained payloads are handles, never loans.
 const CE_STATE_ITEMS_END: u32=163
 const CE_STATE_BATCH: u32=211
-fn ce_posted_len(q: Slice[u64]) -> u32:
+@export_abi
+pub fn ce_posted_len(q: Slice[u64]) -> u32:
 	if q.len<CE_STATE_BATCH or q[0]>16: return 4294967295
 	return as_u32(q[0])
 
-fn ce_posted_is_empty(q: Slice[u64]) -> bool:
+@export_abi
+pub fn ce_posted_is_empty(q: Slice[u64]) -> bool:
 	return ce_posted_len(q)==0
 
-fn ce_posted_inputs_len(batch: Slice[u64]) -> u32:
+@export_abi
+pub fn ce_posted_inputs_len(batch: Slice[u64]) -> u32:
 	return ce_posted_len(batch)
 
-fn ce_posted_inputs_is_empty(batch: Slice[u64]) -> bool:
+@export_abi
+pub fn ce_posted_inputs_is_empty(batch: Slice[u64]) -> bool:
 	return ce_posted_is_empty(batch)
 
-fn ce_queued_wake_owner(q: Slice[u64]) -> u64:
+@export_abi
+pub fn ce_queued_wake_owner(q: Slice[u64]) -> u64:
 	if q.len<CE_STATE_BATCH or q[0]==0 or q[8]==0: return 0
 	return q[12]
 
@@ -187,7 +192,7 @@ fn ce_clock_floor(now: f64, arm: CeClockArm, q: Slice[u64]) -> f64:
 	if n>CE_STATE_QUEUE: return floor
 	for i in 0..<n:
 		let bits=q[9+i*10]
-		if bits!=0 and f64_from_bits(~bits)>floor: floor=f64_from_bits(~bits)
+		if bits!=0 and f64_from_bits(~bits)>=floor: floor=f64_from_bits(~bits)
 	return floor
 
 // Only the source read itself crosses the host boundary. Serial zero
@@ -304,7 +309,7 @@ pub fn ce_state_stamp_value(policy: u32, sample, now, floor: f64) -> u64:
 	if policy==3: return ~f64_to_bits(floor)
 	if policy!=1: return 0
 	let live=ce_clamp_clock(sample:, floor: now)
-	if live<floor: return ~f64_to_bits(floor)
+	if live<=floor: return ~f64_to_bits(floor)
 	return ~f64_to_bits(live)
 
 fn ce_push_input(edit q: Slice[u64], item: CeQueuedInput, ingress, observed, owner: u64) -> u32:
@@ -329,7 +334,8 @@ fn ce_push_input(edit q: Slice[u64], item: CeQueuedInput, ingress, observed, own
 	q[0]=as_u64(n+1)
 	return EA_QUEUED
 
-fn ce_queue_deadline(edit q: Slice[u64], status, event, wake: u32, owner: u64, end: f64) -> u32:
+@export_abi
+pub fn ce_queue_deadline(edit q: Slice[u64], status, event, wake: u32, owner: u64, end: f64) -> u32:
 	if status!=EA_ACCEPTED: return status
 	if wake==0 or owner==0: return EA_OWNER_GONE
 	let input=CeQueuedInput(arrival_ms: 0, event:, present: 0, secure: 0, captured: 0, wake:, arrival: 0, order: 0, worker_ms: 0)
@@ -380,3 +386,122 @@ pub fn ce_finish_timed_arrival(committed, opened: bool, sample: u64, now: f64) -
 	let at=f64_from_bits(~sample)
 	if at>now: return at-now
 	return 0.0
+
+// Each binding operation borrows three registry slots. Handle 1 is
+// currently installed, 2 is waiting for open and 3 is newly lent.
+// The result lists live, waiting, released, and active respectively.
+@export_abi
+pub fn ce_state_bind_clock(install, opened, installed, waiting, active: bool, edit slots: Slice[u32]) -> u32:
+	if slots.len<4: return 1
+	var arm=ce_clock_arm_new()
+	var timing=ce_clock_new()
+	if installed: timing.clock=1
+	if waiting: arm.before_open=2
+	if active: arm.active=1
+	var released: u32=0
+	if install:
+		released=ce_install_before_open_clock(edit arm:, edit timing:)
+	else:
+		released=ce_lend_clock(edit arm:, edit timing:, opened:, clock: 3)
+	slots[0]=timing.clock
+	slots[1]=arm.before_open
+	slots[2]=released
+	slots[3]=as_u32(arm.active)
+	return 0
+
+// request = last serial, outstanding serial, epoch, source, purpose.
+// Only a raw legacy stamp bypasses the session floor. Settlement of
+// replayed and unstamped events never consumes a host clock sample.
+const CE_STATE_SAMPLE_NOW: u32=1
+const CE_STATE_SAMPLE_RAW: u32=2
+const CE_STATE_SAMPLE_SETTLE: u32=3
+
+@export_abi
+pub fn ce_state_read_begin(edit row: Slice[u64], epoch: u64, source, purpose: u32, stamped: bool, order: u32) -> u32:
+	if row.len<5: return 1
+	if row[1]!=0 or purpose==0 or purpose>CE_STATE_SAMPLE_SETTLE or order>3: return 2
+	if source==0 or (purpose==CE_STATE_SAMPLE_SETTLE and (not stamped or order==3)): return 0
+	if row[0]==0xffffffffffffffff: return 2
+	row[0]+=1
+	row[1]=row[0]
+	row[2]=epoch
+	row[3]=as_u64(source)
+	row[4]=as_u64(purpose)
+	return 3
+
+@export_abi
+pub fn ce_state_read_complete(edit row: Slice[u64], serial, epoch: u64, source, status, count: u32, sample: u64, floor: f64, edit result: u64) -> u32:
+	if row.len<5: return 1
+	if serial==0 or row[1]!=serial or row[2]!=epoch or row[3]!=as_u64(source): return 2
+	let purpose=row[4]
+	if purpose==0 or purpose>3: return 2
+	row[1]=0
+	row[2]=0
+	row[3]=0
+	row[4]=0
+	if status!=0: return status
+	if count!=1: return 2
+	if purpose==2:
+		result=sample
+	else:
+		result=f64_to_bits(ce_clamp_clock(sample: f64_from_bits(sample), floor:))
+	return 0
+
+// Select a lease or retire it before an absent deadline can be exposed.
+// Transitions are observe, retire, issue, configure plain, configure
+// capture and select. Input/output fields are serial, active, mode,
+// selected, captured and result. Owner zero means no active lease.
+@export_abi
+pub fn ce_state_arm_change(edit row: Slice[u64], operation: u32, clock, shown: bool) -> u32:
+	if row.len<6: return 1
+	if operation>5 or row[1]>1 or row[2]>3 or row[3]>1 or row[4]>1: return 2
+	var arm=ce_clock_arm_new()
+	arm.serial=row[0]
+	arm.active=as_u8(row[1])
+	arm.mode=as_u8(row[2])
+	arm.selected=as_u8(row[3])
+	var receiver=CeReceiver(epoch: 0, captured: as_u8(row[4]), refused: 0, held_text: 0, composing: 0)
+	var answer=ce_clock_owner(arm)
+	if operation==1:
+		let _=ce_retire_clock_arm(edit arm:)
+		answer=0
+	if operation==2:
+		answer=ce_internal_arm(edit arm:, issued: clock)
+		if clock and answer==0: return 2
+	if operation==3:
+		let _=ce_set_plain_clock(edit arm:)
+	if operation==4:
+		let _=ce_set_captured_mode(edit arm:, edit receiver:, clock:, shown:)
+	if operation==5:
+		answer=0
+		if ce_state_armed_mode(arm.mode):
+			arm.selected=1
+			answer=1
+	row[0]=arm.serial
+	row[1]=as_u64(arm.active)
+	row[2]=as_u64(arm.mode)
+	row[3]=as_u64(arm.selected)
+	row[4]=as_u64(receiver.captured)
+	row[5]=answer
+	return 0
+
+// ABI for the same borrowed queue used by the K session. A Rust event,
+// arrival and wake are opaque payloads indexed by a one-based grant.
+@export_abi
+pub fn ce_state_enqueue(edit q: Slice[u64], legacy: u64, present, secure, captured: bool, ingress, observed: u64, order: u32, worker: u64) -> u32:
+	let n=ce_posted_len(q)
+	if n>=CE_STATE_QUEUE: return EA_QUEUE_FULL
+	var item=CeQueuedInput(arrival_ms: legacy, event: n+1, present: 0, secure: 0, captured: 0, wake: 0, arrival: 0, order:, worker_ms: worker)
+	if present: item.present=1
+	if secure: item.secure=1
+	if captured: item.captured=1
+	if ingress!=0: item.arrival=n+1
+	return ce_push_input(edit q:, item:, ingress:, observed:, owner: 0)
+
+@export_abi
+pub fn ce_state_floor(now: f64, last: u64, q: Slice[u64]) -> f64:
+	var arm=ce_clock_arm_new()
+	if last!=0:
+		arm.last_arrival=~last
+		arm.present=1
+	return ce_clock_floor(now:, arm:, q:)

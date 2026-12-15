@@ -1,6 +1,6 @@
 """Build generated FFI as a sibling rlib so lower keeps forbid(unsafe_code)."""
 from pathlib import Path
-import os, re, shutil
+import os, re, runpy, shutil
 
 def stage(tree,work,oracle):
     copy=work/'workspace'
@@ -22,16 +22,34 @@ def stage(tree,work,oracle):
     with (package/'Cargo.toml').open('a') as f:
         f.write('\n[dependencies.asset-ffi]\npath="../../asset-ffi"\n')
     lock=(tree/'Cargo.lock').read_text()
-    pos=lock.index('dependencies = [',lock.index('name = "contract-lower"'))+len('dependencies = [')
-    lock=lock[:pos]+'\n "asset-ffi",'+lock[pos:]
+    # Use the SVG provider's own runtime bridge with the common archive.
+    svg=copy/'host/svg-file'
+    shutil.rmtree(svg)
+    shutil.copytree(tree/'host/svg-file',svg)
+    (work/'svg.rs').write_text('pub use asset_ffi::ffi;\n')
+    previous=Path.cwd()
+    try:
+        os.chdir(oracle.parent/'vendor/svg')
+        runpy.run_path('oracle/integrate.py')['adapt'](svg,work)
+    finally:
+        os.chdir(previous)
+    (svg/'build.rs').unlink()
+    with (svg/'Cargo.toml').open('a') as f:
+        f.write('\n[dependencies.asset-ffi]\npath="../../asset-ffi"\n')
+    for crate in ['contract-lower','exact-svg-file']:
+        pos=lock.index('dependencies = [',lock.index(f'name = "{crate}"'))+len('dependencies = [')
+        lock=lock[:pos]+'\n "asset-ffi",'+lock[pos:]
     (copy/'Cargo.lock').write_text(lock+'\n[[package]]\nname = "asset-ffi"\nversion = "0.0.1"\n')
     for shim in sorted((oracle/'adapter').glob('*.rs')):
         key=shim.stem
         path=package/'src'/('icons/confined.rs' if key=='confined' else shim.name)
         original=path.read_text()
         marker={'font_axes':'/// The `wght`','confined':'/// The bytes of','icon_svg':'/// The fix for a property',
-                'sounds':'impl Lowerer','icons':'impl Resolved'}.get(key)
+                'icons':'impl Resolved'}.get(key)
         before=original[:original.index(marker)] if marker else ''
+        if key=="icons":
+            template=next(l for l in (oracle.parent/'icons.lsrk').read_text().splitlines() if l.startswith('const CL_ICONS_TEMPLATE:'))
+            before+='pub(crate) const TEMPLATE:&str='+template.split('=b',1)[1]+';\n'
         match=re.search(r'#\[cfg\((?:all\()?test[^\n]*\]\n(?:pub\(crate\) )?mod tests',original)
         after=original[match.start():] if match else ''
         path.write_text(before+shim.read_text()+'\n'+after)
@@ -41,7 +59,7 @@ def stage(tree,work,oracle):
 def integrate(tree,work,oracle,run):
     copy=stage(tree,work,oracle)
     results={}
-    for package in ['contract-lower','exact-explore-engine']:
+    for package in ['contract-lower','exact-core-eval']:
         cmd=['cargo','test','--offline','--locked','-p',package]
         log=run(*cmd,cwd=copy,log=package)
         totals=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
@@ -49,3 +67,7 @@ def integrate(tree,work,oracle,run):
         results[package]=dict(command=' '.join(cmd),passed=sum(int(n) for n,_ in totals),ignored=sum(int(n) for _,n in totals))
         print(results[package],flush=True)
     return results
+
+if __name__=='__main__':
+    from check import tree,work,oracle,run
+    integrate(tree,work,oracle,run)
