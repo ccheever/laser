@@ -35,3 +35,6 @@ needs.lsrk	44	1	(row&512)!=0	false
 needs.lsrk	83	1	field==1	false
 needs.lsrk	84	1	field==2	false
 needs.lsrk	130	1	<	<=
+ordinary.lsrk	15	1	not only	true
+ordinary.lsrk	68	1	h.text	true
+ordinary.lsrk	88	1	h.text	true

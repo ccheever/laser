@@ -21,6 +21,12 @@ fn main() {
         .fold(0u32, |m, f| m << 1 | u32::from(f))
     };
     if !AUDIT {
+        // A text-only reader without restoration and an editable-only editor.
+        for bits in [1 | (1 << 9) | (1 << 26), 1 | (1 << 23)] {
+            let h = state(bits);
+            let activation = h.ordinary_activation().unwrap();
+            println!("[0,{},0,5,0,{activation:?}]", h.control_mask());
+        }
         // Start with one single-line input, then change one selector at a time.
         let text = (1u64 << 9) | (1 << 10);
         for change in [0, 1 << 9, 1 << 10, 1 << 11, 1 << 19, 1 << 23, 1 << 25, 1 << 29] {
