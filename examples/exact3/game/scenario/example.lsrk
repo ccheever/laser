@@ -1,22 +1,12 @@
-// The example has unit arguments, default identity, no inputs, a seed
-// and two ordered pins. The two 64-bit identity words are zero.
-fn sc_store64(edit dst: Slice[u8], at: u32, value: u64) -> bool:
-	if dst.len<at or dst.len-at<8: return false
-	for i in 0..<8:
-		dst[at+i]=as_u8(value>>(i*8))
-	return true
-
+// The counter uses the same Drive encoder as real scenarios. The only
+// fixture values are unit arguments, default identity, seed and pin times.
 @export_abi
 pub fn sc_example(edit dst: Slice[u8]) -> u32:
-	if dst.len<68: return 68
-	for i in 0..<68:
-		dst[i]=0
-	let seed=sc_store64(edit dst:,at: 4,value: 5)
-	dst[32]=2
+	var pins: FixedArray[u64,4]=fixed_new()
 	let first: u64=3
-	let a=sc_store64(edit dst:,at: 36,value: first)
-	let b=sc_store64(edit dst:,at: 52,value: first+4)
-	return 68
+	pins[0]=first
+	pins[2]=first+4
+	return sc_encode(args: b"",seed: 5,logic: 0,content: 0,inputs: b"",pins: pins.as_slice(),edit dst:)
 
 @export_abi
 pub fn sc_counter(count: u64) -> u64:

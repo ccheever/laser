@@ -103,3 +103,46 @@ fn sc_check_geometry(row: Slice[u8]) -> bool:
 
 fn sc_check_binding(row: Slice[u8]) -> bool:
 	return sc_binding(player: as_u32(row[0]),owner: as_u32(row[1]),shaped: row[2]!=0)==(row[3]!=0)
+
+fn sc_check_caption(row: Slice[u8]) -> bool:
+	let x=sc_end(row,17)
+	let y=sc_end(row,x)
+	let z=sc_end(row,y)
+	let key=row.tail(21)
+	let detail=row.tail(x+4)
+	let scope=row.tail(y+4)
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=sc_caption(tag: as_u32(row[0]),a: row.read_u64_le(1),b: row.read_u64_le(9),key: key.take(x-21),detail: detail.take(y-x-4),scope: scope.take(z-y-4),edit dst: buf.as_mut_slice())
+	let bytes=buf.as_slice()
+	return n==row.len-z and base_compare(a: bytes.take(n),b: row.tail(z))==0
+
+
+fn sc_check_journal(row: Slice[u8]) -> bool:
+	let end=sc_end(row,11)
+	let text=row.tail(15)
+	let n=sc_matches(data: row.tail(end),name: text.take(end-15),source: row[2]!=0,index: row.read_u32_le(3),generation: row.read_u32_le(7))
+	return n!=SC_NONE and (n==as_u32(row[1]))==(row[0]==0)
+
+fn sc_check_wire(row: Slice[u8]) -> bool:
+	let args=row.tail(28)
+	let length=row.read_u32_le(24)
+	let start=28+length
+	let size=row.read_u32_le(start)
+	let inputs=row.tail(start+4)
+	let p=start+4+size
+	let n=as_u32(row[p])
+	var pins: FixedArray[u64,8]=fixed_new()
+	for i in 0..<n:
+		pins[i]=row.read_u64_le(p+1+i*8)
+	let data=pins.as_slice()
+	let expected=row.tail(p+1+n*8)
+	var buf: FixedArray[u8,512]=fixed_new()
+	let used=sc_encode(args: args.take(length),seed: row.read_u64_le(0),logic: row.read_u64_le(8),content: row.read_u64_le(16),inputs: inputs.take(size),pins: data.take(n),edit dst: buf.as_mut_slice())
+	let bytes=buf.as_slice()
+	return used==expected.len and base_compare(a: bytes.take(used),b: expected)==0
+
+fn sc_check_pair(row: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=sc_pair(x: row.read_u32_le(0),y: row.read_u32_le(4),edit dst: buf.as_mut_slice())
+	let bytes=buf.as_slice()
+	return n==row.len-8 and base_compare(a: bytes.take(n),b: row.tail(8))==0

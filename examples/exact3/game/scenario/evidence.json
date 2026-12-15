@@ -28,7 +28,7 @@
       "status": 0
     },
     {
-      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib /Users/ccheever/k-port/lanes/game-scenario/laser/examples/exact3/game/scenario/oracle/vectors.rs -o $S/stock",
+      "command": "rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$TARGET/release/deps -L dependency=$TARGET/release/build/exact-game-core/a9c61a2cabb931f9/out -L dependency=$TARGET/release/build/exact-game-data/7ff239ea2c6dc76b/out -L dependency=$TARGET/release/build/exact-game-derive/282599441a28eeb3/out -L dependency=$TARGET/release/build/exact-game-durable/60cd2b66c2482376/out -L dependency=$TARGET/release/build/exact-game-input/9923b50afe26e730/out -L dependency=$TARGET/release/build/exact-game-math/9311b495a087c338/out -L dependency=$TARGET/release/build/exact-game-render-core/4456963ea5ba492f/out -L dependency=$TARGET/release/build/exact-game-replay/75b427ff260feff7/out -L dependency=$TARGET/release/build/exact-game-scenario/9aecf9dc0376d292/out -L dependency=$TARGET/release/build/exact-game-store/ed826e671b5ea418/out -L dependency=$TARGET/release/build/exact-gpu-device/352c53ace2a277e0/out -L dependency=$TARGET/release/build/exact-gpu-manifest/e27219cdde79167a/out -L dependency=$TARGET/release/build/libm/1cd494e18e871a5c/out -L dependency=$TARGET/release/build/libm/5f366310a1b03a0b/out -L dependency=$TARGET/release/build/libm/ab0e9ab7e86efd08/out -L dependency=$TARGET/release/build/proc-macro2/c887f48275524516/out -L dependency=$TARGET/release/build/proc-macro2/eb8c2313f7dd91cc/out -L dependency=$TARGET/release/build/proc-macro2/fb30319a9321fd25/out -L dependency=$TARGET/release/build/quote/1b6a69ad02386021/out -L dependency=$TARGET/release/build/quote/2b60b84eead63e0e/out -L dependency=$TARGET/release/build/quote/77982e4f52efaa00/out -L dependency=$TARGET/release/build/syn/ff4818cc1a0f3e56/out -L dependency=$TARGET/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_scenario=$TARGET/release/libexact_game_scenario.rlib --extern exact_game_core=$TARGET/release/libexact_game_core.rlib --extern exact_game_data=$TARGET/release/libexact_game_data.rlib --extern exact_game_render_core=$TARGET/release/libexact_game_render_core.rlib --extern exact_game_replay=$TARGET/release/libexact_game_replay.rlib --extern exact_game_input=$TARGET/release/libexact_game_input.rlib $CRATE/oracle/vectors.rs -o $S/stock",
       "status": 0
     },
     {
@@ -92,8 +92,288 @@
       "status": 0
     },
     {
+      "command": "node $S/cross/seeds.mjs --seeds",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
       "command": "$LASER test $S/mutant.lsrk",
       "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
     },
     {
       "command": "$LASER test $S/mutant.lsrk",
@@ -125,7 +405,7 @@
     },
     {
       "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 0
     },
     {
       "command": "$LASER test $S/mutant.lsrk",
@@ -141,7 +421,39 @@
     },
     {
       "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
       "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 1
+    },
+    {
+      "command": "$LASER test $S/mutant.lsrk",
+      "status": 0
     },
     {
       "command": "$LASER test $S/mutant.lsrk",
@@ -157,115 +469,7 @@
     },
     {
       "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
-    },
-    {
-      "command": "$LASER test $S/mutant.lsrk",
-      "status": 1
+      "status": 0
     },
     {
       "command": "$LASER test $S/mutant.lsrk",
@@ -315,12 +519,12 @@
   "rungs": {
     "1": {
       "native64": {
-        "approved": 543,
-        "residual": 268
+        "approved": 767,
+        "residual": 429
       },
       "wasm32": {
-        "approved": 543,
-        "residual": 268
+        "approved": 767,
+        "residual": 429
       }
     },
     "3": {
@@ -394,7 +598,7 @@
           },
           "tests/content_start.rs": {
             "save_start_retains_the_source_across_another_save_load": "sc_step",
-            "seeded_source_missing_is_refused": "sc_count"
+            "seeded_source_missing_is_refused": "sc_caption"
           },
           "tests/dense.rs": {
             "both_forms_pass_the_steps_with_the_same_world_at_each_pin": "sc_step"
@@ -404,7 +608,7 @@
             "text_facing_interface_owns_names_targets_and_exposes_the_journal": "sc_step"
           },
           "tests/oversized.rs": {
-            "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal": "sc_count"
+            "a_recording_from_a_world_over_the_limit_is_the_scenarios_refusal": "sc_caption"
           },
           "tests/scratch.rs": {
             "a_scenario_reports_the_leaking_scratch_and_its_first_tick": "sc_step"
@@ -449,7 +653,7 @@
       "scope": "Selected bodies only. Not whole-crate rung 3."
     },
     "2": {
-      "vectors": 476,
+      "vectors": 593,
       "mutations": [
         "history\tword,b: b\"loaded\"\tword,b: b\"load\"",
         "report\tfirst==SC_NONE\tfirst!=SC_NONE",
@@ -505,23 +709,45 @@
         "geometry\tr=sc_max(a: r,b: f32_from_bits(facts[p+2]))\tr=sc_min(a: r,b: f32_from_bits(facts[p+2]))",
         "geometry\tand not safe: return 1\tand safe: return 1",
         "geometry\twidth>=f32_from_bits(facts[7])\twidth>f32_from_bits(facts[7])",
-        "binding\tplayer==owner and not shaped\tplayer!=owner and not shaped"
+        "binding\tplayer==owner and not shaped\tplayer!=owner and not shaped",
+        "caption\tif tag==8: return sc_expand(pattern: b\"checkpoint, run\tif tag==8: return sc_expand(pattern: b\"checkpoint, ran",
+        "caption\tif tag==13: return sc_expand(pattern: b\"expect cue\tif tag==13: return sc_expand(pattern: b\"expect due",
+        "journal\t(not source or same)\t(not source or not same)",
+        "journal\tb: name)==0: seen+=1\tb: name)!=0: seen+=1",
+        "wire\tx: logic,n: 8\tx: content,n: 8",
+        "wire\tx: as_u64(count),n: 4\tx: as_u64(count)+1,n: 4",
+        "wire\tx: as_u64(pins.len/2),n: 4\tx: as_u64(pins.len),n: 4",
+        "pair\tbits: as_u64(y),single: true\tbits: as_u64(x),single: true",
+        "protocol\tif argc!=2: return SC_NONE\tif argc<2: return SC_NONE",
+        "protocol\tif n>inputs.len-at-12: return SC_NONE\tif n>inputs.len-at-8: return SC_NONE",
+        "protocol\tif size>as_u64(dst.len): return as_u32(size)\tif size>as_u64(dst.len): return 0",
+        "protocol\tif not gd_utf8(key) or not gd_utf8(detail)\tif not gd_utf8(detail)",
+        "protocol\tif channel>3: return SC_NONE\tif channel>4: return SC_NONE",
+        "protocol\tphase==2 and tick<=goal and paused\tphase==2 and tick<goal and paused",
+        "protocol\tstate[1]>4294967295-as_u64(n)\tstate[1]>4294967296-as_u64(n)",
+        "protocol\tif phase==4 and diverged: return 11\tif phase==4 and diverged: return 10",
+        "protocol\tif threads==0: return 1\tif threads==0: return 0",
+        "protocol\tvalues[worst]>limit\tvalues[worst]>=limit"
       ],
-      "tests_per_arm": 37,
-      "wasm": "37 wasm tests passed"
+      "controls": 32,
+      "tests_per_arm": 45,
+      "wasm": "45 wasm tests passed"
     }
   },
   "passed": true,
-  "source_sha256": "00f8cd61628ae4264a00835c3800a801b68629b65b05ccdef1beefb0010a5f47",
+  "source_sha256": "3fd732a0b296b1976f79e54c78a94348c65a30d672decc04d03dc459eaeac742",
   "harvest": {
-    "tests": 73,
+    "tests": 74,
     "reports": 93
   },
-  "vectors_sha256": "2bec6aea2103695f70e0a8e93858eef97ef974bc894fa1644b50749d9089145d",
+  "vectors_sha256": "999fdd22eceab6efac8efe727ce021d55dec9b3c37294c79e4900400f7e8edb4",
   "vectors": {
     "drive": 30,
     "command": 8,
+    "pair": 5,
+    "wire": 45,
     "binding": 9,
+    "caption": 55,
     "plan": 48,
     "names": 4,
     "unit": 11,
@@ -540,6 +766,7 @@
     "history": 41,
     "report": 93,
     "geometry": 24,
+    "journal": 12,
     "example": 1,
     "advance": 7,
     "shrink": 9,
@@ -556,5 +783,9 @@
     "pairs": 1000,
     "first": 1245184,
     "last": 1245184
-  }
+  },
+  "wasm_seeds": [
+    "PASS seed the release left out refused: AssertionError: memory grew from 1245184 to 1572864 bytes over 1000 pairs of drives",
+    "PASS seed the unchecked allocation refused: RuntimeError: unreachable"
+  ]
 }

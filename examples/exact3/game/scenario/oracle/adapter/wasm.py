@@ -50,3 +50,15 @@ const wasm=process.argv[2]
         print('wasm32 K counter',ev['wasm_counter'],flush=True)
     finally:
         example.write_text(stock)
+    # Run the upstream leak and unchecked-reservation seeds only on the
+    # private Rust overlay. The source's own finally block restores it.
+    seeds=out/'seeds.mjs'
+    hook=Path('oracle/adapter/seeds.mjs').read_text()
+    seeds.write_text(hook+rounds+test[test.index('async function check()'):])
+    original=(dest/'src/wasm.rs').read_bytes()
+    assert dest.resolve().is_relative_to(s.resolve())
+    output=run('node',seeds,'--seeds',cwd=dest,env=env)
+    assert (dest/'src/wasm.rs').read_bytes()==original
+    ev['wasm_seeds']=[x for x in output.splitlines() if x.startswith('PASS seed ')]
+    assert len(ev['wasm_seeds'])==2
+    print(*ev['wasm_seeds'],sep='\n',flush=True)

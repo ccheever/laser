@@ -113,3 +113,54 @@ pub fn test_sc_protocol_retry() -> bool:
 	if sc_pack(ticks: values,world: values,emitted: values,edit pins: pins.as_mut_slice())!=SC_NONE or pins[0]!=91: return false
 	if sc_pack(ticks: values.take(1),world: values.take(1),emitted: values.take(1),edit pins: pins.as_mut_slice())!=1: return false
 	return pins[0]==5 and pins[2]==5
+
+@export_abi
+pub fn test_sc_protocol_loan() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	dst[0]=91
+	var first: FixedArray[u64,1]=fixed_new()
+	let words=first.as_slice()
+	if sc_encode(args: b"",seed: 7,logic: 0,content: 0,inputs: b"",pins: words,edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_encode(args: b"",seed: 7,logic: 0,content: 0,inputs: b"bad",pins: words.take(0),edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_encode(args: b"",seed: 7,logic: 0,content: 0,inputs: b"\x01\x00\x00\x00abcdefgh",pins: words.take(0),edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_example(edit dst: dst.as_mut_slice())!=68 or dst[0]!=91: return false
+	if sc_command(argc: 1,mode: b"run")!=SC_NONE: return false
+	if sc_command(argc: 3,mode: b"write")!=SC_NONE: return false
+	if sc_history(b"\xff")!=SC_NONE or sc_histories(3)!=0: return false
+	if sc_caption(tag: 0,a: 1,b: 2,key: b"\xff",detail: b"",scope: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_caption(tag: 19,a: 1,b: 2,key: b"",detail: b"",scope: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_format(data: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_missing(mask: 0,explicit: true,named: b"\x04",fallback: b"",edit dst: dst.as_mut_slice())!=SC_NONE: return false
+	if sc_matches(data: b"bad",name: b"",source: false,index: 0,generation: 0)!=SC_NONE: return false
+	var order: FixedArray[u32,1]=fixed_new()
+	if sc_actions(data: b"\x01\x00\x00\x00\xff",edit order: order.as_mut_slice())!=SC_NONE: return false
+	if sc_actions(data: b"\x00\x00\x00\x00\x01\x00\x00\x00z",edit order: order.as_mut_slice())!=SC_NONE: return false
+	if sc_why(data: b"",edit result: order.as_mut_slice())!=SC_NONE: return false
+	return dst[0]==91
+
+@export_abi
+pub fn test_sc_protocol_admission() -> bool:
+	var pins: FixedArray[u64,2]=fixed_new()
+	pins[0]=4
+	let values=pins.as_slice()
+	var st: FixedArray[u32,3]=fixed_new()
+	if sc_drive(edit state: st.as_mut_slice(),pins: values,inputs: values.take(0),tick: 5,paused: false,loaded: false)!=10: return false
+	if sc_drive(edit state: st.as_mut_slice(),pins: values,inputs: values.take(0),tick: 3,paused: false,loaded: false)!=3: return false
+	if sc_drive(edit state: st.as_mut_slice(),pins: values,inputs: values.take(0),tick: 4,paused: true,loaded: false)!=14: return false
+	if sc_drive(edit state: st.as_mut_slice(),pins: values.take(1),inputs: values.take(0),tick: 4,paused: false,loaded: false)!=15: return false
+	var state: FixedArray[u64,2]=fixed_new()
+	state[0]=9
+	var short: FixedArray[u64,3]=fixed_new()
+	if sc_plan(edit state: state.as_mut_slice(),tag: 0,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if state[0]!=9 or state[1]!=0: return false
+	state[1]=4294967295
+	if sc_plan(edit state: state.as_mut_slice(),tag: 1,ticks: 0,offsets: values.take(0),edit rows: short.as_mut_slice())!=SC_NONE: return false
+	if state[0]!=9 or state[1]!=4294967295: return false
+	if sc_recording(phase: 3,admitted: false,prepared: true,diverged: false)!=9: return false
+	if sc_recording(phase: 4,admitted: true,prepared: false,diverged: true)!=11: return false
+	if sc_workers(n: 0,threads: 3)!=0 or sc_workers(n: 8,threads: 0)!=1 or sc_workers(n: 2,threads: 3)!=2: return false
+	var index: FixedArray[u32,1]=fixed_new()
+	if sc_budget(values:,limit: 3,counted: true,bytes: false,edit index: index.as_mut_slice())!=1: return false
+	if sc_budget(values:,limit: 4,counted: true,bytes: false,edit index: index.as_mut_slice())!=0: return false
+	if sc_budget(values:,limit: 4,counted: false,bytes: false,edit index: index.as_mut_slice())!=3: return false
+	return index[0]==0

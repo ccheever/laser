@@ -86,3 +86,21 @@ pub fn sc_look(facts: Slice[u32], edit result: Slice[u32]) -> u32:
 	if (flags&2)!=0 and not safe: return 1
 	if (flags&4)!=0 and not (width>=f32_from_bits(facts[7]) and height>=f32_from_bits(facts[8])): return 1
 	return 0
+
+// Each row supplies a source flag, entity index, generation and name.
+// A message has no source. Source filtering applies only to named cues.
+@export_abi
+pub fn sc_matches(data,name: Slice[u8], source: bool, index,generation: u32) -> u32:
+	if not gd_utf8(name): return SC_NONE
+	var seen: u32=0
+	var at: u32=0
+	for i in 0..<data.len:
+		if at==data.len: break
+		if data.len-at<13 or data[at]>1: return SC_NONE
+		let end=sc_end(data,at+9)
+		if end==SC_NONE: return SC_NONE
+		let same=data[at]==1 and index==data.read_u32_le(at+1) and generation==data.read_u32_le(at+5)
+		let text=data.tail(at+13)
+		if (not source or same) and base_compare(a: text.take(end-at-13),b: name)==0: seen+=1
+		at=end
+	return seen

@@ -43,6 +43,7 @@ def overlay(src):
     p.write_text(code[:code.index('    pub fn record_event_for')]+(here/'feedback.rs').read_text()+code[code.index('#[cfg(test)]'):])
     p=src/'why.rs'
     code=p.read_text()
+    code=code.replace('use exact_game_render_core::{LookReport, Seen};','use exact_game_render_core::LookReport;')
     code=code[:code.index('fn target_matches_owner(')]+Path('oracle/look.rs').read_text()+code[code.index('pub fn why_invisible('):]
     p.write_text(body(code,'pub fn why_invisible(',(here/'why.rs').read_text()))
     p=src/'report.rs'
@@ -80,6 +81,8 @@ def integrated(s,r,run,ev):
     from adapter.boundaries import boundaries
     run_overlay(src,body)
     boundaries(src,body)
+    from adapter.presentation import presentation
+    presentation(src,body)
     for path in (*dest.glob('tests/**/*'),*dest.glob('examples/**/*')):
         if path.is_file(): assert path.read_bytes()==(r/path.relative_to(dest)).read_bytes()
     for path in src.rglob('*.rs'):

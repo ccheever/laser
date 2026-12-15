@@ -4,6 +4,7 @@ here=Path(__file__).parent
 def boundaries(src,body):
     p=src/'drive.rs'
     code=p.read_text()
+    code=body(code,'pub fn encode(&self)',(here/'encode.rs').read_text())
     start=code.index('        let mut tick = Tick(0);')
     p.write_text(code[:start]+(here/'plan.rs').read_text()+code[code.index('        Ok(drive)',start):])
     p=src/'start.rs'

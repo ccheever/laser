@@ -16,6 +16,11 @@ fn new()->Scenario {
 fn check(read:&Read)->ConditionValue {
     ConditionValue::new(read.tick().0==2,"observed")
 }
+fn pair([x,y]: [f32;2])->String {format!("{x},{y}")}
+include!("adapter/steps.rs");
+include!("adapter/parts.rs");
+include!("caption.rs");
+
 fn plan(tag:u8,ticks:u64) {
     let p=Player(0);
     let mut offsets=vec![];
@@ -31,6 +36,7 @@ fn plan(tag:u8,ticks:u64) {
         }
         10=>Step::save_load(),11=>Step::record_replay(),_=>unreachable!()
     };
+    caption(Line::Step(step.clone()));
     let mut data=vec![tag];
     data.extend(ticks.to_le_bytes());
     data.push(offsets.len() as u8);
@@ -39,6 +45,7 @@ fn plan(tag:u8,ticks:u64) {
     match d {
         Err(e)=>{assert!(e.starts_with("portable drive cannot wait"));data.push(255);}
         Ok(d)=>{
+            encoded(&d);
             data.push(d.inputs.len() as u8);
             for input in d.inputs {
                 let code=match input.event.kind {
@@ -59,6 +66,16 @@ fn append(dst:&mut Vec<u8>,s:&str){
     dst.extend(s.as_bytes());
 }
 pub fn vectors(){
+    for [x,y] in [[1.5,2.25],[0.5,-0.25],[-0.0,0.0],[f32::INFINITY,f32::NAN],[f32::MAX,f32::from_bits(1)]] {
+        let mut data=x.to_le_bytes().to_vec();
+        data.extend(y.to_le_bytes());
+        data.extend(pair([x,y]).as_bytes());
+        vector("pair",&data);
+    }
+    let mut varied=new().drive().unwrap();
+    varied.identity=Identity{logic:0x1020304050607080,content:u64::MAX};
+    varied.arguments=vec![0,1,2,3,0,255];
+    encoded(&varied);
     let mut bindings=exact_game_input::Bindings::new();
     bindings.bind_action(Player(0),"jump","Space").unwrap();
     bindings.bind_action(Player(1),"fire","KeyF").unwrap();
@@ -68,6 +85,14 @@ pub fn vectors(){
         bindings.each(|owner,name,_,config| {
             vector("binding",&[p as u8,owner.0 as u8,config.is_some() as u8,actions.iter().any(|s|s==name) as u8]);
         });
+    }
+    let range=JournalRange::SinceTicks(u64::MAX);
+    for e in [Expect::world(Condition::new("ok🔥",check)),Expect::cue("é",None,3,range),
+              Expect::cue("a",Some(exact_game_core::Entity{index:4,generation:1}),3,range),
+              Expect::message("hi",0,JournalRange::SinceLastStep),
+              Expect::look(Look{target:LookTarget::instance((3,4),vec![0,255]),view:99,inside_view:false,inside_safe_area:false,at_least_points:None}),
+              Expect::budget(Budget{kind:BudgetKind::RowsWritten,at_most:3}),Expect::pin(Pin::default())] {
+        caption(Line::Expect(e));
     }
     for t in [0,1,4,u64::MAX] {for tag in 0..12 { plan(tag,t); }}
     for names in [&["right","left","right"][..],&["","😀","ñ","a","A","a","\0"],&[],&["z","aa","b","aa"]] {
@@ -146,4 +171,24 @@ pub fn vectors(){
         data.extend(x.to_le_bytes());data.extend(y.to_le_bytes());
         vector("point",&data);
     }
+}
+
+fn encoded(d:&Drive) {
+    let mut row=Vec::new();
+    for n in [d.seed,d.identity.logic,d.identity.content] {row.extend(n.to_le_bytes());}
+    row.extend((d.arguments.len() as u32).to_le_bytes());
+    row.extend(&d.arguments);
+    let mut inputs=Vec::new();
+    for e in &d.inputs {
+        let wire=exact_game_core::data::encode(&e.event);
+        inputs.extend((wire.len() as u32).to_le_bytes());
+        inputs.extend(e.enqueue.0.to_le_bytes());
+        inputs.extend(wire);
+    }
+    row.extend((inputs.len() as u32).to_le_bytes());
+    row.extend(inputs);
+    row.push((d.pins.len()*2) as u8);
+    for pin in &d.pins {row.extend(pin.tick.0.to_le_bytes());row.extend(pin.input_cursor.to_le_bytes());}
+    row.extend(d.encode());
+    vector("wire",&row);
 }

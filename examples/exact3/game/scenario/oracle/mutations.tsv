@@ -53,3 +53,21 @@ geometry	r=sc_max(a: r,b: f32_from_bits(facts[p+2]))	r=sc_min(a: r,b: f32_from_b
 geometry	and not safe: return 1	and safe: return 1
 geometry	width>=f32_from_bits(facts[7])	width>f32_from_bits(facts[7])
 binding	player==owner and not shaped	player!=owner and not shaped
+caption	if tag==8: return sc_expand(pattern: b"checkpoint, run	if tag==8: return sc_expand(pattern: b"checkpoint, ran
+caption	if tag==13: return sc_expand(pattern: b"expect cue	if tag==13: return sc_expand(pattern: b"expect due
+journal	(not source or same)	(not source or not same)
+journal	b: name)==0: seen+=1	b: name)!=0: seen+=1
+wire	x: logic,n: 8	x: content,n: 8
+wire	x: as_u64(count),n: 4	x: as_u64(count)+1,n: 4
+wire	x: as_u64(pins.len/2),n: 4	x: as_u64(pins.len),n: 4
+pair	bits: as_u64(y),single: true	bits: as_u64(x),single: true
+protocol	if argc!=2: return SC_NONE	if argc<2: return SC_NONE
+protocol	if n>inputs.len-at-12: return SC_NONE	if n>inputs.len-at-8: return SC_NONE
+protocol	if size>as_u64(dst.len): return as_u32(size)	if size>as_u64(dst.len): return 0
+protocol	if not gd_utf8(key) or not gd_utf8(detail)	if not gd_utf8(detail)
+protocol	if channel>3: return SC_NONE	if channel>4: return SC_NONE
+protocol	phase==2 and tick<=goal and paused	phase==2 and tick<goal and paused
+protocol	state[1]>4294967295-as_u64(n)	state[1]>4294967296-as_u64(n)
+protocol	if phase==4 and diverged: return 11	if phase==4 and diverged: return 10
+protocol	if threads==0: return 1	if threads==0: return 0
+protocol	values[worst]>limit	values[worst]>=limit
