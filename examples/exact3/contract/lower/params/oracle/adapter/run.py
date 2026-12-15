@@ -19,7 +19,7 @@ def replace(module,bindings):
         name=part[1]
         pattern=r'(?ms)^(?:pub(?:\(crate\))? )?fn '+name+r'\b.*?^}'
         mark=f'{module}::{name}'
-        traced=part[0].replace('{','{\n    cl_ffi::trace("'+mark+'");',1)
+        traced=part[0].replace('{','{\n    cl_ffi::trace_once!("'+mark+'");',1)
         content,n=re.subn(pattern,lambda _:traced,content)
         assert n==1,name
         replaced.append(module+'::'+name)
@@ -27,9 +27,34 @@ def replace(module,bindings):
         assert content.endswith(original[original.index('#[cfg(test)]'):])
     path.write_text(content)
 replace('params','names')
+path=lower/'params.rs'
+method=(adapter/'resolve.rs').read_text().replace('{','{\n        cl_ffi::trace_once!("params::Resolver::resolve");',1)
+text,n=re.subn(r'(?ms)^    pub fn resolve\(&self,.*?^    }',lambda _:method,path.read_text())
+assert n==1
+path.write_text(text)
+replaced.append("params::Resolver::resolve")
 replace('params/rewrite','word')
+# Keep the Rust AST visitor and replace only the reachability computation.
+path=lower/'params/rewrite.rs'
+s=path.read_text()
+begin=s.index('        let words = |text:',s.index('pub fn unused('))
+end=s.index('                errors.push(',begin)
+s=s[:begin]+"""
+        let keys: Vec<_> = c.params.list.iter().map(|p|token_name(&identity,&p.name)).collect();
+        let pairs = cl_ffi::pairs(keys.iter().zip(&c.params.list).map(|(k,p)|(k.as_str(),p.default.as_str())));
+        let mut marks=vec![0;keys.len()];
+        let mut missing=vec![0;keys.len()];
+        let n=cl_ffi::cl_params_unused(&pairs,reached.join(" ").as_bytes(),&mut marks,&mut missing).unwrap();
+        cl_ffi::trace_once!("params/rewrite::unused marks");
+        for &index in &missing[..n as usize] {
+            let p=&c.params.list[index as usize];
+            {
+""" + s[end:]
+path.write_text(s)
+replaced.append("params/rewrite::unused marks")
 replace('motion','motion')
 replace('var_tokens','vars')
+replace('scale','scale')
 (work/'forward.rs').write_text((work/'abi/params.rs').read_text()+'\n'+(adapter/'abi.rs').read_text())
 ffi=work/'libcl_ffi.rlib'
 subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
@@ -38,7 +63,7 @@ subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_
 flags=f'-L dependency={work} --extern cl_ffi={ffi}'
 env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
 suites={}
-for name in ['contract-lower','exact-core-eval']:
+for name in ['contract-lower','exact-core-eval','contract']:
     cmd=['cargo','test','--offline','--locked','-p',name]
     log=work/(name+'.log')
     trace=work/(name+'.trace')
@@ -53,6 +78,6 @@ for name in ['contract-lower','exact-core-eval']:
     passed,failed,ignored=[sum(map(int,col)) for col in zip(*totals)]
     assert passed>0 and failed==0
     suites[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,
-                      trace=collections.Counter(trace.read_text().splitlines()))
+                      traced_processes=collections.Counter(trace.read_text().splitlines()))
     print(name,suites[name],flush=True)
 (work/'integration.json').write_text(json.dumps(dict(suites=suites,replaced=replaced)))

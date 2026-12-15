@@ -48,3 +48,43 @@ fn text(
         _ => unreachable!(),
     }
 }
+
+pub fn fallback_warning(fallbacks: &[(Span, String)]) -> Option<LowerError> {
+    let first = fallbacks.first();
+    let call = first.map_or("", |(_, c)| c.as_str());
+    let mut dst = vec![0; 3 * call.len() + 256];
+    let n = cl_ffi::cl_var_tokens_fallback_warning(
+        call.as_bytes(),
+        fallbacks.len().try_into().unwrap(),
+        &mut dst,
+    )
+    .unwrap();
+    (n != 0).then(|| LowerError {
+        id: "forma-var-fallback",
+        span: first.unwrap().0,
+        message: cl_ffi::string(dst, n),
+    })
+}
+
+fn completed(parts: &mut Vec<TemplatePart>, tokens: &Tokens) -> bool {
+    let data = cl_ffi::pairs(parts.iter().map(|p| match p {
+        TemplatePart::Text(t) => ("t", t.as_str()),
+        TemplatePart::Expr(_) => ("e", ""),
+    }));
+    let names = cl_ffi::pairs(tokens.names.iter().map(|(s, _)| (s.as_str(), "")));
+    let mut rows = vec![0; parts.len() * 3];
+    let n = cl_ffi::cl_var_tokens_completed(&data, &names, &mut rows).unwrap();
+    if n == 0 {
+        return false;
+    }
+    *parts = rows[..3 * (n - 1) as usize]
+        .chunks_exact(3)
+        .map(|p| match &parts[p[0] as usize] {
+            TemplatePart::Text(t) => {
+                TemplatePart::Text(t[p[1] as usize..p[2] as usize].to_string())
+            }
+            e => e.clone(),
+        })
+        .collect();
+    true
+}
