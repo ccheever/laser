@@ -239,3 +239,20 @@ passed 48 tests. The 444 column vectors include signed zero bits,
 overflow, whitespace and the error priority of a fourth word. The
 style module verified 1,664/2,701 sites with checks retained elsewhere.
 The word baseline does not cover decimal parsing or row construction.
+
+## Font and axis names
+
+The schema snapshot under vendor/kernel/style provides sc_find and
+sc_group. The timeline parser now uses the TimelineAxis lookup in
+place of the temporary name table. The font parser reads textStyles,
+including their authored order for diagnostics. Until kernel/style
+publishes text_style, cl_styles_font_role and cl_styles_same_role
+implement that lookup. They preserve the distinction between CSS
+space around role names and Unicode whitespace in font_clear. A
+hyphen before the last byte allows an exact match of that byte even
+when it is a letter. WebKit aliases use ASCII case folding only.
+
+On 2f0700f0 the 60 focused tests passed on three arms covering 152
+font, 152 reset and 387 timeline answers plus private probes. Lean
+certified 1,842 of 2,938 sites. The longest reference diagnostic took
+388 bytes. The rest of the component dispatch is still Rust.

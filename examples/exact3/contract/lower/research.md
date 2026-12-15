@@ -395,3 +395,9 @@ from that integration result.
 The styles group uses cl_styles_timeline_axis until kernel/style
 provides TimelineAxis::from_name. The four schema names are compiled
 into the K implementation. The oracle uses the upstream Rust decoder.
+
+The subsequent font pass replaced the temporary axis table above
+with sc_find over the unchanged schema ROM. cl_styles_font_role and
+cl_styles_same_role stand in for kernel/style text_style until its
+K implementation lands. The [style notes](styles/research.md) detail
+matching, diagnostics and the 60-test replay.

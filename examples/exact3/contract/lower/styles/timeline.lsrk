@@ -1,4 +1,4 @@
-// TimelineAxis from kernel/tables/schema.json, in schema order.
+// The four canonical axis ordinals are stored in the shared schema.
 fn cl_styles_timeline_axis(word: Slice[u8]) -> u32:
   facets no_gc, fuel
   if word.len>6: return 0
@@ -6,11 +6,9 @@ fn cl_styles_timeline_axis(word: Slice[u8]) -> u32:
   for i in 0..<word.len:
     bytes[i]=cl_style_lower(word[i])
   let key=bytes.as_slice().take(word.len)
-  if cl_same(a: key, b: b"block"): return 1
-  if cl_same(a: key, b: b"inline"): return 2
-  if cl_same(a: key, b: b"x"): return 3
-  if cl_same(a: key, b: b"y"): return 4
-  return 0
+  let ordinal=sc_find(family: b"TimelineAxis", name: key)
+  if ordinal==SC_NONE: return 0
+  return ordinal+1
 
 fn cl_styles_timeline_error(name, why: Slice[u8], view: bool, edit dst: Slice[u8]) -> u64:
   facets no_gc, fuel

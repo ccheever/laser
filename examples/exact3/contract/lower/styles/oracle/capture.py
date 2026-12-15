@@ -53,6 +53,8 @@ def prepare(work):
     shutil.copyfile(here/'trim_cases.rs',work/'trim_cases.rs')
     (work/'columns.rs').write_text(section('shorthands','fn columns(', '/// `font`: a platform'))
     shutil.copyfile(here/'column_cases.rs',work/'column_cases.rs')
+    (work/'font.rs').write_text(section('shorthands','fn font(', 'const FONT_LONGHANDS'))
+    shutil.copyfile(here/'font_cases.rs',work/'font_cases.rs')
     shutil.copyfile(here/'box_cases.rs',work/'box_cases.rs')
     shutil.copyfile(here/'choices.rs',work/'choices.rs')
     shutil.copyfile(here/'computed_cases.rs',work/'computed_cases.rs')

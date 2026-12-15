@@ -33,7 +33,7 @@ seeds += [
     ('row_name','if id==144:', 'if id==145:'),
     ('lint','b"box-shadow"):', 'b"shadow"):'),
     ('lint','b"currentcolor"', 'b"currentColor"'),
-    ('lint','b"inherit"', 'b"inherit!"'),
+    ('lint','key: b"inherit"', 'key: b"inherit!"'),
     ('lint','if not values or','if values or'),
     ('value','k>=1 and k<=4','k>=1 and k<4'),
     ('value','if not cl_styles_literal_rows(state)', 'if cl_styles_literal_rows(state)'),
@@ -185,4 +185,15 @@ seeds += [
     ('column_long','a positive integer or `auto`','a positive number or `auto`'),
     ('column_long','if cl_same(a: word, b: b"medium"): return 0x4008000000000000',
                    'if cl_same(a: word, b: b"medium"): return 0x4000000000000000'),
+]
+seeds += [
+    ('font_clear','if sc_ci(a: word, b: b"inherit"): return 1','if sc_ci(a: word, b: b"inherit"): return 2'),
+    ('font_clear','if sc_ci(a: word, b: b"unset"): return 2','if sc_ci(a: word, b: b"unset"): return 1'),
+    ('font','if written[pos]!=45 or written[pos+1]!=name[pos]:', 'if written[pos]!=45 or written[pos+1]==name[pos]:'),
+    ('font','if sc_len(alias)!=0 and sc_ci','if sc_len(alias)==0 and sc_ci'),
+    ('font','if not sc_space(text[end-1]): break', 'if sc_space(text[end-1]): break'),
+    ('font','if exact and cl_styles_same_role', 'if not exact and cl_styles_same_role'),
+    ('font','if i!=0: n=cl_put(edit dst:, pos: n, part: b", ")','if i>1: n=cl_put(edit dst:, pos: n, part: b", ")'),
+    ('font','part: b"normal\\x00-exact-"','part: b"normal\\x00-apple-system-"'),
+    ('timeline','if ordinal==SC_NONE: return 0','if ordinal==SC_NONE: return 1'),
 ]

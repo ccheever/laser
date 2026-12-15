@@ -23,7 +23,11 @@ def body_code():
 def tests(raw):
     cases=collections.defaultdict(list)
     for tag,key,data,code,expected in csv.reader(raw.splitlines(),delimiter='\t'):
-        if tag in ('columns','column_long'):
+        if tag=='font':
+            test=f'cl_styles_test_font(text: {lit(key)}, code: {code}, expected: {lit(expected)})'
+        elif tag=='font_clear':
+            test=f'cl_styles_font_clear({lit(key)})=={code}'
+        elif tag in ('columns','column_long'):
             test=f'cl_styles_test_columns(pair: {str(tag=="columns").lower()}, name: {lit(key)}, text: {lit(data)}, code: {code}, expected: {lit(expected)})'
         elif tag=='trim_policy':
             label,parent=bytes.fromhex(key).split(b'\0')

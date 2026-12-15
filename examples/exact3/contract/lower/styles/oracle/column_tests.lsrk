@@ -20,3 +20,17 @@ pub fn test_cl_styles_column_limits() -> bool:
   if cl_styles_columns_longhand(name: b"\xff", text: b"1", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
   if cl_styles_columns_longhand(name: b"column-count", text: b"1", edit dst: dst.as_mut_slice().take_mut(8))!=CL_TAGS_BAD: return false
   return cl_styles_columns_longhand(name: b"column-count", text: b"1", edit dst: dst.as_mut_slice().take_mut(9))==9
+
+fn cl_styles_test_font(text: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let got=cl_styles_font(text:, edit dst: dst.as_mut_slice())
+  if got!=code or as_u32(got)!=expected.len: return false
+  return cl_same(a: dst.as_slice().take(expected.len), b: expected)
+
+pub fn test_cl_styles_font_limits() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,11]=fixed_new()
+  if cl_styles_font(text: b"\xff", edit dst: dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_styles_font(text: b"unset", edit dst: dst.as_mut_slice().take_mut(10))!=CL_TAGS_BAD: return false
+  return cl_styles_font(text: b"unset", edit dst: dst.as_mut_slice())==11

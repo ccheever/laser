@@ -612,3 +612,29 @@ pub(crate) fn columns_longhand(
     let [row]: [Expr; 1] = column_rows(name, text, span, false)?.try_into().unwrap();
     Ok(row)
 }
+
+pub(crate) fn font(text: &str, span: Span) -> Result<[Expr; 2], crate::LowerError> {
+    let mut dst = vec![0; 512];
+    let code = cl_ffi::cl_styles_font(text.as_bytes(), &mut dst).unwrap();
+    assert_ne!(code, u64::MAX);
+    record("font");
+    let (a, b) = std::str::from_utf8(&dst[..code as u32 as usize])
+        .unwrap()
+        .split_once('\0')
+        .unwrap();
+    if code >> 32 == 0 {
+        return Ok([Expr::Str(a.into(), span), Expr::Str(b.into(), span)]);
+    }
+    assert_eq!(a, "lower-css-shorthand");
+    Err(crate::LowerError {
+        id: "lower-css-shorthand",
+        message: b.into(),
+        span,
+    })
+}
+
+pub(crate) fn font_clear(text: &str) -> Option<&'static str> {
+    let index = cl_ffi::cl_styles_font_clear(text.as_bytes()).unwrap();
+    record("font_clear");
+    [None, Some("inherit"), Some("unset")][index as usize]
+}

@@ -210,3 +210,12 @@ length and string bytes, and byte 2 precedes the eight bytes of an
 f64. Integers and floats use little endian. High word one selects the
 literal span and publishes the ID, NUL and message instead. The low
 word counts bytes. CL_TAGS_BAD discards the output.
+
+## Font shorthand
+
+cl_styles_font_clear returns 1 for inherit, 2 for unset, 0 otherwise
+and CL_NONE for invalid UTF-8. cl_styles_font needs 512 output bytes
+for the pinned schema. A zero high word publishes style, NUL and size.
+High word one publishes diagnostic ID, NUL and message at the literal
+span. The low word counts bytes. Discard output on CL_TAGS_BAD.
+Both font and timeline use the unchanged schema ROM from kernel/style.

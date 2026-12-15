@@ -66,6 +66,8 @@ def shorthand_bridge(text, tag_data):
     text=replace(text,'fn check_text_box(', '    crate::lower_style_k::check_text_box(tag, parent_tag, attrs)')
     text=replace(text,'fn columns(', '    crate::lower_style_k::columns(text, span)')
     text=replace(text,'fn columns_longhand(', '    crate::lower_style_k::columns_longhand(name, text, span)')
+    text=replace(text,'fn font(', '    crate::lower_style_k::font(text, span)')
+    text=replace(text,'fn font_clear(', '    crate::lower_style_k::font_clear(text)')
     choices=[]
     while tag_data:
         family,k=tag_data[:2]

@@ -402,5 +402,23 @@
       "column_long": 98,
       "line_width": 108
     }
+  },
+  "font": {
+    "commands": [
+      "laser verify styles.lsrk --lean",
+      "laser test new.lsrk (oracle/check.py replay with the listed vector families and all private probes)"
+    ],
+    "source_sha256": "885d63596b5885f399485ec6ea4c0ba016e3a7f29ca0a1f57765746a6bb66854",
+    "vectors_sha256": "76dac0c3b4e3409c7264ac2466a9ed8611919d0a9e008062334cf9086d7203f5",
+    "approved": 1842,
+    "residual": 1096,
+    "tests": 60,
+    "vectors": {
+      "font": 152,
+      "font_clear": 152,
+      "timeline": 387
+    },
+    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "compiler_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062"
   }
 }
