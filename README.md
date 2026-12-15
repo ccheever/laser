@@ -213,8 +213,37 @@ Use `requires` with u32 or bool parameters, fields, lengths, comparisons,
 logic and checked u32 addition, subtraction or multiplication.
 Keep postconditions, projected parameters and transfers of ownership
 outside this subset. Use private records for checked constructors.
-Imported records cannot serve as slice rows. Foreign callers must supply
-valid, initialized fields, including [boolean values](llp/0043.018-boolean-fields.rfc.md#revised-foreign-contract).
+Foreign callers must supply valid, initialized fields, including
+[boolean values](llp/0043.018-boolean-fields.rfc.md#revised-foreign-contract).
+
+A sibling can [borrow rows](llp/0043.025.003-row-calls.rfc.md#across-a-call)
+of a shared record when every field, including each nested field, is a
+fixed-width number. For example, add two files beside `fields.lsrk`.
+
+```text
+// pairs.lsrk
+from "fields.lsrk" import Pair
+
+pub fn swap_first(src: Slice[Pair], edit dst: Slice[Pair]) -> bool:
+	if src.len==0 or dst.len==0: return false
+	let p=src[0]
+	dst[0]=Pair(left: p.right, right: p.left)
+	return true
+```
+
+```text
+// client.lsrk
+from "fields.lsrk" import Pair
+from "pairs.lsrk" import swap_first
+
+pub fn copy_pair(src: Slice[Pair], edit dst: Slice[Pair]) -> bool:
+	return swap_first(src:, edit dst:)
+```
+
+Run `laser check client.lsrk`. The caller supplies separate initialized
+arrays. A successful call replaces only the first destination pair.
+`Selection` above contains a Boolean, so pass it individually. Local
+fixed arrays of records still require a flat, locally declared row.
 
 [Borrowed arenas](llp/0043.021-borrowed-arenas.rfc.md#internal-calls-and-host-names)
 stay within a Wasm invocation. Create the arena in the root or a private
