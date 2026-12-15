@@ -161,7 +161,7 @@ def challenge(section, ws, work):
         rejected[name] = [stage, test, result.returncode]
         if name in {"cr_binding", "cr_cut", "cr_fill", "cr_schedule",
                     "cr_cached", "cr_freeze", "cr_publish", "cr_stage", "cr_locate",
-                    "cr_debit", "cr_gate_walk"}:
+                    "cr_debit", "cr_gate_walk", "cr_walk"}:
             assert stage=="app-modules"
             flag.unlink()
             env["REGIONS_SILENT_DEFAULT"]="1"

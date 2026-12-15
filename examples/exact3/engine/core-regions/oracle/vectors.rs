@@ -568,6 +568,23 @@ fn gates() {
         });
     }
     let f = forest(&p);
+    // Render the same tree without a gate. The ordinary append cursor
+    // has its own ABI entry, and must complete both siblings after a pop.
+    let (plain, _) = f.render(
+        &p,
+        &mut Subject(Value::list(vec![Value::Bool(true)])),
+        &Default::default(),
+        &Default::default(),
+        &mut None,
+    ).unwrap();
+    assert_eq!(plain.len(), 2);
+    let children = &plain[0].children;
+    assert_eq!(children.len(), 2);
+    assert_eq!(children[0].children.len(), 1);
+    assert!(children[0].children[0].children.is_empty());
+    assert!(children[1].children.is_empty() && plain[1].children.is_empty());
+    assert_eq!(children[1].row.key, format!("{}/1", plain[0].row.key));
+    assert_eq!(children[0].children[0].row.key, format!("{}/0/0", plain[0].row.key));
     println!("pub fn test_cr_gates() -> bool:");
     for n in 0..27 {
         let stands = [n % 3, n / 3 % 3, n / 9, 1, 0];
