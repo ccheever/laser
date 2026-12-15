@@ -162,7 +162,7 @@ def main():
         "compiler_pin":pin, "host":platform.platform(), "rustc":run("rustc","--version").decode().strip(),
         "inputs_sha256":started,
         "scope":builds["combined"]["production"],
-        "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"] if Path(name,"evidence.json").exists()},
+        "group_evidence":{name:name+"/evidence.json" for name in builds["combined"]["group_checks"]},
         "supplemental_vertical":vertical_extra,
         "adapter_bypasses":check_bypass(link),
         "commands":commands, "rung1":builds, "rung2":replay, "rung3":integrated,
@@ -171,6 +171,11 @@ def main():
     }
     assert compiler_pin()==pin
     assert inputs()==started, "Block sources changed during check. Rerun in a stable checkout."
+    for name,digest in builds["combined"]["group_report_sha256"].items():
+        data=(tmp/(name+"-evidence.json")).read_bytes()
+        assert hashlib.sha256(data).hexdigest()==digest
+        assert json.loads(data)["compiler_pin"]==pin
+        Path(name,"evidence.json").write_bytes(data)
     Path("aggregate.csv").write_bytes((tmp/"aggregate.csv").read_bytes())
     evidence.write_text(json.dumps(report,indent=2)+"\n")
     print("Wrote",evidence)

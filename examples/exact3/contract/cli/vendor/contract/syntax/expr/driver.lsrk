@@ -43,9 +43,10 @@ fn cs_p_expr(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx
       let _=cs_ex_restore(edit p:, edit x:, edit f:)
     if f.state==CS_EX_PART:
       p.expression_ranges=f.occ
-      if x.status!=118:
-        x.logs=f.logs
-        p.names=f.names
+      // Each fragment owns its checkpoint, including when a nested
+      // fragment failed its trailing-token check.
+      x.logs=f.logs
+      p.names=f.names
       let _=cs_ex_end_fragment(edit p:, edit f:)
     x.top=f.floor
     if x.top<=base: break

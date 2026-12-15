@@ -219,3 +219,30 @@ pub fn col_run_edge(count,length: u32,stopped,forward: bool) -> u32:
 @export_abi
 pub fn col_run_limited(counts: Slice[u32],left,right: u32,local,prior: bool) -> bool:
 	return counts.len<4 or left!=counts[2] or right!=counts[3] or (local and prior)
+
+// The same cursor handles identity search (stop at a match) and
+// view comparison (stop at a difference). The caller lends an
+// ordered pair or an anchor and a row only when asked for a slot.
+@export_abi
+pub fn col_run_walk(edit slot: Slice[u32],count: u32,search,reply,equal: bool) -> u32:
+	if slot.len==0: return 0
+	if not reply:
+		slot[0]=0
+	else:
+		if slot[0]>=count: return 0
+		if equal==search: return 2
+		slot[0]+=1
+	if slot[0]==count: return 3
+	return 1
+
+@export_abi
+pub fn col_run_pair(tag,other,kind,peer: u32,payload: bool) -> bool:
+	return tag==other and kind==peer and payload
+
+// Drive a bounded range in either direction. 0 ends the range, 1
+// requests the first remaining item and 2 requests the last.
+@export_abi
+pub fn col_run_take(want,used: u32,forward: bool) -> u32:
+	if used>=want: return 0
+	if forward: return 1
+	return 2

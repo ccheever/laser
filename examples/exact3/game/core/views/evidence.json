@@ -1,25 +1,25 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "binary_sha256": "3e03256ac2f69c817556f71294c0e8d42bf2496925555f6ff98c8bc654693062",
-  "archive_sha256": "21a4ce3ff3d63848ebdab5b91e980fceaebb4de5c496d942e238eec8d248cfa1",
-  "joined_sha256": "708814309a6b565d49e4ac0212e0f1ea00065d4193dd4248abf495073f0c6ea1",
+  "binary_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
+  "archive_sha256": "12b20dc55e4dce82d2acad31d64d8a99ee7d09a3644e91c993affadf7c805999",
+  "joined_sha256": "09fb478abf184cc0d71bee66ab2d2addf97935bc57ec836ff88a331d367cf2e0",
   "rung1": {
     "command": "laser verify views.lsrk --lean --target=TARGET --json + laser build views.lsrk --lean --release --target=TARGET",
     "native64": {
-      "approved": 389,
-      "residual": 274
+      "approved": 433,
+      "residual": 316
     },
     "wasm32": {
-      "approved": 389,
-      "residual": 274
+      "approved": 433,
+      "residual": 316
     }
   },
   "rung2": {
     "command": "cargo build --offline --locked --release -p exact-game-core, record, cmp, laser test tests.lsrk, laser build replay.lsrk --lean --release --target=wasm32, node oracle/wasm.mjs, oracle/bytes.sh",
-    "vectors": 811,
+    "vectors": 821,
     "kinds": {
       "around": 107,
       "audit": 85,
@@ -28,6 +28,7 @@
       "branch": 2,
       "chase": 1,
       "edited": 2,
+      "extent": 10,
       "future": 10,
       "ids": 1,
       "init": 3,
@@ -43,10 +44,10 @@
       "rig": 26,
       "rollback": 2
     },
-    "vector_sha256": "cfd4eb933b4264433e96f4c82dc4ad43d1ba947fb46e2d4736e1edc0afa500a3",
-    "native_sanitized_pilot": 148,
-    "wasm32": 148,
-    "mutations_refused": 52,
+    "vector_sha256": "2db54d0832c44e217b5494d894c835210422735888c3c3d3cec2c75d51b52f5a",
+    "native_sanitized_pilot": 161,
+    "wasm32": 161,
+    "mutations_refused": 57,
     "generated_per_entry": {
       "anchor_store": 1000000,
       "anchor_find": 1000000,
@@ -54,7 +55,7 @@
       "ordered_instance": 1000000,
       "look_name": 1000000
     },
-    "regular_tests": 96
+    "regular_tests": 104
   },
   "rung3": {
     "core": {
@@ -84,10 +85,10 @@
       "view_resize": 2
     },
     "command": "laser build combined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libcombined.a",
-    "archive_sha256": "e3758d6af7a6d8b45f2afa11d81e391cc04d22cf043c1f9e777b63289312ea77",
-    "joined_sha256": "a603b8f2a90644836d7cfeabe86bc650c3a12669522b86b1c7b8f93cb90b1a14",
-    "approved": 1955,
-    "residual": 1442,
+    "archive_sha256": "3ea27f0cd44dfe71038b9d6f13fd1f0f1cb56cc135916da57f079a1c3793452e",
+    "joined_sha256": "c77faedb3bc7fbaeb22d3193c1b976de6bb5461567412669957d144c58de47a5",
+    "approved": 2132,
+    "residual": 1595,
     "bypasses_refused": [
       "gc_sim_advance_around",
       "gc_sim_present",

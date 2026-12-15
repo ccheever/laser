@@ -1,0 +1,130 @@
+from "radix.lsrk" import base_nibble, base_hex_digit, base_padded
+from "trust_origin.lsrk" import trust_valid_origin_url
+
+fn xtc_wire_add(edit dst: Slice[u8], p: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=p+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<s.len:
+			dst[as_u32(p)+i]=s[i]
+	return end
+
+fn xtc_wire_nat(edit dst: Slice[u8], p, value: u64) -> u64:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let n=base_padded(x: value, hex: false, upper: false, width: 1, at: 0, edit dst: buf.as_mut_slice())
+	return xtc_wire_add(edit dst:, p:, s: buf.as_slice().take(as_u32(n)))
+
+fn xtc_wire_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn xtc_wire_alpha(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn xtc_wire_lower(s: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	if s.len!=n: return false
+	for i in 0..<n:
+		let c=s[i]
+		if not xtc_wire_digit(c) and (c<97 or c>102): return false
+	return true
+
+@export_abi
+pub fn xtc_release_decode(s: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len%2!=0 or s.len/2!=dst.len or not xtc_wire_lower(s:, n: s.len): return false
+	for i in 0..<dst.len:
+		let hi=base_nibble(as_u32(s[2*i]))
+		let lo=base_nibble(as_u32(s[2*i+1]))
+		dst[i]=as_u8(hi*16+lo)
+	return true
+
+@export_abi
+pub fn xtc_release_signature_hex(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if bytes.len>dst.len/2: return false
+	for i in 0..<bytes.len:
+		let c=as_u32(bytes[i])
+		dst[2*i]=base_hex_digit(n: c>>4, upper: false)
+		dst[2*i+1]=base_hex_digit(n: c&15, upper: false)
+	return true
+
+@export_abi
+pub fn xtc_release_signed_message(sequence, signed_at: u64, target, commit, record, core: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var p=xtc_wire_add(edit dst:, p: 0, s: b"exact-toolchain-head-v2\x0a")
+	p=xtc_wire_nat(edit dst:,p:,value: sequence)
+	p=xtc_wire_add(edit dst:,p:,s: b"\x0a")
+	p=xtc_wire_nat(edit dst:,p:,value: signed_at)
+	p=xtc_wire_add(edit dst:,p:,s: b"\x0a")
+	p=xtc_wire_add(edit dst:,p:,s: target)
+	p=xtc_wire_add(edit dst:,p:,s: b"\x0a")
+	p=xtc_wire_add(edit dst:,p:,s: commit)
+	p=xtc_wire_add(edit dst:,p:,s: b"\x0a")
+	p=xtc_wire_add(edit dst:,p:,s: record)
+	p=xtc_wire_add(edit dst:,p:,s: b"\x0a")
+	p=xtc_wire_add(edit dst:,p:,s: core)
+	return xtc_wire_add(edit dst:,p:,s: b"\x0a")
+
+// The Rust label grammar does not forbid numeric identifiers such as 01
+// outside the three core numbers. A '-' after '+' is an ordinary byte.
+@export_abi
+pub fn xtc_release_is_valid_semver_label(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if v.len==0 or v.len>64: return false
+	var p: u32=0
+	for field in 0..<3:
+		let begin=p
+		while p<v.len and xtc_wire_digit(v[p]): p+=1
+		if p==begin or (p-begin>1 and v[begin]==48): return false
+		if field!=2:
+			if p==v.len or v[p]!=46: return false
+			p+=1
+	if p==v.len: return true
+	if v[p]!=45 and v[p]!=43: return false
+	var build=v[p]==43
+	p+=1
+	var start=p
+	while p<v.len:
+		let c=v[p]
+		if c==46 or c==43:
+			if p==start or (c==43 and build): return false
+			if c==43: build=true
+			start=p+1
+		else if c!=45 and not xtc_wire_digit(c) and not xtc_wire_alpha(c): return false
+		p+=1
+	return p>start
+
+// Zero means invalid. Otherwise return the byte count, even on a size
+// query with an empty loan. Blob path construction alone accepts any
+// spelling. Fetch and read validate digests first (kind 6).
+@export_abi
+pub fn xtc_transport_name(kind: u32, value: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if kind==0: return xtc_wire_add(edit dst:,p: 0,s: b"head.json")
+	if kind==1 and not xtc_wire_lower(s: value,n: 40): return 0
+	if (kind==4 or kind==6) and not xtc_wire_lower(s: value,n: 64): return 0
+	var p: u64=0
+	if kind==3: p=xtc_wire_add(edit dst:,p:,s: b"trust/")
+	if kind==4: p=xtc_wire_add(edit dst:,p:,s: b"catalog/")
+	if kind==5: p=xtc_wire_add(edit dst:,p:,s: b"commits/")
+	p=xtc_wire_add(edit dst:,p:,s: value)
+	if kind==1: return xtc_wire_add(edit dst:,p:,s: b".json")
+	if kind==2 or kind==6: return xtc_wire_add(edit dst:,p:,s: b".tar.gz")
+	if kind==4: return xtc_wire_add(edit dst:,p:,s: b".txt")
+	if kind==3 or kind==5: return p
+	return 0
+
+@export_abi
+pub fn xtc_http_validate_origin_url(base: Slice[u8], allow: bool) -> bool:
+	facets no_gc, fuel
+	return trust_valid_origin_url(s: base, allow:)
+
+@export_abi
+pub fn xtc_transport_url(base, object: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var end=base.len
+	while end>0 and base[end-1]==47: end-=1
+	var p=xtc_wire_add(edit dst:,p: 0,s: base.take(end))
+	p=xtc_wire_add(edit dst:,p:,s: b"/")
+	return xtc_wire_add(edit dst:,p:,s: object)

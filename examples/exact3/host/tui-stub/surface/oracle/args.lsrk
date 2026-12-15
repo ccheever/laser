@@ -1,0 +1,38 @@
+fn tui_args_columns(nodes: Slice[u8], heads,data: Slice[u64], count: u32) -> bool:
+	facets fuel
+	var r=plan_reader_new()
+	for i in 0..<count:
+		if heads[i]!=plan_reader_u64(edit r:,data: nodes): return false
+		if data[i]!=plan_reader_u64(edit r:,data: nodes): return false
+	return true
+
+fn tui_args_case(raw: Slice[u8],arity,code: u32,pos,x,y,n: u64,nodes,text: Slice[u8]) -> bool:
+	facets fuel
+	var progress: FixedArray[u64, 4]=fixed_new()
+	var heads: FixedArray[u64, 65]=fixed_new()
+	var data: FixedArray[u64, 65]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let status=tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice())
+	if status!=code or progress[0]!=pos or progress[1]!=x or progress[2]!=y or progress[3]!=n: return false
+	if status!=0: return true
+	if x*16!=as_u64(nodes.len) or y!=as_u64(text.len) or not dst.as_slice().eq_at(0,text): return false
+	let count=as_u32(x)
+	if not tui_args_columns(nodes:,heads: heads.as_slice(),data: data.as_slice(),count:): return false
+	if count!=0:
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice().take_mut(count-1),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice())!=0xfffffffd: return false
+		if progress[1]!=x or progress[2]!=y: return false
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice().take_mut(count-1),edit text: dst.as_mut_slice())!=0xfffffffd: return false
+	if text.len!=0:
+		if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: dst.as_mut_slice().take_mut(text.len-1))!=0xfffffffd: return false
+		if progress[1]!=x or progress[2]!=y: return false
+	for i in 0..<64: dst[i]=0xff
+	if tui_args(raw:,arity:,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice().take_mut(count),edit data: data.as_mut_slice().take_mut(count),edit text: dst.as_mut_slice().take_mut(text.len))!=0: return false
+	return dst.as_slice().eq_at(0,text)
+
+pub fn test_tui_args_short_progress() -> bool:
+	facets fuel
+	var progress: FixedArray[u64, 3]=fixed_new()
+	var heads: FixedArray[u64, 1]=fixed_new()
+	var data: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	return tui_args(raw: b"\x03",arity: 1,edit progress: progress.as_mut_slice(),edit header: heads.as_mut_slice(),edit data: data.as_mut_slice(),edit text: text.as_mut_slice())==0xffffffff

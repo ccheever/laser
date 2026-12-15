@@ -45,6 +45,9 @@ fn main() {
     for track in tracks() {
         let t = Glow::new(track).emissive;
         let words = glow_words(&t);
+        // Display clocks are byte-aligned. Public callers can also
+        // supply phases falling between 16-bit interpolation units.
+        reading(&mut extra, words, t.start.0 + 1, 0.12345678);
         classes.extend(input(&t));
         classes.extend(words);
         let start = t.start.0.saturating_sub(2);

@@ -20,14 +20,15 @@ loop cutpoint. Expressing the same domain as >0 passed.
 [Raw pairs](oracle/bench.txt) measure one million below calls with a
 changing bound and checksum, optimized for both languages. One warmup
 pair precedes nine alternating pairs. Compare median elapsed ns and
-process peak RSS. Rust measured 1.95 ms, K 4.75 ms. Both reached 1536 KiB.
+process peak RSS. Rust measured 2.22 ms, K 7.28 ms. Both reached 1536 KiB.
 This includes one FFI call per K sample. Neither kernel allocates. The
 shared host, active builds and range of Rust times make the magnitude
 uncertain. This measures a kernel only and gives no replacement evidence.
 
 No Exact3 stand-in is needed for rng.rs. Follow the frozen layout for
-subsequent modules. Full comparison, process and command handling remain
-with Rust and other assigned writers.
+subsequent modules. K now plans batches and claims work in each phase.
+Process and thread primitives and command handling remain with Rust
+and other assigned writers.
 
 ## Records and loans
 
@@ -55,7 +56,9 @@ The lead accounts for 652 lines in four Rust source files and 102 in
 refusal_tests.rs. The two refusal tests run against the original runner
 and provide inputs at the classifier and census boundaries. lib.rs stays
 with compare. The generator and observation driver have separate owners.
-The [handoff snapshot](aggregate.csv) retains the other 36 files at zero.
+The [handoff snapshot](aggregate.csv) also includes the five files in
+[compare](compare/research.md). Its status follows the separate ledger
+for each writer.
 
 The capture module compiles the original bodies with test-only callers.
 For the embedded case modules it records arguments, calls Rust and runs
@@ -76,14 +79,16 @@ checks also run under the sanitizers, Pilot and Wasm.
 | census | 104 reasons and 13 observations | 16 | 11 |
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
-All 131 tests passed on each of four targets. The combined library has
-414 Lean-approved and 425 residual sites. Totals for isolated libraries
+All 131 lead tests passed on each of four targets. The lead and
+comparison build has 822 Lean-approved and 683 residual sites.
+The 42 cross-module record tests also passed on each target, covering
+all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
 faults failed a replay. The harness also exercised four slice guards and
 rejected early returns in all 15 adapter entry points. The integration
 build records the first completed call to each binding in a process.
 No return switch is present in that build. The crate exercised all 18
-exports.
+lead exports. The compare checks track additional bindings.
 
 The wider [fault samples](oracle/mutations.tsv) cover all 65 available
 RNG changes and 40 per other file. Seed 1 was used throughout. The final
@@ -133,8 +138,8 @@ For an extra comparison the two 105-test library executables ran with
 [The separate results](oracle/ignored.json) show the four differences
 between the 61 plan opcodes and 54 Lean opcodes, plus the timer test's
 two receipts where zero were expected. The opt-in state-path test passed.
-It also runs independently in the standard check. The other nine opt-in
-tests are supplementary and excluded from the default suite totals.
+It runs independently in the standard check, as does the fresh-Lean
+gate refusal test. Opt-in tests are excluded from default suite totals.
 
 The adapter converts values and owns physical Vec backing in the Rust
 test process. No Rust map or set feeds the next census calculation.
@@ -152,3 +157,22 @@ preorder. The draw benchmark gives no end-to-end speed claim.
 One import file now serves the flat difftest records. Separate ownership
 for private upstream fields still requires source joining. Keep the
 language unchanged for this group. No independent review was performed.
+
+## Joined build and comparison work
+
+The record import experiment covers every frozen type, all 194 fields
+and all four targets. The private declarations in the two upstream
+type files still require a join. The root check also builds every
+landed writer in GROUPS.tsv order. On 9d7587d8 the two groups through
+corpus.lsrk give 906 approved sites and 752 residual checks in both
+the native and Wasm build. The number of sites changes with staged
+dependencies. Keep residual checks enabled.
+
+The [comparison study](compare/research.md) records each isolated
+oracle, the controlled responses for missing providers, the six
+mutation samples and integrated fixture calls. The gate uses the
+vendored digest and codec, and the scheduler uses the vendored radix
+functions. The Unix component encoding for PathBuf ordering is local.
+The gate also uses its index heap. No test provider supplies answers
+to the integrated suite. In the actual crate, the still-unported
+compiler, runner, evaluator, scripts and Lean driver are Rust.

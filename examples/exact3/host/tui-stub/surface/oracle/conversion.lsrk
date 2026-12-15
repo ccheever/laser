@@ -1,0 +1,70 @@
+fn tui_conversion_gate(reply: bool,depth,kind,tag: u32,bits: u64,want: u32) -> bool:
+	return tui_wire_action(reply:,depth:,kind:,tag:,elem: kind==4 or kind==5,bits:)==want
+
+fn tui_conversion_scalar(kind,tag: u32,bits: u64,text,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let action=tui_wire_action(reply: true,depth: 0,kind:,tag:,elem: kind==4,bits:)
+	let n=tui_wire_emit(action:,payload: bits,text:,edit dst: dst.as_mut_slice())
+	if n==0 or n>want.len: return false
+	if tui_wire_emit(action:,payload: bits,text:,edit dst: dst.as_mut_slice().take_mut(n-1))!=0xffffffff: return false
+	var end=n
+	if action==5:
+		let next=tui_wire_action(reply: true,depth: 1,kind: 0,tag:,elem: false,bits:)
+		if next!=0: return false
+		let k=tui_wire_emit(action: next,payload: bits,text: b"",edit dst: dst.as_mut_slice().tail_mut(n))
+		if k!=9: return false
+		end+=k
+	return end==want.len and dst.as_slice().eq_at(0,want)
+
+fn tui_conversion_pair(kind,count: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let action=tui_wire_action(reply: true,depth: 0,kind:,tag: 6,elem: kind==5,bits: 0)
+	let n=tui_wire_emit(action:,payload: as_u64(count),text: b"",edit dst: dst.as_mut_slice())
+	if n!=5: return false
+	var end=n
+	for i in 0..<count:
+		var bits: u64=0x4028000000000000
+		var field: u32=0
+		if i==1:
+			bits=0xbff0000000000000
+			if kind==6:
+				field=1
+				bits=1
+		let next=tui_wire_action(reply: true,depth: 1,kind: field,tag: field,elem: false,bits:)
+		let k=tui_wire_emit(action: next,payload: bits,text: b"",edit dst: dst.as_mut_slice().tail_mut(end))
+		if k>9: return false
+		end+=k
+	return end==want.len and dst.as_slice().eq_at(0,want)
+
+fn tui_conversion_deep(want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 73]=fixed_new()
+	for depth in 0..<65:
+		var kind: u32=4
+		if depth==64: kind=0
+		let bits: u64=0x3ff0000000000000
+		let action=tui_wire_action(reply: true,depth:,kind:,tag: 0,elem: kind==4,bits:)
+		let n=tui_wire_emit(action:,payload: bits,text: b"",edit dst: dst.as_mut_slice().tail_mut(depth))
+		if n==0xffffffff: return false
+	return dst.as_slice().eq_at(0,want)
+
+pub fn test_tui_conversion_refusals() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	dst[0]=42
+	if tui_wire_action(reply: false,depth: 65,kind: 7,tag: 0,elem: false,bits: 0)!=10: return false
+	if tui_wire_action(reply: false,depth: 64,kind: 3,tag: 3,elem: false,bits: 0)!=3: return false
+	for i in 0..<2:
+		let reply=i==1
+		if tui_wire_action(reply:,depth: 0,kind: 4,tag: 5,elem: false,bits: 0)!=13: return false
+		if tui_wire_action(reply:,depth: 0,kind: 5,tag: 6,elem: false,bits: 0)!=14: return false
+		if tui_wire_action(reply:,depth: 0,kind: 4,tag: 4,elem: false,bits: 0)!=4: return false
+	if tui_wire_emit(action: 8,payload: 0,text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_wire_emit(action: 1,payload: 2,text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_wire_emit(action: 2,payload: 0,text: b"\xff",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if tui_wire_emit(action: 6,payload: 0x100000000,text: b"",edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	if dst[0]!=42: return false
+	if tui_wire_emit(action: 7,payload: 0xffffffff,text: b"",edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"\x07\xff\xff\xff\xff")

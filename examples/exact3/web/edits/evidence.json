@@ -1,0 +1,27 @@
+{
+  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Darwin arm64",
+  "rung1": {
+    "command": "laser verify web.lsrk --lean",
+    "approved": 598,
+    "residual": 477
+  },
+  "differential": {
+    "vectors": 95,
+    "command": "laser test tests.lsrk --json",
+    "ok": true,
+    "passed": 11,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 4207.879
+  }
+}

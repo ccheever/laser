@@ -62,6 +62,11 @@ def comparison(r):
                   "LaserMutSliceU32 p={wake_rows_buf,wake_rows.len};",
                   "for(int j=52;j<56;j++)p.ptr[j]=11+j;"])
     call="laser_at_selection_press_haptics(nodes,bindings,derives,code,spans,text,names,p,"
-    for nw,nv,result in [(0,values,2),(work,0,2),(work,values,int(r["haptics"]))]:
+    p=r["wake_rows"]
+    exact=len(p)
+    room=5+len(r["code"])+2*sum(p[i+1]//5 for i in range(p[6],p[7],4))
+    result_at_minimum=int(r["haptics"]) if room<=exact else 2
+    for nw,nv,result in [(0,values,2),(work,0,2),(exact-1,values,2),(work,exact-1,2),
+                         (exact,exact,result_at_minimum),(work,values,int(r["haptics"]))]:
         lines.append(f"if({call}(LaserMutSliceU32){{w,{nw}}},(LaserMutSliceU64){{vals,{nv}}},&id)||id!={result})return 1;")
     return lines+["for(int j=52;j<56;j++)if(p.ptr[j]!=11+j)return 1;","}"]

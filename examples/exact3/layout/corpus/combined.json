@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "groups": {
     "frames": [
@@ -42,6 +42,36 @@
       "engine/vendor/base/libm/integral.lsrk",
       "engine/metrics.lsrk"
     ],
+    "captures": [
+      "captures/vendor/base/digest.lsrk",
+      "captures/vendor/base/json.lsrk",
+      "captures/captures.lsrk",
+      "captures/parse.lsrk",
+      "captures/browser.lsrk",
+      "captures/store.lsrk"
+    ],
+    "computed": [
+      "computed/names.lsrk",
+      "computed/computed.lsrk",
+      "computed/observe.lsrk"
+    ],
+    "ledger": [
+      "ledger/shape.lsrk",
+      "ledger/main.lsrk",
+      "ledger/ledger.lsrk",
+      "ledger/floor.lsrk",
+      "ledger/representatives.lsrk",
+      "ledger/reduce.lsrk"
+    ],
+    "controls": [
+      "controls/client.lsrk",
+      "controls/effect_controls.lsrk",
+      "controls/flex_keywords.lsrk",
+      "controls/read.lsrk",
+      "controls/families.lsrk",
+      "controls/mod.lsrk",
+      "controls/tests.lsrk"
+    ],
     "inline": [
       "inline/tags.lsrk",
       "inline/tape.lsrk",
@@ -56,23 +86,92 @@
       "inline/repairs.lsrk",
       "inline/paragraph_edges.lsrk",
       "inline/cases.lsrk",
-      "inline/vendor/base/digest.lsrk",
       "inline/compare.lsrk",
       "inline/jobs.lsrk",
       "inline/seeds.lsrk",
       "inline/tree.lsrk"
+    ],
+    "blocks": [
+      "blocks/aligned_collapse.lsrk",
+      "blocks/block_justify.lsrk",
+      "blocks/button_box.lsrk",
+      "blocks/clamp.lsrk",
+      "blocks/clearance_nested.lsrk",
+      "blocks/floats.lsrk",
+      "blocks/margins.lsrk",
+      "blocks/rtl_overflow.lsrk",
+      "blocks/rtl_placement.lsrk",
+      "blocks/style_support.lsrk",
+      "blocks/viewport_direction.lsrk",
+      "blocks/writing_mode.lsrk",
+      "blocks/calculated_width.lsrk"
     ]
   },
   "checks": {
     "styles": 0,
     "generator": 0,
     "engine": 0,
-    "inline": 0
+    "captures": 0,
+    "computed": 0,
+    "ledger": 0,
+    "controls": 0,
+    "inline": 0,
+    "blocks": 0
   },
   "mode": [
     "full"
   ],
   "base": {
+    "captures/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "captures/vendor/base/digest.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "captures/vendor/base/json.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/number.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/pull.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/radix.lsrk": [
+      "006"
+    ],
+    "captures/vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
+    "computed/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "computed/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006"
+    ],
+    "computed/vendor/base/number.lsrk": [
+      "006"
+    ],
+    "computed/vendor/base/text.lsrk": [
+      "005",
+      "006"
+    ],
     "engine/vendor/base/libm/integral.lsrk": [
       "005",
       "006"
@@ -129,7 +228,7 @@
       "006"
     ]
   },
-  "sha256": "76f04387b6005045d8d0d76aba0c9842bbb1a35131a50577a75a1b44a6d88b63",
+  "sha256": "7e28a06065c2d24f70ef52eb2b887738dc2034eb4e27038265d906657f6aa88e",
   "shared": {
     "records": [
       "LcSpan",
@@ -175,14 +274,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 4144,
-    "total": 5804,
-    "residual": 1660
+    "approved": 5421,
+    "total": 7542,
+    "residual": 2121
   },
   "wasm32": {
-    "approved": 4144,
-    "total": 5804,
-    "residual": 1660
+    "approved": 5421,
+    "total": 7542,
+    "residual": 2121
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -196,19 +295,19 @@
   "failures": [],
   "coverage": {
     "scope": 102,
-    "claimed": 27,
+    "claimed": 58,
     "rungs": {
       "0": {
-        "files": 75,
-        "lines": 20538
+        "files": 44,
+        "lines": 11070
       },
       "1": {
         "files": 0,
         "lines": 0
       },
       "2": {
-        "files": 27,
-        "lines": 9404
+        "files": 58,
+        "lines": 18872
       },
       "3": {
         "files": 0,
@@ -221,16 +320,16 @@
     },
     "status": {
       "complete": {
-        "files": 16,
-        "lines": 3780
-      },
-      "untouched": {
-        "files": 75,
-        "lines": 20538
+        "files": 17,
+        "lines": 3838
       },
       "partial": {
-        "files": 10,
-        "lines": 5337
+        "files": 40,
+        "lines": 14747
+      },
+      "untouched": {
+        "files": 44,
+        "lines": 11070
       },
       "replayed": {
         "files": 1,

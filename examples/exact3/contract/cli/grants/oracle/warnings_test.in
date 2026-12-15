@@ -1,0 +1,20 @@
+from "warnings.lsrk" import cli_grant_warning
+
+fn cli_warn_case(kind: u32, call, data, parts, table, text: Slice[u8], ts: bool, message: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var lines: FixedArray[u32, 16]=fixed_new()
+	var catalog: FixedArray[u32, 2]=fixed_new()
+	var keys: FixedArray[u32, 128]=fixed_new()
+	var lits: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=cli_unpack(data: parts, edit rows: lines.as_mut_slice())
+	let m=cli_unpack(data: table, edit rows: catalog.as_mut_slice())
+	lits[1]=text.len
+	for shorter in 0..<2:
+		if shorter>message.len: break
+		let result=cli_grant_warning(kind:, call:, data:, base: b"nl", text:, lines: lines.as_slice().take(n), table: catalog.as_slice().take(m), lits: lits.as_slice(), ts:, valid: true, edit keys: keys.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(message.len-shorter))
+		if shorter!=0:
+			if result!=-1: return false
+		else:
+			if result!=as_i64(message.len) or not dst.as_slice().eq_at(0,message): return false
+	return true

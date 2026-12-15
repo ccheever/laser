@@ -151,3 +151,20 @@ pub mod bytecode {
     extern crate alloc;
     include!(concat!(env!("CARGO_MANIFEST_DIR"), "/examples/at_core_tables.in"));
 }
+
+// Preserve every edge, including absent ones. The stamp provider
+// consumes a compact parent column and a separate boundary column.
+pub fn vector_edges(plan: &Plan) -> (Vec<u32>, Vec<u32>) {
+    let id = |p: Option<exact_plan::NodesId>| p.map_or(u32::MAX, |i| i.0);
+    let parents = plan.nodes.iter().map(|n| id(n.parent)).collect();
+    let edges = plan.regions.iter().map(|r| id(r.parent))
+        .chain(plan.component_uses.iter().map(|u| id(u.parent)))
+        .chain(plan.component_slots.iter().map(|s| id(s.parent))).collect();
+    (parents, edges)
+}
+
+// The upstream vector port does not yet expose the complete lowerer.
+// Only its accepted root column crosses this interface.
+pub fn lowered(plan: &Plan) -> Vec<u32> {
+    exact_vector::lower::lower_plan(plan, None).0.into_iter().map(|r| r.site).collect()
+}

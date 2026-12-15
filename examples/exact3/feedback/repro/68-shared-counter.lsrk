@@ -1,0 +1,6 @@
+var cp_entries: u64=0
+
+pub fn cp_count(n: u64) -> u64:
+	facets no_gc
+	cp_entries+=n
+	return cp_entries

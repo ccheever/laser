@@ -125,3 +125,99 @@ pub fn mac_entitlements(usage: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if mac_contains(names:usage, value:b"NSMicrophoneUsageDescription"):
 		n=mac_append(edit dst:, n:, value:b"<key>com.apple.security.device.audio-input</key><true/>")
 	return mac_append(edit dst:, n:, value:b"</dict></plist>")
+
+// A quoted UTF-8 field requires at most six bytes per source byte plus
+// delimiters. Require the upper bound before using base_quote, which
+// returns a short-buffer status rather than a measured length.
+fn mac_quote_field(names: Slice[u8], index: u32, n: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let at=mac_field_at(data:names,index:)
+	let value=names.tail(at+4).take(names.read_u32_le(at))
+	let used=base_quote(s:value,edit dst:dst.tail_mut(as_u32(n)))
+	return n+as_u64(used)
+
+@export_abi
+pub fn mac_workspace_json(names: Slice[u8], panes, dividers: u32, indicator: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let fields=panes+dividers
+	var count=fields+3
+	if indicator: count+=1
+	if panes>names.len/4 or dividers>names.len/4 or not mac_checked_list(data:names,expected:count): return 0xffffffffffffffff
+	let bound=as_u64(names.len)*6+128
+	if as_u64(dst.len)<bound: return bound
+	var n=mac_append(edit dst:,n:0,value:b"{\"panes\":[")
+	for i in 0..<panes:
+		if i!=0: n=mac_append(edit dst:,n:,value:b",")
+		n=mac_quote_field(names:,index:i,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b"],\"dividers\":[")
+	for j in 0..<dividers:
+		if j!=0: n=mac_append(edit dst:,n:,value:b",")
+		n=mac_quote_field(names:,index:panes+j,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b"],\"rows\":")
+	n=mac_quote_field(names:,index:fields,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b",\"unsavedIndicator\":")
+	if indicator:
+		n=mac_quote_field(names:,index:fields+3,n:,edit dst:)
+	else:
+		n=mac_append(edit dst:,n:,value:b"null")
+	n=mac_append(edit dst:,n:,value:b",\"documentField\":")
+	n=mac_quote_field(names:,index:fields+1,n:,edit dst:)
+	n=mac_append(edit dst:,n:,value:b",\"documentTitle\":")
+	n=mac_quote_field(names:,index:fields+2,n:,edit dst:)
+	return mac_append(edit dst:,n:,value:b"}")
+
+@export_abi
+pub fn mac_menu_tag(prop: bool, id, keys, remove: u32) -> u32:
+	facets no_gc
+	if prop:
+		if id==keys: return 1
+		if id==remove: return 2
+	return 0
+
+// Callback schemes and purpose pairs arrive in their BTree iteration
+// order. Menu roles are ordered by plan binding. Bit 7 means nonliteral.
+@export_abi
+pub fn mac_permissions(callbacks, purposes, roles, values: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not mac_checked_list(data:callbacks,expected:0xffffffff): return 0xffffffffffffffff
+	if not mac_checked_list(data:purposes,expected:0xffffffff): return 0xffffffffffffffff
+	if not mac_checked_list(data:values,expected:roles.len): return 0xffffffffffffffff
+	var n: u64=0
+	var at: u32=0
+	if callbacks.len!=0:
+		n=mac_append(edit dst:,n:,value:b"  <key>ExactAuthenticationSchemes</key><array>\n")
+		while at<callbacks.len:
+			let size=callbacks.read_u32_le(at)
+			n=mac_append(edit dst:,n:,value:b"    <string>")
+			n=mac_xml(s:callbacks.tail(at+4).take(size),n:,edit dst:)
+			n=mac_append(edit dst:,n:,value:b"</string>\n")
+			at+=4+size
+		n=mac_append(edit dst:,n:,value:b"  </array>\n")
+	at=0
+	while at<purposes.len:
+		let key=purposes.read_u32_le(at)
+		n=mac_append(edit dst:,n:,value:b"  <key>")
+		n=mac_xml(s:purposes.tail(at+4).take(key),n:,edit dst:)
+		at+=4+key
+		if at==purposes.len: return 0xffffffffffffffff
+		let length=purposes.read_u32_le(at)
+		n=mac_append(edit dst:,n:,value:b"</key>\n  <string>")
+		n=mac_xml(s:purposes.tail(at+4).take(length),n:,edit dst:)
+		n=mac_append(edit dst:,n:,value:b"</string>\n")
+		at+=4+length
+	at=0
+	for i in 0..<roles.len:
+		let role=roles[i]
+		if role==129: return 0xfffffffffffffffe
+		if role==130: return 0xfffffffffffffffd
+		if role!=1 and role!=2: return 0xffffffffffffffff
+		let size=values.read_u32_le(at)
+		if size!=0:
+			if role==1:
+				n=mac_append(edit dst:,n:,value:b"  <key>ExactMenuKeys</key>\n  <string>")
+			else:
+				n=mac_append(edit dst:,n:,value:b"  <key>ExactMenuRemove</key>\n  <string>")
+			n=mac_xml(s:values.tail(at+4).take(size),n:,edit dst:)
+			n=mac_append(edit dst:,n:,value:b"</string>\n")
+		at+=4+size
+	return n

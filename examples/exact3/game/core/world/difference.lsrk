@@ -7,17 +7,12 @@ pub fn gc_resource_difference(left, right: u64, edit labels: Slice[u8]) -> u32:
 	if left==right: return 0
 	if left!=0 and right!=0: return 1
 	if labels.len<13: return 2
-	let found=b"present"
-	let missing=b"absent"
-	var a: u32=0
-	var b: u32=7
-	var split: u32=7
+	let first=b"presentabsent"
+	let second=b"absentpresent"
 	if left==0:
-		a=6
-		b=0
-		split=6
-	for i in 0..<7:
-		labels[a+i]=found[i]
-	for i in 0..<6:
-		labels[b+i]=missing[i]
-	return split
+		for i in 0..<13:
+			labels[i]=second[i]
+		return 6
+	for i in 0..<13:
+		labels[i]=first[i]
+	return 7

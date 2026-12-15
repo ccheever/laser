@@ -99,7 +99,7 @@ def integrate(stage, work, rust, clean, capture=False):
         packages.append('exact-web-routes-check')
     env = dict(os.environ, WEB_LIB_DIR=str(work), CARGO_PROFILE_TEST_DEBUG='0',
                TMPDIR=str(work), RUST_TEST_THREADS='2',
-               CARGO_TARGET_DIR=str(Path(os.environ['CARGO_TARGET_DIR']).resolve()))
+               CARGO_TARGET_DIR=str(work/'linked-target'))
     env['NODE_OPTIONS'] = '--require="'+str(Path('oracle/tempdir.cjs').resolve())+'"'
     env['CARGO_NET_OFFLINE'] = 'true'
     runner = []
@@ -118,7 +118,7 @@ def integrate(stage, work, rust, clean, capture=False):
                     'embedded_memory_and_hash_history_adapters_and_shadow_css_isolate_host_page',
                     'first_class_embed_build_emits_isolated_es_module_without_host_leaks_1212_002',
                     'web_emitted_routing_matches_rust_oracles_and_refuses_seeded_drifts']
-        stage['commands'].append(clean('CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 '+' '.join(cmd)))
+        stage['commands'].append(clean('CARGO_TARGET_DIR=$TMPDIR/linked-target CARGO_NET_OFFLINE=true NODE_OPTIONS=--require=$WEB/oracle/tempdir.cjs WEB_LIB_DIR=$TMPDIR CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=2 '+' '.join(cmd)))
         print('Running', package, flush=True)
         log = work/(('capture-' if capture else 'linked-')+package+'.log')
         with log.open('w') as stream:
@@ -166,7 +166,7 @@ def integrate(stage, work, rust, clean, capture=False):
         # The control comparison never changes the original verdict.
         from controls import compare
         try:
-            compare(work, env, runner, clean)
+            compare(work, dict(env, CARGO_TARGET_DIR=str(work.parent)), runner, clean)
         except Exception as error:
             failures.append('stock control: '+str(error))
     if failures or not calls:

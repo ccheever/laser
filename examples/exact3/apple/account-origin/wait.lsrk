@@ -1,0 +1,9 @@
+// Instants are relative to the earlier sample. An absent timer relies on
+// a carrier wake, including while a request is in flight.
+@export_abi
+pub fn ao_wait(settled, present: bool, at, now: u64) -> u64:
+	facets no_gc
+	certify no_alloc
+	if settled or not present: return 18446744073709551615
+	if at<now: return 0
+	return at-now
