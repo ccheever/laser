@@ -56,3 +56,32 @@ pub fn test_del_record_fields() -> bool:
   if del_read_attempt(present: true,actual: 7,expected: 8): return false
   if del_read_attempt(present: false,actual: 0,expected: 0): return false
   return del_read_attempt(present: true,actual: 7,expected: 7)
+
+@export_abi
+pub fn test_del_replacement_misuse() -> bool:
+  facets no_gc
+  var j: FixedArray[u64,5]=fixed_new()
+  if del_replace(edit j: j.as_mut_slice(),completed: 0,status: 1,count: 0,total: 8)!=12: return false
+  if del_replace(edit j: j.as_mut_slice(),completed: 0,status: 0,count: 1,total: 8)!=12: return false
+  if del_replace(edit j: j.as_mut_slice(),completed: 0,status: 0,count: 0,total: 8)!=1: return false
+  if del_replace(edit j: j.as_mut_slice(),completed: 1,status: 0,count: 0,total: 9)!=12: return false
+  return j[0]==1 and j[2]==8
+
+@export_abi
+pub fn test_del_exact_frames() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,385]=fixed_new()
+  if del_frame(header: b"",body: b"",edit dst: dst.as_mut_slice())!=385 or dst[384]!=93: return false
+  if not del_checkpoint(header: dst.as_slice().take(384)): return false
+  dst[0]=0
+  if del_checkpoint(header: dst.as_slice().take(384)): return false
+  dst[0]=91
+  dst[383]=0
+  if del_checkpoint(header: dst.as_slice().take(384)): return false
+  if del_frame(header: b"",body: b"0",edit dst: dst.as_mut_slice())!=0: return false
+  var b: FixedArray[u8,1024]=fixed_new()
+  var s: FixedArray[u8,1025]=fixed_new()
+  s[1023]=42
+  if not del_boot_frame(data: s.as_slice().take(1024),edit dst: b.as_mut_slice()) or b[1023]!=42: return false
+  if del_boot_frame(data: s.as_slice(),edit dst: b.as_mut_slice()): return false
+  return not del_boot_frame(data: b"",edit dst: b.as_mut_slice().tail_mut(1))
