@@ -10,3 +10,14 @@ Cargo selected Rust 1.93.1 outside the reference tree and failed with
 The checker now selects the reference toolchain (1.100.1), consumes all
 reported dependency paths and honors release panic=abort. Initial link
 attempts reported E0463 and incompatible panic strategies.
+
+All 92 additional codec cases agreed on the three builds. Raw payload
+words preserve NaN payloads, signed zero, flag distinctions and exact
+event order. The 21 seeded edits failed replay. A bounded private prefix
+allows the writer to refuse short destinations without partial output.
+
+The dependency snapshot is copied unchanged from motion (types v1,
+math, words, velocity, easing and transitive vendors). It lacks Engine,
+transitions, holds, springs and gestures. Local K stand-ins implement
+the web subset until those groups land. The type file contains sums
+and floats, so use a fixed join under this compiler.
