@@ -234,3 +234,12 @@ The remaining K under vendor is copied from eight dependencies at
 in vendor/layout/join.txt. The oracle has 3,927 lines of executable scaffolding outside
 oracle/adapter, which has 1,201 more. Those counts exclude vectors,
 mutation lists, sample data, the top-level script and generated files.
+
+## Mutation receipts
+
+The per-file result in oracle/sweeps.json includes the compiler pin
+used to seed the faults. Its SHA-256 covers the implementation, the
+exact K test slice with the selected committed vectors, and the Wasm
+runner. The check verifies retained counts against the survivor ledger
+and runs kmutate on new or changed inputs. The evidence separates
+reused files from commands executed during the current check.

@@ -152,3 +152,17 @@ Nested layout records and floating fields still need a fixed source join.
   boundary. The interior test similarly needed a small helper for the
   native edge cases. A diagnostic naming the failing invariant would
   help distinguish a loan bound from an oversized proof.
+
+## Update 6 baseline before ownership changes
+
+The unmodified mixed driver had one additional cost failure on the
+first full run. Stock passed all 35 active cost cases. The mixed run
+passed 34, failed one and ignored 17. The test is
+an_equal_leaf_receipt_keeps_the_next_tail_edit_local at
+engine/core-cost/tests/column_edits.rs:306.
+
+    tail receipt after a size-preserving text edit: 4172389 instructions, untouched 2035863
+
+The original bound is twice the untouched count. Three isolated
+repeats of the same mixed test passed. The initial failure remains
+unexplained. The test, limit and same-host comparison are unchanged.

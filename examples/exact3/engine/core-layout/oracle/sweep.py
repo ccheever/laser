@@ -1,6 +1,8 @@
 """Check every implementation file against the reviewed equivalences."""
 from collections import Counter
 import csv
+import hashlib
+import audit
 import json
 import re
 import os
@@ -12,12 +14,25 @@ def key(row):
     return tuple(row[x] for x in ('file', 'line', 'was', 'became'))
 
 
+def signature(file):
+    # Include the exact tests, helper bodies and vectors used by the copied
+    # implementation. Include the source itself even when the join strips imports.
+    inputs = [Path(file).read_bytes(), audit.suite(file[:-5]).encode(),
+              Path("oracle/wasm.cjs").read_bytes()]
+    return hashlib.sha256(b"\0".join(inputs)).hexdigest()
+
+
 def sweep(run=True):
     files = [str(p) for pat in ("*.lsrk", "leaf/*.lsrk") for p in sorted(Path(".").glob(pat))
              if p.name != "types.lsrk"]
     out = Path(os.environ["CARGO_TARGET_DIR"]).parent/"audit"
     commands = []
     results = {}
+    cache_file = Path("oracle/sweeps.json")
+    cache = json.loads(cache_file.read_text())
+    receipts = {}
+    pins = {}
+    reused = []
     with open("mutation-survivors.tsv") as src:
         reviewed = list(csv.DictReader(src, delimiter="\t"))
         expected = Counter(key(r) for r in reviewed if r['reason'])
@@ -30,6 +45,20 @@ def sweep(run=True):
     for file in files:
         path = out/(file[:-5].replace("/", "_")+".tsv")
         limit = 40
+        digest = signature(file)
+        saved = cache.get(file)
+        if saved and saved["sha256"]==digest:
+            counts = saved["counts"]
+            faults = saved["survivors"]
+            assert set(counts) <= {"refused","SURVIVED"} and sum(counts.values())>0
+            assert len(faults)==counts.get("SURVIVED",0)
+            actual.update(tuple(item) for item in faults)
+            results[file] = counts
+            pins[file] = saved["pin"]
+            receipts[file] = saved
+            reused.append(file)
+            print("unchanged",file,pins[file],counts,flush=True)
+            continue
         commands.append(f"MAX_FAULTS={limit} ./oracle/audit.sh {file}")
         if run:
             path.unlink(missing_ok=True)
@@ -51,8 +80,14 @@ def sweep(run=True):
             if row["result"] == "SURVIVED":
                 actual[key(row)]+=1
         results[file] = counts
+        pins[file] = os.environ["K_PIN"]
+        receipts[file] = dict(sha256=digest, pin=pins[file], counts=counts,
+                              survivors=[key(row) for row in rows if row["result"]=="SURVIVED"])
     assert actual==expected, (actual-expected, expected-actual)
-    return dict(commands=commands,counts=results,equivalent=sum(actual.values()))
+    if receipts!=cache:
+        cache_file.write_text(json.dumps(receipts,indent=2,sort_keys=True)+"\n")
+    return dict(commands=commands,counts=results,pins=pins,reused=reused,
+                equivalent=sum(actual.values()))
 
 
 if __name__ == "__main__":
