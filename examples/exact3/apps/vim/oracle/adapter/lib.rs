@@ -131,164 +131,17 @@ impl ModalState {
         let Value::Record(f) = v else {
             return None;
         };
-        if f.len() < 10 {
-            return None;
-        }
-        Some(Self {
-            mode: slot_str(f, 0).unwrap_or_else(|| "normal".into()),
-            row: slot_usize(f, 1).unwrap_or(0),
-            col: slot_usize(f, 2).unwrap_or(0),
-            count: slot_str(f, 3).unwrap_or_default(),
-            pending: slot_str(f, 4).unwrap_or_default(),
-            anchor_row: slot_usize(f, 5).unwrap_or(0),
-            anchor_col: slot_usize(f, 6).unwrap_or(0),
-            cmd: slot_str(f, 7).unwrap_or_default(),
-            last_search: slot_str(f, 8).unwrap_or_default(),
-            help: slot_bool(f, 9).unwrap_or(false),
-        })
-    }
-}
-
-/// Host-side modal editor wiring stateless `ibex3` `RealmTemplate` + Rust `Buffer`.
-pub struct VimHost {
-    pub buffer: Buffer,
-    pub modal: ModalState,
-    pub message: String,
-    pub top_row: usize,
-    pub view_cols: usize,
-    pub view_rows: usize,
-    pub quit_requested: bool,
-    pub last_seq: i64,
-    pub js_faults: u64,
-    signature: CallSignature,
-    reducer: IbexModule,
-}
-
-fn message(code: u32, s: &str, i: usize, n: usize) -> String {
-    let mut b = vec![0; s.len() + 96];
-    let len = k::vim_message(code, s.as_bytes(), i as u32, n as u32, &mut b).unwrap();
-    assert_ne!(len, u32::MAX);
-    b.truncate(len as usize);
-    String::from_utf8(b).unwrap()
-}
-impl VimHost {
-    pub fn new(buffer: Buffer, cols: usize, rows: usize) -> Result<Self, String> {
-        Self::with_module(
-            buffer,
-            cols,
-            rows,
-            precompiled_app_module(),
-            EngineConfig::default(),
+        let op = k::vim_intent(
+            f.first().and_then(Value::as_str).unwrap_or("").as_bytes(),
+            f.len() as u32,
         )
-    }
-
-    /// Construct a `VimHost` with a precompiled `.ibc` module and custom `EngineConfig`
-    /// (used for containment-fault testing without linking the TS compiler into the binary).
-    pub fn with_module(
-        buffer: Buffer,
-        cols: usize,
-        rows: usize,
-        module: CompiledModule,
-        config: EngineConfig,
-    ) -> Result<Self, String> {
-        let reducer = IbexModule::new(module, config)?;
-        let message = match &buffer.path {
-            Some(p) => message(16, &p.to_string_lossy(), buffer.lines.len(), 0),
-            None => message(18, "", 0, 0),
-        };
-        Ok(Self {
-            buffer,
-            modal: ModalState::default(),
-            message,
-            top_row: 0,
-            view_cols: cols.max(10),
-            view_rows: rows.max(4),
-            quit_requested: false,
-            last_seq: 0,
-            js_faults: 0,
-            signature: step_signature(),
-            reducer,
-        })
-    }
-
-    pub fn open_file(path: &Path, cols: usize, rows: usize) -> Result<Self, String> {
-        let buf = Buffer::open_file(path)?;
-        Self::new(buf, cols, rows)
-    }
-
-    /// Swap the compiled `.ibc` module (for containment-fault tests without recreating the buffer).
-    pub fn replace_module(&mut self, module: CompiledModule) {
-        self.reducer.replace_module(module);
-    }
-
-    /// Number of Pair C `RealmTemplate` zero-`mmap` resets performed by `ibex3`.
-    pub fn template_resets(&self) -> u64 {
-        self.reducer.template_resets()
-    }
-
-    fn camera(&self) -> [u32; 10] {
-        let m = &self.modal;
-        [
-            m.row,
-            m.col,
-            m.anchor_row,
-            m.anchor_col,
-            m.help as usize,
-            self.top_row,
-            self.view_cols,
-            self.view_rows,
-            self.buffer.lines.len(),
-            self.buffer.dirty as usize,
-        ]
-        .map(|x| x as u32)
-    }
-    fn size(&mut self, c: usize, r: usize) {
-        let s = k::vim_size(c as f64 * 8., r as f64 * 16.).unwrap();
-        self.view_cols = (s >> 32) as usize;
-        self.view_rows = s as u32 as usize;
-        self.visible()
-    }
-    fn visible(&mut self) {
-        self.top_row = k::vim_top(
-            self.top_row as u32,
-            self.modal.row as u32,
-            self.view_rows as u32,
-        )
-        .unwrap() as usize
-    }
-    pub fn build_frame(&self) -> Value {
-        let m = &self.modal;
-        let b = &self.buffer;
-        let name = b
-            .path
-            .as_ref()
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| "[No Name]".into());
-        let mut bytes = vec![0; 4096];
-        loop {
-            let n = k::vim_frame(
-                &self.camera(),
-                &b.hits,
-                &b.d[..b.m[0] as usize],
-                m.mode.as_bytes(),
-                name.as_bytes(),
-                m.count.as_bytes(),
-                m.pending.as_bytes(),
-                m.cmd.as_bytes(),
-                self.message.as_bytes(),
-                &mut bytes,
-            )
-            .unwrap();
-            if n > 0 {
-                return read(&mut &bytes[..n as usize]);
-            }
-            bytes.resize(bytes.len() * 2, 0)
+        .unwrap();
+        if op == 0 {
+            return;
         }
-    }
-    fn ex(&mut self, cmd: &str) {
-        let mut arg = [0];
+        let text = f[1].as_str().unwrap_or("");
         let b = &mut self.buffer;
-        let action = k::vim_ex(cmd.as_bytes(), b.m[1], b.dirty, &mut arg).unwrap();
+        let action = k::vim_ex(cmd.as_bytes(), b.lines.len() as u32, b.dirty, &mut arg).unwrap();
         let p = arg[0] as usize;
         if action == 1 {
             self.modal.row = p;
@@ -339,12 +192,12 @@ impl VimHost {
         let pos = match op {
             1..=7 => {
                 let pos = b.call_edit(op, r, c, 0, 0, 0, text);
-                match op {
-                    2 | 6 => (r + 1, 0),
-                    3 => pos,
-                    7 => (r, 0),
-                    _ => return,
+                let p =
+                    k::vim_position(op, r as u32, c as u32, pos.0 as u32, pos.1 as u32).unwrap();
+                if !matches!(op, 2 | 3 | 6 | 7) {
+                    return;
                 }
+                ((p >> 32) as usize, p as u32 as usize)
             }
             8 | 9 => {
                 let [sr, sc, er, ec] = [2, 3, 4, 5]
@@ -400,8 +253,18 @@ impl VimHost {
             Value::Number(self.buffer.lines.len() as f64),
             Value::Number((self.view_rows - 2) as f64),
         ];
-        match self.reducer.call("step", &args, Some(&self.signature)) {
-            Ok(Value::Record(f)) if f.len() >= 3 => {
+        let step = k::vim_reducer(0, 0, true, false).unwrap();
+        let reply = match step {
+            1 => self.reducer.call("step", &args, Some(&self.signature)),
+            _ => return,
+        };
+        let fields = match &reply {
+            Ok(Value::Record(f)) => f.len(),
+            _ => 0,
+        };
+        let action = k::vim_reducer(step, fields as u32, reply.is_ok(), false).unwrap();
+        match (action, reply) {
+            (2, Ok(Value::Record(f))) => {
                 if let Some(m) = ModalState::from_value(&f[0]) {
                     self.modal = m
                 }
@@ -414,14 +277,15 @@ impl VimHost {
                     }
                 }
             }
-            Ok(_) => {
+            (3, _) => {
                 self.js_faults += 1;
-                self.message = "[js:runtime] malformed reducer reply".into()
+                self.message = fault(3, "", "")
             }
-            Err(e) => {
+            (4, Err(e)) => {
                 self.js_faults = self.reducer.faults();
-                self.message = format!("{} reducer fault: {e} (buffer preserved)", e.prefix())
+                self.message = fault(4, e.prefix(), &e.to_string())
             }
+            _ => unreachable!(),
         }
         (self.modal.row, self.modal.col) =
             self.buffer
@@ -431,8 +295,8 @@ impl VimHost {
 }
 impl CallHandler for VimHost {
     fn call(&mut self, src: &str, args: &[Value]) -> Result<Value, String> {
-        if src != "frame" {
-            return Err(format!("unknown vim source `{src}`"));
+        if !k::vim_dispatch(src.as_bytes()).unwrap() {
+            return Err(fault(0, "", src));
         }
         if let (Some(Value::Number(w)), Some(Value::Number(h))) = (args.get(2), args.get(3)) {
             let s = k::vim_size(*w, *h).unwrap();
@@ -482,4 +346,11 @@ fn slot_bool(fields: &Items, idx: usize) -> Option<bool> {
         Some(Value::Bool(b)) => Some(*b),
         _ => None,
     }
+}
+
+fn fault(status: u32, prefix: &str, reason: &str) -> String {
+    let mut b = vec![0; prefix.len() + reason.len() + 64];
+    let n = k::vim_fault(status, prefix.as_bytes(), reason.as_bytes(), &mut b).unwrap();
+    b.truncate(n as usize);
+    String::from_utf8(b).unwrap()
 }
