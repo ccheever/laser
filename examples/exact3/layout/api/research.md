@@ -731,3 +731,15 @@ observation in reverse order with space for exactly one snapshot. All
 14 focused cases passed on three arms and standalone Wasm. This check
 still supplies the current observation explicitly. The txn group owns
 record dispatch and the outer job still has to resolve the actual row.
+
+## Compiler 2f0700f0 and the record boundary
+
+The 137 separate provider builds still admit 36 declarations, but
+the LaNodeKey call to a second module now builds. The Wasm importer
+builds too, with zero runtime imports. The consumer scan removes line
+comments and compares identifier tokens against the 137 names in
+shared.lsrk. Of the 40 shared records used by core, 21 require a
+join. The smallest remaining overlap is in observe, with two such
+records out of seven. A group can use the integer subset for a small
+standalone consumer. No group can replace its shared source with
+imports while retaining all of its current declarations.

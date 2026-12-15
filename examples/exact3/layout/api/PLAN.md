@@ -139,7 +139,7 @@ leave host duties and require rechecking against this pin before reuse.
 
 ## Joining the shared definitions
 
-The 1,254 lines of shared.lsrk contain the exchange definitions. K accepts
+The 1,267 lines of shared.lsrk contain the exchange definitions. K accepts
 fieldless sums. A matched tag selects the payload in its enclosing record.
 
 | Sum | Carrier | Active payload |
@@ -200,9 +200,11 @@ LEAD-NOTES.md for automatic discovery. The full `./check.sh` additionally
 uses RUST_TREE, runs each group's check from a scratch copy of its directory, verifies both
 combined targets, probes every shared declaration and runs the lead gate.
 
-The dc92ac9b experiment built 33 of 134 records from single-record
-native providers. After adding three integer records, 36 of 137 qualify. The remaining fields require bool, floating point or
-nested records. Even a qualifying LaNodeKey cannot be passed to another
-module's function or returned from it. Wasm requires a standalone source.
-No group can remove the join while preserving the agreed API and both
-targets. Keep the frozen declarations unchanged.
+The 2f0700f0 experiment accepts all 36 fixed-width integer declarations
+out of 137. Passing a LaNodeKey to a function in a second module and
+building an importer for Wasm both work. Of the 101 remaining records,
+each needs at least one field with bool, floating point, a sum or a
+nested record. Each of the twelve groups references such a record.
+In particular even observe uses LaChildResume and LaIntrinsicInput.
+Keep the single join and all field layouts. The per-group record lists
+in the import probe track which groups still need the join.

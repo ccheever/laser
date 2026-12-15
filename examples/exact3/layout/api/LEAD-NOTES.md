@@ -380,3 +380,18 @@ layout. No shared type changes requested at this merge.
 No new shared changes. Keep the current contracts, including the
 seven-word calculation loan and one UTF-8 provider. The earlier tree,
 graph and leaf requests still apply to this snapshot.
+
+## Compiler 2f0700f0
+
+Every group still needs shared.lsrk. The compiler now supports a
+LaNodeKey argument across modules and an imported LaNodeKey in a Wasm
+build. All 101 records refused by the previous probe still fail. Keep
+one copy of each definition. The root check uses the new pin. Rerun
+your group with the updated environment, including its Wasm check.
+
+### scene
+
+The old join saw “AssertionError: compiler changed during check” at
+scene/oracle/check.py line 116, after all suites passed. The coordinator
+switched the pin during the run. The guard worked. No change to the
+guard is needed.
