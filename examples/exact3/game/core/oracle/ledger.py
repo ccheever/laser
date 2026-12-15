@@ -46,8 +46,9 @@ checks = json.loads((g / 'evidence.json').read_text())
 base = set(checks['rungs']['3']['files'])
 allowed = {checks['compiler_pin']}
 if args.groups:
-    # Keep Update 2 receipts visible during the Update 3 rollout. Only
-    # the individual summary may use the intermediate compiler.
+    # Earlier receipts remain visible only in the individual summary.
+    # A combined receipt must still match the exact build pin.
+    allowed.add('2f0700f0c59dbe568fb89bcc0548a577065dcede')
     allowed.add('378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe')
     if 'KPORT' in os.environ and (Path(os.environ['KPORT']) / 'compiler-pin').is_file():
         allowed.add((Path(os.environ['KPORT']) / 'compiler-pin').read_text().strip())

@@ -28,16 +28,16 @@ the roll projections of World. [The World receipt](world/evidence.json)
 covers additional partial implementations and replayed transactions.
 Each source row counts the entire original file once, including any
 unported methods. The seventeen individual receipts and the base rows
-give 30 complete files, 44 partial files, 78 replayed tests and 14
-untouched files. Fifteen group receipts use 2f0700f0. Schema and
-Pages use 378c10b8. The highest rungs from zero through three
-contain 14, 0, 51 and 101 files respectively. The full combined
-rerun is pending. See [the merge notes](LEAD-NOTES.md#merge-f871cbfb9).
+give 29 complete files, 45 partial files, 78 replayed tests and 14
+untouched files. All seventeen group receipts use 2f0700f0.
+The active compiler is 9d7587d8. The highest rungs from zero through three
+contain 14, 0, 49 and 103 files respectively. The full combined
+rerun is pending. See [the merge notes](LEAD-NOTES.md#merge-2cd2451f3).
 
 | Status | Files | Assigned Rust lines |
 |---|---:|---:|
-| Complete | 30 | 6,904 |
-| Partial | 44 | 22,136 |
+| Complete | 29 | 6,426 |
+| Partial | 45 | 22,614 |
 | Replayed | 78 | 20,649 |
 | Adapter | 0 | 0 |
 | Untouched | 14 | 5,392 |
@@ -983,7 +983,7 @@ lines forward Rust calls, 43 exercise the adapter and 373 prepare
 and run the overlay and bypass checks.
 Another 203 lines in oracle/build.sh, oracle/diagnose.py, oracle/imports.py,
 oracle/paths.py and oracle/join.py probe record support, assemble the crate and map
-compiler errors to their source files. The 160 lines in oracle/ledger.py
+compiler errors to their source files. The 161 lines in oracle/ledger.py
 validate group coverage against receipts and print a new aggregate CSV.
 The combined check emits coverage.csv in its output directory. The
 root coverage.csv contains the 12 untouched Tools and Integration
@@ -994,7 +994,8 @@ to report individual receipts. The command identifies each group
 awaiting a matching aggregate receipt and prints its compiler pin to
 standard error. Exact3 must match throughout. During the rollout,
 this individual summary accepts
-the last combined pin, Update 2 (378c10b8) and the current pin. A
+the last combined pin, Update 2 (378c10b8), Update 3 (2f0700f0)
+and the current pin. A
 combined result still requires an exact compiler and receipt match.
 These counts exclude retained vectors,
 two CSV timing files, the root check.sh and generated build output.

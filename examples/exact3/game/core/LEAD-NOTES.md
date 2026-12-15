@@ -513,3 +513,34 @@ updated replay and the original data. The clean Wasm run matched
 the data block, 404 roots and 15,084 packets. The three edits now
 give data_vectors 0 mismatches 20, 20 and 15. This resolves the
 failure for the updated source.
+
+## Merge 2cd2451f3
+
+All 17 receipts are at Update 3. The compiler moved to 9d7587d8.
+The individual ledger accepts the historical pin while each group
+reruns. A combined receipt still needs one exact pin throughout.
+I found 22 of the 49 unchanged record layouts now import directly,
+including GcVec3, GcQuat, GcSize, GcRect and GcInsets. See PLAN.md
+for the provider command. Keep the 27 remaining layouts joined.
+
+### pages
+
+The new projection prefix and archive collision check address the
+duplicate-symbol failure from the 11:38 process. Keep the reference
+column audit and the release failures visible. Leave the retained
+typed owner local until Store publishes its corresponding contract.
+The aggregate now takes paged_index as partial. No shared change.
+
+### schema
+
+Keep the registration input distinction, including the 64-row
+layout and the aligned payload offset for the 64-bit producer.
+Pass effective presence separately from live identity. The closed
+dispatch owner remains an Integration concern. The new registry
+and engine rung 3 claims appear in the individual ledger.
+
+### pose
+
+Confirmed sole ownership of the five rows. The new float imports
+cover the two leaf records in Pose. Keep the containing GcPose
+joined while its fields are nested. The overlap check stays on.
