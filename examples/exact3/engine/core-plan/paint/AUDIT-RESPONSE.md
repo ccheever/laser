@@ -113,3 +113,12 @@ test binding in the runtime library logs entry names after a successful
 K return. Each adapted package gets an empty trace and must populate it.
 The check also compares named verdicts and the census digest with
 stock. It still propagates stock failures.
+
+Both adapted test packages recorded runtime calls. The plan suite
+reached 34 distinct K exports and the dependent reached 10. Every
+named verdict matched stock. Each plan run passed 457 tests and failed
+only app_and_declared_fixture_plans. Each cost run passed 25 and
+ignored six. Both emitted census files have SHA-256
+`7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
+Stock enumerates 83 apps and 103 plans against 81 apps and 101 plans
+in the committed Rust ledger. The integration exit remains 1.

@@ -109,8 +109,10 @@ case and compares the SHA-256 of both emitted candidates.
 
 The stock candidate counts 83 apps, 103 plans and 16 fixtures. The
 committed census.tsv begins with 81 apps and 101 plans. The additional
-plans are frame and web-fixture/routes/appearance. A difference on stock keeps
-rung 3 open even if the candidates match exactly.
+plans are frame and web-fixture/routes/appearance. The existing
+apple-appearance plan also gains three scroll styles and several
+aggregate usage counts change. Stock and adapted candidates match
+byte for byte. The different pinned ledger blocks rung 3.
 
 ## Product integration
 

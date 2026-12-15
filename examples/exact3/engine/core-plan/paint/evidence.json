@@ -1184,12 +1184,128 @@
         "refused": true
       }
     ],
-    "3": []
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "tree": "stock",
+        "target": "stock-target",
+        "test_debug": "0",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "tree": "stock",
+        "target": "stock-target",
+        "test_debug": "0",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "tree": "adapted",
+        "target": "adapted-target",
+        "test_debug": "0",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "runtime_entries": [
+          "cp_baked_get",
+          "cp_baked_mount_operands",
+          "cp_baked_mount_request",
+          "cp_baked_mounts_any",
+          "cp_baked_needs_table",
+          "cp_baked_prepare_with",
+          "cp_baked_region_value",
+          "cp_baked_request",
+          "cp_baked_resolve",
+          "cp_baked_scalar_clear",
+          "cp_baked_scalar_kind",
+          "cp_field",
+          "cp_paint_bind",
+          "cp_paint_bind_dynamic",
+          "cp_paint_choice_index",
+          "cp_paint_choices",
+          "cp_paint_dispatch",
+          "cp_paint_indexed",
+          "cp_paint_inline_binding",
+          "cp_paint_intern_binding",
+          "cp_paint_lifetime",
+          "cp_paint_link_step",
+          "cp_paint_op",
+          "cp_paint_prepare",
+          "cp_paint_publish_host_style",
+          "cp_paint_publish_inline_translate",
+          "cp_paint_regional_choice",
+          "cp_paint_register",
+          "cp_paint_retain",
+          "cp_paint_text",
+          "cp_paint_text_find",
+          "cp_reader_list_generation",
+          "cp_reader_list_total_count",
+          "cp_shadow_list_new"
+        ],
+        "matches_stock": true,
+        "diagnostics": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "tree": "adapted",
+        "target": "adapted-target",
+        "test_debug": "0",
+        "exit": 0,
+        "passed": 25,
+        "failed": 0,
+        "ignored": 6,
+        "failures": [],
+        "runtime_entries": [
+          "cp_baked_mount_operands",
+          "cp_baked_mount_request",
+          "cp_baked_prepare",
+          "cp_baked_prepare_with",
+          "cp_baked_request",
+          "cp_field",
+          "cp_paint_lifetime",
+          "cp_paint_link_step",
+          "cp_paint_prepare",
+          "cp_reader_list_generation"
+        ],
+        "matches_stock": true
+      }
+    ]
   },
   "base": {
     "vendor/base/006/text.lsrk": [
       "005",
       "006"
     ]
+  },
+  "failure": "Integration failures [('stock', 'exact-core-plan'), ('adapted', 'exact-core-plan')]",
+  "phase_check_sha256": {
+    "paint.lsrk": "8d9720f4db432e5ad2bb7fa3bdc7af7c16517fb6b29590001685a92deeee8c39",
+    "paint_abi/libcppaint.a": "e0d3e6585e842fbab264ad6bfb40fc4c01aff6932f7d6eb44a8435301f96ea0c"
   }
 }

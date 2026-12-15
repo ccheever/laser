@@ -36,6 +36,14 @@ at 508. The schema import and linked smoke test each passed one case.
   and 23 aborts. The check rejected all 79 named mutations and all
   60 sampled mutations in the final six kmutate runs. The five
   equivalent edits in mutation-survivors.tsv are historical.
+* Stock and adapted exact-core-plan each passed 457 tests and failed
+  only app_and_declared_fixture_plans. Their census files match byte
+  for byte. Stock and adapted exact-core-cost each passed 25 and
+  ignored six. Every named verdict matched. The adapted plan and cost
+  tests reached 34 and 10 distinct K exports respectively.
+* The repository gate passed 22 of 22 tests, issue formatting and
+  reference checks. The aggregate integration command still exits 1
+  for the two census failures.
 * Median release time per 830,000 lookups was 13.097 ms in Rust and
   4.460 ms in K. Both processes reported 1,536 KiB peak RSS. The
   separate scaling run exercises seven workloads through 8,000 entries.
@@ -50,7 +58,8 @@ BLOCKERS.md. The revised test passed on all targets.
 
 The stock ledger expects 81 apps and 101 plans. The reference and
 adapter both produce 83 apps and 103 plans. The additional plans are
-frame and web-fixture/routes/appearance. The aggregate check preserves
+frame and web-fixture/routes/appearance. The apple-appearance plan
+also gains three scroll styles. The aggregate check preserves
 the failure and exits nonzero. The original ledger must pass before
 rung 3 can be awarded. No local compiler capability blocks these files.
 
