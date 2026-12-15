@@ -5,6 +5,8 @@ from reference import extract
 work = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
+if mode not in ([],["verify"],["replay"],["bench"]):
+    raise SystemExit("usage: ./check.sh [verify|replay|bench|extended CASE]")
 native = os.environ.copy()
 if "AT_SDKROOT" in native:
     native["SDKROOT"] = native["AT_SDKROOT"]
@@ -26,6 +28,9 @@ def literal(raw):
 
 def test(i,name,data,want):
     import decisions
+    if name=="embed":
+        boundary=5+int.from_bytes(data[1:5],"little")
+        return f"pub fn test_at_{i}() -> bool:\n\tfacets fuel\n\treturn at_packages_embed(ids: {literal(data[5:boundary])}, required: {literal(data[boundary:])})=={want[0]}\n"
     if name=="directory":
         from directory import directory_test
         return directory_test(i,data,want,literal)
@@ -102,7 +107,8 @@ def main():
     evidence["compiler_pin"]=os.environ["K_PIN"]
     evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
     evidence["source_sha256"]=hashlib.sha256(source.encode()).hexdigest()
-    evidence["vectors_sha256"]=hashlib.sha256(Path("oracle/vectors.tsv").read_bytes()).hexdigest()
+    vectors=Path("oracle/vectors.tsv").read_bytes()+Path("oracle/images.tsv").read_bytes()
+    evidence["vectors_sha256"]=hashlib.sha256(vectors).hexdigest()
     evidence['compiler']=run([laser,'--version']).strip()
     evidence['rustc']=run(['rustc','--version']).strip()
     if mode!=['replay']:
@@ -114,13 +120,17 @@ def main():
         if mode==['bench']: return bench()
         run(['rustc','--edition=2021','-O','reference.rs'])
         assert Path('oracle/vectors.tsv').read_text().startswith(run(['./reference']))
+        from images import extract_images
+        extract_images(work)
+        run(['rustc','--edition=2021','-O','images.rs'])
+        assert Path('oracle/images.tsv').read_text()==run(['./images'])
         if not mode:
             import integration
             evidence['oracle']=integration.collect()
             assert (work/'vectors.tsv').read_bytes()==Path('oracle/vectors.tsv').read_bytes()
     tests=[]
     names=[]
-    for i,line in enumerate(Path('oracle/vectors.tsv').read_text().splitlines()):
+    for i,line in enumerate(vectors.decode().splitlines()):
         name,data,want=line.split('\t')
         names.append(name)
         tests.append(test(i,name,bytes.fromhex(data),bytes.fromhex(want)))

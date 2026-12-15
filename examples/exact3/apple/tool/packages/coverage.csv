@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/native_views.rs,326,src,partial,2,hooks.lsrk directory.lsrk local.lsrk,Swift bytes and discovery continuation and admission. Rust resolves the plan
 apple/tool/src/build/native_views/calls.rs,269,src,partial,2,hooks.lsrk calls.lsrk layout.lsrk registry.lsrk schema.lsrk,Typed bindings and pump. Rust holds Operation rows between calls
-apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,frameworks.lsrk,Version and name checks and signing arguments. Rust inspects images and stages files
+apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,frameworks.lsrk images.lsrk,Version and names and signing verified. Image and dependency replay pending. Rust stages files
 apple/tool/src/build/native_views/local.rs,1017,src,partial,2,local.lsrk provider.lsrk compile.lsrk,Provider and registration and compiler generation. Rust holds plan checks and host state
 apple/tool/src/build/native_views/registration_tests.rs,239,test,replayed,2,local.lsrk registry.lsrk reuse.lsrk,All three passed through the K archive including relink and clipboard
 apple/tool/src/build/native_views/reuse.rs,239,src,partial,2,reuse.lsrk,Cache probes and argument rewriting and SDK import paths. Rust copies interfaces and runs drivers

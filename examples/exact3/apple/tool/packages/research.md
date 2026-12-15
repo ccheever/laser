@@ -148,3 +148,18 @@ the corpus grew. To repeat, use LIMIT=5 with oracle/sweep.sh for
 those three names, then the default for the remaining non-vendor
 basenames from order. The sample and the hand-seeded checks share
 the committed replay generator. They are not independent oracles.
+
+## Framework admission
+
+[observed] The image oracle extracts pinned Rust expressions for
+the target, runtime path, install name, dependency scan and first
+missing dependency. It compiles those expressions with rustc and
+compares 41 rows before the linked test. The first replay passed
+278 of 281 tests. Empty and short tool output and the bare iOS
+target trapped on out-of-range prefix comparisons. Checking byte
+lengths first fixed all three. The subsequent replay passed 281
+tests on all three arms. The dependency filter retains non-system
+paths in tool order including duplicates. The stage check visits
+all selected install names before publishing a missing requirement.
+Rust still invokes the tools, validates plist and load commands,
+stages the bundle and drives signing.

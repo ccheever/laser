@@ -102,7 +102,8 @@ def launch(command,name):
     counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
     totals=dict(command=' '.join(command),exit=r.returncode,
                 **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
-    if r.returncode or not counts:
+    minimum={'library':8,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
+    if r.returncode or not counts or totals['passed']<minimum:
         totals['output']=text[-3000:].replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')
         totals['exit']=r.returncode or 1
     print(totals,flush=True)
@@ -210,6 +211,34 @@ def install():
     a,b,c,d=attachment(txt)
     f.write_text(txt[:a]+(adapter/'attach.rs').read_text()+txt[b:c]+
         '            registry=super::bridge::text(|dst|super::bridge::ffi::at_packages_attach(4+self.calls as u8,&[],dst));'+txt[d:])
+    f=src/'frameworks.rs'
+    txt=f.read_text()
+    a=txt.index('        let (arch, os)')
+    b=txt.index('        let name = path',a)
+    txt=txt[:a]+(adapter/'images.rs').read_text()+txt[b:]
+    a=txt.index('        let id = match')
+    b=txt.index('        if tool(&["otool"',a)
+    txt=txt[:a]+"""        let mut desc=vec![];
+        super::bridge::field(&mut desc,name);
+        if let Some(v)=&current {super::bridge::field(&mut desc,v);}
+        let id=super::bridge::text(|dst|super::bridge::ffi::at_packages_image(1,&desc,dst));
+"""+txt[b:]
+    a=txt.index('        let dependencies = tool')
+    b=txt.index('        let plist = path',a)
+    txt=txt[:a]+"""        let output=tool(&["otool","-arch",arch,"-L",input])?;
+        let dependencies=super::bridge::strings(&super::bridge::write(|dst|
+            super::bridge::ffi::at_packages_image(2,output.as_bytes(),dst)));
+"""+txt[b:]
+    a=txt.index('        let (base, rpath)')
+    b=txt.index('        let root = base.join',a)
+    txt=txt[:a]+"""        let base=if triple.contains("-apple-macos"){
+            resources.parent().ok_or("expected Contents/Resources")?
+        }else{resources};
+"""+txt[b:]
+    a=txt.index('        for framework in &dynamic')
+    b=txt.index('\n    }',a)
+    f.write_text(txt[:a]+(adapter/'embed.rs').read_text()+txt[b:])
+
     shutil.copyfile(adapter/'constants.rs',work/'constants.rs')
     subprocess.run(['rustc','--edition=2021','-Awarnings','constants.rs','-L','.','-lstatic=packages'],cwd=work,check=True)
     values=subprocess.check_output([work/'constants'],text=True).splitlines()

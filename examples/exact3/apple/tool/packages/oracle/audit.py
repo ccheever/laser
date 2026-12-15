@@ -31,7 +31,7 @@ def check():
         'routes.rs':(['serde_json::to_string','callbacks.contains('],['at_packages_route_source','at_packages_url_schemes']),
         'local.rs':(['let grants = access','let mut command = strings('],['at_packages_compile','at_packages_attach','at_macos','at_packages_resolve']),
         'sdk.rs':(['fn unique(map: &mut BTreeMap','let mut dependencies ='],['at_packages_sdk_select','at_packages_sdk_build','at_packages_link']),
-        'frameworks.rs':(['part.parse()'],['at_sign_frameworks','at_packages_version']),
+        'frameworks.rs':(['part.parse()'],['at_sign_frameworks','at_packages_version','at_packages_image','at_packages_embed']),
         'reuse.rs':(['it.next_if('],['at_host_object','at_packages_sdk_directory']),
         'bridge.rs':([],['at_discover_swift_sources','at_packages_entries']),
     }
