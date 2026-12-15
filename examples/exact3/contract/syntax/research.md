@@ -265,3 +265,13 @@ access while Shared lock ... is active'. Using the view only for the
 duration of the call freed the loan. The CST suite then passed 19/19
 checks including 117 matched edit reports. The first 114 tree inputs
 remain present. The extra three cover CR endings and duplicate lines.
+
+[observed] Clean cursor check at 9c5c0e90 passed 19/19 three-arm cases
+and rejected 28 targeted mutations. The 117 tree vectors include 378
+nodes. The 95 repair vectors cover 36 calls, 38 numeric inputs and 21
+words with three messages per word. The joined cursor module approved
+823 of 1,611 sites with 788 residual. Wasm passed all trees, paths,
+leaf streams and line counts. Integration passed 167 syntax tests and
+one dependent test. The differential evidence for cst.rs covers
+consumer behavior with grammar events and a slip result as inputs.
+No replacement of the Rust expression grammar is implied.
