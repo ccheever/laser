@@ -132,7 +132,7 @@ run a completed operation twice.
 ## Joining foundation
 
 The lead and group writers use the same order. From this directory,
-`python3 -B oracle/join.py` writes base text, frozen declarations and
+`python3 -B oracle/join.py` writes base fields, text, checksum, radix, cursor, frozen declarations and
 foundation as a single module to stdout without a Rust tree. For a build
 that already includes the first two, append `python3 -B oracle/join.py
 --body` instead. All K code lives in the committed .lsrk files. Use the

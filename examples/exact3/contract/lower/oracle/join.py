@@ -15,7 +15,8 @@ def library(body_only=False):
     body = '\n'.join(joined(src / 'foundation' / (name + '.lsrk')) for name in parts)
     if body_only:
         return body
-    text = joined(src / 'vendor/base/text.lsrk').expandtabs(2)
+    base = ['fields', 'text', 'checksum', 'radix', 'cursor']
+    text = '\n'.join(joined(src / 'vendor/base' / (name + '.lsrk')).expandtabs(2) for name in base)
     return text + '\n' + joined(src / 'types.lsrk') + '\n' + body
 
 
