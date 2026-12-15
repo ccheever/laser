@@ -1,0 +1,250 @@
+# Web regions port study
+
+## Decision
+
+Keep Rust in production. The loader has a K counterpart for every item.
+Seven other source files share work with the pinned Rust build. The
+[coverage table](coverage.csv) names the portion compared in each file.
+No row has passed integrated acceptance. This is the author's assessment.
+The lane bars agents, reviewers and remote calls. The Astra 6.3, Fable
+and Neon seats were left open. No independent review was performed.
+
+## What changed as the experiment grew
+
+1. Start with ordered loader substitution. Marker counts must include
+   the already consumed prefix. Looking for the next slot after inserting
+   authored code would count a marker that came from the author. K scans
+   the immutable template and advances one source offset. The Rust
+   diagnostic is represented by the first bad marker and rendered by K.
+   The first baseline below justified keeping the experiment separate
+   while continuing the other sections.
+2. Add route guard recognition, sorted candidate merge, sharing thresholds,
+   literal path conflicts, SRI and boot code. Template selection needs
+   two variants. A bit stack selects and trims the known nested templates.
+   Five ordered passes implement the general Rust helper on supplied
+   strings. The frozen JS is program data in templates.lsrk. K selects
+   the alternatives and fills the holes at runtime.
+3. Continuation edits need stable ordering at equal offsets. Arena
+   insertion order preserves ties, including adjacent replacements and
+   empty insertion points. K checks ranges and source bytes before the
+   caller accepts the resulting prefix. The first combined function
+   failed the Lean cutpoint check. Separating the copy loop into
+   web_regions_splice allowed the same program to certify. The original
+   diagnostic reported 284 residual sites without naming a loop.
+4. Scalar output and cold scripts have different owners. The scalar
+   writer inserts opaque lowered expressions once. A placeholder inside
+   an expression cannot trigger another substitution. The timer closure
+   propagates through writers to a fixed point and emits in plan order.
+   Later changes moved capture, stack assembly, module hashes, map
+   attachment and scalar admission into K. The caller still provides
+   active code, values and canonical paths. One early test used a zero
+   program counter for two successive instructions. The scanner correctly
+   treated the second as a new body. A positive second counter now tests
+   the allowed case while a separate witness tests the boundary.
+5. The last loader section takes values in preorder, with an explicit
+   stack for containers. No Rust JSON formatter sits under this writer.
+   It covers three-cell rows, empty and nested collections, signed and
+   unsigned limits, finite binary64, script delimiters and invalid
+   spans. An invalid container or partial row refuses the whole prefix.
+
+6. Compiler update 4 removed the need for borrowed arena copies. On
+   this pin an explicit comparison also makes the offset and remaining
+   capacity checks visible. A mismatch at the last byte, end-of-input
+   empty needle and maximum offset all have witnesses. The new staging
+   scan caught a second definition of web_regions_press during the
+   draft work. Both meanings now have distinct names.
+7. The guard cache uses indices and tags instead of stored loans. K
+   issues a direct recognition request and, only when necessary, an
+   indirect walk. The VM completion distinguishes failure from a valid
+   non-Boolean. Snapshot handles provide LIFO scalar view scheduling.
+   Indexed gates follow shared derive bodies at most once. A name
+   projection can skip an alias at one use without losing a different
+   use that consumes the whole entry. All of these tests still depend
+   on accurate host facts. The seven [small examples](BLOCKERS.md)
+   isolate the missing inputs.
+8. Eligibility now projects frame ancestry, stack subjects, resource
+   reads and validation writes. The first adapter passed all private
+   observations but failed an unchanged data-split test. Applying
+   the request exclusion twice masked the test's injected address
+   decision. The fixed adapter honors the returned fact. The original
+   seeded test and a direct K regression exercise that distinction.
+   The cold module and roots now take string pairs. K emits and escapes
+   the JSON. The adapter no longer turns these tables into JSON values.
+
+## Dependencies and ownership
+
+The shared WebSpan is imported from the unmodified web types module.
+There is no duplicate definition. Use the nine unchanged base 006
+modules in vendor/base for UTF-8, conversion, JSON, radix, SHA-256
+and base64. The private stage adds imports in front of the unchanged
+chunks policy module. The combined web build resolves that import
+against chunks. The sanitize sibling provides script escaping. The final integration
+merge supplied routing's web_routing_select. It replaced the local
+general selection pass. The compact selector still recognizes the
+specific fixed boot and capture markers. All three dependency copies
+are unchanged and excluded from the regions count.
+
+The fixed-width operation, event and field tags are the subset used
+from the plan wire format. eligibility.lsrk, literal.lsrk, graph.lsrk
+and name_guards.lsrk consume those decoded rows. Directory and graph
+examples informed the layout. The local helpers are byte append,
+unique nonoverlapping match, span bounds, decimal insert and escaped
+JSON quoting in bytes.lsrk, ordered slot selection and compacting in
+loader.lsrk, formatting in scalar.lsrk and stable edit insertion in
+continuation.lsrk. No external crate is called from production K.
+Records with local invariants stay private. No caller loan survives
+a return. Arena scratch is released at call exit. Import map digests
+cover only the inner script, and insertion offsets are published only
+after a complete installation. Capacity failures require a fresh retry.
+
+The remaining joint boundary is substantial. K cannot yet run a full
+projection or commit a set of files. The Rust plan, VM and active
+owners provide settled views, control, transitive operations and timer
+gate facts. Pages and routing must provide the view and activation
+descriptors and route helpers. Full ECMAScript closure, the Oxc check on omitted
+references, lowering, publication, census accounting, asset lifetime
+and the outer fallback transaction remain in the Rust build. See
+[the interface request](NOTES.md). Owners outside this group must
+coordinate those boundaries before an end-to-end replacement.
+
+## Evidence and limitations
+
+The 104 substitution rows include the original authored marker text,
+missing and repeated slots and seeded order permutations. The private
+harness appends a test to a scratch copy of the original module. It
+records 565 observations, including three plan summaries and three
+guard-cache snapshots. Two snapshots have regions to replay directly.
+The adapter compares all three, including capture and own-selection
+results. Two scalar rows compare the writer suffix from the lowered
+fixture expressions. The [evidence](evidence.json) records the independent K
+checks, Lean accounting and generated comparisons. A residual site
+retains a runtime check. This is not a proof of the entire application.
+
+An additional seeded native program compares one million inputs each
+for loader substitution, ordered template alternatives, template
+offsets, SRI and overlap. The alternatives include nested choices and
+malformed endings. A Rust panic on a malformed choice maps to the
+K refusal class -3. The panic itself is private. Numeric JSON cells
+cannot carry NaN or infinity, so there is no NaN equality oracle. Its Rust
+functions are extracted unchanged except for visibility. It does not
+certify a million plans or a million browser sessions. Full client
+behavior needs the browser. The ignored typed navigation test published
+its inputs and failed at launch, and the loading fixture passed. The
+52-case run recorded 208 successful default/full builds across both
+modes, 16 stock builds and 31 accepted route fixtures out of 32. The
+remaining fixture, visit-resource.contract, produced a credential-field
+diagnostic. This is recorded without classifying its expectedness.
+
+[Two route predicates](paths.json) each have a further million generated
+comparisons. The harness slices out the pinned Rust path predicate
+and parameter scan, supplying the borrowed strings and notfound flag.
+It adds one test-only K export that calls the private pattern scan.
+The corpus includes long segments, reserved paths, digits in initial
+and later positions, control characters, repeated slashes and Unicode.
+The raw single-byte checks include invalid UTF-8 only at the K byte
+boundary. Rust str cannot represent those inputs.
+
+The isolated build uses the unchanged sanitize snapshot from
+74a884c05. The later integration merge changes a token comparison
+outside web_escape_inline_script. The separate combined check used
+the merged sibling and the extended frozen declarations. The count
+of approved sites remained 3,373 and residual checks fell by one to
+1,598. All 66 region exports were present on both targets.
+
+The initial kmutate pass used seed 41 and two sites per mutable source.
+The JS constant file had no candidate operators. Nine surviving sites
+in the wider pass led to focused tests for continuation tails, semicolon
+copy, paths, projection boundaries, access, press shapes, direct guards
+and href insertion. Earlier cold module capacity and activation length
+mutants led to two additional tests. One loader mask inversion made no
+progress and was stopped. The implementation now refuses a zero-width
+marker. The deterministic suite repeats the inversion and requires an
+actual test failure. A timeout, compiler error or exhausted fuel cannot
+count as a witness. The sample does not cover every possible mutation.
+
+The new loader pass sampled twelve changes each in bytes, loader and
+loader_values. The script constants offered no operators. The first
+byte sample motivated explicit checks for allocation budget, failed
+push and negative quote length. After factoring those decisions the
+next sample exposed a missing decimal buffer refusal. The compact
+whitespace and partial value-cell changes have focused witnesses too.
+The recorded 36-site sample is the latest pre-witness run for each
+file. See the three [equivalent changes](mutation-survivors.tsv)
+and the named refusals in the deterministic suite. The sample alone
+does not establish exhaustive boundary coverage.
+
+## Paired timing and memory
+
+The primary microbenchmark is loader-five in [oracle/bench.rs](oracle/bench.rs).
+One batch contains 10,000 calls. Both paths construct and return an
+owned UTF-8 string from the same five-slot input. Verify equality before
+measuring. Drop the first pair, alternate which path goes first, repeat
+Rust as a noise control and retain every measured pair in
+[baseline.csv](baseline.csv). The rerun used the expanded production library.
+Rust uses the shipping loader body compiled with rustc -O. K uses the
+release static library with a caller-owned zeroed vector and checked
+UTF-8 conversion. The latter adds initialization, ABI and validation
+work. The comparison measures that boundary together with the algorithm.
+
+Across eleven pairs the median batch was 10.094 ms in Rust, 18.567 ms
+in K and 11.218 ms for the Rust control. Median paired K/Rust was
+1.611. The second and tenth ordered ratios were 1.268 and 2.560.
+That interval has 98.8% nominal coverage for an independent continuous
+median. Shared-machine contention and serial dependence weaken that
+interpretation. K took longer in ten pairs. Output length was 293
+bytes with retained capacity 377 for K and 512 for Rust. These capacities
+exclude peak allocation, stack, code and allocator overhead. No
+integrated timing or memory parity claim is available.
+
+Profile repeated slot searches, validation and zero initialization
+separately in the optimization pass. Test a single scan with counts for
+every slot and compare error order before measuring it. Reusing an
+already validated immutable span could avoid rescans if its lifetime
+is tied to its owner. The current results do not isolate compiler cost.
+No language change or sub-RFC is proposed. A clearer cutpoint location
+and an example of lending an Arena of integers would help authoring.
+Keep bounds, alias and UTF-8 checks intact.
+
+## Earlier misses
+
+On the intermediate 268-case replay, eight template comparisons failed.
+Redirect selection was consuming the else branch of an embedded literal
+choice. Preserving the literal block until the literal pass restored
+268 of 268. The fixed boot scratch of 4,900 bytes applies only to the
+known templates. General callers supply the input length for allocation.
+An early test retained a slice loan across initialization of its backing
+array (LSR1003). Initializing first made the loan valid. Stable insertion
+can take quadratic time on reverse-ordered edits. Neither this case nor
+the wider cost of the activation owner has been profiled.
+
+## Earlier integration record
+
+[Integration results](integration.json) separate the earlier broad runs
+from the final adapter. The 43 failed static-web cases and 74 failed
+session-web cases are also named in the sanitizer group's stock logs at
+the same Rust pin. That is a comparison of test names only. For example,
+the stock browser harness in that group stopped earlier than the one in
+this lane. For the routes dependent this lane ran its own stock control
+in the same workspace and observed the same five failed tests. All 562
+private observations matched again after adopting the routing selector
+and updating the digest and escaping dependencies. A fault injected in
+the K marker lookup made the unchanged Rust hook test refuse the first
+data slot. Restoring the original library restored the passing test.
+
+The first broad Rust runs failed to link documentation tests. Passing
+both the library search path and the regions_k extern to rustdoc fixed
+the separate reruns. The full crate and session-dependent test results
+remain failures. Those recorded full runs used the earlier partial
+adapter. The narrower reruns cover the final loader, region unit tests,
+reference harvest and routes dependent. The all-in-one command rebuilds
+from the present sources.
+
+The adapter skip probe returned a default result before one K call at
+a time. Of 42 referenced bindings, 23 changed an observed result and
+two caused a caught Rust panic (direct guard and loader substitution).
+Seventeen bindings were outside the private harvest, including the
+literal and draft paths. See skip_probe in integration.json for their
+names. They have no integration claim from that probe. The deterministic
+K faults separately require an explicit failing test without fuel
+exhaustion. No skipped binding that the probe reached retained identical
+observations.

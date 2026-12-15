@@ -50,11 +50,17 @@ for test in ('scratch', 'scratch_boundaries', 'staged', 'boundary', 'lending', '
     shutil.copy(game/'core/tests'/f'{test}.rs', work)
 with Path('scratch.rs').open('a') as f:
     f.write((world/'proof/seed.rs').read_text())
+with Path('boundary.rs').open('a') as f:
+    f.write((world/'construct/seed.rs').read_text())
 shutil.copy(world/'difference/observe.rs', 'difference.rs')
+shutil.copy(world/'missing/observe.rs', 'missing.rs')
+shutil.copy(world/'missing/observed.txt', 'missing.txt')
 shutil.copy(world/'emission/observe.rs', 'emission.rs')
 shutil.copy(world/'emission/observed.txt', 'emissions.txt')
 shutil.copy(world/'resource_text/observe.rs', 'resource_text.rs')
 shutil.copy(world/'resource_text/observed.txt', 'reasons.txt')
+shutil.copy(world/'diagnostics/recursive.rs', 'recursive.rs')
+shutil.copy(world/'diagnostics/busy.txt', 'busy.txt')
 shutil.copy(here/'bypass.rs', 'bypass.rs')
 required = {'exact_game_' + crate for crate in ('data', 'derive', 'math', 'store', 'durable')}
 libs = {}
@@ -87,6 +93,7 @@ def invoke(label, *args):
 
 if invoke('control'):
     raise SystemExit(Path('control.log').read_text()[-1600:])
+assert Path('factories.txt').read_bytes() == (world/'construct/factories.txt').read_bytes()
 unseen = sorted(s for s in sites if not Path(s+'.hit').is_file())
 assert not unseen, unseen
 refused = {}

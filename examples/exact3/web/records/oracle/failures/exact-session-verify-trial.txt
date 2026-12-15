@@ -1,0 +1,54 @@
+Exploratory run. Failed tests, summaries and first lines of failure output.
+Lines longer than 600 characters are clipped.
+
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 15.88s
+test seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch ... FAILED
+test seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs ... FAILED
+thread 'seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch' (2430235) panicked at session/verify/tests/cli.rs:217:5:
+assertion `left == right` failed: {
+  "artifacts": [],
+  "envelope": 1,
+thread 'seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs' (2432584) panicked at session/verify/tests/cli.rs:189:60:
+called `Option::unwrap()` on a `None` value
+
+
+test result: FAILED. 24 passed; 2 failed; 7 ignored; 0 measured; 0 filtered out; finished in 236.33s
+error: test failed, to rerun pass `-p exact-session-verify --test cli`
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.00s
+test closed_statics_and_thread_local_inventory_covers_five_crates ... FAILED
+thread 'closed_statics_and_thread_local_inventory_covers_five_crates' (2472430) panicked at session/verify/tests/exact_state.rs:433:9:
+unlisted non-test statics in 5-crate runtime:
+engine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+error: test failed, to rerun pass `-p exact-session-verify --test exact_state`
+test q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier ... FAILED
+thread 'q7_measurement_over_23_properties_on_in_tree_apps_triggers_certifier' (2475302) panicked at session/verify/tests/footprints_and_certify.rs:308:52:
+property parses: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 2, col: 17, end_col: 19, source_id: 0 }, file: None, related: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+error: test failed, to rerun pass `-p exact-session-verify --test footprints_and_certify`
+test notes_dropped_save_guards_are_caught ... FAILED
+thread 'notes_dropped_save_guards_are_caught' (2475572) panicked at session/verify/tests/id_and_enum.rs:544:5:
+expected save guard line in apps/notes
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+error: test failed, to rerun pass `-p exact-session-verify --test id_and_enum`
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+test notes_reaches_each_route_and_names_each_control ... FAILED
+thread 'notes_reaches_each_route_and_names_each_control' (2478174) panicked at session/verify/tests/verify.rs:110:5:
+assertion `left == right` failed
+  left: "incomplete (hostless): 9 held, 0 false, 1 unknown"
+ right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
+test result: FAILED. 17 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 27.39s
+error: test failed, to rerun pass `-p exact-session-verify --test verify`
+error[E0463]: can't find crate for `exact_core_engine`
+error[E0463]: can't find crate for `exact_session`
+error: aborting due to 2 previous errors
+error: doctest failed, to rerun pass `-p exact-session-verify --doc`
+error: 6 targets failed:

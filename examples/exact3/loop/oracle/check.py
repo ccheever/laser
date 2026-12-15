@@ -78,8 +78,12 @@ def dependencies():
         original = base / version / path.relative_to('vendor/base')
         assert original.read_bytes() == path.read_bytes(), path
         print(path, 'snapshot', version)
-    for path in sorted(Path('vendor/piece_table').glob('*.lsrk')):
-        assert path.read_bytes() == (Path('../piece-table') / path.name).read_bytes(), path
+    piece = Path('../piece-table')
+    local = Path('vendor/piece_table')
+    assert {p.name for p in piece.glob('*.lsrk')} == {p.name for p in local.glob('*.lsrk')}
+    for path in sorted(local.glob('*.lsrk')):
+        assert path.read_bytes() == (piece/path.name).read_bytes(), path
+    assert (piece/'vendor/toml/reader.lsrk').read_bytes() == Path('vendor/base/toml/reader.lsrk').read_bytes()
     assert digest(Path('types.lsrk')) in Path('PLAN.md').read_text()
     return version
 

@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/lower/src/asserts.rs,343,src,partial,1,asserts.lsrk expr.lsrk,K selects pages and schedules replies. Rust prepares the Lowerer and publishes the temporary plan.
+contract/lower/src/expr.rs,1352,src,partial,2,commands.lsrk expr.lsrk callbacks.lsrk,Ordered arguments and checked assembly including callbacks and status calls. Rust still walks the general typed AST.
+contract/lower/src/shape_types.rs,31,src,complete,3,shape_types.lsrk,K owns shape exclusions and ordered ty_id requests. Entry provides the interner.
+contract/lower/src/static_data.rs,191,src,partial,2,static_data.lsrk,K decodes and emits indexed requests and bytecode including fallible type lookups and publication. Pending integrated rerun with projected Ty and builder services.
+contract/lower/src/stmts.rs,642,src,partial,2,stmts.lsrk expr.lsrk,Checked block assembly and share picture validation. Rust supplies syntax and manages action sites and origin.
+contract/lower/src/tagged_enums.rs,242,src,partial,1,tagged_enums.lsrk expr.lsrk,Carrier coercion and variant slots and match patching. Rust retains type unification and the match-view producer.
+contract/lower/tests/operand_limits.rs,141,test,replayed,3,expr.lsrk vendor/contract/types/collections/shape.lsrk,All three ignored tests run explicitly with field and local and collection width traces.

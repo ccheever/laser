@@ -1,0 +1,3 @@
+// Shape operation 53 consumes the visible lexical values before operation 54.
+fn need_values(plan, scope: u32, edit dst: Slice[u8]) -> i64:
+	return web_expr_values(plan:, scope:, edit dst:)

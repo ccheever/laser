@@ -1,4 +1,5 @@
 """Refuse independently missing release batches using the same queue comparison."""
+import argparse
 import os
 from pathlib import Path
 import shutil
@@ -7,20 +8,24 @@ import sys
 import tempfile
 
 root = Path(tempfile.mkdtemp(dir=os.environ["CARGO_TARGET_DIR"]))
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--output", type=Path, default=root / "mutations.tsv")
+report = parser.parse_args().output
 stage = root / "place"
 shutil.copytree(Path.cwd(), stage)
 shutil.copyfile("../shared.lsrk", root / "shared.lsrk")
-patch = stage / "oracle/stock/retirement.patch"
-original = patch.read_text()
+owner = stage / "owner.lsrk"
+original = owner.read_text()
 results = []
 for i, size in enumerate(["heap.len", "store.wide", "s.cursors", "inline_keys", "block_keys"]):
     old = f"sizes[{i}]={size}"
     new = f"sizes[{i}]=0"
     assert original.count(old) == 1
-    patch.write_text(original.replace(old, new))
-    p = subprocess.run([sys.executable, "oracle/stock/retire.py", "--patch"], cwd=stage,
+    owner.write_text(original.replace(old, new))
+    p = subprocess.run([sys.executable, "oracle/stock/retire.py"], cwd=stage,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     assert p.returncode and "unequal release queue lengths" in p.stdout, p.stdout
     print(old, "refused", flush=True)
     results.append(f"{old}\t{new}\trefused")
-Path("oracle/stock/mutations.tsv").write_text("\n".join(results) + "\n")
+report.write_text("\n".join(results) + "\n")
+print("Retirement mutations", report)

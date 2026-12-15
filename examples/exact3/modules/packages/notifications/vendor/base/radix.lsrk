@@ -16,12 +16,20 @@ pub fn base_hex_digit(n: u32, upper: bool) -> u8:
 @export_abi
 pub fn base_hex4(s: Slice[u8], at: u32) -> u32:
 	if at>s.len or s.len-at<4: return 65536
+	var first: u32=0
+	if s[at]==43: first=1
 	var x: u32=0
-	for i in 0..<4:
+	for i in first..<4:
 		let d=base_nibble(as_u32(s[at+i]))
 		if d==16: return 65536
 		x=x*16+d
 	return x
+
+// JSON escapes and similar protocols require four actual hex digits.
+@export_abi
+pub fn base_hex4_strict(s: Slice[u8], at: u32) -> u32:
+	if at<s.len and s[at]==43: return 65536
+	return base_hex4(s:, at:)
 
 // At most twenty significant digits. Check room before committing padding.
 @export_abi

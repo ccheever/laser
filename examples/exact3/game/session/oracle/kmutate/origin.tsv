@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-origin.lsrk	4	1	blob.len<4	false	refused	1	if blob.len<4: return 0
-origin.lsrk	4	1	blob.len<4	true	refused	1	if blob.len<4: return 0
-origin.lsrk	24	1	initial	true	refused	1	if initial:
-origin.lsrk	24	1	initial	false	refused	1	if initial:
-origin.lsrk	28	1	>	>=	refused	2	if p.left>bytes.len-4:
-origin.lsrk	28	1	p.left>bytes.len-4	true	refused	1	if p.left>bytes.len-4:
-origin.lsrk	28	1	p.left>bytes.len-4	false	refused	1	if p.left>bytes.len-4:
-origin.lsrk	32	1	p.left==0	false	refused	1	if p.left==0:
-origin.lsrk	32	1	p.left==0	true	refused	1	if p.left==0:
-origin.lsrk	36	1	or	and	refused	1	if i>bytes.len or bytes.len-i<12: return p
-origin.lsrk	36	1	>	>=	SURVIVED	1	if i>bytes.len or bytes.len-i<12: return p
-origin.lsrk	36	1	<	<=	refused	1	if i>bytes.len or bytes.len-i<12: return p
-origin.lsrk	40	1	n>bytes.len-p.first	true	refused	1	if n>bytes.len-p.first:
-origin.lsrk	40	1	n>bytes.len-p.first	false	refused	1	if n>bytes.len-p.first:
-origin.lsrk	55	1	op==0	false	refused	1	if op==0:
-origin.lsrk	56	1	==	!=	refused	1	if completed==0 and supplied: return 1
-origin.lsrk	56	1	completed==0 and supplied	true	refused	1	if completed==0 and supplied: return 1
-origin.lsrk	56	1	and	or	refused	1	if completed==0 and supplied: return 1
-origin.lsrk	57	1	==	!=	refused	1	if completed==0 or completed==1: return 2
-origin.lsrk	57	1	==	!=	refused	1	if completed==0 or completed==1: return 2
-origin.lsrk	57	1	completed==0 or completed==1	true	refused	1	if completed==0 or completed==1: return 2
-origin.lsrk	58	1	==	!=	refused	1	if completed==2:
-origin.lsrk	58	1	completed==2	true	refused	2	if completed==2:
-origin.lsrk	61	1	op==1	true	refused	1	if op==1:
-origin.lsrk	61	1	op==1	false	refused	3	if op==1:
-origin.lsrk	62	1	==	!=	refused	1	if completed==0:
-origin.lsrk	62	1	completed==0	false	refused	1	if completed==0:
-origin.lsrk	63	1	supplied	false	refused	2	if supplied: return 5
-origin.lsrk	63	1	supplied	true	refused	1	if supplied: return 5
-origin.lsrk	66	1	and	or	refused	1	if op==2 and completed==0:
-origin.lsrk	66	1	==	!=	refused	1	if op==2 and completed==0:
-origin.lsrk	66	1	op==2 and completed==0	true	refused	2	if op==2 and completed==0:
-origin.lsrk	66	1	==	!=	refused	2	if op==2 and completed==0:
-origin.lsrk	67	1	supplied	true	refused	1	if supplied: return 9
-origin.lsrk	67	1	supplied	false	refused	1	if supplied: return 9
-origin.lsrk	69	1	==	!=	refused	1	if op==3:
-origin.lsrk	70	1	==	!=	refused	1	if completed==0: return 8
-origin.lsrk	71	1	completed==8	false	refused	1	if completed==8:
-origin.lsrk	71	1	completed==8	true	refused	1	if completed==8:
-origin.lsrk	72	1	bare	true	refused	1	if bare: return 10
+origin.lsrk	4	1	<	<=	refused	2	if total<4 or tail.len<4: return 0
+origin.lsrk	4	1	total<4 or tail.len<4	false	refused	3	if total<4 or tail.len<4: return 0
+origin.lsrk	4	1	or	and	refused	3	if total<4 or tail.len<4: return 0
+origin.lsrk	7	1	>	>=	refused	2	if n>end: return 18446744073709551615
+origin.lsrk	7	1	n>end	true	refused	2	if n>end: return 18446744073709551615
+origin.lsrk	7	1	n>end	false	refused	2	if n>end: return 18446744073709551615
+origin.lsrk	13	1	save==18446744073709551615	false	refused	2	if save==18446744073709551615: return 4294967296
+origin.lsrk	30	1	initial	false	refused	1	if initial:
+origin.lsrk	31	1	bytes.len<4	true	refused	2	if bytes.len<4: return p
+origin.lsrk	34	1	p.left>bytes.len-4	false	refused	2	if p.left>bytes.len-4:
+origin.lsrk	38	1	p.left==0	true	refused	2	if p.left==0:
+origin.lsrk	42	1	<	<=	refused	2	if i>bytes.len or bytes.len-i<12: return p
+origin.lsrk	42	1	i>bytes.len or bytes.len-i<12	true	refused	1	if i>bytes.len or bytes.len-i<12: return p
+origin.lsrk	42	1	i>bytes.len or bytes.len-i<12	false	refused	2	if i>bytes.len or bytes.len-i<12: return p
+origin.lsrk	42	1	>	>=	SURVIVED	4	if i>bytes.len or bytes.len-i<12: return p
+origin.lsrk	46	1	>	>=	refused	1	if n>bytes.len-p.first:
+origin.lsrk	61	1	==	!=	refused	2	if op==0:
+origin.lsrk	61	1	op==0	false	refused	2	if op==0:
+origin.lsrk	62	1	and	or	refused	2	if completed==0 and supplied: return 1
+origin.lsrk	63	1	==	!=	refused	2	if completed==0 or completed==1: return 2
+origin.lsrk	63	1	==	!=	refused	3	if completed==0 or completed==1: return 2
+origin.lsrk	63	1	completed==0 or completed==1	true	refused	2	if completed==0 or completed==1: return 2
+origin.lsrk	64	1	completed==2	true	refused	2	if completed==2:
+origin.lsrk	65	1	supplied	true	refused	1	if supplied: return 4
+origin.lsrk	67	1	op==1	true	refused	2	if op==1:
+origin.lsrk	67	1	==	!=	refused	3	if op==1:
+origin.lsrk	68	1	completed==0	true	refused	2	if completed==0:
+origin.lsrk	68	1	completed==0	false	refused	1	if completed==0:
+origin.lsrk	69	1	supplied	false	refused	2	if supplied: return 5
+origin.lsrk	71	1	==	!=	refused	2	if completed==5: return 7
+origin.lsrk	72	1	==	!=	refused	2	if op==2 and completed==0:
+origin.lsrk	72	1	op==2 and completed==0	true	refused	2	if op==2 and completed==0:
+origin.lsrk	72	1	op==2 and completed==0	false	refused	2	if op==2 and completed==0:
+origin.lsrk	72	1	==	!=	refused	2	if op==2 and completed==0:
+origin.lsrk	73	1	supplied	true	refused	2	if supplied: return 9
+origin.lsrk	76	1	completed==0	false	refused	2	if completed==0: return 8
+origin.lsrk	76	1	completed==0	true	refused	3	if completed==0: return 8
+origin.lsrk	76	1	==	!=	refused	2	if completed==0: return 8
+origin.lsrk	77	1	completed==8	false	refused	2	if completed==8:
+origin.lsrk	78	1	bare	true	refused	2	if bare: return 10

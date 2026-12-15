@@ -261,3 +261,180 @@ joined Wasm module. Its memory and imports are checked by the same
 driver as the navigation-only graph. This catches conflicts between
 groups in the release build. Host integration, the missing dependent
 and the two field stand-ins remain the boundaries of this result.
+
+## Effects
+
+The capture reads the loader's resolved requests and the engine's opaque
+capabilities. K chooses whether to publish a preload, owns queue order,
+and returns handle IDs to the lender for dispatch or release. The bridge
+uses Rust Plan and loader calls to obtain those requests. It keeps
+opaque objects alive and performs Ibex promise completion and delivery.
+This does not demonstrate K decoding an application plan or running
+an engine. A pending request can be completed before it has left the
+started queue. A third dispatch state retains such a request until take
+while preventing double completion. The live clock receives monotonic
+nanoseconds on suspend and resume, so the duration is subtracted before
+conversion. A wake is an exchange of numbered operations with engine
+verdicts. K decides pre-drain, early return, retry, pump and retirement.
+Rust still samples Instant and formats verdicts using the engine's Debug.
+
+The pinned comparison accepted 510,797 header inputs and refused 489,203.
+It found 93,538 eligible preloads. Encoding headers and full requests
+also matched a million generated inputs each. The 256 header limit
+comes from the original decoder. Scratch for two spans per pair is
+4,096 bytes. The paired median for 100,000 decodes was 17.64 ms in Rust
+and 41.79 ms via K. Both include owned Vec and string materialization.
+The adapter initializes scratch for every call. No shared-memory or
+Android timing follows from the sample. The 32 edits per file sample
+the space. They do not exhaust it. The check repeats directed edits and
+validates each archived source line. Audit repeats the mechanical runs.
+
+## Session measurement
+
+The fixed measurer and span builder intentionally count different
+units. A supplementary scalar is one character for natural width and
+two UTF-16 code units for the span. Key construction preserves NUL
+bytes and all run boundaries. Releasing the table before the external
+measure call matters because another request can be issued before the
+first returns. The new key is inserted at the current clock on return.
+
+A seeded comparison found a negative-zero width at iteration 41. The
+first clamp let that sign through. On the pinned Rust toolchain the
+second operand wins a zero tie. Explicitly choosing the clamped bound
+fixed both a negative zero offer and a negative zero natural width.
+The shared base 006 ceiling implementation agrees at the wrapping
+threshold and on ratios that overflow to infinity.
+
+The cache uses FNV-1a only to select a chain. The strings costarring
+and liquid hash to the same 32-bit value. Their different lengths and
+bytes exercise the comparison after the hash. The failure of the first
+mutation sample to distinguish these inputs motivated a collision test.
+The format for incremental face delivery also needed a separate face
+count. Missing shaper state preserves the old cursor. An existing shaper
+can report fewer faces than the cursor after invalidation. In that case
+a published removal must store the reduced count.
+
+The separate Rust guard simulation records operations in order,
+including pending exceptions, array reads and deletion of a local
+reference. Eight wake and eight environment scenarios accompany
+forty guarded measurements. The inline-text reference provides 102
+keys. A second observer compares all 32,797 cache calls directly with
+native K, including 12,303 hits, evictions and a forced clock rollover.
+This complements the prefix replay on the other targets. The EXGL
+capture holds 68 deltas. Face keys and glyph-line strings are inputs.
+The outer tail writer does no shaping or interpretation of glyph bytes.
+The three captured stack members use the original plan table, and the
+three environment changes check the shaper clock after reset. The
+session-scoped platform provider has no K implementation under
+text/android at the integration pin. The Tier-2 bridge is partial.
+
+For 100,000 fixed measurements at width cycling from 0 to 129 the
+median elapsed times were 3.98 ms in Rust and 16.84 ms via the K
+entry. Both loops consume the height bits and require equal checksums.
+The host was busy and the nine paired samples vary considerably.
+Fixed measurement has three output words and no cache allocation.
+The cache fixture separately checks that the table remains unallocated
+on a cold session. At first use K borrows 163,856 table bytes plus
+variable length key storage. This is a cost for short sessions.
+The generated ABI comparison also checked a million non-NaN binary32
+inputs against libm 0.2.16 ceilf. The Rust platform implementation
+differed on zero inputs.
+
+## Motion
+
+The upstream Exact Motion graph provides the engine, recognizer, DSL
+and reorder algorithms through its own typed bridge. The Android layer
+uses that graph unchanged. The separate symbol prefix lets both K
+archives supply their own helper sets. The Wasm replay checks the Android
+decisions with borrowed results. The native adapter also calls the K
+engine. Frame and registration sequencing and the historical snapshot
+maps still live in Rust. A complete replacement depends on delta and
+session carrying those maps into the K owner.
+
+The 64-slot frame generated from seed 0x75b3a80712aa355d occupies 1,520
+bytes. Its K scratch loan is 6,080 bytes, including both merge runs.
+Both adapters also allocate the returned descriptor lists and strings.
+For 5,000 decodes per sample the median elapsed time on the shared Linux
+host was 64.89 ms for Rust and 135.87 ms through the K bridge. The nine
+paired elapsed times in nanoseconds were
+
+```
+50851458 108484969
+53200064 145019525
+76830930 167031318
+78883831 190179549
+106692949 196433658
+64886488 135865683
+79923972 129497983
+51696908 131636984
+50219600 111526214
+```
+
+The raw benchmark includes the K descriptor to provider conversion.
+The command is `./motion/check.sh bench`. Signed zeros and infinities
+compare by bits. Floating NaNs compare by class. During capture two
+signaling NaNs became quiet when widened to Rust doubles.
+
+## Dynamic colours and material
+
+The schema image supplies every material and neutral role. The engine
+inset provider supplies border shading. Luminance uses the single
+precision power routine from base 006. An independent native comparison
+uses the Cargo graph's libm 0.2.16. All one million results matched. The
+platform powf path produced 81,866 different luminance words, with at
+most three units in the last place between the floating point results
+on this machine. Both ends of the contrast switch between grey channel
+117 and 118 are exercised.
+
+For 200,000 palette imports per sample the medians were 2.226 ms in
+Rust and 3.535 ms through the generated K ABI. The input and result
+each take 96 bytes. The session lends another 96 bytes when comparing
+a previous palette. Each material record takes five words. A projection
+loans twelve words per ancestor, bounded by the original depth of 256.
+The unoptimized snapshot bridge also retains the original ancestor
+maps, dirty sets and scene accesses. The paired nanosecond samples from
+`./colours/check.sh bench` were
+
+```
+1419000 3426715
+1427373 3842489
+2485692 3404191
+1494103 5077243
+1406692 3381026
+2953504 3504591
+2282917 3608597
+2225581 3614026
+2295996 3534606
+```
+
+## Media
+
+The three wire readers share framing but have different completion
+contracts. EXVD checks every byte of the tail and UTF-8 of each
+source. EXVC accepts additional tails and keeps override order.
+EXTF accepts only four flag combinations, checks finite coordinates
+and supplies the positive zero angle when omitted. Short storage
+and malformed input have separate results. The differential includes
+all truncated prefixes of one sample of each format.
+
+For each encoder the input loan preserves revision events separately
+from the snapshot. Rust supplies a sorted snapshot projection and
+the prior membership, which the session still retains across frames.
+K determines dirty roots, updates membership, traverses children,
+orders overrides and emits the wire. The SVG traversal visits children
+in reverse and keeps the last visit for equal relative sites. The
+sort uses two words per visited row, in addition to the membership,
+visit and stack areas. Copying all projected snapshot keys in the
+adapter is expensive. The delta owner should lend indexed storage
+directly when it replaces those maps.
+
+The icon conversion uses schema symbol resolution and the whole-path
+flag of the SVG provider, with the original split on semicolons.
+Coordinates first round in binary32, then exact-num performs decimal
+formatting on their lossless binary64 widening. A K wrapper around
+base_roundf and Rust using libm agree on finite inputs. The generated
+tests include invalid UTF-8, dangling commas, alternative view boxes,
+multiple commands, flags, exponent overflow, maximum declared counts,
+aliases, controls and absent rows. The href test records fence and
+dialog stops and the result of live URL resolution. The engine is
+still responsible for the call and the session retains its authority.

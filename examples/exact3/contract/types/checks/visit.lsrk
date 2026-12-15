@@ -1,0 +1,70 @@
+// One borrowed sibling list per call. Each nonempty row emits a colon
+// to advance the current node. The remaining bytes ask the adapter
+// for syntax or a sibling provider. Child lists re-enter this walker.
+fn ct_ck_owner_visit(kind,pos: u32,edit dst: Slice[u8]) -> u32:
+	if kind==1 or kind==2: return ct_ag_put(edit dst:,pos:,s: b"c")
+	if kind==3: return ct_ag_put(edit dst:,pos:,s: b"01te")
+	if kind==4: return ct_ag_put(edit dst:,pos:,s: b"F")
+	if kind==5: return ct_ag_put(edit dst:,pos:,s: b"M")
+	if kind==6: return ct_ag_put(edit dst:,pos:,s: b"A")
+	if kind==7: return ct_ag_put(edit dst:,pos:,s: b"L")
+	if kind==8 or kind==9: return ct_ag_put(edit dst:,pos:,s: b"b")
+	return pos
+
+fn ct_ck_reserved(tag,word: Slice[u8]) -> bool:
+	if ct_ag_eq(a: tag,b: b"scroll"): return ct_ag_eq(a: word,b: b"document")
+	if not ct_ag_eq(a: tag,b: b"input"): return false
+	return ct_ag_eq(a: word,b: b"switch") or ct_ag_eq(a: word,b: b"multiple")
+
+fn ct_ck_element(p: Slice[u32],a: Slice[u8],row,start: u32,edit dst: Slice[u8]) -> u32:
+	let tag=a.tail(p[row+1]).take(p[row+2])
+	var pos=start
+	var at=p[row+5]
+	for i in 0..<p[row+3]:
+		if p[at]==13 and ct_ck_reserved(tag:,word: a.tail(p[at+1]).take(p[at+2])):
+			pos=ct_ag_put(edit dst:,pos:,s: b"-")
+		else: pos=ct_ag_put(edit dst:,pos:,s: b"p")
+		at+=3
+	for i in 0..<p[row+4]:
+		if ct_ag_eq(a: a.tail(p[at+1]).take(p[at+2]),b: b"surface"):
+			pos=ct_ag_put(edit dst:,pos:,s: b"s")
+		else: pos=ct_ag_put(edit dst:,pos:,s: b"a")
+		at+=3
+	return ct_ag_put(edit dst:,pos:,s: b"c")
+
+fn ct_ck_view_visit(p: Slice[u32],a: Slice[u8],row,pos: u32,edit dst: Slice[u8]) -> u32:
+	let kind=p[row]
+	if kind==1: return ct_ck_element(p:,a:,row:,start: pos,edit dst:)
+	if kind==2:
+		var n=ct_ag_put(edit dst:,pos:,s: b"c")
+		for i in 0..<p[row+4]: n=ct_ag_put(edit dst:,pos: n,s: b"u")
+		return n
+	if kind==3: return ct_ag_put(edit dst:,pos:,s: b"?te")
+	if kind==4: return ct_ag_put(edit dst:,pos:,s: b"f")
+	if kind==5: return ct_ag_put(edit dst:,pos:,s: b"m")
+	if kind==6: return ct_ag_put(edit dst:,pos:,s: b"r")
+	if kind==7: return ct_ag_put(edit dst:,pos:,s: b"l")
+	if kind==8: return ct_ag_put(edit dst:,pos:,s: b"w")
+	if kind==9: return ct_ag_put(edit dst:,pos:,s: b"z")
+	return pos
+
+@export_abi
+pub fn ct_checks_visit(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==2:
+		for i in 1..<p.len:
+			if p[i]==0: return 0
+		return ct_ag_result(code: 1,n: 0)
+	if p[0]==3:
+		if p[1]!=0: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"+-"))
+		if p[2]==1: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"!"))
+		return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"-"))
+	if p[0]==4:
+		if p[1]==5: return 0
+		return ct_ck_error(id: 1,site: 0,msg: b"`if` needs a bool",edit dst:)
+	var pos: u32=0
+	for i in 0..<p[1]:
+		let row=2+6*i
+		pos=ct_ag_put(edit dst:,pos:,s: b":")
+		if p[0]==1: pos=ct_ck_owner_visit(kind: p[row],pos:,edit dst:)
+		else: pos=ct_ck_view_visit(p:,a:,row:,pos:,edit dst:)
+	return ct_ag_result(code: 0,n: pos)

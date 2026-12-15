@@ -5,7 +5,39 @@ import re
 import subprocess
 
 EXTRA = {'ce_fault','ce_editor_flags','ce_sort_removals','ce_markdown_text'}
-STOCK = {'ce_fields_video_flags','base_sha256'}
+# Each name has a calling original test in the respective product.
+# Check all those observations again even when the tests return stock answers.
+WORKER = set("""ce_button_policy ce_control_type_of ce_editor_flags ce_extent
+    ce_fields_bind_step ce_fields_binding ce_fields_keyed_patch ce_fields_keyed_present
+    ce_fields_record_equal ce_fields_side_visit ce_fields_site_facts ce_header_flags
+    ce_is_split_placeholder ce_markdown ce_navigates ce_repeated_site ce_sort_removals
+    ce_keyed_holds ce_remove_rows ce_merge_sides""".split())
+STOCK = WORKER | {'ce_fields_video_flags','base_sha256','ce_image_edges','ce_image_is_lazy','ce_fields_slot'}
+NATIVE = set("""ce_uses_pointer ce_separator_role ce_keyboard_hints ce_fields_motion_document
+    ce_range_bounds_from_props ce_press_feedback_row ce_uses_reorder ce_fields_shadow_list
+    ce_transform_row ce_form_control_row ce_keyframe_anim_row ce_publish_refresh ce_material_row""".split())
+STOCK_PROBE = {'ce_fields_dialog_target','ce_pointer_target','ce_journal_lines','ce_place',
+               'ce_retained_strings','ce_scroll_edge_row','ce_merge_sides','ce_keyed_holds'}
+
+
+def require(observed, needed):
+    if missing:=needed-observed:
+        raise RuntimeError('tests skipped K: '+str(sorted(missing)))
+
+
+def gate(output, needed):
+    observed=symbols(output)
+    require(observed,needed)
+    # Remove each individual return trace with all equality results intact.
+    rejected=[]
+    for name in sorted(needed):
+        try:
+            require(observed-{name},needed)
+        except RuntimeError:
+            rejected.append(name)
+        else:
+            raise RuntimeError('accepted missing trace for '+name)
+    return dict(returned=sorted(observed),missing_trace_rejected=rejected)
 
 
 def test_module(source):
@@ -49,11 +81,8 @@ def check(output,root,native=False):
     exe=re.search(r'Running unittests src/lib\.rs \((.+)\)',output)
     if not exe:
         raise RuntimeError('no Cargo library executable')
-    needed=STOCK|EXTRA
-    if native: needed=needed|{'ce_material_row'}
-    observed=symbols(output)
-    if missing:=needed-observed:
-        raise RuntimeError('library tests skipped K: '+str(sorted(missing)))
+    needed=STOCK|EXTRA|(NATIVE|STOCK_PROBE if native else {'ce_carried','ce_remove_table_key'})
+    record=gate(output,needed)
     # Reuse the exact binary. One run bypasses every FFI entry, another
     # supplies the original Rust answers to the four added comparisons.
     def seed(name,*filters):
@@ -76,7 +105,7 @@ def check(output,root,native=False):
     # trace requirement to both the real and the substituted answers.
     if EXTRA.issubset(symbols(stock.stdout)):
         raise RuntimeError('Rust fallback passed the call gate')
-    return dict(returned=sorted(observed),early_return_failures=failed,
+    return dict(**record,early_return_failures=failed,
                 rust_fallback_missing=sorted(EXTRA-symbols(stock.stdout)))
 
 

@@ -1,0 +1,479 @@
+// Use route's region for a private copy. RT_MAP here represents a
+// positional record. A refusal publishes the original router unchanged.
+fn ce_r_read(s: Slice[u8], edit h: Slice[u32]) -> u32:
+	facets fuel
+	if not ce_valid_value(s): return 0
+	var stack: FixedArray[u32, 16]=fixed_new()
+	var sizes: FixedArray[u32, 16]=fixed_new()
+	var depth: u32=0
+	var i: u32=0
+	while i<s.len:
+		let t=s[i]
+		var a: u32=0
+		if t==0:
+			let x=f64_from_bits(s.read_u64_le(i+1))
+			let n=f64_to_i64_sat(x)
+			if n<0 or n>9007199254740991 or x!=i64_to_f64(n): return 0
+			a=rtNum(n: as_u64(n), edit h:)
+			i+=9
+		else:
+			if t==2:
+				let n=s.read_u32_le(i+1)
+				let tail=s.tail(i+5)
+				a=rtStr(s: tail.take(n), edit h:)
+				i+=5+n
+			else:
+				if t!=13 and t!=14: return 0
+				var kind=RT_LIST
+				if t==13: kind=RT_MAP
+				a=rtNew(kind:, edit h:)
+				if depth>=15: return 0
+				sizes[depth+1]=s.read_u32_le(i+1)
+				i+=5
+		if a==0: return 0
+		if depth!=0 and rtAdd(a: stack[depth], v: a, edit h:)==0: return 0
+		if t==13 or t==14:
+			depth+=1
+			stack[depth]=a
+		while depth!=0 and rtLen(a: stack[depth], h:)==sizes[depth]:
+			depth-=1
+	if h[5]!=0: return 0
+	return stack[1]
+
+fn ce_r_write(root: u32, h: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var w=ce_writer(4294967295)
+	var stack: FixedArray[u32, 16]=fixed_new()
+	var idx: FixedArray[u32, 16]=fixed_new()
+	var depth: u32=0
+	var a=root
+	while true:
+		if a==0: return CE_BAD
+		let n=rtLen(a:, h:)
+		if h[a]==RT_NUM:
+			if not ce_value_number(edit dst:, edit w:, raw: f64_to_bits(i64_to_f64(as_i64(rtU(a:, h:))))): return w.err
+		else:
+			if h[a]==RT_TEXT:
+				if not ce_byte(edit dst:, edit w:, b: 2): return w.err
+				if not ce_word(edit dst:, edit w:, u: n): return w.err
+				for j in 0..<n:
+					if not ce_byte(edit dst:, edit w:, b: rtAt(a:, i: j, h:)): return w.err
+			else:
+				if depth>=15: return CE_BAD
+				if not ce_byte(edit dst:, edit w:, b: 16-h[a]): return w.err
+				if not ce_word(edit dst:, edit w:, u: n): return w.err
+				depth+=1
+				stack[depth]=a
+				idx[depth]=0
+		while depth!=0 and idx[depth]>=rtLen(a: stack[depth], h:):
+			depth-=1
+		if depth==0: return w.pos
+		a=rtAt(a: stack[depth], i: idx[depth], h:)
+		idx[depth]+=1
+	return CE_BAD
+
+fn ce_get(a, i: u32, h: Slice[u32]) -> u32:
+	if h[a]!=RT_MAP and h[a]!=RT_LIST: return 0
+	return rtAt(a:, i:, h:)
+
+fn ce_lookup(names, key: u32, h: Slice[u32]) -> u32:
+	let n=rtLen(a: names, h:)
+	for i in 0..<n:
+		if rtEq(a: ce_get(a: names, i: i, h:), b: key, h:): return i
+	return CE_BAD
+
+fn ce_r_names(table: u32, edit h: Slice[u32]) -> u32:
+	facets fuel
+	let names=rtNew(kind: RT_LIST, edit h:)
+	let count=rtLen(a: table, h:)
+	for i in 0..<count:
+		let row=ce_get(a: table, i: i, h:)
+		if rtInt(a: ce_get(a: row, i: 4, h:), h:)!=0: continue
+		let pattern=ce_get(a: row, i: 1, h:)
+		let n=rtLen(a: pattern, h:)
+		var p: u32=1
+		while p<n:
+			let end=rtFind(a: pattern, pos: p, c: 47, h:)
+			if rtAt(a: pattern, i: p, h:)==58:
+				let name=rtSub(a: pattern, lo: p+1, hi: end, edit h:)
+				if not rtHas(a: names, v: name, h:) and rtAdd(a: names, v: name, edit h:)==0: return 0
+			p=end+1
+	return names
+
+fn ce_r_params(names: u32, edit h: Slice[u32]) -> u32:
+	let params=rtNew(kind: RT_MAP, edit h:)
+	let empty=rtStr(s: b"", edit h:)
+	let n=rtLen(a: names, h:)
+	for i in 0..<n:
+		if rtAdd(a: params, v: empty, edit h:)==0: return 0
+	return params
+
+fn ce_r_match(table, names, url: u32, edit h: Slice[u32]) -> u32:
+	facets fuel
+	let n=rtLen(a: table, h:)
+	let end=rtFind(a: url, pos: 0, c: 63, h:)
+	var fallback: u32=0
+	h[6]=0
+	for i in 0..<n:
+		let row=ce_get(a: table, i: i, h:)
+		if rtInt(a: ce_get(a: row, i: 4, h:), h:)!=0:
+			if fallback==0: fallback=row
+			continue
+		let pattern=ce_get(a: row, i: 1, h:)
+		let size=rtLen(a: pattern, h:)
+		if end>1 and rtAt(a: url, i: end-1, h:)==47: continue
+		let params=ce_r_params(names:, edit h:)
+		var p: u32=1
+		var q: u32=1
+		while p<size and q<end:
+			let x=rtFind(a: pattern, pos: p, c: 47, h:)
+			var y=rtFind(a: url, pos: q, c: 47, h:)
+			if y>end: y=end
+			let value=rtDecode(a: url, lo: q, hi: y, plus: false, strict: true, edit h:)
+			if value==0 or y==q: break
+			if rtAt(a: pattern, i: p, h:)==58:
+				let key=rtSub(a: pattern, lo: p+1, hi: x, edit h:)
+				let index=ce_lookup(names:, key:, h:)
+				let allowed=ce_get(a: row, i: 5, h:)
+				if h[allowed]==RT_LIST and not rtHas(a: allowed, v: value, h:): break
+				if rtSet(a: params, i: index, v: value, edit h:)==0: break
+			else:
+				let part=rtDecode(a: pattern, lo: p, hi: x, plus: false, strict: true, edit h:)
+				if not rtEq(a: part, b: value, h:): break
+			p=x+1
+			q=y+1
+		if p>=size and q>=end:
+			h[6]=params
+			return row
+	if fallback!=0: h[6]=ce_r_params(names:, edit h:)
+	return fallback
+
+fn ce_r_entry(a, names: u32, h: Slice[u32]) -> bool:
+	if h[a]!=RT_MAP or rtLen(a:, h:)!=6 or h[ce_get(a: a, i: 0, h:)]!=RT_NUM: return false
+	for i in 1..<6:
+		if i!=4 and h[ce_get(a: a, i: i, h:)]!=RT_TEXT: return false
+	let params=ce_get(a: a, i: 4, h:)
+	let n=rtLen(a: names, h:)
+	if h[params]!=RT_MAP or rtLen(a: params, h:)!=n: return false
+	for i in 0..<n:
+		if h[ce_get(a: params, i: i, h:)]!=RT_TEXT: return false
+	return true
+
+fn ce_r_same(a, b: u32, h: Slice[u32]) -> bool:
+	let n=rtLen(a:, h:)
+	if n!=rtLen(a: b, h:): return false
+	for i in 0..<n:
+		if not rtEq(a: ce_get(a: a, i: i, h:), b: ce_get(a: b, i: i, h:), h:): return false
+	return true
+
+fn ce_r_select(router, names, table: u32, edit h: Slice[u32]) -> u32:
+	if h[router]!=RT_MAP or rtLen(a: router, h:)!=3: return 0
+	let selected=ce_get(a: router, i: 0, h:)
+	let tabs=ce_get(a: router, i: 1, h:)
+	let next=ce_get(a: router, i: 2, h:)
+	if h[selected]!=RT_TEXT or h[tabs]!=RT_LIST or h[next]!=RT_NUM: return 0
+	let n=rtLen(a: tabs, h:)
+	let seen=rtNew(kind: RT_LIST, edit h:)
+	let ids=rtNew(kind: RT_LIST, edit h:)
+	var chosen: u32=0
+	for i in 0..<n:
+		let tab=ce_get(a: tabs, i: i, h:)
+		if h[tab]!=RT_MAP or rtLen(a: tab, h:)!=2: return 0
+		let name=ce_get(a: tab, i: 0, h:)
+		let stack=ce_get(a: tab, i: 1, h:)
+		if h[name]!=RT_TEXT or h[stack]!=RT_LIST or rtHas(a: seen, v: name, h:): return 0
+		if rtAdd(a: seen, v: name, edit h:)==0: return 0
+		let size=rtLen(a: stack, h:)
+		if size==0: return 0
+		for j in 0..<size:
+			let entry=ce_get(a: stack, i: j, h:)
+			if not ce_r_entry(a: entry, names:, h:): return 0
+			let id=ce_get(a: entry, i: 0, h:)
+			let limit=rtLen(a: ids, h:)
+			if rtU(a: id, h:)>=rtU(a: next, h:): return 0
+			for k in 0..<limit:
+				if rtU(a: ce_get(a: ids, i: k, h:), h:)==rtU(a: id, h:): return 0
+			if rtAdd(a: ids, v: id, edit h:)==0: return 0
+			if not rtEq(a: ce_get(a: entry, i: 3, h:), b: name, h:): return 0
+			let url=ce_get(a: entry, i: 2, h:)
+			let canon=rtCanonical(a: url, edit h:)
+			if not rtEq(a: canon, b: url, h:): return 0
+			let row=ce_r_match(table:, names:, url:, edit h:)
+			if row==0 or not rtEq(a: ce_get(a: entry, i: 1, h:), b: ce_get(a: row, i: 0, h:), h:): return 0
+			if not ce_r_same(a: ce_get(a: entry, i: 4, h:), b: h[6], h:): return 0
+			if j==0 and h[10]==0 and not rtEq(a: ce_get(a: entry, i: 1, h:), b: name, h:): return 0
+		if rtEq(a: selected, b: name, h:): chosen=stack
+	return chosen
+
+fn ce_r_top(stack: u32, h: Slice[u32]) -> u32:
+	let n=rtLen(a: stack, h:)
+	if n==0: return 0
+	return ce_get(a: stack, i: n-1, h:)
+
+fn ce_r_refuse(why: Slice[u8], arg: u32, edit h: Slice[u32]) -> u32:
+	let message=rtStr(s: why, edit h:)
+	if arg!=0 and rtAppend(dst: message, a: arg, edit h:)==0: return 0
+	h[11]=message
+	return 0
+
+fn ce_r_visit(router, old, row, url, tab, params, fragment: u32, edit h: Slice[u32]) -> u32:
+	var id=ce_get(a: old, i: 0, h:)
+	if id==0:
+		id=ce_get(a: router, i: 2, h:)
+		let next=rtU(a: id, h:)
+		if next>=9007199254740991: return ce_r_refuse(why: b"router entry ids exhausted", arg: 0, edit h:)
+		let bump=rtNum(n: next+1, edit h:)
+		if rtSet(a: router, i: 2, v: bump, edit h:)==0: return 0
+	let entry=rtNew(kind: RT_MAP, edit h:)
+	if rtAdd(a: entry, v: id, edit h:)==0: return 0
+	if rtAdd(a: entry, v: ce_get(a: row, i: 0, h:), edit h:)==0: return 0
+	if rtAdd(a: entry, v: url, edit h:)==0: return 0
+	if rtAdd(a: entry, v: tab, edit h:)==0: return 0
+	if rtAdd(a: entry, v: params, edit h:)==0: return 0
+	return rtAdd(a: entry, v: fragment, edit h:)
+
+fn ce_r_existing(tabs, name: u32, h: Slice[u32]) -> u32:
+	let n=rtLen(a: tabs, h:)
+	for i in 0..<n:
+		let tab=ce_get(a: tabs, i:, h:)
+		if rtEq(a: ce_get(a: tab, i: 0, h:), b: name, h:): return tab
+	return 0
+
+fn ce_r_seed(router, row, url: u32, edit h: Slice[u32]) -> u32:
+	let tabs=ce_get(a: router, i: 1, h:)
+	let name=ce_get(a: row, i: 0, h:)
+	let params=ce_r_params(names: h[8], edit h:)
+	let empty=rtStr(s: b"", edit h:)
+	let entry=ce_r_visit(router:, old: 0, row:, url:, tab: name, params:, fragment: empty, edit h:)
+	if entry==0: return 0
+	let stack=rtNew(kind: RT_LIST, edit h:)
+	if rtAdd(a: stack, v: entry, edit h:)==0: return 0
+	let tab=rtNew(kind: RT_MAP, edit h:)
+	if rtAdd(a: tab, v: name, edit h:)==0: return 0
+	if rtAdd(a: tab, v: stack, edit h:)==0: return 0
+	if rtAdd(a: tabs, v: tab, edit h:)==0: return 0
+	return tab
+
+fn ce_r_roots(table: u32, edit h: Slice[u32]) -> u32:
+	let roots=rtNew(kind: RT_LIST, edit h:)
+	let n=rtLen(a: table, h:)
+	for i in 0..<n:
+		let row=ce_get(a: table, i:, h:)
+		if rtInt(a: ce_get(a: row, i: 3, h:), h:)!=0:
+			if rtAdd(a: roots, v: row, edit h:)==0: return 0
+	if n!=0 and rtLen(a: roots, h:)==0: return rtAdd(a: roots, v: ce_get(a: table, i: 0, h:), edit h:)
+	return roots
+
+fn ce_r_seat(router, name: u32, edit h: Slice[u32]) -> u32:
+	let tabs=ce_get(a: router, i: 1, h:)
+	let tab=ce_r_existing(tabs:, name:, h:)
+	if tab!=0: return tab
+	let roots=h[12]
+	let n=rtLen(a: roots, h:)
+	for i in 0..<n:
+		let root=ce_get(a: roots, i:, h:)
+		if rtEq(a: name, b: ce_get(a: root, i: 0, h:), h:):
+			let url=rtCanonical(a: ce_get(a: root, i: 1, h:), edit h:)
+			return ce_r_seed(router:, row: root, url:, edit h:)
+	return ce_r_refuse(why: b"unknown tab ", arg: name, edit h:)
+
+// Synthesize a parent's path from the leaf's named parameter values.
+fn ce_r_parent(row, params: u32, edit h: Slice[u32]) -> u32:
+	facets fuel
+	let pattern=ce_get(a: row, i: 1, h:)
+	let n=rtLen(a: pattern, h:)
+	var p: u32=1
+	let pathbuf=rtStr(s: b"/", edit h:)
+	while p<n:
+		let z=rtFind(a: pattern, pos: p, c: 47, h:)
+		if p!=1 and rtAdd(a: pathbuf, v: 47, edit h:)==0: return 0
+		if rtAt(a: pattern, i: p, h:)==58:
+			let key=rtSub(a: pattern, lo: p+1, hi: z, edit h:)
+			let index=ce_lookup(names: h[8], key:, h:)
+			let segment=rtSegment(a: ce_get(a: params, i: index, h:), edit h:)
+			if segment==0 or rtAppend(dst: pathbuf, a: segment, edit h:)==0: return 0
+		else:
+			if rtRange(a: pattern, lo: p, hi: z, dst: pathbuf, edit h:)==0: return 0
+		p=z+1
+	return rtCanonical(a: pathbuf, edit h:)
+
+fn ce_r_open(router, row, params, url, fragment: u32, reset: bool, edit h: Slice[u32]) -> u32:
+	facets fuel
+	let roots=h[12]
+	let tabs=ce_get(a: router, i: 1, h:)
+	let table=h[7]
+	let first=ce_get(a: roots, i: 0, h:)
+	let chain=rtNew(kind: RT_LIST, edit h:)
+	var current=row
+	var context: u32=0
+	if rtInt(a: ce_get(a: row, i: 3, h:), h:)==0 and rtInt(a: ce_get(a: row, i: 4, h:), h:)==0:
+		let key=rtStr(s: b"_context", edit h:)
+		let target=rtSearch(a: url, key:, edit h:)
+		if rtLen(a: target, h:)!=0:
+			let ctx=rtCanonical(a: target, edit h:)
+			let found=ce_r_match(table:, names: h[8], url: ctx, edit h:)
+			if found!=0 and rtInt(a: ce_get(a: found, i: 3, h:), h:)!=0:
+				context=ctx
+				if rtAdd(a: chain, v: row, edit h:)==0: return 0
+				current=found
+	let count=rtLen(a: table, h:)
+	for i in 0..<count:
+		if rtAdd(a: chain, v: current, edit h:)==0: return 0
+		if current==first or rtInt(a: ce_get(a: current, i: 3, h:), h:)!=0: break
+		let parent=rtInt(a: ce_get(a: current, i: 2, h:), h:)
+		if parent==0 or rtInt(a: ce_get(a: current, i: 4, h:), h:)!=0:
+			current=first
+		else:
+			current=ce_get(a: table, i: parent-1, h:)
+		if current==0: return 0
+	let name=ce_get(a: current, i: 0, h:)
+	if reset:
+		if rtCut(a: tabs, n: 0, edit h:)==0: return 0
+		let num=rtLen(a: roots, h:)
+		for i in 0..<num:
+			let root=ce_get(a: roots, i:, h:)
+			var initial=rtCanonical(a: ce_get(a: root, i: 1, h:), edit h:)
+			if row==root: initial=url
+			if context!=0 and current==root: initial=context
+			if ce_r_seed(router:, row: root, url: initial, edit h:)==0: return 0
+	let tab=ce_r_seat(router:, name:, edit h:)
+	if tab==0: return 0
+	let previous=ce_get(a: tab, i: 1, h:)
+	let stack=rtNew(kind: RT_LIST, edit h:)
+	let length=rtLen(a: chain, h:)
+	for i in 0..<length:
+		let part=ce_get(a: chain, i: length-i-1, h:)
+		var path=url
+		var own=params
+		var frag=fragment
+		if part!=row:
+			path=ce_r_parent(row: part, params:, edit h:)
+			if context!=0: path=context
+			if path==0: continue
+			if ce_r_match(table:, names: h[8], url: path, edit h:)!=part: continue
+			own=h[6]
+			frag=rtStr(s: b"", edit h:)
+		var old=ce_get(a: previous, i:, h:)
+		if old!=0 and not rtEq(a: ce_get(a: old, i: 2, h:), b: path, h:): old=0
+		if old!=0 and part!=row: frag=ce_get(a: old, i: 5, h:)
+		let entry=ce_r_visit(router:, old:, row: part, url: path, tab: name, params: own, fragment: frag, edit h:)
+		if entry==0 or rtAdd(a: stack, v: entry, edit h:)==0: return 0
+	if rtSet(a: tab, i: 1, v: stack, edit h:)==0: return 0
+	return rtSet(a: router, i: 0, v: name, edit h:)
+
+fn ce_r_replace(old, row, params, url: u32, edit h: Slice[u32]) -> bool:
+	if not rtEq(a: ce_get(a: old, i: 1, h:), b: ce_get(a: row, i: 0, h:), h:): return false
+	if not ce_r_same(a: params, b: ce_get(a: old, i: 4, h:), h:): return false
+	let previous=ce_get(a: old, i: 2, h:)
+	let n=rtLen(a: h[9], h:)
+	for i in 0..<n:
+		let key=ce_get(a: h[9], i:, h:)
+		let a=rtSearch(a: previous, key:, edit h:)
+		let b=rtSearch(a: url, key:, edit h:)
+		if not rtEq(a:, b:, h:): return false
+	return true
+
+fn ce_r_move(id, router, stack, arg: u32, edit h: Slice[u32]) -> u32:
+	let n=rtLen(a: stack, h:)
+	let selected=ce_get(a: router, i: 0, h:)
+	let top=ce_r_top(stack:, h:)
+	if id==11:
+		if n>1 and rtCut(a: stack, n: n-1, edit h:)==0: return 0
+		return router
+	if id==12:
+		let tab=ce_r_seat(router:, name: arg, edit h:)
+		if tab==0: return 0
+		if rtEq(a: arg, b: selected, h:) and rtCut(a: stack, n: 1, edit h:)==0: return 0
+		return rtSet(a: router, i: 0, v: arg, edit h:)
+	let url=rtCanonical(a: arg, edit h:)
+	let frag=rtFragment(a: arg, edit h:)
+	let row=ce_r_match(table: h[7], names: h[8], url:, edit h:)
+	if row==0: return ce_r_refuse(why: b"no route matches ", arg: url, edit h:)
+	let params=h[6]
+	if id==8 or id==14: return ce_r_open(router:, row:, params:, url:, fragment: frag, reset: id==14, edit h:)
+	if id==13:
+		for j in 0..<n:
+			let entry=ce_get(a: stack, i: n-j-1, h:)
+			if not rtEq(a: ce_get(a: entry, i: 2, h:), b: url, h:): continue
+			if j==0 or rtLen(a: frag, h:)!=0:
+				if rtSet(a: entry, i: 5, v: frag, edit h:)==0: return 0
+			if rtCut(a: stack, n: n-j, edit h:)==0: return 0
+			return router
+		let tabs=ce_get(a: router, i: 1, h:)
+		let count=rtLen(a: tabs, h:)
+		for j in 0..<count:
+			let t=ce_get(a: tabs, i: j, h:)
+			let last=ce_r_top(stack: ce_get(a: t, i: 1, h:), h:)
+			if rtEq(a: ce_get(a: last, i: 2, h:), b: url, h:):
+				if rtLen(a: frag, h:)!=0 and rtSet(a: last, i: 5, v: frag, edit h:)==0: return 0
+				return rtSet(a: router, i: 0, v: ce_get(a: t, i: 0, h:), edit h:)
+	if id!=10 and rtEq(a: ce_get(a: top, i: 2, h:), b: url, h:):
+		if rtSet(a: top, i: 5, v: frag, edit h:)==0: return 0
+		return router
+	var old: u32=0
+	if id==10:
+		if n==1 and not rtEq(a: ce_get(a: top, i: 1, h:), b: ce_get(a: row, i: 0, h:), h:):
+			return ce_r_refuse(why: b"replace cannot change the tab's root route", arg: 0, edit h:)
+		if ce_r_replace(old: top, row:, params:, url:, edit h:): old=top
+		if rtCut(a: stack, n: n-1, edit h:)==0: return 0
+	let item=ce_r_visit(router:, old:, row:, url:, tab: selected, params:, fragment: frag, edit h:)
+	if item==0 or rtAdd(a: stack, v: item, edit h:)==0: return 0
+	return router
+
+fn ce_r_run(id, args: u32, edit h: Slice[u32]) -> u32:
+	let router=ce_get(a: args, i: 0, h:)
+	let arg=ce_get(a: args, i: 1, h:)
+	if ce_roster(id)==2 and h[arg]!=RT_TEXT: return 0
+	let names=h[8]
+	if id==61 or id==19:
+		if not ce_r_entry(a: router, names:, h:): return 0
+		if id==61: return ce_get(a: router, i: 5, h:)
+		return rtSearch(a: ce_get(a: router, i: 2, h:), key: arg, edit h:)
+	let stack=ce_r_select(router:, names:, table: h[7], edit h:)
+	if stack==0: return 0
+	if id<=14: return ce_r_move(id:, router:, stack:, arg:, edit h:)
+	let n=rtLen(a: stack, h:)
+	if id==15: return stack
+	if id==16: return ce_r_top(stack:, h:)
+	if id==17: return rtN(n:, edit h:)
+	if id==18:
+		let values=rtNew(kind: RT_LIST, edit h:)
+		let index=ce_lookup(names:, key: arg, h:)
+		if index==CE_BAD: return values
+		for i in 0..<n:
+			let entry=ce_get(a: stack, i:, h:)
+			let params=ce_get(a: entry, i: 4, h:)
+			let value=ce_get(a: params, i: index, h:)
+			if rtLen(a: value, h:)!=0 and rtAdd(a: values, v: value, edit h:)==0: return 0
+		return values
+	return 0
+
+// Plan suffix [routes, identity query keys, rooted]. Route fields are
+// name, pattern, parent+1, tab, notfound, allowed values or zero.
+fn ce_routes(edit f: CeFrame, id: u32, plan, args: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+	let types=plan.read_u32_le(12)
+	if types>=(plan.len-24)/4: return CE_BAD
+	if not rtInit(edit h:): return CE_SPACE
+	let spec=ce_r_read(s: plan.tail(24+types*4), edit h:)
+	if h[5]!=0: return CE_SPACE
+	if spec==0: return CE_BAD
+	let input=ce_r_read(s: args, edit h:)
+	if h[5]!=0: return CE_SPACE
+	if input==0: return CE_BAD
+	let table=ce_get(a: spec, i: 0, h:)
+	if h[table]!=RT_LIST: return CE_BAD
+	var names=ce_get(a: spec, i: 3, h:)
+	if names==0: names=ce_r_names(table:, edit h:)
+	let roots=ce_r_roots(table:, edit h:)
+	h[7]=table
+	h[8]=names
+	h[9]=ce_get(a: spec, i: 1, h:)
+	h[10]=rtInt(a: ce_get(a: spec, i: 2, h:), h:)
+	h[12]=roots
+	let value=ce_r_run(id:, args: input, edit h:)
+	if h[5]!=0: return CE_SPACE
+	if h[11]!=0:
+		f.detail=3
+		return ce_r_write(root: h[11], h:, edit dst:)
+	if value==0: return CE_BAD
+	return ce_r_write(root: value, h:, edit dst:)

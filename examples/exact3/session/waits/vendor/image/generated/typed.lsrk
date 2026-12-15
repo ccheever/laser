@@ -1,0 +1,1459 @@
+const PLAN_TABLE_TYPES: u32=0
+const PLAN_LAYOUT_TYPES: Slice[u8]=b"1484"
+fn plan_types_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanTypesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_TYPES, id:, edit row: r.as_mut_slice())
+	return PlanTypesRow(kind: PlanTypeKind(wire: as_u8(r[0])), elem: as_u32(r[1]), fields: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)), name: PlanStrId(index: as_u32(r[3])))
+fn plan_schema_types_pack(value: PlanTypesRow) -> FixedArray[u64,4]:
+	facets no_gc
+	var r: FixedArray[u64,4]=fixed_new()
+	r[0]=as_u64(value.kind.wire)
+	r[1]=as_u64(value.elem)
+	r[2]=as_u64(value.fields.start)|(as_u64(value.fields.len)<<32)
+	r[3]=as_u64(value.name.index)
+	return r
+fn plan_types_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanTypesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_types_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TYPES, row: r.as_slice(), limit:)
+fn plan_types_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanTypesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_types_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TYPES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_FIELDS: u32=1
+const PLAN_LAYOUT_FIELDS: Slice[u8]=b"44"
+fn plan_fields_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanFieldsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_FIELDS, id:, edit row: r.as_mut_slice())
+	return PlanFieldsRow(name: PlanStrId(index: as_u32(r[0])), ty: as_u32(r[1]))
+fn plan_schema_fields_pack(value: PlanFieldsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.ty)
+	return r
+fn plan_fields_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanFieldsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_fields_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FIELDS, row: r.as_slice(), limit:)
+fn plan_fields_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanFieldsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_fields_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FIELDS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_FACES: u32=2
+const PLAN_LAYOUT_FACES: Slice[u8]=b"422221"
+fn plan_faces_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanFacesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,6]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_FACES, id:, edit row: r.as_mut_slice())
+	return PlanFacesRow(source: PlanStrId(index: as_u32(r[0])), weight: as_u32(r[1]), weight_max: as_u32(r[2]), stretch_min: as_u32(r[3]), stretch_max: as_u32(r[4]), italic: r[5]==1)
+fn plan_schema_faces_pack(value: PlanFacesRow) -> FixedArray[u64,6]:
+	facets no_gc
+	var r: FixedArray[u64,6]=fixed_new()
+	r[0]=as_u64(value.source.index)
+	r[1]=as_u64(value.weight)
+	r[2]=as_u64(value.weight_max)
+	r[3]=as_u64(value.stretch_min)
+	r[4]=as_u64(value.stretch_max)
+	if value.italic: r[5]=1
+	return r
+fn plan_faces_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanFacesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_faces_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FACES, row: r.as_slice(), limit:)
+fn plan_faces_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanFacesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_faces_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FACES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_FAMILIES: u32=3
+const PLAN_LAYOUT_FAMILIES: Slice[u8]=b"48"
+fn plan_families_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanFamiliesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_FAMILIES, id:, edit row: r.as_mut_slice())
+	return PlanFamiliesRow(name: PlanStrId(index: as_u32(r[0])), faces: PlanRange(start: as_u32(r[1]), len: as_u32(r[1]>>32)))
+fn plan_schema_families_pack(value: PlanFamiliesRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.faces.start)|(as_u64(value.faces.len)<<32)
+	return r
+fn plan_families_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanFamiliesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_families_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FAMILIES, row: r.as_slice(), limit:)
+fn plan_families_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanFamiliesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_families_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FAMILIES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_STACKS: u32=4
+const PLAN_LAYOUT_STACKS: Slice[u8]=b"8"
+fn plan_stacks_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanStacksRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_STACKS, id:, edit row: r.as_mut_slice())
+	return PlanStacksRow(members: PlanRange(start: as_u32(r[0]), len: as_u32(r[0]>>32)))
+fn plan_schema_stacks_pack(value: PlanStacksRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.members.start)|(as_u64(value.members.len)<<32)
+	return r
+fn plan_stacks_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanStacksRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_stacks_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_STACKS, row: r.as_slice(), limit:)
+fn plan_stacks_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanStacksRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_stacks_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_STACKS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_STACK_MEMBERS: u32=5
+const PLAN_LAYOUT_STACK_MEMBERS: Slice[u8]=b"14"
+fn plan_stack_members_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanStackMembersRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_STACK_MEMBERS, id:, edit row: r.as_mut_slice())
+	return PlanStackMembersRow(kind: PlanStackMemberKind(wire: as_u8(r[0])), family: as_u32(r[1]))
+fn plan_schema_stack_members_pack(value: PlanStackMembersRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.kind.wire)
+	r[1]=as_u64(value.family)
+	return r
+fn plan_stack_members_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanStackMembersRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_stack_members_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_STACK_MEMBERS, row: r.as_slice(), limit:)
+fn plan_stack_members_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanStackMembersRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_stack_members_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_STACK_MEMBERS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_SLOTS: u32=6
+const PLAN_LAYOUT_SLOTS: Slice[u8]=b"448411"
+fn plan_slots_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanSlotsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,6]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_SLOTS, id:, edit row: r.as_mut_slice())
+	return PlanSlotsRow(name: PlanStrId(index: as_u32(r[0])), ty: as_u32(r[1]), init: PlanCode(offset: as_u32(r[2]), len: as_u32(r[2]>>32)), owner: as_u32(r[3]), late: r[4]==1, persist: r[5]==1)
+fn plan_schema_slots_pack(value: PlanSlotsRow) -> FixedArray[u64,6]:
+	facets no_gc
+	var r: FixedArray[u64,6]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.ty)
+	r[2]=as_u64(value.init.offset)|(as_u64(value.init.len)<<32)
+	r[3]=as_u64(value.owner)
+	if value.late: r[4]=1
+	if value.persist: r[5]=1
+	return r
+fn plan_slots_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanSlotsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_slots_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SLOTS, row: r.as_slice(), limit:)
+fn plan_slots_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanSlotsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_slots_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SLOTS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_DERIVES: u32=7
+const PLAN_LAYOUT_DERIVES: Slice[u8]=b"44841"
+fn plan_derives_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanDerivesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,5]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_DERIVES, id:, edit row: r.as_mut_slice())
+	return PlanDerivesRow(name: PlanStrId(index: as_u32(r[0])), ty: as_u32(r[1]), body: PlanCode(offset: as_u32(r[2]), len: as_u32(r[2]>>32)), owner: as_u32(r[3]), unsettled: r[4]==1)
+fn plan_schema_derives_pack(value: PlanDerivesRow) -> FixedArray[u64,5]:
+	facets no_gc
+	var r: FixedArray[u64,5]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.ty)
+	r[2]=as_u64(value.body.offset)|(as_u64(value.body.len)<<32)
+	r[3]=as_u64(value.owner)
+	if value.unsettled: r[4]=1
+	return r
+fn plan_derives_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanDerivesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_derives_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_DERIVES, row: r.as_slice(), limit:)
+fn plan_derives_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanDerivesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_derives_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_DERIVES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_RESOURCES: u32=8
+const PLAN_LAYOUT_RESOURCES: Slice[u8]=b"44824881488118"
+fn plan_resources_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanResourcesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,14]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_RESOURCES, id:, edit row: r.as_mut_slice())
+	return PlanResourcesRow(name: PlanStrId(index: as_u32(r[0])), source: PlanStrId(index: as_u32(r[1])), args: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)), context: as_u32(r[3]), ty: as_u32(r[4]), initial: PlanBytes(offset: as_u32(r[5]), len: as_u32(r[5]>>32)), initial_args: PlanBytes(offset: as_u32(r[6]), len: as_u32(r[6]>>32)), reader: r[7]==1, placeholder: as_u32(r[8]), placeholder_value: PlanBytes(offset: as_u32(r[9]), len: as_u32(r[9]>>32)), each: PlanRange(start: as_u32(r[10]), len: as_u32(r[10]>>32)), transient: r[11]==1, keep: r[12]==1, gate: PlanRange(start: as_u32(r[13]), len: as_u32(r[13]>>32)))
+fn plan_schema_resources_pack(value: PlanResourcesRow) -> FixedArray[u64,14]:
+	facets no_gc
+	var r: FixedArray[u64,14]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.source.index)
+	r[2]=as_u64(value.args.start)|(as_u64(value.args.len)<<32)
+	r[3]=as_u64(value.context)
+	r[4]=as_u64(value.ty)
+	r[5]=as_u64(value.initial.offset)|(as_u64(value.initial.len)<<32)
+	r[6]=as_u64(value.initial_args.offset)|(as_u64(value.initial_args.len)<<32)
+	if value.reader: r[7]=1
+	r[8]=as_u64(value.placeholder)
+	r[9]=as_u64(value.placeholder_value.offset)|(as_u64(value.placeholder_value.len)<<32)
+	r[10]=as_u64(value.each.start)|(as_u64(value.each.len)<<32)
+	if value.transient: r[11]=1
+	if value.keep: r[12]=1
+	r[13]=as_u64(value.gate.start)|(as_u64(value.gate.len)<<32)
+	return r
+fn plan_resources_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanResourcesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_resources_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_RESOURCES, row: r.as_slice(), limit:)
+fn plan_resources_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanResourcesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_resources_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_RESOURCES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_MUTATIONS: u32=9
+const PLAN_LAYOUT_MUTATIONS: Slice[u8]=b"444841"
+fn plan_mutations_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanMutationsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,6]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_MUTATIONS, id:, edit row: r.as_mut_slice())
+	return PlanMutationsRow(name: PlanStrId(index: as_u32(r[0])), slot: as_u32(r[1]), ty: as_u32(r[2]), refreshes: PlanRange(start: as_u32(r[3]), len: as_u32(r[3]>>32)), then: as_u32(r[4]), mode: PlanMutationMode(wire: as_u8(r[5])))
+fn plan_schema_mutations_pack(value: PlanMutationsRow) -> FixedArray[u64,6]:
+	facets no_gc
+	var r: FixedArray[u64,6]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.slot)
+	r[2]=as_u64(value.ty)
+	r[3]=as_u64(value.refreshes.start)|(as_u64(value.refreshes.len)<<32)
+	r[4]=as_u64(value.then)
+	r[5]=as_u64(value.mode.wire)
+	return r
+fn plan_mutations_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanMutationsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_mutations_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MUTATIONS, row: r.as_slice(), limit:)
+fn plan_mutations_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanMutationsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_mutations_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MUTATIONS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_MUTATION_REFRESHES: u32=10
+const PLAN_LAYOUT_MUTATION_REFRESHES: Slice[u8]=b"4"
+fn plan_mutation_refreshes_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanMutationRefreshesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_MUTATION_REFRESHES, id:, edit row: r.as_mut_slice())
+	return PlanMutationRefreshesRow(resource: as_u32(r[0]))
+fn plan_schema_mutation_refreshes_pack(value: PlanMutationRefreshesRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.resource)
+	return r
+fn plan_mutation_refreshes_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanMutationRefreshesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_mutation_refreshes_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MUTATION_REFRESHES, row: r.as_slice(), limit:)
+fn plan_mutation_refreshes_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanMutationRefreshesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_mutation_refreshes_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MUTATION_REFRESHES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ARGS: u32=11
+const PLAN_LAYOUT_ARGS: Slice[u8]=b"8"
+fn plan_args_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanArgsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ARGS, id:, edit row: r.as_mut_slice())
+	return PlanArgsRow(expr: PlanCode(offset: as_u32(r[0]), len: as_u32(r[0]>>32)))
+fn plan_schema_args_pack(value: PlanArgsRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.expr.offset)|(as_u64(value.expr.len)<<32)
+	return r
+fn plan_args_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanArgsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_args_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ARGS, row: r.as_slice(), limit:)
+fn plan_args_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanArgsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_args_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ARGS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_SOURCES: u32=12
+const PLAN_LAYOUT_SOURCES: Slice[u8]=b"484"
+fn plan_sources_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanSourcesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_SOURCES, id:, edit row: r.as_mut_slice())
+	return PlanSourcesRow(name: PlanStrId(index: as_u32(r[0])), params: PlanRange(start: as_u32(r[1]), len: as_u32(r[1]>>32)), ty: as_u32(r[2]))
+fn plan_schema_sources_pack(value: PlanSourcesRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.params.start)|(as_u64(value.params.len)<<32)
+	r[2]=as_u64(value.ty)
+	return r
+fn plan_sources_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanSourcesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_sources_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SOURCES, row: r.as_slice(), limit:)
+fn plan_sources_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanSourcesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_sources_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SOURCES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_MODULES: u32=13
+const PLAN_LAYOUT_MODULES: Slice[u8]=b"444411444"
+fn plan_modules_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanModulesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,9]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_MODULES, id:, edit row: r.as_mut_slice())
+	return PlanModulesRow(source: as_u32(r[0]), extension: PlanStrId(index: as_u32(r[1])), package: PlanStrId(index: as_u32(r[2])), declared: PlanStrId(index: as_u32(r[3])), send: r[4]==1, live: r[5]==1, request: PlanStrId(index: as_u32(r[6])), sync: PlanStrId(index: as_u32(r[7])), substitute: PlanStrId(index: as_u32(r[8])))
+fn plan_schema_modules_pack(value: PlanModulesRow) -> FixedArray[u64,9]:
+	facets no_gc
+	var r: FixedArray[u64,9]=fixed_new()
+	r[0]=as_u64(value.source)
+	r[1]=as_u64(value.extension.index)
+	r[2]=as_u64(value.package.index)
+	r[3]=as_u64(value.declared.index)
+	if value.send: r[4]=1
+	if value.live: r[5]=1
+	r[6]=as_u64(value.request.index)
+	r[7]=as_u64(value.sync.index)
+	r[8]=as_u64(value.substitute.index)
+	return r
+fn plan_modules_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanModulesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_modules_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MODULES, row: r.as_slice(), limit:)
+fn plan_modules_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanModulesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_modules_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MODULES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_FETCH_PARTS: u32=14
+const PLAN_LAYOUT_FETCH_PARTS: Slice[u8]=b"44"
+fn plan_fetch_parts_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanFetchPartsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_FETCH_PARTS, id:, edit row: r.as_mut_slice())
+	return PlanFetchPartsRow(name: PlanStrId(index: as_u32(r[0])), value: PlanStrId(index: as_u32(r[1])))
+fn plan_schema_fetch_parts_pack(value: PlanFetchPartsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.value.index)
+	return r
+fn plan_fetch_parts_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanFetchPartsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_fetch_parts_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FETCH_PARTS, row: r.as_slice(), limit:)
+fn plan_fetch_parts_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanFetchPartsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_fetch_parts_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FETCH_PARTS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_FETCHES: u32=15
+const PLAN_LAYOUT_FETCHES: Slice[u8]=b"444488444"
+fn plan_fetches_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanFetchesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,9]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_FETCHES, id:, edit row: r.as_mut_slice())
+	return PlanFetchesRow(source: as_u32(r[0]), method: PlanStrId(index: as_u32(r[1])), url: PlanStrId(index: as_u32(r[2])), origin: PlanStrId(index: as_u32(r[3])), params: PlanRange(start: as_u32(r[4]), len: as_u32(r[4]>>32)), headers: PlanRange(start: as_u32(r[5]), len: as_u32(r[5]>>32)), body: PlanStrId(index: as_u32(r[6])), document: PlanStrId(index: as_u32(r[7])), pointer: PlanStrId(index: as_u32(r[8])))
+fn plan_schema_fetches_pack(value: PlanFetchesRow) -> FixedArray[u64,9]:
+	facets no_gc
+	var r: FixedArray[u64,9]=fixed_new()
+	r[0]=as_u64(value.source)
+	r[1]=as_u64(value.method.index)
+	r[2]=as_u64(value.url.index)
+	r[3]=as_u64(value.origin.index)
+	r[4]=as_u64(value.params.start)|(as_u64(value.params.len)<<32)
+	r[5]=as_u64(value.headers.start)|(as_u64(value.headers.len)<<32)
+	r[6]=as_u64(value.body.index)
+	r[7]=as_u64(value.document.index)
+	r[8]=as_u64(value.pointer.index)
+	return r
+fn plan_fetches_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanFetchesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_fetches_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FETCHES, row: r.as_slice(), limit:)
+fn plan_fetches_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanFetchesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_fetches_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_FETCHES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_MODULE_EVENTS: u32=16
+const PLAN_LAYOUT_MODULE_EVENTS: Slice[u8]=b"4444444"
+fn plan_module_events_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanModuleEventsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,7]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_MODULE_EVENTS, id:, edit row: r.as_mut_slice())
+	return PlanModuleEventsRow(extension: PlanStrId(index: as_u32(r[0])), package: PlanStrId(index: as_u32(r[1])), declared: PlanStrId(index: as_u32(r[2])), action: as_u32(r[3]), raised: PlanStrId(index: as_u32(r[4])), hold: as_u32(r[5]), budget: as_u32(r[6]))
+fn plan_schema_module_events_pack(value: PlanModuleEventsRow) -> FixedArray[u64,7]:
+	facets no_gc
+	var r: FixedArray[u64,7]=fixed_new()
+	r[0]=as_u64(value.extension.index)
+	r[1]=as_u64(value.package.index)
+	r[2]=as_u64(value.declared.index)
+	r[3]=as_u64(value.action)
+	r[4]=as_u64(value.raised.index)
+	r[5]=as_u64(value.hold)
+	r[6]=as_u64(value.budget)
+	return r
+fn plan_module_events_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanModuleEventsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_module_events_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MODULE_EVENTS, row: r.as_slice(), limit:)
+fn plan_module_events_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanModuleEventsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_module_events_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MODULE_EVENTS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_TOOLS: u32=17
+const PLAN_LAYOUT_TOOLS: Slice[u8]=b"44111444444"
+fn plan_tools_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanToolsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,11]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_TOOLS, id:, edit row: r.as_mut_slice())
+	return PlanToolsRow(name: PlanStrId(index: as_u32(r[0])), consequence: PlanStrId(index: as_u32(r[1])), additive: r[2]==1, idempotent: r[3]==1, closed: r[4]==1, description: PlanStrId(index: as_u32(r[5])), action: as_u32(r[6]), returns: as_u32(r[7]), fails: as_u32(r[8]), available: as_u32(r[9]), face: PlanStrId(index: as_u32(r[10])))
+fn plan_schema_tools_pack(value: PlanToolsRow) -> FixedArray[u64,11]:
+	facets no_gc
+	var r: FixedArray[u64,11]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.consequence.index)
+	if value.additive: r[2]=1
+	if value.idempotent: r[3]=1
+	if value.closed: r[4]=1
+	r[5]=as_u64(value.description.index)
+	r[6]=as_u64(value.action)
+	r[7]=as_u64(value.returns)
+	r[8]=as_u64(value.fails)
+	r[9]=as_u64(value.available)
+	r[10]=as_u64(value.face.index)
+	return r
+fn plan_tools_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanToolsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_tools_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TOOLS, row: r.as_slice(), limit:)
+fn plan_tools_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanToolsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_tools_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TOOLS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_SOURCE_PARAMS: u32=18
+const PLAN_LAYOUT_SOURCE_PARAMS: Slice[u8]=b"4"
+fn plan_source_params_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanSourceParamsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_SOURCE_PARAMS, id:, edit row: r.as_mut_slice())
+	return PlanSourceParamsRow(ty: as_u32(r[0]))
+fn plan_schema_source_params_pack(value: PlanSourceParamsRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.ty)
+	return r
+fn plan_source_params_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanSourceParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_source_params_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SOURCE_PARAMS, row: r.as_slice(), limit:)
+fn plan_source_params_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanSourceParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_source_params_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SOURCE_PARAMS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ACTIONS: u32=19
+const PLAN_LAYOUT_ACTIONS: Slice[u8]=b"4888"
+fn plan_actions_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanActionsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ACTIONS, id:, edit row: r.as_mut_slice())
+	return PlanActionsRow(name: PlanStrId(index: as_u32(r[0])), params: PlanRange(start: as_u32(r[1]), len: as_u32(r[1]>>32)), writes: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)), body: PlanCode(offset: as_u32(r[3]), len: as_u32(r[3]>>32)))
+fn plan_schema_actions_pack(value: PlanActionsRow) -> FixedArray[u64,4]:
+	facets no_gc
+	var r: FixedArray[u64,4]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.params.start)|(as_u64(value.params.len)<<32)
+	r[2]=as_u64(value.writes.start)|(as_u64(value.writes.len)<<32)
+	r[3]=as_u64(value.body.offset)|(as_u64(value.body.len)<<32)
+	return r
+fn plan_actions_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanActionsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_actions_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ACTIONS, row: r.as_slice(), limit:)
+fn plan_actions_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanActionsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_actions_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ACTIONS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_PARAMS: u32=20
+const PLAN_LAYOUT_PARAMS: Slice[u8]=b"44"
+fn plan_params_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanParamsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_PARAMS, id:, edit row: r.as_mut_slice())
+	return PlanParamsRow(name: PlanStrId(index: as_u32(r[0])), ty: as_u32(r[1]))
+fn plan_schema_params_pack(value: PlanParamsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.ty)
+	return r
+fn plan_params_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_params_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_PARAMS, row: r.as_slice(), limit:)
+fn plan_params_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_params_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_PARAMS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_WRITES: u32=21
+const PLAN_LAYOUT_WRITES: Slice[u8]=b"4"
+fn plan_writes_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanWritesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_WRITES, id:, edit row: r.as_mut_slice())
+	return PlanWritesRow(slot: as_u32(r[0]))
+fn plan_schema_writes_pack(value: PlanWritesRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.slot)
+	return r
+fn plan_writes_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanWritesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_writes_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_WRITES, row: r.as_slice(), limit:)
+fn plan_writes_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanWritesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_writes_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_WRITES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_TIMERS: u32=22
+const PLAN_LAYOUT_TIMERS: Slice[u8]=b"1144441141818"
+fn plan_timers_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanTimersRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,13]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_TIMERS, id:, edit row: r.as_mut_slice())
+	return PlanTimersRow(change: r[0]==1, wait: as_u8(r[1]), max_ms: as_u32(r[2]), tolerance_ms: as_u32(r[3]), interval_ms: as_u32(r[4]), action: as_u32(r[5]), once: r[6]==1, frame: r[7]==1, name: PlanStrId(index: as_u32(r[8])), gated: r[9]==1, gate: PlanCode(offset: as_u32(r[10]), len: as_u32(r[10]>>32)), keyed: r[11]==1, key: PlanCode(offset: as_u32(r[12]), len: as_u32(r[12]>>32)))
+fn plan_schema_timers_pack(value: PlanTimersRow) -> FixedArray[u64,13]:
+	facets no_gc
+	var r: FixedArray[u64,13]=fixed_new()
+	if value.change: r[0]=1
+	r[1]=as_u64(value.wait)
+	r[2]=as_u64(value.max_ms)
+	r[3]=as_u64(value.tolerance_ms)
+	r[4]=as_u64(value.interval_ms)
+	r[5]=as_u64(value.action)
+	if value.once: r[6]=1
+	if value.frame: r[7]=1
+	r[8]=as_u64(value.name.index)
+	if value.gated: r[9]=1
+	r[10]=as_u64(value.gate.offset)|(as_u64(value.gate.len)<<32)
+	if value.keyed: r[11]=1
+	r[12]=as_u64(value.key.offset)|(as_u64(value.key.len)<<32)
+	return r
+fn plan_timers_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanTimersRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_timers_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TIMERS, row: r.as_slice(), limit:)
+fn plan_timers_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanTimersRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_timers_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TIMERS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_SEQUENCES: u32=23
+const PLAN_LAYOUT_SEQUENCES: Slice[u8]=b"418188888884"
+fn plan_sequences_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanSequencesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,12]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_SEQUENCES, id:, edit row: r.as_mut_slice())
+	return PlanSequencesRow(name: PlanStrId(index: as_u32(r[0])), gated: r[1]==1, gate: PlanCode(offset: as_u32(r[2]), len: as_u32(r[2]>>32)), keyed: r[3]==1, key: PlanCode(offset: as_u32(r[4]), len: as_u32(r[4]>>32)), tracks: PlanCode(offset: as_u32(r[5]), len: as_u32(r[5]>>32)), bpm: PlanCode(offset: as_u32(r[6]), len: as_u32(r[6]>>32)), from: PlanCode(offset: as_u32(r[7]), len: as_u32(r[7]>>32)), count_in: PlanCode(offset: as_u32(r[8]), len: as_u32(r[8]>>32)), clock: PlanCode(offset: as_u32(r[9]), len: as_u32(r[9]>>32)), clock_out: PlanCode(offset: as_u32(r[10]), len: as_u32(r[10]>>32)), ended: as_u32(r[11]))
+fn plan_schema_sequences_pack(value: PlanSequencesRow) -> FixedArray[u64,12]:
+	facets no_gc
+	var r: FixedArray[u64,12]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	if value.gated: r[1]=1
+	r[2]=as_u64(value.gate.offset)|(as_u64(value.gate.len)<<32)
+	if value.keyed: r[3]=1
+	r[4]=as_u64(value.key.offset)|(as_u64(value.key.len)<<32)
+	r[5]=as_u64(value.tracks.offset)|(as_u64(value.tracks.len)<<32)
+	r[6]=as_u64(value.bpm.offset)|(as_u64(value.bpm.len)<<32)
+	r[7]=as_u64(value.from.offset)|(as_u64(value.from.len)<<32)
+	r[8]=as_u64(value.count_in.offset)|(as_u64(value.count_in.len)<<32)
+	r[9]=as_u64(value.clock.offset)|(as_u64(value.clock.len)<<32)
+	r[10]=as_u64(value.clock_out.offset)|(as_u64(value.clock_out.len)<<32)
+	r[11]=as_u64(value.ended)
+	return r
+fn plan_sequences_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanSequencesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_sequences_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SEQUENCES, row: r.as_slice(), limit:)
+fn plan_sequences_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanSequencesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_sequences_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SEQUENCES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_REGIONS: u32=24
+const PLAN_LAYOUT_REGIONS: Slice[u8]=b"1444888"
+fn plan_regions_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRegionsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,7]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_REGIONS, id:, edit row: r.as_mut_slice())
+	return PlanRegionsRow(kind: PlanRegionKind(wire: as_u8(r[0])), parent: as_u32(r[1]), arm: as_u32(r[2]), order: as_u32(r[3]), subject: PlanCode(offset: as_u32(r[4]), len: as_u32(r[4]>>32)), key: PlanCode(offset: as_u32(r[5]), len: as_u32(r[5]>>32)), arms: PlanRange(start: as_u32(r[6]), len: as_u32(r[6]>>32)))
+fn plan_schema_regions_pack(value: PlanRegionsRow) -> FixedArray[u64,7]:
+	facets no_gc
+	var r: FixedArray[u64,7]=fixed_new()
+	r[0]=as_u64(value.kind.wire)
+	r[1]=as_u64(value.parent)
+	r[2]=as_u64(value.arm)
+	r[3]=as_u64(value.order)
+	r[4]=as_u64(value.subject.offset)|(as_u64(value.subject.len)<<32)
+	r[5]=as_u64(value.key.offset)|(as_u64(value.key.len)<<32)
+	r[6]=as_u64(value.arms.start)|(as_u64(value.arms.len)<<32)
+	return r
+fn plan_regions_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRegionsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_regions_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_REGIONS, row: r.as_slice(), limit:)
+fn plan_regions_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRegionsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_regions_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_REGIONS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ARMS: u32=25
+const PLAN_LAYOUT_ARMS: Slice[u8]=b"4"
+fn plan_arms_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanArmsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ARMS, id:, edit row: r.as_mut_slice())
+	return PlanArmsRow(region: as_u32(r[0]))
+fn plan_schema_arms_pack(value: PlanArmsRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.region)
+	return r
+fn plan_arms_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanArmsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_arms_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ARMS, row: r.as_slice(), limit:)
+fn plan_arms_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanArmsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_arms_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ARMS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_SURFACE_ARGS: u32=26
+const PLAN_LAYOUT_SURFACE_ARGS: Slice[u8]=b"48"
+fn plan_surface_args_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanSurfaceArgsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_SURFACE_ARGS, id:, edit row: r.as_mut_slice())
+	return PlanSurfaceArgsRow(name: PlanStrId(index: as_u32(r[0])), expr: PlanCode(offset: as_u32(r[1]), len: as_u32(r[1]>>32)))
+fn plan_schema_surface_args_pack(value: PlanSurfaceArgsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.expr.offset)|(as_u64(value.expr.len)<<32)
+	return r
+fn plan_surface_args_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanSurfaceArgsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_surface_args_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SURFACE_ARGS, row: r.as_slice(), limit:)
+fn plan_surface_args_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanSurfaceArgsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_surface_args_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SURFACE_ARGS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_SURFACES: u32=27
+const PLAN_LAYOUT_SURFACES: Slice[u8]=b"148"
+fn plan_surfaces_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanSurfacesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_SURFACES, id:, edit row: r.as_mut_slice())
+	return PlanSurfacesRow(mode: PlanSurfaceArgsMode(wire: as_u8(r[0])), name: PlanStrId(index: as_u32(r[1])), args: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)))
+fn plan_schema_surfaces_pack(value: PlanSurfacesRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.mode.wire)
+	r[1]=as_u64(value.name.index)
+	r[2]=as_u64(value.args.start)|(as_u64(value.args.len)<<32)
+	return r
+fn plan_surfaces_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanSurfacesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_surfaces_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SURFACES, row: r.as_slice(), limit:)
+fn plan_surfaces_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanSurfacesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_surfaces_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SURFACES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_NODES: u32=28
+const PLAN_LAYOUT_NODES: Slice[u8]=b"1444884"
+fn plan_nodes_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanNodesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,7]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_NODES, id:, edit row: r.as_mut_slice())
+	return PlanNodesRow(node_type: as_u8(r[0]), parent: as_u32(r[1]), arm: as_u32(r[2]), order: as_u32(r[3]), bindings: PlanRange(start: as_u32(r[4]), len: as_u32(r[4]>>32)), handlers: PlanRange(start: as_u32(r[5]), len: as_u32(r[5]>>32)), surface: as_u32(r[6]))
+fn plan_schema_nodes_pack(value: PlanNodesRow) -> FixedArray[u64,7]:
+	facets no_gc
+	var r: FixedArray[u64,7]=fixed_new()
+	r[0]=as_u64(value.node_type)
+	r[1]=as_u64(value.parent)
+	r[2]=as_u64(value.arm)
+	r[3]=as_u64(value.order)
+	r[4]=as_u64(value.bindings.start)|(as_u64(value.bindings.len)<<32)
+	r[5]=as_u64(value.handlers.start)|(as_u64(value.handlers.len)<<32)
+	r[6]=as_u64(value.surface)
+	return r
+fn plan_nodes_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanNodesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_nodes_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_NODES, row: r.as_slice(), limit:)
+fn plan_nodes_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanNodesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_nodes_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_NODES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ACTIVITY_SLOTS: u32=29
+const PLAN_LAYOUT_ACTIVITY_SLOTS: Slice[u8]=b"44"
+fn plan_activity_slots_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanActivitySlotsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ACTIVITY_SLOTS, id:, edit row: r.as_mut_slice())
+	return PlanActivitySlotsRow(name: PlanStrId(index: as_u32(r[0])), root: as_u32(r[1]))
+fn plan_schema_activity_slots_pack(value: PlanActivitySlotsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.root)
+	return r
+fn plan_activity_slots_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanActivitySlotsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_activity_slots_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ACTIVITY_SLOTS, row: r.as_slice(), limit:)
+fn plan_activity_slots_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanActivitySlotsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_activity_slots_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ACTIVITY_SLOTS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_BINDINGS: u32=30
+const PLAN_LAYOUT_BINDINGS: Slice[u8]=b"1281"
+fn plan_bindings_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanBindingsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_BINDINGS, id:, edit row: r.as_mut_slice())
+	return PlanBindingsRow(kind: PlanBindingKind(wire: as_u8(r[0])), id: as_u32(r[1]), expr: PlanCode(offset: as_u32(r[2]), len: as_u32(r[2]>>32)), written: r[3]==1)
+fn plan_schema_bindings_pack(value: PlanBindingsRow) -> FixedArray[u64,4]:
+	facets no_gc
+	var r: FixedArray[u64,4]=fixed_new()
+	r[0]=as_u64(value.kind.wire)
+	r[1]=as_u64(value.id)
+	r[2]=as_u64(value.expr.offset)|(as_u64(value.expr.len)<<32)
+	if value.written: r[3]=1
+	return r
+fn plan_bindings_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanBindingsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_bindings_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_BINDINGS, row: r.as_slice(), limit:)
+fn plan_bindings_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanBindingsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_bindings_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_BINDINGS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_LOOKS: u32=31
+const PLAN_LAYOUT_LOOKS: Slice[u8]=b"418"
+fn plan_looks_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanLooksRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_LOOKS, id:, edit row: r.as_mut_slice())
+	return PlanLooksRow(node: as_u32(r[0]), state: as_u8(r[1]), bindings: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)))
+fn plan_schema_looks_pack(value: PlanLooksRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.node)
+	r[1]=as_u64(value.state)
+	r[2]=as_u64(value.bindings.start)|(as_u64(value.bindings.len)<<32)
+	return r
+fn plan_looks_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanLooksRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_looks_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_LOOKS, row: r.as_slice(), limit:)
+fn plan_looks_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanLooksRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_looks_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_LOOKS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_HANDLERS: u32=32
+const PLAN_LAYOUT_HANDLERS: Slice[u8]=b"148"
+fn plan_handlers_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanHandlersRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_HANDLERS, id:, edit row: r.as_mut_slice())
+	return PlanHandlersRow(event: PlanEventKind(wire: as_u8(r[0])), action: as_u32(r[1]), args: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)))
+fn plan_schema_handlers_pack(value: PlanHandlersRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.event.wire)
+	r[1]=as_u64(value.action)
+	r[2]=as_u64(value.args.start)|(as_u64(value.args.len)<<32)
+	return r
+fn plan_handlers_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanHandlersRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_handlers_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_HANDLERS, row: r.as_slice(), limit:)
+fn plan_handlers_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanHandlersRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_handlers_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_HANDLERS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ROUTES: u32=33
+const PLAN_LAYOUT_ROUTES: Slice[u8]=b"444111114814"
+fn plan_routes_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRoutesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,12]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ROUTES, id:, edit row: r.as_mut_slice())
+	return PlanRoutesRow(name: PlanStrId(index: as_u32(r[0])), pattern: PlanStrId(index: as_u32(r[1])), parent: as_u32(r[2]), tab: r[3]==1, notfound: r[4]==1, render: PlanRenderPolicy(wire: as_u8(r[5])), activate: PlanActivatePolicy(wire: as_u8(r[6])), paint: PlanPaintPolicy(wire: as_u8(r[7])), pages: PlanStrId(index: as_u32(r[8])), pages_args: PlanBytes(offset: as_u32(r[9]), len: as_u32(r[9]>>32)), presentation: PlanRoutePresentation(wire: as_u8(r[10])), detents: PlanStrId(index: as_u32(r[11])))
+fn plan_schema_routes_pack(value: PlanRoutesRow) -> FixedArray[u64,12]:
+	facets no_gc
+	var r: FixedArray[u64,12]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.pattern.index)
+	r[2]=as_u64(value.parent)
+	if value.tab: r[3]=1
+	if value.notfound: r[4]=1
+	r[5]=as_u64(value.render.wire)
+	r[6]=as_u64(value.activate.wire)
+	r[7]=as_u64(value.paint.wire)
+	r[8]=as_u64(value.pages.index)
+	r[9]=as_u64(value.pages_args.offset)|(as_u64(value.pages_args.len)<<32)
+	r[10]=as_u64(value.presentation.wire)
+	r[11]=as_u64(value.detents.index)
+	return r
+fn plan_routes_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRoutesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_routes_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTES, row: r.as_slice(), limit:)
+fn plan_routes_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRoutesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_routes_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_KEYFRAMES: u32=34
+const PLAN_LAYOUT_KEYFRAMES: Slice[u8]=b"44"
+fn plan_keyframes_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanKeyframesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_KEYFRAMES, id:, edit row: r.as_mut_slice())
+	return PlanKeyframesRow(name: PlanStrId(index: as_u32(r[0])), css: PlanStrId(index: as_u32(r[1])))
+fn plan_schema_keyframes_pack(value: PlanKeyframesRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.css.index)
+	return r
+fn plan_keyframes_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanKeyframesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_keyframes_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_KEYFRAMES, row: r.as_slice(), limit:)
+fn plan_keyframes_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanKeyframesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_keyframes_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_KEYFRAMES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_SOUNDS: u32=35
+const PLAN_LAYOUT_SOUNDS: Slice[u8]=b"44414"
+fn plan_sounds_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanSoundsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,5]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_SOUNDS, id:, edit row: r.as_mut_slice())
+	return PlanSoundsRow(src: PlanStrId(index: as_u32(r[0])), frames: as_u32(r[1]), rate: as_u32(r[2]), channels: as_u8(r[3]), digest: PlanStrId(index: as_u32(r[4])))
+fn plan_schema_sounds_pack(value: PlanSoundsRow) -> FixedArray[u64,5]:
+	facets no_gc
+	var r: FixedArray[u64,5]=fixed_new()
+	r[0]=as_u64(value.src.index)
+	r[1]=as_u64(value.frames)
+	r[2]=as_u64(value.rate)
+	r[3]=as_u64(value.channels)
+	r[4]=as_u64(value.digest.index)
+	return r
+fn plan_sounds_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanSoundsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_sounds_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SOUNDS, row: r.as_slice(), limit:)
+fn plan_sounds_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanSoundsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_sounds_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_SOUNDS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_PROFILES: u32=36
+const PLAN_LAYOUT_PROFILES: Slice[u8]=b"444"
+fn plan_profiles_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanProfilesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_PROFILES, id:, edit row: r.as_mut_slice())
+	return PlanProfilesRow(name: PlanStrId(index: as_u32(r[0])), src: PlanStrId(index: as_u32(r[1])), intent: PlanStrId(index: as_u32(r[2])))
+fn plan_schema_profiles_pack(value: PlanProfilesRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.src.index)
+	r[2]=as_u64(value.intent.index)
+	return r
+fn plan_profiles_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanProfilesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_profiles_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_PROFILES, row: r.as_slice(), limit:)
+fn plan_profiles_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanProfilesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_profiles_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_PROFILES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_THEME: u32=37
+const PLAN_LAYOUT_THEME: Slice[u8]=b"44418"
+fn plan_theme_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanThemeRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,5]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_THEME, id:, edit row: r.as_mut_slice())
+	return PlanThemeRow(name: PlanStrId(index: as_u32(r[0])), role: PlanStrId(index: as_u32(r[1])), value: PlanStrId(index: as_u32(r[2])), kind: as_u8(r[3]), slices: PlanRange(start: as_u32(r[4]), len: as_u32(r[4]>>32)))
+fn plan_schema_theme_pack(value: PlanThemeRow) -> FixedArray[u64,5]:
+	facets no_gc
+	var r: FixedArray[u64,5]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.role.index)
+	r[2]=as_u64(value.value.index)
+	r[3]=as_u64(value.kind)
+	r[4]=as_u64(value.slices.start)|(as_u64(value.slices.len)<<32)
+	return r
+fn plan_theme_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanThemeRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_theme_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_THEME, row: r.as_slice(), limit:)
+fn plan_theme_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanThemeRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_theme_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_THEME, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_THEME_SLICES: u32=38
+const PLAN_LAYOUT_THEME_SLICES: Slice[u8]=b"4"
+fn plan_theme_slices_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanThemeSlicesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_THEME_SLICES, id:, edit row: r.as_mut_slice())
+	return PlanThemeSlicesRow(value: PlanStrId(index: as_u32(r[0])))
+fn plan_schema_theme_slices_pack(value: PlanThemeSlicesRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.value.index)
+	return r
+fn plan_theme_slices_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanThemeSlicesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_theme_slices_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_THEME_SLICES, row: r.as_slice(), limit:)
+fn plan_theme_slices_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanThemeSlicesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_theme_slices_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_THEME_SLICES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_AXES: u32=39
+const PLAN_LAYOUT_AXES: Slice[u8]=b"44"
+fn plan_axes_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanAxesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_AXES, id:, edit row: r.as_mut_slice())
+	return PlanAxesRow(name: PlanStrId(index: as_u32(r[0])), values: PlanStrId(index: as_u32(r[1])))
+fn plan_schema_axes_pack(value: PlanAxesRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.values.index)
+	return r
+fn plan_axes_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanAxesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_axes_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_AXES, row: r.as_slice(), limit:)
+fn plan_axes_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanAxesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_axes_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_AXES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ICONS: u32=40
+const PLAN_LAYOUT_ICONS: Slice[u8]=b"44444"
+fn plan_icons_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanIconsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,5]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ICONS, id:, edit row: r.as_mut_slice())
+	return PlanIconsRow(name: PlanStrId(index: as_u32(r[0])), sf: PlanStrId(index: as_u32(r[1])), view_box: PlanStrId(index: as_u32(r[2])), path: PlanIconPathId(index: as_u32(r[3])), svg: PlanStrId(index: as_u32(r[4])))
+fn plan_schema_icons_pack(value: PlanIconsRow) -> FixedArray[u64,5]:
+	facets no_gc
+	var r: FixedArray[u64,5]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.sf.index)
+	r[2]=as_u64(value.view_box.index)
+	r[3]=as_u64(value.path.index)
+	r[4]=as_u64(value.svg.index)
+	return r
+fn plan_icons_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanIconsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_icons_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ICONS, row: r.as_slice(), limit:)
+fn plan_icons_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanIconsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_icons_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ICONS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_HATCHES: u32=41
+const PLAN_LAYOUT_HATCHES: Slice[u8]=b"42"
+fn plan_hatches_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanHatchesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_HATCHES, id:, edit row: r.as_mut_slice())
+	return PlanHatchesRow(word: PlanStrId(index: as_u32(r[0])), platforms: as_u32(r[1]))
+fn plan_schema_hatches_pack(value: PlanHatchesRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.word.index)
+	r[1]=as_u64(value.platforms)
+	return r
+fn plan_hatches_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanHatchesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_hatches_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_HATCHES, row: r.as_slice(), limit:)
+fn plan_hatches_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanHatchesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_hatches_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_HATCHES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_VIEWS: u32=42
+const PLAN_LAYOUT_VIEWS: Slice[u8]=b"444144"
+fn plan_views_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanViewsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,6]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_VIEWS, id:, edit row: r.as_mut_slice())
+	return PlanViewsRow(tag: PlanStrId(index: as_u32(r[0])), extension: PlanStrId(index: as_u32(r[1])), package: PlanStrId(index: as_u32(r[2])), displayed: r[3]==1, binds: PlanStrId(index: as_u32(r[4])), agent: PlanStrId(index: as_u32(r[5])))
+fn plan_schema_views_pack(value: PlanViewsRow) -> FixedArray[u64,6]:
+	facets no_gc
+	var r: FixedArray[u64,6]=fixed_new()
+	r[0]=as_u64(value.tag.index)
+	r[1]=as_u64(value.extension.index)
+	r[2]=as_u64(value.package.index)
+	if value.displayed: r[3]=1
+	r[4]=as_u64(value.binds.index)
+	r[5]=as_u64(value.agent.index)
+	return r
+fn plan_views_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanViewsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_views_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_VIEWS, row: r.as_slice(), limit:)
+fn plan_views_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanViewsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_views_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_VIEWS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_TEXTS: u32=43
+const PLAN_LAYOUT_TEXTS: Slice[u8]=b"44"
+fn plan_texts_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanTextsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_TEXTS, id:, edit row: r.as_mut_slice())
+	return PlanTextsRow(key: PlanStrId(index: as_u32(r[0])), text: PlanStrId(index: as_u32(r[1])))
+fn plan_schema_texts_pack(value: PlanTextsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.key.index)
+	r[1]=as_u64(value.text.index)
+	return r
+fn plan_texts_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanTextsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_texts_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TEXTS, row: r.as_slice(), limit:)
+fn plan_texts_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanTextsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_texts_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TEXTS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_LOCALES: u32=44
+const PLAN_LAYOUT_LOCALES: Slice[u8]=b"4148"
+fn plan_locales_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanLocalesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_LOCALES, id:, edit row: r.as_mut_slice())
+	return PlanLocalesRow(name: PlanStrId(index: as_u32(r[0])), rtl: r[1]==1, format: PlanStrId(index: as_u32(r[2])), texts: PlanRange(start: as_u32(r[3]), len: as_u32(r[3]>>32)))
+fn plan_schema_locales_pack(value: PlanLocalesRow) -> FixedArray[u64,4]:
+	facets no_gc
+	var r: FixedArray[u64,4]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	if value.rtl: r[1]=1
+	r[2]=as_u64(value.format.index)
+	r[3]=as_u64(value.texts.start)|(as_u64(value.texts.len)<<32)
+	return r
+fn plan_locales_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanLocalesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_locales_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_LOCALES, row: r.as_slice(), limit:)
+fn plan_locales_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanLocalesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_locales_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_LOCALES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_QUERY_PARAMS: u32=45
+const PLAN_LAYOUT_QUERY_PARAMS: Slice[u8]=b"4"
+fn plan_query_params_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanQueryParamsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_QUERY_PARAMS, id:, edit row: r.as_mut_slice())
+	return PlanQueryParamsRow(name: PlanStrId(index: as_u32(r[0])))
+fn plan_schema_query_params_pack(value: PlanQueryParamsRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	return r
+fn plan_query_params_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanQueryParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_query_params_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_QUERY_PARAMS, row: r.as_slice(), limit:)
+fn plan_query_params_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanQueryParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_query_params_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_QUERY_PARAMS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_LIST_MAXIMA: u32=46
+const PLAN_LAYOUT_LIST_MAXIMA: Slice[u8]=b"4"
+fn plan_list_maxima_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanListMaximaRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_LIST_MAXIMA, id:, edit row: r.as_mut_slice())
+	return PlanListMaximaRow(maximum: as_u32(r[0]))
+fn plan_schema_list_maxima_pack(value: PlanListMaximaRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.maximum)
+	return r
+fn plan_list_maxima_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanListMaximaRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_list_maxima_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_LIST_MAXIMA, row: r.as_slice(), limit:)
+fn plan_list_maxima_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanListMaximaRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_list_maxima_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_LIST_MAXIMA, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_COMPONENT_DEFS: u32=47
+const PLAN_LAYOUT_COMPONENT_DEFS: Slice[u8]=b"448"
+fn plan_component_defs_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanComponentDefsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_COMPONENT_DEFS, id:, edit row: r.as_mut_slice())
+	return PlanComponentDefsRow(name: PlanStrId(index: as_u32(r[0])), arm: as_u32(r[1]), props: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)))
+fn plan_schema_component_defs_pack(value: PlanComponentDefsRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.name.index)
+	r[1]=as_u64(value.arm)
+	r[2]=as_u64(value.props.start)|(as_u64(value.props.len)<<32)
+	return r
+fn plan_component_defs_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanComponentDefsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_defs_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_DEFS, row: r.as_slice(), limit:)
+fn plan_component_defs_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanComponentDefsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_defs_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_DEFS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_COMPONENT_USES: u32=48
+const PLAN_LAYOUT_COMPONENT_USES: Slice[u8]=b"44448"
+fn plan_component_uses_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanComponentUsesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,5]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USES, id:, edit row: r.as_mut_slice())
+	return PlanComponentUsesRow(def: as_u32(r[0]), parent: as_u32(r[1]), arm: as_u32(r[2]), order: as_u32(r[3]), args: PlanRange(start: as_u32(r[4]), len: as_u32(r[4]>>32)))
+fn plan_schema_component_uses_pack(value: PlanComponentUsesRow) -> FixedArray[u64,5]:
+	facets no_gc
+	var r: FixedArray[u64,5]=fixed_new()
+	r[0]=as_u64(value.def)
+	r[1]=as_u64(value.parent)
+	r[2]=as_u64(value.arm)
+	r[3]=as_u64(value.order)
+	r[4]=as_u64(value.args.start)|(as_u64(value.args.len)<<32)
+	return r
+fn plan_component_uses_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanComponentUsesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_uses_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USES, row: r.as_slice(), limit:)
+fn plan_component_uses_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanComponentUsesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_uses_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ROUTE_PARAMS: u32=49
+const PLAN_LAYOUT_ROUTE_PARAMS: Slice[u8]=b"44111144"
+fn plan_route_params_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRouteParamsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,8]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ROUTE_PARAMS, id:, edit row: r.as_mut_slice())
+	return PlanRouteParamsRow(route: as_u32(r[0]), name: PlanStrId(index: as_u32(r[1])), is_query: r[2]==1, kind: PlanRouteParamKind(wire: as_u8(r[3])), identity: r[4]==1, required: r[5]==1, default_value: PlanStrId(index: as_u32(r[6])), enum_values: PlanStrId(index: as_u32(r[7])))
+fn plan_schema_route_params_pack(value: PlanRouteParamsRow) -> FixedArray[u64,8]:
+	facets no_gc
+	var r: FixedArray[u64,8]=fixed_new()
+	r[0]=as_u64(value.route)
+	r[1]=as_u64(value.name.index)
+	if value.is_query: r[2]=1
+	r[3]=as_u64(value.kind.wire)
+	if value.identity: r[4]=1
+	if value.required: r[5]=1
+	r[6]=as_u64(value.default_value.index)
+	r[7]=as_u64(value.enum_values.index)
+	return r
+fn plan_route_params_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRouteParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_params_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_PARAMS, row: r.as_slice(), limit:)
+fn plan_route_params_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRouteParamsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_params_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_PARAMS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_REDIRECTS: u32=50
+const PLAN_LAYOUT_REDIRECTS: Slice[u8]=b"4444"
+fn plan_redirects_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRedirectsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_REDIRECTS, id:, edit row: r.as_mut_slice())
+	return PlanRedirectsRow(from_pattern: PlanStrId(index: as_u32(r[0])), to_route: as_u32(r[1]), param_map: PlanStrId(index: as_u32(r[2])), status: as_u32(r[3]))
+fn plan_schema_redirects_pack(value: PlanRedirectsRow) -> FixedArray[u64,4]:
+	facets no_gc
+	var r: FixedArray[u64,4]=fixed_new()
+	r[0]=as_u64(value.from_pattern.index)
+	r[1]=as_u64(value.to_route)
+	r[2]=as_u64(value.param_map.index)
+	r[3]=as_u64(value.status)
+	return r
+fn plan_redirects_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRedirectsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_redirects_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_REDIRECTS, row: r.as_slice(), limit:)
+fn plan_redirects_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRedirectsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_redirects_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_REDIRECTS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ROUTE_GUARDS: u32=51
+const PLAN_LAYOUT_ROUTE_GUARDS: Slice[u8]=b"4844444"
+fn plan_route_guards_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRouteGuardsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,7]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ROUTE_GUARDS, id:, edit row: r.as_mut_slice())
+	return PlanRouteGuardsRow(route: as_u32(r[0]), predicate: PlanCode(offset: as_u32(r[1]), len: as_u32(r[1]>>32)), redirect_to: as_u32(r[2]), slot_name: PlanStrId(index: as_u32(r[3])), resources: PlanStrId(index: as_u32(r[4])), pending_component: PlanStrId(index: as_u32(r[5])), hold_slot: as_u32(r[6]))
+fn plan_schema_route_guards_pack(value: PlanRouteGuardsRow) -> FixedArray[u64,7]:
+	facets no_gc
+	var r: FixedArray[u64,7]=fixed_new()
+	r[0]=as_u64(value.route)
+	r[1]=as_u64(value.predicate.offset)|(as_u64(value.predicate.len)<<32)
+	r[2]=as_u64(value.redirect_to)
+	r[3]=as_u64(value.slot_name.index)
+	r[4]=as_u64(value.resources.index)
+	r[5]=as_u64(value.pending_component.index)
+	r[6]=as_u64(value.hold_slot)
+	return r
+fn plan_route_guards_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRouteGuardsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_guards_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_GUARDS, row: r.as_slice(), limit:)
+fn plan_route_guards_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRouteGuardsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_guards_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_GUARDS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ROUTE_SPLITS: u32=52
+const PLAN_LAYOUT_ROUTE_SPLITS: Slice[u8]=b"44444"
+fn plan_route_splits_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRouteSplitsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,5]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ROUTE_SPLITS, id:, edit row: r.as_mut_slice())
+	return PlanRouteSplitsRow(route: as_u32(r[0]), width: as_u32(r[1]), min_width: as_u32(r[2]), min_pane: as_u32(r[3]), max_pane: as_u32(r[4]))
+fn plan_schema_route_splits_pack(value: PlanRouteSplitsRow) -> FixedArray[u64,5]:
+	facets no_gc
+	var r: FixedArray[u64,5]=fixed_new()
+	r[0]=as_u64(value.route)
+	r[1]=as_u64(value.width)
+	r[2]=as_u64(value.min_width)
+	r[3]=as_u64(value.min_pane)
+	r[4]=as_u64(value.max_pane)
+	return r
+fn plan_route_splits_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRouteSplitsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_splits_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_SPLITS, row: r.as_slice(), limit:)
+fn plan_route_splits_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRouteSplitsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_splits_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_SPLITS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ROUTE_WINDOWS: u32=53
+const PLAN_LAYOUT_ROUTE_WINDOWS: Slice[u8]=b"44"
+fn plan_route_windows_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRouteWindowsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ROUTE_WINDOWS, id:, edit row: r.as_mut_slice())
+	return PlanRouteWindowsRow(route: as_u32(r[0]), policy: as_u32(r[1]))
+fn plan_schema_route_windows_pack(value: PlanRouteWindowsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.route)
+	r[1]=as_u64(value.policy)
+	return r
+fn plan_route_windows_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRouteWindowsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_windows_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_WINDOWS, row: r.as_slice(), limit:)
+fn plan_route_windows_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRouteWindowsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_windows_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_WINDOWS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_COMPONENT_DEF_FRAMES: u32=54
+const PLAN_LAYOUT_COMPONENT_DEF_FRAMES: Slice[u8]=b"488"
+fn plan_component_def_frames_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanComponentDefFramesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_COMPONENT_DEF_FRAMES, id:, edit row: r.as_mut_slice())
+	return PlanComponentDefFramesRow(def: as_u32(r[0]), slots: PlanRange(start: as_u32(r[1]), len: as_u32(r[1]>>32)), action_props: PlanRange(start: as_u32(r[2]), len: as_u32(r[2]>>32)))
+fn plan_schema_component_def_frames_pack(value: PlanComponentDefFramesRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.def)
+	r[1]=as_u64(value.slots.start)|(as_u64(value.slots.len)<<32)
+	r[2]=as_u64(value.action_props.start)|(as_u64(value.action_props.len)<<32)
+	return r
+fn plan_component_def_frames_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanComponentDefFramesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_def_frames_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_DEF_FRAMES, row: r.as_slice(), limit:)
+fn plan_component_def_frames_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanComponentDefFramesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_def_frames_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_DEF_FRAMES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_COMPONENT_USE_ACTIONS: u32=55
+const PLAN_LAYOUT_COMPONENT_USE_ACTIONS: Slice[u8]=b"48"
+fn plan_component_use_actions_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanComponentUseActionsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,2]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USE_ACTIONS, id:, edit row: r.as_mut_slice())
+	return PlanComponentUseActionsRow(target: as_u32(r[0]), curried: PlanRange(start: as_u32(r[1]), len: as_u32(r[1]>>32)))
+fn plan_schema_component_use_actions_pack(value: PlanComponentUseActionsRow) -> FixedArray[u64,2]:
+	facets no_gc
+	var r: FixedArray[u64,2]=fixed_new()
+	r[0]=as_u64(value.target)
+	r[1]=as_u64(value.curried.start)|(as_u64(value.curried.len)<<32)
+	return r
+fn plan_component_use_actions_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanComponentUseActionsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_use_actions_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USE_ACTIONS, row: r.as_slice(), limit:)
+fn plan_component_use_actions_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanComponentUseActionsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_use_actions_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USE_ACTIONS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_COMPONENT_USE_FRAMES: u32=56
+const PLAN_LAYOUT_COMPONENT_USE_FRAMES: Slice[u8]=b"484"
+fn plan_component_use_frames_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanComponentUseFramesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,3]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USE_FRAMES, id:, edit row: r.as_mut_slice())
+	return PlanComponentUseFramesRow(use_id: as_u32(r[0]), action_args: PlanRange(start: as_u32(r[1]), len: as_u32(r[1]>>32)), slot_arm: as_u32(r[2]))
+fn plan_schema_component_use_frames_pack(value: PlanComponentUseFramesRow) -> FixedArray[u64,3]:
+	facets no_gc
+	var r: FixedArray[u64,3]=fixed_new()
+	r[0]=as_u64(value.use_id)
+	r[1]=as_u64(value.action_args.start)|(as_u64(value.action_args.len)<<32)
+	r[2]=as_u64(value.slot_arm)
+	return r
+fn plan_component_use_frames_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanComponentUseFramesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_use_frames_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USE_FRAMES, row: r.as_slice(), limit:)
+fn plan_component_use_frames_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanComponentUseFramesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_use_frames_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_USE_FRAMES, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_COMPONENT_SLOTS: u32=57
+const PLAN_LAYOUT_COMPONENT_SLOTS: Slice[u8]=b"4444"
+fn plan_component_slots_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanComponentSlotsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_COMPONENT_SLOTS, id:, edit row: r.as_mut_slice())
+	return PlanComponentSlotsRow(def: as_u32(r[0]), parent: as_u32(r[1]), arm: as_u32(r[2]), order: as_u32(r[3]))
+fn plan_schema_component_slots_pack(value: PlanComponentSlotsRow) -> FixedArray[u64,4]:
+	facets no_gc
+	var r: FixedArray[u64,4]=fixed_new()
+	r[0]=as_u64(value.def)
+	r[1]=as_u64(value.parent)
+	r[2]=as_u64(value.arm)
+	r[3]=as_u64(value.order)
+	return r
+fn plan_component_slots_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanComponentSlotsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_slots_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_SLOTS, row: r.as_slice(), limit:)
+fn plan_component_slots_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanComponentSlotsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_component_slots_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_COMPONENT_SLOTS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_ROUTE_INSPECTORS: u32=58
+const PLAN_LAYOUT_ROUTE_INSPECTORS: Slice[u8]=b"4"
+fn plan_route_inspectors_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanRouteInspectorsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,1]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_ROUTE_INSPECTORS, id:, edit row: r.as_mut_slice())
+	return PlanRouteInspectorsRow(route: as_u32(r[0]))
+fn plan_schema_route_inspectors_pack(value: PlanRouteInspectorsRow) -> FixedArray[u64,1]:
+	facets no_gc
+	var r: FixedArray[u64,1]=fixed_new()
+	r[0]=as_u64(value.route)
+	return r
+fn plan_route_inspectors_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanRouteInspectorsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_inspectors_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_INSPECTORS, row: r.as_slice(), limit:)
+fn plan_route_inspectors_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanRouteInspectorsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_route_inspectors_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_ROUTE_INSPECTORS, id:, row: r.as_slice(), limit:)
+
+const PLAN_TABLE_RESOURCE_PAGES: u32=59
+const PLAN_LAYOUT_RESOURCE_PAGES: Slice[u8]=b"44884"
+fn plan_resource_pages_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanResourcePagesRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,5]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_RESOURCE_PAGES, id:, edit row: r.as_mut_slice())
+	return PlanResourcePagesRow(resource: as_u32(r[0]), cursor_ty: as_u32(r[1]), query_key_expr: PlanCode(offset: as_u32(r[2]), len: as_u32(r[2]>>32)), next_expr: PlanCode(offset: as_u32(r[3]), len: as_u32(r[3]>>32)), max_pages: as_u32(r[4]))
+fn plan_schema_resource_pages_pack(value: PlanResourcePagesRow) -> FixedArray[u64,5]:
+	facets no_gc
+	var r: FixedArray[u64,5]=fixed_new()
+	r[0]=as_u64(value.resource)
+	r[1]=as_u64(value.cursor_ty)
+	r[2]=as_u64(value.query_key_expr.offset)|(as_u64(value.query_key_expr.len)<<32)
+	r[3]=as_u64(value.next_expr.offset)|(as_u64(value.next_expr.len)<<32)
+	r[4]=as_u64(value.max_pages)
+	return r
+fn plan_resource_pages_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanResourcePagesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_resource_pages_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_RESOURCE_PAGES, row: r.as_slice(), limit:)
+fn plan_resource_pages_replace(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], id: u32, value: PlanResourcePagesRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_resource_pages_pack(value)
+	return plan_rows_replace(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_RESOURCE_PAGES, id:, row: r.as_slice(), limit:)
+

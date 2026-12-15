@@ -1,0 +1,189 @@
+// The checked tokens and replayed records are only materialized by these
+// constructors. There is deliberately no constructor for proved evidence.
+fn sv_walk(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display: bool) -> bool:
+	facets no_gc, fuel
+	let roots=sv_get(s:, a: a, key: b"roots")
+	let varied=sv_get(s:, a: a, key: b"varied")
+	let fixed=sv_get(s:, a: a, key: b"fixed")
+	let deg=sv_get(s:, a: a, key: b"exact_degraded")
+	let merge=sv_get(s:, a: a, key: b"merge")
+	let depth=sv_get(s:, a: a, key: b"depth")
+	let deepest=sv_get(s:, a: a, key: b"deepest")
+	let cut=sv_get(s:, a: a, key: b"cut")
+	let events=sv_get(s:, a: a, key: b"events")
+	let budget=sv_get(s:, a: a, key: b"budget")
+	let states=sv_get(s:, a: a, key: b"states")
+	let ms=sv_get(s:, a: a, key: b"elapsed_ms")
+	if not sv_strings(s:, a: roots) or not sv_strings(s:, a: varied) or not sv_strings(s:, a: fixed): return false
+	if deg!=0 and not sv_strings(s:, a: deg): return false
+	if not sv_eq(s:, a: merge, t: b"path") and not sv_eq(s:, a: merge, t: b"key") and not sv_eq(s:, a: merge, t: b"exact-state"): return false
+	if not sv_uint(s:, a: depth, limit: 4294967295) or not sv_uint(s:, a: deepest, limit: 4294967295): return false
+	if not sv_uint(s:, a: budget, limit: ~as_u64(0)) or not sv_uint(s:, a: cut, limit: ~as_u64(0)): return false
+	if not sv_uint(s:, a: states, limit: ~as_u64(0)) or not sv_uint(s:, a: events, limit: ~as_u64(0)): return false
+	if not sv_uint(s:, a: ms, limit: ~as_u64(0)): return false
+	if display:
+		let wrote23=sv_text(edit d:, edit w:, s:, a: states)
+		let wrote24=sv_put(edit d:, edit w:, t: b" states of at most ")
+		let wrote25=sv_text(edit d:, edit w:, s:, a: budget)
+		let wrote26=sv_put(edit d:, edit w:, t: b", depth ")
+		let wrote27=sv_text(edit d:, edit w:, s:, a: deepest)
+		let wrote28=sv_put(edit d:, edit w:, t: b" of ")
+		let wrote29=sv_text(edit d:, edit w:, s:, a: depth)
+		let wrote30=sv_put(edit d:, edit w:, t: b", ")
+		let wrote31=sv_text(edit d:, edit w:, s:, a: events)
+		let wrote32=sv_put(edit d:, edit w:, t: b" inputs, ")
+		let wrote33=sv_text(edit d:, edit w:, s:, a: cut)
+		let wrote34=sv_put(edit d:, edit w:, t: b" cut, ")
+		if sv_eq(s:, a: merge, t: b"path"):
+			let wrote36=sv_put(edit d:, edit w:, t: b"no two input sequences merged")
+		if sv_eq(s:, a: merge, t: b"key"):
+			let wrote38=sv_put(edit d:, edit w:, t: b"states merged by key, a key not shown to determine the state")
+		if sv_eq(s:, a: merge, t: b"exact-state"):
+			let wrote40=sv_put(edit d:, edit w:, t: b"states merged by exact canonical state")
+			if s.at(deg+2)>0:
+				let wrote42=sv_put(edit d:, edit w:, t: b" (degraded: ")
+				let wrote43=sv_join(edit d:, edit w:, s:, a: deg, sep: b", ")
+				let wrote44=sv_put(edit d:, edit w:, t: b")")
+		let wrote45=sv_put(edit d:, edit w:, t: b", ")
+		let wrote46=sv_text(edit d:, edit w:, s:, a: ms)
+		let wrote47=sv_put(edit d:, edit w:, t: b" ms; from ")
+		let wrote48=sv_join(edit d:, edit w:, s:, a: roots, sep: b" ")
+		let wrote49=sv_put(edit d:, edit w:, t: b"; varied ")
+		let wrote50=sv_join(edit d:, edit w:, s:, a: varied, sep: b", ")
+		let wrote51=sv_put(edit d:, edit w:, t: b"; fixed ")
+		let wrote52=sv_join(edit d:, edit w:, s:, a: fixed, sep: b", ")
+		return true
+	let wrote54=sv_put(edit d:, edit w:, t: b"{\"roots\":")
+	let wrote55=sv_json(edit d:, edit w:, s:, a: roots)
+	let wrote56=sv_put(edit d:, edit w:, t: b",\"depth\":")
+	let wrote57=sv_atom(edit d:, edit w:, s:, a: depth)
+	let wrote58=sv_put(edit d:, edit w:, t: b",\"budget\":")
+	let wrote59=sv_atom(edit d:, edit w:, s:, a: budget)
+	let wrote60=sv_put(edit d:, edit w:, t: b",\"states\":")
+	let wrote61=sv_atom(edit d:, edit w:, s:, a: states)
+	let wrote62=sv_put(edit d:, edit w:, t: b",\"deepest\":")
+	let wrote63=sv_atom(edit d:, edit w:, s:, a: deepest)
+	let wrote64=sv_put(edit d:, edit w:, t: b",\"events\":")
+	let wrote65=sv_atom(edit d:, edit w:, s:, a: events)
+	let wrote66=sv_put(edit d:, edit w:, t: b",\"cut\":")
+	let wrote67=sv_atom(edit d:, edit w:, s:, a: cut)
+	let wrote68=sv_put(edit d:, edit w:, t: b",\"merge\":")
+	let wrote69=sv_atom(edit d:, edit w:, s:, a: merge)
+	if s.at(deg+2)>0:
+		let wrote71=sv_put(edit d:, edit w:, t: b",\"exact_degraded\":")
+		let wrote72=sv_json(edit d:, edit w:, s:, a: deg)
+	let wrote73=sv_put(edit d:, edit w:, t: b",\"varied\":")
+	let wrote74=sv_json(edit d:, edit w:, s:, a: varied)
+	let wrote75=sv_put(edit d:, edit w:, t: b",\"fixed\":")
+	let wrote76=sv_json(edit d:, edit w:, s:, a: fixed)
+	let wrote77=sv_put(edit d:, edit w:, t: b",\"elapsed_ms\":")
+	let wrote78=sv_atom(edit d:, edit w:, s:, a: ms)
+	let wrote79=sv_put(edit d:, edit w:, t: b"}")
+	return true
+
+fn sv_provenance(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display: bool) -> bool:
+	facets no_gc, fuel
+	let k=sv_get(s:, a: a, key: b"kind")
+	let walk=sv_get(s:, a: a, key: b"walk")
+	let checked=sv_eq(s:, a: k, t: b"checked")
+	var strong=sv_eq(s:, a: k, t: b"exhaustive")
+	if sv_eq(s:, a: k, t: b"of"):
+		let merge=sv_get(s:, a: walk, key: b"merge")
+		let cut=sv_get(s:, a: walk, key: b"cut")
+		let deg=sv_get(s:, a: walk, key: b"exact_degraded")
+		if not sv_uint(s:, a: cut, limit: ~as_u64(0)): return false
+		var m: u32=0
+		if sv_eq(s:, a: merge, t: b"key"): m=1
+		if sv_eq(s:, a: merge, t: b"exact-state"): m=2
+		strong=sv_evidence(merge: m, cut: sv_num(s:, a: cut), degraded: s.at(deg+2)!=0)==1
+	else:
+		if not strong and not checked and not sv_eq(s:, a: k, t: b"tested"): return false
+	if not display:
+		let wrote99=sv_put(edit d:, edit w:, t: b"{\"kind\":\"")
+	if checked:
+		let wrote101=sv_put(edit d:, edit w:, t: b"checked")
+	else:
+		if strong:
+			let wrote104=sv_put(edit d:, edit w:, t: b"exhaustive")
+		else:
+			let wrote106=sv_put(edit d:, edit w:, t: b"tested")
+	if display:
+		let wrote108=sv_put(edit d:, edit w:, t: b" (")
+	else:
+		let wrote110=sv_put(edit d:, edit w:, t: b"\",\"walk\":")
+	if checked:
+		let validator=sv_get(s:, a: walk, key: b"validator")
+		let id=sv_validator_id(s:, a: validator)
+		if id>=4: return false
+		if not display:
+			let wrote116=sv_put(edit d:, edit w:, t: b"{\"validator\":\"")
+		let wrote117=sv_validator(edit d:, edit w:, i: id)
+		if not display:
+			let wrote119=sv_put(edit d:, edit w:, t: b"\"}")
+	else:
+		if not sv_walk(edit d:, edit w:, s:, a: walk, display:): return false
+	if display:
+		let wrote123=sv_put(edit d:, edit w:, t: b")")
+	else:
+		let wrote125=sv_put(edit d:, edit w:, t: b"}")
+	return true
+
+fn sv_hex64(edit d: Slice[u8], edit w: sv_Writer, v: u64) -> bool:
+	facets no_gc, fuel
+	for i in 0..<16:
+		let shift: u32=(15-i)*4
+		let wrote131=sv_byte(edit d:, edit w:, b: sv_hex(as_u32((v>>shift)&as_u64(15))))
+	return true
+
+// Return 1 for a replay, 2 for a rendered refusal and 0 for a bad request.
+fn sv_replay(edit d: Slice[u8], edit w: sv_Writer, s: Slice[u32], a: u32, display, check_only: bool) -> u32:
+	facets no_gc, fuel
+	let inputs=sv_get(s:, a: a, key: b"inputs")
+	let recorded=sv_get(s:, a: a, key: b"recorded")
+	let cp=sv_get(s:, a: a, key: b"checkpoint")
+	let walk=sv_get(s:, a: a, key: b"walk")
+	let state=sv_get(s:, a: a, key: b"session")
+	let test=sv_get(s:, a: a, key: b"test")
+	if not sv_strings(s:, a: inputs) or not sv_strings(s:, a: recorded) or s.at(cp)!=5: return 0
+	if walk==0:
+		let first=sv_get(s:, a: a, key: b"first")
+		let again=sv_get(s:, a: a, key: b"again")
+		if first==0 or again==0: return 0
+		if not sv_same(s:, a: inputs, b: recorded) or not sv_same(s:, a: first, b: again):
+			let wrote148=sv_put(edit d:, edit w:, t: b"the fresh session did not repeat the inputs and released requests")
+			return 2
+	else:
+		if not sv_uint(s:, a: walk, limit: ~as_u64(0)) or not sv_uint(s:, a: state, limit: ~as_u64(0)): return 0
+		if sv_num(s:, a: walk)!=sv_num(s:, a: state):
+			let wrote153=sv_put(edit d:, edit w:, t: b"the counterexample `")
+			let wrote154=sv_join(edit d:, edit w:, s:, a: inputs, sep: b"; ")
+			let wrote155=sv_put(edit d:, edit w:, t: b"` does not replay: a fresh session reaches state ")
+			let wrote156=sv_hex64(edit d:, edit w:, v: sv_num(s:, a: state))
+			let wrote157=sv_put(edit d:, edit w:, t: b", the walk ")
+			let wrote158=sv_hex64(edit d:, edit w:, v: sv_num(s:, a: walk))
+			return 2
+	let source=sv_get(s:, a: test, key: b"source")
+	if test!=0:
+		let ti=sv_get(s:, a: test, key: b"inputs")
+		let tc=sv_get(s:, a: test, key: b"checkpoint")
+		if s.at(source)!=5: return 0
+		if not sv_same(s:, a: ti, b: recorded) or not sv_same(s:, a: tc, b: cp):
+			let wrote166=sv_put(edit d:, edit w:, t: b"the Contract test reached a different session checkpoint")
+			return 2
+	if check_only: return 1
+	if display:
+		let wrote170=sv_put(edit d:, edit w:, t: b"; counterexample: ")
+		let wrote171=sv_join(edit d:, edit w:, s:, a: recorded, sep: b"; ")
+		let wrote172=sv_put(edit d:, edit w:, t: b" -> checkpoint ")
+		let wrote173=sv_text(edit d:, edit w:, s:, a: cp)
+		let wrote174=sv_put(edit d:, edit w:, t: b", replayed by a fresh session")
+	else:
+		let wrote176=sv_put(edit d:, edit w:, t: b"{\"inputs\":")
+		let wrote177=sv_json(edit d:, edit w:, s:, a: recorded)
+		let wrote178=sv_put(edit d:, edit w:, t: b",\"checkpoint\":")
+		let wrote179=sv_string(edit d:, edit w:, s:, a: cp)
+		if test!=0:
+			let wrote181=sv_put(edit d:, edit w:, t: b",\"test_contract\":")
+			let wrote182=sv_string(edit d:, edit w:, s:, a: source)
+		let wrote183=sv_put(edit d:, edit w:, t: b"}")
+	return 1

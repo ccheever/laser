@@ -820,3 +820,281 @@ The first 48 answers caught nine. Later windows caught the remaining
 21, including the zero-width boundary. The 1,605-test replay includes
 24,684 answers. Compare the individual checkpoints in evidence.json
 for prior edits.
+
+The atom store replay compares the pinned method over every prefix
+of 20 multi-attribute sequences, both accepting and refusing color
+validation. Compare state insertion order and content, partial effects
+before a validation error, optional measured fields, binary64 border
+bits and the span of a width left without a style. The 144 comparisons
+passed 47 focused native tests, including private probes for small
+buffers and invalid references. The Rust adapter now lends buffers to
+the K store and marshals the final rows. It retains the declaration map,
+color service, syntax spans and expression compilation.
+
+At compiler 9d7587d8 the complete atom store checkpoint passed
+1,615 native three-arm and Wasm tests on 24,828 comparisons. The
+first 48 sequences rejected 17 storage mutations. A later service
+failure rejected the last one, which would have published state
+after refusing color validation.
+
+The atom JSON comparison covers 385 tables with the two form kinds,
+optional geometry and roles, quoted names, control characters, UTF-8,
+signed zero and extreme binary64 borders. Six additional cases run
+the original bind_atoms method with an empty list and a recording
+expression service. They check the first and second cancellation
+points, both written bits and preservation of the first publication.
+The 64 focused tests all passed. Rust still builds the paint-key map
+and stores the declaration index.
+
+All 1,641 three-arm and Wasm tests passed on 25,219 answers. Fourteen
+of the 15 renderer and publisher faults were caught in the first
+window. The icon size key mutation was caught in the second.
+
+The paint key driver compares the final rendered object on 128
+combinations of state order, repeated keys, escaped names and local
+names equal to qualified states. All 46 focused native tests passed.
+A scratch syntax-only check initially copied src without build.rs.
+Staging the whole crate allowed the installer and rustfmt to run.
+
+The paint checkpoint passed 1,649 native three-arm and 1,649 Wasm
+tests over 25,347 answers. All seven changed paint rules failed.
+
+## Atom declaration storage
+
+The registry replaces the adapter's declaration map. Its first two
+words count live names and appended bytes. Each subsequent word
+stores a byte offset in the low half and length in the high half.
+K packs a lookup key, the row parts before and after the local name,
+and the state-tagged paint rows. Replacement appends immutable bytes,
+updates the existing slot and reports phase 4 for a duplicate. New
+entries return phase 3. The lifetime ends with the lowerer. K gathers
+the resolver's selected slots under their local names. CL_NONE asks
+for more output space and CL_TAGS_BAD rejects malformed selections.
+The adapter still chooses the scope by source id and supplies external
+color, syntax and expression services.
+
+The registry harness calls the original declaration, style-row and
+binding methods on 49 sequences. It checks ordered output including
+replacement before the duplicate error and insertion of default
+paint for state-only declarations. All 42 focused tests passed.
+
+The first registry run passed all 1,653 native tests. Its Wasm proof
+failed at the test helper's attribute loop, then at the outer declaration
+loop after the first extraction. Passing both counts as parameters to
+separate helpers retained every case and passed 1,653 Wasm tests with
+30,215 of 33,089 sites approved.
+The revised test helpers also passed all 1,653 native three-arm
+tests over 25,396 answers. All 15 registry faults failed named tests
+in the first window. At this checkpoint the 545 mutations have been
+checked in successive slices. A full rerun is a separate check.
+
+The 213-file adapter ran the two stock suites, the three width and
+two session cases and four supplemental probes. The style probe
+observed K plan, store, pack, insert, key enumeration, gather and
+both publishing paths at run time. This raises the partial atom
+style file to rung 3. Rust still supplies the external color checker
+and expression service. The face call in atoms.rs awaits a probe.
+
+## Per-file atom visibility
+
+The adapter now transmits all source ids and ordered pairs. K chooses
+the matching scope, distinguishing a globally empty map, an empty
+entry, and a missing source in a nonempty map. The original resolver
+ran on 160 additional inputs with scopes before and after the queried
+id. The focused run passed 50 tests. Additional checks exercise short
+buffers, atomic insertion failure, duplicate replacement in a full
+index, invalid ordinals and exact paint capacity.
+
+## Decoration declaration storage
+
+Decoration names must be sorted even without aliases. K maintains
+a sorted locator index into an append-only arena of counted names
+and literal row streams. It inserts a replacement before returning
+duplicate phase 7. A new entry returns 6. The binder borrows the
+keys in index order and gathers rows from the same registry. Repeated
+aliases keep their final successful target. The lowerer supplies
+the expression and style services.
+
+Twenty-five comparisons use the original table code for unsorted
+declarations, collisions, empty rows and source visibility. The 43
+focused tests passed. Capacity probing initially took an immutable
+prefix and retained a read borrow while reusing its array. The probes
+now use take_mut and distinct arrays. The suite also includes all
+scope and registry capacity cases.
+The separate visibility checkpoint passed 1,665 tests on both
+backends. The decoration checkpoint passed 1,668 native three-arm
+and 1,668 Wasm tests on 25,581 answers. All ten decoration registry
+faults failed named tests. The joined library now builds 215 files.
+
+## State parts and active scale
+
+K chooses each output name, shorthand request and index. In the base
+lookup the plan keeps every earlier request, including requests that
+a later write supersedes. A shorthand refusal still interrupts the
+lookup. The original longhands and base_of methods supplied 890
+comparisons using expression handles and a service that records
+every call and can stop at any one of the first four requests.
+
+For an active scale K finds the last scale on the node, trims and
+parses literal numbers and checks for a zero or identity denominator.
+It emits an unchanged row, exact quotient bits or a diagnostic.
+There are 537 comparisons against press_row including negative zero,
+numeric overflow, NaN, infinities, opaque expressions and mixed case.
+The combined focused run passed 133 native tests. The adapter still
+lends expression handles and provides the shorthand services.
+All seven source visibility faults failed named tests. The first
+window caught five. The second caught missing-source fallback and
+the difference between an empty and an absent scope.
+
+The 215-file integration passed 205 lower and 177 origin tests, plus
+three width cases, two session cases and five supplemental probes.
+The new face probe requires property 288 with its written bit and
+observes the K face binder. Both atom list probes require K source
+visibility. The decoration probe requires the insert, keys, select,
+render and bind calls. The two files are partial at rung 3 because
+the adapter still requests syntax, expression and style services.
+The declaration maps and all matching and publication decisions here
+are in K. See the parent evidence.json join_dr suites and traces.
+
+## State expression plan
+
+K reads the result arms of matches and ternaries in preorder, keeping
+other expressions opaque. A reverse pass annotates subtree ends and
+missing values. With a base K substitutes it for each missing value.
+If a match would bind one of its free names, K orders a let beside
+the match and substitutes the bound reference in both arms. Without a
+base, a missing arm selects a conditional chain. K builds conjunctions
+in the original order, negates predicates on right branches and
+rejects a match with an unset arm. Rust provides the free-read service
+and materializes the requested syntax nodes with the specified spans.
+
+The 750 answers check shape, order, subject, binder and occurrence.
+A first generated tree carried an extra subtree, fixed by adding its
+parent. The first verification could not prove the nested condition
+loops. Extracting a helper with the depth as a parameter passed. The
+focused replay passed 91 native tests on a 27,758-answer checkpoint.
+All 26 expansion and scale mutations failed named tests. Twenty-one
+were caught in the first window. Five base lookup edits required the
+next window. The choice replay passed all 1,808 native tests.
+The state choice checkpoint passed 1,808 tests on both backends.
+All twenty mutations were caught. An inner synthetic name collision
+and a stale ancestor at a subtree boundary needed the second window.
+
+## State targets and routing
+
+The state plan reuses cs_state_of from the vendored syntax tree.
+Each triple specifies the split point, class ownership and list
+check. An illegal native target takes precedence over row checking.
+The press opacity collision is deferred until the individual rows
+are valid. K returns the first applicable source index and exact
+diagnostic bytes. A capture driver initially looked for computed_list
+at crate level. Using the pinned helper in side_cases fixed the
+import. The 275 new answers exercise controls, native focus outlines,
+buttons, list rows, class boundaries and duplicate opacity. All
+63 focused native tests passed.
+The entire routing checkpoint passed 1,827 tests on the native
+three-arm run and in Wasm across 28,033 captured answers. Wasm
+certified 33,198 of 36,349 sites and kept the residual checks.
+All fourteen route mutations failed. The inherited boundary, border
+check and name split needed a second window of inputs.
+
+## Press placement
+
+All 204 placement answers come from the original final part of
+fold_states with a recording press service. Even overwritten presses
+are checked in source order. The plan retains the final destination
+of each survivor, early row indices, class flags and offsets across
+zero, one or two synthetic folds. The disabled look combines a state
+read with the separate disabled_look service. All 59 focused native
+tests passed. The adapter materializes Attr values at K positions.
+
+The initial 1,841 native tests passed before Wasm rejected the
+placement test helper at its pair of loop cutpoints. The new
+per-slot helper passes cursor state explicitly. The extra stock
+fixture uses both site modes, class and own state rows, dynamic
+aria-pressed, active opacity and a focus outline. Its two Rust plan
+encodings have SHA-256 eeb638a84c822eee09455ea08036a5813364ee1241d81f722313e6880d527d86.
+
+The helper with only its per-slot body extracted still failed Lean at
+both loops (33,246 of 36,703 sites approved). Checking the five words
+explicitly and passing the count to a separate traversal preserved the
+trace, class, destination and final cardinality assertions. All 1,841
+Wasm tests passed, with 33,471 of 36,712 sites approved.
+The identical revised helper passed the complete 1,841-test native
+three-arm replay. Both backends used the same 28,237 Rust answers.
+The first mutation window caught eleven placement changes. The
+second caught the disabled-look change. All twelve failed on a
+three-arm replay.
+
+## Conditions, visits and source selection
+
+The stock condition loop and the original prop syntax and ARIA
+literal functions supplied 433 answers. A typed service records the
+one requested expression or fails at its span. The row pass replayed
+180 traces from the original two loops with a one-longhand service,
+including class conjunction and interleaved host groups. Another
+1,024 answers exercise the original fold body with distinct choices
+and base handles. They cover metric bases, class choices, duplicate
+implicit longhands and missing values in both site modes.
+
+The 251 direct class samples compare ordered ordinals, including
+duplicate names, with rows_mapped. The first generator used an unset
+class before a valid identifier in some samples. The pinned lowerer
+rejected the first class. Supplying an identifier at each direct
+reference keeps the malformed and ternary tests independent.
+
+The 170 focused tests passed with 4,548 of 7,287 sites certified
+on the production library. Full replay and adapter counts follow
+separately. The adapter still calls the expression compiler, source
+selection and disabled-look services and materializes syntax nodes.
+Both full replays passed 1,965 tests with 30,125 captured answers.
+Wasm approved 35,534 of 38,849 sites and retained the other checks.
+The mutation driver caught all 52 new changes in named tests.
+These included 14 condition changes, 17 ordering changes, 15
+changes to writes, expression selection and source attribution,
+and six direct class filters. The cumulative total through this
+checkpoint is 686. The last three surviving the 240-case prefix
+failed in the remaining input range.
+
+## Components, border and shorthand publication
+
+The pinned Rust capture produced 1,312 border, 1,222 component,
+1,960 style value and 960 binding results. The four families and
+private probes passed 396 tests under Native, ASan/UBSan and Pilot.
+Lean approved 4,758 of 7,557 production sites. The remaining sites
+keep their checks. These fixtures include binary64 widths, nested
+expressions, role suggestions, typed service refusals and the
+publication prefix. See README.md for service inputs and ownership.
+The component fixture substitutes distinguishable leaf services to
+compare traversal and reconstruction independently of each grammar.
+The integrated adapter calls the actual leaf services.
+The complete suite passed 2,311 three-arm cases and the same 2,311
+in Wasm. There are 35,579 Rust results. The portable build approved
+41,304 of 44,783 sites. The adapter now cross-checks each literal
+font binding plan against the separate K clear-keyword entry. It also
+checks scroll coverage, mixed padding declarations and each budget
+diagnostic after the original suites.
+
+## Palette function names
+
+The direct constant entry used Rust's first exact match over the
+borrowed function declarations. It now packs the declaration names
+lazily in order and uses the existing cl_styles_class_find entry to
+obtain the first index. Names are counted UTF-8 bytes for both uses.
+The graph serializer still interns repeated graph references, including
+cycles. The other three fold modes accept the caller's lookup service
+as their Rust signatures require. The new probe duplicates a declaration
+name with a different value and checks missing and case-distinct names.
+
+## The 240-file integration
+
+The unmodified lower and origin suites passed 205 and 177 tests.
+The three full-width cases, two session cases and six supplemental
+probes passed separately. The state probe reached the K route, base,
+parts, press, branch selection, placement, conditions, ordering,
+write, lower-layer lookup and source calls. The lower and origin
+tests both reached token selection and bindings. The lower tests
+also reached stack publication. These two rows are partial at rung 3.
+The adapter still supplies syntax and type projections, theme values,
+expression compilation and storage of materialized selections.
+See join_co in the parent evidence for the per-suite traces.

@@ -20,15 +20,15 @@ loop cutpoint. Expressing the same domain as >0 passed.
 [Raw pairs](oracle/bench.txt) measure one million below calls with a
 changing bound and checksum, optimized for both languages. One warmup
 pair precedes nine alternating pairs. Compare median elapsed ns and
-process peak RSS. Rust measured 2.22 ms, K 7.28 ms. Both reached 1536 KiB.
+process peak RSS. Rust measured 2.11 ms, K 4.01 ms. Both reached 1536 KiB.
 This includes one FFI call per K sample. Neither kernel allocates. The
 shared host, active builds and range of Rust times make the magnitude
 uncertain. This measures a kernel only and gives no replacement evidence.
 
 No Exact3 stand-in is needed for rng.rs. Follow the frozen layout for
 subsequent modules. K now plans batches and claims work in each phase.
-Process and thread primitives and command handling remain with Rust
-and other assigned writers.
+Rust still supplies process and thread primitives. K routes the command
+and parses verify arguments.
 
 ## Records and loans
 
@@ -40,7 +40,7 @@ Unicode word boundaries, hexadecimal digits and decimal printing. Vendor
 copies are checked byte for byte. Plan columns borrow the wire order of
 plan/observe. The projection preserves slots with owners and keeps every
 derive and resource so K decides shadowing. No local foreign function
-stand-in is used. Other groups vendor their own reachable dependencies.
+stand-in is used. Verification also uses the unchanged Exact Num decimal writer.
 
 The state lookup uses an explicit stack with the plan depth limit. The
 census keeps sorted keys and a membership mask across observations.
@@ -55,10 +55,8 @@ helpers once. They do not prove semantic agreement.
 The lead accounts for 652 lines in four Rust source files and 102 in
 refusal_tests.rs. The two refusal tests run against the original runner
 and provide inputs at the classifier and census boundaries. lib.rs stays
-with compare. The generator and observation driver have separate owners.
-The [handoff snapshot](aggregate.csv) also includes the five files in
-[compare](compare/research.md). Its status follows the separate ledger
-for each writer.
+with compare. The [aggregate](aggregate.csv) includes all ten groups. Its status
+follows the individual ledgers.
 
 The capture module compiles the original bodies with test-only callers.
 For the embedded case modules it records arguments, calls Rust and runs
@@ -79,16 +77,19 @@ checks also run under the sanitizers, Pilot and Wasm.
 | census | 104 reasons and 13 observations | 16 | 11 |
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
-All 131 lead tests passed on each of four targets. The lead and
-comparison build has 822 Lean-approved and 683 residual sites.
+All 131 lead tests passed on each of four targets. The joined
+build has 1,958 Lean-approved and 1,490 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
 faults failed a replay. The harness also exercised four slice guards and
 rejected early returns in all 15 adapter entry points. The integration
 build records the first completed call to each binding in a process.
-No return switch is present in that build. The crate exercised all 18
-lead exports. The compare checks track additional bindings.
+No return switch is present in that build. The public stream check reaches every
+RNG method through Cargo. After both generation and walk moved their
+weighted decisions into K, there was no direct Rust caller left for
+Rng::weighted in the default suite. The additional caller compares all
+2,004 streams byte for byte with the standalone Rust reference.
 
 The wider [fault samples](oracle/mutations.tsv) cover all 65 available
 RNG changes and 40 per other file. Seed 1 was used throughout. The final
@@ -112,7 +113,7 @@ A cyclic private type projection exercises the option traversal budget.
 
 ## Integration and limits
 
-The adapter points Cargo at a sibling library in scratch. The gate
+The adapter points Cargo at a sibling library and binary in scratch. The gate
 hashes the complete original src tree. Replacing files there initially
 failed with `gate record is stale`. Keeping the pinned tree intact
 fixed that error without refreshing any digest. The unchanged recorded
@@ -133,13 +134,14 @@ and [lower](../../contract/lower/research.md) runs. The full check retains
 the failure and exits nonzero. The dependent's 14 tests passed, including
 the program ledger and actual Lean execution. No lead row claims rung 3.
 
-For an extra comparison the two 105-test library executables ran with
+In an earlier comparison both 105-test library executables ran with
 `--ignored --test-threads=1`. Both passed five and failed the same five.
 [The separate results](oracle/ignored.json) show the four differences
 between the 61 plan opcodes and 54 Lean opcodes, plus the timer test's
 two receipts where zero were expected. The opt-in state-path test passed.
-It runs independently in the standard check, as does the fresh-Lean
-gate refusal test. Opt-in tests are excluded from default suite totals.
+The full check also runs those ten tests on the final adapter and stock
+Rust. The state-path and fresh Lean gate refusal tests run individually
+too. Opt-in tests are excluded from default suite totals.
 
 The adapter converts values and owns physical Vec backing in the Rust
 test process. No Rust map or set feeds the next census calculation.
@@ -163,16 +165,71 @@ language unchanged for this group. No independent review was performed.
 The record import experiment covers every frozen type, all 194 fields
 and all four targets. The private declarations in the two upstream
 type files still require a join. The root check also builds every
-landed writer in GROUPS.tsv order. On 9d7587d8 the two groups through
-corpus.lsrk give 906 approved sites and 752 residual checks in both
-the native and Wasm build. The number of sites changes with staged
+landed writer in GROUPS.tsv order. The initial lead and compare build through
+record.lsrk had 1,336 approved sites and 1,082 residual checks. The number of sites changes with staged
 dependencies. Keep residual checks enabled.
 
 The [comparison study](compare/research.md) records each isolated
-oracle, the controlled responses for missing providers, the six
+oracle, the controlled responses for missing providers, the per-file
 mutation samples and integrated fixture calls. The gate uses the
-vendored digest and codec, and the scheduler uses the vendored radix
-functions. The Unix component encoding for PathBuf ordering is local.
+vendored digest, codec and JSON writer. The scheduler uses the vendored
+radix functions. The Unix component encoding for PathBuf ordering is local.
 The gate also uses its index heap. No test provider supplies answers
 to the integrated suite. In the actual crate, the still-unported
 compiler, runner, evaluator, scripts and Lean driver are Rust.
+
+## Extending the port across all groups
+
+The last eight groups share an oracle driver. It builds the production
+sources and generated ABI first. A group-specific probe calls the pinned
+private routines and the same adapter used in the overlay. Private Rust
+bodies are extracted at named boundaries or instrumented in a disposable
+copy. Probes compare fresh answers before checking the saved vector bytes.
+The million-input comparisons run on native code. Only selected vectors
+and private guards go through all four execution arms. Replaying a group
+does not establish equivalence of the enclosing Rust jobs.
+
+The [generation probe](generate/research.md) records each actual choice
+and the post-draw stream, with isolated event storage. The [driver
+probe](driver/research.md) uses the real plan Value representation.
+The [script probe](scripts/research.md) supplies a clock request trace
+and deterministic launch replies. The [property probe](properties/research.md)
+records the selected frame indices in a sink. [Semantics](semantics/research.md)
+uses real syntax nodes but supplies chunks and output lines independently
+of Lake. [Validation](validation/research.md) starts at the expansion
+and lowering output boundary. [Verification](verification/research.md)
+substitutes directory completions and the random fallback marker.
+[Commands](commands/research.md) substitutes existence replies and labels
+for dispatch calls in its private comparison. These stand-ins are confined
+to the probes. The integrated binary executes the actual providers and
+uses the real filesystem. The fixture package helper remains in use for
+the dependent as described in README.md.
+
+The eight groups sampled 309 additional faults. The first pass rejected
+301. Extra vectors and selected faults now reject the two malformed
+script offset changes, an exact-fit lowering output refusal and a change
+that treats file extensions as words. The four equivalent changes are
+listed in [generate](generate/mutation-survivors.tsv),
+[driver](driver/mutation-survivors.tsv) and
+[commands](commands/mutation-survivors.tsv). Each group retains the
+original sample, including the survivors. The selections are samples
+of the available mutations.
+
+The integration branch still lacks the proposed Contract frontend
+entries and the Core Plan due-work session. These are execution gaps.
+Other partial rows also represent work left in this crate, including
+recursive emission, retained runner data, property evaluation, JSON
+and host operations. The ledgers name those parts explicitly. The
+reported source lines are physical file sizes and cannot measure the
+proportion of logic migrated inside a partial file.
+
+## Compiler change during the full check
+
+A focused build during the compiler rollout failed Lean cutpoint
+checks in the unchanged base number and Exact Num code. After the
+checker updated, the same base module passed with both empty and warm
+caches (145 sites approved of 285). The joined build gained one
+approval and lost one residual. The full and K-only runs that had
+spanned the rollout were stopped and restarted. The samples from
+kmutate describe the source-level fault search. The selected faults
+and adapter bypasses run again as part of the full check.

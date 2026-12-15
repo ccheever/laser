@@ -23,11 +23,13 @@ fn link_record(name: &str, p: &Plan, units: &[exact_plan::Code], origin: bool, a
 
 fn link_cases(bound: &Plan) {
     use exact_plan::{Code, DerivesRow, Opcode, StrId, TypesId, SlotsId};
+    origin_test::cases();
     for wall in [false,true] {
         for elapsed in [false,true] {
             for wake in [false,true] {
                 let label = opener(ClockEntries { wall, elapsed, wake });
-                println!("{}", json!({"opener":label,"wall":wall,"elapsed":elapsed,"wake":wake}));
+                let suffix=origin_test::suffix(ClockEntries {wall,elapsed,wake});
+                println!("{}", json!({"suffix":suffix,"opener":label,"wall":wall,"elapsed":elapsed,"wake":wake}));
             }
         }
     }

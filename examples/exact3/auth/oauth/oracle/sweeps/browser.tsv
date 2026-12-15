@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-browser.lsrk	9	1	==	!=	SURVIVED	7	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
-browser.lsrk	9	1	or	and	SURVIVED	8	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
-browser.lsrk	9	1	or	and	SURVIVED	7	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
-browser.lsrk	9	1	or	and	SURVIVED	7	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
-browser.lsrk	9	1	or	and	SURVIVED	7	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
-browser.lsrk	13	1	true	false	SURVIVED	6	dst[p+1]=base_hex_digit(n: as_u32(c)>>4,upper: true)
-browser.lsrk	38	1	==	!=	refused	7	if c==61: return i
-browser.lsrk	39	1	==	!=	refused	6	if c==43: dst[i]=45
-browser.lsrk	40	1	c==47	false	SURVIVED	7	if c==47: dst[i]=95
-browser.lsrk	52	1	q+1!=s.len	true	SURVIVED	7	else if q+1!=s.len:
-browser.lsrk	59	1	m[OA_SCOPE]!=0	true	SURVIVED	7	if m[OA_SCOPE]!=0: p=oa_pair(edit w:,p:,name: b"&scope=",d:,x: m[OA_SCOPE])
-browser.lsrk	59	1	m[OA_SCOPE]!=0	false	SURVIVED	8	if m[OA_SCOPE]!=0: p=oa_pair(edit w:,p:,name: b"&scope=",d:,x: m[OA_SCOPE])
-browser.lsrk	64	1	!=	==	refused	6	if m[2]!=0: return as_u32(m[2])
-browser.lsrk	66	1	oa_len(x)!=64	false	SURVIVED	7	if oa_len(x)!=64: return OA_RandomUnavailable
-browser.lsrk	72	1	not oa_save(edit m:,edit d:,k: OA_VERIFIER,s: buf.as_slice().take(n))	true	refused	6	if not oa_save(edit m:,edit d:,k: OA_VERIFIER,s: buf.as_slice().take(n)): return OA_Storage
-browser.lsrk	74	1	not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size))	true	refused	6	if not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size)): return OA_Storage
-browser.lsrk	74	1	not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size))	false	refused	6	if not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size)): return OA_Storage
-browser.lsrk	77	1	not oa_save(edit m:,edit d:,k: OA_FORM,s: w.take(url))	false	SURVIVED	7	if not oa_save(edit m:,edit d:,k: OA_FORM,s: w.take(url)): return OA_Storage
-browser.lsrk	89	1	==	!=	refused	6	if k==key.len and q.eq_at(p,key): return oa_span(p: p+k,n: v)
-browser.lsrk	89	1	and	or	refused	6	if k==key.len and q.eq_at(p,key): return oa_span(p: p+k,n: v)
-browser.lsrk	102	1	x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v))	false	refused	6	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
-browser.lsrk	102	1	or	and	refused	7	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
-browser.lsrk	102	1	==	!=	refused	8	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
-browser.lsrk	102	1	!=	==	refused	7	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
-browser.lsrk	113	1	==	!=	refused	7	return diff==0
-browser.lsrk	118	1	sep==0 or sep!=oa_scheme_end(expected)	false	SURVIVED	7	if sep==0 or sep!=oa_scheme_end(expected): return OA_InvalidCallback
-browser.lsrk	118	1	sep==0 or sep!=oa_scheme_end(expected)	true	refused	6	if sep==0 or sep!=oa_scheme_end(expected): return OA_InvalidCallback
-browser.lsrk	118	1	!=	==	refused	6	if sep==0 or sep!=oa_scheme_end(expected): return OA_InvalidCallback
-browser.lsrk	119	1	not gr_ci(a: raw.take(sep),b: expected.take(sep))	true	refused	7	if not gr_ci(a: raw.take(sep),b: expected.take(sep)): return OA_InvalidCallback
-browser.lsrk	119	1	not gr_ci(a: raw.take(sep),b: expected.take(sep))	false	SURVIVED	7	if not gr_ci(a: raw.take(sep),b: expected.take(sep)): return OA_InvalidCallback
-browser.lsrk	123	1	a!=b or not w.eq_at(a,w.take(a))	true	refused	7	if a!=b or not w.eq_at(a,w.take(a)): return OA_InvalidCallback
-browser.lsrk	123	1	or	and	refused	7	if a!=b or not w.eq_at(a,w.take(a)): return OA_InvalidCallback
-browser.lsrk	125	1	==	!=	refused	7	if n==0: return OA_InvalidCallback
-browser.lsrk	125	1	n==0	true	refused	6	if n==0: return OA_InvalidCallback
-browser.lsrk	127	1	size==0	true	refused	7	if size==0: return OA_InvalidCallback
-browser.lsrk	129	1	not	(removed)	refused	7	if not oa_includes(q:,expected: w.tail(n).take(size-1)): return OA_InvalidCallback
-browser.lsrk	131	1	==	!=	refused	6	if x==0: return OA_StateMismatch
-browser.lsrk	135	1	iss!=0 and not gr_eq(a: q.tail(oa_at(iss)).take(oa_len(iss)),b: issuer)	true	refused	6	if iss!=0 and not gr_eq(a: q.tail(oa_at(iss)).take(oa_len(iss)),b: issuer): return OA_IssuerMismatch
-browser.lsrk	137	1	e!=0	true	refused	6	if e!=0:
-browser.lsrk	141	1	oa_len(code)==0	false	refused	6	if oa_len(code)==0: return OA_InvalidCallback
+browser.lsrk	9	1	==	!=	refused	2	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
+browser.lsrk	9	1	or	and	refused	2	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
+browser.lsrk	9	1	or	and	refused	2	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
+browser.lsrk	9	1	or	and	refused	2	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
+browser.lsrk	9	1	or	and	refused	3	else if gr_alpha(c) or gr_digit(c) or c==42 or c==45 or c==46 or c==95:
+browser.lsrk	13	1	true	false	refused	2	dst[p+1]=base_hex_digit(n: as_u32(c)>>4,upper: true)
+browser.lsrk	38	1	==	!=	refused	2	if c==61: return i
+browser.lsrk	39	1	==	!=	SURVIVED	2	if c==43: dst[i]=45
+browser.lsrk	40	1	c==47	false	refused	2	if c==47: dst[i]=95
+browser.lsrk	52	1	q+1!=s.len	true	refused	2	else if q+1!=s.len:
+browser.lsrk	59	1	m[OA_SCOPE]!=0	true	refused	2	if m[OA_SCOPE]!=0: p=oa_pair(edit w:,p:,name: b"&scope=",d:,x: m[OA_SCOPE])
+browser.lsrk	59	1	m[OA_SCOPE]!=0	false	refused	2	if m[OA_SCOPE]!=0: p=oa_pair(edit w:,p:,name: b"&scope=",d:,x: m[OA_SCOPE])
+browser.lsrk	64	1	!=	==	refused	2	if m[2]!=0: return as_u32(m[2])
+browser.lsrk	66	1	oa_len(x)!=64	false	refused	2	if oa_len(x)!=64: return OA_RandomUnavailable
+browser.lsrk	72	1	not oa_save(edit m:,edit d:,k: OA_VERIFIER,s: buf.as_slice().take(n))	true	SURVIVED	2	if not oa_save(edit m:,edit d:,k: OA_VERIFIER,s: buf.as_slice().take(n)): return OA_Storage
+browser.lsrk	74	1	not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size))	true	SURVIVED	2	if not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size)): return OA_Storage
+browser.lsrk	74	1	not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size))	false	SURVIVED	2	if not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size)): return OA_Storage
+browser.lsrk	77	1	not oa_save(edit m:,edit d:,k: OA_FORM,s: w.take(url))	false	refused	2	if not oa_save(edit m:,edit d:,k: OA_FORM,s: w.take(url)): return OA_Storage
+browser.lsrk	89	1	==	!=	refused	2	if k==key.len and q.eq_at(p,key): return oa_span(p: p+k,n: v)
+browser.lsrk	89	1	and	or	refused	3	if k==key.len and q.eq_at(p,key): return oa_span(p: p+k,n: v)
+browser.lsrk	102	1	x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v))	false	refused	2	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
+browser.lsrk	102	1	or	and	refused	2	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
+browser.lsrk	102	1	==	!=	refused	2	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
+browser.lsrk	102	1	!=	==	refused	2	if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
+browser.lsrk	113	1	==	!=	SURVIVED	3	return diff==0
+browser.lsrk	118	1	sep==0 or sep!=oa_scheme_end(expected)	false	refused	2	if sep==0 or sep!=oa_scheme_end(expected): return OA_InvalidCallback
+browser.lsrk	118	1	sep==0 or sep!=oa_scheme_end(expected)	true	refused	2	if sep==0 or sep!=oa_scheme_end(expected): return OA_InvalidCallback
+browser.lsrk	118	1	!=	==	refused	3	if sep==0 or sep!=oa_scheme_end(expected): return OA_InvalidCallback
+browser.lsrk	119	1	not gr_ci(a: raw.take(sep),b: expected.take(sep))	true	refused	3	if not gr_ci(a: raw.take(sep),b: expected.take(sep)): return OA_InvalidCallback
+browser.lsrk	119	1	not gr_ci(a: raw.take(sep),b: expected.take(sep))	false	refused	2	if not gr_ci(a: raw.take(sep),b: expected.take(sep)): return OA_InvalidCallback
+browser.lsrk	123	1	a!=b or not w.eq_at(a,w.take(a))	true	refused	3	if a!=b or not w.eq_at(a,w.take(a)): return OA_InvalidCallback
+browser.lsrk	123	1	or	and	refused	3	if a!=b or not w.eq_at(a,w.take(a)): return OA_InvalidCallback
+browser.lsrk	125	1	==	!=	refused	2	if n==0: return OA_InvalidCallback
+browser.lsrk	125	1	n==0	true	refused	2	if n==0: return OA_InvalidCallback
+browser.lsrk	127	1	size==0	true	refused	2	if size==0: return OA_InvalidCallback
+browser.lsrk	129	1	not	(removed)	refused	2	if not oa_includes(q:,expected: w.tail(n).take(size-1)): return OA_InvalidCallback
+browser.lsrk	131	1	==	!=	refused	3	if x==0: return OA_StateMismatch
+browser.lsrk	135	1	iss!=0 and not gr_eq(a: q.tail(oa_at(iss)).take(oa_len(iss)),b: issuer)	true	refused	3	if iss!=0 and not gr_eq(a: q.tail(oa_at(iss)).take(oa_len(iss)),b: issuer): return OA_IssuerMismatch
+browser.lsrk	137	1	e!=0	true	refused	2	if e!=0:
+browser.lsrk	141	1	oa_len(code)==0	false	refused	2	if oa_len(code)==0: return OA_InvalidCallback

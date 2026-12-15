@@ -1,6 +1,6 @@
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
-import arm, linked, edge, integration, mutants, fixture
+import schedule,arm, linked, edge, integration, mutants, fixture
 
 env=os.environ
 root=Path(env['TMPDIR']).resolve()
@@ -26,7 +26,7 @@ def run(*args, cwd=None, allow_survivors=False, expect_failure=None):
     if allow_survivors and p.returncode==1 and 'SURVIVED' in p.stdout+p.stderr:
         return p.stdout+p.stderr
     if p.returncode:
-        (root/'last-failure.log').write_text(p.stdout+p.stderr)
+        if mode!='mutant': (root/'last-failure.log').write_text(p.stdout+p.stderr)
         print(p.stdout[-4000:],p.stderr[-4000:])
         p.check_returncode()
     return p.stdout
@@ -47,7 +47,7 @@ def build():
 
 def replay(work):
     program=work/'cases.lsrk'
-    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()
     program.write_text(source()+tests)
     result=run(laser,'test',program)
     print(result,flush=True)

@@ -1,0 +1,79 @@
+// One retained envelope path (argument 0) and one suite (argument 1).
+// Completed host effects are never repeated when the destination grows.
+@export_abi
+pub fn at_qualification_step(edit job: Slice[u64], done: Slice[u64]) -> u32:
+	if job.len<17: return 1
+	if job[8]!=0: return 2
+	var op: u64=4
+	if job[3]!=0:
+		if done.len!=8: return 3
+		for i in 0..<4:
+			if job[9+i]!=done[i]: return 3
+		let last=job[3]
+		job[3]=0
+		job[6]+=1
+		if done[5]!=0 and last!=4:
+			job[4]=done[5]
+			job[8]=1
+			return 0
+		if last==4:
+			op=21
+			if done[4]!=0 and done[5]==0: op=9
+		else if last==9: op=21
+		else if last==21: op=8
+		else:
+			job[8]=1
+			return 0
+	else if done.len!=0: return 3
+	if job[5]!=0:
+		job[8]=1
+		return 4
+	job[1]+=1
+	job[2]=op
+	job[3]=op
+	job[9]=job[0]
+	job[10]=job[1]
+	job[11]=op
+	job[12]=0
+	job[13]=0
+	if op==21: job[13]=1
+	job[14]=0
+	job[15]=0
+	job[16]=0
+	return 0
+
+fn at_diagnostics_host(mode: u32, b: Slice[u8], t: Slice[u32], a,other: u32, edit d: Slice[u8]) -> u32:
+	if mode==60: return op_write(edit dst: d, p: 0, s: b"\"target/skelios/qualification-envelope.json\"")
+	if mode==61: return op_write(edit dst: d, p: 0, s: b"\"apps/hello/app.contract\"")
+	if mode==62: return op_write(edit dst: d, p: 0, s: b"[\"git\",[\"rev-parse\",\"HEAD\"]]")
+	if mode==63: return op_write(edit dst: d, p: 0, s: b"\"artifact path missing\"")
+	var p=op_write(edit dst: d, p: 0, s: b"\"")
+	if mode==64:
+		p=op_write(edit dst: d, p:, s: b"cannot start cargo: ")
+		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+		p=op_write(edit dst: d, p:, s: b"; install the pinned toolchain")
+	else if mode==65:
+		p=op_write(edit dst: d, p:, s: b"qualification wrote no envelope: ")
+		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+		p=op_write(edit dst: d, p:, s: b"; ")
+		p=at_diagnostics_inner(b:, t:, a: other, p:, edit d:)
+	else if mode==66:
+		p=op_write(edit dst: d, p:, s: b"input-check refused the optimized host inputs (")
+		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+		p=op_write(edit dst: d, p:, s: b")")
+	else:
+		if mode==67: p=op_write(edit dst: d, p:, s: b"run ")
+		else: p=op_write(edit dst: d, p:, s: b"read artifact ")
+		p=at_diagnostics_inner(b:, t:, a:, p:, edit d:)
+		p=op_write(edit dst: d, p:, s: b": ")
+		p=at_diagnostics_inner(b:, t:, a: other, p:, edit d:)
+		if mode==67: p=op_write(edit dst: d, p:, s: b"; rerun prebuild host")
+	return op_write(edit dst: d, p:, s: b"\"")
+
+// Materialize the text-bearing failure variants in the command arena.
+// No output is published on a bad tag, invalid text or short loan.
+@export_abi
+pub fn at_failure_new(tag: u32, text: Slice[u8], edit d: Slice[u8]) -> u32:
+	if tag!=0 and tag!=1 and tag!=4: return OP_BAD
+	if base_validate(text)!=as_u64(text.len): return OP_BAD
+	return op_write(edit dst: d, p: 0, s: text)

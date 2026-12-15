@@ -1,0 +1,364 @@
+record LbFlowTurn:
+	// Borrowed frame, child style and rule switches
+	op: u32
+	mode: u32
+	dir: u32
+	child_mode: u32
+	side: u32
+	clear: u32
+	own: u32
+	items: u32
+	position: u32
+	have_rules: bool
+	rtl_rule: bool
+	auto_width: bool
+	auto_height: bool
+	auto_top: bool
+	auto_right: bool
+	auto_bottom: bool
+	auto_left: bool
+	intrinsic: bool
+	min_kw: bool
+	max_kw: bool
+	definite: bool
+	independent: bool
+	mt: i32
+	mr: i32
+	mb: i32
+	ml: i32
+	start: i32
+	inner: i32
+	size: i32
+	edges: i32
+	ox: i32
+	oy: i32
+	floor: i32
+	has_inner: bool
+	has_size: bool
+	has_floor: bool
+	has_origin: bool
+	count: u64
+	// Service replies. An absent optional is always encoded with a zero payload.
+	separate: bool
+	measured_leaf: bool
+	aligned_rule: bool
+	is_aligned: bool
+	has_w: bool
+	has_h: bool
+	w: i32
+	h: i32
+	minimum: i32
+	low: i32
+	high: i32
+	min_content: i32
+	max_content: i32
+	children_empty: bool
+	text_empty: bool
+	leaf: bool
+	has_bl: bool
+	has_br: bool
+	has_end: bool
+	bl: i32
+	br: i32
+	end_y: i32
+	fw: i32
+	fh: i32
+	frag_y: i32
+	fp: i32
+	fnn: i32
+	dx: i32
+	dy: i32
+	has_frag_y: bool
+	collapses: bool
+	has_out: bool
+	unproved: bool
+	bad_shift: bool
+	out_id: u32
+	export_count: u64
+	// Current exclusion selected for export
+	rx: i32
+	ry: i32
+	rw: i32
+	rh: i32
+	rside: u32
+	// Child state
+	stage: u32
+	justify: u32
+	bfc: bool
+	floating: bool
+	adjoins: bool
+	clears: bool
+	has_clear: bool
+	has_next: bool
+	has_preferred: bool
+	assumed: bool
+	assumed_has_id: bool
+	assumed_collapse: bool
+	assumed_id: u32
+	positive: i32
+	negative: i32
+	base: i32
+	y: i32
+	x: i32
+	clearance: i32
+	left: i32
+	right: i32
+	next_y: i32
+	required: i32
+	preferred: i32
+	min_inline: i32
+	max_inline: i32
+	probe: i32
+	assumed_y: i32
+	export_x: i32
+	export_y: i32
+	scan: u64
+	attempts: u64
+	// Child space and changes to it
+	has_ex: bool
+	ex_id: u32
+	set_offer: bool
+	set_inline: bool
+	set_block: bool
+	share: bool
+	reset_ex: bool
+	get_ex: bool
+	has_child_floor: bool
+	set_origin: bool
+	offer: i32
+	fixed_inline: i32
+	fixed_block: i32
+	child_floor: i32
+	space_pos: i32
+	space_neg: i32
+	bx: i32
+	by: i32
+	// Mutable frame fields
+	parent_adjoins: bool
+	content: bool
+	cleared: bool
+	measured: bool
+	has_top: bool
+	has_left: bool
+	has_right: bool
+	pending_p: i32
+	pending_n: i32
+	leading_p: i32
+	leading_n: i32
+	resolved: i32
+	extent: i32
+	float_bottom: i32
+	float_top: i32
+	bottom_left: i32
+	bottom_right: i32
+	cursor: i64
+	indexed: u64
+	// Calls for this turn and their arguments
+	scroll_request: bool
+	next_request: bool
+	metric_request: bool
+	band_request: bool
+	place: bool
+	scroll_trim: bool
+	ask_empty: bool
+	ask_shift: bool
+	baseline: bool
+	check_resume: bool
+	publish: bool
+	qy: i32
+	qb: i32
+	px: i32
+	py: i32
+	vx: i32
+	vy: i32
+	ex_x: i32
+	ex_y: i32
+	ex_w: i32
+	ex_h: i32
+	ex_side: u32
+	action: u32
+
+const LB_FLOW_WORDS: u32=177
+
+fn lb_read_turn(row: Slice[u32]) -> LbFlowTurn:
+	return LbFlowTurn(op: row[0],mode: row[1],dir: row[2],child_mode: row[3],side: row[4],clear: row[5],own: row[6],items: row[7],position: row[8],have_rules: row[9]!=0,rtl_rule: row[10]!=0,auto_width: row[11]!=0,auto_height: row[12]!=0,auto_top: row[13]!=0,auto_right: row[14]!=0,auto_bottom: row[15]!=0,auto_left: row[16]!=0,intrinsic: row[17]!=0,min_kw: row[18]!=0,max_kw: row[19]!=0,definite: row[20]!=0,independent: row[21]!=0,mt: as_i32(row[22]),mr: as_i32(row[23]),mb: as_i32(row[24]),ml: as_i32(row[25]),start: as_i32(row[26]),inner: as_i32(row[27]),size: as_i32(row[28]),edges: as_i32(row[29]),ox: as_i32(row[30]),oy: as_i32(row[31]),floor: as_i32(row[32]),has_inner: row[33]!=0,has_size: row[34]!=0,has_floor: row[35]!=0,has_origin: row[36]!=0,count: as_u64(row[37]) | (as_u64(row[38])<<32),separate: row[39]!=0,measured_leaf: row[40]!=0,aligned_rule: row[41]!=0,is_aligned: row[42]!=0,has_w: row[43]!=0,has_h: row[44]!=0,w: as_i32(row[45]),h: as_i32(row[46]),minimum: as_i32(row[47]),low: as_i32(row[48]),high: as_i32(row[49]),min_content: as_i32(row[50]),max_content: as_i32(row[51]),children_empty: row[52]!=0,text_empty: row[53]!=0,leaf: row[54]!=0,has_bl: row[55]!=0,has_br: row[56]!=0,has_end: row[57]!=0,bl: as_i32(row[58]),br: as_i32(row[59]),end_y: as_i32(row[60]),fw: as_i32(row[61]),fh: as_i32(row[62]),frag_y: as_i32(row[63]),fp: as_i32(row[64]),fnn: as_i32(row[65]),dx: as_i32(row[66]),dy: as_i32(row[67]),has_frag_y: row[68]!=0,collapses: row[69]!=0,has_out: row[70]!=0,unproved: row[71]!=0,bad_shift: row[72]!=0,out_id: row[73],export_count: as_u64(row[74]) | (as_u64(row[75])<<32),rx: as_i32(row[76]),ry: as_i32(row[77]),rw: as_i32(row[78]),rh: as_i32(row[79]),rside: row[80],stage: row[81],justify: row[82],bfc: row[83]!=0,floating: row[84]!=0,adjoins: row[85]!=0,clears: row[86]!=0,has_clear: row[87]!=0,has_next: row[88]!=0,has_preferred: row[89]!=0,assumed: row[90]!=0,assumed_has_id: row[91]!=0,assumed_collapse: row[92]!=0,assumed_id: row[93],positive: as_i32(row[94]),negative: as_i32(row[95]),base: as_i32(row[96]),y: as_i32(row[97]),x: as_i32(row[98]),clearance: as_i32(row[99]),left: as_i32(row[100]),right: as_i32(row[101]),next_y: as_i32(row[102]),required: as_i32(row[103]),preferred: as_i32(row[104]),min_inline: as_i32(row[105]),max_inline: as_i32(row[106]),probe: as_i32(row[107]),assumed_y: as_i32(row[108]),export_x: as_i32(row[109]),export_y: as_i32(row[110]),scan: as_u64(row[111]) | (as_u64(row[112])<<32),attempts: as_u64(row[113]) | (as_u64(row[114])<<32),has_ex: row[115]!=0,ex_id: row[116],set_offer: row[117]!=0,set_inline: row[118]!=0,set_block: row[119]!=0,share: row[120]!=0,reset_ex: row[121]!=0,get_ex: row[122]!=0,has_child_floor: row[123]!=0,set_origin: row[124]!=0,offer: as_i32(row[125]),fixed_inline: as_i32(row[126]),fixed_block: as_i32(row[127]),child_floor: as_i32(row[128]),space_pos: as_i32(row[129]),space_neg: as_i32(row[130]),bx: as_i32(row[131]),by: as_i32(row[132]),parent_adjoins: row[133]!=0,content: row[134]!=0,cleared: row[135]!=0,measured: row[136]!=0,has_top: row[137]!=0,has_left: row[138]!=0,has_right: row[139]!=0,pending_p: as_i32(row[140]),pending_n: as_i32(row[141]),leading_p: as_i32(row[142]),leading_n: as_i32(row[143]),resolved: as_i32(row[144]),extent: as_i32(row[145]),float_bottom: as_i32(row[146]),float_top: as_i32(row[147]),bottom_left: as_i32(row[148]),bottom_right: as_i32(row[149]),cursor: as_i64(as_u64(row[150]) | (as_u64(row[151])<<32)),indexed: as_u64(row[152]) | (as_u64(row[153])<<32),scroll_request: row[154]!=0,next_request: row[155]!=0,metric_request: row[156]!=0,band_request: row[157]!=0,place: row[158]!=0,scroll_trim: row[159]!=0,ask_empty: row[160]!=0,ask_shift: row[161]!=0,baseline: row[162]!=0,check_resume: row[163]!=0,publish: row[164]!=0,qy: as_i32(row[165]),qb: as_i32(row[166]),px: as_i32(row[167]),py: as_i32(row[168]),vx: as_i32(row[169]),vy: as_i32(row[170]),ex_x: as_i32(row[171]),ex_y: as_i32(row[172]),ex_w: as_i32(row[173]),ex_h: as_i32(row[174]),ex_side: row[175],action: row[176])
+
+fn lb_write_turn(s: LbFlowTurn,edit row: Slice[u32]) -> void:
+	facets no_gc, fuel
+	row[0]=s.op
+	row[1]=s.mode
+	row[2]=s.dir
+	row[3]=s.child_mode
+	row[4]=s.side
+	row[5]=s.clear
+	row[6]=s.own
+	row[7]=s.items
+	row[8]=s.position
+	row[9]=lb_flow_bit(s.have_rules)
+	row[10]=lb_flow_bit(s.rtl_rule)
+	row[11]=lb_flow_bit(s.auto_width)
+	row[12]=lb_flow_bit(s.auto_height)
+	row[13]=lb_flow_bit(s.auto_top)
+	row[14]=lb_flow_bit(s.auto_right)
+	row[15]=lb_flow_bit(s.auto_bottom)
+	row[16]=lb_flow_bit(s.auto_left)
+	row[17]=lb_flow_bit(s.intrinsic)
+	row[18]=lb_flow_bit(s.min_kw)
+	row[19]=lb_flow_bit(s.max_kw)
+	row[20]=lb_flow_bit(s.definite)
+	row[21]=lb_flow_bit(s.independent)
+	row[22]=as_u32(s.mt)
+	row[23]=as_u32(s.mr)
+	row[24]=as_u32(s.mb)
+	row[25]=as_u32(s.ml)
+	row[26]=as_u32(s.start)
+	row[27]=as_u32(s.inner)
+	row[28]=as_u32(s.size)
+	row[29]=as_u32(s.edges)
+	row[30]=as_u32(s.ox)
+	row[31]=as_u32(s.oy)
+	row[32]=as_u32(s.floor)
+	row[33]=lb_flow_bit(s.has_inner)
+	row[34]=lb_flow_bit(s.has_size)
+	row[35]=lb_flow_bit(s.has_floor)
+	row[36]=lb_flow_bit(s.has_origin)
+	row[38]=as_u32(as_u64(s.count)>>32)
+	row[37]=as_u32(s.count)
+	row[39]=lb_flow_bit(s.separate)
+	row[40]=lb_flow_bit(s.measured_leaf)
+	row[41]=lb_flow_bit(s.aligned_rule)
+	row[42]=lb_flow_bit(s.is_aligned)
+	row[43]=lb_flow_bit(s.has_w)
+	row[44]=lb_flow_bit(s.has_h)
+	row[45]=as_u32(s.w)
+	row[46]=as_u32(s.h)
+	row[47]=as_u32(s.minimum)
+	row[48]=as_u32(s.low)
+	row[49]=as_u32(s.high)
+	row[50]=as_u32(s.min_content)
+	row[51]=as_u32(s.max_content)
+	row[52]=lb_flow_bit(s.children_empty)
+	row[53]=lb_flow_bit(s.text_empty)
+	row[54]=lb_flow_bit(s.leaf)
+	row[55]=lb_flow_bit(s.has_bl)
+	row[56]=lb_flow_bit(s.has_br)
+	row[57]=lb_flow_bit(s.has_end)
+	row[58]=as_u32(s.bl)
+	row[59]=as_u32(s.br)
+	row[60]=as_u32(s.end_y)
+	row[61]=as_u32(s.fw)
+	row[62]=as_u32(s.fh)
+	row[63]=as_u32(s.frag_y)
+	row[64]=as_u32(s.fp)
+	row[65]=as_u32(s.fnn)
+	row[66]=as_u32(s.dx)
+	row[67]=as_u32(s.dy)
+	row[68]=lb_flow_bit(s.has_frag_y)
+	row[69]=lb_flow_bit(s.collapses)
+	row[70]=lb_flow_bit(s.has_out)
+	row[71]=lb_flow_bit(s.unproved)
+	row[72]=lb_flow_bit(s.bad_shift)
+	row[73]=s.out_id
+	row[75]=as_u32(as_u64(s.export_count)>>32)
+	row[74]=as_u32(s.export_count)
+	row[76]=as_u32(s.rx)
+	row[77]=as_u32(s.ry)
+	row[78]=as_u32(s.rw)
+	row[79]=as_u32(s.rh)
+	row[80]=s.rside
+	row[81]=s.stage
+	row[82]=s.justify
+	row[83]=lb_flow_bit(s.bfc)
+	row[84]=lb_flow_bit(s.floating)
+	row[85]=lb_flow_bit(s.adjoins)
+	row[86]=lb_flow_bit(s.clears)
+	row[87]=lb_flow_bit(s.has_clear)
+	row[88]=lb_flow_bit(s.has_next)
+	row[89]=lb_flow_bit(s.has_preferred)
+	row[90]=lb_flow_bit(s.assumed)
+	row[91]=lb_flow_bit(s.assumed_has_id)
+	row[92]=lb_flow_bit(s.assumed_collapse)
+	row[93]=s.assumed_id
+	row[94]=as_u32(s.positive)
+	row[95]=as_u32(s.negative)
+	row[96]=as_u32(s.base)
+	row[97]=as_u32(s.y)
+	row[98]=as_u32(s.x)
+	row[99]=as_u32(s.clearance)
+	row[100]=as_u32(s.left)
+	row[101]=as_u32(s.right)
+	row[102]=as_u32(s.next_y)
+	row[103]=as_u32(s.required)
+	row[104]=as_u32(s.preferred)
+	row[105]=as_u32(s.min_inline)
+	row[106]=as_u32(s.max_inline)
+	row[107]=as_u32(s.probe)
+	row[108]=as_u32(s.assumed_y)
+	row[109]=as_u32(s.export_x)
+	row[110]=as_u32(s.export_y)
+	row[112]=as_u32(as_u64(s.scan)>>32)
+	row[111]=as_u32(s.scan)
+	row[114]=as_u32(as_u64(s.attempts)>>32)
+	row[113]=as_u32(s.attempts)
+	row[115]=lb_flow_bit(s.has_ex)
+	row[116]=s.ex_id
+	row[117]=lb_flow_bit(s.set_offer)
+	row[118]=lb_flow_bit(s.set_inline)
+	row[119]=lb_flow_bit(s.set_block)
+	row[120]=lb_flow_bit(s.share)
+	row[121]=lb_flow_bit(s.reset_ex)
+	row[122]=lb_flow_bit(s.get_ex)
+	row[123]=lb_flow_bit(s.has_child_floor)
+	row[124]=lb_flow_bit(s.set_origin)
+	row[125]=as_u32(s.offer)
+	row[126]=as_u32(s.fixed_inline)
+	row[127]=as_u32(s.fixed_block)
+	row[128]=as_u32(s.child_floor)
+	row[129]=as_u32(s.space_pos)
+	row[130]=as_u32(s.space_neg)
+	row[131]=as_u32(s.bx)
+	row[132]=as_u32(s.by)
+	row[133]=lb_flow_bit(s.parent_adjoins)
+	row[134]=lb_flow_bit(s.content)
+	row[135]=lb_flow_bit(s.cleared)
+	row[136]=lb_flow_bit(s.measured)
+	row[137]=lb_flow_bit(s.has_top)
+	row[138]=lb_flow_bit(s.has_left)
+	row[139]=lb_flow_bit(s.has_right)
+	row[140]=as_u32(s.pending_p)
+	row[141]=as_u32(s.pending_n)
+	row[142]=as_u32(s.leading_p)
+	row[143]=as_u32(s.leading_n)
+	row[144]=as_u32(s.resolved)
+	row[145]=as_u32(s.extent)
+	row[146]=as_u32(s.float_bottom)
+	row[147]=as_u32(s.float_top)
+	row[148]=as_u32(s.bottom_left)
+	row[149]=as_u32(s.bottom_right)
+	row[151]=as_u32(as_u64(s.cursor)>>32)
+	row[150]=as_u32(s.cursor)
+	row[153]=as_u32(as_u64(s.indexed)>>32)
+	row[152]=as_u32(s.indexed)
+	row[154]=lb_flow_bit(s.scroll_request)
+	row[155]=lb_flow_bit(s.next_request)
+	row[156]=lb_flow_bit(s.metric_request)
+	row[157]=lb_flow_bit(s.band_request)
+	row[158]=lb_flow_bit(s.place)
+	row[159]=lb_flow_bit(s.scroll_trim)
+	row[160]=lb_flow_bit(s.ask_empty)
+	row[161]=lb_flow_bit(s.ask_shift)
+	row[162]=lb_flow_bit(s.baseline)
+	row[163]=lb_flow_bit(s.check_resume)
+	row[164]=lb_flow_bit(s.publish)
+	row[165]=as_u32(s.qy)
+	row[166]=as_u32(s.qb)
+	row[167]=as_u32(s.px)
+	row[168]=as_u32(s.py)
+	row[169]=as_u32(s.vx)
+	row[170]=as_u32(s.vy)
+	row[171]=as_u32(s.ex_x)
+	row[172]=as_u32(s.ex_y)
+	row[173]=as_u32(s.ex_w)
+	row[174]=as_u32(s.ex_h)
+	row[175]=s.ex_side
+	row[176]=s.action

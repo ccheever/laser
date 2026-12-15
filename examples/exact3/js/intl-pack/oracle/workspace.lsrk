@@ -1,0 +1,13 @@
+// Use the two-marker replay directory for base, one unreferenced record for collator.
+const JP_COLL_INDEX: Slice[u8]=b"\x00\x00\x00\x00\x01\x00\x00\x00"
+const JP_COLL_BANK: Slice[u8]=b"\x00\x00\x00\x00\x04\x00\x00\x00\x00\x0b\x00\xff"
+
+fn test_jp_workspace() -> bool:
+	if jp_workspace(coll: false, field: 0)!=545: return false
+	if jp_workspace(coll: true, field: 0)!=545: return false
+	if jp_workspace(coll: false, field: 1)!=4: return false
+	if jp_workspace(coll: true, field: 1)!=1: return false
+	// Two markers and eight rows use 200 bytes. Four payloads use 48.
+	if jp_workspace(coll: false, field: 2)!=528: return false
+	if jp_workspace(coll: true, field: 2)!=72: return false
+	return true

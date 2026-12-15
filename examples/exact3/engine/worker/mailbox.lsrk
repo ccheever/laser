@@ -161,8 +161,8 @@ pub fn ew_step(edit s: Slice[u64], x: Slice[u64], edit y: Slice[u64]) -> u32:
 		return EA_ACCEPTED
 	if op<=28: return ew_read(edit s:, op:, edit y:)
 	if op==29: return ew_stop(edit s:, x:, edit y:)
-	if op==30: return ew_finish(edit s:, x:, edit y:)
-	return EA_APP_REFUSED
+	// The upper-bound check and handlers above leave only operation 30.
+	return ew_finish(edit s:, x:, edit y:)
 
 // Resume after each engine call. Never hold the mailbox lock across a
 // request. Omitted revision takes still have to collect work and output.

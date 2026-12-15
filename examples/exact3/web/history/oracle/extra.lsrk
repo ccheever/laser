@@ -1,0 +1,223 @@
+pub fn test_web_history_bad_text() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	if web_persist_init(m: a.as_slice(), data: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+	if web_persist_commit(m: a.as_slice(), data: b"\xc2", edit dst: d.as_mut_slice())!=-2: return false
+	a[0]=2
+	if web_persist_commit(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	let v=a.as_slice()
+	return web_persist_init(m: v.take(0), data: b"", edit dst: d.as_mut_slice())==-3
+
+pub fn test_web_tab_emit_9000() -> bool:
+	var a: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_tab_emit(m: a.as_slice(), data: b"\x80", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_tab_select_9000() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	a[0]=2
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_tab_select(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_settings_read_9000() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	a[1]=1
+	a[3]=1
+	a[4]=1
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_settings_read(m: a.as_slice(), data: b"x\xff", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_route_split_emit_9000() -> bool:
+	var a: FixedArray[u32,11]=fixed_new()
+	a[1]=1
+	var dst: FixedArray[u8,4]=fixed_new()
+	return web_route_split_emit(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_tab_select_9001() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	a[1]=1
+	var dst: FixedArray[u8,2]=fixed_new()
+	return web_tab_select(m: a.as_slice(), data: b"", edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_route_instances_9001() -> bool:
+	let text=b"xslot0"
+	if not web_history_matches(s: text, at: 1, word: b"slot0"): return false
+	if web_history_matches(s: text, at: 1, word: b"slotX"): return false
+	if web_history_matches(s: text, at: 2, word: b"slot0"): return false
+	if web_history_matches(s: text, at: 7, word: b""): return false
+	return web_history_matches(s: text, at: 6, word: b"")
+
+pub fn test_web_tab_guards_9000() -> bool:
+	var a: FixedArray[u32,19]=fixed_new()
+	a[0]=23
+	a[1]=1
+	a[2]=1
+	a[3]=23
+	for i in 0..<5:
+		a[4+3*i]=1
+		a[6+3*i]=i%4
+	a[17]=1
+	var d: FixedArray[u8,6]=fixed_new()
+	if web_tab_guards(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=6: return false
+	let result=d.as_slice()
+	return result.eq_at(0,b"\x01\x01\x00\x02\x03\x00")
+
+pub fn test_web_fragment_link_9001() -> bool:
+	// A self jump is rejected before another row can claim that PC.
+	var a: FixedArray[u32,19]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	a[0]=6
+	a[4]=0xffffffff
+	a[6]=2
+	a[8]=29
+	a[14]=1
+	if web_fragment_link(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!=1: return false
+	return d[0]==1
+
+pub fn test_web_keep_indices_9000() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	a[1]=1
+	a[2]=1
+	a[4]=1
+	if web_keep_indices(m: a.as_slice(), data: b"a", edit dst: d.as_mut_slice())!=1: return false
+	return d[0]==0
+
+pub fn test_web_keep_wire_9000() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	if true:
+		let v=a.as_slice()
+		if web_keep_wire(m: v.take(2), data: b"000000000000", edit dst: d.as_mut_slice())!=-3: return false
+		if web_keep_wire(m: v, data: b"00000000000", edit dst: d.as_mut_slice())!=-3: return false
+	for i in 0..<3:
+		a[i]=2
+		if web_keep_wire(m: a.as_slice(), data: b"000000000000", edit dst: d.as_mut_slice())!=-3: return false
+		a[i]=0
+	return web_keep_wire(m: a.as_slice(), data: b"000000000000", edit dst: d.as_mut_slice())==0
+
+pub fn test_web_scroll_enabled_9000() -> bool:
+	var m: FixedArray[u32,10]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	m[1]=1
+	m[4]=1
+	m[5]=1
+	if web_scroll_enabled(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=1 or d[0]!=1: return false
+	m[9]=1
+	if web_scroll_enabled(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=1: return false
+	return d[0]==0
+
+pub fn test_web_split_modal_9000() -> bool:
+	var m: FixedArray[u32,9]=fixed_new()
+	m[0]=2
+	m[2]=1
+	m[3]=1
+	m[4]=1
+	m[5]=2
+	m[6]=5
+	m[7]=1
+	m[8]=1
+	var d: FixedArray[u8,1]=fixed_new()
+	if web_split_modal(m: m.as_slice(), data: b"01modal", edit dst: d.as_mut_slice())!=1 or d[0]!=1: return false
+	m[7]=0
+	if web_split_modal(m: m.as_slice(), data: b"01modal", edit dst: d.as_mut_slice())!=1: return false
+	return d[0]==0
+
+pub fn test_web_split_witness_9000() -> bool:
+	var m: FixedArray[u32,7]=fixed_new()
+	var d: FixedArray[u8,5]=fixed_new()
+	m[0]=1
+	m[1]=1
+	m[2]=1
+	m[3]=1
+	m[4]=1
+	if true:
+		let v=m.as_slice()
+		if web_split_witness(m: v.take(5), data: b"", edit dst: d.as_mut_slice())!=1 or d[0]!=1: return false
+	if web_split_witness(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=5 or d[0]!=2: return false
+	m[6]=1
+	if web_split_witness(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=1: return false
+	return d[0]==0
+
+pub fn test_web_split_witness_9001() -> bool:
+	var m: FixedArray[u32,4]=fixed_new()
+	var d: FixedArray[u8,1]=fixed_new()
+	let a=m.as_slice()
+	if web_split_witness(m: a.take(3), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	return web_split_witness(m: a, data: b"", edit dst: d.as_mut_slice())==1
+
+pub fn test_web_kept_paths_9001() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[1]=1
+	let v=m.as_slice()
+	if web_kept_paths(m: v, data: b"x", edit dst: d.as_mut_slice())!=-3: return false
+	if web_kept_paths(m: v.take(5), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	if web_kept_paths(m: v.take(7), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	return web_kept_paths(m: v, data: b"", edit dst: d.as_mut_slice())==8
+
+pub fn test_web_kept_session_9001() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,48]=fixed_new()
+	for i in 0..<3:
+		m[3+i*2]=1
+		if web_kept_session(m: m.as_slice(), data: b"\xff", edit dst: d.as_mut_slice())!=-2: return false
+		m[3+i*2]=0
+	return true
+
+pub fn test_web_route_kept_emit_9000() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	m[7]=3
+	var d: Arena[u8]=arena_new(0)
+	for i in 0..<8192:
+		if not d.push(0): return false
+	var n: i64=0
+	if true:
+		n=web_route_kept_emit(m: m.as_slice(), data: b"f()", edit dst: d.as_mut_slice())
+	if n<=0: return false
+	let view=d.as_slice()
+	return base_find(s: view.take(as_u32(n)), needle: b"function keptBounds(row){if(0 in row)try{f();}catch{delete row[0];}return row;}", start: 0)>=0
+
+pub fn test_web_instance_plan_9000() -> bool:
+	var m: FixedArray[u32,16]=fixed_new()
+	var d: FixedArray[u8,40]=fixed_new()
+	m[0]=1
+	m[2]=1
+	m[15]=1
+	if web_instance_plan(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=25 or d[0]!=7: return false
+	m[0]=0
+	if web_instance_plan(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=30 or d[0]!=6: return false
+	m[1]=1
+	if web_instance_plan(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=5: return false
+	return d[0]==5
+
+pub fn test_web_kept_type_9000() -> bool:
+	// One named field references cached type zero. The list bound is 7.
+	var m: FixedArray[u32,9]=fixed_new()
+	m[3]=7
+	m[5]=1
+	var digest: FixedArray[u8,32]=fixed_new()
+	var full: Arena[u8]=arena_new(0)
+	if not web_history_type_bytes(m: m.as_slice(), data: b"", at: 0, cache: digest.as_slice(), edit a: full): return false
+	let bytes=full.as_slice()
+	if not bytes.eq_at(0,b"[0,\"\",7,null,[[\"\",["): return false
+	// A 32-byte budget expires inside the field digest, after its comma.
+	var partial: Arena[u8]=arena_new(32)
+	if web_history_type_bytes(m: m.as_slice(), data: b"", at: 0, cache: digest.as_slice(), edit a: partial): return false
+	return partial.len==32
+
+pub fn test_web_kept_paths_9002() -> bool:
+	var m: FixedArray[u32,8]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	m[1]=1
+	m[5]=0xffffffff
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[5]=0
+	m[0]=0xffffffff
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[0]=3
+	if web_kept_paths(m: m.as_slice(), data: b"", edit dst: d.as_mut_slice())!=-3: return false
+	m[0]=0
+	let v=m.as_slice()
+	return web_kept_paths(m: v.take(0), data: b"", edit dst: d.as_mut_slice())==-3

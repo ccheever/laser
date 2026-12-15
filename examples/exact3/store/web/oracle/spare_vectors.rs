@@ -183,3 +183,7 @@ pub(super) fn registrations() {
         println!("\treturn counts[2]=={}", p.files.len());
     }
 }
+
+pub(super) fn clean_stream() -> Stream {
+    Stream { open: Some(9), staged: [Some((10, 100)), Some((11, 101))] }
+}

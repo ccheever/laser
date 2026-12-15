@@ -204,6 +204,14 @@ pub fn test_aa_page_101() -> bool:
 	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://0xffffffff?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
 pub fn test_aa_page_102() -> bool:
 	return aa_page_case(callback: b"com.exact.notebook:/oauth", url: b"http://xn--bcher-kva.test?redirect_uri=com.exact.notebook:/oauth", cap: 64, null_dst: false, code: 18, expected: b"com.exact.notebook")
+pub fn test_aa_page_103() -> bool:
+	return aa_page_case(callback: b"x:/?a&%62", url: b"https://h/?redirect_uri=x%3A%2F%3Fa%26%2562", cap: 64, null_dst: false, code: 1, expected: b"x")
+pub fn test_aa_page_104() -> bool:
+	return aa_page_case(callback: b"x:/?a&%61", url: b"https://h/?redirect_uri=x%3A%2F%3Fa%26%2561", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_105() -> bool:
+	return aa_page_case(callback: b"x:/?a=1&b=2&%61", url: b"https://h/?redirect_uri=x%3A%2F%3Fa%3D1%26b%3D2%26%2561", cap: 64, null_dst: false, code: -1, expected: b"")
+pub fn test_aa_page_106() -> bool:
+	return aa_page_case(callback: b"x:/?ab&ac", url: b"https://h/?redirect_uri=x%3A%2F%3Fab%26ac", cap: 64, null_dst: false, code: 1, expected: b"x")
 pub fn test_aa_key_0() -> bool:
 	return aa_error_case(status: -25308, op: b"read", name: b"auth.access_token", code: 23, expected: b"keychain read auth.access_token: OSStatus -25308")
 pub fn test_aa_key_1() -> bool:
@@ -1194,6 +1202,62 @@ pub fn test_aa_key_493() -> bool:
 	return aa_trace(mode: 7, allowed: false, asked: 1, calls: b"", ok: b"", first: 0, second: 0, third: 0, code: 21)
 pub fn test_aa_key_494() -> bool:
 	return aa_trace(mode: 7, allowed: true, asked: 1, calls: b"\x04", ok: b"\x00", first: -25300, second: 0, third: 0, code: 20)
+pub fn test_aa_query_1_0() -> bool:
+	return aa_cf_trace(kind: 1, status: 0, length: 0, events: b"\x02\x03\x04\x05\x06\x08\x0c\x0e\x10", pairs: b"\x01\x02\x03\x04\x07\x08", success: true)
+pub fn test_aa_query_1_1() -> bool:
+	return aa_cf_trace(kind: 1, status: 0, length: 1, events: b"\x02\x03\x04\x05\x06\x08\x0c\x0d\x0e\x10", pairs: b"\x01\x02\x03\x04\x07\x08", success: true)
+pub fn test_aa_query_1_2() -> bool:
+	return aa_cf_trace(kind: 1, status: 0, length: 3, events: b"\x02\x03\x04\x05\x06\x08\x0c\x0d\x0e\x10", pairs: b"\x01\x02\x03\x04\x07\x08", success: true)
+pub fn test_aa_query_1_3() -> bool:
+	return aa_cf_trace(kind: 1, status: -25300, length: 0, events: b"\x02\x03\x04\x05\x06\x08\x10", pairs: b"\x01\x02\x03\x04\x07\x08", success: false)
+pub fn test_aa_query_1_4() -> bool:
+	return aa_cf_trace(kind: 1, status: -34018, length: 0, events: b"\x02\x03\x04\x05\x06\x08\x10", pairs: b"\x01\x02\x03\x04\x07\x08", success: false)
+pub fn test_aa_query_1_5() -> bool:
+	return aa_cf_trace(kind: 1, status: 1, length: 1, events: b"\x02\x03\x04\x05\x06\x08\x10", pairs: b"\x01\x02\x03\x04\x07\x08", success: false)
+pub fn test_aa_query_1_6() -> bool:
+	return aa_cf_trace(kind: 1, status: -2147483648, length: 0, events: b"\x02\x03\x04\x05\x06\x08\x10", pairs: b"\x01\x02\x03\x04\x07\x08", success: false)
+pub fn test_aa_query_2_0() -> bool:
+	return aa_cf_trace(kind: 2, status: 0, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x09\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: true)
+pub fn test_aa_query_2_1() -> bool:
+	return aa_cf_trace(kind: 2, status: 0, length: 1, events: b"\x01\x02\x03\x04\x05\x06\x09\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: true)
+pub fn test_aa_query_2_2() -> bool:
+	return aa_cf_trace(kind: 2, status: 0, length: 3, events: b"\x01\x02\x03\x04\x05\x06\x09\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: true)
+pub fn test_aa_query_2_3() -> bool:
+	return aa_cf_trace(kind: 2, status: -25300, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x09\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_2_4() -> bool:
+	return aa_cf_trace(kind: 2, status: -34018, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x09\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_2_5() -> bool:
+	return aa_cf_trace(kind: 2, status: 1, length: 1, events: b"\x01\x02\x03\x04\x05\x06\x09\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_2_6() -> bool:
+	return aa_cf_trace(kind: 2, status: -2147483648, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x09\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_3_0() -> bool:
+	return aa_cf_trace(kind: 3, status: 0, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0f\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: true)
+pub fn test_aa_query_3_1() -> bool:
+	return aa_cf_trace(kind: 3, status: 0, length: 1, events: b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0f\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: true)
+pub fn test_aa_query_3_2() -> bool:
+	return aa_cf_trace(kind: 3, status: 0, length: 3, events: b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0f\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: true)
+pub fn test_aa_query_3_3() -> bool:
+	return aa_cf_trace(kind: 3, status: -25300, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0f\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_3_4() -> bool:
+	return aa_cf_trace(kind: 3, status: -34018, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0f\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_3_5() -> bool:
+	return aa_cf_trace(kind: 3, status: 1, length: 1, events: b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0f\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_3_6() -> bool:
+	return aa_cf_trace(kind: 3, status: -2147483648, length: 0, events: b"\x01\x02\x03\x04\x05\x06\x07\x0a\x0f\x10\x11", pairs: b"\x01\x02\x03\x04\x05\x06", success: false)
+pub fn test_aa_query_5_0() -> bool:
+	return aa_cf_trace(kind: 5, status: 0, length: 0, events: b"\x02\x03\x04\x05\x06\x0b\x10", pairs: b"\x01\x02\x03\x04", success: true)
+pub fn test_aa_query_5_1() -> bool:
+	return aa_cf_trace(kind: 5, status: 0, length: 1, events: b"\x02\x03\x04\x05\x06\x0b\x10", pairs: b"\x01\x02\x03\x04", success: true)
+pub fn test_aa_query_5_2() -> bool:
+	return aa_cf_trace(kind: 5, status: 0, length: 3, events: b"\x02\x03\x04\x05\x06\x0b\x10", pairs: b"\x01\x02\x03\x04", success: true)
+pub fn test_aa_query_5_3() -> bool:
+	return aa_cf_trace(kind: 5, status: -25300, length: 0, events: b"\x02\x03\x04\x05\x06\x0b\x10", pairs: b"\x01\x02\x03\x04", success: false)
+pub fn test_aa_query_5_4() -> bool:
+	return aa_cf_trace(kind: 5, status: -34018, length: 0, events: b"\x02\x03\x04\x05\x06\x0b\x10", pairs: b"\x01\x02\x03\x04", success: false)
+pub fn test_aa_query_5_5() -> bool:
+	return aa_cf_trace(kind: 5, status: 1, length: 1, events: b"\x02\x03\x04\x05\x06\x0b\x10", pairs: b"\x01\x02\x03\x04", success: false)
+pub fn test_aa_query_5_6() -> bool:
+	return aa_cf_trace(kind: 5, status: -2147483648, length: 0, events: b"\x02\x03\x04\x05\x06\x0b\x10", pairs: b"\x01\x02\x03\x04", success: false)
 pub fn test_aa_answer_0() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	let n=aa_answer(ending: 1, callback: b"", edit dst: dst.as_mut_slice())

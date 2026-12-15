@@ -1,0 +1,238 @@
+file	line	class	was	became	result	seconds	source
+resources.lsrk	5	2	>>	<<	refused	2	let start=as_u32(span>>32)
+resources.lsrk	5	3	32	31	refused	2	let start=as_u32(span>>32)
+resources.lsrk	5	3	32	33	refused	3	let start=as_u32(span>>32)
+resources.lsrk	6	1	<	<=	refused	0	for i in 0..<as_u32(span):
+resources.lsrk	7	1	true	false	refused	2	if members[start+i]==wanted: return true
+resources.lsrk	7	1	members[start+i]==wanted	true	refused	2	if members[start+i]==wanted: return true
+resources.lsrk	7	1	members[start+i]==wanted	false	refused	2	if members[start+i]==wanted: return true
+resources.lsrk	7	1	==	!=	refused	2	if members[start+i]==wanted: return true
+resources.lsrk	7	2	+	-	refused	2	if members[start+i]==wanted: return true
+resources.lsrk	8	1	false	true	refused	2	return false
+resources.lsrk	12	2	>>	<<	refused	2	let value=text.tail(as_u32(name>>32)).take(as_u32(name))
+resources.lsrk	12	3	32	33	refused	2	let value=text.tail(as_u32(name>>32)).take(as_u32(name))
+resources.lsrk	12	3	32	31	refused	2	let value=text.tail(as_u32(name>>32)).take(as_u32(name))
+resources.lsrk	13	1	prefix	true	refused	2	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+resources.lsrk	13	1	and	or	refused	2	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+resources.lsrk	13	1	prefix	false	refused	2	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+resources.lsrk	13	1	>=	>	refused	2	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+resources.lsrk	13	3	6	5	refused	2	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+resources.lsrk	13	3	0	1	refused	3	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+resources.lsrk	13	3	6	7	refused	2	if prefix: return value.len>=6 and value.eq_at(0, b"cache:")
+resources.lsrk	14	1	and	or	refused	2	return value.len==9 and value.eq_at(0, b"simulator")
+resources.lsrk	14	1	==	!=	refused	3	return value.len==9 and value.eq_at(0, b"simulator")
+resources.lsrk	14	3	9	8	refused	3	return value.len==9 and value.eq_at(0, b"simulator")
+resources.lsrk	14	3	0	1	refused	3	return value.len==9 and value.eq_at(0, b"simulator")
+resources.lsrk	14	3	9	10	refused	3	return value.len==9 and value.eq_at(0, b"simulator")
+resources.lsrk	18	2	>>	<<	refused	2	let first=as_u32(span>>32)
+resources.lsrk	18	3	32	33	refused	2	let first=as_u32(span>>32)
+resources.lsrk	18	3	32	31	refused	2	let first=as_u32(span>>32)
+resources.lsrk	19	1	<	<=	refused	0	for i in 0..<as_u32(span):
+resources.lsrk	20	1	true	false	refused	2	if lo_units_resource_name(text:, name: names[members[first+i]], prefix: false): return true
+resources.lsrk	20	1	lo_units_resource_name(text:, name: names[members[first+i]], prefix: false)	false	refused	2	if lo_units_resource_name(text:, name: names[members[first+i]], prefix: false): return true
+resources.lsrk	20	1	false	true	refused	2	if lo_units_resource_name(text:, name: names[members[first+i]], prefix: false): return true
+resources.lsrk	20	1	lo_units_resource_name(text:, name: names[members[first+i]], prefix: false)	true	refused	2	if lo_units_resource_name(text:, name: names[members[first+i]], prefix: false): return true
+resources.lsrk	20	2	+	-	refused	2	if lo_units_resource_name(text:, name: names[members[first+i]], prefix: false): return true
+resources.lsrk	21	1	false	true	refused	2	return false
+resources.lsrk	30	1	state.len<3 or state.len-3<names.len	true	refused	0	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	1	<	<=	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	1	state.len<3 or state.len-3<names.len	false	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	1	or	and	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	1	<	<=	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	2	-	+	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	3	3	2	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	3	3	2	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	3	3	4	refused	4	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	3	6	5	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	3	3	4	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	30	3	6	7	refused	2	if state.len<3 or state.len-3<names.len: return 6
+resources.lsrk	31	1	<	<=	refused	0	for i in 0..<names.len:
+resources.lsrk	32	2	+	-	refused	3	state[3+i]=0xffffffff
+resources.lsrk	32	3	0xffffffff	0xfffffffe	refused	2	state[3+i]=0xffffffff
+resources.lsrk	32	3	3	2	refused	2	state[3+i]=0xffffffff
+resources.lsrk	32	3	0xffffffff	0x100000000	refused	0	state[3+i]=0xffffffff
+resources.lsrk	32	3	3	4	refused	2	state[3+i]=0xffffffff
+resources.lsrk	33	3	12	11	refused	2	let n=rows.len/12
+resources.lsrk	33	3	12	13	refused	3	let n=rows.len/12
+resources.lsrk	34	1	<	<=	refused	0	for i in 0..<n:
+resources.lsrk	35	3	12	13	refused	2	let at=12*i
+resources.lsrk	35	3	12	11	refused	3	let at=12*i
+resources.lsrk	36	3	0	1	refused	2	state[0]=i
+resources.lsrk	37	3	1	0	refused	2	state[1]=0xffffffff
+resources.lsrk	37	3	1	2	refused	2	state[1]=0xffffffff
+resources.lsrk	37	3	0xffffffff	0xfffffffe	refused	2	state[1]=0xffffffff
+resources.lsrk	37	3	0xffffffff	0x100000000	refused	0	state[1]=0xffffffff
+resources.lsrk	38	3	0xffffffff	0x100000000	refused	0	state[2]=0xffffffff
+resources.lsrk	38	3	0xffffffff	0xfffffffe	refused	2	state[2]=0xffffffff
+resources.lsrk	38	3	2	3	refused	3	state[2]=0xffffffff
+resources.lsrk	38	3	2	1	refused	2	state[2]=0xffffffff
+resources.lsrk	39	2	+	-	refused	2	let exclusive=rows[at+10]
+resources.lsrk	39	3	10	9	refused	2	let exclusive=rows[at+10]
+resources.lsrk	39	3	10	11	refused	2	let exclusive=rows[at+10]
+resources.lsrk	40	1	rows[at+1]!=0	false	refused	2	if rows[at+1]!=0:
+resources.lsrk	40	1	rows[at+1]!=0	true	refused	2	if rows[at+1]!=0:
+resources.lsrk	40	1	!=	==	refused	2	if rows[at+1]!=0:
+resources.lsrk	40	2	+	-	refused	2	if rows[at+1]!=0:
+resources.lsrk	40	3	0	1	refused	2	if rows[at+1]!=0:
+resources.lsrk	40	3	1	0	refused	2	if rows[at+1]!=0:
+resources.lsrk	40	3	1	2	refused	2	if rows[at+1]!=0:
+resources.lsrk	41	2	+	-	refused	2	let slots=rows[at+2]
+resources.lsrk	41	3	2	3	refused	2	let slots=rows[at+2]
+resources.lsrk	41	3	2	1	refused	2	let slots=rows[at+2]
+resources.lsrk	42	1	==	!=	refused	2	if slots==0 or slots>limit: return 1
+resources.lsrk	42	1	slots==0 or slots>limit	false	refused	2	if slots==0 or slots>limit: return 1
+resources.lsrk	42	1	slots==0 or slots>limit	true	refused	2	if slots==0 or slots>limit: return 1
+resources.lsrk	42	1	>	>=	refused	2	if slots==0 or slots>limit: return 1
+resources.lsrk	42	1	or	and	refused	2	if slots==0 or slots>limit: return 1
+resources.lsrk	42	3	1	2	refused	2	if slots==0 or slots>limit: return 1
+resources.lsrk	42	3	0	1	refused	2	if slots==0 or slots>limit: return 1
+resources.lsrk	42	3	1	0	refused	3	if slots==0 or slots>limit: return 1
+resources.lsrk	43	1	not	(removed)	refused	2	if not lo_units_simulator(members:, span: exclusive, names:, text:): return 1
+resources.lsrk	43	1	not lo_units_simulator(members:, span: exclusive, names:, text:)	false	refused	2	if not lo_units_simulator(members:, span: exclusive, names:, text:): return 1
+resources.lsrk	43	1	not lo_units_simulator(members:, span: exclusive, names:, text:)	true	refused	4	if not lo_units_simulator(members:, span: exclusive, names:, text:): return 1
+resources.lsrk	43	3	1	2	refused	3	if not lo_units_simulator(members:, span: exclusive, names:, text:): return 1
+resources.lsrk	43	3	1	0	refused	2	if not lo_units_simulator(members:, span: exclusive, names:, text:): return 1
+resources.lsrk	44	2	+	-	refused	2	let name=as_u32(rows[at+9])
+resources.lsrk	44	3	9	8	refused	2	let name=as_u32(rows[at+9])
+resources.lsrk	44	3	9	10	refused	2	let name=as_u32(rows[at+9])
+resources.lsrk	45	2	+	-	refused	2	let needs=as_u32(rows[at+11])
+resources.lsrk	45	3	11	10	refused	2	let needs=as_u32(rows[at+11])
+resources.lsrk	45	3	11	12	refused	3	let needs=as_u32(rows[at+11])
+resources.lsrk	46	1	==	!=	refused	2	if name==0xffffffff and needs==0: continue
+resources.lsrk	46	1	name==0xffffffff and needs==0	true	refused	1	if name==0xffffffff and needs==0: continue
+resources.lsrk	46	1	and	or	refused	9	if name==0xffffffff and needs==0: continue
+resources.lsrk	46	1	==	!=	refused	2	if name==0xffffffff and needs==0: continue
+resources.lsrk	46	1	name==0xffffffff and needs==0	false	refused	2	if name==0xffffffff and needs==0: continue
+resources.lsrk	46	3	0xffffffff	0x100000000	refused	0	if name==0xffffffff and needs==0: continue
+resources.lsrk	46	3	0	1	refused	2	if name==0xffffffff and needs==0: continue
+resources.lsrk	46	3	0xffffffff	0xfffffffe	refused	3	if name==0xffffffff and needs==0: continue
+resources.lsrk	47	1	lo_units_gate(setting: as_u32(rows[at]))	true	refused	1	if lo_units_gate(setting: as_u32(rows[at])): return 2
+resources.lsrk	47	1	lo_units_gate(setting: as_u32(rows[at]))	false	refused	2	if lo_units_gate(setting: as_u32(rows[at])): return 2
+resources.lsrk	47	3	2	1	refused	2	if lo_units_gate(setting: as_u32(rows[at])): return 2
+resources.lsrk	47	3	2	3	refused	3	if lo_units_gate(setting: as_u32(rows[at])): return 2
+resources.lsrk	48	1	!=	==	refused	2	if name!=0xffffffff:
+resources.lsrk	48	1	name!=0xffffffff	false	refused	2	if name!=0xffffffff:
+resources.lsrk	48	1	name!=0xffffffff	true	refused	2	if name!=0xffffffff:
+resources.lsrk	48	3	0xffffffff	0x100000000	refused	0	if name!=0xffffffff:
+resources.lsrk	48	3	0xffffffff	0xfffffffe	refused	3	if name!=0xffffffff:
+resources.lsrk	49	3	1	0	refused	2	state[1]=name
+resources.lsrk	49	3	1	2	refused	2	state[1]=name
+resources.lsrk	50	1	!=	==	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	1	!=	==	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	1	or	and	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	1	rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0	true	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	1	rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0	false	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	1	or	and	refused	7	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	1	!=	==	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	2	+	-	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	2	+	-	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	2	+	-	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	4	5	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	5	4	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	3	4	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	3	4	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	0	1	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	0	1	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	4	3	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	3	2	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	5	6	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	0	1	refused	3	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	50	3	3	2	refused	2	if rows[at+3]!=0 or rows[at+4]!=0 or rows[at+5]!=0: return 3
+resources.lsrk	51	1	==	!=	refused	3	if rows[at+6]==0: return 3
+resources.lsrk	51	1	rows[at+6]==0	false	refused	2	if rows[at+6]==0: return 3
+resources.lsrk	51	1	rows[at+6]==0	true	refused	2	if rows[at+6]==0: return 3
+resources.lsrk	51	2	+	-	refused	2	if rows[at+6]==0: return 3
+resources.lsrk	51	3	0	1	refused	2	if rows[at+6]==0: return 3
+resources.lsrk	51	3	3	2	refused	2	if rows[at+6]==0: return 3
+resources.lsrk	51	3	3	4	refused	2	if rows[at+6]==0: return 3
+resources.lsrk	51	3	6	5	refused	2	if rows[at+6]==0: return 3
+resources.lsrk	51	3	6	7	refused	4	if rows[at+6]==0: return 3
+resources.lsrk	52	1	not	(removed)	refused	2	if not lo_units_resource_name(text:, name: names[name], prefix: true): return 3
+resources.lsrk	52	1	not lo_units_resource_name(text:, name: names[name], prefix: true)	false	refused	2	if not lo_units_resource_name(text:, name: names[name], prefix: true): return 3
+resources.lsrk	52	1	not lo_units_resource_name(text:, name: names[name], prefix: true)	true	refused	2	if not lo_units_resource_name(text:, name: names[name], prefix: true): return 3
+resources.lsrk	52	1	true	false	refused	4	if not lo_units_resource_name(text:, name: names[name], prefix: true): return 3
+resources.lsrk	52	3	3	4	refused	2	if not lo_units_resource_name(text:, name: names[name], prefix: true): return 3
+resources.lsrk	52	3	3	2	refused	2	if not lo_units_resource_name(text:, name: names[name], prefix: true): return 3
+resources.lsrk	53	1	not	(removed)	refused	2	if not lo_units_resource_has(members:, span: exclusive, wanted: name): return 3
+resources.lsrk	53	1	not lo_units_resource_has(members:, span: exclusive, wanted: name)	true	refused	2	if not lo_units_resource_has(members:, span: exclusive, wanted: name): return 3
+resources.lsrk	53	1	not lo_units_resource_has(members:, span: exclusive, wanted: name)	false	refused	2	if not lo_units_resource_has(members:, span: exclusive, wanted: name): return 3
+resources.lsrk	53	3	3	4	refused	2	if not lo_units_resource_has(members:, span: exclusive, wanted: name): return 3
+resources.lsrk	53	3	3	2	refused	2	if not lo_units_resource_has(members:, span: exclusive, wanted: name): return 3
+resources.lsrk	54	1	needs!=0 or state[3+name]!=0xffffffff	false	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	1	needs!=0 or state[3+name]!=0xffffffff	true	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	1	or	and	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	1	!=	==	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	1	!=	==	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	2	+	-	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	3	3	2	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	3	0xffffffff	0x100000000	refused	0	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	3	3	4	refused	3	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	3	0	1	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	3	3	2	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	3	3	4	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	54	3	0xffffffff	0xfffffffe	refused	2	if needs!=0 or state[3+name]!=0xffffffff: return 3
+resources.lsrk	55	2	+	-	refused	2	state[3+name]=i
+resources.lsrk	55	3	3	2	refused	2	state[3+name]=i
+resources.lsrk	55	3	3	4	refused	3	state[3+name]=i
+resources.lsrk	56	1	<	<=	refused	0	for i in 0..<n:
+resources.lsrk	57	3	12	11	refused	3	let at=12*i
+resources.lsrk	57	3	12	13	refused	2	let at=12*i
+resources.lsrk	58	2	+	-	refused	2	let span=rows[at+11]
+resources.lsrk	58	3	11	12	refused	3	let span=rows[at+11]
+resources.lsrk	58	3	11	10	refused	2	let span=rows[at+11]
+resources.lsrk	59	2	>>	<<	refused	2	let first=as_u32(span>>32)
+resources.lsrk	59	3	32	31	refused	2	let first=as_u32(span>>32)
+resources.lsrk	59	3	32	33	refused	2	let first=as_u32(span>>32)
+resources.lsrk	60	1	<	<=	refused	0	for j in 0..<as_u32(span):
+resources.lsrk	61	2	+	-	refused	2	let name=members[first+j]
+resources.lsrk	62	2	+	-	refused	2	let publisher=state[3+name]
+resources.lsrk	62	3	3	2	refused	3	let publisher=state[3+name]
+resources.lsrk	62	3	3	4	refused	2	let publisher=state[3+name]
+resources.lsrk	63	3	0	1	refused	2	state[0]=i
+resources.lsrk	64	3	1	2	refused	2	state[1]=name
+resources.lsrk	64	3	1	0	refused	2	state[1]=name
+resources.lsrk	65	3	2	1	refused	3	state[2]=publisher
+resources.lsrk	65	3	2	3	refused	2	state[2]=publisher
+resources.lsrk	66	1	==	!=	refused	2	if publisher==0xffffffff: return 4
+resources.lsrk	66	1	publisher==0xffffffff	true	refused	2	if publisher==0xffffffff: return 4
+resources.lsrk	66	1	publisher==0xffffffff	false	refused	2	if publisher==0xffffffff: return 4
+resources.lsrk	66	3	4	5	refused	2	if publisher==0xffffffff: return 4
+resources.lsrk	66	3	0xffffffff	0x100000000	refused	0	if publisher==0xffffffff: return 4
+resources.lsrk	66	3	0xffffffff	0xfffffffe	refused	2	if publisher==0xffffffff: return 4
+resources.lsrk	66	3	4	3	refused	2	if publisher==0xffffffff: return 4
+resources.lsrk	67	3	12	11	refused	2	let owner=12*publisher
+resources.lsrk	67	3	12	13	refused	2	let owner=12*publisher
+resources.lsrk	68	2	+	-	refused	2	let host=lo_units_hourly_host(platform: as_u32(rows[at+7]))
+resources.lsrk	68	3	7	8	refused	2	let host=lo_units_hourly_host(platform: as_u32(rows[at+7]))
+resources.lsrk	68	3	7	6	refused	2	let host=lo_units_hourly_host(platform: as_u32(rows[at+7]))
+resources.lsrk	69	1	lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host	false	refused	2	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	69	1	lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host	true	refused	1	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	69	1	!=	==	refused	2	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	69	2	+	-	refused	2	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	69	3	7	8	refused	2	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	69	3	7	6	refused	2	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	69	3	4	5	refused	3	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	69	3	4	3	refused	2	if lo_units_hourly_host(platform: as_u32(rows[owner+7]))!=host: return 4
+resources.lsrk	70	1	lo_units_resource_has(members:, span: rows[at+10], wanted: name)	false	refused	2	if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+resources.lsrk	70	1	lo_units_resource_has(members:, span: rows[at+10], wanted: name)	true	refused	1	if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+resources.lsrk	70	2	+	-	refused	2	if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+resources.lsrk	70	3	10	9	refused	2	if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+resources.lsrk	70	3	4	5	refused	3	if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+resources.lsrk	70	3	10	11	refused	2	if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+resources.lsrk	70	3	4	3	refused	2	if lo_units_resource_has(members:, span: rows[at+10], wanted: name): return 4
+resources.lsrk	71	1	rows[owner+8]!=0 and rows[at+8]==0	false	refused	1	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	1	rows[owner+8]!=0 and rows[at+8]==0	true	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	1	!=	==	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	1	and	or	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	1	==	!=	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	2	+	-	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	2	+	-	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	0	1	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	8	7	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	0	1	refused	3	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	5	6	refused	3	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	8	9	refused	3	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	8	9	refused	3	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	5	4	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	71	3	8	7	refused	2	if rows[owner+8]!=0 and rows[at+8]==0: return 5
+resources.lsrk	72	3	0	1	refused	2	return 0

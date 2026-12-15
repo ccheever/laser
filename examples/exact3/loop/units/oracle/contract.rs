@@ -3,7 +3,19 @@ fn lo_contract() {
     budget::lo_budget_contract();
     budget::lo_rank_contract();
     lo_graph_contract();
+    lo_lookup_contract();
+    budget::lo_wide_contract();
+    budget::lo_margin_contract();
+    game_scope::lo_scope_contract();
+    game_scope::lo_membership_contract();
+    blocking_policy::lo_command_contract();
+    blocking_policy::lo_review_contract();
+    blocking_policy::lo_route_contract();
+    blocking_policy::lo_covered_contract();
+    blocking_policy::lo_chain_contract();
     lo_trigger_contract();
+    lo_product_contract();
+    blocking_policy::lo_flag_contract();
     let u = Unit {
         gate: Some(true),
         measured_ms: Some(9),

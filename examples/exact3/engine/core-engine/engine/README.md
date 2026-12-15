@@ -203,12 +203,41 @@ and pass that answer to ce_open_kept. Token 3 rejects an invalid cursor.
 Session presence, the data flag, account key and empty ordinary image
 can settle the initial request without reading the plan.
 
+For action 3, call ce_image_room with the original byte count and
+discard on CD_NONE. The returned number of u32 words backs a private
+index. Lend the image and account bytes, account presence and the
+admitted plan's type, field, resource and name tables to ce_image_decode.
+Each resource row contains counted name offset, type ID, flags and
+each length. Flags encode keep, transient, fetch and secret in bits
+0 through 3. Fold every fetch header value with ce_image_header.
+
+Discard the candidate on CD_NONE. Otherwise the returned count selects
+nine-word rows in wire order. Each row gives name offset and length,
+the offset of a 32-byte key, then three offset and length pairs for
+ETag, last modified and the validated plan value. Zero-length validators
+are absent. Copy the typed entries before releasing the bytes and index.
+The adapter still materializes Rust Values and a sorted map for the
+session and uses the Rust encoder on a dirty take.
+
 ## Product links and refusal text
 
-ce_product_selection returns two bits. The low bit requests the host
-column. Otherwise retain the explicit style column. The second bit
+Pass the ordinal of the schema's host Column to ce_product_selection.
+Values 0 through 5 mean Web, Ios, Mac, Neutral, Material and Terminal.
+Other values return SC_NONE. The low bit requests the host column
+for styling. Otherwise retain the explicit style column. The second bit
 requests checked route links. Keep routing absent when it is clear.
-The column index for measurement always uses the host.
+The remaining bits give the measurement column from sc_column_index.
+It always uses the host, including when styling uses a different column.
+
+ce_configure borrows four bytes in order for native button sizing,
+rooted launch, back guards and portable symbols. Each byte must be
+zero or one. Pass operations 0 to 4 for sizing, setting rooted,
+opening rooted, selecting back guards and choosing portable symbols.
+For a build without canvas, use a zero placeholder for the last byte.
+On SC_NONE leave the engine unchanged. Otherwise publish these bytes
+before following the request. Zero completes the call, one forwards
+the sizing preference to the live session and two opens the supplied
+URL. A refused open keeps the newly set rooted bit.
 
 ce_engine_detail writes UTF-8 bytes without a terminator. Call with
 empty storage to size the output. A short loan is unchanged. SC_NONE
@@ -310,3 +339,36 @@ node. Calls use the same held projection throughout.
 The last two request words belong to K. Replaying a completed prefix
 does not repeat external lookups. Release the reply prefix, retained
 slot, scratch and packet at completion or cancellation.
+
+## Direct calls and teardown
+
+Pass a zero prior action to ce_direct_call. Advance after each requested
+operation and keep the typed reply or resize result until completion.
+A zero action signals an invalid operation or unsupported product.
+
+| Operation | Requested effects |
+| --- | --- |
+| 0 deliver, 1 replay | Synchronize authority (1) before forwarding the live reply (2) or original arrival (3). |
+| 2 resize | Resize (4), then normalize idle to accepted (5) or preserve the result (6). |
+| 3 recorded resize | Return the unmodified verdict and arrival (7). |
+| 4 arm | Capture (8) or return no arm (9). |
+| 5 post arm | Queue the wake (10) or refuse it (11). |
+
+For retirement, begin ce_retire_step at zero on every poll. Mark
+retired before taking the layout queues. ce_layout_take asks for
+the open queue once. It returns 2 to transfer the open loan, 3 to
+transfer the earlier closed loan or 4 to chain the closed loan before
+the open one through viewport. Detach the session before polling.
+A pending callback yields with the queue retained. Release a ready
+queue before reporting completion.
+
+## Initial sample
+
+ce_product takes raw binary32 width, height and body points and
+a three-word destination. On success it returns zero with width
+and height in 26.6 layout units and the exact binary32 body value.
+The engine uses the viewport group's ce_sample. Status 1 requests
+the unrepresentable sample diagnostic. Status 2 requests the font
+range diagnostic. The u32 maximum signals an invalid loan. Failures
+leave all three words unchanged. Posted samples continue to use
+the windows group's shared bounds check.

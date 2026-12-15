@@ -34,40 +34,39 @@ def consumers(records,qualified):
 
 def probe():
     OUT.mkdir(exist_ok=True, parents=True)
-    qualified = []
-    rejected = {}
     records = re.findall(r"^record (\w+):\n((?:\t.+\n)+)", (ROOT/"shared.lsrk").read_text(), re.M)
+    native, wasm = [], []
+    rejected = {}
+    literals = {"f32": "0.0", "f64": "0.0", "bool": "false"}
     for name, body in records:
-        (OUT/"fields.lsrk").write_text(f"pub record {name}:\n{body}")
+        (OUT/"fields.lsrk").write_text(f"pub record {name}:\n" + body)
         fields = re.findall(r"^\t(\w+): (\w+)$", body, re.M)
         assert len(fields) == len(body.splitlines())
-        args = ", ".join(f"{k}: 0" for k, _ in fields)
+        args = ", ".join(f"{k}: {literals.get(t, '0')}" for k, t in fields)
+        key, kind = fields[0]
+        read = {"f32": f"f32_to_bits(value.{key})",
+                "f64": f"as_u32(f64_to_bits(value.{key}))"}.get(kind, f"as_u32(value.{key})")
+        (OUT/"reader.lsrk").write_text(
+            f'from "fields.lsrk" import {name}\npub fn la_read(value: {name}) -> u32:\n'
+            f'\tfacets no_gc\n\treturn {read}\n')
         (OUT/"app.lsrk").write_text(
-            f'from "fields.lsrk" import {name}\n@export_abi\nfn la_app() -> u32:\n'
-            f'\tfacets no_gc\n\tlet data={name}({args})\n\treturn as_u32(data.{fields[0][0]})\n')
-        error = attempt("build", "app.lsrk", "--release", "--lean", "--static-lib", "libapp.a")
-        if error:
-            rejected[name] = error
-        else:
-            qualified.append(name)
-    assert "LaNodeKey" in qualified, rejected.get("LaNodeKey")
-    (OUT/"fields.lsrk").write_text("pub record LaNodeKey:\n" + dict(records)["LaNodeKey"])
-    (OUT/"reader.lsrk").write_text(
-        'from "fields.lsrk" import LaNodeKey\npub fn la_read(key: LaNodeKey) -> u32:\n'
-        '\tfacets no_gc\n\treturn key.index\n')
-    (OUT/"call.lsrk").write_text(
-        'from "fields.lsrk" import LaNodeKey\nfrom "reader.lsrk" import la_read\n'
-        '@export_abi\nfn la_app(raw: u32) -> u32:\n\tfacets no_gc\n'
-        '\treturn la_read(LaNodeKey(index: raw, generation: 1))\n')
-    boundary = attempt("build", "call.lsrk", "--release", "--lean", "--static-lib", "libcall.a")
-    (OUT/"app.lsrk").write_text(
-        'from "fields.lsrk" import LaNodeKey\n@export_abi\nfn la_app(raw: u32) -> u32:\n'
-        '\tfacets no_gc\n\tlet key=LaNodeKey(index: raw, generation: 1)\n\treturn key.index\n')
-    wasm = attempt("build", "app.lsrk", "--target=wasm32", "--release", "--lean", "-o", "app.wasm")
+            f'from "fields.lsrk" import {name}\nfrom "reader.lsrk" import la_read\n'
+            '@export_abi\nfn la_app() -> u32:\n\tfacets no_gc\n'
+            f'\treturn la_read({name}({args}))\n')
+        for target, accepted, flags in (("native64", native, ["--static-lib", "libapp.a"]),
+                                        ("wasm32", wasm, ["-o", "app.wasm"])):
+            error = attempt("build", "app.lsrk", "--target=" + target, "--release", "--lean", *flags)
+            if error:
+                rejected.setdefault(name, {})[target] = error
+            else:
+                accepted.append(name)
+    for accepted in (native, wasm):
+        assert "LaNodeKey" in accepted, rejected.get("LaNodeKey")
+    qualified = [name for name in native if name in wasm]
     (OUT/"rejected.json").write_text(json.dumps(rejected, indent=2))
-    print("record imports", len(qualified), "/", len(records), "native builds")
-    return dict(records=len(records), native=qualified, rejected=len(rejected),
-                call_boundary=boundary, wasm=wasm, consumers=consumers(records,qualified))
+    print("record imports", len(native), "native", len(wasm), "wasm", len(qualified), "/", len(records), "both")
+    return dict(records=len(records), native=native, wasm32=wasm, qualified=qualified,
+                rejected=len(rejected), consumers=consumers(records,qualified))
 
 
 if __name__=="__main__":

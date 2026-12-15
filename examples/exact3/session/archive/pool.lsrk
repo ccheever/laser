@@ -1,0 +1,174 @@
+from "vendor/base/text.lsrk" import base_validate
+
+// The resident owns two loans. K assigns rows in s and chains of 64-word
+// blocks in pool. A block starts with a one-based next link. The first
+// data word holds both tape lengths. Text occupies eight bytes per word.
+const SES_AR_DESIRED: u32=16933
+const SES_AR_BLOCKS: u32=16934
+const SES_AR_FREE: u32=16935
+const SES_AR_SPARE: u32=16936
+const SES_AR_RETIRED: u32=16937
+
+// Keep the full logical bound even when the caller supplied usize::MAX.
+// A positive return requests the initial row loan. No allocation on refusal.
+@export_abi
+pub fn ses_archive_begin(edit s: Slice[u64], ram, disk, session, epoch: u64) -> u32:
+	var limit=ram
+	if limit==0: limit=1
+	var initial=as_u64(SES_ARCHIVE_RAM)
+	if limit<initial: initial=limit
+	let wanted=ses_archive_size(as_u32(initial))
+	if as_u64(s.len)<wanted: return as_u32(wanted)
+	if not ses_archive_new(edit s:, ram: as_u32(initial), disk:, session:, epoch:): return as_u32(wanted)
+	s[SES_AR_DESIRED]=limit
+	return 0
+
+fn ses_archive_expand(edit s: Slice[u64], cap: u32) -> unit:
+	facets fuel
+	for i in 0..<cap:
+		s[ses_archive_row(i+1)+9]=0
+	s[SES_AR_CAP]=as_u64(cap)
+	// Rebuild from oldest to newest, preserving generation precedence.
+	var id=as_u32(s[SES_AR_HEAD])
+	while id!=0:
+		let p=ses_archive_row(id)
+		let bucket=ses_archive_bucket(s:, ticket: s[p])
+		s[p+7]=s[bucket]
+		s[bucket]=as_u64(id)
+		id=as_u32(s[p+6])
+
+fn ses_archive_block(id: u32) -> u32:
+	return (id-1)*64
+
+fn ses_archive_release(edit s: Slice[u64], edit pool: Slice[u64], first: u32) -> unit:
+	facets fuel
+	var id=first
+	while id!=0:
+		let p=ses_archive_block(id)
+		let next=as_u32(pool[p])
+		pool[p]=s[SES_AR_FREE]
+		s[SES_AR_FREE]=as_u64(id)
+		s[SES_AR_SPARE]+=1
+		id=next
+
+fn ses_archive_claim(edit s: Slice[u64], edit pool: Slice[u64]) -> u32:
+	var id=as_u32(s[SES_AR_FREE])
+	if id!=0:
+		s[SES_AR_FREE]=pool[ses_archive_block(id)]
+		s[SES_AR_SPARE]-=1
+	else:
+		s[SES_AR_BLOCKS]+=1
+		id=as_u32(s[SES_AR_BLOCKS])
+	pool[ses_archive_block(id)]=0
+	return id
+
+fn ses_archive_pack(edit s: Slice[u64], edit pool: Slice[u64], words: Slice[u64], text: Slice[u8]) -> u32:
+	facets fuel
+	let first=ses_archive_claim(edit s:, edit pool:)
+	var page=ses_archive_block(first)
+	pool[page+1]=(as_u64(words.len)<<32)|as_u64(text.len)
+	var at: u32=2
+	var byte: u32=0
+	var i: u32=0
+	while i<words.len or byte<text.len:
+		if at==64:
+			let id=ses_archive_claim(edit s:, edit pool:)
+			pool[page]=as_u64(id)
+			page=ses_archive_block(id)
+			at=1
+		if i<words.len:
+			pool[page+at]=words[i]
+			i+=1
+		else:
+			var bits: u64=0
+			for j in 0..<8:
+				if byte==text.len: break
+				bits=bits|(as_u64(text[byte])<<(8*j))
+				byte+=1
+			pool[page+at]=bits
+		at+=1
+	return first
+
+// words and text are the typed positional projection of an Abandoned
+// with a final sequence placeholder. The session lends both for one call.
+// Return one-based slot on success. A zero result with nonzero need
+// requests larger loans, preserving all published rows for the retry.
+@export_abi
+pub fn ses_archive_retain(edit s: Slice[u64], edit pool: Slice[u64], words: Slice[u64], text: Slice[u8], edit need: Slice[u64]) -> u32:
+	if need.len<2: return 0
+	need[0]=0
+	need[1]=0
+	if not ses_archive_live(s) or s[SES_AR_DESIRED]==0 or s[SES_AR_OP]!=0 or s[SES_AR_PENDING]!=0: return 0
+	if s[SES_AR_BLOCKS]>as_u64(pool.len/64) or words.len<7 or words[4]>2: return 0
+	var kind=as_u32(words[4])
+	var flag: u32=5
+	if kind==2:
+		if words.len<8 or words[5]>1: return 0
+		kind+=as_u32(words[5])
+		flag=6
+	if words[flag]!=1 or base_validate(text)!=as_u64(text.len): return 0
+	let prior=ses_archive_get_ram(s:, ticket: words[0], generation: words[2])
+	var cap=s[SES_AR_CAP]
+	if prior==0 and s[SES_AR_LEN]==cap and cap<s[SES_AR_DESIRED]:
+		cap=cap*2
+		if cap>s[SES_AR_DESIRED]: cap=s[SES_AR_DESIRED]
+		let size=ses_archive_size(as_u32(cap))
+		if size>as_u64(s.len): need[0]=size
+	// A former spill's immutable chain is reusable only after completion.
+	ses_archive_release(edit s:, edit pool:, first: as_u32(s[SES_AR_RETIRED]))
+	s[SES_AR_RETIRED]=0
+	let blocks=(as_u64(words.len)+(as_u64(text.len)+7)/8+63)/63
+	let total=s[SES_AR_BLOCKS]-s[SES_AR_SPARE]+blocks
+	if total>as_u64(pool.len/64): need[1]=total*64
+	if need[0]!=0 or need[1]!=0: return 0
+	if cap>s[SES_AR_CAP]: ses_archive_expand(edit s:, cap: as_u32(cap))
+	let first=ses_archive_pack(edit s:, edit pool:, words:, text:)
+	if prior!=0:
+		let old=as_u32(s[ses_archive_row(prior)+8])
+		ses_archive_release(edit s:, edit pool:, first: old)
+	let slot=ses_archive_insert(edit s:, session: words[1], generation: words[2], owner: words[3], kind:, ticket: words[0], payload: first)
+	s[SES_AR_RETIRED]=s[SES_AR_PENDING]
+	return slot
+
+// Slot zero identifies the evicted projection before spill starts.
+fn ses_archive_chain(s, pool: Slice[u64], slot: u32) -> u32:
+	if not ses_archive_live(s) or s[SES_AR_DESIRED]==0 or s[SES_AR_OP]!=0: return 0
+	if as_u64(slot)>s[SES_AR_LEN] or s[SES_AR_BLOCKS]>as_u64(pool.len/64): return 0
+	if slot==0: return as_u32(s[SES_AR_PENDING])
+	return as_u32(s[ses_archive_row(slot)+8])
+
+@export_abi
+pub fn ses_archive_extent(s, pool: Slice[u64], slot: u32) -> u64:
+	let id=ses_archive_chain(s:, pool:, slot:)
+	if id==0: return 0
+	return pool[ses_archive_block(id)+1]
+
+@export_abi
+pub fn ses_archive_project(s, pool: Slice[u64], slot: u32, edit words: Slice[u64], edit text: Slice[u8]) -> bool:
+	facets fuel
+	let id=ses_archive_chain(s:, pool:, slot:)
+	if id==0: return false
+	var page=ses_archive_block(id)
+	let lengths=pool[page+1]
+	let n=as_u32(lengths>>32)
+	let bytes=as_u32(lengths&0xffffffff)
+	if words.len<n or text.len<bytes: return false
+	var at: u32=2
+	var i: u32=0
+	var byte: u32=0
+	while i<n or byte<bytes:
+		if at==64:
+			page=ses_archive_block(as_u32(pool[page]))
+			at=1
+		let bits=pool[page+at]
+		if i<n:
+			words[i]=bits
+			i+=1
+		else:
+			for j in 0..<8:
+				if byte==bytes: break
+				text[byte]=as_u8((bits>>(8*j))&255)
+				byte+=1
+		at+=1
+	if slot==0: words[n-1]=s[SES_AR_SEQ]
+	return true

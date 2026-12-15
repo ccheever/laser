@@ -19,6 +19,12 @@ def sample(adapter=None,skip=False):
         (scratch/dep).symlink_to(crate.parent/dep,target_is_directory=True)
     target=src/(harness/"module").read_text().strip()
     observer=(harness/"cases.rs").read_text()
+    if (harness/"fixtures.py").exists():
+        sys.path.insert(0,str(harness.resolve()))
+        from fixtures import fixtures
+        observer+="\n"+fixtures(crate)
+    if name=="broad":
+        observer+="\n"+(harness/("projected.rs" if adapter else "stock.rs")).read_text()
     readers=harness/"inputs.tsv"
     if readers.exists():
         for row in readers.read_text().splitlines():
@@ -34,6 +40,34 @@ def sample(adapter=None,skip=False):
     module=(harness/"module").read_text().split("/")[0].split(".")[0]
     with (src/"lib.rs").open("a") as f:
         f.write('\npub fn run_observer() { '+module+'::observe_for_k() }\n')
+    if name=="terrain":
+        with (src/"mesh_windows.rs").open("a") as f:
+            f.write("\n"+(harness/"windows_probe.rs").read_text())
+        for module,child in (("mod","mesh"),("mesh","source_mesh")):
+            with (src/"geometry"/(module+".rs")).open("a") as f:
+                f.write("\npub(crate) fn observe_for_k() {"+child+"::observe_for_k()}\n")
+    if name=="broad":
+        phase=src/"broadphase.rs"
+        source=phase.read_text()
+        for method in ("endpoint_bound","predict"):
+            source=source.replace("    fn "+method+"(", "    pub(super) fn "+method+"(")
+        phase.write_text(source)
+    if name=="broad" and not adapter:
+        # Enable only the tree's own test counters, stale seed and pair
+        # budget. The Cargo suites compile the original cfg(test) paths.
+        original=target.read_text()
+        left,right=original.split("    /// The entries the listing",1)
+        middle,right=right.split("    fn list(",1)
+        right,tests=right.split('#[path = "../tests/unit/overlaps.rs"]',1)
+        target.write_text(left.replace("#[cfg(test)]","")+"    /// The entries the listing"+middle+
+            "    fn list("+right.rstrip().removesuffix("#[cfg(test)]").replace("#[cfg(test)]","")+
+            '#[cfg(test)]\n#[path = "../tests/unit/overlaps.rs"]'+tests)
+    if name=="bodies":
+        authored=src/"authored.rs"
+        authored.write_text(authored.read_text().replace("fn invert(","pub(super) fn invert("))
+    if name=="geometry":
+        queries=src/"geometry/query_shapes.rs"
+        queries.write_text(queries.read_text().replace("    fn query_core(","    pub(super) fn query_core("))
     if adapter: adapter.install(src,skip)
     elif name=="convex":
         sys.path.insert(0,str(harness.resolve()))
@@ -68,7 +102,7 @@ def project():
     for label,skipped in sample(adapter,True).items():
         lines=skipped.splitlines()
         want=expected.splitlines()
-        if label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
+        if name=="convex" and label=="seal": want=want[:next(i for i,l in enumerate(want) if l.startswith("sat "))]
         assert len(lines)==len(want)
         caught=sum(a!=b for a,b in zip(lines,want))
         assert caught>0,label
@@ -102,8 +136,11 @@ def wasm(code,negative=False):
 
 def check():
     from collections import Counter
-    assert sys.argv[2:] in ([],["audit"],["cases"])
+    assert sys.argv[2:] in ([],["audit"],["cases"],["verify"])
     probe=(harness/"replay.lsrk").read_text()
+    if name=="broad":
+        helper=Path("bodies/oracle/replay.lsrk").read_text()
+        probe=helper[:helper.index("fn p3_bt_state")]+helper[helper.index("fn p3_bt_input"):helper.index("fn p3_bt_properties")]+probe
     if name=="packs":
         helper=Path("rows/oracle/replay.lsrk").read_text()
         probe=helper[:helper.index("@export_abi")]+probe
@@ -139,6 +176,10 @@ def check():
         assert j["ok"] and j["lean_certify_ok"]
         n=j["lean_approved_sites"]
         evidence[target]=dict(approved=n,residual=j["lean_total_sites"]-n)
+    if sys.argv[2:]==["verify"]:
+        evidence["mode"]="verify"
+        (group/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        return
     run(laser,"build",name+".lsrk","--release","--lean","--emit-abi","abi")
     run("clang","-std=c11","-O3","-ffp-contract=off","-c",f"abi/{name}.c","-o","group.o")
     run("ar","rcs","libgroup.a","group.o")

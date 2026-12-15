@@ -2,6 +2,7 @@
 import csv
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import shutil
@@ -30,16 +31,23 @@ def inputs(group):
                 path = (folder / item).resolve()
                 if not path.is_relative_to(ROOT) or path.suffix != ".lsrk":
                     raise ValueError(f"{group} has an invalid release input {item!r}")
+                if path == ROOT / "media/vendor/color/platform_x86_64.lsrk" and platform.machine() not in ("x86_64", "AMD64"):
+                    path = path.with_name("platform.lsrk")
                 yield path
     else:
         for path in sorted(folder.glob("*.lsrk")):
             if not path.stem.endswith(("_test", "_tests")) and path.stem != "tests":
+                if path == ROOT / "media/vendor/color/platform_x86_64.lsrk" and platform.machine() not in ("x86_64", "AMD64"):
+                    path = path.with_name("platform.lsrk")
                 yield path
 
 
 def joined(work, landed):
     # The scene byte writer is private. All its consumers share one definition.
     paths = [ROOT / "vendor/scene/bytes.lsrk"]
+    if "media" in landed:
+        # SVG certifies no_alloc along the complete UTF-8 call graph.
+        paths.append(ROOT / "vendor/base/text.lsrk")
     for group in landed:
         paths.extend(inputs(group))
     code = []
@@ -48,18 +56,28 @@ def joined(work, landed):
     local = {p.name for p in paths if p.name != "types.lsrk"}
     shared_types = (ROOT / "types.lsrk").read_bytes()
     sums = re.findall(rb"^pub sum (\w+):", shared_types, re.M)
+    if not os.getenv("KMUTATE_ROOT"):
+        snapshots = sorted((ROOT/"../../base/snapshot").glob("[0-9][0-9][0-9]"))
+        for folder in [ROOT, *(ROOT/group for group in landed)]:
+            base = folder/"vendor/base"
+            for vendor in sorted(base.rglob("*.lsrk")):
+                name = vendor.relative_to(base)
+                same = [d.name for d in snapshots if (d/name).is_file()
+                        and (d/name).read_bytes()==vendor.read_bytes()]
+                print(vendor.relative_to(ROOT), "matches", same, flush=True)
+                assert snapshots and snapshots[-1].name in same, vendor
     for path in paths:
         body = path.read_bytes()
-        if path.parent.name=="base" and path.parent.parent.name=="vendor" and not os.getenv("KMUTATE_ROOT"):
-            snapshots = sorted((ROOT/"../../base/snapshot").glob("[0-9][0-9][0-9]"))
-            same = [d.name for d in snapshots if (d/path.name).is_file()
-                    and (d/path.name).read_bytes()==body]
-            print(path.relative_to(ROOT), "matches", same, flush=True)
-            assert snapshots and snapshots[-1].name in same, path
         if path == ROOT / "navigation/vendor/route/project.lsrk":
             # The only route declaration entries_delta consumes.
             bit, = [l for l in body.splitlines() if l.startswith(b"const RT_PLACEHOLDER_VISIT_BIT:")]
             body = bit
+        # Symbol lookup uses only the schema suffix test. SVG segment
+        # storage needs the transform module's short-buffer marker.
+        if path == ROOT / "media/vendor/schema/numbers.lsrk":
+            body = body[body.index(b"fn sc_suffix("):]
+        if path == ROOT / "media/vendor/svg/transform.lsrk":
+            body, = [l for l in body.splitlines() if l.startswith(b"const SVG_FULL:")]
         if body == shared_types or body in seen:
             continue
         seen.add(body)
@@ -83,7 +101,10 @@ def joined(work, landed):
         code.insert(0, shared_types.decode())
     for module in imports:
         candidates = [ROOT / module, ROOT / "vendor/base" / module]
-        candidates.extend(p.parent / module for p in paths if p.parent != ROOT / "vendor/scene")
+        # Only the frozen hybrid declarations are imported by that name.
+        # Vendored schema/types.lsrk is already joined as a private input.
+        if module!="types.lsrk":
+            candidates.extend(p.parent / module for p in paths if p.parent != ROOT / "vendor/scene")
         sources = {p.read_bytes() for p in candidates if p.is_file()}
         if len(sources) != 1 or Path(module).name != module:
             raise ValueError(f"unresolved or conflicting module {module} in {landed}")
@@ -160,7 +181,7 @@ def main():
         else:
             cwd = group_copy(group)
             cmd = ["bash", "./check.sh"]
-            if mode == "audit" and group == "navigation":
+            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
                 cmd.append("audit")
         print("+", group, *cmd, flush=True)
         if group != "lead":
@@ -176,9 +197,19 @@ def main():
                 failures.append(f"{group} did not regenerate evidence.json")
                 continue
             evidence = json.loads(path.read_text())
+            for name, pin in (("compiler", "K_PIN"), ("exact3", "EXACT3_PIN")):
+                if evidence.get(name) != os.environ[pin]:
+                    failures.append(f"{group} has stale {name} evidence")
             report["evidence"] = f"{group}/evidence.json"
+            if "oracle/group.py" in (cwd/"check.sh").read_text():
+                with (ROOT / "GROUPS.tsv").open() as manifest:
+                    rows = csv.DictReader(manifest,delimiter="\t")
+                    owned = any(r["group"]==group and r["state"] in ("done","lead") for r in rows)
+                if owned:
+                    shutil.copyfile(path, ROOT / group / "evidence.json")
+                    report.update(vectors=evidence["replay"]["vectors"],wasm=evidence["wasm"],
+                                  native=evidence["native"],faults=len(evidence["faults"]))
             if group == "navigation":
-                # Both the field and navigation groups belong to this lead.
                 shutil.copyfile(path, ROOT / group / "evidence.json")
                 if not info["checks"]["lead"]["exit"]:
                     program = ROOT / group / "oracle/wasm.js"

@@ -1,0 +1,196 @@
+# CLI catalog study
+
+**Type** Research
+
+**Status** Draft
+
+Before timing, compare compact JSON, text, ordered diagnostics and
+refusal branches against the original handlers. The first workloads
+are repeated version and help requests including return construction
+and drop. Use the same pinned optimized Rust and the same grammar for
+both. Report alternating pairs, a repeated Rust control, bootstrap
+intervals and peak RSS. Retain shipping Rust on a regression or an
+unresolved interval. Time full invocations separately. No independent
+reviewer is available under the lane's local-only brief.
+
+## First comparison
+
+[observed] The [15 pairs](oracle/baseline.json) use the original table's
+function pointers and the adapter, returning and dropping a complete
+Outcome. The original and K observations matched on all 63 cases
+before timing. The two paths use pre-parsed requests. The same startup
+and output checks precede both. RSS is the maximum child peak in bytes.
+
+| Calls | Rust median ns | K adapter median ns | Rust / K peak RSS | Paired change and 95% interval |
+|---|---:|---:|---:|---:|
+| 2,000 version | 544,500 | 1,595,333 | 10,256,384 / 10,223,616 | +75.25% [+71.35, +863.09] |
+| 610 help | 2,103,834 | 5,692,625 | 10,420,224 / 10,469,376 | +211.46% [+170.46, +218.56] |
+
+[observed] Repeated Rust controls changed by +0.40% [−5.50, +2.88]
+and +10.62% [−1.75, +288.57] respectively. All intervals use 10,000
+median resamples seeded at 20261215. This busy machine produced large
+outliers. No parity claim is supported. Keep Rust.
+
+[inferred] JSON quoting, re-materializing a Rust Value and allocating
+three help buffers are plausible costs. Timings include all three.
+A direct typed result for use by the final K renderer would avoid the
+Rust conversion. That requires its own ownership and error checks.
+No new language construct is needed for these two functions.
+
+## Schemas
+
+[observed] The K parser uses base 006 for scalar JSON conversion, key
+comparison, string escaping and the final canonical document. The
+diagnostic schema is the original data file from diag. The immutable
+envelope is a quoted K byte constant checked against the pinned
+source. Neither schema builder looks up a saved answer. All 52 input
+and 52 output schemas matched the original functions on the three
+arms. Wasm also exercised short destinations, invalid JSON, escaped
+and duplicate object keys, alternate result types and collisions with
+the definitions of record, range and fix.
+
+[inferred] The field cursor is a packed pair of byte positions.
+A checked lookup of a short-lived subslice would simplify the code,
+as in the parser. Keys in this use come either from an immutable
+schema or from K's canonical representation. The final sorted writer
+keeps the last value for a repeated key. The temporary document can
+therefore override the template at the same nesting level. The
+approach pays for another pass over the whole envelope. Measure
+that cost separately from the help renderer. No language change
+is proposed. Invalid input from synthetic specs still needs an
+exact comparison of the panic messages at the Rust boundary.
+
+## Complete handler and schema calls
+
+[observed] The [second run](oracle/bench.json) includes the complete
+operation list, every selected row and seven unknown targets. The
+operations workload repeats those 60 requests twice. Input and output
+each build and drop all 52 schemas ten times. Each result is consumed
+through a black box. The same handler, schema and row comparisons run
+before each timed loop. The checks allocate large results, so the
+whole-process peak includes preflight costs. The timer excludes them.
+Each row uses 15 rounds, the same seed and the paired method above.
+
+| Workload | Rust / adapter median ns | Rust / adapter peak RSS in bytes | Paired change with 95% interval | Repeated Rust |
+|---|---:|---:|---:|---:|
+| version | 471,959 / 884,125 | 29,507,584 / 29,589,504 | +87.29% [+57.81, +90.86] | -1.35% [-7.95, +1.27] |
+| help | 2,342,708 / 5,581,500 | 29,671,424 / 29,736,960 | +137.18% [+18.33, +176.62] | -12.74% [-56.06, +4.96] |
+| input | 1,466,125 / 3,678,625 | 29,671,424 / 29,638,656 | +150.20% [+98.51, +165.61] | -0.73% [-2.95, +2.65] |
+| output | 15,126,042 / 67,111,917 | 29,704,192 / 29,638,656 | +301.38% [+236.09, +416.99] | -6.48% [-32.71, +4.08] |
+| ops | 18,969,041 / 27,713,833 | 29,458,432 / 30,441,472 | +48.09% [-7.72, +81.98] | -11.45% [-35.99, +4.55] |
+
+[inferred] Reprojecting each row and converting finished JSON to a
+Rust Value are charged to each standalone schema call. The operations
+handler reuses one grammar and one scratch allocation across rows.
+Output construction still takes multiple passes over nested objects.
+A profile of an integrated listing should separate those passes from
+allocation and conversion. Four intervals show regressions and the
+listing interval includes a regression. Retain Rust for all five.
+
+## Mutation results through the schemas
+
+[observed] The first 96 automatic seeds rejected 84, left 11
+survivors and timed out once. The timeout at output.lsrk line 34
+replaced the end-of-input break with false. The loop consumed 600
+seconds. It is excluded from the detection count. The initial
+survivors were replayed with exact-capacity help scratch and direct
+failure tests for quoted fields. Five more were detected. The six
+remaining cases are listed in mutation-survivors.tsv. The first
+retest tried to replace the letters or inside record and failed to
+compile. The corrected replay replaces the operator token.
+
+## Diagnostic and operation fault checks
+
+[observed] Each file had 24 further automatic mutations. Of these,
+38 were refused. The Wasm probes caught seven more by checking failure
+propagation, minimal buffers, a full unsigned budget and invalid JSON.
+The remaining three cases are in mutation-survivors.tsv. One tests
+a root that cannot be invalid for the committed 61 diagnostic records.
+This is a constraint on the evidence. Changing the immutable data
+requires repeating the comparison.
+
+[observed] The original help fault selector became ambiguous when
+explain used the same target locator. The check stopped with
+“AssertionError: let at=xcli_target_at(line:, target:)”. The revised
+driver selects both the implementation file and the expression. This
+keeps the other callers unchanged while testing a fault.
+
+[inferred] Reconstructing the diagnostic table from TOML for every
+invocation adds work. Measure it before proposing storage changes.
+A single private pool for the row and record works with the existing
+language. The separate table builder uses that port's event indices
+and projects declaration order directly. No additional shared record
+was required.
+
+## Explanation cost
+
+[observed] The [first diagnostic run](oracle/explain-baseline.json)
+used 138 requests in each timed child, comprising two repetitions
+of the list, all 61 ids and seven unknown names. The Rust median was
+1,685,458 ns. The K adapter median was 50,461,584 ns. Paired time
+increased by 2,872.04% [1,896.71, 4,887.24]. The repeated Rust control
+changed by +2.08% [−3.33, +64.60]. Peak RSS was 30,359,552 bytes for
+Rust, 30,474,240 for the adapter and 30,228,480 for the control.
+All three include identical correctness checks before timing.
+
+[inferred] A complete TOML parse and table validation on every call
+is a poor match for the static table in Rust. A cache of the immutable
+K table can be shared by calls if each call retains its own document
+nodes and output bytes. Do not use one shared mutable buffer. Measure
+preparation and warm calls independently before changing this boundary.
+
+## Revision and linkage
+
+[observed] The K driver and original build script produced the same
+30 table outcomes through their separate host executables. Five more
+cases compared the complete Cargo output after replacing the fixture
+directory with ROOT. The tests include no repository, a symbolic
+branch, a detached revision and both Windows stack arguments. The
+unmodified script read a minimal local HEAD fixture. The Windows cases
+used Cargo target variables on macOS. They do not test Windows paths.
+
+[observed] The first 24 automatic build mutations yielded 19 rejections,
+one timeout after 90 seconds and four survivors. Three more failed the
+expanded integer, unknown-field and exact-capacity list tests. The
+remaining change leaves the final capacity check in force. One exhausted
+buffer must never publish its partial table.
+
+[inferred] A query transcript is small for this particular build. Its
+maximum is two Git queries followed by three pairs of location and
+existence checks. The host performs each read once and replays the log.
+There is no need for persistent compiler state between builds.
+
+[observed] Of the 24 revision changes, 20 failed the first sample.
+The remaining four failed after adding a padded revision, an empty
+root, invalid completions and an incomplete query. Across the eight
+catalog files the sample now rejects 180 of 192. The ten unchanged
+outcomes have individual explanations in mutation-survivors.tsv.
+Two runs timed out. The [initial log](oracle/kmutate.tsv) and
+[follow-up](oracle/retested.tsv) keep them separate from rejections.
+
+[observed] The standalone catalog used a 2 MiB Wasm stack. The
+joined driver initially left the stack at 64 KiB, so its larger build
+failed even though the same functions passed individually.
+
+    <stdin>:27277:10: error: stack frame size (65808) exceeds limit (65536) in 'laser_xcli_explain' [-Werror,-Wframe-larger-than]
+
+The whole crate now requests the same stack as its catalog. The linker
+setting changes Wasm memory use. It leaves Lean and the frame check on.
+
+## Precomputed diagnostic frames
+
+[observed] The new diagnostic snapshot supplies the table as K
+frames. The [repeat of the same workload](oracle/precomputed.json)
+on 9d7587d8 passed 331 cases across all three arms, including the
+69 diagnostic queries. The median time for 138 calls moved from
+50,461,584 to 3,847,333 ns. The new Rust median was 1,644,666 ns.
+The paired slowdown remained 134.02% [99.83, 185.68]. The Rust
+control moved +2.31% [−3.68, +370.18]. Peak RSS was 30,015,488
+bytes for Rust, 29,900,800 bytes with K and 30,097,408 bytes for
+the control. The build drivers still compared all 35 examples.
+
+[inferred] This removes the dominant repeated parse. It still
+reconstructs the table's linked nodes and copies the strings on
+each request. Measure a prepared table and its separately allocated
+invocation state, including preparation and release, in the integrated
+profiling pass. The uncertainty and remaining regression rule out adoption.

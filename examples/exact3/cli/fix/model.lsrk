@@ -1,0 +1,244 @@
+// Typed item fields and record links are offsets into the same byte loan.
+// Identity is the original OS path. Compare path components, leaving an
+// initial relative dot distinct and retaining every parent component.
+fn xcli_f_component(s: Slice[u8], start: u32) -> u64:
+	facets fuel
+	var i=start
+	while i<s.len:
+		if s[i]==47:
+			i+=1
+			continue
+		let lo=i
+		while i<s.len and s[i]!=47: i+=1
+		if lo!=0 and i==lo+1 and s[lo]==46: continue
+		return (as_u64(lo)<<32)|as_u64(i)
+	return 0
+
+fn xcli_f_path(a, b: Slice[u8]) -> bool:
+	facets fuel
+	if (a.len>0 and a[0]==47)!=(b.len>0 and b[0]==47): return false
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let x=xcli_f_component(s: a, start: i)
+		let y=xcli_f_component(s: b, start: j)
+		if x==0 or y==0: return x==y
+		let ax=as_u32(x>>32)
+		let by=as_u32(y>>32)
+		i=as_u32(x)
+		j=as_u32(y)
+		if i-ax!=j-by or not a.eq_at(ax,b.tail(by).take(j-by)): return false
+	return false
+
+fn xcli_f_equal(g: Slice[u8], a, b: u32) -> bool:
+	if a==b: return true
+	if a==0 or b==0: return false
+	let n=g.read_u32_le(a)
+	return n==g.read_u32_le(b) and g.eq_at(a+4,g.tail(b+4).take(n))
+
+fn xcli_f_item(g: Slice[u8], i: u32) -> u32:
+	return g.read_u32_le(g.read_u32_le(0)+4+i*4)
+
+fn xcli_f_match(g: Slice[u8], a, b: u32) -> bool:
+	facets fuel
+	// Tag, bytes, class, severity, detail or revision, id and title.
+	if g.read_u32_le(a+8)!=g.read_u32_le(b+8): return false
+	for k in 5..<9:
+		if g.read_u32_le(a+4*k)!=g.read_u32_le(b+4*k): return false
+	if not xcli_f_equal(g:, a: g.read_u32_le(a+12), b: g.read_u32_le(b+12)): return false
+	if not xcli_f_equal(g:, a: g.read_u32_le(a+16), b: g.read_u32_le(b+16)): return false
+	if not xcli_f_equal(g:, a: g.read_u32_le(a+36), b: g.read_u32_le(b+36)): return false
+	let x=g.read_u32_le(a)
+	let y=g.read_u32_le(b)
+	return xcli_f_path(a: g.tail(x+4).take(g.read_u32_le(x)), b: g.tail(y+4).take(g.read_u32_le(y)))
+
+// Scratch has four counters, the row count, triples of first/last/size,
+// then one successor per item. A zero link ends a row, all others are
+// one-based. Each item is inserted exactly once into the earliest match.
+fn xcli_f_group(g: Slice[u8], n: u32, edit w: Slice[u32]) -> bool:
+	facets fuel
+	if w.len<5 or n>(w.len-5)/4: return false
+	for i in 0..<5: w[i]=0
+	let links=5+3*n
+	for i in 0..<n:
+		let item=xcli_f_item(g:, i:)
+		let tag=g.read_u32_le(item+8)
+		if tag>3: return false
+		w[tag]+=1
+		w[links+i]=0
+		let count=w[4]
+		var r: u32=0
+		while r<count:
+			let first=xcli_f_item(g:, i: w[5+3*r])
+			if xcli_f_match(g:, a: first, b: item): break
+			r+=1
+		let at=5+3*r
+		if r==count:
+			w[4]+=1
+			w[at]=i
+			w[at+2]=0
+		else:
+			let last=w[at+1]
+			w[links+last]=i+1
+		w[at+1]=i
+		w[at+2]+=1
+	return true
+
+fn xcli_f_rows(w: Slice[u32], n: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	facets fuel
+	for j in 0..<5: xcli_p_u(edit d:, edit p:, x: w[j])
+	let links=5+3*n
+	let count=w[4]
+	for i in 0..<count:
+		let at=5+3*i
+		xcli_p_u(edit d:, edit p:, x: w[at+2])
+		var member=w[at]+1
+		while member!=0:
+			xcli_p_u(edit d:, edit p:, x: member-1)
+			member=w[links+member-1]
+
+fn xcli_f_word(tag: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	if tag==0: xcli_p_b(edit d:, edit p:, s: b"applied")
+	else if tag==1: xcli_p_b(edit d:, edit p:, s: b"would-apply")
+	else if tag==2: xcli_p_b(edit d:, edit p:, s: b"skipped")
+	else: xcli_p_b(edit d:, edit p:, s: b"failed")
+
+fn xcli_f_count(n: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	xcli_p_decimal(edit d:, edit p:, bits: as_u64(n))
+	if n==1: xcli_p_b(edit d:, edit p:, s: b" edit")
+	else: xcli_p_b(edit d:, edit p:, s: b" edits")
+
+fn xcli_f_text(g: Slice[u8], w: Slice[u32], n: u32, edit d: Slice[u8], edit p: u32) -> unit:
+	let start=p
+	p+=4
+	let count=w[4]
+	for i in 0..<count:
+		let at=5+3*i
+		let item=xcli_f_item(g:, i: w[at])
+		let tag=g.read_u32_le(item+8)
+		let before=p
+		xcli_f_word(tag:, edit d:, edit p:)
+		let spaces=13-(p-before)
+		for j in 0..<spaces: xcli_p_b(edit d:, edit p:, s: b" ")
+		xcli_p_r(edit d:, edit p:, g:, ref: g.read_u32_le(item+4))
+		xcli_p_b(edit d:, edit p:, s: b"  ")
+		xcli_f_count(n: w[at+2], edit d:, edit p:)
+		if tag>=2:
+			xcli_p_b(edit d:, edit p:, s: b"  ")
+			xcli_p_r(edit d:, edit p:, g:, ref: g.read_u32_le(item+12))
+			xcli_p_b(edit d:, edit p:, s: b": ")
+			xcli_p_r(edit d:, edit p:, g:, ref: g.read_u32_le(item+16))
+		xcli_p_b(edit d:, edit p:, s: b"\n")
+	if n==0: xcli_p_b(edit d:, edit p:, s: b"No edit to apply.\n")
+	else:
+		xcli_f_count(n:, edit d:, edit p:)
+		xcli_p_b(edit d:, edit p:, s: b": ")
+		for i in 0..<4:
+			xcli_p_decimal(edit d:, edit p:, bits: as_u64(w[i]))
+			if i==0: xcli_p_b(edit d:, edit p:, s: b" applied, ")
+			else if i==1: xcli_p_b(edit d:, edit p:, s: b" would apply, ")
+			else if i==2: xcli_p_b(edit d:, edit p:, s: b" skipped, ")
+			else: xcli_p_b(edit d:, edit p:, s: b" failed.\n")
+	xcli_p_close(edit d:, p:, start:)
+
+fn xcli_f_artifacts(g: Slice[u8], w: Slice[u32], edit d: Slice[u8], edit p: u32) -> unit:
+	let start=p
+	p+=4
+	var used: u32=0
+	let count=w[4]
+	for i in 0..<count:
+		let item=xcli_f_item(g:, i: w[5+3*i])
+		if g.read_u32_le(item+8)!=0: continue
+		xcli_p_rs(edit d:, edit p:, g:, ref: g.read_u32_le(item+4))
+		xcli_p_rs(edit d:, edit p:, g:, ref: g.read_u32_le(item+16))
+		xcli_p_u(edit d:, edit p:, x: g.read_u32_le(item+20))
+		xcli_p_u(edit d:, edit p:, x: g.read_u32_le(item+24))
+		used+=1
+	xcli_p_set(edit dst: d, i: start, x: used)
+
+fn xcli_f_q(g: Slice[u8], ref: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	if p>d.len: return false
+	let size=base_quote(s: g.tail(ref+4).take(g.read_u32_le(ref)), edit dst: d.tail_mut(p))
+	if size<0: return false
+	p+=as_u32(size)
+	return true
+
+fn xcli_f_reason(g: Slice[u8], item: u32, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	if g.read_u32_le(item+8)<2:
+		xcli_p_b(edit d:, edit p:, s: b"null")
+		return p<=d.len
+	xcli_p_b(edit d:, edit p:, s: b"{\x22detail\x22:")
+	if not xcli_f_q(g:, ref: g.read_u32_le(item+16), edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b",\x22id\x22:")
+	if not xcli_f_q(g:, ref: g.read_u32_le(item+12), edit d:, edit p:): return false
+	xcli_p_b(edit d:, edit p:, s: b"}")
+	return p<=d.len
+
+fn xcli_f_result(g: Slice[u8], w: Slice[u32], n: u32, dry: bool, edit d: Slice[u8], edit p: u32) -> bool:
+	facets fuel
+	let start=p
+	p+=4
+	xcli_p_b(edit d:, edit p:, s: b"{\x22counts\x22:{\x22applied\x22:")
+	xcli_p_decimal(edit d:, edit p:, bits: as_u64(w[0]))
+	xcli_p_b(edit d:, edit p:, s: b",\x22failed\x22:")
+	xcli_p_decimal(edit d:, edit p:, bits: as_u64(w[3]))
+	xcli_p_b(edit d:, edit p:, s: b",\x22skipped\x22:")
+	xcli_p_decimal(edit d:, edit p:, bits: as_u64(w[2]))
+	xcli_p_b(edit d:, edit p:, s: b",\x22would_apply\x22:")
+	xcli_p_decimal(edit d:, edit p:, bits: as_u64(w[1]))
+	xcli_p_b(edit d:, edit p:, s: b"},\x22dry_run\x22:")
+	if dry: xcli_p_b(edit d:, edit p:, s: b"true")
+	else: xcli_p_b(edit d:, edit p:, s: b"false")
+	xcli_p_b(edit d:, edit p:, s: b",\x22files\x22:[")
+	let files=w[4]
+	for i in 0..<files:
+		if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+		let item=xcli_f_item(g:, i: w[5+3*i])
+		xcli_p_b(edit d:, edit p:, s: b"{\x22items\x22:")
+		xcli_p_decimal(edit d:, edit p:, bits: as_u64(w[7+3*i]))
+		xcli_p_b(edit d:, edit p:, s: b",\x22outcome\x22:\x22")
+		xcli_f_word(tag: g.read_u32_le(item+8), edit d:, edit p:)
+		xcli_p_b(edit d:, edit p:, s: b"\x22,\x22path\x22:")
+		if not xcli_f_q(g:, ref: g.read_u32_le(item+4), edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b",\x22reason\x22:")
+		if not xcli_f_reason(g:, item:, edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b"}")
+	xcli_p_b(edit d:, edit p:, s: b"],\x22items\x22:[")
+	let records=g.read_u32_le(4)
+	for i in 0..<n:
+		if i!=0: xcli_p_b(edit d:, edit p:, s: b",")
+		let item=xcli_f_item(g:, i:)
+		let record=g.read_u32_le(records+4+4*g.read_u32_le(item+40))
+		xcli_p_b(edit d:, edit p:, s: b"{\x22file\x22:")
+		if not xcli_f_q(g:, ref: g.read_u32_le(item+4), edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b",\x22fix\x22:")
+		if not xcli_f_q(g:, ref: g.read_u32_le(item+44), edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b",\x22outcome\x22:\x22")
+		xcli_f_word(tag: g.read_u32_le(item+8), edit d:, edit p:)
+		xcli_p_b(edit d:, edit p:, s: b"\x22,\x22reason\x22:")
+		if not xcli_f_reason(g:, item:, edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b",\x22record\x22:")
+		if not xcli_f_q(g:, ref: g.read_u32_le(record), edit d:, edit p:): return false
+		xcli_p_b(edit d:, edit p:, s: b"}")
+	xcli_p_b(edit d:, edit p:, s: b"]}")
+	xcli_p_close(edit d:, p:, start:)
+	return p<=d.len
+
+// Query 0 is a complete differential observation. Queries 1 through 4
+// return a single Rust projection without constructing unrelated values.
+@export_abi
+pub fn xcli_fix_rows(g: Slice[u8], dry: bool, query: u32, edit work: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=g.read_u32_le(g.read_u32_le(0))
+	if not xcli_f_group(g:, n:, edit w: work): return -1
+	var p: u32=0
+	if query<=1: xcli_f_rows(w: work, n:, edit d: dst, edit p:)
+	if query==0 or query==2:
+		if not xcli_f_result(g:, w: work, n:, dry:, edit d: dst, edit p:): return -1
+	if query==0 or query==3: xcli_f_text(g:, w: work, n:, edit d: dst, edit p:)
+	if query==0 or query==4: xcli_f_artifacts(g:, w: work, edit d: dst, edit p:)
+	if query>4: return -2
+	if p>dst.len: return -1
+	return as_i64(p)

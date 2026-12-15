@@ -325,6 +325,7 @@ impl<'a> FnWitnessBuilder<'a> {
             };
             let p1 = extract_proof_cert(hyps, &g_lo);
             let p2 = extract_proof_cert(hyps, &g_hi);
+            let missing = if p2.is_none() { &g_hi } else { &g_lo };
             if let (Some(p1), Some(p2)) = (p1, p2) {
                 self.site_certs.push((sid, vec![p1, p2]));
                 self.record_site_diag(
@@ -333,7 +334,6 @@ impl<'a> FnWitnessBuilder<'a> {
                     String::new(),
                 );
             } else {
-                let missing = if extract_proof_cert(hyps, &g_hi).is_none() { &g_hi } else { &g_lo };
                 let goal_s = format_lin_ineq(missing, &self.vmap, &self.local_names);
                 let facts_s = summarize_hyps(hyps, &self.vmap, &self.local_names, 6);
                 let (reason, hint) = if let Some(ref gh) = self.nonlinear_guard_hint {
@@ -615,8 +615,8 @@ fn serialize_module(
     spec_hash: &str,
     mut schedules: Option<&mut BTreeMap<FnId, FnTraceSchedule>>,
 ) -> (String, u32, WitnessDiagTable) {
-    if module.validate_k_matches().is_err() {
-        // No valid witness can be serialized for an ill-formed match.
+    if module.validate_k_statements().is_err() {
+        // No valid witness can be serialized for an ill-formed match or projection.
         return (String::new(), 0, WitnessDiagTable::default());
     }
     let mut callee_meta: BTreeMap<FnId, CalleeMeta> = module

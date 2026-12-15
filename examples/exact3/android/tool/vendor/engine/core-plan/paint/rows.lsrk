@@ -126,7 +126,7 @@ pub fn cp_paint_bind_dynamic(choices, guarded, paint: bool) -> u32:
 // with an op commits it once. None is synthesised before the parse.
 // Entries contain ordinal, written, kind, low, high and the seven op words.
 @export_abi
-pub fn cp_paint_intern_binding(edit store: Slice[u32], ordinal,written,kind,lo,hi: u32, parsed: Slice[u32], edit answer: Slice[u32]) -> u32:
+pub fn cp_paint_intern_binding(edit store: Slice[u32], edit map: Slice[u32], ordinal,written,kind,lo,hi: u32, parsed: Slice[u32], edit answer: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if store.len<1 or answer.len<1: return 2
 	if ordinal>65535 or written>1 or kind>2: return 1
@@ -135,7 +135,17 @@ pub fn cp_paint_intern_binding(edit store: Slice[u32], ordinal,written,kind,lo,h
 	if kind==0 and lo!=0: return 1
 	let n=store[0]
 	if n>(store.len-1)/12: return 1
-	for i in 0..<n:
+	if not cp_paint_reindex(edit index: map, reset: n==0): return 2
+	if map[1]!=n: return 1
+	let key=ordinal|(written<<16)|(kind<<17)
+	let hash=cp_paint_mix(cp_paint_mix(cp_paint_mix(key)^lo)^hi)
+	var link=map[2+4*(hash%map[0])]
+	while link!=0:
+		if link>n: return 1
+		let pos=2+4*(link-1)
+		let i=map[pos+3]
+		if i>=n or map[pos+2]>=link: return 1
+		link=map[pos+2]
 		let base=1+12*i
 		if store[base]!=ordinal or store[base+1]!=written or store[base+2]!=kind: continue
 		if store[base+3]==lo and store[base+4]==hi:
@@ -144,7 +154,7 @@ pub fn cp_paint_intern_binding(edit store: Slice[u32], ordinal,written,kind,lo,h
 	if kind!=0:
 		if parsed.len==0: return 3
 		if parsed.len!=7 or not cp_paint_valid_op(ops: parsed, id: 0): return 1
-	if n==(store.len-1)/12: return 2
+	if n==(store.len-1)/12 or n==map[0]: return 2
 	let at=1+n*12
 	store[at]=ordinal
 	store[at+1]=written
@@ -158,6 +168,7 @@ pub fn cp_paint_intern_binding(edit store: Slice[u32], ordinal,written,kind,lo,h
 		if ordinal==142: store[at+6]=1
 	else:
 		for j in 0..<7: store[at+5+j]=parsed[j]
+	cp_paint_append(edit index: map, hash:, id: n)
 	store[0]=n+1
 	answer[0]=n
 	return 0
@@ -181,6 +192,35 @@ fn cp_paint_inline_field(ordinal: u32) -> u32:
 	if ordinal==179: return 14
 	if ordinal==158: return 15
 	return CP_PAINT_MISSING
+
+// During preparation the last word holds the input offset. Sorting by
+// that offset after node and ordinal makes last declaration win even
+// with an unstable in-place heap sort.
+fn cp_paint_less(rows: Slice[u32], i,j: u32) -> bool:
+	let a=4+6*i
+	let b=4+6*j
+	if rows[a]!=rows[b]: return rows[a]<rows[b]
+	if rows[a+1]!=rows[b+1]: return rows[a+1]<rows[b+1]
+	return rows[a+5]<rows[b+5]
+
+fn cp_paint_swap(edit rows: Slice[u32], i,j: u32) -> unit:
+	facets no_gc, fuel
+	for k in 0..<6:
+		let a=4+6*i+k
+		let b=4+6*j+k
+		let tmp=rows[a]
+		rows[a]=rows[b]
+		rows[b]=tmp
+
+fn cp_paint_sift(edit rows: Slice[u32], start,n: u32) -> unit:
+	facets no_gc, fuel
+	var i=start
+	while i<n/2:
+		var j=2*i+1
+		if j+1<n and cp_paint_less(rows:, i: j, j: j+1): j+=1
+		if not cp_paint_less(rows:, i:, j:): break
+		cp_paint_swap(edit rows:, i:, j:)
+		i=j
 
 // Binding words: node, ordinal, flags, parsed op/choice offset/binding,
 // count, written, metric op, unread mask. Flags: style, unread, literal,
@@ -221,29 +261,30 @@ pub fn cp_paint_prepare(unit: u64, bindings, ops, choices: Slice[u32], edit rows
 		if kind==2: flags=flags|1
 		if kind>=3: flags=flags|2
 		if kind==4: first=cp_paint_inline_field(ordinal)
-		var pos: u32=0
-		while pos<count:
-			let p=4+pos*6
-			if rows[p]>node or (rows[p]==node and rows[p+1]>=ordinal): break
-			pos+=1
-		let at=4+pos*6
-		if pos==count or rows[at]!=node or rows[at+1]!=ordinal:
-			if count>=(rows.len-4)/6: return 2
-			var off=4+count*6
-			while off>at:
-				off-=1
-				rows[off+6]=rows[off]
-			count+=1
+		if count>=(rows.len-4)/6: return 2
+		let at=4+count*6
+		count+=1
 		rows[at]=node
 		rows[at+1]=ordinal
 		rows[at+2]=kind
 		rows[at+3]=first
 		rows[at+4]=size
-		rows[at+5]=bindings[base+5]
+		rows[at+5]=base
+	var root=count/2
+	while root>0:
+		root-=1
+		cp_paint_sift(edit rows:, start: root, n: count)
+	var end=count
+	while end>1:
+		end-=1
+		cp_paint_swap(edit rows:, i: 0, j: end)
+		cp_paint_sift(edit rows:, start: 0, n: end)
 	var kept: u32=0
 	var mask: u64=0
 	for i in 0..<count:
 		let at=4+i*6
+		if i+1<count and rows[at]==rows[at+6] and rows[at+1]==rows[at+7]: continue
+		rows[at+5]=bindings[rows[at+5]+5]
 		if rows[at+2]==0:
 			let tag=ops[rows[at+3]*7]
 			if tag==1 or tag==2 or tag==6: continue
@@ -505,7 +546,7 @@ fn cp_paint_payload(kind: u32, payload: Slice[u8]) -> bool:
 	return payload.read_u32_le(13)==pairs-light
 
 @export_abi
-pub fn cp_paint_retain(edit handles: Slice[u32], edit bytes: Slice[u8], generation,kind: u32, payload: Slice[u8], edit id: Slice[u32]) -> u32:
+pub fn cp_paint_retain(edit handles: Slice[u32], edit index: Slice[u32], edit bytes: Slice[u8], generation,kind: u32, payload: Slice[u8], edit id: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if handles.len<5 or id.len==0: return 2
 	if generation==0 or handles[0]!=generation or handles[4]!=0: return 1
@@ -513,15 +554,24 @@ pub fn cp_paint_retain(edit handles: Slice[u32], edit bytes: Slice[u8], generati
 	let n=handles[2]
 	let end=handles[1]
 	if n>(handles.len-5)/3 or end>bytes.len: return 1
-	for i in 0..<n:
+	if not cp_paint_reindex(edit index:, reset: n==0): return 2
+	if index[1]!=n: return 1
+	let hash=cp_paint_hash(data: payload, tag: kind)
+	var link=index[2+4*(hash%index[0])]
+	while link!=0:
+		if link>n: return 1
+		let pos=2+4*(link-1)
+		let i=index[pos+3]
+		if i>=n or index[pos+2]>=link: return 1
 		let at=5+i*3
-		if handles[at+2]!=kind or handles[at+1]!=payload.len: continue
-		let first=handles[at]
-		if first>end or payload.len>end-first: return 1
-		if bytes.eq_at(first,payload):
-			id[0]=i
-			return 0
-	if n==(handles.len-5)/3: return 2
+		if index[pos+1]==hash and handles[at+2]==kind and handles[at+1]==payload.len:
+			let first=handles[at]
+			if first>end or payload.len>end-first: return 1
+			if bytes.eq_at(first,payload):
+				id[0]=i
+				return 0
+		link=index[pos+2]
+	if n==(handles.len-5)/3 or n==index[0]: return 2
 	let status=cp_paint_copy(src: payload, edit dst: bytes, at: end)
 	if status!=0: return status
 	let at=5+n*3
@@ -530,6 +580,7 @@ pub fn cp_paint_retain(edit handles: Slice[u32], edit bytes: Slice[u8], generati
 	handles[at+2]=kind
 	handles[1]=end+payload.len
 	handles[2]=n+1
+	cp_paint_append(edit index:, hash:, id: n)
 	id[0]=n
 	return 0
 
@@ -574,23 +625,37 @@ pub fn cp_paint_choices(keys: Slice[u32], edit ids: Slice[u32], first: u32) -> u
 // regional table wins even when there is a later dynamic declaration.
 // Entry words: node, ordinal, regional offset, dynamic binding, written.
 // The dynamic parse link is a caller-owned binding id.
+fn cp_paint_registry_slot(registry,index: Slice[u32], node,ordinal: u32) -> u32:
+	facets no_gc, fuel
+	let n=registry[0]
+	if index.len<6 or index[0]==0 or index[0]>(index.len-2)/4 or index[1]!=n or n>index[0]: return CP_PAINT_MISSING
+	let hash=cp_paint_mix(cp_paint_mix(node)^ordinal)
+	var link=index[2+4*(hash%index[0])]
+	while link!=0:
+		if link>n: return CP_PAINT_MISSING
+		let pos=2+4*(link-1)
+		let i=index[pos+3]
+		if i>=n or index[pos+2]>=link: return CP_PAINT_MISSING
+		let at=1+5*i
+		if registry[at]==node and registry[at+1]==ordinal: return i
+		link=index[pos+2]
+	return n
+
 @export_abi
-pub fn cp_paint_register(edit registry: Slice[u32], node, ordinal, regional, binding, written: u32) -> u32:
+pub fn cp_paint_register(edit registry: Slice[u32], edit index: Slice[u32], node, ordinal, regional, binding, written: u32) -> u32:
 	facets no_gc, fuel
 	if registry.len==0: return 2
 	if ordinal>65535 or written>1: return 1
 	if (regional==CP_PAINT_MISSING)==(binding==CP_PAINT_MISSING): return 1
 	let n=registry[0]
 	if n>(registry.len-1)/5: return 1
-	var index=n
-	for i in 0..<n:
-		let pos=1+i*5
-		if registry[pos]==node and registry[pos+1]==ordinal:
-			index=i
-			break
-	let at=1+index*5
-	if index==n:
-		if n==(registry.len-1)/5: return 2
+	if not cp_paint_reindex(edit index:, reset: n==0): return 2
+	let slot=cp_paint_registry_slot(registry:, index:, node:, ordinal:)
+	if slot==CP_PAINT_MISSING: return 1
+	let at=1+slot*5
+	if slot==n:
+		if n==(registry.len-1)/5 or n==index[0]: return 2
+		cp_paint_append(edit index:, hash: cp_paint_mix(cp_paint_mix(node)^ordinal), id: n)
 		registry[at]=node
 		registry[at+1]=ordinal
 		registry[at+2]=CP_PAINT_MISSING
@@ -607,28 +672,27 @@ pub fn cp_paint_register(edit registry: Slice[u32], node, ordinal, regional, bin
 // Input kind 3 is a bool and has no DynamicKey. A closed map miss is
 // terminal. On a parse request return the binding and leave store intact.
 @export_abi
-pub fn cp_paint_regional_choice(registry,keys: Slice[u32], node,ordinal,kind,lo,hi: u32, parsed: Slice[u32], edit store: Slice[u32], edit answer: Slice[u32]) -> u32:
+pub fn cp_paint_regional_choice(registry,index,keys: Slice[u32], node,ordinal,kind,lo,hi: u32, parsed: Slice[u32], edit store: Slice[u32], edit map: Slice[u32], edit answer: Slice[u32]) -> u32:
 	facets no_gc, fuel
 	if registry.len==0 or ordinal>65535 or kind>2: return 1
 	if answer.len==0: return 2
 	let n=registry[0]
 	if n>(registry.len-1)/5: return 1
-	for i in 0..<n:
-		let at=1+5*i
-		if registry[at]!=node or registry[at+1]!=ordinal: continue
-		let offset=registry[at+2]
-		if offset!=CP_PAINT_MISSING:
-			if offset>=keys.len: return 1
-			let chosen=cp_paint_choice_index(keys: keys.tail(offset), kind:, lo:, hi:)
-			if chosen==CP_PAINT_MISSING: return 1
-			answer[0]=chosen
-			return 0
-		let binding=registry[at+3]
-		if binding==CP_PAINT_MISSING: return 1
-		let status=cp_paint_intern_binding(edit store:, ordinal:, written: registry[at+4], kind:, lo:, hi:, parsed:, edit answer:)
-		if status==3: answer[0]=binding
-		return status
-	return 1
+	let i=cp_paint_registry_slot(registry:, index:, node:, ordinal:)
+	if i>=n: return 1
+	let at=1+5*i
+	let offset=registry[at+2]
+	if offset!=CP_PAINT_MISSING:
+		if offset>=keys.len: return 1
+		let chosen=cp_paint_choice_index(keys: keys.tail(offset), kind:, lo:, hi:)
+		if chosen==CP_PAINT_MISSING: return 1
+		answer[0]=chosen
+		return 0
+	let binding=registry[at+3]
+	if binding==CP_PAINT_MISSING: return 1
+	let status=cp_paint_intern_binding(edit store:, edit map:, ordinal:, written: registry[at+4], kind:, lo:, hi:, parsed:, edit answer:)
+	if status==3: answer[0]=binding
+	return status
 
 // A plan walk calls this before each potentially expensive link. Phase 0
 // is the raw binding, 1 the literal scan, 2 theme, 3 metric, 4 parser,
@@ -696,15 +760,13 @@ pub fn cp_paint_property_request(rows: Slice[u32], index: u32) -> u64:
 // Host updates try inline translation only for an open binding of that
 // exact declaration. BoundStyle already carries its own binding id.
 @export_abi
-pub fn cp_paint_inline_binding(registry: Slice[u32], node, ordinal: u32) -> u32:
+pub fn cp_paint_inline_binding(registry,index: Slice[u32], node, ordinal: u32) -> u32:
 	facets no_gc, fuel
 	if cp_paint_inline_field(ordinal)==CP_PAINT_MISSING: return CP_PAINT_MISSING
 	if registry.len==0 or registry[0]>(registry.len-1)/5: return CP_PAINT_MISSING
-	let n=registry[0]
-	for i in 0..<n:
-		let at=1+5*i
-		if registry[at]==node and registry[at+1]==ordinal: return registry[at+3]
-	return CP_PAINT_MISSING
+	let i=cp_paint_registry_slot(registry:, index:, node:, ordinal:)
+	if i>=registry[0]: return CP_PAINT_MISSING
+	return registry[4+5*i]
 
 // Bound choices may have no corresponding mounted plan at publication.
 @export_abi

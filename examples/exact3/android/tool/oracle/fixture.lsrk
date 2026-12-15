@@ -1,0 +1,18 @@
+pub fn test_fixture_orders() -> bool:
+	for i in 0..<5:
+		if at_fixture_step(request: i,ok: false)!=6: return false
+		let r=at_fixture_step(request: i,ok: true)
+		if i==3:
+			if r!=0: return false
+		else:
+			if r!=i+1: return false
+	return at_fixture_step(request: 5,ok: true)==7
+
+pub fn test_fixture_capacity() -> bool:
+	var pair: FixedArray[u8,64]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if at_test_key(edit pair: tiny.as_mut_slice()): return false
+	if at_hex(s: b"z",edit dst: tiny.as_mut_slice()): return false
+	if at_signed_root(pair: b"",issued: 0,edit dst: tiny.as_mut_slice())!= -2: return false
+	if at_signed_root(pair: pair.as_slice(),issued: 0xffffffffffffffff,edit dst: tiny.as_mut_slice())!= -3: return false
+	return at_bootstrap_json(root: b"",edit dst: tiny.as_mut_slice())== -1
