@@ -26,6 +26,7 @@ fn url(raw: &str, schemes: &[String], hosts: &[String]) {
     );
 }
 fn main() {
+    cases::run();
     core_cases();
     let schemes = ["https".to_string(), "exact-notes".to_string()];
     let hosts = ["notes.example".to_string(), "[::1]".to_string()];
@@ -390,3 +391,165 @@ fn core_cases() {
         state = next;
     }
 }
+
+mod cases;
+use exact_module_door::{lease::HostCoordinatorRegistry, CallOrigin, DoorError, ModuleDoor};
+use exact_module_schema::*;
+use serde_json::{json, Value as Json};
+use std::collections::{BTreeMap, BTreeSet};
+fn record_url(
+    raw: &str,
+    schemes: &[String],
+    hosts: &[String],
+) -> Result<String, NotificationError> {
+    url(raw, schemes, hosts);
+    validate_tap_url(raw, schemes, hosts)
+}
+
+struct Probe {
+    host: NativeNotificationsHost,
+    queued: BTreeSet<u64>,
+    schemes: Vec<String>,
+    hosts: Vec<String>,
+}
+impl std::ops::Deref for Probe {
+    type Target = NativeNotificationsHost;
+    fn deref(&self) -> &Self::Target {
+        &self.host
+    }
+}
+impl std::ops::DerefMut for Probe {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.host
+    }
+}
+impl Probe {
+    fn new(session: u64, generation: u64, schemes: Vec<String>, hosts: Vec<String>) -> Self {
+        Self {
+            host: NativeNotificationsHost::new(session, generation, schemes.clone(), hosts.clone()),
+            queued: Default::default(),
+            schemes,
+            hosts,
+        }
+    }
+    fn schedule_reminder(&mut self, r: LocalReminder) -> Result<(), NotificationError> {
+        if let Some(raw) = &r.tap_url {
+            url(raw, &self.schemes, &self.hosts)
+        }
+        self.host.schedule_reminder(r)
+    }
+    fn call_through_door(
+        &mut self,
+        door: &mut ModuleDoor,
+        coords: &mut HostCoordinatorRegistry,
+        operation: &str,
+        args: BTreeMap<String, Json>,
+        owner: u64,
+        origin: CallOrigin,
+    ) -> Result<DoorCallOutcome, DoorError> {
+        let r = self
+            .host
+            .call_through_door(door, coords, operation, args, owner, origin);
+        let (queued, tag) = match &r {
+            Ok(DoorCallOutcome::Queued { request_id, .. }) => {
+                self.queued.insert(*request_id);
+                (true, 1)
+            }
+            Ok(DoorCallOutcome::Settled(..)) => (false, 1),
+            Err(DoorError::Custom { code, .. }) if code == "DeferredToGa" => (false, 5),
+            _ => return r,
+        };
+        check(
+            "operation",
+            format!(
+                "nt_operation(name: {}, real: true, stimulus: false)=={tag}",
+                lit(operation)
+            ),
+        );
+        check(
+            "admission",
+            format!(
+                "nt_door(op: 0, dead: false, queued: {queued}, holds: false)=={}",
+                if queued { 4 } else { 2 }
+            ),
+        );
+        r
+    }
+    fn cancel_queued(
+        &mut self,
+        door: &mut ModuleDoor,
+        coords: &mut HostCoordinatorRegistry,
+        id: u64,
+    ) -> Option<Woken> {
+        let queued = self.queued.remove(&id);
+        let r = self.host.cancel_queued(door, coords, id);
+        check(
+            "cancel",
+            format!(
+                "nt_door(op: 2, dead: false, queued: {queued}, holds: false)=={}",
+                if r.is_some() { 5 } else { 0 }
+            ),
+        );
+        r
+    }
+    fn destroy_through_door(
+        &mut self,
+        door: &mut ModuleDoor,
+        coords: &mut HostCoordinatorRegistry,
+    ) -> Woken {
+        self.queued.clear();
+        let w = self.host.destroy_through_door(door, coords);
+        check(
+            "destroy",
+            format!(
+                "((nt_transition(op: 3, a: true, b: false)&16)!=0)=={}",
+                self.host.is_destroyed()
+            ),
+        );
+        w
+    }
+    fn drain_woken(
+        &mut self,
+        door: &mut ModuleDoor,
+        coords: &mut HostCoordinatorRegistry,
+        woken: Woken,
+    ) -> Woken {
+        let holds: Vec<_> = woken
+            .iter()
+            .map(|&(id, l)| door.holds_grant(id, l))
+            .collect();
+        let returned = self.host.drain_woken(door, coords, woken.clone());
+        for (pair, live) in woken.into_iter().zip(holds) {
+            let queued = self.queued.remove(&pair.0);
+            let dead = self.host.is_destroyed();
+            let cmd = if returned.contains(&pair) {
+                1
+            } else if queued {
+                2
+            } else {
+                0
+            };
+            check(
+                "wake",
+                format!("nt_door(op: 1, dead: {dead}, queued: {queued}, holds: {live})=={cmd}"),
+            );
+        }
+        returned
+    }
+    fn take_resumed(&mut self) -> Vec<(u64, Result<Json, DoorError>)> {
+        let result = self.host.take_resumed();
+        let mut data = vec![];
+        for (id, _) in &result {
+            self.queued.remove(id);
+            field(&mut data, id.to_be_bytes());
+            field(&mut data, "");
+        }
+        for (id, _) in &result {
+            emit("head",format!("nt_table(op: 6, old: {}, key: b\"\", value: b\"\", edit dst: dst.as_mut_slice())",lit(&data)),id.to_be_bytes());
+            emit("tail",format!("nt_table(op: 10, old: {}, key: b\"\", value: b\"\", edit dst: dst.as_mut_slice())",lit(&data)),&data[16..]);
+            data.drain(..16);
+        }
+        result
+    }
+}
+use exact_module_doubles::ReducerInput;

@@ -2,6 +2,20 @@ use exact_module_doubles::*;
 mod emit;
 fn main() {
     cases::run();
+    for binding in [Binding::Double, Binding::Fixture, Binding::Real] {
+        snapshot(DoorSnapshot {
+            package_id: "com.λ".into(),
+            provider: "de\"fault".into(),
+            binding,
+            session_state: json!({"x":[true,1]}),
+            durable_state: json!(null),
+            pending_requests: BTreeSet::from([3, 10, u64::MAX]),
+            pending_wakes: BTreeMap::from([(2, 4), (11, 0)]),
+            stream_positions: BTreeMap::from([("".into(), 0), ("z".into(), 77)]),
+            pending_gaps: BTreeMap::from([("\n".into(), 1)]),
+            active_callbacks: vec![(33, "a\"b".into(), 1), (999, "雪".into(), u64::MAX)],
+        });
+    }
     defaults();
     wakes(&BTreeMap::from([(1, 30), (2, 3), (4, 3), (7, 31)]), 30);
     let _ = traces(
@@ -43,9 +57,9 @@ use exact_module_schema::{ModuleSchema, RecoveryKind, Target, TypeRef, ViewRepla
 use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet};
 fn snapshot(v: DoorSnapshot) -> Vec<u8> {
-    let bytes = serde_json::to_vec(&v).unwrap();
+    let bytes = packing::snapshot(&v);
     let key = v.canonical_state_key();
-    println!("pub fn test_hash_{}() -> bool:\n  var work: FixedArray[u8, {}]=fixed_new()\n  var dst: FixedArray[u8, 32]=fixed_new()\n  let n=db_hash(payload: {}, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())\n  return n==32 and base_compare(a: dst.as_slice(), b: {})==0",u32::from_le_bytes(key[..4].try_into().unwrap()),bytes.len()+23,lit(bytes),lit(&key));
+    println!("pub fn test_hash_{}() -> bool:\n  var work: FixedArray[u8, {}]=fixed_new()\n  var dst: FixedArray[u8, 32]=fixed_new()\n  let n=db_hash(payload: {}, edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())\n  return n==32 and base_compare(a: dst.as_slice(), b: {})==0",u32::from_le_bytes(key[..4].try_into().unwrap()),serde_json::to_vec(&v).unwrap().len()+23,lit(bytes),lit(&key));
     key
 }
 fn traces(a: &[DoorTraceEvent], b: &[DoorTraceEvent]) -> Result<(), String> {

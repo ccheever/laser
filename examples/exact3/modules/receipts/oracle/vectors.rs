@@ -20,7 +20,7 @@ fn emit(op: u32, input: Vec<u8>, output: Vec<u8>) {
         c.set(c.get() + 1);
         c.get()
     });
-    println!("pub fn test_rc_{op}_{i}() -> bool:\n  var dst: FixedArray[u8, {}]=fixed_new()\n  let n=rc_run(op: {op}, s: {}, edit dst: dst.as_mut_slice())\n  return n=={} and base_compare(a: dst.as_slice().take({}), b: {})==0",output.len().max(1),lit(&input),output.len(),output.len(),lit(&output));
+    println!("pub fn test_rc_{op}_{i}() -> bool:\n  var dst: FixedArray[u8, {}]=fixed_new()\n  let n=rc_run(op: {op}, s: {}, edit dst: dst.as_mut_slice())\n  return n=={} and base_compare(a: dst.as_slice().take({}), b: {})==0",output.len().max(1)+if op==2 {input.len()*2+32} else {0},lit(&input),output.len(),output.len(),lit(&output));
 }
 fn record_verify_decentralized_digest_pin(
     pin: &ExternalPackagePin,

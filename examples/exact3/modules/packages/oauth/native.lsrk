@@ -92,3 +92,17 @@ pub fn oa_entropy_size() -> u32:
 @export_abi
 pub fn oa_admitted(code: u32) -> bool:
   return code==1 or code==2
+
+// Drive a single admitted login. The adapter reports the last completed
+// request and keeps its typed return value alive until K consumes it.
+// 1 and 2 request entropy, 3 prepares authorization, 4 calls the edge,
+// 5 consumes the callback, 6 stores tokens, 7 publishes the reply.
+// 8 reports a mismatched state, 9 forwards an operation failure.
+@export_abi
+pub fn oa_login(edit state: Slice[u64], completed: u32, failed: bool, received, expected: Slice[u8]) -> u32:
+  facets fuel
+  if failed or state.len<13 or completed>6: return 9
+  if completed==4 and not oa_constant_time_state_eq(a: received, b: expected): return 8
+  if completed==6:
+    if not oa_publish(edit state:, op: 1, rotation: 0): return 9
+  return completed+1

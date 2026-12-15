@@ -98,3 +98,24 @@ The native session owns login identity, epochs, refresh flights and teardown. Th
 | `OAuthNativeHost::destroy` | `oa_oauth_native_host_destroy` |
 | `OAuthNativeHost::run_canonical_scenario` | `oa_oauth_native_host_run_canonical_scenario` |
 | `Origin` | grants origin fields |
+
+## Implemented interface
+
+The inventory above gives logical names. The compiled exports below share entry points by operation. Fields are length-prefixed UTF-8 with a little-endian u32 count. Output lengths are signed. A result of -1 on a byte writer asks the caller to discard the unpublished buffer and retry with more capacity.
+
+| Public surface | Implementation and owner |
+|---|---|
+| PACKAGE_ID, schema and declarations | oa_schema emits the committed schema. Rust presents the constant and public types. |
+| base64url, PKCE, verifier and state equality | oa_base64url_encode, oa_base64url_decode, oa_pkce_s256_challenge, oa_derive_pkce_verifier and oa_constant_time_state_eq |
+| ProviderConfig, Origin, claims and errors | oa_validate_endpoint_origin, oa_payload, oa_claims and oa_expired decide acceptance. The caller supplies grant triples and maps error tags to variants. |
+| OAuthClient and PendingAuthorization | oa_query constructs the URLs. oa_pending makes the stored image. oa_table replaces, finds and consumes entries. oa_callback decides errors. oa_client owns three words for token presence, rotation and revocation. |
+| TokenSet, prepare_refresh, complete_revocation and logout | oa_client and oa_query. Rust retains the typed token strings for borrowed access and projects the stored rotation. |
+| OAuthReducer | oa_reduce emits initial state, state updates, error and token reply. |
+| OAuthCsprng, OsCsprng and generate_csprng_token | oa_entropy_size and oa_base64url_encode. Rust fills the entropy loan. |
+| OAuthNativeHost construction, getters and session state | The zeroed 13-word block in native.lsrk holds epochs, flight, login, refresh and destruction flags. Rust holds config, clock input, grants, edge and entropy source. |
+| sign_in and retry | oa_login requests entropy, authorization, exchange, verification, storage and reply. oa_admitted and oa_retry decide admission and 401 disposition. |
+| RefreshFlightHandle, PendingRefreshFlight, ForeignRefreshFlight, FinishRefreshError and refresh methods | oa_begin_refresh, oa_retire, oa_finish_refresh, oa_coalesced and oa_publish. Rust presents opaque owned outcomes and calls the door for authority. |
+| SignOutOptions, SignOutOutcome, sign_out, sign_out_with and destroy | oa_logout and oa_publish fence session work, select revocation and classify browser outcomes. |
+| OAuthEdge, UnboundOAuthEdge and canonical scenario | External handlers, error presentation, redacted formatting and the scenario driver remain in Rust. |
+
+The Rust oracle including the benchmark is 496 lines. The adapter is 1,240 Rust lines including declarations and trait implementations. The counts exclude generated bindings. Run the default check for the three builds, mutations, Lean, Wasm, package and registry tests. Generated artifacts stay in the scratch workspace.
