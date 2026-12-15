@@ -51,8 +51,8 @@ three child ID writes preserved the assertions and cleared the cutpoint.
 The fragment table in lifetime.lsrk replaces the Rust lookup and free
 slot operations with bucket chains and a free list. The session lends
 a flat allocation. The queue is a ring with head and length in one word.
-In records.lsrk the local column and natural flag directories use linear
-search over full node keys. They can be slower on large trees. Retiring a
+In records.lsrk the column and natural flag directories hash full node
+keys and resolve collisions by checking each key in the chain. Retiring a
 column yields one release per piece, one step per column even when empty,
 then the content and the final iterator poll. The K cursor decides this
 order. Rust holds the vector backing each column and performs its drop.
@@ -133,7 +133,7 @@ to request and how much credit to consume.
 
 The original 50 selected faults are part of every full check. For the
 additional 280 kmutate trials the unchanged copy must pass first.
-The [raw results](oracle/km.tsv) preserve 262 immediate refusals,
+The original seed 1 run before the regression tests had 262 immediate refusals,
 two timeouts and 16 survivors. Two first-allocation tests now fail
 before the corrupted free link can be followed. Added checks rejected
 all six drain, three records and six cache survivors. Both possible
@@ -187,7 +187,7 @@ include ABI crossings, borrowed view storage and the K peer bindings.
 They show substantial scheduling variability. These are end-to-end
 measurements and cannot isolate compiler or graph cost.
 
-## Verification on the current pin
+## Earlier verification on the current pin
 
 At integration 9a723f226, Lean approved 3,933 of 6,955 sites and left
 3,022 residual in the graph join on each target. The parent production
@@ -243,9 +243,9 @@ That figure can reflect the launcher before exec. The Linux benchmark
 now reads VmHWM inside the measured process. Darwin uses wait4 with a
 conversion from bytes. The Darwin branch has not been run on this host.
 
-## Updated Linux baseline
+## Pre-audit Linux baseline
 
-The [eight alternating pairs](oracle/latest.csv) used the same workload
+The pre-audit eight alternating pairs used the same workload
 and produced 268533760 throughout. Both optimized binaries first
 reproduced the 397 fragment rows. Median wall times were 48.74 ms
 for stock Rust and 387.23 ms for the graph adapter. Median process
@@ -253,18 +253,17 @@ high-water memory was 4,444 and 8,788 KiB respectively. The adapter,
 borrowed views and peer services are included. Shared-host variation
 makes this a baseline only.
 
-## Independent fault sweep
+## Pre-audit fault sweep
 
 On 2f0700f0 the [fresh kmutate results](oracle/audit-seeds.tsv)
 record 279 refusals and one equivalent comparison across 280 trials.
 There were no timeouts. The growth check runs before the other lifetime
 cases so a broken free link is detected before following it. The
-older results remain available for the archived regression replay.
-Both archives use the same seven production files. The sole surviving
+original run is preserved in the history before 6d761778e. The surviving
 substitution and the reason it is equivalent are in
 mutation-survivors.tsv.
 
-## Clean checkout result
+## Earlier clean checkout result
 
 The archive of 59edfe4dc9 ran on Linux x86-64 with the lane
 variables removed, explicit tool and tree paths and a fresh target
@@ -275,7 +274,7 @@ content digests was identical before and after the full check.
 8a1a4c68627abdd06efd5ec103adce29321b8286a80b83bf8b78dd0ed5c49294
 ```
 
-The [fresh evidence](evidence.json) records 2f0700f0 and
+That run used 2f0700f0 and
 rustc 1.100.1 (20ddd0171 2026-11-25). The run passed 403 Rust vectors and 33 private tests in
 74 native and Wasm batches, 50 selected K faults, 35 binding skips,
 40 refusal observations and 1,048,576 token offers. All 58,376 trace
@@ -283,3 +282,46 @@ events matched. The Cargo suites passed 115 and 22 tests respectively,
 including ignored cases. The additional fixture run repeated six
 publication and six reuse tests with the K tree binding. The benchmark
 was run separately. Cross-platform execution on macOS remains untested.
+
+## Independent audit follow-up
+
+The original flag and column scans cost quadratic time over a stream
+of distinct insertions. The new tables use a mixed 64-bit key and
+separate collision chains. Their strides of five and seven words
+include chain and bucket links. Geometric growth rebuilds the buckets
+in K. Deleting a row moves only the final payload, relinks its bucket
+and clears the vacated payload. No bucket word moves with a payload.
+Heapsort uses the output loan and bounded scalar scratch. A chain can
+still take linear time if many keys collide.
+
+The [scale program](oracle/scale.rs) times insertion and retrieval on
+fresh arenas, validating every result. Column timings exclude creating
+the content fragments. Afterwards the program removes even then odd
+keys, checks each displaced record, releases each fragment, drains
+the queue and requires zero live fragments. [Measured values](oracle/scale.csv)
+are medians of nine release runs per cell. The shared host introduces
+substantial variability. The audit's runs used another OS and CPU.
+
+The separate [paired benchmark](oracle/latest.csv) includes ABI calls,
+K pages, Rust borrowed views and other peer services. Each process
+inserts and releases 8 batches of 8,192 fragments and drains 256 steps
+per call. Every checksum was 268533760. Both binaries first reproduced
+the 401 non-tree vector rows. Timing uses a monotonic clock and the
+Linux process high-water mark. The medians include the full adapter
+workload. They cannot isolate the cost of the allocator or compiler.
+
+The seven seed 17 runs with 2f0700f0 are archived in [km.tsv](oracle/km.tsv).
+The new focused checks reject all 28 non-equivalent token substitutions
+from 25 rows, including the two timeouts. [Equivalences](mutation-survivors.tsv)
+cover a clamp at equality, an unsigned epoch cutoff of zero and the
+unused high flag bits. The replay script checks token boundaries. An
+earlier probe had also attempted the letters or inside work and failed
+to parse the absent JSON. The first mixed-cache test used one definite
+entry. Filling all eight slots before storing an indefinite entry exposed
+the fault displacing the oldest definite entry.
+
+With the two-insert loop in test_la_graph_cache_bounds the original
+Wasm build failed at K line 13613 with `Lean cutpoint check failed`.
+Two explicit insertions checking IDs zero and one passed. No verification
+flags changed. The compiler changed during a later check. Only a
+single-pin rerun can supply the committed report.

@@ -1,0 +1,9 @@
+program,test,items,median_ns
+rust,flags,10000,1216546
+rust,flags,20000,2839162
+rust,columns,2000,160180
+rust,columns,4000,453521
+adapted,flags,10000,729255
+adapted,flags,20000,1562436
+adapted,columns,2000,738309
+adapted,columns,4000,1501314
