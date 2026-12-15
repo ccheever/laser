@@ -26,7 +26,7 @@ def install(src, folder, method):
             value.map_or(0,|v|v as u32),true).unwrap().try_into().unwrap()""")
     s=method(s,'next_version',body="""
         let revision=tree_k::la_tree_new_revision(self.0.get()).unwrap();
-        assert_ne!(revision,0,"text revision exhausted");
+        if revision==0{panic!("text revision exhausted")}
         self.0.set(revision);
         TextVersion(revision)""")
     s=method(s,'bump_natural_gen',body="self.natural_gen=tree_k::la_tree_next_generation(self.natural_gen).unwrap()")

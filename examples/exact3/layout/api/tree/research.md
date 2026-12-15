@@ -304,3 +304,44 @@ counts and hints now distinguish this case. All 15 initial controls
 were rejected with that change. The normal suites use the unmodified
 generated bindings. The separate control uses a second link of the
 same overlay and archive, with optional early returns before the FFI.
+
+## Deliberate adapter bypasses and public panics
+
+A direct rustc build of the full unit suite failed during development.
+
+```
+error: the crate `hashbrown` requires panic strategy `abort` which is incompatible with this crate's strategy of `unwind`
+error: the crate `foldhash` requires panic strategy `abort` which is incompatible with this crate's strategy of `unwind`
+error: the crate `exact_layout_unit` requires panic strategy `abort` which is incompatible with this crate's strategy of `unwind`
+```
+
+The stock Cargo suites keep their normal profiles. Only the test-only
+bitmap entry requires an additional in-module probe, so the control
+compiles the unchanged rotations and splices test alongside the same
+projected flags and generated ABI. That unit needs only std and the
+bindings. An earlier probe tried to print the TextVersion wrapper and
+got `error[E0277]: TextVersion doesn't implement Debug`. The probe now
+compares its public u64.
+
+The expanded control initially reported these accepted bypasses.
+
+```
+la_tree_project_anchor survived
+la_tree_project_order survived
+la_tree_rewind_start survived
+```
+
+An append-only tree can keep reporting valid indices when anchor reads
+always select slot zero. Reparenting 257 existing roots into position
+builds the groups through the order editor. Moving the penultimate key
+to the front then observing every ordinal exposes both failures. A
+rollback poll handles 32 records, each restoring up to 64 children.
+The probe now removes and restores 2,049 children with one credit at a
+time. It observes the poll sequence as well as the final length.
+
+The final control enumerates every K entry reached through the Rust
+overlay. A bypass must actually hit its hook and cause a different
+observation or a process failure. A normal run must first match the
+reference. All 53 individual bypasses and a combined bypass failed.
+Five public panic payloads matched the stock crate, including a stale
+read and write, anonymous mutation, cycle and invalid destination.

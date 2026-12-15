@@ -59,7 +59,7 @@ For lists pass first=true only for item zero, then present=false for
 the terminator. An empty list needs one call with first=true and
 present=false. The packed same-session comparator is a separate API.
 
-The adapter directory contains 1,266 lines including its K wire codecs
+The adapter directory contains 1,357 lines including its K wire codecs
 and bypass probes. The other oracle files contain 1,735 lines of harness
 and test code, excluding vectors, pin and samples. Neither figure counts
 towards Rust lines ported.
@@ -69,8 +69,9 @@ towards Rust lines ported.
 The release driver keeps the original test bodies. A separate native
 link compares a public trace byte for byte with the stock crate before
 enabling early returns in the generated bindings. It skips every K
-entry together and selected entries separately. A surviving trace fails
-the gate. The stock suites use bindings without these hooks.
+entry together and each discovered adapter call separately. It also
+compares five panic payloads with the reference. A surviving trace or
+an uncalled entry fails the gate. The stock suites use bindings without these hooks.
 
 The seeded text generator covers all six white-space rules, controls,
 multibyte scalars, empty text, part boundaries, truncation and invalid
